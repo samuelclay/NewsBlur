@@ -765,9 +765,11 @@ NEWSBLUR.Views.DescribeFeedsView = Backbone.View.extend({
 
     // describe_feeds_view.js: a title, tagline or story title as NewsBlur stores it can hold character references
     // ("&amp;") and markup. Whole tags are dropped, the references are kept so they still show as their
-    // characters, and everything else is escaped, so what reaches the card is only ever text.
+    // characters, and everything else is escaped, so what reaches the card is only ever text. A tag opens
+    // the way HTML reads one, with a letter, "/", "!" or "?" right after the "<", so "x < 10 and y > 5" keeps
+    // its words.
     stored_text: function (value) {
-        var text = String(value === null || value === undefined ? '' : value).replace(/<[^>]*>/g, '');
+        var text = String(value === null || value === undefined ? '' : value).replace(/<[a-z\/!?][^>]*>/gi, '');
         return _.escape(text).replace(/&amp;(#\d+|#x[0-9a-f]+|[a-z][a-z0-9]*);/gi, '&$1;');
     },
 

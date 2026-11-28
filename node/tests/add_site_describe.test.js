@@ -370,7 +370,10 @@ test('every title reaches the Describe card as text, whether read off the web or
             id: 43, feed_title: 'Research &amp; Development', tagline: 'Notes <b>from</b> the lab ' + hostile,
             feed_address: 'https://lab.example.com/rss'
         },
-        stories: [{ story_title: 'Labs &amp; Notes ' + hostile, story_date: '2026-11-20T09:00:00' }]
+        stories: [
+            { story_title: 'Labs &amp; Notes ' + hostile, story_date: '2026-11-20T09:00:00' },
+            { story_title: 'Why x < 10 and y > 5', story_date: '2026-11-19T09:00:00' }
+        ]
     }));
     // A site read off the web that someone has since subscribed to: hydrate_results sends the stored feed,
     // and the story snapshots are still the plain text the search read.
@@ -394,6 +397,8 @@ test('every title reaches the Describe card as text, whether read off the web or
     for (const text of [drawn[2].feed.tagline, drawn[2].stories[0].story_title]) {
         assert.doesNotMatch(text, /[<>]/);
     }
+    // A comparison is not a tag, so its words stay.
+    assert.equal(drawn[2].stories[1].story_title, 'Why x &lt; 10 and y &gt; 5');
     assert.equal(drawn[3].feed.feed_title, 'Saved &amp; Sound');
     assert.equal(drawn[3].stories[0].story_title, 'Fish &amp; Chips');
 });
