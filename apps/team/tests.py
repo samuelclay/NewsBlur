@@ -4230,6 +4230,8 @@ class FakePayPalBilling:
         self.clock = datetime.datetime.now()
         # tests.py: False while PayPal answers a read of a plan with a server error.
         self.plans_readable = True
+        # tests.py: False while PayPal answers a refund with a server error.
+        self.refunds_answered = True
         test.patch(profile_models.paypalrestsdk, "Api", return_value=self)
         test.patch(
             paypalrestsdk.api.Api, "http_call", side_effect=AssertionError("a test reached PayPal's API")
@@ -4379,6 +4381,8 @@ class FakePayPalBilling:
             self.subscriptions[parts[3]]["status"] = "SUSPENDED"
             return {}
         if path.startswith("/v2/payments/captures/") and path.endswith("/refund"):
+            if not self.refunds_answered:
+                raise paypalrestsdk.exceptions.ServerError(MagicMock())
             _, transaction = self._transaction(parts[3])
             gross = float(transaction["amount_with_breakdown"]["gross_amount"]["value"])
             refunded = float(data["amount"]["value"])
@@ -4661,6 +4665,24 @@ class Test_TeamPayPalBilling(TeamProMixin, TestCase):
         self.assertEqual(self.staff_events(), ["paypal_refund_not_made"])
         [notice] = EmailStaffNotification.delay.call_args_list
         self.assertIn(payment["id"], notice.kwargs["body"])
+
+    def test_staff_hear_when_paypal_does_not_answer_the_refund_of_a_replaced_plan(self):
+        user, subscription, _ = self.own_subscriber("mover", "archive", paid_days_ago=100)
+        Profile.objects.get(user=user).setup_premium_history()
+        self.paypal.refunds_answered = False
+
+        self.profile_post(user, "switch_paypal_subscription", plan="pro")
+        _, pro_subscription = self.paypal.created[-1]
+        self.paypal.approve(pro_subscription)
+        self.paypal.charge(pro_subscription)
+        self.subscription_event("BILLING.SUBSCRIPTION.ACTIVATED", pro_subscription)
+
+        # The notice was taken, the old plan stopped and the new one started. Staff check the refund at PayPal.
+        self.assertEqual(subscription["status"], "SUSPENDED")
+        self.assertEqual(self.plan_of(user), "pro")
+        self.assertEqual(self.staff_events(), ["paypal_refund_not_made"])
+        [notice] = EmailStaffNotification.delay.call_args_list
+        self.assertIn(subscription["id"], notice.kwargs["body"])
 
     def test_switching_up_between_team_plans_refunds_what_is_left_of_the_month(self):
         owner, team_subscription = self.team_owner("teamowner", paid_at=self.now - self.days(20))

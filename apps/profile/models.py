@@ -16,6 +16,7 @@ import dateutil
 import mongoengine as mongo
 import paypalrestsdk
 import redis
+import requests
 import stripe
 from django.conf import settings
 from django.contrib.auth import authenticate
@@ -2638,7 +2639,14 @@ class Profile(models.Model):
         """
         from apps.profile.tasks import EmailStaffNotification
 
-        refunded = self.refund_paypal_payment_from_subscription(paypal_sub_id, prorate=True)
+        try:
+            refunded = self.refund_paypal_payment_from_subscription(paypal_sub_id, prorate=True)
+        except (paypalrestsdk.exceptions.ConnectionError, requests.exceptions.RequestException) as e:
+            # models.py: PayPal didn't answer, so whether the refund went out isn't known here.
+            logging.user(self.user, f"~FRPayPal didn't answer a refund of {paypal_sub_id}: {e!r}")
+            refunded = (
+                "PayPal didn't answer (%r), so check there whether a refund went out before making one" % e
+            )
         if refunded is not None and not isinstance(refunded, int):
             EmailStaffNotification.delay(
                 event_type="paypal_refund_not_made",

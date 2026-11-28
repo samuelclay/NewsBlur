@@ -1118,13 +1118,19 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     },
 
     // reader_team.js: after changes that were out together, neither answer is sure to hold the other's change,
-    // so the team is read once more when the last of them is in. A failed read leaves the dialog as it is.
+    // so the team is read once more when the last of them is in. A change sent while that read is out may not
+    // be in it, so the read is thrown away and made again once that change is in, whether it went through or
+    // not. A failed read leaves the dialog as it is.
     settle_changes: function () {
         if (this.changes_out || !this.changes_overlapped) return;
         this.changes_overlapped = false;
         var read = this.changes_sent;
         this.model.fetch_team(_.bind(function (data) {
-            if (read != this.changes_sent || this.changes_out) return;
+            if (read != this.changes_sent) {
+                this.changes_overlapped = true;
+                this.settle_changes();
+                return;
+            }
             this.team = data.team;
             this.render();
         }, this), function () {});

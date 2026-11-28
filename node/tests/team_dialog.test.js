@@ -215,6 +215,15 @@ test('answers that come back out of order leave the newest change showing, and t
     assert.deepEqual(plain(dialog.team.invites), []);
 
     assert.equal(reads.length, 1);
-    reads[0]({ team: { id: 7, invites: [{ id: 2 }] } });
+
+    // A third change goes out while that read is on its way, and fails. The read was made before it, so it is
+    // not drawn, and the team is read again now that the change is in.
+    dialog.act('name', 'rename', { name: '' });
+    reads[0]({ team: { id: 7, invites: [{ id: 1 }, { id: 2 }] } });
+    assert.deepEqual(plain(dialog.team.invites), []);
+    assert.equal(reads.length, 1);
+    sent[3]({ code: -1, message: 'Give the team a name.' });
+    assert.equal(reads.length, 2);
+    reads[1]({ team: { id: 7, invites: [{ id: 2 }] } });
     assert.deepEqual(plain(dialog.team.invites), [{ id: 2 }]);
 });
