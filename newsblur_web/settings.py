@@ -615,6 +615,8 @@ if NEWSBLUR_WORKTREE:
         }
         for name, route in CELERY_TASK_ROUTES.items()
     }
+    # settings.py: apps/describe/views.py names this queue itself, so the routes above never apply to it.
+    DESCRIBE_SEARCH_QUEUE = f"{NEWSBLUR_WORKTREE}_{DESCRIBE_SEARCH_QUEUE}"
 
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1
 CELERY_IMPORTS = (
