@@ -47,7 +47,8 @@ def month_of(date):
 
 class FakeModel:
     """Stands in for the model. The design call gets design(), each assign call gets assign(feed_ids)
-    for the ids of the sites in its batch, and every call is recorded.
+    for the ids of the sites in its batch, and every call is recorded with the timeout and retries
+    it was sent with.
 
     Assign calls come from several threads at once (generate.ASSIGN_WORKERS), so they are recorded
     in the order they arrive, and an assign handler that answers by batch should tell the batch by
@@ -58,10 +59,12 @@ class FakeModel:
         self.assign = assign or (lambda feed_ids: answer({"assignments": []}))
         self.calls = []
 
-    def __call__(self, system, content, schema, effort):
+    def __call__(self, system, content, schema, effort, timeout=None, retries=None):
         designs = "targets" in schema["properties"]
         text = "\n".join(block["text"] for block in system) + "\n" + content
-        self.calls.append({"designs": designs, "text": text, "content": content})
+        self.calls.append(
+            {"designs": designs, "text": text, "content": content, "timeout": timeout, "retries": retries}
+        )
         if designs:
             return self.design()
         return self.assign([digest["id"] for digest in digests_in(content)])
@@ -543,42 +546,86 @@ class Test_Batches(GenerateTestCase):
         self.assertIn((7000, 700), answered)
         self.assertEqual(sorted(recorded), sorted(answered))
 
-    def run_until(self, deadline):
-        """A tidy run in batches of five, which makes 66 of them, with `deadline` on a clock that
-        moves one second on each time the run looks at it, as it does before sending each batch.
-        Returns the result and the indexes of the batches sent."""
+    # The clock reading by which the runs below must have every call back.
+    DEADLINE = 1000
+
+    def run_on_clock(self, level, times):
+        """A run whose calls must be back by DEADLINE, on a clock that reads `times` in turn and then
+        stays at the last. The run reads it once before sending each call. Returns the result, the
+        model, and the progress reports as (step, done, total)."""
         readings = itertools.count()
         model = FakeModel(assign=self.answer_batches([]))
-        with patch.object(generate, "ASSIGN_BATCH_SIZE", 5):
-            result = generate_proposal(
-                self.user,
-                "tidy",
-                False,
-                "",
-                NO_LOCKS,
-                model_call=model,
-                deadline=deadline,
-                clock=lambda: next(readings),
-            )
-            sent = sorted(
-                self.batch_of([digest["id"] for digest in digests_in(call["content"])])
-                for call in model.assign_calls()
-            )
-        return result, sent
+        reports = []
+        result = generate_proposal(
+            self.user,
+            level,
+            False,
+            "",
+            NO_LOCKS,
+            progress=lambda step, done, total: reports.append((step, done, total)),
+            model_call=model,
+            deadline=self.DEADLINE,
+            clock=lambda: times[min(next(readings), len(times) - 1)],
+        )
+        return result, model, reports
 
-    def test_batches_not_sent_before_the_deadline_are_skipped(self):
-        result, sent = self.run_until(40)
+    def fits(self, call, time_left):
+        """Whether every attempt of `call`, with its connections and the waits before its retries,
+        ends within `time_left` seconds."""
+        attempts = call["retries"] + 1
+        spent = (
+            attempts * (call["timeout"] + generate.CONNECT_TIMEOUT) + call["retries"] * generate.RETRY_WAIT
+        )
+        return spent <= time_left
 
-        self.assertEqual(sent, list(range(40)))
+    def test_each_call_is_sent_with_a_timeout_and_retries_that_fit_the_time_left(self):
+        plenty = 0
+        # Room for one full attempt but not for a retry as well.
+        near_end = self.DEADLINE - generate.REQUEST_TIMEOUT
+        # Too little for even the shortest attempt worth sending.
+        too_late = self.DEADLINE - generate.MIN_ANSWER_TIMEOUT
+
+        # Two batches go out with plenty of time, the third near the end, and the last two never.
+        result, model, reports = self.run_on_clock("tidy", [plenty, plenty, near_end, too_late])
+
+        sent = {
+            self.batch_of([digest["id"] for digest in digests_in(call["content"])]): call
+            for call in model.assign_calls()
+        }
+        self.assertEqual(sorted(sent), [0, 1, 2])
+        for batch in (0, 1):
+            self.assertEqual(
+                (sent[batch]["timeout"], sent[batch]["retries"]),
+                (generate.REQUEST_TIMEOUT, generate.REQUEST_RETRIES),
+            )
+        self.assertTrue(self.fits(sent[2], self.DEADLINE - near_end))
+        self.assertGreaterEqual(sent[2]["timeout"], generate.MIN_ANSWER_TIMEOUT)
+
         self.assertEqual(result["code"], generate.READY)
-        self.assertEqual(result["stats"]["skipped_batches"], 66 - 40)
-        self.assertEqual([feed_id for feed_id, _, _ in moves_of(result["proposal"])], self.site_ids[: 40 * 5])
+        self.assertEqual(result["stats"]["skipped_batches"], 2)
+        moved = [feed_id for feed_id, _, _ in moves_of(result["proposal"])]
+        self.assertEqual(moved, self.site_ids[: 3 * generate.ASSIGN_BATCH_SIZE])
 
-        # With more than half the batches left unsent, the run fails as when the model fails on them.
-        result, sent = self.run_until(20)
+        # One report covers both batches never sent, and progress still ends at its total.
+        self.assertEqual(len([step for step, _, _ in reports if step == "assign"]), 4)
+        dones = [done for _, done, _ in reports]
+        self.assertEqual(dones, sorted(dones))
+        self.assertEqual(dones[-1], reports[-1][2])
 
-        self.assertEqual(sent, list(range(20)))
+    def test_the_design_call_is_bounded_by_the_time_left_too(self):
+        near_end = self.DEADLINE - generate.REQUEST_TIMEOUT
+
+        result, model, _ = self.run_on_clock("reorganize", [near_end])
+
+        designs = [call for call in model.calls if call["designs"]]
+        self.assertEqual(len(designs), 1)
+        self.assertTrue(self.fits(designs[0], self.DEADLINE - near_end))
+
+        # With too little left for the design call, the run fails as a failed design call does.
+        result, model, _ = self.run_on_clock("reorganize", [self.DEADLINE - generate.MIN_ANSWER_TIMEOUT])
+
         self.assertEqual(result, {"code": generate.MODEL_FAILED})
+        self.assertEqual(model.calls, [])
 
     def test_run_fails_when_more_than_half_the_batches_are_declined(self):
         model = FakeModel(assign=self.answer_batches(["refusal", "refusal", "max_tokens"]))

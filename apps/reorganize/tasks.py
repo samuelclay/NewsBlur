@@ -32,7 +32,7 @@ from apps.reorganize.apply import ALREADY_APPLIED, NOT_FOUND, NOT_READY
 from apps.reorganize.decisions import carry_decisions
 from apps.reorganize.generate import INSTRUCTIONS_LIMIT
 from apps.reorganize.generate import READY as GENERATED
-from apps.reorganize.generate import REQUEST_TIMEOUT, generate_proposal
+from apps.reorganize.generate import generate_proposal
 from apps.reorganize.models import (
     FAILED,
     LEVELS,
@@ -55,9 +55,11 @@ RUN_FAILED = "run_failed"
 # usage.STALE_AFTER sits well above this, so a run past it is known to have stopped.
 TIME_LIMIT = 15 * 60
 SOFT_TIME_LIMIT = TIME_LIMIT - 30
-# How long after the task starts its run still sends assign calls. A call sent just before then
-# can still time out at REQUEST_TIMEOUT in apps/reorganize/generate.py before SOFT_TIME_LIMIT.
-SEND_BUDGET = SOFT_TIME_LIMIT - REQUEST_TIMEOUT
+# Every model call of a run must be back this long before SOFT_TIME_LIMIT, which leaves the time to
+# find dead sites, build the proposal from the answers and save it. generate_proposal() in
+# apps/reorganize/generate.py fits each call's timeout and retries to the time left before then.
+ANSWER_MARGIN = 60
+ANSWER_BUDGET = SOFT_TIME_LIMIT - ANSWER_MARGIN
 
 EVENT_PREFIX = "reorganize:"
 
@@ -169,7 +171,7 @@ def _start(user, **fields):
 @app.task(name="generate-reorganize-proposal", time_limit=TIME_LIMIT, soft_time_limit=SOFT_TIME_LIMIT)
 def GenerateReorganizeProposal(proposal_id):
     """Make the proposal for a working MReorganizeProposal and store the outcome on it."""
-    deadline = time.monotonic() + SEND_BUDGET
+    deadline = time.monotonic() + ANSWER_BUDGET
     proposal_doc = (
         MReorganizeProposal.objects(id=proposal_id, status=WORKING)
         .read_preference(ReadPreference.PRIMARY)

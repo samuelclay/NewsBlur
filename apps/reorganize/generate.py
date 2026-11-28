@@ -5,9 +5,9 @@ described by apps/reorganize/sites.py. Unless the level is "tidy", which files s
 the user already has, a design call first decides the folders. Assign calls then file the sites into
 them, ASSIGN_BATCH_SIZE at a time, with ASSIGN_WORKERS calls out at once. Their answers are taken
 in batch order whatever order they arrive in, so the same answers always make the same proposal.
-A caller can give a deadline, after which no more assign calls are sent and the batches left count
-as skipped. derive.build_proposal() turns the answer, with the dead sites sites.py finds by rule,
-into a proposal for apps/reorganize/plan.py.
+A caller can give a deadline by which every call must be back: each call's timeout and retries fit
+the time left, and a call with too little left is not sent. derive.build_proposal() turns the
+answer, with the dead sites sites.py finds by rule, into a proposal for apps/reorganize/plan.py.
 
 A revision runs the same way, and every call is told what the reader asks to change. The design
 call also sees the targets it designed before and changes them only as far as the request needs.
@@ -54,17 +54,27 @@ ASSIGN_EFFORT = "low"
 DECLINED_STOP_REASONS = ("refusal", "max_tokens")
 # The stop reason call_model() reports when the request itself failed.
 ERROR_STOP_REASON = "error"
-# What an assign batch counts as when the run's deadline passed before it was sent. It is never a
-# run's outcome: a run that skips too many batches fails with MODEL_FAILED.
+# What an assign batch counts as when too little of the run's time was left to send it. It is never
+# a run's outcome: a run that skips too many batches fails with MODEL_FAILED.
 NOT_SENT = "not_sent"
 # A declined request is retried on a fallback model the API picks for the kind of decline.
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
-# The SDK's own defaults, ten minutes a request and two retries, let one request outlast the task's
-# TIME_LIMIT in apps/reorganize/tasks.py. Five minutes is about how long the model takes to write
-# MAX_TOKENS, and an answer that reaches MAX_TOKENS is declined anyway. One retry still covers a
-# dropped connection or an overloaded server.
+# The most a call waits for its answer and the most times it is retried, which it gets while the
+# run has time for them (call_limits). The SDK's own defaults, ten minutes a request and two
+# retries, let one request outlast the task's TIME_LIMIT in apps/reorganize/tasks.py. Five minutes
+# is about how long the model takes to write MAX_TOKENS, and an answer that reaches MAX_TOKENS is
+# declined anyway. One retry still covers a dropped connection or an overloaded server.
 REQUEST_TIMEOUT = 300
 REQUEST_RETRIES = 1
+# How long each attempt may spend connecting before its wait for the answer starts, the SDK's own
+# default.
+CONNECT_TIMEOUT = 5
+# The longest the SDK waits before a retry. It follows a server's retry-after of up to a minute
+# (_calculate_retry_timeout in anthropic/_base_client.py).
+RETRY_WAIT = 60
+# The shortest wait for its answer a call is sent with, since a shorter one would cut off answers
+# the model is still writing. A call with less time left than one such attempt is not sent.
+MIN_ANSWER_TIMEOUT = 120
 
 # Incoming newsletters are filed into a top-level folder of exactly this name, which apps/newsletters/
 # models.py creates when it is missing, so the model never renames, nests or merges it away.
@@ -91,11 +101,16 @@ def generate_proposal(
 
     `level` is "tidy", "reorganize" or "fresh". `locks` is {"keep": [...], "skip": [...]} as
     apps/reorganize/plan.py takes it. `progress(step, done, total)`, when given, is called as the work
-    goes, with `done` rising to `total`. `model_call(system, content, schema, effort)` is call_model()
-    unless a caller passes its own. `revision`, for a revision of an earlier proposal, is
-    {"answer": the earlier run's answer, "request": what the reader asks to change}. `deadline`,
-    when given, is the `clock()` reading from which no assign call is sent. Each batch left unsent
-    counts as skipped, as a batch the model failed on does, and its sites get no move.
+    goes, with `done` rising to `total`. `model_call(system, content, schema, effort, timeout,
+    retries)` is call_model() unless a caller passes its own. `revision`, for a revision of an
+    earlier proposal, is {"answer": the earlier run's answer, "request": what the reader asks to
+    change}.
+
+    `deadline`, when given, is the `clock()` reading by which every model call must be back. Each
+    call is sent with a timeout and retries that fit the time left (call_limits), or not sent when
+    too little is left. An assign batch not sent counts as skipped, as a batch the model failed on
+    does, and its sites get no move. A design call not sent fails the run with MODEL_FAILED, as a
+    failed design call does.
 
     Returns {"code": READY, "proposal", "answer": {"targets", "assignments", "folders"}, "stats"},
     where the targets and assignments are what build_proposal() was given and "folders" maps each
@@ -133,6 +148,9 @@ def generate_proposal(
                 {"id": folder["key"], "path": folder_label(folder["path"])} for folder in view["folders"]
             ]
         else:
+            limits = run.limits()
+            if limits is None:
+                return {"code": MODEL_FAILED}
             shown = _even_sample(sites, DESIGN_SITE_LIMIT)
             earlier_targets = _earlier_targets(revision.get("answer"), view) if revision else None
             result = run.call(
@@ -142,6 +160,7 @@ def generate_proposal(
                 ),
                 prompts.DESIGN_SCHEMA,
                 DESIGN_EFFORT,
+                **limits,
             )
             failure, targets = _answer_entries(result, "targets")
             if failure:
@@ -270,16 +289,38 @@ def _earlier_targets(answer, view):
     return earlier
 
 
-def call_model(system, content, schema, effort):
+def call_limits(time_left):
+    """{"timeout", "retries"} for a call that must be back within `time_left` seconds, or None.
+
+    A call keeps as many of its REQUEST_RETRIES as fit with every attempt waiting at least
+    MIN_ANSWER_TIMEOUT for its answer. Its attempts share the time left evenly, up to REQUEST_TIMEOUT
+    each, after CONNECT_TIMEOUT for each connection and RETRY_WAIT before each retry, so all of them
+    together end in time. None means not even one attempt with MIN_ANSWER_TIMEOUT fits.
+    """
+    for retries in range(REQUEST_RETRIES, -1, -1):
+        attempts = retries + 1
+        per_attempt = (time_left - retries * RETRY_WAIT) / attempts - CONNECT_TIMEOUT
+        timeout = int(min(REQUEST_TIMEOUT, per_attempt))
+        if timeout >= MIN_ANSWER_TIMEOUT:
+            return {"timeout": timeout, "retries": retries}
+    return None
+
+
+def call_model(system, content, schema, effort, timeout=REQUEST_TIMEOUT, retries=REQUEST_RETRIES):
     """One request to ANTHROPIC_CHAT_MODEL whose answer is JSON matching `schema`.
 
     Returns {"data": the answer as a dict, or None, "stop_reason", "input_tokens", "output_tokens"}.
     A failed request has stop_reason ERROR_STOP_REASON. A declined or cut off one has no data; a
-    partial answer is never parsed. The SDK retries rate limits, server errors and timeouts on its
-    own, REQUEST_RETRIES times.
+    partial answer is never parsed. Each attempt connects within CONNECT_TIMEOUT and waits up to
+    `timeout` seconds for the answer, and the SDK retries rate limits, server errors and timeouts on
+    its own, `retries` times.
     """
+    # A client made with its own timeout uses it as it is. The SDK works out a timeout of its own
+    # from max_tokens only for a client left at its default (Messages.create in anthropic 0.75).
     client = anthropic.Anthropic(
-        api_key=settings.ANTHROPIC_API_KEY, timeout=REQUEST_TIMEOUT, max_retries=REQUEST_RETRIES
+        api_key=settings.ANTHROPIC_API_KEY,
+        timeout=anthropic.Timeout(timeout, connect=CONNECT_TIMEOUT),
+        max_retries=retries,
     )
     try:
         response = client.messages.create(
@@ -356,8 +397,8 @@ class _Run:
         self.input_tokens = 0
         self.output_tokens = 0
 
-    def call(self, system, content, schema, effort):
-        result = self.model_call(system, content, schema, effort)
+    def call(self, system, content, schema, effort, timeout=REQUEST_TIMEOUT, retries=REQUEST_RETRIES):
+        result = self.model_call(system, content, schema, effort, timeout=timeout, retries=retries)
         input_tokens = _token_count(result.get("input_tokens"))
         output_tokens = _token_count(result.get("output_tokens"))
         with self.lock:
@@ -374,9 +415,9 @@ class _Run:
 
     def call_all(self, requests, step):
         """call() for each of `requests`, a list of (system, content, schema, effort), sent in order
-        with up to ASSIGN_WORKERS out at once, reporting `step` as each one answers. Returns the
-        results in the order of `requests`, with None for each one not sent because the run's
-        deadline had come.
+        with up to ASSIGN_WORKERS out at once and each with the limits() of the moment it is sent,
+        reporting `step` as each one answers. Returns the results in the order of `requests`, with
+        None for each one not sent because too little of the run's time was left.
 
         A call that raises fails the run as soon as it is seen: the requests not yet sent never
         are, and the calls still out are not waited for.
@@ -384,12 +425,18 @@ class _Run:
         results = [None] * len(requests)
         unsent = deque(enumerate(requests))
         out = {}
+        sending = True
         executor = ThreadPoolExecutor(max_workers=ASSIGN_WORKERS, thread_name_prefix="reorganize-assign")
         try:
             while unsent or out:
-                while unsent and len(out) < ASSIGN_WORKERS and self.in_time():
+                while sending and unsent and len(out) < ASSIGN_WORKERS:
+                    limits = self.limits()
+                    if limits is None:
+                        # The time left only shrinks, so no later request would fit either.
+                        sending = False
+                        break
                     index, request = unsent.popleft()
-                    out[executor.submit(self.call, *request)] = index
+                    out[executor.submit(self.call, *request, **limits)] = index
                 if not out:
                     break
                 answered, _ = wait(out, return_when=FIRST_COMPLETED)
@@ -398,16 +445,22 @@ class _Run:
                     self.report(step)
         finally:
             executor.shutdown(wait=False, cancel_futures=True)
-        for _ in unsent:
-            self.report(step)
+        if unsent:
+            # One report for them all, since each report is a MongoDB write and a published event in
+            # apps/reorganize/tasks.py, made just when the run is short of time.
+            self.report(step, len(unsent))
         return results
 
-    def in_time(self):
-        """Whether the run may still send a call, which it always may without a deadline."""
-        return self.deadline is None or self.clock() < self.deadline
+    def limits(self):
+        """The timeout and retries for a call sent now: call_limits() for the time left before the
+        run's deadline, or REQUEST_TIMEOUT and REQUEST_RETRIES without one. Read only from the
+        thread that runs generate_proposal(), so the clock is never read from a worker."""
+        if self.deadline is None:
+            return {"timeout": REQUEST_TIMEOUT, "retries": REQUEST_RETRIES}
+        return call_limits(self.deadline - self.clock())
 
-    def report(self, step):
-        self.done += 1
+    def report(self, step, count=1):
+        self.done += count
         if self.progress:
             self.progress(step, self.done, self.total)
 
