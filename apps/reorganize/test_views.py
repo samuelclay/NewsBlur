@@ -356,6 +356,22 @@ class Test_Decisions(ViewsTestCase):
         self.assertEqual(saved["decisions"]["moves"], expected)
         self.assertEqual(self.status()["proposal"]["decisions"]["moves"], expected)
 
+    def test_a_decision_is_refused_once_an_apply_has_claimed_the_proposal(self):
+        proposal = self.propose_ready()
+        save = MReorganizeProposal.change_decisions
+
+        def an_apply_claims_it_first(*args):
+            MReorganizeProposal.objects(id=proposal["id"]).update_one(set__status="applying")
+            return save(*args)
+
+        with patch.object(MReorganizeProposal, "change_decisions", side_effect=an_apply_claims_it_first):
+            refused = self.decide(
+                proposal["id"], {"moves": {move_id(proposal, self.gadgets): {"arrive": False}}}
+            )
+
+        self.assertEqual((refused["code"], refused.get("reason")), (-1, "already_applied"))
+        self.assertEqual(self.stored(proposal).decisions, {})
+
     def test_decisions_are_refused_while_the_proposal_is_working(self):
         started = self.post("propose", level="reorganize")["proposal"]
 

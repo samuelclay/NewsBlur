@@ -158,6 +158,14 @@ class FolderTree:
     def feed_ids(self):
         return {feed_id for folder in self.root.walk() for feed_id in folder.feeds()}
 
+    def feed_folder_paths(self):
+        """{feed id: the set of paths, as tuples, of the folders it sits in}, () for the top level."""
+        paths = {}
+        for folder in self.root.walk():
+            for feed_id in folder.feeds():
+                paths.setdefault(feed_id, set()).add(tuple(folder.path()))
+        return paths
+
     def feeds_in(self, path):
         """Feed ids directly in the folder at `path`, in stored order. KeyError if there is none."""
         folder = self._find(path)
