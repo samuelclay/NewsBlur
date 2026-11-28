@@ -418,6 +418,24 @@ msgid_plural "%(count)s selected"
 msgstr[0] "เลือกแล้ว %(count)s รายการ"
 
 #, python-format
+msgctxt "how many sites are currently chosen to be kept, a short status shown before anything is applied"
+msgid "%(count)s set to keep"
+msgid_plural "%(count)s set to keep"
+msgstr[0] "%(count)s เว็บไซต์ที่เลือกเก็บไว้"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be muted, a short status shown before anything is applied"
+msgid "%(count)s set to mute"
+msgid_plural "%(count)s set to mute"
+msgstr[0] "%(count)s เว็บไซต์ที่เลือกปิดเสียง"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be unsubscribed from, a short status shown before anything is applied"
+msgid "%(count)s set to unsubscribe"
+msgid_plural "%(count)s set to unsubscribe"
+msgstr[0] "%(count)s เว็บไซต์ที่เลือกยกเลิกการติดตาม"
+
+#, python-format
 msgid "%(count)s share"
 msgid_plural "%(count)s shares"
 msgstr[0] "แชร์ %(count)s ครั้ง"
@@ -2840,6 +2858,9 @@ msgstr "การแยกแต่ละรายการที่เลือ
 msgid "Each sender becomes its own feed, so you can train away the newsletters that overstay their welcome."
 msgstr "ผู้ส่งแต่ละรายจะกลายเป็นฟีดของตัวเอง คุณจึงฝึกระบบให้กรองจดหมายข่าวที่ส่งถี่เกินไปได้"
 
+msgid "Each site starts with a suggested choice."
+msgstr "แต่ละเว็บไซต์มีตัวเลือกแนะนำไว้ตั้งแต่แรก"
+
 msgid "Each tag gets its own RSS feed for sharing or piping into other tools"
 msgstr "แท็กแต่ละแท็กมีฟีด RSS ของตัวเองสำหรับแชร์หรือนำไปใช้กับเครื่องมืออื่น"
 
@@ -3187,12 +3208,15 @@ msgstr "ส่งคำค้นหาไม่สำเร็จ"
 msgid "Failed to subscribe"
 msgstr "สมัครรับข้อมูลไม่สำเร็จ"
 
-msgid "Failing to fetch, and it has never had a story."
-msgstr "ดึงข้อมูลไม่สำเร็จ และไม่เคยมีบทความ"
+msgctxt "the name of a group of sites whose feeds fail to load"
+msgid "Failing to fetch"
+msgstr "ดึงข้อมูลไม่สำเร็จ"
 
 #, python-format
-msgid "Failing to fetch. The last story was in %(month)s."
-msgstr "ดึงข้อมูลไม่สำเร็จ บทความล่าสุดอยู่ใน %(month)s."
+msgctxt "a short heading: the name of a group of sites whose feeds fail to load, then how many there are"
+msgid "Failing to fetch %(count)s"
+msgid_plural "Failing to fetch %(count)s"
+msgstr[0] "ดึงข้อมูลไม่สำเร็จ %(count)s"
 
 msgid "Fashion"
 msgstr "แฟชั่น"
@@ -3351,6 +3375,10 @@ msgstr "ตัวกรองไม่พบบทความใน %(context)s
 
 msgid "Filters found no stories in this view."
 msgstr "ตัวกรองไม่พบบทความในมุมมองนี้"
+
+msgctxt "a view of the review that shows every folder and site as they will be after applying"
+msgid "Final preview"
+msgstr "ตัวอย่างก่อนใช้จริง"
 
 msgid "Finance"
 msgstr "การเงิน"
@@ -4012,10 +4040,6 @@ msgid_plural "In %(count)s days, your premium trial ends and you'll return to Fr
 msgstr[0] "อีก %(count)s วัน ช่วงทดลองใช้ Premium จะสิ้นสุด แล้วคุณจะกลับไปใช้ Free"
 
 #, python-format
-msgid "In %(folder)s"
-msgstr "ใน %(folder)s"
-
-#, python-format
 msgid "In Gmail, go to %(settings_menu)s and click on %(add_button)s. Add your custom NewsBlur email address."
 msgstr "ใน Gmail ไปที่ %(settings_menu)s แล้วคลิก %(add_button)s เพิ่มที่อยู่อีเมล NewsBlur ของคุณ"
 
@@ -4303,9 +4327,6 @@ msgstr "ซ้าย"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "ไม่นำมาพิจารณา ไม่มีอะไรเปลี่ยนแปลงในโฟลเดอร์นี้"
-
-msgid "Let all go"
-msgstr "ยอมให้ทั้งหมดออกไป"
 
 msgid "Let it go"
 msgstr "ยอมให้ออกไป"
@@ -4738,6 +4759,11 @@ msgid "Move %(site)s to %(folder)s"
 msgstr "ย้าย %(site)s ไปยัง %(folder)s"
 
 #, python-format
+msgid "Move this %(count)s site"
+msgid_plural "Move these %(count)s sites"
+msgstr[0] "ย้ายเว็บไซต์นี้ %(count)s"
+
+#, python-format
 msgid "Move to %(folder)s"
 msgstr "ย้ายไปที่ %(folder)s"
 
@@ -5097,6 +5123,16 @@ msgstr "ไม่มีคำแนะนำให้รวม หมวดห�
 
 msgid "No merges to apply"
 msgstr "ไม่มีรายการรวมให้ดำเนินการ"
+
+msgctxt "the name of a group of sites that have stopped publishing"
+msgid "No new stories"
+msgstr "ไม่มีบทความใหม่"
+
+#, python-format
+msgctxt "a short heading: the name of a group of sites that have stopped publishing, then how many there are"
+msgid "No new stories %(count)s"
+msgid_plural "No new stories %(count)s"
+msgstr[0] "ไม่มีบทความใหม่ %(count)s"
 
 msgid "No newsletters found matching your filter."
 msgstr "ไม่พบจดหมายข่าวที่ตรงกับตัวกรองของคุณ"
@@ -7277,13 +7313,6 @@ msgstr "หยุดตัวอย่าง"
 msgid "Stop recording"
 msgstr "หยุดบันทึก"
 
-msgid ""
-"Stopped publishing or failing to fetch. Sites in locked folders are not flagged. Suggested mutes start "
-"selected. Unsubscribing always needs your click."
-msgstr ""
-"หยุดเผยแพร่หรือดึงข้อมูลไม่สำเร็จ เว็บไซต์ในโฟลเดอร์ที่ล็อกไว้จะไม่ถูกทำเครื่องหมาย "
-"รายการที่แนะนำให้ปิดเสียงจะถูกเลือกไว้ตั้งแต่ต้น การยกเลิกการติดตามต้องคลิกยืนยันเสมอ"
-
 msgid "Stories"
 msgstr "บทความ"
 
@@ -7532,12 +7561,6 @@ msgstr "ระดับการสมัครสมาชิก"
 
 msgid "Suggested questions"
 msgstr "คำถามที่แนะนำ"
-
-msgid "Suggested: mute."
-msgstr "แนะนำ: ปิดเสียง"
-
-msgid "Suggested: unsubscribe."
-msgstr "แนะนำ: ยกเลิกการติดตาม"
 
 msgid "Summarize"
 msgstr "สรุป"
@@ -8341,6 +8364,13 @@ msgstr "ไม่มีหมวดหมู่"
 
 msgid "Undo"
 msgstr "เลิกทำ"
+
+msgid ""
+"Undo brings back muted sites but not unsubscribed ones, which the backup email sent when you apply still "
+"lists."
+msgstr ""
+"การเลิกทำจะนำเว็บไซต์ที่ปิดเสียงกลับมา แต่จะไม่คืนสถานะการติดตามเว็บไซต์ที่ยกเลิกไปแล้ว "
+"ซึ่งยังมีรายชื่ออยู่ในอีเมลสำรองที่จะส่งให้เมื่อดำเนินการ"
 
 msgid "Undo puts your folders back as they were before it started."
 msgstr "ยกเลิกการทำจะทำให้โฟลเดอร์กลับไปเป็นเหมือนก่อนเริ่มดำเนินการ"

@@ -471,6 +471,27 @@ msgstr[0] "%(count)s dipilih"
 msgstr[1] "%(count)s dipilih"
 
 #, python-format
+msgctxt "how many sites are currently chosen to be kept, a short status shown before anything is applied"
+msgid "%(count)s set to keep"
+msgid_plural "%(count)s set to keep"
+msgstr[0] "%(count)s situs akan dipertahankan"
+msgstr[1] "%(count)s situs akan dipertahankan"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be muted, a short status shown before anything is applied"
+msgid "%(count)s set to mute"
+msgid_plural "%(count)s set to mute"
+msgstr[0] "%(count)s situs akan dibisukan"
+msgstr[1] "%(count)s situs akan dibisukan"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be unsubscribed from, a short status shown before anything is applied"
+msgid "%(count)s set to unsubscribe"
+msgid_plural "%(count)s set to unsubscribe"
+msgstr[0] "%(count)s situs akan berhenti berlangganan"
+msgstr[1] "%(count)s situs akan berhenti berlangganan"
+
+#, python-format
 msgid "%(count)s share"
 msgid_plural "%(count)s shares"
 msgstr[0] "%(count)s kali dibagikan"
@@ -2967,6 +2988,9 @@ msgstr ""
 "Setiap pengirim menjadi feed tersendiri, sehingga Anda dapat melatih sistem agar mengabaikan buletin email "
 "yang terlalu sering dikirim."
 
+msgid "Each site starts with a suggested choice."
+msgstr "Setiap situs memiliki pilihan yang disarankan."
+
 msgid "Each tag gets its own RSS feed for sharing or piping into other tools"
 msgstr "Setiap tag memiliki feed RSS tersendiri untuk dibagikan atau disalurkan ke alat lain"
 
@@ -3321,12 +3345,16 @@ msgstr "Gagal mengirim kueri"
 msgid "Failed to subscribe"
 msgstr "Gagal berlangganan"
 
-msgid "Failing to fetch, and it has never had a story."
-msgstr "Gagal diambil dan belum pernah memiliki artikel."
+msgctxt "the name of a group of sites whose feeds fail to load"
+msgid "Failing to fetch"
+msgstr "Gagal dimuat"
 
 #, python-format
-msgid "Failing to fetch. The last story was in %(month)s."
-msgstr "Gagal mengambil data. Artikel terakhir berasal dari %(month)s."
+msgctxt "a short heading: the name of a group of sites whose feeds fail to load, then how many there are"
+msgid "Failing to fetch %(count)s"
+msgid_plural "Failing to fetch %(count)s"
+msgstr[0] "%(count)s situs gagal dimuat"
+msgstr[1] "%(count)s situs gagal dimuat"
 
 msgid "Fashion"
 msgstr "Mode"
@@ -3487,6 +3515,10 @@ msgstr "Filter tidak menemukan artikel di %(context)s."
 
 msgid "Filters found no stories in this view."
 msgstr "Filter tidak menemukan artikel di tampilan ini."
+
+msgctxt "a view of the review that shows every folder and site as they will be after applying"
+msgid "Final preview"
+msgstr "Pratinjau akhir"
 
 msgid "Finance"
 msgstr "Keuangan"
@@ -4156,10 +4188,6 @@ msgstr[0] "Dalam %(count)s hari, uji coba premium Anda berakhir dan Anda akan ke
 msgstr[1] "Dalam %(count)s hari, uji coba Premium Anda berakhir dan Anda akan kembali ke paket Gratis"
 
 #, python-format
-msgid "In %(folder)s"
-msgstr "Di %(folder)s"
-
-#, python-format
 msgid "In Gmail, go to %(settings_menu)s and click on %(add_button)s. Add your custom NewsBlur email address."
 msgstr "Di Gmail, buka %(settings_menu)s lalu klik %(add_button)s. Tambahkan alamat email NewsBlur khusus Anda."
 
@@ -4451,9 +4479,6 @@ msgstr "Kiri"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "Dikecualikan. Tidak ada yang berubah di folder ini."
-
-msgid "Let all go"
-msgstr "Biarkan semuanya pindah"
 
 msgid "Let it go"
 msgstr "Biarkan pindah"
@@ -4895,6 +4920,12 @@ msgid "Move %(site)s to %(folder)s"
 msgstr "Pindahkan %(site)s ke %(folder)s"
 
 #, python-format
+msgid "Move this %(count)s site"
+msgid_plural "Move these %(count)s sites"
+msgstr[0] "Pindahkan %(count)s situs ini"
+msgstr[1] "Pindahkan %(count)s situs ini"
+
+#, python-format
 msgid "Move to %(folder)s"
 msgstr "Pindahkan ke %(folder)s"
 
@@ -5255,6 +5286,17 @@ msgstr "Tidak ada saran penggabungan. Kategori dianalisis berdasarkan kemiripann
 
 msgid "No merges to apply"
 msgstr "Tidak ada penggabungan yang perlu diterapkan"
+
+msgctxt "the name of a group of sites that have stopped publishing"
+msgid "No new stories"
+msgstr "Tidak ada artikel baru"
+
+#, python-format
+msgctxt "a short heading: the name of a group of sites that have stopped publishing, then how many there are"
+msgid "No new stories %(count)s"
+msgid_plural "No new stories %(count)s"
+msgstr[0] "Artikel baru %(count)s"
+msgstr[1] "Artikel baru %(count)s"
 
 msgid "No newsletters found matching your filter."
 msgstr "Tidak ada buletin yang cocok dengan filter Anda."
@@ -7482,13 +7524,6 @@ msgstr "Hentikan pratinjau"
 msgid "Stop recording"
 msgstr "Hentikan perekaman"
 
-msgid ""
-"Stopped publishing or failing to fetch. Sites in locked folders are not flagged. Suggested mutes start "
-"selected. Unsubscribing always needs your click."
-msgstr ""
-"Berhenti menerbitkan atau gagal diambil. Situs dalam folder terkunci tidak ditandai. Saran untuk membisukan"
-" dipilih secara default. Anda harus mengeklik untuk berhenti berlangganan."
-
 msgid "Stories"
 msgstr "Artikel"
 
@@ -7743,12 +7778,6 @@ msgstr "Tingkatan langganan"
 
 msgid "Suggested questions"
 msgstr "Pertanyaan yang disarankan"
-
-msgid "Suggested: mute."
-msgstr "Saran: bisukan."
-
-msgid "Suggested: unsubscribe."
-msgstr "Saran: berhenti berlangganan."
 
 msgid "Summarize"
 msgstr "Ringkas"
@@ -8572,6 +8601,13 @@ msgstr "Tanpa kategori"
 
 msgid "Undo"
 msgstr "Urungkan"
+
+msgid ""
+"Undo brings back muted sites but not unsubscribed ones, which the backup email sent when you apply still "
+"lists."
+msgstr ""
+"Urungkan akan mengembalikan situs yang dibisukan, tetapi tidak situs yang dihentikan langganannya. Daftar "
+"situs tersebut tetap tercantum dalam email cadangan yang dikirim saat Anda menerapkan perubahan."
 
 msgid "Undo puts your folders back as they were before it started."
 msgstr "Urungkan untuk mengembalikan folder Anda seperti sebelum proses dimulai."

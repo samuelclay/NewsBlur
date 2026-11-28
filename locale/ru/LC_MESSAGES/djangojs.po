@@ -525,6 +525,30 @@ msgstr[1] "Выбрано: %(count)s"
 msgstr[2] "Выбрано: %(count)s"
 
 #, python-format
+msgctxt "how many sites are currently chosen to be kept, a short status shown before anything is applied"
+msgid "%(count)s set to keep"
+msgid_plural "%(count)s set to keep"
+msgstr[0] "%(count)s сайт — оставить"
+msgstr[1] "%(count)s сайта — оставить"
+msgstr[2] "%(count)s сайтов — оставить"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be muted, a short status shown before anything is applied"
+msgid "%(count)s set to mute"
+msgid_plural "%(count)s set to mute"
+msgstr[0] "%(count)s сайт — отключить"
+msgstr[1] "%(count)s сайта — отключить"
+msgstr[2] "%(count)s сайтов — отключить"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be unsubscribed from, a short status shown before anything is applied"
+msgid "%(count)s set to unsubscribe"
+msgid_plural "%(count)s set to unsubscribe"
+msgstr[0] "%(count)s сайт — отписаться"
+msgstr[1] "%(count)s сайта — отписаться"
+msgstr[2] "%(count)s сайтов — отписаться"
+
+#, python-format
 msgid "%(count)s share"
 msgid_plural "%(count)s shares"
 msgstr[0] "%(count)s публикация"
@@ -3086,6 +3110,9 @@ msgstr "Для каждого выбранного раздела нужно у�
 msgid "Each sender becomes its own feed, so you can train away the newsletters that overstay their welcome."
 msgstr "Для каждого отправителя создаётся отдельная лента, поэтому надоевшие рассылки можно скрыть обучением."
 
+msgid "Each site starts with a suggested choice."
+msgstr "Для каждого сайта уже выбран рекомендуемый вариант."
+
 msgid "Each tag gets its own RSS feed for sharing or piping into other tools"
 msgstr "Для каждого тега создаётся отдельная RSS-лента — ею можно делиться или передавать её в другие инструменты"
 
@@ -3441,12 +3468,17 @@ msgstr "Не удалось выполнить запрос"
 msgid "Failed to subscribe"
 msgstr "Не удалось подписаться"
 
-msgid "Failing to fetch, and it has never had a story."
-msgstr "Не удаётся получить данные, и у сайта никогда не было статей."
+msgctxt "the name of a group of sites whose feeds fail to load"
+msgid "Failing to fetch"
+msgstr "Не удаётся загрузить"
 
 #, python-format
-msgid "Failing to fetch. The last story was in %(month)s."
-msgstr "Не удаётся загрузить данные. Последняя статья была опубликована в %(month)s."
+msgctxt "a short heading: the name of a group of sites whose feeds fail to load, then how many there are"
+msgid "Failing to fetch %(count)s"
+msgid_plural "Failing to fetch %(count)s"
+msgstr[0] "Не удаётся загрузить %(count)s"
+msgstr[1] "Не удаётся загрузить %(count)s"
+msgstr[2] "Не удаётся загрузить %(count)s"
 
 msgid "Fashion"
 msgstr "Мода"
@@ -3605,6 +3637,10 @@ msgstr "Фильтры не нашли статей в %(context)s."
 
 msgid "Filters found no stories in this view."
 msgstr "Фильтры не нашли статей в этом представлении."
+
+msgctxt "a view of the review that shows every folder and site as they will be after applying"
+msgid "Final preview"
+msgstr "Итоговый предварительный просмотр"
 
 msgid "Finance"
 msgstr "Финансы"
@@ -4278,10 +4314,6 @@ msgstr[1] "Через %(count)s дня пробный период Premium за�
 msgstr[2] "Через %(count)s дней пробный период Premium закончится, и вы вернётесь на бесплатный тариф"
 
 #, python-format
-msgid "In %(folder)s"
-msgstr "Через %(folder)s"
-
-#, python-format
 msgid "In Gmail, go to %(settings_menu)s and click on %(add_button)s. Add your custom NewsBlur email address."
 msgstr ""
 "В Gmail перейдите в %(settings_menu)s и нажмите %(add_button)s. Добавьте свой адрес электронной почты "
@@ -4577,9 +4609,6 @@ msgstr "Слева"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "Пропустить. В этой папке ничего не изменится."
-
-msgid "Let all go"
-msgstr "Разрешить всем уйти"
 
 msgid "Let it go"
 msgstr "Разрешить уйти"
@@ -5028,6 +5057,13 @@ msgid "Move %(site)s to %(folder)s"
 msgstr "Переместить %(site)s в %(folder)s"
 
 #, python-format
+msgid "Move this %(count)s site"
+msgid_plural "Move these %(count)s sites"
+msgstr[0] "Переместить этот сайт %(count)s"
+msgstr[1] "Переместить эти %(count)s сайта"
+msgstr[2] "Переместить эти %(count)s сайтов"
+
+#, python-format
 msgid "Move to %(folder)s"
 msgstr "Переместить в %(folder)s"
 
@@ -5389,6 +5425,18 @@ msgstr "Подходящих вариантов объединения нет. �
 
 msgid "No merges to apply"
 msgstr "Нет объединений для применения"
+
+msgctxt "the name of a group of sites that have stopped publishing"
+msgid "No new stories"
+msgstr "Нет новых статей"
+
+#, python-format
+msgctxt "a short heading: the name of a group of sites that have stopped publishing, then how many there are"
+msgid "No new stories %(count)s"
+msgid_plural "No new stories %(count)s"
+msgstr[0] "Нет новых статей %(count)s"
+msgstr[1] "Нет новых статей %(count)s"
+msgstr[2] "Нет новых статей %(count)s"
 
 msgid "No newsletters found matching your filter."
 msgstr "Рассылки, соответствующие фильтру, не найдены."
@@ -7649,13 +7697,6 @@ msgstr "Остановить предпрослушивание"
 msgid "Stop recording"
 msgstr "Остановить запись"
 
-msgid ""
-"Stopped publishing or failing to fetch. Sites in locked folders are not flagged. Suggested mutes start "
-"selected. Unsubscribing always needs your click."
-msgstr ""
-"Перестали публиковать статьи или не удаётся получить данные. Сайты в заблокированных папках не помечаются. "
-"Предлагаемые отключения уже выбраны. Для отмены подписки всё равно потребуется ваше подтверждение."
-
 msgid "Stories"
 msgstr "Статьи"
 
@@ -7910,12 +7951,6 @@ msgstr "Уровни подписки"
 
 msgid "Suggested questions"
 msgstr "Рекомендуемые вопросы"
-
-msgid "Suggested: mute."
-msgstr "Предлагаемое действие: отключить."
-
-msgid "Suggested: unsubscribe."
-msgstr "Предлагаемое действие: отменить подписку."
 
 msgid "Summarize"
 msgstr "Сделать краткое изложение"
@@ -8743,6 +8778,13 @@ msgstr "Без категории"
 
 msgid "Undo"
 msgstr "Отменить"
+
+msgid ""
+"Undo brings back muted sites but not unsubscribed ones, which the backup email sent when you apply still "
+"lists."
+msgstr ""
+"Отмена возвращает отключённые сайты, но не восстанавливает подписку на отписанные. В письме с резервной "
+"копией, которое придёт после применения изменений, они всё ещё будут перечислены."
 
 msgid "Undo puts your folders back as they were before it started."
 msgstr "Отмена вернёт папки в исходное состояние."

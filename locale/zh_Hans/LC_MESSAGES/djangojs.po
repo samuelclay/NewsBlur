@@ -418,6 +418,24 @@ msgid_plural "%(count)s selected"
 msgstr[0] "已选择 %(count)s 项"
 
 #, python-format
+msgctxt "how many sites are currently chosen to be kept, a short status shown before anything is applied"
+msgid "%(count)s set to keep"
+msgid_plural "%(count)s set to keep"
+msgstr[0] "%(count)s 个网站将保留"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be muted, a short status shown before anything is applied"
+msgid "%(count)s set to mute"
+msgid_plural "%(count)s set to mute"
+msgstr[0] "%(count)s 个网站将被屏蔽"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be unsubscribed from, a short status shown before anything is applied"
+msgid "%(count)s set to unsubscribe"
+msgid_plural "%(count)s set to unsubscribe"
+msgstr[0] "%(count)s 个网站将取消订阅"
+
+#, python-format
 msgid "%(count)s share"
 msgid_plural "%(count)s shares"
 msgstr[0] "%(count)s 次分享"
@@ -2810,6 +2828,9 @@ msgstr "每个选定的拆分都需要名称和至少一篇文章"
 msgid "Each sender becomes its own feed, so you can train away the newsletters that overstay their welcome."
 msgstr "每个发件人都会成为一个独立订阅源，你可以通过训练过滤掉那些没完没了的邮件简报。"
 
+msgid "Each site starts with a suggested choice."
+msgstr "每个网站都会默认选中一个建议选项。"
+
 msgid "Each tag gets its own RSS feed for sharing or piping into other tools"
 msgstr "每个标签都有专属 RSS 源，可用于分享或接入其他工具"
 
@@ -3155,12 +3176,15 @@ msgstr "提交查询失败"
 msgid "Failed to subscribe"
 msgstr "订阅失败"
 
-msgid "Failing to fetch, and it has never had a story."
-msgstr "获取失败，而且从未有过文章。"
+msgctxt "the name of a group of sites whose feeds fail to load"
+msgid "Failing to fetch"
+msgstr "抓取失败"
 
 #, python-format
-msgid "Failing to fetch. The last story was in %(month)s."
-msgstr "获取失败。上篇文章发布于 %(month)s。"
+msgctxt "a short heading: the name of a group of sites whose feeds fail to load, then how many there are"
+msgid "Failing to fetch %(count)s"
+msgid_plural "Failing to fetch %(count)s"
+msgstr[0] "抓取失败 %(count)s"
 
 msgid "Fashion"
 msgstr "时尚"
@@ -3319,6 +3343,10 @@ msgstr "筛选条件未能在 %(context)s 中找到文章。"
 
 msgid "Filters found no stories in this view."
 msgstr "筛选条件未在此视图中找到任何文章。"
+
+msgctxt "a view of the review that shows every folder and site as they will be after applying"
+msgid "Final preview"
+msgstr "最终预览"
 
 msgid "Finance"
 msgstr "金融"
@@ -3974,10 +4002,6 @@ msgid_plural "In %(count)s days, your premium trial ends and you'll return to Fr
 msgstr[0] "再过 %(count)s 天，你的高级版试用期将结束，届时将恢复为免费版"
 
 #, python-format
-msgid "In %(folder)s"
-msgstr "位于 %(folder)s"
-
-#, python-format
 msgid "In Gmail, go to %(settings_menu)s and click on %(add_button)s. Add your custom NewsBlur email address."
 msgstr "在 Gmail 中，前往 %(settings_menu)s 并点击 %(add_button)s。添加你的自定义 NewsBlur 邮箱地址。"
 
@@ -4261,9 +4285,6 @@ msgstr "左侧"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "未纳入。此文件夹中的内容不会更改。"
-
-msgid "Let all go"
-msgstr "全部移出"
 
 msgid "Let it go"
 msgstr "移出"
@@ -4692,6 +4713,11 @@ msgid "Move %(site)s to %(folder)s"
 msgstr "将 %(site)s 移至 %(folder)s"
 
 #, python-format
+msgid "Move this %(count)s site"
+msgid_plural "Move these %(count)s sites"
+msgstr[0] "移动这 %(count)s 个网站"
+
+#, python-format
 msgid "Move to %(folder)s"
 msgstr "移动到 %(folder)s"
 
@@ -5049,6 +5075,16 @@ msgstr "没有可用的合并建议。系统会分析分类之间的相似度。
 
 msgid "No merges to apply"
 msgstr "没有要应用的合并"
+
+msgctxt "the name of a group of sites that have stopped publishing"
+msgid "No new stories"
+msgstr "没有新文章"
+
+#, python-format
+msgctxt "a short heading: the name of a group of sites that have stopped publishing, then how many there are"
+msgid "No new stories %(count)s"
+msgid_plural "No new stories %(count)s"
+msgstr[0] "没有新文章 %(count)s"
 
 msgid "No newsletters found matching your filter."
 msgstr "没有找到符合筛选条件的简报。"
@@ -7215,11 +7251,6 @@ msgstr "停止试听"
 msgid "Stop recording"
 msgstr "停止录制"
 
-msgid ""
-"Stopped publishing or failing to fetch. Sites in locked folders are not flagged. Suggested mutes start "
-"selected. Unsubscribing always needs your click."
-msgstr "已停止发布或获取失败的网站。锁定文件夹中的网站不会被标记。建议屏蔽的网站默认处于选中状态。取消订阅始终需要你点击确认。"
-
 msgid "Stories"
 msgstr "文章"
 
@@ -7468,12 +7499,6 @@ msgstr "订阅等级"
 
 msgid "Suggested questions"
 msgstr "建议问题"
-
-msgid "Suggested: mute."
-msgstr "建议：屏蔽。"
-
-msgid "Suggested: unsubscribe."
-msgstr "建议：取消订阅。"
 
 msgid "Summarize"
 msgstr "生成摘要"
@@ -8249,6 +8274,11 @@ msgstr "未分类"
 
 msgid "Undo"
 msgstr "撤销"
+
+msgid ""
+"Undo brings back muted sites but not unsubscribed ones, which the backup email sent when you apply still "
+"lists."
+msgstr "撤销操作可以恢复已屏蔽的网站，但无法恢复已取消订阅的网站。应用更改时发送的备份电子邮件中仍会列出已取消订阅的网站。"
 
 msgid "Undo puts your folders back as they were before it started."
 msgstr "撤销会将你的文件夹恢复到操作开始前的状态。"

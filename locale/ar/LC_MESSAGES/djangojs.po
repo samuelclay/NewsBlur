@@ -684,6 +684,39 @@ msgstr[4] "تم تحديد %(count)s"
 msgstr[5] "تم تحديد %(count)s"
 
 #, python-format
+msgctxt "how many sites are currently chosen to be kept, a short status shown before anything is applied"
+msgid "%(count)s set to keep"
+msgid_plural "%(count)s set to keep"
+msgstr[0] "تم تحديد %(count)s للإبقاء عليه"
+msgstr[1] "تم تحديد موقع واحد للإبقاء عليه: %(count)s"
+msgstr[2] "تم تحديد موقعين للإبقاء عليهما: %(count)s"
+msgstr[3] "تم تحديد %(count)s مواقع للإبقاء عليها"
+msgstr[4] "تم تحديد %(count)s موقعًا للإبقاء عليها"
+msgstr[5] "تم تحديد %(count)s موقع للإبقاء عليها"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be muted, a short status shown before anything is applied"
+msgid "%(count)s set to mute"
+msgid_plural "%(count)s set to mute"
+msgstr[0] "تم تحديد %(count)s للكتم"
+msgstr[1] "تم تحديد موقع واحد للكتم: %(count)s"
+msgstr[2] "تم تحديد موقعين للكتم: %(count)s"
+msgstr[3] "تم تحديد %(count)s مواقع للكتم"
+msgstr[4] "تم تحديد %(count)s موقعًا للكتم"
+msgstr[5] "تم تحديد %(count)s موقع للكتم"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be unsubscribed from, a short status shown before anything is applied"
+msgid "%(count)s set to unsubscribe"
+msgid_plural "%(count)s set to unsubscribe"
+msgstr[0] "تم تحديد %(count)s لإلغاء الاشتراك"
+msgstr[1] "تم تحديد موقع واحد لإلغاء الاشتراك: %(count)s"
+msgstr[2] "تم تحديد موقعين لإلغاء الاشتراك: %(count)s"
+msgstr[3] "تم تحديد %(count)s مواقع لإلغاء الاشتراك"
+msgstr[4] "تم تحديد %(count)s موقعًا لإلغاء الاشتراك"
+msgstr[5] "تم تحديد %(count)s موقع لإلغاء الاشتراك"
+
+#, python-format
 msgid "%(count)s share"
 msgid_plural "%(count)s shares"
 msgstr[0] "%(count)s مشاركة"
@@ -3393,6 +3426,9 @@ msgstr "يجب تسمية كل تقسيم محدد وأن يحتوي على قص
 msgid "Each sender becomes its own feed, so you can train away the newsletters that overstay their welcome."
 msgstr "يصبح كل مُرسِل خلاصةً مستقلة، لتتمكن من تدريب النظام على استبعاد النشرات الإخبارية التي تطيل بقاءها."
 
+msgid "Each site starts with a suggested choice."
+msgstr "يبدأ كل موقع بخيار مقترح."
+
 msgid "Each tag gets its own RSS feed for sharing or piping into other tools"
 msgstr "يحصل كل وسم على خلاصة RSS خاصة به لمشاركتها أو تمريرها إلى أدوات أخرى"
 
@@ -3747,12 +3783,20 @@ msgstr "تعذّر إرسال الاستعلام"
 msgid "Failed to subscribe"
 msgstr "تعذّر الاشتراك"
 
-msgid "Failing to fetch, and it has never had a story."
-msgstr "تعذّر جلب الموقع، ولم يسبق أن احتوى على قصة."
+msgctxt "the name of a group of sites whose feeds fail to load"
+msgid "Failing to fetch"
+msgstr "تعذّر الجلب"
 
 #, python-format
-msgid "Failing to fetch. The last story was in %(month)s."
-msgstr "تعذّر الجلب. كانت آخر قصة في %(month)s."
+msgctxt "a short heading: the name of a group of sites whose feeds fail to load, then how many there are"
+msgid "Failing to fetch %(count)s"
+msgid_plural "Failing to fetch %(count)s"
+msgstr[0] "تعذّر جلب %(count)s"
+msgstr[1] "تعذّر جلب موقع واحد: %(count)s"
+msgstr[2] "تعذّر جلب موقعين: %(count)s"
+msgstr[3] "تعذّر جلب %(count)s مواقع"
+msgstr[4] "تعذّر جلب %(count)s موقعًا"
+msgstr[5] "تعذّر جلب %(count)s موقع"
 
 msgid "Fashion"
 msgstr "الموضة"
@@ -3911,6 +3955,10 @@ msgstr "لم تعثر عوامل التصفية على أي قصص في %(contex
 
 msgid "Filters found no stories in this view."
 msgstr "لم تعثر الفلاتر على أي قصص في هذا العرض."
+
+msgctxt "a view of the review that shows every folder and site as they will be after applying"
+msgid "Final preview"
+msgstr "المعاينة النهائية"
 
 msgid "Finance"
 msgstr "التمويل"
@@ -4592,10 +4640,6 @@ msgstr[4] "خلال %(count)s يومًا، تنتهي فترة Premium التج�
 msgstr[5] "خلال %(count)s يوم، تنتهي فترة Premium التجريبية وتعود إلى الخطة المجانية"
 
 #, python-format
-msgid "In %(folder)s"
-msgstr "في %(folder)s"
-
-#, python-format
 msgid "In Gmail, go to %(settings_menu)s and click on %(add_button)s. Add your custom NewsBlur email address."
 msgstr "في Gmail، انتقل إلى %(settings_menu)s وانقر على %(add_button)s. أضف عنوان بريدك الإلكتروني المخصص NewsBlur."
 
@@ -4893,9 +4937,6 @@ msgstr "يسار"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "تم الاستبعاد. لن يتغير شيء في هذا المجلد."
-
-msgid "Let all go"
-msgstr "السماح بمغادرتها كلها"
 
 msgid "Let it go"
 msgstr "السماح له بالمغادرة"
@@ -5363,6 +5404,16 @@ msgid "Move %(site)s to %(folder)s"
 msgstr "نقل %(site)s إلى %(folder)s"
 
 #, python-format
+msgid "Move this %(count)s site"
+msgid_plural "Move these %(count)s sites"
+msgstr[0] "نقل %(count)s من المواقع"
+msgstr[1] "نقل هذا الموقع (%(count)s)"
+msgstr[2] "نقل هذين الموقعين (%(count)s)"
+msgstr[3] "نقل %(count)s من المواقع"
+msgstr[4] "نقل %(count)s من المواقع"
+msgstr[5] "نقل %(count)s من المواقع"
+
+#, python-format
 msgid "Move to %(folder)s"
 msgstr "نقل إلى %(folder)s"
 
@@ -5727,6 +5778,21 @@ msgstr "لا تتوفر اقتراحات للدمج. يجري تحليل الف�
 
 msgid "No merges to apply"
 msgstr "لا توجد عمليات دمج لتطبيقها"
+
+msgctxt "the name of a group of sites that have stopped publishing"
+msgid "No new stories"
+msgstr "لا توجد قصص جديدة"
+
+#, python-format
+msgctxt "a short heading: the name of a group of sites that have stopped publishing, then how many there are"
+msgid "No new stories %(count)s"
+msgid_plural "No new stories %(count)s"
+msgstr[0] "لا توجد قصص جديدة %(count)s"
+msgstr[1] "لا توجد قصة جديدة %(count)s"
+msgstr[2] "لا توجد قصتان جديدتان %(count)s"
+msgstr[3] "لا توجد قصص جديدة %(count)s"
+msgstr[4] "لا توجد قصة جديدة %(count)s"
+msgstr[5] "لا توجد قصة جديدة %(count)s"
 
 msgid "No newsletters found matching your filter."
 msgstr "لم يتم العثور على نشرات إخبارية تطابق الفلتر."
@@ -8030,13 +8096,6 @@ msgstr "إيقاف المعاينة"
 msgid "Stop recording"
 msgstr "إيقاف التسجيل"
 
-msgid ""
-"Stopped publishing or failing to fetch. Sites in locked folders are not flagged. Suggested mutes start "
-"selected. Unsubscribing always needs your click."
-msgstr ""
-"توقفت عن النشر أو تعذّر جلب محتوياتها. لا تُعلَّم المواقع الموجودة في المجلدات المقفلة. تكون اقتراحات الكتم"
-" محددة مسبقًا. ولا يُلغى الاشتراك إلا بنقرك."
-
 msgid "Stories"
 msgstr "القصص"
 
@@ -8295,12 +8354,6 @@ msgstr "مستويات الاشتراك"
 
 msgid "Suggested questions"
 msgstr "أسئلة مقترحة"
-
-msgid "Suggested: mute."
-msgstr "مقترح: كتم."
-
-msgid "Suggested: unsubscribe."
-msgstr "يُقترح إلغاء الاشتراك."
 
 msgid "Summarize"
 msgstr "لخّص"
@@ -9125,6 +9178,13 @@ msgstr "غير مصنّف"
 
 msgid "Undo"
 msgstr "تراجع"
+
+msgid ""
+"Undo brings back muted sites but not unsubscribed ones, which the backup email sent when you apply still "
+"lists."
+msgstr ""
+"يعيد التراجع المواقع المكتومة، لكنه لا يعيد الاشتراك في المواقع التي ألغيت الاشتراك فيها. وتظل هذه المواقع "
+"مدرجة في رسالة البريد الإلكتروني الاحتياطية التي تُرسل عند التطبيق."
 
 msgid "Undo puts your folders back as they were before it started."
 msgstr "يعيدك التراجع إلى حالة مجلداتك قبل بدء العملية."

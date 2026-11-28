@@ -77,6 +77,12 @@ _.extend(NEWSBLUR.ReaderOrganizerAI, {
     // UNDO_DAYS in apps/reorganize/apply.py: how long an applied proposal can be undone.
     UNDO_DAYS: 30,
 
+    // The groups the review shows dead sites in, by the `cause` apps/reorganize/sites.py gives them.
+    DEAD_GROUPS: ['failing', 'quiet'],
+
+    // What a dead site can be set to, in the order its buttons and the Dead sites segments show.
+    DEAD_ACTIONS: ['keep', 'mute', 'unsubscribe'],
+
     OUTCOME_CLASSES: 'NB-organizer-ai-row-move NB-organizer-ai-row-both NB-organizer-ai-row-ask NB-organizer-ai-row-stay'
 
 });
@@ -180,9 +186,11 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
         return 'move';
     };
 
+    // The reader's choice, else the entry's suggestion, so a suggested unsubscribe starts selected
+    // just as a suggested mute does.
     var dead_action = function (entry, decision) {
         if (_.contains(DEAD_ACTIONS, decision)) return decision;
-        return entry.suggest == 'mute' ? 'mute' : null;
+        return entry.suggest == 'mute' || entry.suggest == 'unsubscribe' ? entry.suggest : null;
     };
 
     // New folder keys whose create, or the create of a new folder around them, is rejected or missing.
@@ -384,12 +392,14 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
     //   moves:   {id: {outcome, offered, happens}}
     //   ops:     {id: {approved, offered, happens, reason}}
     //   dead:    {id: {action, offered}}
-    //   folders: [{id, key, name_before, name_after, place, before, after, arrivals, exists, fate, lock}]
+    //   folders: [{id, key, name_before, name_after, place, before, after, arrivals, exists, fate, lock,
+    //            feeds, arrived}]
     //            for the top level, every folder and every new folder, where `id` is
     //            JSON.stringify(original path) or the new folder's key, `place` its path after the
     //            changes (or where it was when it went), and `fate` null, "merged", "removed",
     //            "rejected" or "unplaced". A new folder with nothing in it is never made, so its fate
-    //            is "unplaced".
+    //            is "unplaced". `feeds` are the feed ids the folder holds after the changes, in stored
+    //            order, and `arrived` those of them a move or copy put there.
     //   folder_ids: {proposal folder key: id}
     // `offered` is false for an item the locks or the folders as they are now rule out, which the
     // review leaves off the screen: moves out of a folder left out, moves and changes involving a
@@ -763,7 +773,9 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
                 arrivals: arriving,
                 exists: is_attached,
                 fate: fate,
-                lock: is_original ? info[folder.id].lock : null
+                lock: is_original ? info[folder.id].lock : null,
+                feeds: is_attached ? folder.feeds.slice() : [],
+                arrived: is_attached ? _.filter(arrivals[folder.id] || [], function (feed_id) { return !unsubscribed[feed_id]; }) : []
             };
         };
         var key_for_original = {};
@@ -804,7 +816,9 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
                     arrivals: 0,
                     exists: false,
                     fate: found && found[1] == FOLDER_REJECTED ? 'rejected' : 'unplaced',
-                    lock: null
+                    lock: null,
+                    feeds: [],
+                    arrived: []
                 });
             }
         });
@@ -1625,6 +1639,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             this.$review_cards = $.make('div', { className: 'NB-organizer-ai-cards' }, _.pluck(review.cards, '$el')),
             this.$review_unchanged = $.make('div', { className: 'NB-organizer-ai-unchanged' }),
             this.$review_moves = $.make('div', { className: 'NB-organizer-ai-moves NB-hidden' }),
+            this.$review_preview = $.make('div', { className: 'NB-organizer-ai-preview NB-hidden' }),
             this.$review_dead = this.make_dead_card(),
             this.$review_empty = $.make('div', { className: 'NB-organizer-ai-review-empty NB-hidden' })
         ]);
@@ -1713,7 +1728,13 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         _.each(_.isArray(data.dead) ? data.dead : [], _.bind(function (entry) {
             var feed = this.model.get_feed(entry.feed_id);
             if (feed && plan.dead[entry.id]) {
-                review.dead.push({ id: entry.id, entry: entry, feed: feed, title: this.site_title(feed) });
+                review.dead.push({
+                    id: entry.id,
+                    entry: entry,
+                    feed: feed,
+                    title: this.site_title(feed),
+                    group: this.dead_group(entry)
+                });
             }
         }, this));
         sort_by_title(review.dead);
@@ -1770,7 +1791,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         return _.isArray(path) ? path : null;
     },
 
+    // The filters don't apply to the Final preview, so it shows whatever filter is kept for the others.
     effective_review_view: function () {
+        if (this.review_view == 'preview') return 'preview';
         return this.review_filter == 'both' ? 'list' : this.review_view;
     },
 
@@ -1797,7 +1820,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         };
         this.$review_switch = $.make('div', { className: 'NB-organizer-ai-switch', role: 'group', 'aria-label': gettext('Show') }, [
             make_switch('folders', gettext('By folder')),
-            make_switch('list', gettext('All moves'))
+            make_switch('list', gettext('All moves')),
+            make_switch('preview', pgettext('a view of the review that shows every folder and site as they will be after applying', 'Final preview'))
         ]);
         this.$review_chips = $.make('div', { className: 'NB-organizer-ai-chips', role: 'group', 'aria-label': gettext('Filter') },
             _.map(['all', 'open', 'no', 'both'], function (filter) {
@@ -1966,11 +1990,26 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         return line;
     },
 
+    // The dead sites card: a section for each group (dead_group), its sites sorted by title. Each
+    // site keeps its own choices, so one can differ from the rest of its group.
     make_dead_card: function () {
         var review = this.review;
         this.$review_dead_count = $.make('span', { className: 'NB-organizer-ai-card-count' });
         this.$review_dead_note = $.make('div', { className: 'NB-organizer-ai-card-note NB-organizer-ai-dead-intro' },
-            gettext('Stopped publishing or failing to fetch. Sites in locked folders are not flagged. Suggested mutes start selected. Unsubscribing always needs your click.'));
+            gettext('Each site starts with a suggested choice.'));
+        review.dead_sections = {};
+        var $sections = _.map(NEWSBLUR.ReaderOrganizerAI.DEAD_GROUPS, function (group) {
+            var section = { group: group };
+            section.$title = $.make('span', { className: 'NB-organizer-ai-section-title' });
+            section.$el = $.make('div', { className: 'NB-organizer-ai-section NB-organizer-ai-dead-section' }, [
+                $.make('div', { className: 'NB-organizer-ai-section-head' }, [section.$title]),
+                $.make('div', { className: 'NB-organizer-ai-section-rows' }, _.map(_.where(review.dead, { group: group }), function (dead) {
+                    return dead.row.$el;
+                }))
+            ]);
+            review.dead_sections[group] = section;
+            return section.$el;
+        });
         return $.make('section', { className: 'NB-organizer-ai-card NB-organizer-ai-dead-card NB-hidden' }, [
             $.make('div', { className: 'NB-organizer-ai-card-head' }, [
                 $.make('div', { className: 'NB-organizer-ai-card-name' }, [
@@ -1979,15 +2018,16 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 ]),
                 this.$review_dead_count
             ]),
-            this.$review_dead_note,
-            $.make('div', { className: 'NB-organizer-ai-section-rows' }, _.map(review.dead, function (dead) { return dead.row.$el; }))
-        ]);
+            this.$review_dead_note
+        ].concat($sections));
     },
 
+    // A dead site as a move row reads (make_move_row): its name on one line, why it was flagged
+    // under it, and its three choices. The pressed choice is quiet while it is the suggested one
+    // (fill_dead_row).
     make_dead_row: function (dead) {
         var row = { dead: dead, signature: null, visible: false, buttons: {} };
-        var labels = { keep: gettext('Keep'), mute: gettext('Mute'), unsubscribe: gettext('Unsubscribe') };
-        _.each(labels, function (label, action) {
+        _.each(NEWSBLUR.ReaderOrganizerAI.DEAD_ACTIONS, _.bind(function (action) {
             row.buttons[action] = $.make('button', {
                 type: 'button',
                 className: 'NB-organizer-ai-choice-wide NB-organizer-ai-choice-' + action,
@@ -1995,36 +2035,40 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 'data-id': dead.id,
                 'data-value': action,
                 'aria-pressed': 'false'
-            }, label);
-        });
-        row.$folder = $.make('span', { className: 'NB-organizer-ai-row-folder' });
+            }, this.dead_action_label(action));
+        }, this));
         row.$el = $.make('div', { className: 'NB-organizer-ai-row NB-organizer-ai-dead-row' }, [
             this.make_site_icon(dead.feed),
             $.make('div', { className: 'NB-organizer-ai-row-main' }, [
-                $.make('div', { className: 'NB-organizer-ai-row-title', dir: 'auto' }).text(dead.title),
-                $.make('div', { className: 'NB-organizer-ai-row-sub' }, [
-                    row.$folder,
-                    $.make('span', { className: 'NB-organizer-ai-row-reason' }).text(this.dead_cause(dead.entry)),
-                    $.make('span', { className: 'NB-organizer-ai-row-reason' }).text(dead.entry.suggest == 'unsubscribe'
-                        ? gettext('Suggested: unsubscribe.')
-                        : gettext('Suggested: mute.'))
-                ])
+                $.make('div', { className: 'NB-organizer-ai-row-title', dir: 'auto', title: dead.title }).text(dead.title),
+                $.make('div', { className: 'NB-organizer-ai-row-reason' }).text(this.dead_cause(dead.entry))
             ]),
-            $.make('span', { className: 'NB-organizer-ai-choices NB-organizer-ai-choices-wide' }, [
-                row.buttons.keep, row.buttons.mute, row.buttons.unsubscribe
-            ])
+            $.make('span', { className: 'NB-organizer-ai-choices NB-organizer-ai-choices-wide', role: 'group', 'aria-label': dead.title },
+                _.map(NEWSBLUR.ReaderOrganizerAI.DEAD_ACTIONS, function (action) { return row.buttons[action]; }))
         ]);
         return row;
     },
 
-    // Why a site was flagged, from apps/reorganize/sites.py's `cause` and `since`.
+    // Which group a dead site is shown in: "failing" when apps/reorganize/sites.py found its feed
+    // failing to fetch, and "quiet" for every other site, which has stopped publishing.
+    dead_group: function (entry) {
+        return entry.cause == 'failing' ? 'failing' : 'quiet';
+    },
+
+    dead_group_label: function (group) {
+        return group == 'failing'
+            ? pgettext('the name of a group of sites whose feeds fail to load', 'Failing to fetch')
+            : pgettext('the name of a group of sites that have stopped publishing', 'No new stories');
+    },
+
+    dead_action_label: function (action) {
+        return { keep: gettext('Keep'), mute: gettext('Mute'), unsubscribe: gettext('Unsubscribe') }[action];
+    },
+
+    // Why a site was flagged, from apps/reorganize/sites.py's `since`. Its group already says
+    // whether its feed is failing to fetch.
     dead_cause: function (entry) {
         var month = this.format_month(entry.since);
-        if (entry.cause == 'failing') {
-            return month
-                ? interpolate(gettext('Failing to fetch. The last story was in %(month)s.'), { month: month }, true)
-                : gettext('Failing to fetch, and it has never had a story.');
-        }
         return month
             ? interpolate(gettext('No stories since %(month)s.'), { month: month }, true)
             : gettext('It has never had a story.');
@@ -2094,6 +2138,205 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.$review_moves.append(this.$review_moves_legend).append($rows);
     },
 
+    // The Final preview: every folder and site as applying would leave them with the decisions as
+    // they stand, laid out like the feed list, read-only. It is drawn from the plan the screen already
+    // works out (Rules.plan's `folders`, their `feeds` and `arrived`), so whatever applying would skip
+    // shows as it is now. It is rebuilt in one pass when it shows and whenever the plan changes while
+    // it shows, and a site keeps the row it was first given in a folder.
+    fill_review_preview: function () {
+        var review = this.review;
+        var description = this.describe_preview();
+        var signature = JSON.stringify(description);
+        if (signature == review.preview_signature) return;
+        review.preview_signature = signature;
+        review.preview_rows = review.preview_rows || {};
+        review.preview_collapsed = review.preview_collapsed || {};
+
+        var make_branch = _.bind(function (node) {
+            var collapsed = _.has(review.preview_collapsed, node.id) ? review.preview_collapsed[node.id] : node.lock == 'own';
+            var folder = this.review_folder(node.id);
+            var $row = $.make('button', {
+                type: 'button',
+                className: 'NB-organizer-ai-preview-folder-row',
+                'data-review': 'preview_folder',
+                'data-id': node.id,
+                'aria-expanded': collapsed ? 'false' : 'true'
+            }, [
+                $.make('span', { className: 'NB-organizer-ai-preview-chevron', 'aria-hidden': 'true' }),
+                this.make_folder_icon(folder, 'NB-organizer-ai-card-icon'),
+                $.make('span', { className: 'NB-organizer-ai-preview-folder-name', dir: 'auto' }).text(node.name),
+                node.is_new && $.make('span', { className: 'NB-organizer-ai-op-tag NB-organizer-ai-op-tag-create' }, gettext('New folder')),
+                node.renamed_from && $.make('span', {
+                    className: 'NB-organizer-ai-op-tag NB-organizer-ai-op-tag-rename',
+                    title: this.sentence_text(gettext('“%(old)s” becomes “%(new)s”'), { old: node.renamed_from, 'new': node.name })
+                }, gettext('Renamed')),
+                node.lock == 'own' && $.make('span', { className: 'NB-organizer-ai-preview-locked' }, [
+                    $.make('span', { className: 'NB-organizer-ai-lock-icon' }),
+                    pgettext('the state of a folder, an adjective on its lock toggle button', 'Locked')
+                ]),
+                node.lock == 'inherited' && $.make('span', { className: 'NB-organizer-ai-lock-icon' }),
+                $.make('span', { className: 'NB-organizer-ai-preview-count' }, Inflector.commas(node.count))
+            ]);
+            return $.make('li', { className: 'NB-organizer-ai-preview-folder' + (collapsed ? ' NB-organizer-ai-preview-collapsed' : '') }, [
+                $row,
+                $.make('ul', { className: 'NB-organizer-ai-preview-items' }, _.map(node.sites, function (site) {
+                    return site_row(node, site);
+                }).concat(_.map(node.children, make_branch)))
+            ]);
+        }, this);
+
+        var site_row = _.bind(function (node, site) {
+            var key = node.id + ' ' + site.feed_id;
+            var row = review.preview_rows[key];
+            if (!row) {
+                var feed = this.model.get_feed(site.feed_id);
+                var title = this.site_title(feed);
+                row = review.preview_rows[key] = { signature: null };
+                row.$marks = $.make('span', { className: 'NB-organizer-ai-preview-marks' });
+                row.$el = $.make('li', { className: 'NB-organizer-ai-preview-site' }, [
+                    this.make_site_icon(feed),
+                    $.make('span', { className: 'NB-organizer-ai-preview-site-title', dir: 'auto', title: title }).text(title),
+                    row.$marks
+                ]);
+            }
+            var signature = JSON.stringify(site);
+            if (signature != row.signature) {
+                row.signature = signature;
+                row.$el.toggleClass('NB-organizer-ai-preview-site-muted', site.muted);
+                row.$marks.empty().append(
+                    site.muted && $.make('span', { className: 'NB-organizer-ai-preview-muted' }, gettext('Muted')),
+                    site.from && this.make_preview_from(site)
+                );
+            }
+            return row.$el;
+        }, this);
+
+        // The rows a site keeps move into the new tree as it is built, before the old one is emptied.
+        var $tree = $.make('ul', { className: 'NB-organizer-ai-preview-tree' }, _.map(description.folders, make_branch));
+        var $foot = description.foot.length && $.make('p', { className: 'NB-organizer-ai-preview-foot' }, _.map(description.foot, function (line) {
+            return $.make('span', line);
+        }));
+        this.$review_preview.empty().append($tree, $foot);
+    },
+
+    // What the Final preview shows, as plain data: the folders in the outline's order and nested as
+    // they will be, each with its sites in the feed list's order and what marks them, and the lines
+    // for what leaves the tree. The top level's own sites come first, under a row of their own.
+    describe_preview: function () {
+        var review = this.review;
+        var plan = review.plan;
+        var Rules = NEWSBLUR.ReaderOrganizerAI.Rules;
+
+        // Where a site that arrives in a folder comes from, by the moves that happen.
+        var sources = {};
+        _.each(review.moves, function (move) {
+            var state = plan.moves[move.id];
+            var key = move.destination_id + ' ' + move.entry.feed_id;
+            if (!state.happens || (state.outcome != 'move' && state.outcome != 'both') || _.has(sources, key)) return;
+            sources[key] = { from: move.source_id, copy: state.outcome == 'both' };
+        });
+        var muted = {};
+        _.each(review.dead, function (dead) {
+            var state = plan.dead[dead.id];
+            if (state.offered && state.action == 'mute') muted[dead.entry.feed_id] = true;
+        });
+        var compare_sites = this.preview_site_order();
+
+        var folders = _.filter(plan.folders, function (folder) { return folder.exists; });
+        folders.sort(function (a, b) { return Rules.compare_places(review.collator, a.place, b.place); });
+        var roots = [];
+        var by_place = {};
+        _.each(folders, _.bind(function (folder) {
+            var arrived = {};
+            _.each(folder.arrived, function (feed_id) { arrived[feed_id] = true; });
+            var sites = [];
+            _.each(folder.feeds, _.bind(function (feed_id) {
+                if (!this.model.get_feed(feed_id)) return;
+                var source = arrived[feed_id] ? sources[folder.id + ' ' + feed_id] : null;
+                sites.push({ feed_id: feed_id, from: source ? source.from : null, copy: !!(source && source.copy), muted: !!muted[feed_id] });
+            }, this));
+            sites.sort(compare_sites);
+            var path = this.review_folder_path(folder.id);
+            var node = {
+                id: folder.id,
+                name: this.review_folder_name(folder),
+                is_new: folder.is_new,
+                renamed_from: !folder.is_new && folder.name_before && folder.name_before != folder.name_after ? folder.name_before : null,
+                lock: !folder.lock ? null : path && path.length && this.own_lock(path) ? 'own' : 'inherited',
+                count: folder.after,
+                sites: sites,
+                children: []
+            };
+            if (!folder.place.length) {
+                if (sites.length) roots.push(node);
+                return;
+            }
+            by_place[JSON.stringify(folder.place)] = node;
+            var parent = by_place[JSON.stringify(folder.place.slice(0, -1))];
+            (parent ? parent.children : roots).push(node);
+        }, this));
+
+        // The confirm screen's own lines (make_confirm_screen), for what is no longer in the tree.
+        var tally = this.confirm_tally(plan);
+        var lines = [
+            [tally.unsubscribed, ngettext('You unsubscribe from %(count)s dead site', 'You unsubscribe from %(count)s dead sites', tally.unsubscribed)],
+            [tally.merged, ngettext('%(count)s folder is merged into another', '%(count)s folders are merged into others', tally.merged)],
+            [tally.removed, ngettext('%(count)s empty folder is removed', '%(count)s empty folders are removed', tally.removed)]
+        ];
+        var foot = _.map(_.filter(lines, function (line) { return line[0]; }), function (line) {
+            return interpolate(line[1], { count: Inflector.commas(line[0]) }, true);
+        });
+        return { folders: roots, foot: foot };
+    },
+
+    // The feed list's own order for the sites in a folder (NEWSBLUR.Collections.Folders.comparator
+    // in media/js/newsblur/models/folders.js, which follows the reader's site order preference), so
+    // the preview lists them as the reader will see them.
+    preview_site_order: function () {
+        var model = this.model;
+        var items = {};
+        var item = function (feed_id) {
+            if (!_.has(items, feed_id)) {
+                items[feed_id] = {
+                    feed: model.get_feed(feed_id),
+                    is_feed: function () { return true; },
+                    is_folder: function () { return false; }
+                };
+            }
+            return items[feed_id];
+        };
+        return function (a, b) {
+            return NEWSBLUR.Collections.Folders.comparator(item(a.feed_id), item(b.feed_id));
+        };
+    },
+
+    // Where a site in the Final preview arrived from, as a move row's link to its other folder reads
+    // (make_move_row): that folder's icon, its name and an arrow, on a green tint. Its title names the
+    // folder by its whole path, since a folder inside another can share a name with one elsewhere.
+    make_preview_from: function (site) {
+        var source = this.review_folder(site.from);
+        var name = this.review_folder_name(source);
+        var path = source && source.place.length > 1 ? source.place.join(' › ') : name;
+        return $.make('span', {
+            className: 'NB-organizer-ai-preview-from',
+            title: this.sentence_text(site.copy ? gettext('Copy from %(folder)s') : gettext('From %(folder)s'), { folder: path })
+        }, [
+            this.make_folder_icon(source, 'NB-organizer-ai-jump-icon'),
+            $.make('span', { className: 'NB-organizer-ai-jump-name', dir: 'auto' }).text(name),
+            $.make('span', { className: 'NB-organizer-ai-jump-arrow', 'aria-hidden': 'true' })
+        ]);
+    },
+
+    // A folder row in the Final preview opens and closes its folder, and the screen remembers it
+    // while the review stays up.
+    toggle_preview_folder: function (folder_id, button) {
+        var $branch = $(button).closest('.NB-organizer-ai-preview-folder');
+        var collapsed = !$branch.hasClass('NB-organizer-ai-preview-collapsed');
+        this.review.preview_collapsed[folder_id] = collapsed;
+        $branch.toggleClass('NB-organizer-ai-preview-collapsed', collapsed);
+        $(button).attr('aria-expanded', collapsed ? 'false' : 'true');
+    },
+
     make_review_sidebar: function () {
         var make_cell = function (kind, label) {
             return $.make('div', { className: 'NB-organizer-ai-tally-cell NB-organizer-ai-tally-' + kind }, [
@@ -2125,6 +2368,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         return $.make('div', { className: 'NB-organizer-ai-review-side' }, [
             $.make('div', { className: 'NB-organizer-sidebar-title' }, gettext('Your decisions')),
             this.$review_tally,
+            this.$review_dead_title = $.make('div', { className: 'NB-organizer-sidebar-title NB-organizer-ai-dead-title NB-hidden' }, gettext('Dead sites')),
+            this.$review_dead_groups = this.make_dead_groups(),
             $.make('div', { className: 'NB-organizer-sidebar-title' }, gettext('Folders after')),
             $.make('div', { className: 'NB-organizer-sidebar-container NB-organizer-ai-outline-box' }, [this.$review_outline]),
             $.make('label', { className: 'NB-organizer-sidebar-title', 'for': 'NB-organizer-ai-revise' }, gettext('Ask AI to revise')),
@@ -2135,6 +2380,49 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             ]),
             this.$review_apply
         ]);
+    },
+
+    // The Dead sites module: a row for each group with its icon, name, count and a segmented control
+    // that sets every site in the group at once (decide_dead_group). fill_dead_groups writes it.
+    make_dead_groups: function () {
+        var review = this.review;
+        review.dead_controls = {};
+        var $groups = _.map(NEWSBLUR.ReaderOrganizerAI.DEAD_GROUPS, _.bind(function (group) {
+            var id = 'NB-organizer-ai-dead-group-' + group;
+            var control = { group: group, signature: null, buttons: {} };
+            _.each(NEWSBLUR.ReaderOrganizerAI.DEAD_ACTIONS, _.bind(function (action) {
+                control.buttons[action] = $.make('button', {
+                    type: 'button',
+                    className: 'NB-organizer-ai-switch-option',
+                    'data-review': 'dead_group',
+                    'data-id': group,
+                    'data-value': action,
+                    'aria-pressed': 'false'
+                }, this.dead_action_label(action));
+            }, this));
+            control.$count = $.make('span', { className: 'NB-organizer-ai-dead-group-count', id: id + '-count' });
+            control.$split = $.make('div', { className: 'NB-organizer-ai-dead-group-split', id: id + '-split' });
+            control.$el = $.make('div', { className: 'NB-organizer-ai-dead-group' }, [
+                $.make('div', { className: 'NB-organizer-ai-dead-group-head' }, [
+                    $.make('span', { className: 'NB-organizer-ai-dead-group-icon NB-organizer-ai-dead-group-icon-' + group, 'aria-hidden': 'true' }),
+                    $.make('span', { className: 'NB-organizer-ai-dead-group-label', id: id + '-label' }, this.dead_group_label(group)),
+                    control.$count
+                ]),
+                $.make('div', {
+                    className: 'NB-organizer-ai-switch NB-organizer-ai-dead-switch',
+                    role: 'group',
+                    'aria-labelledby': id + '-label ' + id + '-count',
+                    'aria-describedby': id + '-split'
+                }, _.map(NEWSBLUR.ReaderOrganizerAI.DEAD_ACTIONS, function (action) { return control.buttons[action]; })),
+                control.$split
+            ]);
+            review.dead_controls[group] = control;
+            return control.$el;
+        }, this));
+        this.$review_dead_undo = $.make('p', { className: 'NB-organizer-ai-note NB-organizer-ai-dead-undo' },
+            gettext('Undo brings back muted sites but not unsubscribed ones, which the backup email sent when you apply still lists.'));
+        return $.make('div', { className: 'NB-organizer-sidebar-container NB-organizer-ai-dead-groups NB-hidden' },
+            $groups.concat([this.$review_dead_undo]));
     },
 
     // ===================
@@ -2172,9 +2460,15 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             }
         }, this));
         var dead_visible = 0;
+        var dead_group_visible = { failing: 0, quiet: 0 };
         _.each(review.dead, _.bind(function (dead) {
-            if (this.fill_dead_row(dead.row)) dead_visible += 1;
+            if (this.fill_dead_row(dead.row)) {
+                dead_visible += 1;
+                dead_group_visible[dead.group] += 1;
+            }
         }, this));
+        this.fill_dead_sections(dead_group_visible);
+        this.fill_dead_groups();
 
         var cards_visible = 0;
         _.each(review.cards, _.bind(function (card) {
@@ -2184,17 +2478,20 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
 
         var tally = this.review_tally();
         var is_list = view == 'list';
+        var is_preview = view == 'preview';
         var routes_visible = is_list && _.any(review.list_rows, function (row) { return row.visible; });
-        this.$review_cards.toggleClass('NB-hidden', is_list);
+        this.$review_cards.toggleClass('NB-hidden', is_list || is_preview);
         this.$review_moves.toggleClass('NB-hidden', !is_list);
         if (this.$review_moves_legend) this.$review_moves_legend.toggleClass('NB-hidden', this.review_filter != 'both');
-        this.$review_dead.toggleClass('NB-hidden', !dead_visible);
+        this.$review_preview.toggleClass('NB-hidden', !is_preview);
+        if (is_preview) this.fill_review_preview();
+        this.$review_dead.toggleClass('NB-hidden', !dead_visible || is_preview);
         this.$review_dead_count.text(interpolate(ngettext('%(count)s flagged', '%(count)s flagged', dead_visible),
             { count: Inflector.commas(dead_visible) }, true));
         this.$review_dead_note.toggleClass('NB-hidden', this.review_filter != 'all');
-        this.fill_unchanged(!is_list && this.review_filter == 'all');
+        this.fill_unchanged(view == 'folders' && this.review_filter == 'all');
 
-        var nothing_shown = !dead_visible && (is_list ? !routes_visible : !cards_visible);
+        var nothing_shown = !is_preview && !dead_visible && (is_list ? !routes_visible : !cards_visible);
         var has_items = review.moves.length || review.ops.length || review.dead.length;
         this.$review_empty.toggleClass('NB-hidden', !nothing_shown)
             .text(has_items ? gettext('Nothing matches this filter.') : gettext('The AI found nothing to change.'));
@@ -2453,34 +2750,90 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         return gettext("This change doesn't fit with your other choices.");
     },
 
-    // Writes a dead site row and returns whether it is shown.
+    // Writes a dead site row and returns whether it is shown. Every dead site starts with its
+    // suggestion, so none is ever to decide, and a kept one counts as rejected.
     fill_dead_row: function (row) {
         var state = this.review.plan.dead[row.dead.id];
         var filter = this.review_filter;
-        var matches = filter == 'all' || (filter == 'open' && !state.action) || (filter == 'no' && state.action == 'keep');
         var view = {
-            visible: state.offered && matches,
+            visible: state.offered && (filter == 'all' || (filter == 'no' && state.action == 'keep')),
             action: state.action,
-            folder: this.dead_folder_name(row.dead.entry.feed_id)
+            suggested: state.action == row.dead.entry.suggest
         };
         row.visible = view.visible;
         var signature = JSON.stringify(view);
         if (signature == row.signature) return row.visible;
         row.signature = signature;
 
-        row.$el.toggleClass('NB-hidden', !view.visible);
-        this.write_text(row.$folder, [gettext('In %(folder)s'), { folder: view.folder }]);
+        row.$el.toggleClass('NB-hidden', !view.visible).toggleClass('NB-organizer-ai-dead-default', view.suggested);
         _.each(row.buttons, function ($button, action) {
             $button.attr('aria-pressed', action == view.action ? 'true' : 'false');
         });
         return row.visible;
     },
 
-    // The folder a site is in now, the first one if it is in several.
-    dead_folder_name: function (feed_id) {
-        var folder = _.find(this.review.tree, function (entry) { return _.contains(entry.feed_ids, feed_id); });
-        if (!folder || !folder.path.length) return gettext('Top level');
-        return _.last(folder.path);
+    // The card's section heads, counting the rows the filter shows, like "Leaving 9" on a folder's card.
+    fill_dead_sections: function (counts) {
+        var titles = {
+            failing: npgettext('a short heading: the name of a group of sites whose feeds fail to load, then how many there are',
+                'Failing to fetch %(count)s', 'Failing to fetch %(count)s', counts.failing),
+            quiet: npgettext('a short heading: the name of a group of sites that have stopped publishing, then how many there are',
+                'No new stories %(count)s', 'No new stories %(count)s', counts.quiet)
+        };
+        _.each(this.review.dead_sections, function (section, group) {
+            section.$el.toggleClass('NB-hidden', !counts[group]);
+            section.$title.text(interpolate(titles[group], { count: Inflector.commas(counts[group]) }, true));
+        });
+    },
+
+    // The Dead sites module, from every site of each group the review offers, whatever the filter
+    // shows: how many there are, the segment for the action they all have, or, when they differ, no
+    // segment and how they split. An empty group is left out, and the module when both are. The
+    // sentence about undo shows while any site is set to unsubscribe.
+    fill_dead_groups: function () {
+        var review = this.review;
+        if (!review.dead_controls) return;
+        var actions = NEWSBLUR.ReaderOrganizerAI.DEAD_ACTIONS;
+        var any_site = false;
+        var unsubscribing = false;
+        _.each(review.dead_controls, function (control, group) {
+            var counts = { keep: 0, mute: 0, unsubscribe: 0 };
+            var total = 0;
+            _.each(review.dead, function (dead) {
+                var state = review.plan.dead[dead.id];
+                if (dead.group != group || !state.offered) return;
+                total += 1;
+                if (_.has(counts, state.action)) counts[state.action] += 1;
+            });
+            var used = _.filter(actions, function (action) { return counts[action]; });
+            var view = { total: total, counts: counts, pressed: used.length == 1 && counts[used[0]] == total ? used[0] : null };
+            any_site = any_site || total > 0;
+            unsubscribing = unsubscribing || counts.unsubscribe > 0;
+            var signature = JSON.stringify(view);
+            if (signature == control.signature) return;
+            control.signature = signature;
+
+            control.$el.toggleClass('NB-hidden', !total);
+            control.$count.text(interpolate(ngettext('%(count)s site', '%(count)s sites', total), { count: Inflector.commas(total) }, true));
+            _.each(control.buttons, function ($button, action) {
+                var pressed = action == view.pressed;
+                $button.toggleClass('NB-active', pressed).attr('aria-pressed', pressed ? 'true' : 'false');
+            });
+            var split = {
+                keep: npgettext('how many sites are currently chosen to be kept, a short status shown before anything is applied',
+                    '%(count)s set to keep', '%(count)s set to keep', counts.keep),
+                mute: npgettext('how many sites are currently chosen to be muted, a short status shown before anything is applied',
+                    '%(count)s set to mute', '%(count)s set to mute', counts.mute),
+                unsubscribe: npgettext('how many sites are currently chosen to be unsubscribed from, a short status shown before anything is applied',
+                    '%(count)s set to unsubscribe', '%(count)s set to unsubscribe', counts.unsubscribe)
+            };
+            control.$split.toggleClass('NB-hidden', !total || !!view.pressed).empty().append(_.map(used, function (action) {
+                return $.make('span', interpolate(split[action], { count: Inflector.commas(counts[action]) }, true));
+            }));
+        });
+        this.$review_dead_title.toggleClass('NB-hidden', !any_site);
+        this.$review_dead_groups.toggleClass('NB-hidden', !any_site);
+        this.$review_dead_undo.toggleClass('NB-hidden', !unsubscribing);
     },
 
     // Writes a card and returns whether it is shown.
@@ -2544,7 +2897,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
 
     fill_card_section: function (card, section, count, mode) {
         var bulk = this.section_bulk(section, mode);
-        var signature = JSON.stringify([mode, count, _.pluck(bulk, 0)]);
+        // The links' labels belong in the signature, since a link can carry its own count.
+        var signature = JSON.stringify([mode, count, _.pluck(bulk, 1)]);
         if (signature == section.signature) return;
         section.signature = signature;
         section.$el.toggleClass('NB-hidden', !count);
@@ -2583,9 +2937,12 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     section_bulk: function (section, mode) {
         var rows = this.bulk_rows(section);
         if (rows.length < 2) return [];
+        // Letting the sites go says how many it moves: every row the link covers.
+        var let_go = interpolate(ngettext('Move this %(count)s site', 'Move these %(count)s sites', rows.length),
+            { count: Inflector.commas(rows.length) }, true);
         var choices = {
             arriving: [['accept', gettext('Accept all'), 'can_approve'], ['reject', gettext('Reject all'), 'can_reject']],
-            leaving: [['let_go', gettext('Let all go'), 'can_approve'], ['keep', gettext('Keep all here'), 'can_reject']],
+            leaving: [['let_go', let_go, 'can_approve'], ['keep', gettext('Keep all here'), 'can_reject']],
             copies: [['decline', gettext('Decline all copies'), 'can_decline']]
         }[mode];
         return _.filter(choices, function (choice) {
@@ -2675,10 +3032,12 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             var value = $(this).attr('data-value');
             $(this).text(labels[value]).attr('aria-pressed', value == filter ? 'true' : 'false');
         });
+        this.$review_chips.toggleClass('NB-hidden', view == 'preview');
     },
 
     // What the decisions add up to, counting only what will happen: approved, rejected, and still
-    // to decide, which is copies on offer and suggested unsubscribes.
+    // to decide, which is copies on offer. A dead site always starts with its suggestion, so it is
+    // never to decide.
     review_tally: function () {
         var plan = this.review.plan;
         var tally = { approved: 0, rejected: 0, open: 0, two_folders: 0, moved: 0, copied: 0, folders: 0, muted: 0, unsubscribed: 0 };
@@ -2722,8 +3081,6 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             } else if (state.action == 'unsubscribe') {
                 tally.approved += 1;
                 tally.unsubscribed += 1;
-            } else {
-                tally.open += 1;
             }
         });
         return tally;
@@ -2867,12 +3224,16 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             this.decide_op(id, value == 'true', anchor);
         } else if (action == 'dead') {
             this.decide_dead(id, value, anchor);
+        } else if (action == 'dead_group') {
+            this.decide_dead_group(id, value, anchor);
         } else if (action == 'bulk') {
             this.decide_bulk(parseInt(id, 10), value, anchor);
         } else if (action == 'jump') {
             this.jump_to_move(id, value);
         } else if (action == 'goto') {
             this.go_to_folder(id);
+        } else if (action == 'preview_folder') {
+            this.toggle_preview_folder(id, anchor);
         } else if (action == 'view') {
             this.set_review_view(value);
         } else if (action == 'filter') {
@@ -2974,9 +3335,29 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.change_decisions(changes, anchor);
     },
 
+    // Pressing a dead site's suggested choice, or the choice it already has, clears its decision, so
+    // it goes back to the suggestion.
     decide_dead: function (dead_id, action, anchor) {
+        var dead = _.find(this.review.dead, function (candidate) { return candidate.id == dead_id; });
+        if (!dead) return;
         var changes = { dead: {} };
-        changes.dead[dead_id] = this.decisions.dead[dead_id] == action ? null : action;
+        var back_to_suggestion = action == dead.entry.suggest || this.decisions.dead[dead_id] == action;
+        changes.dead[dead_id] = back_to_suggestion ? null : action;
+        this.change_decisions(changes, anchor);
+    },
+
+    // A Dead sites segment sets every site of its group the review offers to `action`, in one save.
+    // A site whose suggestion that is goes back to its suggestion, and a site that already has it is
+    // left alone, so pressing the pressed segment sends nothing.
+    decide_dead_group: function (group, action, anchor) {
+        var plan = this.review.plan;
+        var changes = { dead: {} };
+        _.each(this.review.dead, function (dead) {
+            var state = plan.dead[dead.id];
+            if (dead.group != group || !state.offered || state.action == action) return;
+            changes.dead[dead.id] = action == dead.entry.suggest ? null : action;
+        });
+        if (!_.size(changes.dead)) return;
         this.change_decisions(changes, anchor);
     },
 
@@ -3090,7 +3471,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     set_review_view: function (view) {
         if (view == this.review_view && this.review_filter != 'both') return;
         this.review_view = view;
-        if (this.review_filter == 'both') this.review_filter = 'all';
+        if (this.review_filter == 'both' && view != 'preview') this.review_filter = 'all';
         this.refresh_review();
         this.$review_list.scrollTop(0);
         this.organizer.resize();
@@ -3122,7 +3503,19 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         if ($focus) $focus.focus();
     },
 
+    // In the Final preview the folder opens there, with any folder around it, instead.
     go_to_folder: function (folder_id) {
+        if (this.effective_review_view() == 'preview') {
+            var $row = this.$review_preview.find('.NB-organizer-ai-preview-folder-row').filter(function () {
+                return $(this).attr('data-id') == folder_id;
+            });
+            if (!$row.length) return;
+            $row.parents('.NB-organizer-ai-preview-collapsed').each(_.bind(function (index, branch) {
+                this.toggle_preview_folder($(branch).children('button').attr('data-id'), $(branch).children('button')[0]);
+            }, this));
+            this.scroll_review_to($row, 0);
+            return;
+        }
         if (this.effective_review_view() != 'folders' || this.review_filter != 'all') {
             this.review_view = 'folders';
             this.review_filter = 'all';

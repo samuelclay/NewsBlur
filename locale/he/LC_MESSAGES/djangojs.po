@@ -471,6 +471,27 @@ msgstr[0] "%(count)s נבחרו"
 msgstr[1] "%(count)s נבחרו"
 
 #, python-format
+msgctxt "how many sites are currently chosen to be kept, a short status shown before anything is applied"
+msgid "%(count)s set to keep"
+msgid_plural "%(count)s set to keep"
+msgstr[0] "%(count)s אתרים להשארה"
+msgstr[1] "%(count)s אתרים להשארה"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be muted, a short status shown before anything is applied"
+msgid "%(count)s set to mute"
+msgid_plural "%(count)s set to mute"
+msgstr[0] "%(count)s אתרים להשתקה"
+msgstr[1] "%(count)s אתרים להשתקה"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be unsubscribed from, a short status shown before anything is applied"
+msgid "%(count)s set to unsubscribe"
+msgid_plural "%(count)s set to unsubscribe"
+msgstr[0] "%(count)s אתרים להסרה מרשימת התפוצה"
+msgstr[1] "%(count)s אתרים להסרה מרשימת התפוצה"
+
+#, python-format
 msgid "%(count)s share"
 msgid_plural "%(count)s shares"
 msgstr[0] "%(count)s שיתוף"
@@ -2944,6 +2965,9 @@ msgstr "לכל פיצול שנבחר צריך להיות שם ולפחות כת�
 msgid "Each sender becomes its own feed, so you can train away the newsletters that overstay their welcome."
 msgstr "כל שולח הופך לפיד משלו, כך שתוכלו לאמן את המערכת להתעלם מעלוני החדשות שממשיכים להגיע בלי סוף."
 
+msgid "Each site starts with a suggested choice."
+msgstr "לכל אתר מוגדרת מראש בחירה מומלצת."
+
 msgid "Each tag gets its own RSS feed for sharing or piping into other tools"
 msgstr "לכל תג יש פיד RSS משלו, שאפשר לשתף או להזרים לכלים אחרים"
 
@@ -3292,12 +3316,16 @@ msgstr "שליחת השאילתה נכשלה"
 msgid "Failed to subscribe"
 msgstr "ההרשמה נכשלה"
 
-msgid "Failing to fetch, and it has never had a story."
-msgstr "יש כשל בשליפת התוכן, ומעולם לא הייתה בו כתבה."
+msgctxt "the name of a group of sites whose feeds fail to load"
+msgid "Failing to fetch"
+msgstr "נכשלה הטעינה"
 
 #, python-format
-msgid "Failing to fetch. The last story was in %(month)s."
-msgstr "אחזור הנתונים נכשל. הכתבה האחרונה הייתה ב־%(month)s."
+msgctxt "a short heading: the name of a group of sites whose feeds fail to load, then how many there are"
+msgid "Failing to fetch %(count)s"
+msgid_plural "Failing to fetch %(count)s"
+msgstr[0] "נכשלה טעינת %(count)s"
+msgstr[1] "נכשלה טעינת %(count)s"
 
 msgid "Fashion"
 msgstr "אופנה"
@@ -3456,6 +3484,10 @@ msgstr "המסננים לא מצאו כתבות ב-%(context)s."
 
 msgid "Filters found no stories in this view."
 msgstr "המסננים לא מצאו כתבות בתצוגה הזו."
+
+msgctxt "a view of the review that shows every folder and site as they will be after applying"
+msgid "Final preview"
+msgstr "תצוגה מקדימה סופית"
 
 msgid "Finance"
 msgstr "פיננסים"
@@ -4121,10 +4153,6 @@ msgstr[0] "בעוד %(count)s יום תסתיים תקופת הניסיון של
 msgstr[1] "בעוד %(count)s ימים תסתיים תקופת הניסיון של Premium ותחזור לתוכנית החינמית"
 
 #, python-format
-msgid "In %(folder)s"
-msgstr "בעוד %(folder)s"
-
-#, python-format
 msgid "In Gmail, go to %(settings_menu)s and click on %(add_button)s. Add your custom NewsBlur email address."
 msgstr ""
 "ב-Gmail, עבור אל %(settings_menu)s ולחץ על %(add_button)s. הוסף את כתובת הדוא״ל המותאמת אישית שלך "
@@ -4418,9 +4446,6 @@ msgstr "שמאל"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "הושארו בחוץ. שום דבר בתיקייה הזו לא ישתנה."
-
-msgid "Let all go"
-msgstr "לאפשר לכולם לצאת"
 
 msgid "Let it go"
 msgstr "לאפשר יציאה"
@@ -4860,6 +4885,12 @@ msgid "Move %(site)s to %(folder)s"
 msgstr "העברת %(site)s אל %(folder)s"
 
 #, python-format
+msgid "Move this %(count)s site"
+msgid_plural "Move these %(count)s sites"
+msgstr[0] "העברת %(count)s אתר זה"
+msgstr[1] "העברת %(count)s אתרים"
+
+#, python-format
 msgid "Move to %(folder)s"
 msgstr "העברה אל %(folder)s"
 
@@ -5220,6 +5251,17 @@ msgstr "אין הצעות למיזוג. הקטגוריות מנותחות כדי
 
 msgid "No merges to apply"
 msgstr "אין מיזוגים להחלה"
+
+msgctxt "the name of a group of sites that have stopped publishing"
+msgid "No new stories"
+msgstr "ללא כתבות חדשות"
+
+#, python-format
+msgctxt "a short heading: the name of a group of sites that have stopped publishing, then how many there are"
+msgid "No new stories %(count)s"
+msgid_plural "No new stories %(count)s"
+msgstr[0] "ללא כתבות חדשות %(count)s"
+msgstr[1] "ללא כתבות חדשות %(count)s"
 
 msgid "No newsletters found matching your filter."
 msgstr "לא נמצאו ניוזלטרים התואמים למסנן שלך."
@@ -7423,13 +7465,6 @@ msgstr "הפסקת התצוגה המקדימה"
 msgid "Stop recording"
 msgstr "הפסקת ההקלטה"
 
-msgid ""
-"Stopped publishing or failing to fetch. Sites in locked folders are not flagged. Suggested mutes start "
-"selected. Unsubscribing always needs your click."
-msgstr ""
-"הפסיקו לפרסם או שיש כשל בשליפת התוכן. אתרים בתיקיות נעולות אינם מסומנים. ההשתקות המוצעות מסומנות מראש. הסרה"
-" מרשימת התפוצה תמיד דורשת את האישור שלך."
-
 msgid "Stories"
 msgstr "כתבות"
 
@@ -7680,12 +7715,6 @@ msgstr "מסלולי מנוי"
 
 msgid "Suggested questions"
 msgstr "שאלות מוצעות"
-
-msgid "Suggested: mute."
-msgstr "הצעה: להשתיק."
-
-msgid "Suggested: unsubscribe."
-msgstr "ההצעה: הסרה מרשימת התפוצה."
 
 msgid "Summarize"
 msgstr "סיכום"
@@ -8482,6 +8511,13 @@ msgstr "ללא קטגוריה"
 
 msgid "Undo"
 msgstr "ביטול הפעולה"
+
+msgid ""
+"Undo brings back muted sites but not unsubscribed ones, which the backup email sent when you apply still "
+"lists."
+msgstr ""
+"ביטול הפעולה מחזיר אתרים שהושתקו, אך לא אתרים שהוסרו מרשימת התפוצה. האימייל לגיבוי שנשלח לאחר החלת השינויים"
+" עדיין יכלול אותם."
 
 msgid "Undo puts your folders back as they were before it started."
 msgstr "ביטול הפעולה יחזיר את התיקיות למצבן לפני תחילת התהליך."

@@ -346,6 +346,8 @@ class Test_Locks(unittest.TestCase):
 
 class Test_DeadSites(unittest.TestCase):
     def test_unsubscribe_mute_and_suggestions(self):
+        # A choice wins over the suggestion, and a site with no choice takes its suggestion,
+        # an unsubscribe as much as a mute.
         proposal = make_proposal(
             dead=[
                 dead_site("d1", 30, "unsubscribe"),
@@ -353,17 +355,19 @@ class Test_DeadSites(unittest.TestCase):
                 dead_site("d3", 80, "unsubscribe"),
                 dead_site("d4", 81, "mute"),
                 dead_site("d5", 1, "mute"),
+                dead_site("d6", 2, "unsubscribe"),
             ]
         )
-        decisions = {"dead": {"d1": "unsubscribe", "d2": "mute", "d5": "keep"}}
+        decisions = {"dead": {"d1": "unsubscribe", "d2": "mute", "d5": "keep", "d6": "keep"}}
 
         result = apply_plan(TREE, proposal, decisions, NO_LOCKS)
 
         expected = copy.deepcopy(TREE)
         folder_items(expected, "Any Broken Feeds").remove(30)
         folder_items(expected, "Tech").remove(30)
+        folder_items(expected, "New York").remove(80)
         self.assertEqual(result.folders, expected)
-        self.assertEqual(result.unsubscribe_feed_ids, [30])
+        self.assertEqual(result.unsubscribe_feed_ids, [30, 80])
         self.assertEqual(result.mute_feed_ids, [70, 81])
 
 
@@ -539,12 +543,15 @@ class Test_RandomPlans(unittest.TestCase):
                 result = apply_plan(TREE, proposal, decisions, guarded)
                 end = tree_of(result)
 
-                explicit_unsubscribes = {
+                # A site is unsubscribed only when the user chose it, or it was suggested and the
+                # user chose nothing else.
+                chosen_unsubscribes = {
                     item["feed_id"]
                     for item in proposal["dead"]
                     if decisions["dead"][item["id"]] == "unsubscribe"
+                    or (decisions["dead"][item["id"]] is None and item["suggest"] == "unsubscribe")
                 }
-                self.assertLessEqual(set(result.unsubscribe_feed_ids), explicit_unsubscribes)
+                self.assertLessEqual(set(result.unsubscribe_feed_ids), chosen_unsubscribes)
                 self.assertEqual(end.feed_ids(), start.feed_ids() - set(result.unsubscribe_feed_ids))
 
                 final_paths = folder_paths(result.folders)

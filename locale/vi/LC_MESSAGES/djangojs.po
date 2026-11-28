@@ -418,6 +418,24 @@ msgid_plural "%(count)s selected"
 msgstr[0] "Đã chọn %(count)s"
 
 #, python-format
+msgctxt "how many sites are currently chosen to be kept, a short status shown before anything is applied"
+msgid "%(count)s set to keep"
+msgid_plural "%(count)s set to keep"
+msgstr[0] "%(count)s được chọn để giữ"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be muted, a short status shown before anything is applied"
+msgid "%(count)s set to mute"
+msgid_plural "%(count)s set to mute"
+msgstr[0] "%(count)s được chọn để tắt tiếng"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be unsubscribed from, a short status shown before anything is applied"
+msgid "%(count)s set to unsubscribe"
+msgid_plural "%(count)s set to unsubscribe"
+msgstr[0] "%(count)s được chọn để hủy đăng ký"
+
+#, python-format
 msgid "%(count)s share"
 msgid_plural "%(count)s shares"
 msgstr[0] "%(count)s lượt chia sẻ"
@@ -2853,6 +2871,9 @@ msgstr ""
 "Mỗi người gửi trở thành một nguồn cấp dữ liệu riêng, giúp bạn loại bỏ những bản tin email gửi quá thường "
 "xuyên."
 
+msgid "Each site starts with a suggested choice."
+msgstr "Mỗi trang web có một lựa chọn gợi ý ban đầu."
+
 msgid "Each tag gets its own RSS feed for sharing or piping into other tools"
 msgstr "Mỗi thẻ có nguồn cấp RSS riêng để chia sẻ hoặc đưa vào các công cụ khác"
 
@@ -3202,12 +3223,15 @@ msgstr "Không thể gửi truy vấn"
 msgid "Failed to subscribe"
 msgstr "Đăng ký thất bại"
 
-msgid "Failing to fetch, and it has never had a story."
-msgstr "Không thể tải dữ liệu và chưa từng có bài viết nào."
+msgctxt "the name of a group of sites whose feeds fail to load"
+msgid "Failing to fetch"
+msgstr "Không tải được"
 
 #, python-format
-msgid "Failing to fetch. The last story was in %(month)s."
-msgstr "Không thể tải dữ liệu. Bài viết gần nhất là vào %(month)s."
+msgctxt "a short heading: the name of a group of sites whose feeds fail to load, then how many there are"
+msgid "Failing to fetch %(count)s"
+msgid_plural "Failing to fetch %(count)s"
+msgstr[0] "Không tải được %(count)s"
 
 msgid "Fashion"
 msgstr "Thời trang"
@@ -3368,6 +3392,10 @@ msgstr "Bộ lọc không tìm thấy bài viết nào trong %(context)s."
 
 msgid "Filters found no stories in this view."
 msgstr "Bộ lọc không tìm thấy bài viết nào trong chế độ xem này."
+
+msgctxt "a view of the review that shows every folder and site as they will be after applying"
+msgid "Final preview"
+msgstr "Xem trước cuối cùng"
 
 msgid "Finance"
 msgstr "Tài chính"
@@ -4029,10 +4057,6 @@ msgid_plural "In %(count)s days, your premium trial ends and you'll return to Fr
 msgstr[0] "Trong %(count)s ngày nữa, thời gian dùng thử gói Premium sẽ kết thúc và bạn sẽ quay lại gói Miễn phí"
 
 #, python-format
-msgid "In %(folder)s"
-msgstr "Trong %(folder)s"
-
-#, python-format
 msgid "In Gmail, go to %(settings_menu)s and click on %(add_button)s. Add your custom NewsBlur email address."
 msgstr ""
 "Trong Gmail, truy cập %(settings_menu)s rồi nhấp vào %(add_button)s. Thêm địa chỉ email tùy chỉnh NewsBlur "
@@ -4324,9 +4348,6 @@ msgstr "Trái"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "Bị bỏ qua. Không có gì trong thư mục này thay đổi."
-
-msgid "Let all go"
-msgstr "Để tất cả chuyển đi"
 
 msgid "Let it go"
 msgstr "Để chuyển đi"
@@ -4761,6 +4782,11 @@ msgid "Move %(site)s to %(folder)s"
 msgstr "Chuyển %(site)s vào %(folder)s"
 
 #, python-format
+msgid "Move this %(count)s site"
+msgid_plural "Move these %(count)s sites"
+msgstr[0] "Di chuyển %(count)s trang web này"
+
+#, python-format
 msgid "Move to %(folder)s"
 msgstr "Chuyển đến %(folder)s"
 
@@ -5122,6 +5148,16 @@ msgstr "Không có đề xuất hợp nhất nào. Các danh mục được phâ
 
 msgid "No merges to apply"
 msgstr "Không có nội dung hợp nhất nào cần áp dụng"
+
+msgctxt "the name of a group of sites that have stopped publishing"
+msgid "No new stories"
+msgstr "Không có bài viết mới"
+
+#, python-format
+msgctxt "a short heading: the name of a group of sites that have stopped publishing, then how many there are"
+msgid "No new stories %(count)s"
+msgid_plural "No new stories %(count)s"
+msgstr[0] "Không có bài viết mới %(count)s"
 
 msgid "No newsletters found matching your filter."
 msgstr "Không tìm thấy bản tin nào phù hợp với bộ lọc của bạn."
@@ -7318,13 +7354,6 @@ msgstr "Dừng nghe thử"
 msgid "Stop recording"
 msgstr "Dừng ghi"
 
-msgid ""
-"Stopped publishing or failing to fetch. Sites in locked folders are not flagged. Suggested mutes start "
-"selected. Unsubscribing always needs your click."
-msgstr ""
-"Ngừng đăng bài hoặc không thể tải dữ liệu. Trang web trong thư mục bị khóa sẽ không bị đánh dấu. Các đề "
-"xuất tắt tiếng được chọn sẵn. Bạn luôn phải nhấp để hủy đăng ký."
-
 msgid "Stories"
 msgstr "Bài viết"
 
@@ -7575,12 +7604,6 @@ msgstr "Các gói đăng ký"
 
 msgid "Suggested questions"
 msgstr "Câu hỏi gợi ý"
-
-msgid "Suggested: mute."
-msgstr "Đề xuất: tắt tiếng."
-
-msgid "Suggested: unsubscribe."
-msgstr "Đề xuất: hủy đăng ký."
 
 msgid "Summarize"
 msgstr "Tóm tắt"
@@ -8390,6 +8413,13 @@ msgstr "Chưa phân loại"
 
 msgid "Undo"
 msgstr "Hoàn tác"
+
+msgid ""
+"Undo brings back muted sites but not unsubscribed ones, which the backup email sent when you apply still "
+"lists."
+msgstr ""
+"Hoàn tác sẽ khôi phục các trang web đã tắt tiếng nhưng không khôi phục những trang web đã hủy đăng ký; "
+"email sao lưu được gửi khi bạn áp dụng vẫn liệt kê chúng."
 
 msgid "Undo puts your folders back as they were before it started."
 msgstr "Hoàn tác sẽ đưa các thư mục của bạn về trạng thái trước khi bắt đầu."

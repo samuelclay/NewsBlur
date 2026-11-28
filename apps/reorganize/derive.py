@@ -350,7 +350,9 @@ def _empty_open_folders(proposal, folders, locks, paths):
     """Keys of the open existing folders the proposal leaves empty, leaving out folders it merges away.
 
     Every move is accepted, as sanitize_proposal in apps/reorganize/plan.py accepts them, so a folder
-    that gains a copy is not empty. No site is unsubscribed, since that waits on the user.
+    that gains a copy is not empty. Every dead site is kept, even one suggested for unsubscribing,
+    since the user can still keep it, and sanitize_proposal would drop a remove that only an
+    unsubscribe makes possible.
     """
     decisions = {
         "moves": {entry["id"]: {"arrive": True} for entry in proposal["moves"]},

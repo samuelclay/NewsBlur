@@ -418,6 +418,24 @@ msgid_plural "%(count)s selected"
 msgstr[0] "已選取 %(count)s 個"
 
 #, python-format
+msgctxt "how many sites are currently chosen to be kept, a short status shown before anything is applied"
+msgid "%(count)s set to keep"
+msgid_plural "%(count)s set to keep"
+msgstr[0] "%(count)s 個網站設為保留"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be muted, a short status shown before anything is applied"
+msgid "%(count)s set to mute"
+msgid_plural "%(count)s set to mute"
+msgstr[0] "%(count)s 個網站設為靜音"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be unsubscribed from, a short status shown before anything is applied"
+msgid "%(count)s set to unsubscribe"
+msgid_plural "%(count)s set to unsubscribe"
+msgstr[0] "%(count)s 個網站設為取消訂閱"
+
+#, python-format
 msgid "%(count)s share"
 msgid_plural "%(count)s shares"
 msgstr[0] "%(count)s 次分享"
@@ -2810,6 +2828,9 @@ msgstr "每個選取的拆分都需要名稱和至少一篇文章"
 msgid "Each sender becomes its own feed, so you can train away the newsletters that overstay their welcome."
 msgstr "每位寄件者都會成為獨立的訂閱來源，方便你訓練系統過濾掉那些寄個沒完沒了的電子報。"
 
+msgid "Each site starts with a suggested choice."
+msgstr "每個網站一開始都會有一個建議選項。"
+
 msgid "Each tag gets its own RSS feed for sharing or piping into other tools"
 msgstr "每個標籤都有專屬 RSS 訂閱來源，可供分享或串接至其他工具"
 
@@ -3155,12 +3176,15 @@ msgstr "提交查詢失敗"
 msgid "Failed to subscribe"
 msgstr "訂閱失敗"
 
-msgid "Failing to fetch, and it has never had a story."
-msgstr "載入失敗，而且從未有過文章。"
+msgctxt "the name of a group of sites whose feeds fail to load"
+msgid "Failing to fetch"
+msgstr "無法擷取"
 
 #, python-format
-msgid "Failing to fetch. The last story was in %(month)s."
-msgstr "無法取得資料。最後一篇文章發布於 %(month)s。"
+msgctxt "a short heading: the name of a group of sites whose feeds fail to load, then how many there are"
+msgid "Failing to fetch %(count)s"
+msgid_plural "Failing to fetch %(count)s"
+msgstr[0] "無法擷取 %(count)s 個網站"
 
 msgid "Fashion"
 msgstr "時尚"
@@ -3319,6 +3343,10 @@ msgstr "篩選器在 %(context)s 中找不到任何文章。"
 
 msgid "Filters found no stories in this view."
 msgstr "此檢視畫面中沒有文章符合篩選條件。"
+
+msgctxt "a view of the review that shows every folder and site as they will be after applying"
+msgid "Final preview"
+msgstr "最終預覽"
 
 msgid "Finance"
 msgstr "財經"
@@ -3974,10 +4002,6 @@ msgid_plural "In %(count)s days, your premium trial ends and you'll return to Fr
 msgstr[0] "再過 %(count)s 天，你的 Premium 試用期將結束，並恢復為免費方案"
 
 #, python-format
-msgid "In %(folder)s"
-msgstr "在 %(folder)s"
-
-#, python-format
 msgid "In Gmail, go to %(settings_menu)s and click on %(add_button)s. Add your custom NewsBlur email address."
 msgstr "在 Gmail 中前往 %(settings_menu)s，然後點選 %(add_button)s。新增你的自訂 NewsBlur 電子郵件地址。"
 
@@ -4261,9 +4285,6 @@ msgstr "左側"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "略過。此資料夾中的內容不會變更。"
-
-msgid "Let all go"
-msgstr "全部移出"
 
 msgid "Let it go"
 msgstr "移出"
@@ -4692,6 +4713,11 @@ msgid "Move %(site)s to %(folder)s"
 msgstr "將 %(site)s 移至 %(folder)s"
 
 #, python-format
+msgid "Move this %(count)s site"
+msgid_plural "Move these %(count)s sites"
+msgstr[0] "移動這個 %(count)s 個網站"
+
+#, python-format
 msgid "Move to %(folder)s"
 msgstr "移至 %(folder)s"
 
@@ -5049,6 +5075,16 @@ msgstr "目前沒有可用的合併建議。系統會分析分類之間的相似
 
 msgid "No merges to apply"
 msgstr "沒有要套用的合併項目"
+
+msgctxt "the name of a group of sites that have stopped publishing"
+msgid "No new stories"
+msgstr "沒有新文章"
+
+#, python-format
+msgctxt "a short heading: the name of a group of sites that have stopped publishing, then how many there are"
+msgid "No new stories %(count)s"
+msgid_plural "No new stories %(count)s"
+msgstr[0] "沒有新文章 %(count)s"
 
 msgid "No newsletters found matching your filter."
 msgstr "找不到符合篩選條件的電子報。"
@@ -7215,11 +7251,6 @@ msgstr "停止預覽"
 msgid "Stop recording"
 msgstr "停止錄音"
 
-msgid ""
-"Stopped publishing or failing to fetch. Sites in locked folders are not flagged. Suggested mutes start "
-"selected. Unsubscribing always needs your click."
-msgstr "已停止發布或無法載入。鎖定資料夾中的網站不會被標記。建議靜音的網站預設為選取狀態。取消訂閱一律需要你點選確認。"
-
 msgid "Stories"
 msgstr "文章"
 
@@ -7468,12 +7499,6 @@ msgstr "訂閱方案等級"
 
 msgid "Suggested questions"
 msgstr "建議問題"
-
-msgid "Suggested: mute."
-msgstr "建議：靜音。"
-
-msgid "Suggested: unsubscribe."
-msgstr "建議：取消訂閱。"
 
 msgid "Summarize"
 msgstr "摘要"
@@ -8249,6 +8274,11 @@ msgstr "未分類"
 
 msgid "Undo"
 msgstr "復原"
+
+msgid ""
+"Undo brings back muted sites but not unsubscribed ones, which the backup email sent when you apply still "
+"lists."
+msgstr "復原會重新顯示已靜音的網站，但不會還原已取消訂閱的網站；你套用變更時收到的備份電子郵件仍會列出這些網站。"
 
 msgid "Undo puts your folders back as they were before it started."
 msgstr "復原會將資料夾還原成開始前的狀態。"

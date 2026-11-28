@@ -420,6 +420,24 @@ msgid_plural "%(count)s selected"
 msgstr[0] "%(count)s seçildi"
 
 #, python-format
+msgctxt "how many sites are currently chosen to be kept, a short status shown before anything is applied"
+msgid "%(count)s set to keep"
+msgid_plural "%(count)s set to keep"
+msgstr[0] "%(count)s tutulacak"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be muted, a short status shown before anything is applied"
+msgid "%(count)s set to mute"
+msgid_plural "%(count)s set to mute"
+msgstr[0] "%(count)s sessize alınacak"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be unsubscribed from, a short status shown before anything is applied"
+msgid "%(count)s set to unsubscribe"
+msgid_plural "%(count)s set to unsubscribe"
+msgstr[0] "%(count)s abonelikten çıkarılacak"
+
+#, python-format
 msgid "%(count)s share"
 msgid_plural "%(count)s shares"
 msgstr[0] "%(count)s paylaşım"
@@ -2856,6 +2874,9 @@ msgstr ""
 "Her gönderen ayrı bir akış olur; böylece gelen kutunuzu gereğinden fazla dolduran bültenleri eğitimle "
 "ayıklayabilirsiniz."
 
+msgid "Each site starts with a suggested choice."
+msgstr "Her site için varsayılan bir seçim önerilir."
+
 msgid "Each tag gets its own RSS feed for sharing or piping into other tools"
 msgstr "Her etiketin paylaşmak veya diğer araçlara aktarmak için kendine ait bir RSS akışı vardır"
 
@@ -3213,12 +3234,15 @@ msgstr "Sorgu gönderilemedi"
 msgid "Failed to subscribe"
 msgstr "Abone olunamadı"
 
-msgid "Failing to fetch, and it has never had a story."
-msgstr "Siteye ulaşılamıyor ve site hiç haber yayınlamadı."
+msgctxt "the name of a group of sites whose feeds fail to load"
+msgid "Failing to fetch"
+msgstr "Yüklenemeyenler"
 
 #, python-format
-msgid "Failing to fetch. The last story was in %(month)s."
-msgstr "Veri alınamıyor. Son haber %(month)s tarihindeydi."
+msgctxt "a short heading: the name of a group of sites whose feeds fail to load, then how many there are"
+msgid "Failing to fetch %(count)s"
+msgid_plural "Failing to fetch %(count)s"
+msgstr[0] "Yüklenemeyen %(count)s"
 
 msgid "Fashion"
 msgstr "Moda"
@@ -3379,6 +3403,10 @@ msgstr "Filtreler %(context)s içinde haber bulamadı."
 
 msgid "Filters found no stories in this view."
 msgstr "Bu görünümde filtrelerle eşleşen haber yok."
+
+msgctxt "a view of the review that shows every folder and site as they will be after applying"
+msgid "Final preview"
+msgstr "Son önizleme"
 
 msgid "Finance"
 msgstr "Finans"
@@ -4042,10 +4070,6 @@ msgid_plural "In %(count)s days, your premium trial ends and you'll return to Fr
 msgstr[0] "Premium denemeniz %(count)s gün içinde sona erecek ve Ücretsiz plana döneceksiniz"
 
 #, python-format
-msgid "In %(folder)s"
-msgstr "%(folder)s içinde"
-
-#, python-format
 msgid "In Gmail, go to %(settings_menu)s and click on %(add_button)s. Add your custom NewsBlur email address."
 msgstr ""
 "Gmail'de %(settings_menu)s sayfasına gidin ve %(add_button)s seçeneğine tıklayın. Size özel NewsBlur "
@@ -4337,9 +4361,6 @@ msgstr "Sol"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "Dışarıda bırakıldı. Bu klasörde hiçbir şey değişmez."
-
-msgid "Let all go"
-msgstr "Tümünü bırak"
 
 msgid "Let it go"
 msgstr "Bırak"
@@ -4774,6 +4795,11 @@ msgid "Move %(site)s to %(folder)s"
 msgstr "%(site)s klasörünü %(folder)s klasörüne taşı"
 
 #, python-format
+msgid "Move this %(count)s site"
+msgid_plural "Move these %(count)s sites"
+msgstr[0] "Bu %(count)s siteyi taşı"
+
+#, python-format
 msgid "Move to %(folder)s"
 msgstr "%(folder)s konumuna taşı"
 
@@ -5133,6 +5159,16 @@ msgstr "Birleştirme önerisi yok. Kategoriler benzerlik açısından analiz edi
 
 msgid "No merges to apply"
 msgstr "Uygulanacak birleştirme yok"
+
+msgctxt "the name of a group of sites that have stopped publishing"
+msgid "No new stories"
+msgstr "Yeni haber yayımlamayanlar"
+
+#, python-format
+msgctxt "a short heading: the name of a group of sites that have stopped publishing, then how many there are"
+msgid "No new stories %(count)s"
+msgid_plural "No new stories %(count)s"
+msgstr[0] "Yeni haber yok %(count)s"
 
 msgid "No newsletters found matching your filter."
 msgstr "Filtrenizle eşleşen bülten bulunamadı."
@@ -7337,13 +7373,6 @@ msgstr "Önizlemeyi durdur"
 msgid "Stop recording"
 msgstr "Kaydı durdur"
 
-msgid ""
-"Stopped publishing or failing to fetch. Sites in locked folders are not flagged. Suggested mutes start "
-"selected. Unsubscribing always needs your click."
-msgstr ""
-"Yayın yapmayı bırakan veya alınamayan siteler. Kilitli klasörlerdeki siteler işaretlenmez. Sessize alma "
-"önerileri önceden seçilidir. Abonelikten çıkmak için her zaman tıklamanız gerekir."
-
 msgid "Stories"
 msgstr "Haberler"
 
@@ -7594,12 +7623,6 @@ msgstr "Abonelik paketleri"
 
 msgid "Suggested questions"
 msgstr "Önerilen sorular"
-
-msgid "Suggested: mute."
-msgstr "Öneri: Sessize al."
-
-msgid "Suggested: unsubscribe."
-msgstr "Öneri: abonelikten çık."
 
 msgid "Summarize"
 msgstr "Özetle"
@@ -8414,6 +8437,13 @@ msgstr "Kategorize edilmemiş"
 
 msgid "Undo"
 msgstr "Geri al"
+
+msgid ""
+"Undo brings back muted sites but not unsubscribed ones, which the backup email sent when you apply still "
+"lists."
+msgstr ""
+"Geri al, sessize alınan siteleri geri getirir; abonelikten çıkarılanları geri getirmez. Ancak işlemi "
+"uyguladığınızda gönderilen yedek e-postasında bu siteler listelenir."
 
 msgid "Undo puts your folders back as they were before it started."
 msgstr "Geri al, klasörlerinizi işlem başlamadan önceki hâline getirir."

@@ -473,6 +473,27 @@ msgstr[0] "%(count)s geselecteerd"
 msgstr[1] "%(count)s geselecteerd"
 
 #, python-format
+msgctxt "how many sites are currently chosen to be kept, a short status shown before anything is applied"
+msgid "%(count)s set to keep"
+msgid_plural "%(count)s set to keep"
+msgstr[0] "%(count)s geselecteerd om te behouden"
+msgstr[1] "%(count)s geselecteerd om te behouden"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be muted, a short status shown before anything is applied"
+msgid "%(count)s set to mute"
+msgid_plural "%(count)s set to mute"
+msgstr[0] "%(count)s geselecteerd om te dempen"
+msgstr[1] "%(count)s geselecteerd om te dempen"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be unsubscribed from, a short status shown before anything is applied"
+msgid "%(count)s set to unsubscribe"
+msgid_plural "%(count)s set to unsubscribe"
+msgstr[0] "%(count)s geselecteerd om op te zeggen"
+msgstr[1] "%(count)s geselecteerd om op te zeggen"
+
+#, python-format
 msgid "%(count)s share"
 msgid_plural "%(count)s shares"
 msgstr[0] "%(count)s keer gedeeld"
@@ -2963,6 +2984,9 @@ msgstr "Elke geselecteerde splitsing moet een naam en minstens één artikel heb
 msgid "Each sender becomes its own feed, so you can train away the newsletters that overstay their welcome."
 msgstr "Elke afzender krijgt een eigen feed, zodat je nieuwsbrieven die te lang blijven komen kunt wegtrainen."
 
+msgid "Each site starts with a suggested choice."
+msgstr "Voor elke site is alvast een suggestie geselecteerd."
+
 msgid "Each tag gets its own RSS feed for sharing or piping into other tools"
 msgstr "Elke tag krijgt een eigen RSS-feed om te delen of door te sturen naar andere tools"
 
@@ -3315,12 +3339,16 @@ msgstr "Query verzenden mislukt"
 msgid "Failed to subscribe"
 msgstr "Abonneren mislukt"
 
-msgid "Failing to fetch, and it has never had a story."
-msgstr "Ophalen mislukt en er is nooit een artikel geweest."
+msgctxt "the name of a group of sites whose feeds fail to load"
+msgid "Failing to fetch"
+msgstr "Ophalen mislukt"
 
 #, python-format
-msgid "Failing to fetch. The last story was in %(month)s."
-msgstr "Ophalen mislukt. Het laatste artikel was in %(month)s."
+msgctxt "a short heading: the name of a group of sites whose feeds fail to load, then how many there are"
+msgid "Failing to fetch %(count)s"
+msgid_plural "Failing to fetch %(count)s"
+msgstr[0] "Ophalen mislukt voor %(count)s"
+msgstr[1] "Ophalen mislukt voor %(count)s"
 
 msgid "Fashion"
 msgstr "Mode"
@@ -3479,6 +3507,10 @@ msgstr "Filters hebben geen artikelen gevonden in %(context)s."
 
 msgid "Filters found no stories in this view."
 msgstr "Filters hebben in deze weergave geen artikelen gevonden."
+
+msgctxt "a view of the review that shows every folder and site as they will be after applying"
+msgid "Final preview"
+msgstr "Definitieve preview"
 
 msgid "Finance"
 msgstr "Financiën"
@@ -4146,10 +4178,6 @@ msgstr[0] "Over %(count)s dag eindigt je premiumproefperiode en keer je terug na
 msgstr[1] "Over %(count)s dagen eindigt je Premium-proefperiode en keer je terug naar Free"
 
 #, python-format
-msgid "In %(folder)s"
-msgstr "In %(folder)s"
-
-#, python-format
 msgid "In Gmail, go to %(settings_menu)s and click on %(add_button)s. Add your custom NewsBlur email address."
 msgstr "Ga in Gmail naar %(settings_menu)s en klik op %(add_button)s. Voeg je aangepaste NewsBlur-e-mailadres toe."
 
@@ -4441,9 +4469,6 @@ msgstr "Links"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "Overgeslagen. Er verandert niets in deze map."
-
-msgid "Let all go"
-msgstr "Alles laten gaan"
 
 msgid "Let it go"
 msgstr "Laten gaan"
@@ -4885,6 +4910,12 @@ msgid "Move %(site)s to %(folder)s"
 msgstr "%(site)s verplaatsen naar %(folder)s"
 
 #, python-format
+msgid "Move this %(count)s site"
+msgid_plural "Move these %(count)s sites"
+msgstr[0] "Verplaats deze %(count)s site"
+msgstr[1] "Verplaats deze %(count)s sites"
+
+#, python-format
 msgid "Move to %(folder)s"
 msgstr "Verplaatsen naar %(folder)s"
 
@@ -5247,6 +5278,17 @@ msgstr "Er zijn geen samenvoegsuggesties beschikbaar. Categorieën worden op ove
 
 msgid "No merges to apply"
 msgstr "Geen samenvoegingen om toe te passen"
+
+msgctxt "the name of a group of sites that have stopped publishing"
+msgid "No new stories"
+msgstr "Geen nieuwe artikelen"
+
+#, python-format
+msgctxt "a short heading: the name of a group of sites that have stopped publishing, then how many there are"
+msgid "No new stories %(count)s"
+msgid_plural "No new stories %(count)s"
+msgstr[0] "Geen nieuwe artikelen %(count)s"
+msgstr[1] "Geen nieuwe artikelen %(count)s"
 
 msgid "No newsletters found matching your filter."
 msgstr "Geen nieuwsbrieven gevonden die aan je filter voldoen."
@@ -7478,14 +7520,6 @@ msgstr "Voorbeeld stoppen"
 msgid "Stop recording"
 msgstr "Stop met opnemen"
 
-msgid ""
-"Stopped publishing or failing to fetch. Sites in locked folders are not flagged. Suggested mutes start "
-"selected. Unsubscribing always needs your click."
-msgstr ""
-"Gestopt met publiceren of ophalen mislukt. Sites in vergrendelde mappen worden niet gemarkeerd. "
-"Voorgestelde dempingen zijn standaard geselecteerd. Je moet altijd zelf klikken om je abonnement op te "
-"zeggen."
-
 msgid "Stories"
 msgstr "Artikelen"
 
@@ -7738,12 +7772,6 @@ msgstr "Abonnementsniveaus"
 
 msgid "Suggested questions"
 msgstr "Voorgestelde vragen"
-
-msgid "Suggested: mute."
-msgstr "Voorgesteld: dempen."
-
-msgid "Suggested: unsubscribe."
-msgstr "Voorgesteld: abonnement opzeggen."
 
 msgid "Summarize"
 msgstr "Samenvatten"
@@ -8567,6 +8595,13 @@ msgstr "Zonder categorie"
 
 msgid "Undo"
 msgstr "Ongedaan maken"
+
+msgid ""
+"Undo brings back muted sites but not unsubscribed ones, which the backup email sent when you apply still "
+"lists."
+msgstr ""
+"Met Ongedaan maken herstel je gedempte sites, maar sites waarop je je hebt afgemeld niet. Die staan nog wel"
+" in de back-upmail die je ontvangt nadat je dit toepast."
 
 msgid "Undo puts your folders back as they were before it started."
 msgstr "Met Ongedaan maken zet je je mappen terug zoals ze waren voordat dit begon."

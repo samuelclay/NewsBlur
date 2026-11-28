@@ -418,6 +418,24 @@ msgid_plural "%(count)s selected"
 msgstr[0] "%(count)s개 선택됨"
 
 #, python-format
+msgctxt "how many sites are currently chosen to be kept, a short status shown before anything is applied"
+msgid "%(count)s set to keep"
+msgid_plural "%(count)s set to keep"
+msgstr[0] "유지할 사이트 %(count)s개"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be muted, a short status shown before anything is applied"
+msgid "%(count)s set to mute"
+msgid_plural "%(count)s set to mute"
+msgstr[0] "음소거할 사이트 %(count)s개"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be unsubscribed from, a short status shown before anything is applied"
+msgid "%(count)s set to unsubscribe"
+msgid_plural "%(count)s set to unsubscribe"
+msgstr[0] "구독 취소할 사이트 %(count)s개"
+
+#, python-format
 msgid "%(count)s share"
 msgid_plural "%(count)s shares"
 msgstr[0] "공유 %(count)s회"
@@ -2814,6 +2832,9 @@ msgstr "선택한 각 분할에는 이름과 스토리가 하나 이상 있어�
 msgid "Each sender becomes its own feed, so you can train away the newsletters that overstay their welcome."
 msgstr "발신자마다 별도의 피드가 만들어지므로, 지나치게 자주 오는 뉴스레터는 학습시켜 걸러낼 수 있습니다."
 
+msgid "Each site starts with a suggested choice."
+msgstr "각 사이트에는 추천 선택 항목이 기본으로 설정되어 있습니다."
+
 msgid "Each tag gets its own RSS feed for sharing or piping into other tools"
 msgstr "각 태그마다 공유하거나 다른 도구로 전달할 수 있는 RSS 피드가 제공됩니다"
 
@@ -3161,12 +3182,15 @@ msgstr "쿼리를 제출하지 못했습니다"
 msgid "Failed to subscribe"
 msgstr "구독 실패"
 
-msgid "Failing to fetch, and it has never had a story."
-msgstr "가져오기에 실패했으며 스토리가 게시된 적이 없습니다."
+msgctxt "the name of a group of sites whose feeds fail to load"
+msgid "Failing to fetch"
+msgstr "가져오기에 실패하는 사이트"
 
 #, python-format
-msgid "Failing to fetch. The last story was in %(month)s."
-msgstr "가져오기에 실패했습니다. 마지막 스토리는 %(month)s에 있습니다."
+msgctxt "a short heading: the name of a group of sites whose feeds fail to load, then how many there are"
+msgid "Failing to fetch %(count)s"
+msgid_plural "Failing to fetch %(count)s"
+msgstr[0] "가져오기에 실패하는 사이트 %(count)s개"
 
 msgid "Fashion"
 msgstr "패션"
@@ -3325,6 +3349,10 @@ msgstr "필터에 해당하는 스토리가 %(context)s에 없습니다."
 
 msgid "Filters found no stories in this view."
 msgstr "이 보기에서 필터에 해당하는 스토리가 없습니다."
+
+msgctxt "a view of the review that shows every folder and site as they will be after applying"
+msgid "Final preview"
+msgstr "최종 미리보기"
 
 msgid "Finance"
 msgstr "금융"
@@ -3980,10 +4008,6 @@ msgid_plural "In %(count)s days, your premium trial ends and you'll return to Fr
 msgstr[0] "%(count)s일 후 프리미엄 체험이 종료되고 무료 요금제로 돌아갑니다"
 
 #, python-format
-msgid "In %(folder)s"
-msgstr "%(folder)s 내"
-
-#, python-format
 msgid "In Gmail, go to %(settings_menu)s and click on %(add_button)s. Add your custom NewsBlur email address."
 msgstr "Gmail에서 %(settings_menu)s로 이동해 %(add_button)s을(를) 클릭하세요. 사용자 지정 NewsBlur 이메일 주소를 추가하세요."
 
@@ -4269,9 +4293,6 @@ msgstr "왼쪽"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "제외되었습니다. 이 폴더에는 아무런 변경도 적용되지 않습니다."
-
-msgid "Let all go"
-msgstr "모두 내보내기"
 
 msgid "Let it go"
 msgstr "내보내기"
@@ -4700,6 +4721,11 @@ msgid "Move %(site)s to %(folder)s"
 msgstr "%(site)s을(를) %(folder)s로 이동"
 
 #, python-format
+msgid "Move this %(count)s site"
+msgid_plural "Move these %(count)s sites"
+msgstr[0] "이 사이트 %(count)s개 이동"
+
+#, python-format
 msgid "Move to %(folder)s"
 msgstr "%(folder)s로 이동"
 
@@ -5057,6 +5083,16 @@ msgstr "병합 제안이 없습니다. 카테고리의 유사성을 분석합니
 
 msgid "No merges to apply"
 msgstr "적용할 병합이 없습니다"
+
+msgctxt "the name of a group of sites that have stopped publishing"
+msgid "No new stories"
+msgstr "새 스토리가 없는 사이트"
+
+#, python-format
+msgctxt "a short heading: the name of a group of sites that have stopped publishing, then how many there are"
+msgid "No new stories %(count)s"
+msgid_plural "No new stories %(count)s"
+msgstr[0] "새 스토리가 없는 사이트 %(count)s개"
 
 msgid "No newsletters found matching your filter."
 msgstr "필터와 일치하는 뉴스레터가 없습니다."
@@ -7223,11 +7259,6 @@ msgstr "미리 듣기 중지"
 msgid "Stop recording"
 msgstr "녹음 중지"
 
-msgid ""
-"Stopped publishing or failing to fetch. Sites in locked folders are not flagged. Suggested mutes start "
-"selected. Unsubscribing always needs your click."
-msgstr "게시를 중단했거나 가져오기에 실패한 사이트입니다. 잠금 설정된 폴더의 사이트는 표시되지 않습니다. 추천 음소거 항목은 기본으로 선택되어 있습니다. 구독 취소는 항상 직접 클릭해야 합니다."
-
 msgid "Stories"
 msgstr "스토리"
 
@@ -7476,12 +7507,6 @@ msgstr "구독 등급"
 
 msgid "Suggested questions"
 msgstr "추천 질문"
-
-msgid "Suggested: mute."
-msgstr "추천: 음소거"
-
-msgid "Suggested: unsubscribe."
-msgstr "추천: 구독 취소"
 
 msgid "Summarize"
 msgstr "요약"
@@ -8261,6 +8286,11 @@ msgstr "분류되지 않음"
 
 msgid "Undo"
 msgstr "실행 취소"
+
+msgid ""
+"Undo brings back muted sites but not unsubscribed ones, which the backup email sent when you apply still "
+"lists."
+msgstr "실행 취소를 하면 음소거한 사이트는 복원되지만 구독 취소한 사이트는 복원되지 않습니다. 구독 취소를 적용할 때 전송되는 백업 이메일에는 해당 사이트가 계속 표시됩니다."
 
 msgid "Undo puts your folders back as they were before it started."
 msgstr "실행 취소하면 폴더가 작업을 시작하기 전 상태로 돌아갑니다."

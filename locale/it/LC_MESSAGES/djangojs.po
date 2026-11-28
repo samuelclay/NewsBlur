@@ -473,6 +473,27 @@ msgstr[0] "%(count)s selezionato"
 msgstr[1] "Selezionati: %(count)s"
 
 #, python-format
+msgctxt "how many sites are currently chosen to be kept, a short status shown before anything is applied"
+msgid "%(count)s set to keep"
+msgid_plural "%(count)s set to keep"
+msgstr[0] "%(count)s da mantenere"
+msgstr[1] "%(count)s da mantenere"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be muted, a short status shown before anything is applied"
+msgid "%(count)s set to mute"
+msgid_plural "%(count)s set to mute"
+msgstr[0] "%(count)s da silenziare"
+msgstr[1] "%(count)s da silenziare"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be unsubscribed from, a short status shown before anything is applied"
+msgid "%(count)s set to unsubscribe"
+msgid_plural "%(count)s set to unsubscribe"
+msgstr[0] "%(count)s da non seguire"
+msgstr[1] "%(count)s da non seguire"
+
+#, python-format
 msgid "%(count)s share"
 msgid_plural "%(count)s shares"
 msgstr[0] "%(count)s condivisione"
@@ -2971,6 +2992,9 @@ msgstr "Ogni divisione selezionata deve avere un nome e almeno un articolo"
 msgid "Each sender becomes its own feed, so you can train away the newsletters that overstay their welcome."
 msgstr "Ogni mittente diventa un feed, così puoi filtrare le newsletter che non sanno quando fermarsi."
 
+msgid "Each site starts with a suggested choice."
+msgstr "Per ogni sito è già selezionata un'opzione suggerita."
+
 msgid "Each tag gets its own RSS feed for sharing or piping into other tools"
 msgstr "Ogni tag ha il proprio feed RSS, da condividere o integrare in altri strumenti"
 
@@ -3325,12 +3349,16 @@ msgstr "Invio della query non riuscito"
 msgid "Failed to subscribe"
 msgstr "Impossibile iscriversi"
 
-msgid "Failing to fetch, and it has never had a story."
-msgstr "Impossibile recuperare i dati e non ha mai avuto articoli."
+msgctxt "the name of a group of sites whose feeds fail to load"
+msgid "Failing to fetch"
+msgstr "Impossibile caricare"
 
 #, python-format
-msgid "Failing to fetch. The last story was in %(month)s."
-msgstr "Recupero non riuscito. L'ultimo articolo risale a %(month)s."
+msgctxt "a short heading: the name of a group of sites whose feeds fail to load, then how many there are"
+msgid "Failing to fetch %(count)s"
+msgid_plural "Failing to fetch %(count)s"
+msgstr[0] "Impossibile caricare %(count)s"
+msgstr[1] "Impossibile caricare %(count)s"
 
 msgid "Fashion"
 msgstr "Moda"
@@ -3489,6 +3517,10 @@ msgstr "I filtri non hanno trovato articoli in %(context)s."
 
 msgid "Filters found no stories in this view."
 msgstr "I filtri non hanno trovato articoli in questa vista."
+
+msgctxt "a view of the review that shows every folder and site as they will be after applying"
+msgid "Final preview"
+msgstr "Anteprima finale"
 
 msgid "Finance"
 msgstr "Finanza"
@@ -4160,10 +4192,6 @@ msgstr[0] "Tra %(count)s giorno, la prova Premium terminerà e tornerai al piano
 msgstr[1] "Tra %(count)s giorni termina il periodo di prova Premium e tornerai al piano Free"
 
 #, python-format
-msgid "In %(folder)s"
-msgstr "In %(folder)s"
-
-#, python-format
 msgid "In Gmail, go to %(settings_menu)s and click on %(add_button)s. Add your custom NewsBlur email address."
 msgstr ""
 "In Gmail, vai su %(settings_menu)s e fai clic su %(add_button)s. Aggiungi il tuo indirizzo email "
@@ -4457,9 +4485,6 @@ msgstr "Sinistra"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "Esclusi. In questa cartella non cambia nulla."
-
-msgid "Let all go"
-msgstr "Lasciali uscire tutti"
 
 msgid "Let it go"
 msgstr "Lascialo uscire"
@@ -4901,6 +4926,12 @@ msgid "Move %(site)s to %(folder)s"
 msgstr "Sposta %(site)s in %(folder)s"
 
 #, python-format
+msgid "Move this %(count)s site"
+msgid_plural "Move these %(count)s sites"
+msgstr[0] "Sposta questo %(count)s sito"
+msgstr[1] "Sposta questi %(count)s siti"
+
+#, python-format
 msgid "Move to %(folder)s"
 msgstr "Sposta in %(folder)s"
 
@@ -5263,6 +5294,17 @@ msgstr "Nessun suggerimento di unione disponibile. Le categorie vengono analizza
 
 msgid "No merges to apply"
 msgstr "Nessuna fusione da applicare"
+
+msgctxt "the name of a group of sites that have stopped publishing"
+msgid "No new stories"
+msgstr "Nessun nuovo articolo"
+
+#, python-format
+msgctxt "a short heading: the name of a group of sites that have stopped publishing, then how many there are"
+msgid "No new stories %(count)s"
+msgid_plural "No new stories %(count)s"
+msgstr[0] "Nessun nuovo articolo %(count)s"
+msgstr[1] "Nessun nuovo articolo %(count)s"
 
 msgid "No newsletters found matching your filter."
 msgstr "Nessuna newsletter corrisponde al filtro."
@@ -7502,14 +7544,6 @@ msgstr "Interrompi l’anteprima"
 msgid "Stop recording"
 msgstr "Interrompi la registrazione"
 
-msgid ""
-"Stopped publishing or failing to fetch. Sites in locked folders are not flagged. Suggested mutes start "
-"selected. Unsubscribing always needs your click."
-msgstr ""
-"Ha smesso di pubblicare o non è possibile recuperare i dati. I siti nelle cartelle bloccate non vengono "
-"segnalati. I suggerimenti per silenziare i siti sono selezionati in partenza. Per annullare l'iscrizione "
-"serve sempre un tuo clic."
-
 msgid "Stories"
 msgstr "Articoli"
 
@@ -7764,12 +7798,6 @@ msgstr "Piani di abbonamento"
 
 msgid "Suggested questions"
 msgstr "Domande suggerite"
-
-msgid "Suggested: mute."
-msgstr "Suggerimento: silenzia."
-
-msgid "Suggested: unsubscribe."
-msgstr "Suggerimento: annulla l'iscrizione."
 
 msgid "Summarize"
 msgstr "Riassumi"
@@ -8589,6 +8617,13 @@ msgstr "Senza categoria"
 
 msgid "Undo"
 msgstr "Annulla"
+
+msgid ""
+"Undo brings back muted sites but not unsubscribed ones, which the backup email sent when you apply still "
+"lists."
+msgstr ""
+"Annulla ripristina i siti silenziati, ma non quelli a cui hai annullato l'iscrizione; questi ultimi sono "
+"comunque elencati nell'email di backup inviata quando applichi le modifiche."
 
 msgid "Undo puts your folders back as they were before it started."
 msgstr "Annulla per ripristinare le cartelle com’erano prima dell’inizio."

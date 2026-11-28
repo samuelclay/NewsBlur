@@ -32973,7 +32973,8 @@ h5.NB-classifier-section-header {
     background-size: 10px;
 }
 
-.NB-modal-organizer .NB-organizer-ai-locked-with-parent {
+.NB-modal-organizer .NB-organizer-ai-locked-with-parent,
+.NB-modal-organizer .NB-organizer-ai-preview-locked {
     display: inline-flex;
     flex: none;
     align-items: center;
@@ -33212,10 +33213,12 @@ h5.NB-classifier-section-header {
     margin: 0 0 6px;
 }
 
-/* The view switch and the filters share one row. The filters wrap among themselves, beside the
-   switch, only when a narrow dialog or a long translation leaves them no room. */
+/* The view switch and the filters share one row when they fit. When they don't, the filters move
+   together to the row under the switch, and wrap among themselves only when a long translation
+   leaves them no room there. */
 .NB-modal-organizer .NB-organizer-ai-toolbar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 6px 10px;
     margin: 0 0 8px;
@@ -33314,6 +33317,185 @@ h5.NB-classifier-section-header {
 /* All moves sets its rows on the same surface as the cards of By folder. */
 .NB-modal-organizer .NB-organizer-ai-moves {
     background-color: var(--nb-reorg-surface);
+}
+
+/* reader_organizer_ai.js fill_review_preview: the Final preview, every folder and site after
+   applying, laid out like the feed list. Each folder's sites and the folders inside it sit one step
+   in under its row, and a closed folder hides them. A site's marks keep the end of its line, and its
+   name gives way with an ellipsis. */
+.NB-modal-organizer .NB-organizer-ai-preview {
+    padding: 4px 0 10px;
+    background-color: var(--nb-reorg-surface);
+}
+
+.NB-modal-organizer .NB-organizer-ai-preview-tree,
+.NB-modal-organizer .NB-organizer-ai-preview-items {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.NB-modal-organizer .NB-organizer-ai-preview-items {
+    padding-inline-start: 18px;
+}
+
+.NB-modal-organizer .NB-organizer-ai-preview-collapsed > .NB-organizer-ai-preview-items {
+    display: none;
+}
+
+.NB-modal-organizer .NB-organizer-ai-preview-folder-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    min-height: 26px;
+    padding: 3px 10px;
+    border: 0;
+    box-sizing: border-box;
+    font: inherit;
+    font-size: 12px;
+    font-weight: bold;
+    line-height: 16px;
+    text-align: start;
+    cursor: pointer;
+    background-color: transparent;
+    color: var(--nb-reorg-text-strong);
+}
+
+.NB-modal-organizer .NB-organizer-ai-preview-folder-row:hover {
+    background-color: var(--nb-reorg-wash);
+}
+
+/* reader_rtl.css turns the closed folder's chevron the other way on a right-to-left page. */
+.NB-modal-organizer .NB-organizer-ai-preview-chevron {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    background-color: var(--nb-reorg-text-faint);
+    -webkit-mask: url('/media/embed/icons/nouns/caret-down.svg') no-repeat center / contain;
+    mask: url('/media/embed/icons/nouns/caret-down.svg') no-repeat center / contain;
+    transition: transform .15s ease-out;
+}
+
+.NB-modal-organizer .NB-organizer-ai-preview-collapsed > .NB-organizer-ai-preview-folder-row .NB-organizer-ai-preview-chevron {
+    transform: rotate(-90deg);
+}
+
+.NB-reduce-motion .NB-modal-organizer .NB-organizer-ai-preview-chevron {
+    transition: none;
+}
+
+.NB-modal-organizer .NB-organizer-ai-preview-folder-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.NB-modal-organizer .NB-organizer-ai-preview-folder-row .NB-organizer-ai-op-tag,
+.NB-modal-organizer .NB-organizer-ai-preview-folder-row .NB-organizer-ai-preview-locked {
+    flex: none;
+}
+
+.NB-modal-organizer .NB-organizer-ai-preview-count {
+    flex: none;
+    margin-inline-start: auto;
+    font-size: 11px;
+    font-weight: normal;
+    font-variant-numeric: tabular-nums;
+    color: var(--nb-reorg-text-quiet);
+}
+
+.NB-modal-organizer .NB-organizer-ai-preview-site {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 22px;
+    padding: 1px 10px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--nb-reorg-text);
+}
+
+.NB-modal-organizer .NB-organizer-ai-preview-site > .NB-organizer-ai-site-icon-wrap {
+    flex: none;
+}
+
+.NB-modal-organizer .NB-organizer-ai-preview-site-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.NB-modal-organizer .NB-organizer-ai-preview-marks {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    max-width: 55%;
+    margin-inline-start: auto;
+}
+
+.NB-modal-organizer .NB-organizer-ai-preview-marks:empty {
+    display: none;
+}
+
+/* A site the plan moves or copies in: where it came from, on a light green tint behind a plus. */
+.NB-modal-organizer .NB-organizer-ai-preview-from {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    padding: 0 7px;
+    border-radius: 9px;
+    font-size: 11px;
+    line-height: 17px;
+    background-color: var(--nb-reorg-green-wash);
+    color: var(--nb-reorg-text-muted);
+}
+
+.NB-modal-organizer .NB-organizer-ai-preview-from::before {
+    content: "+";
+    font-weight: bold;
+    color: var(--nb-reorg-green);
+}
+
+.NB-modal-organizer .NB-organizer-ai-preview-from .NB-organizer-ai-jump-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* A site the plan mutes stays in its folder, dimmed, with the word for it. */
+.NB-modal-organizer .NB-organizer-ai-preview-site-muted > :is(.NB-organizer-ai-site-icon-wrap, .NB-organizer-ai-preview-site-title) {
+    opacity: .45;
+}
+
+.NB-modal-organizer .NB-organizer-ai-preview-muted {
+    flex: none;
+    padding: 0 6px;
+    border-radius: 3px;
+    font-size: 10px;
+    font-weight: bold;
+    line-height: 15px;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    background-color: var(--nb-reorg-fill);
+    color: var(--nb-reorg-text-muted);
+}
+
+.NB-modal-organizer .NB-organizer-ai-preview-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 6px;
+    margin: 10px 10px 0;
+    padding-top: 8px;
+    border-top: 1px solid;
+    border-top-color: var(--nb-reorg-line);
+    font-size: 11px;
+    line-height: 15px;
+    color: var(--nb-reorg-text-quiet);
 }
 
 .NB-modal-organizer .NB-organizer-ai-review-empty {
@@ -33622,14 +33804,24 @@ h5.NB-classifier-section-header {
     box-sizing: border-box;
 }
 
-.NB-modal-organizer .NB-organizer-ai-move-row .NB-organizer-ai-row-title {
+/* reader_organizer_ai.js make_dead_row: a dead site reads like a move row, its name on one line and
+   why it was flagged under it, with its three choices at the end. */
+.NB-modal-organizer .NB-organizer-ai-dead-row {
+    grid-template-columns: 16px minmax(0, 1fr) auto;
+    column-gap: 10px;
+    min-height: 32px;
+    padding: 2px 10px;
+    box-sizing: border-box;
+}
+
+.NB-modal-organizer :is(.NB-organizer-ai-move-row, .NB-organizer-ai-dead-row) .NB-organizer-ai-row-title {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
     overflow-wrap: normal;
 }
 
-.NB-modal-organizer .NB-organizer-ai-move-row .NB-organizer-ai-row-reason {
+.NB-modal-organizer :is(.NB-organizer-ai-move-row, .NB-organizer-ai-dead-row) .NB-organizer-ai-row-reason {
     display: -webkit-box;
     margin-bottom: 2px;
     overflow: hidden;
@@ -33650,22 +33842,21 @@ h5.NB-classifier-section-header {
 
 /* Three labelled choices sit beside the site while its name keeps 260px, and move under it in a
    language whose labels need more room. */
-.NB-modal-organizer .NB-organizer-ai-route-row,
-.NB-modal-organizer .NB-organizer-ai-dead-row {
+.NB-modal-organizer .NB-organizer-ai-route-row {
     display: flex;
     flex-wrap: wrap;
     gap: 6px 8px;
 }
 
-.NB-modal-organizer :is(.NB-organizer-ai-route-row, .NB-organizer-ai-dead-row) > .NB-organizer-ai-site-icon-wrap {
+.NB-modal-organizer .NB-organizer-ai-route-row > .NB-organizer-ai-site-icon-wrap {
     flex: none;
 }
 
-.NB-modal-organizer :is(.NB-organizer-ai-route-row, .NB-organizer-ai-dead-row) > .NB-organizer-ai-row-main {
+.NB-modal-organizer .NB-organizer-ai-route-row > .NB-organizer-ai-row-main {
     flex: 1 1 260px;
 }
 
-.NB-modal-organizer :is(.NB-organizer-ai-route-row, .NB-organizer-ai-dead-row) > .NB-organizer-ai-choices {
+.NB-modal-organizer .NB-organizer-ai-route-row > .NB-organizer-ai-choices {
     margin-inline-start: auto;
 }
 
@@ -33706,14 +33897,9 @@ h5.NB-classifier-section-header {
     color: var(--nb-reorg-text-quiet);
 }
 
-.NB-modal-organizer .NB-organizer-ai-row-reason,
-.NB-modal-organizer .NB-organizer-ai-row-folder {
+.NB-modal-organizer .NB-organizer-ai-row-reason {
     min-width: 0;
     overflow-wrap: anywhere;
-}
-
-.NB-modal-organizer .NB-organizer-ai-row-folder {
-    color: var(--nb-reorg-text-soft);
 }
 
 /* The link to the move's other folder is plain muted text, an arrow, the folder's icon and its
@@ -33935,6 +34121,29 @@ h5.NB-classifier-section-header {
     color: var(--nb-reorg-on-solid);
 }
 
+/* A dead site's pressed choice is the quiet default while it is the suggested one, a tint as an
+   approved move's ✓ is, and turns solid once the reader picks another
+   (reader_organizer_ai.js fill_dead_row). */
+.NB-modal-organizer .NB-organizer-ai-dead-default .NB-organizer-ai-choice-mute[aria-pressed="true"] {
+    border-color: var(--nb-reorg-amber-wash);
+    background-color: var(--nb-reorg-amber-wash);
+    color: var(--nb-reorg-amber);
+}
+
+.NB-modal-organizer .NB-organizer-ai-dead-default .NB-organizer-ai-choice-unsubscribe[aria-pressed="true"] {
+    border-color: var(--nb-reorg-red-wash);
+    background-color: var(--nb-reorg-red-wash);
+    color: var(--nb-reorg-red);
+}
+
+.NB-modal-organizer .NB-organizer-ai-dead-default .NB-organizer-ai-choice-mute[aria-pressed="true"]:hover {
+    border-color: var(--nb-reorg-amber);
+}
+
+.NB-modal-organizer .NB-organizer-ai-dead-default .NB-organizer-ai-choice-unsubscribe[aria-pressed="true"]:hover {
+    border-color: var(--nb-reorg-red);
+}
+
 .NB-modal-organizer .NB-organizer-ai-route {
     min-width: 0;
     overflow-wrap: anywhere;
@@ -34059,6 +34268,117 @@ h5.NB-classifier-section-header {
     font-size: 10px;
     line-height: 13px;
     color: var(--nb-reorg-text-quiet);
+}
+
+/* reader_organizer_ai.js make_dead_groups: a row for each group of dead sites, its icon, name and
+   count over a segmented control built like the view switch (.NB-organizer-ai-switch). The control
+   spans the column, and a label too long for its segment wraps inside it. The icons are masks
+   painted in the text color, so they follow every theme. */
+.NB-modal-organizer .NB-organizer-ai-dead-group + .NB-organizer-ai-dead-group {
+    margin-top: 10px;
+}
+
+.NB-modal-organizer .NB-organizer-ai-dead-group-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 4px;
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.NB-modal-organizer .NB-organizer-ai-dead-group-icon {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    background-color: var(--nb-reorg-text-muted);
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-size: contain;
+    mask-size: contain;
+}
+
+.NB-modal-organizer .NB-organizer-ai-dead-group-icon-failing {
+    -webkit-mask-image: url('/media/embed/icons/nouns/warning.svg');
+    mask-image: url('/media/embed/icons/nouns/warning.svg');
+}
+
+.NB-modal-organizer .NB-organizer-ai-dead-group-icon-quiet {
+    -webkit-mask-image: url('/media/embed/icons/nouns/moon.svg');
+    mask-image: url('/media/embed/icons/nouns/moon.svg');
+}
+
+.NB-modal-organizer .NB-organizer-ai-dead-group-label {
+    min-width: 0;
+    font-weight: bold;
+    overflow-wrap: anywhere;
+    color: var(--nb-reorg-text);
+}
+
+.NB-modal-organizer .NB-organizer-ai-dead-group-count {
+    flex: none;
+    margin-inline-start: auto;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--nb-reorg-text-quiet);
+}
+
+/* The lines between segments are the switch's own color showing through a 1px gap, so when a
+   language's labels don't fit on one row the segments wrap whole onto the next, each row filled
+   and divided like the first. A label wraps inside its segment only at a space. */
+.NB-modal-organizer .NB-organizer-ai-dead-switch {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1px;
+    width: 100%;
+    box-sizing: border-box;
+    background-color: var(--nb-reorg-border);
+}
+
+.NB-modal-organizer .NB-organizer-ai-dead-switch .NB-organizer-ai-switch-option {
+    flex: 1 1 auto;
+    padding: 3px 8px;
+    line-height: 14px;
+    text-align: center;
+    background-color: var(--nb-reorg-control);
+}
+
+.NB-modal-organizer .NB-organizer-ai-dead-switch .NB-organizer-ai-switch-option + .NB-organizer-ai-switch-option {
+    border-inline-start: 0;
+}
+
+.NB-modal-organizer .NB-organizer-ai-dead-switch .NB-organizer-ai-switch-option.NB-active {
+    background-color: var(--nb-reorg-picked);
+}
+
+/* The switch clips what reaches past its edge, so a segment's focus ring sits inside it. */
+.NB-modal-organizer .NB-organizer-ai-dead-switch .NB-organizer-ai-switch-option:focus-visible {
+    outline-offset: -2px;
+}
+
+/* How a group splits when its sites differ, each count apart, with a dot between them. The Final
+   preview's foot (.NB-organizer-ai-preview-foot) parts its lines the same way. */
+.NB-modal-organizer .NB-organizer-ai-dead-group-split {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 6px;
+    margin-top: 4px;
+    font-size: 11px;
+    line-height: 15px;
+    font-variant-numeric: tabular-nums;
+    color: var(--nb-reorg-text-quiet);
+}
+
+.NB-modal-organizer :is(.NB-organizer-ai-dead-group-split, .NB-organizer-ai-preview-foot) > span + span::before {
+    content: "\00B7";
+    margin-inline-end: 6px;
+}
+
+.NB-modal-organizer .NB-organizer-ai-dead-undo {
+    margin-top: 10px;
 }
 
 .NB-modal-organizer .NB-organizer-ai-outline-box {

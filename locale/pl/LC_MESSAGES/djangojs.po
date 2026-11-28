@@ -526,6 +526,30 @@ msgstr[1] "Wybrano %(count)s"
 msgstr[2] "Wybrano %(count)s"
 
 #, python-format
+msgctxt "how many sites are currently chosen to be kept, a short status shown before anything is applied"
+msgid "%(count)s set to keep"
+msgid_plural "%(count)s set to keep"
+msgstr[0] "%(count)s witryna do zachowania"
+msgstr[1] "%(count)s witryny do zachowania"
+msgstr[2] "%(count)s witryn do zachowania"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be muted, a short status shown before anything is applied"
+msgid "%(count)s set to mute"
+msgid_plural "%(count)s set to mute"
+msgstr[0] "%(count)s witryna do wyciszenia"
+msgstr[1] "%(count)s witryny do wyciszenia"
+msgstr[2] "%(count)s witryn do wyciszenia"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be unsubscribed from, a short status shown before anything is applied"
+msgid "%(count)s set to unsubscribe"
+msgid_plural "%(count)s set to unsubscribe"
+msgstr[0] "%(count)s witryna do anulowania subskrypcji"
+msgstr[1] "%(count)s witryny do anulowania subskrypcji"
+msgstr[2] "%(count)s witryn do anulowania subskrypcji"
+
+#, python-format
 msgid "%(count)s share"
 msgid_plural "%(count)s shares"
 msgstr[0] "%(count)s udostępnienie"
@@ -3081,6 +3105,9 @@ msgstr ""
 "Każdy nadawca staje się osobnym kanałem, dzięki czemu możesz wytrenować system tak, by odfiltrowywał "
 "newslettery, które nie wiedzą, kiedy przestać."
 
+msgid "Each site starts with a suggested choice."
+msgstr "Każda witryna ma wstępnie sugerowaną opcję."
+
 msgid "Each tag gets its own RSS feed for sharing or piping into other tools"
 msgstr "Każdy tag ma własny kanał RSS, który możesz udostępniać lub przekazywać do innych narzędzi"
 
@@ -3438,12 +3465,17 @@ msgstr "Nie udało się wysłać zapytania"
 msgid "Failed to subscribe"
 msgstr "Nie udało się zasubskrybować"
 
-msgid "Failing to fetch, and it has never had a story."
-msgstr "Nie można pobrać danych z witryny i nigdy nie było w niej żadnego artykułu."
+msgctxt "the name of a group of sites whose feeds fail to load"
+msgid "Failing to fetch"
+msgstr "Nie udało się pobrać"
 
 #, python-format
-msgid "Failing to fetch. The last story was in %(month)s."
-msgstr "Nie udało się pobrać danych. Ostatni artykuł pochodził z %(month)s."
+msgctxt "a short heading: the name of a group of sites whose feeds fail to load, then how many there are"
+msgid "Failing to fetch %(count)s"
+msgid_plural "Failing to fetch %(count)s"
+msgstr[0] "Nie udało się pobrać %(count)s"
+msgstr[1] "Nie udało się pobrać %(count)s"
+msgstr[2] "Nie udało się pobrać %(count)s"
 
 msgid "Fashion"
 msgstr "Moda"
@@ -3604,6 +3636,10 @@ msgstr "Filtry nie znalazły żadnych artykułów w %(context)s."
 
 msgid "Filters found no stories in this view."
 msgstr "Filtry nie znalazły żadnych artykułów w tym widoku."
+
+msgctxt "a view of the review that shows every folder and site as they will be after applying"
+msgid "Final preview"
+msgstr "Podgląd końcowy"
 
 msgid "Finance"
 msgstr "Finanse"
@@ -4276,10 +4312,6 @@ msgstr[1] "Za %(count)s dni okres próbny Premium dobiegnie końca i wrócisz do
 msgstr[2] "Za %(count)s dni okres próbny Premium dobiegnie końca i wrócisz do planu bezpłatnego"
 
 #, python-format
-msgid "In %(folder)s"
-msgstr "W %(folder)s"
-
-#, python-format
 msgid "In Gmail, go to %(settings_menu)s and click on %(add_button)s. Add your custom NewsBlur email address."
 msgstr ""
 "W Gmailu przejdź do %(settings_menu)s i kliknij %(add_button)s. Dodaj swój niestandardowy adres e-mail "
@@ -4575,9 +4607,6 @@ msgstr "Lewa"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "Pominięto. W tym folderze nic się nie zmieni."
-
-msgid "Let all go"
-msgstr "Zezwól na wszystkie"
 
 msgid "Let it go"
 msgstr "Zezwól"
@@ -5026,6 +5055,13 @@ msgid "Move %(site)s to %(folder)s"
 msgstr "Przenieś %(site)s do %(folder)s"
 
 #, python-format
+msgid "Move this %(count)s site"
+msgid_plural "Move these %(count)s sites"
+msgstr[0] "Przenieś tę witrynę: %(count)s"
+msgstr[1] "Przenieś te %(count)s witryny"
+msgstr[2] "Przenieś te %(count)s witryn"
+
+#, python-format
 msgid "Move to %(folder)s"
 msgstr "Przenieś do %(folder)s"
 
@@ -5389,6 +5425,18 @@ msgstr "Brak sugestii scalania. Kategorie są analizowane pod kątem podobieńst
 
 msgid "No merges to apply"
 msgstr "Brak scaleń do zastosowania"
+
+msgctxt "the name of a group of sites that have stopped publishing"
+msgid "No new stories"
+msgstr "Brak nowych artykułów"
+
+#, python-format
+msgctxt "a short heading: the name of a group of sites that have stopped publishing, then how many there are"
+msgid "No new stories %(count)s"
+msgid_plural "No new stories %(count)s"
+msgstr[0] "Brak nowych artykułów %(count)s"
+msgstr[1] "Brak nowych artykułów %(count)s"
+msgstr[2] "Brak nowych artykułów %(count)s"
 
 msgid "No newsletters found matching your filter."
 msgstr "Nie znaleziono newsletterów pasujących do filtra."
@@ -7651,14 +7699,6 @@ msgstr "Zatrzymaj podgląd"
 msgid "Stop recording"
 msgstr "Zatrzymaj nagrywanie"
 
-msgid ""
-"Stopped publishing or failing to fetch. Sites in locked folders are not flagged. Suggested mutes start "
-"selected. Unsubscribing always needs your click."
-msgstr ""
-"Witryna przestała publikować lub nie można pobrać z niej danych. Witryny w zablokowanych folderach nie są "
-"oznaczane. Proponowane wyciszenia są domyślnie zaznaczone. Rezygnacja z subskrypcji zawsze wymaga Twojego "
-"kliknięcia."
-
 msgid "Stories"
 msgstr "Artykuły"
 
@@ -7913,12 +7953,6 @@ msgstr "Poziomy subskrypcji"
 
 msgid "Suggested questions"
 msgstr "Sugerowane pytania"
-
-msgid "Suggested: mute."
-msgstr "Sugestia: wycisz."
-
-msgid "Suggested: unsubscribe."
-msgstr "Sugestia: zrezygnuj z subskrypcji."
 
 msgid "Summarize"
 msgstr "Podsumuj"
@@ -8748,6 +8782,13 @@ msgstr "Bez kategorii"
 
 msgid "Undo"
 msgstr "Cofnij"
+
+msgid ""
+"Undo brings back muted sites but not unsubscribed ones, which the backup email sent when you apply still "
+"lists."
+msgstr ""
+"Cofnięcie zmian przywraca wyciszone witryny, ale nie te, których subskrypcję anulowano; te nadal są "
+"wymienione w e-mailu z kopią zapasową wysyłanym po zastosowaniu zmian."
 
 msgid "Undo puts your folders back as they were before it started."
 msgstr "Cofnięcie przywróci foldery do stanu sprzed rozpoczęcia."

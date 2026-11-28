@@ -471,6 +471,27 @@ msgstr[0] "%(count)s चयनित"
 msgstr[1] "%(count)s चुने गए"
 
 #, python-format
+msgctxt "how many sites are currently chosen to be kept, a short status shown before anything is applied"
+msgid "%(count)s set to keep"
+msgid_plural "%(count)s set to keep"
+msgstr[0] "रखने के लिए चुनी गईं %(count)s"
+msgstr[1] "रखने के लिए चुनी गईं %(count)s"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be muted, a short status shown before anything is applied"
+msgid "%(count)s set to mute"
+msgid_plural "%(count)s set to mute"
+msgstr[0] "म्यूट करने के लिए चुनी गईं %(count)s"
+msgstr[1] "म्यूट करने के लिए चुनी गईं %(count)s"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be unsubscribed from, a short status shown before anything is applied"
+msgid "%(count)s set to unsubscribe"
+msgid_plural "%(count)s set to unsubscribe"
+msgstr[0] "अनसब्सक्राइब करने के लिए चुनी गईं %(count)s"
+msgstr[1] "अनसब्सक्राइब करने के लिए चुनी गईं %(count)s"
+
+#, python-format
 msgid "%(count)s share"
 msgid_plural "%(count)s shares"
 msgstr[0] "%(count)s शेयर"
@@ -2958,6 +2979,9 @@ msgstr ""
 "हर प्रेषक की अपनी फ़ीड बन जाती है, ताकि आप उन न्यूज़लेटर से छुटकारा पाने के लिए ट्रेन कर सकें जो बहुत समय "
 "तक बने रहते हैं।"
 
+msgid "Each site starts with a suggested choice."
+msgstr "हर साइट के लिए एक सुझाया गया विकल्प पहले से चुना हुआ है।"
+
 msgid "Each tag gets its own RSS feed for sharing or piping into other tools"
 msgstr "हर टैग का अपना RSS फ़ीड होता है, जिसे साझा किया जा सकता है या दूसरे टूल में भेजा जा सकता है"
 
@@ -3312,12 +3336,16 @@ msgstr "क्वेरी भेजना विफल रहा"
 msgid "Failed to subscribe"
 msgstr "सदस्यता लेने में विफल"
 
-msgid "Failing to fetch, and it has never had a story."
-msgstr "फ़ेच करने में विफल, और इसने कभी कोई लेख प्रकाशित नहीं किया।"
+msgctxt "the name of a group of sites whose feeds fail to load"
+msgid "Failing to fetch"
+msgstr "फ़ीड लोड नहीं हो रही हैं"
 
 #, python-format
-msgid "Failing to fetch. The last story was in %(month)s."
-msgstr "फ़ेच नहीं हो सका। आख़िरी लेख %(month)s में था।"
+msgctxt "a short heading: the name of a group of sites whose feeds fail to load, then how many there are"
+msgid "Failing to fetch %(count)s"
+msgid_plural "Failing to fetch %(count)s"
+msgstr[0] "फ़ीड लोड नहीं हो रही हैं %(count)s"
+msgstr[1] "फ़ीड लोड नहीं हो रही हैं %(count)s"
 
 msgid "Fashion"
 msgstr "फ़ैशन"
@@ -3476,6 +3504,10 @@ msgstr "फ़िल्टर को %(context)s में कोई लेख �
 
 msgid "Filters found no stories in this view."
 msgstr "फ़िल्टर को इस दृश्य में कोई लेख नहीं मिला।"
+
+msgctxt "a view of the review that shows every folder and site as they will be after applying"
+msgid "Final preview"
+msgstr "अंतिम पूर्वावलोकन"
 
 msgid "Finance"
 msgstr "वित्त"
@@ -4141,10 +4173,6 @@ msgstr[0] "%(count)s दिन में आपका Premium ट्रायल
 msgstr[1] "%(count)s दिन में आपका Premium ट्रायल समाप्त हो जाएगा और आप मुफ़्त प्लान पर लौट आएँगे"
 
 #, python-format
-msgid "In %(folder)s"
-msgstr "%(folder)s में"
-
-#, python-format
 msgid "In Gmail, go to %(settings_menu)s and click on %(add_button)s. Add your custom NewsBlur email address."
 msgstr "Gmail में, %(settings_menu)s पर जाएँ और %(add_button)s पर क्लिक करें। अपना कस्टम NewsBlur ईमेल पता जोड़ें।"
 
@@ -4436,9 +4464,6 @@ msgstr "बाएँ"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "छोड़ दिया गया। इस फ़ोल्डर में कुछ नहीं बदलेगा।"
-
-msgid "Let all go"
-msgstr "सभी को जाने दें"
 
 msgid "Let it go"
 msgstr "जाने दें"
@@ -4880,6 +4905,12 @@ msgid "Move %(site)s to %(folder)s"
 msgstr "%(site)s को %(folder)s में ले जाएँ"
 
 #, python-format
+msgid "Move this %(count)s site"
+msgid_plural "Move these %(count)s sites"
+msgstr[0] "इस %(count)s साइट को स्थानांतरित करें"
+msgstr[1] "इन %(count)s साइटों को स्थानांतरित करें"
+
+#, python-format
 msgid "Move to %(folder)s"
 msgstr "%(folder)s में ले जाएँ"
 
@@ -5240,6 +5271,17 @@ msgstr "मर्ज करने के लिए कोई सुझाव उ
 
 msgid "No merges to apply"
 msgstr "लागू करने के लिए कोई मर्ज नहीं"
+
+msgctxt "the name of a group of sites that have stopped publishing"
+msgid "No new stories"
+msgstr "नए लेख नहीं"
+
+#, python-format
+msgctxt "a short heading: the name of a group of sites that have stopped publishing, then how many there are"
+msgid "No new stories %(count)s"
+msgid_plural "No new stories %(count)s"
+msgstr[0] "नए लेख नहीं %(count)s"
+msgstr[1] "नए लेख नहीं %(count)s"
 
 msgid "No newsletters found matching your filter."
 msgstr "आपके फ़िल्टर से मेल खाने वाले कोई न्यूज़लेटर नहीं मिले।"
@@ -7457,13 +7499,6 @@ msgstr "पूर्वावलोकन रोकें"
 msgid "Stop recording"
 msgstr "रिकॉर्डिंग रोकें"
 
-msgid ""
-"Stopped publishing or failing to fetch. Sites in locked folders are not flagged. Suggested mutes start "
-"selected. Unsubscribing always needs your click."
-msgstr ""
-"प्रकाशित करना बंद कर दिया है या फ़ेच करने में विफल हैं। लॉक किए गए फ़ोल्डरों की साइटों को चिह्नित नहीं किया"
-" जाता। सुझाए गए म्यूट पहले से चुने हुए हैं। सदस्यता रद्द करने के लिए आपको हमेशा क्लिक करना होगा।"
-
 msgid "Stories"
 msgstr "लेख"
 
@@ -7716,12 +7751,6 @@ msgstr "सदस्यता स्तर"
 
 msgid "Suggested questions"
 msgstr "सुझाए गए प्रश्न"
-
-msgid "Suggested: mute."
-msgstr "सुझाव: म्यूट करें।"
-
-msgid "Suggested: unsubscribe."
-msgstr "सुझाव: सदस्यता रद्द करें।"
 
 msgid "Summarize"
 msgstr "सारांश दें"
@@ -8538,6 +8567,13 @@ msgstr "बिना श्रेणी"
 
 msgid "Undo"
 msgstr "पूर्ववत करें"
+
+msgid ""
+"Undo brings back muted sites but not unsubscribed ones, which the backup email sent when you apply still "
+"lists."
+msgstr ""
+"पूर्ववत करने से म्यूट की गई साइटें वापस आ जाएँगी, लेकिन अनसब्सक्राइब की गई साइटें नहीं। फिर भी, लागू करने "
+"पर भेजे गए बैकअप ईमेल में वे सूचीबद्ध होंगी।"
 
 msgid "Undo puts your folders back as they were before it started."
 msgstr "पूर्ववत करने पर आपके फ़ोल्डर वैसे ही हो जाएँगे जैसे यह प्रक्रिया शुरू होने से पहले थे।"

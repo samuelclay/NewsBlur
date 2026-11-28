@@ -277,9 +277,12 @@ def _move_outcome(arrive, leave, source_lock):
 
 
 def _dead_action(entry, decision):
+    """The user's choice for a dead site, else its suggestion, so a suggested unsubscribe applies
+    unless the user keeps or mutes the site. An entry suggesting neither has no action."""
     if decision in DEAD_ACTIONS:
         return decision
-    return "mute" if entry.get("suggest") == "mute" else None
+    suggest = entry.get("suggest")
+    return suggest if suggest in ("mute", "unsubscribe") else None
 
 
 def _rejected_new_folders(proposal, ops_approved):
@@ -366,8 +369,8 @@ def sanitize_proposal(proposal, folders, locks):
     while True:
         decisions = {
             "moves": {entry["id"]: {"arrive": True} for entry in clean["moves"]},
-            # Muting leaves the tree alone, so no folder op passes only because an unsubscribe
-            # the reader never chose would have emptied its folder.
+            # Muting leaves the tree alone, so no folder op passes only because a suggested
+            # unsubscribe, which the reader can still turn into a keep, would have emptied its folder.
             "dead": {entry["id"]: "mute" for entry in clean["dead"]},
         }
         applier = _Applier(folders, clean, decisions, locks)

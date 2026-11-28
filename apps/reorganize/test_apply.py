@@ -313,14 +313,13 @@ class Test_ApplyProposal(TestCase):
         self.assertFalse(self.is_active(self.phones))
         self.assertFalse(self.is_active(self.essays))
 
-    def test_unsubscribing_removes_the_subscription_and_undo_leaves_it_removed(self):
-        proposal = self.propose(
-            self.user,
-            dead=[dead_site("d1", self.silent, "mute")],
-            decisions={"dead": {"d1": "unsubscribe"}},
-        )
+    def test_a_suggested_unsubscribe_removes_the_subscription_and_undo_leaves_it_removed(self):
+        # The user made no choice, so the suggestion applies.
+        proposal = self.propose(self.user, dead=[dead_site("d1", self.silent, "unsubscribe")])
 
-        apply_proposal(self.user, proposal)
+        response = apply_proposal(self.user, proposal)
+
+        self.assertEqual((response["result"]["unsubscribed"], response["result"]["muted"]), (1, 0))
 
         self.assertFalse(UserSubscription.objects.filter(user=self.user, feed_id=self.silent).exists())
         self.assertNotIn(self.silent, FolderTree.from_list(self.tree(self.user)).feed_ids())

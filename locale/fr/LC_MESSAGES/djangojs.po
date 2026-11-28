@@ -473,6 +473,27 @@ msgstr[0] "%(count)s sélectionné"
 msgstr[1] "%(count)s sélectionnés"
 
 #, python-format
+msgctxt "how many sites are currently chosen to be kept, a short status shown before anything is applied"
+msgid "%(count)s set to keep"
+msgid_plural "%(count)s set to keep"
+msgstr[0] "%(count)s à conserver"
+msgstr[1] "%(count)s à conserver"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be muted, a short status shown before anything is applied"
+msgid "%(count)s set to mute"
+msgid_plural "%(count)s set to mute"
+msgstr[0] "%(count)s à mettre en sourdine"
+msgstr[1] "%(count)s à mettre en sourdine"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be unsubscribed from, a short status shown before anything is applied"
+msgid "%(count)s set to unsubscribe"
+msgid_plural "%(count)s set to unsubscribe"
+msgstr[0] "%(count)s à désabonner"
+msgstr[1] "%(count)s à désabonner"
+
+#, python-format
 msgid "%(count)s share"
 msgid_plural "%(count)s shares"
 msgstr[0] "%(count)s partage"
@@ -2984,6 +3005,9 @@ msgstr "Chaque scission sélectionnée doit avoir un nom et au moins un article"
 msgid "Each sender becomes its own feed, so you can train away the newsletters that overstay their welcome."
 msgstr "Chaque expéditeur devient son propre flux, ce qui vous permet d’écarter les newsletters qui s’éternisent."
 
+msgid "Each site starts with a suggested choice."
+msgstr "Un choix recommandé est proposé pour chaque site."
+
 msgid "Each tag gets its own RSS feed for sharing or piping into other tools"
 msgstr "Chaque tag dispose de son propre flux RSS, à partager ou à utiliser dans d’autres outils"
 
@@ -3339,12 +3363,16 @@ msgstr "Échec de l’envoi de la requête"
 msgid "Failed to subscribe"
 msgstr "Échec de l’abonnement"
 
-msgid "Failing to fetch, and it has never had a story."
-msgstr "La récupération échoue et aucun article n’a jamais été publié."
+msgctxt "the name of a group of sites whose feeds fail to load"
+msgid "Failing to fetch"
+msgstr "Échec du chargement des flux"
 
 #, python-format
-msgid "Failing to fetch. The last story was in %(month)s."
-msgstr "Échec de la récupération. Le dernier article date de %(month)s."
+msgctxt "a short heading: the name of a group of sites whose feeds fail to load, then how many there are"
+msgid "Failing to fetch %(count)s"
+msgid_plural "Failing to fetch %(count)s"
+msgstr[0] "Sites dont le flux ne se charge pas %(count)s"
+msgstr[1] "Sites dont les flux ne se chargent pas %(count)s"
 
 msgid "Fashion"
 msgstr "Mode"
@@ -3505,6 +3533,10 @@ msgstr "Les filtres n’ont trouvé aucun article dans %(context)s."
 
 msgid "Filters found no stories in this view."
 msgstr "Aucun article ne correspond aux filtres dans cette vue."
+
+msgctxt "a view of the review that shows every folder and site as they will be after applying"
+msgid "Final preview"
+msgstr "Aperçu final"
 
 msgid "Finance"
 msgstr "Finance"
@@ -4180,10 +4212,6 @@ msgstr[0] "Dans %(count)s jour, votre essai Premium prendra fin et vous repasser
 msgstr[1] "Dans %(count)s jours, votre essai Premium prendra fin et vous repasserez à l’offre gratuite"
 
 #, python-format
-msgid "In %(folder)s"
-msgstr "Dans %(folder)s"
-
-#, python-format
 msgid "In Gmail, go to %(settings_menu)s and click on %(add_button)s. Add your custom NewsBlur email address."
 msgstr ""
 "Dans Gmail, accédez à %(settings_menu)s et cliquez sur %(add_button)s. Ajoutez votre adresse e-mail "
@@ -4477,9 +4505,6 @@ msgstr "À gauche"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "Élément exclu. Rien ne changera dans ce dossier."
-
-msgid "Let all go"
-msgstr "Les laisser tous partir"
 
 msgid "Let it go"
 msgstr "Le laisser partir"
@@ -4923,6 +4948,12 @@ msgid "Move %(site)s to %(folder)s"
 msgstr "Déplacer %(site)s vers %(folder)s"
 
 #, python-format
+msgid "Move this %(count)s site"
+msgid_plural "Move these %(count)s sites"
+msgstr[0] "Déplacer %(count)s site"
+msgstr[1] "Déplacer %(count)s sites"
+
+#, python-format
 msgid "Move to %(folder)s"
 msgstr "Déplacer vers %(folder)s"
 
@@ -5285,6 +5316,17 @@ msgstr "Aucune suggestion de fusion. Les suggestions reposent sur la similarité
 
 msgid "No merges to apply"
 msgstr "Aucune fusion à appliquer"
+
+msgctxt "the name of a group of sites that have stopped publishing"
+msgid "No new stories"
+msgstr "Sites sans nouvel article"
+
+#, python-format
+msgctxt "a short heading: the name of a group of sites that have stopped publishing, then how many there are"
+msgid "No new stories %(count)s"
+msgid_plural "No new stories %(count)s"
+msgstr[0] "Sites sans nouvel article %(count)s"
+msgstr[1] "Sites sans nouveaux articles %(count)s"
 
 msgid "No newsletters found matching your filter."
 msgstr "Aucune newsletter ne correspond à votre filtre."
@@ -7532,14 +7574,6 @@ msgstr "Arrêter l’aperçu"
 msgid "Stop recording"
 msgstr "Arrêter l’enregistrement"
 
-msgid ""
-"Stopped publishing or failing to fetch. Sites in locked folders are not flagged. Suggested mutes start "
-"selected. Unsubscribing always needs your click."
-msgstr ""
-"Ne publient plus ou la récupération échoue. Les sites dans des dossiers verrouillés ne sont pas signalés. "
-"Les suggestions de mise en sourdine sont sélectionnées par défaut. Votre clic est toujours nécessaire pour "
-"vous désabonner."
-
 msgid "Stories"
 msgstr "Articles"
 
@@ -7794,12 +7828,6 @@ msgstr "Niveaux d’abonnement"
 
 msgid "Suggested questions"
 msgstr "Questions suggérées"
-
-msgid "Suggested: mute."
-msgstr "Suggestion : mettre en sourdine."
-
-msgid "Suggested: unsubscribe."
-msgstr "Suggestion : se désabonner."
 
 msgid "Summarize"
 msgstr "Résumer"
@@ -8633,6 +8661,13 @@ msgstr "Non classé"
 
 msgid "Undo"
 msgstr "Annuler"
+
+msgid ""
+"Undo brings back muted sites but not unsubscribed ones, which the backup email sent when you apply still "
+"lists."
+msgstr ""
+"Annuler rétablit les sites mis en sourdine, mais pas ceux dont vous vous êtes désabonné. L’e-mail de "
+"sauvegarde envoyé lors de l’application les répertorie toujours."
 
 msgid "Undo puts your folders back as they were before it started."
 msgstr "Annuler rétablit vos dossiers tels qu’ils étaient avant le début de l’opération."

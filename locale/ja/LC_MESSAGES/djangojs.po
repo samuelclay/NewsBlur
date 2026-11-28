@@ -418,6 +418,24 @@ msgid_plural "%(count)s selected"
 msgstr[0] "%(count)s件を選択中"
 
 #, python-format
+msgctxt "how many sites are currently chosen to be kept, a short status shown before anything is applied"
+msgid "%(count)s set to keep"
+msgid_plural "%(count)s set to keep"
+msgstr[0] "保持に設定：%(count)s"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be muted, a short status shown before anything is applied"
+msgid "%(count)s set to mute"
+msgid_plural "%(count)s set to mute"
+msgstr[0] "ミュートに設定：%(count)s"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be unsubscribed from, a short status shown before anything is applied"
+msgid "%(count)s set to unsubscribe"
+msgid_plural "%(count)s set to unsubscribe"
+msgstr[0] "配信停止に設定：%(count)s"
+
+#, python-format
 msgid "%(count)s share"
 msgid_plural "%(count)s shares"
 msgstr[0] "%(count)s件の共有"
@@ -2810,6 +2828,9 @@ msgstr "選択した各分割には、名前と記事が1件以上必要です"
 msgid "Each sender becomes its own feed, so you can train away the newsletters that overstay their welcome."
 msgstr "送信者ごとに独立したフィードが作成されるため、しつこいニュースレターを学習させて除外できます。"
 
+msgid "Each site starts with a suggested choice."
+msgstr "各サイトには、あらかじめおすすめの選択肢が設定されています。"
+
 msgid "Each tag gets its own RSS feed for sharing or piping into other tools"
 msgstr "タグごとにRSSフィードが作成され、共有したり、ほかのツールに連携したりできます"
 
@@ -3155,12 +3176,15 @@ msgstr "クエリの送信に失敗しました"
 msgid "Failed to subscribe"
 msgstr "購読に失敗しました"
 
-msgid "Failing to fetch, and it has never had a story."
-msgstr "取得に失敗しており、これまで記事がありません。"
+msgctxt "the name of a group of sites whose feeds fail to load"
+msgid "Failing to fetch"
+msgstr "取得に失敗"
 
 #, python-format
-msgid "Failing to fetch. The last story was in %(month)s."
-msgstr "取得に失敗しました。最後の記事は%(month)sに公開されました。"
+msgctxt "a short heading: the name of a group of sites whose feeds fail to load, then how many there are"
+msgid "Failing to fetch %(count)s"
+msgid_plural "Failing to fetch %(count)s"
+msgstr[0] "取得に失敗 %(count)s"
 
 msgid "Fashion"
 msgstr "ファッション"
@@ -3319,6 +3343,10 @@ msgstr "%(context)sでフィルターに一致する記事はありませんで�
 
 msgid "Filters found no stories in this view."
 msgstr "このビューにはフィルターに一致する記事がありません。"
+
+msgctxt "a view of the review that shows every folder and site as they will be after applying"
+msgid "Final preview"
+msgstr "最終プレビュー"
 
 msgid "Finance"
 msgstr "金融"
@@ -3974,10 +4002,6 @@ msgid_plural "In %(count)s days, your premium trial ends and you'll return to Fr
 msgstr[0] "%(count)s 日後にプレミアムの無料トライアルが終了し、無料プランに戻ります"
 
 #, python-format
-msgid "In %(folder)s"
-msgstr "%(folder)s内"
-
-#, python-format
 msgid "In Gmail, go to %(settings_menu)s and click on %(add_button)s. Add your custom NewsBlur email address."
 msgstr "Gmailで%(settings_menu)sに移動し、%(add_button)sをクリックします。カスタムのNewsBlurメールアドレスを追加してください。"
 
@@ -4261,9 +4285,6 @@ msgstr "左"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "対象外です。このフォルダーには変更はありません。"
-
-msgid "Let all go"
-msgstr "すべて移動を許可"
 
 msgid "Let it go"
 msgstr "移動を許可"
@@ -4692,6 +4713,11 @@ msgid "Move %(site)s to %(folder)s"
 msgstr "%(site)sを%(folder)sに移動"
 
 #, python-format
+msgid "Move this %(count)s site"
+msgid_plural "Move these %(count)s sites"
+msgstr[0] "この%(count)sサイトを移動"
+
+#, python-format
 msgid "Move to %(folder)s"
 msgstr "%(folder)sに移動"
 
@@ -5049,6 +5075,16 @@ msgstr "統合候補はありません。カテゴリの類似性を分析しま
 
 msgid "No merges to apply"
 msgstr "適用する統合はありません"
+
+msgctxt "the name of a group of sites that have stopped publishing"
+msgid "No new stories"
+msgstr "新しい記事なし"
+
+#, python-format
+msgctxt "a short heading: the name of a group of sites that have stopped publishing, then how many there are"
+msgid "No new stories %(count)s"
+msgid_plural "No new stories %(count)s"
+msgstr[0] "新しい記事なし %(count)s"
 
 msgid "No newsletters found matching your filter."
 msgstr "条件に一致するニュースレターは見つかりませんでした。"
@@ -7215,11 +7251,6 @@ msgstr "プレビューを停止"
 msgid "Stop recording"
 msgstr "録音を停止"
 
-msgid ""
-"Stopped publishing or failing to fetch. Sites in locked folders are not flagged. Suggested mutes start "
-"selected. Unsubscribing always needs your click."
-msgstr "配信を停止したか、取得に失敗しています。ロックされたフォルダー内のサイトにはフラグが付きません。おすすめのミュートは選択済みです。購読解除には必ずクリックが必要です。"
-
 msgid "Stories"
 msgstr "記事"
 
@@ -7468,12 +7499,6 @@ msgstr "購読プラン"
 
 msgid "Suggested questions"
 msgstr "質問の候補"
-
-msgid "Suggested: mute."
-msgstr "おすすめ：ミュート。"
-
-msgid "Suggested: unsubscribe."
-msgstr "おすすめ：購読解除。"
 
 msgid "Summarize"
 msgstr "要約"
@@ -8251,6 +8276,11 @@ msgstr "未分類"
 
 msgid "Undo"
 msgstr "元に戻す"
+
+msgid ""
+"Undo brings back muted sites but not unsubscribed ones, which the backup email sent when you apply still "
+"lists."
+msgstr "元に戻すとミュートしたサイトは復元されますが、配信停止したサイトは復元されません。適用時に送信されるバックアップメールには、配信停止したサイトも記載されています。"
 
 msgid "Undo puts your folders back as they were before it started."
 msgstr "元に戻すと、フォルダーは変更開始前の状態に戻ります。"

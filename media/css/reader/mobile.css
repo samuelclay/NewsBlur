@@ -2485,6 +2485,37 @@ body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-revie
     margin-bottom: 20px;
 }
 
+/* mobile.css: the Dead sites module (reader_organizer_ai.js make_dead_groups) follows the counts,
+   so a whole group can be set before scrolling to the card at the end of the changes. */
+body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-review-side > :is(.NB-organizer-ai-dead-title, .NB-organizer-ai-dead-groups) {
+    order: -1;
+}
+
+body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-review-side > .NB-organizer-ai-dead-title {
+    margin-top: 0;
+}
+
+body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-review-side > .NB-organizer-ai-dead-groups {
+    margin-bottom: 20px;
+}
+
+/* mobile.css: in the Final preview (reader_organizer_ai.js fill_review_preview) a site's marks sit
+   under its name, as a move row's link to its other folder does, so neither is cut short. */
+body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-preview-site {
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr);
+    column-gap: 8px;
+    row-gap: 2px;
+    padding-top: 3px;
+    padding-bottom: 3px;
+}
+
+body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-preview-marks {
+    grid-column: 2;
+    max-width: 100%;
+    margin-inline-start: 0;
+}
+
 body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-apply {
     position: sticky;
     bottom: 0;

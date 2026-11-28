@@ -525,6 +525,30 @@ msgstr[1] "Вибрано %(count)s"
 msgstr[2] "Вибрано %(count)s"
 
 #, python-format
+msgctxt "how many sites are currently chosen to be kept, a short status shown before anything is applied"
+msgid "%(count)s set to keep"
+msgid_plural "%(count)s set to keep"
+msgstr[0] "%(count)s сайт позначено для збереження"
+msgstr[1] "%(count)s сайти позначено для збереження"
+msgstr[2] "%(count)s сайтів позначено для збереження"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be muted, a short status shown before anything is applied"
+msgid "%(count)s set to mute"
+msgid_plural "%(count)s set to mute"
+msgstr[0] "%(count)s сайт позначено для вимкнення"
+msgstr[1] "%(count)s сайти позначено для вимкнення"
+msgstr[2] "%(count)s сайтів позначено для вимкнення"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be unsubscribed from, a short status shown before anything is applied"
+msgid "%(count)s set to unsubscribe"
+msgid_plural "%(count)s set to unsubscribe"
+msgstr[0] "%(count)s сайт позначено для відписки"
+msgstr[1] "%(count)s сайти позначено для відписки"
+msgstr[2] "%(count)s сайтів позначено для відписки"
+
+#, python-format
 msgid "%(count)s share"
 msgid_plural "%(count)s shares"
 msgstr[0] "%(count)s поширення"
@@ -3082,6 +3106,9 @@ msgstr ""
 "Кожен відправник стає окремою стрічкою, тож ви можете приховати розсилки, які затрималися надовше, ніж "
 "треба."
 
+msgid "Each site starts with a suggested choice."
+msgstr "Для кожного сайту вже вибрано рекомендований варіант."
+
 msgid "Each tag gets its own RSS feed for sharing or piping into other tools"
 msgstr "Для кожного тегу створюється окрема RSS-стрічка, якою можна ділитися або передавати її в інші інструменти"
 
@@ -3437,12 +3464,17 @@ msgstr "Не вдалося надіслати запит"
 msgid "Failed to subscribe"
 msgstr "Не вдалося підписатися"
 
-msgid "Failing to fetch, and it has never had a story."
-msgstr "Не вдається отримати дані, і статей на сайті ще не було."
+msgctxt "the name of a group of sites whose feeds fail to load"
+msgid "Failing to fetch"
+msgstr "Не вдається завантажити"
 
 #, python-format
-msgid "Failing to fetch. The last story was in %(month)s."
-msgstr "Не вдається отримати дані. Остання стаття була в %(month)s."
+msgctxt "a short heading: the name of a group of sites whose feeds fail to load, then how many there are"
+msgid "Failing to fetch %(count)s"
+msgid_plural "Failing to fetch %(count)s"
+msgstr[0] "Не вдається завантажити %(count)s"
+msgstr[1] "Не вдається завантажити %(count)s"
+msgstr[2] "Не вдається завантажити %(count)s"
 
 msgid "Fashion"
 msgstr "Мода"
@@ -3601,6 +3633,10 @@ msgstr "Фільтри не знайшли статей у %(context)s."
 
 msgid "Filters found no stories in this view."
 msgstr "Фільтри не знайшли жодної статті в цьому поданні."
+
+msgctxt "a view of the review that shows every folder and site as they will be after applying"
+msgid "Final preview"
+msgstr "Підсумковий попередній перегляд"
 
 msgid "Finance"
 msgstr "Фінанси"
@@ -4274,10 +4310,6 @@ msgstr[1] "За %(count)s дні пробний період Premium завер�
 msgstr[2] "За %(count)s днів пробний період Premium завершиться, і ви повернетеся до безкоштовного тарифу"
 
 #, python-format
-msgid "In %(folder)s"
-msgstr "За %(folder)s"
-
-#, python-format
 msgid "In Gmail, go to %(settings_menu)s and click on %(add_button)s. Add your custom NewsBlur email address."
 msgstr ""
 "У Gmail перейдіть до %(settings_menu)s і натисніть %(add_button)s. Додайте свою власну адресу електронної "
@@ -4573,9 +4605,6 @@ msgstr "Ліворуч"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "Пропущено. У цій папці нічого не зміниться."
-
-msgid "Let all go"
-msgstr "Дозволити всім піти"
 
 msgid "Let it go"
 msgstr "Дозволити піти"
@@ -5024,6 +5053,13 @@ msgid "Move %(site)s to %(folder)s"
 msgstr "Перемістити %(site)s до %(folder)s"
 
 #, python-format
+msgid "Move this %(count)s site"
+msgid_plural "Move these %(count)s sites"
+msgstr[0] "Перемістити цей сайт %(count)s"
+msgstr[1] "Перемістити ці сайти %(count)s"
+msgstr[2] "Перемістити ці сайти %(count)s"
+
+#, python-format
 msgid "Move to %(folder)s"
 msgstr "Перемістити до %(folder)s"
 
@@ -5385,6 +5421,18 @@ msgstr "Немає пропозицій щодо об’єднання. Кате
 
 msgid "No merges to apply"
 msgstr "Немає об’єднань для застосування"
+
+msgctxt "the name of a group of sites that have stopped publishing"
+msgid "No new stories"
+msgstr "Немає нових статей"
+
+#, python-format
+msgctxt "a short heading: the name of a group of sites that have stopped publishing, then how many there are"
+msgid "No new stories %(count)s"
+msgid_plural "No new stories %(count)s"
+msgstr[0] "Немає нових статей %(count)s"
+msgstr[1] "Немає нових статей %(count)s"
+msgstr[2] "Немає нових статей %(count)s"
 
 msgid "No newsletters found matching your filter."
 msgstr "За вашим фільтром розсилок не знайдено."
@@ -7637,13 +7685,6 @@ msgstr "Зупинити попереднє прослуховування"
 msgid "Stop recording"
 msgstr "Зупинити запис"
 
-msgid ""
-"Stopped publishing or failing to fetch. Sites in locked folders are not flagged. Suggested mutes start "
-"selected. Unsubscribing always needs your click."
-msgstr ""
-"Припинили публікувати або не відповідають під час отримання даних. Сайти в заблокованих папках не "
-"позначаються. Рекомендовані вимкнення вже вибрано. Для відписки завжди потрібне ваше підтвердження."
-
 msgid "Stories"
 msgstr "Статті"
 
@@ -7898,12 +7939,6 @@ msgstr "Рівні підписки"
 
 msgid "Suggested questions"
 msgstr "Запропоновані запитання"
-
-msgid "Suggested: mute."
-msgstr "Рекомендовано: вимкнути."
-
-msgid "Suggested: unsubscribe."
-msgstr "Рекомендовано: відписатися."
 
 msgid "Summarize"
 msgstr "Підсумувати"
@@ -8726,6 +8761,13 @@ msgstr "Без категорії"
 
 msgid "Undo"
 msgstr "Скасувати"
+
+msgid ""
+"Undo brings back muted sites but not unsubscribed ones, which the backup email sent when you apply still "
+"lists."
+msgstr ""
+"Скасування повертає вимкнені сайти, але не відновлює підписку на сайти, які ви відписали. Вони й далі "
+"будуть зазначені в резервному листі, який ви отримаєте після застосування змін."
 
 msgid "Undo puts your folders back as they were before it started."
 msgstr "Скасування поверне папки до стану, у якому вони були до початку."
