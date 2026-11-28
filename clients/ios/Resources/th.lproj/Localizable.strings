@@ -10,6 +10,7 @@
 "%1$@ folder, %2$@" = "โฟลเดอร์ %1$@, %2$@";
 "%1$@ folder, collapsed, %2$@" = "โฟลเดอร์ %1$@ ยุบอยู่ %2$@";
 "%1$@ followed %2$@." = "%1$@ ติดตาม %2$@";
+"%1$@ of %2$@ of listening left this month" = "เหลือเวลาฟังเดือนนี้ %1$@ จาก %2$@";
 "%1$@ of %2$@ of listening left this week" = "สัปดาห์นี้เหลือเวลาฟัง %1$@ จาก %2$@";
 "%1$@ of %2$@ searches left today" = "วันนี้เหลือการค้นหาอีก %1$@ จาก %2$@ ครั้ง";
 "%1$@ of %2$@ sites indexed" = "จัดทำดัชนีแล้ว %1$@ จาก %2$@ เว็บไซต์";
@@ -87,7 +88,6 @@
 "2,000 stories" = "2,000 เรื่อง";
 "20 stories" = "20 เรื่อง";
 "2x daily" = "วันละ 2 ครั้ง";
-"30s preview" = "ตัวอย่าง 30 วินาที";
 "3x daily" = "วันละ 3 ครั้ง";
 "5 stories" = "5 เรื่อง";
 "5,000 stories" = "5,000 เรื่อง";
@@ -173,6 +173,7 @@
 "Already have an account? Sign in" = "มีบัญชีอยู่แล้วใช่ไหม? เข้าสู่ระบบ";
 "Already have feeds?" = "มีฟีดอยู่แล้วใช่ไหม";
 "Also published by %@ sites" = "เผยแพร่โดยเว็บไซต์อื่นอีก %@ แห่ง";
+"Always show story navigation" = "แสดงปุ่มนำทางบทความเสมอ";
 "Analyze" = "วิเคราะห์";
 "Analyzing images..." = "กำลังวิเคราะห์รูปภาพ...";
 "App Badge" = "ป้ายแอป";
@@ -278,6 +279,7 @@
 "Couldn't save your spending limit. Please try again." = "บันทึกขีดจำกัดการใช้จ่ายไม่ได้ โปรดลองอีกครั้ง";
 "Couldn’t load the full image. You can try opening it in your browser." = "โหลดรูปภาพฉบับเต็มไม่สำเร็จ คุณลองเปิดในเบราว์เซอร์ได้";
 "Counting is difficult..." = "การนับเป็นเรื่องยาก...";
+"Create OAuth applications" = "สร้างแอปพลิเคชัน OAuth";
 "Create a feed from any web page" = "สร้างฟีดจากหน้าเว็บใดก็ได้";
 "Create a new account instead" = "สร้างบัญชีใหม่แทน";
 "Create account" = "สร้างบัญชี";
@@ -531,6 +533,7 @@
 "Invoice" = "ใบแจ้งหนี้";
 "Judging" = "กำลังประเมิน";
 "Judging…" = "กำลังประเมิน…";
+"Keep Previous, Next, and the other reading buttons visible while scrolling." = "แสดงปุ่มก่อนหน้า ถัดไป และปุ่มอ่านอื่นๆ ไว้ขณะเลื่อนหน้า";
 "Keep fades, without movement." = "คงเอฟเฟกต์จางไว้ โดยไม่มีการเคลื่อนไหว";
 "Keeps the dark icon no matter how your device is set." = "คงไอคอนสีเข้มไว้ไม่ว่าอุปกรณ์ของคุณจะตั้งค่าไว้อย่างไร";
 "Keeps the light icon no matter how your device is set." = "คงไอคอนสว่างไว้ไม่ว่าอุปกรณ์ของคุณจะตั้งค่าไว้อย่างไร";
@@ -558,7 +561,6 @@
 "List style" = "รูปแบบรายการ";
 "Listen" = "ฟัง";
 "Listen Settings" = "การตั้งค่าการฟัง";
-"Listen to 1 hour of stories read aloud a week" = "ฟังบทความที่อ่านออกเสียงได้ 1 ชั่วโมงต่อสัปดาห์";
 "Listen to 10 hours of stories read aloud a week" = "ฟังบทความที่อ่านออกเสียงได้ 10 ชั่วโมงต่อสัปดาห์";
 "Listen to story" = "ฟังบทความ";
 "Listening isn't available right now." = "ยังไม่สามารถฟังได้ในขณะนี้";
@@ -1034,7 +1036,7 @@
 "Show feed list" = "แสดงรายการฟีด";
 "Show feeds after being read" = "แสดงฟีดหลังจากอ่านแล้ว";
 "Show hidden stories" = "แสดงบทความที่ซ่อนไว้";
-"Show new stories as they arrive" = "แสดงบทความใหม่เมื่อมาถึง";
+"Show new stories as they arrive" = "แสดงบทความใหม่เมื่อเข้ามา";
 "Show original story" = "แสดงบทความต้นฉบับ";
 "Show original text" = "แสดงข้อความต้นฉบับ";
 "Show public comments" = "แสดงความคิดเห็นสาธารณะ";
@@ -1043,7 +1045,7 @@
 "Show unread count" = "แสดงจำนวนที่ยังไม่อ่าน";
 "Show with feed icons" = "แสดงพร้อมไอคอนฟีด";
 "Show without icons" = "แสดงโดยไม่มีไอคอน";
-"Shows an \"N new stories\" pill when stories arrive in the open feed or folder." = "แสดงป้าย “บทความใหม่ N รายการ” เมื่อมีบทความมาถึงในฟีดหรือโฟลเดอร์ที่เปิดอยู่";
+"Shows an \"N new stories\" pill when stories arrive in the open feed or folder." = "แสดงป้าย “บทความใหม่ N รายการ” เมื่อมีบทความเข้ามาในฟีดหรือโฟลเดอร์ที่เปิดอยู่";
 "Shows the music settings" = "แสดงการตั้งค่าเพลง";
 "Sidebar" = "แถบด้านข้าง";
 "Sign Up" = "สมัครสมาชิก";
@@ -1175,7 +1177,6 @@
 "Text view" = "มุมมองข้อความ";
 "Text view conveniently extracts the story" = "มุมมองข้อความช่วยดึงเนื้อหาบทความออกมา";
 "That search could not be loaded." = "โหลดการค้นหานั้นไม่ได้";
-"That was a 30 second preview. Premium Archive unlocks full stories." = "นี่เป็นตัวอย่างเสียง 30 วินาที Premium Archive ปลดล็อกบทความฉบับเต็ม";
 "The audio couldn't be loaded. Try again in a moment." = "โหลดเสียงไม่ได้ โปรดลองอีกครั้งในอีกสักครู่";
 "The full Text view is a <a href=\"http://ios.newsblur.com/premium\">premium feature</a>" = "มุมมองข้อความฉบับเต็มเป็น<a href=\"http://ios.newsblur.com/premium\">ฟีเจอร์พรีเมียม</a>";
 "The iOS simulator could not change the Home Screen icon. Try this on a device." = "ตัวจำลอง iOS ไม่สามารถเปลี่ยนไอคอนหน้าจอโฮมได้ ลองทำบนอุปกรณ์จริง";

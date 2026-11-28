@@ -240,6 +240,7 @@
             this.switch_story_layout();
             this.load_delayed_stylesheets();
             this.load_theme();
+            NEWSBLUR.utils.watch_tips();
             this.setup_read_time_tracker();
             this.setup_classifier_filter_popstate();
         },
@@ -1465,6 +1466,11 @@
         open_dialog_after_feeds_loaded: function (options) {
             options = options || {};
             if (!NEWSBLUR.Globals.is_authenticated) return;
+
+            if (this.flags.oauth_application_requested) {
+                this.flags.oauth_application_requested = false;
+                return;
+            }
 
             // Handle test/next parameters for opening dialogs - skip normal dialog logic if present.
             // `next` is what the dev-autologin redirect uses; `test` is the hand-typed knob.
@@ -5238,7 +5244,30 @@
         },
 
         switch_theme: function (theme) {
-            this.model.preference('theme', theme);
+            // reader.js: Auto switches between the last light pick and the last dark pick
+            // (assetmodel.js theme), so each side's variant is saved along with the theme itself.
+            var preferences = { 'theme': theme };
+            if (theme == 'light' || theme == 'sepia') {
+                preferences['theme_light'] = theme;
+            } else if (theme == 'dark' || theme == 'gray') {
+                preferences['theme_dark'] = theme;
+            }
+            var changed = _.any(preferences, function (value, preference) {
+                return NEWSBLUR.Preferences[preference] != value;
+            });
+            if (changed && NEWSBLUR.Globals.is_authenticated) {
+                this.model.save_preferences(preferences);
+            } else {
+                _.extend(NEWSBLUR.Preferences, preferences);
+            }
+            this.apply_story_styling();
+        },
+
+        // reader.js: choose which light theme or which dark theme Auto switches to, without leaving
+        // whatever theme is showing now (reader_preferences.js make_theme_chooser).
+        switch_auto_theme: function (theme) {
+            var preference = (theme == 'light' || theme == 'sepia') ? 'theme_light' : 'theme_dark';
+            this.model.preference(preference, theme);
             this.apply_story_styling();
         },
 
@@ -5282,17 +5311,18 @@
             $('.NB-density-option').removeClass('NB-active');
             $('.NB-options-density-' + density).addClass('NB-active');
 
-            $("body").addClass('NB-theme-transitioning');
+            // reader.js: the page fades from one theme to the next (reader_utils.js switch_theme_classes),
+            // except as it first loads and when animations are turned off.
+            var animate = !!this.flags['theme_loaded'] && !$("body").hasClass('NB-no-animations');
+            this.flags['theme_loaded'] = true;
 
-            if (theme == 'dark') {
-                $("body").addClass('NB-dark');
-            } else {
-                $("body").removeClass('NB-dark');
-            }
-
-            _.delay(function () {
-                $("body").removeClass("NB-theme-transitioning");
-            }, 2000);
+            // reader.js: gray is the dark theme with its palette swapped (css/reader/graymode.css), so it
+            // carries NB-dark too. Sepia restyles the light theme (css/reader/sepiamode.css).
+            NEWSBLUR.utils.switch_theme_classes({
+                'NB-dark': theme == 'dark' || theme == 'gray',
+                'NB-gray': theme == 'gray',
+                'NB-sepia': theme == 'sepia'
+            }, animate);
         },
 
         close_interactions_popover: function () {
@@ -5496,18 +5526,21 @@
                     ]),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-theme' }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
+                        // reader.js: Auto, then each theme as a circle of its own color, as the iOS menus
+                        // draw it (clients/ios/Classes/MenuViewController.m). The names stay as tooltips (reader_utils.js show_tip).
                         $.make('ul', { className: 'segmented-control NB-options-theme' }, [
-                            $.make('li', { className: 'NB-theme-option NB-options-theme-light', role: "button" }, [
-                                $.make('div', { className: 'NB-icon' }),
-                                gettext('Light')
+                            $.make('li', { className: 'NB-theme-option NB-options-theme-auto', role: "button" }, gettext('Auto')),
+                            $.make('li', { className: 'NB-theme-option NB-options-theme-light', role: "button", 'data-tip': gettext('Light'), 'aria-label': gettext('Light') }, [
+                                $.make('div', { className: 'NB-theme-swatch NB-theme-swatch-light' })
                             ]),
-                            $.make('li', { className: 'NB-theme-option NB-options-theme-dark', role: "button" }, [
-                                $.make('div', { className: 'NB-icon' }),
-                                gettext('Dark')
+                            $.make('li', { className: 'NB-theme-option NB-options-theme-sepia', role: "button", 'data-tip': pgettext('theme', 'Warm'), 'aria-label': pgettext('theme', 'Warm') }, [
+                                $.make('div', { className: 'NB-theme-swatch NB-theme-swatch-sepia' })
                             ]),
-                            $.make('li', { className: 'NB-theme-option NB-options-theme-auto', role: "button" }, [
-                                $.make('div', { className: 'NB-icon' }),
-                                gettext('Auto')
+                            $.make('li', { className: 'NB-theme-option NB-options-theme-gray', role: "button", 'data-tip': pgettext('theme', 'Gray'), 'aria-label': pgettext('theme', 'Gray') }, [
+                                $.make('div', { className: 'NB-theme-swatch NB-theme-swatch-gray' })
+                            ]),
+                            $.make('li', { className: 'NB-theme-option NB-options-theme-dark', role: "button", 'data-tip': gettext('Dark'), 'aria-label': gettext('Dark') }, [
+                                $.make('div', { className: 'NB-theme-swatch NB-theme-swatch-dark' })
                             ])
                         ])
                     ])
@@ -5515,6 +5548,8 @@
                 $manage_menu.addClass('NB-menu-manage-notop');
                 var theme = this.model.preference('theme');
                 $(".NB-options-theme-light", $manage_menu).toggleClass('NB-active', theme == 'light');
+                $(".NB-options-theme-sepia", $manage_menu).toggleClass('NB-active', theme == 'sepia');
+                $(".NB-options-theme-gray", $manage_menu).toggleClass('NB-active', theme == 'gray');
                 $(".NB-options-theme-dark", $manage_menu).toggleClass('NB-active', theme == 'dark');
                 $(".NB-options-theme-auto", $manage_menu).toggleClass('NB-active', theme == 'auto');
                 var feed_font = this.model.preference('feed_font');
@@ -5776,6 +5811,10 @@
                 var is_listening = NEWSBLUR.app.media_player && NEWSBLUR.app.media_player.is_listening_to(story.get('story_hash'));
                 var listen_title = is_listening && NEWSBLUR.app.media_player.is_playing ?
                     gettext('Pause listening') : gettext('Listen to this story');
+                // reader.js: How long a Free or Premium preview lasts, from the server's Listen usage once the
+                // player has it (apps/listen/usage.py SAMPLE_SECONDS), as in story_detail_view.js.
+                var listen_usage = NEWSBLUR.app.media_player && NEWSBLUR.app.media_player.listen_usage;
+                var listen_preview_seconds = (listen_usage && listen_usage.preview_seconds) || 60;
                 var listen_queued = NEWSBLUR.app.media_player &&
                     NEWSBLUR.app.media_player.listen_queue_state(story.get('story_hash')) === 'queued';
                 var order = NEWSBLUR.assets.view_setting(this.active_feed, 'order');
@@ -5913,7 +5952,8 @@
                         $.make('div', { className: 'NB-menu-manage-image' }),
                         $.make('div', { className: 'NB-menu-manage-title' }, listen_title),
                         (!NEWSBLUR.Globals.is_archive && !NEWSBLUR.Globals.is_pro &&
-                            $.make('div', { className: 'NB-menu-manage-subtitle' }, gettext('30 second preview')))
+                            $.make('div', { className: 'NB-menu-manage-subtitle' },
+                                interpolate(gettext('%(seconds)s second preview'), { seconds: listen_preview_seconds }, true)))
                     ]),
                     (!is_listening && $.make('li', { className: 'NB-menu-item NB-menu-manage-story-listen-queue', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
@@ -6547,24 +6587,21 @@
                     feed_id: feed_id,
                     multiple: true,
                     original: in_folders,
-                    selected: in_folders,
-                    disabled: []
+                    selected: in_folders
                 };
             } else {
                 // reader.js: a folder view's collection holds its children, so its parent is
                 // the collection that holds the folder's own model.
                 var folder_view = NEWSBLUR.assets.folders.get_view($feed) ||
                     this.active_folder.folder_view;
-                var parent_folder = folder_view.model.collection.options.title;
+                var parent_path = folder_view.model.parent_path();
+                var parent_value = JSON.stringify(parent_path);
                 this.folder_picker = {
                     feed_id: null,
                     multiple: false,
-                    original: [parent_folder],
-                    selected: [parent_folder],
-                    disabled: NEWSBLUR.folder_picker_utils.disabled_folder_targets(
-                        folder_view.options.folder_title,
-                        folder_view.collection.child_folder_names()
-                    )
+                    original: [parent_value],
+                    selected: [parent_value],
+                    moving_folder_path: parent_path.concat([folder_view.model.get('folder_title')])
                 };
             }
             this.folder_picker.query = '';
@@ -6628,7 +6665,7 @@
             var picker = this.folder_picker;
             var rows = NEWSBLUR.folder_picker_utils.build_rows(this.folder_picker_tree(NEWSBLUR.assets.get_folders()), {
                 selected: picker.selected,
-                disabled: picker.disabled,
+                moving_folder_path: picker.moving_folder_path,
                 top_level_title: gettext('Top Level')
             });
             return NEWSBLUR.folder_picker_utils.filter_rows(rows, picker.query);
@@ -6650,7 +6687,7 @@
                 style: '--nb-folder-depth: ' + row.depth
             }, [
                 $.make('div', { className: 'NB-folder-option-check' }),
-                $.make('div', { className: 'NB-folder-option-icon' }, [row.value && $.favicon_el('river:' + row.value)]),
+                $.make('div', { className: 'NB-folder-option-icon' }, [row.depth > 0 && $.favicon_el('river:' + row.title)]),
                 $.make('div', { className: 'NB-folder-option-title', dir: 'auto' }, row.title),
                 (picker.feed_id && $.make('div', { className: 'NB-icon-add' }))
             ]).data('folder', row.value).data('depth', row.depth);
@@ -6684,8 +6721,9 @@
             } else if (state.action == 'unchanged') {
                 label = picker.multiple ? gettext('Select folders') : gettext('Select a folder');
             } else if (state.action == 'move') {
+                var destination = picker.multiple ? state.folder : JSON.parse(state.folder).join(' › ');
                 label = interpolate(gettext('Move to %(folder)s'), {
-                    folder: state.folder || gettext('Top Level')
+                    folder: destination || gettext('Top Level')
                 }, true);
             } else {
                 label = interpolate(ngettext("Save %(count)s folder", "Save %(count)s folders", state.count), { count: state.count }, true);
@@ -6807,7 +6845,9 @@
 
         choose_folder_picker_folder: function (folder_value) {
             var picker = this.folder_picker;
-            if (_.contains(picker.disabled, folder_value)) return;
+            if (!picker.multiple && NEWSBLUR.folder_picker_utils.inside_moving_folder(
+                picker.moving_folder_path, JSON.parse(folder_value)
+            )) return;
 
             picker.selected = NEWSBLUR.folder_picker_utils.choose_folder(picker.selected, folder_value);
             picker.highlighted = folder_value;
@@ -6905,19 +6945,28 @@
             var folder_view = NEWSBLUR.assets.folders.get_view($folder) ||
                 this.active_folder.folder_view;
 
-            if (_.isUndefined(to_folder) ||
-                to_folder == picker.original[0] ||
-                _.contains(picker.disabled, to_folder)) {
+            if (_.isUndefined(to_folder) || to_folder === picker.original[0]) {
                 return this.hide_confirm_move_menu_item();
             }
 
-            var moved = folder_view.model.move_to_folder(to_folder, { view: folder_view });
-            this.hide_confirm_move_menu_item(moved);
-            if (moved) {
-                _.delay(_.bind(function () {
-                    this.hide_manage_menu('folder', $folder, true);
-                }, this), 500);
-            }
+            var to_folder_path = JSON.parse(to_folder);
+            if (NEWSBLUR.folder_picker_utils.inside_moving_folder(picker.moving_folder_path, to_folder_path)) return;
+            if (picker.moving) return;
+            var self = this;
+            picker.moving = folder_view.model.move_to_folder(to_folder_path, {
+                success: function () {
+                    picker.moving = false;
+                    if (self.folder_picker !== picker || !self.flags['showing_confirm_input_on_manage_menu']) return;
+                    self.hide_confirm_move_menu_item(true);
+                    _.delay(function () {
+                        if (self.folder_picker === picker) self.hide_manage_menu('folder', $folder, true);
+                    }, 500);
+                },
+                error: function (response) {
+                    picker.moving = false;
+                    window.alert(response.message || gettext('An error occurred. Please try again.'));
+                }
+            });
         },
 
         hide_confirm_move_menu_item: function (moved) {
@@ -7893,10 +7942,14 @@
             this.realtime_new_stories = {
                 key: key || null,
                 pending: [],
+                // reader.js: every story being fetched, queued or in flight: story hash to story timestamp.
+                pending_at: {},
                 buffered: {},
-                // Announced stories past REALTIME_NEW_STORY_CAP, counted but not fetched until the pill is
-                // clicked: story hash to story timestamp, so the click can pick the newest.
+                // Announced stories that don't belong among the REALTIME_NEW_STORY_CAP the tap shows, counted but
+                // not fetched: story hash to story timestamp, so they can be ranked against the fetched ones.
                 overflow: {},
+                // reader.js: counted stories being fetched to fill a place a fetched one left, still counted.
+                refilling: {},
                 // Reads and unreads on other devices of announced stories not yet fetched: river_stories?h= answers
                 // with a placeholder read state, so these settle it when the fetch lands.
                 read_elsewhere: {},
@@ -7919,7 +7972,7 @@
             if (this.realtime_new_stories.key != list.key) this.clear_realtime_new_stories(list.key);
 
             var state = this.realtime_new_stories;
-            if (this.model.stories.get_by_story_hash(story_hash) || _.contains(state.pending, story_hash) ||
+            if (this.model.stories.get_by_story_hash(story_hash) || _.has(state.pending_at, story_hash) ||
                 state.buffered[story_hash] || state.overflow[story_hash]) return;
             timestamp = parseInt(timestamp, 10);
             if (timestamp > Date.now() / 1000 + this.constants.REALTIME_NEW_STORY_FUTURE_TOLERANCE) return;
@@ -7933,19 +7986,75 @@
                 });
                 if (oldest && oldest !== Infinity && timestamp < parseInt(oldest.get('story_timestamp'), 10)) return;
             }
-            // reader.js: a list left open for hours would otherwise fetch every story its feeds publish. Past the
-            // cap the pill only counts the announcements.
             if (state.read_elsewhere[story_hash] && list.unread_only) return;
-            if (this.realtime_visible_new_story_count() + state.pending.length >= this.constants.REALTIME_NEW_STORY_CAP) {
+            // reader.js: the page keeps the REALTIME_NEW_STORY_CAP stories the pill's tap shows loaded, so a list
+            // left open for hours doesn't fetch every story its feeds publish and the tap still shows at once. A story
+            // that belongs among them is fetched now; one that doesn't is only counted.
+            var places = this.realtime_new_story_places(list);
+            var cap = this.constants.REALTIME_NEW_STORY_CAP;
+            if (places.length >= cap &&
+                !this.realtime_new_story_ranks_ahead(timestamp, places[cap - 1].timestamp, list.oldest_first)) {
                 state.overflow[story_hash] = timestamp;
                 this.show_realtime_new_stories_pill();
                 return;
             }
+            this.queue_realtime_new_story_fetch(story_hash, timestamp);
+        },
+
+        // reader.js: Whether a waiting story's date puts it ahead of another's in the list's order.
+        realtime_new_story_ranks_ahead: function (timestamp, other_timestamp, oldest_first) {
+            return oldest_first ? timestamp < other_timestamp : timestamp > other_timestamp;
+        },
+
+        // reader.js: Waiting stories in the order the list shows them: newest first, or oldest first.
+        rank_realtime_new_stories: function (entries, oldest_first) {
+            var ranked = _.sortBy(entries, function (entry) { return entry.timestamp; });
+            return oldest_first ? ranked : ranked.reverse();
+        },
+
+        // reader.js: The stories taking the places the pill's tap shows, best ranked first: the fetched ones the list
+        // would show and the ones being fetched. Hidden stories never take a place.
+        realtime_new_story_places: function (list) {
+            var places = _.map(this.realtime_offered_new_stories(), function (attributes) {
+                return { story_hash: attributes.story_hash, timestamp: parseInt(attributes.story_timestamp, 10) };
+            }).concat(_.map(this.realtime_new_stories.pending_at, function (timestamp, story_hash) {
+                return { story_hash: story_hash, timestamp: timestamp };
+            }));
+            return this.rank_realtime_new_stories(places, list.oldest_first);
+        },
+
+        // reader.js: Past the cap, a fetched story that falls out of the places goes back to being counted, and a free
+        // place is filled by fetching the best ranked counted story, so the tap never waits on a fetch.
+        keep_realtime_new_story_places: function (list) {
+            var state = this.realtime_new_stories;
+            var cap = this.constants.REALTIME_NEW_STORY_CAP;
+            var offered = this.rank_realtime_new_stories(_.map(this.realtime_offered_new_stories(), function (attributes) {
+                return { story_hash: attributes.story_hash, timestamp: parseInt(attributes.story_timestamp, 10) };
+            }), list.oldest_first);
+            _.each(offered.slice(cap), function (entry) {
+                state.overflow[entry.story_hash] = entry.timestamp;
+                delete state.buffered[entry.story_hash];
+            });
+            var free = cap - Math.min(offered.length, cap) - _.size(state.pending_at);
+            if (free <= 0 || _.isEmpty(state.overflow)) return;
+            var counted = this.rank_realtime_new_stories(_.map(state.overflow, function (timestamp, story_hash) {
+                return { story_hash: story_hash, timestamp: timestamp };
+            }), list.oldest_first);
+            _.each(counted.slice(0, free), function (entry) {
+                delete state.overflow[entry.story_hash];
+                state.refilling[entry.story_hash] = true;
+                this.queue_realtime_new_story_fetch(entry.story_hash, entry.timestamp);
+            }, this);
+        },
+
+        queue_realtime_new_story_fetch: function (story_hash, timestamp) {
+            var state = this.realtime_new_stories;
             state.pending.push(story_hash);
+            state.pending_at[story_hash] = timestamp;
 
             // reader.js: every subscriber hears of a new story at once, so busy feeds spread their fetches out,
             // as dashboard_river_view.js new_story does.
-            var feed = NEWSBLUR.assets.get_feed(feed_id);
+            var feed = NEWSBLUR.assets.get_feed(story_hash.split(':')[0]);
             var subscribers = (feed && feed.get('num_subscribers')) || 0;
             var jitter = Math.random() * Math.min(this.constants.REALTIME_NEW_STORY_MAX_JITTER,
                 subscribers * this.constants.REALTIME_NEW_STORY_MS_PER_SUBSCRIBER);
@@ -7962,23 +8071,40 @@
             state.fetch_timer = null;
             state.fetch_at = null;
             var list = this.realtime_new_story_list();
-            if (!list || list.key != state.key || !state.pending.length) {
+            if (!list || list.key != state.key) {
                 state.pending = [];
+                state.pending_at = {};
+                state.refilling = {};
                 return;
             }
+            if (!state.pending.length) return;
             var hashes = state.pending.splice(0, this.constants.REALTIME_NEW_STORY_MAX_HASHES);
             var generation = state.generation;
             // reader.js: the rapid group never aborts a page of the list that is still loading.
             this.model.make_request('/reader/river_stories', { h: hashes, include_hidden: true }, _.bind(function (data) {
                 if (generation != this.realtime_new_stories.generation) return;
-                this.buffer_realtime_new_stories(data);
-            }, this), $.noop, { 'ajax_group': 'rapid', 'request_type': 'GET' });
+                this.buffer_realtime_new_stories(data, hashes);
+            }, this), _.bind(function () {
+                // reader.js: stories that failed to load stay counted, for the tap to fetch.
+                if (generation != this.realtime_new_stories.generation) return;
+                var failed = this.realtime_new_stories;
+                _.each(hashes, function (story_hash) {
+                    if (_.has(failed.pending_at, story_hash)) failed.overflow[story_hash] = failed.pending_at[story_hash];
+                    delete failed.pending_at[story_hash];
+                    delete failed.refilling[story_hash];
+                });
+                this.show_realtime_new_stories_pill();
+            }, this), { 'ajax_group': 'rapid', 'request_type': 'GET' });
         },
 
-        buffer_realtime_new_stories: function (data) {
+        buffer_realtime_new_stories: function (data, requested) {
             var list = this.realtime_new_story_list();
             var state = this.realtime_new_stories;
             if (!list || list.key != state.key) return this.clear_realtime_new_stories();
+            _.each(requested, function (story_hash) {
+                delete state.pending_at[story_hash];
+                delete state.refilling[story_hash];
+            });
             _.each(data && data.stories, function (attributes) {
                 var story_hash = attributes.story_hash;
                 if (!list.feed_ids[String(attributes.story_feed_id)]) return;
@@ -7990,6 +8116,7 @@
             if (data && data.user_profiles) {
                 state.user_profiles = state.user_profiles.concat(data.user_profiles);
             }
+            this.keep_realtime_new_story_places(list);
             this.show_realtime_new_stories_pill();
         },
 
@@ -8008,14 +8135,16 @@
         },
 
         // reader.js: The pill counts the fetched stories the list would show, plus the announced ones past the cap,
-        // which can include a few that Focus or a read elsewhere would hide.
+        // which can include a few that Focus or a read elsewhere would hide. Counted stories being fetched to fill a
+        // place stay counted.
         show_realtime_new_stories_pill: function () {
             var indicator = NEWSBLUR.app.new_stories_indicator;
             var state = this.realtime_new_stories;
             var list = this.realtime_new_story_list();
             if (!indicator || !state) return;
             if (!list || list.key != state.key) return indicator.hide();
-            indicator.show(this.realtime_visible_new_story_count() + _.size(state.overflow), list.oldest_first);
+            indicator.show(this.realtime_visible_new_story_count() + _.size(state.overflow) + _.size(state.refilling),
+                list.oldest_first);
         },
 
         update_realtime_new_story_read_state: function (story_hash, read) {
@@ -8029,7 +8158,11 @@
                 if (read && unread_only) delete state.overflow[story_hash];
             } else if (state.buffered[story_hash]) {
                 state.buffered[story_hash].read_status = read ? 1 : 0;
-                if (read && unread_only) delete state.buffered[story_hash];
+                if (read && unread_only) {
+                    delete state.buffered[story_hash];
+                    // reader.js: the place it leaves is filled from the counted stories.
+                    this.keep_realtime_new_story_places(list);
+                }
             } else {
                 // reader.js: a story announced but not fetched yet, or announced later, keeps this read state. A
                 // list that hasn't heard an announcement yet takes its key now, so its first one doesn't reset this.
@@ -8067,7 +8200,7 @@
         },
 
         // reader.js: The pill was clicked with more stories waiting than REALTIME_NEW_STORY_CAP. It shows the 20
-        // newest-dated waiting stories as if the list had just opened: it fetches the ones it only counted, replaces
+        // newest-dated waiting stories as if the list had just opened: they're loaded already, so it replaces
         // the list with them and lets go of everything else, and the list pages in afresh below them as the reader
         // scrolls (a page bringing one of them again merges into it rather than listing it twice). An oldest-first
         // list instead gains its 20 oldest waiting stories at its end and keeps the rest waiting. The iOS and
@@ -8085,13 +8218,16 @@
                     this.show_newest_realtime_new_stories(list, state, announced_feed_ids, generation);
                 }, this), 250);
             }
-            var waiting = _.map(state.buffered, function (attributes, story_hash) {
+            // reader.js: keep_realtime_new_story_places has the first REALTIME_NEW_STORY_CAP loaded already, so only
+            // stories still being fetched when the pill was clicked are fetched here.
+            var view_score = Math.max(this.get_unread_view_score(), 0);
+            var waiting = _.compact(_.map(state.buffered, function (attributes, story_hash) {
+                if (new NEWSBLUR.Models.Story(attributes).score() < view_score) return;
                 return { story_hash: story_hash, timestamp: parseInt(attributes.story_timestamp, 10), attributes: attributes };
-            }).concat(_.map(state.overflow, function (timestamp, story_hash) {
+            })).concat(_.map(_.extend({}, state.overflow, state.pending_at), function (timestamp, story_hash) {
                 return { story_hash: story_hash, timestamp: timestamp };
             }));
-            waiting = _.sortBy(waiting, function (entry) { return entry.timestamp; });
-            if (!list.oldest_first) waiting.reverse();
+            waiting = this.rank_realtime_new_stories(waiting, list.oldest_first);
             var chosen = waiting.slice(0, this.constants.REALTIME_NEW_STORY_CAP);
             var missing = _.pluck(_.reject(chosen, function (entry) { return entry.attributes; }), 'story_hash');
             var show = _.bind(function (fetched) {
@@ -8192,6 +8328,8 @@
             this.requeue_realtime_new_stories(list, state, _.reject(waiting, function (entry) {
                 return shown[entry.story_hash] || collection.get_by_story_hash(entry.story_hash);
             }));
+            // reader.js: the next tap shows the next oldest at once too.
+            this.keep_realtime_new_story_places(list);
             this.show_realtime_new_stories_pill();
             var first = stories.length && collection.get_by_story_hash(_.min(stories, function (attributes) {
                 return parseInt(attributes.story_timestamp, 10);
@@ -8212,9 +8350,9 @@
             var state = this.realtime_new_stories;
             var stories = this.realtime_offered_new_stories();
             var user_profiles = state.user_profiles;
-            var overflowing = _.size(state.overflow) > 0 ||
+            var overflowing = _.size(state.overflow) + _.size(state.refilling) > 0 ||
                 this.realtime_visible_new_story_count() > this.constants.REALTIME_NEW_STORY_CAP;
-            var announced_feed_ids = _.uniq(_.map(_.keys(state.buffered).concat(_.keys(state.overflow), state.pending),
+            var announced_feed_ids = _.uniq(_.map(_.keys(state.buffered).concat(_.keys(state.overflow), _.keys(state.pending_at)),
                 function (story_hash) { return parseInt(story_hash.split(':')[0], 10); }));
             this.clear_realtime_new_stories(list && list.key);
             if (!list || list.key != state.key) return;
@@ -10072,6 +10210,14 @@
             $.targetIs(e, { tagSelector: '.NB-options-theme-light' }, function ($t, $p) {
                 e.preventDefault();
                 self.switch_theme('light');
+            });
+            $.targetIs(e, { tagSelector: '.NB-options-theme-sepia' }, function ($t, $p) {
+                e.preventDefault();
+                self.switch_theme('sepia');
+            });
+            $.targetIs(e, { tagSelector: '.NB-options-theme-gray' }, function ($t, $p) {
+                e.preventDefault();
+                self.switch_theme('gray');
             });
             $.targetIs(e, { tagSelector: '.NB-options-theme-dark' }, function ($t, $p) {
                 e.preventDefault();

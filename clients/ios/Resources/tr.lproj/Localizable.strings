@@ -10,6 +10,7 @@
 "%1$@ folder, %2$@" = "%1$@ klasörü, %2$@";
 "%1$@ folder, collapsed, %2$@" = "%1$@ klasörü, daraltılmış, %2$@";
 "%1$@ followed %2$@." = "%1$@, %2$@ kişisini takip etti.";
+"%1$@ of %2$@ of listening left this month" = "Bu ayki dinleme hakkınızdan %2$@ üzerinden %1$@ kaldı";
 "%1$@ of %2$@ of listening left this week" = "Bu hafta dinleme sürenizin %1$@ / %2$@ kadarı kaldı";
 "%1$@ of %2$@ searches left today" = "Bugün %1$@ aramadan %2$@ tanesi kaldı";
 "%1$@ of %2$@ sites indexed" = "%2$@ siteden %1$@ tanesi dizine eklendi";
@@ -87,7 +88,6 @@
 "2,000 stories" = "2.000 haber";
 "20 stories" = "20 haber";
 "2x daily" = "Günde 2 kez";
-"30s preview" = "30 sn önizleme";
 "3x daily" = "Günde 3 kez";
 "5 stories" = "5 haber";
 "5,000 stories" = "5.000 haber";
@@ -173,6 +173,7 @@
 "Already have an account? Sign in" = "Zaten hesabınız var mı? Giriş yapın";
 "Already have feeds?" = "Zaten akışlarınız var mı?";
 "Also published by %@ sites" = "%@ başka sitede de yayımlandı";
+"Always show story navigation" = "Haber gezinme düğmelerini her zaman göster";
 "Analyze" = "Analiz et";
 "Analyzing images..." = "Görseller analiz ediliyor...";
 "App Badge" = "Uygulama rozeti";
@@ -278,6 +279,7 @@
 "Couldn't save your spending limit. Please try again." = "Harcama sınırınız kaydedilemedi. Lütfen tekrar deneyin.";
 "Couldn’t load the full image. You can try opening it in your browser." = "Görselin tamamı yüklenemedi. Tarayıcınızda açmayı deneyebilirsiniz.";
 "Counting is difficult..." = "Saymak zor iş...";
+"Create OAuth applications" = "OAuth uygulamaları oluştur";
 "Create a feed from any web page" = "Herhangi bir web sayfasından akış oluşturun";
 "Create a new account instead" = "Bunun yerine yeni bir hesap oluştur";
 "Create account" = "Hesap oluştur";
@@ -531,6 +533,7 @@
 "Invoice" = "Fatura";
 "Judging" = "Değerlendiriliyor";
 "Judging…" = "Değerlendiriliyor…";
+"Keep Previous, Next, and the other reading buttons visible while scrolling." = "Önceki, Sonraki ve diğer okuma düğmelerini kaydırırken görünür tutun.";
 "Keep fades, without movement." = "Solma geçişlerini koru, hareketi kaldır.";
 "Keeps the dark icon no matter how your device is set." = "Cihazınızın ayarı ne olursa olsun koyu simgeyi kullanır.";
 "Keeps the light icon no matter how your device is set." = "Cihazınız nasıl ayarlanmış olursa olsun açık renkli simgeyi kullanır.";
@@ -558,7 +561,6 @@
 "List style" = "Liste stili";
 "Listen" = "Dinle";
 "Listen Settings" = "Dinleme Ayarları";
-"Listen to 1 hour of stories read aloud a week" = "Haftada 1 saat haberleri sesli dinleyin";
 "Listen to 10 hours of stories read aloud a week" = "Haftada 10 saat haberleri sesli dinleyin";
 "Listen to story" = "Haberi dinle";
 "Listening isn't available right now." = "Dinleme şu anda kullanılamıyor.";
@@ -1175,7 +1177,6 @@
 "Text view" = "Metin görünümü";
 "Text view conveniently extracts the story" = "Metin görünümü, haberin içeriğini kolayca ayıklar";
 "That search could not be loaded." = "Bu arama yüklenemedi.";
-"That was a 30 second preview. Premium Archive unlocks full stories." = "Bu, 30 saniyelik bir önizlemeydi. Premium Archive tüm haberlerin kilidini açar.";
 "The audio couldn't be loaded. Try again in a moment." = "Ses yüklenemedi. Birazdan tekrar deneyin.";
 "The full Text view is a <a href=\"http://ios.newsblur.com/premium\">premium feature</a>" = "Tam Metin görünümü bir <a href=\"http://ios.newsblur.com/premium\">premium özelliktir</a>";
 "The iOS simulator could not change the Home Screen icon. Try this on a device." = "iOS simülatörü Ana Ekran simgesini değiştiremedi. Bunu bir aygıtta deneyin.";

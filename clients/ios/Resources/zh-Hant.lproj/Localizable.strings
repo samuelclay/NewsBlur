@@ -10,6 +10,7 @@
 "%1$@ folder, %2$@" = "%1$@ 資料夾，%2$@";
 "%1$@ folder, collapsed, %2$@" = "%1$@ 資料夾，已收合，%2$@";
 "%1$@ followed %2$@." = "%1$@ 追蹤了 %2$@。";
+"%1$@ of %2$@ of listening left this month" = "本月剩餘聆聽時間：%1$@／%2$@";
 "%1$@ of %2$@ of listening left this week" = "本週聆聽時間剩餘 %1$@／共 %2$@";
 "%1$@ of %2$@ searches left today" = "今天還可搜尋 %1$@ 次，共 %2$@ 次";
 "%1$@ of %2$@ sites indexed" = "已索引 %1$@ / %2$@ 個網站";
@@ -87,7 +88,6 @@
 "2,000 stories" = "2,000 篇文章";
 "20 stories" = "20 篇文章";
 "2x daily" = "每天 2 次";
-"30s preview" = "30 秒預覽";
 "3x daily" = "每天 3 次";
 "5 stories" = "5 篇文章";
 "5,000 stories" = "5,000 篇文章";
@@ -173,6 +173,7 @@
 "Already have an account? Sign in" = "已有帳戶？登入";
 "Already have feeds?" = "已經有訂閱來源了嗎？";
 "Also published by %@ sites" = "另有 %@ 個網站刊載";
+"Always show story navigation" = "一律顯示文章導覽";
 "Analyze" = "分析";
 "Analyzing images..." = "正在分析圖片…";
 "App Badge" = "App 圖示標記";
@@ -278,6 +279,7 @@
 "Couldn't save your spending limit. Please try again." = "無法儲存你的支出上限。請再試一次。";
 "Couldn’t load the full image. You can try opening it in your browser." = "無法載入完整圖片。你可以試著在瀏覽器中開啟。";
 "Counting is difficult..." = "計數真不容易……";
+"Create OAuth applications" = "建立 OAuth 應用程式";
 "Create a feed from any web page" = "從任何網頁建立訂閱來源";
 "Create a new account instead" = "改為建立新帳戶";
 "Create account" = "建立帳戶";
@@ -531,6 +533,7 @@
 "Invoice" = "發票";
 "Judging" = "正在判斷";
 "Judging…" = "正在判斷…";
+"Keep Previous, Next, and the other reading buttons visible while scrolling." = "捲動時，持續顯示「上一頁」、「下一頁」及其他閱讀按鈕。";
 "Keep fades, without movement." = "保留淡入淡出，取消移動效果。";
 "Keeps the dark icon no matter how your device is set." = "無論裝置如何設定，都會維持深色圖示。";
 "Keeps the light icon no matter how your device is set." = "無論裝置設定為何，圖示都會保持淺色。";
@@ -558,7 +561,6 @@
 "List style" = "清單樣式";
 "Listen" = "聆聽";
 "Listen Settings" = "聆聽設定";
-"Listen to 1 hour of stories read aloud a week" = "每週聆聽朗讀文章最多 1 小時";
 "Listen to 10 hours of stories read aloud a week" = "每週聆聽朗讀文章最多 10 小時";
 "Listen to story" = "聆聽文章";
 "Listening isn't available right now." = "目前無法使用聆聽功能。";
@@ -1175,7 +1177,6 @@
 "Text view" = "文字檢視";
 "Text view conveniently extracts the story" = "文字檢視會方便地擷取文章內容";
 "That search could not be loaded." = "無法載入此搜尋。";
-"That was a 30 second preview. Premium Archive unlocks full stories." = "這是 30 秒預覽。Premium Archive 可解鎖完整文章。";
 "The audio couldn't be loaded. Try again in a moment." = "無法載入音訊。請稍後再試。";
 "The full Text view is a <a href=\"http://ios.newsblur.com/premium\">premium feature</a>" = "完整文字檢視是 <a href=\"http://ios.newsblur.com/premium\">進階功能</a>";
 "The iOS simulator could not change the Home Screen icon. Try this on a device." = "iOS 模擬器無法更改主畫面圖示。請改在裝置上試試。";

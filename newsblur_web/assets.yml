@@ -98,7 +98,7 @@ javascripts:
     - js/newsblur/reader/reader_utils.js
     - js/newsblur/models/feeds.js
   payments:
-    - js/newsblur/payments/paypal_return.js
+    - js/newsblur/payments/payment_return.js
     - js/newsblur/payments/stripe_form.js
   bookmarklet:
     - js/vendor/jquery-3.6.0.min.js
@@ -150,6 +150,10 @@ stylesheets:
     - css/jquery-ui/jquery-ui.theme.css
     - css/jquery-ui/jquery-ui.structure.css
     - css/vendor/jquery.tagit.css
+    # assets.yml: graymode.css and sepiamode.css answer the dark and light rules above at those rules'
+    # own specificity, so they win only by loading after every other stylesheet.
+    - css/reader/graymode.css
+    - css/reader/sepiamode.css
   # mobile:
   #     - css/mobile/jquery.mobile-1.0b1.css
   #     - css/mobile/mobile.css

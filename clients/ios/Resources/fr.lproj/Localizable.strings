@@ -10,6 +10,7 @@
 "%1$@ folder, %2$@" = "Dossier %1$@, %2$@";
 "%1$@ folder, collapsed, %2$@" = "Dossier %1$@, réduit, %2$@";
 "%1$@ followed %2$@." = "%1$@ a suivi %2$@.";
+"%1$@ of %2$@ of listening left this month" = "Il vous reste %1$@ sur %2$@ d’écoute ce mois-ci";
 "%1$@ of %2$@ of listening left this week" = "Il vous reste %1$@ sur %2$@ d’écoute cette semaine";
 "%1$@ of %2$@ searches left today" = "Il vous reste %1$@ recherche(s) sur %2$@ aujourd’hui";
 "%1$@ of %2$@ sites indexed" = "%1$@ sites indexés sur %2$@";
@@ -87,7 +88,6 @@
 "2,000 stories" = "2 000 articles";
 "20 stories" = "20 articles";
 "2x daily" = "2 fois par jour";
-"30s preview" = "Aperçu de 30 s";
 "3x daily" = "3 fois par jour";
 "5 stories" = "5 articles";
 "5,000 stories" = "5 000 articles";
@@ -173,6 +173,7 @@
 "Already have an account? Sign in" = "Vous avez déjà un compte ? Connectez-vous";
 "Already have feeds?" = "Vous avez déjà des flux ?";
 "Also published by %@ sites" = "Également publié par %@ sites";
+"Always show story navigation" = "Toujours afficher la navigation entre les articles";
 "Analyze" = "Analyser";
 "Analyzing images..." = "Analyse des images...";
 "App Badge" = "Badge de l’app";
@@ -278,6 +279,7 @@
 "Couldn't save your spending limit. Please try again." = "Impossible d’enregistrer votre limite de dépenses. Veuillez réessayer.";
 "Couldn’t load the full image. You can try opening it in your browser." = "Impossible de charger l’image en entier. Vous pouvez essayer de l’ouvrir dans votre navigateur.";
 "Counting is difficult..." = "Compter, c’est difficile...";
+"Create OAuth applications" = "Créer des applications OAuth";
 "Create a feed from any web page" = "Créer un flux à partir de n’importe quelle page Web";
 "Create a new account instead" = "Créer plutôt un nouveau compte";
 "Create account" = "Créer un compte";
@@ -531,6 +533,7 @@
 "Invoice" = "Facture";
 "Judging" = "Évaluation";
 "Judging…" = "Évaluation…";
+"Keep Previous, Next, and the other reading buttons visible while scrolling." = "Gardez les boutons Précédent, Suivant et les autres boutons de lecture visibles pendant le défilement.";
 "Keep fades, without movement." = "Conserver les fondus, sans mouvement.";
 "Keeps the dark icon no matter how your device is set." = "Conserve l’icône sombre, quel que soit le réglage de votre appareil.";
 "Keeps the light icon no matter how your device is set." = "Conserve l’icône claire, quel que soit le réglage de votre appareil.";
@@ -558,7 +561,6 @@
 "List style" = "Style de liste";
 "Listen" = "Écouter";
 "Listen Settings" = "Paramètres d’écoute";
-"Listen to 1 hour of stories read aloud a week" = "Écoutez 1 heure d’articles lus à voix haute par semaine";
 "Listen to 10 hours of stories read aloud a week" = "Écoutez 10 heures d’articles lus à voix haute par semaine";
 "Listen to story" = "Écouter l’article";
 "Listening isn't available right now." = "L’écoute n’est pas disponible pour le moment.";
@@ -1034,7 +1036,7 @@
 "Show feed list" = "Afficher la liste des flux";
 "Show feeds after being read" = "Afficher les flux après leur lecture";
 "Show hidden stories" = "Afficher les articles masqués";
-"Show new stories as they arrive" = "Afficher les nouveaux articles à mesure de leur arrivée";
+"Show new stories as they arrive" = "Afficher les nouveaux articles dès leur arrivée";
 "Show original story" = "Afficher l’article d’origine";
 "Show original text" = "Afficher le texte original";
 "Show public comments" = "Afficher les commentaires publics";
@@ -1043,7 +1045,7 @@
 "Show unread count" = "Afficher le nombre d’articles non lus";
 "Show with feed icons" = "Afficher avec les icônes des flux";
 "Show without icons" = "Afficher sans icônes";
-"Shows an \"N new stories\" pill when stories arrive in the open feed or folder." = "Affiche une pastille « N nouveaux articles » lorsque de nouveaux articles arrivent dans le flux ou le dossier ouvert.";
+"Shows an \"N new stories\" pill when stories arrive in the open feed or folder." = "Affiche une pastille « N nouveaux articles » lorsque des articles arrivent dans le flux ou le dossier ouvert.";
 "Shows the music settings" = "Affiche les paramètres de musique";
 "Sidebar" = "Barre latérale";
 "Sign Up" = "S’inscrire";
@@ -1175,7 +1177,6 @@
 "Text view" = "Vue texte";
 "Text view conveniently extracts the story" = "La vue texte extrait facilement l’article";
 "That search could not be loaded." = "Impossible de charger cette recherche.";
-"That was a 30 second preview. Premium Archive unlocks full stories." = "Cet aperçu durait 30 secondes. Premium Archive donne accès aux articles complets.";
 "The audio couldn't be loaded. Try again in a moment." = "Impossible de charger l’audio. Réessayez dans un instant.";
 "The full Text view is a <a href=\"http://ios.newsblur.com/premium\">premium feature</a>" = "La vue Texte intégral est une fonctionnalité <a href=\"http://ios.newsblur.com/premium\">premium</a>";
 "The iOS simulator could not change the Home Screen icon. Try this on a device." = "Le simulateur iOS n’a pas pu modifier l’icône de l’écran d’accueil. Essayez sur un appareil.";

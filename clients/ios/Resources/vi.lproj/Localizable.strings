@@ -10,6 +10,7 @@
 "%1$@ folder, %2$@" = "Thư mục %1$@, %2$@";
 "%1$@ folder, collapsed, %2$@" = "Thư mục %1$@, đã thu gọn, %2$@";
 "%1$@ followed %2$@." = "%1$@ đã theo dõi %2$@.";
+"%1$@ of %2$@ of listening left this month" = "Còn %1$@ trên tổng %2$@ thời lượng nghe trong tháng này";
 "%1$@ of %2$@ of listening left this week" = "Còn %1$@ trong tổng số %2$@ thời lượng nghe của tuần này";
 "%1$@ of %2$@ searches left today" = "Hôm nay bạn còn %1$@ trên %2$@ lượt tìm kiếm";
 "%1$@ of %2$@ sites indexed" = "Đã lập chỉ mục %1$@ trên %2$@ trang web";
@@ -87,7 +88,6 @@
 "2,000 stories" = "2.000 bài viết";
 "20 stories" = "20 bài viết";
 "2x daily" = "2 lần mỗi ngày";
-"30s preview" = "Bản nghe thử 30 giây";
 "3x daily" = "3 lần mỗi ngày";
 "5 stories" = "5 bài viết";
 "5,000 stories" = "5.000 bài viết";
@@ -173,6 +173,7 @@
 "Already have an account? Sign in" = "Đã có tài khoản? Đăng nhập";
 "Already have feeds?" = "Bạn đã có nguồn cấp?";
 "Also published by %@ sites" = "Cũng được đăng trên %@ trang";
+"Always show story navigation" = "Luôn hiển thị điều hướng bài viết";
 "Analyze" = "Phân tích";
 "Analyzing images..." = "Đang phân tích hình ảnh...";
 "App Badge" = "Huy hiệu ứng dụng";
@@ -278,6 +279,7 @@
 "Couldn't save your spending limit. Please try again." = "Không thể lưu giới hạn chi tiêu. Vui lòng thử lại.";
 "Couldn’t load the full image. You can try opening it in your browser." = "Không thể tải toàn bộ hình ảnh. Bạn có thể thử mở hình ảnh trong trình duyệt.";
 "Counting is difficult..." = "Đếm cũng khó lắm...";
+"Create OAuth applications" = "Tạo ứng dụng OAuth";
 "Create a feed from any web page" = "Tạo nguồn cấp dữ liệu từ bất kỳ trang web nào";
 "Create a new account instead" = "Thay vào đó, tạo tài khoản mới";
 "Create account" = "Tạo tài khoản";
@@ -531,6 +533,7 @@
 "Invoice" = "Hóa đơn";
 "Judging" = "Đang đánh giá";
 "Judging…" = "Đang đánh giá…";
+"Keep Previous, Next, and the other reading buttons visible while scrolling." = "Giữ các nút Trước, Tiếp và những nút đọc khác luôn hiển thị khi cuộn.";
 "Keep fades, without movement." = "Giữ hiệu ứng mờ dần, không chuyển động.";
 "Keeps the dark icon no matter how your device is set." = "Luôn giữ biểu tượng tối bất kể thiết lập trên thiết bị của bạn.";
 "Keeps the light icon no matter how your device is set." = "Luôn dùng biểu tượng sáng bất kể cài đặt thiết bị của bạn.";
@@ -558,7 +561,6 @@
 "List style" = "Kiểu danh sách";
 "Listen" = "Nghe";
 "Listen Settings" = "Cài đặt nghe";
-"Listen to 1 hour of stories read aloud a week" = "Nghe bài viết được đọc thành tiếng 1 giờ mỗi tuần";
 "Listen to 10 hours of stories read aloud a week" = "Nghe bài viết được đọc thành tiếng 10 giờ mỗi tuần";
 "Listen to story" = "Nghe bài viết";
 "Listening isn't available right now." = "Hiện không thể nghe.";
@@ -1043,7 +1045,7 @@
 "Show unread count" = "Hiển thị số bài chưa đọc";
 "Show with feed icons" = "Hiển thị cùng biểu tượng nguồn cấp dữ liệu";
 "Show without icons" = "Hiển thị không có biểu tượng";
-"Shows an \"N new stories\" pill when stories arrive in the open feed or folder." = "Hiển thị nhãn dạng viên thuốc “N bài viết mới” khi có bài viết mới trong nguồn cấp hoặc thư mục đang mở.";
+"Shows an \"N new stories\" pill when stories arrive in the open feed or folder." = "Hiển thị nhãn “N bài viết mới” khi có bài viết mới trong nguồn cấp hoặc thư mục đang mở.";
 "Shows the music settings" = "Hiện cài đặt nhạc";
 "Sidebar" = "Thanh bên";
 "Sign Up" = "Đăng ký";
@@ -1175,7 +1177,6 @@
 "Text view" = "Chế độ xem văn bản";
 "Text view conveniently extracts the story" = "Chế độ xem Văn bản trích xuất nội dung bài viết một cách tiện lợi";
 "That search could not be loaded." = "Không thể tải lượt tìm kiếm đó.";
-"That was a 30 second preview. Premium Archive unlocks full stories." = "Đây là bản nghe thử dài 30 giây. Premium Archive mở khóa toàn bộ bài viết.";
 "The audio couldn't be loaded. Try again in a moment." = "Không thể tải âm thanh. Hãy thử lại sau giây lát.";
 "The full Text view is a <a href=\"http://ios.newsblur.com/premium\">premium feature</a>" = "Chế độ xem toàn văn là một <a href=\"http://ios.newsblur.com/premium\">tính năng cao cấp</a>";
 "The iOS simulator could not change the Home Screen icon. Try this on a device." = "Trình mô phỏng iOS không thể thay đổi biểu tượng Màn hình chính. Hãy thử trên thiết bị thật.";

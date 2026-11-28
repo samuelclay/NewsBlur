@@ -10,6 +10,7 @@
 "%1$@ folder, %2$@" = "Folder %1$@, %2$@";
 "%1$@ folder, collapsed, %2$@" = "Folder %1$@, zwinięty, %2$@";
 "%1$@ followed %2$@." = "%1$@ zaczyna obserwować %2$@.";
+"%1$@ of %2$@ of listening left this month" = "Pozostało %1$@ z %2$@ odsłuchu w tym miesiącu";
 "%1$@ of %2$@ of listening left this week" = "Pozostało %1$@ z %2$@ czasu słuchania w tym tygodniu";
 "%1$@ of %2$@ searches left today" = "%1$@ z %2$@ wyszukiwań pozostało na dziś";
 "%1$@ of %2$@ sites indexed" = "Zaindeksowano %1$@ z %2$@ witryn";
@@ -87,7 +88,6 @@
 "2,000 stories" = "2000 artykułów";
 "20 stories" = "20 artykułów";
 "2x daily" = "2 razy dziennie";
-"30s preview" = "Podgląd 30 s";
 "3x daily" = "3 razy dziennie";
 "5 stories" = "5 artykułów";
 "5,000 stories" = "5000 artykułów";
@@ -173,6 +173,7 @@
 "Already have an account? Sign in" = "Masz już konto? Zaloguj się";
 "Already have feeds?" = "Masz już kanały?";
 "Also published by %@ sites" = "Opublikowano również w %@ witrynach";
+"Always show story navigation" = "Zawsze pokazuj nawigację po artykułach";
 "Analyze" = "Analizuj";
 "Analyzing images..." = "Analizowanie obrazów...";
 "App Badge" = "Plakietka aplikacji";
@@ -278,6 +279,7 @@
 "Couldn't save your spending limit. Please try again." = "Nie udało się zapisać limitu wydatków. Spróbuj ponownie.";
 "Couldn’t load the full image. You can try opening it in your browser." = "Nie udało się wczytać pełnego obrazu. Możesz spróbować otworzyć go w przeglądarce.";
 "Counting is difficult..." = "Liczenie jest trudne...";
+"Create OAuth applications" = "Twórz aplikacje OAuth";
 "Create a feed from any web page" = "Utwórz kanał z dowolnej strony internetowej";
 "Create a new account instead" = "Zamiast tego utwórz nowe konto";
 "Create account" = "Utwórz konto";
@@ -531,6 +533,7 @@
 "Invoice" = "Faktura";
 "Judging" = "Ocenianie";
 "Judging…" = "Ocenianie…";
+"Keep Previous, Next, and the other reading buttons visible while scrolling." = "Przyciski Poprzedni, Następny i pozostałe przyciski nawigacyjne pozostają widoczne podczas przewijania.";
 "Keep fades, without movement." = "Zachowaj przenikanie, bez ruchu.";
 "Keeps the dark icon no matter how your device is set." = "Zawsze używa ciemnej ikony, niezależnie od ustawień urządzenia.";
 "Keeps the light icon no matter how your device is set." = "Zawsze używa jasnej ikony, niezależnie od ustawień urządzenia.";
@@ -558,7 +561,6 @@
 "List style" = "Styl listy";
 "Listen" = "Słuchaj";
 "Listen Settings" = "Ustawienia odsłuchiwania";
-"Listen to 1 hour of stories read aloud a week" = "Słuchaj artykułów czytanych na głos przez 1 godzinę tygodniowo";
 "Listen to 10 hours of stories read aloud a week" = "Słuchaj artykułów czytanych na głos przez 10 godzin tygodniowo";
 "Listen to story" = "Odsłuchaj artykuł";
 "Listening isn't available right now." = "Odsłuchiwanie jest teraz niedostępne.";
@@ -1034,7 +1036,7 @@
 "Show feed list" = "Pokaż listę kanałów";
 "Show feeds after being read" = "Pokazuj kanały po przeczytaniu";
 "Show hidden stories" = "Pokaż ukryte artykuły";
-"Show new stories as they arrive" = "Pokazuj nowe artykuły w miarę ich pojawiania się";
+"Show new stories as they arrive" = "Wyświetlaj nowe artykuły od razu po ich pojawieniu się";
 "Show original story" = "Pokaż oryginalny artykuł";
 "Show original text" = "Pokaż oryginalny tekst";
 "Show public comments" = "Pokaż publiczne komentarze";
@@ -1043,7 +1045,7 @@
 "Show unread count" = "Pokaż liczbę nieprzeczytanych";
 "Show with feed icons" = "Pokaż ikony kanałów";
 "Show without icons" = "Pokaż bez ikon";
-"Shows an \"N new stories\" pill when stories arrive in the open feed or folder." = "Wyświetla etykietę „N nowych artykułów”, gdy pojawią się nowe artykuły w otwartym kanale lub folderze.";
+"Shows an \"N new stories\" pill when stories arrive in the open feed or folder." = "Gdy w otwartym kanale lub folderze pojawią się artykuły, wyświetli plakietkę „N nowych artykułów”.";
 "Shows the music settings" = "Pokazuje ustawienia muzyki";
 "Sidebar" = "Panel boczny";
 "Sign Up" = "Zarejestruj się";
@@ -1175,7 +1177,6 @@
 "Text view" = "Widok tekstowy";
 "Text view conveniently extracts the story" = "Widok tekstowy wygodnie wyodrębnia treść artykułu";
 "That search could not be loaded." = "Nie udało się wczytać tego wyszukiwania.";
-"That was a 30 second preview. Premium Archive unlocks full stories." = "To był 30-sekundowy podgląd. Premium Archive odblokowuje pełne artykuły.";
 "The audio couldn't be loaded. Try again in a moment." = "Nie udało się wczytać dźwięku. Spróbuj ponownie za chwilę.";
 "The full Text view is a <a href=\"http://ios.newsblur.com/premium\">premium feature</a>" = "Widok pełnego tekstu to <a href=\"http://ios.newsblur.com/premium\">funkcja premium</a>";
 "The iOS simulator could not change the Home Screen icon. Try this on a device." = "Symulator iOS nie mógł zmienić ikony ekranu początkowego. Spróbuj na urządzeniu.";

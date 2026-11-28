@@ -265,7 +265,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>%@件の新着記事</string>
+			<string>新着記事：%@件</string>
 		</dict>
 	</dict>
 	<key>%@ opens</key>

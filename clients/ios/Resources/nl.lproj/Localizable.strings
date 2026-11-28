@@ -10,6 +10,7 @@
 "%1$@ folder, %2$@" = "%1$@-map, %2$@";
 "%1$@ folder, collapsed, %2$@" = "%1$@-map, ingeklapt, %2$@";
 "%1$@ followed %2$@." = "%1$@ is %2$@ gaan volgen.";
+"%1$@ of %2$@ of listening left this month" = "%1$@ van %2$@ luisterminuten resterend deze maand";
 "%1$@ of %2$@ of listening left this week" = "Je hebt deze week nog %1$@ van de %2$@ luistertijd over";
 "%1$@ of %2$@ searches left today" = "Je hebt vandaag nog %1$@ van de %2$@ zoekopdrachten over";
 "%1$@ of %2$@ sites indexed" = "%1$@ van %2$@ sites geïndexeerd";
@@ -87,7 +88,6 @@
 "2,000 stories" = "2.000 artikelen";
 "20 stories" = "20 artikelen";
 "2x daily" = "2 keer per dag";
-"30s preview" = "Voorbeeld van 30 s";
 "3x daily" = "3 keer per dag";
 "5 stories" = "5 artikelen";
 "5,000 stories" = "5.000 artikelen";
@@ -173,6 +173,7 @@
 "Already have an account? Sign in" = "Heb je al een account? Log in";
 "Already have feeds?" = "Heb je al feeds?";
 "Also published by %@ sites" = "Ook gepubliceerd op %@ sites";
+"Always show story navigation" = "Artikelbediening altijd weergeven";
 "Analyze" = "Analyseren";
 "Analyzing images..." = "Afbeeldingen analyseren...";
 "App Badge" = "Appbadge";
@@ -278,6 +279,7 @@
 "Couldn't save your spending limit. Please try again." = "Je bestedingslimiet kan niet worden opgeslagen. Probeer het opnieuw.";
 "Couldn’t load the full image. You can try opening it in your browser." = "De volledige afbeelding kon niet worden geladen. Je kunt proberen deze in je browser te openen.";
 "Counting is difficult..." = "Tellen is lastig...";
+"Create OAuth applications" = "OAuth-applicaties maken";
 "Create a feed from any web page" = "Maak een feed van elke webpagina";
 "Create a new account instead" = "In plaats daarvan een nieuw account aanmaken";
 "Create account" = "Account aanmaken";
@@ -531,6 +533,7 @@
 "Invoice" = "Factuur";
 "Judging" = "Beoordelen";
 "Judging…" = "Beoordelen…";
+"Keep Previous, Next, and the other reading buttons visible while scrolling." = "Houd Vorige, Volgende en de andere leesknoppen zichtbaar tijdens het scrollen.";
 "Keep fades, without movement." = "Overgangen met vervagen behouden, zonder beweging.";
 "Keeps the dark icon no matter how your device is set." = "Behoudt het donkere pictogram, ongeacht de instelling van je apparaat.";
 "Keeps the light icon no matter how your device is set." = "Houdt het lichte pictogram aan, ongeacht de instelling van je apparaat.";
@@ -558,7 +561,6 @@
 "List style" = "Lijststijl";
 "Listen" = "Luisteren";
 "Listen Settings" = "Luisterinstellingen";
-"Listen to 1 hour of stories read aloud a week" = "Luister elke week 1 uur naar artikelen die worden voorgelezen";
 "Listen to 10 hours of stories read aloud a week" = "Luister elke week 10 uur naar artikelen die worden voorgelezen";
 "Listen to story" = "Artikel beluisteren";
 "Listening isn't available right now." = "Luisteren is nu niet beschikbaar.";
@@ -1034,7 +1036,7 @@
 "Show feed list" = "Feedlijst weergeven";
 "Show feeds after being read" = "Feeds na het lezen weergeven";
 "Show hidden stories" = "Verborgen artikelen weergeven";
-"Show new stories as they arrive" = "Nieuwe artikelen tonen zodra ze binnenkomen";
+"Show new stories as they arrive" = "Nieuwe artikelen meteen tonen";
 "Show original story" = "Origineel artikel tonen";
 "Show original text" = "Originele tekst weergeven";
 "Show public comments" = "Openbare reacties tonen";
@@ -1175,7 +1177,6 @@
 "Text view" = "Tekstweergave";
 "Text view conveniently extracts the story" = "De tekstweergave haalt het artikel handig op";
 "That search could not be loaded." = "Deze zoekopdracht kon niet worden geladen.";
-"That was a 30 second preview. Premium Archive unlocks full stories." = "Dit was een voorbeeld van 30 seconden. Met Premium Archive kun je volledige artikelen beluisteren.";
 "The audio couldn't be loaded. Try again in a moment." = "De audio kon niet worden geladen. Probeer het zo meteen opnieuw.";
 "The full Text view is a <a href=\"http://ios.newsblur.com/premium\">premium feature</a>" = "De volledige tekstweergave is een <a href=\"http://ios.newsblur.com/premium\">premiumfunctie</a>";
 "The iOS simulator could not change the Home Screen icon. Try this on a device." = "De iOS-simulator kon het beginschermpictogram niet wijzigen. Probeer dit op een apparaat.";

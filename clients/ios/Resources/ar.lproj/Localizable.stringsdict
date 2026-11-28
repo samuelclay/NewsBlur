@@ -455,7 +455,7 @@
 			<key>two</key>
 			<string>%@ قصتان جديدتان</string>
 			<key>zero</key>
-			<string>%@ قصة جديدة</string>
+			<string>%@ قصص جديدة</string>
 		</dict>
 	</dict>
 	<key>%@ opens</key>
