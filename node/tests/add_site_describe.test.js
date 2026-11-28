@@ -345,7 +345,7 @@ test('a search that starts after another was picked still counts against the all
     assert.deepEqual(describe_view.usage, usage);
 });
 
-test('a site read off the web reaches the card escaped, and a feed NewsBlur stores as it stores it', function () {
+test('every title reaches the Describe card as text, whether read off the web or stored by NewsBlur', function () {
     const h = popover_fixture('describe');
     const describe_view = h.add_site_view.describe_view;
     const drawn = [];
@@ -362,11 +362,15 @@ test('a site read off the web reaches the card escaped, and a feed NewsBlur stor
         stories: [{ story_title: 'Scoop ' + hostile, story_date: '2026-11-20T09:00:00' }]
     });
     describe_view.make_card(result_row(42, 8));
-    // A feed NewsBlur already had, found by the web hunt: its details and stories are as NewsBlur stores them.
+    // A feed NewsBlur already had, found by the web hunt: its details and stories are as NewsBlur stores them,
+    // which can hold character references and markup.
     describe_view.make_card(Object.assign(result_row(43, 8), {
         source: 'web',
-        feed: { id: 43, feed_title: 'Research &amp; Development', feed_address: 'https://lab.example.com/rss' },
-        stories: [{ story_title: 'Labs &amp; Notes', story_date: '2026-11-20T09:00:00' }]
+        feed: {
+            id: 43, feed_title: 'Research &amp; Development', tagline: 'Notes <b>from</b> the lab ' + hostile,
+            feed_address: 'https://lab.example.com/rss'
+        },
+        stories: [{ story_title: 'Labs &amp; Notes ' + hostile, story_date: '2026-11-20T09:00:00' }]
     }));
     // A site read off the web that someone has since subscribed to: hydrate_results sends the stored feed,
     // and the story snapshots are still the plain text the search read.
@@ -383,8 +387,13 @@ test('a site read off the web reaches the card escaped, and a feed NewsBlur stor
     }
     assert.match(drawn[0].feed.feed_title, /^Ben &amp; Jerry /);
     assert.equal(drawn[1].feed.feed_title, 'Feed 42');
+    // Stored text keeps the character references it holds, loses whole tags, and is escaped otherwise.
     assert.equal(drawn[2].feed.feed_title, 'Research &amp; Development');
-    assert.equal(drawn[2].stories[0].story_title, 'Labs &amp; Notes');
+    assert.match(drawn[2].feed.tagline, /^Notes from the lab &lt;img src=x onerror=alert\(1\)/);
+    assert.match(drawn[2].stories[0].story_title, /^Labs &amp; Notes &lt;img src=x onerror=alert\(1\)/);
+    for (const text of [drawn[2].feed.tagline, drawn[2].stories[0].story_title]) {
+        assert.doesNotMatch(text, /[<>]/);
+    }
     assert.equal(drawn[3].feed.feed_title, 'Saved &amp; Sound');
     assert.equal(drawn[3].stories[0].story_title, 'Fish &amp; Chips');
 });

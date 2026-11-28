@@ -701,14 +701,17 @@ NEWSBLUR.Views.DescribeFeedsView = Backbone.View.extend({
 
     make_card: function (row) {
         var feed = _.clone(row.feed || {});
-        // describe_feeds_view.js: a site the web hunt read without saving it (row.unsaved, apps/describe/models.py
-        // make_unsaved_row) arrives as plain text (apps/describe/web_preview.py clean_text), but the card and its
-        // story rows insert titles as HTML, so that text is escaped here and in card_stories. Every feed with an id
-        // arrives as NewsBlur stores it, the same as on every other Add Site card: index feeds, feeds the web hunt
-        // found NewsBlur already had, and an unsaved find someone has saved since (hydrate_results).
+        // describe_feeds_view.js: the card and its story rows insert titles as HTML, so every title is made text
+        // here and in card_stories. A site the web hunt read without saving it (row.unsaved, apps/describe/models.py
+        // make_unsaved_row) arrives as plain text (apps/describe/web_preview.py clean_text) and is escaped. Every
+        // feed with an id arrives as NewsBlur stores it (stored_text): index feeds, feeds the web hunt found
+        // NewsBlur already had, and an unsaved find someone has saved since (hydrate_results).
         if (row.unsaved && !feed.id) {
             feed.feed_title = this.plain(feed.feed_title || row.feed_title);
             feed.tagline = this.plain(feed.tagline || row.tagline);
+        } else {
+            feed.feed_title = this.stored_text(feed.feed_title);
+            feed.tagline = this.stored_text(feed.tagline);
         }
         var stories = this.card_stories(row);
         // describe_feeds_view.js: a site found on the web has no feed record, so its freshness comes from the
@@ -743,8 +746,9 @@ NEWSBLUR.Views.DescribeFeedsView = Backbone.View.extend({
         var feed_id = (row.feed && row.feed.id) || row.feed_id;
         return _.map(row.stories || [], function (story, index) {
             var timestamp = story.story_date ? Date.parse(story.story_date) / 1000 : null;
-            var title = row.unsaved ? { story_title: self.plain(story.story_title) } : {};
-            return _.extend({}, story, title, {
+            var title = row.unsaved ? self.plain(story.story_title) : self.stored_text(story.story_title);
+            return _.extend({}, story, {
+                story_title: title,
                 story_feed_id: story.story_feed_id || feed_id,
                 story_hash: story.story_hash || ('describe:' + row.feed_id + ':' + index),
                 story_timestamp: story.story_timestamp || (timestamp ? Math.round(timestamp) : null)
@@ -757,6 +761,14 @@ NEWSBLUR.Views.DescribeFeedsView = Backbone.View.extend({
     // escaped to plain text before it reaches $.make.
     plain: function (value) {
         return _.escape(value === null || value === undefined ? '' : String(value));
+    },
+
+    // describe_feeds_view.js: a title, tagline or story title as NewsBlur stores it can hold character references
+    // ("&amp;") and markup. Whole tags are dropped, the references are kept so they still show as their
+    // characters, and everything else is escaped, so what reaches the card is only ever text.
+    stored_text: function (value) {
+        var text = String(value === null || value === undefined ? '' : value).replace(/<[^>]*>/g, '');
+        return _.escape(text).replace(/&amp;(#\d+|#x[0-9a-f]+|[a-z][a-z0-9]*);/gi, '&$1;');
     },
 
     // describe_feeds_view.js: how well a feed matches, in words, after the card's freshness date. The number
