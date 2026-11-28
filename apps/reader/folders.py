@@ -78,15 +78,20 @@ def tree_feed_folder_mapping(tree):
 def tree_feed_ids(tree):
     """Every feed id in the tree, in the order they appear. A feed in several folders can appear more than once."""
 
-    def _flat(folder, feeds=None):
-        if not feeds:
-            feeds = []
+    def _flat(folder):
+        feeds = []
+        # folders.py: what feeds holds so far, so telling whether a site is already there doesn't walk the list.
+        seen = set()
         for item in folder:
-            if isinstance(item, int) and item not in feeds:
-                feeds.append(item)
+            if isinstance(item, int):
+                if item not in seen:
+                    feeds.append(item)
+                    seen.add(item)
             elif isinstance(item, dict):
                 for f_k, f_v in list(item.items()):
-                    feeds.extend(_flat(f_v))
+                    below = _flat(f_v)
+                    feeds.extend(below)
+                    seen.update(below)
         return feeds
 
     return _flat(tree)
@@ -160,7 +165,13 @@ class ResolvedFolders:
         return tree_feed_folder_mapping(self.tree)
 
     def feed_ids_under_folder_slug(self, slug):
-        return tree_feed_ids_under_folder_slug(self.tree, slug)
+        """UserSubscriptionFolders.feed_ids_under_folder_slug, for the person's own folders first. A slug names a team
+        folder only when none of their own folders has it, so an address made for one of their own folders keeps
+        meaning that folder and nothing else after they join a team."""
+        feed_ids, folder_title = tree_feed_ids_under_folder_slug(self.personal_tree, slug)
+        if folder_title or not self.team:
+            return feed_ids, folder_title
+        return tree_feed_ids_under_folder_slug([{self.team.root_title: self.team.tree}], slug)
 
     def personal_feed_ids(self):
         """The feeds placed in the person's own folders, leaving out sites that are only in their team's folders."""

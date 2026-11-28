@@ -18,6 +18,7 @@ class Test_FolderRssFeed(SimpleTestCase):
             is_premium=True,
             is_pro=False,
             premium_available_text_classifiers=False,
+            secret_token="token",
             timezone="UTC",
         )
         user = SimpleNamespace(pk=1, username="reader", profile=profile)

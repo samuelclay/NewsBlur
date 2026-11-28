@@ -22,6 +22,7 @@ from apps.reader.models import MFolderAutoMarkRead, UserSubscription
 from apps.reader.tasks import MarkStoriesAsUnread
 from apps.rss_feeds.models import Feed, MStory
 from apps.statistics.rtrending import RTrendingStory
+from apps.team.grants import deactivate_team
 from apps.team.test_folders import TeamFoldersMixin
 from utils import json_functions as json
 
@@ -297,6 +298,45 @@ class Test_TeamFolderSources(TeamFolderCallersMixin, TestCase):
         self.assertEqual(titles("unread"), {"Ferry schedule"})
         self.train_folder(self.owner, CITY_HALL, "ferry")
         self.assertEqual(titles("focus"), {"Ferry schedule"})
+
+    def folder_feed(self, user, slug, token=None):
+        token = token or Profile.objects.get(user=user).secret_token
+        return self.client.get("/reader/folder_rss/%s/%s/unread/%s" % (user.pk, token, slug))
+
+    def test_a_feed_address_answers_only_with_the_accounts_own_token(self):
+        token = Profile.objects.get(user=self.owner).secret_token
+        other_token = Profile.objects.get(user=self.rosa).secret_token
+        self.assertNotEqual(token, other_token)
+
+        # apps/team/test_folder_callers.py: the first request leaves a copy in the cache for the next minute.
+        self.assertEqual(self.folder_feed(self.owner, "city-hall").status_code, 200)
+        self.assertEqual(self.folder_feed(self.owner, "city-hall", token=other_token).status_code, 404)
+        self.assertEqual(self.folder_feed(self.owner, "desk", token=other_token).status_code, 404)
+
+        saved = "/reader/starred_rss/%s/%s"
+        self.assertEqual(self.client.get(saved % (self.owner.pk, token)).status_code, 200)
+        self.assertEqual(self.client.get(saved % (self.owner.pk, other_token)).status_code, 404)
+
+    def test_a_team_folders_feed_ends_with_the_team(self):
+        self.assertEqual(self.folder_feed(self.owner, "city-hall").status_code, 200)
+        deactivate_team(self.team)
+        # apps/team/test_folder_callers.py: the copy cached a moment ago was made from the team's folder.
+        self.assertEqual(self.folder_feed(self.owner, "city-hall").status_code, 404)
+
+    def test_a_folder_address_keeps_naming_the_persons_own_folder_when_the_team_has_one_of_that_name(self):
+        self.team_folder("Desk", feeds=[self.city])
+        content = self.folder_feed(self.owner, "desk").content.decode()
+        self.assertIn("Storm warning", content)
+        self.assertNotIn("Ferry schedule", content)
+
+    def test_ifttt_finds_no_stories_in_a_team_folder_without_sites(self):
+        self.team_folder("Night Desk")
+        entries = self.ifttt(
+            self.owner,
+            "triggers/new-unread-story",
+            triggerFields={"feed_or_folder": "Harbor Dispatch - Night Desk"},
+        )
+        self.assertEqual(entries, [])
 
     def test_the_briefing_takes_a_team_folder_as_a_source(self):
         def briefing_titles(story_sources):

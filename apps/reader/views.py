@@ -47,6 +47,7 @@ from django.shortcuts import get_object_or_404, render
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import feedgenerator
+from django.utils.crypto import constant_time_compare
 from django.utils.encoding import smart_str
 from django.utils.translation import gettext, gettext_lazy, ngettext
 from django.views.decorators.cache import never_cache
@@ -107,7 +108,7 @@ from apps.search.models import MUserSearch, SearchStory
 from apps.statistics.models import MAnalyticsLoader, MStatistics
 from apps.statistics.rstats import RStats
 from apps.statistics.rtrending import RTrendingStory
-from apps.team.folders import visible_team_site_ids
+from apps.team.folders import team_folders_stamp, visible_team_site_ids
 from apps.team.sites import TeamSites, owned_team_site
 
 # from apps.search.models import SearchStarredStory
@@ -2050,11 +2051,21 @@ def starred_stories_rss_feed(request, user_id, secret_token):
     return starred_stories_rss_feed_tag(request, user_id, secret_token, tag_slug=None)
 
 
-def starred_stories_rss_feed_tag(request, user_id, secret_token, tag_slug):
+def feed_address_account(user_id, secret_token):
+    """The account a feed address was made for, with its profile: the address carries the account's id and the
+    token its feed addresses are made with (Profile.secret_token). Any other address is not found."""
     try:
-        user = User.objects.get(pk=user_id)
+        user = User.objects.select_related("profile").get(pk=user_id)
     except User.DoesNotExist:
         raise Http404
+    token = user.profile.secret_token
+    if not token or not constant_time_compare(secret_token or "", token):
+        raise Http404
+    return user
+
+
+def starred_stories_rss_feed_tag(request, user_id, secret_token, tag_slug):
+    user = feed_address_account(user_id, secret_token)
 
     if tag_slug:
         try:
@@ -2141,19 +2152,18 @@ def starred_stories_rss_feed_tag(request, user_id, secret_token, tag_slug):
 
 @ratelimit_by_url_user(minutes=1, requests=30)
 def folder_rss_feed(request, user_id, secret_token, unread_filter, folder_slug):
-    # Check cache first (60 second TTL)
-    cache_key = f"folder_rss:{user_id}:{folder_slug}:{unread_filter}"
+    # views.py: the profile comes with the account, so the team folder checks below cost no query of their own.
+    user = feed_address_account(user_id, secret_token)
+
+    # Check cache first (60 second TTL). The key carries the team folders the account sees now
+    # (apps/team/folders.py), so a copy made from a team folder is not served once it is no longer theirs to see.
+    cache_key = f"folder_rss:{user_id}:{folder_slug}:{unread_filter}:{team_folders_stamp(user)}"
     cached_response = cache.get(cache_key)
     if cached_response:
         return HttpResponse(cached_response, content_type="application/rss+xml")
 
     domain = Site.objects.get_current().domain
     date_hack_2023 = datetime.datetime.now() > datetime.datetime(2023, 7, 1)
-    try:
-        # views.py: the profile comes with the account, so the team folder check below costs no query.
-        user = User.objects.select_related("profile").get(pk=user_id)
-    except User.DoesNotExist:
-        raise Http404
 
     resolved_folders = resolve_folders(user)
     if not resolved_folders.personal and not resolved_folders.team:

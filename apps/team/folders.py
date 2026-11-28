@@ -109,10 +109,21 @@ def visible_team_site_ids(user):
     return set(tree_feed_ids(data["tree"]))
 
 
-def _seat_and_overlay_data(user_id):
-    """This account's seat on an active team and the overlay_data cached for it, or (None, None): one indexed query,
-    then one cache read."""
-    member = (
+def team_folders_stamp(user):
+    """The team whose folders this User sees and the version they are at, or "" on no active team: a part for the
+    key of anything cached from a person's folders, so a copy made while they could see a team folder is not served
+    once they can't or the folders change. Nothing for an account without Pro, one indexed query otherwise."""
+    if not user.profile.is_pro:
+        return ""
+    member = _seat(user.pk)
+    if not member:
+        return ""
+    return "%s:%s" % (member.team_id, member.team.folders_version or 0)
+
+
+def _seat(user_id):
+    """This account's seat on an active team, with the team, or None: one indexed query."""
+    return (
         TeamMember.objects.select_related("team")
         .filter(
             user_id=user_id,
@@ -122,6 +133,12 @@ def _seat_and_overlay_data(user_id):
         )
         .first()
     )
+
+
+def _seat_and_overlay_data(user_id):
+    """This account's seat on an active team and the overlay_data cached for it, or (None, None): one indexed query,
+    then one cache read."""
+    member = _seat(user_id)
     if not member:
         return None, None
     team = member.team
@@ -153,8 +170,8 @@ def overlay_data(team_id, owner_id, user_id):
     for folder_id, feed_id in (
         TeamFeed.objects.filter(team_id=team_id).order_by("pk").values_list("team_folder_id", "feed_id")
     ):
-        if feed_id not in feeds_of[folder_id]:
-            feeds_of[folder_id].append(feed_id)
+        # folders.py: a folder holds a site once (TeamFeed's unique_together).
+        feeds_of[folder_id].append(feed_id)
     # folders.py: people who have left keep their rows for a rejoin, and are never in an audience or assigned.
     people_of = {
         TeamFolderMember.KIND_AUDIENCE: defaultdict(set),
