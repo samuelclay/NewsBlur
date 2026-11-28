@@ -5,8 +5,9 @@ described by apps/reorganize/sites.py. Unless the level is "tidy", which files s
 the user already has, a design call first decides the folders. Assign calls then file the sites into
 them, ASSIGN_BATCH_SIZE at a time, with ASSIGN_WORKERS calls out at once. Their answers are taken
 in batch order whatever order they arrive in, so the same answers always make the same proposal.
-derive.build_proposal() turns the answer, with the dead sites sites.py finds by rule, into a
-proposal for apps/reorganize/plan.py.
+A caller can give a deadline, after which no more assign calls are sent and the batches left count
+as skipped. derive.build_proposal() turns the answer, with the dead sites sites.py finds by rule,
+into a proposal for apps/reorganize/plan.py.
 
 A revision runs the same way, and every call is told what the reader asks to change. The design
 call also sees the targets it designed before and changes them only as far as the request needs.
@@ -16,7 +17,9 @@ Every outcome is a return value: {"code": READY, ...} or {"code": one of the fai
 
 import json
 import threading
-from concurrent.futures import ThreadPoolExecutor, as_completed
+import time
+from collections import deque
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 
 import anthropic
 from django.conf import settings
@@ -51,6 +54,9 @@ ASSIGN_EFFORT = "low"
 DECLINED_STOP_REASONS = ("refusal", "max_tokens")
 # The stop reason call_model() reports when the request itself failed.
 ERROR_STOP_REASON = "error"
+# What an assign batch counts as when the run's deadline passed before it was sent. It is never a
+# run's outcome: a run that skips too many batches fails with MODEL_FAILED.
+NOT_SENT = "not_sent"
 # A declined request is retried on a fallback model the API picks for the kind of decline.
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 # The SDK's own defaults, ten minutes a request and two retries, let one request outlast the task's
@@ -69,7 +75,17 @@ COST_FEATURE = "reorganize"
 
 
 def generate_proposal(
-    user, level, find_dead, instructions, locks, language="en", progress=None, model_call=None, revision=None
+    user,
+    level,
+    find_dead,
+    instructions,
+    locks,
+    language="en",
+    progress=None,
+    model_call=None,
+    revision=None,
+    deadline=None,
+    clock=time.monotonic,
 ):
     """Ask the model to reorganize `user`'s sites and folders at `level` and return its proposal.
 
@@ -77,7 +93,9 @@ def generate_proposal(
     apps/reorganize/plan.py takes it. `progress(step, done, total)`, when given, is called as the work
     goes, with `done` rising to `total`. `model_call(system, content, schema, effort)` is call_model()
     unless a caller passes its own. `revision`, for a revision of an earlier proposal, is
-    {"answer": the earlier run's answer, "request": what the reader asks to change}.
+    {"answer": the earlier run's answer, "request": what the reader asks to change}. `deadline`,
+    when given, is the `clock()` reading from which no assign call is sent. Each batch left unsent
+    counts as skipped, as a batch the model failed on does, and its sites get no move.
 
     Returns {"code": READY, "proposal", "answer": {"targets", "assignments", "folders"}, "stats"},
     where the targets and assignments are what build_proposal() was given and "folders" maps each
@@ -98,7 +116,14 @@ def generate_proposal(
         return {"code": NOTHING_TO_ORGANIZE}
 
     batches = _batches(sites, ASSIGN_BATCH_SIZE) if files_sites else []
-    run = _Run(user, model_call or call_model, progress, total=2 + (0 if tidy else 1) + len(batches))
+    run = _Run(
+        user,
+        model_call or call_model,
+        progress,
+        total=2 + (0 if tidy else 1) + len(batches),
+        deadline=deadline,
+        clock=clock,
+    )
     try:
         run.report("sites")
 
@@ -311,47 +336,75 @@ class _Run:
     """The model calls of one generate_proposal() run: their summed tokens and the progress reports.
 
     call_all() makes calls from worker threads, so the counts are summed under a lock as each call
-    returns, whatever order they return in. Progress is only ever reported from the thread that
-    runs generate_proposal(), so `progress` is never called from two threads at once.
+    returns, whatever order they return in. record_cost() records them once the run ends. A run
+    that fails can leave calls out, and each of those records its own usage when it returns, so
+    every answered call is recorded exactly once. Progress is only ever reported from the thread
+    that runs generate_proposal(), so `progress` is never called from two threads at once.
     """
 
-    def __init__(self, user, model_call, progress, total):
+    def __init__(self, user, model_call, progress, total, deadline=None, clock=time.monotonic):
         self.user = user
         self.model_call = model_call
         self.progress = progress
         self.total = total
+        self.deadline = deadline
+        self.clock = clock
         self.done = 0
         self.lock = threading.Lock()
+        self.recorded = False
         self.calls = 0
         self.input_tokens = 0
         self.output_tokens = 0
 
     def call(self, system, content, schema, effort):
         result = self.model_call(system, content, schema, effort)
+        input_tokens = _token_count(result.get("input_tokens"))
+        output_tokens = _token_count(result.get("output_tokens"))
         with self.lock:
-            self.calls += 1
-            self.input_tokens += _token_count(result.get("input_tokens"))
-            self.output_tokens += _token_count(result.get("output_tokens"))
+            late = self.recorded
+            if not late:
+                self.calls += 1
+                self.input_tokens += input_tokens
+                self.output_tokens += output_tokens
+        if late:
+            # utils/llm_costs.py writes this feature's usage to Redis and MongoDB only, with no
+            # Django ORM query, so a worker thread can record it.
+            self._record_usage(1, input_tokens, output_tokens)
         return result
 
     def call_all(self, requests, step):
-        """call() for each of `requests`, a list of (system, content, schema, effort), ASSIGN_WORKERS
-        at a time, reporting `step` as each one answers. Returns the results in the order of
-        `requests`.
+        """call() for each of `requests`, a list of (system, content, schema, effort), sent in order
+        with up to ASSIGN_WORKERS out at once, reporting `step` as each one answers. Returns the
+        results in the order of `requests`, with None for each one not sent because the run's
+        deadline had come.
 
         A call that raises fails the run as soon as it is seen: the requests not yet sent never
         are, and the calls still out are not waited for.
         """
         results = [None] * len(requests)
+        unsent = deque(enumerate(requests))
+        out = {}
         executor = ThreadPoolExecutor(max_workers=ASSIGN_WORKERS, thread_name_prefix="reorganize-assign")
         try:
-            futures = {executor.submit(self.call, *request): index for index, request in enumerate(requests)}
-            for future in as_completed(futures):
-                results[futures[future]] = future.result()
-                self.report(step)
+            while unsent or out:
+                while unsent and len(out) < ASSIGN_WORKERS and self.in_time():
+                    index, request = unsent.popleft()
+                    out[executor.submit(self.call, *request)] = index
+                if not out:
+                    break
+                answered, _ = wait(out, return_when=FIRST_COMPLETED)
+                for future in answered:
+                    results[out.pop(future)] = future.result()
+                    self.report(step)
         finally:
             executor.shutdown(wait=False, cancel_futures=True)
+        for _ in unsent:
+            self.report(step)
         return results
+
+    def in_time(self):
+        """Whether the run may still send a call, which it always may without a deadline."""
+        return self.deadline is None or self.clock() < self.deadline
 
     def report(self, step):
         self.done += 1
@@ -359,10 +412,15 @@ class _Run:
             self.progress(step, self.done, self.total)
 
     def record_cost(self):
+        """Record the usage of the calls answered so far, once. A call answered after this records
+        its own."""
         with self.lock:
+            self.recorded = True
             calls, input_tokens, output_tokens = self.calls, self.input_tokens, self.output_tokens
-        if not calls:
-            return
+        if calls:
+            self._record_usage(calls, input_tokens, output_tokens)
+
+    def _record_usage(self, calls, input_tokens, output_tokens):
         LLMCostTracker.record_usage(
             provider="anthropic",
             model=ANTHROPIC_CHAT_MODEL,
@@ -375,7 +433,10 @@ class _Run:
 
 
 def _answer_entries(result, key):
-    """(failure code or None, the answer's list under `key`) for one model_call result."""
+    """(failure code or None, the answer's list under `key`) for one model_call result, or for None,
+    a call never sent."""
+    if result is None:
+        return NOT_SENT, None
     if result.get("stop_reason") in DECLINED_STOP_REASONS:
         return MODEL_DECLINED, None
     data = result.get("data")

@@ -35,8 +35,6 @@ DAY = datetime.timedelta(hours=24)
 # The task's time limit in apps/reorganize/tasks.py ends every run well before this, so a run still
 # working after it was left behind by a worker that went away.
 STALE_AFTER = datetime.timedelta(minutes=20)
-# The errors generate_proposal() in apps/reorganize/generate.py fails with before calling the model.
-UNCOUNTED_ERRORS = (NO_API_KEY, NOTHING_TO_ORGANIZE)
 
 # Refusals from can_start().
 ALREADY_RUNNING = "already_running"  # another run for this user is still working
@@ -45,6 +43,12 @@ DAILY_CAP = "daily_cap"  # the account has made DAILY_RUNS runs in the last 24 h
 
 # The error a stale run is failed with.
 STALLED = "stalled"
+# The error _start() in apps/reorganize/tasks.py fails a run with when the broker would not queue it.
+NOT_QUEUED = "not_queued"
+
+# The errors of runs that failed before anything asked the model: the ones generate_proposal() in
+# apps/reorganize/generate.py fails with before its first call, and a run never queued.
+UNCOUNTED_ERRORS = (NO_API_KEY, NOTHING_TO_ORGANIZE, NOT_QUEUED)
 
 # The windows limits() reports.
 MONTH = "month"  # a calendar month in the user's time zone

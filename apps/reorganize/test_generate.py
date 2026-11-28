@@ -4,6 +4,7 @@ Every test drives generate_proposal() with a stand-in for the model and real dat
 """
 
 import datetime
+import itertools
 import json
 import threading
 from unittest.mock import patch
@@ -493,6 +494,76 @@ class Test_Batches(GenerateTestCase):
         records = self.new_cost_records()
         self.assertEqual(len(records), 1)
         self.assertEqual((records[0].input_tokens, records[0].output_tokens), (100, 10))
+
+    def test_calls_still_out_when_a_run_fails_record_their_cost_once_they_answer(self):
+        workers, answered = [], []
+        lock = threading.Lock()
+        all_out = threading.Barrier(4)
+        run_failed = threading.Event()
+
+        def handler(feed_ids):
+            with lock:
+                workers.append(threading.current_thread())
+            # The first four batches go out together. The second raises, and the others answer only
+            # once the run has failed because of it.
+            all_out.wait(timeout=10)
+            batch = self.batch_of(feed_ids)
+            if batch == 1:
+                raise ValueError("unexpected answer object")
+            run_failed.wait(timeout=10)
+            reply = answer({"assignments": []})
+            if batch == 0:
+                reply.update(input_tokens=7000, output_tokens=700)
+            with lock:
+                answered.append((reply["input_tokens"], reply["output_tokens"]))
+            return reply
+
+        with self.assertRaises(ValueError):
+            self.generate("tidy", FakeModel(assign=handler))
+        run_failed.set()
+        for worker in workers:
+            worker.join(timeout=10)
+
+        recorded = [(record.input_tokens, record.output_tokens) for record in self.new_cost_records()]
+        self.assertIn((7000, 700), answered)
+        self.assertEqual(sorted(recorded), sorted(answered))
+
+    def run_until(self, deadline):
+        """A tidy run in batches of five, which makes 66 of them, with `deadline` on a clock that
+        moves one second on each time the run looks at it, as it does before sending each batch.
+        Returns the result and the indexes of the batches sent."""
+        readings = itertools.count()
+        model = FakeModel(assign=self.answer_batches([]))
+        with patch.object(generate, "ASSIGN_BATCH_SIZE", 5):
+            result = generate_proposal(
+                self.user,
+                "tidy",
+                False,
+                "",
+                NO_LOCKS,
+                model_call=model,
+                deadline=deadline,
+                clock=lambda: next(readings),
+            )
+            sent = sorted(
+                self.batch_of([digest["id"] for digest in digests_in(call["content"])])
+                for call in model.assign_calls()
+            )
+        return result, sent
+
+    def test_batches_not_sent_before_the_deadline_are_skipped(self):
+        result, sent = self.run_until(40)
+
+        self.assertEqual(sent, list(range(40)))
+        self.assertEqual(result["code"], generate.READY)
+        self.assertEqual(result["stats"]["skipped_batches"], 66 - 40)
+        self.assertEqual([feed_id for feed_id, _, _ in moves_of(result["proposal"])], self.site_ids[: 40 * 5])
+
+        # With more than half the batches left unsent, the run fails as when the model fails on them.
+        result, sent = self.run_until(20)
+
+        self.assertEqual(sent, list(range(20)))
+        self.assertEqual(result, {"code": generate.MODEL_FAILED})
 
     def test_run_fails_when_more_than_half_the_batches_are_declined(self):
         model = FakeModel(assign=self.answer_batches(["refusal", "refusal", "max_tokens"]))

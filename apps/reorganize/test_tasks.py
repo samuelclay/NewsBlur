@@ -373,10 +373,15 @@ class Test_Start(TasksTestCase):
     def test_run_that_cannot_be_queued_is_failed_so_another_can_start(self):
         self.apply_async.side_effect = OperationalError("broker is down")
 
-        with self.assertRaises(OperationalError):
-            self.start()
+        # The reader tries again through a broker outage, as many times as the daily cap holds.
+        for _ in range(usage.DAILY_RUNS):
+            with self.assertRaises(OperationalError):
+                self.start()
 
-        self.assertEqual(list(MReorganizeProposal.objects(user_id=self.user.pk).scalar("status")), [FAILED])
+        self.assertEqual(
+            list(MReorganizeProposal.objects(user_id=self.user.pk).scalar("status", "error")),
+            [(FAILED, usage.NOT_QUEUED)] * usage.DAILY_RUNS,
+        )
         self.apply_async.side_effect = lambda kwargs=None, **options: self.queued.append(kwargs)
         self.assertEqual(self.start()["code"], tasks.STARTED)
 

@@ -17,6 +17,7 @@ client fetches it.
 """
 
 import json
+import time
 import uuid
 
 import redis
@@ -31,7 +32,7 @@ from apps.reorganize.apply import ALREADY_APPLIED, NOT_FOUND, NOT_READY
 from apps.reorganize.decisions import carry_decisions
 from apps.reorganize.generate import INSTRUCTIONS_LIMIT
 from apps.reorganize.generate import READY as GENERATED
-from apps.reorganize.generate import generate_proposal
+from apps.reorganize.generate import REQUEST_TIMEOUT, generate_proposal
 from apps.reorganize.models import (
     FAILED,
     LEVELS,
@@ -48,12 +49,15 @@ STARTED = "started"
 UNKNOWN_LEVEL = "unknown_level"  # the level is not one of LEVELS in apps/reorganize/models.py
 EMPTY_REQUEST = "empty_request"  # a revision was asked for without saying what to change
 REVISION_LIMIT = "revision_limit"  # the proposal has had usage.revision_limit() revisions in a row
-# The error stored on a run that raised, or could not be queued.
+# The error stored on a run that raised. One that could not be queued gets usage.NOT_QUEUED.
 RUN_FAILED = "run_failed"
 
 # usage.STALE_AFTER sits well above this, so a run past it is known to have stopped.
 TIME_LIMIT = 15 * 60
 SOFT_TIME_LIMIT = TIME_LIMIT - 30
+# How long after the task starts its run still sends assign calls. A call sent just before then
+# can still time out at REQUEST_TIMEOUT in apps/reorganize/generate.py before SOFT_TIME_LIMIT.
+SEND_BUDGET = SOFT_TIME_LIMIT - REQUEST_TIMEOUT
 
 EVENT_PREFIX = "reorganize:"
 
@@ -63,7 +67,7 @@ def start_proposal(user, level, find_dead, instructions, language):
 
     Returns {"code": STARTED, "proposal": the new working MReorganizeProposal}, or a refusal that
     starts nothing: {"code": UNKNOWN_LEVEL}, or {"code": a refusal from usage.can_start(),
-    "next_date"}. A run that cannot be queued is failed, and the error raised.
+    "next_date"}. A run that cannot be queued is failed with usage.NOT_QUEUED, and the error raised.
     """
     if level not in LEVELS:
         return {"code": UNKNOWN_LEVEL}
@@ -155,7 +159,7 @@ def _start(user, **fields):
             queue=settings.REORGANIZE_QUEUE,
         )
     except OperationalError:
-        _Run(user, proposal_doc).fail(RUN_FAILED)
+        _Run(user, proposal_doc).fail(usage.NOT_QUEUED)
         raise
     kind = "revision" if proposal_doc.revises else "proposal"
     logging.user(user, "~FBReorganize: started a ~SB%s~SN %s" % (proposal_doc.level, kind))
@@ -165,6 +169,7 @@ def _start(user, **fields):
 @app.task(name="generate-reorganize-proposal", time_limit=TIME_LIMIT, soft_time_limit=SOFT_TIME_LIMIT)
 def GenerateReorganizeProposal(proposal_id):
     """Make the proposal for a working MReorganizeProposal and store the outcome on it."""
+    deadline = time.monotonic() + SEND_BUDGET
     proposal_doc = (
         MReorganizeProposal.objects(id=proposal_id, status=WORKING)
         .read_preference(ReadPreference.PRIMARY)
@@ -194,6 +199,7 @@ def GenerateReorganizeProposal(proposal_id):
             language=proposal_doc.language or "en",
             progress=run.progress,
             revision=revision,
+            deadline=deadline,
         )
         if outcome["code"] == GENERATED:
             run.ready(outcome, revised)
