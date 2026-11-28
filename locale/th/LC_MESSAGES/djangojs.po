@@ -7249,13 +7249,6 @@ msgstr "อยู่ที่ฟีด/โฟลเดอร์เดิม"
 msgid "Stay put"
 msgstr "อยู่กับที่"
 
-msgid "Stays here"
-msgstr "คงอยู่ที่นี่"
-
-#, python-format
-msgid "Stays in %(folder)s"
-msgstr "คงอยู่ใน %(folder)s"
-
 #, python-format
 msgid "Stays, because %(count)s site stays in it."
 msgid_plural "Stays, because %(count)s sites stay in it."
@@ -7263,9 +7256,6 @@ msgstr[0] "คงอยู่ เพราะมีเว็บไซต์ %(co
 
 msgid "Stays, because a folder inside it stays."
 msgstr "คงไว้ เนื่องจากมีโฟลเดอร์ย่อยที่คงไว้"
-
-msgid "Stays, no folder"
-msgstr "คงอยู่โดยไม่มีโฟลเดอร์"
 
 msgid "Steadier or more varied"
 msgstr "สม่ำเสมอมากขึ้นหรือหลากหลายมากขึ้น"

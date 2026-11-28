@@ -7449,13 +7449,6 @@ msgstr "Op dezelfde feed/map blijven"
 msgid "Stay put"
 msgstr "Op dezelfde plek blijven"
 
-msgid "Stays here"
-msgstr "Blijft hier"
-
-#, python-format
-msgid "Stays in %(folder)s"
-msgstr "Blijft in %(folder)s"
-
 #, python-format
 msgid "Stays, because %(count)s site stays in it."
 msgid_plural "Stays, because %(count)s sites stay in it."
@@ -7464,9 +7457,6 @@ msgstr[1] "Blijft, omdat %(count)s sites erin blijven."
 
 msgid "Stays, because a folder inside it stays."
 msgstr "Blijft, omdat een map erin blijft."
-
-msgid "Stays, no folder"
-msgstr "Blijft, geen map"
 
 msgid "Steadier or more varied"
 msgstr "Gelijkmatiger of gevarieerder"

@@ -2241,8 +2241,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             pill: null
         };
 
-        // A plain approved move has no pill: its pressed ✓ already says so. The pill is kept for the
-        // rows that are not the default, so they stand out.
+        // A plain approved move has no pill: its pressed ✓ already says so. A rejected one has none
+        // either: its pressed ✗ says so, and reader.css crosses out the folder it would have gone to.
+        // The pill is kept for a site in two folders and for a copy on offer.
         if (row.side == 'in') {
             view.jump_name = source_name;
             view.jump_label = this.sentence_text(copy ? gettext('Copy from %(folder)s') : gettext('From %(folder)s'), { folder: source_name });
@@ -2253,10 +2254,6 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 view.pill = ['both', gettext('In both folders')];
             } else if (outcome == 'ask') {
                 view.pill = ['ask', gettext('Copy?')];
-            } else if (outcome != 'move') {
-                view.pill = ['stay', no_folder
-                    ? gettext('Stays, no folder')
-                    : [gettext('Stays in %(folder)s'), { folder: source_name }]];
             }
             view.no = no_folder || decision.arrive === false;
             view.yes = !view.no && outcome != 'ask';
@@ -2281,8 +2278,6 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 }
             } else if (outcome == 'both') {
                 view.pill = ['both', gettext('In both folders')];
-            } else if (outcome != 'move') {
-                view.pill = ['stay', gettext('Stays here')];
             }
             view.no = decision.leave === false;
             view.yes = !view.no && outcome == 'move';

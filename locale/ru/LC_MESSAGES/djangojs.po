@@ -7619,13 +7619,6 @@ msgstr "Оставаться в той же ленте/папке"
 msgid "Stay put"
 msgstr "Оставаться на месте"
 
-msgid "Stays here"
-msgstr "Останется здесь"
-
-#, python-format
-msgid "Stays in %(folder)s"
-msgstr "Останется в %(folder)s"
-
 #, python-format
 msgid "Stays, because %(count)s site stays in it."
 msgid_plural "Stays, because %(count)s sites stay in it."
@@ -7635,9 +7628,6 @@ msgstr[2] "Останется, потому что в ней остаются %(
 
 msgid "Stays, because a folder inside it stays."
 msgstr "Остаётся, потому что папка внутри неё остаётся."
-
-msgid "Stays, no folder"
-msgstr "Останется без папки"
 
 msgid "Steadier or more varied"
 msgstr "Более ровная или разнообразная подача"

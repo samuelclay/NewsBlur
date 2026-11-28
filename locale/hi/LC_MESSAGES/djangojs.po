@@ -7428,13 +7428,6 @@ msgstr "उसी फ़ीड/फ़ोल्डर पर बने रहे�
 msgid "Stay put"
 msgstr "यहीं रहें"
 
-msgid "Stays here"
-msgstr "इस फ़ोल्डर में रहेगा"
-
-#, python-format
-msgid "Stays in %(folder)s"
-msgstr "%(folder)s में रहेगा"
-
 #, python-format
 msgid "Stays, because %(count)s site stays in it."
 msgid_plural "Stays, because %(count)s sites stay in it."
@@ -7443,9 +7436,6 @@ msgstr[1] "रहती हैं, क्योंकि %(count)s साइट�
 
 msgid "Stays, because a folder inside it stays."
 msgstr "ज्यों का त्यों रहेगा, क्योंकि इसके अंदर का एक फ़ोल्डर ज्यों का त्यों रहेगा।"
-
-msgid "Stays, no folder"
-msgstr "यहीं रहेगा, बिना फ़ोल्डर के"
 
 msgid "Steadier or more varied"
 msgstr "ज़्यादा स्थिर या ज़्यादा विविध"

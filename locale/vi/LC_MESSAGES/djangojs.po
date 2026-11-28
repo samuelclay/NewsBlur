@@ -7290,13 +7290,6 @@ msgstr "Ở lại nguồn cấp dữ liệu/thư mục hiện tại"
 msgid "Stay put"
 msgstr "Giữ nguyên vị trí"
 
-msgid "Stays here"
-msgstr "Giữ ở đây"
-
-#, python-format
-msgid "Stays in %(folder)s"
-msgstr "Giữ trong %(folder)s"
-
 #, python-format
 msgid "Stays, because %(count)s site stays in it."
 msgid_plural "Stays, because %(count)s sites stay in it."
@@ -7304,9 +7297,6 @@ msgstr[0] "Giữ lại vì vẫn còn %(count)s trang web trong đó."
 
 msgid "Stays, because a folder inside it stays."
 msgstr "Giữ nguyên vì một thư mục bên trong nó được giữ nguyên."
-
-msgid "Stays, no folder"
-msgstr "Giữ nguyên, không có thư mục"
 
 msgid "Steadier or more varied"
 msgstr "Đều đặn hơn hoặc đa dạng hơn"

@@ -7495,13 +7495,6 @@ msgstr "Im selben Feed/Ordner bleiben"
 msgid "Stay put"
 msgstr "An Ort und Stelle bleiben"
 
-msgid "Stays here"
-msgstr "Bleibt hier"
-
-#, python-format
-msgid "Stays in %(folder)s"
-msgstr "Bleibt in %(folder)s"
-
 #, python-format
 msgid "Stays, because %(count)s site stays in it."
 msgid_plural "Stays, because %(count)s sites stay in it."
@@ -7510,9 +7503,6 @@ msgstr[1] "Bleibt, weil %(count)s Websites darin bleiben."
 
 msgid "Stays, because a folder inside it stays."
 msgstr "Bleibt, weil ein Ordner darin bestehen bleibt."
-
-msgid "Stays, no folder"
-msgstr "Bleibt, ohne Ordner"
 
 msgid "Steadier or more varied"
 msgstr "Gleichmäßiger oder abwechslungsreicher"

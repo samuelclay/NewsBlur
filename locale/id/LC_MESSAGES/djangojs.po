@@ -7453,13 +7453,6 @@ msgstr "Tetap di feed/folder yang sama"
 msgid "Stay put"
 msgstr "Tetap di tempat"
 
-msgid "Stays here"
-msgstr "Tetap di sini"
-
-#, python-format
-msgid "Stays in %(folder)s"
-msgstr "Tetap di %(folder)s"
-
 #, python-format
 msgid "Stays, because %(count)s site stays in it."
 msgid_plural "Stays, because %(count)s sites stay in it."
@@ -7468,9 +7461,6 @@ msgstr[1] "Tetap, karena %(count)s situs tetap berada di dalamnya."
 
 msgid "Stays, because a folder inside it stays."
 msgstr "Tetap karena folder di dalamnya tetap ada."
-
-msgid "Stays, no folder"
-msgstr "Tetap, tanpa folder"
 
 msgid "Steadier or more varied"
 msgstr "Lebih stabil atau lebih bervariasi"

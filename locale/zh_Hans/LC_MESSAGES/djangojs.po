@@ -7187,13 +7187,6 @@ msgstr "停留在同一订阅源/文件夹"
 msgid "Stay put"
 msgstr "保持原位"
 
-msgid "Stays here"
-msgstr "保留在此文件夹"
-
-#, python-format
-msgid "Stays in %(folder)s"
-msgstr "保留在 %(folder)s"
-
 #, python-format
 msgid "Stays, because %(count)s site stays in it."
 msgid_plural "Stays, because %(count)s sites stay in it."
@@ -7201,9 +7194,6 @@ msgstr[0] "保留，因为其中仍有 %(count)s 个网站。"
 
 msgid "Stays, because a folder inside it stays."
 msgstr "予以保留，因为其中的文件夹会保留。"
-
-msgid "Stays, no folder"
-msgstr "保留原位，不归入文件夹"
 
 msgid "Steadier or more varied"
 msgstr "更平稳或更多变化"

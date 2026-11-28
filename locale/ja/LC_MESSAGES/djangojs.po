@@ -7187,13 +7187,6 @@ msgstr "同じフィード／フォルダーにとどまる"
 msgid "Stay put"
 msgstr "そのままにする"
 
-msgid "Stays here"
-msgstr "ここに残る"
-
-#, python-format
-msgid "Stays in %(folder)s"
-msgstr "%(folder)sに残る"
-
 #, python-format
 msgid "Stays, because %(count)s site stays in it."
 msgid_plural "Stays, because %(count)s sites stay in it."
@@ -7201,9 +7194,6 @@ msgstr[0] "%(count)s件のサイトがこのフォルダーに残るため、維
 
 msgid "Stays, because a folder inside it stays."
 msgstr "内側のフォルダーが残るため、そのまま残ります。"
-
-msgid "Stays, no folder"
-msgstr "フォルダーなしで残る"
 
 msgid "Steadier or more varied"
 msgstr "より安定／より変化に富む"

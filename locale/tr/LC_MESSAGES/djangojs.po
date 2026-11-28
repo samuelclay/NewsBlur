@@ -7309,13 +7309,6 @@ msgstr "Aynı akışta/klasörde kal"
 msgid "Stay put"
 msgstr "Olduğu yerde kalsın"
 
-msgid "Stays here"
-msgstr "Burada kalıyor"
-
-#, python-format
-msgid "Stays in %(folder)s"
-msgstr "%(folder)s klasöründe kalıyor"
-
 #, python-format
 msgid "Stays, because %(count)s site stays in it."
 msgid_plural "Stays, because %(count)s sites stay in it."
@@ -7323,9 +7316,6 @@ msgstr[0] "%(count)s site bu klasörde kaldığı için burada kalıyor."
 
 msgid "Stays, because a folder inside it stays."
 msgstr "İçindeki bir klasör kalacağı için kalır."
-
-msgid "Stays, no folder"
-msgstr "Kalıyor, klasörsüz"
 
 msgid "Steadier or more varied"
 msgstr "Daha dengeli veya daha çeşitli"

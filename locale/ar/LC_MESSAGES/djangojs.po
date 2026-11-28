@@ -7997,13 +7997,6 @@ msgstr "ابقَ في الخلاصة/المجلد نفسه"
 msgid "Stay put"
 msgstr "ابقَ في مكانك"
 
-msgid "Stays here"
-msgstr "يبقى هنا"
-
-#, python-format
-msgid "Stays in %(folder)s"
-msgstr "يبقى في %(folder)s"
-
 #, python-format
 msgid "Stays, because %(count)s site stays in it."
 msgid_plural "Stays, because %(count)s sites stay in it."
@@ -8016,9 +8009,6 @@ msgstr[5] "سيبقى، لأن %(count)s موقع ستبقى فيه."
 
 msgid "Stays, because a folder inside it stays."
 msgstr "يبقى، لأن مجلدًا بداخله سيبقى."
-
-msgid "Stays, no folder"
-msgstr "يبقى، بلا مجلد"
 
 msgid "Steadier or more varied"
 msgstr "أكثر ثباتًا أو تنوعًا"

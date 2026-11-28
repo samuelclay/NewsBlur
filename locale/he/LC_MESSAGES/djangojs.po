@@ -7394,13 +7394,6 @@ msgstr "להישאר באותו פיד/תיקייה"
 msgid "Stay put"
 msgstr "להישאר במקום"
 
-msgid "Stays here"
-msgstr "נשארת כאן"
-
-#, python-format
-msgid "Stays in %(folder)s"
-msgstr "נשארת ב־%(folder)s"
-
 #, python-format
 msgid "Stays, because %(count)s site stays in it."
 msgid_plural "Stays, because %(count)s sites stay in it."
@@ -7409,9 +7402,6 @@ msgstr[1] "נשאר, כי %(count)s אתרים נשארים בו."
 
 msgid "Stays, because a folder inside it stays."
 msgstr "נשארת, כי תיקייה בתוכה נשארת."
-
-msgid "Stays, no folder"
-msgstr "נשארת, ללא תיקייה"
 
 msgid "Steadier or more varied"
 msgstr "יציב יותר או מגוון יותר"

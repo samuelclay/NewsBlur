@@ -7195,13 +7195,6 @@ msgstr "같은 피드/폴더에 머무르기"
 msgid "Stay put"
 msgstr "현재 위치 유지"
 
-msgid "Stays here"
-msgstr "여기에 유지"
-
-#, python-format
-msgid "Stays in %(folder)s"
-msgstr "%(folder)s에 유지"
-
 #, python-format
 msgid "Stays, because %(count)s site stays in it."
 msgid_plural "Stays, because %(count)s sites stay in it."
@@ -7209,9 +7202,6 @@ msgstr[0] "사이트 %(count)s개가 이 폴더에 남으므로 유지됩니다.
 
 msgid "Stays, because a folder inside it stays."
 msgstr "안에 있는 폴더가 유지되므로 유지됩니다."
-
-msgid "Stays, no folder"
-msgstr "폴더 없이 유지"
 
 msgid "Steadier or more varied"
 msgstr "더 안정적 또는 더 다양한"
