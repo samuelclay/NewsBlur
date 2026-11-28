@@ -160,7 +160,15 @@ class UserSubscription(models.Model):
                     break
             else:
                 if self and self.id:
-                    self.delete()
+                    from apps.team.sites import owned_team_site
+
+                    # models.py: a row its owner's team holds a site on is the team's (apps/team/sites.py), so it is
+                    # kept as it was stored rather than deleted.
+                    stored = UserSubscription.objects.filter(pk=self.id)
+                    if stored.filter(owned_team_site(self.user_id)).exists():
+                        logging.user(self.user, "~FRKept the team's site %s after a failed save" % self.id)
+                    else:
+                        self.delete()
 
     @classmethod
     def subs_for_feeds(cls, user_id, feed_ids=None, read_filter="unread"):
@@ -2436,12 +2444,17 @@ class UserSubscription(models.Model):
 
     @classmethod
     def collect_orphan_feeds(cls, user):
-        us = cls.objects.filter(user=user)
+        from apps.team.sites import owned_team_site
+
+        us = cls.objects.filter(user=user).annotate(team_site=owned_team_site(user.pk))
         try:
             usf = UserSubscriptionFolders.objects.get(user=user)
         except UserSubscriptionFolders.DoesNotExist:
             return
         us_feed_ids = set([sub.feed_id for sub in us])
+        # models.py: the sites of a team this person owns are held here for the team and placed in none of their
+        # folders on purpose (apps/team/sites.py), so they are no orphans.
+        team_site_ids = set([sub.feed_id for sub in us if sub.team_site])
         folders = json.decode(usf.folders)
 
         def collect_ids(folders, found_ids):
@@ -2461,12 +2474,12 @@ class UserSubscription(models.Model):
 
         found_ids = collect_ids(folders, set())
         diff = len(us_feed_ids) - len(found_ids)
-        if diff > 0:
+        orphan_ids = us_feed_ids - found_ids - team_site_ids
+        if diff > 0 and orphan_ids:
             logging.info(
                 " ---> Collecting orphans on %s. %s feeds with %s orphans"
-                % (user.username, len(us_feed_ids), diff)
+                % (user.username, len(us_feed_ids), len(orphan_ids))
             )
-            orphan_ids = us_feed_ids - found_ids
             folders.extend(list(orphan_ids))
             usf.folders = json.encode(folders)
             usf.save()
@@ -3116,17 +3129,24 @@ class UserSubscriptionFolders(models.Model):
         multiples_found = total_occurrences > 1
 
         if not multiples_found and deleted and commit_delete:
+            from apps.team.sites import owned_team_site
+
+            # models.py: the subscription to a site of a team this person owns is the team's, and stays when its last
+            # placement in their own folders goes (apps/team/sites.py).
+            subscriptions = UserSubscription.objects.annotate(team_site=owned_team_site(self.user_id))
             user_sub = None
             try:
-                user_sub = UserSubscription.objects.get(user=self.user, feed=feed_id)
+                user_sub = subscriptions.get(user=self.user, feed=feed_id)
             except (Feed.DoesNotExist, UserSubscription.DoesNotExist):
                 duplicate_feed = DuplicateFeed.objects.filter(duplicate_feed_id=feed_id)
                 if duplicate_feed:
                     try:
-                        user_sub = UserSubscription.objects.get(user=self.user, feed=duplicate_feed[0].feed)
+                        user_sub = subscriptions.get(user=self.user, feed=duplicate_feed[0].feed)
                     except (Feed.DoesNotExist, UserSubscription.DoesNotExist):
                         return
-            if user_sub:
+            if user_sub and user_sub.team_site:
+                logging.user(self.user, "~FBKept feed %s for the team it is in" % user_sub.feed_id)
+            elif user_sub:
                 user_sub.delete()
 
     def delete_folder(self, folder_to_delete, in_folder, feed_ids_in_folder, commit_delete=True):
@@ -3171,7 +3191,12 @@ class UserSubscriptionFolders(models.Model):
         self.save()
 
         if commit_delete:
-            UserSubscription.objects.filter(user=self.user, feed__in=feeds_to_delete).delete()
+            from apps.team.sites import owned_team_site
+
+            # models.py: the sites of a team this person owns stay subscribed for the team (apps/team/sites.py).
+            UserSubscription.objects.filter(user=self.user, feed__in=feeds_to_delete).exclude(
+                owned_team_site(self.user_id)
+            ).delete()
 
         return deleted_folder
 
@@ -3361,8 +3386,20 @@ class UserSubscriptionFolders(models.Model):
         usf.add_missing_feeds()
 
     def add_missing_feeds(self):
+        from apps.team.sites import owned_team_site
+
         all_feeds = self.flat()
-        subs = [us.feed_id for us in UserSubscription.objects.filter(user=self.user).only("feed")]
+        subscriptions = (
+            UserSubscription.objects.filter(user=self.user)
+            .annotate(team_site=owned_team_site(self.user_id))
+            .values_list("feed_id", "team_site")
+        )
+        subs = []
+        team_sites = set()
+        for feed_id, team_site in subscriptions:
+            subs.append(feed_id)
+            if team_site:
+                team_sites.add(feed_id)
 
         missing_subs = set(all_feeds) - set(subs)
         if missing_subs:
@@ -3392,7 +3429,9 @@ class UserSubscriptionFolders(models.Model):
                     logging.debug(" ---> %s: No feed found, removing subscription: %s" % (self.user, feed_id))
                     self.delete_feed(feed_id, None, commit_delete=False)
 
-        missing_folder_feeds = set(subs) - set(all_feeds)
+        # models.py: the sites of a team this person owns are held here for the team and are placed in none of their
+        # folders on purpose (apps/team/sites.py).
+        missing_folder_feeds = set(subs) - set(all_feeds) - team_sites
         if missing_folder_feeds:
             user_sub_folders = json.decode(self.folders)
             logging.debug(

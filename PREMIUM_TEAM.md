@@ -727,10 +727,10 @@ The collision: a user's folders are one JSON blob (`UserSubscriptionFolders` in 
 
 A team is its owner's account, so a team site is the owner's `UserSubscription`, with the owner's read state, counts, mute, title and training. A teammate holds nothing for it. For each request, one object answers which account serves each site for the person asking (`site_accounts` in `apps/team/accounts.py`): the owner's for a team site in a folder they can see, their own for everything else. A teammate may act on the owner's data for exactly those sites and for nothing else of the owner's.
 
-- [ ] A manager adds a site and the owner's account follows it, counted once in the team's 10,000 sites. Nothing is filed in the owner's own folders and nothing is posted on the owner's profile
-- [ ] The owner's team sites are never filed into the owner's own folders by cleanup, and are never deleted when the owner deletes a private placement, a private folder or "all sites"
+- [x] A manager adds a site and the owner's account follows it, counted once in the team's 10,000 sites. Nothing is filed in the owner's own folders and nothing is posted on the owner's profile
+- [x] The owner's team sites are never filed into the owner's own folders by cleanup, and are never deleted when the owner deletes a private placement, a private folder or "all sites"
 - [ ] The feed chooser never mutes a team site. A team site is muted from its own menu, for everyone
-- [ ] A feed merge moves the team's site to the surviving feed
+- [x] A feed merge moves the team's site to the surviving feed
 - [ ] "Move to team": the folder leaves the mover's blob and becomes a `TeamFolder` with the same sites. When a manager who is not the owner moves a site the owner does not follow, the manager's subscription, read state and training become the team's. When the owner already follows it, the owner's stay
 - [ ] The feed list gives a teammate the owner's rows for the team sites they can see, with one extra query, and hides their own copy of such a site while it is a team site
 - [ ] The river, unread story hashes (the apps' offline sync), a single feed, folder RSS and the read and saved story views read each site with the account that serves it, so a list mixing private and team sites is ordered, paged and filtered correctly

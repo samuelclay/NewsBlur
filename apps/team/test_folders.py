@@ -12,7 +12,8 @@ from apps.reader.folders import resolve_folders
 from apps.reader.models import MFolderIcon, UserSubscription, UserSubscriptionFolders
 from apps.rss_feeds.models import Feed
 from apps.rss_feeds.tasks import ScheduleImmediateFetches
-from apps.team.models import Team, TeamFeed, TeamFolder, TeamFolderMember, TeamMember
+from apps.team.models import Team, TeamFolder, TeamFolderMember, TeamMember
+from apps.team.sites import add_team_site
 from apps.team.tests import TeamProMixin
 from utils import json_functions as json
 from utils import urlnorm
@@ -75,15 +76,16 @@ class TeamFoldersMixin(TeamProMixin):
             TeamFolderMember.objects.create(
                 team_folder=folder, user=user, kind=TeamFolderMember.KIND_ASSIGNED
             )
+        Team.bump_folders_version(self.team.pk)
         self.add_sites(folder, *feeds)
         return folder
 
-    def add_sites(self, folder, *feeds):
-        """Team sites, followed by the team's owner, through whose subscriptions teammates read them."""
+    def add_sites(self, folder, *feeds, by=None):
+        """Team sites, added the one way a site enters a team folder, by the owner unless a teammate is named. The
+        team's owner follows them, and teammates read them through those subscriptions."""
+        seat = TeamMember.objects.get(team=self.team, user=by or self.owner)
         for feed in feeds:
-            TeamFeed.objects.create(team=self.team, team_folder=folder, feed=feed)
-        self.follow(self.owner, *feeds)
-        Team.bump_folders_version(self.team.pk)
+            self.assertIsNone(add_team_site(seat, folder, feed))
 
     def follow(self, user, *feeds):
         for feed in feeds:

@@ -1009,6 +1009,37 @@ class TeamFeed(models.Model):
     def __str__(self):
         return "%s in %s" % (self.feed_id, self.team_folder_id)
 
+    @classmethod
+    def switch_feed(cls, original_feed_id, duplicate_feed_id):
+        """merge_feeds (apps/rss_feeds/models.py) folds a duplicate feed into its original and then deletes it, which
+        would take the team's site with it. Each team's site moves to the original instead, once per folder: a
+        folder that already holds the original keeps that entry alone. The team's owner's subscription moves with
+        the other subscriptions (UserSubscription.switch_feed). Each team is changed under its row lock, as every
+        team folder write is, and its members' cached folders retired."""
+        # models.py: this module loads no other app's modules, so that apps/profile/models.py and the rest can import it.
+        from apps.rss_feeds.models import renew_merge_feeds_locks
+
+        team_ids = set(cls.objects.filter(feed_id=duplicate_feed_id).values_list("team_id", flat=True))
+        for team_id in team_ids:
+            renew_merge_feeds_locks()
+            with transaction.atomic():
+                Team.objects.select_for_update().filter(pk=team_id).first()
+                for team_feed in cls.objects.filter(team_id=team_id, feed_id=duplicate_feed_id):
+                    if cls.objects.filter(
+                        team_folder_id=team_feed.team_folder_id, feed_id=original_feed_id
+                    ).exists():
+                        team_feed.delete()
+                    else:
+                        team_feed.feed_id = original_feed_id
+                        team_feed.save(update_fields=["feed"])
+                Team.bump_folders_version(team_id)
+        if team_ids:
+            logging.info(
+                " ---> Switched the team sites of %s teams from feed %s to %s"
+                % (len(team_ids), duplicate_feed_id, original_feed_id)
+            )
+        return len(team_ids)
+
 
 class TeamFolderMember(models.Model):
     """A teammate a team folder is shared with (audience) or assigned to (assigned). Rows of someone who has left are

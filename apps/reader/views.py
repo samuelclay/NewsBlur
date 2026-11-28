@@ -107,7 +107,8 @@ from apps.search.models import MUserSearch, SearchStory
 from apps.statistics.models import MAnalyticsLoader, MStatistics
 from apps.statistics.rstats import RStats
 from apps.statistics.rtrending import RTrendingStory
-from apps.team.sites import TeamSites
+from apps.team.folders import visible_team_site_ids
+from apps.team.sites import TeamSites, owned_team_site
 
 # from apps.search.models import SearchStarredStory
 try:
@@ -4898,8 +4899,12 @@ def save_feed_order(request):
             return ids
 
         incoming_ids = _feed_ids_in_tree(folders_list)
+        # views.py: the sites of a team this person owns are subscribed for the team and placed in the team's folders,
+        # never missing from their own (apps/team/sites.py).
         subscribed_ids = set(
-            UserSubscription.objects.filter(user=request.user).values_list("feed_id", flat=True)
+            UserSubscription.objects.filter(user=request.user)
+            .exclude(owned_team_site(request.user.pk))
+            .values_list("feed_id", flat=True)
         )
         missing = subscribed_ids - incoming_ids
         threshold = max(5, int(len(subscribed_ids) * 0.15))
@@ -5235,11 +5240,20 @@ def save_feed_chooser(request):
         team_sites = TeamSites.lock_for(request.user)
         left_muted = []
         if team_sites:
-            subscribed = set(usersubs.values_list("feed_id", flat=True))
-            chosen = [feed_id for feed_id in approved_feeds if feed_id in subscribed]
-            approved_feeds = team_sites.fitting(chosen, without_user_id=request.user.pk)
+            active_by_feed = dict(usersubs.values_list("feed_id", "active"))
+            # views.py: a team site is muted only from its own menu, for the whole team, so an active one the choice
+            # leaves out stays active: every one of the owner's, and a teammate's own copy of one in a team folder they
+            # see. Those take their room before the sites chosen.
+            kept = sorted(
+                feed_id for feed_id in visible_team_site_ids(request.user) if active_by_feed.get(feed_id)
+            )
+            chosen = [feed_id for feed_id in approved_feeds if feed_id in active_by_feed]
+            fitted = team_sites.fitting(kept + chosen, without_user_id=request.user.pk)
+            approved_feeds = list(dict.fromkeys(kept + fitted))
             left_muted = set(chosen) - set(approved_feeds)
-        for sub in usersubs:
+        # views.py: the sites of a team this person owns stay as they are after the team has lapsed too, once the team
+        # is gone from team_sites (apps/team/sites.py owned_team_site).
+        for sub in usersubs.annotate(owned_team_site=owned_team_site(request.user.pk)):
             try:
                 if sub.feed_id in approved_feeds:
                     activated += 1
@@ -5248,7 +5262,7 @@ def save_feed_chooser(request):
                         sub.save()
                         if sub.feed.active_subscribers <= 0:
                             sub.feed.count_subscribers()
-                elif sub.active:
+                elif sub.active and not sub.owned_team_site:
                     sub.active = False
                     sub.save()
                     muted += 1

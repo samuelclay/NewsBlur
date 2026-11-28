@@ -1,13 +1,37 @@
 """The shared site limit. A team follows at most as many sites as one Premium Pro account, counted as the distinct
 active sites of its owner and everyone holding a seat (apps/team/models.py TeamScope). A site someone on the team
 already follows costs nothing more, muted sites cost nothing, and a teammate's sites stop counting when their seat
-ends. Accounts on no team keep the limits they have on their own."""
+ends. Accounts on no team keep the limits they have on their own.
 
+Team sites, the sites in team folders, are held on the team owner's account: each is the owner's UserSubscription,
+with the owner's read state, counts, mute, title and training, and teammates hold nothing for it. A site enters or
+leaves a team folder only through add_team_site and remove_team_site. No folder of the owner's own places a team site
+unless the owner files it there too, so the paths that file, delete or mute the owner's subscriptions ask
+owned_team_site first."""
+
+import datetime
+
+import redis
+from django.conf import settings
+from django.db import transaction
+from django.db.models import Exists, OuterRef
 from django.utils.translation import gettext
 
 from apps.profile.models import Profile
-from apps.reader.models import UserSubscription
-from apps.team.models import Team, TeamMember, team_scope
+from apps.reader.folders import tree_feed_ids
+from apps.reader.models import UserSubscription, UserSubscriptionFolders
+from apps.search.models import MUserSearch
+from apps.statistics.rtrending_subscriptions import RTrendingSubscription
+from apps.team.folders import folder_viewers
+from apps.team.models import (
+    Team,
+    TeamActivity,
+    TeamFeed,
+    TeamFolder,
+    TeamMember,
+    team_scope,
+)
+from utils import json_functions as json
 from utils.languages import localized_number
 
 
@@ -94,3 +118,175 @@ def fit_sites_on_join(member, reactivate_muted):
     fitting = TeamSites(member.team_id).fitting(candidates, without_user_id=member.user_id)
     subscriptions.filter(active=True).exclude(feed_id__in=fitting).update(active=False)
     subscriptions.filter(active=False, feed_id__in=fitting).update(active=True)
+
+
+def owned_team_sites(user_id):
+    """The TeamFeed rows of the team this account owns, whether the team is active or has lapsed. A site in any of
+    them is held by the account's subscription for the team. For a list of sites, filter on feed_id__in. A lapse
+    puts the owner straight back on a plan of their own (apps/team/grants.py release_team_pro), which can be below
+    Premium Pro, so this asks who owns the team and never which plan they are on."""
+    return TeamFeed.objects.filter(team__owner_id=user_id)
+
+
+def owned_team_site(user_id):
+    """For a query on this account's UserSubscription rows: whether a row's site is in owned_team_sites. Filtering,
+    excluding or annotating with it asks inside a query the caller makes anyway, so no account pays a query more
+    for it, whatever its plan."""
+    return Exists(owned_team_sites(user_id).filter(feed_id=OuterRef("feed_id")))
+
+
+def personal_site_reason(feed):
+    """Why a site has to stay in its follower's own folders, or None. A newsletter and a briefing are written for one
+    account, and a private branch can carry its reader's own address (apps/rss_feeds/models.py)."""
+    if feed.is_newsletter:
+        return "newsletter"
+    if feed.is_daily_briefing:
+        return "daily_briefing"
+    if feed.is_private_branch:
+        return "private_branch"
+    return None
+
+
+def _locked_folder_change(member, team_folder):
+    """Lock the team row, the first lock every team change takes, and read the acting seat again under it, so a
+    seat that ended or a role that changed since the caller looked can't change the team's folders. Returns (team,
+    seat, None), or (None, None, failure reason) when the seat is no longer the owner's or a manager's, the team
+    is not active, or the folder is not one of the team's."""
+    team = Team.objects.select_for_update().filter(pk=member.team_id).first()
+    seat = (
+        TeamMember.objects.select_related("user")
+        .filter(pk=member.pk, status=TeamMember.STATUS_ACTIVE)
+        .first()
+    )
+    if not team or not seat or not seat.is_manager:
+        return None, None, "not_allowed"
+    if team.status != Team.STATUS_ACTIVE or not team.owner_id:
+        return None, None, "team_inactive"
+    if not TeamFolder.objects.filter(pk=team_folder.pk, team_id=team.pk).exists():
+        return None, None, "not_found"
+    return team, seat, None
+
+
+def add_team_site(member, team_folder, feed):
+    """Put a site in a team folder, as the team's owner or a manager (member is the actor's TeamMember seat). Returns
+    a failure reason, or None once the site is in the folder.
+
+    The team's owner then follows the site, as the team: their subscription is made or unmuted, since the team is
+    being asked to read it, and is filed in none of the owner's own folders and posted nowhere on their profile. A
+    site anyone on the team already follows takes none of the team's shared room (TeamSites). Once the change
+    commits, what UserSubscription.add_subscription does for a new subscription is done once for the owner, and
+    everyone who sees the folder is told to reload their feed list."""
+    reason = personal_site_reason(feed)
+    if reason:
+        return reason
+    # sites.py: as UserSubscription.add_subscription decides it for an Archive account, which every owner of an
+    # active team is.
+    allow_skip_resync = feed.active_premium_subscribers != 0
+    with transaction.atomic():
+        team, seat, reason = _locked_folder_change(member, team_folder)
+        if reason:
+            return reason
+        if TeamFeed.objects.filter(team_folder_id=team_folder.pk, feed=feed).exists():
+            return None
+        if not TeamSites(team.pk).fitting([feed.pk]):
+            return "site_limit"
+        TeamFeed.objects.create(team=team, team_folder_id=team_folder.pk, feed=feed, added_by=seat.user)
+        subscription, created = UserSubscription.objects.get_or_create(
+            user_id=team.owner_id, feed=feed, defaults={"active": True, "needs_unread_recalc": True}
+        )
+        started = created or not subscription.active
+        if not subscription.active:
+            subscription.active = True
+            subscription.mute_expires_at = None
+            subscription.needs_unread_recalc = True
+            subscription.save()
+        Team.bump_folders_version(team.pk)
+        path, viewers = folder_viewers(team, team_folder.pk)
+        TeamActivity.log(
+            team,
+            seat.user,
+            "site_added",
+            feed_id=feed.pk,
+            feed_title=feed.feed_title,
+            folder_id=team_folder.pk,
+            folder_path=path,
+        )
+        owner_id = team.owner_id
+        usernames = list(viewers.values())
+        transaction.on_commit(
+            lambda: _site_added(feed, owner_id, created, started, allow_skip_resync, usernames)
+        )
+    return None
+
+
+def _site_added(feed, owner_id, subscription_created, subscription_started, allow_skip_resync, usernames):
+    """The rest of UserSubscription.add_subscription, for the owner's subscription to a new team site: fetched if
+    stale, counted as trending, set up for premium subscribers, recounted, its archive fetched and its stories
+    indexed for the owner's searches. The owner's folders and profile activity are what a team site skips. An owner
+    who already followed the site has had all of it done."""
+    if subscription_started:
+        if feed.last_update < datetime.datetime.utcnow() - datetime.timedelta(days=1):
+            feed = feed.update(verbose=True)
+        if subscription_created:
+            RTrendingSubscription.add_subscription(feed_id=feed.pk)
+        feed.setup_feed_for_premium_subscribers(allow_skip_resync=allow_skip_resync)
+        feed.count_subscribers()
+        if feed.archive_count:
+            feed.schedule_fetch_archive_feed()
+        MUserSearch.schedule_index_feeds_for_search(feed.pk, owner_id)
+    publish_reload(usernames)
+
+
+def remove_team_site(member, team_folder, feed):
+    """Take a site out of a team folder, as the team's owner or a manager. Returns a failure reason, or None once the
+    site is out of it.
+
+    Once the site is in none of the team's folders, the owner's subscription stays as their own site if one of their
+    own folders places it, and ends otherwise: left placed nowhere, cleanup would file it in the owner's top level
+    folder (UserSubscriptionFolders.add_missing_feeds). Everyone who saw the folder is told to reload."""
+    with transaction.atomic():
+        team, seat, reason = _locked_folder_change(member, team_folder)
+        if reason:
+            return reason
+        removed, _ = TeamFeed.objects.filter(team_folder_id=team_folder.pk, feed=feed).delete()
+        if not removed:
+            return "not_found"
+        ended = False
+        if not TeamFeed.objects.filter(team_id=team.pk, feed=feed).exists():
+            if feed.pk not in _own_folder_feed_ids(team.owner_id):
+                UserSubscription.objects.filter(user_id=team.owner_id, feed=feed).delete()
+                ended = True
+        Team.bump_folders_version(team.pk)
+        path, viewers = folder_viewers(team, team_folder.pk)
+        TeamActivity.log(
+            team,
+            seat.user,
+            "site_removed",
+            feed_id=feed.pk,
+            feed_title=feed.feed_title,
+            folder_id=team_folder.pk,
+            folder_path=path,
+        )
+        usernames = list(viewers.values())
+        transaction.on_commit(lambda: _site_removed(feed, ended, usernames))
+    return None
+
+
+def _site_removed(feed, subscription_ended, usernames):
+    if subscription_ended:
+        feed.count_subscribers()
+    publish_reload(usernames)
+
+
+def _own_folder_feed_ids(user_id):
+    folders = (
+        UserSubscriptionFolders.objects.filter(user_id=user_id).values_list("folders", flat=True).first()
+    )
+    return set(tree_feed_ids(json.decode(folders))) if folders else set()
+
+
+def publish_reload(usernames):
+    """Tell each of these accounts' open clients to load their feed list again, as every client handles."""
+    r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
+    for username in usernames:
+        r.publish(username, "reload:feeds")

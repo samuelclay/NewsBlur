@@ -36,7 +36,11 @@ class OAuthToken(models.Model):
 
 class Importer:
     def clear_feeds(self):
-        UserSubscription.objects.filter(user=self.user).delete()
+        # models.py: apps/team/sites.py imports apps.profile, which imports this module.
+        from apps.team.sites import owned_team_site
+
+        # models.py: the sites of a team this person owns are the team's, so a replace leaves them subscribed.
+        UserSubscription.objects.filter(user=self.user).exclude(owned_team_site(self.user.pk)).delete()
 
     def clear_folders(self):
         UserSubscriptionFolders.objects.filter(user=self.user).delete()

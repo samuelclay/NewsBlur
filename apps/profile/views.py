@@ -82,6 +82,7 @@ from apps.social.models import (
 from apps.team import play_billing
 from apps.team.models import Team, team_owner_id
 from apps.team.paypal_billing import refunded_sale_user, settled_by_team_sync
+from apps.team.sites import owned_team_site
 from apps.team.stripe_billing import TEAM_PLANS, team_purchase_refusal
 from utils import json_functions as json
 from utils import log as logging
@@ -2270,7 +2271,8 @@ def delete_all_sites(request):
         )
     )
 
-    subs = UserSubscription.objects.filter(user=request.user)
+    # views.py: the sites of a team this person owns are the team's, not theirs to delete (apps/team/sites.py).
+    subs = UserSubscription.objects.filter(user=request.user).exclude(owned_team_site(request.user.pk))
     sub_count = subs.count()
     subs.delete()
 

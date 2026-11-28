@@ -92,6 +92,26 @@ def team_overlay(user, personal_tree, profile=None):
         user_id, profile = user.pk, user.profile
     if profile is not None and not profile.is_pro:
         return None
+    member, data = _seat_and_overlay_data(user_id)
+    if not member:
+        return None
+    return TeamOverlay(member, settled_root_title(member, personal_tree, profile), data)
+
+
+def visible_team_site_ids(user):
+    """The sites in the team folders this User sees, every team site for the team's owner, or an empty set when they
+    hold no seat on an active team. Costs what team_overlay costs without reading the person's own folders."""
+    if not user.profile.is_pro:
+        return set()
+    member, data = _seat_and_overlay_data(user.pk)
+    if not member:
+        return set()
+    return set(tree_feed_ids(data["tree"]))
+
+
+def _seat_and_overlay_data(user_id):
+    """This account's seat on an active team and the overlay_data cached for it, or (None, None): one indexed query,
+    then one cache read."""
     member = (
         TeamMember.objects.select_related("team")
         .filter(
@@ -103,14 +123,14 @@ def team_overlay(user, personal_tree, profile=None):
         .first()
     )
     if not member:
-        return None
+        return None, None
     team = member.team
     key = overlay_cache_key(team.pk, team.folders_version, user_id)
     data = cache.get(key)
     if data is None:
         data = overlay_data(team.pk, team.owner_id, user_id)
         cache.set(key, data, OVERLAY_CACHE_SECONDS)
-    return TeamOverlay(member, settled_root_title(member, personal_tree, profile), data)
+    return member, data
 
 
 def overlay_data(team_id, owner_id, user_id):
@@ -211,6 +231,45 @@ def overlay_data(team_id, owner_id, user_id):
             for member_id, username in members
         ],
     }
+
+
+def folder_viewers(team, team_folder_id):
+    """(path, viewers) of one of the team's folders: its titles below the team's top level folder, and
+    {user_id: username} of everyone holding a seat who sees it in their feed list. That is overlay_data's rule
+    asked for every member at once: a folder shared with chosen teammates is seen by them and the team's owner, and
+    only by those who also see every folder above it. Two or three queries."""
+    folders = {
+        folder["id"]: folder
+        for folder in TeamFolder.objects.filter(team_id=team.pk).values(
+            "id", "parent_id", "title", "audience"
+        )
+    }
+    chain = []
+    folder = folders.get(team_folder_id)
+    while folder is not None:
+        chain.insert(0, folder)
+        folder = folders.get(folder["parent_id"])
+    path = [folder["title"] for folder in chain if folder["parent_id"] is not None]
+    viewers = dict(
+        TeamMember.objects.filter(team_id=team.pk, status=TeamMember.STATUS_ACTIVE)
+        .order_by("joined_date")
+        .values_list("user_id", "user__username")
+    )
+    chosen_ids = [
+        folder["id"]
+        for folder in chain
+        if folder["parent_id"] is not None and folder["audience"] == TeamFolder.AUDIENCE_CHOSEN
+    ]
+    if chosen_ids:
+        audiences = defaultdict(set)
+        for folder_id, user_id in TeamFolderMember.objects.filter(
+            team_folder_id__in=chosen_ids, kind=TeamFolderMember.KIND_AUDIENCE
+        ).values_list("team_folder_id", "user_id"):
+            audiences[folder_id].add(user_id)
+        for folder_id in chosen_ids:
+            audience = audiences[folder_id] | {team.owner_id}
+            viewers = {user_id: username for user_id, username in viewers.items() if user_id in audience}
+    return path, viewers
 
 
 def more_shared(mode, other_mode):
