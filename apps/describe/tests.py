@@ -984,6 +984,8 @@ class Test_DescribeFeedDiscovery(TestCase):
     sends a User-Agent gets the short 403 nu.nl gives "NewsBlur Feed Finder". With `empty_for_user_agent`
     those requests get a 200 with an empty body instead. An address with no page is an empty 404. As with
     real requests, a request sends requests' own User-Agent unless its headers set one or set it to None.
+    A None goes out as urllib3's own User-Agent, which the sites these flags stand for answer, so the fake
+    counts it as sending none.
     """
 
     LINKED_PAGE = (

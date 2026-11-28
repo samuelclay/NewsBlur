@@ -54,9 +54,11 @@ DISCOVERY_HEADERS = {"User-Agent": "NewsBlur Feed Finder"}
 # The one feed this can miss is a JSON Feed that puts "version" (jsonfeed.org) after 256 KB of items.
 # The page itself is still read to MAX_FEED_BYTES, so links far down it are seen.
 DISCOVERY_CANDIDATE_BYTES = 256 * 1024
-# apps/describe/web_preview.py: utils/feedfinder_forman.py FeedFinder.get_feed asks again with no
-# User-Agent at all after one of these answers or an empty body; Discovery.read_text keeps that, but
-# only for an empty body that came with a 2xx. requests drops a header set to None.
+# apps/describe/web_preview.py: utils/feedfinder_forman.py FeedFinder.get_feed asks again with its
+# User-Agent set to None after one of these answers or an empty body; Discovery.read_text keeps that, but
+# only for an empty body that came with a 2xx. requests drops a header set to None and urllib3 then
+# sends its own ("python-urllib3/x.y"). That is the request nu.nl answers: it turns away the finder's
+# User-Agent and also a request with no User-Agent header at all, so the header must not be removed.
 RETRY_STATUSES = (403, 204, 202)
 NO_USER_AGENT_HEADERS = {"User-Agent": None}
 # apps/describe/web_preview.py: a body of one of these types is neither a feed nor a page that links one.
@@ -156,7 +158,7 @@ def fetch_feed_body(address, headers):
     """The first MAX_FEED_BYTES of a feed, or None when it cannot be fetched or does not answer with a 2xx.
 
     `headers` are the ones discovery found the site answers to (Discovery.headers), so a site that
-    refused the finder's User-Agent is asked without one here too. Any 2xx is read because discovery
+    refused the finder's User-Agent is asked the same way here as there. Any 2xx is read because discovery
     took the feed whatever its status, and a 206 can carry the whole feed.
     """
     response, body = read_response(
@@ -349,7 +351,7 @@ class Discovery:
 
     @property
     def headers(self):
-        """The headers the site answers to: the finder's, or none at all once it refused the finder's."""
+        """The headers the site answers to: the finder's, or NO_USER_AGENT_HEADERS once it refused those."""
         return NO_USER_AGENT_HEADERS if self.user_agent_refused else DISCOVERY_HEADERS
 
     def read_text(self, url, max_bytes):
@@ -361,13 +363,13 @@ class Discovery:
         This reads the way utils/feedfinder_forman.py FeedFinder.get_feed did for
         find_feeds. Any status counts: smbc-comics.com serves its homepage with a
         500 and kalzumeus.com with a 206. An answer of 403, 204 or 202, or a 2xx
-        with an empty body, is asked for again with no User-Agent, since nu.nl
+        with an empty body, is asked for again with NO_USER_AGENT_HEADERS, since nu.nl
         refuses the finder's. An empty 404 or other error is not: asking a missing
         address again never turns up a feed, and paying twice for every missing
         guess ran the budget out before the later ones. The retry spends a request
         like any other, because it costs the site and the deadline just as much.
         Once an address only answered to the retry, the site has refused the
-        finder, so every later address is asked with no User-Agent straight away,
+        finder, so every later address is asked that way straight away,
         one request each, and the budget reaches most of the guesses.
         """
         if self.user_agent_refused:
