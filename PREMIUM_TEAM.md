@@ -85,6 +85,24 @@ Decided on 2026-11-26:
 - [x] Someone whose private feeds push the team past 10,000 sites can still join. Their sites beyond what fits are muted, newest first, and they choose which to keep
 - [x] The core is built on the server and the web first: team folders, read status, assignments and the coverage view. The iOS, macOS and Android screens, and buying a plan from each client, follow for everything at once (2026-11-28)
 - [x] The settings menu and the dashboard's Manage NewsBlur list mirror each other. The dashboard uses shorter names and no subtitles. An item added to one is added to the other, so Team is in both (2026-11-28)
+- [x] Team sites act as one account. In a team folder a read, an unread, a mark as read and a mute by any teammate apply to everyone, and so do training, saved stories, notifications, site names and view settings (2026-11-28)
+- [x] It is built the way it reads: team sites are held on the owner's account, and a teammate reads them straight through it. Nothing of a team site is copied into a teammate's account (2026-11-28)
+- [x] Shared read status is the default for a team folder. A manager can switch a folder to read receipts or personal, where each teammate keeps their own read state and everything else stays the team's. Shared is built first (2026-11-28)
+- [x] A teammate who joins later sees the team's read state as it is (2026-11-28)
+- [x] A manager fills team folders with "Move to team" on a private folder or site: it leaves their private list and becomes a team folder with the same sites. Newsletters and briefing feeds stay private (2026-11-28)
+- [x] Every teammate sees the coverage view in full: who is assigned to each folder, how much is unread, who last read it and when. Personal folders show assignees only. Only the owner and managers change assignments (2026-11-28)
+- [x] A teammate who already has a private folder with the team's name sees the team's folder as "<team name> (Team)". Their own folder is never renamed (2026-11-28)
+- [x] Team folders sort the way every folder does, alphabetically. There is no manual order (2026-11-28)
+- [x] In the feed list the team's folder is pinned above a person's own folders, and its whole tree sits on a tinted band so it cannot be mistaken for their own. A private copy of a team site carries a small team badge (2026-11-28)
+- [x] Story rows say who read a story in words: "Read by devon", or "3 of 5 read" in a read receipts folder (2026-11-28)
+- [x] The coverage view opens as a grid of teammates against folders, and can be shown as a list by folder or by person (2026-11-28)
+- [x] People are named by their usernames as they are, as the Members tab does (2026-11-28)
+- [x] The owner sees every team folder. A folder's audience never leaves the owner out (2026-11-28)
+- [x] A teammate sees coverage for the folders they can see, and the owner for all of them (2026-11-28)
+- [x] Nobody's global training applies to team sites (2026-11-28)
+- [x] The feed chooser never mutes a team site. A team site is muted from its own menu, for everyone (2026-11-28)
+- [x] A bulk mark as read on team sites from an app version that cannot ask is shared like any other, and can be undone from the Activity tab for 7 days. "Mark unread for the last N days" on team sites applies to the team the same way (2026-11-28)
+- [x] The owner cannot delete their account while the team has other members (2026-11-28)
 
 Still open. Each has a recommendation further down under "Open decisions":
 
@@ -169,60 +187,67 @@ The upgrade dialog (`media/js/newsblur/reader/reader_premium_upgrade.js`) has th
 - [ ] Team folders appear in every teammate's feed list on the web
 - [ ] Team folders appear in every teammate's feed list on iOS
 - [ ] Team folders appear in every teammate's feed list on Android
+- [ ] The team's folder is pinned above a person's own folders, on a tinted band
 - [ ] Add a site to a team folder and it shows up for everyone within seconds
-- [ ] Rename, reorder, move or remove once and it changes for the whole team
-- [ ] Share a folder with the whole team or only some teammates
+- [ ] Rename, move or remove once and it changes for the whole team
+- [ ] Share a folder with the whole team or only some teammates. The owner sees every folder
 - [ ] New teammates get the right folders the moment they join
-- [ ] Team folders are marked so nobody confuses them with their own
-- [ ] Members cannot rename or delete team folders. They see "Managed by your team"
+- [ ] Move one of your own folders or sites to the team in one step
+- [ ] Members cannot rename or delete team folders, or add and remove their sites. They see "Managed by your team"
 - [ ] A site can be in a team folder and in a private folder at the same time
-- [ ] A private copy of a site that is in a shared or read receipt team folder shows the team badge and says its reads are shared
+- [ ] A private copy of a team site shows the team badge and says its reads are shared
 - [ ] Newsletters and briefing feeds stay personal and cannot be placed in a team folder
 
 **Screenshots**
 
 - [ ] A feed list with private folders and team folders side by side
 - [ ] A manager adding a site to a team folder
+- [ ] "Move to team" on a private folder
 - [ ] The team folder dialog
 - [ ] What a member sees on a folder they cannot edit
 
 ### 3. Read status
 
-- [ ] Three modes per team folder: personal, personal with read receipts, or shared
-- [ ] Shared: a story read by one teammate is read for everyone
-- [ ] Read receipts: see who has read a story and when
-- [ ] A count on each story of how many teammates have read it
+- [ ] A team folder is shared: a story read by one teammate is read for everyone, with one unread count for the team
+- [ ] Stories show who read them and when
 - [ ] Reads sync live to every teammate's open app
-- [ ] Turning shared mode on is not retroactive, with a one time option to bring everyone to the manager's read state
-- [ ] A teammate who joins a shared folder later starts from the team's read state
-- [ ] "Mark all as read" in a shared folder asks first and says how many teammates it affects
-- [ ] Undo a team wide mark all as read
-- [ ] Read status follows the site: a site in a shared or read receipt team folder is a team site wherever a teammate reads it
-- [ ] A site in two team folders takes the most shared of their read modes, and the folder dialog says so
+- [ ] A teammate who joins later sees the team's read state as it is
+- [ ] Muting a team site mutes it for the team, and the feed list says who muted it
+- [ ] Renaming a team site renames it for the team
+- [ ] "Mark all as read" on team sites asks first and says how many teammates it affects
+- [ ] Undo a team wide mark all as read, for 7 days
+- [ ] Read status follows the site: a team site is the team's wherever a teammate reads it, a private copy included
+- [ ] When the owner shares a site they already follow, its read state so far becomes the team's
 - [ ] Reading on sites that are in no team folder is never shown to anyone
 - [ ] The join screen says which reading the team can see
-- [ ] Only reads made after a site becomes a team site are shared. Earlier reads are never shown
+- [ ] A manager can switch a folder to read receipts: everyone keeps their own read state and sees who has read each story
+- [ ] A manager can switch a folder to personal: everyone keeps their own read state and nobody sees it
+- [ ] A site in two team folders takes the most shared of their read modes, and the folder dialog says so
 
 **Screenshots**
 
-- [ ] The three read modes as option cards in the folder dialog
 - [ ] A story list with "Read by" pills
 - [ ] The "Read by" line on an open story
-- [ ] The mark all as read confirmation in a shared folder
+- [ ] The mark all as read confirmation on a team folder, and the Undo after it
+- [ ] A site muted for the team
+- [ ] The three read modes as option cards in the folder dialog
 
 ### 4. Assignments and coverage
 
 - [ ] Assign one or more teammates to a folder
-- [ ] Badges on each folder show who is assigned
+- [ ] Faces on each folder show who is assigned
 - [ ] A banner at the top of each team folder shows the read mode, who is assigned and whether notifications are on
-- [ ] A coverage view lists every team folder with its owners, unread backlog and when someone last read it
-- [ ] Folders nobody has opened lately are flagged
+- [ ] A coverage view, open to every teammate, shows each team folder they can see with who is assigned, how much is unread and who last read it and when
+- [ ] Coverage opens as a grid of teammates against folders and can be shown as a list by folder or by person
+- [ ] Folders nobody has opened lately, or that nobody is assigned to, are called out at the top
+- [ ] The owner and managers assign from the coverage view
 
 **Screenshots**
 
 - [ ] The banner at the top of a team folder
-- [ ] Assignee badges in the feed list
-- [ ] The coverage view with one folder flagged
+- [ ] Assignee faces in the feed list
+- [ ] The coverage grid
+- [ ] The coverage list by folder and by person
 
 ### 5. Notifications
 
@@ -265,9 +290,9 @@ The upgrade dialog (`media/js/newsblur/reader/reader_premium_upgrade.js`) has th
 
 ### 7. Training
 
-- [ ] Train a team folder once and every teammate gets the same Focus and hidden stories
-- [ ] Teammates can add their own training on top
-- [ ] Team training is marked as the team's in the trainer, and only managers can change it
+- [ ] Train a team site or a team folder once and every teammate gets the same Focus and hidden stories
+- [ ] Any teammate can train, and training on a team site is marked as the team's in the trainer
+- [ ] A teammate's own training on everything else stays their own
 - [ ] Notify the team only when a story matches team training
 
 **Screenshots**
@@ -277,7 +302,7 @@ The upgrade dialog (`media/js/newsblur/reader/reader_premium_upgrade.js`) has th
 
 ### 8. The team dialog
 
-- [ ] A team dialog with tabs for Members, Folders, Notifications, Activity, Billing and Security
+- [ ] A team dialog with tabs for Members, Folders, Coverage, Notifications, Activity, Billing and Security
 - [ ] Built from the same pieces as the redesigned Preferences dialog: grouped rows, option cards with drawings, chips, a "Saved" pill, instant tooltips
 - [ ] Every change is saved as it is made
 - [ ] An activity log of who added, removed and changed what
@@ -579,7 +604,7 @@ Things that are not team features but that the team features need.
 |---|---|
 | Owner | Everything, plus billing, single sign-on, deleting the team, transferring ownership. One per team |
 | Manager | Create and edit team folders, assign teammates, set notifications, invite and remove members |
-| Member | Read team folders, add their own training on top of the team's, keep their own private feeds |
+| Member | Read team folders, and mark read, mute, train, save and rename team sites for the team. Keep their own private feeds |
 
 A person joins with a NewsBlur account. If they already have one, they keep it. The team never sees their private feeds, folders, saved stories or reading.
 
@@ -588,23 +613,25 @@ A person joins with a NewsBlur account. If they already have one, they keep it. 
 - Team folders live under one top level folder named after the team. Inside it, managers build whatever tree they want.
 - A manager's changes reach every teammate's open app within seconds.
 - Each folder is shared with everyone or with a chosen set of teammates.
-- Members cannot rename, move or delete team folders. They can collapse them, change their own view settings and train on top.
+- Members cannot rename, move or delete team folders, or add and remove their sites. What they do to a team site (read it, mute it, train it, save a story, rename it, change how it is shown) they do for the team.
 
 ### Read status
 
+A team folder acts as one account. Whatever any teammate does to a team site, everyone sees.
+
 | Mode | Whose unread counts | What teammates see |
 |---|---|---|
-| Personal | Each teammate's own | Nothing |
+| Shared (the default) | One for the whole team | Who read each story first, and when |
 | Read receipts | Each teammate's own | Who has read each story |
-| Shared | One for the whole team | Who read it first, and when |
+| Personal | Each teammate's own | Nothing |
 
-Focus counts can still differ between teammates in shared mode, because each person's own training is layered on top.
+In every mode, a team site's mute, training, saved stories, notifications, name and view settings are the team's.
 
 ### Icons, banners and overlays
 
 It has to be obvious at a glance what is shared.
 
-- **Feed list.** The team's top level folder shows the team name and member count. Each team folder has a team badge. Shared folders get a second badge. Hovering a folder shows who is assigned.
+- **Feed list.** The team's top level folder is pinned above a person's own folders and shows the team name and member count. Its whole tree sits on a tinted band. Faces on a folder show who is assigned. A folder in read receipts or personal mode carries a small mark, and a private copy of a team site a team badge.
 - **Story list header.** A banner on every team folder: "Team folder. Shared read status. Assigned to Maya and Dev. Notifications on for 6 of 6." Managers get a link to the folder dialog.
 - **Story rows.** In shared and read receipt folders, a small pill: "Read by Maya" or "3 of 6 read".
 - **Story detail.** A "Read by" line with names and times.
@@ -672,37 +699,76 @@ Everything in NewsBlur is keyed by user id (subscriptions, read state, classifie
 What that means in practice:
 
 - The owner's read state in a shared folder is the team's read state.
-- Team training is folder training on a team folder. It is kept separate from the owner's own training on a site, so what the owner trained privately before a site joined a team folder stays private.
+- Training on a team site or a team folder is the team's, kept on the owner's account. When the owner shares a site they already follow, its training, read state, name and mute so far become the team's.
 - Listen, Ask AI and AI filter usage by any teammate is counted against the owner's account, with the teammate recorded for the breakdown.
-- Slack, Teams and webhook posts are scored only with the team folder's training, never with the owner's own training on a site.
+- Slack, Teams and webhook posts are scored with the team's training on the site and its team folder.
 - The owner sees team folders the same way every teammate does, under the team's top level folder, and keeps private folders beside it.
 
-### Team folders: merge at read time, real subscriptions underneath
+### Team folders: merged in at read time
 
 The collision: a user's folders are one JSON blob (`UserSubscriptionFolders` in `apps/reader/models.py`), a folder is identified by its title, and a subscription belongs to exactly one user (`unique_together = ("user", "feed")` on `UserSubscription`).
 
-- [ ] Each teammate gets a real `UserSubscription` for every team feed, so unread counts, read state, training, mutes, notifications and fetch priority keep working unchanged
-- [ ] Team folders are not written into anyone's blob. `load_feeds` and `load_feeds_flat` (`apps/reader/views.py`) merge them in as one extra top level folder, so web, iOS and Android render them as ordinary folders
-- [ ] One function resolves a user's folders with their team folders merged in, and every server path that maps a folder to its sites uses it, not only `load_feeds`: `flatten_folders` callers, river of a folder, mark a folder read, folder RSS, `load_folder_feed_ids` in `apps/analyzer/models.py`, and `calculate_feed_scores`
-- [ ] A `team_folders` key in the same response maps each team folder path to its id, read mode, assignees and whether this user can edit. Old clients ignore it
-- [ ] Every endpoint that edits folders rejects or reroutes team paths: add, delete, rename and move for feeds and folders
-- [ ] Managers' edits go to the team models and publish `reload:feeds` to every teammate's channel, which all three clients already handle
-- [ ] `save_feed_order` writes the whole blob back from the client, so it strips the team folder before saving
-- [ ] Leaving a team removes the overlay and deletes the subscriptions for team feeds that are not also in the personal blob
-- [ ] A rename fans out to each teammate through `_update_classifiers_for_folder_path_change`, so folder icons, auto mark read, collapsed state, folder scoped training, classifier notifications and briefing sources follow
-- [ ] Subscriptions created for team feeds skip `add_subscription`'s write to the blob and stay active regardless of the member's personal site limit
+- [x] Team folders live in team tables (`TeamFolder`, `TeamFeed`, `TeamFolderMember` in `apps/team/models.py`) and are written into nobody's blob, the owner's included
+- [x] One function, `resolve_folders` in `apps/reader/folders.py`, returns a person's folders with their team's merged in as one more top level folder, so web, iOS and Android render them as ordinary folders. The functions that walk a folder tree have one implementation, shared with `UserSubscriptionFolders`
+- [x] `load_feeds` and `load_feeds_flat` return the merged tree, and for a teammate a `team_folders` key (each team folder's id, path, read mode, audience, assignees, whether this person can edit) and a `team_sites` key. Old clients ignore both
+- [x] A folder shared with chosen teammates is absent for everyone else, and a folder inside it can narrow that audience but not widen it
+- [x] What a member may see is cached under the team's `folders_version`, which every change to the team's folders or members raises
+- [x] A member with a private top level folder named like the team sees the team's as "<team name> (Team)", stored on their seat so it does not shift
+- [x] An account without Premium Pro pays nothing for any of this, and a Pro account on no team pays one indexed lookup
+- [ ] Every other server path that maps a folder to its sites uses the same function: river of a folder, mark a folder unread, folder RSS, the trainer, `load_folder_feed_ids` in `apps/analyzer/models.py`, `calculate_feed_scores`, folder auto mark read, classifier notifications, the briefing and IFTTT
+- [ ] The owner sees every team folder: an audience never leaves the owner out
+- [ ] Every endpoint that edits folders refuses a member's edit of a team path with "Managed by your team" and sends a manager's edit to the team tables: add, delete, rename and move for sites and folders
+- [ ] Every response that returns `folders` after an edit returns the merged tree, since the web redraws its folder list from it
+- [ ] `save_feed_order` strips the team's folder before saving, and does not count team sites as missing
+- [ ] A rename or move of a team folder carries along everything keyed by its path, through one helper that personal renames use too: folder scoped training, folder icons, folder auto mark read, collapsed state, classifier notifications, briefing sources and dashboard rivers
+- [ ] A manager's edit publishes `reload:feeds` to every teammate who can see the folder, which all three clients already handle
 
-### Shared read status: fan out on write
+### Team sites: held on the owner's account, read through it
 
-Read state is keyed by user id everywhere: the Redis `RS:{user}` sets, `mark_read_date` on the subscription, and every reader of them (`calculate_feed_scores`, clustering, `trim_user_read_stories`). A team read set that all of those readers merge would touch the hottest paths in the codebase. Applying each read to every teammate changes nothing on the read side, and with 10 seats it is nine small writes.
+A team is its owner's account, so a team site is the owner's `UserSubscription`, with the owner's read state, counts, mute, title and training. A teammate holds nothing for it. For each request, one object answers which account serves each site for the person asking (`site_accounts` in `apps/team/accounts.py`): the owner's for a team site in a folder they can see, their own for everything else. A teammate may act on the owner's data for exactly those sites and for nothing else of the owner's.
 
-- [ ] Hooks on `mark_story_hashes_read`, `mark_feed_read` and mark unread (`apps/reader/models.py`), with a flag so a fanned out write does not fan out again
-- [ ] The hook decides by site, not by folder: a read fans out when the site is in any team folder the reader has whose mode is shared, and writes a receipt when any is shared or read receipts
-- [ ] A Celery task applies the read to each other teammate and publishes `story:read:<hash>` on their channel. The web client, iOS (`RealtimeUpdates.swift`) and Android (`RealtimeMessage.kt`) already apply that message
-- [ ] The owner's read state is the team's canonical read state, which a late joiner copies
-- [ ] Read receipts are a Redis hash per story, user id to timestamp, with a TTL
-- [ ] Receipts are returned inside the story payload for team feeds, not through a new endpoint
-- [ ] Each fan out records what it changed, so it can be undone
+- [ ] A manager adds a site and the owner's account follows it, counted once in the team's 10,000 sites. Nothing is filed in the owner's own folders and nothing is posted on the owner's profile
+- [ ] The owner's team sites are never filed into the owner's own folders by cleanup, and are never deleted when the owner deletes a private placement, a private folder or "all sites"
+- [ ] The feed chooser never mutes a team site. A team site is muted from its own menu, for everyone
+- [ ] A feed merge moves the team's site to the surviving feed
+- [ ] "Move to team": the folder leaves the mover's blob and becomes a `TeamFolder` with the same sites. When a manager who is not the owner moves a site the owner does not follow, the manager's subscription, read state and training become the team's. When the owner already follows it, the owner's stay
+- [ ] The feed list gives a teammate the owner's rows for the team sites they can see, with one extra query, and hides their own copy of such a site while it is a team site
+- [ ] The river, unread story hashes (the apps' offline sync), a single feed, folder RSS and the read and saved story views read each site with the account that serves it, so a list mixing private and team sites is ordered, paged and filtered correctly
+- [ ] A request with no team sites runs exactly the commands it runs today
+- [ ] Team sites always use the owner's unread window, so one teammate's settings cannot shorten what another sees
+- [ ] Every way of marking read or unread acts on the account that serves the site: single stories, batches of hashes, a feed to a date, everything, reading through a blurblog, IFTTT, the API and the archive extension
+- [ ] A change to a team site is published to every teammate who can see it, so stories and counts update in every open client
+- [ ] Each read records who made it (a Redis hash per story, kept 30 days) and when the site was last read by whom. Story payloads carry it as `team_reads`. No new endpoint
+- [ ] A teammate's own "Read stories" list holds what they read, team stories included
+- [ ] The feed list tells the client how many teammates read each team site, so it can ask before a bulk mark as read. A bulk mark as read on team sites moves read dates forward only and keeps an undo record for 7 days. One sent by an app version that cannot ask is shared like any other and can be undone from the Activity tab
+- [ ] Teammates' visits count as the owner's activity for fetching and counting, so team sites stay fresh while the owner is away
+- [ ] The briefing, Listen, search, IFTTT, the archive assistant, clustering and trending treat a team site as the person's own to read
+
+### Training, saved stories, notifications, names and view settings: one for the team
+
+- [ ] Training on a team site is saved on the owner's account whoever trains, and every teammate's stories and counts are scored with it. Two teammates training at once both keep their rules
+- [ ] Training scoped to a team folder is saved under the owner's path for that folder, whatever title the trainer sees on the team's top level folder
+- [ ] Nobody's global training applies to team sites: they are scored by their site training and their team folder training only
+- [ ] A team site's name, mute, auto mark read setting and custom icon are the owner's row's, changed by any teammate who can see the site
+- [ ] A story saved on a team site is saved for the team, with who saved it. A teammate's Saved Stories shows their own saves and the team's on sites they can see. Only saves made after a site joined the team are the team's
+- [ ] A team site's notification setting is one for the team, and is delivered to every teammate who can see the site through their own devices and email
+- [ ] View settings for team sites and team folders are kept per team, in a team table, and merged over a person's own
+
+### Read receipts and personal modes
+
+Built after shared mode. In these two modes each teammate keeps their own read state for the folder's sites, in a subscription of their own that is placed in none of their folders, while everything else about the site stays the team's.
+
+- [ ] Switching a folder to read receipts or personal gives each teammate who can see it their own read state, starting from the team's so nobody wakes to thousands of unread stories
+- [ ] Their counts are scored with the team's training
+- [ ] Switching back to shared drops those rows, and everyone reads the team's state again
+- [ ] Those rows are never filed into a teammate's own folders and go when the teammate leaves
+
+### Transfer, lapse and leaving
+
+- [ ] On an ownership transfer the team's sites, read state, training, saved stories, notification settings, names and view settings move to the new owner's account in the background, in chunks. Teammates keep reading through the previous owner's account until the move is done, and reads made during it are carried over
+- [ ] When a team lapses, teammates lose access on their next request. The owner's team sites are set aside, neither fetched nor counted against the owner's own plan, and come back as they were when the team is paid for again
+- [ ] Leaving a team leaves nothing of the team on the leaver's account. Their own copy of a site that was also a team site is theirs again, with the state it had
+- [ ] The owner cannot delete their account while the team has other members
 
 ### Premium Pro for teammates
 
@@ -770,17 +836,6 @@ Counting:
 - [x] Feed fetch priority follows the flags, so team sites are fetched at Pro speed
 
 This is the riskiest integration in the plan. That code handles Stripe, PayPal, App Store and Play history and has a lot of special cases.
-
-### Team training: fan out on write
-
-The apps and the web client score stories themselves from the classifiers the server sends them, and the server scores unread counts from the same per user classifiers. Merging a second user's classifiers in at score time would touch every one of those paths. Copying team training to each teammate touches none of them, the same reasoning as read status.
-
-- [ ] Team training is stored as folder scoped classifiers on the team folder's path, the scope Premium Archive already has (`scope` and `folder_name` on the classifiers in `apps/analyzer/models.py`). No new fields
-- [ ] A manager's change to team training is written to the owner's classifiers and copied to every teammate who has the folder
-- [ ] A teammate who joins or is given the folder later gets a copy of the team's training
-- [ ] Members cannot change classifiers scoped to a team folder. Their own training on a site stays feed scoped and personal
-- [ ] The owner's feed scoped training on a site is personal like anyone else's, including training from before the site joined a team folder
-- [ ] Server side scoring finds team folders through the shared folder resolver, so team training changes unread counts and notifications as well as what the clients show
 
 ### Notifications
 
@@ -930,11 +985,25 @@ Core:
   - [ ] Web: the join screen, the upgrade dialog row with Stripe and PayPal, the contact form, callouts
   - [ ] iOS and macOS
   - [ ] Android
-- [ ] 5. Team folders on the server: models, real subscriptions, merged folder list, edit guards, rename fan out, leaving
-- [ ] 6. Team folders on screen: badges, manager editing, Folders tab, team folder dialog (web, iOS, Android)
-- [ ] 7. Read status on the server: modes, fan out, receipts, late joiners, undo
-- [ ] 8. Read status on screen: banner, pills, "Read by", mode cards, mark all as read confirmation (web, iOS, Android)
-- [ ] 9. Assignments and the coverage view (web, iOS, Android)
+- [ ] 5 to 9. The core: team folders, read status, assignments and coverage, with team sites held on the owner's account and read through it. On the server and the web first, in these parts:
+  - [x] a. Team folder tables, the merged folder list, team folders in both feed list responses
+  - [ ] b. Every other folder caller on the merged list, and the owner sees every folder
+  - [ ] c. Team sites on the owner's account: adding and removing sites, team folder editing, guards on the personal folder endpoints, merged folders in edit responses, the guards on the owner's account, feed merges
+  - [ ] d. "Move to team"
+  - [ ] e. Site accounts, the feed list and counts
+  - [ ] f. Reading team sites: the river, unread hashes, a single feed, folder RSS, scoring with team training
+  - [ ] g. Marking read and unread, who read it, live updates to teammates, bulk reads with undo
+  - [ ] h. The other reading surfaces: briefing, Listen, search, IFTTT, archive assistant, blurblogs, clustering, trending
+  - [ ] i. Team wide training, mute, names, auto mark read and icons
+  - [ ] j. Team wide saved stories, notification settings and view settings
+  - [ ] k. Transfer, lapse and revival, leaving, account deletion
+  - [ ] l. Team folders on the web: the tinted team section, locks and menus, the Folders tab, the team folder dialog, "Move to team"
+  - [ ] m. Read status on the web: banner, "Read by" pills and line, the mark as read confirmation and Undo
+  - [ ] n. Coverage on the server and the web
+  - [ ] o. Read receipts and personal modes on the server
+  - [ ] p. The read mode cards and receipt counts on the web
+  - [ ] q. iOS and macOS for all of the above
+  - [ ] r. Android for all of the above
 - [ ] 10. Web Push and the other notification groundwork
 - [ ] 11. Team notification rules, the checkup grid, test notifications (web, iOS, Android)
 - [ ] 12. Slack, Microsoft Teams and webhook channels
@@ -970,30 +1039,65 @@ Written before any code. Each one is a test.
 
 **Folders**
 
-- [ ] A client saves feed order and the team folder gets written into the personal blob
-- [ ] A teammate has a private folder with the same name as the team
-- [ ] A teammate already follows a team feed privately, then leaves the team, and loses the feed
-- [ ] A teammate already follows a team feed privately and has it muted
-- [ ] A manager renames a team folder and a teammate's folder scoped training stops applying
-- [ ] The owner's private training on a site starts applying to every teammate when the site joins a team folder
-- [ ] A member changes team training through the existing classifier endpoint
-- [ ] Team training shows in the apps but the server's unread counts ignore it
-- [ ] A team folder opens in the feed list but its river, mark as read or RSS feed cannot find it
-- [ ] A member calls the rename or delete endpoint directly on a team folder
-- [ ] A team feed pushes a member over their personal site limit and gets muted
-- [ ] A folder is shared with some teammates and another teammate can still load its stories
+- [ ] A client saves feed order and the team's folder is written into a personal blob
+- [ ] A stripped feed order save is refused because team sites count as missing
+- [ ] Cleanup files the owner's team sites into the owner's own top level
+- [ ] The owner deletes a private placement, a private folder or "all sites" and the team loses a site
+- [ ] A teammate has a private top level folder named like the team, and either folder's sites vanish
+- [ ] A team rename collides with a member's private folder
+- [ ] A member's private folder edit makes the team's folder disappear on the web until reload
+- [ ] A team folder opens in the feed list but its river's scoped training, mark folder unread, RSS feed, IFTTT folder, briefing source or folder auto mark read cannot find it
+- [ ] A folder shared with some teammates shows to another teammate, or its stories, counts or actions reach them through any endpoint that takes a feed id or a story hash
+- [ ] A folder inside a narrowed folder widens its audience
+- [ ] A member renames, deletes, moves or adds to a team folder directly, by path or by leaf name
+- [ ] A manager adds a newsletter, a briefing feed or a private branch to a team folder
+- [ ] Adding a team site posts on the owner's profile or files the site in the owner's folders
+- [ ] A teammate's feed chooser mutes team sites by leaving them out
+- [ ] A manager renames or moves a team folder and folder scoped training, icons, auto mark read, collapsed state, classifier notifications, briefing sources or dashboard rivers stop following it
+- [ ] A feed merge deletes a team site
+- [ ] Two managers add the same site at once and the team passes 10,000 sites, or the site is counted twice
+- [ ] "Move to team" by a manager loses their read state when the owner did not follow the site, or overwrites the owner's when they did
+- [ ] A new team site is not pushed live to open web clients until they reconnect
+- [ ] Ten teammates each reload several times for one edit
 
 **Read status**
 
-- [ ] A fanned out read fans out again and loops
-- [ ] Mark all as read in a shared folder from an old app version clears the team with no way back
-- [ ] Two teammates mark and unmark the same story at the same moment
-- [ ] A teammate joins a shared folder and sees thousands of unread stories the team already cleared
-- [ ] A read on a site that is in no team folder shows up in someone's read receipts
-- [ ] A read in the private copy of a site that is also in a shared team folder is not shared
-- [ ] A manager adds a site a member follows privately and the member's private copy shows no team badge
-- [ ] Reads from before a site became a team site show up in receipts
-- [ ] A site in two team folders with different read modes does not take the most shared one
+- [ ] An account that is not Pro runs one more query or Redis command in the river, a single feed, unread hashes or mark as read
+- [ ] A Pro account on no team pays more than one lookup per request
+- [ ] A lapsed team, a removed seat or a hidden folder still serves the team's state on the next request
+- [ ] A team site only the owner follows cannot be opened by a teammate
+- [ ] One teammate's unread window or date filter shortens what another teammate sees
+- [ ] Two teammates paging the same team site get repeated or skipped stories
+- [ ] A river with private and team sites misorders stories, repeats them across pages or drops the team's
+- [ ] Old iOS shows team folders empty, or the apps' offline sync leaves team sites out
+- [ ] A team story is scored with the reader's own training in the list and the team's in the count
+- [ ] A teammate's read lands in their own read state and nobody else sees it
+- [ ] A teammate's read reaches the owner but not the other teammates' open clients
+- [ ] A teammate's team reads fill the owner's "Read stories" list
+- [ ] Reading through a blurblog, IFTTT, the API or the archive extension does not mark the team's state
+- [ ] A bulk mark as read moves the team's read date backwards
+- [ ] A bulk mark as read and a rename or mute by another teammate overwrite each other
+- [ ] Mark all as read from an app version that cannot ask clears the team with no way back
+- [ ] An undo overwrites a later read, misses archive manual unreads, or runs after 7 days
+- [ ] The confirmation's count is wrong for a private folder or All Site Stories holding a team site
+- [ ] "Read by" is recorded for a site in no team folder, or shown to someone who cannot see the folder or has left
+- [ ] An owner who has not logged in for a week freezes team counts or slows team fetches
+- [ ] Ten teammates opening at once write stale counts
+- [ ] A teammate's private copy shows stale counts after the site leaves the team
+- [ ] A lapse leaves team sites active on the owner's account, or deletes them
+- [ ] A revival unmutes a site the team had muted
+- [ ] A leaver keeps team subscriptions, team reads in their history, or a stale private copy
+- [ ] A transfer loses reads made during the move, loses training or saved stories, or recounts every site at once
+- [ ] The owner deletes their account and the team's state disappears
+- [ ] A teammate's training on a team site applies only to them, or is saved under a folder title only they see
+- [ ] Two teammates training at once lose one of the rules
+- [ ] The owner's global training changes team counts
+- [ ] A team save shows in the owner's list but not the saver's, or team tag counts show the owner's private tags
+- [ ] A teammate's own notification and the team's both fire, or one goes to a teammate who cannot see the site
+- [ ] A view setting changed by one teammate does not reach the others
+- [ ] Switching a folder from shared to personal shows everyone thousands of unread stories
+- [ ] A teammate's own read state row for a team site is filed into their private folders
+- [ ] Coverage shows who read a personal folder, flags a folder that had nothing new, lists a departed assignee, or shows a folder the viewer cannot see
 
 **Seats and billing**
 
