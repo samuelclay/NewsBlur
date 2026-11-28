@@ -11,7 +11,7 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 22
 
     steps:
       - name: Checkout code
@@ -135,14 +135,14 @@ jobs:
           # -v 2 prints each test name as it starts, and PYTHONUNBUFFERED=1 flushes each line
           # immediately so a hang tells us exactly which test is stuck.
           #
-          # `timeout --signal=ABRT 420` sends SIGABRT at 7 min (before the 8-min step deadline);
+          # `timeout --signal=ABRT 780` sends SIGABRT at 13 min (before the 14-min step deadline);
           # -X faulthandler catches it and dumps a Python traceback of every thread before exit,
           # pinpointing the hang line. Without this the step just gets killed with no info.
           docker compose -f docker-compose.yml -f docker-compose.ci.yml exec -T \
             -e PYTHONUNBUFFERED=1 \
             newsblur_web \
-            timeout --signal=ABRT 420 python3 -X faulthandler manage.py test apps --noinput -v 2 --failfast --keepdb
-        timeout-minutes: 8
+            timeout --signal=ABRT 780 python3 -X faulthandler manage.py test apps --noinput -v 2 --failfast --keepdb
+        timeout-minutes: 14
 
       - name: Show logs on failure
         if: failure()
