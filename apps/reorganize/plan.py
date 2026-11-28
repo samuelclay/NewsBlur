@@ -159,11 +159,16 @@ class FolderTree:
         return {feed_id for folder in self.root.walk() for feed_id in folder.feeds()}
 
     def feed_folder_paths(self):
-        """{feed id: the set of paths, as tuples, of the folders it sits in}, () for the top level."""
+        """{feed id: the paths, as tuples, of the folders it sits in}, () for the top level.
+
+        The paths come in depth-first document order with the top level first, the order
+        UserSubscriptionFolders.flatten_folders() in apps/reader/models.py lists folders in, so the
+        order UserSubscription.get_effective_auto_mark_read_days tries a site's folders in.
+        """
         paths = {}
         for folder in self.root.walk():
             for feed_id in folder.feeds():
-                paths.setdefault(feed_id, set()).add(tuple(folder.path()))
+                paths.setdefault(feed_id, []).append(tuple(folder.path()))
         return paths
 
     def feeds_in(self, path):

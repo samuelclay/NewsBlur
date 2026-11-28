@@ -10,12 +10,14 @@ whose sites changed folders.
 Both hold the user's UserSubscriptionFolders row lock for the whole change. The proposal and most
 folder settings live in MongoDB, outside the Postgres transaction, so the undo snapshot is saved
 with the claim, and the folder settings MongoDB will move are added to it before any moves. If the
-apply fails after that, it moves them back as far as it can before raising, and leaves the proposal
-"applying", which undo_proposal() rolls back like an applied one.
+apply fails once it starts changing the account, it moves them back as far as it can before
+raising, and leaves the proposal "applying", which undo_proposal() rolls back like an applied one.
+An undo that fails moves the folder settings it put back forward again, as far as it can, and
+leaves the proposal as it was, so the undo can be tried again.
 
 Each returns {"code": ...}. A refusal changes nothing and returns one of the codes below. Only a
-fault raises. A PlanError from plan.py comes before anything changes, and the proposal is made
-ready again.
+fault raises. A fault before the account starts changing, such as a PlanError from plan.py or a
+backup email that could not be sent, makes the proposal ready again.
 """
 
 import datetime
@@ -38,8 +40,10 @@ from apps.reorganize.models import (
     MReorganizeLocks,
     MReorganizeProposal,
 )
-from apps.reorganize.plan import FolderTree, PlanError, apply_plan, restore_folders
+from apps.reorganize.plan import FolderTree, apply_plan, restore_folders
 from apps.reorganize.state import (
+    FOLDER_AUTO_MARK_READ,
+    PATH_SEPARATOR,
     mongo_records,
     plan_folder_state,
     revert_folder_state,
@@ -79,28 +83,30 @@ def apply_proposal(user, proposal_doc):
         stored_before = user_folders.folders
         if not _start_apply(proposal_doc, stored_before):
             return {"code": ALREADY_APPLIED}
-        # The decisions are read once the proposal is claimed. One saved before the claim is stored
-        # by now, and MReorganizeProposal.change_decisions() in apps/reorganize/models.py refuses
-        # one after it.
-        proposal_doc.reload()
-        folders_before = json.decode(stored_before) or []
         try:
+            # The decisions are read once the proposal is claimed. One saved before the claim is
+            # stored by now, and MReorganizeProposal.change_decisions() in apps/reorganize/models.py
+            # refuses one after it.
+            proposal_doc.reload()
+            folders_before = json.decode(stored_before) or []
             plan = apply_plan(
                 folders_before,
                 proposal_doc.proposal,
                 proposal_doc.decisions,
                 MReorganizeLocks.for_user(user.pk),
             )
-        except PlanError:
+
+            carried = plan_folder_state(user, plan.path_changes, folders_before, plan.folders)
+            # A MongoDB write outlasts a Postgres rollback, so the moves are recorded before any is made.
+            _record_undo(proposal_doc, carried=mongo_records(carried))
+
+            # The web's bulk moves and deletes in apps/reader/views.py send the same backup first.
+            user.profile.send_opml_export_email(reason=BACKUP_REASON)
+        except Exception:
+            # Nothing has changed yet that a Postgres rollback leaves behind, so the proposal can be
+            # applied again.
             _release(proposal_doc)
             raise
-
-        carried = plan_folder_state(user, plan.path_changes, folders_before, plan.folders)
-        # A MongoDB write outlasts a Postgres rollback, so the moves are recorded before any is made.
-        _record_undo(proposal_doc, carried=mongo_records(carried))
-
-        # The web's bulk moves and deletes in apps/reader/views.py send the same backup first.
-        user.profile.send_opml_export_email(reason=BACKUP_REASON)
 
         try:
             # A savepoint, so that after a failure the transaction can still run the queries
@@ -108,16 +114,18 @@ def apply_proposal(user, proposal_doc):
             with transaction.atomic():
                 user_folders.folders = json.encode(plan.folders)
                 user_folders.save(update_fields=["folders"])
-                write_folder_state(user, carried)
-                _recount_sites_that_changed_folders(user, folders_before, plan.folders)
+                written = write_folder_state(user, carried)
+                _recount_sites_that_changed_folders(user, folders_before, plan.folders, written)
                 muted_feed_ids = _mute(user, plan.mute_feed_ids)
                 unsubscribed_feed_ids = _unsubscribe(user, plan.unsubscribe_feed_ids)
+            # The profile's moves and the mutes are kept in Postgres, so they are recorded once they
+            # hold. Only what was written is recorded, so undo never sets back an entry the user
+            # changed before the apply reached it.
+            _record_undo(proposal_doc, carried=written, muted_feed_ids=muted_feed_ids)
         except Exception:
-            # Whatever failed, Postgres is back where it was, and only MongoDB keeps what moved.
+            # Whatever failed, Postgres rolls back, and only MongoDB keeps what moved.
             _put_back(user, carried)
             raise
-        # The profile's moves and the mutes are kept in Postgres, so they are recorded once they hold.
-        _record_undo(proposal_doc, carried=carried, muted_feed_ids=muted_feed_ids)
         _reload_feeds_on_commit(user)
 
     result = {
@@ -156,11 +164,22 @@ def undo_proposal(user, proposal_doc):
             folders_before,
             subscribed_feed_ids,
         )
-        user_folders.folders = json.encode(folders)
-        user_folders.save(update_fields=["folders"])
-        revert_folder_state(user, proposal_doc.undo.get("carried"))
-        _recount_sites_that_changed_folders(user, folders_before, folders)
-        _unmute(user, proposal_doc.undo.get("muted_feed_ids", []))
+        carried = proposal_doc.undo.get("carried")
+        reverted = []
+        try:
+            # A savepoint, as in apply_proposal(), so that after a failure the transaction can still
+            # run the queries that move MongoDB forward again.
+            with transaction.atomic():
+                user_folders.folders = json.encode(folders)
+                user_folders.save(update_fields=["folders"])
+                revert_folder_state(user, carried, reverted)
+                _recount_sites_that_changed_folders(user, folders_before, folders, carried)
+                _unmute(user, proposal_doc.undo.get("muted_feed_ids", []))
+        except Exception:
+            # Postgres rolls back to the reorganized tree, so the folder settings MongoDB put back
+            # follow it again, and the proposal stays applied for the undo to be tried again.
+            _move_forward(user, reverted)
+            raise
         _reload_feeds_on_commit(user)
 
     _finish(proposal_doc, [APPLYING, APPLIED], set__status=UNDONE, set__undone_date=datetime.datetime.now())
@@ -225,19 +244,53 @@ def _put_back(user, carried):
         logging.user(user, "~FBReorganize: ~FRcould not put back folder settings: %s" % type(error).__name__)
 
 
-def _recount_sites_that_changed_folders(user, folders_before, folders_after):
-    """Mark for recounting each subscription whose site sits in a different set of folders, since
-    the folders it sits in set its unread cutoff (UserSubscription.get_effective_auto_mark_read_days
-    in apps/reader/models.py)."""
+def _move_forward(user, reverted):
+    """Move again to their new keys, as far as MongoDB allows now, the folder settings an undo put
+    back before it failed. One that stays back is already where the next undo would put it."""
+    try:
+        write_folder_state(user, mongo_records(reverted))
+    except (PyMongoError, OperationError, DatabaseError) as error:
+        logging.user(
+            user, "~FBReorganize: ~FRcould not move folder settings forward again: %s" % type(error).__name__
+        )
+
+
+def _recount_sites_that_changed_folders(user, folders_before, folders_after, carried):
+    """Mark for recounting each subscription whose site sits in different folders, or in the same
+    folders in another order, since the first of them with an auto mark read setting sets its unread
+    cutoff (UserSubscription.get_effective_auto_mark_read_days in apps/reader/models.py).
+
+    That setting is looked up by each folder's full path and own name, then its parent's. A site is
+    also marked when `carried` moved such a setting to or from one of the names its folders are
+    looked up by, as when a site moves into a folder renamed to the name its old folder had.
+    """
     paths_before = FolderTree.from_list(folders_before).feed_folder_paths()
     paths_after = FolderTree.from_list(folders_after).feed_folder_paths()
+    moved_settings = {
+        record[side]
+        for record in mongo_records(carried)
+        if record["store"] == FOLDER_AUTO_MARK_READ
+        for side in ("old", "new")
+    }
     changed = [
         feed_id
         for feed_id in set(paths_before) | set(paths_after)
         if paths_before.get(feed_id) != paths_after.get(feed_id)
+        or moved_settings & _setting_titles(paths_before.get(feed_id, []) + paths_after.get(feed_id, []))
     ]
     if changed:
         UserSubscription.objects.filter(user=user, feed_id__in=changed).update(needs_unread_recalc=True)
+
+
+def _setting_titles(paths):
+    """Every title UserSubscription._resolve_folder_auto_mark_read in apps/reader/models.py can look
+    up a setting by for a site in the folders at `paths`."""
+    titles = set()
+    for path in paths:
+        for depth in range(1, len(path) + 1):
+            titles.add(PATH_SEPARATOR.join(path[:depth]))
+            titles.add(path[depth - 1])
+    return titles
 
 
 def _record_undo(proposal_doc, **fields):

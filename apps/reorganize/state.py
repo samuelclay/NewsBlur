@@ -6,8 +6,9 @@ name a folder by text: the folder's own name, as the web saves most of them, or 
 joined with " - ", as folder classifiers and mobile requests do. When apps/reorganize/plan.py
 renames or re-parents folders, plan_folder_state() works out how those names follow as `carried`,
 a JSON list with one entry per change, without writing anything, so a caller can record it first.
-write_folder_state() then makes the changes, and carry_folder_state() does both at once.
-revert_folder_state() puts back exactly those, and is safe on a list only partly written.
+write_folder_state() then makes the changes and returns the entries it wrote, and
+carry_folder_state() does both at once. revert_folder_state() puts back exactly those, and is safe
+on a list only partly written.
 
 A full path names one folder, so an entry keyed by it always follows. A folder's own name can be
 shared, so an entry keyed by it follows only when exactly one folder had the old name before,
@@ -48,6 +49,7 @@ BY_PATH = "path"  # the full path joined with " - "
 BY_EITHER = "either"  # the web saves the folder's own name and mobile requests the full path
 
 PATH_SEPARATOR = " - "
+FOLDER_AUTO_MARK_READ = "folder_auto_mark_read"
 VIEW_SETTINGS = "view_settings"
 COLLAPSED_FOLDERS = "collapsed_folders"
 PROFILE_STORES = (VIEW_SETTINGS, COLLAPSED_FOLDERS)  # kept on the user's Profile row in Postgres
@@ -87,7 +89,7 @@ def _classifier_store(model, value_field):
 
 DOCUMENT_STORES = (
     _DocumentStore("folder_icon", MFolderIcon, "folder_title", BY_EITHER),
-    _DocumentStore("folder_auto_mark_read", MFolderAutoMarkRead, "folder_title", BY_EITHER),
+    _DocumentStore(FOLDER_AUTO_MARK_READ, MFolderAutoMarkRead, "folder_title", BY_EITHER),
     _DocumentStore("saved_search", MSavedSearch, "feed_id", BY_NAME, prefix="river:", identity=("query",)),
     _DocumentStore("dashboard_river", MDashboardRiver, "river_id", BY_NAME, prefix="river:"),
     _classifier_store(MClassifierTitle, "title"),
@@ -145,44 +147,53 @@ def plan_folder_state(user, path_changes, folders_before, folders_after):
 
 
 def write_folder_state(user, carried):
-    """Move every entry `carried` lists from its old key to its new one.
+    """Move every entry `carried` lists from its old key to its new one, and return the items of
+    `carried` whose entries it moved.
 
     An entry the user has changed since it was planned stays as it is, so `carried` can name a move
-    that never happened. revert_folder_state() skips those.
+    that never happened. The list returned leaves those out, and revert_folder_state() skips them.
     """
     records = _records(carried)
+    written = []
     for store in DOCUMENT_STORES:
         store_records = _store_records(records, store)
         if store_records:
-            _move_documents_by_record(store, user.pk, store_records, "old", "new")
-    _move_profile_by_record(user.pk, records, "old", "new")
+            _move_documents_by_record(store, user.pk, store_records, "old", "new", written)
+    written.extend(_move_profile_by_record(user.pk, records, "old", "new"))
     for record in _briefing_records(records):
-        _set_story_sources(user.pk, record["old"], record["new"])
+        if _set_story_sources(user.pk, record["old"], record["new"]):
+            written.append(record)
+    return written
 
 
 def carry_folder_state(user, path_changes, folders_before, folders_after):
-    """plan_folder_state() and write_folder_state() in one call. Returns `carried`."""
+    """plan_folder_state() and write_folder_state() in one call. Returns the items of `carried`
+    written."""
     carried = plan_folder_state(user, path_changes, folders_before, folders_after)
-    write_folder_state(user, carried)
-    return carried
+    return write_folder_state(user, carried)
 
 
-def revert_folder_state(user, carried):
-    """Put back every entry that `carried` lists, skipping any the user has changed since.
+def revert_folder_state(user, carried, reverted=None):
+    """Put back every entry that `carried` lists, skipping any the user has changed since, and
+    return the items of `carried` put back.
 
     An entry is skipped when it is not under its new key, as one whose move never happened is not,
     or when its old key holds another entry again. A document that a swap left parked on its own
     key when writing stopped partway goes back too. Stores are reverted in the reverse of the order
-    they were carried.
+    they were carried. Each item put back is added to `reverted`, when given, as soon as it is, so
+    a caller whose revert raises partway still knows what moved.
     """
+    reverted = [] if reverted is None else reverted
     records = _records(carried)
     for record in reversed(_briefing_records(records)):
-        _set_story_sources(user.pk, record["new"], record["old"])
-    _move_profile_by_record(user.pk, records, "new", "old")
+        if _set_story_sources(user.pk, record["new"], record["old"]):
+            reverted.append(record)
+    reverted.extend(_move_profile_by_record(user.pk, records, "new", "old"))
     for store in reversed(DOCUMENT_STORES):
         store_records = _store_records(records, store)
         if store_records:
-            _move_documents_by_record(store, user.pk, store_records, "new", "old")
+            _move_documents_by_record(store, user.pk, store_records, "new", "old", reverted)
+    return reverted
 
 
 def mongo_records(carried):
@@ -355,9 +366,14 @@ def _plan_documents(store, user_id, renames):
     ]
 
 
-def _move_documents_by_record(store, user_id, records, start, end):
+def _move_documents_by_record(store, user_id, records, start, end, moved):
     """Move each document `records` names from its `start` key ("old" or "new") to its `end` key,
-    if it is still under its `start` key or parked partway there."""
+    if it is still under its `start` key or parked partway there.
+
+    Adds to `moved` the record of each document that left its `start` key, including one a swap
+    left parked, which revert_folder_state() still finds, and does so even when a write raises.
+    A document already parked when this began is left out, since nothing here moved it off its key.
+    """
     start_keys = {str(record["id"]): record[start] for record in records}
     end_keys = {str(record["id"]): record[end] for record in records}
     parking_keys = {_parking_key(document_id) for document_id in start_keys}
@@ -366,7 +382,15 @@ def _move_documents_by_record(store, user_id, records, start, end):
         document_id = str(entry.document.pk)
         if document_id in start_keys and entry.key in (start_keys[document_id], _parking_key(document_id)):
             entry.target = end_keys[document_id]
-    _move_documents(store, user_id, entries)
+    try:
+        _move_documents(store, user_id, entries)
+    finally:
+        moved_ids = {
+            str(entry.document.pk)
+            for entry in entries
+            if entry.key != entry.source and entry.source == start_keys.get(str(entry.document.pk))
+        }
+        moved.extend(record for record in records if str(record["id"]) in moved_ids)
 
 
 def _plan_profile(user_id, renames):
@@ -384,23 +408,31 @@ def _plan_profile(user_id, renames):
 
 def _move_profile_by_record(user_id, records, start, end):
     """Rename the view settings and collapsed folders `records` name from their `start` key to
-    their `end` key. The profile row stays locked from the read to the save, so a preference
-    another request saves at the same moment waits for this one and is kept."""
+    their `end` key, and return the records of the renames made. The profile row stays locked from
+    the read to the save, so a preference another request saves at the same moment waits for this
+    one and is kept."""
     renames = {
         name: {record[start]: record[end] for record in records if record["store"] == name}
         for name in PROFILE_STORES
     }
     if not any(renames.values()):
-        return
+        return []
     with transaction.atomic():
         profile = Profile.objects.select_for_update().filter(user_id=user_id).first()
         if profile is None:
-            return
-        view_moves = _settled_renames(_decoded(profile.view_settings, dict), renames[VIEW_SETTINGS])
-        collapsed_moves = _settled_renames(
-            _decoded(profile.collapsed_folders, list), renames[COLLAPSED_FOLDERS]
-        )
-        _save_profile(profile, view_moves, collapsed_moves)
+            return []
+        moves = {
+            VIEW_SETTINGS: _settled_renames(_decoded(profile.view_settings, dict), renames[VIEW_SETTINGS]),
+            COLLAPSED_FOLDERS: _settled_renames(
+                _decoded(profile.collapsed_folders, list), renames[COLLAPSED_FOLDERS]
+            ),
+        }
+        _save_profile(profile, moves[VIEW_SETTINGS], moves[COLLAPSED_FOLDERS])
+    return [
+        record
+        for record in records
+        if record["store"] in PROFILE_STORES and moves[record["store"]].get(record[start]) == record[end]
+    ]
 
 
 def _settled_renames(keys, renames):

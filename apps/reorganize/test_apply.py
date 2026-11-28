@@ -13,8 +13,15 @@ from pymongo.collection import Collection
 from pymongo.errors import AutoReconnect
 
 from apps.analyzer.models import MClassifierTitle
+from apps.briefing.models import MBriefingPreferences
 from apps.profile.models import MSentEmail, Profile
-from apps.reader.models import MFolderIcon, UserSubscription, UserSubscriptionFolders
+from apps.reader.models import (
+    MFolderAutoMarkRead,
+    MFolderIcon,
+    UserSubscription,
+    UserSubscriptionFolders,
+)
+from apps.reorganize import apply, state
 from apps.reorganize.apply import apply_proposal, undo_proposal
 from apps.reorganize.models import MReorganizeLocks, MReorganizeProposal
 from apps.reorganize.plan import FolderTree, PlanError
@@ -62,6 +69,8 @@ class Test_ApplyProposal(TestCase):
             (MReorganizeProposal, "user_id"),
             (MReorganizeLocks, "user_id"),
             (MFolderIcon, "user_id"),
+            (MFolderAutoMarkRead, "user_id"),
+            (MBriefingPreferences, "user_id"),
             (MClassifierTitle, "user_id"),
             (MActivity, "user_id"),
             (MSentEmail, "receiver_user_id"),
@@ -117,6 +126,16 @@ class Test_ApplyProposal(TestCase):
     def skips(self, response):
         return {item["id"]: item["reason"] for item in response["result"]["skipped"]}
 
+    def subscription_saves_fail(self):
+        """Make every UserSubscription save, as muting and unmuting do, a statement Postgres refuses."""
+
+        def rejected_statement(subscription, **kwargs):
+            # Postgres refuses every statement after this one until the transaction rolls back.
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT 1 / 0")
+
+        return patch.object(UserSubscription, "save", rejected_statement)
+
     def test_a_plan_error_saves_nothing(self):
         icon = MFolderIcon.objects.create(user_id=self.user.pk, folder_title="Tech", icon_type="emoji")
         before = self.tree(self.user)
@@ -132,6 +151,25 @@ class Test_ApplyProposal(TestCase):
         self.assertEqual(stored.status, "ready")
         self.assertEqual(stored.undo, {})
         self.assertIsNone(stored.applied_date)
+
+    def test_a_backup_email_that_cannot_be_sent_leaves_the_proposal_ready_to_apply(self):
+        icon = MFolderIcon.objects.create(user_id=self.user.pk, folder_title="Tech", icon_type="emoji")
+        before = self.tree(self.user)
+        proposal = self.propose(self.user, ops=[op("op1", "rename", TECH, name="Gadgets")])
+
+        unreachable = ConnectionError("mail provider unreachable")
+        with patch.object(Profile, "send_opml_export_email", side_effect=unreachable):
+            with self.assertRaises(ConnectionError):
+                apply_proposal(self.user, proposal)
+
+        self.assertEqual(self.tree(self.user), before)
+        self.assertEqual(MFolderIcon.objects.get(id=icon.id).folder_title, "Tech")
+        stored = self.stored(proposal)
+        self.assertEqual((stored.status, stored.undo, stored.applied_date), ("ready", {}, None))
+
+        self.assertEqual(apply_proposal(self.user, stored)["code"], "applied")
+
+        self.assertEqual(MFolderIcon.objects.get(id=icon.id).folder_title, "Gadgets")
 
     def test_a_decision_saved_after_the_proposal_was_loaded_is_honored(self):
         proposal = self.propose(
@@ -443,13 +481,8 @@ class Test_ApplyProposal(TestCase):
             dead=[dead_site("d1", self.silent, "mute")],
         )
 
-        def rejected_statement(subscription, **kwargs):
-            # Postgres refuses every statement after this one until the transaction rolls back.
-            with connection.cursor() as cursor:
-                cursor.execute("SELECT 1 / 0")
-
         # The tree is saved and the folder settings have followed the rename when muting fails.
-        with patch.object(UserSubscription, "save", rejected_statement):
+        with self.subscription_saves_fail():
             with self.assertRaises(DatabaseError):
                 apply_proposal(self.user, proposal)
 
@@ -463,6 +496,104 @@ class Test_ApplyProposal(TestCase):
         self.assertEqual(self.tree(self.user), before)
         self.assertEqual(keys(), ("Tech", "Tech"))
         self.assertEqual(self.stored(proposal).status, "undone")
+
+    def test_a_lost_undo_record_puts_folder_settings_back_and_leaves_the_proposal_to_undo(self):
+        icon = MFolderIcon.objects.create(user_id=self.user.pk, folder_title="Tech", icon_type="emoji")
+        before = self.tree(self.user)
+        proposal = self.propose(
+            self.user,
+            ops=[op("op1", "rename", TECH, name="Gadgets")],
+            dead=[dead_site("d1", self.silent, "mute")],
+        )
+        record_undo = apply._record_undo
+        records = []
+
+        def lost_on_the_second(proposal_doc, **fields):
+            records.append(fields)
+            if len(records) == 2:
+                raise AutoReconnect("connection lost")
+            record_undo(proposal_doc, **fields)
+
+        # The second record is saved once the tree, the folder settings and the mutes are written.
+        with patch.object(apply, "_record_undo", side_effect=lost_on_the_second):
+            with self.assertRaises(AutoReconnect):
+                apply_proposal(self.user, proposal)
+
+        self.assertEqual(MFolderIcon.objects.get(id=icon.id).folder_title, "Tech")
+        self.assertEqual(self.tree(self.user), before)
+        self.assertTrue(self.is_active(self.silent))
+        self.assertEqual(self.stored(proposal).status, "applying")
+
+        self.assertEqual(undo_proposal(self.user, self.stored(proposal))["code"], "undone")
+
+        self.assertEqual(self.tree(self.user), before)
+        self.assertEqual(MFolderIcon.objects.get(id=icon.id).folder_title, "Tech")
+        self.assertTrue(self.is_active(self.silent))
+
+    def test_an_undo_that_fails_partway_leaves_the_reorganization_whole_and_can_be_tried_again(self):
+        icon = MFolderIcon.objects.create(user_id=self.user.pk, folder_title="Tech", icon_type="emoji")
+        # A folder rule moves under the classifier lock in apps/analyzer/models.py, a Postgres query.
+        rule = MClassifierTitle.objects.create(
+            user_id=self.user.pk,
+            feed_id=0,
+            social_user_id=0,
+            scope="folder",
+            folder_name="Tech",
+            score=1,
+            title="gadgets",
+        )
+
+        def keys():
+            return (
+                MFolderIcon.objects.get(id=icon.id).folder_title,
+                MClassifierTitle.objects.get(id=rule.id).folder_name,
+            )
+
+        before = self.tree(self.user)
+        proposal = self.propose(
+            self.user,
+            ops=[op("op1", "rename", TECH, name="Gadgets")],
+            dead=[dead_site("d1", self.silent, "mute")],
+        )
+        apply_proposal(self.user, proposal)
+        applied = self.tree(self.user)
+
+        # The tree and the folder settings are already put back when unmuting fails.
+        with self.subscription_saves_fail():
+            with self.assertRaises(DatabaseError):
+                undo_proposal(self.user, self.stored(proposal))
+
+        self.assertEqual(self.tree(self.user), applied)
+        self.assertEqual(keys(), ("Gadgets", "Gadgets"))
+        self.assertFalse(self.is_active(self.silent))
+        self.assertEqual(self.stored(proposal).status, "applied")
+
+        self.assertEqual(undo_proposal(self.user, self.stored(proposal))["code"], "undone")
+
+        self.assertEqual(self.tree(self.user), before)
+        self.assertEqual(keys(), ("Tech", "Tech"))
+        self.assertTrue(self.is_active(self.silent))
+
+    def story_sources(self):
+        return MBriefingPreferences.objects.get(user_id=self.user.pk).story_sources
+
+    def test_undo_leaves_a_setting_the_user_changed_before_the_apply_reached_it(self):
+        MBriefingPreferences.objects.create(user_id=self.user.pk, story_sources="folder:Tech")
+        proposal = self.propose(self.user, ops=[op("op1", "rename", TECH, name="Gadgets")])
+
+        def user_picks_gadgets_first(user, carried):
+            # Another request sets the briefing to read Gadgets after the apply worked out its moves.
+            MBriefingPreferences.objects(user_id=user.pk).update_one(set__story_sources="folder:Gadgets")
+            return state.write_folder_state(user, carried)
+
+        with patch.object(apply, "write_folder_state", side_effect=user_picks_gadgets_first):
+            self.assertEqual(apply_proposal(self.user, proposal)["code"], "applied")
+
+        self.assertEqual(self.story_sources(), "folder:Gadgets")
+
+        self.assertEqual(undo_proposal(self.user, self.stored(proposal))["code"], "undone")
+
+        self.assertEqual(self.story_sources(), "folder:Gadgets")
 
     def swap_people_and_places(self):
         """A proposal that swaps the names of Blogs > People and Travel > Places, which each have an
@@ -536,6 +667,21 @@ class Test_ApplyProposal(TestCase):
         self.assertEqual(self.icon_names(icons), {"People": "People", "Places": "Places"})
         self.assertEqual(self.tree(self.user), before)
 
+    def test_a_failed_undo_of_a_failed_apply_moves_forward_only_what_it_put_back(self):
+        icons, proposal = self.swap_people_and_places()
+        before = self.tree(self.user)
+        # The apply stops partway and puts both icons back, so its undo finds nothing to put back.
+        with self.folder_icon_writes_fail(lambda count: count == 2):
+            with self.assertRaises(AutoReconnect):
+                apply_proposal(self.user, proposal)
+
+        with patch.object(apply, "_unmute", side_effect=DatabaseError("connection lost")):
+            with self.assertRaises(DatabaseError):
+                undo_proposal(self.user, self.stored(proposal))
+
+        self.assertEqual(self.icon_names(icons), {"People": "People", "Places": "Places"})
+        self.assertEqual(self.tree(self.user), before)
+
     def needs_recount(self):
         return set(
             UserSubscription.objects.filter(user=self.user, needs_unread_recalc=True).values_list(
@@ -553,6 +699,58 @@ class Test_ApplyProposal(TestCase):
 
         apply_proposal(self.user, proposal)
 
+        self.assertEqual(self.needs_recount(), {self.gadgets, self.silent})
+        UserSubscription.objects.filter(user=self.user).update(needs_unread_recalc=False)
+
+        undo_proposal(self.user, proposal)
+
+        self.assertEqual(self.needs_recount(), {self.gadgets, self.silent})
+
+    def test_a_site_whose_two_folders_change_order_has_its_unread_count_recalculated(self):
+        # Gadgets sits in Tech and Blogs. Tech is renamed, Old takes its name and Gadgets is filed
+        # into Old, so Gadgets sits in folders with the same names but Blogs now comes first.
+        self.set_tree(
+            self.user,
+            [{"Tech": [self.gadgets]}, {"Blogs": [self.gadgets, self.essays]}, {"Old": [self.silent]}],
+        )
+        proposal = self.propose(
+            self.user,
+            ops=[op("op1", "rename", "e0", name="Gear"), op("op2", "rename", "e2", name="Tech")],
+            moves=[move("m1", self.gadgets, "e0", "e2")],
+        )
+        UserSubscription.objects.filter(user=self.user).update(needs_unread_recalc=False)
+
+        apply_proposal(self.user, proposal)
+
+        self.assertEqual(
+            self.tree(self.user),
+            [{"Gear": []}, {"Blogs": [self.gadgets, self.essays]}, {"Tech": [self.silent, self.gadgets]}],
+        )
+        self.assertEqual(self.needs_recount(), {self.gadgets, self.silent})
+        UserSubscription.objects.filter(user=self.user).update(needs_unread_recalc=False)
+
+        undo_proposal(self.user, proposal)
+
+        self.assertEqual(self.needs_recount(), {self.gadgets, self.silent})
+
+    def test_a_site_whose_folder_lost_its_auto_mark_read_setting_has_its_unread_count_recalculated(self):
+        # Tech's setting follows Tech to its new name, Gear, while Gadgets is filed into Old, which
+        # takes the name Tech. Gadgets still sits in a folder named Tech, now without the setting.
+        MFolderAutoMarkRead.objects.create(user_id=self.user.pk, folder_title="Tech", auto_mark_read_days=7)
+        self.set_tree(self.user, [{"Tech": [self.gadgets]}, {"Old": [self.silent]}])
+        proposal = self.propose(
+            self.user,
+            ops=[op("op1", "rename", "e0", name="Gear"), op("op2", "rename", "e1", name="Tech")],
+            moves=[move("m1", self.gadgets, "e0", "e1")],
+        )
+        UserSubscription.objects.filter(user=self.user).update(needs_unread_recalc=False)
+
+        apply_proposal(self.user, proposal)
+
+        self.assertEqual(self.tree(self.user), [{"Gear": []}, {"Tech": [self.silent, self.gadgets]}])
+        self.assertEqual(
+            list(MFolderAutoMarkRead.objects(user_id=self.user.pk).scalar("folder_title")), ["Gear"]
+        )
         self.assertEqual(self.needs_recount(), {self.gadgets, self.silent})
         UserSubscription.objects.filter(user=self.user).update(needs_unread_recalc=False)
 
