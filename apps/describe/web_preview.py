@@ -111,7 +111,8 @@ def preview_site(url):
     if feed:
         return {"feed": feed}
 
-    addresses = find_feed_addresses(url)
+    discovery = Discovery()
+    addresses = find_feed_addresses(url, discovery)
     if not addresses:
         return None
     address = safe_http_url(addresses[0])
@@ -122,7 +123,7 @@ def preview_site(url):
     if feed:
         return {"feed": feed}
 
-    body = fetch_feed_body(address)
+    body = fetch_feed_body(address, discovery.headers)
     if not body:
         return None
 
@@ -151,12 +152,18 @@ def preview_site(url):
     }
 
 
-def fetch_feed_body(address):
-    """The first MAX_FEED_BYTES of a feed, or None when it cannot be fetched or does not answer 200."""
+def fetch_feed_body(address, headers):
+    """The first MAX_FEED_BYTES of a feed, or None when it cannot be fetched or does not answer with a 2xx.
+
+    `headers` are the ones discovery found the site answers to (Discovery.headers), so a site that
+    refused the finder's User-Agent is asked without one here too. Any 2xx is read because discovery
+    took the feed whatever its status, and a 206 can carry the whole feed.
+    """
     response, body = read_response(
         address,
         deadline=time.monotonic() + FEED_READ_SECONDS,
-        should_read=lambda response: response.status_code == 200,
+        headers=headers,
+        should_read=lambda response: 200 <= response.status_code < 300,
     )
     return body
 
@@ -306,7 +313,7 @@ def existing_feed(address):
     return duplicate.feed if duplicate else None
 
 
-def find_feed_addresses(url):
+def find_feed_addresses(url, discovery):
     """The site's feed address as a one-item list, or [] when none turns up within the limits.
 
     This follows utils/feedfinder_forman.py find_feeds (the page itself, then its
@@ -315,9 +322,9 @@ def find_feed_addresses(url):
     starts or keeps reading once DISCOVERY_SECONDS have passed. It runs in the
     caller's thread, so when it returns nothing is still downloading. find_feeds
     buffers whole responses, and under utils/feed_functions.py timelimit it kept
-    fetching in a daemon thread after the search had moved on.
+    fetching in a daemon thread after the search had moved on. `discovery` is left
+    knowing how the site must be asked (Discovery.headers) for the feed fetch after.
     """
-    discovery = Discovery()
     finder = feedfinder_forman.FeedFinder()
     url = feedfinder_forman.coerce_url(url)
     page, page_url = discovery.read_text(url, MAX_FEED_BYTES)
@@ -339,6 +346,11 @@ class Discovery:
         self.deadline = time.monotonic() + DISCOVERY_SECONDS
         self.requests_left = DISCOVERY_REQUESTS
         self.user_agent_refused = False
+
+    @property
+    def headers(self):
+        """The headers the site answers to: the finder's, or none at all once it refused the finder's."""
+        return NO_USER_AGENT_HEADERS if self.user_agent_refused else DISCOVERY_HEADERS
 
     def read_text(self, url, max_bytes):
         """(text, final URL) for the start of the document at `url`, whatever status it came with.

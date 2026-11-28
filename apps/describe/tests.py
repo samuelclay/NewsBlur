@@ -868,7 +868,9 @@ class Test_DescribeWebPreview(TestCase):
 
         response = Endless()
         with patch.object(web_preview, "safe_requests_get", return_value=response) as fetch:
-            body = web_preview.fetch_feed_body("https://endless.example.com/feed.xml")
+            body = web_preview.fetch_feed_body(
+                "https://endless.example.com/feed.xml", web_preview.DISCOVERY_HEADERS
+            )
         self.assertTrue(fetch.call_args.kwargs["stream"])
         self.assertEqual(len(body), web_preview.MAX_FEED_BYTES)
         self.assertLessEqual(sum(chunks_read), web_preview.MAX_FEED_BYTES + 64 * 1024)
@@ -980,7 +982,8 @@ class Test_DescribeFeedDiscovery(TestCase):
     Each request moves a fake clock forward by `seconds_per_request`, each chunk read by `seconds_per_chunk`.
     A page is served 200 unless `statuses` says otherwise, and with `refuse_user_agent` every request that
     sends a User-Agent gets the short 403 nu.nl gives "NewsBlur Feed Finder". With `empty_for_user_agent`
-    those requests get a 200 with an empty body instead. An address with no page is an empty 404.
+    those requests get a 200 with an empty body instead. An address with no page is an empty 404. As with
+    real requests, a request sends requests' own User-Agent unless its headers set one or set it to None.
     """
 
     LINKED_PAGE = (
@@ -997,6 +1000,7 @@ class Test_DescribeFeedDiscovery(TestCase):
         self.empty_for_user_agent = False
         self.started = []
         self.requested = []
+        self.user_agents = []
         self.bytes_served = 0
         self.bytes_by_url = {}
         self.clock = 0.0
@@ -1004,8 +1008,10 @@ class Test_DescribeFeedDiscovery(TestCase):
         self.seconds_per_chunk = 0
 
     def serve(self, method, url, **kwargs):
+        user_agent = (kwargs.get("headers") or {}).get("User-Agent", requests.utils.default_user_agent())
         self.started.append(self.clock)
         self.requested.append(url)
+        self.user_agents.append(user_agent)
         self.clock += self.seconds_per_request
         response = requests.Response()
         response.url = url
@@ -1015,10 +1021,10 @@ class Test_DescribeFeedDiscovery(TestCase):
             response.status_code = 302
             response.headers["Location"] = self.redirects[url]
             head, filler = b"", 0
-        elif self.refuse_user_agent and (kwargs.get("headers") or {}).get("User-Agent"):
+        elif self.refuse_user_agent and user_agent:
             response.status_code = 403
             head, filler = b"<html><body>Forbidden</body></html>", 0
-        elif self.empty_for_user_agent and (kwargs.get("headers") or {}).get("User-Agent"):
+        elif self.empty_for_user_agent and user_agent:
             response.status_code = 200
             head, filler = b"", 0
         else:
@@ -1038,11 +1044,15 @@ class Test_DescribeFeedDiscovery(TestCase):
             return web_preview.preview_site(url)
 
     def test_a_page_that_links_its_feed_is_previewed_through_that_feed(self):
+        from apps.describe import web_preview
+
         self.pages["https://brandnew.example.com/"] = (self.LINKED_PAGE, 0)
         self.pages["https://brandnew.example.com/feed.xml"] = (Test_DescribeWebPreview.FEED_XML, 0)
         preview = self.preview("https://brandnew.example.com/")
         self.assertEqual(preview["feed_address"], "https://brandnew.example.com/feed.xml")
         self.assertEqual(preview["feed_title"], "Brand New Blog")
+        # The feed is fetched as the finder that found it, not with requests' own User-Agent.
+        self.assertEqual(set(self.user_agents), {web_preview.DISCOVERY_HEADERS["User-Agent"]})
 
     def test_a_huge_page_is_read_no_further_than_the_byte_limit(self):
         from apps.describe import web_preview
@@ -1071,13 +1081,15 @@ class Test_DescribeFeedDiscovery(TestCase):
         self.assertLessEqual(self.clock, web_preview.DISCOVERY_SECONDS + self.seconds_per_chunk)
         self.assertEqual(len(self.started), 1)
 
-    def test_a_page_answered_with_an_error_status_is_still_searched_for_its_feed(self):
+    def test_a_page_or_feed_answered_with_an_unusual_status_is_still_read(self):
         # smbc-comics.com answers its homepage with a 500 and kalzumeus.com with a 206, each with the whole page.
-        for status in (500, 206):
-            with self.subTest(status=status):
-                self.pages["https://comic.example.com/"] = (self.LINKED_PAGE, 0)
-                self.statuses["https://comic.example.com/"] = status
-                self.pages["https://comic.example.com/feed.xml"] = (Test_DescribeWebPreview.FEED_XML, 0)
+        # A feed can come with a 206 and the whole feed the same way.
+        self.pages["https://comic.example.com/"] = (self.LINKED_PAGE, 0)
+        self.pages["https://comic.example.com/feed.xml"] = (Test_DescribeWebPreview.FEED_XML, 0)
+        for page_status, feed_status in ((500, 200), (206, 200), (200, 206)):
+            with self.subTest(page_status=page_status, feed_status=feed_status):
+                self.statuses["https://comic.example.com/"] = page_status
+                self.statuses["https://comic.example.com/feed.xml"] = feed_status
                 preview = self.preview("https://comic.example.com/") or {}
                 self.assertEqual(preview.get("feed_address"), "https://comic.example.com/feed.xml")
 
@@ -1284,7 +1296,7 @@ class Test_DescribeTricklingSite(TestCase):
         with patch("utils.url_safety.validate_public_url", side_effect=lambda url: url), patch.object(
             web_preview, "FEED_READ_SECONDS", 1
         ):
-            body = web_preview.fetch_feed_body(url)
+            body = web_preview.fetch_feed_body(url, web_preview.DISCOVERY_HEADERS)
         return body, time.monotonic() - started
 
     def test_a_feed_that_trickles_bytes_is_cut_off_at_the_deadline(self):
