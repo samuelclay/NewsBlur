@@ -7,6 +7,7 @@ import datetime
 import itertools
 import json
 import threading
+import time
 from unittest.mock import patch
 
 import redis
@@ -718,6 +719,49 @@ class Test_Batches(GenerateTestCase):
         late_worker[0].join(timeout=10)
 
         self.assertEqual(self.recorded_costs(), [(7000, 700)])
+
+    def test_the_wait_for_a_call_that_never_answers_ends_at_the_deadline(self):
+        # The one test here that waits in real time, for the quarter second the run has left.
+        time_left = 0.25
+        release, answered = threading.Event(), threading.Event()
+        late_worker = []
+        sent_at = []
+
+        def design():
+            late_worker.append(threading.current_thread())
+            release.wait(timeout=10)
+            answered.set()
+            return answer({"targets": []})
+
+        def clock():
+            # The design call is sent with plenty of time. From then on the clock runs in real
+            # time with `time_left` to go, so the run starts waiting with time left and no call
+            # ever wakes it.
+            if not sent_at:
+                sent_at.append(time.monotonic())
+                return 0
+            return self.DEADLINE - time_left + (time.monotonic() - sent_at[0])
+
+        began = time.monotonic()
+        result = generate_proposal(
+            self.user,
+            "reorganize",
+            False,
+            "",
+            NO_LOCKS,
+            model_call=FakeModel(design=design),
+            deadline=self.DEADLINE,
+            clock=clock,
+        )
+        waited = time.monotonic() - began
+
+        self.assertEqual(result, {"code": generate.MODEL_FAILED})
+        self.assertFalse(answered.is_set())
+        self.assertGreaterEqual(waited, time_left)
+        self.assertLess(waited, 5)
+
+        release.set()
+        late_worker[0].join(timeout=10)
 
     def test_run_fails_when_more_than_half_the_batches_are_declined(self):
         model = FakeModel(assign=self.answer_batches(["refusal", "refusal", "max_tokens"]))

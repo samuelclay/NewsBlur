@@ -430,8 +430,11 @@ class _Run:
 
         The wait for the calls out ends at the deadline, however their requests are going, since the
         timeouts call_limits() gives them bound each read and write of a request but not its whole
-        length. A call still out then keeps its worker thread until its request ends, and nothing
-        waits for that: its answer is never read, and call() records its usage when it returns.
+        length. Answers already back when the run stops waiting are kept, even one that came back
+        just after the deadline, since the deadline bounds the waiting and an answer that is back
+        takes no time to use. A call still out then keeps its worker thread until its request ends,
+        and nothing waits for that: its answer is never read, and call() records its usage when it
+        returns.
 
         A call that raises fails the run as soon as it is seen: the requests not yet sent never
         are, and the calls still out are not waited for.
