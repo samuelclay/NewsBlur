@@ -5,6 +5,7 @@ Every test drives generate_proposal() with a stand-in for the model and real dat
 
 import datetime
 import json
+import threading
 from unittest.mock import patch
 
 import redis
@@ -45,7 +46,11 @@ def month_of(date):
 
 class FakeModel:
     """Stands in for the model. The design call gets design(), each assign call gets assign(feed_ids)
-    for the ids of the sites in its batch, and every call is recorded."""
+    for the ids of the sites in its batch, and every call is recorded.
+
+    Assign calls come from several threads at once (generate.ASSIGN_WORKERS), so they are recorded
+    in the order they arrive, and an assign handler that answers by batch should tell the batch by
+    its feed ids rather than by how many calls came before it."""
 
     def __init__(self, design=None, assign=None):
         self.design = design or (lambda: answer({"targets": []}))
@@ -245,7 +250,13 @@ class Test_WhatTheModelSees(GenerateTestCase):
             feed_link="https://linked-blog.example.org/archive/ISSUE77?ref=REFCODE5",
             feed_address="https://linked-blog.example.org/rss?token=FEEDTOKEN3",
         )
-        self.set_tree([{"Tech": [private, linked]}])
+        # A site link saved relative to its feed, whose first segment is a token.
+        relative = self.add_site("Relative Link")
+        Feed.objects.filter(pk=relative).update(
+            feed_link="RELTOKEN4/archive",
+            feed_address="https://relative-link.example.net/feed.xml",
+        )
+        self.set_tree([{"Tech": [private, linked, relative]}])
         model = FakeModel(design=lambda: answer({"targets": [target("t1", "Tech", continues=["e0"])]}))
 
         self.generate("reorganize", model)
@@ -253,12 +264,14 @@ class Test_WhatTheModelSees(GenerateTestCase):
         digests = model.digests()
         self.assertEqual(digests[private]["address"], "feeds.example.com")
         self.assertEqual(digests[linked]["address"], "linked-blog.example.org")
+        self.assertEqual(digests[relative]["address"], "relative-link.example.net")
         everything = "\n".join(call["text"] for call in model.calls)
         self.assertTrue(any(call["designs"] for call in model.calls))
         for secret in ("alice42", "s3cr3tpw", "8443", "private/", "TOKEN123", "QUERY9", "FRAG7"):
             self.assertNotIn(secret, everything)
         for secret in ("archive/", "ISSUE77", "REFCODE5", "FEEDTOKEN3"):
             self.assertNotIn(secret, everything)
+        self.assertNotIn("reltoken4", everything.lower())
 
     def test_site_only_in_a_skip_folder_never_reaches_the_model(self):
         hidden = self.add_site("Hidden Diary", domain="hidden-diary.example.com", failing=True)
@@ -419,15 +432,18 @@ class Test_Batches(GenerateTestCase):
         self.site_ids = self.add_sites(4 * generate.ASSIGN_BATCH_SIZE + 10)
         self.set_tree([{"Inbox": self.site_ids}, {"Sorted": []}])
 
+    def batch_of(self, feed_ids):
+        """The index of the batch holding `feed_ids`, counting batches in the order of the sites."""
+        return self.site_ids.index(feed_ids[0]) // generate.ASSIGN_BATCH_SIZE
+
     def answer_batches(self, declines):
-        """An assign handler that gives the stop reasons in `declines` to the first batches, in the
-        order they are sent, and files every site of every other batch into Sorted."""
-        self.sent_batches = []
+        """An assign handler that gives the stop reasons in `declines` to the first batches, and
+        files every site of every other batch into Sorted."""
 
         def handler(feed_ids):
-            self.sent_batches.append(feed_ids)
-            if len(self.sent_batches) <= len(declines):
-                return declined(declines[len(self.sent_batches) - 1])
+            batch = self.batch_of(feed_ids)
+            if batch < len(declines):
+                return declined(declines[batch])
             return answer({"assignments": [assign(feed_id, "e1") for feed_id in feed_ids]})
 
         return handler
@@ -439,9 +455,44 @@ class Test_Batches(GenerateTestCase):
 
         self.assertEqual(result["code"], generate.READY)
         self.assertEqual(result["stats"]["skipped_batches"], 2)
-        skipped = set(self.sent_batches[0] + self.sent_batches[1])
+        skipped = set(self.site_ids[: 2 * generate.ASSIGN_BATCH_SIZE])
         moved = {feed_id for feed_id, _, _ in moves_of(result["proposal"])}
         self.assertEqual(moved, set(self.site_ids) - skipped)
+
+    def test_batches_are_asked_at_once_and_their_answers_taken_in_batch_order(self):
+        others_answered = threading.Event()
+        answered = []
+        lock = threading.Lock()
+
+        def handler(feed_ids):
+            batch = self.batch_of(feed_ids)
+            if batch == 0:
+                # The first batch answers once the four after it have, which only calls made at
+                # the same time allow before the wait runs out.
+                others_answered.wait(timeout=10)
+            with lock:
+                answered.append(batch)
+                if len(answered) == 4:
+                    others_answered.set()
+            return answer({"assignments": [assign(feed_id, "e1") for feed_id in feed_ids]})
+
+        result = self.generate("tidy", FakeModel(assign=handler))
+
+        self.assertEqual(answered[-1], 0)
+        self.assertEqual([entry["feed_id"] for entry in result["answer"]["assignments"]], self.site_ids)
+        self.assertEqual([feed_id for feed_id, _, _ in moves_of(result["proposal"])], self.site_ids)
+
+    def test_a_run_that_raises_still_records_what_its_calls_cost(self):
+        def broken(feed_ids):
+            raise ValueError("unexpected answer object")
+
+        with self.assertRaises(ValueError):
+            self.generate("reorganize", FakeModel(assign=broken))
+
+        # Only the design call answered before the assign calls raised.
+        records = self.new_cost_records()
+        self.assertEqual(len(records), 1)
+        self.assertEqual((records[0].input_tokens, records[0].output_tokens), (100, 10))
 
     def test_run_fails_when_more_than_half_the_batches_are_declined(self):
         model = FakeModel(assign=self.answer_batches(["refusal", "refusal", "max_tokens"]))

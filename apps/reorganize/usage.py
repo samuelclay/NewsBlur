@@ -1,12 +1,15 @@
 """How often an account may ask for a reorganization proposal, and whether it may apply one.
 
 Anyone may ask for a proposal and review it. Applying one needs Premium Archive or Premium Pro,
-which apps/reorganize/apply.py enforces. An account without Premium Archive gets MONTHLY_RUNS runs
-per calendar month in its own time zone. Premium Archive and Pro have no monthly limit, only a cap
-of DAILY_RUNS runs in any 24 hours. A user has one run working at a time.
+which apps/reorganize/apply.py enforces. Every account has a cap of DAILY_RUNS runs in any 24
+hours. An account without Premium Archive also gets only MONTHLY_RUNS runs per calendar month in its
+own time zone, and Premium Archive and Pro have no monthly limit. A user has one run working at a
+time.
 
-Runs are counted from the MReorganizeProposal documents by created_date. A run counts unless it
-failed, so a failed run never uses up an allowance. Every date here is naive UTC, as the documents
+Runs are counted from the MReorganizeProposal documents by created_date. Every run that asked the
+model counts toward the DAILY_RUNS cap, failed or not, since its calls cost the same either way. A
+run that failed before asking it anything (UNCOUNTED_ERRORS) counts toward nothing. The monthly
+allowance is used only by a run that did not fail. Every date here is naive UTC, as the documents
 store them.
 
 A revision of a proposal is a run too. It counts toward the DAILY_RUNS cap, but never as an
@@ -18,8 +21,10 @@ REVISIONS_WITHOUT_ARCHIVE times without.
 import datetime
 
 import pytz
+from mongoengine.queryset.visitor import Q
 from pymongo import ReadPreference
 
+from apps.reorganize.generate import NO_API_KEY, NOTHING_TO_ORGANIZE
 from apps.reorganize.models import FAILED, WORKING, MReorganizeProposal
 
 MONTHLY_RUNS = 1
@@ -30,11 +35,13 @@ DAY = datetime.timedelta(hours=24)
 # The task's time limit in apps/reorganize/tasks.py ends every run well before this, so a run still
 # working after it was left behind by a worker that went away.
 STALE_AFTER = datetime.timedelta(minutes=20)
+# The errors generate_proposal() in apps/reorganize/generate.py fails with before calling the model.
+UNCOUNTED_ERRORS = (NO_API_KEY, NOTHING_TO_ORGANIZE)
 
 # Refusals from can_start().
 ALREADY_RUNNING = "already_running"  # another run for this user is still working
 MONTHLY_LIMIT = "monthly_limit"  # an account without Premium Archive has had this month's run
-DAILY_CAP = "daily_cap"  # Premium Archive or Pro has made DAILY_RUNS runs in the last 24 hours
+DAILY_CAP = "daily_cap"  # the account has made DAILY_RUNS runs in the last 24 hours
 
 # The error a stale run is failed with.
 STALLED = "stalled"
@@ -60,9 +67,8 @@ def can_start(user, revision=False):
     _fail_stale_runs(user.pk, now)
     if _is_running(user.pk):
         return {"allowed": False, "code": ALREADY_RUNNING, "next_date": None}
-    window = _window(user, now)
-    if revision and window["period"] == MONTH:
-        return {"allowed": True}
+    # A revision never uses the monthly run, so only the 24 hours limit it.
+    window = _day_window(user.pk, now) if revision else _window(user, now)
     if window["remaining"] == 0:
         code = MONTHLY_LIMIT if window["period"] == MONTH else DAILY_CAP
         return {"allowed": False, "code": code, "next_date": window["next_date"]}
@@ -74,8 +80,9 @@ def limits(user):
 
     Returns {"can_apply": whether the user may apply a proposal, "period": MONTH or ROLLING_DAY,
     "limit": runs allowed in it, "remaining": runs left in it, "next_date", "running": whether a run
-    is working}. For MONTH, next_date is when the month resets. For ROLLING_DAY it is when the next
-    run counted now stops counting, or None if no run counts.
+    is working}. The period is ROLLING_DAY with Premium Archive or Pro, and MONTH without unless the
+    24 hours are used up and the month is not. For MONTH, next_date is when the month resets. For
+    ROLLING_DAY it is when the next run counted now stops counting, or None if no run counts.
     """
     now = clock()
     _fail_stale_runs(user.pk, now)
@@ -83,18 +90,34 @@ def limits(user):
 
 
 def _window(user, now):
+    """The window that limits a new run now. With both used up, the one that stays used up longer."""
+    day = _day_window(user.pk, now)
     if _has_archive(user):
-        dates = _run_dates(user.pk, created_date__gt=now - DAY)
-        next_date = dates[max(0, len(dates) - DAILY_RUNS)] + DAY if dates else None
-        return {
-            "period": ROLLING_DAY,
-            "limit": DAILY_RUNS,
-            "remaining": max(0, DAILY_RUNS - len(dates)),
-            "next_date": next_date,
-        }
+        return day
+    month = _month_window(user, now)
+    if day["remaining"] == 0 and (month["remaining"] > 0 or day["next_date"] > month["next_date"]):
+        return day
+    return month
 
+
+def _day_window(user_id, now):
+    dates = _run_dates(
+        user_id, Q(status__ne=FAILED) | Q(error__nin=UNCOUNTED_ERRORS), created_date__gt=now - DAY
+    )
+    next_date = dates[max(0, len(dates) - DAILY_RUNS)] + DAY if dates else None
+    return {
+        "period": ROLLING_DAY,
+        "limit": DAILY_RUNS,
+        "remaining": max(0, DAILY_RUNS - len(dates)),
+        "next_date": next_date,
+    }
+
+
+def _month_window(user, now):
     start, end = _calendar_month(user, now)
-    dates = _run_dates(user.pk, revises__exists=False, created_date__gte=start, created_date__lt=end)
+    dates = _run_dates(
+        user.pk, Q(status__ne=FAILED), revises__exists=False, created_date__gte=start, created_date__lt=end
+    )
     return {
         "period": MONTH,
         "limit": MONTHLY_RUNS,
@@ -112,10 +135,10 @@ def _has_archive(user):
     return bool(user.profile.is_archive or user.profile.is_pro)
 
 
-def _run_dates(user_id, **date_range):
-    """The created dates of the user's counted runs in `date_range`, oldest first."""
+def _run_dates(user_id, counted, **date_range):
+    """The created dates of the user's runs in `date_range` that match `counted`, oldest first."""
     return list(
-        MReorganizeProposal.objects(user_id=user_id, status__ne=FAILED, **date_range)
+        MReorganizeProposal.objects(counted, user_id=user_id, **date_range)
         .read_preference(ReadPreference.PRIMARY)
         .order_by("created_date")
         .scalar("created_date")

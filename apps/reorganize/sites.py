@@ -244,13 +244,14 @@ def _address(feed):
 
 
 def _hostname(address):
+    """The hostname of an absolute http or https address, or None. Anything else, such as a link
+    relative to the feed, has no hostname to read, and its first segment can be part of a path."""
     if not isinstance(address, str) or not address.strip():
         return None
     try:
         parts = urlsplit(address.strip())
-        # An address saved without a scheme, such as "example.com/feed", still names its host first.
-        if not parts.scheme and not parts.netloc:
-            parts = urlsplit("//" + address.strip())
+        if parts.scheme not in ("http", "https") or not parts.netloc:
+            return None
         return parts.hostname
     except ValueError:
         return None

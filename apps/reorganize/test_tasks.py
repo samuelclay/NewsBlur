@@ -288,6 +288,35 @@ class Test_Limits(TasksTestCase):
         with self.at(reopens + datetime.timedelta(seconds=1)):
             self.assertEqual(self.start()["code"], tasks.STARTED)
 
+    def test_failed_runs_that_asked_the_model_use_up_the_daily_cap_on_every_plan(self):
+        design = self.model.design
+        first = datetime.datetime(2026, 11, 10, 12, 0)
+        for archive in (True, False):
+            with self.subTest(archive=archive):
+                MReorganizeProposal.objects(user_id=self.user.pk).delete()
+                self.set_plan(archive=archive)
+                # A run that failed before asking the model anything counts toward nothing.
+                with override_settings(ANTHROPIC_API_KEY=""), self.at(first):
+                    self.assertEqual(self.run_one().error, generate.NO_API_KEY)
+                self.model.design = lambda: declined()
+                for minute in range(1, usage.DAILY_RUNS + 1):
+                    with self.at(first + datetime.timedelta(minutes=minute)):
+                        self.assertEqual(self.run_one().error, generate.MODEL_DECLINED)
+                with self.at(first + datetime.timedelta(hours=23)):
+                    refusal = self.start()
+                    limits = usage.limits(self.user)
+
+                reopens = first + datetime.timedelta(minutes=1) + usage.DAY
+                self.assertEqual(refusal, {"code": usage.DAILY_CAP, "next_date": reopens})
+                self.assertEqual(
+                    (limits["period"], limits["limit"], limits["remaining"], limits["next_date"]),
+                    (usage.ROLLING_DAY, usage.DAILY_RUNS, 0, reopens),
+                )
+                # None of the failed runs used up the month's proposal of an account without Archive.
+                self.model.design = design
+                with self.at(reopens + datetime.timedelta(seconds=1)):
+                    self.assertEqual(self.run_one().status, READY)
+
     def test_second_start_while_one_is_working_is_refused(self):
         began = datetime.datetime(2026, 11, 10, 12, 0)
         with self.at(began):

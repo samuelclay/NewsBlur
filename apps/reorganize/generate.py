@@ -3,8 +3,10 @@
 generate_proposal() shows the model only what model_view() in apps/reorganize/derive.py allows,
 described by apps/reorganize/sites.py. Unless the level is "tidy", which files sites into the folders
 the user already has, a design call first decides the folders. Assign calls then file the sites into
-them, ASSIGN_BATCH_SIZE at a time. derive.build_proposal() turns the answer, with the dead sites
-sites.py finds by rule, into a proposal for apps/reorganize/plan.py.
+them, ASSIGN_BATCH_SIZE at a time, with ASSIGN_WORKERS calls out at once. Their answers are taken
+in batch order whatever order they arrive in, so the same answers always make the same proposal.
+derive.build_proposal() turns the answer, with the dead sites sites.py finds by rule, into a
+proposal for apps/reorganize/plan.py.
 
 A revision runs the same way, and every call is told what the reader asks to change. The design
 call also sees the targets it designed before and changes them only as far as the request needs.
@@ -13,6 +15,8 @@ Every outcome is a return value: {"code": READY, ...} or {"code": one of the fai
 """
 
 import json
+import threading
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import anthropic
 from django.conf import settings
@@ -34,6 +38,9 @@ MODEL_DECLINED = "model_declined"  # the model declined or ran out of room befor
 MODEL_FAILED = "model_failed"  # the call failed, or the answer was not in the expected shape
 
 ASSIGN_BATCH_SIZE = 80
+# Assign calls out at once. One after another, a large account's batches outlast the task's
+# TIME_LIMIT in apps/reorganize/tasks.py.
+ASSIGN_WORKERS = 4
 DESIGN_SITE_LIMIT = 2000
 INSTRUCTIONS_LIMIT = 4000
 MAX_TOKENS = 16000
@@ -46,6 +53,12 @@ DECLINED_STOP_REASONS = ("refusal", "max_tokens")
 ERROR_STOP_REASON = "error"
 # A declined request is retried on a fallback model the API picks for the kind of decline.
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
+# The SDK's own defaults, ten minutes a request and two retries, let one request outlast the task's
+# TIME_LIMIT in apps/reorganize/tasks.py. Five minutes is about how long the model takes to write
+# MAX_TOKENS, and an answer that reaches MAX_TOKENS is declined anyway. One retry still covers a
+# dropped connection or an overloaded server.
+REQUEST_TIMEOUT = 300
+REQUEST_RETRIES = 1
 
 # Incoming newsletters are filed into a top-level folder of exactly this name, which apps/newsletters/
 # models.py creates when it is missing, so the model never renames, nests or merges it away.
@@ -86,73 +99,77 @@ def generate_proposal(
 
     batches = _batches(sites, ASSIGN_BATCH_SIZE) if files_sites else []
     run = _Run(user, model_call or call_model, progress, total=2 + (0 if tidy else 1) + len(batches))
-    run.report("sites")
+    try:
+        run.report("sites")
 
-    targets = []
-    if tidy:
-        destinations = [
-            {"id": folder["key"], "path": folder_label(folder["path"])} for folder in view["folders"]
-        ]
-    else:
-        shown = _even_sample(sites, DESIGN_SITE_LIMIT)
-        earlier_targets = _earlier_targets(revision.get("answer"), view) if revision else None
-        result = run.call(
-            prompts.design_system(level, instructions, language, request),
-            prompts.design_content(
-                view["folders"], [site.line() for site in shown], len(sites), earlier_targets
-            ),
-            prompts.DESIGN_SCHEMA,
-            DESIGN_EFFORT,
-        )
-        failure, targets = _answer_entries(result, "targets")
-        if failure:
-            run.record_cost()
-            return {"code": failure}
-        targets = pin_newsletters(targets, view)
-        destinations = _target_destinations(targets, view)
-        run.report("design")
-
-    assignments, failures = [], []
-    system = prompts.assign_system(tidy, destinations, instructions, language, request)
-    for batch in batches:
-        result = run.call(
-            system,
-            prompts.assign_content([site.digest() for site in batch]),
-            prompts.ASSIGN_SCHEMA,
-            ASSIGN_EFFORT,
-        )
-        failure, entries = _answer_entries(result, "assignments")
-        if failure:
-            failures.append(failure)
+        targets = []
+        if tidy:
+            destinations = [
+                {"id": folder["key"], "path": folder_label(folder["path"])} for folder in view["folders"]
+            ]
         else:
-            batch_ids = {site.feed_id for site in batch}
-            assignments += [entry for entry in entries if _files_into_a_folder(entry, batch_ids)]
-        run.report("assign")
-    if len(failures) * 2 > len(batches):
-        run.record_cost()
-        return {"code": MODEL_DECLINED if set(failures) == {MODEL_DECLINED} else MODEL_FAILED}
+            shown = _even_sample(sites, DESIGN_SITE_LIMIT)
+            earlier_targets = _earlier_targets(revision.get("answer"), view) if revision else None
+            result = run.call(
+                prompts.design_system(level, instructions, language, request),
+                prompts.design_content(
+                    view["folders"], [site.line() for site in shown], len(sites), earlier_targets
+                ),
+                prompts.DESIGN_SCHEMA,
+                DESIGN_EFFORT,
+            )
+            failure, targets = _answer_entries(result, "targets")
+            if failure:
+                return {"code": failure}
+            targets = pin_newsletters(targets, view)
+            destinations = _target_destinations(targets, view)
+            run.report("design")
 
-    dead = dead_sites(sites) if find_dead else []
-    proposal = build_proposal(folders, locks, targets, assignments, dead, allow_folder_changes=not tidy)
-    run.report("proposal")
-    run.record_cost()
-    return {
-        "code": READY,
-        "proposal": proposal,
-        "answer": {
-            "targets": targets,
-            "assignments": assignments,
-            "folders": {folder["key"]: folder["path"] for folder in view["folders"]},
-        },
-        "stats": {
-            "sites": len(sites),
-            "design_sites": None if tidy else min(len(sites), DESIGN_SITE_LIMIT),
-            "batches": len(batches),
-            "skipped_batches": len(failures),
-            "input_tokens": run.input_tokens,
-            "output_tokens": run.output_tokens,
-        },
-    }
+        assignments, failures = [], []
+        system = prompts.assign_system(tidy, destinations, instructions, language, request)
+        requests = [
+            (
+                system,
+                prompts.assign_content([site.digest() for site in batch]),
+                prompts.ASSIGN_SCHEMA,
+                ASSIGN_EFFORT,
+            )
+            for batch in batches
+        ]
+        for batch, result in zip(batches, run.call_all(requests, "assign")):
+            failure, entries = _answer_entries(result, "assignments")
+            if failure:
+                failures.append(failure)
+            else:
+                batch_ids = {site.feed_id for site in batch}
+                assignments += [entry for entry in entries if _files_into_a_folder(entry, batch_ids)]
+        if len(failures) * 2 > len(batches):
+            return {"code": MODEL_DECLINED if set(failures) == {MODEL_DECLINED} else MODEL_FAILED}
+
+        dead = dead_sites(sites) if find_dead else []
+        proposal = build_proposal(folders, locks, targets, assignments, dead, allow_folder_changes=not tidy)
+        run.report("proposal")
+        return {
+            "code": READY,
+            "proposal": proposal,
+            "answer": {
+                "targets": targets,
+                "assignments": assignments,
+                "folders": {folder["key"]: folder["path"] for folder in view["folders"]},
+            },
+            "stats": {
+                "sites": len(sites),
+                "design_sites": None if tidy else min(len(sites), DESIGN_SITE_LIMIT),
+                "batches": len(batches),
+                "skipped_batches": len(failures),
+                "input_tokens": run.input_tokens,
+                "output_tokens": run.output_tokens,
+            },
+        }
+    finally:
+        # Every call costs, so a run that fails or is stopped at its time limit records what its
+        # calls spent too.
+        run.record_cost()
 
 
 def pin_newsletters(targets, view):
@@ -233,9 +250,12 @@ def call_model(system, content, schema, effort):
 
     Returns {"data": the answer as a dict, or None, "stop_reason", "input_tokens", "output_tokens"}.
     A failed request has stop_reason ERROR_STOP_REASON. A declined or cut off one has no data; a
-    partial answer is never parsed. The SDK retries rate limits and server errors on its own.
+    partial answer is never parsed. The SDK retries rate limits, server errors and timeouts on its
+    own, REQUEST_RETRIES times.
     """
-    client = anthropic.Anthropic(api_key=settings.ANTHROPIC_API_KEY)
+    client = anthropic.Anthropic(
+        api_key=settings.ANTHROPIC_API_KEY, timeout=REQUEST_TIMEOUT, max_retries=REQUEST_RETRIES
+    )
     try:
         response = client.messages.create(
             model=ANTHROPIC_CHAT_MODEL,
@@ -288,7 +308,12 @@ def call_model(system, content, schema, effort):
 
 
 class _Run:
-    """The model calls of one generate_proposal() run: their summed tokens and the progress reports."""
+    """The model calls of one generate_proposal() run: their summed tokens and the progress reports.
+
+    call_all() makes calls from worker threads, so the counts are summed under a lock as each call
+    returns, whatever order they return in. Progress is only ever reported from the thread that
+    runs generate_proposal(), so `progress` is never called from two threads at once.
+    """
 
     def __init__(self, user, model_call, progress, total):
         self.user = user
@@ -296,16 +321,37 @@ class _Run:
         self.progress = progress
         self.total = total
         self.done = 0
+        self.lock = threading.Lock()
         self.calls = 0
         self.input_tokens = 0
         self.output_tokens = 0
 
     def call(self, system, content, schema, effort):
         result = self.model_call(system, content, schema, effort)
-        self.calls += 1
-        self.input_tokens += _token_count(result.get("input_tokens"))
-        self.output_tokens += _token_count(result.get("output_tokens"))
+        with self.lock:
+            self.calls += 1
+            self.input_tokens += _token_count(result.get("input_tokens"))
+            self.output_tokens += _token_count(result.get("output_tokens"))
         return result
+
+    def call_all(self, requests, step):
+        """call() for each of `requests`, a list of (system, content, schema, effort), ASSIGN_WORKERS
+        at a time, reporting `step` as each one answers. Returns the results in the order of
+        `requests`.
+
+        A call that raises fails the run as soon as it is seen: the requests not yet sent never
+        are, and the calls still out are not waited for.
+        """
+        results = [None] * len(requests)
+        executor = ThreadPoolExecutor(max_workers=ASSIGN_WORKERS, thread_name_prefix="reorganize-assign")
+        try:
+            futures = {executor.submit(self.call, *request): index for index, request in enumerate(requests)}
+            for future in as_completed(futures):
+                results[futures[future]] = future.result()
+                self.report(step)
+        finally:
+            executor.shutdown(wait=False, cancel_futures=True)
+        return results
 
     def report(self, step):
         self.done += 1
@@ -313,16 +359,18 @@ class _Run:
             self.progress(step, self.done, self.total)
 
     def record_cost(self):
-        if not self.calls:
+        with self.lock:
+            calls, input_tokens, output_tokens = self.calls, self.input_tokens, self.output_tokens
+        if not calls:
             return
         LLMCostTracker.record_usage(
             provider="anthropic",
             model=ANTHROPIC_CHAT_MODEL,
             feature=COST_FEATURE,
-            input_tokens=self.input_tokens,
-            output_tokens=self.output_tokens,
+            input_tokens=input_tokens,
+            output_tokens=output_tokens,
             user_id=self.user.pk,
-            metadata={"calls": self.calls},
+            metadata={"calls": calls},
         )
 
 
