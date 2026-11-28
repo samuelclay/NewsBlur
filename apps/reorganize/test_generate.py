@@ -705,7 +705,7 @@ class Test_Batches(GenerateTestCase):
             # the call out, the deadline has passed.
             if next(readings) == 0:
                 return 0
-            design_out.wait(timeout=10)
+            self.assertTrue(design_out.wait(timeout=10), "the design call never started")
             return self.DEADLINE + 1
 
         model = FakeModel(design=design)
@@ -751,7 +751,7 @@ class Test_Batches(GenerateTestCase):
             # ever wakes it.
             if next(readings) == 0:
                 return 0
-            design_out.wait(timeout=10)
+            self.assertTrue(design_out.wait(timeout=10), "the design call never started")
             if not sent_at:
                 sent_at.append(time.monotonic())
             return self.DEADLINE - time_left + (time.monotonic() - sent_at[0])
