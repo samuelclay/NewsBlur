@@ -3617,9 +3617,6 @@ msgstr "كل ما في Premium، بالإضافة إلى:"
 msgid "Everything is decided."
 msgstr "تم اتخاذ جميع القرارات."
 
-msgid "Everything starts approved. Reject a move from either folder."
-msgstr "كل شيء موافَق عليه مبدئيًا. ارفض النقل من أيٍّ من المجلدين."
-
 msgid ""
 "Everything the MCP server can do, from your terminal. Read feeds, search stories, manage subscriptions, and"
 " train classifiers. Pipe to jq or script your workflows."
@@ -4796,9 +4793,6 @@ msgstr "الإبقاء على حالة القراءة"
 msgid "Keep right-side buttons visible while reading"
 msgstr "إبقاء الأزرار على الجانب الأيمن ظاهرة أثناء القراءة"
 
-msgid "Keep sites"
-msgstr "إبقاء المواقع"
-
 msgid "Keep stories separate"
 msgstr "إبقاء القصص منفصلة"
 
@@ -4878,9 +4872,6 @@ msgstr "آخر ظهور:"
 
 msgid "Layout"
 msgstr "التخطيط"
-
-msgid "Leave out"
-msgstr "استثناء"
 
 msgid "Leave unread"
 msgstr "اتركها غير مقروءة"
@@ -5025,6 +5016,13 @@ msgstr "قفل"
 msgid "Lock the folders the AI should leave alone"
 msgstr "قفل المجلدات التي ينبغي للذكاء الاصطناعي عدم تغييرها"
 
+msgid "Lock this folder"
+msgstr "قفل هذا المجلد"
+
+msgid "Locked"
+msgstr "مقفل"
+
+msgctxt "the state of a folder, an adjective on its lock toggle button"
 msgid "Locked"
 msgstr "مقفل"
 
@@ -5374,9 +5372,6 @@ msgstr "نُقل"
 
 msgid "Moved!"
 msgstr "تم النقل!"
-
-msgid "Moves"
-msgstr "ينتقل"
 
 #, python-format
 msgid "Moves with %(folder)s as it merges."
@@ -5889,9 +5884,6 @@ msgstr "لا يحدث شيء دون إذنك."
 
 msgid "Nothing is left in this folder after the other changes."
 msgstr "لن يبقى شيء في هذا المجلد بعد التغييرات الأخرى."
-
-msgid "Nothing leaves and the folder is left alone. Its sites can still be offered to other folders as copies."
-msgstr "لن يُنقل أي شيء، وسيظل المجلد كما هو. لا يزال من الممكن عرض مواقعه على مجلدات أخرى كنسخ."
 
 msgid "Nothing leaves this folder."
 msgstr "لن يغادر شيء هذا المجلد."
@@ -8003,9 +7995,6 @@ msgstr "ابقَ في الخلاصة/المجلد نفسه"
 msgid "Stay put"
 msgstr "ابقَ في مكانك"
 
-msgid "Stays"
-msgstr "يبقى"
-
 msgid "Stays here"
 msgstr "يبقى هنا"
 
@@ -8487,9 +8476,6 @@ msgstr[3] "لن تتم استعادة %(count)s من المواقع المتوق
 msgstr[4] "لن تتم استعادة %(count)s من المواقع المتوقفة التي أُلغي الاشتراك فيها."
 msgstr[5] "لن تتم استعادة %(count)s من المواقع المتوقفة التي أُلغي الاشتراك فيها."
 
-msgid "The AI can move sites in and out, and rename, merge or nest the folder."
-msgstr "يمكن للذكاء الاصطناعي نقل المواقع من المجلد وإليه، وإعادة تسمية المجلد أو دمجه أو وضعه داخل مجلد آخر."
-
 msgid "The AI couldn't finish a proposal for your sites. Please try again."
 msgstr "تعذّر على الذكاء الاصطناعي إكمال اقتراح لمواقعك. يُرجى المحاولة مرة أخرى."
 
@@ -8502,8 +8488,8 @@ msgstr "واجه الذكاء الاصطناعي مشكلة في الإجابة.
 msgid "The AI isn't available right now. Please try again later."
 msgstr "الذكاء الاصطناعي غير متاح حاليًا. يُرجى المحاولة لاحقًا."
 
-msgid "The AI never sees this folder or the sites in it."
-msgstr "لا يطّلع الذكاء الاصطناعي مطلقًا على هذا المجلد أو المواقع الموجودة فيه."
+msgid "The AI leaves this folder and its sites alone."
+msgstr "يترك الذكاء الاصطناعي هذا المجلد ومواقعه دون تغيير."
 
 msgid "The AI service took too long to respond. Please try again."
 msgstr "استغرق رد خدمة الذكاء الاصطناعي وقتًا طويلًا. يُرجى المحاولة مرة أخرى."
@@ -9865,9 +9851,6 @@ msgstr "يمكنك تغيير آرائك."
 #, python-format
 msgid "You can click the %(like_icon)s%(dislike_icon)s buttons next to stories as you read them."
 msgstr "يمكنك النقر على الزرين %(like_icon)s%(dislike_icon)s بجانب القصص أثناء قراءتها."
-
-msgid "You can close this dialog. The proposal will be waiting here when you come back."
-msgstr "يمكنك إغلاق مربع الحوار هذا. سيظل الاقتراح هنا عند عودتك."
 
 msgid "You can override this on a per-site and per-folder basis."
 msgstr "يمكنك تجاوز هذا الإعداد لكل موقع ومجلد على حدة."

@@ -3308,9 +3308,6 @@ msgstr "Wszystko z planu Premium, a ponadto:"
 msgid "Everything is decided."
 msgstr "Wszystko rozstrzygnięte."
 
-msgid "Everything starts approved. Reject a move from either folder."
-msgstr "Wszystko jest domyślnie zaakceptowane. Odrzuć przeniesienie w jednym z folderów."
-
 msgid ""
 "Everything the MCP server can do, from your terminal. Read feeds, search stories, manage subscriptions, and"
 " train classifiers. Pipe to jq or script your workflows."
@@ -4481,9 +4478,6 @@ msgstr "Zachowaj status przeczytania"
 msgid "Keep right-side buttons visible while reading"
 msgstr "Pozostaw widoczne przyciski po prawej stronie podczas czytania"
 
-msgid "Keep sites"
-msgstr "Zachowaj witryny"
-
 msgid "Keep stories separate"
 msgstr "Rozdzielaj artykuły"
 
@@ -4563,9 +4557,6 @@ msgstr "Ostatnio widziano:"
 
 msgid "Layout"
 msgstr "Układ"
-
-msgid "Leave out"
-msgstr "Pomiń"
 
 msgid "Leave unread"
 msgstr "Pozostaw jako nieprzeczytane"
@@ -4707,8 +4698,15 @@ msgstr "Zablokuj"
 msgid "Lock the folders the AI should leave alone"
 msgstr "Zablokuj foldery, których AI ma nie zmieniać"
 
+msgid "Lock this folder"
+msgstr "Zablokuj ten folder"
+
 msgid "Locked"
 msgstr "Zablokowano"
+
+msgctxt "the state of a folder, an adjective on its lock toggle button"
+msgid "Locked"
+msgstr "Zablokowany"
 
 msgid "Locked with parent"
 msgstr "Zablokowany razem z folderem nadrzędnym"
@@ -5037,9 +5035,6 @@ msgstr "Przeniesiono"
 
 msgid "Moved!"
 msgstr "Przeniesiono!"
-
-msgid "Moves"
-msgstr "Przenosi się"
 
 #, python-format
 msgid "Moves with %(folder)s as it merges."
@@ -5548,11 +5543,6 @@ msgstr "Nic nie dzieje się bez Twojej zgody."
 
 msgid "Nothing is left in this folder after the other changes."
 msgstr "Po wprowadzeniu pozostałych zmian w tym folderze nic nie zostanie."
-
-msgid "Nothing leaves and the folder is left alone. Its sites can still be offered to other folders as copies."
-msgstr ""
-"Nic nie zostanie przeniesione, a folder pozostanie bez zmian. Jego witryny nadal można zaoferować innym "
-"folderom jako kopie."
 
 msgid "Nothing leaves this folder."
 msgstr "Nic nie zostanie usunięte z tego folderu."
@@ -7629,9 +7619,6 @@ msgstr "Pozostań w tym samym kanale/folderze"
 msgid "Stay put"
 msgstr "Pozostań w miejscu"
 
-msgid "Stays"
-msgstr "Pozostaje"
-
 msgid "Stays here"
 msgstr "Pozostaje tutaj"
 
@@ -8104,9 +8091,6 @@ msgstr[0] "Nie zostanie przywrócona witryna %(count)s, z której Cię wypisano,
 msgstr[1] "Nie zostaną przywrócone witryny %(count)s, z których Cię wypisano, bo były niedostępne."
 msgstr[2] "Nie zostaną przywrócone witryny %(count)s, z których Cię wypisano, bo były niedostępne."
 
-msgid "The AI can move sites in and out, and rename, merge or nest the folder."
-msgstr "AI może przenosić witryny, zmieniać nazwy folderów, łączyć je lub umieszczać jeden folder w drugim."
-
 msgid "The AI couldn't finish a proposal for your sites. Please try again."
 msgstr "AI nie udało się przygotować propozycji dotyczącej Twoich witryn. Spróbuj ponownie."
 
@@ -8119,8 +8103,8 @@ msgstr "AI nie udało się przygotować odpowiedzi. Spróbuj ponownie."
 msgid "The AI isn't available right now. Please try again later."
 msgstr "AI jest teraz niedostępna. Spróbuj ponownie później."
 
-msgid "The AI never sees this folder or the sites in it."
-msgstr "Sztuczna inteligencja nie widzi tego folderu ani znajdujących się w nim witryn."
+msgid "The AI leaves this folder and its sites alone."
+msgstr "AI nie ingeruje w ten folder ani jego witryny."
 
 msgid "The AI service took too long to respond. Please try again."
 msgstr "Usługa AI zbyt długo nie odpowiadała. Spróbuj ponownie."
@@ -9460,9 +9444,6 @@ msgstr "Możesz zmienić swoje opinie."
 #, python-format
 msgid "You can click the %(like_icon)s%(dislike_icon)s buttons next to stories as you read them."
 msgstr "Podczas czytania możesz klikać przy artykułach przyciski %(like_icon)s%(dislike_icon)s."
-
-msgid "You can close this dialog. The proposal will be waiting here when you come back."
-msgstr "Możesz zamknąć to okno. Propozycja będzie tu czekać, gdy wrócisz."
 
 msgid "You can override this on a per-site and per-folder basis."
 msgstr "Możesz zmienić to ustawienie osobno dla każdej witryny i każdego folderu."

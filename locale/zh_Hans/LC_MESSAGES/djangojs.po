@@ -3027,9 +3027,6 @@ msgstr "高级版包含的所有功能，另加："
 msgid "Everything is decided."
 msgstr "所有事项都已决定。"
 
-msgid "Everything starts approved. Reject a move from either folder."
-msgstr "所有移动操作默认都已批准。你可以在任一文件夹中拒绝某项移动。"
-
 msgid ""
 "Everything the MCP server can do, from your terminal. Read feeds, search stories, manage subscriptions, and"
 " train classifiers. Pipe to jq or script your workflows."
@@ -4169,9 +4166,6 @@ msgstr "保留已读状态"
 msgid "Keep right-side buttons visible while reading"
 msgstr "阅读时保持右侧按钮可见"
 
-msgid "Keep sites"
-msgstr "保留网站"
-
 msgid "Keep stories separate"
 msgstr "将文章分开显示"
 
@@ -4251,9 +4245,6 @@ msgstr "上次出现："
 
 msgid "Layout"
 msgstr "布局"
-
-msgid "Leave out"
-msgstr "排除"
 
 msgid "Leave unread"
 msgstr "保持未读"
@@ -4391,6 +4382,13 @@ msgstr "锁定"
 msgid "Lock the folders the AI should leave alone"
 msgstr "锁定不希望 AI 更改的文件夹"
 
+msgid "Lock this folder"
+msgstr "锁定此文件夹"
+
+msgid "Locked"
+msgstr "已锁定"
+
+msgctxt "the state of a folder, an adjective on its lock toggle button"
 msgid "Locked"
 msgstr "已锁定"
 
@@ -4703,9 +4701,6 @@ msgstr "已移动"
 
 msgid "Moved!"
 msgstr "已移动！"
-
-msgid "Moves"
-msgstr "移至其他文件夹"
 
 #, python-format
 msgid "Moves with %(folder)s as it merges."
@@ -5206,9 +5201,6 @@ msgstr "未经你的许可，什么都不会发生。"
 
 msgid "Nothing is left in this folder after the other changes."
 msgstr "进行其他更改后，此文件夹将为空。"
-
-msgid "Nothing leaves and the folder is left alone. Its sites can still be offered to other folders as copies."
-msgstr "不会移走任何内容，文件夹也会保持原样。其中的网站仍可作为副本提供给其他文件夹。"
 
 msgid "Nothing leaves this folder."
 msgstr "没有内容会离开此文件夹。"
@@ -7193,9 +7185,6 @@ msgstr "停留在同一订阅源/文件夹"
 msgid "Stay put"
 msgstr "保持原位"
 
-msgid "Stays"
-msgstr "保留原位"
-
 msgid "Stays here"
 msgstr "保留在此文件夹"
 
@@ -7655,9 +7644,6 @@ msgid "The %(count)s dead site it unsubscribed you from is not brought back."
 msgid_plural "The %(count)s dead sites it unsubscribed you from are not brought back."
 msgstr[0] "不会恢复已取消订阅的 %(count)s 个失效网站。"
 
-msgid "The AI can move sites in and out, and rename, merge or nest the folder."
-msgstr "AI 可以移入或移出网站，也可以重命名、合并或嵌套文件夹。"
-
 msgid "The AI couldn't finish a proposal for your sites. Please try again."
 msgstr "AI 无法完成针对你的网站的提议。请重试。"
 
@@ -7670,8 +7656,8 @@ msgstr "AI 无法正常作答。请重试。"
 msgid "The AI isn't available right now. Please try again later."
 msgstr "AI 暂时无法使用。请稍后重试。"
 
-msgid "The AI never sees this folder or the sites in it."
-msgstr "AI 不会查看此文件夹或其中的网站。"
+msgid "The AI leaves this folder and its sites alone."
+msgstr "AI 不会处理此文件夹及其中的网站。"
 
 msgid "The AI service took too long to respond. Please try again."
 msgstr "AI 服务响应超时，请重试。"
@@ -8909,9 +8895,6 @@ msgstr "你可以更改自己的观点。"
 #, python-format
 msgid "You can click the %(like_icon)s%(dislike_icon)s buttons next to stories as you read them."
 msgstr "阅读文章时，你可以点击文章旁边的 %(like_icon)s%(dislike_icon)s 按钮。"
-
-msgid "You can close this dialog. The proposal will be waiting here when you come back."
-msgstr "你可以关闭此对话框。提案会保留在这里，等你回来继续处理。"
 
 msgid "You can override this on a per-site and per-folder basis."
 msgstr "你可以针对单个网站和文件夹覆盖此设置。"

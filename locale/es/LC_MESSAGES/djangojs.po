@@ -3191,9 +3191,6 @@ msgstr "Todo lo de Premium, más:"
 msgid "Everything is decided."
 msgstr "Todo está decidido."
 
-msgid "Everything starts approved. Reject a move from either folder."
-msgstr "Todo empieza aprobado. Rechaza un movimiento desde cualquiera de las dos carpetas."
-
 msgid ""
 "Everything the MCP server can do, from your terminal. Read feeds, search stories, manage subscriptions, and"
 " train classifiers. Pipe to jq or script your workflows."
@@ -4367,9 +4364,6 @@ msgstr "Mantener estado de lectura"
 msgid "Keep right-side buttons visible while reading"
 msgstr "Mantener los botones del lado derecho visibles mientras se lee"
 
-msgid "Keep sites"
-msgstr "Conservar los sitios"
-
 msgid "Keep stories separate"
 msgstr "Mantener los artículos separados"
 
@@ -4449,9 +4443,6 @@ msgstr "Última vez visto:"
 
 msgid "Layout"
 msgstr "Diseño"
-
-msgid "Leave out"
-msgstr "Excluir"
 
 msgid "Leave unread"
 msgstr "Dejar sin leer"
@@ -4592,8 +4583,15 @@ msgstr "Bloquear"
 msgid "Lock the folders the AI should leave alone"
 msgstr "Bloquear las carpetas que la IA debe dejar intactas"
 
+msgid "Lock this folder"
+msgstr "Bloquear esta carpeta"
+
 msgid "Locked"
 msgstr "Bloqueado"
+
+msgctxt "the state of a folder, an adjective on its lock toggle button"
+msgid "Locked"
+msgstr "Bloqueada"
 
 msgid "Locked with parent"
 msgstr "Bloqueada junto con la carpeta superior"
@@ -4917,9 +4915,6 @@ msgstr "Movido"
 
 msgid "Moved!"
 msgstr "¡Movido!"
-
-msgid "Moves"
-msgstr "Se mueve"
 
 #, python-format
 msgid "Moves with %(folder)s as it merges."
@@ -5426,9 +5421,6 @@ msgstr "Nada sucede sin tu permiso."
 
 msgid "Nothing is left in this folder after the other changes."
 msgstr "Después de los demás cambios, esta carpeta quedará vacía."
-
-msgid "Nothing leaves and the folder is left alone. Its sites can still be offered to other folders as copies."
-msgstr "No se quita nada y la carpeta queda intacta. Sus sitios aún se pueden ofrecer como copias a otras carpetas."
 
 msgid "Nothing leaves this folder."
 msgstr "Nada sale de esta carpeta."
@@ -7478,9 +7470,6 @@ msgstr "Permanecer en el mismo feed/carpeta"
 msgid "Stay put"
 msgstr "Quedarse en el sitio"
 
-msgid "Stays"
-msgstr "Se queda"
-
 msgid "Stays here"
 msgstr "Se queda aquí"
 
@@ -7950,9 +7939,6 @@ msgid_plural "The %(count)s dead sites it unsubscribed you from are not brought 
 msgstr[0] "No se recuperará %(count)s sitio inactivo cuya suscripción se canceló."
 msgstr[1] "No se recuperarán %(count)s sitios inactivos cuya suscripción se canceló."
 
-msgid "The AI can move sites in and out, and rename, merge or nest the folder."
-msgstr "La IA puede mover sitios hacia dentro y fuera de la carpeta, y cambiarle el nombre, combinarla o anidarla."
-
 msgid "The AI couldn't finish a proposal for your sites. Please try again."
 msgstr "La IA no pudo terminar una propuesta para tus sitios. Inténtalo de nuevo."
 
@@ -7965,8 +7951,8 @@ msgstr "La IA tuvo problemas para responder. Inténtalo de nuevo."
 msgid "The AI isn't available right now. Please try again later."
 msgstr "La IA no está disponible en este momento. Inténtalo de nuevo más tarde."
 
-msgid "The AI never sees this folder or the sites in it."
-msgstr "La IA nunca ve esta carpeta ni los sitios que contiene."
+msgid "The AI leaves this folder and its sites alone."
+msgstr "La IA no modifica esta carpeta ni sus sitios."
 
 msgid "The AI service took too long to respond. Please try again."
 msgstr "El servicio de IA tardó demasiado en responder. Inténtalo de nuevo."
@@ -9293,9 +9279,6 @@ msgstr "Puedes cambiar de opinión."
 #, python-format
 msgid "You can click the %(like_icon)s%(dislike_icon)s buttons next to stories as you read them."
 msgstr "Puedes hacer clic en los botones %(like_icon)s%(dislike_icon)s junto a los artículos mientras los lees."
-
-msgid "You can close this dialog. The proposal will be waiting here when you come back."
-msgstr "Puedes cerrar este cuadro de diálogo. La propuesta seguirá aquí cuando vuelvas."
 
 msgid "You can override this on a per-site and per-folder basis."
 msgstr "Puedes cambiarlo para cada sitio y carpeta."

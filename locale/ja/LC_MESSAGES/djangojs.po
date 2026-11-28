@@ -3027,9 +3027,6 @@ msgstr "プレミアムの全機能に加えて："
 msgid "Everything is decided."
 msgstr "すべて決定しました。"
 
-msgid "Everything starts approved. Reject a move from either folder."
-msgstr "すべて承認済みの状態です。移動を却下するには、どちらかのフォルダーから操作してください。"
-
 msgid ""
 "Everything the MCP server can do, from your terminal. Read feeds, search stories, manage subscriptions, and"
 " train classifiers. Pipe to jq or script your workflows."
@@ -4169,9 +4166,6 @@ msgstr "既読状態を維持"
 msgid "Keep right-side buttons visible while reading"
 msgstr "閲覧中も右側のボタンを表示する"
 
-msgid "Keep sites"
-msgstr "サイトを保持"
-
 msgid "Keep stories separate"
 msgstr "記事を分けて表示"
 
@@ -4251,9 +4245,6 @@ msgstr "最終確認："
 
 msgid "Layout"
 msgstr "レイアウト"
-
-msgid "Leave out"
-msgstr "除外する"
 
 msgid "Leave unread"
 msgstr "未読のままにする"
@@ -4391,6 +4382,13 @@ msgstr "ロック"
 msgid "Lock the folders the AI should leave alone"
 msgstr "AIが変更しないフォルダーをロック"
 
+msgid "Lock this folder"
+msgstr "このフォルダーをロック"
+
+msgid "Locked"
+msgstr "ロック中"
+
+msgctxt "the state of a folder, an adjective on its lock toggle button"
 msgid "Locked"
 msgstr "ロック中"
 
@@ -4703,9 +4701,6 @@ msgstr "移動しました"
 
 msgid "Moved!"
 msgstr "移動しました！"
-
-msgid "Moves"
-msgstr "移動する"
 
 #, python-format
 msgid "Moves with %(folder)s as it merges."
@@ -5206,9 +5201,6 @@ msgstr "許可なく何かが起こることはありません。"
 
 msgid "Nothing is left in this folder after the other changes."
 msgstr "ほかの変更を反映すると、このフォルダーは空になります。"
-
-msgid "Nothing leaves and the folder is left alone. Its sites can still be offered to other folders as copies."
-msgstr "何も移動せず、フォルダーもそのまま残ります。中のサイトは、コピーとしてほかのフォルダーに追加することもできます。"
 
 msgid "Nothing leaves this folder."
 msgstr "このフォルダーから移動するものはありません。"
@@ -7193,9 +7185,6 @@ msgstr "同じフィード／フォルダーにとどまる"
 msgid "Stay put"
 msgstr "そのままにする"
 
-msgid "Stays"
-msgstr "そのまま"
-
 msgid "Stays here"
 msgstr "ここに残る"
 
@@ -7655,9 +7644,6 @@ msgid "The %(count)s dead site it unsubscribed you from is not brought back."
 msgid_plural "The %(count)s dead sites it unsubscribed you from are not brought back."
 msgstr[0] "購読解除された%(count)s件の停止中サイトは復元されません。"
 
-msgid "The AI can move sites in and out, and rename, merge or nest the folder."
-msgstr "AIはサイトを移動したり、フォルダーの名前変更、統合、入れ子化を行ったりできます。"
-
 msgid "The AI couldn't finish a proposal for your sites. Please try again."
 msgstr "AIがサイトの提案を作成できませんでした。もう一度お試しください。"
 
@@ -7670,8 +7656,8 @@ msgstr "AIが回答できませんでした。もう一度お試しください�
 msgid "The AI isn't available right now. Please try again later."
 msgstr "現在AIを利用できません。しばらくしてからもう一度お試しください。"
 
-msgid "The AI never sees this folder or the sites in it."
-msgstr "AIにはこのフォルダーやその中のサイトは表示されません。"
+msgid "The AI leaves this folder and its sites alone."
+msgstr "AIはこのフォルダーとそのサイトに手を加えません。"
 
 msgid "The AI service took too long to respond. Please try again."
 msgstr "AIサービスからの応答に時間がかかりすぎています。もう一度お試しください。"
@@ -8911,9 +8897,6 @@ msgstr "評価はいつでも変更できます。"
 #, python-format
 msgid "You can click the %(like_icon)s%(dislike_icon)s buttons next to stories as you read them."
 msgstr "記事を読みながら、記事の横にある%(like_icon)s%(dislike_icon)sボタンをクリックできます。"
-
-msgid "You can close this dialog. The proposal will be waiting here when you come back."
-msgstr "このダイアログを閉じてもかまいません。戻ってきたときに、提案はここに残っています。"
 
 msgid "You can override this on a per-site and per-folder basis."
 msgstr "サイトごと、フォルダーごとにこの設定を上書きできます。"

@@ -3072,9 +3072,6 @@ msgstr "Mọi thứ trong Premium, cùng với:"
 msgid "Everything is decided."
 msgstr "Mọi thứ đã được quyết định."
 
-msgid "Everything starts approved. Reject a move from either folder."
-msgstr "Ban đầu, mọi thứ đều được chấp thuận. Từ chối việc di chuyển từ một trong hai thư mục."
-
 msgid ""
 "Everything the MCP server can do, from your terminal. Read feeds, search stories, manage subscriptions, and"
 " train classifiers. Pipe to jq or script your workflows."
@@ -4232,9 +4229,6 @@ msgstr "Giữ nguyên trạng thái đã đọc"
 msgid "Keep right-side buttons visible while reading"
 msgstr "Giữ các nút bên phải luôn hiển thị khi đọc"
 
-msgid "Keep sites"
-msgstr "Giữ các trang web"
-
 msgid "Keep stories separate"
 msgstr "Giữ các bài viết riêng biệt"
 
@@ -4314,9 +4308,6 @@ msgstr "Lần cuối hoạt động:"
 
 msgid "Layout"
 msgstr "Bố cục"
-
-msgid "Leave out"
-msgstr "Loại trừ"
 
 msgid "Leave unread"
 msgstr "Để lại trạng thái chưa đọc"
@@ -4456,6 +4447,13 @@ msgstr "Khóa"
 msgid "Lock the folders the AI should leave alone"
 msgstr "Khóa các thư mục mà AI không nên động đến"
 
+msgid "Lock this folder"
+msgstr "Khóa thư mục này"
+
+msgid "Locked"
+msgstr "Đã khóa"
+
+msgctxt "the state of a folder, an adjective on its lock toggle button"
 msgid "Locked"
 msgstr "Đã khóa"
 
@@ -4772,9 +4770,6 @@ msgstr "Đã chuyển"
 
 msgid "Moved!"
 msgstr "Đã chuyển!"
-
-msgid "Moves"
-msgstr "Chuyển đi"
 
 #, python-format
 msgid "Moves with %(folder)s as it merges."
@@ -5279,11 +5274,6 @@ msgstr "Không có gì xảy ra nếu không có sự cho phép của bạn."
 
 msgid "Nothing is left in this folder after the other changes."
 msgstr "Sau những thay đổi khác, thư mục này không còn gì."
-
-msgid "Nothing leaves and the folder is left alone. Its sites can still be offered to other folders as copies."
-msgstr ""
-"Không có gì bị chuyển đi và thư mục vẫn được giữ nguyên. Các trang web trong đó vẫn có thể được đề xuất cho"
-" thư mục khác dưới dạng bản sao."
 
 msgid "Nothing leaves this folder."
 msgstr "Không có gì được chuyển khỏi thư mục này."
@@ -7298,9 +7288,6 @@ msgstr "Ở lại nguồn cấp dữ liệu/thư mục hiện tại"
 msgid "Stay put"
 msgstr "Giữ nguyên vị trí"
 
-msgid "Stays"
-msgstr "Giữ nguyên"
-
 msgid "Stays here"
 msgstr "Giữ ở đây"
 
@@ -7764,9 +7751,6 @@ msgid "The %(count)s dead site it unsubscribed you from is not brought back."
 msgid_plural "The %(count)s dead sites it unsubscribed you from are not brought back."
 msgstr[0] "Không khôi phục %(count)s trang web ngừng hoạt động đã hủy đăng ký cho bạn."
 
-msgid "The AI can move sites in and out, and rename, merge or nest the folder."
-msgstr "AI có thể chuyển các trang web vào hoặc ra, đổi tên, gộp hoặc lồng thư mục."
-
 msgid "The AI couldn't finish a proposal for your sites. Please try again."
 msgstr "AI không thể hoàn tất đề xuất cho các trang web của bạn. Vui lòng thử lại."
 
@@ -7779,8 +7763,8 @@ msgstr "AI gặp sự cố khi trả lời. Vui lòng thử lại."
 msgid "The AI isn't available right now. Please try again later."
 msgstr "AI hiện không khả dụng. Vui lòng thử lại sau."
 
-msgid "The AI never sees this folder or the sites in it."
-msgstr "AI không xem thư mục này hoặc các trang web trong đó."
+msgid "The AI leaves this folder and its sites alone."
+msgstr "AI sẽ không tác động đến thư mục này và các trang web trong đó."
 
 msgid "The AI service took too long to respond. Please try again."
 msgstr "Dịch vụ AI phản hồi quá lâu. Vui lòng thử lại."
@@ -9074,9 +9058,6 @@ msgstr "Bạn có thể thay đổi ý kiến."
 #, python-format
 msgid "You can click the %(like_icon)s%(dislike_icon)s buttons next to stories as you read them."
 msgstr "Bạn có thể nhấp vào các nút %(like_icon)s%(dislike_icon)s bên cạnh bài viết khi đọc."
-
-msgid "You can close this dialog. The proposal will be waiting here when you come back."
-msgstr "Bạn có thể đóng hộp thoại này. Đề xuất sẽ vẫn ở đây khi bạn quay lại."
 
 msgid "You can override this on a per-site and per-folder basis."
 msgstr "Bạn có thể ghi đè thiết lập này cho từng trang web và thư mục."

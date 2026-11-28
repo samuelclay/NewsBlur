@@ -26,15 +26,24 @@ _.extend(NEWSBLUR.ReaderOrganizer.prototype, {
 
         this.$modal.bind('click', $.rescope(this.handle_click, this));
         this.$modal.bind('change', $.rescope(this.handle_change, this));
+        // The AI tab's steps move between the title row and their own row as the window narrows.
+        $(window).bind('resize.organizer', _.debounce(_.bind(function () {
+            if (this.$modal.hasClass('NB-organizer-tab-ai')) this.ai.place_steps();
+        }, this), 150));
     },
 
     switch_tab: function (tab) {
         NEWSBLUR.Modal.prototype.switch_tab.call(this, tab);
-        if (tab == 'ai') this.ai.open();
+        this.$modal.toggleClass('NB-organizer-tab-ai', tab == 'ai');
+        if (tab == 'ai') {
+            this.ai.open();
+            this.ai.place_steps();
+        }
         this.resize();
     },
 
     handle_modal_closed: function () {
+        $(window).unbind('resize.organizer');
         this.ai.close();
     },
 
@@ -47,16 +56,22 @@ _.extend(NEWSBLUR.ReaderOrganizer.prototype, {
     make_modal: function () {
         var self = this;
 
+        // The title row holds a slot between the title and the tabs where the Reorganize with AI
+        // tab puts its steps when they fit (reader_organizer_ai.js place_steps).
+        this.$title_steps = $.make('div', { className: 'NB-organizer-titlebar-steps' });
         this.$modal = $.make('div', { className: 'NB-modal NB-modal-organizer' }, [
-            $.make('div', { className: 'NB-modal-tabs' }, [
-                $.make('div', { className: 'NB-modal-tab NB-active NB-modal-tab-hand' }, gettext('By hand')),
-                $.make('div', { className: 'NB-modal-tab NB-modal-tab-ai' }, gettext('Reorganize with AI'))
-            ]),
-            $.make('h2', { className: 'NB-modal-title' }, [
-                $.make('div', { className: 'NB-modal-loading' }),
-                $.make('div', { className: 'NB-icon' }),
-                gettext('Organize sites'),
-                $.make('div', { className: 'NB-icon-dropdown' })
+            $.make('div', { className: 'NB-organizer-titlebar' }, [
+                $.make('div', { className: 'NB-modal-tabs' }, [
+                    $.make('div', { className: 'NB-modal-tab NB-active NB-modal-tab-hand' }, gettext('By hand')),
+                    $.make('div', { className: 'NB-modal-tab NB-modal-tab-ai' }, gettext('Reorganize with AI'))
+                ]),
+                $.make('h2', { className: 'NB-modal-title' }, [
+                    $.make('div', { className: 'NB-modal-loading' }),
+                    $.make('div', { className: 'NB-icon' }),
+                    gettext('Organize sites'),
+                    $.make('div', { className: 'NB-icon-dropdown' })
+                ]),
+                this.$title_steps
             ]),
             $.make('div', { className: 'NB-tab NB-tab-hand NB-active' }, [
                 $.make('div', { className: 'NB-organizer-sidebar' }, [

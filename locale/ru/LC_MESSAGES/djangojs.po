@@ -3311,9 +3311,6 @@ msgstr "Всё из Premium, а также:"
 msgid "Everything is decided."
 msgstr "Все решения приняты."
 
-msgid "Everything starts approved. Reject a move from either folder."
-msgstr "Сначала одобрены все изменения. Отклоните перемещение в любой из двух папок."
-
 msgid ""
 "Everything the MCP server can do, from your terminal. Read feeds, search stories, manage subscriptions, and"
 " train classifiers. Pipe to jq or script your workflows."
@@ -4483,9 +4480,6 @@ msgstr "Сохранить статус прочтения"
 msgid "Keep right-side buttons visible while reading"
 msgstr "Не скрывать кнопки справа во время чтения"
 
-msgid "Keep sites"
-msgstr "Оставить сайты"
-
 msgid "Keep stories separate"
 msgstr "Не объединять статьи"
 
@@ -4565,9 +4559,6 @@ msgstr "Последний раз в сети:"
 
 msgid "Layout"
 msgstr "Макет"
-
-msgid "Leave out"
-msgstr "Не включать"
 
 msgid "Leave unread"
 msgstr "Оставлять непрочитанными"
@@ -4709,8 +4700,15 @@ msgstr "Закрепить"
 msgid "Lock the folders the AI should leave alone"
 msgstr "Заблокируйте папки, которые ИИ не должен менять"
 
+msgid "Lock this folder"
+msgstr "Заблокировать эту папку"
+
 msgid "Locked"
 msgstr "Закреплено"
+
+msgctxt "the state of a folder, an adjective on its lock toggle button"
+msgid "Locked"
+msgstr "Заблокирована"
 
 msgid "Locked with parent"
 msgstr "Заблокировано вместе с родительской папкой"
@@ -5039,9 +5037,6 @@ msgstr "Перемещено"
 
 msgid "Moved!"
 msgstr "Перемещено!"
-
-msgid "Moves"
-msgstr "Переместится"
 
 #, python-format
 msgid "Moves with %(folder)s as it merges."
@@ -5548,11 +5543,6 @@ msgstr "Ничего не происходит без вашего разреш�
 
 msgid "Nothing is left in this folder after the other changes."
 msgstr "После остальных изменений в этой папке ничего не останется."
-
-msgid "Nothing leaves and the folder is left alone. Its sites can still be offered to other folders as copies."
-msgstr ""
-"Ничего не будет удалено, папка останется без изменений. Её сайты по-прежнему можно будет предложить другим "
-"папкам в виде копий."
 
 msgid "Nothing leaves this folder."
 msgstr "Из этой папки ничего не удаляется."
@@ -7627,9 +7617,6 @@ msgstr "Оставаться в той же ленте/папке"
 msgid "Stay put"
 msgstr "Оставаться на месте"
 
-msgid "Stays"
-msgstr "Останется"
-
 msgid "Stays here"
 msgstr "Останется здесь"
 
@@ -8101,9 +8088,6 @@ msgstr[0] "Сайт, от которого вы отписались из-за �
 msgstr[1] "Неработающие сайты, от которых вы отписались (%(count)s), не будут восстановлены."
 msgstr[2] "Неработающие сайты, от которых вы отписались (%(count)s), не будут восстановлены."
 
-msgid "The AI can move sites in and out, and rename, merge or nest the folder."
-msgstr "ИИ может перемещать сайты, переименовывать, объединять и вкладывать папки друг в друга."
-
 msgid "The AI couldn't finish a proposal for your sites. Please try again."
 msgstr "ИИ не удалось завершить предложение по организации ваших сайтов. Попробуйте ещё раз."
 
@@ -8116,8 +8100,8 @@ msgstr "ИИ не удалось подготовить ответ. Попроб
 msgid "The AI isn't available right now. Please try again later."
 msgstr "ИИ сейчас недоступен. Попробуйте позже."
 
-msgid "The AI never sees this folder or the sites in it."
-msgstr "ИИ не видит эту папку и сайты в ней."
+msgid "The AI leaves this folder and its sites alone."
+msgstr "ИИ не трогает эту папку и сайты в ней."
 
 msgid "The AI service took too long to respond. Please try again."
 msgstr "Служба ИИ слишком долго отвечала. Попробуйте ещё раз."
@@ -9453,9 +9437,6 @@ msgstr "Вы можете изменить своё мнение."
 #, python-format
 msgid "You can click the %(like_icon)s%(dislike_icon)s buttons next to stories as you read them."
 msgstr "Во время чтения нажимайте кнопки %(like_icon)s%(dislike_icon)s рядом со статьями."
-
-msgid "You can close this dialog. The proposal will be waiting here when you come back."
-msgstr "Вы можете закрыть это окно. Когда вы вернётесь, предложение будет ждать вас здесь."
 
 msgid "You can override this on a per-site and per-folder basis."
 msgstr "Это можно переопределить отдельно для каждого сайта и папки."

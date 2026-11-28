@@ -3083,9 +3083,6 @@ msgstr "Premium'daki her şey ve ayrıca:"
 msgid "Everything is decided."
 msgstr "Her şeye karar verildi."
 
-msgid "Everything starts approved. Reject a move from either folder."
-msgstr "Her şey başlangıçta onaylanmıştır. Bir taşımayı iki klasörden birinden reddedin."
-
 msgid ""
 "Everything the MCP server can do, from your terminal. Read feeds, search stories, manage subscriptions, and"
 " train classifiers. Pipe to jq or script your workflows."
@@ -4245,9 +4242,6 @@ msgstr "Okunma durumunu koru"
 msgid "Keep right-side buttons visible while reading"
 msgstr "Okurken sağ taraftaki düğmeleri görünür tut"
 
-msgid "Keep sites"
-msgstr "Siteleri tut"
-
 msgid "Keep stories separate"
 msgstr "Haberleri ayrı tut"
 
@@ -4327,9 +4321,6 @@ msgstr "Son görülme:"
 
 msgid "Layout"
 msgstr "Düzen"
-
-msgid "Leave out"
-msgstr "Dışarıda bırak"
 
 msgid "Leave unread"
 msgstr "Okunmamış bırak"
@@ -4469,6 +4460,13 @@ msgstr "Kilitle"
 msgid "Lock the folders the AI should leave alone"
 msgstr "Yapay zekânın dokunmaması gereken klasörleri kilitle"
 
+msgid "Lock this folder"
+msgstr "Bu klasörü kilitle"
+
+msgid "Locked"
+msgstr "Kilitli"
+
+msgctxt "the state of a folder, an adjective on its lock toggle button"
 msgid "Locked"
 msgstr "Kilitli"
 
@@ -4785,9 +4783,6 @@ msgstr "Taşındı"
 
 msgid "Moved!"
 msgstr "Taşındı!"
-
-msgid "Moves"
-msgstr "Taşınıyor"
 
 #, python-format
 msgid "Moves with %(folder)s as it merges."
@@ -5290,9 +5285,6 @@ msgstr "İzniniz olmadan hiçbir şey olmaz."
 
 msgid "Nothing is left in this folder after the other changes."
 msgstr "Diğer değişikliklerden sonra bu klasörde hiçbir şey kalmıyor."
-
-msgid "Nothing leaves and the folder is left alone. Its sites can still be offered to other folders as copies."
-msgstr "Hiçbir şey taşınmaz ve klasör olduğu gibi kalır. İçindeki siteler kopya olarak diğer klasörlere sunulabilir."
 
 msgid "Nothing leaves this folder."
 msgstr "Bu klasörden hiçbir şey ayrılmıyor."
@@ -7315,9 +7307,6 @@ msgstr "Aynı akışta/klasörde kal"
 msgid "Stay put"
 msgstr "Olduğu yerde kalsın"
 
-msgid "Stays"
-msgstr "Yerinde kalıyor"
-
 msgid "Stays here"
 msgstr "Burada kalıyor"
 
@@ -7781,11 +7770,6 @@ msgid "The %(count)s dead site it unsubscribed you from is not brought back."
 msgid_plural "The %(count)s dead sites it unsubscribed you from are not brought back."
 msgstr[0] "Aboneliği iptal edilen %(count)s çalışmayan site geri getirilmez."
 
-msgid "The AI can move sites in and out, and rename, merge or nest the folder."
-msgstr ""
-"Yapay zekâ siteleri taşıyabilir, klasörün adını değiştirebilir, klasörleri birleştirebilir veya iç içe "
-"yerleştirebilir."
-
 msgid "The AI couldn't finish a proposal for your sites. Please try again."
 msgstr "Yapay zekâ siteleriniz için bir öneri hazırlayamadı. Lütfen yeniden deneyin."
 
@@ -7798,8 +7782,8 @@ msgstr "Yapay zekâ yanıt verirken sorun yaşadı. Lütfen yeniden deneyin."
 msgid "The AI isn't available right now. Please try again later."
 msgstr "Yapay zekâ şu anda kullanılamıyor. Lütfen daha sonra yeniden deneyin."
 
-msgid "The AI never sees this folder or the sites in it."
-msgstr "Yapay zekâ bu klasörü veya içindeki siteleri hiçbir zaman görmez."
+msgid "The AI leaves this folder and its sites alone."
+msgstr "Yapay zekâ bu klasöre ve sitelerine dokunmaz."
 
 msgid "The AI service took too long to respond. Please try again."
 msgstr "Yapay zekâ hizmetinin yanıt vermesi çok uzun sürdü. Lütfen tekrar deneyin."
@@ -9096,9 +9080,6 @@ msgstr "Fikirlerinizi değiştirebilirsiniz."
 #, python-format
 msgid "You can click the %(like_icon)s%(dislike_icon)s buttons next to stories as you read them."
 msgstr "Okurken haberlerin yanındaki %(like_icon)s%(dislike_icon)s düğmelerine tıklayabilirsiniz."
-
-msgid "You can close this dialog. The proposal will be waiting here when you come back."
-msgstr "Bu iletişim kutusunu kapatabilirsiniz. Geri döndüğünüzde öneri burada sizi bekliyor olacak."
 
 msgid "You can override this on a per-site and per-folder basis."
 msgstr "Bunu site ve klasör bazında ayrı ayrı değiştirebilirsiniz."

@@ -23,6 +23,7 @@ NEWSBLUR.ReaderOrganizerAI = function (organizer) {
     this.poll_timer = null;
     this.pending_lock_saves = 0;
     this.lock_save_count = 0;
+    this.folded_keep_locks = false;
     this.folder_rows = [];
 
     // The review: the reader's decisions on proposal `decisions_for`, with what is still to be sent.
@@ -61,6 +62,10 @@ NEWSBLUR.ReaderOrganizerAI = function (organizer) {
     this.$tab.bind('change', $.rescope(this.handle_change, this));
     this.$tab.bind('input', $.rescope(this.handle_input, this));
     this.$tab.bind('keydown', $.rescope(this.handle_keydown, this));
+    // The steps can sit in the dialog's title row, outside this tab (place_steps), so they listen
+    // for themselves.
+    this.$steps.bind('click', $.rescope(this.handle_steps_click, this));
+    this.$steps.bind('keydown', $.rescope(this.handle_keydown, this));
 };
 
 _.extend(NEWSBLUR.ReaderOrganizerAI, {
@@ -879,7 +884,16 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     update: function (data) {
         if (this.closed) return;
         if (data.limits) this.limits = data.limits;
-        if (data.locks && !this.pending_lock_saves) this.locks = data.locks;
+        if (data.locks && !this.pending_lock_saves) {
+            this.locks = this.read_locks(data.locks);
+            // A "keep" lock from the old three-choice menu is saved back as "skip" once, so the
+            // folder is locked on the server the way the toggle shows it. Once per dialog, so a
+            // failing save, which loads the status again, never repeats itself.
+            if (_.isArray(data.locks.keep) && data.locks.keep.length && !this.folded_keep_locks) {
+                this.folded_keep_locks = true;
+                this.save_locks();
+            }
+        }
         if (_.has(data, 'proposal')) this.set_proposal(data.proposal);
         this.render();
     },
@@ -1040,6 +1054,25 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 ])
             ]);
         }));
+    },
+
+    // The steps sit in the dialog's title row, between its title and its tabs (reader_organizer.js
+    // make_modal), when they fit there on one line in the reader's language. Otherwise, and always
+    // on a phone, they keep a row of their own at the top of this tab.
+    place_steps: function () {
+        var $slot = this.organizer.$title_steps;
+        if (!$slot) return;
+        var fits = false;
+        if (!$('body').hasClass('NB-mobile')) {
+            this.$steps.addClass('NB-organizer-ai-steps-in-title');
+            $slot.append(this.$steps);
+            fits = this.$steps[0].scrollWidth <= $slot[0].clientWidth;
+        }
+        if (!fits) {
+            this.$steps.removeClass('NB-organizer-ai-steps-in-title');
+            this.$tab.prepend(this.$steps);
+        }
+        this.$tab.toggleClass('NB-organizer-ai-steps-above', fits);
     },
 
     update_steps: function () {
@@ -1288,34 +1321,43 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                     $.make('span', { className: 'NB-organizer-ai-lock-icon' }),
                     gettext('Locked with parent')
                 ])
-                : this.make_lock_control(folder, own_lock)
+                : this.make_lock_toggle(!!own_lock)
         ]);
         $row.css({ 'padding-inline-start': (8 + folder.depth * 22) + 'px' });
         return $row;
     },
 
-    make_lock_control: function (folder, own_lock) {
-        var options = [
-            [null, gettext('Open'), gettext('The AI can move sites in and out, and rename, merge or nest the folder.')],
-            ['keep', gettext('Keep sites'), gettext('Nothing leaves and the folder is left alone. Its sites can still be offered to other folders as copies.')],
-            ['skip', gettext('Leave out'), gettext('The AI never sees this folder or the sites in it.')]
-        ];
-        var $control = $.make('ul', { className: 'segmented-control NB-organizer-ai-lock', role: 'radiogroup' }, _.map(options, function (option) {
-            var is_active = option[0] == own_lock;
-            return $.make('li', {
-                className: 'NB-organizer-ai-lock-option' + (is_active ? ' NB-active' : ''),
-                role: 'radio',
-                tabindex: 0,
-                title: option[2],
-                'aria-checked': is_active ? 'true' : 'false',
-                'data-lock': option[0] || ''
-            }, [
-                option[0] && $.make('span', { className: 'NB-organizer-ai-lock-icon' }),
-                option[1]
-            ]);
-        }));
-        $control.attr('aria-label', folder.title);
-        return $control;
+    // A folder's lock, on the setup screen's folder list and on the review screen's cards: one button
+    // that switches the folder between unlocked and locked. Locked is the "skip" lock in
+    // apps/reorganize/plan.py: the AI never sees the folder or the sites in it. `attributes` are the
+    // button's own, like the data-review action the review screen reads.
+    //
+    // The button sits in a slot as wide as its locked face, measured by an invisible copy of that face
+    // in the same grid cell (reader.css), so "Locked" appearing in any language never moves the
+    // folder's name or count.
+    make_lock_toggle: function (is_locked, attributes) {
+        var faces = function (show_label) {
+            return [
+                $.make('span', { className: 'NB-organizer-ai-lock-toggle-icon' }),
+                show_label && $.make('span', { className: 'NB-organizer-ai-lock-toggle-label' },
+                    pgettext('the state of a folder, an adjective on its lock toggle button', 'Locked'))
+            ];
+        };
+        var $button = $.make('button', _.extend({
+            type: 'button',
+            className: 'NB-organizer-ai-lock-toggle' + (is_locked ? ' NB-organizer-ai-lock-toggle-locked' : ''),
+            'aria-pressed': is_locked ? 'true' : 'false',
+            title: is_locked ? gettext('The AI leaves this folder and its sites alone.') : gettext('Lock this folder')
+        }, attributes), faces(is_locked));
+        // Unlocked, the open lock alone would leave the button without a name.
+        if (!is_locked) $button.attr('aria-label', gettext('Lock this folder'));
+        return $.make('span', { className: 'NB-organizer-ai-lock-slot' }, [
+            $.make('span', {
+                className: 'NB-organizer-ai-lock-toggle NB-organizer-ai-lock-toggle-locked NB-organizer-ai-lock-sizer',
+                'aria-hidden': 'true'
+            }, faces(true)),
+            $button
+        ]);
     },
 
     // The reader's folders, alphabetical, each followed by the folders nested in it:
@@ -1361,43 +1403,50 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     },
 
     // The lock on the folder at `path`, as lock_for in apps/reorganize/plan.py: a lock covers every
-    // folder inside it, and "skip" wins over "keep".
+    // folder inside it. The dialog holds only "skip" locks (read_locks).
     lock_for: function (path) {
         if (!path.length) return null;
         var covers = function (locked_path) {
             return locked_path.length <= path.length && _.isEqual(path.slice(0, locked_path.length), locked_path);
         };
-        if (_.any(this.locks.skip, covers)) return 'skip';
-        if (_.any(this.locks.keep, covers)) return 'keep';
-        return null;
+        return _.any(this.locks.skip, covers) ? 'skip' : null;
     },
 
     own_lock: function (path) {
         var is_path = function (locked_path) { return _.isEqual(locked_path, path); };
-        if (_.any(this.locks.skip, is_path)) return 'skip';
-        if (_.any(this.locks.keep, is_path)) return 'keep';
-        return null;
+        return _.any(this.locks.skip, is_path) ? 'skip' : null;
     },
 
-    change_lock: function (index, lock) {
-        this.locks = this.locks_with(this.folder_rows[index].path, lock);
+    // The server's locks (apps/reorganize/views.py) as the dialog holds them. A folder is locked or
+    // not, and locked is the "skip" lock, so a "keep" lock saved from an earlier version of this
+    // dialog shows as locked, and update() saves it back as "skip".
+    read_locks: function (locks) {
+        locks = locks || {};
+        var skip = [];
+        _.each([].concat(_.isArray(locks.skip) ? locks.skip : [], _.isArray(locks.keep) ? locks.keep : []), function (path) {
+            if (!_.any(skip, function (seen) { return _.isEqual(seen, path); })) skip.push(path);
+        });
+        return { keep: [], skip: skip };
+    },
+
+    toggle_lock: function (index) {
+        var row = this.folder_rows[index];
+        if (!row) return;
+        this.locks = this.locks_with(row.path, !this.own_lock(row.path));
         this.refresh_folder_list();
         this.save_locks();
     },
 
-    // The locks with the folder at `path` set to `lock`. Locking a folder also drops the locks inside
-    // it, since its own lock now covers them.
-    locks_with: function (path, lock) {
+    // The locks with the folder at `path` locked or unlocked. Locking a folder also drops the locks
+    // inside it, since its own lock now covers them.
+    locks_with: function (path, is_locked) {
         var keeps = function (locked_path) {
             var is_inside = locked_path.length >= path.length && _.isEqual(locked_path.slice(0, path.length), path);
-            return lock ? !is_inside : !_.isEqual(locked_path, path);
+            return is_locked ? !is_inside : !_.isEqual(locked_path, path);
         };
-        var locks = {
-            keep: _.filter(this.locks.keep, keeps),
-            skip: _.filter(this.locks.skip, keeps)
-        };
-        if (lock) locks[lock].push(path);
-        return locks;
+        var skip = _.filter(this.locks.skip, keeps);
+        if (is_locked) skip.push(path);
+        return { keep: [], skip: skip };
     },
 
     // Locks changed, by the reader or by the server's answer: redraw whichever screen shows them.
@@ -1413,13 +1462,15 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     save_locks: function () {
         var save_number = ++this.lock_save_count;
         this.pending_lock_saves += 1;
-        this.model.reorganize_save_locks(this.locks.keep, this.locks.skip, _.bind(function (data) {
+        // Every lock the dialog saves is "skip", so the "keep" list always goes out empty.
+        this.model.reorganize_save_locks([], this.locks.skip, _.bind(function (data) {
             this.pending_lock_saves -= 1;
             if (this.closed || save_number != this.lock_save_count) return;
             var had_error = this.error_code == 'locks_failed';
             if (had_error) this.error_code = null;
-            if (!_.isEqual(data.locks, this.locks)) {
-                this.locks = data.locks;
+            var locks = this.read_locks(data.locks);
+            if (!_.isEqual(locks, this.locks)) {
+                this.locks = locks;
                 this.refresh_locks();
             } else if (had_error) {
                 this.update_setup_notes();
@@ -1443,7 +1494,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.$folder_list.replaceWith($list);
         this.$folder_list = $list.scrollTop(scroll_top);
         if (focus_index != null) {
-            $('.NB-organizer-ai-folder[data-index="' + focus_index + '"] .NB-organizer-ai-lock-option.NB-active', $list).focus();
+            $('.NB-organizer-ai-folder[data-index="' + focus_index + '"] button.NB-organizer-ai-lock-toggle', $list).focus();
         }
         this.update_setup_notes();
     },
@@ -1458,7 +1509,6 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             $.make('h3', { className: 'NB-organizer-ai-center-title' }, this.proposal.revises
                 ? gettext('AI is revising the proposal')
                 : gettext('AI is looking through your sites')),
-            $.make('p', { className: 'NB-organizer-ai-center-text' }, gettext('You can close this dialog. The proposal will be waiting here when you come back.')),
             $.make('div', {
                 className: 'NB-organizer-ai-progress-track',
                 role: 'progressbar',
@@ -1565,7 +1615,6 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             cards: [],
             cards_by_folder: {},
             list_rows: null,
-            open_menu: null,
             outline_signature: null,
             card_order: null
         };
@@ -1573,7 +1622,6 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.collect_review_items();
 
         this.$review_list = $.make('div', { className: 'NB-organizer-ai-review-list' }, [
-            this.$review_legend = this.make_review_legend(),
             this.$review_cards = $.make('div', { className: 'NB-organizer-ai-cards' }, _.pluck(review.cards, '$el')),
             this.$review_unchanged = $.make('div', { className: 'NB-organizer-ai-unchanged' }),
             this.$review_moves = $.make('div', { className: 'NB-organizer-ai-moves NB-hidden' }),
@@ -1763,16 +1811,6 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         return $.make('div', { className: 'NB-organizer-ai-toolbar' }, [this.$review_switch, this.$review_chips]);
     },
 
-    make_review_legend: function () {
-        return $.make('div', { className: 'NB-organizer-ai-legend' }, [
-            $.make('span', { className: 'NB-organizer-ai-legend-text' }, gettext('Everything starts approved. Reject a move from either folder.')),
-            $.make('span', { className: 'NB-organizer-ai-pill NB-organizer-ai-pill-move' }, gettext('Moves')),
-            $.make('span', { className: 'NB-organizer-ai-pill NB-organizer-ai-pill-both' }, gettext('In both folders')),
-            $.make('span', { className: 'NB-organizer-ai-pill NB-organizer-ai-pill-ask' }, gettext('Copy?')),
-            $.make('span', { className: 'NB-organizer-ai-pill NB-organizer-ai-pill-stay' }, gettext('Stays'))
-        ]);
-    },
-
     make_card: function (folder_id, index) {
         var make_section = function (side) {
             var section = { side: side, rows: [], signature: null };
@@ -1805,7 +1843,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         card.$note = $.make('div', { className: 'NB-organizer-ai-card-note' });
         card.$head = $.make('div', { className: 'NB-organizer-ai-card-head' }, [
             $.make('div', { className: 'NB-organizer-ai-card-name' }, [
-                $.make('span', { className: 'NB-organizer-ai-card-icon' }),
+                this.make_folder_icon(this.review_folder(folder_id), 'NB-organizer-ai-card-icon'),
                 card.$parent,
                 card.$name
             ]),
@@ -1831,6 +1869,30 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         return $.make('span', { className: 'NB-organizer-ai-site-icon-wrap' }, [$icon]);
     },
 
+    // A folder's icon as the feed list draws it (favicon_el in jquery.newsblur.js), so the reader's
+    // own emoji, preset or uploaded icon shows. Those are kept under a folder's current name, so a
+    // folder the proposal renames or nests is looked up by the name it has now. A folder the
+    // proposal makes gets the default folder icon, and the top level, which has no icon in the feed
+    // list, a house. Every icon is decoration beside the folder's name.
+    make_folder_icon: function (folder, class_name) {
+        var $icon;
+        if (folder && folder.id == '[]') {
+            $icon = $.make('span', { className: class_name + ' NB-organizer-ai-top-icon' });
+        } else if (folder && !folder.is_new && folder.name_before) {
+            $icon = $.favicon_el('river:' + folder.name_before, {
+                image_class: class_name,
+                emoji_class: class_name + ' NB-folder-emoji',
+                colored_class: class_name + ' NB-folder-icon-colored'
+            });
+        } else {
+            $icon = $.make_icon_element({
+                icon_url: NEWSBLUR.Globals.MEDIA_URL + 'img/icons/nouns/folder-open.svg',
+                image_class: class_name
+            });
+        }
+        return $.make('span', { className: 'NB-organizer-ai-folder-icon-box', 'aria-hidden': 'true' }, [$icon]);
+    },
+
     make_choice_button: function (kind, action, id, value) {
         return $.make('button', {
             type: 'button',
@@ -1842,32 +1904,44 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         }, [$.make('span', { className: 'NB-organizer-ai-choice-icon' })]);
     },
 
+    // A site on one line: its name, the folder at the other end of the move, a pill when the row is
+    // anything but a plain approved move, and its two buttons. An arriving site's reason for coming
+    // sits under its name.
+    //
+    // The link to the other folder is an arrow, that folder's icon and its name, read the way All
+    // moves reads a route, from the old folder to the new one: a leaving row shows "→ Tech", where
+    // its site goes, and an arriving row "Tech →", where its site comes from. Its aria-label keeps
+    // the sentence the words used to say ("To Tech", "Copy from Tech").
     make_move_row: function (move, side) {
         var row = { move: move, side: side, signature: null, visible: false };
-        row.$jump_text = $.make('span', { className: 'NB-organizer-ai-jump-text' });
+        var other = this.review_folder(side == 'in' ? move.source_id : move.destination_id);
+        var $arrow = $.make('span', { className: 'NB-organizer-ai-jump-arrow', 'aria-hidden': 'true' });
+        row.$jump_name = $.make('span', { className: 'NB-organizer-ai-jump-name', dir: 'auto' });
+        var $folder = [
+            this.make_folder_icon(other, 'NB-organizer-ai-jump-icon'),
+            row.$jump_name,
+            $.make('span', { className: 'NB-organizer-ai-jump-lock', 'aria-hidden': 'true' })
+        ];
         row.$jump = $.make('button', {
             type: 'button',
-            className: 'NB-organizer-ai-jump',
+            className: 'NB-organizer-ai-jump NB-organizer-ai-jump-' + side,
             'data-review': 'jump',
             'data-id': move.id,
             'data-value': side == 'in' ? 'out' : 'in'
-        }, [
-            $.make('span', { className: 'NB-organizer-ai-jump-lock' }),
-            row.$jump_text
-        ]);
-        row.$reason = $.make('span', { className: 'NB-organizer-ai-row-reason', dir: 'auto' });
+        }, side == 'in' ? $folder.concat([$arrow]) : [$arrow].concat($folder));
+        row.$reason = $.make('div', { className: 'NB-organizer-ai-row-reason', dir: 'auto' });
         row.$pill = $.make('span', { className: 'NB-organizer-ai-pill' });
         var action = side == 'in' ? 'arrive' : 'leave';
         row.$yes = this.make_choice_button('yes', action, move.id, 'true');
         row.$no = this.make_choice_button('no', action, move.id, 'false');
         row.$choices = $.make('span', { className: 'NB-organizer-ai-choices' }, [row.$yes, row.$no]);
-        row.$el = $.make('div', { className: 'NB-organizer-ai-row' }, [
+        row.$el = $.make('div', { className: 'NB-organizer-ai-row NB-organizer-ai-move-row' }, [
             this.make_site_icon(move.feed),
             $.make('div', { className: 'NB-organizer-ai-row-main' }, [
-                $.make('div', { className: 'NB-organizer-ai-row-title', dir: 'auto' }).text(move.title),
-                $.make('div', { className: 'NB-organizer-ai-row-sub' }, [row.$jump, side == 'in' && row.$reason])
+                $.make('div', { className: 'NB-organizer-ai-row-title', dir: 'auto', title: move.title }).text(move.title),
+                side == 'in' && row.$reason
             ]),
-            row.$pill,
+            $.make('span', { className: 'NB-organizer-ai-row-aside' }, [row.$jump, row.$pill]),
             row.$choices
         ]);
         return row;
@@ -1970,7 +2044,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         var review = this.review;
         if (review.list_rows) return;
         review.list_rows = {};
-        this.$review_moves_legend = $.make('div', { className: 'NB-organizer-ai-legend NB-organizer-ai-moves-legend' },
+        this.$review_moves_legend = $.make('div', { className: 'NB-organizer-ai-moves-legend' },
             gettext('These sites are set to stay in their old folder and are also offered to a new one. Pick where each should live.'));
         var $rows = _.map(review.moves, _.bind(function (move) {
             var row = { move: move, signature: null, visible: false, buttons: {} };
@@ -1985,13 +2059,20 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                     'aria-pressed': 'false'
                 }, label);
             });
+            // Each folder carries the icon its card and the By folder links show (make_folder_icon).
             row.$source = $.make('span', { className: 'NB-organizer-ai-route-from', dir: 'auto' });
             row.$destination = $.make('span', { className: 'NB-organizer-ai-route-to', dir: 'auto' });
             row.$route = $.make('span', { className: 'NB-organizer-ai-route' }, [
                 $.make('span', { className: 'NB-organizer-ai-jump-lock' }),
-                row.$source,
+                $.make('span', { className: 'NB-organizer-ai-route-folder' }, [
+                    this.make_folder_icon(this.review_folder(move.source_id), 'NB-organizer-ai-route-icon'),
+                    row.$source
+                ]),
                 $.make('span', { className: 'NB-organizer-ai-route-arrow' }),
-                row.$destination
+                $.make('span', { className: 'NB-organizer-ai-route-folder' }, [
+                    this.make_folder_icon(this.review_folder(move.destination_id), 'NB-organizer-ai-route-icon'),
+                    row.$destination
+                ])
             ]);
             row.$reason = $.make('span', { className: 'NB-organizer-ai-row-reason', dir: 'auto' });
             row.$el = $.make('div', { className: 'NB-organizer-ai-row NB-organizer-ai-route-row' }, [
@@ -2104,7 +2185,6 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         var tally = this.review_tally();
         var is_list = view == 'list';
         var routes_visible = is_list && _.any(review.list_rows, function (row) { return row.visible; });
-        this.$review_legend.toggleClass('NB-hidden', is_list);
         this.$review_cards.toggleClass('NB-hidden', is_list);
         this.$review_moves.toggleClass('NB-hidden', !is_list);
         if (this.$review_moves_legend) this.$review_moves_legend.toggleClass('NB-hidden', this.review_filter != 'both');
@@ -2156,21 +2236,24 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         var view = {
             visible: state.offered && this.review_filter_matches(outcome),
             outcome: outcome,
-            choices: true
+            choices: true,
+            jump: true,
+            pill: null
         };
 
+        // A plain approved move has no pill: its pressed ✓ already says so. The pill is kept for the
+        // rows that are not the default, so they stand out.
         if (row.side == 'in') {
-            view.jump = [copy ? gettext('Copy from %(folder)s') : gettext('From %(folder)s'), { folder: source_name }];
+            view.jump_name = source_name;
+            view.jump_label = this.sentence_text(copy ? gettext('Copy from %(folder)s') : gettext('From %(folder)s'), { folder: source_name });
             view.jump_title = interpolate(gettext('Show this move in %(folder)s'), { folder: source_name }, true);
             view.jump_locked = !!source.lock;
             view.reason = this.move_reason(move);
-            if (outcome == 'move') {
-                view.pill = ['move', gettext('Moves')];
-            } else if (outcome == 'both') {
+            if (outcome == 'both') {
                 view.pill = ['both', gettext('In both folders')];
             } else if (outcome == 'ask') {
                 view.pill = ['ask', gettext('Copy?')];
-            } else {
+            } else if (outcome != 'move') {
                 view.pill = ['stay', no_folder
                     ? gettext('Stays, no folder')
                     : [gettext('Stays in %(folder)s'), { folder: source_name }]];
@@ -2180,10 +2263,13 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             view.yes_label = copy ? gettext('Add a copy here') : gettext('Accept into this folder');
             view.no_label = gettext('Do not put it here');
         } else {
-            view.jump = [locked_source ? gettext('Copy offered to %(folder)s') : gettext('To %(folder)s'),
-                { folder: destination_name }];
+            view.jump_name = destination_name;
+            view.jump_label = this.sentence_text(locked_source ? gettext('Copy offered to %(folder)s') : gettext('To %(folder)s'),
+                { folder: destination_name });
             view.jump_title = interpolate(gettext('Show this move in %(folder)s'), { folder: destination_name }, true);
             view.jump_locked = !!destination.lock;
+            // The card's own merge row already names the folder its sites go to.
+            view.jump = !this.merge_governs(move);
             if (locked_source) {
                 view.choices = false;
                 if (outcome == 'both') {
@@ -2193,11 +2279,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 } else {
                     view.pill = ['stay', gettext('No copy')];
                 }
-            } else if (outcome == 'move') {
-                view.pill = ['move', gettext('Moves')];
             } else if (outcome == 'both') {
                 view.pill = ['both', gettext('In both folders')];
-            } else {
+            } else if (outcome != 'move') {
                 view.pill = ['stay', gettext('Stays here')];
             }
             view.no = decision.leave === false;
@@ -2206,7 +2290,12 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             view.no_label = gettext('Keep it here');
         }
 
+        // What section_bulk reads to offer only the bulk choices that would change something. Letting
+        // a site go changes only one this side kept; accepting one changes any not yet accepted.
         row.visible = view.visible;
+        row.can_approve = row.side == 'in' ? !view.yes : view.no;
+        row.can_reject = !view.no;
+        row.can_decline = decision.arrive !== false;
         var signature = JSON.stringify(view);
         if (signature == row.signature) return row.visible;
         row.signature = signature;
@@ -2214,18 +2303,37 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         row.$el.toggleClass('NB-hidden', !view.visible)
             .removeClass(NEWSBLUR.ReaderOrganizerAI.OUTCOME_CLASSES)
             .addClass('NB-organizer-ai-row-' + outcome);
-        row.$jump.attr('title', view.jump_title).toggleClass('NB-organizer-ai-jump-locked', view.jump_locked);
-        this.write_text(row.$jump_text, view.jump);
-        if (row.side == 'in') this.write_text(row.$reason, view.reason).toggleClass('NB-hidden', !view.reason);
-        var pill = view.pill[1];
-        this.write_text(row.$pill, pill).attr({
-            'class': 'NB-organizer-ai-pill NB-organizer-ai-pill-' + view.pill[0],
-            title: _.isArray(pill) ? this.sentence_text(pill[0], pill[1]) : pill
-        });
+        row.$jump.attr({ title: view.jump_title, 'aria-label': view.jump_label })
+            .toggleClass('NB-organizer-ai-jump-locked', view.jump_locked)
+            .toggleClass('NB-hidden', !view.jump);
+        row.$jump_name.text(view.jump_name);
+        if (row.side == 'in') {
+            this.write_text(row.$reason, view.reason).toggleClass('NB-hidden', !view.reason);
+            row.$reason.attr('title', view.reason ? row.$reason.text() : null);
+        }
+        var pill = view.pill && view.pill[1];
+        row.$pill.toggleClass('NB-hidden', !view.pill);
+        if (view.pill) {
+            this.write_text(row.$pill, pill).attr({
+                'class': 'NB-organizer-ai-pill NB-organizer-ai-pill-' + view.pill[0],
+                title: _.isArray(pill) ? this.sentence_text(pill[0], pill[1]) : pill
+            });
+        }
         row.$choices.toggleClass('NB-hidden', !view.choices);
         row.$yes.attr({ 'aria-pressed': view.yes ? 'true' : 'false', title: view.yes_label, 'aria-label': view.yes_label });
         row.$no.attr({ 'aria-pressed': view.no ? 'true' : 'false', title: view.no_label, 'aria-label': view.no_label });
         return row.visible;
+    },
+
+    // Whether a leaving row goes where its folder's merge row sends every site of the folder, which
+    // that row already says. Only a merge row that is offered counts, since only one shows.
+    merge_governs: function (move) {
+        var review = this.review;
+        return _.any(review.ops, function (op) {
+            var state = review.plan.ops[op.id];
+            return op.entry.type == 'merge' && op.folder_id == move.source_id && state && state.offered &&
+                review.plan.folder_ids[op.entry.into] == move.destination_id;
+        });
     },
 
     // A folder deleted by hand since the proposal was made takes its rows with it.
@@ -2430,15 +2538,18 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             card.$name.text(view.name);
             card.$count.text(view.count);
             card.$note.text(note).toggleClass('NB-hidden', !note);
-            this.fill_card_section(card, card.arriving, counts.arriving, 'arriving');
-            this.fill_card_section(card, card.leaving, counts.leaving, view.copies ? 'copies' : 'leaving');
         }
+        // The sections follow their rows' states as well as their counts, since the bulk links
+        // depend on what the rows are set to.
+        this.fill_card_section(card, card.arriving, counts.arriving, 'arriving');
+        this.fill_card_section(card, card.leaving, counts.leaving, view.copies ? 'copies' : 'leaving');
         this.fill_card_tools(card, path);
         return visible;
     },
 
     fill_card_section: function (card, section, count, mode) {
-        var signature = mode + ':' + count;
+        var bulk = this.section_bulk(section, mode);
+        var signature = JSON.stringify([mode, count, _.pluck(bulk, 0)]);
         if (signature == section.signature) return;
         section.signature = signature;
         section.$el.toggleClass('NB-hidden', !count);
@@ -2448,15 +2559,10 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             leaving: ngettext('Leaving %(count)s', 'Leaving %(count)s', count),
             copies: ngettext('Offered elsewhere as a copy %(count)s', 'Offered elsewhere as copies %(count)s', count)
         };
-        var bulk = {
-            arriving: [['accept', gettext('Accept all')], ['reject', gettext('Reject all')]],
-            leaving: [['let_go', gettext('Let all go')], ['keep', gettext('Keep all here')]],
-            copies: [['decline', gettext('Decline all copies')]]
-        };
         section.$el.removeClass('NB-organizer-ai-section-arriving NB-organizer-ai-section-leaving NB-organizer-ai-section-copies')
             .addClass('NB-organizer-ai-section-' + mode);
         section.$title.text(interpolate(titles[mode], { count: Inflector.commas(count) }, true));
-        section.$bulk.empty().append(_.map(bulk[mode], function (choice) {
+        section.$bulk.empty().append(_.map(bulk, function (choice) {
             return $.make('button', {
                 type: 'button',
                 className: 'NB-organizer-ai-link',
@@ -2467,16 +2573,39 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         }));
     },
 
-    // A folder's lock: a button that opens the three choices, "Locked with parent" under a locked
-    // folder, and nothing for the top level or a new folder.
+    // The rows of a section a bulk choice covers: those the filter shows, leaving out the ones the
+    // folder's own merge row governs (merge_governs), since rejecting the merge keeps them.
+    bulk_rows: function (section) {
+        return _.filter(section.rows, function (row) {
+            return row.visible && !(row.side == 'out' && this.merge_governs(row.move));
+        }, this);
+    },
+
+    // Only the bulk choices that would change something (the can_ flags fill_move_row sets):
+    // approving all while a row here is rejected or undecided, and rejecting all while a row isn't
+    // rejected. Everything starts approved, so a section shows one link until the reader rejects
+    // something, and none when it has a single row.
+    section_bulk: function (section, mode) {
+        var rows = this.bulk_rows(section);
+        if (rows.length < 2) return [];
+        var choices = {
+            arriving: [['accept', gettext('Accept all'), 'can_approve'], ['reject', gettext('Reject all'), 'can_reject']],
+            leaving: [['let_go', gettext('Let all go'), 'can_approve'], ['keep', gettext('Keep all here'), 'can_reject']],
+            copies: [['decline', gettext('Decline all copies'), 'can_decline']]
+        }[mode];
+        return _.filter(choices, function (choice) {
+            return _.any(rows, function (row) { return row[choice[2]]; });
+        });
+    },
+
+    // A folder's lock: the lock toggle (make_lock_toggle), "Locked with parent" under a locked folder,
+    // and nothing for the top level or a new folder.
     fill_card_tools: function (card, path) {
-        var is_open = this.review.open_menu === card.index;
         var own_lock = path && path.length ? this.own_lock(path) : null;
         var parent_lock = path && path.length ? this.lock_for(path.slice(0, -1)) : null;
-        var signature = JSON.stringify([path && path.length, own_lock, parent_lock, is_open]);
+        var signature = JSON.stringify([path && path.length, own_lock, parent_lock]);
         if (signature == card.tools_signature) return;
         card.tools_signature = signature;
-        card.$el.toggleClass('NB-organizer-ai-card-menu-open', is_open);
         card.$tools.empty();
         if (!path || !path.length) return;
         if (parent_lock) {
@@ -2486,39 +2615,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             ]));
             return;
         }
-        var options = [
-            [null, gettext('Open'), gettext('The AI can move sites in and out, and rename, merge or nest the folder.')],
-            ['keep', gettext('Keep sites'), gettext('Nothing leaves and the folder is left alone. Its sites can still be offered to other folders as copies.')],
-            ['skip', gettext('Leave out'), gettext('The AI never sees this folder or the sites in it.')]
-        ];
-        var current = _.find(options, function (option) { return option[0] == own_lock; });
-        card.$tools.append($.make('button', {
-            type: 'button',
-            className: 'NB-organizer-ai-lock-button' + (own_lock ? ' NB-organizer-ai-lock-button-locked' : ''),
-            'data-review': 'lock-menu',
-            'data-id': card.index,
-            'aria-haspopup': 'true',
-            'aria-expanded': is_open ? 'true' : 'false'
-        }, [
-            $.make('span', { className: 'NB-organizer-ai-lock-button-icon' }),
-            $.make('span', { className: 'NB-organizer-ai-lock-button-label' }, current[1]),
-            $.make('span', { className: 'NB-organizer-ai-lock-button-caret' })
-        ]));
-        if (!is_open) return;
-        card.$tools.append($.make('div', { className: 'NB-organizer-ai-lock-menu', role: 'menu' }, _.map(options, function (option) {
-            return $.make('button', {
-                type: 'button',
-                role: 'menuitemradio',
-                className: 'NB-organizer-ai-lock-menu-option',
-                'aria-checked': option[0] == own_lock ? 'true' : 'false',
-                'data-review': 'lock',
-                'data-id': card.index,
-                'data-value': option[0] || ''
-            }, [
-                $.make('span', { className: 'NB-organizer-ai-lock-menu-title' }, option[1]),
-                $.make('span', { className: 'NB-organizer-ai-lock-menu-description' }, option[2])
-            ]);
-        })));
+        card.$tools.append(this.make_lock_toggle(!!own_lock, { 'data-review': 'lock', 'data-id': card.index }));
     },
 
     // Cards in the order of the folders after the changes: alphabetical, each folder followed by
@@ -2766,7 +2863,6 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         var id = $target.attr('data-id');
         var value = $target.attr('data-value');
         var anchor = $target[0];
-        if (action != 'lock-menu' && action != 'lock') this.close_lock_menu();
 
         if (action == 'arrive' || action == 'leave') {
             this.decide_side(id, action, value == 'true', anchor);
@@ -2786,10 +2882,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             this.set_review_view(value);
         } else if (action == 'filter') {
             this.set_review_filter(value);
-        } else if (action == 'lock-menu') {
-            this.toggle_lock_menu(parseInt(id, 10));
         } else if (action == 'lock') {
-            this.change_review_lock(parseInt(id, 10), value || null, anchor);
+            this.toggle_review_lock(parseInt(id, 10), anchor);
         } else if (action == 'revise') {
             this.revise();
         } else if (action == 'apply') {
@@ -2891,12 +2985,12 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.change_decisions(changes, anchor);
     },
 
-    // A bulk choice covers the rows of that section the filter shows, in one save.
+    // A bulk choice covers the rows of that section the filter shows (bulk_rows), in one save.
     decide_bulk: function (card_index, choice, anchor) {
         var card = this.review.cards[card_index];
         if (!card) return;
         var section = choice == 'accept' || choice == 'reject' ? card.arriving : card.leaving;
-        var rows = _.filter(section.rows, function (row) { return row.visible; });
+        var rows = this.bulk_rows(section);
         var changes = { moves: {} };
         if (choice == 'accept') {
             _.each(rows, _.bind(function (row) { this.reopen_folder(row.move, changes); }, this));
@@ -2982,35 +3076,16 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     },
 
     // Locks apply as they are when the proposal is applied, so changing one here changes outcomes.
-    change_review_lock: function (card_index, lock, anchor) {
+    // The card's toggle is rebuilt and the card may move, so keyboard focus goes to the new toggle.
+    toggle_review_lock: function (card_index, anchor) {
         var card = this.review.cards[card_index];
         var path = card && this.review_folder_path(card.id);
-        this.close_lock_menu(true);
-        if (!path || !path.length || lock == this.own_lock(path)) return;
-        this.locks = this.locks_with(path, lock);
+        if (!path || !path.length) return;
+        var had_focus = anchor === document.activeElement;
+        this.locks = this.locks_with(path, !this.own_lock(path));
         this.refresh_review({ anchor: anchor });
+        if (had_focus) $('button.NB-organizer-ai-lock-toggle', card.$tools).focus();
         this.save_locks();
-    },
-
-    toggle_lock_menu: function (card_index) {
-        var review = this.review;
-        var was_open = review.open_menu;
-        review.open_menu = was_open === card_index ? null : card_index;
-        _.each(_.compact([review.cards[was_open], review.cards[review.open_menu]]), _.bind(function (card) {
-            this.fill_card_tools(card, this.review_folder_path(card.id));
-        }, this));
-        var open_card = review.cards[review.open_menu];
-        if (open_card) $('.NB-organizer-ai-lock-menu-option[aria-checked="true"]', open_card.$tools).focus();
-    },
-
-    close_lock_menu: function (restore_focus) {
-        var review = this.review;
-        if (!review || review.open_menu === null) return;
-        var card = review.cards[review.open_menu];
-        review.open_menu = null;
-        if (!card) return;
-        this.fill_card_tools(card, this.review_folder_path(card.id));
-        if (restore_focus) $('.NB-organizer-ai-lock-button', card.$tools).focus();
     },
 
     // ======================
@@ -3047,7 +3122,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         if (!row.visible) return;
         this.scroll_review_to(row.$el, 90);
         this.flash_review_row(row.$el);
-        $('.NB-organizer-ai-jump', row.$el).focus();
+        // A row under its folder's merge shows no link back, so the focus lands on its first button.
+        var $focus = _.find([row.$jump, row.$yes], function ($el) { return $el.is(':visible'); });
+        if ($focus) $focus.focus();
     },
 
     go_to_folder: function (folder_id) {
@@ -3750,11 +3827,6 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // ==========
 
     handle_click: function (elem, e) {
-        if (this.review && this.review.open_menu !== null &&
-            !$(e.target).closest('.NB-organizer-ai-lock-menu, .NB-organizer-ai-lock-button').length) {
-            this.close_lock_menu();
-        }
-
         $.targetIs(e, { tagSelector: '[data-review]' }, _.bind(function ($t) {
             e.preventDefault();
             if (this.screen == 'review' && this.review) this.handle_review_action($t);
@@ -3765,9 +3837,10 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             if (!$t.prop('disabled')) this.handle_action($t.attr('data-ai-action'));
         }, this));
 
-        $.targetIs(e, { tagSelector: '.NB-organizer-ai-lock-option' }, _.bind(function ($t) {
+        // The setup screen's lock toggles. The review screen's carry data-review="lock" instead.
+        $.targetIs(e, { tagSelector: '.NB-organizer-ai-folder button.NB-organizer-ai-lock-toggle' }, _.bind(function ($t) {
             e.preventDefault();
-            this.choose_lock($t);
+            this.toggle_lock(parseInt($t.closest('.NB-organizer-ai-folder').data('index'), 10));
         }, this));
 
         $.targetIs(e, { tagSelector: '.NB-organizer-ai-propose' }, _.bind(function ($t) {
@@ -3775,14 +3848,16 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             this.propose();
         }, this));
 
-        $.targetIs(e, { tagSelector: '.NB-organizer-ai-step' }, _.bind(function ($t) {
-            e.preventDefault();
-            this.visit_step($t.data('step'));
-        }, this));
-
         $.targetIs(e, { tagSelector: '.NB-organizer-ai-retry' }, _.bind(function ($t) {
             e.preventDefault();
             this.load_status();
+        }, this));
+    },
+
+    handle_steps_click: function (elem, e) {
+        $.targetIs(e, { tagSelector: '.NB-organizer-ai-step' }, _.bind(function ($t) {
+            e.preventDefault();
+            this.visit_step($t.data('step'));
         }, this));
     },
 
@@ -3810,25 +3885,11 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         }, this));
     },
 
+    // Enter and Space press the focused button, like the lock toggle, by the browser's own means. The
+    // reader's Enter and Space shortcuts (handle_keystrokes in reader.js) listen on the document and
+    // cancel that, and would open or scroll a story behind the dialog, so the keys stop here.
     handle_keydown: function (elem, e) {
-        if (e.which == 27 && this.review && this.review.open_menu !== null) {
-            e.preventDefault();
-            e.stopPropagation();
-            this.close_lock_menu(true);
-            return;
-        }
-        if (e.which != 13 && e.which != 32) return;
-        $.targetIs(e, { tagSelector: '.NB-organizer-ai-lock-option' }, _.bind(function ($t) {
-            e.preventDefault();
-            this.choose_lock($t);
-        }, this));
-    },
-
-    choose_lock: function ($option) {
-        var index = parseInt($option.closest('.NB-organizer-ai-folder').data('index'), 10);
-        var lock = $option.data('lock') || null;
-        if (!this.folder_rows[index] || lock == this.own_lock(this.folder_rows[index].path)) return;
-        this.change_lock(index, lock);
+        if ((e.which == 13 || e.which == 32) && $(e.target).is('button')) e.stopPropagation();
     }
 
 };

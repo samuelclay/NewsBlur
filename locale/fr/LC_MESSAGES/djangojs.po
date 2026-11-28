@@ -3208,9 +3208,6 @@ msgstr "Tout ce qui est inclus dans Premium, plus :"
 msgid "Everything is decided."
 msgstr "Tout est décidé."
 
-msgid "Everything starts approved. Reject a move from either folder."
-msgstr "Tout est approuvé au départ. Rejetez un déplacement depuis l’un ou l’autre des dossiers."
-
 msgid ""
 "Everything the MCP server can do, from your terminal. Read feeds, search stories, manage subscriptions, and"
 " train classifiers. Pipe to jq or script your workflows."
@@ -4384,9 +4381,6 @@ msgstr "Conserver l’état de lecture"
 msgid "Keep right-side buttons visible while reading"
 msgstr "Garder les boutons à droite visibles pendant la lecture"
 
-msgid "Keep sites"
-msgstr "Conserver les sites"
-
 msgid "Keep stories separate"
 msgstr "Garder les articles séparés"
 
@@ -4466,9 +4460,6 @@ msgstr "Vu pour la dernière fois :"
 
 msgid "Layout"
 msgstr "Mise en page"
-
-msgid "Leave out"
-msgstr "Exclure"
 
 msgid "Leave unread"
 msgstr "Laisser comme non lu"
@@ -4609,6 +4600,13 @@ msgstr "Verrouiller"
 msgid "Lock the folders the AI should leave alone"
 msgstr "Verrouiller les dossiers que l’IA ne doit pas modifier"
 
+msgid "Lock this folder"
+msgstr "Verrouiller ce dossier"
+
+msgid "Locked"
+msgstr "Verrouillé"
+
+msgctxt "the state of a folder, an adjective on its lock toggle button"
 msgid "Locked"
 msgstr "Verrouillé"
 
@@ -4934,9 +4932,6 @@ msgstr "Déplacé"
 
 msgid "Moved!"
 msgstr "Déplacé !"
-
-msgid "Moves"
-msgstr "Se déplace"
 
 #, python-format
 msgid "Moves with %(folder)s as it merges."
@@ -5445,11 +5440,6 @@ msgstr "Rien ne se passe sans votre autorisation."
 
 msgid "Nothing is left in this folder after the other changes."
 msgstr "Après les autres modifications, ce dossier ne contient plus rien."
-
-msgid "Nothing leaves and the folder is left alone. Its sites can still be offered to other folders as copies."
-msgstr ""
-"Rien n’est déplacé et le dossier reste inchangé. Ses sites peuvent toujours être proposés à d’autres "
-"dossiers en tant que copies."
 
 msgid "Nothing leaves this folder."
 msgstr "Rien ne quitte ce dossier."
@@ -7511,9 +7501,6 @@ msgstr "Rester sur le même flux/dossier"
 msgid "Stay put"
 msgstr "Rester sur place"
 
-msgid "Stays"
-msgstr "Reste"
-
 msgid "Stays here"
 msgstr "Reste ici"
 
@@ -7984,9 +7971,6 @@ msgid_plural "The %(count)s dead sites it unsubscribed you from are not brought 
 msgstr[0] "%(count)s site inactif dont vous avez été désabonné ne sera pas rétabli."
 msgstr[1] "%(count)s sites inactifs dont vous avez été désabonné ne seront pas rétablis."
 
-msgid "The AI can move sites in and out, and rename, merge or nest the folder."
-msgstr "L’IA peut déplacer des sites, les ajouter ou les retirer, et renommer, fusionner ou imbriquer le dossier."
-
 msgid "The AI couldn't finish a proposal for your sites. Please try again."
 msgstr "L’IA n’a pas pu terminer une proposition pour vos sites. Veuillez réessayer."
 
@@ -7999,8 +7983,8 @@ msgstr "L’IA a rencontré un problème pour répondre. Veuillez réessayer."
 msgid "The AI isn't available right now. Please try again later."
 msgstr "L’IA n’est pas disponible pour le moment. Veuillez réessayer plus tard."
 
-msgid "The AI never sees this folder or the sites in it."
-msgstr "L’IA ne voit jamais ce dossier ni les sites qu’il contient."
+msgid "The AI leaves this folder and its sites alone."
+msgstr "L’IA ne modifie pas ce dossier ni les sites qu’il contient."
 
 msgid "The AI service took too long to respond. Please try again."
 msgstr "Le service d’IA a mis trop de temps à répondre. Veuillez réessayer."
@@ -9341,9 +9325,6 @@ msgstr "Vous pouvez changer d’avis."
 #, python-format
 msgid "You can click the %(like_icon)s%(dislike_icon)s buttons next to stories as you read them."
 msgstr "Vous pouvez cliquer sur les boutons %(like_icon)s%(dislike_icon)s à côté des articles pendant votre lecture."
-
-msgid "You can close this dialog. The proposal will be waiting here when you come back."
-msgstr "Vous pouvez fermer cette boîte de dialogue. La proposition vous attendra à votre retour."
 
 msgid "You can override this on a per-site and per-folder basis."
 msgstr "Vous pouvez remplacer ce paramètre pour chaque site et chaque dossier."

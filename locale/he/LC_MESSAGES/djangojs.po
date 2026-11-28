@@ -3162,9 +3162,6 @@ msgstr "כל מה שכלול ב-Premium, ועוד:"
 msgid "Everything is decided."
 msgstr "הכול הוכרע."
 
-msgid "Everything starts approved. Reject a move from either folder."
-msgstr "הכול מאושר בתחילה. דחו העברה מאחת התיקיות."
-
 msgid ""
 "Everything the MCP server can do, from your terminal. Read feeds, search stories, manage subscriptions, and"
 " train classifiers. Pipe to jq or script your workflows."
@@ -4325,9 +4322,6 @@ msgstr "שמירת מצב הקריאה"
 msgid "Keep right-side buttons visible while reading"
 msgstr "השאירו את הכפתורים בצד ימין גלויים במהלך הקריאה"
 
-msgid "Keep sites"
-msgstr "השארת אתרים"
-
 msgid "Keep stories separate"
 msgstr "להשאיר כתבות נפרדות"
 
@@ -4407,9 +4401,6 @@ msgstr "נראה לאחרונה:"
 
 msgid "Layout"
 msgstr "פריסה"
-
-msgid "Leave out"
-msgstr "השאר בחוץ"
 
 msgid "Leave unread"
 msgstr "להשאיר כלא נקרא"
@@ -4550,8 +4541,15 @@ msgstr "נעילה"
 msgid "Lock the folders the AI should leave alone"
 msgstr "נעילת התיקיות שה־AI אמור להשאיר ללא שינוי"
 
+msgid "Lock this folder"
+msgstr "נעילת התיקייה הזו"
+
 msgid "Locked"
 msgstr "נעול"
+
+msgctxt "the state of a folder, an adjective on its lock toggle button"
+msgid "Locked"
+msgstr "נעולה"
 
 msgid "Locked with parent"
 msgstr "נעול עם תיקיית האב"
@@ -4871,9 +4869,6 @@ msgstr "הועבר"
 
 msgid "Moved!"
 msgstr "הועבר!"
-
-msgid "Moves"
-msgstr "עוברת"
 
 #, python-format
 msgid "Moves with %(folder)s as it merges."
@@ -5378,9 +5373,6 @@ msgstr "שום דבר לא קורה ללא רשותך."
 
 msgid "Nothing is left in this folder after the other changes."
 msgstr "לא יישאר דבר בתיקייה הזו לאחר השינויים האחרים."
-
-msgid "Nothing leaves and the folder is left alone. Its sites can still be offered to other folders as copies."
-msgstr "שום דבר לא יוסר והתיקייה תישאר ללא שינוי. עדיין אפשר להציע את האתרים שבה כעותקים לתיקיות אחרות."
 
 msgid "Nothing leaves this folder."
 msgstr "שום דבר לא יוצא מהתיקייה הזאת."
@@ -7400,9 +7392,6 @@ msgstr "להישאר באותו פיד/תיקייה"
 msgid "Stay put"
 msgstr "להישאר במקום"
 
-msgid "Stays"
-msgstr "נשארת"
-
 msgid "Stays here"
 msgstr "נשארת כאן"
 
@@ -7868,9 +7857,6 @@ msgid_plural "The %(count)s dead sites it unsubscribed you from are not brought 
 msgstr[0] "%(count)s אתר לא פעיל שהוסרת מרשימת התפוצה שלו לא יוחזר."
 msgstr[1] "%(count)s אתרים לא פעילים שהוסרת מרשימת התפוצה שלהם לא יוחזרו."
 
-msgid "The AI can move sites in and out, and rename, merge or nest the folder."
-msgstr "הבינה המלאכותית יכולה להעביר אתרים אל התיקייה וממנה, לשנות את שמה, למזג אותה או ליצור בתוכה תיקיות."
-
 msgid "The AI couldn't finish a proposal for your sites. Please try again."
 msgstr "ה-AI לא הצליח להשלים הצעה עבור האתרים שלך. נסו שוב."
 
@@ -7883,8 +7869,8 @@ msgstr "ה־AI התקשה לענות. נסו שוב."
 msgid "The AI isn't available right now. Please try again later."
 msgstr "ה־AI לא זמין כרגע. נסו שוב מאוחר יותר."
 
-msgid "The AI never sees this folder or the sites in it."
-msgstr "ה-AI לא רואה את התיקייה הזו או את האתרים שבה."
+msgid "The AI leaves this folder and its sites alone."
+msgstr "הבינה המלאכותית לא משנה את התיקייה הזו ואת האתרים שבה."
 
 msgid "The AI service took too long to respond. Please try again."
 msgstr "שירות הבינה המלאכותית השתהה בתגובה. נסו שוב."
@@ -9160,9 +9146,6 @@ msgstr "אפשר לשנות את הדעות שלכם."
 #, python-format
 msgid "You can click the %(like_icon)s%(dislike_icon)s buttons next to stories as you read them."
 msgstr "אפשר ללחוץ על הלחצנים %(like_icon)s%(dislike_icon)s שלצד הכתבות בזמן הקריאה."
-
-msgid "You can close this dialog. The proposal will be waiting here when you come back."
-msgstr "אפשר לסגור את החלונית. ההצעה תחכה כאן כשתחזרו."
 
 msgid "You can override this on a per-site and per-folder basis."
 msgstr "אפשר לשנות זאת בנפרד לכל אתר ולכל תיקייה."

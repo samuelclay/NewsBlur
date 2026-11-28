@@ -3185,9 +3185,6 @@ msgstr "Alles van Premium, plus:"
 msgid "Everything is decided."
 msgstr "Alles is beslist."
 
-msgid "Everything starts approved. Reject a move from either folder."
-msgstr "Alles is standaard goedgekeurd. Wijs een verplaatsing vanuit een van beide mappen af."
-
 msgid ""
 "Everything the MCP server can do, from your terminal. Read feeds, search stories, manage subscriptions, and"
 " train classifiers. Pipe to jq or script your workflows."
@@ -4348,9 +4345,6 @@ msgstr "Leesstatus behouden"
 msgid "Keep right-side buttons visible while reading"
 msgstr "Knoppen aan de rechterkant zichtbaar houden tijdens het lezen"
 
-msgid "Keep sites"
-msgstr "Sites behouden"
-
 msgid "Keep stories separate"
 msgstr "Artikelen gescheiden houden"
 
@@ -4430,9 +4424,6 @@ msgstr "Laatst gezien:"
 
 msgid "Layout"
 msgstr "Indeling"
-
-msgid "Leave out"
-msgstr "Weglaten"
 
 msgid "Leave unread"
 msgstr "Ongelezen laten"
@@ -4573,6 +4564,13 @@ msgstr "Vergrendelen"
 msgid "Lock the folders the AI should leave alone"
 msgstr "De mappen vergrendelen die de AI met rust moet laten"
 
+msgid "Lock this folder"
+msgstr "Deze map vergrendelen"
+
+msgid "Locked"
+msgstr "Vergrendeld"
+
+msgctxt "the state of a folder, an adjective on its lock toggle button"
 msgid "Locked"
 msgstr "Vergrendeld"
 
@@ -4896,9 +4894,6 @@ msgstr "Verplaatst"
 
 msgid "Moved!"
 msgstr "Verplaatst!"
-
-msgid "Moves"
-msgstr "Wordt verplaatst"
 
 #, python-format
 msgid "Moves with %(folder)s as it merges."
@@ -5405,11 +5400,6 @@ msgstr "Er gebeurt niets zonder jouw toestemming."
 
 msgid "Nothing is left in this folder after the other changes."
 msgstr "Na de andere wijzigingen staat er niets meer in deze map."
-
-msgid "Nothing leaves and the folder is left alone. Its sites can still be offered to other folders as copies."
-msgstr ""
-"Er wordt niets verplaatst en de map blijft onaangeroerd. De sites erin kunnen nog steeds als kopieën aan "
-"andere mappen worden aangeboden."
 
 msgid "Nothing leaves this folder."
 msgstr "Er wordt niets uit deze map verwijderd."
@@ -7457,9 +7447,6 @@ msgstr "Op dezelfde feed/map blijven"
 msgid "Stay put"
 msgstr "Op dezelfde plek blijven"
 
-msgid "Stays"
-msgstr "Blijft"
-
 msgid "Stays here"
 msgstr "Blijft hier"
 
@@ -7928,9 +7915,6 @@ msgid_plural "The %(count)s dead sites it unsubscribed you from are not brought 
 msgstr[0] "De %(count)s inactieve site waarop je niet meer geabonneerd bent, wordt niet teruggezet."
 msgstr[1] "De %(count)s inactieve sites waarop je niet meer geabonneerd bent, worden niet teruggezet."
 
-msgid "The AI can move sites in and out, and rename, merge or nest the folder."
-msgstr "Vraag AI kan sites verplaatsen, mappen hernoemen, samenvoegen of nesten."
-
 msgid "The AI couldn't finish a proposal for your sites. Please try again."
 msgstr "De AI kon geen voorstel voor je sites afronden. Probeer het opnieuw."
 
@@ -7943,8 +7927,8 @@ msgstr "De AI kon geen goed antwoord geven. Probeer het opnieuw."
 msgid "The AI isn't available right now. Please try again later."
 msgstr "De AI is momenteel niet beschikbaar. Probeer het later opnieuw."
 
-msgid "The AI never sees this folder or the sites in it."
-msgstr "De AI ziet deze map en de sites erin nooit."
+msgid "The AI leaves this folder and its sites alone."
+msgstr "De AI laat deze map en de sites erin met rust."
 
 msgid "The AI service took too long to respond. Please try again."
 msgstr "De AI-dienst deed er te lang over om te reageren. Probeer het opnieuw."
@@ -9263,9 +9247,6 @@ msgstr "Je kunt je mening aanpassen."
 #, python-format
 msgid "You can click the %(like_icon)s%(dislike_icon)s buttons next to stories as you read them."
 msgstr "Je kunt tijdens het lezen op de knoppen %(like_icon)s%(dislike_icon)s naast artikelen klikken."
-
-msgid "You can close this dialog. The proposal will be waiting here when you come back."
-msgstr "Je kunt dit venster sluiten. Het voorstel staat hier op je te wachten wanneer je terugkomt."
 
 msgid "You can override this on a per-site and per-folder basis."
 msgstr "Je kunt dit per site en per map overschrijven."

@@ -3182,9 +3182,6 @@ msgstr "Premium की सभी सुविधाएँ, साथ ही:"
 msgid "Everything is decided."
 msgstr "सब कुछ तय हो गया है।"
 
-msgid "Everything starts approved. Reject a move from either folder."
-msgstr "शुरुआत में सभी बदलाव स्वीकृत होते हैं। किसी भी फ़ोल्डर से स्थानांतरण अस्वीकार करें।"
-
 msgid ""
 "Everything the MCP server can do, from your terminal. Read feeds, search stories, manage subscriptions, and"
 " train classifiers. Pipe to jq or script your workflows."
@@ -4343,9 +4340,6 @@ msgstr "पढ़े जाने की स्थिति बनाए रख�
 msgid "Keep right-side buttons visible while reading"
 msgstr "पढ़ते समय दाईं ओर के बटन दृश्यमान रखें"
 
-msgid "Keep sites"
-msgstr "साइटें रखें"
-
 msgid "Keep stories separate"
 msgstr "लेखों को अलग-अलग रखें"
 
@@ -4425,9 +4419,6 @@ msgstr "आख़िरी बार देखा गया:"
 
 msgid "Layout"
 msgstr "लेआउट"
-
-msgid "Leave out"
-msgstr "बाहर रखें"
 
 msgid "Leave unread"
 msgstr "अपठित छोड़ें"
@@ -4568,6 +4559,13 @@ msgstr "लॉक करें"
 msgid "Lock the folders the AI should leave alone"
 msgstr "उन फ़ोल्डरों को लॉक करें जिन्हें AI से अछूता रखना है"
 
+msgid "Lock this folder"
+msgstr "इस फ़ोल्डर को लॉक करें"
+
+msgid "Locked"
+msgstr "लॉक किया गया"
+
+msgctxt "the state of a folder, an adjective on its lock toggle button"
 msgid "Locked"
 msgstr "लॉक किया गया"
 
@@ -4891,9 +4889,6 @@ msgstr "स्थानांतरित"
 
 msgid "Moved!"
 msgstr "स्थानांतरित हो गया!"
-
-msgid "Moves"
-msgstr "दूसरे फ़ोल्डर में जाएगा"
 
 #, python-format
 msgid "Moves with %(folder)s as it merges."
@@ -5400,11 +5395,6 @@ msgstr "आपकी अनुमति के बिना कुछ नही�
 
 msgid "Nothing is left in this folder after the other changes."
 msgstr "दूसरे बदलावों के बाद इस फ़ोल्डर में कुछ नहीं बचा है।"
-
-msgid "Nothing leaves and the folder is left alone. Its sites can still be offered to other folders as copies."
-msgstr ""
-"कुछ भी हटाया नहीं जाएगा और फ़ोल्डर जस का तस रहेगा। इसकी साइटें प्रतियों के रूप में दूसरे फ़ोल्डरों को अब भी"
-" दी जा सकती हैं।"
 
 msgid "Nothing leaves this folder."
 msgstr "इस फ़ोल्डर से कुछ भी बाहर नहीं जाता।"
@@ -7436,9 +7426,6 @@ msgstr "उसी फ़ीड/फ़ोल्डर पर बने रहे�
 msgid "Stay put"
 msgstr "यहीं रहें"
 
-msgid "Stays"
-msgstr "यहीं रहेगा"
-
 msgid "Stays here"
 msgstr "इस फ़ोल्डर में रहेगा"
 
@@ -7906,11 +7893,6 @@ msgid_plural "The %(count)s dead sites it unsubscribed you from are not brought 
 msgstr[0] "आपने जिन %(count)s निष्क्रिय साइटों से सदस्यता समाप्त की थी, वे वापस नहीं जोड़ी जाएँगी।"
 msgstr[1] "आपने जिन %(count)s निष्क्रिय साइटों से सदस्यता समाप्त की थी, वे वापस नहीं जोड़ी जाएँगी।"
 
-msgid "The AI can move sites in and out, and rename, merge or nest the folder."
-msgstr ""
-"AI साइटों को फ़ोल्डर में डाल और निकाल सकता है, और फ़ोल्डर का नाम बदल सकता है, उसे मिला सकता है या उसके अंदर"
-" फ़ोल्डर बना सकता है।"
-
 msgid "The AI couldn't finish a proposal for your sites. Please try again."
 msgstr "AI आपकी साइटों के लिए प्रस्ताव पूरा नहीं कर सका। कृपया फिर से कोशिश करें।"
 
@@ -7923,8 +7905,8 @@ msgstr "AI को जवाब देने में समस्या हु�
 msgid "The AI isn't available right now. Please try again later."
 msgstr "AI अभी उपलब्ध नहीं है। कृपया बाद में फिर से कोशिश करें।"
 
-msgid "The AI never sees this folder or the sites in it."
-msgstr "AI इस फ़ोल्डर या इसमें मौजूद साइटों को कभी नहीं देखता।"
+msgid "The AI leaves this folder and its sites alone."
+msgstr "AI इस फ़ोल्डर और इसकी साइटों को नहीं छेड़ता।"
 
 msgid "The AI service took too long to respond. Please try again."
 msgstr "AI सेवा को जवाब देने में बहुत समय लगा। कृपया फिर से कोशिश करें।"
@@ -9230,9 +9212,6 @@ msgstr "आप अपनी राय बदल सकते हैं।"
 #, python-format
 msgid "You can click the %(like_icon)s%(dislike_icon)s buttons next to stories as you read them."
 msgstr "पढ़ते समय आप लेखों के पास दिए गए %(like_icon)s%(dislike_icon)s बटनों पर क्लिक कर सकते हैं।"
-
-msgid "You can close this dialog. The proposal will be waiting here when you come back."
-msgstr "आप यह संवाद बंद कर सकते हैं। वापस आने पर प्रस्ताव यहीं आपका इंतज़ार कर रहा होगा।"
 
 msgid "You can override this on a per-site and per-folder basis."
 msgstr "आप इसे हर साइट और फ़ोल्डर के लिए अलग-अलग ओवरराइड कर सकते हैं।"

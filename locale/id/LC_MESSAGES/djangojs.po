@@ -3191,9 +3191,6 @@ msgstr "Semua yang ada di Premium, ditambah:"
 msgid "Everything is decided."
 msgstr "Semua sudah diputuskan."
 
-msgid "Everything starts approved. Reject a move from either folder."
-msgstr "Semua perubahan awalnya disetujui. Tolak pemindahan dari salah satu folder."
-
 msgid ""
 "Everything the MCP server can do, from your terminal. Read feeds, search stories, manage subscriptions, and"
 " train classifiers. Pipe to jq or script your workflows."
@@ -4358,9 +4355,6 @@ msgstr "Pertahankan status telah dibaca"
 msgid "Keep right-side buttons visible while reading"
 msgstr "Tetap tampilkan tombol di sisi kanan saat membaca"
 
-msgid "Keep sites"
-msgstr "Pertahankan situs"
-
 msgid "Keep stories separate"
 msgstr "Pisahkan artikel"
 
@@ -4440,9 +4434,6 @@ msgstr "Terakhir terlihat:"
 
 msgid "Layout"
 msgstr "Tata letak"
-
-msgid "Leave out"
-msgstr "Keluarkan"
 
 msgid "Leave unread"
 msgstr "Biarkan belum dibaca"
@@ -4583,6 +4574,13 @@ msgstr "Kunci"
 msgid "Lock the folders the AI should leave alone"
 msgstr "Kunci folder yang harus dibiarkan oleh AI"
 
+msgid "Lock this folder"
+msgstr "Kunci folder ini"
+
+msgid "Locked"
+msgstr "Terkunci"
+
+msgctxt "the state of a folder, an adjective on its lock toggle button"
 msgid "Locked"
 msgstr "Terkunci"
 
@@ -4906,9 +4904,6 @@ msgstr "Dipindahkan"
 
 msgid "Moved!"
 msgstr "Dipindahkan!"
-
-msgid "Moves"
-msgstr "Dipindahkan"
 
 #, python-format
 msgid "Moves with %(folder)s as it merges."
@@ -5415,11 +5410,6 @@ msgstr "Tidak ada yang terjadi tanpa izin Anda."
 
 msgid "Nothing is left in this folder after the other changes."
 msgstr "Tidak ada yang tersisa di folder ini setelah perubahan lainnya."
-
-msgid "Nothing leaves and the folder is left alone. Its sites can still be offered to other folders as copies."
-msgstr ""
-"Tidak ada yang dipindahkan dan folder tetap seperti semula. Situs di dalamnya masih dapat ditawarkan ke "
-"folder lain sebagai salinan."
 
 msgid "Nothing leaves this folder."
 msgstr "Tidak ada yang keluar dari folder ini."
@@ -7461,9 +7451,6 @@ msgstr "Tetap di feed/folder yang sama"
 msgid "Stay put"
 msgstr "Tetap di tempat"
 
-msgid "Stays"
-msgstr "Tetap"
-
 msgid "Stays here"
 msgstr "Tetap di sini"
 
@@ -7933,9 +7920,6 @@ msgid_plural "The %(count)s dead sites it unsubscribed you from are not brought 
 msgstr[0] "Situs mati %(count)s yang Anda berhenti ikuti tidak dipulihkan."
 msgstr[1] "Situs-situs mati %(count)s yang Anda berhenti ikuti tidak dipulihkan."
 
-msgid "The AI can move sites in and out, and rename, merge or nest the folder."
-msgstr "AI dapat memindahkan situs, mengganti nama folder, menggabungkannya, atau menjadikannya subfolder."
-
 msgid "The AI couldn't finish a proposal for your sites. Please try again."
 msgstr "AI tidak dapat menyelesaikan usulan untuk situs Anda. Silakan coba lagi."
 
@@ -7948,8 +7932,8 @@ msgstr "AI kesulitan menjawab. Silakan coba lagi."
 msgid "The AI isn't available right now. Please try again later."
 msgstr "AI sedang tidak tersedia. Silakan coba lagi nanti."
 
-msgid "The AI never sees this folder or the sites in it."
-msgstr "AI tidak pernah melihat folder ini atau situs di dalamnya."
+msgid "The AI leaves this folder and its sites alone."
+msgstr "AI tidak akan mengubah folder ini dan situs-situs di dalamnya."
 
 msgid "The AI service took too long to respond. Please try again."
 msgstr "Layanan AI terlalu lama merespons. Silakan coba lagi."
@@ -9268,9 +9252,6 @@ msgstr "Anda dapat mengubah pendapat Anda."
 #, python-format
 msgid "You can click the %(like_icon)s%(dislike_icon)s buttons next to stories as you read them."
 msgstr "Anda dapat mengeklik tombol %(like_icon)s%(dislike_icon)s di samping artikel saat membacanya."
-
-msgid "You can close this dialog. The proposal will be waiting here when you come back."
-msgstr "Anda dapat menutup dialog ini. Usulan akan menunggu di sini saat Anda kembali."
 
 msgid "You can override this on a per-site and per-folder basis."
 msgstr "Anda dapat mengubah pengaturan ini untuk tiap situs dan folder."

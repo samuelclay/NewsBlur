@@ -3195,9 +3195,6 @@ msgstr "Tutto ciò che è incluso in Premium, più:"
 msgid "Everything is decided."
 msgstr "Tutto è stato deciso."
 
-msgid "Everything starts approved. Reject a move from either folder."
-msgstr "All'inizio tutto è approvato. Rifiuta uno spostamento da una delle due cartelle."
-
 msgid ""
 "Everything the MCP server can do, from your terminal. Read feeds, search stories, manage subscriptions, and"
 " train classifiers. Pipe to jq or script your workflows."
@@ -4364,9 +4361,6 @@ msgstr "Mantieni lo stato di lettura"
 msgid "Keep right-side buttons visible while reading"
 msgstr "Mantieni visibili i pulsanti a destra durante la lettura"
 
-msgid "Keep sites"
-msgstr "Mantieni i siti"
-
 msgid "Keep stories separate"
 msgstr "Mantieni separati gli articoli"
 
@@ -4446,9 +4440,6 @@ msgstr "Ultimo accesso:"
 
 msgid "Layout"
 msgstr "Layout"
-
-msgid "Leave out"
-msgstr "Escludi"
 
 msgid "Leave unread"
 msgstr "Lascia non letto"
@@ -4589,8 +4580,15 @@ msgstr "Blocca"
 msgid "Lock the folders the AI should leave alone"
 msgstr "Blocca le cartelle che l'AI deve lasciare intatte"
 
+msgid "Lock this folder"
+msgstr "Blocca questa cartella"
+
 msgid "Locked"
 msgstr "Bloccato"
+
+msgctxt "the state of a folder, an adjective on its lock toggle button"
+msgid "Locked"
+msgstr "Bloccata"
 
 msgid "Locked with parent"
 msgstr "Bloccata insieme alla cartella superiore"
@@ -4912,9 +4910,6 @@ msgstr "Spostato"
 
 msgid "Moved!"
 msgstr "Spostato!"
-
-msgid "Moves"
-msgstr "Sposta"
 
 #, python-format
 msgid "Moves with %(folder)s as it merges."
@@ -5421,11 +5416,6 @@ msgstr "Non succede nulla senza il tuo permesso."
 
 msgid "Nothing is left in this folder after the other changes."
 msgstr "Dopo le altre modifiche, questa cartella è vuota."
-
-msgid "Nothing leaves and the folder is left alone. Its sites can still be offered to other folders as copies."
-msgstr ""
-"Non viene spostato nulla e la cartella resta invariata. I suoi siti possono comunque essere proposti ad "
-"altre cartelle come copie."
 
 msgid "Nothing leaves this folder."
 msgstr "Niente esce da questa cartella."
@@ -7481,9 +7471,6 @@ msgstr "Resta nello stesso feed o nella stessa cartella"
 msgid "Stay put"
 msgstr "Resta qui"
 
-msgid "Stays"
-msgstr "Resta"
-
 msgid "Stays here"
 msgstr "Resta qui"
 
@@ -7954,9 +7941,6 @@ msgid_plural "The %(count)s dead sites it unsubscribed you from are not brought 
 msgstr[0] "Il sito inattivo %(count)s da cui è stata annullata l'iscrizione non verrà ripristinato."
 msgstr[1] "I siti inattivi %(count)s da cui è stata annullata l'iscrizione non verranno ripristinati."
 
-msgid "The AI can move sites in and out, and rename, merge or nest the folder."
-msgstr "L'IA può spostare i siti, rinominare, unire o annidare la cartella."
-
 msgid "The AI couldn't finish a proposal for your sites. Please try again."
 msgstr "L'IA non è riuscita a completare una proposta per i tuoi siti. Riprova."
 
@@ -7969,8 +7953,8 @@ msgstr "L'IA ha avuto difficoltà a rispondere. Riprova."
 msgid "The AI isn't available right now. Please try again later."
 msgstr "L'AI non è disponibile al momento. Riprova più tardi."
 
-msgid "The AI never sees this folder or the sites in it."
-msgstr "L'IA non vede mai questa cartella né i siti al suo interno."
+msgid "The AI leaves this folder and its sites alone."
+msgstr "L’IA lascia in pace questa cartella e i siti al suo interno."
 
 msgid "The AI service took too long to respond. Please try again."
 msgstr "Il servizio di IA ha impiegato troppo tempo a rispondere. Riprova."
@@ -9285,9 +9269,6 @@ msgstr "Puoi cambiare le tue opinioni."
 #, python-format
 msgid "You can click the %(like_icon)s%(dislike_icon)s buttons next to stories as you read them."
 msgstr "Puoi fare clic sui pulsanti %(like_icon)s%(dislike_icon)s accanto agli articoli mentre li leggi."
-
-msgid "You can close this dialog. The proposal will be waiting here when you come back."
-msgstr "Puoi chiudere questa finestra di dialogo. La proposta sarà qui ad aspettarti quando tornerai."
 
 msgid "You can override this on a per-site and per-folder basis."
 msgstr "Puoi modificare questa impostazione per ogni sito e cartella."

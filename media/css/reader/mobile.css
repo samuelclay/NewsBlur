@@ -2393,6 +2393,26 @@ body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-revie
     gap: 0;
 }
 
+/* mobile.css: the dialog's title row stacks as it does in every other sheet, and the steps keep
+   their own row in the tab (reader_organizer_ai.js place_steps), so the title row's slot for them
+   goes. */
+body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-titlebar {
+    display: block;
+}
+
+body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-titlebar-steps {
+    display: none;
+}
+
+/* mobile.css: the filters take the row under the view switch. */
+body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-toolbar {
+    flex-wrap: wrap;
+}
+
+body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-chips {
+    flex-basis: 100%;
+}
+
 body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-setup-folders,
 body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-setup-options,
 body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-review-main {
@@ -2424,29 +2444,29 @@ body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-setup
 body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-folder {
     flex-wrap: wrap;
     row-gap: 6px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+}
+
+/* mobile.css: a folder's name, count and lock toggle share the first line, and a long name wraps
+   in the room left beside them. The wider "Locked with parent" label sits on the line under the
+   name instead. */
+body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-folder-title {
+    flex: 1 1 0;
+}
+
+body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-folder:has(.NB-organizer-ai-locked-with-parent) {
     padding-top: 8px;
     padding-bottom: 8px;
 }
 
-/* mobile.css: a folder's name and count fill the first line, so its lock control, or the "Locked
-   with parent" label, always sits on the line under it. */
-body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-folder-title {
-    flex: 1 1 calc(100% - 64px);
-}
-
-body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-folder .NB-organizer-ai-lock {
-    flex: 1 1 100%;
-    width: auto;
-    margin-inline-start: 24px;
+body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-folder:has(.NB-organizer-ai-locked-with-parent) .NB-organizer-ai-folder-title {
+    flex-basis: calc(100% - 64px);
 }
 
 body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-folder .NB-organizer-ai-locked-with-parent {
     flex: 0 1 auto;
     margin-inline-start: 24px;
-}
-
-body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-folder .NB-organizer-ai-lock-option {
-    flex: 1 1 0;
 }
 
 /* mobile.css: on review the sidebar's parts go where a phone needs them: the decision counts above
@@ -2485,7 +2505,8 @@ body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-card-
     position: static;
 }
 
-/* mobile.css: a site row keeps its name beside its two buttons, with the outcome under the name. */
+/* mobile.css: a site row keeps its name beside its two buttons, with its link to the other folder
+   and its pill, when it has one, under the name. */
 body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-row {
     grid-template-columns: 16px minmax(0, 1fr) auto;
     align-items: start;
@@ -2502,11 +2523,15 @@ body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-row >
     grid-row: 1;
 }
 
-body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-row > .NB-organizer-ai-pill {
+body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-row > .NB-organizer-ai-row-aside {
     grid-column: 2;
     grid-row: 2;
-    justify-self: start;
+    justify-content: flex-start;
     max-width: 100%;
+}
+
+body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-row-aside:not(:has(> :not(.NB-hidden))) {
+    display: none;
 }
 
 body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-row > .NB-organizer-ai-choices {
@@ -2560,7 +2585,7 @@ body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-choic
     line-height: 15px;
 }
 
-body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai :is(.NB-organizer-ai-step, .NB-organizer-ai-switch-option, .NB-organizer-ai-chip, .NB-organizer-ai-lock-button, .NB-organizer-ai-outline-folder, .NB-organizer-ai-lock-option, .NB-modal-submit-button) {
+body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai :is(.NB-organizer-ai-step, .NB-organizer-ai-switch-option, .NB-organizer-ai-chip, .NB-organizer-ai-lock-toggle, .NB-organizer-ai-outline-folder, .NB-modal-submit-button) {
     min-height: 40px;
 }
 
@@ -2569,13 +2594,16 @@ body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-chip 
     border-radius: 20px;
 }
 
-body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-lock-button {
-    padding: 0 10px;
+/* mobile.css: the lock toggle is as wide as it is tall even with only its icon. */
+body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-lock-toggle {
+    min-width: 40px;
+    padding: 0 12px;
     font-size: 12px;
 }
 
-body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-lock-menu-option {
-    padding: 10px 12px;
+/* mobile.css: a card's head grows to fit the toggle's taller hit area. */
+body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-card-tools .NB-organizer-ai-lock-slot {
+    margin-block: 0;
 }
 
 body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-link {
@@ -2590,13 +2618,8 @@ body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-secti
 }
 
 body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-jump {
-    position: relative;
-}
-
-body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-jump::after {
-    content: "";
-    position: absolute;
-    inset: -12px -6px;
+    min-height: 36px;
+    max-width: 100%;
 }
 
 /* mobile.css: the centered screens (progress, confirm, applied) use the sheet's width, and their

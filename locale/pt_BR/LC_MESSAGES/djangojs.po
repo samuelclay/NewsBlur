@@ -3187,9 +3187,6 @@ msgstr "Tudo do Premium, mais:"
 msgid "Everything is decided."
 msgstr "Tudo foi decidido."
 
-msgid "Everything starts approved. Reject a move from either folder."
-msgstr "Tudo começa aprovado. Rejeite uma movimentação em qualquer uma das pastas."
-
 msgid ""
 "Everything the MCP server can do, from your terminal. Read feeds, search stories, manage subscriptions, and"
 " train classifiers. Pipe to jq or script your workflows."
@@ -4355,9 +4352,6 @@ msgstr "Manter status de leitura"
 msgid "Keep right-side buttons visible while reading"
 msgstr "Manter os botões do lado direito visíveis durante a leitura"
 
-msgid "Keep sites"
-msgstr "Manter os sites"
-
 msgid "Keep stories separate"
 msgstr "Manter artigos separados"
 
@@ -4437,9 +4431,6 @@ msgstr "Visto pela última vez:"
 
 msgid "Layout"
 msgstr "Layout"
-
-msgid "Leave out"
-msgstr "Deixar de fora"
 
 msgid "Leave unread"
 msgstr "Manter como não lido"
@@ -4580,8 +4571,15 @@ msgstr "Bloquear"
 msgid "Lock the folders the AI should leave alone"
 msgstr "Bloquear as pastas que a IA deve deixar como estão"
 
+msgid "Lock this folder"
+msgstr "Bloquear esta pasta"
+
 msgid "Locked"
 msgstr "Bloqueado"
+
+msgctxt "the state of a folder, an adjective on its lock toggle button"
+msgid "Locked"
+msgstr "Bloqueada"
 
 msgid "Locked with parent"
 msgstr "Bloqueada com a pasta principal"
@@ -4903,9 +4901,6 @@ msgstr "Movido"
 
 msgid "Moved!"
 msgstr "Movido!"
-
-msgid "Moves"
-msgstr "Será movido"
 
 #, python-format
 msgid "Moves with %(folder)s as it merges."
@@ -5412,11 +5407,6 @@ msgstr "Nada acontece sem a sua permissão."
 
 msgid "Nothing is left in this folder after the other changes."
 msgstr "Esta pasta ficará vazia após as outras alterações."
-
-msgid "Nothing leaves and the folder is left alone. Its sites can still be offered to other folders as copies."
-msgstr ""
-"Nada é removido e a pasta permanece intacta. Os sites dela ainda podem ser oferecidos a outras pastas como "
-"cópias."
 
 msgid "Nothing leaves this folder."
 msgstr "Nada sai desta pasta."
@@ -7464,9 +7454,6 @@ msgstr "Permanecer no mesmo feed/pasta"
 msgid "Stay put"
 msgstr "Permanecer onde está"
 
-msgid "Stays"
-msgstr "Permanece"
-
 msgid "Stays here"
 msgstr "Permanece aqui"
 
@@ -7934,9 +7921,6 @@ msgid_plural "The %(count)s dead sites it unsubscribed you from are not brought 
 msgstr[0] "%(count)s site inativo cuja assinatura foi cancelada não será restaurado."
 msgstr[1] "%(count)s sites inativos cujas assinaturas foram canceladas não serão restaurados."
 
-msgid "The AI can move sites in and out, and rename, merge or nest the folder."
-msgstr "A IA pode mover sites para dentro e para fora da pasta, além de renomeá-la, mesclá-la ou aninhá-la."
-
 msgid "The AI couldn't finish a proposal for your sites. Please try again."
 msgstr "A IA não conseguiu concluir uma proposta para seus sites. Tente novamente."
 
@@ -7949,8 +7933,8 @@ msgstr "A IA teve dificuldade para responder. Tente novamente."
 msgid "The AI isn't available right now. Please try again later."
 msgstr "A IA não está disponível no momento. Tente novamente mais tarde."
 
-msgid "The AI never sees this folder or the sites in it."
-msgstr "A IA nunca vê esta pasta nem os sites que estão nela."
+msgid "The AI leaves this folder and its sites alone."
+msgstr "A IA não mexe nesta pasta nem nos sites dela."
 
 msgid "The AI service took too long to respond. Please try again."
 msgstr "O serviço de IA demorou demais para responder. Tente novamente."
@@ -9268,9 +9252,6 @@ msgstr "Você pode mudar de opinião."
 #, python-format
 msgid "You can click the %(like_icon)s%(dislike_icon)s buttons next to stories as you read them."
 msgstr "Você pode clicar nos botões %(like_icon)s%(dislike_icon)s ao lado dos artigos enquanto lê."
-
-msgid "You can close this dialog. The proposal will be waiting here when you come back."
-msgstr "Você pode fechar esta janela. A proposta estará aqui quando você voltar."
 
 msgid "You can override this on a per-site and per-folder basis."
 msgstr "Você pode substituir essa configuração individualmente para cada site e pasta."

@@ -3055,9 +3055,6 @@ msgstr "ทุกอย่างใน Premium พร้อมด้วย:"
 msgid "Everything is decided."
 msgstr "ตัดสินใจครบแล้ว"
 
-msgid "Everything starts approved. Reject a move from either folder."
-msgstr "เริ่มต้นโดยอนุมัติทั้งหมด ปฏิเสธการย้ายจากโฟลเดอร์ใดโฟลเดอร์หนึ่ง"
-
 msgid ""
 "Everything the MCP server can do, from your terminal. Read feeds, search stories, manage subscriptions, and"
 " train classifiers. Pipe to jq or script your workflows."
@@ -4209,9 +4206,6 @@ msgstr "เก็บสถานะการอ่านไว้"
 msgid "Keep right-side buttons visible while reading"
 msgstr "แสดงปุ่มด้านขวาค้างไว้ขณะอ่าน"
 
-msgid "Keep sites"
-msgstr "เก็บเว็บไซต์ไว้"
-
 msgid "Keep stories separate"
 msgstr "แยกบทความออกจากกัน"
 
@@ -4291,9 +4285,6 @@ msgstr "พบเห็นล่าสุด:"
 
 msgid "Layout"
 msgstr "เลย์เอาต์"
-
-msgid "Leave out"
-msgstr "ไม่รวม"
 
 msgid "Leave unread"
 msgstr "คงสถานะยังไม่อ่าน"
@@ -4433,6 +4424,13 @@ msgstr "ล็อก"
 msgid "Lock the folders the AI should leave alone"
 msgstr "ล็อกโฟลเดอร์ที่ AI ไม่ควรเปลี่ยนแปลง"
 
+msgid "Lock this folder"
+msgstr "ล็อกโฟลเดอร์นี้"
+
+msgid "Locked"
+msgstr "ล็อกแล้ว"
+
+msgctxt "the state of a folder, an adjective on its lock toggle button"
 msgid "Locked"
 msgstr "ล็อกแล้ว"
 
@@ -4747,9 +4745,6 @@ msgstr "ย้ายแล้ว"
 
 msgid "Moved!"
 msgstr "ย้ายแล้ว!"
-
-msgid "Moves"
-msgstr "ย้าย"
 
 #, python-format
 msgid "Moves with %(folder)s as it merges."
@@ -5252,9 +5247,6 @@ msgstr "จะไม่มีอะไรเกิดขึ้นหากคุ
 
 msgid "Nothing is left in this folder after the other changes."
 msgstr "ไม่มีรายการเหลืออยู่ในโฟลเดอร์นี้หลังจากการเปลี่ยนแปลงอื่นๆ"
-
-msgid "Nothing leaves and the folder is left alone. Its sites can still be offered to other folders as copies."
-msgstr "ไม่มีอะไรถูกย้าย และโฟลเดอร์ยังคงเดิม เว็บไซต์ในโฟลเดอร์นี้ยังสามารถเสนอให้โฟลเดอร์อื่นเพิ่มเป็นสำเนาได้"
 
 msgid "Nothing leaves this folder."
 msgstr "ไม่มีอะไรถูกนำออกจากโฟลเดอร์นี้"
@@ -7253,9 +7245,6 @@ msgstr "อยู่ที่ฟีด/โฟลเดอร์เดิม"
 msgid "Stay put"
 msgstr "อยู่กับที่"
 
-msgid "Stays"
-msgstr "คงอยู่"
-
 msgid "Stays here"
 msgstr "คงอยู่ที่นี่"
 
@@ -7717,9 +7706,6 @@ msgid "The %(count)s dead site it unsubscribed you from is not brought back."
 msgid_plural "The %(count)s dead sites it unsubscribed you from are not brought back."
 msgstr[0] "เว็บไซต์ที่ไม่ทำงาน %(count)s ซึ่งยกเลิกการติดตามให้คุณจะไม่ถูกนำกลับมา"
 
-msgid "The AI can move sites in and out, and rename, merge or nest the folder."
-msgstr "AI สามารถย้ายเว็บไซต์เข้าและออก รวมถึงเปลี่ยนชื่อ รวม หรือซ้อนโฟลเดอร์ได้"
-
 msgid "The AI couldn't finish a proposal for your sites. Please try again."
 msgstr "AI สร้างข้อเสนอสำหรับเว็บไซต์ของคุณไม่สำเร็จ โปรดลองอีกครั้ง"
 
@@ -7732,8 +7718,8 @@ msgstr "AI ตอบไม่ได้ โปรดลองอีกครั�
 msgid "The AI isn't available right now. Please try again later."
 msgstr "ขณะนี้ AI ไม่พร้อมใช้งาน โปรดลองอีกครั้งภายหลัง"
 
-msgid "The AI never sees this folder or the sites in it."
-msgstr "AI จะไม่เห็นโฟลเดอร์นี้หรือเว็บไซต์ในโฟลเดอร์"
+msgid "The AI leaves this folder and its sites alone."
+msgstr "AI จะไม่แตะต้องโฟลเดอร์นี้และเว็บไซต์ในโฟลเดอร์"
 
 msgid "The AI service took too long to respond. Please try again."
 msgstr "บริการ AI ใช้เวลาตอบกลับนานเกินไป โปรดลองอีกครั้ง"
@@ -9007,9 +8993,6 @@ msgstr "คุณเปลี่ยนใจได้เสมอ"
 #, python-format
 msgid "You can click the %(like_icon)s%(dislike_icon)s buttons next to stories as you read them."
 msgstr "คุณสามารถคลิกปุ่ม %(like_icon)s%(dislike_icon)s ข้างบทความขณะอ่านได้"
-
-msgid "You can close this dialog. The proposal will be waiting here when you come back."
-msgstr "ปิดกล่องโต้ตอบนี้ได้ ข้อเสนอจะยังอยู่ที่นี่เมื่อกลับมา"
 
 msgid "You can override this on a per-site and per-folder basis."
 msgstr "คุณสามารถกำหนดค่านี้แยกต่างหากสำหรับแต่ละเว็บไซต์และแต่ละโฟลเดอร์ได้"

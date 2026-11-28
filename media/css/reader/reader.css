@@ -32666,10 +32666,42 @@ h5.NB-classifier-section-header {
     display: block;
 }
 
-/* Keyboard focus draws the same ring on every control in the tab. */
-.NB-modal-organizer .NB-organizer-ai :is(button, [tabindex="0"]):focus-visible {
+/* Keyboard focus draws the same ring on every control in the tab, and on its steps in the title row. */
+.NB-modal-organizer :is(.NB-organizer-ai, .NB-organizer-ai-steps) :is(button, [tabindex="0"]):focus-visible {
     outline: 2px solid var(--nb-reorg-link);
     outline-offset: 1px;
+}
+
+/* reader_organizer.js make_modal: the title, the Reorganize with AI steps when they fit
+   (reader_organizer_ai.js place_steps) and the tabs share one row. The tabs keep the row's end and
+   sit on the line the tab body starts with, as they did when they floated there. */
+.NB-modal-organizer .NB-organizer-titlebar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.NB-modal-organizer .NB-organizer-titlebar .NB-modal-title {
+    order: 1;
+    flex: 0 1 auto;
+    min-width: 0;
+}
+
+.NB-modal-organizer .NB-organizer-titlebar-steps {
+    order: 2;
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.NB-modal-organizer:not(.NB-organizer-tab-ai) .NB-organizer-titlebar-steps {
+    visibility: hidden;
+}
+
+.NB-modal-organizer .NB-organizer-titlebar .NB-modal-tabs {
+    order: 3;
+    flex: none;
+    align-self: flex-end;
+    float: none;
 }
 
 /* Steps: Set up, Review, Apply */
@@ -32741,6 +32773,22 @@ h5.NB-classifier-section-header {
 .NB-modal-organizer .NB-organizer-ai-step.NB-active .NB-organizer-ai-step-number {
     background-color: var(--nb-reorg-accent);
     color: var(--nb-reorg-on-solid);
+}
+
+/* In the title row the steps stay on one line, centered between the title and the tabs.
+   reader_organizer_ai.js place_steps measures that line and moves them back into the tab when it
+   doesn't fit. */
+.NB-modal-organizer .NB-organizer-ai-steps-in-title {
+    flex-wrap: nowrap;
+    justify-content: center;
+    margin: 0;
+    white-space: nowrap;
+}
+
+/* With the steps in the title row, the tab's first screen starts a step's height under its top
+   edge instead. */
+.NB-modal-organizer .NB-organizer-ai-steps-above {
+    padding-top: 14px;
 }
 
 /* Setup: locks on the left, the run's options on the right */
@@ -32821,22 +32869,97 @@ h5.NB-classifier-section-header {
     color: var(--nb-reorg-text-faint);
 }
 
-/* The three choices take the width their labels need in the reader's language, and the folder's
-   name gives way. */
-.NB-modal-organizer .NB-organizer-ai-lock {
+/* reader_organizer_ai.js make_lock_toggle: a folder's lock, on the setup screen's rows and the review
+   screen's cards. The slot stacks the button on an invisible copy of its locked face, so it is
+   always as wide as "Locked" in the reader's language and the folder's name gives way once, not on
+   every click. The button sits at the slot's end, beside the folder's count. */
+.NB-modal-organizer .NB-organizer-ai-lock-slot {
+    display: inline-grid;
     flex: none;
-    min-width: 220px;
-    margin: 0;
-    background-color: var(--nb-reorg-control);
+    justify-items: end;
+    align-items: center;
 }
 
-.NB-modal-organizer .NB-organizer-ai-lock .NB-organizer-ai-lock-option {
-    display: flex;
+.NB-modal-organizer .NB-organizer-ai-lock-slot > * {
+    grid-area: 1 / 1;
+}
+
+.NB-modal-organizer .NB-organizer-ai-lock-sizer {
+    visibility: hidden;
+}
+
+/* Unlocked it is a quiet open lock that shows its edge on hover; locked it is the lock and "Locked"
+   on the lock color. The icon is a mask painted in the text color, so it follows both states in
+   every theme. */
+.NB-modal-organizer .NB-organizer-ai-lock-toggle {
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 4px;
-    width: auto;
-    padding: 2px 6px 1px;
+    gap: 5px;
+    box-sizing: border-box;
+    min-width: 28px;
+    height: 28px;
+    margin: 0;
+    padding: 0 8px;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    font: inherit;
+    font-size: 11px;
+    font-weight: bold;
+    line-height: 16px;
+    white-space: nowrap;
+    cursor: pointer;
+    background-color: transparent;
+    color: var(--nb-reorg-text-faint);
+    transition: background-color .12s ease, border-color .12s ease, color .12s ease, transform .1s ease;
+}
+
+.NB-modal-organizer .NB-organizer-ai-lock-toggle:hover {
+    border-color: var(--nb-reorg-border);
+    background-color: var(--nb-reorg-hover);
+    color: var(--nb-reorg-text-soft);
+}
+
+.NB-modal-organizer .NB-organizer-ai-lock-toggle:active {
+    transform: scale(.96);
+}
+
+.NB-modal-organizer .NB-organizer-ai-lock-toggle-locked {
+    border-color: var(--nb-reorg-lock);
+    background-color: var(--nb-reorg-lock);
+    color: var(--nb-reorg-text);
+}
+
+.NB-modal-organizer .NB-organizer-ai-lock-toggle-locked:hover {
+    border-color: var(--nb-reorg-border-hover);
+    background-color: var(--nb-reorg-lock);
+    color: var(--nb-reorg-text-strong);
+}
+
+.NB-modal-organizer .NB-organizer-ai-lock-toggle-icon {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    background-color: currentColor;
+    -webkit-mask: url('/media/embed/icons/nouns/lock-open.svg') no-repeat center;
+    mask: url('/media/embed/icons/nouns/lock-open.svg') no-repeat center;
+    -webkit-mask-size: 12px;
+    mask-size: 12px;
+}
+
+.NB-modal-organizer .NB-organizer-ai-lock-toggle-locked .NB-organizer-ai-lock-toggle-icon {
+    -webkit-mask-image: url('/media/embed/icons/nouns/lock.svg');
+    mask-image: url('/media/embed/icons/nouns/lock.svg');
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .NB-modal-organizer .NB-organizer-ai-lock-toggle {
+        transition: none;
+    }
+
+    .NB-modal-organizer .NB-organizer-ai-lock-toggle:active {
+        transform: none;
+    }
 }
 
 .NB-modal-organizer .NB-organizer-ai-lock-icon {
@@ -32985,10 +33108,12 @@ h5.NB-classifier-section-header {
     color: var(--nb-reorg-text-muted);
 }
 
+/* reader_organizer_ai.js make_progress_screen: the bar follows the title directly, a paragraph's
+   distance under it. */
 .NB-modal-organizer .NB-organizer-ai-progress-track {
     max-width: 320px;
     height: 6px;
-    margin: 0 auto;
+    margin: 18px auto 0;
     border-radius: 3px;
     overflow: hidden;
     background-color: var(--nb-reorg-track);
@@ -33087,16 +33212,18 @@ h5.NB-classifier-section-header {
     margin: 0 0 6px;
 }
 
+/* The view switch and the filters share one row. The filters wrap among themselves, beside the
+   switch, only when a narrow dialog or a long translation leaves them no room. */
 .NB-modal-organizer .NB-organizer-ai-toolbar {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 6px 12px;
-    margin: 0 0 6px;
+    gap: 6px 10px;
+    margin: 0 0 8px;
 }
 
 .NB-modal-organizer .NB-organizer-ai-switch {
     display: inline-flex;
+    flex: none;
     border: 1px solid;
     border-radius: 4px;
     overflow: hidden;
@@ -33128,8 +33255,10 @@ h5.NB-classifier-section-header {
 
 .NB-modal-organizer .NB-organizer-ai-chips {
     display: flex;
+    flex: 1 1 auto;
     flex-wrap: wrap;
     gap: 4px;
+    min-width: 0;
 }
 
 .NB-modal-organizer .NB-organizer-ai-chip {
@@ -33170,11 +33299,9 @@ h5.NB-classifier-section-header {
     background-color: var(--nb-reorg-wash);
 }
 
-.NB-modal-organizer .NB-organizer-ai-legend {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 8px;
+/* reader_organizer_ai.js build_review_list: the line at the top of All moves that says what the
+   In two folders filter lists. */
+.NB-modal-organizer .NB-organizer-ai-moves-legend {
     padding: 6px 10px;
     border-bottom: 1px solid;
     border-bottom-color: var(--nb-reorg-divider);
@@ -33182,10 +33309,6 @@ h5.NB-classifier-section-header {
     line-height: 16px;
     background-color: var(--nb-reorg-surface);
     color: var(--nb-reorg-text-muted);
-}
-
-.NB-modal-organizer .NB-organizer-ai-legend-text {
-    flex-basis: 100%;
 }
 
 /* All moves sets its rows on the same surface as the cards of By folder. */
@@ -33224,10 +33347,6 @@ h5.NB-classifier-section-header {
     background-color: var(--nb-reorg-surface);
 }
 
-.NB-modal-organizer .NB-organizer-ai-card-menu-open .NB-organizer-ai-card-head {
-    z-index: 4;
-}
-
 /* The parent's name and the folder's own read as one line of text, so a long path wraps between
    words instead of squeezing the folder's name. */
 .NB-modal-organizer .NB-organizer-ai-card-name {
@@ -33238,19 +33357,45 @@ h5.NB-classifier-section-header {
     color: var(--nb-reorg-text-strong);
 }
 
-.NB-modal-organizer :is(.NB-organizer-ai-card-icon, .NB-organizer-ai-dead-icon) {
-    display: inline-block;
+.NB-modal-organizer :is(.NB-organizer-ai-card-name > .NB-organizer-ai-folder-icon-box, .NB-organizer-ai-dead-icon) {
+    display: inline-flex;
     margin-inline-end: 6px;
     vertical-align: -2px;
 }
 
-.NB-modal-organizer .NB-organizer-ai-card-icon {
+/* reader_organizer_ai.js make_folder_icon: a folder's icon as the feed list draws it, the reader's
+   own emoji, preset or upload included, on a card's header, its links and the All moves routes. */
+.NB-modal-organizer .NB-organizer-ai-folder-icon-box {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+}
+
+.NB-modal-organizer :is(.NB-organizer-ai-card-icon, .NB-organizer-ai-jump-icon, .NB-organizer-ai-route-icon) {
+    display: inline-block;
     width: 14px;
     height: 14px;
-    background-image: url('/media/embed/icons/nouns/folder-closed.svg');
-    background-repeat: no-repeat;
-    background-position: center center;
-    background-size: 14px;
+}
+
+.NB-modal-organizer :is(.NB-organizer-ai-jump-icon, .NB-organizer-ai-route-icon) {
+    width: 12px;
+    height: 12px;
+}
+
+.NB-modal-organizer .NB-organizer-ai-folder-icon-box .NB-folder-emoji {
+    font-size: 12px;
+}
+
+.NB-modal-organizer .NB-organizer-ai-folder-icon-box :is(.NB-organizer-ai-jump-icon, .NB-organizer-ai-route-icon).NB-folder-emoji {
+    font-size: 11px;
+}
+
+/* The top level has no icon of its own in the feed list, so it gets a house in the text's color. */
+.NB-modal-organizer .NB-organizer-ai-top-icon {
+    background-color: var(--nb-reorg-text-quiet);
+    -webkit-mask: url('/media/embed/icons/nouns/home.svg') no-repeat center / contain;
+    mask: url('/media/embed/icons/nouns/home.svg') no-repeat center / contain;
 }
 
 .NB-modal-organizer .NB-organizer-ai-card-parent {
@@ -33284,7 +33429,6 @@ h5.NB-classifier-section-header {
 }
 
 .NB-modal-organizer .NB-organizer-ai-card-tools {
-    position: relative;
     display: flex;
     flex: none;
     align-items: center;
@@ -33302,101 +33446,9 @@ h5.NB-classifier-section-header {
     padding-top: 6px;
 }
 
-.NB-modal-organizer .NB-organizer-ai-lock-button {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 1px 6px;
-    border: 1px solid;
-    border-radius: 4px;
-    font: inherit;
-    font-size: 11px;
-    line-height: 16px;
-    cursor: pointer;
-    border-color: var(--nb-reorg-border);
-    background-color: var(--nb-reorg-wash);
-    color: var(--nb-reorg-text-muted);
-}
-
-.NB-modal-organizer .NB-organizer-ai-lock-button:hover {
-    border-color: var(--nb-reorg-border-hover);
-    color: var(--nb-reorg-text-soft);
-}
-
-.NB-modal-organizer .NB-organizer-ai-lock-button-locked {
-    font-weight: bold;
-    background-color: var(--nb-reorg-lock);
-    color: var(--nb-reorg-text);
-}
-
-.NB-modal-organizer .NB-organizer-ai-lock-button-icon {
-    flex: none;
-    width: 10px;
-    height: 10px;
-    background-image: url('/media/embed/icons/nouns/lock-open.svg');
-    background-repeat: no-repeat;
-    background-position: center center;
-    background-size: 10px;
-}
-
-.NB-modal-organizer .NB-organizer-ai-lock-button-locked .NB-organizer-ai-lock-button-icon {
-    background-image: url('/media/embed/icons/nouns/lock.svg');
-}
-
-.NB-modal-organizer .NB-organizer-ai-lock-button-caret {
-    flex: none;
-    width: 8px;
-    height: 8px;
-    background-image: url('/media/embed/icons/nouns/caret-down.svg');
-    background-repeat: no-repeat;
-    background-position: center center;
-    background-size: 8px;
-}
-
-.NB-modal-organizer .NB-organizer-ai-lock-menu {
-    position: absolute;
-    top: 100%;
-    inset-inline-end: 0;
-    z-index: 5;
-    width: 250px;
-    margin-top: 4px;
-    padding: 4px;
-    border: 1px solid;
-    border-radius: 6px;
-    border-color: var(--nb-reorg-border);
-    background-color: var(--nb-reorg-surface);
-    box-shadow: 0 8px 24px var(--nb-reorg-shadow);
-}
-
-.NB-modal-organizer .NB-organizer-ai-lock-menu-option {
-    display: block;
-    width: 100%;
-    padding: 6px 8px;
-    border: 0;
-    border-radius: 4px;
-    font: inherit;
-    text-align: start;
-    cursor: pointer;
-    background-color: transparent;
-}
-
-.NB-modal-organizer .NB-organizer-ai-lock-menu-option:hover,
-.NB-modal-organizer .NB-organizer-ai-lock-menu-option[aria-checked="true"] {
-    background-color: var(--nb-reorg-selected);
-}
-
-.NB-modal-organizer .NB-organizer-ai-lock-menu-title {
-    display: block;
-    font-size: 12px;
-    font-weight: bold;
-    color: var(--nb-reorg-text-strong);
-}
-
-.NB-modal-organizer .NB-organizer-ai-lock-menu-description {
-    display: block;
-    font-size: 11px;
-    line-height: 14px;
-    color: var(--nb-reorg-text-muted);
+/* The card's head keeps its height: the lock toggle's taller hit area reaches into the padding. */
+.NB-modal-organizer .NB-organizer-ai-card-tools .NB-organizer-ai-lock-slot {
+    margin-block: -4px;
 }
 
 /* Review: a folder change on a card */
@@ -33413,12 +33465,13 @@ h5.NB-classifier-section-header {
     background-color: var(--nb-reorg-wash);
 }
 
+/* Two lines: the change, then the AI's reason for it, quieter and smaller. The ✓ and ✗ end the row
+   in the same column as the site rows' buttons. */
 .NB-modal-organizer .NB-organizer-ai-op-main {
     display: flex;
     flex: 1 1 auto;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 2px 8px;
+    flex-direction: column;
+    gap: 2px;
     min-width: 0;
 }
 
@@ -33469,14 +33522,14 @@ h5.NB-classifier-section-header {
 }
 
 .NB-modal-organizer .NB-organizer-ai-op-reason {
-    flex: 1 1 180px;
     min-width: 0;
+    font-size: 11px;
+    line-height: 15px;
     overflow-wrap: anywhere;
-    color: var(--nb-reorg-text-muted);
+    color: var(--nb-reorg-text-quiet);
 }
 
 .NB-modal-organizer .NB-organizer-ai-op-note {
-    flex-basis: 100%;
     font-weight: bold;
     color: var(--nb-reorg-amber);
 }
@@ -33529,6 +33582,13 @@ h5.NB-classifier-section-header {
     text-decoration: underline;
 }
 
+/* A section's bulk link is 28px tall to press, reaching into the head's padding instead of
+   growing it. */
+.NB-modal-organizer .NB-organizer-ai-section-bulk .NB-organizer-ai-link {
+    padding: 6px 0;
+    margin: -6px 0;
+}
+
 .NB-modal-organizer .NB-organizer-ai-row {
     display: grid;
     grid-template-columns: 16px minmax(0, 1fr) auto auto;
@@ -33550,6 +33610,42 @@ h5.NB-classifier-section-header {
 
 .NB-reduce-motion .NB-modal-organizer .NB-organizer-ai-row {
     transition: none;
+}
+
+/* reader_organizer_ai.js make_move_row: a site on one line, its name cut short with an ellipsis
+   before the folder link, pill and buttons at the end ever move. An arriving site's reason sits
+   under its name, two lines at most. */
+.NB-modal-organizer .NB-organizer-ai-move-row {
+    column-gap: 10px;
+    min-height: 32px;
+    padding: 2px 10px;
+    box-sizing: border-box;
+}
+
+.NB-modal-organizer .NB-organizer-ai-move-row .NB-organizer-ai-row-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow-wrap: normal;
+}
+
+.NB-modal-organizer .NB-organizer-ai-move-row .NB-organizer-ai-row-reason {
+    display: -webkit-box;
+    margin-bottom: 2px;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 11px;
+    line-height: 14px;
+    color: var(--nb-reorg-text-quiet);
+}
+
+.NB-modal-organizer .NB-organizer-ai-row-aside {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    min-width: 0;
 }
 
 /* Three labelled choices sit beside the site while its name keeps 260px, and move under it in a
@@ -33620,38 +33716,55 @@ h5.NB-classifier-section-header {
     color: var(--nb-reorg-text-soft);
 }
 
+/* The link to the move's other folder is plain muted text, an arrow, the folder's icon and its
+   name, and tints like a link when pointed at. The name gives way with an ellipsis, so the pill and
+   buttons beside it stay in line. */
 .NB-modal-organizer .NB-organizer-ai-jump {
     display: inline-flex;
     align-items: center;
-    gap: 3px;
-    max-width: 100%;
-    padding: 0 5px;
-    border: 1px solid;
+    gap: 5px;
+    min-width: 0;
+    max-width: 200px;
+    min-height: 28px;
+    padding: 0 2px;
+    border: 0;
     border-radius: 3px;
     font: inherit;
     font-size: 11px;
     line-height: 15px;
     text-align: start;
     cursor: pointer;
-    border-color: var(--nb-reorg-border);
-    background-color: var(--nb-reorg-wash);
-    color: var(--nb-reorg-text);
+    background-color: transparent;
+    color: var(--nb-reorg-text-quiet);
 }
 
 .NB-modal-organizer .NB-organizer-ai-jump:hover {
-    border-color: var(--nb-reorg-link);
     color: var(--nb-reorg-link);
 }
 
-/* The whole sentence shows, wrapping inside the chip, since a translation can put the folder's
-   name anywhere in it. */
-.NB-modal-organizer .NB-organizer-ai-jump-text {
-    min-width: 0;
-    overflow-wrap: anywhere;
+.NB-modal-organizer .NB-organizer-ai-jump:hover .NB-organizer-ai-jump-name {
+    text-decoration: underline;
 }
 
-.NB-modal-organizer .NB-organizer-ai-row-stay .NB-organizer-ai-jump-text {
+.NB-modal-organizer .NB-organizer-ai-jump-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.NB-modal-organizer .NB-organizer-ai-row-stay .NB-organizer-ai-jump-name {
     text-decoration: line-through;
+}
+
+/* reader_rtl.css turns the arrow around on a right-to-left page. */
+.NB-modal-organizer .NB-organizer-ai-jump-arrow {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    background-color: currentColor;
+    -webkit-mask: url('/media/embed/icons/nouns/arrow-right.svg') no-repeat center / contain;
+    mask: url('/media/embed/icons/nouns/arrow-right.svg') no-repeat center / contain;
 }
 
 .NB-modal-organizer .NB-organizer-ai-jump-lock {
@@ -33685,11 +33798,6 @@ h5.NB-classifier-section-header {
     color: var(--nb-reorg-text-muted);
 }
 
-.NB-modal-organizer .NB-organizer-ai-pill-move {
-    background-color: var(--nb-reorg-green-wash);
-    color: var(--nb-reorg-green);
-}
-
 .NB-modal-organizer .NB-organizer-ai-pill-both {
     background-color: var(--nb-reorg-purple-wash);
     color: var(--nb-reorg-purple);
@@ -33714,8 +33822,8 @@ h5.NB-classifier-section-header {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 26px;
-    height: 22px;
+    width: 28px;
+    height: 28px;
     padding: 0;
     border: 1px solid;
     border-radius: 4px;
@@ -33752,10 +33860,17 @@ h5.NB-classifier-section-header {
     mask-image: url('/media/embed/icons/nouns/close.svg');
 }
 
+/* Everything starts approved, so a pressed ✓ is the quiet default: a green check on the green tint.
+   A pressed ✗ is the exception, and stays solid red. */
 .NB-modal-organizer .NB-organizer-ai-choice-yes[aria-pressed="true"] {
-    border-color: var(--nb-reorg-green-solid);
-    background-color: var(--nb-reorg-green-solid);
-    color: var(--nb-reorg-on-solid);
+    border-color: var(--nb-reorg-green-wash);
+    background-color: var(--nb-reorg-green-wash);
+    color: var(--nb-reorg-green);
+}
+
+.NB-modal-organizer .NB-organizer-ai-choice-yes[aria-pressed="true"]:hover {
+    border-color: var(--nb-reorg-green);
+    color: var(--nb-reorg-green);
 }
 
 .NB-modal-organizer .NB-organizer-ai-choice-no[aria-pressed="true"] {
@@ -33829,10 +33944,23 @@ h5.NB-classifier-section-header {
     margin-inline-end: 4px;
 }
 
-/* A folder name wraps inside its own box, never across the arrow. */
+/* A folder name wraps inside its own box, never across the arrow, and keeps its icon beside it. */
+.NB-modal-organizer .NB-organizer-ai-route-folder {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    max-width: 100%;
+    vertical-align: top;
+}
+
+.NB-modal-organizer .NB-organizer-ai-route-folder .NB-organizer-ai-folder-icon-box {
+    align-self: center;
+}
+
 .NB-modal-organizer .NB-organizer-ai-route-from,
 .NB-modal-organizer .NB-organizer-ai-route-to {
     display: inline-block;
+    min-width: 0;
 }
 
 .NB-modal-organizer .NB-organizer-ai-route-to {

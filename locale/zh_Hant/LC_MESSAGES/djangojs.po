@@ -3027,9 +3027,6 @@ msgstr "Premium 的所有功能，另外還有："
 msgid "Everything is decided."
 msgstr "所有項目都已決定。"
 
-msgid "Everything starts approved. Reject a move from either folder."
-msgstr "所有項目一開始都已核准。若要拒絕移動，請在任一資料夾中拒絕。"
-
 msgid ""
 "Everything the MCP server can do, from your terminal. Read feeds, search stories, manage subscriptions, and"
 " train classifiers. Pipe to jq or script your workflows."
@@ -4169,9 +4166,6 @@ msgstr "保留已讀狀態"
 msgid "Keep right-side buttons visible while reading"
 msgstr "閱讀時保持右側按鈕顯示"
 
-msgid "Keep sites"
-msgstr "保留網站"
-
 msgid "Keep stories separate"
 msgstr "分開顯示文章"
 
@@ -4251,9 +4245,6 @@ msgstr "上次上線："
 
 msgid "Layout"
 msgstr "版面配置"
-
-msgid "Leave out"
-msgstr "排除"
 
 msgid "Leave unread"
 msgstr "保留為未讀"
@@ -4391,6 +4382,13 @@ msgstr "鎖定"
 msgid "Lock the folders the AI should leave alone"
 msgstr "鎖定不希望 AI 更動的資料夾"
 
+msgid "Lock this folder"
+msgstr "鎖定這個資料夾"
+
+msgid "Locked"
+msgstr "已鎖定"
+
+msgctxt "the state of a folder, an adjective on its lock toggle button"
 msgid "Locked"
 msgstr "已鎖定"
 
@@ -4703,9 +4701,6 @@ msgstr "已移動"
 
 msgid "Moved!"
 msgstr "已移動！"
-
-msgid "Moves"
-msgstr "移至其他資料夾"
 
 #, python-format
 msgid "Moves with %(folder)s as it merges."
@@ -5206,9 +5201,6 @@ msgstr "未經你的允許，任何事情都不會發生。"
 
 msgid "Nothing is left in this folder after the other changes."
 msgstr "套用其他變更後，這個資料夾已空無一物。"
-
-msgid "Nothing leaves and the folder is left alone. Its sites can still be offered to other folders as copies."
-msgstr "沒有任何內容會移動，資料夾也會保持原樣。資料夾中的網站仍可作為副本提供給其他資料夾。"
 
 msgid "Nothing leaves this folder."
 msgstr "沒有任何內容會離開這個資料夾。"
@@ -7193,9 +7185,6 @@ msgstr "停留在同一個訂閱來源／資料夾"
 msgid "Stay put"
 msgstr "保持原位"
 
-msgid "Stays"
-msgstr "保留原位"
-
 msgid "Stays here"
 msgstr "保留在此"
 
@@ -7655,9 +7644,6 @@ msgid "The %(count)s dead site it unsubscribed you from is not brought back."
 msgid_plural "The %(count)s dead sites it unsubscribed you from are not brought back."
 msgstr[0] "不會恢復它取消訂閱的 %(count)s 個失效網站。"
 
-msgid "The AI can move sites in and out, and rename, merge or nest the folder."
-msgstr "AI 可以移入或移出網站，也可以重新命名、合併或巢狀排列資料夾。"
-
 msgid "The AI couldn't finish a proposal for your sites. Please try again."
 msgstr "AI 無法完成你網站的提案。請再試一次。"
 
@@ -7670,8 +7656,8 @@ msgstr "AI 回覆時遇到問題。請再試一次。"
 msgid "The AI isn't available right now. Please try again later."
 msgstr "AI 目前無法使用。請稍後再試。"
 
-msgid "The AI never sees this folder or the sites in it."
-msgstr "AI 不會看到這個資料夾或其中的網站。"
+msgid "The AI leaves this folder and its sites alone."
+msgstr "AI 不會變更這個資料夾及其中的網站。"
 
 msgid "The AI service took too long to respond. Please try again."
 msgstr "AI 服務回應時間過長。請再試一次。"
@@ -8909,9 +8895,6 @@ msgstr "你可以改變自己的看法。"
 #, python-format
 msgid "You can click the %(like_icon)s%(dislike_icon)s buttons next to stories as you read them."
 msgstr "閱讀文章時，你可以點擊文章旁的 %(like_icon)s%(dislike_icon)s 按鈕。"
-
-msgid "You can close this dialog. The proposal will be waiting here when you come back."
-msgstr "你可以關閉這個對話框。返回時，提案會留在這裡等你。"
 
 msgid "You can override this on a per-site and per-folder basis."
 msgstr "你可以針對個別網站和資料夾覆寫此設定。"

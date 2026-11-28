@@ -3031,9 +3031,6 @@ msgstr "프리미엄의 모든 기능에 더해 다음을 제공합니다:"
 msgid "Everything is decided."
 msgstr "모든 결정이 완료되었습니다."
 
-msgid "Everything starts approved. Reject a move from either folder."
-msgstr "모두 승인된 상태로 시작합니다. 어느 쪽 폴더에서든 이동을 거부하세요."
-
 msgid ""
 "Everything the MCP server can do, from your terminal. Read feeds, search stories, manage subscriptions, and"
 " train classifiers. Pipe to jq or script your workflows."
@@ -4177,9 +4174,6 @@ msgstr "읽음 상태 유지"
 msgid "Keep right-side buttons visible while reading"
 msgstr "읽는 동안 오른쪽 버튼 계속 표시"
 
-msgid "Keep sites"
-msgstr "사이트 유지"
-
 msgid "Keep stories separate"
 msgstr "스토리를 개별적으로 표시"
 
@@ -4259,9 +4253,6 @@ msgstr "마지막 확인:"
 
 msgid "Layout"
 msgstr "레이아웃"
-
-msgid "Leave out"
-msgstr "제외"
 
 msgid "Leave unread"
 msgstr "읽지 않은 상태로 두기"
@@ -4399,6 +4390,13 @@ msgstr "잠금"
 msgid "Lock the folders the AI should leave alone"
 msgstr "AI가 건드리지 않도록 폴더 잠금"
 
+msgid "Lock this folder"
+msgstr "이 폴더 잠그기"
+
+msgid "Locked"
+msgstr "잠김"
+
+msgctxt "the state of a folder, an adjective on its lock toggle button"
 msgid "Locked"
 msgstr "잠김"
 
@@ -4711,9 +4709,6 @@ msgstr "이동됨"
 
 msgid "Moved!"
 msgstr "이동했습니다!"
-
-msgid "Moves"
-msgstr "이동"
 
 #, python-format
 msgid "Moves with %(folder)s as it merges."
@@ -5214,9 +5209,6 @@ msgstr "사용자의 허가 없이는 아무 일도 일어나지 않습니다."
 
 msgid "Nothing is left in this folder after the other changes."
 msgstr "다른 변경 사항을 적용한 뒤 이 폴더에 남은 항목이 없습니다."
-
-msgid "Nothing leaves and the folder is left alone. Its sites can still be offered to other folders as copies."
-msgstr "아무것도 이동하지 않으며 폴더는 그대로 유지됩니다. 폴더에 있는 사이트는 다른 폴더에 복사본으로 제안될 수 있습니다."
 
 msgid "Nothing leaves this folder."
 msgstr "이 폴더에서 나가는 항목이 없습니다."
@@ -7201,9 +7193,6 @@ msgstr "같은 피드/폴더에 머무르기"
 msgid "Stay put"
 msgstr "현재 위치 유지"
 
-msgid "Stays"
-msgstr "유지"
-
 msgid "Stays here"
 msgstr "여기에 유지"
 
@@ -7663,9 +7652,6 @@ msgid "The %(count)s dead site it unsubscribed you from is not brought back."
 msgid_plural "The %(count)s dead sites it unsubscribed you from are not brought back."
 msgstr[0] "구독이 취소된 휴면 사이트 %(count)s개는 복원되지 않습니다."
 
-msgid "The AI can move sites in and out, and rename, merge or nest the folder."
-msgstr "AI가 사이트를 폴더에서 이동하고, 폴더 이름을 변경하거나 병합 또는 중첩할 수 있습니다."
-
 msgid "The AI couldn't finish a proposal for your sites. Please try again."
 msgstr "AI가 사이트에 대한 제안을 완료하지 못했습니다. 다시 시도하세요."
 
@@ -7678,8 +7664,8 @@ msgstr "AI가 답변하는 데 문제가 발생했습니다. 다시 시도하세
 msgid "The AI isn't available right now. Please try again later."
 msgstr "현재 AI를 사용할 수 없습니다. 나중에 다시 시도해 주세요."
 
-msgid "The AI never sees this folder or the sites in it."
-msgstr "AI는 이 폴더나 폴더 안의 사이트를 볼 수 없습니다."
+msgid "The AI leaves this folder and its sites alone."
+msgstr "AI가 이 폴더와 폴더 안의 사이트에는 손대지 않습니다."
 
 msgid "The AI service took too long to respond. Please try again."
 msgstr "AI 서비스 응답이 너무 오래 걸립니다. 다시 시도해 주세요."
@@ -8921,9 +8907,6 @@ msgstr "의견은 언제든 바꿀 수 있습니다."
 #, python-format
 msgid "You can click the %(like_icon)s%(dislike_icon)s buttons next to stories as you read them."
 msgstr "스토리를 읽으면서 각 스토리 옆의 %(like_icon)s%(dislike_icon)s 버튼을 클릭할 수 있습니다."
-
-msgid "You can close this dialog. The proposal will be waiting here when you come back."
-msgstr "이 대화상자를 닫아도 됩니다. 돌아오면 제안이 여기에 남아 있습니다."
 
 msgid "You can override this on a per-site and per-folder basis."
 msgstr "사이트별 및 폴더별로 이 설정을 재정의할 수 있습니다."
