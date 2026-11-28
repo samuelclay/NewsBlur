@@ -2213,6 +2213,9 @@ msgstr "Memeriksa situs yang tidak aktif"
 msgid "Checking recent pages..."
 msgstr "Memeriksa halaman terbaru..."
 
+msgid "Checking your folder locks and latest proposal..."
+msgstr "Memeriksa kunci folder dan proposal terbaru Anda..."
+
 msgid "Chinese"
 msgstr "Bahasa Mandarin"
 
@@ -4224,9 +4227,9 @@ msgstr ""
 msgid "In this window"
 msgstr "Di jendela ini"
 
-#, python-format
-msgid "In two folders %(count)s"
-msgstr "Di dua folder: %(count)s"
+msgctxt "a filter of the review: the sites that would end up in two folders"
+msgid "In two folders"
+msgstr "Di dua folder"
 
 msgid "Include read"
 msgstr "Sertakan yang sudah dibaca"
@@ -6432,9 +6435,9 @@ msgstr "Tolak"
 msgid "Reject all"
 msgstr "Tolak semua"
 
-#, python-format
-msgid "Rejected %(count)s"
-msgstr "Ditolak %(count)s"
+msgctxt "a filter of the review: the changes the reader turned down"
+msgid "Rejected"
+msgstr "Ditolak"
 
 msgid "Related"
 msgstr "Terkait"
@@ -8380,9 +8383,9 @@ msgstr "Sampai"
 msgid "To %(folder)s"
 msgstr "Ke %(folder)s"
 
-#, python-format
-msgid "To decide %(count)s"
-msgstr "Perlu diputuskan %(count)s"
+msgctxt "a filter of the review: the changes still waiting for a decision"
+msgid "To decide"
+msgstr "Untuk diputuskan"
 
 msgid ""
 "To read your email newsletters in NewsBlur, forward your newsletters to your custom email address shown "

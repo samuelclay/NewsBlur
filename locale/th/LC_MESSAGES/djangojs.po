@@ -2096,6 +2096,9 @@ msgstr "กำลังตรวจหาเว็บไซต์ที่ใช
 msgid "Checking recent pages..."
 msgstr "กำลังตรวจสอบหน้าล่าสุด..."
 
+msgid "Checking your folder locks and latest proposal..."
+msgstr "กำลังตรวจสอบการล็อกโฟลเดอร์และข้อเสนอล่าสุดของคุณ..."
+
 msgid "Chinese"
 msgstr "ภาษาจีน"
 
@@ -4076,9 +4079,9 @@ msgstr ""
 msgid "In this window"
 msgstr "ในหน้าต่างนี้"
 
-#, python-format
-msgid "In two folders %(count)s"
-msgstr "อยู่ใน 2 โฟลเดอร์ %(count)s"
+msgctxt "a filter of the review: the sites that would end up in two folders"
+msgid "In two folders"
+msgstr "อยู่ในสองโฟลเดอร์"
 
 msgid "Include read"
 msgstr "รวมที่อ่านแล้ว"
@@ -6240,9 +6243,9 @@ msgstr "ปฏิเสธ"
 msgid "Reject all"
 msgstr "ปฏิเสธทั้งหมด"
 
-#, python-format
-msgid "Rejected %(count)s"
-msgstr "ปฏิเสธแล้ว %(count)s"
+msgctxt "a filter of the review: the changes the reader turned down"
+msgid "Rejected"
+msgstr "ปฏิเสธแล้ว"
 
 msgid "Related"
 msgstr "เกี่ยวข้อง"
@@ -8150,9 +8153,9 @@ msgstr "ถึง"
 msgid "To %(folder)s"
 msgstr "ไปยัง %(folder)s"
 
-#, python-format
-msgid "To decide %(count)s"
-msgstr "รอตัดสินใจ %(count)s"
+msgctxt "a filter of the review: the changes still waiting for a decision"
+msgid "To decide"
+msgstr "รอการตัดสินใจ"
 
 msgid ""
 "To read your email newsletters in NewsBlur, forward your newsletters to your custom email address shown "

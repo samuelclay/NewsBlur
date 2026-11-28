@@ -2078,6 +2078,9 @@ msgstr "작동하지 않는 사이트를 확인하고 있습니다"
 msgid "Checking recent pages..."
 msgstr "최근 페이지 확인 중..."
 
+msgid "Checking your folder locks and latest proposal..."
+msgstr "폴더 잠금 상태와 최신 제안 확인 중..."
+
 msgid "Chinese"
 msgstr "중국어"
 
@@ -4042,9 +4045,9 @@ msgstr "피드 보기에서 스토리 헤더의 태그와 작성자를 클릭해
 msgid "In this window"
 msgstr "이 창에서"
 
-#, python-format
-msgid "In two folders %(count)s"
-msgstr "두 폴더에 있음 %(count)s"
+msgctxt "a filter of the review: the sites that would end up in two folders"
+msgid "In two folders"
+msgstr "두 폴더에 있음"
 
 msgid "Include read"
 msgstr "읽은 항목 포함"
@@ -6194,9 +6197,9 @@ msgstr "거부"
 msgid "Reject all"
 msgstr "모두 거부"
 
-#, python-format
-msgid "Rejected %(count)s"
-msgstr "거부됨 %(count)s개"
+msgctxt "a filter of the review: the changes the reader turned down"
+msgid "Rejected"
+msgstr "거부됨"
 
 msgid "Related"
 msgstr "관련 항목"
@@ -8072,9 +8075,9 @@ msgstr "종료일"
 msgid "To %(folder)s"
 msgstr "대상: %(folder)s"
 
-#, python-format
-msgid "To decide %(count)s"
-msgstr "결정 대기 %(count)s개"
+msgctxt "a filter of the review: the changes still waiting for a decision"
+msgid "To decide"
+msgstr "결정 대기"
 
 msgid ""
 "To read your email newsletters in NewsBlur, forward your newsletters to your custom email address shown "

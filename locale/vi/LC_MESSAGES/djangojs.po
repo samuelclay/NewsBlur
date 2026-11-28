@@ -2098,6 +2098,9 @@ msgstr "Đang kiểm tra các trang web không còn hoạt động"
 msgid "Checking recent pages..."
 msgstr "Đang kiểm tra các trang gần đây..."
 
+msgid "Checking your folder locks and latest proposal..."
+msgstr "Đang kiểm tra khóa thư mục và đề xuất mới nhất của bạn..."
+
 msgid "Chinese"
 msgstr "Tiếng Trung"
 
@@ -4095,9 +4098,9 @@ msgstr ""
 msgid "In this window"
 msgstr "Trong cửa sổ này"
 
-#, python-format
-msgid "In two folders %(count)s"
-msgstr "Trong hai thư mục %(count)s"
+msgctxt "a filter of the review: the sites that would end up in two folders"
+msgid "In two folders"
+msgstr "Trong hai thư mục"
 
 msgid "Include read"
 msgstr "Gồm cả bài đã đọc"
@@ -6273,9 +6276,9 @@ msgstr "Từ chối"
 msgid "Reject all"
 msgstr "Từ chối tất cả"
 
-#, python-format
-msgid "Rejected %(count)s"
-msgstr "Đã từ chối: %(count)s"
+msgctxt "a filter of the review: the changes the reader turned down"
+msgid "Rejected"
+msgstr "Đã từ chối"
 
 msgid "Related"
 msgstr "Liên quan"
@@ -8197,9 +8200,9 @@ msgstr "Đến"
 msgid "To %(folder)s"
 msgstr "Đến %(folder)s"
 
-#, python-format
-msgid "To decide %(count)s"
-msgstr "Cần quyết định: %(count)s"
+msgctxt "a filter of the review: the changes still waiting for a decision"
+msgid "To decide"
+msgstr "Chờ quyết định"
 
 msgid ""
 "To read your email newsletters in NewsBlur, forward your newsletters to your custom email address shown "

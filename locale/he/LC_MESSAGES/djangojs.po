@@ -2201,6 +2201,9 @@ msgstr "בדיקת אתרים שאינם פעילים"
 msgid "Checking recent pages..."
 msgstr "בודק דפים אחרונים..."
 
+msgid "Checking your folder locks and latest proposal..."
+msgstr "בודק את נעילות התיקייה שלך ואת ההצעה האחרונה..."
+
 msgid "Chinese"
 msgstr "סינית"
 
@@ -4191,9 +4194,9 @@ msgstr ""
 msgid "In this window"
 msgstr "בחלון הזה"
 
-#, python-format
-msgid "In two folders %(count)s"
-msgstr "בשתי תיקיות %(count)s"
+msgctxt "a filter of the review: the sites that would end up in two folders"
+msgid "In two folders"
+msgstr "בשתי תיקיות"
 
 msgid "Include read"
 msgstr "לכלול פריטים שנקראו"
@@ -6383,9 +6386,9 @@ msgstr "דחייה"
 msgid "Reject all"
 msgstr "דחיית הכול"
 
-#, python-format
-msgid "Rejected %(count)s"
-msgstr "נדחו: %(count)s"
+msgctxt "a filter of the review: the changes the reader turned down"
+msgid "Rejected"
+msgstr "נדחו"
 
 msgid "Related"
 msgstr "קשורות"
@@ -8295,9 +8298,9 @@ msgstr "עד"
 msgid "To %(folder)s"
 msgstr "אל %(folder)s"
 
-#, python-format
-msgid "To decide %(count)s"
-msgstr "להחלטה: %(count)s"
+msgctxt "a filter of the review: the changes still waiting for a decision"
+msgid "To decide"
+msgstr "להחלטה"
 
 msgid ""
 "To read your email newsletters in NewsBlur, forward your newsletters to your custom email address shown "

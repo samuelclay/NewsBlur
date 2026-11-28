@@ -77,6 +77,14 @@ _.extend(NEWSBLUR.ReaderOrganizerAI, {
     // UNDO_DAYS in apps/reorganize/apply.py: how long an applied proposal can be undone.
     UNDO_DAYS: 30,
 
+    // The least the tab holds while it first loads (show_first_load), about the height of the setup
+    // screen's options, so a short By hand tab doesn't make the loading screen a sliver.
+    FIRST_LOAD_MIN_HEIGHT: 480,
+
+    // The height the tab had when it last showed a screen in this page (show_screen), which the next
+    // first load holds (hold_height).
+    last_screen_height: 0,
+
     // The groups the review shows dead sites in, by the `cause` apps/reorganize/sites.py gives them.
     DEAD_GROUPS: ['failing', 'quiet'],
 
@@ -867,7 +875,10 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // = Status =
     // ==========
 
-    open: function () {
+    // `held_height` is the height the dialog's By hand tab had when the reader switched here, which
+    // the first load keeps (show_first_load).
+    open: function (held_height) {
+        if (held_height) this.held_height = held_height;
         this.load_status();
     },
 
@@ -876,10 +887,16 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.stop_polling();
     },
 
+    // Until the tab has a screen, a load shows its own loading screen. Later loads that aren't quiet
+    // show the dialog title's spinner.
     load_status: function (options) {
         options = options || {};
         if (this.closed) return;
-        if (!options.quiet) this.set_loading(true);
+        if (!this.screen) {
+            this.show_first_load();
+        } else if (!options.quiet) {
+            this.set_loading(true);
+        }
         this.model.reorganize_status(_.bind(function (data) {
             this.set_loading(false);
             this.update(data);
@@ -974,16 +991,56 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         };
         this.screen = screen;
         this.$screen.empty().append(makers[screen].call(this));
+        // In the same turn as the screen arrives, so the dialog never paints without either.
+        this.release_height();
         this.update_steps();
+        this.organizer.resize();
+        // The next first load in this page holds at least this height (hold_height).
+        NEWSBLUR.ReaderOrganizerAI.last_screen_height = this.$tab.outerHeight();
+    },
+
+    // The first load: an indicator and what it is doing, in the middle of a tab held at a steady
+    // height (hold_height). The steps stay as they were made, none current and all disabled, until
+    // a screen arrives.
+    show_first_load: function () {
+        this.$screen.empty().append($.make('div', {
+            className: 'NB-organizer-ai-first-load',
+            role: 'status'
+        }, [
+            $.make('div', { className: 'NB-organizer-ai-loading-ring', 'aria-hidden': 'true' }),
+            $.make('p', { className: 'NB-organizer-ai-center-text NB-organizer-ai-first-load-text' },
+                gettext('Checking your folder locks and latest proposal...'))
+        ]));
+        this.hold_height();
         this.organizer.resize();
     },
 
+    // A first load that fails says so in the same held place, with a way to try again.
     show_status_error: function () {
-        this.$screen.empty().append($.make('div', { className: 'NB-organizer-ai-center' }, [
+        this.$screen.empty().append($.make('div', { className: 'NB-organizer-ai-first-load' }, [
             $.make('p', { className: 'NB-organizer-ai-error', role: 'alert' }, gettext("Couldn't load Reorganize with AI.")),
             $.make('button', { type: 'button', className: 'NB-modal-submit-button NB-modal-submit-grey NB-organizer-ai-retry' }, gettext('Try again'))
         ]));
+        this.hold_height();
         this.organizer.resize();
+    },
+
+    // Keeps the tab at the height the By hand tab had (open), or at the height this tab last had in
+    // this page if that is taller, so a later open doesn't grow when its screen arrives. Never shorter
+    // than the setup screen usually is, and never taller than the dialog can grow in this window: the
+    // dialog's container is at most 80px shorter than the window (setContainerDimensions in
+    // jquery.simplemodal-1.4.js), and its title row and padding take their share of that.
+    hold_height: function () {
+        var chrome = this.organizer.$modal.outerHeight(true) - this.$tab.outerHeight(true);
+        var tallest = $(window).height() - 80 - chrome;
+        var wanted = Math.max(this.held_height || 0, NEWSBLUR.ReaderOrganizerAI.last_screen_height || 0,
+            NEWSBLUR.ReaderOrganizerAI.FIRST_LOAD_MIN_HEIGHT);
+        var height = Math.min(wanted, tallest);
+        this.$tab.addClass('NB-organizer-ai-holding').css({ 'min-height': Math.max(0, Math.round(height)) });
+    },
+
+    release_height: function () {
+        this.$tab.removeClass('NB-organizer-ai-holding').css({ 'min-height': '' });
     },
 
     set_loading: function (loading) {
@@ -1061,6 +1118,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                     type: 'button',
                     className: 'NB-organizer-ai-step NB-organizer-ai-step-' + step[0],
                     'data-step': step[0],
+                    title: step[1],
                     disabled: 'disabled'
                 }, [
                     $.make('span', { className: 'NB-organizer-ai-step-number' }, String(index + 1)),
@@ -1070,21 +1128,28 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         }));
     },
 
-    // The steps sit in the dialog's title row, between its title and its tabs (reader_organizer.js
-    // make_modal), when they fit there on one line in the reader's language. Otherwise, and always
-    // on a phone, they keep a row of their own at the top of this tab.
+    // The steps sit in the dialog's title row, centered between its title and its tabs
+    // (reader_organizer.js make_modal), when they fit there on one line in the reader's language:
+    // with every label if they can, or else with only the current step's label beside the numbers.
+    // Only when even that doesn't fit, and always on a phone, do they keep a row of their own at the
+    // top of this tab. They move only when their place changes, so a focused step keeps its focus.
     place_steps: function () {
         var $slot = this.organizer.$title_steps;
         if (!$slot) return;
         var fits = false;
+        var fits_slot = _.bind(function () { return this.$steps[0].scrollWidth <= $slot[0].clientWidth; }, this);
         if (!$('body').hasClass('NB-mobile')) {
-            this.$steps.addClass('NB-organizer-ai-steps-in-title');
-            $slot.append(this.$steps);
-            fits = this.$steps[0].scrollWidth <= $slot[0].clientWidth;
+            this.$steps.addClass('NB-organizer-ai-steps-in-title').removeClass('NB-organizer-ai-steps-short');
+            if (this.$steps.parent()[0] !== $slot[0]) $slot.append(this.$steps);
+            fits = fits_slot();
+            if (!fits) {
+                this.$steps.addClass('NB-organizer-ai-steps-short');
+                fits = fits_slot();
+            }
         }
         if (!fits) {
-            this.$steps.removeClass('NB-organizer-ai-steps-in-title');
-            this.$tab.prepend(this.$steps);
+            this.$steps.removeClass('NB-organizer-ai-steps-in-title NB-organizer-ai-steps-short');
+            if (this.$steps.parent()[0] !== this.$tab[0]) this.$tab.prepend(this.$steps);
         }
         this.$tab.toggleClass('NB-organizer-ai-steps-above', fits);
     },
@@ -1098,6 +1163,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 .attr('aria-current', is_current ? 'step' : null)
                 .prop('disabled', !is_current && !this.can_visit_step(step));
         }, this));
+        // The current step is bold, and in the short form the only one with its label, so the steps
+        // in the title row are measured again.
+        if (this.$steps.hasClass('NB-organizer-ai-steps-in-title')) this.place_steps();
     },
 
     // A ready proposal can be set aside to start again, and returned to from setup. So can an applied
@@ -1818,21 +1886,39 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 'data-value': view
             }, label);
         };
-        this.$review_switch = $.make('div', { className: 'NB-organizer-ai-switch', role: 'group', 'aria-label': gettext('Show') }, [
+        this.$review_switch = $.make('div', { className: 'NB-organizer-ai-switch NB-organizer-ai-view-switch', role: 'group', 'aria-label': gettext('Show') }, [
             make_switch('folders', gettext('By folder')),
             make_switch('list', gettext('All moves')),
             make_switch('preview', pgettext('a view of the review that shows every folder and site as they will be after applying', 'Final preview'))
         ]);
-        this.$review_chips = $.make('div', { className: 'NB-organizer-ai-chips', role: 'group', 'aria-label': gettext('Filter') },
-            _.map(['all', 'open', 'no', 'both'], function (filter) {
-                return $.make('button', {
-                    type: 'button',
-                    className: 'NB-organizer-ai-chip NB-organizer-ai-chip-' + filter,
-                    'data-review': 'filter',
-                    'data-value': filter
-                });
-            }));
-        return $.make('div', { className: 'NB-organizer-ai-toolbar' }, [this.$review_switch, this.$review_chips]);
+        return $.make('div', { className: 'NB-organizer-ai-toolbar' }, [this.$review_switch]);
+    },
+
+    // The filters for By folder and All moves, in the right-hand column: a row each with its name and
+    // how many it shows. fill_review_filters writes them.
+    make_review_filters: function () {
+        var names = {
+            all: gettext('Everything'),
+            open: pgettext('a filter of the review: the changes still waiting for a decision', 'To decide'),
+            no: pgettext('a filter of the review: the changes the reader turned down', 'Rejected'),
+            both: pgettext('a filter of the review: the sites that would end up in two folders', 'In two folders')
+        };
+        return $.make('div', {
+            className: 'NB-organizer-sidebar-container NB-organizer-ai-filters',
+            role: 'group',
+            'aria-labelledby': 'NB-organizer-ai-filters-title'
+        }, _.map(['all', 'open', 'no', 'both'], function (filter) {
+            return $.make('button', {
+                type: 'button',
+                className: 'NB-organizer-ai-filter NB-organizer-ai-filter-' + filter,
+                'data-review': 'filter',
+                'data-value': filter,
+                'aria-pressed': 'false'
+            }, [
+                $.make('span', { className: 'NB-organizer-ai-filter-name' }, names[filter]),
+                $.make('span', { className: 'NB-organizer-ai-filter-count' })
+            ]);
+        }));
     },
 
     make_card: function (folder_id, index) {
@@ -2368,7 +2454,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         return $.make('div', { className: 'NB-organizer-ai-review-side' }, [
             $.make('div', { className: 'NB-organizer-sidebar-title' }, gettext('Your decisions')),
             this.$review_tally,
-            this.$review_dead_title = $.make('div', { className: 'NB-organizer-sidebar-title NB-organizer-ai-dead-title NB-hidden' }, gettext('Dead sites')),
+            $.make('div', { className: 'NB-organizer-sidebar-title NB-organizer-ai-filters-title', id: 'NB-organizer-ai-filters-title' }, gettext('Filter')),
+            this.$review_filters = this.make_review_filters(),
+            this.$review_dead_title =$.make('div', { className: 'NB-organizer-sidebar-title NB-organizer-ai-dead-title NB-hidden' }, gettext('Dead sites')),
             this.$review_dead_groups = this.make_dead_groups(),
             $.make('div', { className: 'NB-organizer-sidebar-title' }, gettext('Folders after')),
             $.make('div', { className: 'NB-organizer-sidebar-container NB-organizer-ai-outline-box' }, [this.$review_outline]),
@@ -2496,7 +2584,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.$review_empty.toggleClass('NB-hidden', !nothing_shown)
             .text(has_items ? gettext('Nothing matches this filter.') : gettext('The AI found nothing to change.'));
 
-        this.fill_review_toolbar(tally);
+        this.fill_review_toolbar();
+        this.fill_review_filters(tally);
         this.fill_review_tally(tally);
         this.fill_review_outline();
         this.fill_revise_box();
@@ -3015,24 +3104,26 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         );
     },
 
-    fill_review_toolbar: function (tally) {
+    fill_review_toolbar: function () {
         var view = this.effective_review_view();
         $('.NB-organizer-ai-switch-option', this.$review_switch).each(function () {
             var is_active = $(this).attr('data-value') == view;
             $(this).toggleClass('NB-active', is_active).attr('aria-pressed', is_active ? 'true' : 'false');
         });
-        var labels = {
-            all: gettext('Everything'),
-            open: interpolate(gettext('To decide %(count)s'), { count: Inflector.commas(tally.open) }, true),
-            no: interpolate(gettext('Rejected %(count)s'), { count: Inflector.commas(tally.rejected) }, true),
-            both: interpolate(gettext('In two folders %(count)s'), { count: Inflector.commas(tally.two_folders) }, true)
-        };
+    },
+
+    // The filters' counts and the chosen one. They don't apply to the Final preview, so there they
+    // stay where they are, dimmed and disabled, and the column below them doesn't move.
+    fill_review_filters: function (tally) {
+        var counts = { all: '', open: tally.open, no: tally.rejected, both: tally.two_folders };
         var filter = this.review_filter;
-        $('.NB-organizer-ai-chip', this.$review_chips).each(function () {
+        var inert = this.effective_review_view() == 'preview';
+        this.$review_filters.toggleClass('NB-organizer-ai-filters-inert', inert);
+        $('.NB-organizer-ai-filter', this.$review_filters).each(function () {
             var value = $(this).attr('data-value');
-            $(this).text(labels[value]).attr('aria-pressed', value == filter ? 'true' : 'false');
+            $(this).attr('aria-pressed', value == filter ? 'true' : 'false').prop('disabled', inert);
+            $('.NB-organizer-ai-filter-count', this).text(counts[value] === '' ? '' : Inflector.commas(counts[value]));
         });
-        this.$review_chips.toggleClass('NB-hidden', view == 'preview');
     },
 
     // What the decisions add up to, counting only what will happen: approved, rejected, and still

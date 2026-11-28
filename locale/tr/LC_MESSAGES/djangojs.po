@@ -2102,6 +2102,9 @@ msgstr "Artık güncellenmeyen siteler kontrol ediliyor"
 msgid "Checking recent pages..."
 msgstr "Son sayfalar kontrol ediliyor..."
 
+msgid "Checking your folder locks and latest proposal..."
+msgstr "Klasör kilitleriniz ve en son teklifiniz kontrol ediliyor..."
+
 msgid "Chinese"
 msgstr "Çince"
 
@@ -4108,9 +4111,9 @@ msgstr ""
 msgid "In this window"
 msgstr "Bu pencerede"
 
-#, python-format
-msgid "In two folders %(count)s"
-msgstr "İki klasörde %(count)s"
+msgctxt "a filter of the review: the sites that would end up in two folders"
+msgid "In two folders"
+msgstr "İki klasörde"
 
 msgid "Include read"
 msgstr "Okunanları dahil et"
@@ -6290,9 +6293,9 @@ msgstr "Reddet"
 msgid "Reject all"
 msgstr "Tümünü reddet"
 
-#, python-format
-msgid "Rejected %(count)s"
-msgstr "Reddedilen %(count)s"
+msgctxt "a filter of the review: the changes the reader turned down"
+msgid "Rejected"
+msgstr "Reddedildi"
 
 msgid "Related"
 msgstr "İlgili"
@@ -8219,9 +8222,9 @@ msgstr "Bitiş"
 msgid "To %(folder)s"
 msgstr "%(folder)s hedefine"
 
-#, python-format
-msgid "To decide %(count)s"
-msgstr "Karar bekleyen %(count)s"
+msgctxt "a filter of the review: the changes still waiting for a decision"
+msgid "To decide"
+msgstr "Karar bekliyor"
 
 msgid ""
 "To read your email newsletters in NewsBlur, forward your newsletters to your custom email address shown "

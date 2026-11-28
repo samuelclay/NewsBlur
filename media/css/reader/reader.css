@@ -32678,7 +32678,7 @@ h5.NB-classifier-section-header {
 .NB-modal-organizer .NB-organizer-titlebar {
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 12px;
 }
 
 .NB-modal-organizer .NB-organizer-titlebar .NB-modal-title {
@@ -32781,7 +32781,46 @@ h5.NB-classifier-section-header {
 .NB-modal-organizer .NB-organizer-ai-steps-in-title {
     flex-wrap: nowrap;
     justify-content: center;
+    gap: 2px;
     margin: 0;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+/* A compact version, so English fits the title row with room to spare in the site's own typeface,
+   which sets wider than the fallback. Only a long translation goes back to its own row. */
+.NB-modal-organizer .NB-organizer-ai-steps-in-title .NB-organizer-ai-steps-item {
+    gap: 2px;
+}
+
+.NB-modal-organizer .NB-organizer-ai-steps-in-title .NB-organizer-ai-steps-item + .NB-organizer-ai-steps-item::before {
+    padding: 0 1px;
+}
+
+.NB-modal-organizer .NB-organizer-ai-steps-in-title .NB-organizer-ai-step {
+    gap: 5px;
+    padding: 2px 8px 2px 3px;
+}
+
+.NB-modal-organizer .NB-organizer-ai-steps-in-title .NB-organizer-ai-step-number {
+    width: 16px;
+    height: 16px;
+    font-size: 10px;
+}
+
+/* When even the compact steps don't fit (reader_organizer_ai.js place_steps), the steps that aren't
+   current show their number alone. Their label stays for screen readers, and as the button's title. */
+.NB-modal-organizer .NB-organizer-ai-steps-short .NB-organizer-ai-step:not(.NB-active) {
+    gap: 0;
+    padding-inline-end: 3px;
+}
+
+.NB-modal-organizer .NB-organizer-ai-steps-short .NB-organizer-ai-step:not(.NB-active) .NB-organizer-ai-step-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
     white-space: nowrap;
 }
 
@@ -33090,6 +33129,78 @@ h5.NB-classifier-section-header {
     display: inline-block;
 }
 
+/* reader_organizer_ai.js show_first_load: while the tab's first status loads, the tab keeps the
+   height hold_height sets on it, and a centered panel like the progress screen's fills it with a
+   ring and a line saying what is loading. A failed first load (show_status_error) uses the same
+   panel. */
+.NB-modal-organizer .NB-tab-ai.NB-active.NB-organizer-ai-holding {
+    display: flex;
+    flex-direction: column;
+}
+
+.NB-modal-organizer .NB-organizer-ai-holding > .NB-organizer-ai-screen {
+    display: flex;
+    flex: 1 1 auto;
+}
+
+.NB-modal-organizer .NB-organizer-ai-first-load {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 24px;
+    box-sizing: border-box;
+    text-align: center;
+    border: 1px solid;
+    border-color: var(--nb-reorg-frame);
+    background-color: var(--nb-reorg-surface);
+}
+
+.NB-modal-organizer .NB-organizer-ai-first-load .NB-organizer-ai-error {
+    display: inline-block;
+    margin: 0;
+}
+
+.NB-modal-organizer .NB-organizer-ai-first-load .NB-organizer-ai-retry {
+    margin: 0;
+}
+
+.NB-modal-organizer .NB-organizer-ai-first-load-text {
+    margin: 0;
+}
+
+/* The ring turns with the global spin keyframes. With reduced motion it stays still and only
+   breathes, so it still reads as working. */
+.NB-modal-organizer .NB-organizer-ai-loading-ring {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    box-sizing: border-box;
+    border: 3px solid;
+    border-radius: 50%;
+    border-color: var(--nb-reorg-track);
+    border-top-color: var(--nb-reorg-accent);
+    animation: spin .9s linear infinite;
+}
+
+.NB-reduce-motion .NB-modal-organizer .NB-organizer-ai-loading-ring {
+    animation: NB-organizer-ai-breathe 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .NB-modal-organizer .NB-organizer-ai-loading-ring {
+        animation: NB-organizer-ai-breathe 1.6s ease-in-out infinite;
+    }
+}
+
+@keyframes NB-organizer-ai-breathe {
+    50% {
+        opacity: .35;
+    }
+}
+
 .NB-modal-organizer .NB-organizer-ai-retry {
     display: block;
     margin: 12px auto 0;
@@ -33213,15 +33324,10 @@ h5.NB-classifier-section-header {
     margin: 0 0 6px;
 }
 
-/* The view switch and the filters share one row when they fit. When they don't, the filters move
-   together to the row under the switch, and wrap among themselves only when a long translation
-   leaves them no room there. */
+/* The toolbar over the review list holds the view switch alone; the filters are in the right-hand
+   column (reader_organizer_ai.js make_review_filters). */
 .NB-modal-organizer .NB-organizer-ai-toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 10px;
-    margin: 0 0 8px;
+    margin: 0 0 10px;
 }
 
 .NB-modal-organizer .NB-organizer-ai-switch {
@@ -33256,46 +33362,47 @@ h5.NB-classifier-section-header {
     color: var(--nb-reorg-text-strong);
 }
 
-.NB-modal-organizer .NB-organizer-ai-chips {
+/* The view switch (reader_organizer_ai.js make_review_toolbar) is the list's own tabs: three equal
+   parts across its width, a comfortable height, the quiet ones in muted text and the one showing
+   lifted onto the surface in bold with the accent under it. A label too long for its part wraps
+   inside it. */
+.NB-modal-organizer .NB-organizer-ai-view-switch {
     display: flex;
-    flex: 1 1 auto;
-    flex-wrap: wrap;
-    gap: 4px;
+    width: 100%;
+    box-sizing: border-box;
+    border-radius: 5px;
+}
+
+.NB-modal-organizer .NB-organizer-ai-view-switch .NB-organizer-ai-switch-option {
+    flex: 1 1 0;
     min-width: 0;
+    min-height: 34px;
+    padding: 6px 10px;
+    font-size: 13px;
+    line-height: 16px;
+    text-align: center;
+    overflow-wrap: break-word;
 }
 
-.NB-modal-organizer .NB-organizer-ai-chip {
-    padding: 1px 10px;
-    border: 1px solid;
-    border-radius: 11px;
-    font: inherit;
-    font-size: 12px;
-    line-height: 18px;
-    font-variant-numeric: tabular-nums;
-    cursor: pointer;
-    border-color: var(--nb-reorg-border);
-    background-color: var(--nb-reorg-surface);
-    color: var(--nb-reorg-text-muted);
-}
-
-.NB-modal-organizer .NB-organizer-ai-chip:hover {
-    border-color: var(--nb-reorg-border-hover);
+.NB-modal-organizer .NB-organizer-ai-view-switch .NB-organizer-ai-switch-option:not(.NB-active):hover {
+    background-color: var(--nb-reorg-hover);
     color: var(--nb-reorg-text-soft);
 }
 
-.NB-modal-organizer .NB-organizer-ai-chip[aria-pressed="true"] {
-    font-weight: bold;
-    border-color: var(--nb-reorg-text-soft);
-    color: var(--nb-reorg-text-strong);
+.NB-modal-organizer .NB-organizer-ai-view-switch .NB-organizer-ai-switch-option.NB-active {
+    box-shadow: inset 0 -3px 0 var(--nb-reorg-accent);
 }
 
-.NB-modal-organizer .NB-organizer-ai-chip-both[aria-pressed="true"] {
-    border-color: var(--nb-reorg-purple);
-    color: var(--nb-reorg-purple);
+/* The switch clips what reaches past its edge, so a part's focus ring sits inside it. */
+.NB-modal-organizer .NB-organizer-ai-view-switch .NB-organizer-ai-switch-option:focus-visible {
+    outline-offset: -2px;
 }
 
+/* Every row fits the list's width with its name giving way, so the list only ever scrolls up and
+   down. overflow-x is a guard, not what keeps rows in. */
 .NB-modal-organizer .NB-organizer-ai-review-list {
     max-height: 560px;
+    overflow-x: hidden;
     overflow-y: auto;
     border: 1px solid;
     border-color: var(--nb-reorg-frame);
@@ -33420,20 +33527,23 @@ h5.NB-classifier-section-header {
 }
 
 .NB-modal-organizer .NB-organizer-ai-preview-site-title {
+    flex: 0 1 auto;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
+/* The marks keep their size and the site's name gives way. Only an arrival's folder name inside them
+   shortens, when the marks would take more than their share of the line. */
 .NB-modal-organizer .NB-organizer-ai-preview-marks {
     display: flex;
-    flex: 0 1 auto;
+    flex: none;
     align-items: center;
     gap: 6px;
-    min-width: 0;
     max-width: 55%;
     margin-inline-start: auto;
+    overflow: hidden;
 }
 
 .NB-modal-organizer .NB-organizer-ai-preview-marks:empty {
@@ -34268,6 +34378,72 @@ h5.NB-classifier-section-header {
     font-size: 10px;
     line-height: 13px;
     color: var(--nb-reorg-text-quiet);
+}
+
+/* reader_organizer_ai.js make_review_filters: the filters for By folder and All moves, a row each
+   with its name at the start and how many it shows at the end, the chosen one lifted onto the
+   surface in bold like the view switch's. While Final preview shows they stay, dimmed. */
+.NB-modal-organizer .NB-organizer-ai-filters {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 4px;
+}
+
+.NB-modal-organizer .NB-organizer-ai-filter {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 26px;
+    padding: 3px 8px;
+    box-sizing: border-box;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    font: inherit;
+    font-size: 12px;
+    line-height: 16px;
+    text-align: start;
+    cursor: pointer;
+    background-color: transparent;
+    color: var(--nb-reorg-text-muted);
+}
+
+.NB-modal-organizer .NB-organizer-ai-filter:not(:disabled):not([aria-pressed="true"]):hover {
+    background-color: var(--nb-reorg-hover);
+    color: var(--nb-reorg-text-soft);
+}
+
+.NB-modal-organizer .NB-organizer-ai-filter[aria-pressed="true"] {
+    font-weight: bold;
+    border-color: var(--nb-reorg-border);
+    background-color: var(--nb-reorg-picked);
+    color: var(--nb-reorg-text-strong);
+}
+
+.NB-modal-organizer .NB-organizer-ai-filter-both[aria-pressed="true"] {
+    color: var(--nb-reorg-purple);
+}
+
+.NB-modal-organizer .NB-organizer-ai-filter-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.NB-modal-organizer .NB-organizer-ai-filter-count {
+    flex: none;
+    margin-inline-start: auto;
+    font-weight: normal;
+    font-variant-numeric: tabular-nums;
+    color: var(--nb-reorg-text-quiet);
+}
+
+.NB-modal-organizer .NB-organizer-ai-filters-inert {
+    opacity: .5;
+}
+
+.NB-modal-organizer .NB-organizer-ai-filters-inert .NB-organizer-ai-filter {
+    cursor: default;
 }
 
 /* reader_organizer_ai.js make_dead_groups: a row for each group of dead sites, its icon, name and

@@ -2324,6 +2324,9 @@ msgstr "Sprawdzanie nieaktywnych witryn"
 msgid "Checking recent pages..."
 msgstr "Sprawdzanie ostatnio odwiedzonych stron..."
 
+msgid "Checking your folder locks and latest proposal..."
+msgstr "Sprawdzanie blokad folderu i najnowszej propozycji..."
+
 msgid "Chinese"
 msgstr "Chiński"
 
@@ -4350,9 +4353,9 @@ msgstr ""
 msgid "In this window"
 msgstr "W tym oknie"
 
-#, python-format
-msgid "In two folders %(count)s"
-msgstr "W dwóch folderach %(count)s"
+msgctxt "a filter of the review: the sites that would end up in two folders"
+msgid "In two folders"
+msgstr "W dwóch folderach"
 
 msgid "Include read"
 msgstr "Uwzględnij przeczytane"
@@ -6594,9 +6597,9 @@ msgstr "Odrzuć"
 msgid "Reject all"
 msgstr "Odrzuć wszystkie"
 
-#, python-format
-msgid "Rejected %(count)s"
-msgstr "Odrzucone: %(count)s"
+msgctxt "a filter of the review: the changes the reader turned down"
+msgid "Rejected"
+msgstr "Odrzucone"
 
 msgid "Related"
 msgstr "Powiązane"
@@ -8561,9 +8564,9 @@ msgstr "Do"
 msgid "To %(folder)s"
 msgstr "Do %(folder)s"
 
-#, python-format
-msgid "To decide %(count)s"
-msgstr "Do rozstrzygnięcia: %(count)s"
+msgctxt "a filter of the review: the changes still waiting for a decision"
+msgid "To decide"
+msgstr "Do rozpatrzenia"
 
 msgid ""
 "To read your email newsletters in NewsBlur, forward your newsletters to your custom email address shown "

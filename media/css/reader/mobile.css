@@ -2404,15 +2404,6 @@ body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-titlebar
     display: none;
 }
 
-/* mobile.css: the filters take the row under the view switch. */
-body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-toolbar {
-    flex-wrap: wrap;
-}
-
-body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-chips {
-    flex-basis: 100%;
-}
-
 body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-setup-folders,
 body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-setup-options,
 body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-review-main {
@@ -2478,7 +2469,7 @@ body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-revie
 
 body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-review-side > .NB-organizer-sidebar-title:first-child,
 body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-review-side > .NB-organizer-ai-tally-cells {
-    order: -1;
+    order: -2;
 }
 
 body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-review-side > .NB-organizer-ai-tally-cells {
@@ -2488,14 +2479,20 @@ body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-revie
 /* mobile.css: the Dead sites module (reader_organizer_ai.js make_dead_groups) follows the counts,
    so a whole group can be set before scrolling to the card at the end of the changes. */
 body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-review-side > :is(.NB-organizer-ai-dead-title, .NB-organizer-ai-dead-groups) {
+    order: -2;
+}
+
+/* mobile.css: the filters (reader_organizer_ai.js make_review_filters) come last of these, just over
+   the view switch and the list they filter. */
+body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-review-side > :is(.NB-organizer-ai-filters-title, .NB-organizer-ai-filters) {
     order: -1;
 }
 
-body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-review-side > .NB-organizer-ai-dead-title {
+body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-review-side > :is(.NB-organizer-ai-dead-title, .NB-organizer-ai-filters-title) {
     margin-top: 0;
 }
 
-body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-review-side > .NB-organizer-ai-dead-groups {
+body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-review-side > :is(.NB-organizer-ai-dead-groups, .NB-organizer-ai-filters) {
     margin-bottom: 20px;
 }
 
@@ -2616,13 +2613,8 @@ body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-choic
     line-height: 15px;
 }
 
-body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai :is(.NB-organizer-ai-step, .NB-organizer-ai-switch-option, .NB-organizer-ai-chip, .NB-organizer-ai-lock-toggle, .NB-organizer-ai-outline-folder, .NB-modal-submit-button) {
+body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai :is(.NB-organizer-ai-step, .NB-organizer-ai-switch-option, .NB-organizer-ai-filter, .NB-organizer-ai-lock-toggle, .NB-organizer-ai-outline-folder, .NB-modal-submit-button) {
     min-height: 40px;
-}
-
-body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-chip {
-    padding: 0 12px;
-    border-radius: 20px;
 }
 
 /* mobile.css: the lock toggle is as wide as it is tall even with only its icon. */

@@ -2209,6 +2209,9 @@ msgstr "निष्क्रिय साइटों की जाँच क�
 msgid "Checking recent pages..."
 msgstr "हाल के पेज जाँचे जा रहे हैं..."
 
+msgid "Checking your folder locks and latest proposal..."
+msgstr "आपके फ़ोल्डर लॉक और नवीनतम प्रस्ताव की जाँच की जा रही है…"
+
 msgid "Chinese"
 msgstr "चीनी"
 
@@ -4209,9 +4212,9 @@ msgstr ""
 msgid "In this window"
 msgstr "इस विंडो में"
 
-#, python-format
-msgid "In two folders %(count)s"
-msgstr "दो फ़ोल्डरों में %(count)s"
+msgctxt "a filter of the review: the sites that would end up in two folders"
+msgid "In two folders"
+msgstr "दो फ़ोल्डरों में"
 
 msgid "Include read"
 msgstr "पढ़ी हुई सामग्री शामिल करें"
@@ -6413,9 +6416,9 @@ msgstr "अस्वीकार करें"
 msgid "Reject all"
 msgstr "सभी अस्वीकार करें"
 
-#, python-format
-msgid "Rejected %(count)s"
-msgstr "अस्वीकृत %(count)s"
+msgctxt "a filter of the review: the changes the reader turned down"
+msgid "Rejected"
+msgstr "अस्वीकृत"
 
 msgid "Related"
 msgstr "संबंधित"
@@ -8349,9 +8352,9 @@ msgstr "तक"
 msgid "To %(folder)s"
 msgstr "को: %(folder)s"
 
-#, python-format
-msgid "To decide %(count)s"
-msgstr "निर्णय बाकी %(count)s"
+msgctxt "a filter of the review: the changes still waiting for a decision"
+msgid "To decide"
+msgstr "निर्णय लेना बाकी"
 
 msgid ""
 "To read your email newsletters in NewsBlur, forward your newsletters to your custom email address shown "

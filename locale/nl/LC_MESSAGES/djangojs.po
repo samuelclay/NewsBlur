@@ -2211,6 +2211,9 @@ msgstr "Inactieve sites controleren"
 msgid "Checking recent pages..."
 msgstr "Recente pagina's controleren..."
 
+msgid "Checking your folder locks and latest proposal..."
+msgstr "Je mapvergrendelingen en nieuwste voorstel controleren..."
+
 msgid "Chinese"
 msgstr "Chinees"
 
@@ -4214,9 +4217,9 @@ msgstr ""
 msgid "In this window"
 msgstr "In dit venster"
 
-#, python-format
-msgid "In two folders %(count)s"
-msgstr "In twee mappen %(count)s"
+msgctxt "a filter of the review: the sites that would end up in two folders"
+msgid "In two folders"
+msgstr "In twee mappen"
 
 msgid "Include read"
 msgstr "Gelezen opnemen"
@@ -6428,9 +6431,9 @@ msgstr "Afwijzen"
 msgid "Reject all"
 msgstr "Alles afwijzen"
 
-#, python-format
-msgid "Rejected %(count)s"
-msgstr "Afgewezen %(count)s"
+msgctxt "a filter of the review: the changes the reader turned down"
+msgid "Rejected"
+msgstr "Afgewezen"
 
 msgid "Related"
 msgstr "Verwant"
@@ -8375,9 +8378,9 @@ msgstr "Tot"
 msgid "To %(folder)s"
 msgstr "Naar %(folder)s"
 
-#, python-format
-msgid "To decide %(count)s"
-msgstr "Nog te beslissen %(count)s"
+msgctxt "a filter of the review: the changes still waiting for a decision"
+msgid "To decide"
+msgstr "Te beslissen"
 
 msgid ""
 "To read your email newsletters in NewsBlur, forward your newsletters to your custom email address shown "

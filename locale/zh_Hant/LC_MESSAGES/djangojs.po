@@ -2078,6 +2078,9 @@ msgstr "正在檢查失效的網站"
 msgid "Checking recent pages..."
 msgstr "正在檢查最近瀏覽的頁面…"
 
+msgid "Checking your folder locks and latest proposal..."
+msgstr "正在檢查資料夾鎖定狀態和最新提案…"
+
 msgid "Chinese"
 msgstr "中文"
 
@@ -4034,9 +4037,9 @@ msgstr "在訂閱來源檢視中，直接點選文章標頭中的標籤和作者
 msgid "In this window"
 msgstr "在此視窗中"
 
-#, python-format
-msgid "In two folders %(count)s"
-msgstr "位於兩個資料夾 %(count)s"
+msgctxt "a filter of the review: the sites that would end up in two folders"
+msgid "In two folders"
+msgstr "位於兩個資料夾"
 
 msgid "Include read"
 msgstr "包含已讀"
@@ -6186,9 +6189,9 @@ msgstr "拒絕"
 msgid "Reject all"
 msgstr "全部拒絕"
 
-#, python-format
-msgid "Rejected %(count)s"
-msgstr "已拒絕 %(count)s"
+msgctxt "a filter of the review: the changes the reader turned down"
+msgid "Rejected"
+msgstr "已拒絕"
 
 msgid "Related"
 msgstr "相關"
@@ -8062,9 +8065,9 @@ msgstr "至"
 msgid "To %(folder)s"
 msgstr "移至 %(folder)s"
 
-#, python-format
-msgid "To decide %(count)s"
-msgstr "待決定 %(count)s"
+msgctxt "a filter of the review: the changes still waiting for a decision"
+msgid "To decide"
+msgstr "待決定"
 
 msgid ""
 "To read your email newsletters in NewsBlur, forward your newsletters to your custom email address shown "

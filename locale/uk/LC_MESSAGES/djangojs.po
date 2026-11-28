@@ -2329,6 +2329,9 @@ msgstr "Перевірка недоступних сайтів"
 msgid "Checking recent pages..."
 msgstr "Перевірка нещодавніх сторінок..."
 
+msgid "Checking your folder locks and latest proposal..."
+msgstr "Перевіряємо блокування папок і останню пропозицію..."
+
 msgid "Chinese"
 msgstr "Китайська"
 
@@ -4348,9 +4351,9 @@ msgstr ""
 msgid "In this window"
 msgstr "У цьому вікні"
 
-#, python-format
-msgid "In two folders %(count)s"
-msgstr "У двох папках %(count)s"
+msgctxt "a filter of the review: the sites that would end up in two folders"
+msgid "In two folders"
+msgstr "У двох папках"
 
 msgid "Include read"
 msgstr "Включити прочитані"
@@ -6582,9 +6585,9 @@ msgstr "Відхилити"
 msgid "Reject all"
 msgstr "Відхилити всі"
 
-#, python-format
-msgid "Rejected %(count)s"
-msgstr "Відхилено: %(count)s"
+msgctxt "a filter of the review: the changes the reader turned down"
+msgid "Rejected"
+msgstr "Відхилено"
 
 msgid "Related"
 msgstr "Пов’язані"
@@ -8543,9 +8546,9 @@ msgstr "До"
 msgid "To %(folder)s"
 msgstr "До %(folder)s"
 
-#, python-format
-msgid "To decide %(count)s"
-msgstr "Потрібно вирішити: %(count)s"
+msgctxt "a filter of the review: the changes still waiting for a decision"
+msgid "To decide"
+msgstr "До розгляду"
 
 msgid ""
 "To read your email newsletters in NewsBlur, forward your newsletters to your custom email address shown "

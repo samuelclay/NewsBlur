@@ -33,11 +33,14 @@ _.extend(NEWSBLUR.ReaderOrganizer.prototype, {
     },
 
     switch_tab: function (tab) {
+        // The AI tab holds the height the By hand tab has now while its first status loads
+        // (reader_organizer_ai.js show_first_load), so the dialog neither collapses nor jumps.
+        var held_height = tab == 'ai' ? $('.NB-tab-hand', this.$modal).outerHeight() : null;
         NEWSBLUR.Modal.prototype.switch_tab.call(this, tab);
         this.$modal.toggleClass('NB-organizer-tab-ai', tab == 'ai');
         if (tab == 'ai') {
-            this.ai.open();
             this.ai.place_steps();
+            this.ai.open(held_height);
         }
         this.resize();
     },
