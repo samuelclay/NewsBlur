@@ -733,23 +733,27 @@ class Test_Batches(GenerateTestCase):
     def test_the_wait_for_a_call_that_never_answers_ends_at_the_deadline(self):
         # The one test here that waits in real time, for the quarter second the run has left.
         time_left = 0.25
-        answered = threading.Event()
+        design_out, answered = threading.Event(), threading.Event()
         release, late_worker = self.held_call()
+        readings = itertools.count()
         sent_at = []
 
         def design():
             late_worker.append(threading.current_thread())
+            design_out.set()
             release.wait(timeout=10)
             answered.set()
             return answer({"targets": []})
 
         def clock():
-            # The design call is sent with plenty of time. From then on the clock runs in real
+            # The design call is sent with plenty of time. Once it is out, the clock runs in real
             # time with `time_left` to go, so the run starts waiting with time left and no call
             # ever wakes it.
+            if next(readings) == 0:
+                return 0
+            design_out.wait(timeout=10)
             if not sent_at:
                 sent_at.append(time.monotonic())
-                return 0
             return self.DEADLINE - time_left + (time.monotonic() - sent_at[0])
 
         result = generate_proposal(
@@ -762,7 +766,7 @@ class Test_Batches(GenerateTestCase):
             deadline=self.DEADLINE,
             clock=clock,
         )
-        # Timed from when the call was sent, which is when the clock started running.
+        # Timed from when the call was out, which is when the clock started running.
         waited = time.monotonic() - sent_at[0]
 
         self.assertEqual(result, {"code": generate.MODEL_FAILED})
