@@ -345,7 +345,7 @@ test('a search that starts after another was picked still counts against the all
     assert.deepEqual(describe_view.usage, usage);
 });
 
-test('a site found on the web reaches the card escaped, and an index feed as NewsBlur stores it', function () {
+test('a site read off the web reaches the card escaped, and a feed NewsBlur stores as it stores it', function () {
     const h = popover_fixture('describe');
     const describe_view = h.add_site_view.describe_view;
     const drawn = [];
@@ -355,12 +355,26 @@ test('a site found on the web reaches the card escaped, and an index feed as New
         return draw.call(this, feed, [], options);
     };
     const hostile = '<img src=x onerror=alert(1)//';
+    // A site NewsBlur has no feed for, as apps/describe/models.py make_unsaved_row stores it.
     describe_view.make_card({
-        feed_id: -1, source: 'web', judged: true, score: 9, reason: 'Matches',
+        feed_id: -1, unsaved: true, source: 'web', judged: true, score: 9, reason: 'Matches',
         feed: { feed_title: 'Ben & Jerry ' + hostile, tagline: 'Scoops ' + hostile, feed_address: 'https://found.example.com/feed/' },
         stories: [{ story_title: 'Scoop ' + hostile, story_date: '2026-11-20T09:00:00' }]
     });
     describe_view.make_card(result_row(42, 8));
+    // A feed NewsBlur already had, found by the web hunt: its details and stories are as NewsBlur stores them.
+    describe_view.make_card(Object.assign(result_row(43, 8), {
+        source: 'web',
+        feed: { id: 43, feed_title: 'Research &amp; Development', feed_address: 'https://lab.example.com/rss' },
+        stories: [{ story_title: 'Labs &amp; Notes', story_date: '2026-11-20T09:00:00' }]
+    }));
+    // A site read off the web that someone has since subscribed to: hydrate_results sends the stored feed,
+    // and the story snapshots are still the plain text the search read.
+    describe_view.make_card({
+        feed_id: -2, unsaved: true, source: 'web', judged: true, score: 7, reason: 'Matches',
+        feed: { id: 44, feed_title: 'Saved &amp; Sound', feed_address: 'https://saved.example.com/feed/' },
+        stories: [{ story_title: 'Fish & Chips', story_date: '2026-11-20T09:00:00' }]
+    });
 
     // No markup survives, and the words do.
     for (const text of [drawn[0].feed.feed_title, drawn[0].feed.tagline, drawn[0].stories[0].story_title]) {
@@ -369,4 +383,8 @@ test('a site found on the web reaches the card escaped, and an index feed as New
     }
     assert.match(drawn[0].feed.feed_title, /^Ben &amp; Jerry /);
     assert.equal(drawn[1].feed.feed_title, 'Feed 42');
+    assert.equal(drawn[2].feed.feed_title, 'Research &amp; Development');
+    assert.equal(drawn[2].stories[0].story_title, 'Labs &amp; Notes');
+    assert.equal(drawn[3].feed.feed_title, 'Saved &amp; Sound');
+    assert.equal(drawn[3].stories[0].story_title, 'Fish &amp; Chips');
 });

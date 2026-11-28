@@ -701,10 +701,12 @@ NEWSBLUR.Views.DescribeFeedsView = Backbone.View.extend({
 
     make_card: function (row) {
         var feed = _.clone(row.feed || {});
-        // describe_feeds_view.js: a site found on the web arrives as plain text (apps/describe/web_preview.py
-        // clean_text), but the card and its story rows insert titles as HTML, so its text is escaped here.
-        // Index feeds arrive as NewsBlur stores them, the same as on every other Add Site card.
-        if (row.source === 'web') {
+        // describe_feeds_view.js: a site the web hunt read without saving it (row.unsaved, apps/describe/models.py
+        // make_unsaved_row) arrives as plain text (apps/describe/web_preview.py clean_text), but the card and its
+        // story rows insert titles as HTML, so that text is escaped here and in card_stories. Every feed with an id
+        // arrives as NewsBlur stores it, the same as on every other Add Site card: index feeds, feeds the web hunt
+        // found NewsBlur already had, and an unsaved find someone has saved since (hydrate_results).
+        if (row.unsaved && !feed.id) {
             feed.feed_title = this.plain(feed.feed_title || row.feed_title);
             feed.tagline = this.plain(feed.tagline || row.tagline);
         }
@@ -734,13 +736,14 @@ NEWSBLUR.Views.DescribeFeedsView = Backbone.View.extend({
 
     // describe_feeds_view.js: the stored story snapshots (apps/describe/models.py story_snapshot) as stories the
     // story title rows can draw. Searches saved before the snapshot carried story_hash and story_feed_id still
-    // draw: their rows get the row key as a feed id and a made up hash, and a click tries the feed.
+    // draw: their rows get the row key as a feed id and a made up hash, and a click tries the feed. An unsaved
+    // find's snapshots are the plain text the search read, even once its feed has been saved since.
     card_stories: function (row) {
         var self = this;
         var feed_id = (row.feed && row.feed.id) || row.feed_id;
         return _.map(row.stories || [], function (story, index) {
             var timestamp = story.story_date ? Date.parse(story.story_date) / 1000 : null;
-            var title = row.source === 'web' ? { story_title: self.plain(story.story_title) } : {};
+            var title = row.unsaved ? { story_title: self.plain(story.story_title) } : {};
             return _.extend({}, story, title, {
                 story_feed_id: story.story_feed_id || feed_id,
                 story_hash: story.story_hash || ('describe:' + row.feed_id + ':' + index),
