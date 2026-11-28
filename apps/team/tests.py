@@ -3684,6 +3684,61 @@ class Test_TeamStripeBilling(TeamProMixin, TestCase):
         self.assertEqual(session["line_items"][0]["price"], Profile.plan_to_stripe_price(Team.PLAN_TEAM))
         self.assertTrue(session["success_url"].endswith("%s?plan=team" % reverse("stripe-return")))
 
+    def return_status(self, user, plan, retries=0):
+        """apps/team/tests.py: what the page after a purchase reads each time it polls (apps/profile/views.py
+        profile_is_premium), with what it queued for after its commit run in place."""
+        response = self.committed(
+            self.client_for(user).get, "/profile/is_premium", {"plan": plan, "retries": retries}
+        )
+        return json.decode(response.content)
+
+    def forget_return_reads(self, user):
+        # tests.py: the minute-long holds on reading the provider outlive a test run, and user ids repeat.
+        cache.delete_many(["payment_return_sync:%s:%s" % (user.pk, stage) for stage in ("early", "last")])
+
+    def test_the_page_after_a_team_checkout_waits_for_the_team_not_a_plan_of_the_buyers_own(self):
+        buyer = self.reader("buyer", "pro", premium_expire=self.now + self.days(200))
+        self.forget_return_reads(buyer)
+        self.stripe.known_customer(buyer)
+        subscription = self.stripe.subscribe(buyer, Team.PLAN_TEAM_ENTERPRISE)
+
+        # Stripe's notifications haven't arrived, so the page waits until it reads Stripe itself.
+        self.assertFalse(self.return_status(buyer, Team.PLAN_TEAM_ENTERPRISE)["ready"])
+        status = self.return_status(
+            buyer, Team.PLAN_TEAM_ENTERPRISE, retries=profile_views.PAYMENT_RETURN_SYNC_RETRY
+        )
+
+        self.assertTrue(status["ready"])
+        team = self.owned_team(buyer)
+        self.assertEqual((team.plan, team.billing_reference), (Team.PLAN_TEAM_ENTERPRISE, subscription.id))
+
+    def test_a_team_plans_page_is_ready_only_for_the_owner_of_a_team_on_that_plan(self):
+        owner, _ = self.team_owner("teamowner")
+        member = self.reader("member")
+        self.join(member, self.join_link_token(self.owned_team(owner), owner))
+
+        self.assertTrue(self.return_status(owner, Team.PLAN_TEAM)["ready"])
+        self.assertFalse(self.return_status(owner, Team.PLAN_TEAM_ENTERPRISE)["ready"])
+        self.assertFalse(self.return_status(member, Team.PLAN_TEAM)["ready"])
+
+        # Enterprise covers what the Team plan's page waits for.
+        self.profile_post(owner, "switch_stripe_subscription", plan=Team.PLAN_TEAM_ENTERPRISE)
+        self.assertTrue(self.return_status(owner, Team.PLAN_TEAM_ENTERPRISE)["ready"])
+        self.assertTrue(self.return_status(owner, Team.PLAN_TEAM)["ready"])
+
+    def test_a_team_that_never_starts_gives_the_buyer_no_plan_of_their_own_and_tells_staff(self):
+        buyer = self.reader("buyer")
+        self.forget_return_reads(buyer)
+        self.stripe.known_customer(buyer)
+
+        status = self.return_status(buyer, Team.PLAN_TEAM, retries=profile_views.PAYMENT_RETURN_LAST_RETRY)
+
+        self.assertEqual((status["code"], status["ready"]), (-1, False))
+        self.assertEqual(self.plan_of(buyer), "free")
+        self.assertIsNone(self.owned_team(buyer))
+        [staff_email] = [message for message in mail.outbox if "activation failed" in message.subject]
+        self.assertIn("team", staff_email.subject.lower())
+
     def test_a_stripe_plan_switches_up_to_a_team_plan_at_once_on_the_same_subscription(self):
         subscriber = self.reader("subscriber", "premium", premium_expire=self.now + self.days(200))
         self.stripe.known_customer(subscriber)
@@ -3738,6 +3793,18 @@ class Test_TeamStripeBilling(TeamProMixin, TestCase):
         self.stripe.set_plan(subscription, "pro")
         self.stripe_event("customer.subscription.updated", self.stripe.subscription_event(subscription))
         self.assertEqual(self.owned_team(owner).status, Team.STATUS_ACTIVE)
+
+    def test_a_teammate_who_switches_their_own_plan_down_keeps_team_pro_until_the_seat_ends(self):
+        member = self.reader("member", "pro", premium_expire=self.now + self.days(25))
+        self.stripe.known_customer(member)
+        self.stripe.subscribe(member, "pro")
+        self.join(member)
+
+        self.profile_post(member, "switch_stripe_subscription", plan="archive")
+
+        self.assertEqual(self.plan_of(member), "pro")
+        self.leave(member)
+        self.assertEqual(self.plan_of(member), "archive")
 
     def test_a_switch_down_starts_the_lower_plan_once_the_paid_month_ends(self):
         # Both months ended an hour ago, which is when Stripe moves a subscription on to its next phase.
