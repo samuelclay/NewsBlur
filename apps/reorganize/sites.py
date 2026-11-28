@@ -41,9 +41,6 @@ TOP_LEVEL = "(top level)"
 
 # A site with a story this recent is never flagged.
 RECENT_DAYS = 180
-# A failing site whose latest story is older than this, or that never had one and is this old, is
-# suggested for unsubscribing rather than muting.
-FAILING_UNSUBSCRIBE_DAYS = 365
 # A site that is not failing is quiet once its latest story is older than this.
 LONG_QUIET_DAYS = 2 * 365
 
@@ -164,15 +161,13 @@ def dead_sites(sites):
 
     A site is "failing" when its feed is failing to fetch and it has no story in RECENT_DAYS, and
     "quiet" when it is not failing and its latest story is older than LONG_QUIET_DAYS, or it never
-    had a story and its feed is that old. A failing site suggests "unsubscribe" when its latest
-    story is older than FAILING_UNSUBSCRIBE_DAYS, or it never had one and its feed is that old, and
-    "mute" otherwise. A quiet site always suggests "mute". apps/reorganize/plan.py applies the
-    suggestion unless the user chooses otherwise. `since` is the month of the latest story as
-    "YYYY-MM", or None, and the interface writes the sentence from it and `cause`.
+    had a story and its feed is that old. A failing site suggests "unsubscribe" and a quiet one
+    "mute", so each group starts with one choice. apps/reorganize/plan.py applies the suggestion
+    unless the user chooses otherwise. `since` is the month of the latest story as "YYYY-MM", or
+    None, and the interface writes the sentence from it and `cause`.
     """
     now = datetime.datetime.utcnow()
     recent = now - datetime.timedelta(days=RECENT_DAYS)
-    long_failing = now - datetime.timedelta(days=FAILING_UNSUBSCRIBE_DAYS)
     long_quiet = now - datetime.timedelta(days=LONG_QUIET_DAYS)
 
     entries = []
@@ -183,11 +178,7 @@ def dead_sites(sites):
         if latest is not None and latest >= recent:
             continue
         if site.failing:
-            if latest is not None:
-                failing_long = latest < long_failing
-            else:
-                failing_long = site.created is not None and site.created < long_failing.date()
-            cause, suggest = "failing", "unsubscribe" if failing_long else "mute"
+            cause, suggest = "failing", "unsubscribe"
         elif latest is not None and latest < long_quiet:
             cause, suggest = "quiet", "mute"
         elif latest is None and site.created is not None and site.created < long_quiet.date():

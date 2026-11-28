@@ -357,9 +357,9 @@ class Test_DeadSites(GenerateTestCase):
             flagged,
             {
                 self.failing_old: ("failing", month_of(days_ago(400)), "unsubscribe"),
-                self.failing_lately: ("failing", month_of(days_ago(210)), "mute"),
+                self.failing_lately: ("failing", month_of(days_ago(210)), "unsubscribe"),
                 self.failing_never: ("failing", None, "unsubscribe"),
-                self.failing_new: ("failing", None, "mute"),
+                self.failing_new: ("failing", None, "unsubscribe"),
                 self.failing_ancient: ("failing", month_of(days_ago(1000)), "unsubscribe"),
                 self.quiet: ("quiet", month_of(days_ago(900)), "mute"),
                 self.never: ("quiet", None, "mute"),
