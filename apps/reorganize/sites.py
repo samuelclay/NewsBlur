@@ -159,10 +159,11 @@ def gather_sites(user_id, view):
 def dead_sites(sites):
     """The dead entries for derive.build_proposal among `sites`, skipping muted ones.
 
-    A site is "failing" when its feed is failing to fetch and it has no story in RECENT_DAYS, and
-    "quiet" when it is not failing and its latest story is older than LONG_QUIET_DAYS, or it never
-    had a story and its feed is that old. A failing site suggests "unsubscribe" and a quiet one
-    "mute", so each group starts with one choice. apps/reorganize/plan.py applies the suggestion
+    A site is "failing" when its feed is failing to fetch and it has no story in RECENT_DAYS, or it
+    never had a story and its feed is that old, so a site just added whose feed has not worked yet
+    is left alone. It is "quiet" when it is not failing and its latest story is older than
+    LONG_QUIET_DAYS, or it never had a story and its feed is that old. A failing site suggests
+    "unsubscribe" and a quiet one "mute", so each group starts with one choice. apps/reorganize/plan.py applies the suggestion
     unless the user chooses otherwise. `since` is the month of the latest story as "YYYY-MM", or
     None, and the interface writes the sentence from it and `cause`.
     """
@@ -178,6 +179,8 @@ def dead_sites(sites):
         if latest is not None and latest >= recent:
             continue
         if site.failing:
+            if latest is None and (site.created is None or site.created >= recent.date()):
+                continue
             cause, suggest = "failing", "unsubscribe"
         elif latest is not None and latest < long_quiet:
             cause, suggest = "quiet", "mute"

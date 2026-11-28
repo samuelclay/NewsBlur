@@ -305,7 +305,7 @@ class Test_DeadSites(GenerateTestCase):
         self.add_story(self.failing_old, "Last words", 400)
         self.failing_lately = self.add_site("Failing Lately", failing=True)
         self.add_story(self.failing_lately, "Went quiet", 210)
-        # Failing sites that never had a story, one added long ago and one added this year.
+        # Failing sites that never had a story, one added long ago and one added too lately to flag.
         self.failing_never = self.add_site(
             "Failing Never", failing=True, created=days_ago(1000).date(), last_story_date=days_ago(0)
         )
@@ -362,7 +362,6 @@ class Test_DeadSites(GenerateTestCase):
                 self.failing_old: ("failing", month_of(days_ago(400)), "unsubscribe"),
                 self.failing_lately: ("failing", month_of(days_ago(210)), "unsubscribe"),
                 self.failing_never: ("failing", None, "unsubscribe"),
-                self.failing_new: ("failing", None, "unsubscribe"),
                 self.failing_ancient: ("failing", month_of(days_ago(1000)), "unsubscribe"),
                 self.quiet: ("quiet", month_of(days_ago(900)), "mute"),
                 self.never: ("quiet", None, "mute"),
