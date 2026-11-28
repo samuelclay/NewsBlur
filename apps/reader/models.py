@@ -22,7 +22,6 @@ from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.db import IntegrityError, models, transaction
 from django.db.models import Count, Q
-from django.template.defaultfilters import slugify
 from redis.exceptions import LockError
 
 from apps.analyzer.models import (
@@ -45,6 +44,7 @@ from apps.analyzer.models import (
     move_feed_classifiers,
 )
 from apps.analyzer.tfidf import tfidf
+from apps.reader import folders as folder_trees
 from apps.reader.managers import UserSubscriptionManager
 from apps.reader.metrics import (
     STORY_HASHES_DURATION,
@@ -2949,15 +2949,7 @@ class UserSubscriptionFolders(models.Model):
         """
         try:
             usf = cls.objects.get(user=user)
-            flat_folders = usf.flatten_folders()
-            feed_to_folders = {}
-            for folder_title, feed_ids in flat_folders.items():
-                folder_title = folder_title.strip() if folder_title else ""
-                for feed_id in feed_ids:
-                    if feed_id not in feed_to_folders:
-                        feed_to_folders[feed_id] = []
-                    feed_to_folders[feed_id].append(folder_title)
-            return feed_to_folders
+            return folder_trees.tree_feed_folder_mapping(json.decode(usf.folders))
         except cls.DoesNotExist:
             return {}
 
@@ -3043,34 +3035,10 @@ class UserSubscriptionFolders(models.Model):
         return _arrange_folder(user_sub_folders)
 
     def flatten_folders(self, feeds=None, inactive_feeds=None):
-        folders = json.decode(self.folders)
-        flat_folders = {" ": []}
-        if feeds and not inactive_feeds:
-            inactive_feeds = []
-
-        def _flatten_folders(items, parent_folder="", depth=0):
-            for item in items:
-                if isinstance(item, int) and (not feeds or (item in feeds or item in inactive_feeds)):
-                    if not parent_folder:
-                        parent_folder = " "
-                    if parent_folder in flat_folders:
-                        flat_folders[parent_folder].append(item)
-                    else:
-                        flat_folders[parent_folder] = [item]
-                elif isinstance(item, dict):
-                    for folder_name in item:
-                        folder = item[folder_name]
-                        flat_folder_name = "%s%s%s" % (
-                            parent_folder if parent_folder and parent_folder != " " else "",
-                            " - " if parent_folder and parent_folder != " " else "",
-                            folder_name,
-                        )
-                        flat_folders[flat_folder_name] = []
-                        _flatten_folders(folder, flat_folder_name, depth + 1)
-
-        _flatten_folders(folders)
-
-        return flat_folders
+        """This person's own folders only. apps/reader/folders.py resolve_folders merges in their team's."""
+        return folder_trees.flatten_tree(
+            json.decode(self.folders), feeds=feeds, inactive_feeds=inactive_feeds
+        )
 
     def find_feed_folders(self, feed_id):
         """Find the folder(s) containing a feed. Returns a list of folder paths.
@@ -3079,13 +3047,7 @@ class UserSubscriptionFolders(models.Model):
         This method returns the full path so that _resolve_folder_auto_mark_read can walk up
         the hierarchy to find inherited folder settings.
         """
-        flat_folders = self.flatten_folders()
-        folders_with_feed = []
-        for folder_title, feed_ids in flat_folders.items():
-            if feed_id in feed_ids:
-                folder_title = folder_title.strip() if folder_title else ""
-                folders_with_feed.append(folder_title)
-        return folders_with_feed
+        return folder_trees.tree_feed_folders(json.decode(self.folders), feed_id)
 
     def delete_feed(self, feed_id, in_folder, commit_delete=True):
         feed_id = int(feed_id)
@@ -3378,44 +3340,10 @@ class UserSubscriptionFolders(models.Model):
         self.save()
 
     def flat(self):
-        folders = json.decode(self.folders)
-
-        def _flat(folder, feeds=None):
-            if not feeds:
-                feeds = []
-            for item in folder:
-                if isinstance(item, int) and item not in feeds:
-                    feeds.append(item)
-                elif isinstance(item, dict):
-                    for f_k, f_v in list(item.items()):
-                        feeds.extend(_flat(f_v))
-            return feeds
-
-        return _flat(folders)
+        return folder_trees.tree_feed_ids(json.decode(self.folders))
 
     def feed_ids_under_folder_slug(self, slug):
-        folders = json.decode(self.folders)
-
-        def _feeds(folder, found=False, folder_title=None):
-            feeds = []
-            local_found = False
-            for item in folder:
-                if isinstance(item, int) and item not in feeds and found:
-                    feeds.append(item)
-                elif isinstance(item, dict):
-                    for f_k, f_v in list(item.items()):
-                        if slugify(f_k) == slug:
-                            found = True
-                            local_found = True
-                            folder_title = f_k
-                        found_feeds, folder_title = _feeds(f_v, found, folder_title)
-                        feeds.extend(found_feeds)
-                        if local_found:
-                            found = False
-                            local_found = False
-            return feeds, folder_title
-
-        return _feeds(folders)
+        return folder_trees.tree_feed_ids_under_folder_slug(json.decode(self.folders), slug)
 
     @classmethod
     def add_all_missing_feeds(cls):

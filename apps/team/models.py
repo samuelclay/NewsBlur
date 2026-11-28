@@ -7,7 +7,8 @@ from django.contrib.auth.models import User
 from django.contrib.sites.models import Site
 from django.core.mail import EmailMultiAlternatives
 from django.db import IntegrityError, models, transaction
-from django.db.models import Q
+from django.db.models import F, Q
+from django.db.models.functions import Coalesce
 from django.template.loader import render_to_string
 from django.utils.text import slugify
 from django.utils.translation import gettext
@@ -97,11 +98,21 @@ class Team(models.Model):
     # models.py: empty while the team still has the default name it was bought with (record_team_payment), so
     # the owner is asked for a real one.
     name_confirmed_date = models.DateTimeField(null=True, blank=True)
+    # models.py: part of the cache key of every member's team folders (apps/team/folders.py), so raising it
+    # (bump_folders_version) makes every cached copy unreachable. Empty on a team made before it existed.
+    folders_version = models.PositiveIntegerField(null=True, blank=True, default=0)
     created_date = models.DateTimeField(default=datetime.datetime.now)
     updated_date = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return "%s (%s)" % (self.name, self.slug)
+
+    @classmethod
+    def bump_folders_version(cls, team_id):
+        """The one place that retires every member's cached team folders (apps/team/folders.py). Call it inside
+        the transaction of any change to the team's folders, their sites or people, or to who is on the team, so
+        no request after the commit reads the old copy."""
+        cls.objects.filter(pk=team_id).update(folders_version=Coalesce(F("folders_version"), 0) + 1)
 
     @classmethod
     def lapsed(cls, now):
@@ -158,6 +169,9 @@ class Team(models.Model):
         name_confirmed is False for a team started with a default name. Teams start through apps/team/billing.py,
         which gives the owner Premium Pro: everything that skips the team lookup for accounts without Pro
         (team_scope) counts on every owner of an active team having it."""
+        # models.py: apps/team/folders.py imports apps.reader, which imports apps.profile, which imports this module.
+        from apps.team.folders import stored_root_title
+
         name_confirmed_date = datetime.datetime.now() if name_confirmed else None
         for attempt in range(cls.SLUG_ATTEMPTS):
             try:
@@ -172,7 +186,12 @@ class Team(models.Model):
                         plan=plan,
                         name_confirmed_date=name_confirmed_date,
                     )
-                    TeamMember.objects.create(team=team, user=owner, role=TeamMember.ROLE_OWNER)
+                    TeamMember.objects.create(
+                        team=team,
+                        user=owner,
+                        role=TeamMember.ROLE_OWNER,
+                        folder_title=stored_root_title(owner, name),
+                    )
                     TeamActivity.log(team, owner, "team_created", name=name, plan=plan)
                 return team, None
             except IntegrityError:
@@ -223,13 +242,24 @@ class Team(models.Model):
         return Team.objects.select_for_update().get(pk=self.pk)
 
     def rename(self, actor, name):
-        """Only the owner renames the team (apps/team/views.py), and the first rename confirms the name."""
-        old_name = self.name
-        self.name = name
-        if not self.name_confirmed_date:
-            self.name_confirmed_date = datetime.datetime.now()
-        self.save(update_fields=["name", "name_confirmed_date", "updated_date"])
-        TeamActivity.log(self, actor, "team_renamed", old_name=old_name, name=name)
+        """Only the owner renames the team (apps/team/views.py), and the first rename confirms the name. The team's
+        top level folder takes the new name for every member, under its alternate title for a member with a
+        private top level folder of that name (apps/team/folders.py settle_root_titles)."""
+        # models.py: apps/team/folders.py imports apps.reader, which imports apps.profile, which imports this module.
+        from apps.team.folders import settle_root_titles
+
+        with transaction.atomic():
+            team = self.lock()
+            old_name = team.name
+            team.name = name
+            if not team.name_confirmed_date:
+                team.name_confirmed_date = datetime.datetime.now()
+            team.save(update_fields=["name", "name_confirmed_date", "updated_date"])
+            settle_root_titles(team)
+            Team.bump_folders_version(team.pk)
+            TeamActivity.log(team, actor, "team_renamed", old_name=old_name, name=name)
+        self.name = team.name
+        self.name_confirmed_date = team.name_confirmed_date
 
     def set_seat_limit(self, actor, seat_limit):
         """Staff set how many seats the team has, from 1 to MAX_SEAT_LIMIT and never below the seats in use, so a
@@ -580,6 +610,10 @@ class TeamMember(models.Model):
     departure = models.CharField(max_length=8, choices=DEPARTURE_CHOICES, null=True, blank=True)
     joined_date = models.DateTimeField(default=datetime.datetime.now)
     removed_date = models.DateTimeField(null=True, blank=True)
+    # models.py: the title this member sees on the team's top level folder when one of their own top level folders
+    # already has the team's name, so neither folder's sites hide the other's (apps/team/folders.py). Empty means
+    # the team's name. Set on joining, when the team starts and when it is renamed, and kept so it doesn't shift.
+    folder_title = models.CharField(max_length=255, null=True, blank=True)
 
     class Meta:
         unique_together = ("team", "user")
@@ -627,6 +661,9 @@ class TeamMember(models.Model):
         Team.objects.filter(pk=self.team_id, pending_owner_id=self.user_id).update(
             pending_owner=None, transfer_requested_date=None
         )
+        # models.py: the teammates' cached team folders list this person among the members, audiences and
+        # assignees.
+        Team.bump_folders_version(self.team_id)
 
         plan = release_team_pro(self.user)
         if plan is None:
@@ -729,7 +766,9 @@ class TeamInvite(models.Model):
         """Join the team, reusing the user's earlier seat row if they had one. Returns a failure reason or
         None. The team row lock makes the seat count and the single use of an email invite hold when several
         people accept at once."""
-        # models.py: apps/team/grants.py and apps/team/tasks.py import apps.profile, which imports this module.
+        # models.py: apps/team/grants.py, apps/team/tasks.py and apps/team/folders.py import apps.profile, which
+        # imports this module.
+        from apps.team.folders import stored_root_title
         from apps.team.grants import grant_team_pro, own_subscription
         from apps.team.tasks import SettleOwnPlanOnJoin
 
@@ -766,7 +805,10 @@ class TeamInvite(models.Model):
                 member.removed_by = None
                 member.departure = None
                 member.removed_date = None
+                # models.py: settled again on every join, since the team may have been renamed since an earlier seat.
+                member.folder_title = stored_root_title(user, team.name)
                 member.save()
+                Team.bump_folders_version(team.pk)
 
                 if invite.kind == self.KIND_EMAIL:
                     invite.accepted_by = user
@@ -867,6 +909,128 @@ class TeamActivity(models.Model):
             "details": self.details,
             "date": self.created_date,
         }
+
+
+class TeamFolder(models.Model):
+    """A folder the team shares. Team folders are never written into anyone's own folders
+    (UserSubscriptionFolders); each member's feed list merges in the ones they may see at read time, as one more top
+    level folder (apps/team/folders.py, apps/reader/folders.py). The team's top level folder is the one row without
+    a parent. Its title is unused: members see it under the team's name (TeamMember.folder_title). Every write to a
+    folder, its sites or its people calls Team.bump_folders_version in the same transaction."""
+
+    MODE_PERSONAL = "personal"
+    MODE_RECEIPTS = "receipts"
+    MODE_SHARED = "shared"
+    MODE_CHOICES = (
+        (MODE_PERSONAL, "Personal"),
+        (MODE_RECEIPTS, "Read receipts"),
+        (MODE_SHARED, "Shared"),
+    )
+    # models.py: least shared first, so a site in several folders takes the mode that comes last (site_modes in
+    # apps/team/folders.py).
+    MODE_ORDER = (MODE_PERSONAL, MODE_RECEIPTS, MODE_SHARED)
+
+    AUDIENCE_EVERYONE = "everyone"
+    AUDIENCE_CHOSEN = "chosen"
+    AUDIENCE_CHOICES = (
+        (AUDIENCE_EVERYONE, "Everyone"),
+        (AUDIENCE_CHOSEN, "Chosen teammates"),
+    )
+
+    TITLE_MAX_LENGTH = 255
+    ICON_FIELDS = ("icon_type", "icon_data", "icon_color", "icon_set")
+
+    team = models.ForeignKey(Team, related_name="folders", on_delete=models.CASCADE)
+    parent = models.ForeignKey(
+        "self", related_name="children", null=True, blank=True, on_delete=models.CASCADE
+    )
+    title = models.CharField(max_length=TITLE_MAX_LENGTH, blank=True)
+    # models.py: a team folder acts as one account unless a manager picks another mode.
+    read_mode = models.CharField(max_length=16, choices=MODE_CHOICES, default=MODE_SHARED)
+    # models.py: when the folder last became a read receipts or shared folder.
+    read_mode_since = models.DateTimeField(null=True, blank=True)
+    # models.py: who sees the folder. A chosen audience is its TeamFolderMember rows, and a folder is seen only by
+    # people who see its parent, so a child can narrow its parent's audience but never widen it. The team's top
+    # level folder is everyone's.
+    audience = models.CharField(max_length=16, choices=AUDIENCE_CHOICES, default=AUDIENCE_EVERYONE)
+    # models.py: the same icon payload as a personal folder's MFolderIcon (apps/reader/models.py).
+    icon_type = models.CharField(max_length=20, null=True, blank=True)
+    icon_data = models.TextField(null=True, blank=True)
+    icon_color = models.CharField(max_length=20, null=True, blank=True)
+    icon_set = models.CharField(max_length=30, null=True, blank=True)
+    created_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+    updated_date = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["team"], condition=Q(parent__isnull=True), name="team_folder_one_root"
+            ),
+        ]
+
+    def __str__(self):
+        return "%s on %s (%s)" % (self.title or "(top level)", self.team_id, self.read_mode)
+
+    @classmethod
+    def root_of(cls, team):
+        """The team's top level folder, made the first time a team folder or site needs it. Call it under the team
+        row lock, as every team folder write takes it."""
+        root, _ = cls.objects.get_or_create(team=team, parent=None)
+        return root
+
+    @staticmethod
+    def icon_json(icon_type, icon_data, icon_color, icon_set):
+        """A folder's ICON_FIELDS in MFolderIcon.to_json's shape, or None when it has no icon."""
+        if not icon_type or icon_type == "none":
+            return None
+        return {
+            "icon_type": icon_type,
+            "icon_data": icon_data,
+            "icon_color": icon_color,
+            "icon_set": icon_set or "lucide",
+        }
+
+
+class TeamFeed(models.Model):
+    """A site in a team folder. The site can be in several team folders, and in a member's own folders too."""
+
+    # models.py: the team as well as the folder, for every site of a team in one indexed query.
+    team = models.ForeignKey(Team, related_name="team_feeds", on_delete=models.CASCADE)
+    team_folder = models.ForeignKey(TeamFolder, related_name="feeds", on_delete=models.CASCADE)
+    feed = models.ForeignKey("rss_feeds.Feed", related_name="team_feeds", on_delete=models.CASCADE)
+    added_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+
+    class Meta:
+        unique_together = ("team_folder", "feed")
+        indexes = [models.Index(fields=["team", "feed"])]
+
+    def __str__(self):
+        return "%s in %s" % (self.feed_id, self.team_folder_id)
+
+
+class TeamFolderMember(models.Model):
+    """A teammate a team folder is shared with (audience) or assigned to (assigned). Rows of someone who has left are
+    kept, so rejoining brings them back, and every read leaves out people without an active seat."""
+
+    KIND_AUDIENCE = "audience"
+    KIND_ASSIGNED = "assigned"
+    KIND_CHOICES = (
+        (KIND_AUDIENCE, "Audience"),
+        (KIND_ASSIGNED, "Assigned"),
+    )
+
+    team_folder = models.ForeignKey(TeamFolder, related_name="people", on_delete=models.CASCADE)
+    user = models.ForeignKey(User, related_name="+", on_delete=models.CASCADE)
+    kind = models.CharField(max_length=16, choices=KIND_CHOICES)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+
+    class Meta:
+        unique_together = ("team_folder", "user", "kind")
+
+    def __str__(self):
+        return "%s %s on %s" % (self.user_id, self.kind, self.team_folder_id)
 
 
 class TeamProGrant(models.Model):

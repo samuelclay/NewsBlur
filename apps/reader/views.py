@@ -83,6 +83,7 @@ from apps.analyzer.models import (
 )
 from apps.notifications.models import MUserFeedNotification
 from apps.profile.models import MCustomStyling, MDashboardRiver, MGiftCode, MRedeemedCode, MReferral, Profile
+from apps.reader.folders import resolve_folders
 from apps.reader.forms import FeatureForm, LoginForm, SignupForm
 from apps.reader.metrics import (
     READER_LOAD_PHASE_DURATION,
@@ -657,11 +658,16 @@ def load_feeds(request):
     try:
         folders = UserSubscriptionFolders.objects.get(user=user)
     except UserSubscriptionFolders.DoesNotExist:
-        data = dict(feeds=[], folders=[])
-        return data
+        folders = None
     except UserSubscriptionFolders.MultipleObjectsReturned:
         UserSubscriptionFolders.objects.filter(user=user)[1:].delete()
         folders = UserSubscriptionFolders.objects.get(user=user)
+    # views.py: the team's folders are merged in at read time (apps/reader/folders.py), so a teammate who has
+    # no folders of their own still gets the team's.
+    resolved_folders = resolve_folders(user, usf=folders or False)
+    if not folders and not resolved_folders.team:
+        data = dict(feeds=[], folders=[])
+        return data
 
     user_subs = UserSubscription.objects.select_related("feed").filter(user=user)
     notifications = MUserFeedNotification.feeds_for_user(user.pk)
@@ -715,7 +721,7 @@ def load_feeds(request):
         categories = MCategory.serialize()
 
     folder_icons = MFolderIcon.get_folder_icons_for_user(user.pk)
-    folder_icons_dict = {fi.folder_title: fi.to_json() for fi in folder_icons}
+    folder_icons_dict = resolved_folders.folder_icons({fi.folder_title: fi.to_json() for fi in folder_icons})
 
     feed_icons = MCustomFeedIcon.get_feed_icons_for_user(user.pk)
     feed_icons_dict = {str(fi.feed_id): fi.to_json() for fi in feed_icons}
@@ -741,7 +747,7 @@ def load_feeds(request):
         "user_profile": user.profile,
         "is_staff": user.is_staff,
         "user_id": user.pk,
-        "folders": json.decode(folders.folders),
+        "folders": resolved_folders.tree,
         "folder_paths_supported": True,
         "starred_count": starred_count,
         "starred_counts": starred_counts,
@@ -754,7 +760,20 @@ def load_feeds(request):
         "playback_state": playback_state,
         "share_ext_token": user.profile.secret_token,
     }
+    data.update(_team_folder_keys(resolved_folders))
     return data
+
+
+def _team_folder_keys(resolved_folders):
+    """The feed list's team keys for a teammate, each team folder by flat path and the team sites this person can
+    see with their most shared read mode (apps/team/folders.py TeamOverlay). An account on no team gets neither.
+    """
+    if not resolved_folders.team:
+        return {}
+    return {
+        "team_folders": resolved_folders.team.folders,
+        "team_sites": resolved_folders.team.site_modes,
+    }
 
 
 @json.json_view
@@ -799,6 +818,7 @@ def load_feeds_flat(request):
         folders = UserSubscriptionFolders.objects.get(user=user)
     except UserSubscriptionFolders.DoesNotExist:
         folders = []
+    resolved_folders = resolve_folders(user, usf=folders or False)
 
     # Include expired muted feeds alongside active feeds so they get auto-unmuted
     user_subs = (
@@ -845,9 +865,11 @@ def load_feeds_flat(request):
 
     flat_folders = []
     flat_folders_with_inactive = []
-    if folders:
-        flat_folders = folders.flatten_folders(feeds=feeds)
-        flat_folders_with_inactive = folders.flatten_folders(feeds=feeds, inactive_feeds=inactive_feeds)
+    if folders or resolved_folders.team:
+        flat_folders = resolved_folders.flatten_folders(feeds=feeds)
+        flat_folders_with_inactive = resolved_folders.flatten_folders(
+            feeds=feeds, inactive_feeds=inactive_feeds
+        )
 
     social_params = {
         "user_id": user.pk,
@@ -869,7 +891,7 @@ def load_feeds_flat(request):
     dashboard_rivers = MDashboardRiver.get_user_rivers(user.pk)
 
     folder_icons = MFolderIcon.get_folder_icons_for_user(user.pk)
-    folder_icons_dict = {fi.folder_title: fi.to_json() for fi in folder_icons}
+    folder_icons_dict = resolved_folders.folder_icons({fi.folder_title: fi.to_json() for fi in folder_icons})
 
     feed_icons = MCustomFeedIcon.get_feed_icons_for_user(user.pk)
     feed_icons_dict = {str(fi.feed_id): fi.to_json() for fi in feed_icons}
@@ -919,6 +941,7 @@ def load_feeds_flat(request):
         "playback_state": playback_state,
         "share_ext_token": user.profile.secret_token,
     }
+    data.update(_team_folder_keys(resolved_folders))
     return data
 
 

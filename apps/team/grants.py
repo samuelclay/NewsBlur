@@ -192,6 +192,7 @@ def deactivate_team(team, lapsed_at=None, taken_back=False):
             return
         team.status = Team.STATUS_INACTIVE
         team.save(update_fields=["status", "updated_date"])
+        Team.bump_folders_version(team.pk)
         TeamActivity.log(team, None, "team_deactivated")
         members = list(team.active_members())
         plans = {}
@@ -217,6 +218,7 @@ def activate_team(team):
             return
         team.status = Team.STATUS_ACTIVE
         team.save(update_fields=["status", "updated_date"])
+        Team.bump_folders_version(team.pk)
         TeamActivity.log(team, None, "team_activated")
         for member in team.active_members().exclude(role=TeamMember.ROLE_OWNER):
             grant_team_pro(member)
