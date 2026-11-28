@@ -514,10 +514,10 @@ class Test_Batches(GenerateTestCase):
         self.assertEqual((records[0].input_tokens, records[0].output_tokens), (100, 10))
 
     def test_calls_still_out_when_a_run_fails_record_their_cost_once_they_answer(self):
-        workers, answered = [], []
+        answered = []
         lock = threading.Lock()
         all_out = threading.Barrier(4)
-        run_failed = threading.Event()
+        run_failed, workers = self.held_call()
 
         def handler(feed_ids):
             with lock:
@@ -630,9 +630,19 @@ class Test_Batches(GenerateTestCase):
     def recorded_costs(self):
         return sorted((record.input_tokens, record.output_tokens) for record in self.new_cost_records())
 
+    def held_call(self):
+        """(the event that lets a blocked call answer, the list its thread is added to). However the
+        test ends, the call is released and its thread joined before the next test starts, so a
+        failed assertion cannot leave it to record its cost in the middle of another test."""
+        release, late_worker = threading.Event(), []
+        # Cleanups run last in, first out: the release, then the join.
+        self.addCleanup(lambda: [worker.join(timeout=10) for worker in late_worker])
+        self.addCleanup(release.set)
+        return release, late_worker
+
     def test_a_call_still_out_at_the_deadline_is_not_waited_for_and_its_batch_is_skipped(self):
-        late_out, release = threading.Event(), threading.Event()
-        late_worker = []
+        late_out = threading.Event()
+        release, late_worker = self.held_call()
         reports = []
 
         def handler(feed_ids):
@@ -680,8 +690,8 @@ class Test_Batches(GenerateTestCase):
         self.assertEqual(self.recorded_costs(), [(400, 40), (7000, 700)])
 
     def test_a_design_call_still_out_at_the_deadline_fails_the_run(self):
-        design_out, release = threading.Event(), threading.Event()
-        late_worker = []
+        design_out = threading.Event()
+        release, late_worker = self.held_call()
         readings = itertools.count()
 
         def design():
@@ -723,8 +733,8 @@ class Test_Batches(GenerateTestCase):
     def test_the_wait_for_a_call_that_never_answers_ends_at_the_deadline(self):
         # The one test here that waits in real time, for the quarter second the run has left.
         time_left = 0.25
-        release, answered = threading.Event(), threading.Event()
-        late_worker = []
+        answered = threading.Event()
+        release, late_worker = self.held_call()
         sent_at = []
 
         def design():
@@ -742,7 +752,6 @@ class Test_Batches(GenerateTestCase):
                 return 0
             return self.DEADLINE - time_left + (time.monotonic() - sent_at[0])
 
-        began = time.monotonic()
         result = generate_proposal(
             self.user,
             "reorganize",
@@ -753,15 +762,13 @@ class Test_Batches(GenerateTestCase):
             deadline=self.DEADLINE,
             clock=clock,
         )
-        waited = time.monotonic() - began
+        # Timed from when the call was sent, which is when the clock started running.
+        waited = time.monotonic() - sent_at[0]
 
         self.assertEqual(result, {"code": generate.MODEL_FAILED})
         self.assertFalse(answered.is_set())
         self.assertGreaterEqual(waited, time_left)
         self.assertLess(waited, 5)
-
-        release.set()
-        late_worker[0].join(timeout=10)
 
     def test_run_fails_when_more_than_half_the_batches_are_declined(self):
         model = FakeModel(assign=self.answer_batches(["refusal", "refusal", "max_tokens"]))
