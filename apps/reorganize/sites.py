@@ -1,7 +1,7 @@
 """What the model sees about each of a user's sites, and which of those sites look dead.
 
 gather_sites() describes every site that model_view() in apps/reorganize/derive.py lets the model
-file: its title (the user's own name for it wins), address, tagline, popular tags, a few recent
+file: its title (the user's own name for it wins), hostname, tagline, popular tags, a few recent
 headlines, stories per month and the open folders it sits in. Each text field is capped. Everything
 comes from a handful of bulk queries, and a site in the folder tree with no subscription behind it
 is left out.
@@ -17,6 +17,7 @@ import re
 import time
 from dataclasses import dataclass
 from typing import Optional
+from urllib.parse import urlsplit
 
 import redis
 from django.conf import settings
@@ -232,8 +233,27 @@ def _story_titles(story_hashes):
 
 
 def _address(feed):
-    address = (feed["feed_link"] or feed["feed_address"] or "").strip()
-    return _text(re.sub(r"^https?://(www\.)?", "", address).rstrip("/"), ADDRESS_LIMIT)
+    """The hostname of the site's link, or of its feed's address when the link has none, without
+    "www.", or "" when neither has one. Nothing else of either is sent, since a private feed can
+    hold its token in the path or query, or credentials before the hostname."""
+    for address in (feed["feed_link"], feed["feed_address"]):
+        hostname = _hostname(address)
+        if hostname:
+            return _text(re.sub(r"^www\.", "", hostname), ADDRESS_LIMIT)
+    return ""
+
+
+def _hostname(address):
+    if not isinstance(address, str) or not address.strip():
+        return None
+    try:
+        parts = urlsplit(address.strip())
+        # An address saved without a scheme, such as "example.com/feed", still names its host first.
+        if not parts.scheme and not parts.netloc:
+            parts = urlsplit("//" + address.strip())
+        return parts.hostname
+    except ValueError:
+        return None
 
 
 def _tags(popular_tags):

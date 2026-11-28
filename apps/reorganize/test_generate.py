@@ -231,6 +231,35 @@ class Test_WhatTheModelSees(GenerateTestCase):
         self.assertLessEqual(len(digests[untitled]["title"]), sites.TITLE_LIMIT)
         self.assertFalse(digests[untitled].get("headlines"))
 
+    def test_only_the_hostname_of_a_sites_address_reaches_the_model(self):
+        # A private feed with no site link, whose address holds credentials and a token.
+        private = self.add_site("Private Feed")
+        Feed.objects.filter(pk=private).update(
+            feed_link="",
+            feed_address=(
+                "https://alice42:s3cr3tpw@feeds.example.com:8443/private/TOKEN123.xml?key=QUERY9#FRAG7"
+            ),
+        )
+        linked = self.add_site("Linked Blog")
+        Feed.objects.filter(pk=linked).update(
+            feed_link="https://linked-blog.example.org/archive/ISSUE77?ref=REFCODE5",
+            feed_address="https://linked-blog.example.org/rss?token=FEEDTOKEN3",
+        )
+        self.set_tree([{"Tech": [private, linked]}])
+        model = FakeModel(design=lambda: answer({"targets": [target("t1", "Tech", continues=["e0"])]}))
+
+        self.generate("reorganize", model)
+
+        digests = model.digests()
+        self.assertEqual(digests[private]["address"], "feeds.example.com")
+        self.assertEqual(digests[linked]["address"], "linked-blog.example.org")
+        everything = "\n".join(call["text"] for call in model.calls)
+        self.assertTrue(any(call["designs"] for call in model.calls))
+        for secret in ("alice42", "s3cr3tpw", "8443", "private/", "TOKEN123", "QUERY9", "FRAG7"):
+            self.assertNotIn(secret, everything)
+        for secret in ("archive/", "ISSUE77", "REFCODE5", "FEEDTOKEN3"):
+            self.assertNotIn(secret, everything)
+
     def test_site_only_in_a_skip_folder_never_reaches_the_model(self):
         hidden = self.add_site("Hidden Diary", domain="hidden-diary.example.com", failing=True)
         self.add_story(hidden, "Hidden headline", 900)
