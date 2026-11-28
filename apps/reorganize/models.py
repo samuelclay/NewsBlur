@@ -65,7 +65,17 @@ class MReorganizeProposal(mongo.Document):
 
     meta = {
         "collection": "reorganize_proposals",
-        "indexes": [{"fields": ["user_id", "-created_date"]}],
+        "indexes": [
+            {"fields": ["user_id", "-created_date"]},
+            # A user has one run working at a time, so of two starts at the same moment in different
+            # processes, MongoDB saves one and refuses the other (_start in apps/reorganize/tasks.py).
+            {
+                "fields": ["user_id"],
+                "name": "one_working_run_per_user",
+                "unique": True,
+                "partialFilterExpression": {"status": WORKING},
+            },
+        ],
         "allow_inheritance": False,
         "strict": False,
     }

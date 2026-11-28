@@ -23,6 +23,7 @@ import redis
 from django.conf import settings
 from django.contrib.auth.models import User
 from kombu.exceptions import OperationalError
+from mongoengine.errors import NotUniqueError
 from pymongo import ReadPreference
 
 from apps.reorganize import usage
@@ -142,9 +143,10 @@ def _start(user, **fields):
         updated_date=now,
         **fields,
     )
-    proposal_doc.save()
-    if not _first_working(proposal_doc):
-        proposal_doc.delete()
+    try:
+        proposal_doc.save()
+    except NotUniqueError:
+        # The index of working proposals in apps/reorganize/models.py already holds one of this user's.
         return {"code": usage.ALREADY_RUNNING, "next_date": None}
 
     try:
@@ -212,19 +214,6 @@ def _revised(proposal_doc):
         .read_preference(ReadPreference.PRIMARY)
         .first()
     )
-
-
-def _first_working(proposal_doc):
-    """Whether `proposal_doc` is the user's only working run, or the first of several started at
-    once. Every start compares the same ids, so exactly one of them goes ahead."""
-    first = (
-        MReorganizeProposal.objects(user_id=proposal_doc.user_id, status=WORKING)
-        .read_preference(ReadPreference.PRIMARY)
-        .order_by("id")
-        .only("id")
-        .first()
-    )
-    return first is not None and first.id == proposal_doc.id
 
 
 class _Run:

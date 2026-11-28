@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 import pytz
 import redis
+from bson import ObjectId
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
@@ -27,7 +28,11 @@ from apps.reorganize.models import (
     MReorganizeLocks,
     MReorganizeProposal,
 )
-from apps.reorganize.tasks import GenerateReorganizeProposal, start_proposal
+from apps.reorganize.tasks import (
+    GenerateReorganizeProposal,
+    start_proposal,
+    start_revision,
+)
 from apps.reorganize.test_derive import assign, target
 from apps.reorganize.test_generate import FakeModel, answer, declined
 from apps.rss_feeds.models import Feed
@@ -312,25 +317,27 @@ class Test_Limits(TasksTestCase):
         self.assertEqual(stale.status, FAILED)
         self.assertEqual(self.model.calls, [])
 
-    def test_two_starts_at_once_leave_one_run(self):
-        check = usage.can_start
-        racing = [True]
-        competing = []
+    def test_no_second_run_starts_while_one_works_even_past_the_limit_check(self):
+        ready = self.run_one()
+        # Another web worker's run, saved at the same moment, with an id that sorts after any id
+        # this process makes.
+        other = MReorganizeProposal.objects.create(
+            id=ObjectId.from_datetime(datetime.datetime.utcnow() + datetime.timedelta(minutes=1)),
+            user_id=self.user.pk,
+            request_id="another-worker",
+            status=WORKING,
+            level="tidy",
+        )
 
-        def another_start_between_check_and_save(user):
-            verdict = check(user)
-            if racing:
-                racing.clear()
-                competing.append(start_proposal(user, "tidy", False, "", "en"))
-            return verdict
+        with patch.object(usage, "can_start", return_value={"allowed": True}):
+            started = self.start()
+            revision = start_revision(self.user, ready, "Fewer folders.")
 
-        with patch.object(usage, "can_start", another_start_between_check_and_save):
-            late = self.start()
-
-        self.assertEqual(competing[0]["code"], tasks.STARTED)
-        self.assertEqual(late, {"code": usage.ALREADY_RUNNING, "next_date": None})
-        self.assertEqual([doc.id for doc in self.working_runs()], [competing[0]["proposal"].id])
-        self.assertEqual(len(self.queued), 1)
+        self.assertEqual(started, {"code": usage.ALREADY_RUNNING, "next_date": None})
+        self.assertEqual(revision, {"code": usage.ALREADY_RUNNING, "next_date": None})
+        self.assertEqual([doc.id for doc in self.working_runs()], [other.id])
+        self.assertEqual(MReorganizeProposal.objects(user_id=self.user.pk).count(), 2)
+        self.assertEqual(self.queued, [])
 
 
 class Test_Start(TasksTestCase):
