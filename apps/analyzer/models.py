@@ -491,21 +491,22 @@ def classifier_matches_story_feed(classifier, story_feed_id, folder_feed_ids=Non
     return classifier.feed_id == story_feed_id
 
 
-def load_folder_feed_ids(user_id):
+def load_folder_feed_ids(user_id, folder_paths=None):
     """Map each of the user's folder paths to the set of feed_ids filed directly in it.
 
     models.py: The same flatten_folders() map the story views build for folder-scoped
     classifiers, so a folder only covers the sites filed directly in it, not the sites in
     its subfolders ("Tech" does not cover a site in "Tech - Swift"). Returns {} when the
-    user has no folders yet.
+    user has no folders yet. Their team's folders are included (apps/reader/folders.py
+    resolve_folders), looked up only when one of folder_paths, the paths the caller will
+    look up, names none of the user's own folders.
     """
-    from apps.reader.models import UserSubscriptionFolders
+    from apps.reader.folders import resolve_folders
 
-    try:
-        usf = UserSubscriptionFolders.objects.get(user_id=user_id)
-    except UserSubscriptionFolders.DoesNotExist:
+    resolved = resolve_folders(user_id, folder_paths=folder_paths)
+    if not resolved.personal and not resolved.team:
         return {}
-    return {name: set(fids) for name, fids in usf.flatten_folders().items()}
+    return {name: set(fids) for name, fids in resolved.flatten_folders().items()}
 
 
 class ScopedClassifiers:
@@ -1204,7 +1205,9 @@ class MClassifierPrompt(mongo.Document):
             return {}
 
         if folder_feed_ids is None and any(prompt.is_folder_scoped for prompt in prompts):
-            folder_feed_ids = load_folder_feed_ids(user_id)
+            folder_feed_ids = load_folder_feed_ids(
+                user_id, folder_paths={prompt.folder_id for prompt in prompts if prompt.is_folder_scoped}
+            )
 
         prompts_by_feed = {}
         for feed_id in feed_ids:

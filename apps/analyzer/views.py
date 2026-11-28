@@ -26,6 +26,7 @@ from apps.analyzer.models import (
     save_classifier_score,
     validate_regex_pattern,
 )
+from apps.reader.folders import resolve_folders
 from apps.reader.models import UserSubscription
 from apps.rss_feeds.models import Feed, MStory
 from apps.social.models import MSocialSubscription
@@ -109,19 +110,12 @@ def save_classifier(request):
         # Mark all user subscriptions as needing recalc
         UserSubscription.objects.filter(user=request.user).update(needs_unread_recalc=True)
     elif scope == "folder":
-        # Mark subscriptions in the folder as needing recalc
-        from apps.reader.models import UserSubscriptionFolders
-
-        try:
-            usf = UserSubscriptionFolders.objects.get(user=request.user)
-            flat_folders = usf.flatten_folders()
-            folder_feed_ids = flat_folders.get(scope_folder_name, [])
-            if folder_feed_ids:
-                UserSubscription.objects.filter(user=request.user, feed_id__in=folder_feed_ids).update(
-                    needs_unread_recalc=True
-                )
-        except UserSubscriptionFolders.DoesNotExist:
-            pass
+        # Mark subscriptions in the folder as needing recalc, a team folder included
+        folder_feed_ids = resolve_folders(request.user).flatten_folders().get(scope_folder_name, [])
+        if folder_feed_ids:
+            UserSubscription.objects.filter(user=request.user, feed_id__in=folder_feed_ids).update(
+                needs_unread_recalc=True
+            )
 
     # Tag and author collections have unique indexes on (user_id, feed_id, social_user_id,
     # value), and every global and folder classifier has feed_id 0, so one tag or author

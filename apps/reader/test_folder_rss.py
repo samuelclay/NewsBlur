@@ -52,8 +52,12 @@ class Test_FolderRssFeed(SimpleTestCase):
         with ExitStack() as stack:
             stack.enter_context(patch.object(views.cache, "get", return_value=None))
             stack.enter_context(patch.object(views.cache, "set"))
-            stack.enter_context(patch.object(views.User.objects, "get", return_value=user))
-            stack.enter_context(patch.object(views, "get_object_or_404", return_value=folders))
+            stack.enter_context(
+                patch.object(
+                    views.User.objects, "select_related", return_value=SimpleNamespace(get=lambda **_: user)
+                )
+            )
+            stack.enter_context(patch.object(views, "resolve_folders", return_value=folders))
             stack.enter_context(patch.object(views.UserSubscription, "subs_for_feeds", return_value=[]))
             stack.enter_context(
                 patch.object(

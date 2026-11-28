@@ -1395,13 +1395,9 @@ def load_single_feed(request, feed_id):
         classifier_urls.extend(scoped["urls"])
         classifier_authors.extend(scoped["authors"])
         classifier_tags.extend(scoped["tags"])
-        # Build folder_feed_ids map for folder-scoped classifiers
-        try:
-            usf = UserSubscriptionFolders.objects.get(user=user)
-            flat_folders = usf.flatten_folders()
-            folder_feed_ids = {name: set(fids) for name, fids in flat_folders.items()}
-        except UserSubscriptionFolders.DoesNotExist:
-            folder_feed_ids = {}
+        # Build folder_feed_ids map for folder-scoped classifiers, the team's folders included
+        flat_folders = resolve_folders(user).flatten_folders()
+        folder_feed_ids = {name: set(fids) for name, fids in flat_folders.items()}
 
     classifiers = get_classifiers_for_user(
         user,
@@ -2153,12 +2149,15 @@ def folder_rss_feed(request, user_id, secret_token, unread_filter, folder_slug):
     domain = Site.objects.get_current().domain
     date_hack_2023 = datetime.datetime.now() > datetime.datetime(2023, 7, 1)
     try:
-        user = User.objects.get(pk=user_id)
+        # views.py: the profile comes with the account, so the team folder check below costs no query.
+        user = User.objects.select_related("profile").get(pk=user_id)
     except User.DoesNotExist:
         raise Http404
 
-    user_sub_folders = get_object_or_404(UserSubscriptionFolders, user=user)
-    feed_ids, folder_title = user_sub_folders.feed_ids_under_folder_slug(folder_slug)
+    resolved_folders = resolve_folders(user)
+    if not resolved_folders.personal and not resolved_folders.team:
+        raise Http404
+    feed_ids, folder_title = resolved_folders.feed_ids_under_folder_slug(folder_slug)
     if not folder_title:
         raise Http404
 
@@ -2229,7 +2228,7 @@ def folder_rss_feed(request, user_id, secret_token, unread_filter, folder_slug):
         classifier_urls.extend(scoped["urls"])
         classifier_authors.extend(scoped["authors"])
         classifier_tags.extend(scoped["tags"])
-        flat_folders = user_sub_folders.flatten_folders()
+        flat_folders = resolved_folders.flatten_folders()
         folder_feed_ids = {name: set(fids) for name, fids in flat_folders.items()}
 
     sort_classifiers_by_feed(
@@ -3031,12 +3030,8 @@ def load_river_stories__redis(request):
         classifier_urls.extend(scoped["urls"])
         classifier_authors.extend(scoped["authors"])
         classifier_tags.extend(scoped["tags"])
-        try:
-            usf = UserSubscriptionFolders.objects.get(user=user)
-            flat_folders = usf.flatten_folders()
-            folder_feed_ids = {name: set(fids) for name, fids in flat_folders.items()}
-        except UserSubscriptionFolders.DoesNotExist:
-            folder_feed_ids = {}
+        flat_folders = resolve_folders(user).flatten_folders()
+        folder_feed_ids = {name: set(fids) for name, fids in flat_folders.items()}
 
     classifiers = sort_classifiers_by_feed(
         user=user,
@@ -3959,12 +3954,7 @@ def mark_stories_as_unread(request):
         total = UserSubscription.mark_stories_as_unread(request.user.pk, feed_ids, days)
         logging.user(request, "~FY~SBUnread~SN %s stories in feed %s (%s days)" % (total, feed_id, days))
     elif folder:
-        try:
-            usf = UserSubscriptionFolders.objects.get(user=request.user)
-            flat_folders = usf.flatten_folders()
-            feed_ids = flat_folders.get(folder, [])
-        except UserSubscriptionFolders.DoesNotExist:
-            feed_ids = []
+        feed_ids = resolve_folders(request.user).flatten_folders().get(folder, [])
         if not feed_ids:
             return dict(code=-1, message="No feeds found in folder '%s'." % folder)
         MarkStoriesAsUnread.delay(request.user.pk, feed_ids, days)
@@ -4949,12 +4939,8 @@ def feeds_trainer(request):
     folder_feed_ids = None
     if has_scoped:
         scoped = load_scoped_classifiers(user.pk)
-        try:
-            usf = UserSubscriptionFolders.objects.get(user=user)
-            flat_folders = usf.flatten_folders()
-            folder_feed_ids = {name: set(fids) for name, fids in flat_folders.items()}
-        except UserSubscriptionFolders.DoesNotExist:
-            folder_feed_ids = {}
+        flat_folders = resolve_folders(user).flatten_folders()
+        folder_feed_ids = {name: set(fids) for name, fids in flat_folders.items()}
 
     for us in usersubs:
         if (not us.is_trained and us.feed.stories_last_month > 0) or feed_id:
@@ -5011,12 +4997,9 @@ def all_classifiers(request):
     if not user.is_authenticated:
         return {"folders": [], "total_classifiers": 0}
 
-    # Get folder structure for organizing output
-    try:
-        usf = UserSubscriptionFolders.objects.get(user=user)
-        flat_folders = usf.flatten_folders()
-    except UserSubscriptionFolders.DoesNotExist:
-        flat_folders = {" ": []}
+    # Get folder structure for organizing output, the team's folders included. By user id, so the folder row
+    # brings the profile the team check needs (apps/reader/folders.py resolve_folders).
+    flat_folders = resolve_folders(user.pk).flatten_folders()
 
     # Get all classifiers for user with non-zero scores
     classifier_titles = list(MClassifierTitle.objects.filter(user_id=user.pk, score__ne=0))
@@ -6133,12 +6116,8 @@ def load_trending_stories(request):
             classifier_urls.extend(scoped["urls"])
             classifier_authors.extend(scoped["authors"])
             classifier_tags.extend(scoped["tags"])
-            try:
-                usf = UserSubscriptionFolders.objects.get(user=user)
-                flat_folders = usf.flatten_folders()
-                folder_feed_ids = {name: set(fids) for name, fids in flat_folders.items()}
-            except UserSubscriptionFolders.DoesNotExist:
-                folder_feed_ids = {}
+            flat_folders = resolve_folders(user).flatten_folders()
+            folder_feed_ids = {name: set(fids) for name, fids in flat_folders.items()}
     else:
         classifier_feeds = []
         classifier_authors = []
@@ -6371,23 +6350,19 @@ def save_folder_auto_mark_read(request):
         except (ValueError, TypeError):
             return {"code": -1, "message": gettext("Invalid days value")}
 
-    # Trigger recalc for all feeds in this folder
-    try:
-        usf = UserSubscriptionFolders.objects.get(user=user)
-        flat_folders = usf.flatten_folders()
-        affected_feeds = []
+    # Trigger recalc for all feeds in this folder, a team folder included
+    flat_folders = resolve_folders(user).flatten_folders()
+    affected_feeds = []
 
-        # Collect all feeds that might be affected (this folder and nested folders)
-        for ft, feed_ids in flat_folders.items():
-            if ft == folder_title or ft.startswith(folder_title + " - "):
-                affected_feeds.extend(feed_ids)
+    # Collect all feeds that might be affected (this folder and nested folders)
+    for ft, feed_ids in flat_folders.items():
+        if ft == folder_title or ft.startswith(folder_title + " - "):
+            affected_feeds.extend(feed_ids)
 
-        if affected_feeds:
-            UserSubscription.objects.filter(user=user, feed_id__in=affected_feeds).update(
-                needs_unread_recalc=True
-            )
-    except UserSubscriptionFolders.DoesNotExist:
-        pass
+    if affected_feeds:
+        UserSubscription.objects.filter(user=user, feed_id__in=affected_feeds).update(
+            needs_unread_recalc=True
+        )
 
     logging.user(
         request,

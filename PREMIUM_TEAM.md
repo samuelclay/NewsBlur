@@ -715,8 +715,8 @@ The collision: a user's folders are one JSON blob (`UserSubscriptionFolders` in 
 - [x] What a member may see is cached under the team's `folders_version`, which every change to the team's folders or members raises
 - [x] A member with a private top level folder named like the team sees the team's as "<team name> (Team)", stored on their seat so it does not shift
 - [x] An account without Premium Pro pays nothing for any of this, and a Pro account on no team pays one indexed lookup
-- [ ] Every other server path that maps a folder to its sites uses the same function: river of a folder, mark a folder unread, folder RSS, the trainer, `load_folder_feed_ids` in `apps/analyzer/models.py`, `calculate_feed_scores`, folder auto mark read, classifier notifications, the briefing and IFTTT
-- [ ] The owner sees every team folder: an audience never leaves the owner out
+- [x] Every other server path that maps a folder to its sites uses the same function: river of a folder, mark a folder unread, folder RSS, the trainer, `load_folder_feed_ids` in `apps/analyzer/models.py`, `calculate_feed_scores`, folder auto mark read, classifier notifications, the briefing and IFTTT
+- [x] The owner sees every team folder: an audience never leaves the owner out
 - [ ] Every endpoint that edits folders refuses a member's edit of a team path with "Managed by your team" and sends a manager's edit to the team tables: add, delete, rename and move for sites and folders
 - [ ] Every response that returns `folders` after an edit returns the merged tree, since the web redraws its folder list from it
 - [ ] `save_feed_order` strips the team's folder before saving, and does not count team sites as missing
@@ -987,7 +987,7 @@ Core:
   - [ ] Android
 - [ ] 5 to 9. The core: team folders, read status, assignments and coverage, with team sites held on the owner's account and read through it. On the server and the web first, in these parts:
   - [x] a. Team folder tables, the merged folder list, team folders in both feed list responses
-  - [ ] b. Every other folder caller on the merged list, and the owner sees every folder
+  - [x] b. Every other folder caller on the merged list, and the owner sees every folder
   - [ ] c. Team sites on the owner's account: adding and removing sites, team folder editing, guards on the personal folder endpoints, merged folders in edit responses, the guards on the owner's account, feed merges
   - [ ] d. "Move to team"
   - [ ] e. Site accounts, the feed list and counts

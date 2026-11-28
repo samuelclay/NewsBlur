@@ -19,6 +19,7 @@ from apps.briefing.models import (
 )
 from apps.briefing.summary import normalize_section_key
 from apps.notifications.models import MUserFeedNotification
+from apps.reader.folders import resolve_folders
 from apps.reader.models import UserSubscription
 from apps.rss_feeds.models import Feed, MStory
 from apps.social.models import MSharedStory
@@ -441,15 +442,9 @@ def briefing_preferences(request):
         resolve_briefing_model_key,
     )
 
-    folders = []
-    try:
-        from apps.reader.models import UserSubscriptionFolders
-
-        usf = UserSubscriptionFolders.objects.get(user_id=user.pk)
-        flat_folders = usf.flatten_folders()
-        folders = sorted([name.strip() for name in flat_folders.keys() if name.strip()])
-    except UserSubscriptionFolders.DoesNotExist:
-        pass
+    # views.py: the team's folders are sources too (apps/reader/folders.py).
+    flat_folders = resolve_folders(user).flatten_folders()
+    folders = sorted([name.strip() for name in flat_folders.keys() if name.strip()])
 
     return {
         "frequency": prefs.frequency,

@@ -269,9 +269,35 @@ class Test_TeamFoldersFeedList(TeamFoldersMixin, TestCase):
             nested["folders"], [{"Harbor Dispatch": [{"Legal": [brief.pk, {"Filings": [filing.pk]}]}]}]
         )
         self.assertEqual(
-            nested["team_folders"]["Harbor Dispatch - Legal - Filings"]["audience"], [self.rosa.pk]
+            nested["team_folders"]["Harbor Dispatch - Legal - Filings"]["audience"],
+            sorted([self.owner.pk, self.rosa.pk]),
         )
         self.assertEqual(nested["team_folders"]["Harbor Dispatch"]["audience"], "everyone")
+
+    def test_the_owner_sees_every_team_folder_and_a_manager_outside_its_audience_does_not(self):
+        brief, filing = self.site("brief"), self.site("filing")
+        legal = self.team_folder("Legal", audience=[self.rosa, self.tomas], feeds=[brief])
+        # apps/team/test_folders.py: narrows Legal's audience to tomas alone, and still never leaves out the owner.
+        self.team_folder("Filings", parent=legal, audience=[self.tomas], feeds=[filing])
+
+        nested, flat = self.both_feed_lists(self.owner)
+
+        self.assertEqual(
+            nested["folders"], [{"Harbor Dispatch": [{"Legal": [brief.pk, {"Filings": [filing.pk]}]}]}]
+        )
+        self.assertEqual(flat["flat_folders"]["Harbor Dispatch - Legal - Filings"], [filing.pk])
+        self.assertEqual(
+            nested["team_folders"]["Harbor Dispatch - Legal"]["audience"],
+            sorted([self.owner.pk, self.rosa.pk, self.tomas.pk]),
+        )
+        self.assertEqual(
+            nested["team_folders"]["Harbor Dispatch - Legal - Filings"]["audience"],
+            sorted([self.owner.pk, self.tomas.pk]),
+        )
+        self.assertEqual(nested["team_sites"], {str(brief.pk): SHARED, str(filing.pk): SHARED})
+
+        self.assertEqual(self.feed_list(self.marta)["folders"], [{"Harbor Dispatch": []}])
+        self.assertEqual(self.feed_list(self.rosa)["folders"], [{"Harbor Dispatch": [{"Legal": [brief.pk]}]}])
 
     def test_a_site_in_two_team_folders_takes_the_most_shared_mode_among_those_the_viewer_sees(self):
         city, harbor, weather = self.site("city"), self.site("harbor"), self.site("weather")
@@ -310,7 +336,8 @@ class Test_TeamFoldersFeedList(TeamFoldersMixin, TestCase):
         self.own_folders(self.tomas, [weather.pk, {"Mine": [brief.pk]}])
         legal = self.feed_list(self.rosa)["team_folders"]["Harbor Dispatch - Legal"]
         self.assertEqual(
-            (legal["audience"], legal["assignees"]), (sorted([self.rosa.pk, self.tomas.pk]), [self.tomas.pk])
+            (legal["audience"], legal["assignees"]),
+            (sorted([self.owner.pk, self.rosa.pk, self.tomas.pk]), [self.tomas.pk]),
         )
 
         self.leave(self.tomas)
@@ -321,7 +348,7 @@ class Test_TeamFoldersFeedList(TeamFoldersMixin, TestCase):
                 team_folders["Harbor Dispatch - Legal"]["audience"],
                 team_folders["Harbor Dispatch - Legal"]["assignees"],
             ),
-            ([self.rosa.pk], []),
+            (sorted([self.owner.pk, self.rosa.pk]), []),
         )
         self.assertNotIn(
             "tomas", [member["username"] for member in team_folders["Harbor Dispatch"]["members"]]
@@ -403,17 +430,22 @@ class Test_TeamFoldersResolver(TeamFoldersMixin, TestCase):
         self.assertIsNone(resolved.team_folder_for("Budget"))
         self.assertIsNone(resolved.team_folder_for(["Ports"]))
 
-    def test_a_user_id_resolves_the_same_folders_without_loading_the_profile(self):
+    def test_a_user_id_resolves_the_same_folders_and_looks_up_a_team_only_for_premium_pro(self):
         self.team_folder("City Hall", feeds=[self.site("city")])
         self.own_folders(self.rosa, [{"Local": [self.site("weather").pk]}])
+        premium = self.reader("premium", "premium", premium_expire=self.now + self.days(30))
+        self.own_folders(premium, [{"Local": [self.site("courts").pk]}])
+        resolve_folders(self.rosa.pk)
 
-        with CaptureQueriesContext(connection) as queries:
-            by_id = resolve_folders(self.rosa.pk)
+        for user, team_queries in ((self.rosa, 1), (premium, 0)):
+            with self.subTest(user=user.username):
+                with CaptureQueriesContext(connection) as queries:
+                    by_id = resolve_folders(user.pk)
 
-        self.assertEqual(by_id.tree, resolve_folders(User.objects.get(pk=self.rosa.pk)).tree)
-        self.assertEqual(
-            [query for query in queries.captured_queries if '"profile_profile"' in query["sql"]], []
-        )
+                self.assertEqual(by_id.tree, resolve_folders(User.objects.get(pk=user.pk)).tree)
+                # apps/team/test_folders.py: the folder row, which brings the profile along, and for a teammate the
+                # membership, their team's folders coming from the cache.
+                self.assertEqual(len(queries.captured_queries), 1 + team_queries)
 
 
 class Test_TeamFoldersFeedListCost(TeamFoldersMixin, TestCase):

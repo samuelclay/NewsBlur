@@ -266,7 +266,9 @@ class UserSubscription(models.Model):
             for setting in MFolderAutoMarkRead.get_folder_settings_for_user(user_id):
                 folder_settings[setting.folder_title] = setting.auto_mark_read_days
             # Pre-compute feed-to-folder mapping to avoid N+1 queries
-            feed_folder_mapping = UserSubscriptionFolders.get_feed_folder_mapping(user)
+            feed_folder_mapping = folder_trees.resolve_folders(
+                user, folder_paths=folder_settings
+            ).feed_folder_mapping()
 
         # usersub_count = len(usersubs)
         for us in usersubs:
@@ -715,7 +717,9 @@ class UserSubscription(models.Model):
             folder_settings = {}
             for setting in MFolderAutoMarkRead.get_folder_settings_for_user(user_id):
                 folder_settings[setting.folder_title] = setting.auto_mark_read_days
-            feed_folder_mapping = UserSubscriptionFolders.get_feed_folder_mapping(user)
+            feed_folder_mapping = folder_trees.resolve_folders(
+                user, folder_paths=folder_settings
+            ).feed_folder_mapping()
 
         read_dates = {}
         for feed_id, us in usersubs_by_feed.items():
@@ -1921,7 +1925,7 @@ class UserSubscription(models.Model):
         Args:
             folder_settings: Pre-fetched dict of folder_title -> auto_mark_read_days
             feed_folder_mapping: Pre-fetched dict of feed_id -> list of folder titles
-                                 (use UserSubscriptionFolders.get_feed_folder_mapping() to generate)
+                                 (use apps/reader/folders.py resolve_folders().feed_folder_mapping())
             user_profile: Pre-fetched Profile to avoid N+1 queries on self.user.profile
         """
         # First check if feed has explicit setting
@@ -1930,21 +1934,19 @@ class UserSubscription(models.Model):
                 return (None, "feed")  # Explicit "never auto-mark"
             return (self.auto_mark_read_days, "feed")
 
-        # Find folders containing this feed
-        if feed_folder_mapping is not None:
-            feed_folders = feed_folder_mapping.get(self.feed_id, [])
-        else:
-            try:
-                usf = UserSubscriptionFolders.objects.get(user=self.user)
-                feed_folders = usf.find_feed_folders(self.feed_id)
-            except UserSubscriptionFolders.DoesNotExist:
-                feed_folders = []
-
         # Get all folder settings for this user if not provided
         if folder_settings is None:
             folder_settings = {}
             for setting in MFolderAutoMarkRead.get_folder_settings_for_user(self.user_id):
                 folder_settings[setting.folder_title] = setting.auto_mark_read_days
+
+        # Find folders containing this feed, the team's folders included (apps/reader/folders.py)
+        if feed_folder_mapping is not None:
+            feed_folders = feed_folder_mapping.get(self.feed_id, [])
+        else:
+            feed_folders = folder_trees.resolve_folders(
+                self.user_id, folder_paths=folder_settings
+            ).find_feed_folders(self.feed_id)
 
         # Walk up the folder hierarchy for each folder containing the feed
         for folder_title in feed_folders:
@@ -2112,17 +2114,24 @@ class UserSubscription(models.Model):
             # Filter folder-scoped classifiers to only include those for folders containing this feed
             if has_scoped:
                 folder_feed_map = None
+                folder_names = {
+                    classifier.folder_name
+                    for classifier in classifier_authors
+                    + classifier_titles
+                    + classifier_tags
+                    + classifier_texts
+                    + classifier_urls
+                    if getattr(classifier, "scope", "feed") == "folder"
+                }
 
                 def _in_folder(classifier):
                     nonlocal folder_feed_map
                     if getattr(classifier, "scope", "feed") != "folder":
                         return True
                     if folder_feed_map is None:
-                        try:
-                            usf = UserSubscriptionFolders.objects.get(user_id=self.user_id)
-                            folder_feed_map = usf.flatten_folders()
-                        except UserSubscriptionFolders.DoesNotExist:
-                            folder_feed_map = {}
+                        folder_feed_map = folder_trees.resolve_folders(
+                            self.user, folder_paths=folder_names
+                        ).flatten_folders()
                     return self.feed_id in folder_feed_map.get(classifier.folder_name, [])
 
                 classifier_authors = [c for c in classifier_authors if _in_folder(c)]
@@ -2939,19 +2948,6 @@ class UserSubscriptionFolders(models.Model):
             return
 
         usf.compact()
-
-    @classmethod
-    def get_feed_folder_mapping(cls, user):
-        """Returns dict mapping feed_id -> list of folder titles for all feeds.
-
-        This is used to avoid N+1 queries when calculating auto_mark_read cutoffs
-        for multiple feeds in a loop.
-        """
-        try:
-            usf = cls.objects.get(user=user)
-            return folder_trees.tree_feed_folder_mapping(json.decode(usf.folders))
-        except cls.DoesNotExist:
-            return {}
 
     def compact(self):
         folders = json.decode(self.folders)

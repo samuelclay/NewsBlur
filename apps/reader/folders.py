@@ -199,21 +199,44 @@ class ResolvedFolders:
         return merged
 
 
-def resolve_folders(user, usf=None):
+def resolve_folders(user, usf=None, folder_paths=None):
     """A person's folders with their team's folders merged in (ResolvedFolders). user is a User or a user id. usf is
     their UserSubscriptionFolders row when the caller already has it, False when the caller looked and they have
     none, or None to look it up here.
 
-    Cost of the team part for a User: nothing for an account without Premium Pro, which no teammate lacks
+    folder_paths is for a caller that looks folders up only by flat path, as folder scoped training and folder auto
+    mark read do for every subscription and story: the paths it will look up. The team's top level folder never
+    takes the title of one of the person's own (apps/team/folders.py settled_root_title), so only a path that names
+    none of their own folders can name a team folder, and when every path names one of theirs the team is not
+    looked up at all.
+
+    Cost of the team part: nothing for an account without Premium Pro, which no teammate lacks
     (apps/team/grants.py), one indexed query for a Pro account on no team, and that query and one cache read for a
-    teammate. Given a user id it always makes the query, which saves loading the profile."""
+    teammate. Given a user id, the row is read with the account's profile joined, so telling whether the account
+    has Pro costs no query of its own; only an id with no row to read makes the team query whatever the plan.
+    """
     # folders.py: apps.reader.models imports this module, and apps/team/folders.py imports apps.reader.models.
     from apps.reader.models import UserSubscriptionFolders
     from apps.team.folders import team_overlay
 
-    user_id = user if isinstance(user, int) else user.pk
-    if usf is None:
-        usf = UserSubscriptionFolders.objects.filter(user_id=user_id).first()
+    profile = None
+    if isinstance(user, int):
+        user_id = user
+        if usf is None:
+            usf = (
+                UserSubscriptionFolders.objects.select_related("user__profile")
+                .filter(user_id=user_id)
+                .first()
+            )
+            if usf:
+                profile = usf.user.profile
+    else:
+        user_id = user.pk
+        if usf is None:
+            usf = UserSubscriptionFolders.objects.filter(user_id=user_id).first()
     personal = usf or None
     personal_tree = json.decode(personal.folders) if personal else []
-    return ResolvedFolders(personal, personal_tree, team_overlay(user, personal_tree))
+    team = None
+    if folder_paths is None or not set(folder_paths) <= set(flatten_tree(personal_tree)):
+        team = team_overlay(user, personal_tree, profile=profile)
+    return ResolvedFolders(personal, personal_tree, team)

@@ -27,7 +27,8 @@ from apps.analyzer.models import (
     MClassifierUrl,
     compute_story_score,
 )
-from apps.reader.models import RUserStory, UserSubscription, UserSubscriptionFolders
+from apps.reader.folders import resolve_folders
+from apps.reader.models import RUserStory, UserSubscription
 from apps.rss_feeds.models import Feed, MStarredStory, MStarredStoryCounts, MStory
 from apps.rss_feeds.text_importer import TextImporter
 from apps.social.models import MSharedStory, MSocialServices, MSocialSubscription
@@ -269,11 +270,12 @@ def api_user_info(request):
 @json.json_view
 def api_feed_list(request, trigger_slug=None):
     user = request.user
-    try:
-        usf = UserSubscriptionFolders.objects.get(user=user)
-    except UserSubscriptionFolders.DoesNotExist:
+    # views.py: by user id, so the folder row brings the profile the team folder check needs
+    # (apps/reader/folders.py resolve_folders).
+    resolved_folders = resolve_folders(user.pk)
+    if not resolved_folders.personal and not resolved_folders.team:
         return {"errors": [{"message": gettext("Could not find feeds for user.")}]}
-    flat_folders = usf.flatten_folders()
+    flat_folders = resolved_folders.flatten_folders()
     titles = [dict(label=gettext(" - Folder: All Site Stories"), value="all")]
     feeds = {}
 
@@ -303,8 +305,7 @@ def api_feed_list(request, trigger_slug=None):
 @json.json_view
 def api_folder_list(request, trigger_slug=None):
     user = request.user
-    usf = UserSubscriptionFolders.objects.get(user=user)
-    flat_folders = usf.flatten_folders()
+    flat_folders = resolve_folders(user.pk).flatten_folders()
     if "add-new-subscription" in request.path:
         titles = []
     else:
@@ -398,8 +399,7 @@ def api_unread_story(request, trigger_slug=None):
         folder_title = feed_or_folder
         if folder_title == "Top Level":
             folder_title = " "
-        usf = UserSubscriptionFolders.objects.get(user=user)
-        flat_folders = usf.flatten_folders()
+        flat_folders = resolve_folders(user).flatten_folders()
         feed_ids = None
         if folder_title != "all":
             feed_ids = flat_folders.get(folder_title)

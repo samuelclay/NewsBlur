@@ -38,7 +38,8 @@ class TeamOverlay:
     root_title in their feed list, holding the folders they may see with their feed ids. folders maps each flat
     path, as UserSubscriptionFolders.flatten_folders names it, to the folder's id, path, read mode, audience,
     assignees and whether this member can edit it. The audience is "everyone" or the user ids it narrows to, its
-    parents' narrowing included. The top level folder's entry also names the team, this member's role and the
+    parents' narrowing included and the team's owner always among them. The top level folder's entry also names the
+    team, this member's role and the
     members. site_modes
     maps each site to the most shared mode, "receipts" or "shared", among the folders this member sees that hold it.
     icons maps flat paths to folder icons."""
@@ -80,16 +81,17 @@ class TeamOverlay:
                 self.icons[flat_path] = entry["icon"]
 
 
-def team_overlay(user, personal_tree):
+def team_overlay(user, personal_tree, profile=None):
     """The TeamOverlay of a User or a user id, or None when they hold no seat on an active team. Everyone on an
-    active team carries the Pro flags (apps/team/grants.py), so a User without them costs nothing; otherwise this is
-    one indexed query, then one cache read for a teammate."""
+    active team carries the Pro flags (apps/team/grants.py), so a User without them, or a user id given with a
+    profile without them, costs nothing; otherwise this is one indexed query, then one cache read for a teammate.
+    """
     if isinstance(user, int):
-        user_id, profile = user, None
+        user_id = user
     else:
-        if not user.profile.is_pro:
-            return None
         user_id, profile = user.pk, user.profile
+    if profile is not None and not profile.is_pro:
+        return None
     member = (
         TeamMember.objects.select_related("team")
         .filter(
@@ -106,14 +108,15 @@ def team_overlay(user, personal_tree):
     key = overlay_cache_key(team.pk, team.folders_version, user_id)
     data = cache.get(key)
     if data is None:
-        data = overlay_data(team.pk, user_id)
+        data = overlay_data(team.pk, team.owner_id, user_id)
         cache.set(key, data, OVERLAY_CACHE_SECONDS)
     return TeamOverlay(member, settled_root_title(member, personal_tree, profile), data)
 
 
-def overlay_data(team_id, user_id):
+def overlay_data(team_id, owner_id, user_id):
     """What team_overlay caches for one member, with paths below the team's top level folder: four queries for the
-    folders, their sites, their people and the members, and one for the members' photos."""
+    folders, their sites, their people and the members, and one for the members' photos. A folder shared with
+    chosen teammates is always shared with the team's owner too, whose account holds every team site."""
     members = list(
         TeamMember.objects.filter(team_id=team_id, status=TeamMember.STATUS_ACTIVE)
         .order_by("joined_date")
@@ -159,7 +162,7 @@ def overlay_data(team_id, user_id):
         if folder is root or folder["audience"] == TeamFolder.AUDIENCE_EVERYONE:
             audience = inherited_audience
         else:
-            own_audience = people_of[TeamFolderMember.KIND_AUDIENCE][folder["id"]]
+            own_audience = people_of[TeamFolderMember.KIND_AUDIENCE][folder["id"]] | {owner_id}
             audience = own_audience if inherited_audience is None else inherited_audience & own_audience
         if audience is not None and user_id not in audience:
             return None

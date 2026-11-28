@@ -21,6 +21,7 @@ from apps.briefing.models import (
     DEFAULT_SECTIONS,
     GLOBAL_SECTION_KEYS,
 )
+from apps.reader.folders import resolve_folders
 from apps.reader.models import UserSubscription
 from apps.rss_feeds.models import MStory
 from utils import log as logging
@@ -94,11 +95,10 @@ def select_briefing_stories(
 
     if story_sources and story_sources.startswith("folder:"):
         folder_name = story_sources[len("folder:") :]
-        try:
-            from apps.reader.models import UserSubscriptionFolders
-
-            usf = UserSubscriptionFolders.objects.get(user_id=user_id)
-            flat_folders = usf.flatten_folders()
+        # scoring.py: by user id, so the folder row brings the profile the team folder check needs.
+        resolved_folders = resolve_folders(user_id)
+        if resolved_folders.personal or resolved_folders.team:
+            flat_folders = resolved_folders.flatten_folders()
             # scoring.py: Collect feeds from the folder AND all subfolders.
             # flatten_folders() keys use "Parent - Child" format for nested folders.
             # The frontend sends only the leaf folder name (e.g. "Child"), so we
@@ -119,7 +119,7 @@ def select_briefing_stories(
                 " ---> Briefing scoring: folder '%s' mode, %s feeds (from %s total)"
                 % (folder_name, len(feed_ids), len(user_subs))
             )
-        except UserSubscriptionFolders.DoesNotExist:
+        else:
             logging.debug(
                 " ---> Briefing scoring: no UserSubscriptionFolders for user %s, using all feeds" % user_id
             )
