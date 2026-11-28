@@ -57,7 +57,8 @@ TIME_LIMIT = 15 * 60
 SOFT_TIME_LIMIT = TIME_LIMIT - 30
 # Every model call of a run must be back this long before SOFT_TIME_LIMIT, which leaves the time to
 # find dead sites, build the proposal from the answers and save it. generate_proposal() in
-# apps/reorganize/generate.py fits each call's timeout and retries to the time left before then.
+# apps/reorganize/generate.py fits each call's timeout and retries to the time left before then,
+# and stops waiting for any call still out when it comes.
 ANSWER_MARGIN = 60
 ANSWER_BUDGET = SOFT_TIME_LIMIT - ANSWER_MARGIN
 

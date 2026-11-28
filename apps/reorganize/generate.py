@@ -6,8 +6,9 @@ the user already has, a design call first decides the folders. Assign calls then
 them, ASSIGN_BATCH_SIZE at a time, with ASSIGN_WORKERS calls out at once. Their answers are taken
 in batch order whatever order they arrive in, so the same answers always make the same proposal.
 A caller can give a deadline by which every call must be back: each call's timeout and retries fit
-the time left, and a call with too little left is not sent. derive.build_proposal() turns the
-answer, with the dead sites sites.py finds by rule, into a proposal for apps/reorganize/plan.py.
+the time left, a call with too little left is not sent, and one still out at the deadline is not
+waited for. derive.build_proposal() turns the answer, with the dead sites sites.py finds by rule,
+into a proposal for apps/reorganize/plan.py.
 
 A revision runs the same way, and every call is told what the reader asks to change. The design
 call also sees the targets it designed before and changes them only as far as the request needs.
@@ -54,9 +55,10 @@ ASSIGN_EFFORT = "low"
 DECLINED_STOP_REASONS = ("refusal", "max_tokens")
 # The stop reason call_model() reports when the request itself failed.
 ERROR_STOP_REASON = "error"
-# What an assign batch counts as when too little of the run's time was left to send it. It is never
-# a run's outcome: a run that skips too many batches fails with MODEL_FAILED.
-NOT_SENT = "not_sent"
+# What an assign batch counts as when the run's time ran out first: too little was left to send it,
+# or it had not answered by the deadline. It is never a run's outcome: a run that skips too many
+# batches fails with MODEL_FAILED.
+OUT_OF_TIME = "out_of_time"
 # A declined request is retried on a fallback model the API picks for the kind of decline.
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 # The most a call waits for its answer and the most times it is retried, which it gets while the
@@ -108,9 +110,10 @@ def generate_proposal(
 
     `deadline`, when given, is the `clock()` reading by which every model call must be back. Each
     call is sent with a timeout and retries that fit the time left (call_limits), or not sent when
-    too little is left. An assign batch not sent counts as skipped, as a batch the model failed on
-    does, and its sites get no move. A design call not sent fails the run with MODEL_FAILED, as a
-    failed design call does.
+    too little is left, and a call still out at the deadline is not waited for. An assign batch the
+    time ran out on counts as skipped, as a batch the model failed on does, and its sites get no
+    move. A design call the time ran out on fails the run with MODEL_FAILED, as a failed design
+    call does.
 
     Returns {"code": READY, "proposal", "answer": {"targets", "assignments", "folders"}, "stats"},
     where the targets and assignments are what build_proposal() was given and "folders" maps each
@@ -148,26 +151,30 @@ def generate_proposal(
                 {"id": folder["key"], "path": folder_label(folder["path"])} for folder in view["folders"]
             ]
         else:
-            limits = run.limits()
-            if limits is None:
-                return {"code": MODEL_FAILED}
             shown = _even_sample(sites, DESIGN_SITE_LIMIT)
             earlier_targets = _earlier_targets(revision.get("answer"), view) if revision else None
-            result = run.call(
-                prompts.design_system(level, instructions, language, request),
-                prompts.design_content(
-                    view["folders"], [site.line() for site in shown], len(sites), earlier_targets
-                ),
-                prompts.DESIGN_SCHEMA,
-                DESIGN_EFFORT,
-                **limits,
+            # Made like an assign call, in a worker thread, so the wait for it ends at the deadline too.
+            [result] = run.call_all(
+                [
+                    (
+                        prompts.design_system(level, instructions, language, request),
+                        prompts.design_content(
+                            view["folders"], [site.line() for site in shown], len(sites), earlier_targets
+                        ),
+                        prompts.DESIGN_SCHEMA,
+                        DESIGN_EFFORT,
+                    )
+                ],
+                "design",
             )
+            if result is None:
+                # Not sent, or not back by the deadline: the run fails as when the design call fails.
+                return {"code": MODEL_FAILED}
             failure, targets = _answer_entries(result, "targets")
             if failure:
                 return {"code": failure}
             targets = pin_newsletters(targets, view)
             destinations = _target_destinations(targets, view)
-            run.report("design")
 
         assignments, failures = [], []
         system = prompts.assign_system(tidy, destinations, instructions, language, request)
@@ -378,9 +385,10 @@ class _Run:
 
     call_all() makes calls from worker threads, so the counts are summed under a lock as each call
     returns, whatever order they return in. record_cost() records them once the run ends. A run
-    that fails can leave calls out, and each of those records its own usage when it returns, so
-    every answered call is recorded exactly once. Progress is only ever reported from the thread
-    that runs generate_proposal(), so `progress` is never called from two threads at once.
+    that fails, or whose deadline comes first, can leave calls out, and each of those records its
+    own usage when it returns, so every answered call is recorded exactly once. Progress is only
+    ever reported from the thread that runs generate_proposal(), so `progress` is never called from
+    two threads at once, and the clock is only read there too.
     """
 
     def __init__(self, user, model_call, progress, total, deadline=None, clock=time.monotonic):
@@ -417,7 +425,13 @@ class _Run:
         """call() for each of `requests`, a list of (system, content, schema, effort), sent in order
         with up to ASSIGN_WORKERS out at once and each with the limits() of the moment it is sent,
         reporting `step` as each one answers. Returns the results in the order of `requests`, with
-        None for each one not sent because too little of the run's time was left.
+        None for each one the run's time ran out on: not sent because too little was left, or still
+        out at the deadline.
+
+        The wait for the calls out ends at the deadline, however their requests are going, since the
+        timeouts call_limits() gives them bound each read and write of a request but not its whole
+        length. A call still out then keeps its worker thread until its request ends, and nothing
+        waits for that: its answer is never read, and call() records its usage when it returns.
 
         A call that raises fails the run as soon as it is seen: the requests not yet sent never
         are, and the calls still out are not waited for.
@@ -439,25 +453,39 @@ class _Run:
                     out[executor.submit(self.call, *request, **limits)] = index
                 if not out:
                     break
-                answered, _ = wait(out, return_when=FIRST_COMPLETED)
+                # The wait lasts as long as the run's clock says is left, and the clock is read
+                # again after every wake, so a wait never runs past the deadline by that clock.
+                time_left = self.time_left()
+                if time_left is not None and time_left <= 0:
+                    for future in [future for future in out if future.done()]:
+                        results[out.pop(future)] = future.result()
+                        self.report(step)
+                    break
+                answered, _ = wait(out, timeout=time_left, return_when=FIRST_COMPLETED)
                 for future in answered:
                     results[out.pop(future)] = future.result()
                     self.report(step)
         finally:
+            # Never waits for a call still out, so a request that will not end cannot hold the run.
             executor.shutdown(wait=False, cancel_futures=True)
-        if unsent:
+        left = len(unsent) + len(out)
+        if left:
             # One report for them all, since each report is a MongoDB write and a published event in
             # apps/reorganize/tasks.py, made just when the run is short of time.
-            self.report(step, len(unsent))
+            self.report(step, left)
         return results
+
+    def time_left(self):
+        """Seconds left before the run's deadline by its clock, or None without a deadline."""
+        return None if self.deadline is None else self.deadline - self.clock()
 
     def limits(self):
         """The timeout and retries for a call sent now: call_limits() for the time left before the
-        run's deadline, or REQUEST_TIMEOUT and REQUEST_RETRIES without one. Read only from the
-        thread that runs generate_proposal(), so the clock is never read from a worker."""
-        if self.deadline is None:
+        run's deadline, or REQUEST_TIMEOUT and REQUEST_RETRIES without one."""
+        time_left = self.time_left()
+        if time_left is None:
             return {"timeout": REQUEST_TIMEOUT, "retries": REQUEST_RETRIES}
-        return call_limits(self.deadline - self.clock())
+        return call_limits(time_left)
 
     def report(self, step, count=1):
         self.done += count
@@ -487,9 +515,9 @@ class _Run:
 
 def _answer_entries(result, key):
     """(failure code or None, the answer's list under `key`) for one model_call result, or for None,
-    a call never sent."""
+    a call the run's time ran out on."""
     if result is None:
-        return NOT_SENT, None
+        return OUT_OF_TIME, None
     if result.get("stop_reason") in DECLINED_STOP_REASONS:
         return MODEL_DECLINED, None
     data = result.get("data")

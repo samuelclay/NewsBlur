@@ -626,6 +626,99 @@ class Test_Batches(GenerateTestCase):
         self.assertEqual(result, {"code": generate.MODEL_FAILED})
         self.assertEqual(model.calls, [])
 
+    def recorded_costs(self):
+        return sorted((record.input_tokens, record.output_tokens) for record in self.new_cost_records())
+
+    def test_a_call_still_out_at_the_deadline_is_not_waited_for_and_its_batch_is_skipped(self):
+        late_out, release = threading.Event(), threading.Event()
+        late_worker = []
+        reports = []
+
+        def handler(feed_ids):
+            if self.batch_of(feed_ids) == 3:
+                # The fourth batch is still out when the run's time is up, and answers afterwards.
+                late_worker.append(threading.current_thread())
+                late_out.set()
+                release.wait(timeout=10)
+                return dict(answer({"assignments": []}), input_tokens=7000, output_tokens=700)
+            late_out.wait(timeout=10)
+            return answer({"assignments": [assign(feed_id, "e1") for feed_id in feed_ids]})
+
+        def clock():
+            # The deadline passes once the run has taken the other four batches' answers.
+            taken = len([step for step, _, _ in reports if step == "assign"])
+            return self.DEADLINE + 1 if taken >= 4 else 0
+
+        result = generate_proposal(
+            self.user,
+            "tidy",
+            False,
+            "",
+            NO_LOCKS,
+            progress=lambda step, done, total: reports.append((step, done, total)),
+            model_call=FakeModel(assign=handler),
+            deadline=self.DEADLINE,
+            clock=clock,
+        )
+
+        self.assertEqual(result["code"], generate.READY)
+        self.assertEqual(result["stats"]["skipped_batches"], 1)
+        late_batch = set(self.site_ids[3 * generate.ASSIGN_BATCH_SIZE : 4 * generate.ASSIGN_BATCH_SIZE])
+        moved = [feed_id for feed_id, _, _ in moves_of(result["proposal"])]
+        self.assertEqual(moved, [feed_id for feed_id in self.site_ids if feed_id not in late_batch])
+        # One report covers the batch left out, and progress still ends at its total.
+        self.assertEqual(len([step for step, _, _ in reports if step == "assign"]), 5)
+        dones = [done for _, done, _ in reports]
+        self.assertEqual(dones, sorted(dones))
+        self.assertEqual(dones[-1], reports[-1][2])
+        self.assertEqual(self.recorded_costs(), [(400, 40)])
+
+        release.set()
+        late_worker[0].join(timeout=10)
+
+        self.assertEqual(self.recorded_costs(), [(400, 40), (7000, 700)])
+
+    def test_a_design_call_still_out_at_the_deadline_fails_the_run(self):
+        design_out, release = threading.Event(), threading.Event()
+        late_worker = []
+        readings = itertools.count()
+
+        def design():
+            late_worker.append(threading.current_thread())
+            design_out.set()
+            release.wait(timeout=10)
+            return dict(answer({"targets": []}), input_tokens=7000, output_tokens=700)
+
+        def clock():
+            # The design call is sent with plenty of time, and by the time the run looks again, with
+            # the call out, the deadline has passed.
+            if next(readings) == 0:
+                return 0
+            design_out.wait(timeout=10)
+            return self.DEADLINE + 1
+
+        model = FakeModel(design=design)
+
+        result = generate_proposal(
+            self.user,
+            "reorganize",
+            False,
+            "",
+            NO_LOCKS,
+            model_call=model,
+            deadline=self.DEADLINE,
+            clock=clock,
+        )
+
+        self.assertEqual(result, {"code": generate.MODEL_FAILED})
+        self.assertEqual(model.assign_calls(), [])
+        self.assertEqual(self.recorded_costs(), [])
+
+        release.set()
+        late_worker[0].join(timeout=10)
+
+        self.assertEqual(self.recorded_costs(), [(7000, 700)])
+
     def test_run_fails_when_more_than_half_the_batches_are_declined(self):
         model = FakeModel(assign=self.answer_batches(["refusal", "refusal", "max_tokens"]))
 

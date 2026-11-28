@@ -16,7 +16,7 @@ from django.test import TestCase, override_settings
 from apps.monitor.models import MLLMCost
 from apps.profile.models import Profile
 from apps.reader.models import UserSubscription, UserSubscriptionFolders
-from apps.reorganize import generate, usage
+from apps.reorganize import generate, tasks, usage
 from apps.reorganize.models import MReorganizeLocks, MReorganizeProposal
 from apps.reorganize.tasks import GenerateReorganizeProposal
 from apps.reorganize.test_derive import assign, target
@@ -240,12 +240,16 @@ class Test_Status(ViewsTestCase):
 class Test_Propose(ViewsTestCase):
     def test_a_run_shows_its_progress_while_it_works_and_its_proposal_once_ready(self):
         seen_while_working = []
+        save_progress = tasks._Run.progress
 
-        def design():
-            seen_while_working.append(self.status()["proposal"])
-            return answer({"targets": self.targets})
+        def progress_then_look(run, step, done, total):
+            # The model calls run in worker threads, whose database connections cannot see this
+            # test's data, so the dialog's view is fetched from the run's own thread as it reports.
+            save_progress(run, step, done, total)
+            if step == "design":
+                seen_while_working.append(self.status()["proposal"])
 
-        self.model.design = design
+        self.model.design = lambda: answer({"targets": self.targets})
 
         started = self.client.post(
             "/reorganize/propose",
@@ -257,7 +261,8 @@ class Test_Propose(ViewsTestCase):
         self.assertTrue(started["limits"]["running"])
         self.assertEqual(self.status()["proposal"]["id"], started["proposal"]["id"])
 
-        self.run_queued()
+        with patch.object(tasks._Run, "progress", progress_then_look):
+            self.run_queued()
 
         working = seen_while_working[0]
         self.assertEqual((working["id"], working["status"]), (started["proposal"]["id"], "working"))
