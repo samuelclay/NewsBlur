@@ -589,6 +589,11 @@ CELERY_TASK_QUEUES = {
 }
 CELERY_TASK_DEFAULT_QUEUE = "work_queue"
 
+# settings.py: the queue apps/reorganize/tasks.py sends reorganization runs to. Staging runs no Celery worker
+# of its own and shares production's broker, so its deploy (ansible/roles/web/tasks/staging_services.yml) sets
+# this to a queue only staging's task-staging worker reads; production workers don't have unmerged tasks.
+REORGANIZE_QUEUE = "work_queue"
+
 # Worktree queue isolation: prefix all queue names so worktree celery workers
 # only process tasks from their own worktree, not from main or other worktrees.
 NEWSBLUR_WORKTREE = os.environ.get("NEWSBLUR_WORKTREE", "")

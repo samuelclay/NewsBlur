@@ -152,7 +152,7 @@ def _start(user, **fields):
     try:
         GenerateReorganizeProposal.apply_async(
             kwargs={"proposal_id": str(proposal_doc.id)},
-            queue="work_queue",
+            queue=settings.REORGANIZE_QUEUE,
         )
     except OperationalError:
         _Run(user, proposal_doc).fail(RUN_FAILED)
