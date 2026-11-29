@@ -1814,6 +1814,10 @@ body.NB-dark .NB-modal select,
     background-color: #777C70;
 }
 
+.NB-dark .NB-classifier-hidden-text-pro-note {
+    color: #E09A3E;
+}
+
 .NB-dark .NB-classifiers .NB-classifier label b {
     color: rgba(255, 255, 255, 0.4);
 }
