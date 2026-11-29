@@ -8,7 +8,6 @@ from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
-from django.db import transaction
 from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_POST
 
@@ -565,13 +564,13 @@ def _manager_membership(request):
 
 
 def _team_folder(membership, folder_id):
-    """views.py: the team folder a site request names, or the team's top level folder, made the first time it is
-    needed, when it names none. None when the team has no such folder."""
+    """views.py: (folder, None) for the team folder a site request names, where folder is None when it names none:
+    the change reads that as the team's top level folder once it holds the team row lock and has checked the change
+    may be made (apps/team/sites.py). (None, "not_found") when the team has no such folder."""
     if folder_id is None:
-        with transaction.atomic():
-            team = membership.team.lock()
-            return TeamFolder.root_of(team)
-    return TeamFolder.objects.filter(pk=folder_id, team_id=membership.team_id).first()
+        return None, None
+    folder = TeamFolder.objects.filter(pk=folder_id, team_id=membership.team_id).first()
+    return (folder, None) if folder else (None, "not_found")
 
 
 def _site_from(post, user):
@@ -736,9 +735,9 @@ def add_site(request):
     feed, reason = _site_from(request.POST, membership.user)
     if reason:
         return folder_failure(reason)
-    team_folder = _team_folder(membership, _folder_id(request.POST.get("folder_id")))
-    if not team_folder:
-        return folder_failure("not_found")
+    team_folder, reason = _team_folder(membership, _folder_id(request.POST.get("folder_id")))
+    if reason:
+        return folder_failure(reason)
     reason = add_team_site(membership, team_folder, feed)
     if reason:
         return folder_failure(reason, team_id=membership.team_id)
@@ -752,9 +751,9 @@ def remove_site(request):
     membership, refusal = _manager_membership(request)
     if refusal:
         return refusal
-    team_folder = _team_folder(membership, _folder_id(request.POST.get("folder_id")))
+    team_folder, reason = _team_folder(membership, _folder_id(request.POST.get("folder_id")))
     feed = Feed.get_by_id(int(request.POST["feed_id"]))
-    if not team_folder or not feed:
+    if reason or not feed:
         return folder_failure("not_found")
     reason = remove_team_site(membership, team_folder, feed)
     if reason:
@@ -770,10 +769,10 @@ def move_site(request):
     membership, refusal = _manager_membership(request)
     if refusal:
         return refusal
-    from_folder = _team_folder(membership, _folder_id(request.POST.get("from_folder_id")))
-    to_folder = _team_folder(membership, _folder_id(request.POST.get("to_folder_id")))
+    from_folder, from_reason = _team_folder(membership, _folder_id(request.POST.get("from_folder_id")))
+    to_folder, to_reason = _team_folder(membership, _folder_id(request.POST.get("to_folder_id")))
     feed = Feed.get_by_id(int(request.POST["feed_id"]))
-    if not from_folder or not to_folder or not feed:
+    if from_reason or to_reason or not feed:
         return folder_failure("not_found")
     reason = move_team_site(membership, from_folder, to_folder, feed)
     if reason:

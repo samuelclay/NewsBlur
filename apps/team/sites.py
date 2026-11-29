@@ -34,6 +34,10 @@ from apps.team.models import (
 from utils import json_functions as json
 from utils.languages import localized_number
 
+# sites.py: how many sites one recount task takes (sites_left), so each task ends well inside
+# CELERY_TASK_TIME_LIMIT however many sites a change ends.
+RECOUNT_BATCH_SIZE = 100
+
 
 def site_limit():
     return Profile.PRO_FEED_LIMIT
@@ -166,25 +170,33 @@ def lock_folder_change(member):
 
 
 def _locked_folder_change(member, *team_folders):
-    """lock_folder_change, refused with not_found when a folder is not one of the team's."""
+    """lock_folder_change, refused with not_found when a folder is not one of the team's. A folder given as None is
+    the team's top level folder, which the change reads under the lock."""
     team, seat, reason = lock_folder_change(member)
     if reason:
         return None, None, reason
-    folder_ids = {team_folder.pk for team_folder in team_folders}
+    folder_ids = {team_folder.pk for team_folder in team_folders if team_folder}
     if TeamFolder.objects.filter(pk__in=folder_ids, team_id=team.pk).count() != len(folder_ids):
         return None, None, "not_found"
     return team, seat, None
 
 
+def _top_level_folder(team):
+    """The team's top level folder, or None while the team has none. Of the site changes here only a site going in
+    makes it (TeamFolder.root_of), so a refused change, or one that finds nothing to do, writes nothing."""
+    return TeamFolder.objects.filter(team_id=team.pk, parent=None).first()
+
+
 def add_team_site(member, team_folder, feed):
-    """Put a site in a team folder, as the team's owner or a manager (member is the actor's TeamMember seat). Returns
-    a failure reason, or None once the site is in the folder.
+    """Put a site in a team folder, or in the team's top level folder when team_folder is None, as the team's owner or
+    a manager (member is the actor's TeamMember seat). Returns a failure reason, or None once the site is in the
+    folder. The top level folder is made the first time a site goes in it, once the change is allowed.
 
     The team's owner then follows the site, as the team: their subscription is made or unmuted, since the team is
     being asked to read it, and is filed in none of the owner's own folders and posted nowhere on their profile. A
     site anyone on the team already follows takes none of the team's shared room (TeamSites). Once the change
-    commits, what UserSubscription.add_subscription does for a new subscription is done once for the owner, and
-    everyone who sees the folder is told to reload their feed list."""
+    commits, everyone who sees the folder is told to reload their feed list, and then what
+    UserSubscription.add_subscription does for a new subscription is done once for the owner."""
     reason = personal_site_reason(feed)
     if reason:
         return reason
@@ -195,10 +207,12 @@ def add_team_site(member, team_folder, feed):
         team, seat, reason = _locked_folder_change(member, team_folder)
         if reason:
             return reason
-        if TeamFeed.objects.filter(team_folder_id=team_folder.pk, feed=feed).exists():
+        team_folder = team_folder or _top_level_folder(team)
+        if team_folder and TeamFeed.objects.filter(team_folder_id=team_folder.pk, feed=feed).exists():
             return None
         if not TeamSites(team.pk).fitting([feed.pk]):
             return "site_limit"
+        team_folder = team_folder or TeamFolder.root_of(team)
         TeamFeed.objects.create(team=team, team_folder_id=team_folder.pk, feed=feed, added_by=seat.user)
         subscription, created = UserSubscription.objects.get_or_create(
             user_id=team.owner_id, feed=feed, defaults={"active": True, "needs_unread_recalc": True}
@@ -229,26 +243,34 @@ def add_team_site(member, team_folder, feed):
 
 
 def _site_added(feed, owner_id, subscription_created, subscription_started, allow_skip_resync, usernames):
-    """The rest of UserSubscription.add_subscription, for the owner's subscription to a new team site: fetched if
-    stale, counted as trending, set up for premium subscribers, recounted, its archive fetched and its stories
-    indexed for the owner's searches. The owner's folders and profile activity are what a team site skips. An owner
-    who already followed the site has had all of it done."""
-    if subscription_started:
-        if feed.last_update < datetime.datetime.utcnow() - datetime.timedelta(days=1):
-            feed = feed.update(verbose=True)
-        if subscription_created:
-            RTrendingSubscription.add_subscription(feed_id=feed.pk)
-        feed.setup_feed_for_premium_subscribers(allow_skip_resync=allow_skip_resync)
-        feed.count_subscribers()
-        if feed.archive_count:
-            feed.schedule_fetch_archive_feed()
-        MUserSearch.schedule_index_feeds_for_search(feed.pk, owner_id)
+    """After the commit of a site joining a team folder: everyone who sees the folder is told to reload first, since
+    the site is the team's whatever the slow work after it does. Then the rest of UserSubscription.add_subscription,
+    for the owner's subscription to a new team site: fetched if stale, counted as trending, set up for premium
+    subscribers, recounted, its archive fetched and its stories indexed for the owner's searches. The owner's folders
+    and profile activity are what a team site skips. An owner who already followed the site has had all of it done.
+    """
     publish_reload(usernames)
+    if not subscription_started:
+        return
+    if feed.last_update < datetime.datetime.utcnow() - datetime.timedelta(days=1):
+        # sites.py: Feed.update returns no feed when the fetch leaves none it can name, so the site is read again by
+        # its id, which follows a merge to the feed that took it over (Feed.get_by_id). A feed that is gone has
+        # nothing left to set up.
+        feed = feed.update(verbose=True) or Feed.get_by_id(feed.pk)
+        if not feed:
+            return
+    if subscription_created:
+        RTrendingSubscription.add_subscription(feed_id=feed.pk)
+    feed.setup_feed_for_premium_subscribers(allow_skip_resync=allow_skip_resync)
+    feed.count_subscribers()
+    if feed.archive_count:
+        feed.schedule_fetch_archive_feed()
+    MUserSearch.schedule_index_feeds_for_search(feed.pk, owner_id)
 
 
 def remove_team_site(member, team_folder, feed):
-    """Take a site out of a team folder, as the team's owner or a manager. Returns a failure reason, or None once the
-    site is out of it.
+    """Take a site out of a team folder, or out of the team's top level folder when team_folder is None, as the team's
+    owner or a manager. Returns a failure reason, or None once the site is out of it.
 
     Once the site is in none of the team's folders, the owner's subscription stays as their own site if one of their
     own folders places it, and ends otherwise: left placed nowhere, cleanup would file it in the owner's top level
@@ -257,6 +279,9 @@ def remove_team_site(member, team_folder, feed):
         team, seat, reason = _locked_folder_change(member, team_folder)
         if reason:
             return reason
+        team_folder = team_folder or _top_level_folder(team)
+        if not team_folder:
+            return "not_found"
         removed, _ = TeamFeed.objects.filter(team_folder_id=team_folder.pk, feed=feed).delete()
         if not removed:
             return "not_found"
@@ -278,14 +303,18 @@ def remove_team_site(member, team_folder, feed):
 
 
 def move_team_site(member, from_folder, to_folder, feed):
-    """Move a site from one team folder to another, as the team's owner or a manager. Returns a failure reason, or
-    None once the site is in to_folder and out of from_folder. A site to_folder already holds is just taken out of
-    from_folder. It stays a team site throughout, so the owner's subscription is left as it is. Everyone who saw
-    either folder is told to reload."""
+    """Move a site from one team folder to another, as the team's owner or a manager, either folder None for the
+    team's top level folder. Returns a failure reason, or None once the site is in to_folder and out of from_folder.
+    A site to_folder already holds is just taken out of from_folder. It stays a team site throughout, so the owner's
+    subscription is left as it is. Everyone who saw either folder is told to reload."""
     with transaction.atomic():
         team, seat, reason = _locked_folder_change(member, from_folder, to_folder)
         if reason:
             return reason
+        top_level = _top_level_folder(team) if None in (from_folder, to_folder) else None
+        from_folder, to_folder = from_folder or top_level, to_folder or top_level
+        if not from_folder or not to_folder:
+            return "not_found"
         team_feed = TeamFeed.objects.filter(team_folder_id=from_folder.pk, feed=feed).first()
         if not team_feed:
             return "not_found"
@@ -331,11 +360,16 @@ def end_unplaced_sites(team, feed_ids):
 
 
 def sites_left(ended_feed_ids, usernames):
-    """After the commit of a change that took sites out of the team's folders: the sites whose owner subscription
-    ended are recounted, and everyone who saw them is told to reload."""
-    for feed in Feed.objects.filter(pk__in=ended_feed_ids):
-        feed.count_subscribers()
+    """After the commit of a change that took sites out of the team's folders: everyone who saw them is told to
+    reload, then the sites whose owner subscription ended are recounted off the web worker, in tasks of at most
+    RECOUNT_BATCH_SIZE sites each (apps/team/tasks.py RecountTeamSites), since deleting a folder can end thousands.
+    """
+    # sites.py: apps/team/tasks.py imports apps/team/grants.py, which imports this module.
+    from apps.team.tasks import RecountTeamSites
+
     publish_reload(usernames)
+    for start in range(0, len(ended_feed_ids), RECOUNT_BATCH_SIZE):
+        RecountTeamSites.delay(feed_ids=list(ended_feed_ids[start : start + RECOUNT_BATCH_SIZE]))
 
 
 def _own_folder_feed_ids(user_id):

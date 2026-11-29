@@ -230,6 +230,21 @@ class Test_TeamSitesOnTheOwnersAccount(TeamSitesMixin, TestCase):
         self.assertNotEqual(response.get("code"), -1)
         self.assertEqual(self.own_folders_of(self.owner), order)
 
+    def test_a_feed_order_missing_team_sites_the_owner_also_files_is_refused(self):
+        # apps/team/test_sites.py: six team sites the owner files in Desk too, more than the five a posted order may
+        # leave out.
+        wards = [self.site("ward-%s" % number) for number in range(6)]
+        self.add_sites(self.city_hall, *wards)
+        filed = [{"Desk": [self.weather.pk] + [ward.pk for ward in wards]}]
+        self.own_folders(self.owner, filed)
+
+        response = self.reader_post(
+            self.owner, "save_feed_order", folders=json.encode([{"Desk": [self.weather.pk]}])
+        )
+
+        self.assertEqual(response.get("code"), -1)
+        self.assertEqual(self.own_folders_of(self.owner), filed)
+
     def test_the_feed_chooser_never_mutes_a_team_site(self):
         brief, tips, desk = self.site("brief"), self.site("tips"), self.site("desk")
         self.team_folder("Legal", audience=[self.rosa], feeds=[brief])

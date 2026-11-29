@@ -80,7 +80,7 @@ from apps.analyzer.models import (
 )
 from apps.notifications.models import MUserFeedNotification
 from apps.profile.models import MCustomStyling, MDashboardRiver, MGiftCode, MRedeemedCode, MReferral, Profile
-from apps.reader.folders import ANY_PARENT, iter_tree_paths, move_folder_path, resolve_folders
+from apps.reader.folders import ANY_PARENT, iter_tree_paths, move_folder_path, resolve_folders, tree_feed_ids
 from apps.reader.forms import FeatureForm, LoginForm, SignupForm
 from apps.reader.metrics import (
     READER_LOAD_PHASE_DURATION,
@@ -5142,12 +5142,17 @@ def save_feed_order(request):
 
         incoming_ids = _feed_ids_in_tree(folders_list)
         # views.py: the sites of a team this person owns are subscribed for the team and placed in the team's folders,
-        # never missing from their own (apps/team/sites.py).
-        subscribed_ids = set(
+        # so one is expected in their own folders only while one of their own folders files it too
+        # (apps/team/sites.py).
+        subscriptions = list(
             UserSubscription.objects.filter(user=request.user)
-            .exclude(owned_team_site(request.user.pk))
-            .values_list("feed_id", flat=True)
+            .annotate(team_site=owned_team_site(request.user.pk))
+            .values_list("feed_id", "team_site")
         )
+        team_site_ids = {feed_id for feed_id, team_site in subscriptions if team_site}
+        if team_site_ids:
+            team_site_ids -= set(tree_feed_ids(json.decode(user_sub_folders.folders)))
+        subscribed_ids = {feed_id for feed_id, _ in subscriptions} - team_site_ids
         missing = subscribed_ids - incoming_ids
         threshold = max(5, int(len(subscribed_ids) * 0.15))
         if subscribed_ids and len(missing) > threshold:

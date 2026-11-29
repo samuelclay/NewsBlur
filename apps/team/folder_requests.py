@@ -8,7 +8,6 @@ call (apps/team/folder_edits.py, apps/team/sites.py), so it reaches every teamma
 moves between someone's own folders and the team's, the team's top level folder is renamed only as the team, and none
 of a person's own top level folders takes the title the team's has for them."""
 
-from django.db import transaction
 from django.utils.translation import gettext, gettext_lazy
 
 from apps.reader.folders import ANY_PARENT, names_own_folder, resolve_folders
@@ -155,13 +154,16 @@ class TeamFolderRequest:
             .first()
         )
 
-    def _folder(self, seat, entry):
-        """The TeamFolder of a team_folders entry. The team's top level folder is made the first time it is needed,
-        as the team dialog makes it (apps/team/views.py _team_folder)."""
+    def _folder(self, entry):
+        """(the TeamFolder of a team_folders entry, None), or (None, "not_found") when the team has no such folder.
+        The TeamFolder is None for the team's top level folder while the team has none: the change reads that as its
+        top level folder once it holds the team row lock and has checked the change may be made, and makes it the
+        first time a site or folder goes in it (apps/team/sites.py, apps/team/folder_edits.py), as the team dialog
+        leaves it to the change (apps/team/views.py _team_folder)."""
         if entry["id"] is None:
-            with transaction.atomic():
-                return TeamFolder.root_of(seat.team.lock())
-        return TeamFolder.objects.filter(pk=entry["id"], team_id=self.team.team_id).first()
+            return None, None
+        folder = TeamFolder.objects.filter(pk=entry["id"], team_id=self.team.team_id).first()
+        return (folder, None) if folder else (None, "not_found")
 
     def _change(self, change):
         """Make a change with the person's seat, as change(seat), and answer with its failure, if any."""
@@ -171,23 +173,26 @@ class TeamFolderRequest:
 
     def _site(self, seat, entry, feed, change):
         """change(seat, team_folder, feed) for one site in one team folder."""
-        team_folder = self._folder(seat, entry)
-        if not team_folder or not feed:
+        team_folder, reason = self._folder(entry)
+        if reason or not feed:
             return "not_found"
         return change(seat, team_folder, feed)
 
     def _folder_named(self, seat, parent_entry, title):
         """The team folder titled title inside parent_entry's, made when there is none yet, so a request sent again
         files its sites in the same folder: (folder, None) or (None, failure reason)."""
-        parent = self._folder(seat, parent_entry)
-        if not parent:
-            return None, "not_found"
-        existing = TeamFolder.objects.filter(
-            team_id=self.team.team_id, parent_id=parent.pk, title__iexact=(title or "").strip()
-        ).first()
+        parent, reason = self._folder(parent_entry)
+        if reason:
+            return None, reason
+        parent = parent or TeamFolder.objects.filter(team_id=self.team.team_id, parent=None).first()
+        existing = parent and (
+            TeamFolder.objects.filter(
+                team_id=self.team.team_id, parent_id=parent.pk, title__iexact=(title or "").strip()
+            ).first()
+        )
         if existing:
             return existing, None
-        return create_team_folder(seat, parent.pk, title)
+        return create_team_folder(seat, parent.pk if parent else None, title)
 
     def create_folder(self, parent_entry, title):
         def change(seat):
@@ -214,8 +219,7 @@ class TeamFolderRequest:
             if new_folder:
                 folder, reason = self._folder_named(seat, entry, new_folder)
             else:
-                folder = self._folder(seat, entry)
-                reason = None if folder else "not_found"
+                folder, reason = self._folder(entry)
             if reason:
                 return reason
             reasons.extend(add_team_site(seat, folder, feed) for feed in feeds)
@@ -244,17 +248,13 @@ class TeamFolderRequest:
             if new_folder:
                 to_folder, reason = self._folder_named(seat, to_entry, new_folder)
             else:
-                to_folder = self._folder(seat, to_entry)
-                reason = None if to_folder else "not_found"
+                to_folder, reason = self._folder(to_entry)
             for feed, from_entry in moves:
                 if reason:
                     break
-                from_folder = self._folder(seat, from_entry)
-                reason = (
-                    move_team_site(seat, from_folder, to_folder, feed)
-                    if feed and from_folder
-                    else "not_found"
-                )
+                from_folder, reason = self._folder(from_entry)
+                if not reason:
+                    reason = move_team_site(seat, from_folder, to_folder, feed) if feed else "not_found"
             return reason
 
         return self._change(change)

@@ -3,14 +3,21 @@ and delete team folders, add, remove and move their sites, and choose who gets e
 and its icon. Members read the folders they see and change nothing. Every change reaches the feed list of everyone
 who saw the folder before it or sees it after, and nobody else is told to reload."""
 
+import threading
+
 from django.contrib.auth.models import User
+from django.db import connection
 from django.test import TestCase, TransactionTestCase
 
 from apps.profile.models import Profile
+from apps.reader import models as reader_models
+from apps.reader import views as reader_views
 from apps.reader.models import UserSubscription
 from apps.rss_feeds import models as rss_feeds_models
 from apps.rss_feeds.models import Feed
+from apps.team import sites
 from apps.team import views as team_views
+from apps.team.folder_edits import FAILURE_MESSAGES
 from apps.team.models import (
     Team,
     TeamActivity,
@@ -19,6 +26,7 @@ from apps.team.models import (
     TeamFolderMember,
     TeamMember,
 )
+from apps.team.tasks import RecountTeamSites
 from apps.team.test_sites import TeamSitesMixin
 from utils import json_functions as json
 
@@ -141,6 +149,24 @@ class Test_TeamFolderEditRoles(TeamFolderEditsMixin, TestCase):
 
         self.assertEqual(self.folder_state(), before)
         self.assertIn("City Hall", self.listed(self.owner))
+
+    def test_a_site_change_naming_no_folder_makes_the_top_level_folder_only_once_it_is_allowed(self):
+        TeamFolder.objects.filter(team=self.team).delete()
+        courts = self.site("courts")
+        before = self.folder_state()
+
+        # apps/team/test_folder_edits.py: a team without its top level folder has no site in it to take out.
+        for change in ("remove_site", "move_site"):
+            with self.subTest(change=change):
+                self.assertEqual(self.edit(self.marta, change, feed_id=self.city.pk)["reason"], "not_found")
+        self.assertEqual(self.folder_state(), before)
+
+        self.lapse(self.owner)
+        lapsed = self.folder_state()
+        for change, feed in (("add_site", courts), ("remove_site", self.city), ("move_site", self.city)):
+            with self.subTest(change=change, team="lapsed"):
+                self.assertEqual(self.edit(self.owner, change, feed_id=feed.pk)["reason"], "team_inactive")
+        self.assertEqual(self.folder_state(), lapsed)
 
 
 class Test_TeamFolderEdits(TeamFolderEditsMixin, TestCase):
@@ -296,6 +322,62 @@ class Test_TeamFolderEdits(TeamFolderEditsMixin, TestCase):
                 )
             ],
         )
+
+    def test_deleting_a_folder_tells_everyone_at_once_and_recounts_its_sites_later_in_batches(self):
+        self.patch(sites, "RECOUNT_BATCH_SIZE", new=2)
+        wards = [self.site("ward-%s" % number) for number in range(4)]
+        self.add_sites(self.city_hall, *wards)
+        ended_ids = sorted([self.city.pk] + [ward.pk for ward in wards])
+        queued = self.patch(RecountTeamSites, "delay")
+        self.reloaded()
+
+        def subscriber_counts():
+            return set(Feed.objects.filter(pk__in=ended_ids).values_list("num_subscribers", flat=True))
+
+        self.assertEqual(self.edit(self.marta, "delete", folder_id=self.city_hall.pk)["code"], 1)
+
+        self.assertEqual(self.reloaded(), {"owner", "marta", "rosa", "tomas"})
+        self.assertEqual(subscriber_counts(), {20})
+        batches = [call.kwargs["feed_ids"] for call in queued.call_args_list]
+        self.assertEqual(sorted(feed_id for batch in batches for feed_id in batch), ended_ids)
+        self.assertLessEqual(max(len(batch) for batch in batches), 2)
+
+        for batch in batches:
+            RecountTeamSites.apply(kwargs=dict(feed_ids=batch)).get()
+
+        self.assertEqual(subscriber_counts(), {0})
+
+    def test_everyone_is_told_of_a_site_added_whatever_its_first_fetch_does(self):
+        def finds_no_feed(feed, **kwargs):
+            return None
+
+        def leaves_no_feed(feed, **kwargs):
+            Feed.objects.filter(pk=feed.pk).delete()
+            return None
+
+        def times_out(feed, **kwargs):
+            raise TimeoutError("The site took too long to answer.")
+
+        update = self.patch(Feed, "update", autospec=True)
+        for fetch in (finds_no_feed, leaves_no_feed, times_out):
+            with self.subTest(fetch=fetch.__name__):
+                site = self.site(fetch.__name__)
+                # apps/team/test_folder_edits.py: a site last fetched days ago is fetched as it joins the team.
+                Feed.objects.filter(pk=site.pk).update(last_update=self.now - self.days(2))
+                update.side_effect = fetch
+                self.reloaded()
+
+                if fetch is times_out:
+                    with self.assertRaises(TimeoutError):
+                        self.edit(self.marta, "add_site", folder_id=self.city_hall.pk, feed_id=site.pk)
+                else:
+                    response = self.edit(self.marta, "add_site", folder_id=self.city_hall.pk, feed_id=site.pk)
+                    self.assertEqual(response["code"], 1)
+
+                self.assertEqual(self.reloaded(), {"owner", "marta", "rosa", "tomas"})
+        # apps/team/test_folder_edits.py: a site still there after a fetch that named no feed is set up as the
+        # team's all the same, down to its subscriber count.
+        self.assertEqual(Feed.objects.get(feed_title="finds_no_feed").num_subscribers, 1)
 
     def test_a_site_moves_between_folders_and_stays_the_teams(self):
         ports = self.team_folder("Ports", feeds=[self.harbor])
@@ -667,3 +749,71 @@ class Test_TeamFoldersAtOnce(TeamFolderEditsMixin, TransactionTestCase):
 
         self.assertEqual(response["reason"], "not_allowed")
         self.assertFalse(TeamFolder.objects.filter(title="Courts").exists())
+
+    def test_a_manager_made_a_member_while_adding_to_a_new_teams_top_level_folder_makes_nothing(self):
+        TeamFolder.objects.filter(team=self.team).delete()
+        Team.bump_folders_version(self.team.pk)
+        courts = self.site("courts")
+        client = self.client_for(self.marta)
+        before = self.folder_state()
+
+        def demote():
+            TeamMember.objects.filter(user=self.marta).update(role=TeamMember.ROLE_MEMBER)
+
+        # apps/team/test_folder_edits.py: the personal endpoint, naming the team's top level folder by its title.
+        _, response = self.while_held(
+            self.team.lock,
+            lambda: json.decode(
+                client.post("/reader/add_feeds", {"feed_ids": [courts.pk], "folder": ROOT}).content
+            ),
+            demote,
+        )
+
+        self.assertEqual((response["code"], response["message"]), (-1, str(FAILURE_MESSAGES["not_allowed"])))
+        self.assertEqual(self.folder_state(), before)
+
+    def in_another_request(self, request):
+        """apps/team/test_folder_edits.py: request runs in a second thread, which is given a second to finish.
+        Returns a function that waits for it and returns what it answered."""
+        answers = []
+
+        def run():
+            try:
+                answers.append(request())
+            finally:
+                connection.close()
+
+        thread = threading.Thread(target=run)
+        thread.start()
+        thread.join(timeout=1)
+
+        def answer():
+            thread.join(timeout=10)
+            return answers[0]
+
+        return answer
+
+    def test_an_owner_filing_a_team_site_as_a_manager_takes_it_out_of_the_team_keeps_it(self):
+        # apps/team/test_folder_edits.py: the test sites' hosts don't resolve.
+        self.patch(reader_views, "validate_public_url")
+        self.patch(rss_feeds_models, "validate_public_url")
+        removal = self.request(self.marta, "remove_site", folder_id=self.root.pk, feed_id=self.harbor.pk)
+        file_in_folder = reader_models.add_object_to_folder
+        removals = []
+
+        def filed_as_the_manager_removes_it(*args):
+            # apps/team/test_folder_edits.py: marta takes harbor out of its one team folder just as the owner's
+            # add files it in their own Desk.
+            removals.append(self.in_another_request(removal))
+            return file_in_folder(*args)
+
+        self.patch(reader_models, "add_object_to_folder", side_effect=filed_as_the_manager_removes_it)
+        added = self.client_for(self.owner).post(
+            "/reader/add_url", {"url": self.harbor.feed_address, "folder": "Desk", "skip_fetch": "true"}
+        )
+        removed = removals[0]()
+
+        self.assertEqual((json.decode(added.content)["code"], removed["code"]), (1, 1))
+        self.assertFalse(TeamFeed.objects.filter(feed=self.harbor).exists())
+        self.assertEqual(self.own_folders_of(self.owner), [{"Desk": [self.weather.pk, self.harbor.pk]}])
+        self.assertEqual(self.subscribed(self.owner).get(self.harbor.pk), True)

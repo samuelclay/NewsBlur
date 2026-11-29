@@ -1073,24 +1073,26 @@ class UserSubscription(models.Model):
                 if activate:
                     us.active = True
                     us.save()
+                # models.py: filed in the transaction that holds the team row lock, so a manager taking a team site
+                # out of the team's last folder that holds it (apps/team/sites.py end_unplaced_sites) either sees
+                # it filed here and keeps the subscription, or ends it first and this makes it again.
+                user_sub_folders_object, created = UserSubscriptionFolders.objects.get_or_create(
+                    user=user, defaults={"folders": "[]"}
+                )
+                if created:
+                    user_sub_folders = []
+                else:
+                    user_sub_folders = json.decode(user_sub_folders_object.folders)
+                # models.py: a folder named by its title is one of the person's own, never their team's
+                # (apps/reader/folders.py).
+                folder = folder_trees.own_folder_leaf(user, user_sub_folders, folder)
+                user_sub_folders = add_object_to_folder(feed.pk, folder, user_sub_folders)
+                user_sub_folders_object.folders = json.encode(user_sub_folders)
+                user_sub_folders_object.save()
             code = 1
             message = ""
 
         if us:
-            user_sub_folders_object, created = UserSubscriptionFolders.objects.get_or_create(
-                user=user, defaults={"folders": "[]"}
-            )
-            if created:
-                user_sub_folders = []
-            else:
-                user_sub_folders = json.decode(user_sub_folders_object.folders)
-            # models.py: a folder named by its title is one of the person's own, never their team's
-            # (apps/reader/folders.py).
-            folder = folder_trees.own_folder_leaf(user, user_sub_folders, folder)
-            user_sub_folders = add_object_to_folder(feed.pk, folder, user_sub_folders)
-            user_sub_folders_object.folders = json.encode(user_sub_folders)
-            user_sub_folders_object.save()
-
             if not skip_fetch and feed.last_update < datetime.datetime.utcnow() - datetime.timedelta(days=1):
                 feed = feed.update(verbose=True)
 

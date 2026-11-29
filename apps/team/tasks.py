@@ -1,5 +1,6 @@
-"""Team tasks: invite emails, what joining does to a teammate's own plan, handing a team to a new owner, and the hourly
-upkeep of teammates' Premium Pro (apps/team/grants.py)."""
+"""Team tasks: invite emails, what joining does to a teammate's own plan, handing a team to a new owner, the hourly
+upkeep of teammates' Premium Pro (apps/team/grants.py), and the work a change to the team's folders leaves for after
+its commit."""
 
 import datetime
 
@@ -9,6 +10,7 @@ from django.db import transaction
 from apps.profile.models import Profile
 from apps.profile.tasks import EmailStaffNotification
 from apps.reader.folders import move_folder_path
+from apps.rss_feeds.models import Feed
 from apps.team.grants import (
     deactivate_team,
     own_subscription,
@@ -242,3 +244,17 @@ def TeamProGrants():
 def MoveTeamFolderPaths(moves):
     for user_id, old_path, new_path in moves:
         move_folder_path(user_id, old_path, new_path)
+
+
+# tasks.py: queued once a change that took sites out of the team's folders commits (apps/team/sites.py sites_left),
+# one task for each batch of the sites whose owner subscription ended, so a big folder's recounts stay off the web
+# worker. Counting a site again is harmless, so a retry repeats the whole batch, and a site deleted since is skipped.
+@app.task(
+    name="team-recount-sites",
+    autoretry_for=(Exception,),
+    retry_backoff=60,
+    retry_kwargs={"max_retries": 3},
+)
+def RecountTeamSites(feed_ids):
+    for feed in Feed.objects.filter(pk__in=feed_ids):
+        feed.count_subscribers()
