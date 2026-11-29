@@ -1,3 +1,4 @@
+import datetime
 from unittest.mock import MagicMock, patch
 from uuid import uuid4
 
@@ -9,7 +10,8 @@ from django.test import RequestFactory, SimpleTestCase, TestCase, TransactionTes
 from django.test.client import Client
 from django.urls import resolve, reverse
 
-from apps.reader.models import RUserStory, UserSubscription, UserSubscriptionFolders
+from apps.profile.models import Profile
+from apps.reader.models import RUserStory, RUserUnreadStory, UserSubscription, UserSubscriptionFolders
 from apps.rss_feeds.models import Feed
 from utils import json_functions as json
 
@@ -693,6 +695,14 @@ class Test_Reader(TransactionTestCase):
 class Test_StoryReadStatus(SimpleTestCase):
     def setUp(self):
         self.user = User(pk=-uuid4().int, username=f"read-status-{uuid4().hex}")
+        self.user.profile = Profile(user=self.user)
+        self.subscriptions = []
+        for lookup in (
+            patch.object(User.objects, "get", return_value=self.user),
+            patch.object(UserSubscription, "subs_for_feeds", return_value=self.subscriptions),
+        ):
+            lookup.start()
+            self.addCleanup(lookup.stop)
         pool = redis.ConnectionPool(**dict(settings.REDIS_STORY_HASH_POOL.connection_kwargs, db=10))
         self.r = redis.Redis(connection_pool=pool)
         self.addCleanup(self.r.delete, f"RS:{self.user.pk}", f"RS:{self.user.pk}:1", f"lRS:{self.user.pk}")
@@ -724,7 +734,36 @@ class Test_StoryReadStatus(SimpleTestCase):
         with self.assertRaises(Http404):
             view(request)
 
-    def test_read_notifications_follow_the_marker_commit(self):
+    def test_feed_cutoffs_and_manual_unread_are_preserved_while_saved_stories_use_explicit_marks(self):
+        url = reverse("story-read-status")
+        view = resolve(url).func
+        story_hash = f"1:{uuid4().hex[:6]}"
+        now = datetime.datetime.now()
+        story_date = now - datetime.timedelta(days=20)
+        subscription = UserSubscription(
+            user=self.user, feed_id=1, mark_read_date=now - datetime.timedelta(days=30)
+        )
+        self.subscriptions.append(subscription)
+        self.r.zadd("zF:1", {story_hash: story_date.timestamp()})
+        self.addCleanup(self.r.zrem, "zF:1", story_hash)
+        self.addCleanup(self.r.delete, f"uU:{self.user.pk}", f"uU:{self.user.pk}:1")
+
+        def read_status(**params):
+            request = RequestFactory().get(url, {"story_hash": story_hash, **params})
+            request.user = self.user
+            return json.decode(view(request).content)["read_status"]
+
+        with self.settings(REDIS_STORY_HASH_POOL=self.r.connection_pool, DAYS_OF_UNREAD_FREE=14):
+            self.assertEqual(read_status(), 1)
+            self.assertEqual(read_status(read_context="explicit"), 0)
+            self.r.zadd("zF:1", {story_hash: (now - datetime.timedelta(days=3)).timestamp()})
+            self.assertEqual(read_status(), 0)
+            subscription.mark_read_date = now - datetime.timedelta(days=1)
+            self.assertEqual(read_status(), 1)
+            RUserUnreadStory.mark_unread(self.user.pk, story_hash, story_date, r=self.r)
+            self.assertEqual(read_status(), 0)
+
+    def test_legacy_read_echoes_and_overlapping_unread_precede_one_postcommit_invalidation(self):
         hashes = ["1:abc123", "1:def456"]
         ps = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
         subscriber = ps.pubsub()
@@ -734,20 +773,25 @@ class Test_StoryReadStatus(SimpleTestCase):
         markers = self.r.pipeline()
         commit = markers.execute
 
-        def check_then_commit():
-            self.assertIsNone(subscriber.get_message())
+        def overlap_then_commit():
+            for story_hash in hashes:
+                self.assertEqual(subscriber.get_message(timeout=1)["data"], f"story:read:{story_hash}")
+            RUserStory.mark_unread(self.user.pk, 1, hashes[0], r=self.r, username=self.user.username, ps=ps)
+            self.assertEqual(subscriber.get_message(timeout=1)["data"], f"story:unread:{hashes[0]}")
+            self.assertFalse(self.r.sismember(f"RS:{self.user.pk}", hashes[0]))
             return commit()
 
         with patch.object(self.r, "pipeline", return_value=markers), patch.object(
-            markers, "execute", side_effect=check_then_commit
+            markers, "execute", side_effect=overlap_then_commit
         ):
             RUserStory.mark_story_hashes_read(self.user.pk, hashes, self.user.username, r=self.r, s=self.r)
+        self.assertEqual(subscriber.get_message(timeout=1)["data"], "story:invalidate:" + ",".join(hashes))
+        for story_hash in hashes:
+            self.assertTrue(self.r.sismember(f"RS:{self.user.pk}", story_hash))
         direct_hash = "1:123abc"
         RUserStory.mark_read(self.user.pk, 1, direct_hash, r=self.r, username=self.user.username, ps=ps)
-        for story_hash in hashes + [direct_hash]:
-            message = subscriber.get_message(timeout=2)
-            self.assertEqual(message["data"], f"story:read:{story_hash}")
-            self.assertTrue(self.r.sismember(f"RS:{self.user.pk}", story_hash))
+        self.assertEqual(subscriber.get_message(timeout=1)["data"], f"story:read:{direct_hash}")
+        self.assertTrue(self.r.sismember(f"RS:{self.user.pk}", direct_hash))
 
 
 class Test_TrimUserReadStories(TestCase):

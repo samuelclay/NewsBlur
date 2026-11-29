@@ -3442,16 +3442,20 @@ def unread_story_hashes(request):
 @require_GET
 @json.json_view
 def story_read_status(request):
-    """Read back an explicit mark after conflicting socket and HTTP results."""
+    """Read back the status used by the story's originating view."""
     story_hash = request.GET.get("story_hash", "")
-    match = MStory.RE_STORY_HASH.fullmatch(story_hash)
-    if not match:
+    if not MStory.RE_STORY_HASH.fullmatch(story_hash):
         raise Http404
-    r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
-    pipeline = r.pipeline()
-    pipeline.sismember(f"RS:{request.user.pk}", story_hash)
-    pipeline.sismember(f"RS:{request.user.pk}:{match.group(1)}", story_hash)
-    return dict(story_hash=story_hash, read_status=int(any(pipeline.execute())))
+    if request.GET.get("read_context") == "explicit":
+        # views.py: Saved Stories and other explicit-only lists ignore subscription cutoffs.
+        r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        read = r.sismember(f"RS:{request.user.pk}", story_hash)
+    else:
+        unread = UserSubscription.unread_story_hashes_for_story_hashes(
+            request.user.pk, [story_hash], include_unsubscribed=True
+        )
+        read = not unread
+    return dict(story_hash=story_hash, read_status=int(read))
 
 
 @ajax_login_required

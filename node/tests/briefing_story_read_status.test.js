@@ -168,6 +168,86 @@ const abort = request => request.error({ status: 0 }, 'abort', 'abort');
 const reject = request => request.success({ code: -1, message: 'Too old' });
 const accept = request => request.success({ code: 1 });
 
+for (const [failure, fail_lookup] of [
+    ['timed out', lookup => lookup.error({ status: 0 }, 'timeout', 'timeout')],
+    ['returned no status', lookup => lookup.success({})],
+    ['returned an invalid status', lookup => lookup.success({ story_hash: lookup.data.story_hash, read_status: 2 })],
+    ['returned the wrong hash', lookup => lookup.success({ story_hash: '1:ffffff', read_status: 0 })],
+]) {
+    test('a rejected unread restores its message and count when the lookup ' + failure, () => {
+        const { assets, stories, dashboard, feed, requests, rebuild, notify } = briefing_reader();
+        const story = stories.at(0);
+        assets.get_feed = id => id === story.get('story_feed_id') ? feed : undefined;
+        story.toggle_read_status();
+        const displayed = rebuild();
+        let message;
+        displayed.on('change:read_status', (model, status, options) => { message = options.message; });
+        notify('unread');
+        reject(requests.at(-1));
+        fail_lookup(requests.at(-1));
+        assert.equal(displayed.get('read_status'), 1);
+        assert.equal(dashboard.at(0).get('read_status'), 1);
+        assert.equal(feed.get('nt'), 1);
+        assert.equal(message, 'Too old');
+    });
+}
+
+test('a saved story keeps its original read rules after changing views during the request', () => {
+    const { reader, stories, notify, requests } = briefing_reader();
+    reader.flags.starred_view = true;
+    stories.at(0).toggle_read_status();
+    reader.flags.starred_view = false;
+    notify('read');
+    accept(requests.at(-1));
+    assert.equal(requests.at(-1).data.read_context, 'explicit');
+});
+
+test('a postcommit invalidation repairs a precommit lookup and coalesces overlapping notifications', () => {
+    const { assets, reader, stories, dashboard, requests, notify, summary, rebuild } = briefing_reader();
+    const hash = summary.story_hash;
+    const invalidate = () => reader.handle_realtime_update('subscriber', 'story:invalidate:1:absent,' + hash);
+    invalidate();
+    assert.equal(requests.length, 0);
+    stories.at(0).toggle_read_status();
+    notify('read');
+    notify('unread');
+    accept(requests.at(-1));
+    const early = requests.at(-1);
+    assert.equal(early.url, '/reader/story_read_status');
+    early.success({ story_hash: hash, read_status: 0 });
+    assert.equal(assets.pending_unread_requests[hash], undefined);
+    stories.reset([]);
+    invalidate();
+    const committed = requests.at(-1);
+    assert.notEqual(committed, early);
+    const count = requests.length;
+    invalidate();
+    invalidate();
+    assert.equal(requests.length, count);
+    committed.success({ story_hash: hash, read_status: 0 });
+    assert.equal(requests.length, count + 1);
+    requests.at(-1).success({ story_hash: hash, read_status: 1 });
+    assert.equal(dashboard.at(0).get('read_status'), 1);
+    assert.equal(rebuild().get('read_status'), 1);
+    assert.equal(assets.pending_unread_requests[hash], undefined);
+    invalidate();
+    assert.equal(requests.length, count + 1);
+});
+
+test('a late postcommit lookup cannot undo a new local unread', () => {
+    const { reader, stories, requests, notify, summary } = briefing_reader();
+    notify('unread');
+    reader.handle_realtime_update('subscriber', 'story:invalidate:' + summary.story_hash);
+    const committed = requests.at(-1);
+    assert.ok(committed);
+    stories.at(0).toggle_read_status();
+    stories.at(0).toggle_read_status();
+    committed.success({ story_hash: summary.story_hash, read_status: 1 });
+    assert.equal(stories.at(0).get('read_status'), 0);
+    reject(requests.at(-1));
+    assert.equal(stories.at(0).get('read_status'), 1);
+});
+
 for (const [outcome, snapshot, newer, expected] of [
     ['the third unread succeeded', 0, null, 0],
     ['a different device read it', 1, null, 1],

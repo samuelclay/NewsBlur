@@ -7793,11 +7793,16 @@
                     var read_status = story_read_update[1] === 'read' ? 1 : 0;
                     var pending = NEWSBLUR.assets.pending_unread_requests[story_hash];
                     if (pending) {
-                        // reader.js: A read echo can belong to an earlier click. Keep showing the pending unread.
+                        if (pending.confirmed_read != null && pending.confirmed_read !== read_status) {
+                            pending.ambiguous = true;
+                        }
                         pending.confirmed_read = read_status;
-                        read_status = 0;
+                        pending.dirty = true;
+                        if (!pending.passive) read_status = 0;
                     }
                     this.apply_story_read_status(story_hash, read_status);
+                } else if (_.string.startsWith(message, 'story:invalidate:')) {
+                    this.recheck_committed_story_reads(message.slice('story:invalidate:'.length).split(','));
                 } else if (_.string.startsWith(message, 'story:starred') ||
                     _.string.startsWith(message, 'story:unstarred')) {
                     this.update_starred_counts();
@@ -8122,6 +8127,57 @@
             if (!list || list.key != state.key) return indicator.hide();
             indicator.show(this.realtime_visible_new_story_count() + _.size(state.overflow) + _.size(state.refilling),
                 list.oldest_first);
+        },
+
+        recheck_committed_story_reads: function (hashes) {
+            if (!NEWSBLUR.Globals.is_authenticated) return;
+            var assets = NEWSBLUR.assets;
+            var pending = assets.pending_unread_requests;
+            var changed = Object.create(null);
+            _.each(hashes, function (hash) {
+                if (_.has(pending, hash)) {
+                    pending[hash].dirty = true;
+                    pending[hash].ambiguous = true;
+                } else changed[hash] = true;
+            });
+            if (_.isEmpty(changed)) return;
+            // reader.js: An ordinary batch's legacy read echoes have already marked its visible copies read.
+            // Recheck only a hash still displayed or queued as unread, including a finished precommit lookup.
+            function consider(hash, read, context) {
+                if (read || !changed[hash]) return;
+                delete changed[hash];
+                var request = { passive: true, context: context };
+                pending[hash] = request;
+                assets.verify_story_read_status(hash, request, function (status) {
+                    delete pending[hash];
+                    if (status === null) return;
+                    NEWSBLUR.reader.apply_story_read_status(hash, status);
+                    var feed = assets.get_feed(parseInt(hash, 10));
+                    if (feed) feed.force_update_counts();
+                });
+            }
+            function consider_collection(stories, context) {
+                stories.each(function (story) { consider(story.get('story_hash'), story.get('read_status'), context); });
+            }
+            function consider_briefing_story(story) {
+                if (story) consider(story.story_hash, story.read_status, 'explicit');
+            }
+            consider_collection(assets.stories, assets.story_read_context());
+            _.each(NEWSBLUR.app.dashboard_rivers, function (side) {
+                _.each(side.rivers, function (river) {
+                    var stories = river.options.dashboard_stories;
+                    consider_collection(stories, stories.read_context || 'feed');
+                });
+            });
+            _.each(assets.briefing_data && assets.briefing_data.briefings, function (briefing) {
+                consider_briefing_story(briefing.summary_story);
+                _.each(briefing.curated_stories, consider_briefing_story);
+            });
+            var queued = this.realtime_new_stories;
+            if (queued) {
+                _.each(queued.buffered, function (story, hash) { consider(hash, story.read_status, 'feed'); });
+                _.each(queued.overflow, function (timestamp, hash) { consider(hash, queued.read_elsewhere[hash], 'feed'); });
+            }
         },
 
         apply_story_read_status: function (story_hash, read_status, options) {

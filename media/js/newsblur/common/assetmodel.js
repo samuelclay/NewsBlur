@@ -416,13 +416,43 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         $.isFunction(callback) && callback(read);
     },
 
+    story_read_context: function () {
+        var flags = NEWSBLUR.reader.flags;
+        var explicit = flags.starred_view || flags.briefing_view || flags.trending_view || flags.global_blurblogs ||
+            (flags.river_view && this.view_setting(NEWSBLUR.reader.active_feed, 'read_filter') === 'starred');
+        return explicit ? 'explicit' : 'feed';
+    },
+
+    verify_story_read_status: function (story_hash, request, callback) {
+        // assetmodel.js: Only use a snapshot requested after the latest socket notification.
+        var self = this;
+        function reconciled(data) {
+            if (self.pending_unread_requests[story_hash] !== request) return;
+            if (request.dirty) {
+                verify();
+                return;
+            }
+            var valid = data && data.story_hash === story_hash && (data.read_status === 0 || data.read_status === 1);
+            callback(valid ? data.read_status : null);
+        }
+        function verify() {
+            request.dirty = false;
+            var data = { story_hash: story_hash, read_context: request.context };
+            self.make_request('/reader/story_read_status', data, reconciled, reconciled, {
+                request_type: 'GET', ajax_group: 'rapid', retry: false, on_abandon: reconciled
+            });
+        }
+        verify();
+    },
+
     mark_story_as_unread: function (story, callback, restore_read) {
         var story_hash = story.get('story_hash');
 
         if (NEWSBLUR.Globals.is_authenticated) {
             // assetmodel.js: A later read or unread action supersedes this request, even across a story list reset.
             var pending = this.pending_unread_requests;
-            var request = { confirmed_read: null };
+            var context = (story.collection && story.collection.read_context) || this.story_read_context();
+            var request = { confirmed_read: null, context: context };
             var self = this;
             pending[story_hash] = request;
             function is_current() {
@@ -441,23 +471,13 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             }
             function settle(read, error) {
                 if (!is_current()) return;
-                if (request.confirmed_read === null || request.confirmed_read === read) {
+                if (!request.ambiguous && (request.confirmed_read === null || request.confirmed_read === read)) {
                     finish(read, error);
                     return;
                 }
-                // assetmodel.js: Socket echoes carry no action ID. Only use a lookup started after the last echo.
-                function reconciled(data) {
-                    if (!is_current()) return;
-                    if (request.confirmed_read !== null) verify();
-                    else finish(data && data.story_hash === story_hash && data.read_status === 1, error);
-                }
-                function verify() {
-                    request.confirmed_read = null;
-                    self.make_request('/reader/story_read_status', { story_hash: story_hash }, reconciled, reconciled, {
-                        request_type: 'GET', ajax_group: 'rapid', retry: false, on_abandon: reconciled
-                    });
-                }
-                verify();
+                self.verify_story_read_status(story_hash, request, function (status) {
+                    finish(status === null ? read : status, error);
+                });
             }
             function abandon() {
                 finish(request.confirmed_read === 1);
@@ -1235,6 +1255,8 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         };
 
         var pre_callback = function (data) {
+            dashboard_stories.read_context = options.read_filter === 'starred' || feed_id === 'river:global' ||
+                _.string.startsWith(feed_id, 'trending:') ? 'explicit' : 'feed';
             if (data.user_profiles) {
                 self.add_user_profiles(data.user_profiles);
             }
