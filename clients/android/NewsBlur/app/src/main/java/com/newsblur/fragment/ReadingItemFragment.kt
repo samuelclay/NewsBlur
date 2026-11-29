@@ -882,7 +882,7 @@ class ReadingItemFragment :
         story?.let {
             val msg =
                 if (it.read) {
-                    feedUtils.markStoryUnread(it, requireContext())
+                    markStoryUnread(it)
                     getString(R.string.story_unread)
                 } else {
                     (activity as? Reading)?.markStoryAsRead(it) ?: feedUtils.markStoryAsRead(it, requireContext())
@@ -890,6 +890,10 @@ class ReadingItemFragment :
                 }
             if (notifyUser) UIUtils.showSnackBar(binding.root, msg)
         } ?: Log.e(this.javaClass.name, "Error switching null story read state.")
+    }
+
+    private fun markStoryUnread(story: Story) {
+        (activity as? Reading)?.markStoryUnread(story) ?: feedUtils.markStoryUnread(story, requireContext())
     }
 
     private fun targetFeedFolderName(): String =
@@ -2522,7 +2526,7 @@ class ReadingItemFragment :
                 when (action) {
                     "original" -> openBrowser()
                     "text" -> switchSelectedViewMode()
-                    "unread" -> story?.let { feedUtils.markStoryUnread(it, requireContext()) }
+                    "unread" -> story?.let(::markStoryUnread)
                     "save" -> story?.let { feedUtils.setStorySaved(it, true, requireContext(), emptyList(), emptyList()) }
                     "listen" -> listenToStory()
                 }

@@ -4,7 +4,6 @@ import android.view.MenuItem
 import com.newsblur.R
 import com.newsblur.activity.Reading
 import com.newsblur.domain.Story
-import com.newsblur.util.FeedUtils
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.spyk
@@ -17,15 +16,13 @@ class Test_ReaderStoryMenu {
     fun test_menu_applies_the_action_shown_even_if_the_read_timer_fires_before_the_tap() {
         val article = Story().apply { storyHash = "1:article" }
         val reading = mockk<Reading>(relaxed = true)
-        val feeds = mockk<FeedUtils>()
         val fragment = spyk(ReadingItemFragment()).apply {
             story = article
-            feedUtils = feeds
         }
         every { fragment.activity } returns reading
         every { fragment.requireContext() } returns reading
         every { reading.markStoryAsRead(any()) } answers { firstArg<Story>().read = true }
-        every { feeds.markStoryUnread(any(), any()) } answers { firstArg<Story>().read = false }
+        every { reading.markStoryUnread(any()) } answers { firstArg<Story>().read = false }
 
         val markRead = mockk<MenuItem> { every { itemId } returns R.id.menu_mark_story_as_read }
         val markUnread = mockk<MenuItem> { every { itemId } returns R.id.menu_reading_markunread }
