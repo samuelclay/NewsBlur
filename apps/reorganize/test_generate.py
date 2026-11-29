@@ -1042,6 +1042,100 @@ class Test_Batches(GenerateTestCase):
 
         self.assertEqual(self.recorded_costs(), [(100, 10)])
 
+    def test_a_call_that_fails_before_its_answer_is_handed_over_fails_the_run_at_once(self):
+        # A failure between the model's answer and its hand-off has to reach the run, which would
+        # otherwise wait on an answer that never comes, here for the few seconds of real time the
+        # run has left, so a regression fails this test instead of holding the suite.
+        self.set_tree([{"Inbox": self.site_ids[:10]}, {"Sorted": []}])
+        guard = 3
+        readings = itertools.count()
+        sent_at = []
+
+        def clock():
+            # The call is sent with plenty of time, and after that the clock runs in real time.
+            if next(readings) == 0:
+                return 0
+            if not sent_at:
+                sent_at.append(time.monotonic())
+            return self.DEADLINE - guard + (time.monotonic() - sent_at[0])
+
+        started = time.monotonic()
+        with patch.object(LLMCostTracker, "calculate_cost", side_effect=ArithmeticError("no price")):
+            with self.assertRaises(ArithmeticError):
+                generate_proposal(
+                    self.user,
+                    "tidy",
+                    False,
+                    "",
+                    NO_LOCKS,
+                    model_call=FakeModel(assign=self.answer_batches([])),
+                    deadline=self.DEADLINE,
+                    clock=clock,
+                )
+
+        self.assertLess(time.monotonic() - started, guard)
+
+    def test_a_batch_whose_turn_comes_after_the_deadline_is_never_sent(self):
+        # The first four batches go out together and answer at once, and each worker then holds on
+        # its call's usage write. The deadline passes while they hold, so by the time a worker is
+        # free for the fifth batch its time is gone.
+        release, writers = self.held_call()
+        writing = threading.Semaphore(0)
+        four_taken = threading.Event()
+        past_deadline = threading.Event()
+        record_usage = LLMCostTracker.record_usage
+        reports = []
+
+        def held_record_usage(**usage):
+            writers.append(threading.current_thread())
+            writing.release()
+            release.wait(timeout=10)
+            return record_usage(**usage)
+
+        def progress(step, done, total):
+            reports.append((step, done, total))
+            if len([step for step, _, _ in reports if step == "assign"]) == 4:
+                four_taken.set()
+
+        def pass_the_deadline_then_free_the_workers():
+            for _ in range(4):
+                writing.acquire(timeout=10)
+            four_taken.wait(timeout=10)
+            past_deadline.set()
+            release.set()
+
+        held = patch.object(LLMCostTracker, "record_usage", held_record_usage)
+        held.start()
+        self.addCleanup(held.stop)
+        mover = threading.Thread(target=pass_the_deadline_then_free_the_workers, daemon=True)
+        mover.start()
+        self.addCleanup(mover.join, 10)
+        model = FakeModel(assign=self.answer_batches([]))
+
+        result = generate_proposal(
+            self.user,
+            "tidy",
+            False,
+            "",
+            NO_LOCKS,
+            progress=progress,
+            model_call=model,
+            deadline=self.DEADLINE,
+            clock=lambda: self.DEADLINE + 1 if past_deadline.is_set() else 0,
+        )
+        self.wait_for_workers()
+
+        sent = {
+            self.batch_of([digest["id"] for digest in digests_in(call["content"])])
+            for call in model.assign_calls()
+        }
+        self.assertEqual(sent, {0, 1, 2, 3})
+        self.assertEqual(result["code"], generate.READY)
+        self.assertEqual(result["stats"]["skipped_batches"], 1)
+        dones = [done for _, done, _ in reports]
+        self.assertEqual(dones, sorted(dones))
+        self.assertEqual(dones[-1], reports[-1][2])
+
     def test_run_fails_when_more_than_half_the_batches_are_declined(self):
         model = FakeModel(assign=self.answer_batches(["refusal", "refusal", "max_tokens"]))
 

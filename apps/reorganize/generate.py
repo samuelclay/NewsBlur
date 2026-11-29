@@ -97,6 +97,10 @@ ERROR_STOP_REASON = "error"
 # or it had not answered by the deadline. It is never a run's outcome: a run that skips too many
 # batches fails with MODEL_FAILED.
 OUT_OF_TIME = "out_of_time"
+# What a worker of _Run.call_all() tells the run: a call's answer, or the error it raised, and later
+# that the worker is free for another call.
+ANSWERED = "answered"
+FREE = "free"
 # The most a call waits for its answer and the most times it is retried, which it gets while the
 # run has time for them (call_limits). The SDK's own defaults, ten minutes a request and two
 # retries, let one request outlast the task's TIME_LIMIT in apps/reorganize/tasks.py. Five minutes
@@ -545,33 +549,34 @@ class _Run:
         self.output_tokens = 0
         self.cost = 0.0
 
-    def ask(self, index, request, step, limits, answers):
+    def ask(self, index, request, step, limits, messages):
         """Make the call for `request`, a (system, content, schema, effort), in a worker thread.
 
-        Its result goes on `answers` as (index, result, None) the moment the model is back, with its
-        tokens already in the run's sums, and only then is its usage recorded, so however long that
-        write takes, it never holds an answer the run is waiting for. A call that raises puts
-        (index, None, the error) there instead, for call_all() to raise in the run's thread.
+        It puts (ANSWERED, index, result, None) on `messages` the moment the model is back, with its
+        tokens already in the run's sums, and only then records its usage, so however long that write
+        takes, it never holds an answer the run is waiting for. Anything raised before the hand-off
+        puts (ANSWERED, index, None, the error) there instead, for call_all() to raise in the run's
+        thread. call_all() hears separately when the worker is done with the call (_worker_ended).
         """
-        system, content, schema, effort = request
         try:
+            system, content, schema, effort = request
             result = self.model_call(system, content, schema, effort, **limits)
             input_tokens = _token_count(result.get("input_tokens"))
             output_tokens = _token_count(result.get("output_tokens"))
-        # Whatever is raised here has to reach the run's thread, or the run would wait on an answer
-        # that never comes.
+            cost = LLMCostTracker.calculate_cost(ANTHROPIC_MODEL, input_tokens, output_tokens)
+            with self.lock:
+                self.input_tokens += input_tokens
+                self.output_tokens += output_tokens
+                self.cost += cost
+        # Whatever is raised before the hand-off has to reach the run's thread, or the run would wait
+        # on an answer that never comes.
         except BaseException as error:
-            answers.put((index, None, error))
+            messages.put((ANSWERED, index, None, error))
             return
-        cost = LLMCostTracker.calculate_cost(ANTHROPIC_MODEL, input_tokens, output_tokens)
-        with self.lock:
-            self.input_tokens += input_tokens
-            self.output_tokens += output_tokens
-            self.cost += cost
-        answers.put((index, result, None))
+        messages.put((ANSWERED, index, result, None))
         if input_tokens or output_tokens:
-            # utils/llm_costs.py writes this feature's usage to Redis and MongoDB only, with no
-            # Django ORM query, so a worker thread can record it.
+            # utils/llm_costs.py writes this feature's usage to Redis and MongoDB only, with no Django
+            # ORM query, so a worker thread can record it.
             LLMCostTracker.record_usage(
                 provider="anthropic",
                 model=ANTHROPIC_MODEL,
@@ -590,6 +595,10 @@ class _Run:
         None for each one the run's time ran out on: not sent because too little was left, or still
         out at the deadline.
 
+        A request is sent only when a worker is free to start it at once, and a worker still writing
+        an earlier answer's usage is not, so the limits a call is sent with are the ones it starts
+        with. A request whose turn comes once too little time is left for any call is not sent.
+
         The wait for the calls out ends at the deadline, however their requests are going, since the
         timeouts call_limits() gives them bound each read and write of a request but not its whole
         length. Answers already back when the run stops waiting are kept, even one that came back
@@ -603,22 +612,27 @@ class _Run:
         """
         results = [None] * len(requests)
         unsent = deque(enumerate(requests))
+        # The requests sent whose answers have not been taken, and the workers making a call or
+        # writing its usage.
         out = set()
-        answers = queue.SimpleQueue()
+        busy = 0
+        messages = queue.SimpleQueue()
         sending = True
         executor = ThreadPoolExecutor(max_workers=ASSIGN_WORKERS, thread_name_prefix="reorganize-assign")
         try:
             while unsent or out:
-                while sending and unsent and len(out) < ASSIGN_WORKERS:
+                while sending and unsent and busy < ASSIGN_WORKERS:
                     limits = self.limits()
                     if limits is None:
                         # The time left only shrinks, so no later request would fit either.
                         sending = False
                         break
                     index, request = unsent.popleft()
-                    executor.submit(self.ask, index, request, step, limits, answers)
+                    future = executor.submit(self.ask, index, request, step, limits, messages)
+                    future.add_done_callback(partial(_worker_ended, messages, index))
                     out.add(index)
-                if not out:
+                    busy += 1
+                if not out and not (sending and unsent):
                     break
                 # The wait lasts as long as the run's clock says is left, and the clock is read
                 # again after every wake, so a wait never runs past the deadline by that clock.
@@ -627,12 +641,15 @@ class _Run:
                 time_up = time_left is not None and time_left <= 0
                 try:
                     if time_up:
-                        index, result, error = answers.get_nowait()
+                        kind, index, result, error = messages.get_nowait()
                     else:
-                        index, result, error = answers.get(timeout=time_left)
+                        kind, index, result, error = messages.get(timeout=time_left)
                 except queue.Empty:
                     if time_up:
                         break
+                    continue
+                if kind == FREE:
+                    busy -= 1
                     continue
                 out.discard(index)
                 if error is not None:
