@@ -16867,6 +16867,12 @@ a.NB-feed-story-title.NB-listen-highlight {
     display: none;
 }
 
+.NB-classifier-hidden-text-pro-note {
+    margin-top: 4px;
+    font-size: 11px;
+    color: #B26B00;
+}
+
 .NB-classifier-hidden-text-preview {
     margin: 6px 0 8px;
     font-size: 12px;

@@ -1807,6 +1807,13 @@ body.NB-dark .NB-modal select,
     box-shadow: 1px 1px 1px #1f1f21;
 }
 
+/* darkmode.css: An "on" Hide Text pill (reader_classifier.js make_classifier) is lighter
+   here so it stands apart from the dark theme's off pills. */
+.NB-dark .NB-classifiers .NB-classifier.NB-classifier-hidden_text.NB-classifier-like,
+.NB-dark .NB-classifiers .NB-classifier.NB-classifier-hidden_text.NB-classifier-like.NB-classifier-hover-like {
+    background-color: #777C70;
+}
+
 .NB-dark .NB-classifiers .NB-classifier label b {
     color: rgba(255, 255, 255, 0.4);
 }
