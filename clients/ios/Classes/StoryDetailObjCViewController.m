@@ -2894,10 +2894,19 @@
                 decisionHandler(WKNavigationActionPolicyCancel);
                 return;
             }
-            [appDelegate.storiesCollection toggleStoryUnread:self.activeStory];
-            [self setActiveStoryAtIndex:-1];
-            [self refreshHeader];
-            [self refreshSideOptions];
+            NSMutableDictionary *story = self.activeStory;
+            BOOL wasUnread = [appDelegate.storiesCollection isStoryUnread:story];
+            [appDelegate.storiesCollection toggleStoryUnread:story];
+            // StoryPagesObjCViewController.m normally refreshes this snapshot. A retained or unlisted story may need its own update.
+            if (self.activeStory == story) {
+                if ([appDelegate.activeStory[@"story_hash"] isEqual:story[@"story_hash"]]) {
+                    self.activeStory = [appDelegate.activeStory mutableCopy];
+                } else {
+                    story[@"read_status"] = @(wasUnread);
+                }
+                [self refreshHeader];
+                [self refreshSideOptions];
+            }
             [appDelegate.feedDetailViewController reload];
             decisionHandler(WKNavigationActionPolicyCancel);
             return;
