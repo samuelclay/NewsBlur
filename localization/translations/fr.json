@@ -3650,6 +3650,7 @@
   "61752dcda177b3183788a9c1": "Impossible d’ajouter %1$@ flux à %2$@.",
   "61823cd540c68c16b677210e": "Posez des questions sur n’importe quel article et obtenez des réponses grâce au modèle d’IA de votre choix : Claude, GPT, Gemini ou Grok. Obtenez des résumés et les points clés, ou posez des questions complémentaires au fil d’une conversation. Vous pouvez même transcrire des contenus audio et vidéo et poser des questions à leur sujet.",
   "6186abf933e0be0eb8188815": "Nouveaux articles des flux que vous avez consultés récemment",
+  "618792c14172fcef9f236a64": "Ajouter %(site)s à %(folder)s",
   "6188e52e2a128569f6f71111": "Une erreur s’est produite. Veuillez réessayer.",
   "6195d91e4035bb055a1b240d": "Naviguer entre les articles",
   "61971e683de363d184ed2284": "point de terminaison pour lancer la procédure d’authentification OAuth. Utilisez le",

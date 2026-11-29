@@ -85,6 +85,11 @@ _.extend(NEWSBLUR.ReaderOrganizerAI, {
     // picks new sites, which the progress screen needs to know where that step ends.
     SUGGEST_CALLS: 4,
 
+    // The skip reasons of apps/reorganize/plan.py and apply.py that the applied screen counts in a
+    // line of its own for suggested sites (skipped_add_lines). A suggested site skipped for any other
+    // reason is listed with the other changes that couldn't be made.
+    COUNTED_ADD_SKIPS: ['site_limit', 'already_subscribed', 'unavailable', 'locked', 'folder_changed'],
+
     // The least the tab holds while it first loads (show_first_load): about the height of the setup
     // screen a reader without a proposal lands on, in English, so a first open doesn't grow when that
     // screen arrives.
@@ -1857,11 +1862,11 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         }));
     },
 
-    // The run's steps, as apps/reorganize/generate.py reports them: each report says a step has
-    // finished and raises done by one. The folder sketch is skipped at Tidy, and sorting reports
-    // once per batch of sites. When new sites are asked for, finding them reports once and picking
-    // them SUGGEST_CALLS times after sorting, so each step ends a known number of reports before the
-    // last one.
+    // The run's steps, as apps/reorganize/generate.py reports them: each report says work has
+    // finished and raises done, by one or, for a report that covers several, by more. The folder
+    // sketch is skipped at Tidy, and sorting counts once per batch of sites. When new sites are asked
+    // for, finding them counts once and picking them SUGGEST_CALLS times after sorting, so each step
+    // ends a known count before the total.
     progress_steps: function (total) {
         var proposal = this.proposal;
         var site_count = proposal.sites || this.count_sites();
@@ -1875,15 +1880,24 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         if (proposal.level != 'tidy') {
             steps.push({ label: gettext('Sketching folders'), finished_at: 2 });
         }
-        steps.push({ label: gettext('Sorting sites into folders'), finished_at: finished_at(proposal.find_sites ? picking + 2 : 1) });
-        if (proposal.find_sites) {
-            steps.push({ label: gettext('Finding sites to add'), finished_at: finished_at(picking + 1) });
-            steps.push({ label: gettext('Choosing sites for each folder'), finished_at: finished_at(1) });
+        if (!proposal.find_sites) {
+            steps.push({ label: gettext('Sorting sites into folders'), finished_at: finished_at(1) });
+            steps.push({
+                label: proposal.find_dead ? gettext('Checking for dead sites') : gettext('Putting the proposal together'),
+                finished_at: total || Infinity
+            });
+            return steps;
         }
-        steps.push({
-            label: proposal.find_dead ? gettext('Checking for dead sites') : gettext('Putting the proposal together'),
-            finished_at: total || Infinity
-        });
+        // Looking for new sites, the dead site check runs after the last assign batch and before the
+        // "find_sites" report (generate.py), so it shares that report with finding the sites: it
+        // shows as the current step through that stretch and both finish together.
+        steps.push({ label: gettext('Sorting sites into folders'), finished_at: finished_at(picking + 2) });
+        if (proposal.find_dead) {
+            steps.push({ label: gettext('Checking for dead sites'), finished_at: finished_at(picking + 1) });
+        }
+        steps.push({ label: gettext('Finding sites to add'), finished_at: finished_at(picking + 1) });
+        steps.push({ label: gettext('Choosing sites for each folder'), finished_at: finished_at(1) });
+        steps.push({ label: gettext('Putting the proposal together'), finished_at: total || Infinity });
         return steps;
     },
 
@@ -1912,7 +1926,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         var lang = document.documentElement.lang || undefined;
         var review = this.review = {
             proposal_id: proposal.id,
-            data: proposal.proposal || {},
+            data: this.review_data(proposal),
             tree: this.collect_tree(),
             collator: new Intl.Collator(lang, { sensitivity: 'base', numeric: true }),
             moves: [],
@@ -1955,6 +1969,19 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.refresh_review();
         this.update_review_error();
         return $screen;
+    },
+
+    // The proposal as the review works it out. A suggested site the proposal no longer describes is
+    // left out: summary() in apps/reorganize/views.py drops one that was deleted or that subscribing
+    // would now refuse, and an apply skips it as unavailable, so counting it would show a folder
+    // with more sites than its rows.
+    review_data: function (proposal) {
+        var data = proposal.proposal || {};
+        if (!_.isArray(data.adds)) return data;
+        var described = proposal.suggested_feeds || {};
+        return _.extend({}, data, {
+            adds: _.filter(data.adds, function (entry) { return _.isObject(entry) && _.isObject(described[entry.feed_id]); })
+        });
     },
 
     // The reader's folders as NEWSBLUR.ReaderOrganizerAI.Rules reads them, from the client's own
@@ -3430,9 +3457,10 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // How many more sites the reader's plan has room for once this apply has run, or null for no
     // limit: the room the limits say there is now (sites_left in apps/reorganize/usage.py), and one
     // more for each site that is still active and that the apply mutes or unsubscribes from, which
-    // is how apps/reorganize/apply.py counts it.
+    // is how apps/reorganize/apply.py counts it. Null too for a reader who can't apply: the plan
+    // that lets them apply has a limit of its own, so their current one is beside the point.
     suggest_room: function () {
-        var room = this.limits && this.limits.sites_left;
+        var room = this.limits && this.limits.can_apply ? this.limits.sites_left : null;
         if (!_.isNumber(room)) return null;
         var plan = this.review.plan;
         _.each(this.review.dead, function (dead) {
@@ -4702,29 +4730,31 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     },
 
     // What the apply left out (`skipped` in apps/reorganize/plan.py), the suggested sites apart from
-    // every other kind of change, since those are counted by why.
+    // every other kind of change, since those are counted by why. A suggested site skipped for a
+    // reason skipped_add_lines has no line for joins the other changes, where skip_reason explains
+    // it or falls back to its general sentence.
     split_skipped: function (skipped) {
         var adds = (this.proposal.proposal || {}).adds;
         var add_ids = {};
         _.each(_.isArray(adds) ? adds : [], function (entry) {
             if (_.isObject(entry) && _.isString(entry.id)) add_ids[entry.id] = true;
         });
+        var counted = NEWSBLUR.ReaderOrganizerAI.COUNTED_ADD_SKIPS;
         var parts = { adds: [], others: [] };
         _.each(_.isArray(skipped) ? skipped : [], function (item) {
             item = item || {};
-            parts[_.has(add_ids, item.id) ? 'adds' : 'others'].push(item);
+            parts[_.has(add_ids, item.id) && _.contains(counted, item.reason) ? 'adds' : 'others'].push(item);
         });
         return parts;
     },
 
     // The suggested sites an apply couldn't add, one summary line for each reason with how many, so a
     // reader whose plan ran out of room reads that once instead of a line for every site. They follow
-    // the result's lines in the same list (make_applied_screen).
+    // the result's lines in the same list (make_applied_screen). split_skipped sends only the
+    // reasons in COUNTED_ADD_SKIPS here.
     skipped_add_lines: function (skipped) {
-        var counts = { site_limit: 0, already_subscribed: 0, unavailable: 0, locked: 0, gone: 0 };
-        _.each(skipped, function (item) {
-            counts[_.has(counts, item.reason) ? item.reason : 'gone'] += 1;
-        });
+        var counts = _.countBy(skipped, 'reason');
+        _.each(NEWSBLUR.ReaderOrganizerAI.COUNTED_ADD_SKIPS, function (reason) { counts[reason] = counts[reason] || 0; });
         return [
             ['skipped', counts.site_limit, ngettext(
                 "%(count)s suggested site wasn't added because your plan has no room for more sites.",
@@ -4738,9 +4768,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             ['skipped', counts.locked, ngettext(
                 "%(count)s suggested site wasn't added because its folder is locked.",
                 "%(count)s suggested sites weren't added because their folders are locked.", counts.locked)],
-            ['skipped', counts.gone, ngettext(
+            ['skipped', counts.folder_changed, ngettext(
                 "%(count)s suggested site wasn't added because its folder is gone.",
-                "%(count)s suggested sites weren't added because their folders are gone.", counts.gone)]
+                "%(count)s suggested sites weren't added because their folders are gone.", counts.folder_changed)]
         ];
     },
 
@@ -4823,6 +4853,14 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             var site = this.skipped_site_title(dead.feed_id);
             if (action == 'unsubscribe') return [gettext('Unsubscribe from %(site)s'), { site: site }];
             if (action == 'mute') return [gettext('Mute %(site)s'), { site: site }];
+        }
+        // A suggested site the reader doesn't follow is named from what the proposal says of it
+        // (suggested_feeds in apps/reorganize/views.py), when it still says anything.
+        var add = find('adds');
+        var described = add && (proposal.suggested_feeds || {})[add.feed_id];
+        if (_.isObject(described)) {
+            return [gettext('Add %(site)s to %(folder)s'),
+                { site: this.site_title(new Backbone.Model(described)), folder: folder(add.to) }];
         }
         return gettext('One of the proposed changes');
     },

@@ -1313,6 +1313,10 @@ msgid_plural "Add %(count)s story tags"
 msgstr[0] "Thêm %(count)s thẻ bài viết"
 
 #, python-format
+msgid "Add %(site)s to %(folder)s"
+msgstr "Thêm %(site)s vào %(folder)s"
+
+#, python-format
 msgid "Add %(voice)s to rotation"
 msgstr "Thêm %(voice)s vào vòng luân phiên"
 

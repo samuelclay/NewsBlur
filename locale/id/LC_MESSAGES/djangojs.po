@@ -1425,6 +1425,10 @@ msgstr[0] "Tambahkan %(count)s tag artikel"
 msgstr[1] "Tambahkan %(count)s tag artikel"
 
 #, python-format
+msgid "Add %(site)s to %(folder)s"
+msgstr "Tambahkan %(site)s ke %(folder)s"
+
+#, python-format
 msgid "Add %(voice)s to rotation"
 msgstr "Tambahkan %(voice)s ke rotasi"
 

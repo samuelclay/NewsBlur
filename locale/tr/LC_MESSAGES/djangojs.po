@@ -1313,6 +1313,10 @@ msgid_plural "Add %(count)s story tags"
 msgstr[0] "%(count)s haber etiketi ekle"
 
 #, python-format
+msgid "Add %(site)s to %(folder)s"
+msgstr "%(site)s sitesini %(folder)s klasörüne ekle"
+
+#, python-format
 msgid "Add %(voice)s to rotation"
 msgstr "%(voice)s sesini döngüye ekle"
 

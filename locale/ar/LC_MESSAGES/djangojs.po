@@ -1850,6 +1850,10 @@ msgstr[4] "أضف %(count)s وسمًا للقصة"
 msgstr[5] "أضف %(count)s وسم للقصة"
 
 #, python-format
+msgid "Add %(site)s to %(folder)s"
+msgstr "إضافة %(site)s إلى %(folder)s"
+
+#, python-format
 msgid "Add %(voice)s to rotation"
 msgstr "إضافة %(voice)s إلى التناوب"
 

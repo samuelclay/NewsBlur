@@ -1311,6 +1311,10 @@ msgid_plural "Add %(count)s story tags"
 msgstr[0] "เพิ่มแท็กบทความ %(count)s รายการ"
 
 #, python-format
+msgid "Add %(site)s to %(folder)s"
+msgstr "เพิ่ม %(site)s ไปยัง %(folder)s"
+
+#, python-format
 msgid "Add %(voice)s to rotation"
 msgstr "เพิ่ม %(voice)s ในการสลับเสียง"
 

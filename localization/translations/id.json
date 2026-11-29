@@ -3551,6 +3551,7 @@
   "61752dcda177b3183788a9c1": "%1$@ feed tidak dapat ditambahkan ke %2$@.",
   "61823cd540c68c16b677210e": "Ajukan pertanyaan tentang artikel apa pun dan dapatkan jawaban yang didukung model AI pilihan Anda: Claude, GPT, Gemini, atau Grok. Dapatkan ringkasan, poin-poin penting, atau ajukan pertanyaan lanjutan dalam percakapan. Anda bahkan dapat mentranskripsikan konten audio dan video lalu mengajukan pertanyaan tentangnya.",
   "6186abf933e0be0eb8188815": "Postingan baru dari feed yang baru-baru ini Anda baca",
+  "618792c14172fcef9f236a64": "Tambahkan %(site)s ke %(folder)s",
   "6188e52e2a128569f6f71111": "Terjadi kesalahan. Silakan coba lagi.",
   "6195d91e4035bb055a1b240d": "Menavigasi antar-artikel",
   "61971e683de363d184ed2284": "endpoint untuk memulai prosedur autentikasi OAuth. Gunakan",

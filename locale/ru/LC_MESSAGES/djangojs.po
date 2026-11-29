@@ -1534,6 +1534,10 @@ msgstr[1] "Добавить %(count)s тега статьи"
 msgstr[2] "Добавить %(count)s тегов статьи"
 
 #, python-format
+msgid "Add %(site)s to %(folder)s"
+msgstr "Добавить %(site)s в %(folder)s"
+
+#, python-format
 msgid "Add %(voice)s to rotation"
 msgstr "Добавить %(voice)s в чередование"
 

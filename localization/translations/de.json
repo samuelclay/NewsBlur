@@ -3611,6 +3611,7 @@
   "61752dcda177b3183788a9c1": "%1$@ Feeds konnten nicht zu %2$@ hinzugefügt werden.",
   "61823cd540c68c16b677210e": "Stelle Fragen zu beliebigen Artikeln und erhalte Antworten mit dem KI-Modell deiner Wahl: Claude, GPT, Gemini oder Grok. Lass dir Zusammenfassungen und wichtige Punkte anzeigen oder stelle in einem Gespräch Folgefragen. Du kannst sogar Audio- und Videoinhalte transkribieren lassen und dazu Fragen stellen.",
   "6186abf933e0be0eb8188815": "Neue Artikel aus kürzlich gelesenen Feeds",
+  "618792c14172fcef9f236a64": "%(site)s zu %(folder)s hinzufügen",
   "6188e52e2a128569f6f71111": "Ein Fehler ist aufgetreten. Bitte versuche es erneut.",
   "6195d91e4035bb055a1b240d": "Zwischen Artikeln navigieren",
   "61971e683de363d184ed2284": "Endpunkt zum Starten des OAuth-Authentifizierungsverfahrens. Verwenden Sie den",

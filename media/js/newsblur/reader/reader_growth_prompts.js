@@ -138,7 +138,7 @@ NEWSBLUR.ReaderGrowthPrompts.prototype = {
         var $prompt = $.make('div', { className: 'NB-growth-prompt NB-growth-prompt-milestone NB-growth-prompt-entering' }, [
             // Full-bleed header with animation
             $.make('div', { className: 'NB-growth-prompt-header' }, [
-                $.make('div', { className: 'NB-growth-prompt-close' }, '×'),
+                $.make('button', { type: 'button', className: 'NB-growth-prompt-close', 'aria-label': gettext('Close') }, '×'),
                 $.make('div', { className: 'NB-growth-prompt-particles' }, [
                     $.make('div', { className: 'NB-growth-prompt-particle' }),
                     $.make('div', { className: 'NB-growth-prompt-particle' }),
@@ -170,8 +170,8 @@ NEWSBLUR.ReaderGrowthPrompts.prototype = {
                     ])
                 ]),
                 $.make('div', { className: 'NB-growth-prompt-actions' }, [
-                    $.make('div', { className: 'NB-growth-prompt-cta' }, gettext('Go Premium — $36/year')),
-                    $.make('div', { className: 'NB-growth-prompt-dismiss' }, gettext('Maybe later'))
+                    $.make('button', { type: 'button', className: 'NB-growth-prompt-cta' }, gettext('Go Premium — $36/year')),
+                    $.make('button', { type: 'button', className: 'NB-growth-prompt-dismiss' }, gettext('Maybe later'))
                 ])
             ])
         ]);
@@ -198,7 +198,7 @@ NEWSBLUR.ReaderGrowthPrompts.prototype = {
 
         var $prompt = $.make('div', { className: 'NB-growth-prompt NB-growth-prompt-feature-gate NB-growth-prompt-entering' }, [
             $.make('div', { className: 'NB-growth-prompt-header' }, [
-                $.make('div', { className: 'NB-growth-prompt-close' }, '×'),
+                $.make('button', { type: 'button', className: 'NB-growth-prompt-close', 'aria-label': gettext('Close') }, '×'),
                 $.make('div', { className: 'NB-growth-prompt-particles' }, [
                     $.make('div', { className: 'NB-growth-prompt-particle' }),
                     $.make('div', { className: 'NB-growth-prompt-particle' }),
@@ -216,8 +216,8 @@ NEWSBLUR.ReaderGrowthPrompts.prototype = {
                     interpolate(gettext("%(value_1)s Unlock this and all premium features."), {value_1: feature_description}, true)
                 ),
                 $.make('div', { className: 'NB-growth-prompt-actions' }, [
-                    $.make('div', { className: 'NB-growth-prompt-cta' }, gettext('Unlock for $36/year')),
-                    $.make('div', { className: 'NB-growth-prompt-dismiss' }, gettext('Not now'))
+                    $.make('button', { type: 'button', className: 'NB-growth-prompt-cta' }, gettext('Unlock for $36/year')),
+                    $.make('button', { type: 'button', className: 'NB-growth-prompt-dismiss' }, gettext('Not now'))
                 ])
             ])
         ]);
@@ -295,7 +295,7 @@ NEWSBLUR.ReaderGrowthPrompts.prototype = {
 
         var $prompt = $.make('div', { className: 'NB-growth-prompt NB-growth-prompt-organize NB-growth-prompt-entering' }, [
             $.make('div', { className: 'NB-growth-prompt-header' }, [
-                $.make('div', { className: 'NB-growth-prompt-close' }, '×'),
+                $.make('button', { type: 'button', className: 'NB-growth-prompt-close', 'aria-label': gettext('Close') }, '×'),
                 $.make('div', { className: 'NB-growth-prompt-particles' }, [
                     $.make('div', { className: 'NB-growth-prompt-particle' }),
                     $.make('div', { className: 'NB-growth-prompt-particle' }),
@@ -317,8 +317,8 @@ NEWSBLUR.ReaderGrowthPrompts.prototype = {
                     "Get a proposed set of folders for your %(count)s sites, then approve or reject each change.",
                     feed_count), { count: Inflector.commas(feed_count) }, true)),
                 $.make('div', { className: 'NB-growth-prompt-actions' }, [
-                    $.make('div', { className: 'NB-growth-prompt-cta' }, gettext('See a proposal')),
-                    $.make('div', { className: 'NB-growth-prompt-dismiss' }, gettext('Maybe later'))
+                    $.make('button', { type: 'button', className: 'NB-growth-prompt-cta' }, gettext('See a proposal')),
+                    $.make('button', { type: 'button', className: 'NB-growth-prompt-dismiss' }, gettext('Maybe later'))
                 ])
             ])
         ]);
@@ -364,6 +364,14 @@ NEWSBLUR.ReaderGrowthPrompts.prototype = {
 
         // Remove any existing prompts
         $('.NB-growth-prompt').remove();
+
+        // Enter and Space press the focused button by the browser's own means. The reader's Enter and
+        // Space shortcuts (handle_keystrokes in reader.js) listen on the document and cancel that, and
+        // would open or scroll a story behind the prompt, so the keys stop here, as they do in the
+        // Organize sites dialog (handle_keydown in reader_organizer_ai.js).
+        $prompt.on('keydown', 'button', function(e) {
+            if (e.which == 13 || e.which == 32) e.stopPropagation();
+        });
 
         // Add to body - animation handled by CSS class
         $('body').append($prompt);

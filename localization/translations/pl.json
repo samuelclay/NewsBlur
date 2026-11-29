@@ -3786,6 +3786,7 @@
   "61752dcda177b3183788a9c1": "Nie udało się dodać %1$@ kanałów do „%2$@”.",
   "61823cd540c68c16b677210e": "Zadawaj pytania dotyczące dowolnego artykułu i otrzymuj odpowiedzi generowane przez wybrany model AI: Claude, GPT, Gemini lub Grok. Proś o podsumowania i najważniejsze informacje albo zadawaj dodatkowe pytania w rozmowie. Możesz nawet transkrybować treści audio i wideo, a następnie zadawać pytania na ich temat.",
   "6186abf933e0be0eb8188815": "Nowe wpisy z kanałów, które ostatnio czytano",
+  "618792c14172fcef9f236a64": "Dodaj %(site)s do %(folder)s",
   "6188e52e2a128569f6f71111": "Wystąpił błąd. Spróbuj ponownie.",
   "6195d91e4035bb055a1b240d": "Przechodzenie między artykułami",
   "61971e683de363d184ed2284": "punkt końcowy do rozpoczęcia procedury uwierzytelniania OAuth. Użyj",

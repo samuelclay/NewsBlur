@@ -1419,6 +1419,10 @@ msgstr[0] "Añadir %(count)s etiqueta de artículo"
 msgstr[1] "Añadir %(count)s etiquetas de artículos"
 
 #, python-format
+msgid "Add %(site)s to %(folder)s"
+msgstr "Añadir %(site)s a %(folder)s"
+
+#, python-format
 msgid "Add %(voice)s to rotation"
 msgstr "Añadir %(voice)s a la rotación"
 

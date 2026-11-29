@@ -1309,6 +1309,10 @@ msgid_plural "Add %(count)s story tags"
 msgstr[0] "스토리 태그 %(count)s개 추가"
 
 #, python-format
+msgid "Add %(site)s to %(folder)s"
+msgstr "%(site)s을(를) %(folder)s에 추가"
+
+#, python-format
 msgid "Add %(voice)s to rotation"
 msgstr "순환 목록에 %(voice)s 추가"
 

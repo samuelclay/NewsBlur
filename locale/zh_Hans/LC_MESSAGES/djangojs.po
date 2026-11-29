@@ -1309,6 +1309,10 @@ msgid_plural "Add %(count)s story tags"
 msgstr[0] "添加 %(count)s 个文章标签"
 
 #, python-format
+msgid "Add %(site)s to %(folder)s"
+msgstr "将 %(site)s 添加到 %(folder)s"
+
+#, python-format
 msgid "Add %(voice)s to rotation"
 msgstr "将 %(voice)s 加入轮换"
 

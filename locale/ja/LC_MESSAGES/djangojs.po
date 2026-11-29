@@ -1309,6 +1309,10 @@ msgid_plural "Add %(count)s story tags"
 msgstr[0] "記事タグを%(count)s個追加"
 
 #, python-format
+msgid "Add %(site)s to %(folder)s"
+msgstr "%(site)sを%(folder)sに追加"
+
+#, python-format
 msgid "Add %(voice)s to rotation"
 msgstr "ローテーションに%(voice)sを追加"
 

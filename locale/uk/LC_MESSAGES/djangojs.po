@@ -1530,6 +1530,10 @@ msgstr[1] "Додати %(count)s теги статті"
 msgstr[2] "Додати %(count)s тегів статті"
 
 #, python-format
+msgid "Add %(site)s to %(folder)s"
+msgstr "Додати %(site)s до %(folder)s"
+
+#, python-format
 msgid "Add %(voice)s to rotation"
 msgstr "Додати %(voice)s до чергування"
 

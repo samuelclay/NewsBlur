@@ -3521,6 +3521,7 @@
   "61752dcda177b3183788a9c1": "%1$@ akış %2$@ konumuna eklenemedi.",
   "61823cd540c68c16b677210e": "Herhangi bir haberle ilgili soru sorun ve seçtiğiniz yapay zekâ modeliyle (Claude, GPT, Gemini veya Grok) desteklenen yanıtlar alın. Özetler, önemli noktalar isteyin ya da sohbet içinde takip soruları sorun. Ses ve video içeriklerini yazıya döküp bunlarla ilgili sorular da sorabilirsiniz.",
   "6186abf933e0be0eb8188815": "Yakın zamanda okuduğunuz akışlardan yeni gönderiler",
+  "618792c14172fcef9f236a64": "%(site)s sitesini %(folder)s klasörüne ekle",
   "6188e52e2a128569f6f71111": "Bir hata oluştu. Lütfen tekrar deneyin.",
   "6195d91e4035bb055a1b240d": "Haberler arasında gezin",
   "61971e683de363d184ed2284": "OAuth kimlik doğrulama sürecini başlatmak için uç nokta. Şunu kullanın:",

@@ -3457,6 +3457,7 @@
   "61752dcda177b3183788a9c1": "Không thể thêm %1$@ nguồn cấp dữ liệu vào %2$@.",
   "61823cd540c68c16b677210e": "Đặt câu hỏi về bất kỳ bài viết nào và nhận câu trả lời từ mô hình AI bạn chọn: Claude, GPT, Gemini hoặc Grok. Nhận bản tóm tắt, các ý chính hoặc đặt câu hỏi tiếp nối trong cuộc trò chuyện. Bạn cũng có thể chép lời nội dung âm thanh và video rồi đặt câu hỏi về nội dung đó.",
   "6186abf933e0be0eb8188815": "Bài đăng mới từ các nguồn cấp bạn vừa đọc",
+  "618792c14172fcef9f236a64": "Thêm %(site)s vào %(folder)s",
   "6188e52e2a128569f6f71111": "Đã xảy ra lỗi. Vui lòng thử lại.",
   "6195d91e4035bb055a1b240d": "Di chuyển giữa các bài viết",
   "61971e683de363d184ed2284": "điểm cuối để bắt đầu quy trình xác thực OAuth. Sử dụng",

@@ -1417,6 +1417,10 @@ msgstr[0] "%(count)s लेख टैग जोड़ें"
 msgstr[1] "%(count)s लेख टैग जोड़ें"
 
 #, python-format
+msgid "Add %(site)s to %(folder)s"
+msgstr "%(site)s को %(folder)s में जोड़ें"
+
+#, python-format
 msgid "Add %(voice)s to rotation"
 msgstr "%(voice)s को क्रम में जोड़ें"
 

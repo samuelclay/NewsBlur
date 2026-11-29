@@ -1417,6 +1417,10 @@ msgstr[0] "הוספת %(count)s תגית של הכתבה"
 msgstr[1] "הוספת %(count)s תגיות של הכתבה"
 
 #, python-format
+msgid "Add %(site)s to %(folder)s"
+msgstr "הוספת %(site)s אל %(folder)s"
+
+#, python-format
 msgid "Add %(voice)s to rotation"
 msgstr "הוספת %(voice)s לסבב"
 

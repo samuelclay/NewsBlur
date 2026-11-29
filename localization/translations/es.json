@@ -3673,6 +3673,7 @@
   "61752dcda177b3183788a9c1": "No se pudieron añadir %1$@ feeds a %2$@.",
   "61823cd540c68c16b677210e": "Haz preguntas sobre cualquier artículo y obtén respuestas impulsadas por el modelo de IA que elijas: Claude, GPT, Gemini o Grok. Obtén resúmenes, puntos clave o haz preguntas de seguimiento en una conversación. Incluso transcribe contenido de audio y video y haz preguntas sobre él.",
   "6186abf933e0be0eb8188815": "Nuevas publicaciones de los feeds que has leído recientemente",
+  "618792c14172fcef9f236a64": "Añadir %(site)s a %(folder)s",
   "6188e52e2a128569f6f71111": "Ocurrió un error. Por favor, inténtalo de nuevo.",
   "6195d91e4035bb055a1b240d": "Navegar entre artículos",
   "61971e683de363d184ed2284": "endpoint para iniciar el procedimiento de autenticación OAuth. Usa el",
