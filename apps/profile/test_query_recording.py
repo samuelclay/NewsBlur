@@ -137,3 +137,16 @@ class Test_UpdateFeedsQueryRecording(TestCase):
 
         self.assertIsNone(connection.queriesx)
         self.assertFalse(settings.DEBUG)
+
+
+class Test_ProfilerSamplingInTests(TestCase):
+    """A sampled request saves ORIGINAL_DEBUG on the global settings and never clears it, and
+    later tests that turn DEBUG on then read production. apps/profile/test_query_recording.py"""
+
+    def test_a_feed_request_is_never_sampled_under_the_test_settings(self):
+        request = RequestFactory().get("/reader/feed/1")
+
+        with patch("apps.profile.middleware.random.random", return_value=0.0):
+            DBProfilerMiddleware(lambda request: HttpResponse()).process_request(request)
+
+        self.assertEqual(request.activated_segments, [])
