@@ -28,6 +28,7 @@ import redis
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import DatabaseError, transaction
+from django.db.models import Count
 from django.utils.translation import gettext_lazy
 from kombu.exceptions import OperationalError
 from mongoengine.errors import OperationError
@@ -74,11 +75,11 @@ from utils import json_functions as json
 from utils import log as logging
 
 UNDO_DAYS = 30
-# A site this apply or undo unsubscribed a user from is recounted at once when its stored count is
-# this or fewer. These are the sites whose count decides whether they can be added by id
-# (_access_error in apps/reader/subscription_batch.py refuses one with a single reader outside the
-# public catalogue), and counting so few readers is quick.
-EXACT_RECOUNT_SUBSCRIBERS = 10
+# A site this apply or undo unsubscribed a user from gets its total of subscriptions written at once
+# when its stored count is this or fewer. These are the sites whose count could decide whether they
+# can be added by id (_access_error in apps/reader/subscription_batch.py refuses one with a single
+# reader outside the public catalogue), and counting so few subscription rows is cheap.
+COUNT_AT_ONCE_MAX_SUBSCRIBERS = 100
 
 # The backup email's reason, the one move_feeds_by_folder_to_folder in apps/reader/views.py gives.
 BACKUP_REASON = gettext_lazy(
@@ -385,7 +386,7 @@ def _unmute(user, feed_ids):
         subscription.save(update_fields=["active", "mute_expires_at"])
         feed = subscription.feed
         if feed.active_subscribers <= 0:
-            transaction.on_commit(lambda feed=feed: _recount_without_raising(user, [feed]))
+            transaction.on_commit(lambda feed=feed: _recount_without_raising(user, feed))
 
 
 def _unsubscribe(user, feed_ids):
@@ -519,22 +520,29 @@ def _recount_subscribers_on_commit(user, feed_ids):
 
 
 def _settle_subscriber_counts(user, feed_ids):
-    """Recount at once each site in `feed_ids` whose stored count is EXACT_RECOUNT_SUBSCRIBERS or
-    fewer, and queue one RecountSubscribers in apps/reorganize/tasks.py for every site in it.
+    """Write at once the subscription totals of the sites in `feed_ids` whose stored count is
+    COUNT_AT_ONCE_MAX_SUBSCRIBERS or fewer (_write_subscription_totals), and queue one
+    RecountSubscribers in apps/reorganize/tasks.py for every site in it.
 
-    The small sites are the ones whose count decides whether they can be added by id, so theirs is
-    exact as soon as the change commits, as delete_feed in apps/reader/views.py recounts a site
-    after an unsubscribe. The rest are recounted by the task, outside the request. The task takes
-    the small sites too, which keeps this simple and costs only a second count.
+    The small sites are the ones whose count could decide whether they can be added by id, so
+    theirs is right as soon as the change commits, in a few queries however many sites there are.
+    The task then does the full recount of every site, rebuilding the subscriber sets in Redis and
+    the counts by plan, and settles the exact figure, which also counts readers of a feed's branches
+    (count_subscribers in apps/rss_feeds/models.py). Until it runs, a feed with branches can read
+    low, which errs toward refusing an add by id.
 
     Nothing here raises. It runs among the commit callbacks apply_proposal() and undo_proposal()
     register: this one first, then MaintainFeedSubscriptions for added sites or the unmuted sites'
     recounts, then _reload_feeds_on_commit(). Django stops at the first that raises, so a failure
     here would skip those, and the proposal's move to applied or undone after them, though the
-    change has committed. A recount or a queueing that fails is logged instead."""
-    _recount_without_raising(
-        user, Feed.objects.filter(pk__in=feed_ids, num_subscribers__lte=EXACT_RECOUNT_SUBSCRIBERS)
-    )
+    change has committed. So the totals and the queueing are each guarded on their own and a failure
+    is logged, and a database error in the totals still leaves the task queued."""
+    try:
+        _write_subscription_totals(feed_ids)
+    except DatabaseError as error:
+        logging.user(
+            user, "~FBReorganize: ~FRcould not count the subscribers of %s sites: %s" % (len(feed_ids), error)
+        )
 
     # Imported here, since apps/reorganize/tasks.py imports this module.
     from apps.reorganize.tasks import RecountSubscribers
@@ -547,13 +555,39 @@ def _settle_subscriber_counts(user, feed_ids):
         )
 
 
-def _recount_without_raising(user, feeds):
-    """count_subscribers() for each of `feeds`, a list or a queryset read here, logging a failure
-    rather than raising it. Its callers run among an apply's or undo's commit callbacks, where a
-    failure would stop the callbacks after it (_settle_subscriber_counts)."""
+def _write_subscription_totals(feed_ids):
+    """Set num_subscribers, for each site in `feed_ids` whose stored count is
+    COUNT_AT_ONCE_MAX_SUBSCRIBERS or fewer, to how many subscriptions it has now, 0 for none.
+
+    The rows are counted in one grouped query and written with one UPDATE for each distinct total,
+    so the queries do not grow with the number of sites."""
+    small = list(
+        Feed.objects.filter(pk__in=feed_ids, num_subscribers__lte=COUNT_AT_ONCE_MAX_SUBSCRIBERS).values_list(
+            "pk", flat=True
+        )
+    )
+    if not small:
+        return
+    totals = dict(
+        UserSubscription.objects.filter(feed_id__in=small)
+        .order_by()
+        .values("feed_id")
+        .annotate(total=Count("id"))
+        .values_list("feed_id", "total")
+    )
+    sites_by_total = {}
+    for feed_id in small:
+        sites_by_total.setdefault(totals.get(feed_id, 0), []).append(feed_id)
+    for total, sites in sites_by_total.items():
+        Feed.objects.filter(pk__in=sites).update(num_subscribers=total)
+
+
+def _recount_without_raising(user, feed):
+    """count_subscribers() for `feed`, logging a failure rather than raising it, since _unmute()
+    runs it among an undo's commit callbacks, where a failure would stop the callbacks after it
+    (_settle_subscriber_counts)."""
     try:
-        for feed in feeds:
-            feed.count_subscribers()
+        feed.count_subscribers()
     except (DatabaseError, redis.RedisError) as error:
         logging.user(user, "~FBReorganize: ~FRcould not recount subscribers: %s" % error)
 

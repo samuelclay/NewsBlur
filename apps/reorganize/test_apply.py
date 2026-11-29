@@ -11,6 +11,7 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from django.core import mail
 from django.db import DatabaseError, connection
+from django.db.models.query import QuerySet
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from kombu.exceptions import OperationalError
@@ -168,15 +169,25 @@ class Test_ApplyProposal(TestCase):
 
     def committed(self, action):
         """Run `action`, then the commit callbacks it registered, in order, as Django runs them once
-        a transaction commits. Django 3.1 has no captureOnCommitCallbacks, and a TestCase never
-        commits, so they wait in connection.run_on_commit as (savepoint ids, function). Returns the
-        stand-in for Redis's publish, which the reload of the user's other clients calls."""
+        a transaction commits. Returns the stand-in for Redis's publish, which the reload of the
+        user's other clients calls."""
+        return self.run_callbacks(self.callbacks_of(action))
+
+    def callbacks_of(self, action):
+        """Run `action` and return the commit callbacks it registered. Django 3.1 has no
+        captureOnCommitCallbacks, and a TestCase never commits, so they wait in
+        connection.run_on_commit as (savepoint ids, function)."""
         start = len(connection.run_on_commit)
         action()
-        callbacks = connection.run_on_commit[start:]
+        callbacks = [callback for _, callback in connection.run_on_commit[start:]]
         del connection.run_on_commit[start:]
+        return callbacks
+
+    def run_callbacks(self, callbacks):
+        """Run `callbacks` in order, as Django runs them once a transaction commits, and return the
+        stand-in for Redis's publish."""
         with patch.object(redis.Redis, "publish") as publish:
-            for _, callback in callbacks:
+            for callback in callbacks:
                 callback()
         return publish
 
@@ -604,30 +615,46 @@ class Test_ApplyProposal(TestCase):
 
     def test_once_a_change_commits_each_small_site_it_left_has_its_exact_count(self):
         """Once an apply or undo commits, each site with few readers that it unsubscribed the user
-        from is recounted at once, exactly, since whether it can be added by id depends on that
-        count, even when the task that recounts every site cannot be queued."""
+        from has its total of readers written at once, since whether it can be added by id depends
+        on that count, even when the task that recounts every site cannot be queued."""
         stranger = self.make_user("reorganize_stranger")
-        # A site outside the public catalogue with two readers, and a stored count already too high.
+        other = self.make_user("reorganize_other")
+        # Sites outside the public catalogue with two readers and stored counts already too high,
+        # one of them above the few readers a site once had to have to be counted at once, and a
+        # site the user alone reads.
         left = self.counted_site("left", stored=3)
-        UserSubscription.objects.create(user=self.user, feed_id=left, active=True)
-        UserSubscription.objects.create(user=self.make_user("reorganize_other"), feed_id=left, active=True)
+        crowded = self.counted_site("crowded", stored=11)
+        alone = self.counted_site("alone", stored=1)
+        for feed_id in (left, crowded, alone):
+            UserSubscription.objects.create(user=self.user, feed_id=feed_id, active=True)
+        for feed_id in (left, crowded):
+            UserSubscription.objects.create(user=other, feed_id=feed_id, active=True)
         self.set_tree(
             self.user,
             [
                 self.home,
                 {"Tech": [self.gadgets, self.phones]},
                 {"Blogs": [self.essays, {"People": [self.diary]}]},
-                {"Old": [self.silent, left]},
+                {"Old": [self.silent, left, crowded, alone]},
             ],
         )
-        leaving = self.propose(self.user, dead=[dead_site("d1", left, "unsubscribe")])
+        leaving = self.propose(
+            self.user,
+            dead=[
+                dead_site("d1", left, "unsubscribe"),
+                dead_site("d2", crowded, "unsubscribe"),
+                dead_site("d3", alone, "unsubscribe"),
+            ],
+        )
 
         with self.refusing_broker():
             self.committed(lambda: apply_proposal(self.user, leaving))
 
-        self.assertEqual(Feed.objects.get(pk=left).num_subscribers, 1)
+        counts = dict(Feed.objects.filter(pk__in=[left, crowded, alone]).values_list("pk", "num_subscribers"))
+        self.assertEqual(counts, {left: 1, crowded: 1, alone: 0})
         with patch("apps.reader.subscription_batch.redis.Redis"):
-            self.assertEqual(add_feed_ids(stranger, [left], folder_path=[])["code"], -1)
+            added = add_feed_ids(stranger, [left, crowded], folder_path=[])
+        self.assertEqual([result["code"] for result in added["results"]], [-1, -1])
 
         # A suggested site two others follow, added and then taken away by an undo before any task
         # that sets up or recounts subscriptions ran.
@@ -645,18 +672,54 @@ class Test_ApplyProposal(TestCase):
         with patch("apps.reader.subscription_batch.redis.Redis"):
             self.assertEqual(add_feed_ids(stranger, [followed], folder_path=[])["code"], 1)
 
-    def test_a_recount_that_fails_once_a_change_commits_raises_nothing(self):
-        """The recount runs among an apply's commit callbacks, after its change has committed, so a
-        database error in it is logged and the callbacks after it still run."""
+    def test_counting_the_sites_a_change_left_takes_no_more_queries_for_more_sites(self):
+        """The totals are counted and written in bulk, so the commit callbacks of an apply that
+        leaves a dozen small sites run as many queries as those of one that leaves two."""
+        other = self.make_user("reorganize_other")
+
+        def leaving(name, count):
+            # Each site has one other reader, so every total written is 1. Each needs its own
+            # address, since a feed at an address another feed has is never saved.
+            sites = [self.counted_site("%s-%d" % (name, index), stored=2) for index in range(count)]
+            for feed_id in sites:
+                UserSubscription.objects.create(user=self.user, feed_id=feed_id, active=True)
+                UserSubscription.objects.create(user=other, feed_id=feed_id, active=True)
+            self.set_tree(self.user, [self.home, {"Old": [self.silent] + sites}])
+            dead = [dead_site("d%d" % index, feed_id, "unsubscribe") for index, feed_id in enumerate(sites)]
+            return self.propose(self.user, dead=dead), sites
+
+        def callback_queries(proposal):
+            callbacks = self.callbacks_of(lambda: apply_proposal(self.user, proposal))
+            with self.refusing_broker(), CaptureQueriesContext(connection) as queries:
+                self.run_callbacks(callbacks)
+            return len(queries.captured_queries)
+
+        dozen, dozen_sites = leaving("dozen", 12)
+        many = callback_queries(dozen)
+        pair, pair_sites = leaving("pair", 2)
+        few = callback_queries(pair)
+
+        self.assertEqual(many, few)
+        counts = set(
+            Feed.objects.filter(pk__in=dozen_sites + pair_sites).values_list("num_subscribers", flat=True)
+        )
+        self.assertEqual(counts, {1})
+
+    def test_a_count_that_fails_once_a_change_commits_raises_nothing(self):
+        """The count runs among an apply's commit callbacks, after its change has committed, so a
+        database error in it is logged, the full recount is still queued and the callbacks after it
+        still run."""
         left = self.counted_site("left", stored=2)
         UserSubscription.objects.create(user=self.user, feed_id=left, active=True)
         self.set_tree(self.user, [self.home, {"Old": [self.silent, left]}])
         leaving = self.propose(self.user, dead=[dead_site("d1", left, "unsubscribe")])
-        failing = patch.object(Feed, "count_subscribers", side_effect=DatabaseError("connection lost"))
+        callbacks = self.callbacks_of(lambda: apply_proposal(self.user, leaving))
+        failing = patch.object(QuerySet, "update", side_effect=DatabaseError("connection lost"))
 
-        with self.refusing_broker(), failing:
-            publish = self.committed(lambda: apply_proposal(self.user, leaving))
+        with patch("apps.reorganize.tasks.RecountSubscribers.apply_async") as queued, failing:
+            publish = self.run_callbacks(callbacks)
 
+        queued.assert_called_once_with(kwargs={"feed_ids": [left]}, queue=settings.REORGANIZE_QUEUE)
         publish.assert_called_once_with(self.user.username, "reload:feeds")
         self.assertEqual(self.stored(leaving).status, "applied")
 
