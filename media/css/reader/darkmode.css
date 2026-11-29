@@ -2690,6 +2690,12 @@ background-color: #5d8392;
     background-color: #920000;
 }
 
+/* darkmode.css: Revealed Hide Text passages use a softer red than story changes so links
+   inside them stay readable (story_detail_view.js toggle_hidden_text). */
+.NB-dark .NB-feed-story-content del.NB-hidden-text {
+    background-color: #5c2b2b;
+}
+
 /* Inserted text background color (greed) */
 .NB-dark .NB-feed-story-content ins {
     background-color: #069000;

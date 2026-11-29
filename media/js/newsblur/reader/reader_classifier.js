@@ -285,6 +285,7 @@ var classifier_prototype = {
 
         this.find_story_and_feed();
         this.make_modal_feed();
+        this.handle_hidden_text_input();
         this.make_modal_title();
         this.handle_scoring_info_hover();
         this.handle_cancel();
@@ -404,6 +405,7 @@ var classifier_prototype = {
                 this.handle_text_highlight();
             } else if (this.flags['publisher']) {
                 this.make_modal_feed();
+                this.handle_hidden_text_input();
                 this.make_modal_trainer_count();
             }
             this.make_modal_title();
@@ -687,6 +689,9 @@ var classifier_prototype = {
                             this.make_user_texts().concat(this.make_user_text_regex())
                         )
                     ])),
+                    // Every Hide Text pattern for this site, so one no story matches can be
+                    // turned off here too. No story, so no preview.
+                    (!this.options.social_feed && this.make_hidden_text_section(null)),
                     (this.feed_authors.length && $.make('div', { className: 'NB-modal-field NB-fieldset NB-classifiers' }, [
                         $.make('h5', gettext('Authors')),
                         $.make('div', { className: 'NB-classifier-authors NB-fieldset-fields NB-classifiers' },
@@ -911,7 +916,7 @@ var classifier_prototype = {
             _.each(_.keys(patterns_and_type[0]), _.bind(function (pattern) {
                 var is_regex = patterns_and_type[1];
                 var $pill = this.make_classifier(pattern, pattern, 'hidden_text', null, null, is_regex);
-                if (this.hidden_text_matches(pattern, is_regex, lines).length) {
+                if (!story || this.hidden_text_matches(pattern, is_regex, lines).length) {
                     $matching.push($pill);
                 } else {
                     $others.push($pill);
@@ -1047,7 +1052,8 @@ var classifier_prototype = {
                 matches.push(match[0]);
             }
         });
-        return matches;
+        // The same passage in the story body and the Text view counts once.
+        return _.uniq(matches);
     },
 
     make_story_title_section: function (story_title) {
@@ -3650,14 +3656,22 @@ var classifier_prototype = {
     // previews the text it would remove from this story.
     handle_hidden_text_input: function () {
         var self = this;
-        var $section = $('.NB-classifier-hidden-text-section', this.$modal);
+        var $section = $('.NB-classifier-hidden-text-section', this.$tab_content || this.$modal);
         if (!$section.length) return;
+        // Train this site builds the section without a story: no preview, and its modal
+        // is rebuilt per site, so the Text/Regex toggle is bound here.
+        var trainer_story = $section.closest('.NB-tab-story').length ? this.story : null;
+        if (!trainer_story) {
+            $section.find('.NB-match-type-option').on('click', function () {
+                self.select_match_type($(this));
+            });
+        }
         var $input = $('.NB-classifier-hidden_text-input', $section);
         var $placeholder = $('.NB-classifier-hidden_text-placeholder', $section);
         var $classifier = $placeholder.parents('.NB-classifier').eq(0);
         var $validation = $('.NB-classifier-hidden-text-validation', $section);
         var $preview = $('.NB-classifier-hidden-text-preview', $section);
-        var lines = this.hidden_text_lines(this.story);
+        var lines = this.hidden_text_lines(trainer_story);
 
         var update_hidden_text_classifier = function () {
             var pattern = $.trim($input.val());
@@ -3694,7 +3708,7 @@ var classifier_prototype = {
                 $validation.append($.make('span', { className: 'NB-regex-badge NB-regex-badge-error' }, error));
                 return;
             }
-            if (!self.story) return;
+            if (!trainer_story) return;
 
             var matches = self.hidden_text_matches(pattern, is_regex, lines);
             if (!matches.length) {
@@ -3713,8 +3727,8 @@ var classifier_prototype = {
 
         // Saved patterns already removed their text from this story, so fetch the copy with
         // that text marked and rebuild the section against it, keeping what's been typed.
-        if (this.story && this.story.get('has_hidden_text') && !this.story.get('story_content_with_hidden_text')) {
-            var story = this.story;
+        if (trainer_story && trainer_story.get('has_hidden_text') && !trainer_story.get('story_content_with_hidden_text')) {
+            var story = trainer_story;
             NEWSBLUR.assets.fetch_story_changes(story.get('story_hash'), false, function (data) {
                 if (!data || !data.story || self.story !== story) return;
                 story.set('story_content_with_hidden_text', data.story.story_content, { silent: true });
@@ -3744,98 +3758,104 @@ var classifier_prototype = {
 
     handle_match_type_control: function () {
         var self = this;
-        var $modal = this.$modal;
 
         // Handle segmented control clicks
-        $modal.on('click', '.NB-match-type-option', function (e) {
-            var $option = $(this);
-            var $section = $option.closest('.NB-classifier-content-section');
-            var section_type = $section.data('section');  // 'text' or 'title'
-            var match_type = $option.data('type');
-            // Only target the placeholder classifier, not existing user classifiers
-            var $placeholder = $section.find('.NB-classifier-' + section_type + '-placeholder');
-            var $classifier = $placeholder.closest('.NB-classifier');
-            var $label = $classifier.find('label');
-            var $input = $section.find('.NB-classifier-' + section_type + '-input');
-
-            // Update active state
-            $section.find('.NB-match-type-option').removeClass('NB-active');
-            $option.addClass('NB-active');
-
-            // Toggle section class for showing/hiding inputs (CSS controls visibility)
-            if (match_type === 'regex') {
-                $section.addClass('NB-classifier-section-regex-active');
-                $section.find('.NB-classifier-pro-notice').addClass('NB-visible');
-
-                // Update input styling for regex mode
-                $input.addClass('NB-classifier-input-regex-mode');
-                if (section_type === 'text') {
-                    $input.attr('placeholder', interpolate(gettext('e.g., %(first)s or %(second)s'), {first: '\\bcat\\b', second: 'dog|bird'}, true));
-                } else if (section_type === 'title') {
-                    $input.attr('placeholder', interpolate(gettext('e.g., %(first)s or %(second)s'), {first: '\\bbreaking\\b', second: 'urgent|alert'}, true));
-                } else if (section_type === 'url') {
-                    $input.attr('placeholder', interpolate(gettext('e.g., %(first)s or %(second)s'), {first: '/news/\\d+', second: '/category/'}, true));
-                } else if (section_type === 'author') {
-                    $input.attr('placeholder', interpolate(gettext('e.g., %(first)s or %(second)s'), {first: '^Sam', second: 'smith|jones'}, true));
-                } else if (section_type === 'hidden_text') {
-                    $input.attr('placeholder', interpolate(gettext('e.g., %(example)s'), {example: '^Sponsored by .*'}, true));
-                }
-
-                // Change classifier to regex type for saving
-                $classifier.addClass('NB-classifier-regex');
-                var $like = $classifier.find('.NB-classifier-input-like');
-                var $dislike = $classifier.find('.NB-classifier-input-dislike');
-                $like.attr('name', 'like_' + section_type + '_regex');
-                $dislike.attr('name', 'dislike_' + section_type + '_regex');
-
-                // Add small "REGEX" badge after the label text (keep "Text:" or "Title:")
-                var $existing_badge = $label.find('.NB-classifier-regex-badge');
-                if (!$existing_badge.length) {
-                    $label.find('b').after($.make('span', { className: 'NB-classifier-regex-badge' }, 'REGEX'));
-                }
-            } else {
-                $section.removeClass('NB-classifier-section-regex-active');
-                $section.find('.NB-classifier-regex-popover').removeClass('NB-visible');
-                $section.find('.NB-classifier-pro-notice').removeClass('NB-visible');
-
-                // Update input styling for exact mode
-                $input.removeClass('NB-classifier-input-regex-mode');
-                if (section_type === 'text') {
-                    $input.attr('placeholder', gettext('Enter text to match...'));
-                } else if (section_type === 'url') {
-                    $input.attr('placeholder', gettext('Enter URL pattern to match...'));
-                } else if (section_type === 'author') {
-                    $input.attr('placeholder', gettext('Enter author pattern...'));
-                } else if (section_type === 'hidden_text') {
-                    $input.attr('placeholder', NEWSBLUR.ClassifierConstants.HIDDEN_TEXT_PLACEHOLDER);
-                } else {
-                    $input.attr('placeholder', '');
-                }
-
-                // Change classifier back to original type
-                $classifier.removeClass('NB-classifier-regex');
-                var $like = $classifier.find('.NB-classifier-input-like');
-                var $dislike = $classifier.find('.NB-classifier-input-dislike');
-                $like.attr('name', 'like_' + section_type);
-                $dislike.attr('name', 'dislike_' + section_type);
-
-                // Remove regex badge
-                $label.find('.NB-classifier-regex-badge').remove();
-            }
-
-            // Re-trigger validation with new mode
-            if (section_type === 'text' && self.update_text_classifier) {
-                self.update_text_classifier();
-            } else if (section_type === 'title' && self.update_title_classifier) {
-                self.update_title_classifier();
-            } else if (section_type === 'url' && self.update_url_classifier) {
-                self.update_url_classifier();
-            } else if (section_type === 'author' && self.update_author_classifier) {
-                self.update_author_classifier();
-            } else if (section_type === 'hidden_text' && self.update_hidden_text_classifier) {
-                self.update_hidden_text_classifier();
-            }
+        this.$modal.on('click', '.NB-match-type-option', function (e) {
+            self.select_match_type($(this));
         });
+    },
+
+    // reader_classifier.js: Switches a section between exact (or wildcard) and regex
+    // matching. Bound for the whole modal by handle_match_type_control, and directly by
+    // handle_hidden_text_input in Train this site, whose modal is rebuilt per site.
+    select_match_type: function ($option) {
+        var self = this;
+        var $section = $option.closest('.NB-classifier-content-section');
+        var section_type = $section.data('section');  // 'text' or 'title'
+        var match_type = $option.data('type');
+        // Only target the placeholder classifier, not existing user classifiers
+        var $placeholder = $section.find('.NB-classifier-' + section_type + '-placeholder');
+        var $classifier = $placeholder.closest('.NB-classifier');
+        var $label = $classifier.find('label');
+        var $input = $section.find('.NB-classifier-' + section_type + '-input');
+
+        // Update active state
+        $section.find('.NB-match-type-option').removeClass('NB-active');
+        $option.addClass('NB-active');
+
+        // Toggle section class for showing/hiding inputs (CSS controls visibility)
+        if (match_type === 'regex') {
+            $section.addClass('NB-classifier-section-regex-active');
+            $section.find('.NB-classifier-pro-notice').addClass('NB-visible');
+
+            // Update input styling for regex mode
+            $input.addClass('NB-classifier-input-regex-mode');
+            if (section_type === 'text') {
+                $input.attr('placeholder', interpolate(gettext('e.g., %(first)s or %(second)s'), {first: '\\bcat\\b', second: 'dog|bird'}, true));
+            } else if (section_type === 'title') {
+                $input.attr('placeholder', interpolate(gettext('e.g., %(first)s or %(second)s'), {first: '\\bbreaking\\b', second: 'urgent|alert'}, true));
+            } else if (section_type === 'url') {
+                $input.attr('placeholder', interpolate(gettext('e.g., %(first)s or %(second)s'), {first: '/news/\\d+', second: '/category/'}, true));
+            } else if (section_type === 'author') {
+                $input.attr('placeholder', interpolate(gettext('e.g., %(first)s or %(second)s'), {first: '^Sam', second: 'smith|jones'}, true));
+            } else if (section_type === 'hidden_text') {
+                $input.attr('placeholder', interpolate(gettext('e.g., %(example)s'), {example: '^Sponsored by .*'}, true));
+            }
+
+            // Change classifier to regex type for saving
+            $classifier.addClass('NB-classifier-regex');
+            var $like = $classifier.find('.NB-classifier-input-like');
+            var $dislike = $classifier.find('.NB-classifier-input-dislike');
+            $like.attr('name', 'like_' + section_type + '_regex');
+            $dislike.attr('name', 'dislike_' + section_type + '_regex');
+
+            // Add small "REGEX" badge after the label text (keep "Text:" or "Title:")
+            var $existing_badge = $label.find('.NB-classifier-regex-badge');
+            if (!$existing_badge.length) {
+                $label.find('b').after($.make('span', { className: 'NB-classifier-regex-badge' }, 'REGEX'));
+            }
+        } else {
+            $section.removeClass('NB-classifier-section-regex-active');
+            $section.find('.NB-classifier-regex-popover').removeClass('NB-visible');
+            $section.find('.NB-classifier-pro-notice').removeClass('NB-visible');
+
+            // Update input styling for exact mode
+            $input.removeClass('NB-classifier-input-regex-mode');
+            if (section_type === 'text') {
+                $input.attr('placeholder', gettext('Enter text to match...'));
+            } else if (section_type === 'url') {
+                $input.attr('placeholder', gettext('Enter URL pattern to match...'));
+            } else if (section_type === 'author') {
+                $input.attr('placeholder', gettext('Enter author pattern...'));
+            } else if (section_type === 'hidden_text') {
+                $input.attr('placeholder', NEWSBLUR.ClassifierConstants.HIDDEN_TEXT_PLACEHOLDER);
+            } else {
+                $input.attr('placeholder', '');
+            }
+
+            // Change classifier back to original type
+            $classifier.removeClass('NB-classifier-regex');
+            var $like = $classifier.find('.NB-classifier-input-like');
+            var $dislike = $classifier.find('.NB-classifier-input-dislike');
+            $like.attr('name', 'like_' + section_type);
+            $dislike.attr('name', 'dislike_' + section_type);
+
+            // Remove regex badge
+            $label.find('.NB-classifier-regex-badge').remove();
+        }
+
+        // Re-trigger validation with new mode
+        if (section_type === 'text' && self.update_text_classifier) {
+            self.update_text_classifier();
+        } else if (section_type === 'title' && self.update_title_classifier) {
+            self.update_title_classifier();
+        } else if (section_type === 'url' && self.update_url_classifier) {
+            self.update_url_classifier();
+        } else if (section_type === 'author' && self.update_author_classifier) {
+            self.update_author_classifier();
+        } else if (section_type === 'hidden_text' && self.update_hidden_text_classifier) {
+            self.update_hidden_text_classifier();
+        }
     },
 
     handle_regex_input: function () {
