@@ -26,11 +26,13 @@ from apps.analyzer.models import (
     save_classifier_score,
     validate_regex_pattern,
 )
+from apps.profile.models import Profile
 from apps.reader.folders import resolve_folders
 from apps.reader.models import UserSubscription
 from apps.rss_feeds.models import Feed, MStory
 from apps.social.models import MSocialSubscription
 from apps.statistics.rtrending import RTrendingStory
+from apps.team.accounts import site_accounts
 from utils import json_functions as json
 from utils import log as logging
 from utils.user_functions import ajax_login_required, get_user
@@ -87,6 +89,13 @@ def save_classifier(request):
         % (feed, scope, " folder=%s" % scope_folder_name if scope == "folder" else "", post),
     )
 
+    # views.py: training on a team site, or on a team folder, is the team's, saved on the team owner's account by
+    # whoever on the team trains it, a team folder's under the owner's path for it (apps/team/accounts.py). Global
+    # training and training on anything else stays the person's own.
+    accounts = site_accounts(request.user)
+    trained_user_id = request.user.pk
+    told_feed_ids = [feed_id]
+
     # Mark subscription as dirty, so unread counts can be recalculated
     usersub = None
     socialsub = None
@@ -98,24 +107,41 @@ def save_classifier(request):
             socialsub.needs_unread_recalc = True
             socialsub.save()
     elif scope == "feed":
-        try:
-            usersub = UserSubscription.objects.get(user=request.user, feed=feed)
-        except UserSubscription.DoesNotExist:
-            pass
+        usersub = accounts.subscription(feed) if feed else None
+        team_site = bool(feed) and accounts.is_team_site(feed.pk)
+        if team_site:
+            trained_user_id = accounts.state_user_id(feed.pk)
         if usersub and (not usersub.needs_unread_recalc or not usersub.is_trained):
             usersub.needs_unread_recalc = True
             usersub.is_trained = True
-            usersub.save()
+            if team_site:
+                usersub.save(update_fields=["needs_unread_recalc", "is_trained"])
+            else:
+                usersub.save()
     elif scope == "global":
         # Mark all user subscriptions as needing recalc
         UserSubscription.objects.filter(user=request.user).update(needs_unread_recalc=True)
     elif scope == "folder":
-        # Mark subscriptions in the folder as needing recalc, a team folder included
-        folder_feed_ids = resolve_folders(request.user).flatten_folders().get(scope_folder_name, [])
+        # Mark subscriptions in the folder as needing recalc, a team folder's on the owner's account
+        resolved_folders = resolve_folders(request.user)
+        team_folder = accounts.team_folder(scope_folder_name, resolved_folders)
+        folder_path = team_folder.reader if team_folder else scope_folder_name
+        folder_feed_ids = resolved_folders.flatten_folders().get(folder_path, [])
+        if team_folder:
+            trained_user_id = accounts.owner_id
+            scope_folder_name = team_folder.owner
+            told_feed_ids = told_feed_ids + list(folder_feed_ids)
         if folder_feed_ids:
-            UserSubscription.objects.filter(user=request.user, feed_id__in=folder_feed_ids).update(
+            UserSubscription.objects.filter(user_id=trained_user_id, feed_id__in=folder_feed_ids).update(
                 needs_unread_recalc=True
             )
+
+    def rule_user_id(use_scope):
+        """The account a rule is saved on: a rule on the site, the account that holds the site's training; a rule on
+        a folder, the folder's; a global rule, the person's own."""
+        if use_scope:
+            return trained_user_id if scope == "folder" else request.user.pk
+        return accounts.state_user_id(feed_id) if feed_id else request.user.pk
 
     # Tag and author collections have unique indexes on (user_id, feed_id, social_user_id,
     # value), and every global and folder classifier has feed_id 0, so one tag or author
@@ -167,7 +193,7 @@ def save_classifier(request):
                             continue
 
                     classifier_dict = {
-                        "user_id": request.user.pk,
+                        "user_id": rule_user_id(use_scope),
                         "feed_id": 0 if use_scope else (feed_id or 0),
                         "social_user_id": social_user_id or 0,
                     }
@@ -218,7 +244,7 @@ def save_classifier(request):
                     continue
                 use_scope = scope != "feed"
                 MClassifierPrompt.set_training(
-                    user_id=request.user.pk,
+                    user_id=rule_user_id(use_scope),
                     feed_id=0 if use_scope else (feed_id or 0),
                     folder_id=scope_folder_name if scope == "folder" else "",
                     prompt=prompt_text,
@@ -228,14 +254,18 @@ def save_classifier(request):
 
     # Prompt classifiers only apply to new stories going forward (no backlog classification)
 
-    # Update has_scoped_classifiers flag on profile
+    # Update has_scoped_classifiers flag on profile, the team owner's for a team folder's training
     if scope != "feed":
-        if not request.user.profile.has_scoped_classifiers:
+        if trained_user_id != request.user.pk:
+            Profile.objects.filter(user_id=trained_user_id, has_scoped_classifiers=False).update(
+                has_scoped_classifiers=True
+            )
+        elif not request.user.profile.has_scoped_classifiers:
             request.user.profile.has_scoped_classifiers = True
             request.user.profile.save()
 
-    r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
-    r.publish(request.user.username, "feed:%s" % feed_id)
+    # views.py: everyone who sees a team site hears that its training, and so its counts, changed.
+    accounts.announce_state(told_feed_ids, "feed:%s" % feed_id)
 
     story_id = post.get("story_id")
     has_positive_classifier = any(key.startswith("like_") and post.getlist(key) for key in post.keys())
@@ -271,9 +301,14 @@ def save_prompt_classifier(request):
     if classifier_type not in ("focus", "hidden"):
         return {"code": -1, "message": gettext("Invalid classifier_type")}
 
+    # views.py: a prompt on a team site is the team's, saved on the team owner's account with the owner's score caches
+    # by whoever on the team trains it (apps/team/accounts.py). A prompt on no site stays the person's own.
+    accounts = site_accounts(request.user)
+    trained_user_id = accounts.state_user_id(feed_id) if feed_id else request.user.pk
+
     if action == "delete" and prompt_id:
         try:
-            MClassifierPrompt.delete_training_by_id(request.user.pk, prompt_id)
+            MClassifierPrompt.delete_training_by_id(_prompt_user_id(accounts, prompt_id), prompt_id)
             logging.user(request, "~FGDeleted prompt classifier: ~SB%s" % prompt_id)
         except MClassifierPrompt.DoesNotExist:
             return {"code": -1, "message": gettext("Prompt classifier not found")}
@@ -282,7 +317,7 @@ def save_prompt_classifier(request):
             return {"code": -1, "message": gettext("Prompt too long (max 500 characters)")}
 
         MClassifierPrompt.set_training(
-            user_id=request.user.pk,
+            user_id=trained_user_id,
             feed_id=feed_id,
             prompt=prompt,
             classifier_type=classifier_type,
@@ -296,19 +331,20 @@ def save_prompt_classifier(request):
 
         # Mark subscription as needing recalc
         if feed_id:
-            try:
-                usersub = UserSubscription.objects.get(user=request.user, feed_id=feed_id)
+            usersub = accounts.subscription(feed_id)
+            if usersub:
                 usersub.needs_unread_recalc = True
-                usersub.save()
-            except UserSubscription.DoesNotExist:
-                pass
+                if accounts.is_team_site(feed_id):
+                    usersub.save(update_fields=["needs_unread_recalc"])
+                else:
+                    usersub.save()
 
         # Prompt classifiers only apply to new stories going forward (no backlog classification)
     else:
         return {"code": -1, "message": gettext("Missing prompt or prompt_id")}
 
     # Return current prompt classifiers for this feed
-    prompts = MClassifierPrompt.objects.filter(user_id=request.user.pk, feed_id=feed_id)
+    prompts = MClassifierPrompt.objects.filter(user_id=trained_user_id, feed_id=feed_id)
     prompt_list = [
         {
             "id": str(p.id),
@@ -319,8 +355,7 @@ def save_prompt_classifier(request):
         for p in prompts
     ]
 
-    r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
-    r.publish(request.user.username, "feed:%s" % feed_id)
+    accounts.announce_state([feed_id], "feed:%s" % feed_id)
 
     from apps.analyzer.vlm_usage import AIClassifierCostEstimator
 
@@ -335,6 +370,20 @@ def save_prompt_classifier(request):
         "prompt_classifiers": prompt_list,
         "cost_estimate": cost_estimate,
     }
+
+
+def _prompt_user_id(accounts, prompt_id):
+    """The account a prompt being deleted is kept on: the person's own, or for the team's training on a team site or
+    a team folder they see, the team owner's. Any other prompt of the owner's is no prompt of theirs to delete.
+    """
+    if not accounts.team_id or accounts.is_owner:
+        return accounts.user_id
+    if MClassifierPrompt.objects.filter(id=prompt_id, user_id=accounts.user_id).count():
+        return accounts.user_id
+    prompt = MClassifierPrompt.objects.filter(id=prompt_id, user_id=accounts.owner_id).first()
+    if prompt and accounts.holds_team_prompt(prompt):
+        return accounts.owner_id
+    return accounts.user_id
 
 
 @require_POST
@@ -472,6 +521,14 @@ def get_classifiers_feed(request, feed_id):
     user = get_user(request)
     code = 0
 
+    # views.py: a team site's training is the team's, read on the owner's account the way its stories are scored
+    # (apps/team/accounts.py classifier_contexts), and marked as the team's.
+    accounts = site_accounts(user)
+    if accounts.is_team_site(int(feed_id)):
+        site = int(feed_id)
+        context = accounts.classifier_contexts([site], [site], feed_id=site).for_feed(site)
+        return dict(code=code, payload=context.classifiers_for_feed(site), team=True)
+
     payload = get_classifiers_for_user(user, feed_id=feed_id)
 
     response = dict(code=code, payload=payload)
@@ -510,6 +567,8 @@ def save_all_classifiers(request):
     logging.user(request, "~FGBulk saving classifiers for ~SB%s~SN feeds" % len(classifiers_by_feed))
 
     feeds_updated = []
+    # views.py: training on a team site is the team's, saved on the team owner's account (apps/team/accounts.py).
+    accounts = site_accounts(request.user)
 
     for feed_id_str, classifier_data in classifiers_by_feed.items():
         feed_id = None
@@ -532,22 +591,22 @@ def save_all_classifiers(request):
             except MSocialSubscription.DoesNotExist:
                 pass
         else:
-            try:
-                usersub = UserSubscription.objects.get(user=request.user, feed_id=feed_id)
-                if not usersub.needs_unread_recalc or not usersub.is_trained:
-                    usersub.needs_unread_recalc = True
-                    usersub.is_trained = True
+            usersub = accounts.subscription(feed_id)
+            if usersub and (not usersub.needs_unread_recalc or not usersub.is_trained):
+                usersub.needs_unread_recalc = True
+                usersub.is_trained = True
+                if accounts.is_team_site(feed_id):
+                    usersub.save(update_fields=["needs_unread_recalc", "is_trained"])
+                else:
                     usersub.save()
-            except UserSubscription.DoesNotExist:
-                pass
 
         # Process each classifier type
-        _save_classifiers_for_feed(request.user.pk, feed_id, social_user_id, classifier_data)
+        trained_user_id = accounts.state_user_id(feed_id) if feed_id else request.user.pk
+        _save_classifiers_for_feed(trained_user_id, feed_id, social_user_id, classifier_data)
         feeds_updated.append(feed_id_str)
 
-    # Publish update notification
-    r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
-    r.publish(request.user.username, "feed:%s" % ",".join(map(str, feeds_updated)))
+    # Publish update notification, to everyone who sees a team site among them
+    accounts.announce_state(feeds_updated, "feed:%s" % ",".join(map(str, feeds_updated)))
 
     return {"code": 0, "message": "OK", "feeds_updated": feeds_updated}
 

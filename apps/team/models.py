@@ -1014,16 +1014,21 @@ class TeamFeed(models.Model):
         return "%s in %s" % (self.feed_id, self.team_folder_id)
 
     @classmethod
-    def switch_feed(cls, original_feed_id, duplicate_feed_id):
+    def switch_feed(cls, original_feed_id, duplicate_feed_id, team_id=None):
         """merge_feeds (apps/rss_feeds/models.py) folds a duplicate feed into its original and then deletes it, which
         would take the team's site with it. Each team's site moves to the original instead, once per folder: a
         folder that already holds the original keeps that entry alone. The team's owner's subscription moves with
         the other subscriptions (UserSubscription.switch_feed). Each team is changed under its row lock, as every
-        team folder write is, and its members' cached folders retired."""
+        team folder write is, and its members' cached folders retired. With team_id only that team's site moves, as
+        an exception fix that leaves its feed for another moves it (apps/team/site_settings.py switch_team_site).
+        """
         # models.py: this module loads no other app's modules, so that apps/profile/models.py and the rest can import it.
         from apps.rss_feeds.models import renew_merge_feeds_locks
 
-        team_ids = set(cls.objects.filter(feed_id=duplicate_feed_id).values_list("team_id", flat=True))
+        team_feeds = cls.objects.filter(feed_id=duplicate_feed_id)
+        if team_id is not None:
+            team_feeds = team_feeds.filter(team_id=team_id)
+        team_ids = set(team_feeds.values_list("team_id", flat=True))
         for team_id in team_ids:
             renew_merge_feeds_locks()
             with transaction.atomic():
@@ -1154,6 +1159,24 @@ class TeamReadUndo(models.Model):
 
     def __str__(self):
         return "%s of %s sites on %s by %s" % (self.kind, len(self.changes), self.team_id, self.actor_id)
+
+
+class TeamSiteMute(models.Model):
+    """Who muted a team site for the team, and when (apps/team/site_settings.py). The mute itself is the team owner's
+    subscription to the site, which holds every team site; this row names who made it, for the feed list and the
+    Folders tab to say so. It is written by a mute and removed by anything that brings the site back for the team:
+    an unmute, a timed mute running out, or a manager adding the site to a team folder."""
+
+    team = models.ForeignKey(Team, related_name="+", on_delete=models.CASCADE)
+    feed = models.ForeignKey("rss_feeds.Feed", related_name="+", on_delete=models.CASCADE)
+    muted_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    muted_date = models.DateTimeField(default=datetime.datetime.now)
+
+    class Meta:
+        unique_together = ("team", "feed")
+
+    def __str__(self):
+        return "%s muted on %s by %s" % (self.feed_id, self.team_id, self.muted_by_id)
 
 
 class TeamProGrant(models.Model):

@@ -169,6 +169,25 @@ _.extend(NEWSBLUR.ReaderTeam, {
                 message = gettext('%(actor)s moved %(site)s from %(old_folder)s to %(folder)s');
                 values = { actor: actor, site: site, old_folder: folder_name(details.from_path), folder: folder_name(details.folder_path) };
                 break;
+            // reader_team.js: a team site's mute and name are the whole team's (apps/team/site_settings.py), logged
+            // with what the team called the site before.
+            case 'site_muted':
+                message = details.days ?
+                    ngettext('%(actor)s muted %(site)s for the team for %(days)s day',
+                        '%(actor)s muted %(site)s for the team for %(days)s days', details.days) :
+                    gettext('%(actor)s muted %(site)s for the team');
+                values = { actor: actor, site: site, days: details.days };
+                break;
+            case 'site_unmuted':
+                message = gettext('%(actor)s unmuted %(site)s for the team');
+                values = { actor: actor, site: site };
+                break;
+            case 'site_renamed':
+                message = details.title ?
+                    gettext('%(actor)s renamed %(site)s to %(title)s') :
+                    gettext('%(actor)s renamed %(site)s');
+                values = { actor: actor, site: site, title: details.title };
+                break;
             // reader_team.js: Move to team (apps/team/move_to_team.py) logs where the folder or site went, never what
             // it was called among the person's own folders.
             case 'moved_to_team':
@@ -1049,7 +1068,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         return $.make('div', { className: 'NB-team-activity-entry' }, [
             $.make('div', { className: 'NB-team-activity-text' },
                 this.make_sentence(sentence.message, sentence.values,
-                    ['actor', 'username', 'email', 'name', 'old_name', 'folder', 'old_folder', 'parent', 'site', 'usernames'])),
+                    ['actor', 'username', 'email', 'name', 'old_name', 'folder', 'old_folder', 'parent', 'site', 'title', 'usernames'])),
             $.make('time', { className: 'NB-team-activity-date', datetime: date ? date.toISOString() : '' }).text(this.format_moment(date))
         ]);
     },

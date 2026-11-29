@@ -107,9 +107,11 @@ from apps.statistics.rtrending import RTrendingStory
 from apps.team.accounts import site_accounts
 from apps.team.folder_requests import TeamFolderRequest, is_top_level
 from apps.team.folders import team_folders_stamp, visible_team_site_ids
-from apps.team.models import TeamReadUndo
+from apps.team.models import TeamReadUndo, TeamSiteMute
 from apps.team.reads import TeamBulkRead
+from apps.team.site_settings import mute_team_site, rename_team_site, unmute_team_site, unmute_team_sites
 from apps.team.sites import TeamSites, owned_team_site
+from apps.team.training import TeamTraining
 
 # from apps.search.models import SearchStarredStory
 try:
@@ -622,6 +624,11 @@ def _unmute_expired_mutes(request, user, user_subs, now):
             for pk in muted_for_good:
                 expired_subs[pk].mute_expires_at = None
             expired_mute_ids = fitting
+            if fitting:
+                # views.py: a team site whose timed mute ran out is back for the team, so nobody muted it now.
+                TeamSiteMute.objects.filter(
+                    team_id=team_sites.team_id, feed_id__in=[expired_subs[pk].feed_id for pk in fitting]
+                ).delete()
         if expired_mute_ids:
             UserSubscription.objects.filter(pk__in=expired_mute_ids).update(active=True, mute_expires_at=None)
             logging.user(request, "~BB~FWAuto-unmuted ~SB%s~SN expired feeds" % len(expired_mute_ids))
@@ -676,7 +683,8 @@ def load_feeds(request):
 
     # views.py: a teammate's team sites are their team owner's subscriptions, with the owner's counts, title and mute
     # (apps/team/accounts.py).
-    user_subs = site_accounts(user).subscriptions(select_feed=True)
+    accounts = site_accounts(user)
+    user_subs = accounts.subscriptions(select_feed=True)
     notifications = MUserFeedNotification.feeds_for_user(user.pk)
 
     now = datetime.datetime.now()
@@ -730,11 +738,10 @@ def load_feeds(request):
     folder_icons = MFolderIcon.get_folder_icons_for_user(user.pk)
     folder_icons_dict = resolved_folders.folder_icons({fi.folder_title: fi.to_json() for fi in folder_icons})
 
-    feed_icons = MCustomFeedIcon.get_feed_icons_for_user(user.pk)
-    feed_icons_dict = {str(fi.feed_id): fi.to_json() for fi in feed_icons}
-
-    folder_auto_mark_read = MFolderAutoMarkRead.get_folder_settings_for_user(user.pk)
-    folder_auto_mark_read_dict = {fs.folder_title: fs.to_json() for fs in folder_auto_mark_read}
+    # views.py: a team site's icon and a team folder's auto mark read setting are the team's (apps/team/accounts.py).
+    feed_icons_dict = accounts.feed_icons()
+    folder_auto_mark_read_dict = accounts.folder_auto_mark_read(resolved_folders)
+    _add_team_mutes(accounts, feeds, user_subs)
 
     from apps.media_player.models import MMediaPlaybackState
 
@@ -769,6 +776,20 @@ def load_feeds(request):
     }
     data.update(_team_folder_keys(resolved_folders))
     return data
+
+
+def _add_team_mutes(accounts, feeds, user_subs):
+    """Give each muted team site in a feed list's feeds team_muted_by, who muted it for the team and when
+    ({"user_id", "username", "date"}), when a teammate did (apps/team/site_settings.py). One query, made only when a
+    team site in the list is muted."""
+    muted_team_sites = [
+        sub.feed_id for sub in user_subs if not sub.active and accounts.is_team_site(sub.feed_id)
+    ]
+    if not muted_team_sites:
+        return
+    for feed_id, muted_by in accounts.site_mutes(muted_team_sites).items():
+        if feed_id in feeds:
+            feeds[feed_id]["team_muted_by"] = muted_by
 
 
 def _recount(user, sub):
@@ -911,11 +932,11 @@ def load_feeds_flat(request):
     folder_icons = MFolderIcon.get_folder_icons_for_user(user.pk)
     folder_icons_dict = resolved_folders.folder_icons({fi.folder_title: fi.to_json() for fi in folder_icons})
 
-    feed_icons = MCustomFeedIcon.get_feed_icons_for_user(user.pk)
-    feed_icons_dict = {str(fi.feed_id): fi.to_json() for fi in feed_icons}
-
-    folder_auto_mark_read = MFolderAutoMarkRead.get_folder_settings_for_user(user.pk)
-    folder_auto_mark_read_dict = {fs.folder_title: fs.to_json() for fs in folder_auto_mark_read}
+    # views.py: a team site's icon and a team folder's auto mark read setting are the team's (apps/team/accounts.py).
+    feed_icons_dict = accounts.feed_icons()
+    folder_auto_mark_read_dict = accounts.folder_auto_mark_read(resolved_folders)
+    if include_inactive:
+        _add_team_mutes(accounts, inactive_feeds, inactive_subs)
 
     from apps.media_player.models import MMediaPlaybackState
 
@@ -4344,15 +4365,20 @@ def rename_feed(request):
         return dict(code=-1, message=gettext("Missing feed_id or feed_title"))
 
     feed = get_object_or_404(Feed, pk=int(feed_id))
-    try:
-        user_sub = UserSubscription.objects.get(user=request.user, feed=feed)
-    except UserSubscription.DoesNotExist:
+    # views.py: a team site is renamed for the whole team, on the team owner's subscription to it, by any teammate who
+    # sees it (apps/team/site_settings.py).
+    accounts = site_accounts(request.user)
+    user_sub = accounts.subscription(feed)
+    if not user_sub:
         return dict(code=-1, message=f"You are not subscribed to {feed.feed_title}")
 
     logging.user(request, "~FRRenaming feed '~SB%s~SN' to: ~SB%s" % (feed.feed_title, feed_title))
 
-    user_sub.user_title = feed_title
-    user_sub.save()
+    if accounts.is_team_site(feed.pk):
+        rename_team_site(accounts, user_sub, request.user, feed_title)
+    else:
+        user_sub.user_title = feed_title
+        user_sub.save()
 
     return dict(code=1)
 
@@ -4875,12 +4901,16 @@ def save_feed_icon(request):
     icon_color = icon_payload["icon_color"]
     icon_set = icon_payload["icon_set"]
 
+    # views.py: a team site's custom icon is the team's, kept on the team owner's account, and set by any teammate
+    # who sees the site (apps/team/accounts.py).
+    accounts = site_accounts(request.user)
+    icon_user_id = accounts.state_user_id(feed_id)
     if icon_type == "none":
-        MCustomFeedIcon.delete_feed_icon(request.user.pk, feed_id)
+        MCustomFeedIcon.delete_feed_icon(icon_user_id, feed_id)
         logging.user(request, "~FRRemoving feed icon: ~SB%s" % feed_id)
     else:
         MCustomFeedIcon.save_feed_icon(
-            request.user.pk,
+            icon_user_id,
             feed_id,
             icon_type,
             icon_data,
@@ -4888,11 +4918,12 @@ def save_feed_icon(request):
             icon_set,
         )
         logging.user(request, "~FBSaving feed icon: ~SB%s (%s)" % (feed_id, icon_type))
+    if accounts.is_team_site(feed_id):
+        accounts.announce_state([feed_id], "reload:feeds")
 
-    feed_icons = MCustomFeedIcon.get_feed_icons_for_user(request.user.pk)
     return {
         "code": 1,
-        "feed_icons": {str(fi.feed_id): fi.to_json() for fi in feed_icons},
+        "feed_icons": accounts.feed_icons(),
     }
 
 
@@ -4916,8 +4947,10 @@ def upload_feed_icon(request):
         if error_message:
             return {"code": -1, "message": error_message}
 
+        # views.py: a team site's custom icon is the team's, as in save_feed_icon.
+        accounts = site_accounts(request.user)
         MCustomFeedIcon.save_feed_icon(
-            request.user.pk,
+            accounts.state_user_id(feed_id),
             feed_id,
             icon_type="upload",
             icon_data=icon_data,
@@ -4925,12 +4958,13 @@ def upload_feed_icon(request):
         )
 
         logging.user(request, "~FC~BM~SBUploading feed icon: %s" % feed_id)
+        if accounts.is_team_site(feed_id):
+            accounts.announce_state([feed_id], "reload:feeds")
 
-        feed_icons = MCustomFeedIcon.get_feed_icons_for_user(request.user.pk)
         return {
             "code": 1,
             "icon_data": icon_data,
-            "feed_icons": {str(fi.feed_id): fi.to_json() for fi in feed_icons},
+            "feed_icons": accounts.feed_icons(),
         }
     except Exception as e:
         logging.user(request, "~FRFeed icon upload error: %s" % e)
@@ -5103,6 +5137,21 @@ def feeds_trainer(request):
         feed = get_object_or_404(Feed, pk=feed_id)
         usersubs = usersubs.filter(feed=feed)
     usersubs = usersubs.select_related("feed").order_by("-feed__stories_last_month")
+    # views.py: a team site's training is the team's, read on the owner's account the way its stories are scored
+    # (apps/team/accounts.py classifier_contexts), and marked as the team's.
+    accounts = site_accounts(user)
+    if accounts.through_owner:
+        usersubs = sorted(
+            accounts.subscriptions(active=True, select_feed=True, feed_ids=[feed.pk] if feed_id else None),
+            key=lambda sub: -sub.feed.stories_last_month,
+        )
+    listed = [us for us in usersubs if (not us.is_trained and us.feed.stories_last_month > 0) or feed_id]
+    team_sites = [us.feed_id for us in listed if accounts.is_team_site(us.feed_id)]
+    team_classifiers = {}
+    if team_sites:
+        team_classifiers = accounts.classifier_contexts(team_sites, team_sites).team.classifiers_by_feed(
+            team_sites
+        )
 
     # Load scoped classifiers once for archive users with folder/global classifiers
     has_scoped = user.profile.is_archive and user.profile.has_scoped_classifiers
@@ -5113,42 +5162,42 @@ def feeds_trainer(request):
         flat_folders = resolve_folders(user).flatten_folders()
         folder_feed_ids = {name: set(fids) for name, fids in flat_folders.items()}
 
-    for us in usersubs:
-        if (not us.is_trained and us.feed.stories_last_month > 0) or feed_id:
-            classifier = dict()
-            if scoped:
-                classifier_titles = list(MClassifierTitle.objects(user_id=user.pk, feed_id=us.feed.pk))
-                classifier_titles.extend(scoped["titles"])
-                classifier_texts = list(MClassifierText.objects(user_id=user.pk, feed_id=us.feed.pk))
-                classifier_texts.extend(scoped["texts"])
-                classifier_urls = list(MClassifierUrl.objects(user_id=user.pk, feed_id=us.feed.pk))
-                classifier_urls.extend(scoped["urls"])
-                classifier_authors = list(MClassifierAuthor.objects(user_id=user.pk, feed_id=us.feed.pk))
-                classifier_authors.extend(scoped["authors"])
-                classifier_tags = list(MClassifierTag.objects(user_id=user.pk, feed_id=us.feed.pk))
-                classifier_tags.extend(scoped["tags"])
-                classifier["classifiers"] = get_classifiers_for_user(
-                    user,
-                    feed_id=us.feed.pk,
-                    classifier_authors=classifier_authors,
-                    classifier_titles=classifier_titles,
-                    classifier_tags=classifier_tags,
-                    classifier_texts=classifier_texts,
-                    classifier_urls=classifier_urls,
-                    folder_feed_ids=folder_feed_ids,
-                )
-            else:
-                classifier["classifiers"] = get_classifiers_for_user(user, feed_id=us.feed.pk)
-            classifier["feed_id"] = us.feed_id
-            classifier["stories_last_month"] = us.feed.stories_last_month
-            classifier["num_subscribers"] = us.feed.num_subscribers
-            classifier["feed_tags"] = (
-                json.decode(us.feed.data.popular_tags) if us.feed.data.popular_tags else []
+    for us in listed:
+        classifier = dict()
+        if us.feed_id in team_classifiers:
+            classifier["classifiers"] = team_classifiers[us.feed_id]
+            classifier["team"] = True
+        elif scoped:
+            classifier_titles = list(MClassifierTitle.objects(user_id=user.pk, feed_id=us.feed.pk))
+            classifier_titles.extend(scoped["titles"])
+            classifier_texts = list(MClassifierText.objects(user_id=user.pk, feed_id=us.feed.pk))
+            classifier_texts.extend(scoped["texts"])
+            classifier_urls = list(MClassifierUrl.objects(user_id=user.pk, feed_id=us.feed.pk))
+            classifier_urls.extend(scoped["urls"])
+            classifier_authors = list(MClassifierAuthor.objects(user_id=user.pk, feed_id=us.feed.pk))
+            classifier_authors.extend(scoped["authors"])
+            classifier_tags = list(MClassifierTag.objects(user_id=user.pk, feed_id=us.feed.pk))
+            classifier_tags.extend(scoped["tags"])
+            classifier["classifiers"] = get_classifiers_for_user(
+                user,
+                feed_id=us.feed.pk,
+                classifier_authors=classifier_authors,
+                classifier_titles=classifier_titles,
+                classifier_tags=classifier_tags,
+                classifier_texts=classifier_texts,
+                classifier_urls=classifier_urls,
+                folder_feed_ids=folder_feed_ids,
             )
-            classifier["feed_authors"] = (
-                json.decode(us.feed.data.popular_authors) if us.feed.data.popular_authors else []
-            )
-            classifiers.append(classifier)
+        else:
+            classifier["classifiers"] = get_classifiers_for_user(user, feed_id=us.feed.pk)
+        classifier["feed_id"] = us.feed_id
+        classifier["stories_last_month"] = us.feed.stories_last_month
+        classifier["num_subscribers"] = us.feed.num_subscribers
+        classifier["feed_tags"] = json.decode(us.feed.data.popular_tags) if us.feed.data.popular_tags else []
+        classifier["feed_authors"] = (
+            json.decode(us.feed.data.popular_authors) if us.feed.data.popular_authors else []
+        )
+        classifiers.append(classifier)
 
     user.profile.has_trained_intelligence = True
     user.profile.save()
@@ -5170,7 +5219,8 @@ def all_classifiers(request):
 
     # Get folder structure for organizing output, the team's folders included. By user id, so the folder row
     # brings the profile the team check needs (apps/reader/folders.py resolve_folders).
-    flat_folders = resolve_folders(user.pk).flatten_folders()
+    resolved_folders = resolve_folders(user.pk)
+    flat_folders = resolved_folders.flatten_folders()
 
     # Get all classifiers for user with non-zero scores
     classifier_titles = list(MClassifierTitle.objects.filter(user_id=user.pk, score__ne=0))
@@ -5180,6 +5230,28 @@ def all_classifiers(request):
     classifier_feeds = list(MClassifierFeed.objects.filter(user_id=user.pk, score__ne=0))
     classifier_urls = list(MClassifierUrl.objects.filter(user_id=user.pk, score__ne=0))
     classifier_prompts = list(MClassifierPrompt.objects.filter(user_id=user.pk))
+
+    # views.py: training on team sites and team folders is the team's, kept on the owner's account, and listed with
+    # each folder under the title the person's feed list gives it and marked as the team's (TeamTraining).
+    team_training = TeamTraining(user, resolved_folders)
+    (
+        classifier_titles,
+        classifier_authors,
+        classifier_tags,
+        classifier_texts,
+        classifier_feeds,
+        classifier_urls,
+        classifier_prompts,
+    ) = team_training.listed(
+        classifier_titles,
+        classifier_authors,
+        classifier_tags,
+        classifier_texts,
+        classifier_feeds,
+        classifier_urls,
+        classifier_prompts,
+    )
+    entry_of = team_training.entry
 
     # Group classifiers by feed_id
     from collections import defaultdict
@@ -5201,66 +5273,81 @@ def all_classifiers(request):
     scoped_classifiers = {"titles": [], "authors": [], "tags": [], "texts": [], "urls": []}
 
     for c in classifier_titles:
-        entry = {
-            "title": c.title,
-            "score": c.score,
-            "is_regex": getattr(c, "is_regex", False),
-            "scope": getattr(c, "scope", "feed"),
-            "folder_name": getattr(c, "folder_name", ""),
-        }
+        entry = entry_of(
+            c,
+            {
+                "title": c.title,
+                "score": c.score,
+                "is_regex": getattr(c, "is_regex", False),
+                "scope": getattr(c, "scope", "feed"),
+                "folder_name": getattr(c, "folder_name", ""),
+            },
+        )
         scope = getattr(c, "scope", "feed")
         if scope != "feed":
             scoped_classifiers["titles"].append(entry)
         else:
             classifiers_by_feed[c.feed_id]["titles"].append(entry)
     for c in classifier_authors:
-        entry = {
-            "author": c.author,
-            "score": c.score,
-            "is_regex": getattr(c, "is_regex", False),
-            "scope": getattr(c, "scope", "feed"),
-            "folder_name": getattr(c, "folder_name", ""),
-        }
+        entry = entry_of(
+            c,
+            {
+                "author": c.author,
+                "score": c.score,
+                "is_regex": getattr(c, "is_regex", False),
+                "scope": getattr(c, "scope", "feed"),
+                "folder_name": getattr(c, "folder_name", ""),
+            },
+        )
         scope = getattr(c, "scope", "feed")
         if scope != "feed":
             scoped_classifiers["authors"].append(entry)
         else:
             classifiers_by_feed[c.feed_id]["authors"].append(entry)
     for c in classifier_tags:
-        entry = {
-            "tag": c.tag,
-            "score": c.score,
-            "scope": getattr(c, "scope", "feed"),
-            "folder_name": getattr(c, "folder_name", ""),
-        }
+        entry = entry_of(
+            c,
+            {
+                "tag": c.tag,
+                "score": c.score,
+                "scope": getattr(c, "scope", "feed"),
+                "folder_name": getattr(c, "folder_name", ""),
+            },
+        )
         scope = getattr(c, "scope", "feed")
         if scope != "feed":
             scoped_classifiers["tags"].append(entry)
         else:
             classifiers_by_feed[c.feed_id]["tags"].append(entry)
     for c in classifier_texts:
-        entry = {
-            "text": c.text,
-            "score": c.score,
-            "is_regex": getattr(c, "is_regex", False),
-            "scope": getattr(c, "scope", "feed"),
-            "folder_name": getattr(c, "folder_name", ""),
-        }
+        entry = entry_of(
+            c,
+            {
+                "text": c.text,
+                "score": c.score,
+                "is_regex": getattr(c, "is_regex", False),
+                "scope": getattr(c, "scope", "feed"),
+                "folder_name": getattr(c, "folder_name", ""),
+            },
+        )
         scope = getattr(c, "scope", "feed")
         if scope != "feed":
             scoped_classifiers["texts"].append(entry)
         else:
             classifiers_by_feed[c.feed_id]["texts"].append(entry)
     for c in classifier_feeds:
-        classifiers_by_feed[c.feed_id]["feeds"].append({"feed_id": c.feed_id, "score": c.score})
+        classifiers_by_feed[c.feed_id]["feeds"].append(entry_of(c, {"feed_id": c.feed_id, "score": c.score}))
     for c in classifier_urls:
-        entry = {
-            "url": c.url,
-            "score": c.score,
-            "is_regex": getattr(c, "is_regex", False),
-            "scope": getattr(c, "scope", "feed"),
-            "folder_name": getattr(c, "folder_name", ""),
-        }
+        entry = entry_of(
+            c,
+            {
+                "url": c.url,
+                "score": c.score,
+                "is_regex": getattr(c, "is_regex", False),
+                "scope": getattr(c, "scope", "feed"),
+                "folder_name": getattr(c, "folder_name", ""),
+            },
+        )
         scope = getattr(c, "scope", "feed")
         if scope != "feed":
             scoped_classifiers["urls"].append(entry)
@@ -5269,23 +5356,27 @@ def all_classifiers(request):
     for c in classifier_prompts:
         score = 1 if c.classifier_type == "focus" else -1
         key = "image_prompts" if c.include_images else "prompts"
-        entry = {
-            "prompt": c.prompt,
-            "score": score,
-        }
+        entry = entry_of(
+            c,
+            {
+                "prompt": c.prompt,
+                "score": score,
+            },
+        )
         classifiers_by_feed[c.feed_id][key].append(entry)
 
     # Batch fetch all feeds with classifiers to avoid N+1 queries
     all_classifier_feed_ids = set(classifiers_by_feed.keys())
     feeds_by_id = {f.pk: f for f in Feed.objects.filter(pk__in=all_classifier_feed_ids)}
 
-    # Fetch user-renamed feed titles so the training UI shows custom names
+    # Fetch user-renamed feed titles so the training UI shows custom names, the team's for a team site
     user_titles = dict(
         UserSubscription.objects.filter(user=user, feed_id__in=all_classifier_feed_ids)
         .exclude(user_title__isnull=True)
         .exclude(user_title="")
         .values_list("feed_id", "user_title")
     )
+    user_titles = team_training.site_titles(user_titles, all_classifier_feed_ids)
 
     # Build response organized by folder structure
     folders_with_classifiers = []
@@ -5299,14 +5390,17 @@ def all_classifiers(request):
                 feed = feeds_by_id.get(feed_id)
                 if feed:
                     folder_feeds.append(
-                        {
-                            "feed_id": feed_id,
-                            "feed_title": user_titles.get(feed_id, feed.feed_title),
-                            "favicon_url": feed.favicon_url,
-                            "favicon_color": feed.favicon_color,
-                            "favicon_fetching": feed.favicon_fetching,
-                            "classifiers": classifiers_by_feed[feed_id],
-                        }
+                        team_training.site_entry(
+                            feed_id,
+                            {
+                                "feed_id": feed_id,
+                                "feed_title": user_titles.get(feed_id, feed.feed_title),
+                                "favicon_url": feed.favicon_url,
+                                "favicon_color": feed.favicon_color,
+                                "favicon_fetching": feed.favicon_fetching,
+                                "classifiers": classifiers_by_feed[feed_id],
+                            },
+                        )
                     )
 
         if folder_feeds:
@@ -5405,25 +5499,48 @@ def save_feed_chooser(request):
         # else's on the team, checked with the team row locked (apps/team/sites.py).
         team_sites = TeamSites.lock_for(request.user)
         left_muted = []
+        team_unmuted = []
         if team_sites:
+            accounts = site_accounts(request.user)
             active_by_feed = dict(usersubs.values_list("feed_id", "active"))
+            visible = visible_team_site_ids(request.user)
             # views.py: a team site is muted only from its own menu, for the whole team, so an active one the choice
             # leaves out stays active: every one of the owner's, and a teammate's own copy of one in a team folder they
             # see. Those take their room before the sites chosen.
-            kept = sorted(
-                feed_id for feed_id in visible_team_site_ids(request.user) if active_by_feed.get(feed_id)
-            )
-            chosen = [feed_id for feed_id in approved_feeds if feed_id in active_by_feed]
+            kept = sorted(feed_id for feed_id in visible if active_by_feed.get(feed_id))
+            # views.py: a muted team site the choice names comes back for the whole team, on the owner's subscription
+            # to it (apps/team/site_settings.py).
+            chosen_team_sites = [feed_id for feed_id in approved_feeds if feed_id in visible]
+            muted_team_subs = {
+                sub.feed_id: sub
+                for sub in (
+                    accounts.subscriptions(active=False, select_feed=True, feed_ids=chosen_team_sites)
+                    if chosen_team_sites
+                    else []
+                )
+            }
+            chosen = [
+                feed_id
+                for feed_id in approved_feeds
+                if feed_id in active_by_feed or feed_id in muted_team_subs
+            ]
             fitted = team_sites.fitting(kept + chosen, without_user_id=request.user.pk)
             approved_feeds = list(dict.fromkeys(kept + fitted))
             left_muted = set(chosen) - set(approved_feeds)
+            team_unmuted = [
+                muted_team_subs[feed_id] for feed_id in approved_feeds if feed_id in muted_team_subs
+            ]
+            if team_unmuted:
+                unmute_team_sites(accounts, team_unmuted, request.user)
+                activated += len([sub for sub in team_unmuted if sub.user_id != request.user.pk])
+        team_unmuted_rows = {sub.pk for sub in team_unmuted}
         # views.py: the sites of a team this person owns stay as they are after the team has lapsed too, once the team
         # is gone from team_sites (apps/team/sites.py owned_team_site).
         for sub in usersubs.annotate(owned_team_site=owned_team_site(request.user.pk)):
             try:
                 if sub.feed_id in approved_feeds:
                     activated += 1
-                    if not sub.active:
+                    if not sub.active and sub.pk not in team_unmuted_rows:
                         sub.active = True
                         sub.save()
                         if sub.feed.active_subscribers <= 0:
@@ -5438,8 +5555,11 @@ def save_feed_chooser(request):
     UserSubscription.queue_new_feeds(request.user)
     UserSubscription.refresh_stale_feeds(request.user, exclude_new=True)
 
-    r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
-    r.publish(request.user.username, "reload:feeds")
+    if team_unmuted:
+        accounts.announce_state([sub.feed_id for sub in team_unmuted], "reload:feeds")
+    else:
+        r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
+        r.publish(request.user.username, "reload:feeds")
 
     logging.user(
         request,
@@ -5473,10 +5593,13 @@ def set_feed_mute(request):
     except (ValueError, TypeError):
         return {"code": -1, "message": gettext("Invalid feed_id")}
 
-    try:
-        sub = UserSubscription.objects.get(user=request.user, feed_id=feed_id)
-    except UserSubscription.DoesNotExist:
+    # views.py: a team site is muted for the whole team, on the team owner's subscription to it, by any teammate who
+    # sees it (apps/team/site_settings.py).
+    accounts = site_accounts(request.user)
+    sub = accounts.subscription(feed_id)
+    if not sub:
         return {"code": -1, "message": gettext("You are not subscribed to this feed")}
+    team_site = accounts.is_team_site(feed_id)
 
     if mute_duration_days:
         try:
@@ -5490,19 +5613,31 @@ def set_feed_mute(request):
         if active_count >= 64:
             return {"code": -1, "message": gettext("Free accounts are limited to 64 active sites.")}
 
+    told_team = False
     if mute:
-        sub.active = False
         if mute_duration_days and mute_duration_days > 0:
-            sub.mute_expires_at = datetime.datetime.now() + datetime.timedelta(days=mute_duration_days)
+            mute_expires_at = datetime.datetime.now() + datetime.timedelta(days=mute_duration_days)
         else:
-            sub.mute_expires_at = None
-        sub.save()
+            mute_expires_at = None
+        if team_site:
+            mute_team_site(accounts, sub, request.user, mute_expires_at, days=mute_duration_days)
+            told_team = True
+        else:
+            sub.active = False
+            sub.mute_expires_at = mute_expires_at
+            sub.save()
         duration_text = (
             "%s days" % mute_duration_days if mute_duration_days and mute_duration_days > 0 else "forever"
         )
         logging.user(request, "~BB~FW~SBMuted feed ~FC%s~FB for %s" % (feed_id, duration_text))
     else:
-        if not sub.active:
+        if not sub.active and team_site:
+            refusal = unmute_team_site(accounts, sub, request.user)
+            if refusal:
+                return {"code": -1, "message": refusal}
+            told_team = True
+            logging.user(request, "~BB~FW~SBUnmuted team feed: ~FC%s" % feed_id)
+        elif not sub.active:
             with transaction.atomic():
                 # views.py: an unmuted site counts against a teammate's shared team limit (apps/team/sites.py).
                 team_sites = TeamSites.lock_for(request.user)
@@ -5515,8 +5650,10 @@ def set_feed_mute(request):
                 sub.feed.count_subscribers()
             logging.user(request, "~BB~FW~SBUnmuted feed: ~FC%s" % feed_id)
 
-    r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
-    r.publish(request.user.username, "reload:feeds")
+    # views.py: a team site's mute or unmute was told to everyone who sees it as it was made.
+    if not told_team:
+        r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
+        r.publish(request.user.username, "reload:feeds")
 
     response = {"code": 1, "feed_id": feed_id, "muted": mute}
     if sub.mute_expires_at:
@@ -6453,11 +6590,12 @@ def save_feed_auto_mark_read(request):
     except (ValueError, TypeError):
         return {"code": -1, "message": gettext("Invalid feed ID")}
 
-    # Get the user subscription
-    try:
-        sub = UserSubscription.objects.get(user=user, feed_id=feed_id)
-    except UserSubscription.DoesNotExist:
+    # Get the user subscription, the team owner's for a team site (apps/team/accounts.py), whose setting is the team's
+    accounts = site_accounts(user)
+    sub = accounts.subscription(feed_id)
+    if not sub:
         return {"code": -1, "message": gettext("Feed not found in subscriptions")}
+    team_site = accounts.is_team_site(feed_id)
 
     # Parse days value
     if days is None or days == "" or days == "null":
@@ -6472,10 +6610,16 @@ def save_feed_auto_mark_read(request):
             return {"code": -1, "message": gettext("Invalid days value")}
 
     sub.needs_unread_recalc = True
-    sub.save()
+    if team_site:
+        sub.save(update_fields=["auto_mark_read_days", "needs_unread_recalc"])
+    else:
+        sub.save()
 
     # Calculate effective setting for response
     effective_days, source = sub.get_effective_auto_mark_read_days()
+    if team_site:
+        source = _team_setting_source(accounts, source)
+        accounts.announce_state([feed_id], "reload:feeds")
 
     logging.user(
         request,
@@ -6490,6 +6634,18 @@ def save_feed_auto_mark_read(request):
         "effective_days": effective_days,
         "source": source,
     }
+
+
+def _team_setting_source(accounts, source):
+    """Where a team site's auto mark read setting comes from, as get_effective_auto_mark_read_days names it on the
+    team owner's subscription, said to the person asking: a team folder under the title their feed list gives it, and
+    any other folder of the owner's unnamed."""
+    if accounts.is_owner or not source.startswith("folder:"):
+        return source
+    folder_name = source[len("folder:") :]
+    if folder_name not in accounts.owner_team_paths():
+        return "folder"
+    return "folder:%s" % accounts.sent_folder_name(folder_name)
 
 
 @ajax_login_required
@@ -6513,10 +6669,20 @@ def save_folder_auto_mark_read(request):
     if not user.profile.is_archive:
         return {"code": -1, "message": gettext("This feature requires the Archive subscription")}
 
+    # views.py: a team folder's setting is the team's, kept on the team owner's account under the owner's path for
+    # the folder, whatever title this person's feed list gives the team's top level folder (apps/team/accounts.py).
+    accounts = site_accounts(user)
+    resolved_folders = resolve_folders(user)
+    team_folder = accounts.team_folder(folder_title, resolved_folders)
+    if team_folder:
+        setting_user_id, setting_title, folder_path = accounts.owner_id, team_folder.owner, team_folder.reader
+    else:
+        setting_user_id, setting_title, folder_path = user.pk, folder_title, folder_title
+
     # Parse days value
     if days is None or days == "" or days == "null":
         # Delete the setting to inherit from parent
-        MFolderAutoMarkRead.delete_folder_setting(user.pk, folder_title)
+        MFolderAutoMarkRead.delete_folder_setting(setting_user_id, setting_title)
         effective_days = None
         source = "inherited"
     else:
@@ -6524,25 +6690,27 @@ def save_folder_auto_mark_read(request):
             days = int(days)
             if days < 0 or days > 365:
                 return {"code": -1, "message": gettext("Days must be between 0 and 365")}
-            MFolderAutoMarkRead.save_folder_setting(user.pk, folder_title, days)
+            MFolderAutoMarkRead.save_folder_setting(setting_user_id, setting_title, days)
             effective_days = days if days > 0 else None
             source = f"folder:{folder_title}"
         except (ValueError, TypeError):
             return {"code": -1, "message": gettext("Invalid days value")}
 
     # Trigger recalc for all feeds in this folder, a team folder included
-    flat_folders = resolve_folders(user).flatten_folders()
+    flat_folders = resolved_folders.flatten_folders()
     affected_feeds = []
 
     # Collect all feeds that might be affected (this folder and nested folders)
     for ft, feed_ids in flat_folders.items():
-        if ft == folder_title or ft.startswith(folder_title + " - "):
+        if ft == folder_path or ft.startswith(folder_path + " - "):
             affected_feeds.extend(feed_ids)
 
     if affected_feeds:
-        UserSubscription.objects.filter(user=user, feed_id__in=affected_feeds).update(
+        UserSubscription.objects.filter(user_id=setting_user_id, feed_id__in=affected_feeds).update(
             needs_unread_recalc=True
         )
+    if team_folder:
+        accounts.announce_state(affected_feeds, "reload:feeds")
 
     logging.user(
         request,
@@ -6550,12 +6718,11 @@ def save_folder_auto_mark_read(request):
     )
 
     # Return all folder settings
-    folder_settings = MFolderAutoMarkRead.get_folder_settings_for_user(user.pk)
     return {
         "code": 1,
         "folder_title": folder_title,
         "auto_mark_read_days": days if days != "" and days is not None else None,
-        "folder_auto_mark_read": {fs.folder_title: fs.to_json() for fs in folder_settings},
+        "folder_auto_mark_read": accounts.folder_auto_mark_read(resolved_folders),
     }
 
 
@@ -6569,15 +6736,16 @@ def get_auto_mark_read_settings(request):
     """
     user = request.user
 
-    # Get all folder settings
-    folder_settings = MFolderAutoMarkRead.get_folder_settings_for_user(user.pk)
+    # Get all folder settings, a team folder's the team's (apps/team/accounts.py)
+    accounts = site_accounts(user)
+    folder_settings = accounts.folder_auto_mark_read(resolve_folders(user) if accounts.team_id else None)
 
     # Get site-wide setting
     site_wide_days = user.profile.days_of_unread if user.profile.is_archive else None
 
     return {
         "code": 1,
-        "folder_auto_mark_read": {fs.folder_title: fs.to_json() for fs in folder_settings},
+        "folder_auto_mark_read": folder_settings,
         "site_wide_days": site_wide_days,
         "is_archive": user.profile.is_archive,
     }

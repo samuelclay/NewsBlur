@@ -29,6 +29,7 @@ from apps.team.models import (
     TeamFolderMember,
     TeamMember,
     TeamPathMove,
+    TeamSiteMute,
     profile_photos,
 )
 from utils import json_functions as json
@@ -656,8 +657,10 @@ def team_folder_listing(team, member):
     read mode, its own audience ("everyone", or the user ids it is shared with, the owner always among them), its
     effective audience after the folders above narrow it, its assignees, and its sites. A site has its feed id, the
     title the team gives it, the favicon fields the web draws a site with, its average stories a month, the other
-    listed folders that hold it, and whether the team muted it. People who have left are in no audience or
-    assignment. Six queries and one for the members' photos."""
+    listed folders that hold it, whether the team muted it, and who muted it for the team and when ({"user_id",
+    "username", "date"}, or None when it is not muted or nobody on the team muted it). People who have left are in no
+    audience or assignment. Six queries, one more when a listed site is muted, and one for the members' photos.
+    """
     tree = TeamFolderTree(team)
     seats = team_seats(team)
     seat_ids = {user_id for user_id, _, _ in seats}
@@ -688,6 +691,15 @@ def team_folder_listing(team, member):
             user_id=team.owner_id, feed_id__in=list(placements)
         ).values_list("feed_id", "active", "user_title")
     }
+    muted_feed_ids = [feed_id for feed_id, (active, _) in owner_rows.items() if not active]
+    muted_by = {}
+    if muted_feed_ids:
+        muted_by = {
+            feed_id: {"user_id": user_id, "username": username, "date": muted_date}
+            for feed_id, user_id, username, muted_date in TeamSiteMute.objects.filter(
+                team_id=team.pk, feed_id__in=muted_feed_ids
+            ).values_list("feed_id", "muted_by_id", "muted_by__username", "muted_date")
+        }
 
     def site(folder_id, feed_id):
         feed = feeds[feed_id]
@@ -703,6 +715,7 @@ def team_folder_listing(team, member):
             "stories_per_month": feed.average_stories_per_month,
             "also_in": [other_id for other_id in placements[feed_id] if other_id != folder_id],
             "muted": not active,
+            "muted_by": None if active else muted_by.get(feed_id),
         }
 
     folders = []

@@ -29,6 +29,7 @@ from apps.team.models import (
     TeamFeed,
     TeamFolder,
     TeamMember,
+    TeamSiteMute,
     team_scope,
 )
 from utils import json_functions as json
@@ -223,6 +224,8 @@ def add_team_site(member, team_folder, feed):
             subscription.mute_expires_at = None
             subscription.needs_unread_recalc = True
             subscription.save()
+            # sites.py: the site is back for the team, so nobody has it muted (apps/team/site_settings.py).
+            TeamSiteMute.objects.filter(team_id=team.pk, feed=feed).delete()
         Team.bump_folders_version(team.pk)
         path, viewers = folder_viewers(team, team_folder.pk)
         TeamActivity.log(

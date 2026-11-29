@@ -1434,10 +1434,13 @@ def get_classifiers_for_user(
     classifier_urls=None,
     folder_feed_ids=None,
     sent_folder_paths=None,
+    sent_folder_name=None,
 ):
     """The classifiers payload a story view sends for a site. sent_folder_paths, for a team site read through the team
     owner's account (ClassifierContext), are the only folders the payload may name: folder training and folder
-    prompts on any other folder and every global one are left out."""
+    prompts on any other folder and every global one are left out. sent_folder_name then names each of those folders
+    as the reader's feed list does, when it titles the team's top level folder otherwise than the owner's."""
+    folder_named = sent_folder_name or (lambda folder_name: folder_name)
     params = dict(user_id=user.pk)
     if isinstance(feed_id, list):
         params["feed_id__in"] = feed_id
@@ -1545,7 +1548,7 @@ def get_classifiers_for_user(
         scope = getattr(classifier, "scope", "feed")
         if scope == "feed":
             return None
-        return {"scope": scope, "folder_name": getattr(classifier, "folder_name", "")}
+        return {"scope": scope, "folder_name": folder_named(getattr(classifier, "folder_name", ""))}
 
     titles_scope = {}
     for t in classifier_titles:
@@ -1593,7 +1596,7 @@ def get_classifiers_for_user(
         if p.feed_id:
             scope_info = None
         elif p.folder_id:
-            scope_info = {"scope": "folder", "folder_name": p.folder_id}
+            scope_info = {"scope": "folder", "folder_name": folder_named(p.folder_id)}
         else:
             scope_info = {"scope": "global", "folder_name": ""}
         if p.include_images:
@@ -1641,6 +1644,7 @@ def sort_classifiers_by_feed(
     classifier_urls=None,
     folder_feed_ids=None,
     sent_folder_paths=None,
+    sent_folder_name=None,
 ):
     def sort_by_feed(classifiers):
         """Sort classifiers by feed_id, distributing global/folder classifiers to all relevant feeds."""
@@ -1683,6 +1687,7 @@ def sort_classifiers_by_feed(
                 classifier_texts=classifier_texts[feed_id],
                 classifier_urls=classifier_urls[feed_id],
                 sent_folder_paths=sent_folder_paths,
+                sent_folder_name=sent_folder_name,
             )
 
     return classifiers
@@ -1700,13 +1705,22 @@ class ClassifierContext:
     training and never the owner's own folders. The owner's counts of those sites are scored the same way
     (apps/reader/models.py UserSubscription.calculate_feed_scores). team_folder_paths are the team folders the reader
     sees, by their titles below the team's top level folder, and the training sent to them names no other folder.
+    reader_root_title is the title of the team's top level folder in the reader's feed list, which can be another than
+    the owner's (apps/team/folders.py settled_root_title): the training sent to them names each folder under it, the
+    title the trainer sends back (apps/team/accounts.py TeamAccounts.team_folder).
     """
 
     def __init__(
-        self, user, trained_feed_ids=None, feed_id=None, resolved_folders=None, team_folder_paths=None
+        self,
+        user,
+        trained_feed_ids=None,
+        feed_id=None,
+        resolved_folders=None,
+        team_folder_paths=None,
+        reader_root_title=None,
     ):
         # models.py: apps.reader.folders imports apps.reader.models, which imports this module.
-        from apps.reader.folders import resolve_folders
+        from apps.reader.folders import resolve_folders, retitled_path
 
         self.user = user
         self.team = team_folder_paths is not None
@@ -1729,6 +1743,7 @@ class ClassifierContext:
         self.resolved_folders = resolved_folders
         self.folder_feed_ids = None
         self.sent_folder_paths = None
+        self.sent_folder_name = None
         profile = user.profile
         has_scoped = profile.is_archive and profile.has_scoped_classifiers
         if has_scoped:
@@ -1743,6 +1758,10 @@ class ClassifierContext:
             self.sent_folder_paths = (
                 {" - ".join([root] + list(path)) for path in team_folder_paths} if root else set()
             )
+            if root and reader_root_title and reader_root_title != root:
+                self.sent_folder_name = lambda folder_name: retitled_path(
+                    folder_name, root, reader_root_title
+                )
             if has_scoped:
                 scoped = {
                     kind: [
@@ -1827,6 +1846,7 @@ class ClassifierContext:
             classifier_urls=self.urls,
             folder_feed_ids=self.folder_feed_ids,
             sent_folder_paths=self.sent_folder_paths,
+            sent_folder_name=self.sent_folder_name,
         )
 
     def classifiers_by_feed(self, feed_ids):
@@ -1842,6 +1862,7 @@ class ClassifierContext:
             classifier_urls=self.urls,
             folder_feed_ids=self.folder_feed_ids,
             sent_folder_paths=self.sent_folder_paths,
+            sent_folder_name=self.sent_folder_name,
         )
 
     def clustering_context(self):

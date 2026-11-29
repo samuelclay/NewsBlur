@@ -1,0 +1,1107 @@
+{
+ "archive": {
+  "train site": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:near-archive LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:near-archive AND \"reader_usersubscription\".\"user_id\" = user:solo-archive) LIMIT <n>",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FY~SBUPDATE \"reader_usersubscription\" SET \"user_id\" = user:solo-archive, \"feed_id\" = feed:near-archive, \"user_title\" = NULL, \"active\" = true, \"last_read_date\" = '<date>'::timestamp, \"mark_read_date\" = '<date>'::timestamp, \"unread_count_neutral\" = <n>, \"unread_count_positive\" = <n>, \"unread_count_negative\" = <n>, \"unread_count_updated\" = '<date>'::timestamp, \"oldest_unread_story_date\" = '<date>'::timestamp, \"needs_unread_recalc\" = true, \"feed_opens\" = <n>, \"is_trained\" = true, \"auto_mark_read_days\" = NULL, \"mute_expires_at\" = NULL WHERE \"reader_usersubscription\".\"id\" = <n>",
+    "RELEASE SAVEPOINT \"<savepoint>\"",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n> FOR ~FY~SBUPDATE",
+    "RELEASE SAVEPOINT \"<savepoint>\""
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ],
+    [
+     "db0",
+     "PUBLISH",
+     "solo-archive",
+     "feed:feed:near-archive"
+    ]
+   ],
+   [
+    "authenticated",
+    "code",
+    "message",
+    "payload",
+    "result",
+    "user_id"
+   ]
+  ],
+  "train folder": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:far-archive LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscriptionfolders\" WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-archive ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
+    "~FY~SBUPDATE \"reader_usersubscription\" SET \"needs_unread_recalc\" = true WHERE (\"reader_usersubscription\".\"feed_id\" IN (feed:far-archive) AND \"reader_usersubscription\".\"user_id\" = user:solo-archive)",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n> FOR ~FY~SBUPDATE",
+    "RELEASE SAVEPOINT \"<savepoint>\""
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ],
+    [
+     "db0",
+     "PUBLISH",
+     "solo-archive",
+     "feed:feed:far-archive"
+    ]
+   ],
+   [
+    "authenticated",
+    "code",
+    "message",
+    "payload",
+    "result",
+    "user_id"
+   ]
+  ],
+  "train everywhere": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:near-archive LIMIT <n>",
+    "~FY~SBUPDATE \"reader_usersubscription\" SET \"needs_unread_recalc\" = true WHERE \"reader_usersubscription\".\"user_id\" = user:solo-archive",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n> FOR ~FY~SBUPDATE",
+    "RELEASE SAVEPOINT \"<savepoint>\""
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ],
+    [
+     "db0",
+     "PUBLISH",
+     "solo-archive",
+     "feed:feed:near-archive"
+    ]
+   ],
+   [
+    "authenticated",
+    "code",
+    "message",
+    "payload",
+    "result",
+    "user_id"
+   ]
+  ],
+  "save prompt": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n> FOR ~FY~SBUPDATE",
+    "RELEASE SAVEPOINT \"<savepoint>\"",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:near-archive AND \"reader_usersubscription\".\"user_id\" = user:solo-archive) LIMIT <n>",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FY~SBUPDATE \"reader_usersubscription\" SET \"user_id\" = user:solo-archive, \"feed_id\" = feed:near-archive, \"user_title\" = NULL, \"active\" = true, \"last_read_date\" = '<date>'::timestamp, \"mark_read_date\" = '<date>'::timestamp, \"unread_count_neutral\" = <n>, \"unread_count_positive\" = <n>, \"unread_count_negative\" = <n>, \"unread_count_updated\" = '<date>'::timestamp, \"oldest_unread_story_date\" = '<date>'::timestamp, \"needs_unread_recalc\" = true, \"feed_opens\" = <n>, \"is_trained\" = true, \"auto_mark_read_days\" = NULL, \"mute_expires_at\" = NULL WHERE \"reader_usersubscription\".\"id\" = <n>",
+    "RELEASE SAVEPOINT \"<savepoint>\""
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ],
+    [
+     "db0",
+     "PUBLISH",
+     "solo-archive",
+     "feed:feed:near-archive"
+    ]
+   ],
+   [
+    "authenticated",
+    "code",
+    "cost_estimate",
+    "message",
+    "prompt_classifiers",
+    "result",
+    "user_id"
+   ]
+  ],
+  "rename": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:near-archive LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:near-archive AND \"reader_usersubscription\".\"user_id\" = user:solo-archive) LIMIT <n>",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FY~SBUPDATE \"reader_usersubscription\" SET \"user_id\" = user:solo-archive, \"feed_id\" = feed:near-archive, \"user_title\" = 'Near desk', \"active\" = true, \"last_read_date\" = '<date>'::timestamp, \"mark_read_date\" = '<date>'::timestamp, \"unread_count_neutral\" = <n>, \"unread_count_positive\" = <n>, \"unread_count_negative\" = <n>, \"unread_count_updated\" = '<date>'::timestamp, \"oldest_unread_story_date\" = '<date>'::timestamp, \"needs_unread_recalc\" = true, \"feed_opens\" = <n>, \"is_trained\" = true, \"auto_mark_read_days\" = NULL, \"mute_expires_at\" = NULL WHERE \"reader_usersubscription\".\"id\" = <n>",
+    "RELEASE SAVEPOINT \"<savepoint>\""
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ]
+   ],
+   [
+    "authenticated",
+    "code",
+    "result",
+    "user_id"
+   ]
+  ],
+  "mute": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:far-archive AND \"reader_usersubscription\".\"user_id\" = user:solo-archive) LIMIT <n>",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FY~SBUPDATE \"reader_usersubscription\" SET \"user_id\" = user:solo-archive, \"feed_id\" = feed:far-archive, \"user_title\" = NULL, \"active\" = false, \"last_read_date\" = '<date>'::timestamp, \"mark_read_date\" = '<date>'::timestamp, \"unread_count_neutral\" = <n>, \"unread_count_positive\" = <n>, \"unread_count_negative\" = <n>, \"unread_count_updated\" = '<date>'::timestamp, \"oldest_unread_story_date\" = '<date>'::timestamp, \"needs_unread_recalc\" = true, \"feed_opens\" = <n>, \"is_trained\" = false, \"auto_mark_read_days\" = NULL, \"mute_expires_at\" = '<date>'::timestamp WHERE \"reader_usersubscription\".\"id\" = <n>",
+    "RELEASE SAVEPOINT \"<savepoint>\""
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ],
+    [
+     "db0",
+     "PUBLISH",
+     "solo-archive",
+     "reload:feeds"
+    ]
+   ],
+   [
+    "authenticated",
+    "code",
+    "feed_id",
+    "mute_expires_at",
+    "muted",
+    "result",
+    "user_id"
+   ]
+  ],
+  "unmute": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:far-archive AND \"reader_usersubscription\".\"user_id\" = user:solo-archive) LIMIT <n>",
+    "SAVEPOINT \"<savepoint>\"",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FY~SBUPDATE \"reader_usersubscription\" SET \"user_id\" = user:solo-archive, \"feed_id\" = feed:far-archive, \"user_title\" = NULL, \"active\" = true, \"last_read_date\" = '<date>'::timestamp, \"mark_read_date\" = '<date>'::timestamp, \"unread_count_neutral\" = <n>, \"unread_count_positive\" = <n>, \"unread_count_negative\" = <n>, \"unread_count_updated\" = '<date>'::timestamp, \"oldest_unread_story_date\" = '<date>'::timestamp, \"needs_unread_recalc\" = true, \"feed_opens\" = <n>, \"is_trained\" = false, \"auto_mark_read_days\" = NULL, \"mute_expires_at\" = NULL WHERE \"reader_usersubscription\".\"id\" = <n>",
+    "RELEASE SAVEPOINT \"<savepoint>\"",
+    "RELEASE SAVEPOINT \"<savepoint>\"",
+    "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:far-archive LIMIT <n>",
+    "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:far-archive LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE \"reader_usersubscription\".\"feed_id\" = feed:far-archive",
+    "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:far-archive LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" IN (user:solo-archive)",
+    "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"branch_from_feed_id\" = feed:far-archive ORDER BY \"feeds\".\"feed_title\" ASC",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:far-archive ORDER BY \"feeds\".\"feed_title\" ASC FOR ~FY~SBUPDATE",
+    "~FY~SBUPDATE \"feeds\" SET \"feed_address\" = 'https://far-archive.example/feed.xml', \"feed_address_locked\" = false, \"feed_link\" = 'https://far-archive.example/', \"feed_link_locked\" = false, \"hash_address_and_link\" = '6c1ef33254d601110510ef6f498c2e56aa25f477', \"feed_title\" = 'far-archive', \"is_push\" = false, \"active\" = true, \"num_subscribers\" = <n>, \"active_subscribers\" = <n>, \"premium_subscribers\" = <n>, \"archive_subscribers\" = <n>, \"pro_subscribers\" = <n>, \"active_premium_subscribers\" = <n>, \"branch_from_feed_id\" = NULL, \"last_update\" = '<date>'::timestamp, \"next_scheduled_update\" = '<date>'::timestamp, \"last_story_date\" = NULL, \"fetched_once\" = false, \"known_good\" = false, \"has_feed_exception\" = false, \"has_page_exception\" = false, \"has_page\" = true, \"page_last_read_date\" = NULL, \"exception_code\" = <n>, \"errors_since_good\" = <n>, \"min_to_decay\" = <n>, \"days_to_trim\" = <n>, \"creation\" = '<n>-<n>-<n>'::date, \"etag\" = NULL, \"last_modified\" = NULL, \"stories_last_month\" = <n>, \"average_stories_per_month\" = <n>, \"last_load_time\" = <n>, \"favicon_color\" = NULL, \"favicon_not_found\" = false, \"s3_page\" = false, \"s3_icon\" = false, \"search_indexed\" = NULL, \"discover_indexed\" = NULL, \"fs_size_bytes\" = NULL, \"archive_count\" = NULL, \"is_forbidden\" = NULL, \"date_forbidden\" = NULL WHERE \"feeds\".\"id\" = feed:far-archive",
+    "RELEASE SAVEPOINT \"<savepoint>\""
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ],
+    [
+     "db2",
+     "DEL",
+     "s:feed:far-archive"
+    ],
+    [
+     "db2",
+     "DEL",
+     "sp:feed:far-archive"
+    ],
+    [
+     "db2",
+     "DEL",
+     "sarchive:feed:far-archive"
+    ],
+    [
+     "db2",
+     "DEL",
+     "spro:feed:far-archive"
+    ],
+    [
+     "db2",
+     "ZADD",
+     "s:feed:far-archive",
+     "<time>",
+     "user:solo-archive"
+    ],
+    [
+     "db2",
+     "ZADD",
+     "sp:feed:far-archive",
+     "<time>",
+     "user:solo-archive"
+    ],
+    [
+     "db2",
+     "ZADD",
+     "sarchive:feed:far-archive",
+     "<time>",
+     "user:solo-archive"
+    ],
+    [
+     "db2",
+     "ZREM",
+     "spro:feed:far-archive",
+     "user:solo-archive"
+    ],
+    [
+     "db2",
+     "ZADD",
+     "s:feed:far-archive",
+     "<time>",
+     "-1"
+    ],
+    [
+     "db2",
+     "EXPIRE",
+     "s:feed:far-archive",
+     "604800"
+    ],
+    [
+     "db2",
+     "ZADD",
+     "sp:feed:far-archive",
+     "<time>",
+     "-1"
+    ],
+    [
+     "db2",
+     "EXPIRE",
+     "sp:feed:far-archive",
+     "604800"
+    ],
+    [
+     "db2",
+     "ZADD",
+     "sarchive:feed:far-archive",
+     "<time>",
+     "-1"
+    ],
+    [
+     "db2",
+     "EXPIRE",
+     "sarchive:feed:far-archive",
+     "604800"
+    ],
+    [
+     "db2",
+     "ZADD",
+     "spro:feed:far-archive",
+     "<time>",
+     "-1"
+    ],
+    [
+     "db2",
+     "EXPIRE",
+     "spro:feed:far-archive",
+     "604800"
+    ],
+    [
+     "db2",
+     "ZSCORE",
+     "s:feed:far-archive",
+     "-1"
+    ],
+    [
+     "db2",
+     "ZCARD",
+     "s:feed:far-archive"
+    ],
+    [
+     "db2",
+     "ZCOUNT",
+     "s:feed:far-archive",
+     "<time>",
+     "<time>"
+    ],
+    [
+     "db2",
+     "ZCARD",
+     "sp:feed:far-archive"
+    ],
+    [
+     "db2",
+     "ZCOUNT",
+     "sp:feed:far-archive",
+     "<time>",
+     "<time>"
+    ],
+    [
+     "db2",
+     "ZCARD",
+     "sarchive:feed:far-archive"
+    ],
+    [
+     "db2",
+     "ZCARD",
+     "spro:feed:far-archive"
+    ],
+    [
+     "db0",
+     "PUBLISH",
+     "solo-archive",
+     "reload:feeds"
+    ]
+   ],
+   [
+    "authenticated",
+    "code",
+    "feed_id",
+    "muted",
+    "result",
+    "user_id"
+   ]
+  ],
+  "site auto mark read": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:near-archive AND \"reader_usersubscription\".\"user_id\" = user:solo-archive) LIMIT <n>",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FY~SBUPDATE \"reader_usersubscription\" SET \"user_id\" = user:solo-archive, \"feed_id\" = feed:near-archive, \"user_title\" = 'Near desk', \"active\" = true, \"last_read_date\" = '<date>'::timestamp, \"mark_read_date\" = '<date>'::timestamp, \"unread_count_neutral\" = <n>, \"unread_count_positive\" = <n>, \"unread_count_negative\" = <n>, \"unread_count_updated\" = '<date>'::timestamp, \"oldest_unread_story_date\" = '<date>'::timestamp, \"needs_unread_recalc\" = true, \"feed_opens\" = <n>, \"is_trained\" = true, \"auto_mark_read_days\" = <n>, \"mute_expires_at\" = NULL WHERE \"reader_usersubscription\".\"id\" = <n>",
+    "RELEASE SAVEPOINT \"<savepoint>\""
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ]
+   ],
+   [
+    "authenticated",
+    "auto_mark_read_days",
+    "code",
+    "effective_days",
+    "feed_id",
+    "result",
+    "source",
+    "user_id"
+   ]
+  ],
+  "folder auto mark read": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscriptionfolders\" WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-archive ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
+    "~FY~SBUPDATE \"reader_usersubscription\" SET \"needs_unread_recalc\" = true WHERE (\"reader_usersubscription\".\"feed_id\" IN (feed:far-archive) AND \"reader_usersubscription\".\"user_id\" = user:solo-archive)"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ]
+   ],
+   [
+    "authenticated",
+    "auto_mark_read_days",
+    "code",
+    "folder_auto_mark_read",
+    "folder_title",
+    "result",
+    "user_id"
+   ]
+  ],
+  "auto mark read settings": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ]
+   ],
+   [
+    "authenticated",
+    "code",
+    "folder_auto_mark_read",
+    "is_archive",
+    "result",
+    "site_wide_days",
+    "user_id"
+   ]
+  ],
+  "site icon": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ]
+   ],
+   [
+    "authenticated",
+    "code",
+    "feed_icons",
+    "result",
+    "user_id"
+   ]
+  ],
+  "trainer": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:near-archive LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscriptionfolders\" WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-archive ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" INNER JOIN \"feeds\" ON (\"reader_usersubscription\".\"feed_id\" = \"feeds\".\"id\") WHERE (\"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"user_id\" = user:solo-archive AND \"reader_usersubscription\".\"feed_id\" = feed:near-archive) ORDER BY \"feeds\".\"stories_last_month\" DESC",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FYSELECT * FROM \"rss_feeds_feeddata\" WHERE \"rss_feeds_feeddata\".\"feed_id\" = feed:near-archive LIMIT <n>",
+    "~FYSELECT * FROM \"rss_feeds_feeddata\" WHERE \"rss_feeds_feeddata\".\"feed_id\" = feed:near-archive LIMIT <n>",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FGINSERT INTO \"rss_feeds_feeddata\" (\"feed_id\", \"feed_tagline\", \"story_count_history\", \"feed_classifier_counts\", \"popular_tags\", \"popular_authors\") VALUES (feed:near-archive, NULL, NULL, NULL, NULL, NULL) RETURNING \"rss_feeds_feeddata\".\"id\"",
+    "RELEASE SAVEPOINT \"<savepoint>\"",
+    "RELEASE SAVEPOINT \"<savepoint>\"",
+    "SAVEPOINT \"<savepoint>\"",
+    "RELEASE SAVEPOINT \"<savepoint>\"",
+    "~FY~SBUPDATE \"profile_profile\" SET \"user_id\" = user:solo-archive, \"premium_expire\" = '<date>'::timestamp, \"send_emails\" = true, \"preferences\" = '{}', \"signup_language\" = NULL, \"last_read_language\" = NULL, \"view_settings\" = '{}', \"collapsed_folders\" = '[]', \"feed_pane_size\" = <n>, \"days_of_unread\" = <n>, \"tutorial_finished\" = false, \"hide_getting_started\" = false, \"hide_trial_module\" = false, \"has_setup_feeds\" = false, \"has_found_friends\" = false, \"has_trained_intelligence\" = true, \"last_seen_on\" = '<date>'::timestamp, \"last_seen_ip\" = NULL, \"last_seen_language\" = NULL, \"dashboard_date\" = '<date>'::timestamp, \"timezone\" = 'America/New_York', \"secret_token\" = '29bccbdfdbdc', \"stripe_4_digits\" = NULL, \"stripe_id\" = NULL, \"paypal_sub_id\" = NULL, \"premium_renewal\" = false, \"active_provider\" = NULL, \"is_grandfathered\" = false, \"grandfather_expires\" = NULL, \"has_scoped_classifiers\" = true, \"is_usage_billing\" = false, \"usage_billing_limit\" = NULL WHERE \"profile_profile\".\"id\" = <n>",
+    "UPDATE \"profile_profile\" SET \"last_seen_on\" = '<date>'::timestamp, \"last_seen_ip\" = '127.0.0.1' WHERE \"profile_profile\".\"id\" = <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ]
+   ],
+   [
+    [
+     "classifiers",
+     "feed_authors",
+     "feed_id",
+     "feed_tags",
+     "num_subscribers",
+     "stories_last_month"
+    ]
+   ]
+  ],
+  "site training": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ]
+   ],
+   [
+    "authenticated",
+    "code",
+    "payload",
+    "result",
+    "user_id"
+   ]
+  ],
+  "all training": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscriptionfolders\" INNER JOIN \"auth_user\" ON (\"reader_usersubscriptionfolders\".\"user_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-archive ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
+    "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" IN (feed:near-archive) ORDER BY \"feeds\".\"feed_title\" ASC",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" IN (feed:near-archive) AND \"reader_usersubscription\".\"user_id\" = user:solo-archive AND NOT (\"reader_usersubscription\".\"user_title\" IS NULL) AND NOT (\"reader_usersubscription\".\"user_title\" = '' AND \"reader_usersubscription\".\"user_title\" IS NOT NULL))"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ]
+   ],
+   [
+    "authenticated",
+    "folders",
+    "result",
+    "scoped_classifiers",
+    "total_classifiers",
+    "user_id"
+   ]
+  ]
+ },
+ "pro": {
+  "train site": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:near-pro LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:near-pro AND \"reader_usersubscription\".\"user_id\" = user:solo-pro) LIMIT <n>",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FY~SBUPDATE \"reader_usersubscription\" SET \"user_id\" = user:solo-pro, \"feed_id\" = feed:near-pro, \"user_title\" = NULL, \"active\" = true, \"last_read_date\" = '<date>'::timestamp, \"mark_read_date\" = '<date>'::timestamp, \"unread_count_neutral\" = <n>, \"unread_count_positive\" = <n>, \"unread_count_negative\" = <n>, \"unread_count_updated\" = '<date>'::timestamp, \"oldest_unread_story_date\" = '<date>'::timestamp, \"needs_unread_recalc\" = true, \"feed_opens\" = <n>, \"is_trained\" = true, \"auto_mark_read_days\" = NULL, \"mute_expires_at\" = NULL WHERE \"reader_usersubscription\".\"id\" = <n>",
+    "RELEASE SAVEPOINT \"<savepoint>\"",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n> FOR ~FY~SBUPDATE",
+    "RELEASE SAVEPOINT \"<savepoint>\""
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ],
+    [
+     "db0",
+     "PUBLISH",
+     "solo-pro",
+     "feed:feed:near-pro"
+    ]
+   ],
+   [
+    "authenticated",
+    "code",
+    "message",
+    "payload",
+    "result",
+    "user_id"
+   ]
+  ],
+  "train folder": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:far-pro LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscriptionfolders\" WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-pro ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
+    "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") INNER JOIN \"auth_user\" ON (\"team_team\".\"owner_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_team\".\"owner_id\" IS NOT NULL AND \"team_team\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
+    "~FY~SBUPDATE \"reader_usersubscription\" SET \"needs_unread_recalc\" = true WHERE (\"reader_usersubscription\".\"feed_id\" IN (feed:far-pro) AND \"reader_usersubscription\".\"user_id\" = user:solo-pro)",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n> FOR ~FY~SBUPDATE",
+    "RELEASE SAVEPOINT \"<savepoint>\""
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ],
+    [
+     "db0",
+     "PUBLISH",
+     "solo-pro",
+     "feed:feed:far-pro"
+    ]
+   ],
+   [
+    "authenticated",
+    "code",
+    "message",
+    "payload",
+    "result",
+    "user_id"
+   ]
+  ],
+  "train everywhere": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:near-pro LIMIT <n>",
+    "~FY~SBUPDATE \"reader_usersubscription\" SET \"needs_unread_recalc\" = true WHERE \"reader_usersubscription\".\"user_id\" = user:solo-pro",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n> FOR ~FY~SBUPDATE",
+    "RELEASE SAVEPOINT \"<savepoint>\""
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ],
+    [
+     "db0",
+     "PUBLISH",
+     "solo-pro",
+     "feed:feed:near-pro"
+    ]
+   ],
+   [
+    "authenticated",
+    "code",
+    "message",
+    "payload",
+    "result",
+    "user_id"
+   ]
+  ],
+  "save prompt": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n> FOR ~FY~SBUPDATE",
+    "RELEASE SAVEPOINT \"<savepoint>\"",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:near-pro AND \"reader_usersubscription\".\"user_id\" = user:solo-pro) LIMIT <n>",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FY~SBUPDATE \"reader_usersubscription\" SET \"user_id\" = user:solo-pro, \"feed_id\" = feed:near-pro, \"user_title\" = NULL, \"active\" = true, \"last_read_date\" = '<date>'::timestamp, \"mark_read_date\" = '<date>'::timestamp, \"unread_count_neutral\" = <n>, \"unread_count_positive\" = <n>, \"unread_count_negative\" = <n>, \"unread_count_updated\" = '<date>'::timestamp, \"oldest_unread_story_date\" = '<date>'::timestamp, \"needs_unread_recalc\" = true, \"feed_opens\" = <n>, \"is_trained\" = true, \"auto_mark_read_days\" = NULL, \"mute_expires_at\" = NULL WHERE \"reader_usersubscription\".\"id\" = <n>",
+    "RELEASE SAVEPOINT \"<savepoint>\"",
+    "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ],
+    [
+     "db0",
+     "PUBLISH",
+     "solo-pro",
+     "feed:feed:near-pro"
+    ]
+   ],
+   [
+    "authenticated",
+    "code",
+    "cost_estimate",
+    "message",
+    "prompt_classifiers",
+    "result",
+    "user_id"
+   ]
+  ],
+  "rename": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:near-pro LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:near-pro AND \"reader_usersubscription\".\"user_id\" = user:solo-pro) LIMIT <n>",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FY~SBUPDATE \"reader_usersubscription\" SET \"user_id\" = user:solo-pro, \"feed_id\" = feed:near-pro, \"user_title\" = 'Near desk', \"active\" = true, \"last_read_date\" = '<date>'::timestamp, \"mark_read_date\" = '<date>'::timestamp, \"unread_count_neutral\" = <n>, \"unread_count_positive\" = <n>, \"unread_count_negative\" = <n>, \"unread_count_updated\" = '<date>'::timestamp, \"oldest_unread_story_date\" = '<date>'::timestamp, \"needs_unread_recalc\" = true, \"feed_opens\" = <n>, \"is_trained\" = true, \"auto_mark_read_days\" = NULL, \"mute_expires_at\" = NULL WHERE \"reader_usersubscription\".\"id\" = <n>",
+    "RELEASE SAVEPOINT \"<savepoint>\""
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ]
+   ],
+   [
+    "authenticated",
+    "code",
+    "result",
+    "user_id"
+   ]
+  ],
+  "mute": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:far-pro AND \"reader_usersubscription\".\"user_id\" = user:solo-pro) LIMIT <n>",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FY~SBUPDATE \"reader_usersubscription\" SET \"user_id\" = user:solo-pro, \"feed_id\" = feed:far-pro, \"user_title\" = NULL, \"active\" = false, \"last_read_date\" = '<date>'::timestamp, \"mark_read_date\" = '<date>'::timestamp, \"unread_count_neutral\" = <n>, \"unread_count_positive\" = <n>, \"unread_count_negative\" = <n>, \"unread_count_updated\" = '<date>'::timestamp, \"oldest_unread_story_date\" = '<date>'::timestamp, \"needs_unread_recalc\" = true, \"feed_opens\" = <n>, \"is_trained\" = false, \"auto_mark_read_days\" = NULL, \"mute_expires_at\" = '<date>'::timestamp WHERE \"reader_usersubscription\".\"id\" = <n>",
+    "RELEASE SAVEPOINT \"<savepoint>\""
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ],
+    [
+     "db0",
+     "PUBLISH",
+     "solo-pro",
+     "reload:feeds"
+    ]
+   ],
+   [
+    "authenticated",
+    "code",
+    "feed_id",
+    "mute_expires_at",
+    "muted",
+    "result",
+    "user_id"
+   ]
+  ],
+  "unmute": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:far-pro AND \"reader_usersubscription\".\"user_id\" = user:solo-pro) LIMIT <n>",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") INNER JOIN \"team_teammember\" T3 ON (\"team_team\".\"id\" = T3.\"team_id\") INNER JOIN \"auth_user\" T5 ON (\"team_team\".\"owner_id\" = T5.\"id\") LEFT OUTER JOIN \"profile_profile\" ON (T5.\"id\" = \"profile_profile\".\"user_id\") WHERE (T3.\"status\" = 'active' AND T3.\"user_id\" = user:solo-pro AND \"team_team\".\"owner_id\" IS NOT NULL AND \"team_team\".\"status\" = 'active')",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FY~SBUPDATE \"reader_usersubscription\" SET \"user_id\" = user:solo-pro, \"feed_id\" = feed:far-pro, \"user_title\" = NULL, \"active\" = true, \"last_read_date\" = '<date>'::timestamp, \"mark_read_date\" = '<date>'::timestamp, \"unread_count_neutral\" = <n>, \"unread_count_positive\" = <n>, \"unread_count_negative\" = <n>, \"unread_count_updated\" = '<date>'::timestamp, \"oldest_unread_story_date\" = '<date>'::timestamp, \"needs_unread_recalc\" = true, \"feed_opens\" = <n>, \"is_trained\" = false, \"auto_mark_read_days\" = NULL, \"mute_expires_at\" = NULL WHERE \"reader_usersubscription\".\"id\" = <n>",
+    "RELEASE SAVEPOINT \"<savepoint>\"",
+    "RELEASE SAVEPOINT \"<savepoint>\"",
+    "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:far-pro LIMIT <n>",
+    "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:far-pro LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE \"reader_usersubscription\".\"feed_id\" = feed:far-pro",
+    "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:far-pro LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" IN (user:solo-pro)",
+    "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"branch_from_feed_id\" = feed:far-pro ORDER BY \"feeds\".\"feed_title\" ASC",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:far-pro ORDER BY \"feeds\".\"feed_title\" ASC FOR ~FY~SBUPDATE",
+    "~FY~SBUPDATE \"feeds\" SET \"feed_address\" = 'https://far-pro.example/feed.xml', \"feed_address_locked\" = false, \"feed_link\" = 'https://far-pro.example/', \"feed_link_locked\" = false, \"hash_address_and_link\" = '5a319b2806787f43fddbdefdf6a80149bac3ffe5', \"feed_title\" = 'far-pro', \"is_push\" = false, \"active\" = true, \"num_subscribers\" = <n>, \"active_subscribers\" = <n>, \"premium_subscribers\" = <n>, \"archive_subscribers\" = <n>, \"pro_subscribers\" = <n>, \"active_premium_subscribers\" = <n>, \"branch_from_feed_id\" = NULL, \"last_update\" = '<date>'::timestamp, \"next_scheduled_update\" = '<date>'::timestamp, \"last_story_date\" = NULL, \"fetched_once\" = false, \"known_good\" = false, \"has_feed_exception\" = false, \"has_page_exception\" = false, \"has_page\" = true, \"page_last_read_date\" = NULL, \"exception_code\" = <n>, \"errors_since_good\" = <n>, \"min_to_decay\" = <n>, \"days_to_trim\" = <n>, \"creation\" = '<n>-<n>-<n>'::date, \"etag\" = NULL, \"last_modified\" = NULL, \"stories_last_month\" = <n>, \"average_stories_per_month\" = <n>, \"last_load_time\" = <n>, \"favicon_color\" = NULL, \"favicon_not_found\" = false, \"s3_page\" = false, \"s3_icon\" = false, \"search_indexed\" = NULL, \"discover_indexed\" = NULL, \"fs_size_bytes\" = NULL, \"archive_count\" = NULL, \"is_forbidden\" = NULL, \"date_forbidden\" = NULL WHERE \"feeds\".\"id\" = feed:far-pro",
+    "RELEASE SAVEPOINT \"<savepoint>\""
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ],
+    [
+     "db2",
+     "DEL",
+     "s:feed:far-pro"
+    ],
+    [
+     "db2",
+     "DEL",
+     "sp:feed:far-pro"
+    ],
+    [
+     "db2",
+     "DEL",
+     "sarchive:feed:far-pro"
+    ],
+    [
+     "db2",
+     "DEL",
+     "spro:feed:far-pro"
+    ],
+    [
+     "db2",
+     "ZADD",
+     "s:feed:far-pro",
+     "<time>",
+     "user:solo-pro"
+    ],
+    [
+     "db2",
+     "ZADD",
+     "sp:feed:far-pro",
+     "<time>",
+     "user:solo-pro"
+    ],
+    [
+     "db2",
+     "ZADD",
+     "sarchive:feed:far-pro",
+     "<time>",
+     "user:solo-pro"
+    ],
+    [
+     "db2",
+     "ZADD",
+     "spro:feed:far-pro",
+     "<time>",
+     "user:solo-pro"
+    ],
+    [
+     "db2",
+     "ZADD",
+     "s:feed:far-pro",
+     "<time>",
+     "-1"
+    ],
+    [
+     "db2",
+     "EXPIRE",
+     "s:feed:far-pro",
+     "604800"
+    ],
+    [
+     "db2",
+     "ZADD",
+     "sp:feed:far-pro",
+     "<time>",
+     "-1"
+    ],
+    [
+     "db2",
+     "EXPIRE",
+     "sp:feed:far-pro",
+     "604800"
+    ],
+    [
+     "db2",
+     "ZADD",
+     "sarchive:feed:far-pro",
+     "<time>",
+     "-1"
+    ],
+    [
+     "db2",
+     "EXPIRE",
+     "sarchive:feed:far-pro",
+     "604800"
+    ],
+    [
+     "db2",
+     "ZADD",
+     "spro:feed:far-pro",
+     "<time>",
+     "-1"
+    ],
+    [
+     "db2",
+     "EXPIRE",
+     "spro:feed:far-pro",
+     "604800"
+    ],
+    [
+     "db2",
+     "ZSCORE",
+     "s:feed:far-pro",
+     "-1"
+    ],
+    [
+     "db2",
+     "ZCARD",
+     "s:feed:far-pro"
+    ],
+    [
+     "db2",
+     "ZCOUNT",
+     "s:feed:far-pro",
+     "<time>",
+     "<time>"
+    ],
+    [
+     "db2",
+     "ZCARD",
+     "sp:feed:far-pro"
+    ],
+    [
+     "db2",
+     "ZCOUNT",
+     "sp:feed:far-pro",
+     "<time>",
+     "<time>"
+    ],
+    [
+     "db2",
+     "ZCARD",
+     "sarchive:feed:far-pro"
+    ],
+    [
+     "db2",
+     "ZCARD",
+     "spro:feed:far-pro"
+    ],
+    [
+     "db0",
+     "PUBLISH",
+     "solo-pro",
+     "reload:feeds"
+    ]
+   ],
+   [
+    "authenticated",
+    "code",
+    "feed_id",
+    "muted",
+    "result",
+    "user_id"
+   ]
+  ],
+  "site auto mark read": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:near-pro AND \"reader_usersubscription\".\"user_id\" = user:solo-pro) LIMIT <n>",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FY~SBUPDATE \"reader_usersubscription\" SET \"user_id\" = user:solo-pro, \"feed_id\" = feed:near-pro, \"user_title\" = 'Near desk', \"active\" = true, \"last_read_date\" = '<date>'::timestamp, \"mark_read_date\" = '<date>'::timestamp, \"unread_count_neutral\" = <n>, \"unread_count_positive\" = <n>, \"unread_count_negative\" = <n>, \"unread_count_updated\" = '<date>'::timestamp, \"oldest_unread_story_date\" = '<date>'::timestamp, \"needs_unread_recalc\" = true, \"feed_opens\" = <n>, \"is_trained\" = true, \"auto_mark_read_days\" = <n>, \"mute_expires_at\" = NULL WHERE \"reader_usersubscription\".\"id\" = <n>",
+    "RELEASE SAVEPOINT \"<savepoint>\""
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ]
+   ],
+   [
+    "authenticated",
+    "auto_mark_read_days",
+    "code",
+    "effective_days",
+    "feed_id",
+    "result",
+    "source",
+    "user_id"
+   ]
+  ],
+  "folder auto mark read": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscriptionfolders\" WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-pro ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
+    "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") INNER JOIN \"auth_user\" ON (\"team_team\".\"owner_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_team\".\"owner_id\" IS NOT NULL AND \"team_team\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
+    "~FY~SBUPDATE \"reader_usersubscription\" SET \"needs_unread_recalc\" = true WHERE (\"reader_usersubscription\".\"feed_id\" IN (feed:far-pro) AND \"reader_usersubscription\".\"user_id\" = user:solo-pro)"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ]
+   ],
+   [
+    "authenticated",
+    "auto_mark_read_days",
+    "code",
+    "folder_auto_mark_read",
+    "folder_title",
+    "result",
+    "user_id"
+   ]
+  ],
+  "auto mark read settings": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ]
+   ],
+   [
+    "authenticated",
+    "code",
+    "folder_auto_mark_read",
+    "is_archive",
+    "result",
+    "site_wide_days",
+    "user_id"
+   ]
+  ],
+  "site icon": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ]
+   ],
+   [
+    "authenticated",
+    "code",
+    "feed_icons",
+    "result",
+    "user_id"
+   ]
+  ],
+  "trainer": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:near-pro LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscriptionfolders\" WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-pro ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
+    "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") INNER JOIN \"auth_user\" ON (\"team_team\".\"owner_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_team\".\"owner_id\" IS NOT NULL AND \"team_team\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" INNER JOIN \"feeds\" ON (\"reader_usersubscription\".\"feed_id\" = \"feeds\".\"id\") WHERE (\"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"user_id\" = user:solo-pro AND \"reader_usersubscription\".\"feed_id\" = feed:near-pro) ORDER BY \"feeds\".\"stories_last_month\" DESC",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FYSELECT * FROM \"rss_feeds_feeddata\" WHERE \"rss_feeds_feeddata\".\"feed_id\" = feed:near-pro LIMIT <n>",
+    "~FYSELECT * FROM \"rss_feeds_feeddata\" WHERE \"rss_feeds_feeddata\".\"feed_id\" = feed:near-pro LIMIT <n>",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FGINSERT INTO \"rss_feeds_feeddata\" (\"feed_id\", \"feed_tagline\", \"story_count_history\", \"feed_classifier_counts\", \"popular_tags\", \"popular_authors\") VALUES (feed:near-pro, NULL, NULL, NULL, NULL, NULL) RETURNING \"rss_feeds_feeddata\".\"id\"",
+    "RELEASE SAVEPOINT \"<savepoint>\"",
+    "RELEASE SAVEPOINT \"<savepoint>\"",
+    "SAVEPOINT \"<savepoint>\"",
+    "RELEASE SAVEPOINT \"<savepoint>\"",
+    "~FY~SBUPDATE \"profile_profile\" SET \"user_id\" = user:solo-pro, \"premium_expire\" = '<date>'::timestamp, \"send_emails\" = true, \"preferences\" = '{}', \"signup_language\" = NULL, \"last_read_language\" = NULL, \"view_settings\" = '{}', \"collapsed_folders\" = '[]', \"feed_pane_size\" = <n>, \"days_of_unread\" = <n>, \"tutorial_finished\" = false, \"hide_getting_started\" = false, \"hide_trial_module\" = false, \"has_setup_feeds\" = false, \"has_found_friends\" = false, \"has_trained_intelligence\" = true, \"last_seen_on\" = '<date>'::timestamp, \"last_seen_ip\" = NULL, \"last_seen_language\" = NULL, \"dashboard_date\" = '<date>'::timestamp, \"timezone\" = 'America/New_York', \"secret_token\" = '47813b1e417f', \"stripe_4_digits\" = NULL, \"stripe_id\" = NULL, \"paypal_sub_id\" = NULL, \"premium_renewal\" = false, \"active_provider\" = NULL, \"is_grandfathered\" = false, \"grandfather_expires\" = NULL, \"has_scoped_classifiers\" = true, \"is_usage_billing\" = false, \"usage_billing_limit\" = NULL WHERE \"profile_profile\".\"id\" = <n>",
+    "UPDATE \"profile_profile\" SET \"last_seen_on\" = '<date>'::timestamp, \"last_seen_ip\" = '127.0.0.1' WHERE \"profile_profile\".\"id\" = <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ]
+   ],
+   [
+    [
+     "classifiers",
+     "feed_authors",
+     "feed_id",
+     "feed_tags",
+     "num_subscribers",
+     "stories_last_month"
+    ]
+   ]
+  ],
+  "site training": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ]
+   ],
+   [
+    "authenticated",
+    "code",
+    "payload",
+    "result",
+    "user_id"
+   ]
+  ],
+  "all training": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscriptionfolders\" INNER JOIN \"auth_user\" ON (\"reader_usersubscriptionfolders\".\"user_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-pro ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
+    "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") INNER JOIN \"auth_user\" ON (\"team_team\".\"owner_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_team\".\"owner_id\" IS NOT NULL AND \"team_team\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
+    "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" IN (feed:near-pro) ORDER BY \"feeds\".\"feed_title\" ASC",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" IN (feed:near-pro) AND \"reader_usersubscription\".\"user_id\" = user:solo-pro AND NOT (\"reader_usersubscription\".\"user_title\" IS NULL) AND NOT (\"reader_usersubscription\".\"user_title\" = '' AND \"reader_usersubscription\".\"user_title\" IS NOT NULL))"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ]
+   ],
+   [
+    "authenticated",
+    "folders",
+    "result",
+    "scoped_classifiers",
+    "total_classifiers",
+    "user_id"
+   ]
+  ]
+ }
+}

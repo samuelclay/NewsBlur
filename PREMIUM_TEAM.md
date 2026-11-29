@@ -733,7 +733,7 @@ A team is its owner's account, so a team site is the owner's `UserSubscription`,
 
 - [x] A manager adds a site and the owner's account follows it, counted once in the team's 10,000 sites. Nothing is filed in the owner's own folders and nothing is posted on the owner's profile
 - [x] The owner's team sites are never filed into the owner's own folders by cleanup, and are never deleted when the owner deletes a private placement, a private folder or "all sites"
-- [ ] The feed chooser never mutes a team site. A team site is muted from its own menu, for everyone
+- [x] The feed chooser never mutes a team site. A team site is muted from its own menu, for everyone
 - [x] A feed merge moves the team's site to the surviving feed
 - [x] "Move to team": the folder leaves the mover's blob and becomes a `TeamFolder` with the same sites. When a manager who is not the owner moves a site the owner does not follow, the manager's subscription, read state and training become the team's. When the owner already follows it, the owner's stay
 - [x] The feed list gives a teammate the owner's rows for the team sites they can see, with one extra query, and hides their own copy of such a site while it is a team site
@@ -750,10 +750,10 @@ A team is its owner's account, so a team site is the owner's `UserSubscription`,
 
 ### Training, saved stories, notifications, names and view settings: one for the team
 
-- [ ] Training on a team site is saved on the owner's account whoever trains, and every teammate's stories and counts are scored with it. Two teammates training at once both keep their rules
-- [ ] Training scoped to a team folder is saved under the owner's path for that folder, whatever title the trainer sees on the team's top level folder
+- [x] Training on a team site is saved on the owner's account whoever trains, and every teammate's stories and counts are scored with it. Two teammates training at once both keep their rules
+- [x] Training scoped to a team folder is saved under the owner's path for that folder, whatever title the trainer sees on the team's top level folder
 - [x] Nobody's global training applies to team sites: they are scored by their site training and their team folder training only
-- [ ] A team site's name, mute, auto mark read setting and custom icon are the owner's row's, changed by any teammate who can see the site
+- [x] A team site's name, mute, auto mark read setting and custom icon are the owner's row's, changed by any teammate who can see the site
 - [ ] A story saved on a team site is saved for the team, with who saved it. A teammate's Saved Stories shows their own saves and the team's on sites they can see. Only saves made after a site joined the team are the team's
 - [ ] A team site's notification setting is one for the team, and is delivered to every teammate who can see the site through their own devices and email
 - [ ] View settings for team sites and team folders are kept per team, in a team table, and merged over a person's own
@@ -998,7 +998,7 @@ Core:
   - [x] f. Reading team sites: the river, unread hashes, a single feed, folder RSS, scoring with team training
   - [x] g. Marking read and unread, who read it, live updates to teammates, bulk reads with undo
   - [ ] h. The other reading surfaces: briefing, Listen, search, IFTTT, archive assistant, blurblogs, clustering, trending
-  - [ ] i. Team wide training, mute, names, auto mark read and icons
+  - [x] i. Team wide training, mute, names, auto mark read and icons
   - [ ] j. Team wide saved stories, notification settings and view settings
   - [ ] k. Transfer, lapse and revival, leaving, account deletion
   - [ ] l. Team folders on the web: the tinted team section, locks and menus, the Folders tab with each folder's settings inside it, "Move to team"

@@ -143,6 +143,19 @@ def iter_tree_paths(tree, parent=()):
                 yield from iter_tree_paths(children, path)
 
 
+def retitled_path(flat_path, root_title, new_root_title):
+    """A flat path under the top level folder root_title, with that first title new_root_title: a team folder's path
+    on one teammate's account as another's feed list names it, since each may see the team's top level folder under
+    a title of their own (apps/team/folders.py settled_root_title). Any other path is as it was."""
+    if root_title == new_root_title:
+        return flat_path
+    if flat_path == root_title:
+        return new_root_title
+    if flat_path.startswith(root_title + " - "):
+        return new_root_title + flat_path[len(root_title) :]
+    return flat_path
+
+
 # folders.py: team_folder_matches given no parent title, so any folder with the title matches wherever it is.
 ANY_PARENT = object()
 

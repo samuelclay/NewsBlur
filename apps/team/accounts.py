@@ -14,19 +14,30 @@ and state_user_id the one whose subscription holds the site's counts, title, mut
 folder, the mode every team folder is in for now, both are the owner. A site whose most shared mode among the folders
 the person sees is read receipts or personal keeps the person's own read state, and everything else the owner's.
 
+What is kept under a team folder's place, its training and its auto mark read setting, is the team's too, kept on
+the owner's account under the owner's flat path for the folder. A teammate may see the team's top level folder under
+another title (TeamMember.folder_title), so a folder they name is taken to the owner's path (team_folder), and a path
+of the team's is sent to them under their own title (sent_folder_name).
+
 Reader code imports this module where it needs it, as it does apps/team/sites.py, since this module imports
 apps.reader.models."""
+
+from collections import namedtuple
 
 import redis
 from django.conf import settings
 from django.db.models import Subquery
 
-from apps.reader.folders import tree_feed_ids
-from apps.reader.models import UserSubscription
+from apps.reader.folders import retitled_path, tree_feed_ids
+from apps.reader.models import MCustomFeedIcon, MFolderAutoMarkRead, UserSubscription
 from apps.rss_feeds.models import MStory
 from apps.team.folders import forget_seat, seat_and_overlay_data, team_site_map
-from apps.team.models import TeamFeed, TeamFolder
+from apps.team.models import TeamFeed, TeamFolder, TeamMember, TeamSiteMute
 from apps.team.reads import team_reads, write_team_reads
+
+# accounts.py: a team folder a request names (TeamAccounts.team_folder): reader, its flat path in the person's feed
+# list, and owner, the flat path the team keeps its training and settings under on the owner's account.
+TeamFolderPath = namedtuple("TeamFolderPath", ["reader", "owner"])
 
 # accounts.py: where a User instance keeps its SiteAccounts for the rest of its request.
 ACCOUNTS_MEMO = "_site_accounts"
@@ -207,6 +218,48 @@ class SiteAccounts:
         """Give each story payload of a site whose reads the team sees team_reads, who on the team read it and when
         ([[user id, Unix time], ...], first reader first), in one Redis round trip for them all."""
 
+    def announce_state(self, feed_ids, message):
+        """Tell the open clients of everyone who sees these sites (state_channels) that their mute, title, icon,
+        settings or training changed: message is what every client already handles, reload:feeds or feed:<id>.
+        """
+        ps = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
+        for channel in self.state_channels(feed_ids):
+            ps.publish(channel, message)
+
+    def team_folder(self, folder, resolved_folders):
+        """For a folder a request names, by its flat path or its own title as the folder endpoints take either:
+        where the team keeps what is set on it (TeamFolderPath), when it is a team folder the person sees and names
+        none of their own folders, or None when it is the person's own to keep. resolved_folders are the person's
+        folders (apps/reader/folders.py resolve_folders)."""
+        return None
+
+    def holds_team_prompt(self, prompt):
+        """Whether an AI prompt (apps/analyzer/models.py MClassifierPrompt) is the team's training on a team site or a
+        team folder the person sees, kept on the owner's account."""
+        return False
+
+    def feed_icons(self):
+        """The feed list's feed_icons, {feed id: custom icon}, of the person's sites: their own, and for each team
+        site the team's (apps/reader/models.py MCustomFeedIcon). One query for an account on no team."""
+        return {
+            str(icon.feed_id): icon.to_json()
+            for icon in MCustomFeedIcon.get_feed_icons_for_user(self.user_id)
+        }
+
+    def folder_auto_mark_read(self, resolved_folders):
+        """The feed list's folder_auto_mark_read, {folder title: setting}: the person's own folder settings, and for
+        the team's folders the team's, under the titles the person's feed list gives them. One query for an account
+        on no team."""
+        return {
+            setting.folder_title: setting.to_json()
+            for setting in MFolderAutoMarkRead.get_folder_settings_for_user(self.user_id)
+        }
+
+    def site_mutes(self, feed_ids):
+        """{feed id: who muted it for the team, {"user_id", "username", "date"}} for the team sites among these
+        that a teammate muted for the team (apps/team/models.py TeamSiteMute)."""
+        return {}
+
 
 class TeamAccounts(SiteAccounts):
     """For someone holding a seat on an active team. The team's owner holds every team site in subscriptions of
@@ -220,6 +273,7 @@ class TeamAccounts(SiteAccounts):
 
     def __init__(self, user, seat, data):
         super().__init__(user)
+        self.seat = seat
         self.team = seat.team
         self.team_id = self.team.pk
         self.owner_id = self.team.owner_id
@@ -236,6 +290,7 @@ class TeamAccounts(SiteAccounts):
         # accounts.py: the team folders the person sees, each by its titles below the team's top level folder,
         # which is [] (apps/team/folders.py overlay_data).
         self.team_folder_paths = [entry["path"] for entry in data["folders"]]
+        self._owner_root_title = None
 
     def read_user_id(self, feed_id):
         if self.is_owner or feed_id_of(feed_id) in self.shared_feed_ids:
@@ -317,6 +372,7 @@ class TeamAccounts(SiteAccounts):
                 feed_id=site,
                 resolved_folders=owner_folders,
                 team_folder_paths=self.team_folder_paths,
+                reader_root_title=self.root_title(resolved_folders),
             )
 
         personal = None
@@ -422,6 +478,113 @@ class TeamAccounts(SiteAccounts):
         reads = team_reads(self.team_id, [story["story_hash"] for story in recorded])
         for story in recorded:
             story["team_reads"] = reads[story["story_hash"]]
+
+    def root_title(self, resolved_folders=None):
+        """The title of the team's top level folder in the person's feed list: as their folders, when the request
+        read them, settle it (apps/team/folders.py settled_root_title), or as their seat keeps it."""
+        if resolved_folders is not None and resolved_folders.team:
+            return resolved_folders.team.root_title
+        return self.seat.folder_title or self.team.name
+
+    def owner_root_title(self, resolved_folders=None):
+        """The title of the team's top level folder in the owner's feed list, the first title of every path the team
+        keeps its folder training and folder settings under. For a teammate one query, once a request.
+        resolved_folders, the person's folders, settle the title only for the owner."""
+        if self.is_owner:
+            return self.root_title(resolved_folders)
+        if self._owner_root_title is None:
+            folder_title = (
+                TeamMember.objects.filter(
+                    team_id=self.team_id, user_id=self.owner_id, status=TeamMember.STATUS_ACTIVE
+                )
+                .values_list("folder_title", flat=True)
+                .first()
+            )
+            self._owner_root_title = folder_title or self.team.name
+        return self._owner_root_title
+
+    def owner_team_paths(self):
+        """The owner's flat paths of the team folders the person sees."""
+        root = self.owner_root_title()
+        return {" - ".join([root] + list(path)) for path in self.team_folder_paths}
+
+    def team_folder(self, folder, resolved_folders):
+        entry = resolved_folders.team_folder_for(folder) if resolved_folders.team else None
+        if not entry:
+            return None
+        return TeamFolderPath(
+            " - ".join(entry["path"]),
+            " - ".join([self.owner_root_title(resolved_folders)] + entry["path"][1:]),
+        )
+
+    def sent_folder_name(self, folder_name, resolved_folders=None):
+        """A flat path the team keeps on the owner's account, as the person's feed list names that folder."""
+        return retitled_path(
+            folder_name, self.owner_root_title(resolved_folders), self.root_title(resolved_folders)
+        )
+
+    def holds_team_prompt(self, prompt):
+        if prompt.user_id != self.owner_id:
+            return False
+        if prompt.feed_id:
+            return prompt.feed_id in self.team_feed_ids
+        return bool(prompt.folder_id) and prompt.folder_id in self.owner_team_paths()
+
+    def feed_icons(self):
+        icons = super().feed_icons()
+        if self.is_owner or not self.team_feed_ids:
+            return icons
+        # accounts.py: a teammate's own icon on a team site rests with their own subscription to it.
+        icons = {feed_id: icon for feed_id, icon in icons.items() if int(feed_id) not in self.team_feed_ids}
+        for icon in MCustomFeedIcon.get_feed_icons_for_user(self.owner_id):
+            if icon.feed_id in self.team_feed_ids:
+                icons[str(icon.feed_id)] = icon.to_json()
+        return icons
+
+    def folder_auto_mark_read(self, resolved_folders):
+        own = super().folder_auto_mark_read(resolved_folders)
+        if not resolved_folders.team:
+            return own
+        # accounts.py: what the person keeps for a title that names only team folders scores nothing, the team's
+        # setting on such a folder being the owner's, so it is left out; a setting on a folder of their own stays.
+        settings_out = {
+            title: setting
+            for title, setting in own.items()
+            if not resolved_folders.team_folder_matches(title)
+        }
+        if self.is_owner:
+            team_settings = {
+                title: setting for title, setting in own.items() if title in resolved_folders.team.folders
+            }
+        else:
+            owner_settings = list(MFolderAutoMarkRead.get_folder_settings_for_user(self.owner_id))
+            team_paths = self.owner_team_paths() if owner_settings else set()
+            team_settings = {
+                setting.folder_title: setting.to_json()
+                for setting in owner_settings
+                if setting.folder_title in team_paths
+            }
+        for owner_path, setting in team_settings.items():
+            path = self.sent_folder_name(owner_path, resolved_folders)
+            settings_out[path] = dict(setting, folder_title=path)
+            # accounts.py: the web looks a folder's setting up by the folder's own title, as it does its icon
+            # (apps/reader/folders.py ResolvedFolders.folder_icons), wherever no folder of the person's own has it.
+            entry = resolved_folders.team.folders.get(path)
+            leaf = entry["path"][-1] if entry else None
+            if leaf and leaf not in settings_out and resolved_folders.team_folder_matches(leaf) is not None:
+                settings_out[leaf] = dict(setting, folder_title=leaf)
+        return settings_out
+
+    def site_mutes(self, feed_ids):
+        team_sites = sorted({feed_id_of(feed_id) for feed_id in feed_ids} & self.team_feed_ids)
+        if not team_sites:
+            return {}
+        return {
+            feed_id: {"user_id": user_id, "username": username, "date": muted_date}
+            for feed_id, user_id, username, muted_date in TeamSiteMute.objects.filter(
+                team_id=self.team_id, feed_id__in=team_sites
+            ).values_list("feed_id", "muted_by_id", "muted_by__username", "muted_date")
+        }
 
     def _owner_rows(self, filters, feed_ids, select_feed, lookups, only=None):
         """The query for the owner's subscriptions to the team sites among feed_ids, or to every team site when none
