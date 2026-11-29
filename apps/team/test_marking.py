@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 import redis
 from django.conf import settings
+from django.contrib.auth.models import User
 from django.test import TestCase
 
 from apps.archive_extension.models import MArchivedStory
@@ -20,7 +21,8 @@ from apps.reader.models import MFolderAutoMarkRead, RUserUnreadStory, UserSubscr
 from apps.rss_feeds.models import Feed
 from apps.social.models import MSharedStory, MSocialSubscription
 from apps.team import reads
-from apps.team.models import TeamActivity, TeamFolder, TeamReadUndo
+from apps.team.accounts import TeamAccounts, site_accounts
+from apps.team.models import TeamActivity, TeamFolder, TeamMember, TeamReadUndo
 from apps.team.tasks import TeamProGrants
 from apps.team.test_accounts import SEAT_QUERY
 from apps.team.test_reading import ReadingMixin
@@ -216,6 +218,9 @@ class MarkingMixin(ReadingMixin):
 
     def manual_unreads(self, user, feed):
         return self.r.zrange("uU:%s:%s" % (user.pk, feed.pk), 0, -1)
+
+    def undo(self, user, undo_id):
+        return self.team_post(user, "undo_mark_read", undo_id=undo_id)
 
 
 class Test_MarkingTeamStories(MarkingMixin, TestCase):
@@ -423,6 +428,133 @@ class Test_MarkingTeamStories(MarkingMixin, TestCase):
         self.assertEqual(self.told("story:read:%s" % notice.story_hash), {"owner", "marta", "rosa", "tomas"})
         self.assertEqual(self.read_set(self.rosa) | self.read_set(self.tomas), set())
 
+    def test_a_team_site_marks_only_its_own_stories_read_or_unread_whatever_else_is_sent_with_it(self):
+        fair, notice, column = (
+            self.story(self.harbor, title) for title in ("Harbor fair", "Harbor notice", "Harbor column")
+        )
+        # apps/team/test_marking.py: rival is in Competitors, which only marta sees.
+        scoop, leak = self.story(self.rival, "Rival scoop"), self.story(self.rival, "Rival leak")
+        archived = self.story(self.rival, "Rival archive", days_ago=3)
+        day_ago = datetime.datetime.now() - self.days(1)
+        UserSubscription.objects.filter(user=self.owner, feed=self.harbor).update(mark_read_date=day_ago)
+        MSocialSubscription.objects(user_id=self.rosa.pk).delete()
+        MSocialSubscription.objects.create(user_id=self.rosa.pk, subscription_user_id=self.marta.pk)
+        self.addCleanup(lambda: MSocialSubscription.objects(user_id=self.rosa.pk).delete())
+
+        # apps/team/test_marking.py: an old style story id, the story's guid, is the site's own story too.
+        self.reader_post(
+            self.rosa,
+            "mark_story_as_read",
+            feed_id=self.harbor.pk,
+            story_id=[scoop.story_hash, fair.story_hash, notice.story_guid],
+        )
+        self.reader_post(
+            self.rosa,
+            "mark_social_stories_as_read",
+            users_feeds_stories=json.encode(
+                {str(self.marta.pk): {str(self.harbor.pk): [leak.story_hash, column.story_hash]}}
+            ),
+        )
+        unread = self.reader_post(
+            self.rosa, "mark_story_as_unread", feed_id=self.harbor.pk, story_id=archived.story_hash
+        )
+
+        harbor_read = {fair.story_hash, notice.story_hash, column.story_hash}
+        self.assertEqual(self.read_set(self.owner), harbor_read)
+        self.assertEqual(self.read_set(self.owner, self.harbor), harbor_read)
+        self.assertEqual(self.read_set(self.rosa), set())
+        self.assertEqual(unread["code"], -1)
+        self.assertEqual(self.sub(self.owner, self.harbor).mark_read_date, day_ago)
+        rival_hashes = (scoop.story_hash, leak.story_hash, archived.story_hash)
+        self.assertEqual(
+            [message for _, message in self.messages if message.endswith(rival_hashes)],
+            [],
+        )
+
+    def test_a_team_story_marked_unread_still_lists_who_read_it_and_when_they_first_did(self):
+        fair, news = self.story(self.harbor, "Harbor fair", days_ago=2), self.story(
+            self.harbor, "Harbor news", days_ago=0.5
+        )
+        clock = self.patch(reads, "time")
+        clock.time.return_value = 1000
+        self.mark_read(self.rosa, fair, news)
+
+        self.reader_post(self.tomas, "mark_story_hash_as_unread", story_hash=fair.story_hash)
+        self.reader_post(self.marta, "mark_stories_as_unread", feed_id=self.harbor.pk, days=1)
+
+        stories = self.reader_get(self.owner, "feed/%s" % self.harbor.pk, read_filter="all")["stories"]
+        self.assertEqual(
+            {story["story_title"]: (story["read_status"], story["team_reads"]) for story in stories},
+            {"Harbor fair": (0, [[self.rosa.pk, 1000]]), "Harbor news": (0, [[self.rosa.pk, 1000]])},
+        )
+
+    def test_undoing_a_bulk_read_keeps_a_story_read_again_since_by_someone_who_had_read_it_before(self):
+        fair, news = self.story(self.harbor, "Harbor fair", days_ago=1), self.story(
+            self.harbor, "Harbor news", days_ago=0.5
+        )
+        clock = self.patch(reads, "time")
+        clock.time.return_value = 1000
+        self.mark_read(self.rosa, fair, news)
+        for story in (fair, news):
+            self.reader_post(self.tomas, "mark_story_hash_as_unread", story_hash=story.story_hash)
+        marked = self.reader_post(
+            self.rosa,
+            "mark_feed_as_read",
+            feed_id=[self.harbor.pk],
+            cutoff_timestamp=int(time.mktime((datetime.datetime.now() - self.days(2)).timetuple())),
+            direction="newer",
+        )
+
+        # apps/team/test_marking.py: rosa's open list still showed the fair unread when she read it again, and
+        # nobody touched the news after the mark as read.
+        clock.time.return_value = time.time() + 60
+        self.mark_read(self.rosa, fair)
+        self.undo(self.rosa, marked["team_undo_id"])
+
+        self.assertEqual(self.site_states(self.tomas, self.harbor), {"Harbor fair": 1, "Harbor news": 0})
+
+    def test_a_blurblog_read_of_a_team_story_racing_a_rename_of_the_teams_site_keeps_the_rename(self):
+        fair, notice = self.story(self.harbor, "Harbor fair"), self.story(self.harbor, "Harbor notice")
+        # apps/team/test_marking.py: rosa follows marta's blurblog and not tomas's, who shared the notice.
+        MSocialSubscription.objects(user_id=self.rosa.pk).delete()
+        MSocialSubscription.objects.create(user_id=self.rosa.pk, subscription_user_id=self.marta.pk)
+        MSharedStory.objects.insert(
+            MSharedStory(
+                user_id=self.tomas.pk,
+                story_feed_id=self.harbor.pk,
+                story_guid=notice.story_guid,
+                story_hash=notice.story_hash,
+                story_title=notice.story_title,
+                story_date=notice.story_date,
+                shared_date=datetime.datetime.now(),
+            )
+        )
+        self.addCleanup(lambda: MSocialSubscription.objects(user_id=self.rosa.pk).delete())
+        self.addCleanup(lambda: MSharedStory.objects(user_id=self.tomas.pk).delete())
+        subscription = TeamAccounts.subscription
+
+        def renaming(accounts, feed):
+            # apps/team/test_marking.py: someone renames the team's site while the read holds its row.
+            row = subscription(accounts, feed)
+            UserSubscription.objects.filter(pk=row.pk).update(user_title="Harbor Desk")
+            return row
+
+        for blurblog, story_id in ((self.marta, fair.story_hash), (self.tomas, notice.story_guid)):
+            with self.subTest(blurblog=blurblog.username):
+                UserSubscription.objects.filter(user=self.owner, feed=self.harbor).update(
+                    user_title=None, needs_unread_recalc=False
+                )
+                with patch.object(TeamAccounts, "subscription", renaming):
+                    self.reader_post(
+                        self.rosa,
+                        "mark_social_stories_as_read",
+                        users_feeds_stories=json.encode(
+                            {str(blurblog.pk): {str(self.harbor.pk): [story_id]}}
+                        ),
+                    )
+                row = self.sub(self.owner, self.harbor)
+                self.assertEqual((row.user_title, row.needs_unread_recalc), ("Harbor Desk", True))
+
     def test_a_teammate_marks_nothing_of_the_team_on_a_site_in_a_folder_they_cannot_see(self):
         scoop = self.story(self.rival, "Rival scoop")
         before = self.owner_dates(self.rival)
@@ -440,9 +572,6 @@ class Test_MarkingTeamStories(MarkingMixin, TestCase):
 
 
 class Test_MarkingTeamSitesInBulk(MarkingMixin, TestCase):
-    def undo(self, user, undo_id):
-        return self.team_post(user, "undo_mark_read", undo_id=undo_id)
-
     def test_a_teammate_marking_a_team_site_read_moves_the_teams_date_tells_the_team_and_can_be_undone(self):
         memo = self.story(self.harbor, "Harbor memo", days_ago=50)
         notice = self.story(self.harbor, "Harbor notice", days_ago=40)
@@ -598,6 +727,143 @@ class Test_MarkingTeamSitesInBulk(MarkingMixin, TestCase):
                 )
         self.assertEqual(marked["teammates"], 3)
 
+    def test_an_undo_leaves_a_site_that_has_left_the_team_as_it_is(self):
+        memo = self.story(self.harbor, "Harbor memo", days_ago=40)
+        RUserUnreadStory.mark_unread(self.owner.pk, memo.story_hash, memo.story_date)
+        for feed in (self.harbor, self.city):
+            self.story(feed, "%s story" % feed.feed_title, days_ago=2)
+        # apps/team/test_marking.py: the owner also files harbor in a folder of their own, so they keep following it
+        # once it leaves the team.
+        self.own_folders(self.owner, [{"Desk": [self.weather.pk, self.harbor.pk]}])
+        city_before = self.owner_dates(self.city)
+        marked = self.reader_post(self.rosa, "mark_feed_as_read", feed_id=[self.harbor.pk, self.city.pk])
+        harbor_marked = self.owner_dates(self.harbor)
+
+        self.assertEqual(self.team_post(self.marta, "folders/remove_site", feed_id=self.harbor.pk)["code"], 1)
+        undone = self.undo(self.rosa, marked["team_undo_id"])
+
+        self.assertEqual(
+            (undone["restored_feed_ids"], undone["unchanged_feed_ids"]), ([self.city.pk], [self.harbor.pk])
+        )
+        self.assertEqual(self.owner_dates(self.harbor), harbor_marked)
+        self.assertEqual(self.manual_unreads(self.owner, self.harbor), [])
+        self.assertEqual(self.owner_dates(self.city), city_before)
+
+    def test_a_manual_unread_added_while_a_mark_as_read_clears_them_stays_in_both_its_sets(self):
+        memo = self.story(self.harbor, "Harbor memo", days_ago=50)
+        notice = self.story(self.harbor, "Harbor notice", days_ago=40)
+        self.story(self.harbor, "Harbor news", days_ago=0.5)
+        site_key, account_key = "uU:%s:%s" % (self.owner.pk, self.harbor.pk), "uU:%s" % self.owner.pk
+        zrangebyscore = redis.Redis.zrangebyscore
+        added = []
+
+        def reading(r, name, *args, **kwargs):
+            # apps/team/test_marking.py: the owner marks the notice unread right after the mark as read reads the
+            # site's manual unreads.
+            manual_unreads = zrangebyscore(r, name, *args, **kwargs)
+            if name == site_key and not added:
+                added.append(notice.story_hash)
+                RUserUnreadStory.mark_unread(self.owner.pk, notice.story_hash, notice.story_date)
+            return manual_unreads
+
+        for path, data in (
+            ("mark_all_as_read", {"days": 1}),
+            ("mark_feed_as_read", {"feed_id": [self.harbor.pk]}),
+        ):
+            with self.subTest(request=path):
+                self.r.delete(site_key, account_key)
+                RUserUnreadStory.mark_unread(self.owner.pk, memo.story_hash, memo.story_date)
+                added.clear()
+                with patch.object(redis.Redis, "zrangebyscore", reading):
+                    marked = self.reader_post(self.rosa, path, **data)
+
+                self.assertEqual(added, [notice.story_hash])
+                self.assertEqual(self.manual_unreads(self.owner, self.harbor), [notice.story_hash])
+                self.assertIsNotNone(self.r.zscore(account_key, notice.story_hash))
+                changes = TeamReadUndo.objects.get(pk=marked["team_undo_id"]).changes
+                self.assertEqual(
+                    [story_hash for story_hash, _ in changes[str(self.harbor.pk)]["unreads"]],
+                    [memo.story_hash],
+                )
+
+    def marked_with_manual_unreads(self):
+        """apps/team/test_marking.py: rosa marks city and harbor read, each with a manual unread of the owner's that
+        the mark as read clears. (sites in the order an undo puts them back, {feed id: dates before}, the
+        response, {feed id: its manual unread})."""
+        sites = sorted([self.city, self.harbor], key=lambda feed: feed.pk)
+        memos = {}
+        for feed in sites:
+            self.story(feed, "%s story" % feed.feed_title, days_ago=2)
+            memo = self.story(feed, "%s memo" % feed.feed_title, days_ago=40)
+            RUserUnreadStory.mark_unread(self.owner.pk, memo.story_hash, memo.story_date)
+            memos[feed.pk] = memo.story_hash
+        before = {feed.pk: self.owner_dates(feed) for feed in sites}
+        marked = self.reader_post(self.rosa, "mark_feed_as_read", feed_id=[feed.pk for feed in sites])
+        self.assertEqual([self.manual_unreads(self.owner, feed) for feed in sites], [[], []])
+        return sites, before, marked, memos
+
+    def test_an_undo_that_fails_partway_is_finished_by_the_next_undo_once(self):
+        (first, second), before, marked, memos = self.marked_with_manual_unreads()
+        execute = redis.client.Pipeline.execute
+        second_key = "uU:%s:%s" % (self.owner.pk, second.pk)
+
+        def timing_out(pipeline, *args, **kwargs):
+            # apps/team/test_marking.py: Redis times out on the second site's manual unreads.
+            if any(command[:2] == ("ZADD", second_key) for command, _ in pipeline.command_stack):
+                raise redis.exceptions.TimeoutError("Timeout reading from socket")
+            return execute(pipeline, *args, **kwargs)
+
+        with patch.object(redis.client.Pipeline, "execute", timing_out):
+            with self.assertRaises(redis.exceptions.TimeoutError):
+                self.undo(self.rosa, marked["team_undo_id"])
+
+        self.assertEqual(self.owner_dates(first), before[first.pk])
+        self.assertEqual(self.manual_unreads(self.owner, first), [memos[first.pk]])
+        self.assertFalse(TeamActivity.objects.filter(team=self.team, action="sites_read_undone").exists())
+        listed = self.get(self.marta, "activity", team_id=self.team.pk)["activities"]
+        self.assertTrue(next(entry for entry in listed if entry["action"] == "sites_marked_read")["undoable"])
+
+        undone = self.undo(self.marta, marked["team_undo_id"])
+
+        self.assertEqual(
+            (sorted(undone["restored_feed_ids"]), undone["unchanged_feed_ids"]), ([first.pk, second.pk], [])
+        )
+        for feed in (first, second):
+            with self.subTest(site=feed.feed_title):
+                self.assertEqual(self.owner_dates(feed), before[feed.pk])
+                self.assertEqual(self.manual_unreads(self.owner, feed), [memos[feed.pk]])
+        undone_entries = TeamActivity.objects.filter(team=self.team, action="sites_read_undone")
+        self.assertEqual([entry.details["sites"] for entry in undone_entries], [2])
+        self.assertEqual(self.undo(self.owner, marked["team_undo_id"])["reason"], "already_undone")
+
+    def test_two_people_undoing_at_the_same_moment_put_each_site_back_once(self):
+        sites, before, marked, memos = self.marked_with_manual_unreads()
+        undo_site = reads._undo_site
+        pressed, owners = [], []
+
+        def pressing_together(undo_id, team_id, feed_id, now):
+            # apps/team/test_marking.py: the owner presses Undo too, once rosa's undo has finished every site and
+            # before it marks the change undone.
+            done = undo_site(undo_id, team_id, feed_id, now)
+            if feed_id == str(sites[-1].pk) and not pressed:
+                pressed.append(self.owner)
+                seat = TeamMember.objects.select_related("team").get(team=self.team, user=self.owner)
+                undo = TeamReadUndo.objects.get(pk=marked["team_undo_id"])
+                owners.append(reads.undo_bulk_read(undo, seat, self.owner))
+            return done
+
+        with patch.object(reads, "_undo_site", pressing_together):
+            rosas = self.undo(self.rosa, marked["team_undo_id"])
+
+        refusal, restored, left = owners[0]
+        self.assertEqual((refusal, sorted(restored), left), (None, [feed.pk for feed in sites], []))
+        self.assertEqual(rosas["reason"], "already_undone")
+        for feed in sites:
+            with self.subTest(site=feed.feed_title):
+                self.assertEqual(self.owner_dates(feed), before[feed.pk])
+                self.assertEqual(self.manual_unreads(self.owner, feed), [memos[feed.pk]])
+        self.assertEqual(TeamActivity.objects.filter(team=self.team, action="sites_read_undone").count(), 1)
+
     def test_marking_the_last_days_of_a_team_site_unread_is_the_teams_and_can_be_undone(self):
         Profile.objects.filter(user=self.owner).update(days_of_unread=2)
         news, fair = self.story(self.harbor, "Harbor news", days_ago=1), self.story(
@@ -630,7 +896,80 @@ class Test_MarkingTeamSitesInBulk(MarkingMixin, TestCase):
 
 class Test_MarkingAtTheSameMoment(MarkingMixin, TestCase):
     """A mark as read, or an unread of a story older than the site's read date, saves the row it read a moment
-    before. Another teammate's rename, mute or later read of the same team site in between stays."""
+    before. Another teammate's rename, mute or later read of the same team site in between stays, and a bulk change
+    keeps to undo the dates its own write replaced, so undoing it leaves the other teammate's change in place.
+    """
+
+    def land_after_load(self, mark):
+        """mark(), another teammate's change, lands once right after rosa's request reads the team's row of a site,
+        before that request writes it. The dates mark left are kept in self.landed."""
+        through_owner = TeamAccounts._through_owner
+        self.landed = None
+
+        def landing(accounts, rows):
+            loaded = through_owner(accounts, rows)
+            if accounts.user_id == self.rosa.pk and self.landed is None:
+                self.landed = mark()
+            return loaded
+
+        self.patch(TeamAccounts, "_through_owner", new=landing)
+
+    def tomas_marks_read(self, feed, days_ago):
+        """tomas marks the site read up to days_ago, as his own mark as read would. (his undo id, the dates of the
+        team's row after it)."""
+        accounts = site_accounts(User.objects.get(pk=self.tomas.pk))
+        bulk = reads.TeamBulkRead(accounts, TeamReadUndo.KIND_READ)
+        bulk.mark_read(
+            accounts.subscription(feed.pk), cutoff_date=datetime.datetime.now() - self.days(days_ago)
+        )
+        return bulk.finish()["team_undo_id"], self.row_dates(feed)
+
+    def row_dates(self, feed):
+        return reads.TeamBulkRead.dates(self.sub(self.owner, feed))
+
+    def assert_each_undo_keeps_what_its_change_replaced(self, rosas_undo_id, before):
+        tomas_undo_id, landed = self.landed
+        site = str(self.harbor.pk)
+        self.assertEqual(TeamReadUndo.objects.get(pk=tomas_undo_id).changes[site]["from"], before)
+        self.assertEqual(TeamReadUndo.objects.get(pk=rosas_undo_id).changes[site]["from"], landed)
+
+        self.assertIn(self.harbor.pk, self.undo(self.rosa, rosas_undo_id)["restored_feed_ids"])
+        self.assertEqual(self.row_dates(self.harbor)[:2], landed[:2])
+        self.assertEqual(self.undo(self.tomas, tomas_undo_id)["restored_feed_ids"], [self.harbor.pk])
+        self.assertEqual(self.row_dates(self.harbor)[:2], before[:2])
+
+    def test_a_mark_as_read_landing_after_another_teammates_keeps_what_each_replaced_to_undo(self):
+        self.story(self.harbor, "Harbor fair", days_ago=1)
+        before = self.row_dates(self.harbor)
+        self.land_after_load(lambda: self.tomas_marks_read(self.harbor, days_ago=2))
+
+        marked = self.reader_post(self.rosa, "mark_feed_as_read", feed_id=[self.harbor.pk])
+
+        self.assert_each_undo_keeps_what_its_change_replaced(marked["team_undo_id"], before)
+
+    def test_a_mark_all_as_read_of_older_stories_landing_after_another_teammates_keeps_what_each_replaced(
+        self,
+    ):
+        self.story(self.harbor, "Harbor fair", days_ago=1)
+        before = self.row_dates(self.harbor)
+        self.land_after_load(lambda: self.tomas_marks_read(self.harbor, days_ago=2.5))
+
+        marked = self.reader_post(self.rosa, "mark_all_as_read", days=1)
+
+        self.assert_each_undo_keeps_what_its_change_replaced(marked["team_undo_id"], before)
+
+    def test_an_unread_of_the_last_days_landing_after_another_teammates_read_keeps_what_each_replaced(self):
+        self.story(self.harbor, "Harbor fair", days_ago=1)
+        two_days_ago = datetime.datetime.now() - self.days(2)
+        UserSubscription.objects.filter(user=self.owner, feed=self.harbor).update(
+            mark_read_date=two_days_ago, oldest_unread_story_date=two_days_ago
+        )
+        before = self.row_dates(self.harbor)
+        self.land_after_load(lambda: self.tomas_marks_read(self.harbor, days_ago=1.5))
+
+        marked = self.reader_post(self.rosa, "mark_stories_as_unread", feed_id=self.harbor.pk, days=3)
+
+        self.assert_each_undo_keeps_what_its_change_replaced(marked["team_undo_id"], before)
 
     def test_a_mark_as_read_racing_a_rename_and_a_later_read_keeps_both(self):
         casey = self.reader("casey", "archive", premium_expire=self.now + self.days(30))

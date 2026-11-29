@@ -1117,8 +1117,10 @@ class TeamPathMove(models.Model):
 class TeamReadUndo(models.Model):
     """What a bulk read or unread of team sites changed on the team owner's subscriptions, kept so the person who made
     it, the owner or a manager can put it back for KEEP_DAYS (apps/team/reads.py). Each site's entry in changes holds
-    what it takes to put that site back, and undoing puts back only the sites whose read date nothing has moved since.
-    The hourly team task deletes the rows that ran out (apps/team/tasks.py TeamProGrants)."""
+    what it takes to put that site back, and undoing puts back only the sites whose read date nothing has moved since
+    and that are still the team's. An undo goes site by site, keeping in undone_sites each site it finished, so one
+    that fails partway is finished by the next, and it is undone once every site is. The hourly team task deletes the
+    rows that ran out (apps/team/tasks.py TeamProGrants)."""
 
     KEEP_DAYS = 7
 
@@ -1146,6 +1148,9 @@ class TeamReadUndo(models.Model):
     expire_date = models.DateTimeField(db_index=True)
     undone_date = models.DateTimeField(null=True, blank=True)
     undone_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    # models.py: {feed_id: true once the undo put the site back, false once it left it as it is}, for the sites an
+    # undo has finished so far (apps/team/reads.py undo_bulk_read).
+    undone_sites = models.JSONField(null=True, blank=True)
 
     def __str__(self):
         return "%s of %s sites on %s by %s" % (self.kind, len(self.changes), self.team_id, self.actor_id)

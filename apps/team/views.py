@@ -554,7 +554,8 @@ def activity(request):
 @json.json_view
 def undo_mark_read(request):
     """Put back a bulk read or unread of team sites (apps/team/reads.py undo_bulk_read), for the person who made it,
-    the owner and managers, within 7 days. A site whose read date someone moved since is left as it is."""
+    the owner and managers, within 7 days. A site whose read date someone moved since, or that has left the team's
+    folders, is left as it is."""
     user = get_user(request)
     membership = _membership(user, request.POST["team_id"])
     if not membership:

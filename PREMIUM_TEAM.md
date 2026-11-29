@@ -104,6 +104,8 @@ Decided on 2026-11-26:
 - [x] The feed chooser never mutes a team site. A team site is muted from its own menu, for everyone (2026-11-28)
 - [x] A bulk mark as read on team sites from an app version that cannot ask is shared like any other, and can be undone from the Activity tab for 7 days. "Mark unread for the last N days" on team sites applies to the team the same way (2026-11-28)
 - [x] The owner cannot delete their account while the team has other members (2026-11-28)
+- [x] A team story that is marked unread again still lists who read it, as a history of who has seen it. A story also keeps when anyone last read it, so undoing a mark as read never unmarks one read again since (2026-11-29)
+- [x] On the web a private site or folder moves to the team from its menu, which opens the Move to team sheet. The team's band takes no drops and team rows do not drag in the first version (2026-11-29)
 
 Still open. Each has a recommendation further down under "Open decisions":
 

@@ -23,6 +23,7 @@ from django.db.models import Subquery
 
 from apps.reader.folders import tree_feed_ids
 from apps.reader.models import UserSubscription
+from apps.rss_feeds.models import MStory
 from apps.team.folders import forget_seat, seat_and_overlay_data, team_site_map
 from apps.team.models import TeamFeed, TeamFolder
 from apps.team.reads import team_reads, write_team_reads
@@ -118,6 +119,13 @@ class SiteAccounts:
 
     def records_reads(self, feed_id):
         return feed_id_of(feed_id) in self.recorded_feed_ids
+
+    def site_story_ids(self, feed_id, story_ids):
+        """Of these story ids sent for one site, the ones it marks for the person. On a subscription of their own,
+        every one, as the reader has always taken them. Through another account's subscription only the site's own
+        stories, an old style story id or a hash of this site, so a hash of any other site writes, records and tells
+        nothing on that account."""
+        return story_ids
 
     def subscription(self, feed):
         """The subscription that holds this site, a Feed or a feed id, for the person, or None. Their own is found as
@@ -381,6 +389,16 @@ class TeamAccounts(SiteAccounts):
         pipeline = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL).pipeline()
         if self.write_reads(pipeline, story_hashes, last_read=last_read):
             pipeline.execute()
+
+    def site_story_ids(self, feed_id, story_ids):
+        if not self.reads_through_owner(feed_id):
+            return story_ids
+        site = feed_id_of(feed_id)
+        return [
+            story_id
+            for story_id in story_ids
+            if feed_id_of(MStory.ensure_story_hash(story_id, story_feed_id=site)) == site
+        ]
 
     def announce_reads(self, story_hashes, unread=False):
         by_site = {}

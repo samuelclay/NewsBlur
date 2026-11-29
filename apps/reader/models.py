@@ -1873,12 +1873,38 @@ class UserSubscription(models.Model):
             % (old_count - new_total, old_count, new_count, missing_count),
         )
 
-    def mark_feed_read(self, cutoff_date=None, force=False, forward_only=False, removed_unreads=None):
+    # models.py: the dates a mark as read moves, in the order apps/team/reads.py keeps them to undo.
+    READ_DATES = ("mark_read_date", "oldest_unread_story_date", "last_read_date")
+
+    def replace_read_dates(self, still_applies, **values):
+        """Write values on this subscription's row only while its READ_DATES are the ones this instance holds. When
+        another write changed them first, they are read again, and values are written over the new ones while
+        still_applies(self) says the change still applies to them. Returns the READ_DATES the write replaced, or
+        None when it wrote nothing, so a bulk change of a team site keeps to undo exactly what it replaced
+        (apps/team/reads.py TeamBulkRead)."""
+        while still_applies(self):
+            held = {read_date: getattr(self, read_date) for read_date in self.READ_DATES}
+            if UserSubscription.objects.filter(pk=self.pk, **held).update(**values):
+                for field, value in values.items():
+                    setattr(self, field, value)
+                return [held[read_date] for read_date in self.READ_DATES]
+            current = UserSubscription.objects.filter(pk=self.pk).values(*self.READ_DATES).first()
+            if current is None:
+                return None
+            for read_date, value in current.items():
+                setattr(self, read_date, value)
+        return None
+
+    def mark_feed_read(
+        self, cutoff_date=None, force=False, forward_only=False, removed_unreads=None, replaced_dates=None
+    ):
         """Mark the site read up to cutoff_date, or to its latest story. It saves only the columns it changes, so a
         rename, a mute or a recount written at the same moment by someone else on the same subscription, a teammate
         on a team site (apps/team/accounts.py), stays. With forward_only, as for a team site, the read date moves only
-        forward, and only if nobody moved it further meanwhile. removed_unreads, when given, collects the
-        [story_hash, score] of each manual unread it clears (apps/team/reads.py TeamBulkRead, to undo)."""
+        forward, from whatever dates the row holds when it is written (replace_read_dates), so another teammate's
+        read is never moved back. removed_unreads and replaced_dates, when given, collect the [story_hash, score] of
+        each manual unread it clears and the READ_DATES its write replaced (apps/team/reads.py TeamBulkRead, to
+        undo)."""
         # Zero badge counts can't always be trusted: they go stale whenever a
         # recount is missed (the webfeed notify bug left thousands of subs with
         # zero badges over weeks of unread stories), and skipping on stale zeros
@@ -1933,16 +1959,16 @@ class UserSubscription(models.Model):
             )
 
         # Clean up manual unread entries (uU keys) for archive users
-        if self.user.profile.is_archive:
+        if self.user.profile.is_archive and removed_unreads is not None:
+            # models.py: exactly the manual unreads read here are cleared and kept to undo.
+            removed_unreads.extend(
+                RUserUnreadStory.clear_until(self.user_id, self.feed_id, int(cutoff_date.strftime("%s")))
+            )
+        elif self.user.profile.is_archive:
             r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
             cutoff_ts = int(cutoff_date.strftime("%s"))
             # Get story hashes being removed from per-feed key before clearing
-            old_hashes = r.zrangebyscore(
-                f"uU:{self.user_id}:{self.feed_id}", 0, cutoff_ts, withscores=removed_unreads is not None
-            )
-            if removed_unreads is not None:
-                removed_unreads.extend([story_hash, score] for story_hash, score in old_hashes)
-                old_hashes = [story_hash for story_hash, _ in old_hashes]
+            old_hashes = r.zrangebyscore(f"uU:{self.user_id}:{self.feed_id}", 0, cutoff_ts)
             if old_hashes:
                 pipeline = r.pipeline()
                 pipeline.zremrangebyscore(f"uU:{self.user_id}:{self.feed_id}", 0, cutoff_ts)
@@ -1970,13 +1996,12 @@ class UserSubscription(models.Model):
         if forward_only and moves_forward:
             # models.py: the read date moves only while it is still behind the cutoff, so a read that moved it
             # further meanwhile, by another teammate on a team site, is never moved back.
-            moved = UserSubscription.objects.filter(pk=self.pk, mark_read_date__lt=cutoff_date).update(
-                **{read_date: cutoff_date for read_date in read_dates}
+            replaced = self.replace_read_dates(
+                lambda sub: sub.mark_read_date < cutoff_date,
+                **{read_date: cutoff_date for read_date in read_dates},
             )
-            if moved:
-                self.last_read_date = cutoff_date
-                self.mark_read_date = cutoff_date
-                self.oldest_unread_story_date = cutoff_date
+            if replaced and replaced_dates is not None:
+                replaced_dates.extend(replaced)
         elif moves_forward:
             changed = list(read_dates) + changed
 
@@ -2010,8 +2035,11 @@ class UserSubscription(models.Model):
         """Mark these stories of the site read on this subscription's account. accounts is the SiteAccounts
         (apps/team/accounts.py) of the person marking them, who may be a teammate reading a team site through its
         owner's subscription: the stories go in their own "Read stories" list, everyone who reads the site's read
-        state is told, and unless aggregated, a bulk read, the team records that they read them. Without accounts,
-        the subscription's own account marks them."""
+        state is told, and unless aggregated, a bulk read, the team records that they read them. Through another
+        account's subscription only the site's own stories are marked (apps/team/accounts.py site_story_ids).
+        Without accounts, the subscription's own account marks them."""
+        if accounts:
+            story_hashes = accounts.site_story_ids(self.feed_id, story_hashes)
         data = dict(code=0, payload=story_hashes)
         r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
 
@@ -3833,6 +3861,22 @@ class RUserUnreadStory:
 
         r.zadd(user_manual_unread_stories_key, {story_hash: story_date})
         r.zadd(user_manual_unread_stories_feed_key, {story_hash: story_date})
+
+    @classmethod
+    def clear_until(cls, user_id, feed_id, cutoff_ts):
+        """Clear a site's manual unreads up to cutoff_ts from its own key and the account's: exactly the ones read
+        here, so one marked unread in between stays in both. [[story_hash, score], ...] of each one cleared, for a
+        bulk read of a team site to put back (apps/team/reads.py TeamBulkRead)."""
+        r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        feed_key = f"uU:{user_id}:{feed_id}"
+        cleared = r.zrangebyscore(feed_key, 0, cutoff_ts, withscores=True)
+        if cleared:
+            story_hashes = [story_hash for story_hash, _ in cleared]
+            pipeline = r.pipeline()
+            pipeline.zrem(feed_key, *story_hashes)
+            pipeline.zrem(f"uU:{user_id}", *story_hashes)
+            pipeline.execute()
+        return [[story_hash, score] for story_hash, score in cleared]
 
     @classmethod
     def mark_read(cls, user_id, story_hashes, r=None):

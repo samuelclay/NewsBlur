@@ -3710,6 +3710,10 @@ def mark_story_as_unread(request):
     data = dict(code=0, payload=dict(story_id=story_id))
 
     story, found_original = MStory.find_story(feed_id, story_id)
+    # views.py: a hash of another site finds that site's story, which is not this site's to mark unread on the
+    # account it is read through (apps/team/accounts.py site_story_ids).
+    if story and not accounts.site_story_ids(feed_id, [story.story_hash]):
+        story = None
 
     if not story:
         logging.user(request, "~FY~SBUnread~SN story in feed: %s (NOT FOUND)" % (feed))

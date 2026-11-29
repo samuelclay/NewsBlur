@@ -1429,7 +1429,11 @@ class MSocialSubscription(mongo.Document):
     ):
         """Mark stories read through this blurblog. accounts is the reader's SiteAccounts
         (apps/team/accounts.py): a team site's story is read on the team owner's account, everyone who reads it there
-        is told, and the team records who read it. The reader's blurblog read state stays theirs."""
+        is told, and the team records who read it. Sent for a team site, only that site's own stories are read
+        (site_story_ids). The reader's blurblog read state stays theirs. The subscription of a story's site saves
+        only its recount flag, so a rename or mute written meanwhile, by a teammate on a team site, stays."""
+        if accounts and feed_id is not None:
+            story_hashes = accounts.site_story_ids(feed_id, story_hashes)
         data = dict(code=0, payload=story_hashes)
         r = redis.Redis(connection_pool=settings.REDIS_POOL)
         read_hashes = []
@@ -1494,7 +1498,7 @@ class MSocialSubscription(mongo.Document):
                 usersub = usersubs[0]
                 if not usersub.needs_unread_recalc:
                     usersub.needs_unread_recalc = True
-                    usersub.save()
+                    usersub.save(update_fields=["needs_unread_recalc"])
 
         if accounts:
             read_hashes = [story_hash for story_hash in read_hashes if story_hash]
@@ -1509,7 +1513,8 @@ class MSocialSubscription(mongo.Document):
         cls, user_id, social_user_id, story_ids, feed_id=None, request=None, accounts=None
     ):
         """Mark read stories of a blurblog the reader doesn't follow, on the team owner's account for a team site
-        with accounts, the reader's SiteAccounts, as mark_story_ids_as_read does."""
+        with accounts, the reader's SiteAccounts, as mark_story_ids_as_read does. Each shared story names its own
+        site, so feed_id decides nothing here."""
         data = dict(code=0, payload=story_ids)
         r = redis.Redis(connection_pool=settings.REDIS_POOL)
         read_hashes = []
@@ -1551,7 +1556,7 @@ class MSocialSubscription(mongo.Document):
                 usersub = usersubs[0]
                 if not usersub.needs_unread_recalc:
                     usersub.needs_unread_recalc = True
-                    usersub.save()
+                    usersub.save(update_fields=["needs_unread_recalc"])
                 # XXX TODO: Real-time notification, just for this user
         if accounts:
             accounts.record_reads(read_hashes)
