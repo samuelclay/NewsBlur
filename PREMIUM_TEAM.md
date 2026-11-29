@@ -731,7 +731,7 @@ A team is its owner's account, so a team site is the owner's `UserSubscription`,
 - [x] The owner's team sites are never filed into the owner's own folders by cleanup, and are never deleted when the owner deletes a private placement, a private folder or "all sites"
 - [ ] The feed chooser never mutes a team site. A team site is muted from its own menu, for everyone
 - [x] A feed merge moves the team's site to the surviving feed
-- [ ] "Move to team": the folder leaves the mover's blob and becomes a `TeamFolder` with the same sites. When a manager who is not the owner moves a site the owner does not follow, the manager's subscription, read state and training become the team's. When the owner already follows it, the owner's stay
+- [x] "Move to team": the folder leaves the mover's blob and becomes a `TeamFolder` with the same sites. When a manager who is not the owner moves a site the owner does not follow, the manager's subscription, read state and training become the team's. When the owner already follows it, the owner's stay
 - [ ] The feed list gives a teammate the owner's rows for the team sites they can see, with one extra query, and hides their own copy of such a site while it is a team site
 - [ ] The river, unread story hashes (the apps' offline sync), a single feed, folder RSS and the read and saved story views read each site with the account that serves it, so a list mixing private and team sites is ordered, paged and filtered correctly
 - [ ] A request with no team sites runs exactly the commands it runs today
@@ -989,7 +989,7 @@ Core:
   - [x] a. Team folder tables, the merged folder list, team folders in both feed list responses
   - [x] b. Every other folder caller on the merged list, and the owner sees every folder
   - [x] c. Team sites on the owner's account: adding and removing sites, team folder editing, guards on the personal folder endpoints, merged folders in edit responses, the guards on the owner's account, feed merges
-  - [ ] d. "Move to team"
+  - [x] d. "Move to team"
   - [ ] e. Site accounts, the feed list and counts
   - [ ] f. Reading team sites: the river, unread hashes, a single feed, folder RSS, scoring with team training
   - [ ] g. Marking read and unread, who read it, live updates to teammates, bulk reads with undo

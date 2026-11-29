@@ -740,6 +740,12 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": datetime.timedelta(hours=1),
         "options": {"queue": "cron_queue"},
     },
+    # Finishes a Move to team whose read state and training a crash left unmoved (apps/team/move_to_team.py).
+    "team-finish-moves": {
+        "task": "team-finish-moves",
+        "schedule": datetime.timedelta(hours=1),
+        "options": {"queue": "cron_queue"},
+    },
     # Feeds nobody fetches are never trimmed by a fetch (apps/rss_feeds/tasks.py TrimAbandonedFeeds).
     "trim-abandoned-feeds": {
         "task": "trim-abandoned-feeds",

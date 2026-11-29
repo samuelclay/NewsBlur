@@ -31,6 +31,12 @@ urlpatterns = [
     url(r"^folders/add_site/?$", views.add_site, name="team-folders-add-site"),
     url(r"^folders/remove_site/?$", views.remove_site, name="team-folders-remove-site"),
     url(r"^folders/move_site/?$", views.move_site, name="team-folders-move-site"),
+    url(
+        r"^folders/move_to_team_preview/?$",
+        views.move_to_team_preview,
+        name="team-folders-move-to-team-preview",
+    ),
+    url(r"^folders/move_to_team/?$", views.move_to_team, name="team-folders-move-to-team"),
     url(r"^paypal_plan/?$", views.paypal_plan, name="team-paypal-plan"),
     url(r"^app_store_purchase/?$", views.app_store_purchase, name="team-app-store-purchase"),
     url(r"^play_purchase/?$", views.play_purchase, name="team-play-purchase"),

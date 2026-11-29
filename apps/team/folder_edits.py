@@ -26,6 +26,7 @@ from apps.team.sites import (
     lock_folder_change,
     sites_left,
 )
+from utils.folder_paths import FOLDER_PATH_CHANGED
 
 # folder_edits.py: a folder's flat path joins its titles with this (apps/reader/folders.py flatten_tree), and folder
 # training, folder auto mark read and other settings are keyed by that path, so no title may hold it.
@@ -66,6 +67,12 @@ FAILURE_MESSAGES = {
     ),
     "private_branch": gettext_lazy(
         "This site's address is private to the person who follows it, so it stays in their folders."
+    ),
+    # folder_edits.py: what Move to team (apps/team/move_to_team.py) is told besides the reasons above.
+    "missing_move": gettext_lazy("Choose one of your own folders or sites to move to the team."),
+    "folder_changed": FOLDER_PATH_CHANGED,
+    "nothing_to_move": gettext_lazy(
+        "Everything in this folder stays in your own folders, so there's nothing to move to the team."
     ),
 }
 

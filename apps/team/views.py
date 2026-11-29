@@ -14,6 +14,7 @@ from django.views.decorators.http import require_POST
 from apps.profile.apple_subscriptions import app_account_token
 from apps.profile.models import Profile
 from apps.profile.tasks import EmailStaffNotification
+from apps.reader.folders import resolve_folders
 from apps.reader.views import BANNED_URLS, _clean_icon_payload, _process_icon_upload
 from apps.rss_feeds.models import Feed
 from apps.team.billing import (
@@ -43,10 +44,14 @@ from apps.team.models import (
     TeamMember,
     TeamProGrant,
 )
+from apps.team.move_to_team import MoveRequest
+from apps.team.move_to_team import move_to_team as make_move_to_team
+from apps.team.move_to_team import preview_move
 from apps.team.play_billing import play_account_id
 from apps.team.sites import add_team_site, move_team_site, remove_team_site
 from apps.team.stripe_billing import team_purchase_refusal
 from utils import json_functions as json
+from utils.folder_paths import InvalidFolderPath, validate_folder_path
 from utils.url_safety import UnsafeUrlError, validate_public_url
 from utils.user_functions import ajax_login_required, get_user
 from utils.view_functions import required_params
@@ -551,11 +556,12 @@ def _user_ids(post):
     return [int(value) for value in values]
 
 
-def _manager_membership(request):
-    """views.py: (membership, None) for the owner or a manager of the team the request names, or (None, the
-    failure response). Each change reads the seat again under the team row lock (apps/team/sites.py
-    lock_folder_change); this answers a teammate before anything is looked up for them."""
-    membership = _membership(get_user(request), request.POST["team_id"])
+def _manager_membership(request, params=None):
+    """views.py: (membership, None) for the owner or a manager of the team the request names, in params or else its
+    POST, or (None, the failure response). Each change reads the seat again under the team row lock
+    (apps/team/sites.py lock_folder_change); this answers a teammate before anything is looked up for them."""
+    params = request.POST if params is None else params
+    membership = _membership(get_user(request), params["team_id"])
     if not membership:
         return None, _failure("not_found")
     if not membership.is_manager:
@@ -778,6 +784,73 @@ def move_site(request):
     if reason:
         return folder_failure(reason)
     return _folders_response(membership)
+
+
+def _move_request(params):
+    """views.py: (the MoveRequest a Move to team sends, None), or (None, the failure response). folder_path is one of
+    the person's own folders as a JSON list of its titles from their top level down, the way the personal folder
+    endpoints take one, or feed_id one of their own sites. to_folder_id is a team folder to put it in, or title and
+    parent_id a new one (apps/team/move_to_team.py MoveRequest)."""
+    folder_path = None
+    if params.get("folder_path"):
+        try:
+            folder_path = validate_folder_path(json.decode(params["folder_path"]))
+        except (ValueError, TypeError, InvalidFolderPath):
+            return None, folder_failure("folder_changed")
+        # views.py: an empty path is the person's top level, which is no folder of theirs to move.
+        if not folder_path:
+            return None, folder_failure("folder_changed")
+    feed_id = None
+    if params.get("feed_id"):
+        feed_id = int(params["feed_id"]) if str(params["feed_id"]).isdigit() else 0
+    move_request = MoveRequest(
+        folder_path=folder_path,
+        feed_id=feed_id,
+        to_folder_id=_folder_id(params.get("to_folder_id")),
+        title=params.get("title") or None,
+        parent_id=_folder_id(params.get("parent_id")),
+    )
+    return move_request, None
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def move_to_team_preview(request):
+    """views.py: what moving one of the person's own folders or sites to the team would do, site by site and folder
+    by folder, with nothing changed (apps/team/move_to_team.py MovePlan.preview). A move that would be refused still
+    shows its sites, with the refusal as its problem."""
+    membership, refusal = _manager_membership(request, request.GET)
+    if refusal:
+        return refusal
+    move_request, refusal = _move_request(request.GET)
+    if refusal:
+        return refusal
+    return preview_move(membership, move_request)
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def move_to_team(request):
+    """views.py: one of the person's own folders or sites leaves their own folders for the team's
+    (apps/team/move_to_team.py). It answers with the person's folders as the personal folder endpoints do, their own
+    and the team's merged, which the feed list redraws from, and the team's folders as the Folders tab lists them.
+    """
+    membership, refusal = _manager_membership(request)
+    if refusal:
+        return refusal
+    move_request, refusal = _move_request(request.POST)
+    if refusal:
+        return refusal
+    moved, refusal = make_move_to_team(membership, move_request)
+    if refusal:
+        return refusal
+    team = Team.objects.get(pk=membership.team_id)
+    response = {"code": 1, "folders": resolve_folders(request.user).tree}
+    response["team_folder_listing"] = team_folder_listing(team, membership)
+    response.update(moved)
+    return response
 
 
 def _staff_response(user):

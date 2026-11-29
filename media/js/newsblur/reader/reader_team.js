@@ -169,6 +169,20 @@ _.extend(NEWSBLUR.ReaderTeam, {
                 message = gettext('%(actor)s moved %(site)s from %(old_folder)s to %(folder)s');
                 values = { actor: actor, site: site, old_folder: folder_name(details.from_path), folder: folder_name(details.folder_path) };
                 break;
+            // reader_team.js: Move to team (apps/team/move_to_team.py) logs where the folder or site went, never what
+            // it was called among the person's own folders.
+            case 'moved_to_team':
+                if (details.kind == 'site') {
+                    message = gettext('%(actor)s moved their site %(site)s into %(folder)s');
+                    values = { actor: actor, site: site, folder: folder_name(details.folder_path) };
+                } else if (details.joined) {
+                    message = gettext('%(actor)s moved one of their folders into %(folder)s');
+                    values = { actor: actor, folder: folder_name(details.folder_path) };
+                } else {
+                    message = gettext('%(actor)s moved their folder %(folder)s to the team');
+                    values = { actor: actor, folder: folder_name(details.folder_path) };
+                }
+                break;
             case 'team_created':
                 message = gettext('%(actor)s started the team as %(name)s, on %(plan)s');
                 values = { actor: actor, name: details.name, plan: plan };

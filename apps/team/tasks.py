@@ -22,6 +22,7 @@ from apps.team.grants import (
     settle_own_plan_on_join,
 )
 from apps.team.models import Team, TeamInvite, TeamProGrant
+from apps.team.move_to_team import finish_left_moves, finish_team_move
 from newsblur_web.celeryapp import app
 from utils import log as logging
 
@@ -258,3 +259,23 @@ def MoveTeamFolderPaths(moves):
 def RecountTeamSites(feed_ids):
     for feed in Feed.objects.filter(pk__in=feed_ids):
         feed.count_subscribers()
+
+
+# tasks.py: queued once a Move to team handing over more than a few sites commits (apps/team/move_to_team.py), or one
+# whose finish failed in the request, and by FinishTeamMoves for one left unfinished. Each step finds what has already
+# moved gone from where it was, so a retry repeats the whole move.
+@app.task(
+    name="team-finish-move",
+    autoretry_for=(Exception,),
+    retry_backoff=60,
+    retry_kwargs={"max_retries": 3},
+)
+def FinishTeamMove(move_id):
+    finish_team_move(move_id)
+
+
+# tasks.py: hourly. A Move to team still unfinished some minutes after its commit lost its task to a crash between the
+# commit and the queue, or ran out of retries, and is queued again here.
+@app.task(name="team-finish-moves")
+def FinishTeamMoves():
+    finish_left_moves()

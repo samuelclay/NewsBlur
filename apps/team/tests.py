@@ -85,6 +85,7 @@ from apps.team.tasks import (
     EmailTeamPlanEnded,
     EmailTeamTransferRequested,
     EmailTeamWelcome,
+    FinishTeamMove,
     MoveTeamFolderPaths,
     RecountTeamSites,
     SendTeamInviteEmail,
@@ -141,6 +142,7 @@ class TeamClientMixin:
             EmailTeamFormerOwner,
             MoveTeamFolderPaths,
             RecountTeamSites,
+            FinishTeamMove,
         ):
             self.patch(task, "delay", side_effect=lambda task=task, **kwargs: task.apply(kwargs=kwargs).get())
         # apps/team/tests.py: settling an old owner's subscription asks its provider, so a test that hands over a team

@@ -1068,6 +1068,31 @@ class TeamFolderMember(models.Model):
         return "%s %s on %s" % (self.user_id, self.kind, self.team_folder_id)
 
 
+class TeamMove(models.Model):
+    """What a Move to team (apps/team/move_to_team.py) leaves to move once its tables have changed: what Redis and Mongo
+    keep for its sites and folders, which goes from the mover's account to the owner's. It is written in the
+    transaction that hands the sites over, so it can't be lost to a crash after that commit, and deleted once
+    everything in it has moved (finish_team_move). Every step of finishing it can run again."""
+
+    team = models.ForeignKey(Team, related_name="+", on_delete=models.CASCADE)
+    mover = models.ForeignKey(User, related_name="+", on_delete=models.CASCADE)
+    # models.py: the owner whose subscriptions the sites became, kept as it was at the move.
+    owner = models.ForeignKey(User, related_name="+", on_delete=models.CASCADE)
+    # models.py: sites whose subscription went from the mover to the owner, with everything kept for it.
+    taken_feed_ids = models.JSONField(default=list, blank=True)
+    # models.py: sites the owner already followed, whose state stays the owner's; the mover's training fills the gaps.
+    merged_feed_ids = models.JSONField(default=list, blank=True)
+    # models.py: [own path, team path] of each folder that left the mover's own folders for a team folder made for it,
+    # the own path from their top level down and the team path below the team's top level folder.
+    folder_moves = models.JSONField(default=list, blank=True)
+    # models.py: who to tell to reload once the sites' read state and training have moved.
+    usernames = models.JSONField(default=list, blank=True)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+
+    def __str__(self):
+        return "Move to team %s by %s" % (self.team_id, self.mover_id)
+
+
 class TeamProGrant(models.Model):
     """The Premium Pro a team gives one person on it, its owner included (apps/team/grants.py). Their Profile
     carries the real Pro flags while they hold it, so this row keeps the plan they have on their own to go back to
