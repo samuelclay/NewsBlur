@@ -52,6 +52,15 @@ final class Test_HiddenTextMatcher: XCTestCase {
                        ["The post A appeared", "the post B appeared"])
     }
 
+    func test_passageInTheStoryAndItsTextViewCountsOnceEvenWhenSpacedDifferently() {
+        // TrainerHiddenTextSection.swift searches the story and its Text view article together.
+        let article = "<div><p>Full article.</p><p>The post A Very Long Title  appeared first on\nExample Site.</p></div>"
+
+        let found = matches("<p>Story body.</p>" + wordpressFooter + "<hr>" + article, "The post * appeared first on *")
+
+        XCTAssertEqual(found, ["The post A Very Long Title appeared first on Example Site."])
+    }
+
     func test_textInScriptsAndStylesIsNeverMatched() {
         let html = "<script>var ad = '<p>Sponsored by Acme.</p>';</script><style>p:after{content:'Sponsored by'}</style>"
             + "<p>Body</p>"

@@ -172,10 +172,12 @@ del {
     background-color: #685253
 }
 
-/* Text revealed by "Show hidden text" keeps this theme's del color without a strikethrough. */
+/* Text revealed by "Show hidden text" drops the strikethrough and uses a softer red than story changes, so
+   links inside it stay readable (media/css/reader/darkmode.css). Story changes keep their del color. */
 del.NB-hidden-text,
 .NB-story del.NB-hidden-text {
     text-decoration: none;
+    background-color: #5c2b2b;
 }
 
 .NB-newsletter p,

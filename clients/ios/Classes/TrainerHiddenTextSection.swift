@@ -263,9 +263,10 @@ struct TrainerHiddenTextSection: View {
             .background(RoundedRectangle(cornerRadius: 3).fill(Self.revealedTextBackground))
     }
 
-    /// storyDetailView.css's del colors in the Light, Sepia, Medium and Dark themes.
+    /// The revealed text colors of storyDetailView.css's del.NB-hidden-text in the Light, Sepia, Medium and Dark
+    /// themes: pink, and a muted red in the dark themes.
     static var revealedTextBackground: Color {
-        Color.themed([0xF5C3C3, 0xF5C3C3, 0x685253, 0x685253])
+        Color.themed([0xF5C3C3, 0xF5C3C3, 0x5C2B2B, 0x5C2B2B])
     }
 
     // MARK: Pills

@@ -80,17 +80,23 @@ enum HiddenTextMatcher {
 
     // MARK: Matching
 
-    /// The text the pattern would remove from these lines, each match in story order. A search that runs out of
-    /// time stops with what it found and says so.
+    /// The passages the pattern would remove from these lines, in story order. The same passage in the story body
+    /// and the Text view counts once, even when one spaces it differently, like hidden_text_matches in
+    /// media/js/newsblur/reader/reader_classifier.js. A search that runs out of time stops with what it found and
+    /// says so.
     static func matches(of regex: NSRegularExpression, in lines: [String], budget: TimeInterval = budget) -> Result {
         let deadline = ProcessInfo.processInfo.systemUptime + budget
         var result = Result(matches: [])
+        var seen = Set<String>()
         for line in lines {
             let text = line as NSString
             regex.enumerateMatches(in: line, options: [.reportProgress],
                                    range: NSRange(location: 0, length: text.length)) { match, _, stop in
                 if let match, match.range.length > 0 {
-                    result.matches.append(text.substring(with: match.range))
+                    let passage = text.substring(with: match.range)
+                    if seen.insert(words(in: passage).joined(separator: " ")).inserted {
+                        result.matches.append(passage)
+                    }
                 }
                 if ProcessInfo.processInfo.systemUptime > deadline {
                     result.timedOut = true
