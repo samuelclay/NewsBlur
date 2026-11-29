@@ -674,15 +674,12 @@ class UserSubscription(models.Model):
         return ranked_stories_key, unread_ranked_stories_key
 
     @classmethod
-    def unread_story_hashes_for_story_hashes(
-        cls, user_id, story_hashes, usersubs=None, cutoff_date=None, include_unsubscribed=False
-    ):
+    def unread_story_hashes_for_story_hashes(cls, user_id, story_hashes, usersubs=None, cutoff_date=None):
         """
         Return the subset of provided story hashes that are currently unread.
 
         This is used by all-story river pages, where read status is needed only
         for the returned page. Avoid building a full unread companion river.
-        Individual story lookups can include unsubscribed feeds, which have no subscription cutoff.
         """
         if not story_hashes:
             return []
@@ -751,10 +748,9 @@ class UserSubscription(models.Model):
                 continue
             if read_in_global or read_in_feed:
                 continue
-            if feed_id not in read_dates:
-                if include_unsubscribed:
-                    unread_story_hashes.append(story_hash)
-            elif story_score is not None and story_score >= read_dates[feed_id]:
+            if story_score is None or feed_id not in read_dates:
+                continue
+            if story_score >= read_dates[feed_id]:
                 unread_story_hashes.append(story_hash)
 
         return unread_story_hashes
@@ -2601,9 +2597,6 @@ class RUserStory:
             )
 
         p.execute()
-        # models.py: Keep the legacy echoes in order. A conflicting reader can now recheck the committed batch.
-        if story_hashes:
-            ps.publish(username, "story:invalidate:" + ",".join(story_hashes))
 
         return list(feed_ids), list(friend_ids)
 

@@ -127,7 +127,7 @@ from apps.social.models import (
     MSocialServices,
     MSocialSubscription,
 )
-from apps.social.views import load_social_page
+from apps.social.views import blurblog_unread_hashes, load_social_page
 from utils import json_functions as json
 from utils import log as logging
 from utils.feed_functions import relative_timesince
@@ -1155,6 +1155,19 @@ def get_prompt_scores_or_queue(user, stories, feed_ids, folder_feed_ids=None):
     return {"scores": prompt_scores, "details": dict(prompt_details)}
 
 
+def single_feed_unread_hashes(user, usersub):
+    default_cutoff = user.profile.unread_cutoff
+    auto_cutoff = usersub.get_auto_mark_read_cutoff()
+    return UserSubscription.story_hashes(
+        user.pk,
+        read_filter="unread",
+        feed_ids=[usersub.feed_id],
+        usersubs=[usersub],
+        cutoff_date=max(auto_cutoff, default_cutoff) if auto_cutoff else default_cutoff,
+        metrics_source="feed_request",
+    )
+
+
 @never_cache
 @json.json_view
 def load_single_feed(request, feed_id):
@@ -1387,22 +1400,7 @@ def load_single_feed(request, feed_id):
     unread_story_hashes = []
     if stories:
         if (read_filter == "all" or query) and usersub:
-            # Calculate cutoff date for determining unread status
-            # This handles both query and non-query cases
-            default_cutoff = user.profile.unread_cutoff
-            auto_mark_read_cutoff = usersub.get_auto_mark_read_cutoff()
-            if auto_mark_read_cutoff:
-                unread_cutoff_date = max(auto_mark_read_cutoff, default_cutoff)
-            else:
-                unread_cutoff_date = default_cutoff
-            unread_story_hashes = UserSubscription.story_hashes(
-                user.pk,
-                read_filter="unread",
-                feed_ids=[usersub.feed_id],
-                usersubs=[usersub],
-                cutoff_date=unread_cutoff_date,
-                metrics_source="feed_request",
-            )
+            unread_story_hashes = single_feed_unread_hashes(user, usersub)
         story_hashes = [story["story_hash"] for story in stories if story["story_hash"]]
         starred_stories = MStarredStory.objects(
             user_id=user.pk, story_feed_id=feed.pk, story_hash__in=story_hashes
@@ -3446,15 +3444,53 @@ def story_read_status(request):
     story_hash = request.GET.get("story_hash", "")
     if not MStory.RE_STORY_HASH.fullmatch(story_hash):
         raise Http404
-    if request.GET.get("read_context") == "explicit":
-        # views.py: Saved Stories and other explicit-only lists ignore subscription cutoffs.
+    context = request.GET.get("read_context", "feed")
+    if context == "explicit":
         r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
         read = r.sismember(f"RS:{request.user.pk}", story_hash)
+    elif context == "feed":
+        read = not UserSubscription.unread_story_hashes_for_story_hashes(request.user.pk, [story_hash])
+    elif context == "single_feed":
+        feed_id, _ = MStory.split_story_hash(story_hash)
+        try:
+            usersub = UserSubscription.objects.get(user=request.user, feed_id=feed_id)
+        except UserSubscription.DoesNotExist:
+            read = True
+        else:
+            read = story_hash not in single_feed_unread_hashes(request.user, usersub)
+            if not read and not request.user.profile.is_archive:
+                # views.py: load_single_feed always marks stories outside this account's unread window read.
+                read = (
+                    MStory.objects(story_hash=story_hash, story_date__lt=request.user.profile.unread_cutoff)
+                    .only("id")
+                    .first()
+                    is not None
+                )
+    elif re.fullmatch(r"social:[1-9][0-9]{0,9}", context):
+        social_user_id = int(context.split(":")[1])
+        try:
+            socialsub = MSocialSubscription.objects.get(
+                user_id=request.user.pk, subscription_user_id=social_user_id
+            )
+        except MSocialSubscription.DoesNotExist:
+            read = True
+        else:
+            profile = (
+                MSocialProfile.objects(user_id=social_user_id).only("private", "follower_user_ids").first()
+            )
+            if not profile or (profile.private and not profile.is_followed_by_user(request.user.pk)):
+                raise Http404
+            share = (
+                MSharedStory.objects(user_id=social_user_id, story_hash=story_hash).only("story_date").first()
+            )
+            if not share:
+                raise Http404
+            # rss_feeds/models.py supplies the current date for an undated share when formatting the story.
+            story_date = (share.story_date or datetime.datetime.now()).replace(tzinfo=None)
+            story = {"story_hash": story_hash, "story_date": story_date}
+            read = not blurblog_unread_hashes(socialsub, [story], request.user.profile.unread_cutoff)
     else:
-        unread = UserSubscription.unread_story_hashes_for_story_hashes(
-            request.user.pk, [story_hash], include_unsubscribed=True
-        )
-        read = not unread
+        raise Http404
     return dict(story_hash=story_hash, read_status=int(read))
 
 
@@ -3682,6 +3718,10 @@ def mark_story_hashes_as_read(request):
 
     if request.user.profile.is_archive:
         RUserUnreadStory.mark_read(request.user.pk, story_hashes)
+
+    # views.py: The legacy echoes precede the batch. Reconcile only once Archive manual unread marks have cleared too.
+    if story_hashes:
+        r.publish(request.user.username, "story:invalidate:" + ",".join(story_hashes))
 
     if friend_ids:
         socialsubs = MSocialSubscription.objects.filter(

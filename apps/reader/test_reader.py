@@ -12,7 +12,8 @@ from django.urls import resolve, reverse
 
 from apps.profile.models import Profile
 from apps.reader.models import RUserStory, RUserUnreadStory, UserSubscription, UserSubscriptionFolders
-from apps.rss_feeds.models import Feed
+from apps.rss_feeds.models import Feed, MStory
+from apps.social.models import MSharedStory, MSocialProfile, MSocialSubscription
 from utils import json_functions as json
 
 
@@ -713,7 +714,13 @@ class Test_StoryReadStatus(SimpleTestCase):
     def test_status_follows_the_signed_in_users_explicit_marks(self):
         url = reverse("story-read-status")
         view = resolve(url).func
-        story_hash = "1:abc123"
+        story_hash = f"1:{uuid4().hex[:6]}"
+        now = datetime.datetime.now()
+        self.subscriptions.append(
+            UserSubscription(user=self.user, feed_id=1, mark_read_date=now - datetime.timedelta(days=1))
+        )
+        self.r.zadd("zF:1", {story_hash: now.timestamp()})
+        self.addCleanup(self.r.zrem, "zF:1", story_hash)
         request = RequestFactory().get(url, {"story_hash": story_hash, "user_id": 4})
         request.user = AnonymousUser()
         self.assertEqual(view(request).status_code, 403)
@@ -741,7 +748,11 @@ class Test_StoryReadStatus(SimpleTestCase):
         now = datetime.datetime.now()
         story_date = now - datetime.timedelta(days=20)
         subscription = UserSubscription(
-            user=self.user, feed_id=1, mark_read_date=now - datetime.timedelta(days=30)
+            user=self.user,
+            feed_id=1,
+            mark_read_date=now - datetime.timedelta(days=30),
+            auto_mark_read_days=0,
+            needs_unread_recalc=True,
         )
         self.subscriptions.append(subscription)
         self.r.zadd("zF:1", {story_hash: story_date.timestamp()})
@@ -753,15 +764,75 @@ class Test_StoryReadStatus(SimpleTestCase):
             request.user = self.user
             return json.decode(view(request).content)["read_status"]
 
-        with self.settings(REDIS_STORY_HASH_POOL=self.r.connection_pool, DAYS_OF_UNREAD_FREE=14):
+        with self.settings(
+            REDIS_STORY_HASH_POOL=self.r.connection_pool, DAYS_OF_UNREAD_FREE=14
+        ), patch.object(UserSubscription.objects, "get", return_value=subscription), patch.object(
+            MStory, "objects"
+        ) as stories:
+            stories.return_value.only.return_value.first.return_value = None
             self.assertEqual(read_status(), 1)
+            self.assertEqual(read_status(read_context="single_feed"), 1)
             self.assertEqual(read_status(read_context="explicit"), 0)
             self.r.zadd("zF:1", {story_hash: (now - datetime.timedelta(days=3)).timestamp()})
             self.assertEqual(read_status(), 0)
+            self.assertEqual(read_status(read_context="single_feed"), 0)
             subscription.mark_read_date = now - datetime.timedelta(days=1)
             self.assertEqual(read_status(), 1)
             RUserUnreadStory.mark_unread(self.user.pk, story_hash, story_date, r=self.r)
             self.assertEqual(read_status(), 0)
+
+    def test_unsubscribed_feed_and_individual_blurblog_use_their_own_read_states(self):
+        story_hash = f"1:{uuid4().hex[:6]}"
+        sharer = uuid4().int % 1_000_000_000 + 1
+        now = datetime.datetime.now()
+        socialsub = MSocialSubscription(user_id=self.user.pk, subscription_user_id=sharer, mark_read_date=now)
+        self.r.sadd(f"B:{sharer}", story_hash)
+        self.r.zadd(f"zB:{sharer}", {story_hash: now.timestamp()})
+        self.r.sadd(f"RS:{self.user.pk}", "2:aaaaaa")
+        social_reads = f"RS:{self.user.pk}:B:{sharer}"
+        self.addCleanup(
+            self.r.delete, f"B:{sharer}", f"zB:{sharer}", social_reads, f"zUB:{self.user.pk}:{sharer}"
+        )
+        url = reverse("story-read-status")
+
+        def status(context):
+            request = RequestFactory().get(url, {"story_hash": story_hash, "read_context": context})
+            request.user = self.user
+            return json.decode(resolve(url).func(request).content)["read_status"]
+
+        with self.settings(
+            REDIS_STORY_HASH_POOL=self.r.connection_pool, DAYS_OF_UNREAD_FREE=14
+        ), patch.object(
+            UserSubscription.objects, "get", side_effect=UserSubscription.DoesNotExist
+        ), patch.object(
+            MSocialSubscription, "objects"
+        ) as socialsubs, patch.object(
+            MSharedStory, "objects"
+        ) as shares, patch.object(
+            MSocialProfile, "objects"
+        ) as profiles:
+            socialsubs.get.return_value = socialsub
+            profile = MSocialProfile(user_id=sharer)
+            profiles.return_value.only.return_value.first.return_value = profile
+            shares.return_value.only.return_value.first.return_value = MSharedStory(
+                story_hash=story_hash, story_date=now
+            )
+            self.assertEqual(status("single_feed"), 1)
+            self.assertEqual(status("explicit"), 0)
+            self.assertEqual(status(f"social:{sharer}"), 0)
+            self.r.sadd(social_reads, story_hash)
+            self.assertEqual(status(f"social:{sharer}"), 1)
+            self.assertEqual(status("explicit"), 0)
+            self.r.srem(social_reads, story_hash)
+            shares.return_value.only.return_value.first.return_value.story_date = now - datetime.timedelta(
+                days=4000
+            )
+            self.assertEqual(status(f"social:{sharer}"), 1)
+            profile.private = True
+            with self.assertRaises(Http404):
+                status(f"social:{sharer}")
+            socialsubs.get.side_effect = MSocialSubscription.DoesNotExist
+            self.assertEqual(status(f"social:{sharer}"), 1)
 
     def test_legacy_read_echoes_and_overlapping_unread_precede_one_postcommit_invalidation(self):
         hashes = ["1:abc123", "1:def456"]
@@ -781,11 +852,35 @@ class Test_StoryReadStatus(SimpleTestCase):
             self.assertFalse(self.r.sismember(f"RS:{self.user.pk}", hashes[0]))
             return commit()
 
-        with patch.object(self.r, "pipeline", return_value=markers), patch.object(
-            markers, "execute", side_effect=overlap_then_commit
+        self.user.profile.is_archive = True
+        RUserUnreadStory.mark_unread(self.user.pk, hashes[0], datetime.datetime.now(), r=self.r)
+        self.addCleanup(self.r.delete, f"uU:{self.user.pk}", f"uU:{self.user.pk}:1")
+        write_read_marks = RUserStory.mark_story_hashes_read
+        clear_manual_unreads = RUserUnreadStory.mark_read
+
+        def write_batch(user_id, story_hashes, username):
+            with patch.object(self.r, "pipeline", return_value=markers), patch.object(
+                markers, "execute", side_effect=overlap_then_commit
+            ):
+                return write_read_marks(user_id, story_hashes, username, r=self.r, s=self.r)
+
+        def clear_archive_marks(user_id, story_hashes):
+            self.assertIsNotNone(self.r.zscore(f"uU:{user_id}:1", hashes[0]))
+            self.assertIsNone(subscriber.get_message(timeout=0.1))
+            clear_manual_unreads(user_id, story_hashes, r=self.r)
+
+        url = reverse("mark-story-hashes-as-read")
+        request = RequestFactory().post(url, {"story_hash": hashes})
+        request.user = self.user
+        with self.settings(REDIS_STORY_HASH_POOL=self.r.connection_pool), patch.object(
+            RUserStory, "mark_story_hashes_read", side_effect=write_batch
+        ), patch.object(RUserUnreadStory, "mark_read", side_effect=clear_archive_marks), patch.object(
+            UserSubscription.objects, "filter", return_value=[MagicMock()]
         ):
-            RUserStory.mark_story_hashes_read(self.user.pk, hashes, self.user.username, r=self.r, s=self.r)
+            self.assertEqual(json.decode(resolve(url).func(request).content)["code"], 1)
         self.assertEqual(subscriber.get_message(timeout=1)["data"], "story:invalidate:" + ",".join(hashes))
+        self.assertIsNone(self.r.zscore(f"uU:{self.user.pk}:1", hashes[0]))
+        self.assertEqual(subscriber.get_message(timeout=1)["data"], "feed:1")
         for story_hash in hashes:
             self.assertTrue(self.r.sismember(f"RS:{self.user.pk}", story_hash))
         direct_hash = "1:123abc"
