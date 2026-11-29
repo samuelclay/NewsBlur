@@ -7958,6 +7958,9 @@ msgstr "Abonnement en cours..."
 msgid "Subscription tiers"
 msgstr "Niveaux d’abonnement"
 
+msgid "Suggest new sites"
+msgstr "Suggérer de nouveaux sites"
+
 msgctxt "a filter of the review: the new sites suggested for the reader's folders"
 msgid "Suggested"
 msgstr "Suggérés"

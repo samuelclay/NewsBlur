@@ -8534,6 +8534,9 @@ msgstr "جارٍ الاشتراك..."
 msgid "Subscription tiers"
 msgstr "مستويات الاشتراك"
 
+msgid "Suggest new sites"
+msgstr "اقتراح مواقع جديدة"
+
 msgctxt "a filter of the review: the new sites suggested for the reader's folders"
 msgid "Suggested"
 msgstr "مقترحة"

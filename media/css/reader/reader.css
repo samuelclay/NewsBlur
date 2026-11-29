@@ -34113,10 +34113,10 @@ h5.NB-classifier-section-header {
 }
 
 /* Setup: how many new sites to suggest (reader_organizer_ai.js make_site_amount), under its
-   checkbox, three equal segments each saying how many a folder gets. It spans the checkbox too, so
-   "1 per folder" stays on one line in the right column. */
+   checkbox's words, three equal one-line segments as tall as the dialog's other switches. */
 .NB-modal-organizer .NB-organizer-ai-site-amount-box {
     padding: 4px 4px 2px;
+    padding-inline-start: calc(4px + 13px + 6px);
 }
 
 .NB-modal-organizer .NB-organizer-ai-amount-switch {
@@ -34126,13 +34126,10 @@ h5.NB-classifier-section-header {
 }
 
 .NB-modal-organizer .NB-organizer-ai-amount-switch .NB-organizer-ai-switch-option {
-    display: flex;
     flex: 1 1 0;
-    flex-direction: column;
-    align-items: center;
     min-width: 0;
-    padding: 3px;
-    line-height: 15px;
+    padding: 1px 4px;
+    overflow-wrap: anywhere;
     text-align: center;
 }
 
@@ -34140,11 +34137,18 @@ h5.NB-classifier-section-header {
     outline-offset: -2px;
 }
 
+/* How many sites a folder gets is the segment's tooltip and is read out with its name, but takes
+   no room. */
 .NB-modal-organizer .NB-organizer-ai-site-amount-count {
-    font-size: 10px;
-    font-weight: normal;
-    line-height: 13px;
-    color: var(--nb-reorg-text-quiet);
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
 }
 
 .NB-modal-organizer .NB-organizer-ai-site-icon-wrap {

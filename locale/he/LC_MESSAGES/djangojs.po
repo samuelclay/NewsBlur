@@ -7843,6 +7843,9 @@ msgstr "נרשם..."
 msgid "Subscription tiers"
 msgstr "מסלולי מנוי"
 
+msgid "Suggest new sites"
+msgstr "הצעת אתרים חדשים"
+
 msgctxt "a filter of the review: the new sites suggested for the reader's folders"
 msgid "Suggested"
 msgstr "מוצעים"

@@ -7907,6 +7907,9 @@ msgstr "Assinando..."
 msgid "Subscription tiers"
 msgstr "Planos de assinatura"
 
+msgid "Suggest new sites"
+msgstr "Sugerir novos sites"
+
 msgctxt "a filter of the review: the new sites suggested for the reader's folders"
 msgid "Suggested"
 msgstr "Sugeridos"

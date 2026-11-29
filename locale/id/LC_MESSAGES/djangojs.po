@@ -7910,6 +7910,9 @@ msgstr "Berlangganan..."
 msgid "Subscription tiers"
 msgstr "Tingkatan langganan"
 
+msgid "Suggest new sites"
+msgstr "Sarankan situs baru"
+
 msgctxt "a filter of the review: the new sites suggested for the reader's folders"
 msgid "Suggested"
 msgstr "Disarankan"

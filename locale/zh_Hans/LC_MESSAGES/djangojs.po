@@ -7614,6 +7614,9 @@ msgstr "正在订阅…"
 msgid "Subscription tiers"
 msgstr "订阅等级"
 
+msgid "Suggest new sites"
+msgstr "推荐新网站"
+
 msgctxt "a filter of the review: the new sites suggested for the reader's folders"
 msgid "Suggested"
 msgstr "已推荐"

@@ -7900,6 +7900,9 @@ msgstr "Bezig met abonneren..."
 msgid "Subscription tiers"
 msgstr "Abonnementsniveaus"
 
+msgid "Suggest new sites"
+msgstr "Nieuwe sites voorstellen"
+
 msgctxt "a filter of the review: the new sites suggested for the reader's folders"
 msgid "Suggested"
 msgstr "Voorgesteld"

@@ -7879,6 +7879,9 @@ msgstr "सदस्यता ली जा रही है..."
 msgid "Subscription tiers"
 msgstr "सदस्यता स्तर"
 
+msgid "Suggest new sites"
+msgstr "नई साइटें सुझाएँ"
+
 msgctxt "a filter of the review: the new sites suggested for the reader's folders"
 msgid "Suggested"
 msgstr "सुझाई गई"

@@ -8106,6 +8106,9 @@ msgstr "Subskrybowanie..."
 msgid "Subscription tiers"
 msgstr "Poziomy subskrypcji"
 
+msgid "Suggest new sites"
+msgstr "Zaproponuj nowe witryny"
+
 msgctxt "a filter of the review: the new sites suggested for the reader's folders"
 msgid "Suggested"
 msgstr "Proponowane"

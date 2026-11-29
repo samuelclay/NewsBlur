@@ -7738,6 +7738,9 @@ msgstr "Abone olunuyor..."
 msgid "Subscription tiers"
 msgstr "Abonelik paketleri"
 
+msgid "Suggest new sites"
+msgstr "Yeni siteler öner"
+
 msgctxt "a filter of the review: the new sites suggested for the reader's folders"
 msgid "Suggested"
 msgstr "Önerilen"

@@ -8080,6 +8080,9 @@ msgstr "Підписка..."
 msgid "Subscription tiers"
 msgstr "Рівні підписки"
 
+msgid "Suggest new sites"
+msgstr "Запропонувати нові сайти"
+
 msgctxt "a filter of the review: the new sites suggested for the reader's folders"
 msgid "Suggested"
 msgstr "Рекомендовані"

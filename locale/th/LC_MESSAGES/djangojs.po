@@ -7676,6 +7676,9 @@ msgstr "กำลังสมัครรับ..."
 msgid "Subscription tiers"
 msgstr "ระดับการสมัครสมาชิก"
 
+msgid "Suggest new sites"
+msgstr "แนะนำเว็บไซต์ใหม่"
+
 msgctxt "a filter of the review: the new sites suggested for the reader's folders"
 msgid "Suggested"
 msgstr "แนะนำแล้ว"

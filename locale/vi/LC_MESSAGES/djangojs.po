@@ -7719,6 +7719,9 @@ msgstr "Đang đăng ký..."
 msgid "Subscription tiers"
 msgstr "Các gói đăng ký"
 
+msgid "Suggest new sites"
+msgstr "Đề xuất trang web mới"
+
 msgctxt "a filter of the review: the new sites suggested for the reader's folders"
 msgid "Suggested"
 msgstr "Được đề xuất"

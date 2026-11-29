@@ -7614,6 +7614,9 @@ msgstr "購読中..."
 msgid "Subscription tiers"
 msgstr "購読プラン"
 
+msgid "Suggest new sites"
+msgstr "新しいサイトを提案"
+
 msgctxt "a filter of the review: the new sites suggested for the reader's folders"
 msgid "Suggested"
 msgstr "提案されたサイト"

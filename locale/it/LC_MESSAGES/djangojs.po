@@ -7926,6 +7926,9 @@ msgstr "Iscrizione in corso..."
 msgid "Subscription tiers"
 msgstr "Piani di abbonamento"
 
+msgid "Suggest new sites"
+msgstr "Suggerisci nuovi siti"
+
 msgctxt "a filter of the review: the new sites suggested for the reader's folders"
 msgid "Suggested"
 msgstr "Suggeriti"

@@ -1410,7 +1410,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                             className: 'NB-organizer-ai-find-sites',
                             checked: this.form.find_sites ? 'checked' : null
                         }),
-                        $.make('span', { id: 'NB-organizer-ai-find-sites-label' }, gettext('New sites that fit your folders'))
+                        $.make('span', { id: 'NB-organizer-ai-find-sites-label' }, gettext('Suggest new sites'))
                     ]),
                     this.$site_amount = this.make_site_amount()
                 ]),
@@ -1433,7 +1433,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     },
 
     // How many new sites to suggest for each folder, under its checkbox while that is checked: one
-    // segment for each amount, each saying how many sites a folder gets, so "Some" reads as 3.
+    // segment for each amount showing only its name. How many sites a folder gets ("3 per folder" for
+    // Some) is the segment's tooltip, and is in its name for a screen reader as text kept off screen
+    // (reader.css .NB-organizer-ai-site-amount-count).
     make_site_amount: function () {
         var labels = {
             few: pgettext('how many new sites to suggest for each folder: the fewest', 'A few'),
@@ -1445,15 +1447,17 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             role: 'group',
             'aria-labelledby': 'NB-organizer-ai-find-sites-label'
         }, _.map(NEWSBLUR.ReaderOrganizerAI.SITES_PER_FOLDER, function (count, amount) {
+            var per_folder = interpolate(ngettext('%(count)s per folder', '%(count)s per folder', count),
+                { count: Inflector.commas(count) }, true);
             return $.make('button', {
                 type: 'button',
                 className: 'NB-organizer-ai-switch-option NB-organizer-ai-site-amount',
                 'data-value': amount,
-                'aria-pressed': 'false'
+                'aria-pressed': 'false',
+                title: per_folder
             }, [
                 $.make('span', { className: 'NB-organizer-ai-site-amount-name' }, labels[amount]),
-                $.make('span', { className: 'NB-organizer-ai-site-amount-count' }, interpolate(
-                    ngettext('%(count)s per folder', '%(count)s per folder', count), { count: Inflector.commas(count) }, true))
+                $.make('span', { className: 'NB-organizer-ai-site-amount-count' }, per_folder)
             ]);
         }));
         var $amount = $.make('div', { className: 'NB-organizer-ai-site-amount-box' }, [$switch]);
