@@ -7795,6 +7795,7 @@
                     if (pending) {
                         // reader.js: A read echo can belong to an earlier click. Keep showing the pending unread.
                         pending.confirmed_read = read_status;
+                        if (!read_status) pending.saw_unread = true;
                         read_status = 0;
                     }
                     this.apply_story_read_status(story_hash, read_status);
@@ -8130,7 +8131,7 @@
             stories.set_story_read_status(story_hash, read_status, options);
             this.update_realtime_new_story_read_state(story_hash, !!read_status);
             _.each(NEWSBLUR.app.dashboard_rivers, function (side) {
-                side.set_story_read_status(story_hash, read_status);
+                side.set_story_read_status(story_hash, read_status, options);
             });
         },
 

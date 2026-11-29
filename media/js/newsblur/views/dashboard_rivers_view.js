@@ -32,9 +32,9 @@ NEWSBLUR.Views.DashboardRivers = Backbone.View.extend({
         this.rivers.forEach(function (r) { r.new_story(story_hash, timestamp); });
     },
 
-    set_story_read_status: function (story_hash, read_status) {
+    set_story_read_status: function (story_hash, read_status, options) {
         this.rivers.forEach(function (r) {
-            r.options.dashboard_stories.set_story_read_status(story_hash, read_status);
+            r.options.dashboard_stories.set_story_read_status(story_hash, read_status, options);
         });
     },
 

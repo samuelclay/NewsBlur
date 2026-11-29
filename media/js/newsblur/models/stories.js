@@ -538,7 +538,7 @@ NEWSBLUR.Collections.Stories = Backbone.Collection.extend({
 
         NEWSBLUR.reader.apply_story_read_status(story_hash, 0);
         story.set('read_status', 0);
-        NEWSBLUR.assets.mark_story_as_unread(story.id, story.get('story_feed_id'), _.bind(function (read) {
+        NEWSBLUR.assets.mark_story_as_unread(story, _.bind(function () {
             this.update_read_count(story, { unread: true });
             if (feed) feed.force_update_counts();
         }, this), _.bind(function (data) {

@@ -416,35 +416,37 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         $.isFunction(callback) && callback(read);
     },
 
-    mark_story_as_unread: function (story_id, feed_id, callback, error_callback) {
-        var story = this.get_story(story_id);
+    mark_story_as_unread: function (story, callback, restore_read) {
         var story_hash = story.get('story_hash');
-        story.set('read_status', 0);
 
         if (NEWSBLUR.Globals.is_authenticated) {
             // assetmodel.js: A later read or unread action supersedes this request, even across a story list reset.
             var pending = this.pending_unread_requests;
-            var request = { confirmed_read: null };
+            var request = { confirmed_read: null, saw_unread: false };
             pending[story_hash] = request;
             function is_current() {
                 return pending[story_hash] === request;
             }
-            function retire() {
-                if (!is_current()) return false;
+            function finish(read, error) {
+                if (!is_current()) return;
                 delete pending[story_hash];
-                return true;
+                if (read) restore_read(error);
             }
-            function reject() {
-                if (retire() && request.confirmed_read !== 0 && error_callback) error_callback.apply(null, arguments);
+            function accept() {
+                // assetmodel.js: A read received after the unread confirmation is newer than this action.
+                finish(request.saw_unread && request.confirmed_read === 1);
+            }
+            function reject(error) {
+                finish(request.confirmed_read !== 0, error);
             }
             function abandon() {
-                if (retire() && request.confirmed_read === 1 && error_callback) error_callback();
+                finish(request.confirmed_read === 1);
             }
             this.make_request('/reader/mark_story_hash_as_unread', {
                 story_hash: story_hash,
-                story_id: story_id,
-                feed_id: feed_id
-            }, retire, reject, { retry: is_current, on_abandon: abandon });
+                story_id: story.id,
+                feed_id: story.get('story_feed_id')
+            }, accept, reject, { retry: is_current, on_abandon: abandon });
         }
 
         $.isFunction(callback) && callback();
