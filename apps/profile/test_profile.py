@@ -1,3 +1,4 @@
+import base64
 import datetime
 import hashlib
 import hmac
@@ -16,6 +17,7 @@ from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.test.client import Client
 from django.urls import reverse
+from kombu.exceptions import OperationalError
 
 from apps.profile.models import PaymentHistory, Profile, StripeIds
 from apps.social.models import MSocialProfile
@@ -855,11 +857,9 @@ class Test_AndroidSubscriptionActivation(TestCase):
             ).exists()
         )
 
-    def _play_notice(self, notification_type, product_id, purchase_token, latest_order_id):
+    def _play_notice(self, notification_type, product_id, purchase_token, latest_order_id, status=200):
         """A subscription notification as Google's Pub/Sub pushes it, for a purchase token whose latest order at
         Google is latest_order_id."""
-        import base64
-
         notification = {
             "version": "1.0",
             "packageName": "com.newsblur",
@@ -875,11 +875,12 @@ class Test_AndroidSubscriptionActivation(TestCase):
             "subscriptionState": "SUBSCRIPTION_STATE_ACTIVE",
             "lineItems": [{"productId": product_id}],
         }
+        client = Client(raise_request_exception=False)
         with patch("apps.profile.views.get_google_play_subscription", return_value=subscription_info):
-            response = self.client.post(
+            response = client.post(
                 reverse("google-play-rtdn"), data=json.encode(body), content_type="application/json"
             )
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, status)
 
     @patch("apps.profile.views.EmailStaffNotification")
     @patch.object(Profile, "setup_premium_history")
@@ -925,18 +926,61 @@ class Test_AndroidSubscriptionActivation(TestCase):
         )
         mock_staff.delay.assert_not_called()
 
+    def _forget_unmatched_orders(self, *order_ids):
+        for order_id in order_ids:
+            cache.delete("google_play_order_unmatched:%s" % order_id)
+            self.addCleanup(cache.delete, "google_play_order_unmatched:%s" % order_id)
+
     @patch("apps.profile.views.EmailStaffNotification")
     def test_staff_hear_once_of_a_play_payment_no_account_has_on_record(self, mock_staff):
-        cache.delete("google_play_order_unmatched:GPA.2000-0000-0000-00009..0")
-        self.addCleanup(cache.delete, "google_play_order_unmatched:GPA.2000-0000-0000-00009..0")
+        self._forget_unmatched_orders("GPA.2000-0000-0000-00009..0", "GPA.2000-0000-0000-00010..0")
         for _ in range(2):
             self._play_notice(2, "nb.premium.36", "stray-token", "GPA.2000-0000-0000-00009..0")
-        # A cancellation takes no payment, so it tells nobody.
-        self._play_notice(3, "nb.premium.36", "other-stray-token", "GPA.2000-0000-0000-00010..0")
+        # A cancellation and a restart take no payment, so they tell nobody.
+        for notification_type in (3, 7):
+            self._play_notice(
+                notification_type, "nb.premium.36", "other-stray-token", "GPA.2000-0000-0000-00010..0"
+            )
 
         self.assertEqual(mock_staff.delay.call_count, 1)
         self.assertIn("GPA.2000-0000-0000-00009..0", mock_staff.delay.call_args.kwargs["body"])
         self.assertFalse(PaymentHistory.objects.filter(payment_identifier__startswith="GPA.2000").exists())
+
+    @patch("apps.profile.views.EmailStaffNotification")
+    @patch.object(Profile, "setup_premium_history")
+    def test_a_renewal_of_a_purchase_two_accounts_filed_goes_to_staff_and_neither_account(
+        self, mock_setup, mock_staff
+    ):
+        """One purchase, sent from two accounts. Its renewal names neither, so no token is stored, no payment is
+        recorded, and staff get both accounts to choose between."""
+        self._forget_unmatched_orders("GPA.2000-0000-0000-00020..0")
+        other = User.objects.create_user(username="androidsubtwin", password="password")
+        for user in (self.user, other):
+            self.client.login(username=user.username, password="password")
+            self.client.post(
+                reverse("save-android-receipt"),
+                {"order_id": "GPA.2000-0000-0000-00020", "product_id": "nb.premium.36"},
+            )
+            self.client.logout()
+        payments = PaymentHistory.objects.filter(payment_identifier__startswith="GPA.2000-0000-0000-00020")
+        payments.update(payment_date=datetime.datetime.now() - datetime.timedelta(days=365))
+
+        self._play_notice(2, "nb.premium.36", "shared-token", "GPA.2000-0000-0000-00020..0")
+
+        self.assertEqual(payments.all().count(), 2)
+        self.assertFalse(self.user.google_play_ids.exists() or other.google_play_ids.exists())
+        body = mock_staff.delay.call_args.kwargs["body"]
+        self.assertIn(str(self.user.pk), body)
+        self.assertIn(str(other.pk), body)
+
+    def test_a_notice_staff_could_not_be_told_of_is_asked_for_again(self):
+        self._forget_unmatched_orders("GPA.2000-0000-0000-00030..0")
+        with patch("apps.profile.views.EmailStaffNotification") as mock_staff:
+            mock_staff.delay.side_effect = OperationalError("broker is away")
+            self._play_notice(2, "nb.premium.36", "stray-token", "GPA.2000-0000-0000-00030..0", status=500)
+        with patch("apps.profile.views.EmailStaffNotification") as mock_staff:
+            self._play_notice(2, "nb.premium.36", "stray-token", "GPA.2000-0000-0000-00030..0")
+            self.assertEqual(mock_staff.delay.call_count, 1)
 
     def _make_archive_extra(self):
         Profile.objects.filter(pk=self.profile.pk).update(

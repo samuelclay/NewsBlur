@@ -38,6 +38,7 @@ from django.urls import reverse
 from django.utils.translation import gettext, gettext_lazy
 from django.views.decorators.csrf import csrf_exempt, csrf_protect, ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
+from kombu.exceptions import OperationalError
 from paypal.standard.forms import PayPalPaymentsForm
 from paypal.standard.ipn.views import ipn as paypal_standard_ipn
 
@@ -666,28 +667,34 @@ def find_google_play_user(purchase_token):
         return None
 
 
-# views.py: the notices from Google Play that take a payment: RECOVERED, RENEWED, PURCHASED and RESTARTED.
+# views.py: the notices from Google Play after which the plan runs on: RECOVERED, RENEWED, PURCHASED and RESTARTED.
 GOOGLE_PLAY_PAID_NOTIFICATIONS = (1, 2, 4, 7)
+# views.py: those that take a payment. RESTARTED turns renewal back on before the paid period ends and charges nothing.
+GOOGLE_PLAY_CHARGE_NOTIFICATIONS = (1, 2, 4)
+
+
+def google_play_order_accounts(order_id):
+    """The ids of the accounts an order from Google Play is on record for, from every Android plan's payments.
+    Google numbers a subscription's renewals GPA.1234..0, GPA.1234..1 and so on after the purchase GPA.1234, so a
+    renewal is on record for an account that has the purchase it renews, or an earlier renewal of it."""
+    if not order_id:
+        return []
+    purchase_order_id = order_id.split("..")[0]
+    payments = PaymentHistory.objects.filter(payment_provider__startswith="android-").filter(
+        Q(payment_identifier=order_id)
+        | Q(payment_identifier=purchase_order_id)
+        | Q(payment_identifier__startswith=purchase_order_id + "..")
+    )
+    return sorted(set(payments.values_list("user_id", flat=True)))
 
 
 def find_google_play_user_by_order(order_id):
-    """The account an order from Google Play is for, from the Android payments on record, whatever their plan.
-    Google numbers a subscription's renewals GPA.1234..0, GPA.1234..1 and so on after the purchase GPA.1234, so a
-    renewal finds its account through the purchase it renews, or through an earlier renewal of it."""
-    if not order_id:
+    """The one account an order from Google Play is on record for. None when no account has it, and also when two
+    do, as when one purchase was filed from two accounts: whose subscription it is isn't guessed at."""
+    user_ids = google_play_order_accounts(order_id)
+    if len(user_ids) != 1:
         return None
-    purchase_order_id = order_id.split("..")[0]
-    payment = (
-        PaymentHistory.objects.filter(payment_provider__startswith="android-")
-        .filter(
-            Q(payment_identifier=order_id)
-            | Q(payment_identifier=purchase_order_id)
-            | Q(payment_identifier__startswith=purchase_order_id + "..")
-        )
-        .order_by("-payment_date")
-        .first()
-    )
-    return payment.user if payment else None
+    return User.objects.get(pk=user_ids[0])
 
 
 def get_google_play_subscription(purchase_token):
@@ -853,20 +860,34 @@ def google_play_rtdn(request):
 
     if not user:
         logging.debug(" ---> Google Play RTDN user not found for token=%s..." % purchase_token[:20])
-        # views.py: Google took a payment for an order no account here has on record, so staff hear of it, once an
-        # order, and can find whose it is in the Play Console.
+        # views.py: Google took a payment for an order that no one account here has on record, so staff hear of it,
+        # once an order, and can find whose it is in the Play Console.
+        unmatched_key = "google_play_order_unmatched:%s" % latest_order_id
         if (
             latest_order_id
-            and notification_type in GOOGLE_PLAY_PAID_NOTIFICATIONS
-            and cache.add("google_play_order_unmatched:%s" % latest_order_id, True, 60 * 60 * 24 * 30)
+            and notification_type in GOOGLE_PLAY_CHARGE_NOTIFICATIONS
+            and cache.add(unmatched_key, True, 60 * 60 * 24 * 30)
         ):
-            EmailStaffNotification.delay(
-                event_type="google_play_order_unmatched",
-                subject="Google Play payment with no account: %s" % latest_order_id,
-                body="Google Play reports a payment for %s, order %s, and no account has that order or the purchase "
-                "it renews on record. Its plan was not extended. The Play Console shows who the order belongs to."
-                % (subscription_id or "a subscription", latest_order_id),
-            )
+            account_ids = google_play_order_accounts(latest_order_id)
+            if account_ids:
+                on_record = "%s accounts have it on record (ids %s), so it isn't known whose it is" % (
+                    len(account_ids),
+                    ", ".join(str(account_id) for account_id in account_ids),
+                )
+            else:
+                on_record = "no account has that order or the purchase it renews on record"
+            try:
+                EmailStaffNotification.delay(
+                    event_type="google_play_order_unmatched",
+                    subject="Google Play payment with no one account: %s" % latest_order_id,
+                    body="Google Play reports a payment for %s, order %s, and %s. No plan was extended. The Play "
+                    "Console shows who the order belongs to."
+                    % (subscription_id or "a subscription", latest_order_id, on_record),
+                )
+            except OperationalError:
+                # views.py: the message never left, so the next delivery of this notice tries again.
+                cache.delete(unmatched_key)
+                raise
         return HttpResponse("OK")
 
     handle_google_play_notification(user, notification_type, purchase_token, subscription_id)
