@@ -26,9 +26,13 @@ _.extend(NEWSBLUR.ReaderOrganizer.prototype, {
 
         this.$modal.bind('click', $.rescope(this.handle_click, this));
         this.$modal.bind('change', $.rescope(this.handle_change, this));
-        // The AI tab's steps move between the title row and their own row as the window narrows.
+        // The AI tab's steps move between the title row and their own row as the window narrows, and
+        // its screen takes the height the window now leaves it (reader_organizer_ai.js fit_screen).
         $(window).bind('resize.organizer', _.debounce(_.bind(function () {
-            if (this.$modal.hasClass('NB-organizer-tab-ai')) this.ai.place_steps();
+            if (!this.$modal.hasClass('NB-organizer-tab-ai')) return;
+            this.ai.place_steps();
+            this.ai.fit_screen();
+            this.resize();
         }, this), 150));
     },
 

@@ -3217,9 +3217,6 @@ msgstr "Todo lo de Gratis, más:"
 msgid "Everything in Premium, plus:"
 msgstr "Todo lo de Premium, más:"
 
-msgid "Everything is decided."
-msgstr "Todo está decidido."
-
 msgid ""
 "Everything the MCP server can do, from your terminal. Read feeds, search stories, manage subscriptions, and"
 " train classifiers. Pipe to jq or script your workflows."

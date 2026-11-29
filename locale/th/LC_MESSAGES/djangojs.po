@@ -3080,9 +3080,6 @@ msgstr "ทุกอย่างในแพ็กเกจฟรี พร้�
 msgid "Everything in Premium, plus:"
 msgstr "ทุกอย่างใน Premium พร้อมด้วย:"
 
-msgid "Everything is decided."
-msgstr "ตัดสินใจครบแล้ว"
-
 msgid ""
 "Everything the MCP server can do, from your terminal. Read feeds, search stories, manage subscriptions, and"
 " train classifiers. Pipe to jq or script your workflows."

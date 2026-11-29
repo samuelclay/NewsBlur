@@ -3095,9 +3095,6 @@ msgstr "Mọi tính năng của gói Miễn phí, cùng với:"
 msgid "Everything in Premium, plus:"
 msgstr "Mọi thứ trong Premium, cùng với:"
 
-msgid "Everything is decided."
-msgstr "Mọi thứ đã được quyết định."
-
 msgid ""
 "Everything the MCP server can do, from your terminal. Read feeds, search stories, manage subscriptions, and"
 " train classifiers. Pipe to jq or script your workflows."

@@ -3208,9 +3208,6 @@ msgstr "मुफ़्त प्लान की सभी सुविधा�
 msgid "Everything in Premium, plus:"
 msgstr "Premium की सभी सुविधाएँ, साथ ही:"
 
-msgid "Everything is decided."
-msgstr "सब कुछ तय हो गया है।"
-
 msgid ""
 "Everything the MCP server can do, from your terminal. Read feeds, search stories, manage subscriptions, and"
 " train classifiers. Pipe to jq or script your workflows."

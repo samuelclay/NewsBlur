@@ -3217,9 +3217,6 @@ msgstr "Semua yang ada di paket Gratis, plus:"
 msgid "Everything in Premium, plus:"
 msgstr "Semua yang ada di Premium, ditambah:"
 
-msgid "Everything is decided."
-msgstr "Semua sudah diputuskan."
-
 msgid ""
 "Everything the MCP server can do, from your terminal. Read feeds, search stories, manage subscriptions, and"
 " train classifiers. Pipe to jq or script your workflows."

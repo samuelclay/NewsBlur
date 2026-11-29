@@ -994,6 +994,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         // In the same turn as the screen arrives, so the dialog never paints without either.
         this.release_height();
         this.update_steps();
+        this.fit_screen();
         this.organizer.resize();
         // The next first load in this page holds at least this height (hold_height).
         NEWSBLUR.ReaderOrganizerAI.last_screen_height = this.$tab.outerHeight();
@@ -1041,6 +1042,32 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
 
     release_height: function () {
         this.$tab.removeClass('NB-organizer-ai-holding').css({ 'min-height': '' });
+    },
+
+    // The most a screen may be tall in this window, as --nb-reorg-screen-max on the screen, which the
+    // setup and review screens' columns stop at (reader.css .NB-organizer-ai-setup and
+    // .NB-organizer-ai-review): the dialog's container is at most 80px shorter than the window
+    // (setContainerDimensions in jquery.simplemodal-1.4.js), less the title row and everything else
+    // around the screen. Past that the right-hand column scrolls inside itself, so its buttons stay in
+    // reach without the whole dialog scrolling. On a phone the columns stack and the sheet scrolls.
+    fit_screen: function () {
+        var screen = this.$screen[0];
+        if ($('body').hasClass('NB-mobile')) {
+            screen.style.removeProperty('--nb-reorg-screen-max');
+            return;
+        }
+        var chrome = this.organizer.$modal.outerHeight(true) - this.$screen.outerHeight(true);
+        var tallest = Math.max(0, Math.round($(window).height() - 80 - chrome));
+        screen.style.setProperty('--nb-reorg-screen-max', tallest + 'px');
+        this.mark_side_scroll();
+    },
+
+    // While the review's right-hand column scrolls under its pinned Apply, a rule above Apply says so
+    // (reader.css .NB-organizer-ai-review-side-scrolls).
+    mark_side_scroll: function () {
+        var $side = $('.NB-organizer-ai-review-side', this.$screen);
+        if (!$side.length) return;
+        $side.toggleClass('NB-organizer-ai-review-side-scrolls', $side[0].scrollHeight > $side[0].clientHeight + 1);
     },
 
     set_loading: function (loading) {
@@ -1374,11 +1401,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
 
     make_folder_list: function () {
         this.folder_rows = this.collect_folders();
-        var $list = $.make('div', { className: 'NB-organizer-ai-folders' }, _.map(this.folder_rows, _.bind(this.make_folder_row, this)));
-        if (this.organizer.options.resize) {
-            $list.css({ 'max-height': this.organizer.options.resize });
-        }
-        return $list;
+        // The list is as tall as the options beside it (reader.css .NB-organizer-ai-setup).
+        return $.make('div', { className: 'NB-organizer-ai-folders' }, _.map(this.folder_rows, _.bind(this.make_folder_row, this)));
     },
 
     make_folder_row: function (folder, index) {
@@ -1711,9 +1735,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             this.$review_dead = this.make_dead_card(),
             this.$review_empty = $.make('div', { className: 'NB-organizer-ai-review-empty NB-hidden' })
         ]);
-        if (this.organizer.options.resize) {
-            this.$review_list.css({ 'max-height': this.organizer.options.resize });
-        }
+        // The list is as tall as the right-hand column (reader.css .NB-organizer-ai-review).
         this.$review_error = $.make('div', { className: 'NB-organizer-ai-error NB-organizer-ai-review-error NB-hidden', role: 'alert' });
 
         var $screen = $.make('div', { className: 'NB-organizer-ai-review' }, [
@@ -2396,21 +2418,27 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         };
     },
 
-    // Where a site in the Final preview arrived from, as a move row's link to its other folder reads
-    // (make_move_row): that folder's icon, its name and an arrow, on a green tint. Its title names the
-    // folder by its whole path, since a folder inside another can share a name with one elsewhere.
+    // Where a site in the Final preview arrived from, in words on a green tint: "From Tech" or "Copy
+    // from Tech", the folder shown with its icon in the sentence's own place, so the order is right in
+    // every language and direction. Its title names the folder by its whole path, since a folder
+    // inside another can share a name with one elsewhere.
     make_preview_from: function (site) {
         var source = this.review_folder(site.from);
         var name = this.review_folder_name(source);
         var path = source && source.place.length > 1 ? source.place.join(' › ') : name;
+        var message = site.copy ? gettext('Copy from %(folder)s') : gettext('From %(folder)s');
+        // The folder takes the page's direction, so its icon leads its name on either side as in By
+        // folder's links; the name alone sits in a <bdi> and reads in its own direction.
+        var $folder = $.make('span', { className: 'NB-organizer-ai-preview-from-folder' }, [
+            this.make_folder_icon(source, 'NB-organizer-ai-jump-icon'),
+            $.make('bdi', { className: 'NB-organizer-ai-preview-from-name' }).text(name)
+        ]);
+        // The sentence's own words keep their spaces as items of the mark's flex line.
+        var words = function (part) { return $.make('span', { className: 'NB-organizer-ai-preview-from-words' }, part)[0]; };
         return $.make('span', {
             className: 'NB-organizer-ai-preview-from',
-            title: this.sentence_text(site.copy ? gettext('Copy from %(folder)s') : gettext('From %(folder)s'), { folder: path })
-        }, [
-            this.make_folder_icon(source, 'NB-organizer-ai-jump-icon'),
-            $.make('span', { className: 'NB-organizer-ai-jump-name', dir: 'auto' }).text(name),
-            $.make('span', { className: 'NB-organizer-ai-jump-arrow', 'aria-hidden': 'true' })
-        ]);
+            title: this.sentence_text(message, { folder: path })
+        }, NEWSBLUR.utils.interpolate_nodes(message, { folder: $folder[0] }, words));
     },
 
     // A folder row in the Final preview opens and closes its folder, and the screen remembers it
@@ -2591,6 +2619,12 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.fill_revise_box();
         this.fill_review_apply(tally);
         if (anchor) this.restore_review_anchor(anchor);
+        // The right-hand column sets the screen's height, and it changes with the decisions (the
+        // Dead sites module's sentence, the Apply note), so the dialog follows it.
+        var height = this.$screen.outerHeight();
+        if (review.screen_height && height != review.screen_height) this.organizer.resize();
+        review.screen_height = height;
+        this.mark_side_scroll();
     },
 
     // The server's proposal or locks arrived again for the proposal on screen. Decisions the server
@@ -3264,18 +3298,18 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         var signature = JSON.stringify([tally.approved, tally.open, this.limits && this.limits.can_apply]);
         if (signature == this.review.apply_signature) return;
         this.review.apply_signature = signature;
-        var notes = tally.open
-            ? interpolate(ngettext('%(count)s still to decide. Anything left undecided stays as it is.',
-                '%(count)s still to decide. Anything left undecided stays as it is.', tally.open),
-                { count: Inflector.commas(tally.open) }, true)
-            : gettext('Everything is decided.');
+        // A note only while something is still to decide; with nothing left there is none, and no gap.
+        var $note = tally.open ? $.make('p', { className: 'NB-organizer-ai-note' }).text(interpolate(ngettext(
+            '%(count)s still to decide. Anything left undecided stays as it is.',
+            '%(count)s still to decide. Anything left undecided stays as it is.', tally.open),
+            { count: Inflector.commas(tally.open) }, true)) : null;
         this.$review_apply.empty();
         if (this.limits && !this.limits.can_apply) {
             this.$review_apply.append(
                 NEWSBLUR.utils.make_archive_callout(gettext('Applying changes needs Premium Archive. Your decisions are saved and will be here after you upgrade.'), {
                     on_upgrade: _.bind(this.open_upgrade, this)
                 }),
-                $.make('p', { className: 'NB-organizer-ai-note' }).text(notes)
+                $note
             );
             return;
         }
@@ -3287,7 +3321,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 disabled: tally.approved ? null : 'disabled'
             }, interpolate(ngettext('Apply %(count)s change', 'Apply %(count)s changes', tally.approved),
                 { count: Inflector.commas(tally.approved) }, true)),
-            $.make('p', { className: 'NB-organizer-ai-note' }).text(notes)
+            $note
         );
     },
 

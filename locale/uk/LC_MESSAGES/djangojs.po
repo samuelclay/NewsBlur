@@ -3336,9 +3336,6 @@ msgstr "Усе з безкоштовного плану, а також:"
 msgid "Everything in Premium, plus:"
 msgstr "Усе з Premium, а також:"
 
-msgid "Everything is decided."
-msgstr "Усе вирішено."
-
 msgid ""
 "Everything the MCP server can do, from your terminal. Read feeds, search stories, manage subscriptions, and"
 " train classifiers. Pipe to jq or script your workflows."

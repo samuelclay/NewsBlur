@@ -32832,20 +32832,29 @@ h5.NB-classifier-section-header {
 
 /* Setup: locks on the left, the run's options on the right */
 
+/* As on review (.NB-organizer-ai-review): the folder list is as tall as the options beside it, up to
+   what the window leaves, past which the options scroll inside themselves. */
 .NB-modal-organizer .NB-organizer-ai-setup {
     display: flex;
-    align-items: flex-start;
+    align-items: stretch;
     gap: 3%;
+    max-height: var(--nb-reorg-screen-max, none);
 }
 
 .NB-modal-organizer .NB-organizer-ai-setup-folders {
+    display: flex;
     flex: 0 0 70%;
+    flex-direction: column;
     min-width: 0;
 }
 
 .NB-modal-organizer .NB-organizer-ai-setup-options {
     flex: 1 1 27%;
     min-width: 0;
+    min-height: 0;
+    padding: 0 3px;
+    margin: 0 -3px;
+    overflow-y: auto;
 }
 
 .NB-modal-organizer .NB-organizer-ai-setup .NB-organizer-sidebar-title:first-child {
@@ -32853,7 +32862,9 @@ h5.NB-classifier-section-header {
 }
 
 .NB-modal-organizer .NB-organizer-ai-folders {
-    max-height: 500px;
+    flex: 1 1 auto;
+    height: 0;
+    min-height: 240px;
     overflow-y: auto;
     margin-top: 4px;
     border: 1px solid;
@@ -33296,10 +33307,15 @@ h5.NB-classifier-section-header {
 
 /* Review: the proposal's changes by folder or as one list on the left, the decisions on the right */
 
+/* The two columns are one height: the right-hand column's, or as much as the window leaves
+   (--nb-reorg-screen-max, from reader_organizer_ai.js fit_screen), past which the right-hand column
+   scrolls inside itself. The list fills the rest of the left column under the view switch and
+   scrolls; it has no height of its own, so it never sets the row's. */
 .NB-modal-organizer .NB-organizer-ai-review {
     display: flex;
-    align-items: flex-start;
+    align-items: stretch;
     gap: 3%;
+    max-height: var(--nb-reorg-screen-max, none);
 }
 
 .NB-modal-organizer .NB-organizer-ai-review .NB-hidden {
@@ -33307,13 +33323,21 @@ h5.NB-classifier-section-header {
 }
 
 .NB-modal-organizer .NB-organizer-ai-review-main {
+    display: flex;
     flex: 0 0 70%;
+    flex-direction: column;
     min-width: 0;
 }
 
+/* The column's padding and matching negative margin leave room for focus rings at its edges, which
+   its scrolling would otherwise clip. */
 .NB-modal-organizer .NB-organizer-ai-review-side {
     flex: 1 1 27%;
     min-width: 0;
+    min-height: 0;
+    padding: 0 3px;
+    margin: 0 -3px;
+    overflow-y: auto;
 }
 
 .NB-modal-organizer .NB-organizer-ai-review-side > .NB-organizer-sidebar-title:first-child {
@@ -33399,9 +33423,12 @@ h5.NB-classifier-section-header {
 }
 
 /* Every row fits the list's width with its name giving way, so the list only ever scrolls up and
-   down. overflow-x is a guard, not what keeps rows in. */
+   down. overflow-x is a guard, not what keeps rows in. Its height is the space its column gives it
+   (.NB-organizer-ai-review), never less than a useful minimum. */
 .NB-modal-organizer .NB-organizer-ai-review-list {
-    max-height: 560px;
+    flex: 1 1 auto;
+    height: 0;
+    min-height: 240px;
     overflow-x: hidden;
     overflow-y: auto;
     border: 1px solid;
@@ -33550,11 +33577,12 @@ h5.NB-classifier-section-header {
     display: none;
 }
 
-/* A site the plan moves or copies in: where it came from, on a light green tint behind a plus. */
+/* A site the plan moves or copies in: "From Tech" or "Copy from Tech" on a light green tint
+   (reader_organizer_ai.js make_preview_from). The sentence's words keep their spaces, the folder
+   keeps its icon beside its name, and only the name shortens when the mark runs out of room. */
 .NB-modal-organizer .NB-organizer-ai-preview-from {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
     min-width: 0;
     padding: 0 7px;
     border-radius: 9px;
@@ -33564,13 +33592,20 @@ h5.NB-classifier-section-header {
     color: var(--nb-reorg-text-muted);
 }
 
-.NB-modal-organizer .NB-organizer-ai-preview-from::before {
-    content: "+";
-    font-weight: bold;
-    color: var(--nb-reorg-green);
+.NB-modal-organizer .NB-organizer-ai-preview-from-words {
+    flex: none;
+    white-space: pre;
 }
 
-.NB-modal-organizer .NB-organizer-ai-preview-from .NB-organizer-ai-jump-name {
+.NB-modal-organizer .NB-organizer-ai-preview-from-folder {
+    display: inline-flex;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+}
+
+.NB-modal-organizer .NB-organizer-ai-preview-from-name {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -34662,8 +34697,19 @@ h5.NB-classifier-section-header {
     overflow-wrap: anywhere;
 }
 
+/* When a short window makes the right-hand column scroll (.NB-organizer-ai-review-side), Apply stays
+   pinned at its foot on the dialog's own color, always in reach. */
 .NB-modal-organizer .NB-organizer-ai-apply {
-    margin-top: 12px;
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    padding: 12px 0 2px;
+    background-color: var(--nb-reorg-surface);
+}
+
+.NB-modal-organizer .NB-organizer-ai-review-side-scrolls > .NB-organizer-ai-apply {
+    border-top: 1px solid;
+    border-top-color: var(--nb-reorg-divider);
 }
 
 .NB-modal-organizer .NB-organizer-ai-apply .NB-archive-callout {

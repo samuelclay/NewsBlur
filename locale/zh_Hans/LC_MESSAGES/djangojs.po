@@ -3050,9 +3050,6 @@ msgstr "包含免费版的所有功能，另外还包括："
 msgid "Everything in Premium, plus:"
 msgstr "高级版包含的所有功能，另加："
 
-msgid "Everything is decided."
-msgstr "所有事项都已决定。"
-
 msgid ""
 "Everything the MCP server can do, from your terminal. Read feeds, search stories, manage subscriptions, and"
 " train classifiers. Pipe to jq or script your workflows."

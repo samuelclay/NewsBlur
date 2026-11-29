@@ -2417,6 +2417,25 @@ body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-outli
     overflow: visible;
 }
 
+/* mobile.css: on a desktop the setup and review lists take their right-hand column's height and the
+   screens stop at the window (reader.css .NB-organizer-ai-setup, .NB-organizer-ai-review). Stacked
+   in a sheet that scrolls, the lists take their content's height and nothing caps the screens. */
+body.NB-mobile #simplemodal-container .NB-modal-organizer :is(.NB-organizer-ai-setup, .NB-organizer-ai-review) {
+    max-height: none;
+}
+
+body.NB-mobile #simplemodal-container .NB-modal-organizer :is(.NB-organizer-ai-folders, .NB-organizer-ai-review-list) {
+    flex: none;
+    height: auto;
+    min-height: 0;
+}
+
+body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-setup-options {
+    padding-inline: 0;
+    margin-inline: 0;
+    overflow: visible;
+}
+
 body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai .NB-organizer-sidebar-title {
     margin-top: 20px;
 }

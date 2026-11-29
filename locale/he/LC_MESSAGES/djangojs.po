@@ -3188,9 +3188,6 @@ msgstr "כל מה שכלול במסלול החינמי, וגם:"
 msgid "Everything in Premium, plus:"
 msgstr "כל מה שכלול ב-Premium, ועוד:"
 
-msgid "Everything is decided."
-msgstr "הכול הוכרע."
-
 msgid ""
 "Everything the MCP server can do, from your terminal. Read feeds, search stories, manage subscriptions, and"
 " train classifiers. Pipe to jq or script your workflows."

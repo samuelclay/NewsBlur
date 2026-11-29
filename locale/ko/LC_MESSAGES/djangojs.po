@@ -3054,9 +3054,6 @@ msgstr "무료 플랜의 모든 기능에 더해:"
 msgid "Everything in Premium, plus:"
 msgstr "프리미엄의 모든 기능에 더해 다음을 제공합니다:"
 
-msgid "Everything is decided."
-msgstr "모든 결정이 완료되었습니다."
-
 msgid ""
 "Everything the MCP server can do, from your terminal. Read feeds, search stories, manage subscriptions, and"
 " train classifiers. Pipe to jq or script your workflows."

@@ -3106,9 +3106,6 @@ msgstr "Ücretsiz plandaki her şey, ayrıca:"
 msgid "Everything in Premium, plus:"
 msgstr "Premium'daki her şey ve ayrıca:"
 
-msgid "Everything is decided."
-msgstr "Her şeye karar verildi."
-
 msgid ""
 "Everything the MCP server can do, from your terminal. Read feeds, search stories, manage subscriptions, and"
 " train classifiers. Pipe to jq or script your workflows."

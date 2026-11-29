@@ -3655,9 +3655,6 @@ msgstr "كل ما في الخطة المجانية، بالإضافة إلى:"
 msgid "Everything in Premium, plus:"
 msgstr "كل ما في Premium، بالإضافة إلى:"
 
-msgid "Everything is decided."
-msgstr "تم اتخاذ جميع القرارات."
-
 msgid ""
 "Everything the MCP server can do, from your terminal. Read feeds, search stories, manage subscriptions, and"
 " train classifiers. Pipe to jq or script your workflows."
