@@ -63,7 +63,7 @@ class ReadingStoryMenuPopup(
         binding.dividerToggles.setBackgroundColor(dividerColor)
 
         val menu = controller.buildMenuModel()
-        val canMarkRead = !feedSet.isFilterSaved && !feedSet.isAllSaved && feedSet.singleSavedTag == null && !feedSet.isGlobalShared
+        val canMarkRead = feedSet.canMarkStoryRead()
         menu.findItem(R.id.menu_mark_story_as_read).isVisible = canMarkRead && !isRead
         menu.findItem(R.id.menu_reading_markunread).isVisible = canMarkRead && isRead
         configureActionRows(binding, menu, popupWindow, dividerColor, textColor, accessoryColor)
