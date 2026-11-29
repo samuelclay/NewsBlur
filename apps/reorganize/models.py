@@ -1,14 +1,16 @@
-"""Stored reorganization proposals and the folder locks a user sets for them.
+"""Stored reorganization proposals, the folder locks a user sets for them, and the daily counts of
+the growth prompt that invites readers to reorganize.
 
 A proposal is made in the background, reviewed in the web Organize sites dialog, then applied and
 possibly undone by apps/reorganize/apply.py. `proposal`, `decisions` and `locks` hold the shapes
-apps/reorganize/plan.py takes. Both documents load with "strict": False so a release that adds a
+apps/reorganize/plan.py takes. Every document loads with "strict": False so a release that adds a
 field never breaks one still reading the documents.
 """
 
 import datetime
 
 import mongoengine as mongo
+from mongoengine.errors import NotUniqueError
 from mongoengine.queryset.visitor import Q
 from pymongo import ReadPreference
 
@@ -203,3 +205,36 @@ def _folder_paths(paths):
         ):
             unique.append(list(path))
     return unique
+
+
+# What became of the growth prompt that invites a reader into Reorganize with AI, as
+# media/js/newsblur/reader/reader_growth_prompts.js reports it.
+PROMPT_EVENTS = ("shown", "clicked", "dismissed")
+
+
+class MReorganizePromptDay(mongo.Document):
+    """How often that growth prompt was shown, clicked and dismissed on one UTC day, `date` as
+    "YYYY-MM-DD". `counts` is {event: {plan: count}}, with the events in PROMPT_EVENTS and the plans
+    in PLANS of apps/reorganize/usage.py. POST /reorganize/prompt (prompt_event in
+    apps/reorganize/views.py) adds to it, and /monitor/reorganize totals every day.
+    """
+
+    date = mongo.StringField(required=True, unique=True)
+    counts = mongo.DictField()
+
+    meta = {
+        "collection": "reorganize_prompt_days",
+        "allow_inheritance": False,
+        "strict": False,
+    }
+
+    @classmethod
+    def count(cls, day, event, plan):
+        """Add one `event` by a reader on `plan` to the counts of `day`, a date."""
+        update = {"$inc": {"counts.%s.%s" % (event, plan): 1}}
+        try:
+            cls.objects(date=day.isoformat()).update_one(__raw__=update, upsert=True)
+        except NotUniqueError:
+            # Another request made the day's document between this one finding none and inserting
+            # its own, so this count goes onto that document.
+            cls.objects(date=day.isoformat()).update_one(__raw__=update, upsert=True)

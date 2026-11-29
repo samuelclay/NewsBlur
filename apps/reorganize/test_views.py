@@ -8,6 +8,7 @@ process, so the real generate_proposal(), apply and undo run behind every respon
 
 import datetime
 import json
+import re
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
@@ -16,8 +17,12 @@ from django.test import TestCase, override_settings
 from apps.monitor.models import MLLMCost
 from apps.profile.models import Profile
 from apps.reader.models import UserSubscription, UserSubscriptionFolders
-from apps.reorganize import generate, tasks, usage
-from apps.reorganize.models import MReorganizeLocks, MReorganizeProposal
+from apps.reorganize import generate, rollout, tasks, usage
+from apps.reorganize.models import (
+    MReorganizeLocks,
+    MReorganizePromptDay,
+    MReorganizeProposal,
+)
 from apps.reorganize.tasks import GenerateReorganizeProposal
 from apps.reorganize.test_derive import assign, target
 from apps.reorganize.test_generate import (
@@ -28,6 +33,7 @@ from apps.reorganize.test_generate import (
     declined,
 )
 from apps.rss_feeds.models import Feed
+from apps.statistics.models import MStatistics
 
 # The dev server shares this Redis and MongoDB, so test sites take ids far above any local feed and
 # apart from the ids other test modules use.
@@ -756,3 +762,89 @@ class Test_RevisionLimits(ViewsTestCase):
 
         self.assertEqual((refused["code"], refused["reason"]), (-1, "daily_cap"))
         self.assertEqual((revision["revisions_left"], revision["revision_limit"]), (4, 5))
+
+
+class Test_OrganizePrompt(TestCase):
+    """The growth prompt that invites readers into Reorganize with AI: the share of readers each page
+    tells it to reach (NEWSBLUR.Globals in templates/base.html, from apps/reorganize/rollout.py), and
+    the counts POST /reorganize/prompt keeps (prompt_event).
+
+    The rollout's start and the daily counts live in the test MongoDB, which other test runs share,
+    so each test removes both first and after, and dates its events years from today.
+    """
+
+    DAY = datetime.date(2031, 3, 15)
+
+    def setUp(self):
+        self.archive = self.make_reader("reorganize_prompt_archive", is_archive=True)
+        self.pro = self.make_reader("reorganize_prompt_pro", is_pro=True)
+        self.free = self.make_reader("reorganize_prompt_free")
+        self.forget_prompt()
+        self.addCleanup(self.forget_prompt)
+        # Sessions live in the Redis the dev server shares, and logging out deletes this one.
+        self.addCleanup(self.client.logout)
+
+    def make_reader(self, username, is_archive=False, is_pro=False):
+        user = User.objects.create_user(username=username, password="test")
+        Profile.objects.filter(user=user).update(is_premium=True, is_archive=is_archive, is_pro=is_pro)
+        return user
+
+    def forget_prompt(self):
+        MStatistics.objects(key=rollout.START_KEY).delete()
+        MReorganizePromptDay.objects.delete()
+
+    def on(self, day):
+        """Run at noon UTC on `day`."""
+        moment = datetime.datetime.combine(day, datetime.time(12, 0))
+        return patch.object(usage, "clock", lambda: moment)
+
+    def post_event(self, reader, event):
+        self.client.force_login(reader)
+        return self.client.post("/reorganize/prompt", {"event": event}).json()
+
+    def counts(self, day):
+        day_doc = MReorganizePromptDay.objects(date=day.isoformat()).first()
+        return day_doc.counts if day_doc else None
+
+    def test_page_gives_the_share_as_a_number_javascript_reads(self):
+        rollout.record_start(self.DAY - datetime.timedelta(days=10))
+        self.client.force_login(self.free)
+
+        with self.on(self.DAY):
+            page = self.client.get("/").content.decode()
+
+        found = re.search(r"'organize_prompt_percent'\s*:\s*([^,}\n]*)", page)
+        self.assertIsNotNone(found)
+        # A JSON number is what a JavaScript object literal reads as one; a quoted value would be a
+        # string, which reader_growth_prompts.js treats as no rollout at all.
+        self.assertEqual(json.loads(found.group(1)), 21)
+        self.assertIsInstance(json.loads(found.group(1)), int)
+
+    def test_each_event_counts_once_on_its_day_under_the_readers_plan(self):
+        with self.on(self.DAY):
+            for reader, event in (
+                (self.archive, "shown"),
+                (self.archive, "clicked"),
+                (self.pro, "shown"),
+                (self.free, "shown"),
+                (self.free, "dismissed"),
+            ):
+                self.assertEqual(self.post_event(reader, event)["code"], 1)
+        with self.on(self.DAY + datetime.timedelta(days=1)):
+            self.post_event(self.free, "shown")
+
+        # Pro counts with Archive, the plans that may apply a proposal.
+        self.assertEqual(
+            self.counts(self.DAY),
+            {"shown": {"archive": 2, "other": 1}, "clicked": {"archive": 1}, "dismissed": {"other": 1}},
+        )
+        self.assertEqual(self.counts(self.DAY + datetime.timedelta(days=1)), {"shown": {"other": 1}})
+
+    def test_an_unknown_event_or_a_signed_out_request_counts_nothing(self):
+        with self.on(self.DAY):
+            self.assertEqual(self.post_event(self.free, "opened")["code"], -1)
+            self.assertEqual(self.client.post("/reorganize/prompt", {}).json()["code"], -1)
+            self.client.logout()
+            self.assertEqual(self.client.post("/reorganize/prompt", {"event": "shown"}).status_code, 403)
+
+        self.assertEqual(MReorganizePromptDay.objects.count(), 0)

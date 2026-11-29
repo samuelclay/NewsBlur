@@ -21,9 +21,11 @@ REVISIONS_WITHOUT_ARCHIVE times without.
 import datetime
 
 import pytz
+from django.db import models
 from mongoengine.queryset.visitor import Q
 from pymongo import ReadPreference
 
+from apps.profile.models import Profile
 from apps.reader.models import UserSubscription
 from apps.reorganize.generate import NO_API_KEY, NOTHING_TO_ORGANIZE
 from apps.reorganize.models import FAILED, WORKING, MReorganizeProposal
@@ -36,6 +38,11 @@ DAY = datetime.timedelta(hours=24)
 # The task's time limit in apps/reorganize/tasks.py ends every run well before this, so a run still
 # working after it was left behind by a worker that went away.
 STALE_AFTER = datetime.timedelta(minutes=20)
+
+# Readers by plan, as archive_readers() splits them: Premium Archive or Pro, and every other plan.
+ARCHIVE_PLAN = "archive"
+OTHER_PLAN = "other"
+PLANS = (ARCHIVE_PLAN, OTHER_PLAN)
 
 # Refusals from can_start().
 ALREADY_RUNNING = "already_running"  # another run for this user is still working
@@ -154,6 +161,19 @@ def revision_limit(user):
 
 def _has_archive(user):
     return bool(user.profile.is_archive or user.profile.is_pro)
+
+
+def archive_readers(user_ids):
+    """Those of `user_ids` with Premium Archive or Pro now, the plans _has_archive() lets apply a
+    proposal. /monitor/reorganize (apps/monitor/views/newsblur_reorganize.py) and the growth prompt's
+    counts (prompt_event in apps/reorganize/views.py) split readers by it into PLANS."""
+    if not user_ids:
+        return set()
+    return set(
+        Profile.objects.filter(
+            models.Q(is_archive=True) | models.Q(is_pro=True), user_id__in=user_ids
+        ).values_list("user_id", flat=True)
+    )
 
 
 def _run_dates(user_id, counted, **date_range):

@@ -10,4 +10,5 @@ urlpatterns = [
     url(r"^revise$", views.revise, name="reorganize-revise"),
     url(r"^apply$", views.apply_proposal, name="reorganize-apply"),
     url(r"^undo$", views.undo_proposal, name="reorganize-undo"),
+    url(r"^prompt$", views.prompt_event, name="reorganize-prompt"),
 ]

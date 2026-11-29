@@ -1,5 +1,6 @@
 """The endpoints the web Organize sites dialog calls to make, review, revise, apply and undo a
-reorganization of the user's sites and folders.
+reorganization of the user's sites and folders, and the one the growth prompt that invites readers
+into it reports to (prompt_event).
 
 Every response is JSON. Success is {"code": 1, ...}. A refusal is {"code": -1, "reason": a machine
 code}, which the dialog turns into a sentence in the reader's language, so no response carries
@@ -16,15 +17,17 @@ from kombu.exceptions import OperationalError
 from pymongo import ReadPreference
 
 from apps.reader.models import UserSubscriptionFolders
-from apps.reorganize import apply, decisions, sites, tasks, usage
+from apps.reorganize import apply, decisions, rollout, sites, tasks, usage
 from apps.reorganize.models import (
     APPLIED,
     APPLYING,
     DEFAULT_SITE_AMOUNT,
+    PROMPT_EVENTS,
     READY,
     REPLACED,
     UNDONE,
     MReorganizeLocks,
+    MReorganizePromptDay,
     MReorganizeProposal,
 )
 from apps.reorganize.plan import FolderTree, is_feed_id
@@ -37,6 +40,7 @@ from utils.view_functions import is_true
 
 INVALID_LOCKS = "invalid_locks"  # a lock path is not a list of folder names
 INVALID_DECISIONS = "invalid_decisions"  # the decisions are not a JSON object
+INVALID_EVENT = "invalid_event"  # a growth prompt event that is not one of PROMPT_EVENTS
 
 # Statuses whose summary carries the proposal and the decisions made on it.
 REVIEWED_STATUSES = (READY, REPLACED, APPLYING, APPLIED, UNDONE)
@@ -196,6 +200,21 @@ def undo_proposal(request):
     proposal_doc.reload()
     logging.user(request, "~FBReorganize: undid a ~SB%s~SN proposal" % proposal_doc.level)
     return {"code": 1, "proposal": summary(user, proposal_doc), "folders": undone["folders"]}
+
+
+@ajax_login_required
+@require_http_methods(["POST"])
+@json.json_view
+def prompt_event(request):
+    """Count what became of the growth prompt that invites the reader into Reorganize with AI
+    (media/js/newsblur/reader/reader_growth_prompts.js): `event` is one of PROMPT_EVENTS, counted on
+    today's MReorganizePromptDay under the reader's plan."""
+    event = request.POST.get("event")
+    if event not in PROMPT_EVENTS:
+        return {"code": -1, "reason": INVALID_EVENT}
+    plan = usage.ARCHIVE_PLAN if usage.archive_readers([request.user.pk]) else usage.OTHER_PLAN
+    MReorganizePromptDay.count(rollout.today(), event, plan)
+    return {"code": 1}
 
 
 def summary(user, proposal_doc):

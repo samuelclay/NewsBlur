@@ -1,7 +1,7 @@
 """Prometheus gauges for the Reorganize with AI tab of the web Organize sites dialog (apps/reorganize).
 
-Every number is worked out from the MReorganizeProposal documents in apps/reorganize/models.py, one
-per run, so nothing is counted as it happens:
+Every number but the growth prompt's is worked out from the MReorganizeProposal documents in
+apps/reorganize/models.py, one per run, so nothing is counted as it happens:
 
 - The funnel: distinct readers in the last 24 hours who asked for a proposal, got one, applied one
   and undid one, by plan, since applying needs Premium Archive or Pro (apps/reorganize/apply.py).
@@ -9,6 +9,8 @@ per run, so nothing is counted as it happens:
   tokens and sites.
 - What readers accept: over the proposals applied in the last 30 days, what became of the proposed
   site moves, folder changes, dead sites and suggested sites.
+- The growth prompt that invites readers in: its rollout's share of readers today, and its daily
+  counts in MReorganizePromptDay, totalled.
 
 Requests to each of the dialog's endpoints are charted from the request metrics django-prometheus
 already records (view_method:django_requests:rate2m in docker/prometheus/rules.yml).
@@ -19,12 +21,10 @@ import statistics
 import time
 from collections import Counter
 
-from django.db.models import Q
 from django.shortcuts import render
 from django.views import View
 
-from apps.profile.models import Profile
-from apps.reorganize import usage
+from apps.reorganize import rollout, usage
 from apps.reorganize.apply import ALREADY_APPLIED, NOT_READY
 from apps.reorganize.generate import (
     MODEL_DECLINED,
@@ -37,10 +37,12 @@ from apps.reorganize.models import (
     APPLYING,
     FAILED,
     LEVELS,
+    PROMPT_EVENTS,
     READY,
     REPLACED,
     UNDONE,
     WORKING,
+    MReorganizePromptDay,
     MReorganizeProposal,
 )
 from apps.reorganize.tasks import RUN_FAILED
@@ -51,7 +53,6 @@ MONTH = datetime.timedelta(days=30)
 # The statuses of a run that made a proposal, whatever the reader has done with it since.
 MADE_STATUSES = (READY, REPLACED, APPLYING, APPLIED, UNDONE)
 KINDS = ("proposal", "revision")
-PLANS = ("archive", "other")
 STEPS = ("asked", "got", "applied", "undid")
 # Every error a failed run is stored with: generate_proposal()'s failures (apps/reorganize/generate.py),
 # a run that raised or could not be queued (apps/reorganize/tasks.py), one failed as stale
@@ -111,6 +112,7 @@ class Reorganize(View):
         self.funnel(metric, runs, now - DAY)
         self.run_counts(metric, runs)
         self.acceptance(metric, now - MONTH)
+        self.prompt(metric)
 
         metric("scrape_duration_ms", (time.time() - start_time) * 1000)
         context = {
@@ -167,21 +169,36 @@ class Reorganize(View):
             "applied": set(collection.distinct("user_id", {"applied_date": {"$gte": since}})),
             "undid": set(collection.distinct("user_id", {"undone_date": {"$gte": since}})),
         }
-        archive = self.archive_readers(set().union(*steps.values()))
+        archive = usage.archive_readers(set().union(*steps.values()))
         for step in STEPS:
-            metric("readers", len(steps[step] & archive), step=step, plan="archive")
-            metric("readers", len(steps[step] - archive), step=step, plan="other")
+            metric("readers", len(steps[step] & archive), step=step, plan=usage.ARCHIVE_PLAN)
+            metric("readers", len(steps[step] - archive), step=step, plan=usage.OTHER_PLAN)
 
-    def archive_readers(self, user_ids):
-        """Those of `user_ids` with Premium Archive or Pro now, the plans _has_archive() in
-        apps/reorganize/usage.py lets apply a proposal."""
-        if not user_ids:
-            return set()
-        return set(
-            Profile.objects.filter(Q(is_archive=True) | Q(is_pro=True), user_id__in=user_ids).values_list(
-                "user_id", flat=True
+    def prompt(self, metric):
+        """The growth prompt that invites readers into Reorganize with AI: today's share of readers it
+        reaches (apps/reorganize/rollout.py), and how often it was shown, clicked and dismissed by
+        plan, totalled over every day so far, so Grafana's increase() gives any window."""
+        metric("prompt_percent", rollout.current_percent())
+        totals = list(
+            MReorganizePromptDay._get_collection().aggregate(
+                [
+                    {
+                        "$group": {
+                            "_id": None,
+                            **{
+                                f"{event}_{plan}": {"$sum": f"$counts.{event}.{plan}"}
+                                for event in PROMPT_EVENTS
+                                for plan in usage.PLANS
+                            },
+                        }
+                    }
+                ]
             )
         )
+        totals = totals[0] if totals else {}
+        for event in PROMPT_EVENTS:
+            for plan in usage.PLANS:
+                metric("prompt_events", totals.get(f"{event}_{plan}", 0), event=event, plan=plan)
 
     def run_counts(self, metric, runs):
         """The runs started in the last 24 hours: how many of each level, kind and outcome, and for the

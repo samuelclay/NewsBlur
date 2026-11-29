@@ -24274,7 +24274,7 @@
     "type": "prometheus",
     "uid": "U1-fPO3Mk"
    },
-   "description": "Runs started in the last 24 hours. Each level counts first proposals; revisions of every level are counted together. Dead site search and instructions are the options a run was started with.",
+   "description": "Runs started in the last 24 hours. Each level counts first proposals; revisions of every level are counted together. Dead site search, site suggestions and instructions are the options a run was started with.",
    "fieldConfig": {
     "defaults": {
      "color": {
@@ -24388,6 +24388,17 @@
      "interval": "",
      "legendFormat": "With instructions",
      "refId": "D"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"runs_with\",option=\"find_sites\"}",
+     "interval": "",
+     "legendFormat": "With site suggestions",
+     "refId": "E"
     }
    ],
    "title": "Runs by Level (24 hours)",
@@ -24966,7 +24977,7 @@
    },
    "gridPos": {
     "h": 8,
-    "w": 6,
+    "w": 4,
     "x": 0,
     "y": 934
    },
@@ -25056,8 +25067,8 @@
    },
    "gridPos": {
     "h": 8,
-    "w": 6,
-    "x": 6,
+    "w": 5,
+    "x": 4,
     "y": 934
    },
    "id": 416,
@@ -25169,8 +25180,8 @@
    },
    "gridPos": {
     "h": 8,
-    "w": 6,
-    "x": 12,
+    "w": 5,
+    "x": 9,
     "y": 934
    },
    "id": 417,
@@ -25270,8 +25281,8 @@
    },
    "gridPos": {
     "h": 8,
-    "w": 6,
-    "x": 18,
+    "w": 5,
+    "x": 14,
     "y": 934
    },
    "id": 418,
@@ -25613,6 +25624,519 @@
    ],
    "title": "Reorganize with AI: Requests per Hour",
    "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Sites the AI suggested subscribing to, in the proposals applied in the last 30 days. Added were subscribed by the apply. Rejected were turned down by the reader. Could not add were refused by the apply, such as a site past the plan's site limit. Never took effect: a site for a new folder the reader rejected.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "continuous-BlPu"
+     },
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 5,
+    "x": 19,
+    "y": 934
+   },
+   "id": 421,
+   "options": {
+    "displayMode": "gradient",
+    "minVizHeight": 10,
+    "minVizWidth": 0,
+    "orientation": "horizontal",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "showUnfilled": true
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"suggested_sites\",state=\"proposed\"}",
+     "instant": true,
+     "interval": "",
+     "legendFormat": "Suggested",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"suggested_sites\",state=\"added\"}",
+     "instant": true,
+     "interval": "",
+     "legendFormat": "Added",
+     "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"suggested_sites\",state=\"rejected\"}",
+     "instant": true,
+     "interval": "",
+     "legendFormat": "Rejected",
+     "refId": "C"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"suggested_sites\",state=\"skipped\"}",
+     "instant": true,
+     "interval": "",
+     "legendFormat": "Could not add",
+     "refId": "D"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"suggested_sites\",state=\"other\"}",
+     "instant": true,
+     "interval": "",
+     "legendFormat": "Never took effect",
+     "refId": "E"
+    }
+   ],
+   "title": "Suggested Sites (30 days)",
+   "type": "bargauge"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "The share of readers the growth prompt inviting them into Reorganize with AI reaches today: 1% on the first day production served it, 2 points more each day after, up to 100% (apps/reorganize/rollout.py). A reader is in when the last two digits of their id fall under it.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "drawStyle": "line",
+      "fillOpacity": 10,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": true,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "max": 100,
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "percent"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 6,
+    "x": 0,
+    "y": 951
+   },
+   "id": 422,
+   "options": {
+    "legend": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"prompt_percent\"}",
+     "interval": "",
+     "legendFormat": "Readers reached",
+     "refId": "A"
+    }
+   ],
+   "title": "Organize Prompt Rollout",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Times the prompt was shown, clicked and dismissed in the trailing 24 hours, from the exact daily counts POST /reorganize/prompt keeps. Readers who started a run, however they came to the dialog, is the funnel's first step, for comparison.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "drawStyle": "line",
+      "fillOpacity": 10,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": true,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 6,
+    "x": 6,
+    "y": 951
+   },
+   "id": 423,
+   "options": {
+    "legend": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "sum by (event) (reorganize{metric=\"prompt_events\"} - reorganize{metric=\"prompt_events\"} offset 24h or reorganize{metric=\"prompt_events\"})",
+     "interval": "",
+     "legendFormat": "{{event}}",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "sum(reorganize{metric=\"readers\",step=\"asked\"})",
+     "interval": "",
+     "legendFormat": "readers who started a run",
+     "refId": "B"
+    }
+   ],
+   "title": "Organize Prompt Events (24 hours)",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "The same counts split by plan: archive is Premium Archive or Pro, the plans that may apply a proposal, and other is every other plan.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "drawStyle": "line",
+      "fillOpacity": 10,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": true,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 6,
+    "x": 12,
+    "y": 951
+   },
+   "id": 424,
+   "options": {
+    "legend": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"prompt_events\"} - reorganize{metric=\"prompt_events\"} offset 24h or reorganize{metric=\"prompt_events\"}",
+     "interval": "",
+     "legendFormat": "{{event}}, {{plan}}",
+     "refId": "A"
+    }
+   ],
+   "title": "Organize Prompt Events by Plan (24 hours)",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Every time the prompt was shown, clicked and dismissed since its counts began, and the share of showings that were clicked.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "blue",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Clicked of shown"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "percentunit"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 6,
+    "x": 18,
+    "y": 951
+   },
+   "id": 425,
+   "options": {
+    "colorMode": "value",
+    "graphMode": "area",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "value_and_name"
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "sum(reorganize{metric=\"prompt_events\",event=\"shown\"})",
+     "interval": "",
+     "legendFormat": "Shown",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "sum(reorganize{metric=\"prompt_events\",event=\"clicked\"})",
+     "interval": "",
+     "legendFormat": "Clicked",
+     "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "sum(reorganize{metric=\"prompt_events\",event=\"dismissed\"})",
+     "interval": "",
+     "legendFormat": "Dismissed",
+     "refId": "C"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "sum(reorganize{metric=\"prompt_events\",event=\"clicked\"}) / (sum(reorganize{metric=\"prompt_events\",event=\"shown\"}) > 0)",
+     "instant": true,
+     "interval": "",
+     "legendFormat": "Clicked of shown",
+     "range": false,
+     "refId": "D"
+    }
+   ],
+   "title": "Organize Prompt Totals",
+   "type": "stat"
   }
  ],
  "refresh": "5s",

@@ -7,7 +7,7 @@ from django.test import TestCase
 from django.test.client import Client
 
 from apps.profile.models import Profile
-from apps.reorganize import usage
+from apps.reorganize import rollout, usage
 from apps.reorganize.models import (
     APPLIED,
     APPLYING,
@@ -16,8 +16,10 @@ from apps.reorganize.models import (
     REPLACED,
     UNDONE,
     WORKING,
+    MReorganizePromptDay,
     MReorganizeProposal,
 )
+from apps.statistics.models import MStatistics
 from apps.statistics.rscrapingbee import RScrapingBee
 
 
@@ -194,7 +196,25 @@ def run_stats(sites, batches, skipped_batches, input_tokens, output_tokens):
     }
 
 
-class Test_ReorganizeMonitor(TestCase):
+class ReorganizeGauges:
+    """Reads the /monitor/reorganize gauges (apps/monitor/views/newsblur_reorganize.py) at a moment."""
+
+    def gauges(self, now=REORGANIZE_NOW):
+        with patch.object(usage, "clock", lambda: now):
+            response = self.client.get("/monitor/reorganize")
+        self.assertEqual(response.status_code, 200)
+        gauges = {}
+        for line in response.content.decode().splitlines():
+            match = re.fullmatch(r"reorganize\{(.*)\} (\S+)", line)
+            if match:
+                gauges[frozenset(re.findall(r'(\w+)="([^"]*)"', match.group(1)))] = float(match.group(2))
+        return gauges
+
+    def value(self, gauges, **labels):
+        return gauges.get(frozenset(labels.items()))
+
+
+class Test_ReorganizeMonitor(ReorganizeGauges, TestCase):
     """The /monitor/reorganize Prometheus endpoint in apps/monitor/views/newsblur_reorganize.py, over a
     day of Reorganize with AI runs by three readers on different plans."""
 
@@ -376,20 +396,6 @@ class Test_ReorganizeMonitor(TestCase):
         proposal_doc.save()
         return proposal_doc
 
-    def gauges(self, now=REORGANIZE_NOW):
-        with patch.object(usage, "clock", lambda: now):
-            response = self.client.get("/monitor/reorganize")
-        self.assertEqual(response.status_code, 200)
-        gauges = {}
-        for line in response.content.decode().splitlines():
-            match = re.fullmatch(r"reorganize\{(.*)\} (\S+)", line)
-            if match:
-                gauges[frozenset(re.findall(r'(\w+)="([^"]*)"', match.group(1)))] = float(match.group(2))
-        return gauges
-
-    def value(self, gauges, **labels):
-        return gauges.get(frozenset(labels.items()))
-
     def test_funnel_counts_each_reader_once_per_step_by_plan(self):
         gauges = self.gauges()
 
@@ -471,3 +477,61 @@ class Test_ReorganizeMonitor(TestCase):
         self.assertEqual(self.value(gauges, metric="runs_by_outcome", outcome="ready"), 0)
         self.assertEqual(self.value(gauges, metric="applied_proposals"), 0)
         self.assertIsNone(self.value(gauges, metric="tokens", direction="input", stat="per_run"))
+
+
+class Test_ReorganizePromptMonitor(ReorganizeGauges, TestCase):
+    """The growth prompt's gauges in /monitor/reorganize: the rollout's share today
+    (apps/reorganize/rollout.py) and the prompt's counts from MReorganizePromptDay, totalled.
+
+    Both live in the test MongoDB, which other test runs share, so each test removes them first and
+    after.
+    """
+
+    def setUp(self):
+        self.forget_prompt()
+        self.addCleanup(self.forget_prompt)
+
+    def forget_prompt(self):
+        MStatistics.objects(key=rollout.START_KEY).delete()
+        MReorganizePromptDay.objects.delete()
+
+    def test_share_follows_the_recorded_start_and_a_scrape_never_records_one(self):
+        before_start = self.gauges()
+        rollout.record_start(REORGANIZE_NOW.date() - datetime.timedelta(days=10))
+        tenth_day = self.gauges()
+
+        # A scrape can come before any page is served, so only a page starts the rollout.
+        self.assertEqual(self.value(before_start, metric="prompt_percent"), 0)
+        self.assertEqual(self.value(tenth_day, metric="prompt_percent"), 21)
+
+    def test_event_totals_add_up_over_every_day_by_event_and_plan(self):
+        first_day = REORGANIZE_NOW.date() - datetime.timedelta(days=3)
+        for day, event, plan in (
+            (first_day, "shown", "archive"),
+            (first_day, "shown", "archive"),
+            (first_day, "clicked", "archive"),
+            (REORGANIZE_NOW.date(), "shown", "archive"),
+            (REORGANIZE_NOW.date(), "shown", "other"),
+        ):
+            MReorganizePromptDay.count(day, event, plan)
+
+        gauges = self.gauges()
+
+        totals = {
+            (event, plan): self.value(gauges, metric="prompt_events", event=event, plan=plan)
+            for event in ("shown", "clicked", "dismissed")
+            for plan in ("archive", "other")
+        }
+        # Every event and plan is reported, at 0 when nothing happened, so Grafana's increase() has a
+        # series to start from.
+        self.assertEqual(
+            totals,
+            {
+                ("shown", "archive"): 3,
+                ("shown", "other"): 1,
+                ("clicked", "archive"): 1,
+                ("clicked", "other"): 0,
+                ("dismissed", "archive"): 0,
+                ("dismissed", "other"): 0,
+            },
+        )
