@@ -1970,10 +1970,14 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         }, callback, error_callback);
     },
 
-    reorganize_propose: function (level, find_dead, instructions, callback, error_callback) {
+    // `find_sites` asks for new sites that fit the reader's folders too, `site_amount` ("few", "some"
+    // or "many") of them for each folder.
+    reorganize_propose: function (level, find_dead, instructions, find_sites, site_amount, callback, error_callback) {
         this.make_request('/reorganize/propose', {
             'level': level,
             'find_dead': find_dead ? 'true' : 'false',
+            'find_sites': find_sites ? 'true' : 'false',
+            'site_amount': site_amount,
             'instructions': instructions
         }, callback, error_callback);
     },

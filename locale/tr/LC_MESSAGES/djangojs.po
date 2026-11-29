@@ -395,6 +395,11 @@ msgid_plural "%(count)s pages"
 msgstr[0] "%(count)s sayfa"
 
 #, python-format
+msgid "%(count)s per folder"
+msgid_plural "%(count)s per folder"
+msgstr[0] "Klasör başına %(count)s"
+
+#, python-format
 msgid "%(count)s podcast"
 msgid_plural "%(count)s podcasts"
 msgstr[0] "%(count)s podcast"
@@ -415,6 +420,12 @@ msgid_plural "%(count)s selected"
 msgstr[0] "%(count)s seçildi"
 
 #, python-format
+msgctxt "how many suggested sites are currently chosen to be added, a short status shown before anything is applied"
+msgid "%(count)s set to add"
+msgid_plural "%(count)s set to add"
+msgstr[0] "%(count)s site eklenecek"
+
+#, python-format
 msgctxt "how many sites are currently chosen to be kept, a short status shown before anything is applied"
 msgid "%(count)s set to keep"
 msgid_plural "%(count)s set to keep"
@@ -425,6 +436,14 @@ msgctxt "how many sites are currently chosen to be muted, a short status shown b
 msgid "%(count)s set to mute"
 msgid_plural "%(count)s set to mute"
 msgstr[0] "%(count)s sessize alınacak"
+
+#, python-format
+msgctxt ""
+"how many suggested sites are currently chosen to be left out, a short status shown before anything is "
+"applied"
+msgid "%(count)s set to skip"
+msgid_plural "%(count)s set to skip"
+msgstr[0] "%(count)s site atlanacak"
 
 #, python-format
 msgctxt "how many sites are currently chosen to be unsubscribed from, a short status shown before anything is applied"
@@ -498,6 +517,11 @@ msgid_plural "%(count)s stories"
 msgstr[0] "%(count)s haber"
 
 #, python-format
+msgid "%(count)s story a month"
+msgid_plural "%(count)s stories a month"
+msgstr[0] "Ayda %(count)s haber"
+
+#, python-format
 msgid "%(count)s story has been deleted."
 msgid_plural "%(count)s stories have been deleted."
 msgstr[0] "%(count)s haber silindi."
@@ -545,6 +569,36 @@ msgstr[0] "%(count)s abone"
 #, python-format
 msgid "%(count)s subscribers"
 msgstr "%(count)s abone"
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because it can no longer be subscribed to."
+msgid_plural "%(count)s suggested sites weren't added because they can no longer be subscribed to."
+msgstr[0] "Artık abone olunamadığından %(count)s önerilen site eklenmedi."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because its folder is gone."
+msgid_plural "%(count)s suggested sites weren't added because their folders are gone."
+msgstr[0] "Klasörü artık mevcut olmadığından %(count)s önerilen site eklenmedi."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because its folder is locked."
+msgid_plural "%(count)s suggested sites weren't added because their folders are locked."
+msgstr[0] "Klasörü kilitli olduğundan %(count)s önerilen site eklenmedi."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because you already follow it."
+msgid_plural "%(count)s suggested sites weren't added because you already follow them."
+msgstr[0] "%(count)s önerilen site eklenmedi; siteyi zaten takip ediyorsunuz."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because your plan has no room for more sites."
+msgid_plural "%(count)s suggested sites weren't added because your plan has no room for more sites."
+msgstr[0] "Planınızda daha fazla site için yer olmadığından %(count)s önerilen site eklenmedi."
+
+#, python-format
+msgid "%(count)s suggested site will be left out."
+msgid_plural "%(count)s suggested sites will be left out."
+msgstr[0] "%(count)s önerilen site eklenmeyecek."
 
 #, python-format
 msgid "%(count)s video"
@@ -1136,6 +1190,10 @@ msgstr "Paylaşılan haberlerden oluşan bir blurblog"
 msgid "A clearer, closer sound"
 msgstr "Daha net ve yakın bir ses"
 
+msgctxt "how many new sites to suggest for each folder: the fewest"
+msgid "A few"
+msgstr "Az"
+
 msgid "A folder"
 msgstr "Bir klasör"
 
@@ -1245,6 +1303,10 @@ msgstr "Etkinlikler"
 msgid "Add"
 msgstr "Ekle"
 
+msgctxt "a choice for every suggested new site at once: subscribe to them"
+msgid "Add"
+msgstr "Ekle"
+
 #, python-format
 msgid "Add %(count)s story tag"
 msgid_plural "Add %(count)s story tags"
@@ -1311,6 +1373,14 @@ msgstr "Haber listesi ekle"
 #, python-format
 msgid "Add the folder %(folder)s"
 msgstr "%(folder)s klasörünü ekle"
+
+#, python-format
+msgid "Add this %(count)s site"
+msgid_plural "Add these %(count)s sites"
+msgstr[0] "Bu %(count)s siteyi ekle"
+
+msgid "Add this site"
+msgstr "Bu siteyi ekle"
 
 msgid "Add to Chrome"
 msgstr "Chrome'a ekle"
@@ -2128,6 +2198,9 @@ msgstr "Kategorileri seçin"
 msgid "Choose how many days back"
 msgstr "Kaç gün geriye gidileceğini seçin"
 
+msgid "Choose how many new sites to look for, then try again."
+msgstr "Aranacak yeni site sayısını seçin ve yeniden deneyin."
+
 msgid "Choose how much to change, then try again."
 msgstr "Ne kadar değişiklik istediğinizi seçin, ardından yeniden deneyin."
 
@@ -2160,6 +2233,9 @@ msgstr "Tercih ettiğiniz yapay zekâ modelini seçin: Claude, GPT, Gemini veya 
 
 msgid "Choose your sites"
 msgstr "Sitelerinizi seçin"
+
+msgid "Choosing sites for each folder"
+msgstr "Her klasör için site seçme"
 
 msgid "Classifier filter scope"
 msgstr "Sınıflandırıcı filtresinin kapsamı"
@@ -3420,6 +3496,9 @@ msgstr "Arkadaş Bul"
 msgid "Find your unique NewsBlur email address in the Email Newsletters dialog"
 msgstr "Benzersiz NewsBlur e-posta adresinizi E-posta Bültenleri iletişim kutusunda bulun"
 
+msgid "Finding sites to add"
+msgstr "Eklenecek siteler bulunuyor"
+
 msgid "Fine-tune voice"
 msgstr "Sesi ince ayarlayın"
 
@@ -4551,6 +4630,10 @@ msgstr "%(first_key)s veya %(second_key)s tuşuna basarak elle"
 msgid "Manually or by clicking in the story"
 msgstr "Elle veya habere tıklayarak"
 
+msgctxt "how many new sites to suggest for each folder: the most"
+msgid "Many"
+msgstr "Çok"
+
 msgid ""
 "Many feeds only include a summary. Text view extracts the full story from the original website and displays"
 " it right in NewsBlur, with clean formatting and no clutter."
@@ -4970,6 +5053,9 @@ msgstr "Yeni şifre"
 
 msgid "New posts from feeds you recently read"
 msgstr "Yakın zamanda okuduğunuz akışlardan yeni gönderiler"
+
+msgid "New sites that fit your folders"
+msgstr "Klasörlerinize uygun yeni siteler"
 
 msgid "New stories"
 msgstr "Yeni haberler"
@@ -7137,11 +7223,23 @@ msgstr "O zamandan beri abone olduğunuz siteler kalır."
 msgid "Sketching folders"
 msgstr "Klasörler tasarlanıyor"
 
+msgctxt "a choice for every suggested new site at once: leave them out"
+msgid "Skip"
+msgstr "Atla"
+
 msgid "Skip Back"
 msgstr "Geri atla"
 
 msgid "Skip Forward"
 msgstr "İleri atla"
+
+#, python-format
+msgid "Skip this %(count)s site"
+msgid_plural "Skip these %(count)s sites"
+msgstr[0] "Bu %(count)s siteyi atla"
+
+msgid "Skip this site"
+msgstr "Bu siteyi atla"
 
 msgid "Skip this step "
 msgstr "Bu adımı atla "
@@ -7172,6 +7270,10 @@ msgstr "Sosyal Bağlantılar"
 
 msgid "Social features"
 msgstr "Sosyal özellikler"
+
+msgctxt "how many new sites to suggest for each folder: a middling number"
+msgid "Some"
+msgstr "Orta"
 
 msgid "Something went wrong while making the proposal. Please try again."
 msgstr "Öneri oluşturulurken bir hata oluştu. Lütfen yeniden deneyin."
@@ -7609,6 +7711,11 @@ msgstr "Subreddit'lere RSS akışı olarak abone olun."
 msgid "Subscribed"
 msgstr "Abone olundu"
 
+#, python-format
+msgid "Subscribed to %(count)s new site"
+msgid_plural "Subscribed to %(count)s new sites"
+msgstr[0] "%(count)s yeni siteye abone olundu"
+
 msgid "Subscribed with errors"
 msgstr "Hatalarla abone olundu"
 
@@ -7627,8 +7734,25 @@ msgstr "Abone olunuyor..."
 msgid "Subscription tiers"
 msgstr "Abonelik paketleri"
 
+msgctxt "a filter of the review: the new sites suggested for the reader's folders"
+msgid "Suggested"
+msgstr "Önerilen"
+
+msgctxt "a mark on a site the AI suggested adding, in the preview of the folders after applying"
+msgid "Suggested"
+msgstr "Önerilen"
+
+#, python-format
+msgctxt "a short heading over the new sites suggested for a folder, then how many there are"
+msgid "Suggested %(count)s"
+msgid_plural "Suggested %(count)s"
+msgstr[0] "%(count)s öneri"
+
 msgid "Suggested questions"
 msgstr "Önerilen sorular"
+
+msgid "Suggested sites"
+msgstr "Önerilen siteler"
 
 msgid "Summarize"
 msgstr "Özetle"
@@ -9060,6 +9184,9 @@ msgstr "Dün, %(time)s"
 msgid "You"
 msgstr "Siz"
 
+msgid "You already follow this site."
+msgstr "Bu siteyi zaten takip ediyorsunuz."
+
 #, python-format
 msgid "You are followed by %(count)s person"
 msgid_plural "You are followed by %(count)s people"
@@ -9174,6 +9301,11 @@ msgstr "Bir yoruma yanıt vermek için giriş yapmalısınız."
 
 msgid "You need to be logged in to share a story."
 msgstr "Bir haberi paylaşmak için giriş yapmalısınız."
+
+#, python-format
+msgid "You subscribe to %(count)s new site"
+msgid_plural "You subscribe to %(count)s new sites"
+msgstr[0] "%(count)s yeni siteye abone oluyorsunuz"
 
 #, python-format
 msgid "You unsubscribe from %(count)s dead site"
@@ -9311,6 +9443,14 @@ msgstr "Kilitli klasörleriniz kaydedilemedi. Lütfen yeniden deneyin."
 
 msgid "Your name"
 msgstr "Adınız"
+
+msgid "Your plan has no room for more sites, so these won't be added."
+msgstr "Planınızda daha fazla site için yer yok, bu nedenle bunlar eklenmeyecek."
+
+#, python-format
+msgid "Your plan has room for %(count)s more site."
+msgid_plural "Your plan has room for %(count)s more sites."
+msgstr[0] "Planınızda %(count)s site daha için yer var."
 
 msgid "Your premium account is paid until:"
 msgstr "Premium hesabınız şu tarihe kadar ödenmiştir:"

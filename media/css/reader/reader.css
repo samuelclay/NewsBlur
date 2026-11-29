@@ -34015,6 +34015,138 @@ h5.NB-classifier-section-header {
     margin-inline-start: auto;
 }
 
+/* Suggested sites (reader_organizer_ai.js make_add_row): a row like an arriving one without the
+   link to another folder, its name opening the site in a new tab, the AI's reason under it with how
+   many follow the site and how often it publishes after the reason, and ✓ and ✗ at the end. The
+   section head is green like Arriving's, since these sites come into the folder too; purple stays
+   for sites kept in two folders. */
+.NB-modal-organizer .NB-organizer-ai-section-suggested .NB-organizer-ai-section-title {
+    color: var(--nb-reorg-green);
+}
+
+.NB-modal-organizer .NB-organizer-ai-add-row {
+    grid-template-columns: 16px minmax(0, 1fr) auto;
+}
+
+/* The AI's reason is most of what the reader has to go on for a site they don't know yet, so it
+   shows in full, where a move's reason stops at two lines. */
+.NB-modal-organizer .NB-organizer-ai-add-row .NB-organizer-ai-row-reason {
+    display: block;
+    overflow: visible;
+    -webkit-line-clamp: none;
+}
+
+/* The name gives way with an ellipsis before the numbers beside it do, and the numbers move under
+   it when the row is too narrow for both. */
+.NB-modal-organizer .NB-organizer-ai-add-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 8px;
+    min-width: 0;
+}
+
+.NB-modal-organizer .NB-organizer-ai-add-head .NB-organizer-ai-add-title {
+    flex: 0 1 auto;
+    min-width: 0;
+}
+
+/* The name is a link in the row's own colors, which needs :any-link to win over darkmode.css's
+   link color. */
+.NB-modal-organizer a.NB-organizer-ai-add-title:any-link {
+    text-decoration: none;
+    color: var(--nb-reorg-text);
+}
+
+.NB-modal-organizer a.NB-organizer-ai-add-title:any-link:hover {
+    text-decoration: underline;
+    color: var(--nb-reorg-link);
+}
+
+.NB-modal-organizer :is(.NB-organizer-ai-row-stay, .NB-organizer-ai-add-blocked) a.NB-organizer-ai-add-title:any-link {
+    color: var(--nb-reorg-text-quiet);
+}
+
+.NB-modal-organizer .NB-organizer-ai-add-stats {
+    flex: none;
+    font-size: 11px;
+    line-height: 16px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--nb-reorg-text-quiet);
+}
+
+.NB-modal-organizer .NB-organizer-ai-add-row.NB-organizer-ai-row-stay .NB-organizer-ai-add-title,
+.NB-modal-organizer .NB-organizer-ai-add-row.NB-organizer-ai-row-stay .NB-organizer-ai-add-title:hover {
+    text-decoration: line-through;
+}
+
+/* A suggested site that can't be added says why in the words and color a folder change that won't
+   happen uses (.NB-organizer-ai-op-note), and has no buttons. */
+.NB-modal-organizer .NB-organizer-ai-add-note {
+    font-size: 11px;
+    line-height: 14px;
+    font-weight: bold;
+    overflow-wrap: anywhere;
+    color: var(--nb-reorg-amber);
+}
+
+.NB-modal-organizer .NB-organizer-ai-add-blocked .NB-organizer-ai-add-title {
+    color: var(--nb-reorg-text-quiet);
+}
+
+.NB-modal-organizer .NB-organizer-ai-list-suggested {
+    margin-top: 6px;
+    border-top: 1px solid;
+    border-top-color: var(--nb-reorg-divider);
+}
+
+/* The Suggested sites module (reader_organizer_ai.js make_suggest_module) is built from the Dead
+   sites module's parts; only its icon and the line about the plan's room are its own. */
+.NB-modal-organizer .NB-organizer-ai-dead-group-icon-suggested {
+    -webkit-mask-image: url('/media/embed/icons/nouns/add.svg');
+    mask-image: url('/media/embed/icons/nouns/add.svg');
+}
+
+.NB-modal-organizer .NB-organizer-ai-suggest-room {
+    margin-top: 8px;
+}
+
+/* Setup: how many new sites to suggest (reader_organizer_ai.js make_site_amount), under its
+   checkbox, three equal segments each saying how many a folder gets. It spans the checkbox too, so
+   "1 per folder" stays on one line in the right column. */
+.NB-modal-organizer .NB-organizer-ai-site-amount-box {
+    padding: 4px 4px 2px;
+}
+
+.NB-modal-organizer .NB-organizer-ai-amount-switch {
+    display: flex;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.NB-modal-organizer .NB-organizer-ai-amount-switch .NB-organizer-ai-switch-option {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+    padding: 3px;
+    line-height: 15px;
+    text-align: center;
+}
+
+.NB-modal-organizer .NB-organizer-ai-amount-switch .NB-organizer-ai-switch-option:focus-visible {
+    outline-offset: -2px;
+}
+
+.NB-modal-organizer .NB-organizer-ai-site-amount-count {
+    font-size: 10px;
+    font-weight: normal;
+    line-height: 13px;
+    color: var(--nb-reorg-text-quiet);
+}
+
 .NB-modal-organizer .NB-organizer-ai-site-icon-wrap {
     display: flex;
     width: 16px;
@@ -34817,6 +34949,16 @@ h5.NB-classifier-section-header {
 
 .NB-modal-organizer .NB-organizer-ai-summary-unsubscribe .NB-organizer-ai-summary-mark {
     background-color: var(--nb-reorg-red-solid);
+}
+
+/* New sites subscribed to are green like the Final preview's Suggested mark, and the suggested
+   sites an apply couldn't add are amber like the line about other changes it couldn't make. */
+.NB-modal-organizer .NB-organizer-ai-summary-add .NB-organizer-ai-summary-mark {
+    background-color: var(--nb-reorg-green-solid);
+}
+
+.NB-modal-organizer .NB-organizer-ai-summary-skipped .NB-organizer-ai-summary-mark {
+    background-color: var(--nb-reorg-amber-mark);
 }
 
 .NB-modal-organizer .NB-organizer-ai-summary-count {

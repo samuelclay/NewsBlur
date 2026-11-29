@@ -393,6 +393,11 @@ msgid_plural "%(count)s pages"
 msgstr[0] "%(count)s หน้า"
 
 #, python-format
+msgid "%(count)s per folder"
+msgid_plural "%(count)s per folder"
+msgstr[0] "%(count)s แห่งต่อโฟลเดอร์"
+
+#, python-format
 msgid "%(count)s podcast"
 msgid_plural "%(count)s podcasts"
 msgstr[0] "%(count)s พอดแคสต์"
@@ -413,6 +418,12 @@ msgid_plural "%(count)s selected"
 msgstr[0] "เลือกแล้ว %(count)s รายการ"
 
 #, python-format
+msgctxt "how many suggested sites are currently chosen to be added, a short status shown before anything is applied"
+msgid "%(count)s set to add"
+msgid_plural "%(count)s set to add"
+msgstr[0] "ตั้งค่าให้เพิ่ม %(count)s แห่ง"
+
+#, python-format
 msgctxt "how many sites are currently chosen to be kept, a short status shown before anything is applied"
 msgid "%(count)s set to keep"
 msgid_plural "%(count)s set to keep"
@@ -423,6 +434,14 @@ msgctxt "how many sites are currently chosen to be muted, a short status shown b
 msgid "%(count)s set to mute"
 msgid_plural "%(count)s set to mute"
 msgstr[0] "%(count)s เว็บไซต์ที่เลือกปิดเสียง"
+
+#, python-format
+msgctxt ""
+"how many suggested sites are currently chosen to be left out, a short status shown before anything is "
+"applied"
+msgid "%(count)s set to skip"
+msgid_plural "%(count)s set to skip"
+msgstr[0] "ตั้งค่าให้ข้าม %(count)s แห่ง"
 
 #, python-format
 msgctxt "how many sites are currently chosen to be unsubscribed from, a short status shown before anything is applied"
@@ -496,6 +515,11 @@ msgid_plural "%(count)s stories"
 msgstr[0] "%(count)s เรื่อง"
 
 #, python-format
+msgid "%(count)s story a month"
+msgid_plural "%(count)s stories a month"
+msgstr[0] "%(count)s บทความต่อเดือน"
+
+#, python-format
 msgid "%(count)s story has been deleted."
 msgid_plural "%(count)s stories have been deleted."
 msgstr[0] "ลบบทความ %(count)s รายการแล้ว"
@@ -543,6 +567,36 @@ msgstr[0] "ผู้ติดตาม %(count)s คน"
 #, python-format
 msgid "%(count)s subscribers"
 msgstr "ผู้ติดตาม %(count)s คน"
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because it can no longer be subscribed to."
+msgid_plural "%(count)s suggested sites weren't added because they can no longer be subscribed to."
+msgstr[0] "ไม่ได้เพิ่มเว็บไซต์ที่แนะนำ %(count)s แห่ง เนื่องจากสมัครรับข้อมูลเว็บไซต์นี้ไม่ได้อีกต่อไป"
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because its folder is gone."
+msgid_plural "%(count)s suggested sites weren't added because their folders are gone."
+msgstr[0] "ไม่ได้เพิ่มเว็บไซต์ที่แนะนำ %(count)s แห่ง เนื่องจากไม่มีโฟลเดอร์แล้ว"
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because its folder is locked."
+msgid_plural "%(count)s suggested sites weren't added because their folders are locked."
+msgstr[0] "ไม่ได้เพิ่มเว็บไซต์ที่แนะนำ %(count)s แห่ง เนื่องจากโฟลเดอร์ถูกล็อก"
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because you already follow it."
+msgid_plural "%(count)s suggested sites weren't added because you already follow them."
+msgstr[0] "ไม่ได้เพิ่มเว็บไซต์ที่แนะนำ %(count)s แห่ง เนื่องจากคุณติดตามเว็บไซต์นี้อยู่แล้ว"
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because your plan has no room for more sites."
+msgid_plural "%(count)s suggested sites weren't added because your plan has no room for more sites."
+msgstr[0] "ไม่ได้เพิ่มเว็บไซต์ที่แนะนำ %(count)s แห่ง เนื่องจากแพ็กเกจของคุณไม่มีพื้นที่สำหรับเพิ่มเว็บไซต์"
+
+#, python-format
+msgid "%(count)s suggested site will be left out."
+msgid_plural "%(count)s suggested sites will be left out."
+msgstr[0] "เว็บไซต์ที่แนะนำ %(count)s แห่งจะไม่ถูกเพิ่ม"
 
 #, python-format
 msgid "%(count)s video"
@@ -1134,6 +1188,10 @@ msgstr "Blurblog ของบทความที่แชร์"
 msgid "A clearer, closer sound"
 msgstr "เสียงชัดและใกล้ยิ่งขึ้น"
 
+msgctxt "how many new sites to suggest for each folder: the fewest"
+msgid "A few"
+msgstr "ไม่กี่เว็บไซต์"
+
 msgid "A folder"
 msgstr "โฟลเดอร์หนึ่ง"
 
@@ -1243,6 +1301,10 @@ msgstr "กิจกรรม"
 msgid "Add"
 msgstr "เพิ่ม"
 
+msgctxt "a choice for every suggested new site at once: subscribe to them"
+msgid "Add"
+msgstr "เพิ่ม"
+
 #, python-format
 msgid "Add %(count)s story tag"
 msgid_plural "Add %(count)s story tags"
@@ -1309,6 +1371,14 @@ msgstr "เพิ่มรายการบทความ"
 #, python-format
 msgid "Add the folder %(folder)s"
 msgstr "เพิ่มโฟลเดอร์ %(folder)s"
+
+#, python-format
+msgid "Add this %(count)s site"
+msgid_plural "Add these %(count)s sites"
+msgstr[0] "เพิ่มเว็บไซต์นี้ %(count)s แห่ง"
+
+msgid "Add this site"
+msgstr "เพิ่มเว็บไซต์นี้"
 
 msgid "Add to Chrome"
 msgstr "เพิ่มใน Chrome"
@@ -2122,6 +2192,9 @@ msgstr "เลือกหมวดหมู่"
 msgid "Choose how many days back"
 msgstr "เลือกจำนวนวันย้อนหลัง"
 
+msgid "Choose how many new sites to look for, then try again."
+msgstr "เลือกจำนวนเว็บไซต์ใหม่ที่ต้องการค้นหา แล้วลองอีกครั้ง"
+
 msgid "Choose how much to change, then try again."
 msgstr "เลือกปริมาณการเปลี่ยนแปลง แล้วลองอีกครั้ง"
 
@@ -2154,6 +2227,9 @@ msgstr "เลือกโมเดล AI ที่ต้องการ: Claude
 
 msgid "Choose your sites"
 msgstr "เลือกเว็บไซต์ของคุณ"
+
+msgid "Choosing sites for each folder"
+msgstr "เลือกเว็บไซต์สำหรับแต่ละโฟลเดอร์"
 
 msgid "Classifier filter scope"
 msgstr "ขอบเขตตัวกรองตัวจำแนก"
@@ -3392,6 +3468,9 @@ msgstr "ค้นหาเพื่อน"
 msgid "Find your unique NewsBlur email address in the Email Newsletters dialog"
 msgstr "ค้นหาที่อยู่อีเมล NewsBlur เฉพาะของคุณได้ในหน้าต่างจดหมายข่าวทางอีเมล"
 
+msgid "Finding sites to add"
+msgstr "กำลังค้นหาเว็บไซต์เพื่อเพิ่ม"
+
 msgid "Fine-tune voice"
 msgstr "ปรับแต่งเสียง"
 
@@ -4517,6 +4596,10 @@ msgstr "ดำเนินการด้วยตนเองโดยกด %(
 msgid "Manually or by clicking in the story"
 msgstr "ด้วยตนเองหรือโดยการคลิกในบทความ"
 
+msgctxt "how many new sites to suggest for each folder: the most"
+msgid "Many"
+msgstr "หลายเว็บไซต์"
+
 msgid ""
 "Many feeds only include a summary. Text view extracts the full story from the original website and displays"
 " it right in NewsBlur, with clean formatting and no clutter."
@@ -4934,6 +5017,9 @@ msgstr "รหัสผ่านใหม่"
 
 msgid "New posts from feeds you recently read"
 msgstr "โพสต์ใหม่จากฟีดที่คุณเพิ่งอ่าน"
+
+msgid "New sites that fit your folders"
+msgstr "เว็บไซต์ใหม่ที่เหมาะกับโฟลเดอร์ของคุณ"
 
 msgid "New stories"
 msgstr "บทความใหม่"
@@ -7079,11 +7165,23 @@ msgstr "เว็บไซต์ที่คุณสมัครรับข้
 msgid "Sketching folders"
 msgstr "กำลังร่างโครงสร้างโฟลเดอร์"
 
+msgctxt "a choice for every suggested new site at once: leave them out"
+msgid "Skip"
+msgstr "ข้าม"
+
 msgid "Skip Back"
 msgstr "ย้อนกลับ"
 
 msgid "Skip Forward"
 msgstr "ข้ามไปข้างหน้า"
+
+#, python-format
+msgid "Skip this %(count)s site"
+msgid_plural "Skip these %(count)s sites"
+msgstr[0] "ข้ามเว็บไซต์นี้ %(count)s แห่ง"
+
+msgid "Skip this site"
+msgstr "ข้ามเว็บไซต์นี้"
 
 msgid "Skip this step "
 msgstr "ข้ามขั้นตอนนี้ "
@@ -7114,6 +7212,10 @@ msgstr "การเชื่อมต่อทางสังคม"
 
 msgid "Social features"
 msgstr "ฟีเจอร์โซเชียล"
+
+msgctxt "how many new sites to suggest for each folder: a middling number"
+msgid "Some"
+msgstr "บางส่วน"
 
 msgid "Something went wrong while making the proposal. Please try again."
 msgstr "เกิดข้อผิดพลาดขณะสร้างข้อเสนอ โปรดลองอีกครั้ง"
@@ -7547,6 +7649,11 @@ msgstr "สมัครรับ subreddit เป็นฟีด RSS"
 msgid "Subscribed"
 msgstr "สมัครรับข้อมูลแล้ว"
 
+#, python-format
+msgid "Subscribed to %(count)s new site"
+msgid_plural "Subscribed to %(count)s new sites"
+msgstr[0] "สมัครรับข้อมูลเว็บไซต์ใหม่ %(count)s แห่งแล้ว"
+
 msgid "Subscribed with errors"
 msgstr "สมัครรับข้อมูลแล้ว แต่มีข้อผิดพลาด"
 
@@ -7565,8 +7672,25 @@ msgstr "กำลังสมัครรับ..."
 msgid "Subscription tiers"
 msgstr "ระดับการสมัครสมาชิก"
 
+msgctxt "a filter of the review: the new sites suggested for the reader's folders"
+msgid "Suggested"
+msgstr "แนะนำแล้ว"
+
+msgctxt "a mark on a site the AI suggested adding, in the preview of the folders after applying"
+msgid "Suggested"
+msgstr "แนะนำแล้ว"
+
+#, python-format
+msgctxt "a short heading over the new sites suggested for a folder, then how many there are"
+msgid "Suggested %(count)s"
+msgid_plural "Suggested %(count)s"
+msgstr[0] "แนะนำแล้ว %(count)s"
+
 msgid "Suggested questions"
 msgstr "คำถามที่แนะนำ"
+
+msgid "Suggested sites"
+msgstr "เว็บไซต์ที่แนะนำ"
 
 msgid "Summarize"
 msgstr "สรุป"
@@ -8977,6 +9101,9 @@ msgstr "เมื่อวานนี้ %(time)s"
 msgid "You"
 msgstr "คุณ"
 
+msgid "You already follow this site."
+msgstr "คุณติดตามเว็บไซต์นี้อยู่แล้ว"
+
 #, python-format
 msgid "You are followed by %(count)s person"
 msgid_plural "You are followed by %(count)s people"
@@ -9087,6 +9214,11 @@ msgstr "คุณต้องเข้าสู่ระบบก่อนจึ
 
 msgid "You need to be logged in to share a story."
 msgstr "คุณต้องเข้าสู่ระบบก่อนจึงจะแชร์บทความได้"
+
+#, python-format
+msgid "You subscribe to %(count)s new site"
+msgid_plural "You subscribe to %(count)s new sites"
+msgstr[0] "คุณสมัครรับข้อมูลเว็บไซต์ใหม่ %(count)s แห่ง"
 
 #, python-format
 msgid "You unsubscribe from %(count)s dead site"
@@ -9222,6 +9354,14 @@ msgstr "บันทึกโฟลเดอร์ที่ล็อกไว้
 
 msgid "Your name"
 msgstr "ชื่อของคุณ"
+
+msgid "Your plan has no room for more sites, so these won't be added."
+msgstr "แพ็กเกจของคุณไม่มีพื้นที่สำหรับเพิ่มเว็บไซต์ จึงจะไม่เพิ่มเว็บไซต์เหล่านี้"
+
+#, python-format
+msgid "Your plan has room for %(count)s more site."
+msgid_plural "Your plan has room for %(count)s more sites."
+msgstr[0] "แพ็กเกจของคุณเพิ่มเว็บไซต์ได้อีก %(count)s แห่ง"
 
 msgid "Your premium account is paid until:"
 msgstr "บัญชี Premium ของคุณชำระเงินไว้จนถึง:"

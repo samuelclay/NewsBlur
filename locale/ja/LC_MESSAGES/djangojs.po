@@ -393,6 +393,11 @@ msgid_plural "%(count)s pages"
 msgstr[0] "%(count)sページ"
 
 #, python-format
+msgid "%(count)s per folder"
+msgid_plural "%(count)s per folder"
+msgstr[0] "フォルダーごとに%(count)s件"
+
+#, python-format
 msgid "%(count)s podcast"
 msgid_plural "%(count)s podcasts"
 msgstr[0] "%(count)s件のポッドキャスト"
@@ -413,6 +418,12 @@ msgid_plural "%(count)s selected"
 msgstr[0] "%(count)s件を選択中"
 
 #, python-format
+msgctxt "how many suggested sites are currently chosen to be added, a short status shown before anything is applied"
+msgid "%(count)s set to add"
+msgid_plural "%(count)s set to add"
+msgstr[0] "%(count)s件を追加に設定"
+
+#, python-format
 msgctxt "how many sites are currently chosen to be kept, a short status shown before anything is applied"
 msgid "%(count)s set to keep"
 msgid_plural "%(count)s set to keep"
@@ -423,6 +434,14 @@ msgctxt "how many sites are currently chosen to be muted, a short status shown b
 msgid "%(count)s set to mute"
 msgid_plural "%(count)s set to mute"
 msgstr[0] "ミュートに設定：%(count)s"
+
+#, python-format
+msgctxt ""
+"how many suggested sites are currently chosen to be left out, a short status shown before anything is "
+"applied"
+msgid "%(count)s set to skip"
+msgid_plural "%(count)s set to skip"
+msgstr[0] "%(count)s件をスキップに設定"
 
 #, python-format
 msgctxt "how many sites are currently chosen to be unsubscribed from, a short status shown before anything is applied"
@@ -496,6 +515,11 @@ msgid_plural "%(count)s stories"
 msgstr[0] "%(count)s 件の記事"
 
 #, python-format
+msgid "%(count)s story a month"
+msgid_plural "%(count)s stories a month"
+msgstr[0] "月に%(count)s件の記事"
+
+#, python-format
 msgid "%(count)s story has been deleted."
 msgid_plural "%(count)s stories have been deleted."
 msgstr[0] "%(count)s件の記事を削除しました。"
@@ -543,6 +567,36 @@ msgstr[0] "%(count)s人の購読者"
 #, python-format
 msgid "%(count)s subscribers"
 msgstr "%(count)s人の購読者"
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because it can no longer be subscribed to."
+msgid_plural "%(count)s suggested sites weren't added because they can no longer be subscribed to."
+msgstr[0] "購読できなくなったため、提案された%(count)s件のサイトは追加されませんでした。"
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because its folder is gone."
+msgid_plural "%(count)s suggested sites weren't added because their folders are gone."
+msgstr[0] "フォルダーが存在しないため、提案された%(count)s件のサイトは追加されませんでした。"
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because its folder is locked."
+msgid_plural "%(count)s suggested sites weren't added because their folders are locked."
+msgstr[0] "フォルダーがロックされているため、提案された%(count)s件のサイトは追加されませんでした。"
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because you already follow it."
+msgid_plural "%(count)s suggested sites weren't added because you already follow them."
+msgstr[0] "すでにフォローしているため、提案された%(count)s件のサイトは追加されませんでした。"
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because your plan has no room for more sites."
+msgid_plural "%(count)s suggested sites weren't added because your plan has no room for more sites."
+msgstr[0] "プランの上限に達しているため、提案された%(count)s件のサイトは追加されませんでした。"
+
+#, python-format
+msgid "%(count)s suggested site will be left out."
+msgid_plural "%(count)s suggested sites will be left out."
+msgstr[0] "%(count)s件の提案サイトが除外されます。"
 
 #, python-format
 msgid "%(count)s video"
@@ -1132,6 +1186,10 @@ msgstr "共有した記事のBlurblog"
 msgid "A clearer, closer sound"
 msgstr "より明瞭で近くに感じる音声"
 
+msgctxt "how many new sites to suggest for each folder: the fewest"
+msgid "A few"
+msgstr "少なめ"
+
 msgid "A folder"
 msgstr "フォルダー"
 
@@ -1241,6 +1299,10 @@ msgstr "アクティビティ"
 msgid "Add"
 msgstr "追加"
 
+msgctxt "a choice for every suggested new site at once: subscribe to them"
+msgid "Add"
+msgstr "追加"
+
 #, python-format
 msgid "Add %(count)s story tag"
 msgid_plural "Add %(count)s story tags"
@@ -1307,6 +1369,14 @@ msgstr "記事一覧を追加"
 #, python-format
 msgid "Add the folder %(folder)s"
 msgstr "フォルダー%(folder)sを追加"
+
+#, python-format
+msgid "Add this %(count)s site"
+msgid_plural "Add these %(count)s sites"
+msgstr[0] "この%(count)s件のサイトを追加"
+
+msgid "Add this site"
+msgstr "このサイトを追加"
 
 msgid "Add to Chrome"
 msgstr "Chromeに追加"
@@ -2104,6 +2174,9 @@ msgstr "カテゴリーを選択"
 msgid "Choose how many days back"
 msgstr "何日前までさかのぼるか選択"
 
+msgid "Choose how many new sites to look for, then try again."
+msgstr "探す新しいサイトの数を選択して、もう一度お試しください。"
+
 msgid "Choose how much to change, then try again."
 msgstr "変更の程度を選んで、もう一度お試しください。"
 
@@ -2136,6 +2209,9 @@ msgstr "お好みのAIモデルを選択：Claude、GPT、Gemini、またはGrok
 
 msgid "Choose your sites"
 msgstr "サイトを選択"
+
+msgid "Choosing sites for each folder"
+msgstr "フォルダーごとのサイトを選択"
 
 msgid "Classifier filter scope"
 msgstr "分類フィルターの適用範囲"
@@ -3360,6 +3436,9 @@ msgstr "友達を探す"
 msgid "Find your unique NewsBlur email address in the Email Newsletters dialog"
 msgstr "「メールニュースレター」ダイアログで、あなた専用のNewsBlurメールアドレスを確認できます"
 
+msgid "Finding sites to add"
+msgstr "追加するサイトを検索中"
+
 msgid "Fine-tune voice"
 msgstr "音声を微調整"
 
@@ -4473,6 +4552,10 @@ msgstr "手動で、%(first_key)sまたは%(second_key)sを押したとき"
 msgid "Manually or by clicking in the story"
 msgstr "手動、または記事内をクリックしたとき"
 
+msgctxt "how many new sites to suggest for each folder: the most"
+msgid "Many"
+msgstr "多め"
+
 msgid ""
 "Many feeds only include a summary. Text view extracts the full story from the original website and displays"
 " it right in NewsBlur, with clean formatting and no clutter."
@@ -4886,6 +4969,9 @@ msgstr "新しいパスワード"
 
 msgid "New posts from feeds you recently read"
 msgstr "最近読んだフィードの新着記事"
+
+msgid "New sites that fit your folders"
+msgstr "フォルダーに合う新しいサイト"
 
 msgid "New stories"
 msgstr "新着記事"
@@ -7017,11 +7103,23 @@ msgstr "その後に購読したサイトはそのまま残ります。"
 msgid "Sketching folders"
 msgstr "フォルダーを作成中"
 
+msgctxt "a choice for every suggested new site at once: leave them out"
+msgid "Skip"
+msgstr "スキップ"
+
 msgid "Skip Back"
 msgstr "前へスキップ"
 
 msgid "Skip Forward"
 msgstr "早送り"
+
+#, python-format
+msgid "Skip this %(count)s site"
+msgid_plural "Skip these %(count)s sites"
+msgstr[0] "この%(count)s件のサイトをスキップ"
+
+msgid "Skip this site"
+msgstr "このサイトをスキップ"
 
 msgid "Skip this step "
 msgstr "この手順をスキップ"
@@ -7052,6 +7150,10 @@ msgstr "ソーシャル接続"
 
 msgid "Social features"
 msgstr "ソーシャル機能"
+
+msgctxt "how many new sites to suggest for each folder: a middling number"
+msgid "Some"
+msgstr "普通"
 
 msgid "Something went wrong while making the proposal. Please try again."
 msgstr "提案の作成中に問題が発生しました。もう一度お試しください。"
@@ -7485,6 +7587,11 @@ msgstr "サブレディットをRSSフィードとして登録できます。"
 msgid "Subscribed"
 msgstr "購読中"
 
+#, python-format
+msgid "Subscribed to %(count)s new site"
+msgid_plural "Subscribed to %(count)s new sites"
+msgstr[0] "新しいサイトを%(count)s件購読しました"
+
 msgid "Subscribed with errors"
 msgstr "購読しました（エラーあり）"
 
@@ -7503,8 +7610,25 @@ msgstr "購読中..."
 msgid "Subscription tiers"
 msgstr "購読プラン"
 
+msgctxt "a filter of the review: the new sites suggested for the reader's folders"
+msgid "Suggested"
+msgstr "提案されたサイト"
+
+msgctxt "a mark on a site the AI suggested adding, in the preview of the folders after applying"
+msgid "Suggested"
+msgstr "提案"
+
+#, python-format
+msgctxt "a short heading over the new sites suggested for a folder, then how many there are"
+msgid "Suggested %(count)s"
+msgid_plural "Suggested %(count)s"
+msgstr[0] "提案されたサイト %(count)s件"
+
 msgid "Suggested questions"
 msgstr "質問の候補"
+
+msgid "Suggested sites"
+msgstr "提案されたサイト"
 
 msgid "Summarize"
 msgstr "要約"
@@ -8881,6 +9005,9 @@ msgstr "昨日、%(time)s"
 msgid "You"
 msgstr "あなた"
 
+msgid "You already follow this site."
+msgstr "このサイトはすでにフォローしています。"
+
 #, python-format
 msgid "You are followed by %(count)s person"
 msgid_plural "You are followed by %(count)s people"
@@ -8991,6 +9118,11 @@ msgstr "コメントに返信するにはログインが必要です。"
 
 msgid "You need to be logged in to share a story."
 msgstr "記事を共有するにはログインが必要です。"
+
+#, python-format
+msgid "You subscribe to %(count)s new site"
+msgid_plural "You subscribe to %(count)s new sites"
+msgstr[0] "新しいサイト%(count)s件を購読"
 
 #, python-format
 msgid "You unsubscribe from %(count)s dead site"
@@ -9124,6 +9256,14 @@ msgstr "ロックされたフォルダーを保存できませんでした。も
 
 msgid "Your name"
 msgstr "名前"
+
+msgid "Your plan has no room for more sites, so these won't be added."
+msgstr "プランの上限に達しているため、これらのサイトは追加されません。"
+
+#, python-format
+msgid "Your plan has room for %(count)s more site."
+msgid_plural "Your plan has room for %(count)s more sites."
+msgstr[0] "あと%(count)s件のサイトを追加できます。"
 
 msgid "Your premium account is paid until:"
 msgstr "プレミアムアカウントの支払い済み期間："

@@ -2501,6 +2501,12 @@ body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-revie
     order: -2;
 }
 
+/* mobile.css: the Suggested sites module (reader_organizer_ai.js make_suggest_module) follows Dead
+   sites there, its title with it. */
+body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-review-side > .NB-organizer-ai-suggest-title {
+    order: -2;
+}
+
 /* mobile.css: the filters (reader_organizer_ai.js make_review_filters) come last of these, just over
    the view switch and the list they filter. */
 body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-review-side > :is(.NB-organizer-ai-filters-title, .NB-organizer-ai-filters) {

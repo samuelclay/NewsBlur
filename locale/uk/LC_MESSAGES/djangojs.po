@@ -490,6 +490,13 @@ msgstr[1] "%(count)s сторінки"
 msgstr[2] "%(count)s сторінок"
 
 #, python-format
+msgid "%(count)s per folder"
+msgid_plural "%(count)s per folder"
+msgstr[0] "%(count)s на папку"
+msgstr[1] "%(count)s на папку"
+msgstr[2] "%(count)s на папку"
+
+#, python-format
 msgid "%(count)s podcast"
 msgid_plural "%(count)s podcasts"
 msgstr[0] "%(count)s подкаст"
@@ -518,6 +525,14 @@ msgstr[1] "Вибрано %(count)s"
 msgstr[2] "Вибрано %(count)s"
 
 #, python-format
+msgctxt "how many suggested sites are currently chosen to be added, a short status shown before anything is applied"
+msgid "%(count)s set to add"
+msgid_plural "%(count)s set to add"
+msgstr[0] "%(count)s вибрано для додавання"
+msgstr[1] "%(count)s вибрано для додавання"
+msgstr[2] "%(count)s вибрано для додавання"
+
+#, python-format
 msgctxt "how many sites are currently chosen to be kept, a short status shown before anything is applied"
 msgid "%(count)s set to keep"
 msgid_plural "%(count)s set to keep"
@@ -532,6 +547,16 @@ msgid_plural "%(count)s set to mute"
 msgstr[0] "%(count)s сайт позначено для вимкнення"
 msgstr[1] "%(count)s сайти позначено для вимкнення"
 msgstr[2] "%(count)s сайтів позначено для вимкнення"
+
+#, python-format
+msgctxt ""
+"how many suggested sites are currently chosen to be left out, a short status shown before anything is "
+"applied"
+msgid "%(count)s set to skip"
+msgid_plural "%(count)s set to skip"
+msgstr[0] "%(count)s вибрано для пропуску"
+msgstr[1] "%(count)s вибрано для пропуску"
+msgstr[2] "%(count)s вибрано для пропуску"
 
 #, python-format
 msgctxt "how many sites are currently chosen to be unsubscribed from, a short status shown before anything is applied"
@@ -633,6 +658,13 @@ msgstr[1] "%(count)s статті"
 msgstr[2] "%(count)s статей"
 
 #, python-format
+msgid "%(count)s story a month"
+msgid_plural "%(count)s stories a month"
+msgstr[0] "%(count)s стаття на місяць"
+msgstr[1] "%(count)s статті на місяць"
+msgstr[2] "%(count)s статей на місяць"
+
+#, python-format
 msgid "%(count)s story has been deleted."
 msgid_plural "%(count)s stories have been deleted."
 msgstr[0] "Видалено %(count)s статтю."
@@ -698,6 +730,48 @@ msgstr[2] "%(count)s підписників"
 #, python-format
 msgid "%(count)s subscribers"
 msgstr "Підписників: %(count)s"
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because it can no longer be subscribed to."
+msgid_plural "%(count)s suggested sites weren't added because they can no longer be subscribed to."
+msgstr[0] "%(count)s запропонований сайт не додано, бо на нього більше не можна підписатися."
+msgstr[1] "%(count)s запропоновані сайти не додано, бо на них більше не можна підписатися."
+msgstr[2] "%(count)s запропонованих сайтів не додано, бо на них більше не можна підписатися."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because its folder is gone."
+msgid_plural "%(count)s suggested sites weren't added because their folders are gone."
+msgstr[0] "%(count)s рекомендований сайт не додано, оскільки його папки більше не існує."
+msgstr[1] "%(count)s рекомендовані сайти не додано, оскільки їхніх папок більше не існує."
+msgstr[2] "%(count)s рекомендованих сайтів не додано, оскільки їхніх папок більше не існує."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because its folder is locked."
+msgid_plural "%(count)s suggested sites weren't added because their folders are locked."
+msgstr[0] "%(count)s рекомендований сайт не додано, оскільки його папку заблоковано."
+msgstr[1] "%(count)s рекомендовані сайти не додано, оскільки їхні папки заблоковано."
+msgstr[2] "%(count)s рекомендованих сайтів не додано, оскільки їхні папки заблоковано."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because you already follow it."
+msgid_plural "%(count)s suggested sites weren't added because you already follow them."
+msgstr[0] "%(count)s рекомендований сайт не додано, оскільки ви вже стежите за ним."
+msgstr[1] "%(count)s рекомендовані сайти не додано, оскільки ви вже стежите за ними."
+msgstr[2] "%(count)s рекомендованих сайтів не додано, оскільки ви вже стежите за ними."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because your plan has no room for more sites."
+msgid_plural "%(count)s suggested sites weren't added because your plan has no room for more sites."
+msgstr[0] "%(count)s рекомендований сайт не додано, оскільки у вашому тарифному плані немає місця для нових сайтів."
+msgstr[1] "%(count)s рекомендовані сайти не додано, оскільки у вашому тарифному плані немає місця для нових сайтів."
+msgstr[2] "%(count)s рекомендованих сайтів не додано, оскільки у вашому тарифному плані немає місця для нових сайтів."
+
+#, python-format
+msgid "%(count)s suggested site will be left out."
+msgid_plural "%(count)s suggested sites will be left out."
+msgstr[0] "%(count)s рекомендований сайт не буде враховано."
+msgstr[1] "%(count)s рекомендовані сайти не буде враховано."
+msgstr[2] "%(count)s рекомендованих сайтів не буде враховано."
 
 #, python-format
 msgid "%(count)s video"
@@ -1331,6 +1405,10 @@ msgstr "Blurblog із поширеними статтями"
 msgid "A clearer, closer sound"
 msgstr "Чіткіше й ближче звучання"
 
+msgctxt "how many new sites to suggest for each folder: the fewest"
+msgid "A few"
+msgstr "Кілька"
+
 msgid "A folder"
 msgstr "Папка"
 
@@ -1440,6 +1518,10 @@ msgstr "Активність"
 msgid "Add"
 msgstr "Додати"
 
+msgctxt "a choice for every suggested new site at once: subscribe to them"
+msgid "Add"
+msgstr "Додати"
+
 #, python-format
 msgid "Add %(count)s story tag"
 msgid_plural "Add %(count)s story tags"
@@ -1510,6 +1592,16 @@ msgstr "Додати список статей"
 #, python-format
 msgid "Add the folder %(folder)s"
 msgstr "Додати папку %(folder)s"
+
+#, python-format
+msgid "Add this %(count)s site"
+msgid_plural "Add these %(count)s sites"
+msgstr[0] "Додати цей сайт %(count)s"
+msgstr[1] "Додати ці %(count)s сайти"
+msgstr[2] "Додати ці %(count)s сайтів"
+
+msgid "Add this site"
+msgstr "Додати цей сайт"
 
 msgid "Add to Chrome"
 msgstr "Додати в Chrome"
@@ -2357,6 +2449,9 @@ msgstr "Виберіть категорії"
 msgid "Choose how many days back"
 msgstr "Виберіть, на скільки днів назад"
 
+msgid "Choose how many new sites to look for, then try again."
+msgstr "Виберіть, скільки нових сайтів шукати, а потім спробуйте ще раз."
+
 msgid "Choose how much to change, then try again."
 msgstr "Виберіть масштаб змін і спробуйте ще раз."
 
@@ -2389,6 +2484,9 @@ msgstr "Оберіть бажану модель ШІ: Claude, GPT, Gemini аб�
 
 msgid "Choose your sites"
 msgstr "Виберіть сайти"
+
+msgid "Choosing sites for each folder"
+msgstr "Вибір сайтів для кожної папки"
 
 msgid "Classifier filter scope"
 msgstr "Область дії фільтра класифікатора"
@@ -3648,6 +3746,9 @@ msgstr "Знайти друзів"
 msgid "Find your unique NewsBlur email address in the Email Newsletters dialog"
 msgstr "Знайдіть свою унікальну адресу NewsBlur у вікні «Поштові розсилки»."
 
+msgid "Finding sites to add"
+msgstr "Пошук сайтів для додавання"
+
 msgid "Fine-tune voice"
 msgstr "Налаштувати голос"
 
@@ -4795,6 +4896,10 @@ msgstr "Вручну, натиснувши %(first_key)s або %(second_key)s"
 msgid "Manually or by clicking in the story"
 msgstr "Вручну або клацнувши статтю"
 
+msgctxt "how many new sites to suggest for each folder: the most"
+msgid "Many"
+msgstr "Багато"
+
 msgid ""
 "Many feeds only include a summary. Text view extracts the full story from the original website and displays"
 " it right in NewsBlur, with clean formatting and no clutter."
@@ -5232,6 +5337,9 @@ msgstr "Новий пароль"
 
 msgid "New posts from feeds you recently read"
 msgstr "Нові статті зі стрічок, які ви нещодавно читали"
+
+msgid "New sites that fit your folders"
+msgstr "Нові сайти, що відповідають вашим папкам"
 
 msgid "New stories"
 msgstr "Нові статті"
@@ -7443,11 +7551,25 @@ msgstr "Сайти, на які ви підписалися відтоді, за
 msgid "Sketching folders"
 msgstr "Створення ескізу папок"
 
+msgctxt "a choice for every suggested new site at once: leave them out"
+msgid "Skip"
+msgstr "Пропустити"
+
 msgid "Skip Back"
 msgstr "Перемотування назад"
 
 msgid "Skip Forward"
 msgstr "Перемотування вперед"
+
+#, python-format
+msgid "Skip this %(count)s site"
+msgid_plural "Skip these %(count)s sites"
+msgstr[0] "Пропустити цей %(count)s сайт"
+msgstr[1] "Пропустити ці %(count)s сайти"
+msgstr[2] "Пропустити ці %(count)s сайтів"
+
+msgid "Skip this site"
+msgstr "Пропустити цей сайт"
 
 msgid "Skip this step "
 msgstr "Пропустити цей крок "
@@ -7478,6 +7600,10 @@ msgstr "Соціальні зв’язки"
 
 msgid "Social features"
 msgstr "Соціальні функції"
+
+msgctxt "how many new sites to suggest for each folder: a middling number"
+msgid "Some"
+msgstr "Деякі"
 
 msgid "Something went wrong while making the proposal. Please try again."
 msgstr "Під час створення пропозиції сталася помилка. Спробуйте ще раз."
@@ -7925,6 +8051,13 @@ msgstr "Підпишіться на сабреддіти як на RSS-стрі�
 msgid "Subscribed"
 msgstr "Ви підписані"
 
+#, python-format
+msgid "Subscribed to %(count)s new site"
+msgid_plural "Subscribed to %(count)s new sites"
+msgstr[0] "Ви підписалися на %(count)s новий сайт"
+msgstr[1] "Ви підписалися на %(count)s нові сайти"
+msgstr[2] "Ви підписалися на %(count)s нових сайтів"
+
 msgid "Subscribed with errors"
 msgstr "Підписано з помилками"
 
@@ -7943,8 +8076,27 @@ msgstr "Підписка..."
 msgid "Subscription tiers"
 msgstr "Рівні підписки"
 
+msgctxt "a filter of the review: the new sites suggested for the reader's folders"
+msgid "Suggested"
+msgstr "Рекомендовані"
+
+msgctxt "a mark on a site the AI suggested adding, in the preview of the folders after applying"
+msgid "Suggested"
+msgstr "Рекомендований"
+
+#, python-format
+msgctxt "a short heading over the new sites suggested for a folder, then how many there are"
+msgid "Suggested %(count)s"
+msgid_plural "Suggested %(count)s"
+msgstr[0] "Запропоновано %(count)s сайт"
+msgstr[1] "Запропоновано %(count)s сайти"
+msgstr[2] "Запропоновано %(count)s сайтів"
+
 msgid "Suggested questions"
 msgstr "Запропоновані запитання"
+
+msgid "Suggested sites"
+msgstr "Рекомендовані сайти"
 
 msgid "Summarize"
 msgstr "Підсумувати"
@@ -9412,6 +9564,9 @@ msgstr "Учора, %(time)s"
 msgid "You"
 msgstr "Ви"
 
+msgid "You already follow this site."
+msgstr "Ви вже стежите за цим сайтом."
+
 #, python-format
 msgid "You are followed by %(count)s person"
 msgid_plural "You are followed by %(count)s people"
@@ -9536,6 +9691,13 @@ msgstr "Щоб відповісти на коментар, потрібно ув
 
 msgid "You need to be logged in to share a story."
 msgstr "Щоб поширити статтю, потрібно увійти."
+
+#, python-format
+msgid "You subscribe to %(count)s new site"
+msgid_plural "You subscribe to %(count)s new sites"
+msgstr[0] "Ви підпишетеся на %(count)s новий сайт"
+msgstr[1] "Ви підпишетеся на %(count)s нові сайти"
+msgstr[2] "Ви підпишетеся на %(count)s нових сайтів"
 
 #, python-format
 msgid "You unsubscribe from %(count)s dead site"
@@ -9679,6 +9841,16 @@ msgstr "Не вдалося зберегти заблоковані папки. 
 
 msgid "Your name"
 msgstr "Ваше ім’я"
+
+msgid "Your plan has no room for more sites, so these won't be added."
+msgstr "У вашому тарифному плані немає місця для нових сайтів, тож ці сайти не буде додано."
+
+#, python-format
+msgid "Your plan has room for %(count)s more site."
+msgid_plural "Your plan has room for %(count)s more sites."
+msgstr[0] "У вашому тарифному плані є місце ще для %(count)s сайту."
+msgstr[1] "У вашому тарифному плані є місце ще для %(count)s сайтів."
+msgstr[2] "У вашому тарифному плані є місце ще для %(count)s сайтів."
 
 msgid "Your premium account is paid until:"
 msgstr "Ваш преміум-акаунт оплачено до:"

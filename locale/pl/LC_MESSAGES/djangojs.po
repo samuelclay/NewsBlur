@@ -491,6 +491,13 @@ msgstr[1] "%(count)s strony"
 msgstr[2] "%(count)s stron"
 
 #, python-format
+msgid "%(count)s per folder"
+msgid_plural "%(count)s per folder"
+msgstr[0] "%(count)s na folder"
+msgstr[1] "%(count)s na folder"
+msgstr[2] "%(count)s na folder"
+
+#, python-format
 msgid "%(count)s podcast"
 msgid_plural "%(count)s podcasts"
 msgstr[0] "%(count)s podcast"
@@ -519,6 +526,14 @@ msgstr[1] "Wybrano %(count)s"
 msgstr[2] "Wybrano %(count)s"
 
 #, python-format
+msgctxt "how many suggested sites are currently chosen to be added, a short status shown before anything is applied"
+msgid "%(count)s set to add"
+msgid_plural "%(count)s set to add"
+msgstr[0] "%(count)s wybrana do dodania"
+msgstr[1] "%(count)s wybrane do dodania"
+msgstr[2] "%(count)s wybranych do dodania"
+
+#, python-format
 msgctxt "how many sites are currently chosen to be kept, a short status shown before anything is applied"
 msgid "%(count)s set to keep"
 msgid_plural "%(count)s set to keep"
@@ -533,6 +548,16 @@ msgid_plural "%(count)s set to mute"
 msgstr[0] "%(count)s witryna do wyciszenia"
 msgstr[1] "%(count)s witryny do wyciszenia"
 msgstr[2] "%(count)s witryn do wyciszenia"
+
+#, python-format
+msgctxt ""
+"how many suggested sites are currently chosen to be left out, a short status shown before anything is "
+"applied"
+msgid "%(count)s set to skip"
+msgid_plural "%(count)s set to skip"
+msgstr[0] "%(count)s do pominięcia"
+msgstr[1] "%(count)s do pominięcia"
+msgstr[2] "%(count)s do pominięcia"
 
 #, python-format
 msgctxt "how many sites are currently chosen to be unsubscribed from, a short status shown before anything is applied"
@@ -634,6 +659,13 @@ msgstr[1] "%(count)s artykuły"
 msgstr[2] "%(count)s artykułów"
 
 #, python-format
+msgid "%(count)s story a month"
+msgid_plural "%(count)s stories a month"
+msgstr[0] "%(count)s artykuł miesięcznie"
+msgstr[1] "%(count)s artykuły miesięcznie"
+msgstr[2] "%(count)s artykułów miesięcznie"
+
+#, python-format
 msgid "%(count)s story has been deleted."
 msgid_plural "%(count)s stories have been deleted."
 msgstr[0] "Usunięto %(count)s artykuł."
@@ -699,6 +731,54 @@ msgstr[2] "%(count)s subskrybentów"
 #, python-format
 msgid "%(count)s subscribers"
 msgstr "%(count)s subskrybentów"
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because it can no longer be subscribed to."
+msgid_plural "%(count)s suggested sites weren't added because they can no longer be subscribed to."
+msgstr[0] "Nie dodano %(count)s sugerowanej witryny, ponieważ nie można już jej subskrybować."
+msgstr[1] "Nie dodano %(count)s sugerowanych witryn, ponieważ nie można już ich subskrybować."
+msgstr[2] "Nie dodano %(count)s sugerowanych witryn, ponieważ nie można już ich subskrybować."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because its folder is gone."
+msgid_plural "%(count)s suggested sites weren't added because their folders are gone."
+msgstr[0] "%(count)s proponowana witryna nie została dodana, ponieważ jej folder już nie istnieje."
+msgstr[1] "%(count)s proponowane witryny nie zostały dodane, ponieważ ich foldery już nie istnieją."
+msgstr[2] "%(count)s proponowanych witryn nie zostało dodanych, ponieważ ich foldery już nie istnieją."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because its folder is locked."
+msgid_plural "%(count)s suggested sites weren't added because their folders are locked."
+msgstr[0] "%(count)s proponowana witryna nie została dodana, ponieważ jej folder jest zablokowany."
+msgstr[1] "%(count)s proponowane witryny nie zostały dodane, ponieważ ich foldery są zablokowane."
+msgstr[2] "%(count)s proponowanych witryn nie zostało dodanych, ponieważ ich foldery są zablokowane."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because you already follow it."
+msgid_plural "%(count)s suggested sites weren't added because you already follow them."
+msgstr[0] "%(count)s proponowana witryna nie została dodana, ponieważ już ją obserwujesz."
+msgstr[1] "%(count)s proponowane witryny nie zostały dodane, ponieważ już je obserwujesz."
+msgstr[2] "%(count)s proponowanych witryn nie zostało dodanych, ponieważ już je obserwujesz."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because your plan has no room for more sites."
+msgid_plural "%(count)s suggested sites weren't added because your plan has no room for more sites."
+msgstr[0] ""
+"%(count)s proponowana witryna nie została dodana, ponieważ Twój plan nie pozwala na dodanie kolejnych "
+"witryn."
+msgstr[1] ""
+"%(count)s proponowane witryny nie zostały dodane, ponieważ Twój plan nie pozwala na dodanie kolejnych "
+"witryn."
+msgstr[2] ""
+"%(count)s proponowanych witryn nie zostało dodanych, ponieważ Twój plan nie pozwala na dodanie kolejnych "
+"witryn."
+
+#, python-format
+msgid "%(count)s suggested site will be left out."
+msgid_plural "%(count)s suggested sites will be left out."
+msgstr[0] "%(count)s proponowana witryna zostanie pominięta."
+msgstr[1] "%(count)s proponowane witryny zostaną pominięte."
+msgstr[2] "%(count)s proponowanych witryn zostanie pominiętych."
 
 #, python-format
 msgid "%(count)s video"
@@ -1328,6 +1408,10 @@ msgstr "Blurblog udostępnionych artykułów"
 msgid "A clearer, closer sound"
 msgstr "Czystszy, bardziej bezpośredni dźwięk"
 
+msgctxt "how many new sites to suggest for each folder: the fewest"
+msgid "A few"
+msgstr "Kilka"
+
 msgid "A folder"
 msgstr "Folder"
 
@@ -1439,6 +1523,10 @@ msgstr "Aktywności"
 msgid "Add"
 msgstr "Dodaj"
 
+msgctxt "a choice for every suggested new site at once: subscribe to them"
+msgid "Add"
+msgstr "Dodaj"
+
 #, python-format
 msgid "Add %(count)s story tag"
 msgid_plural "Add %(count)s story tags"
@@ -1507,6 +1595,16 @@ msgstr "Dodaj listę artykułów"
 #, python-format
 msgid "Add the folder %(folder)s"
 msgstr "Dodaj folder %(folder)s"
+
+#, python-format
+msgid "Add this %(count)s site"
+msgid_plural "Add these %(count)s sites"
+msgstr[0] "Dodaj tę witrynę (%(count)s)"
+msgstr[1] "Dodaj te %(count)s witryny"
+msgstr[2] "Dodaj tych %(count)s witryn"
+
+msgid "Add this site"
+msgstr "Dodaj tę witrynę"
 
 msgid "Add to Chrome"
 msgstr "Dodaj do Chrome"
@@ -2352,6 +2450,9 @@ msgstr "Wybierz kategorie"
 msgid "Choose how many days back"
 msgstr "Wybierz, ile dni wstecz"
 
+msgid "Choose how many new sites to look for, then try again."
+msgstr "Wybierz, ilu nowych witryn szukać, a następnie spróbuj ponownie."
+
 msgid "Choose how much to change, then try again."
 msgstr "Wybierz zakres zmian i spróbuj ponownie."
 
@@ -2384,6 +2485,9 @@ msgstr "Wybierz preferowany model AI: Claude, GPT, Gemini lub Grok"
 
 msgid "Choose your sites"
 msgstr "Wybierz swoje witryny"
+
+msgid "Choosing sites for each folder"
+msgstr "Wybieranie witryn dla każdego folderu"
 
 msgid "Classifier filter scope"
 msgstr "Zakres filtra klasyfikatora"
@@ -3651,6 +3755,9 @@ msgstr "Znajdź znajomych"
 msgid "Find your unique NewsBlur email address in the Email Newsletters dialog"
 msgstr "Znajdź swój unikalny adres e-mail NewsBlur w oknie dialogowym „Newslettery e-mailowe”"
 
+msgid "Finding sites to add"
+msgstr "Wyszukiwanie witryn do dodania"
+
 msgid "Fine-tune voice"
 msgstr "Dostosuj głos"
 
@@ -4803,6 +4910,10 @@ msgstr "Ręcznie, naciskając %(first_key)s lub %(second_key)s"
 msgid "Manually or by clicking in the story"
 msgstr "Ręcznie lub przez kliknięcie artykułu"
 
+msgctxt "how many new sites to suggest for each folder: the most"
+msgid "Many"
+msgstr "Wiele"
+
 msgid ""
 "Many feeds only include a summary. Text view extracts the full story from the original website and displays"
 " it right in NewsBlur, with clean formatting and no clutter."
@@ -5240,6 +5351,9 @@ msgstr "Nowe hasło"
 
 msgid "New posts from feeds you recently read"
 msgstr "Nowe wpisy z kanałów, które niedawno czytano"
+
+msgid "New sites that fit your folders"
+msgstr "Nowe witryny pasujące do Twoich folderów"
 
 msgid "New stories"
 msgstr "Nowe artykuły"
@@ -7463,11 +7577,25 @@ msgstr "Witryny, które od tego czasu zostały przez Ciebie objęte subskrypcją
 msgid "Sketching folders"
 msgstr "Tworzenie szkicu folderów"
 
+msgctxt "a choice for every suggested new site at once: leave them out"
+msgid "Skip"
+msgstr "Pomiń"
+
 msgid "Skip Back"
 msgstr "Przewiń do tyłu"
 
 msgid "Skip Forward"
 msgstr "Przeskocz do przodu"
+
+#, python-format
+msgid "Skip this %(count)s site"
+msgid_plural "Skip these %(count)s sites"
+msgstr[0] "Pomiń tę witrynę (%(count)s)"
+msgstr[1] "Pomiń te %(count)s witryny"
+msgstr[2] "Pomiń tych %(count)s witryn"
+
+msgid "Skip this site"
+msgstr "Pomiń tę witrynę"
 
 msgid "Skip this step "
 msgstr "Pomiń ten krok "
@@ -7498,6 +7626,10 @@ msgstr "Kontakty społecznościowe"
 
 msgid "Social features"
 msgstr "Funkcje społecznościowe"
+
+msgctxt "how many new sites to suggest for each folder: a middling number"
+msgid "Some"
+msgstr "Niektóre"
 
 msgid "Something went wrong while making the proposal. Please try again."
 msgstr "Podczas tworzenia propozycji wystąpił błąd. Spróbuj ponownie."
@@ -7945,6 +8077,13 @@ msgstr "Subskrybuj subreddity jako kanały RSS."
 msgid "Subscribed"
 msgstr "Subskrybujesz"
 
+#, python-format
+msgid "Subscribed to %(count)s new site"
+msgid_plural "Subscribed to %(count)s new sites"
+msgstr[0] "Subskrybujesz %(count)s nową witrynę"
+msgstr[1] "Subskrybujesz %(count)s nowe witryny"
+msgstr[2] "Subskrybujesz %(count)s nowych witryn"
+
 msgid "Subscribed with errors"
 msgstr "Subskrybowano z błędami"
 
@@ -7963,8 +8102,27 @@ msgstr "Subskrybowanie..."
 msgid "Subscription tiers"
 msgstr "Poziomy subskrypcji"
 
+msgctxt "a filter of the review: the new sites suggested for the reader's folders"
+msgid "Suggested"
+msgstr "Proponowane"
+
+msgctxt "a mark on a site the AI suggested adding, in the preview of the folders after applying"
+msgid "Suggested"
+msgstr "Proponowana"
+
+#, python-format
+msgctxt "a short heading over the new sites suggested for a folder, then how many there are"
+msgid "Suggested %(count)s"
+msgid_plural "Suggested %(count)s"
+msgstr[0] "Proponowane: %(count)s"
+msgstr[1] "Proponowane: %(count)s"
+msgstr[2] "Proponowane: %(count)s"
+
 msgid "Suggested questions"
 msgstr "Sugerowane pytania"
+
+msgid "Suggested sites"
+msgstr "Proponowane witryny"
 
 msgid "Summarize"
 msgstr "Podsumuj"
@@ -9441,6 +9599,9 @@ msgstr "Wczoraj, %(time)s"
 msgid "You"
 msgstr "Ty"
 
+msgid "You already follow this site."
+msgstr "Już obserwujesz tę witrynę."
+
 #, python-format
 msgid "You are followed by %(count)s person"
 msgid_plural "You are followed by %(count)s people"
@@ -9567,6 +9728,13 @@ msgstr "Zaloguj się, aby odpowiedzieć na komentarz."
 
 msgid "You need to be logged in to share a story."
 msgstr "Zaloguj się, aby udostępnić artykuł."
+
+#, python-format
+msgid "You subscribe to %(count)s new site"
+msgid_plural "You subscribe to %(count)s new sites"
+msgstr[0] "Subskrybujesz %(count)s nową witrynę"
+msgstr[1] "Subskrybujesz %(count)s nowe witryny"
+msgstr[2] "Subskrybujesz %(count)s nowych witryn"
 
 #, python-format
 msgid "You unsubscribe from %(count)s dead site"
@@ -9710,6 +9878,16 @@ msgstr "Nie udało się zapisać zablokowanych folderów. Spróbuj ponownie."
 
 msgid "Your name"
 msgstr "Twoje imię"
+
+msgid "Your plan has no room for more sites, so these won't be added."
+msgstr "Twój plan nie pozwala dodać więcej witryn, więc te nie zostaną dodane."
+
+#, python-format
+msgid "Your plan has room for %(count)s more site."
+msgid_plural "Your plan has room for %(count)s more sites."
+msgstr[0] "Twój plan pozwala dodać jeszcze %(count)s witrynę."
+msgstr[1] "Twój plan pozwala dodać jeszcze %(count)s witryny."
+msgstr[2] "Twój plan pozwala dodać jeszcze %(count)s witryn."
 
 msgid "Your premium account is paid until:"
 msgstr "Twoje konto premium jest opłacone do:"

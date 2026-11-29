@@ -393,6 +393,11 @@ msgid_plural "%(count)s pages"
 msgstr[0] "%(count)s 页"
 
 #, python-format
+msgid "%(count)s per folder"
+msgid_plural "%(count)s per folder"
+msgstr[0] "每个文件夹 %(count)s 个"
+
+#, python-format
 msgid "%(count)s podcast"
 msgid_plural "%(count)s podcasts"
 msgstr[0] "%(count)s 个播客"
@@ -413,6 +418,12 @@ msgid_plural "%(count)s selected"
 msgstr[0] "已选择 %(count)s 项"
 
 #, python-format
+msgctxt "how many suggested sites are currently chosen to be added, a short status shown before anything is applied"
+msgid "%(count)s set to add"
+msgid_plural "%(count)s set to add"
+msgstr[0] "%(count)s 个设为添加"
+
+#, python-format
 msgctxt "how many sites are currently chosen to be kept, a short status shown before anything is applied"
 msgid "%(count)s set to keep"
 msgid_plural "%(count)s set to keep"
@@ -423,6 +434,14 @@ msgctxt "how many sites are currently chosen to be muted, a short status shown b
 msgid "%(count)s set to mute"
 msgid_plural "%(count)s set to mute"
 msgstr[0] "%(count)s 个网站将被屏蔽"
+
+#, python-format
+msgctxt ""
+"how many suggested sites are currently chosen to be left out, a short status shown before anything is "
+"applied"
+msgid "%(count)s set to skip"
+msgid_plural "%(count)s set to skip"
+msgstr[0] "%(count)s 个设为跳过"
 
 #, python-format
 msgctxt "how many sites are currently chosen to be unsubscribed from, a short status shown before anything is applied"
@@ -496,6 +515,11 @@ msgid_plural "%(count)s stories"
 msgstr[0] "%(count)s 篇文章"
 
 #, python-format
+msgid "%(count)s story a month"
+msgid_plural "%(count)s stories a month"
+msgstr[0] "每月 %(count)s 篇文章"
+
+#, python-format
 msgid "%(count)s story has been deleted."
 msgid_plural "%(count)s stories have been deleted."
 msgstr[0] "已删除 %(count)s 篇文章。"
@@ -543,6 +567,36 @@ msgstr[0] "%(count)s 位订阅者"
 #, python-format
 msgid "%(count)s subscribers"
 msgstr "%(count)s 位订阅者"
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because it can no longer be subscribed to."
+msgid_plural "%(count)s suggested sites weren't added because they can no longer be subscribed to."
+msgstr[0] "由于该网站已无法订阅，因此未添加 %(count)s 个推荐网站。"
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because its folder is gone."
+msgid_plural "%(count)s suggested sites weren't added because their folders are gone."
+msgstr[0] "由于该文件夹已不存在，因此未添加 %(count)s 个推荐网站。"
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because its folder is locked."
+msgid_plural "%(count)s suggested sites weren't added because their folders are locked."
+msgstr[0] "由于该文件夹已锁定，因此未添加 %(count)s 个推荐网站。"
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because you already follow it."
+msgid_plural "%(count)s suggested sites weren't added because you already follow them."
+msgstr[0] "由于你已关注该网站，因此未添加 %(count)s 个推荐网站。"
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because your plan has no room for more sites."
+msgid_plural "%(count)s suggested sites weren't added because your plan has no room for more sites."
+msgstr[0] "由于你的套餐无法添加更多网站，因此未添加 %(count)s 个推荐网站。"
+
+#, python-format
+msgid "%(count)s suggested site will be left out."
+msgid_plural "%(count)s suggested sites will be left out."
+msgstr[0] "将跳过 %(count)s 个推荐网站。"
 
 #, python-format
 msgid "%(count)s video"
@@ -1132,6 +1186,10 @@ msgstr "由分享文章组成的 Blurblog"
 msgid "A clearer, closer sound"
 msgstr "声音更清晰、更贴近"
 
+msgctxt "how many new sites to suggest for each folder: the fewest"
+msgid "A few"
+msgstr "少量"
+
 msgid "A folder"
 msgstr "一个文件夹"
 
@@ -1241,6 +1299,10 @@ msgstr "动态"
 msgid "Add"
 msgstr "添加"
 
+msgctxt "a choice for every suggested new site at once: subscribe to them"
+msgid "Add"
+msgstr "添加"
+
 #, python-format
 msgid "Add %(count)s story tag"
 msgid_plural "Add %(count)s story tags"
@@ -1307,6 +1369,14 @@ msgstr "添加文章列表"
 #, python-format
 msgid "Add the folder %(folder)s"
 msgstr "添加文件夹 %(folder)s"
+
+#, python-format
+msgid "Add this %(count)s site"
+msgid_plural "Add these %(count)s sites"
+msgstr[0] "添加这 %(count)s 个网站"
+
+msgid "Add this site"
+msgstr "添加此网站"
 
 msgid "Add to Chrome"
 msgstr "添加到 Chrome"
@@ -2104,6 +2174,9 @@ msgstr "选择类别"
 msgid "Choose how many days back"
 msgstr "选择回溯天数"
 
+msgid "Choose how many new sites to look for, then try again."
+msgstr "选择要查找的新网站数量，然后重试。"
+
 msgid "Choose how much to change, then try again."
 msgstr "选择更改范围，然后重试。"
 
@@ -2136,6 +2209,9 @@ msgstr "选择你偏好的 AI 模型：Claude、GPT、Gemini 或 Grok"
 
 msgid "Choose your sites"
 msgstr "选择你的网站"
+
+msgid "Choosing sites for each folder"
+msgstr "为每个文件夹选择网站"
 
 msgid "Classifier filter scope"
 msgstr "分类器筛选范围"
@@ -3360,6 +3436,9 @@ msgstr "查找好友"
 msgid "Find your unique NewsBlur email address in the Email Newsletters dialog"
 msgstr "在“电子邮件简报”对话框中查找你的专属 NewsBlur 邮箱地址"
 
+msgid "Finding sites to add"
+msgstr "正在查找要添加的网站"
+
 msgid "Fine-tune voice"
 msgstr "微调语音"
 
@@ -4473,6 +4552,10 @@ msgstr "手动按下 %(first_key)s 或 %(second_key)s"
 msgid "Manually or by clicking in the story"
 msgstr "手动操作或点击文章时"
 
+msgctxt "how many new sites to suggest for each folder: the most"
+msgid "Many"
+msgstr "大量"
+
 msgid ""
 "Many feeds only include a summary. Text view extracts the full story from the original website and displays"
 " it right in NewsBlur, with clean formatting and no clutter."
@@ -4886,6 +4969,9 @@ msgstr "新密码"
 
 msgid "New posts from feeds you recently read"
 msgstr "你最近阅读过的订阅源有新文章"
+
+msgid "New sites that fit your folders"
+msgstr "适合你文件夹的新网站"
 
 msgid "New stories"
 msgstr "新文章"
@@ -7017,11 +7103,23 @@ msgstr "此后订阅的网站会保留。"
 msgid "Sketching folders"
 msgstr "拟定文件夹结构"
 
+msgctxt "a choice for every suggested new site at once: leave them out"
+msgid "Skip"
+msgstr "跳过"
+
 msgid "Skip Back"
 msgstr "后退"
 
 msgid "Skip Forward"
 msgstr "快进"
+
+#, python-format
+msgid "Skip this %(count)s site"
+msgid_plural "Skip these %(count)s sites"
+msgstr[0] "跳过这 %(count)s 个网站"
+
+msgid "Skip this site"
+msgstr "跳过此网站"
 
 msgid "Skip this step "
 msgstr "跳过此步骤 "
@@ -7052,6 +7150,10 @@ msgstr "社交关系"
 
 msgid "Social features"
 msgstr "社交功能"
+
+msgctxt "how many new sites to suggest for each folder: a middling number"
+msgid "Some"
+msgstr "适量"
 
 msgid "Something went wrong while making the proposal. Please try again."
 msgstr "生成整理建议时出错。请重试。"
@@ -7485,6 +7587,11 @@ msgstr "将 Reddit 子版块订阅为 RSS 订阅源。"
 msgid "Subscribed"
 msgstr "已订阅"
 
+#, python-format
+msgid "Subscribed to %(count)s new site"
+msgid_plural "Subscribed to %(count)s new sites"
+msgstr[0] "已订阅 %(count)s 个新网站"
+
 msgid "Subscribed with errors"
 msgstr "订阅成功，但存在错误"
 
@@ -7503,8 +7610,25 @@ msgstr "正在订阅…"
 msgid "Subscription tiers"
 msgstr "订阅等级"
 
+msgctxt "a filter of the review: the new sites suggested for the reader's folders"
+msgid "Suggested"
+msgstr "已推荐"
+
+msgctxt "a mark on a site the AI suggested adding, in the preview of the folders after applying"
+msgid "Suggested"
+msgstr "已推荐"
+
+#, python-format
+msgctxt "a short heading over the new sites suggested for a folder, then how many there are"
+msgid "Suggested %(count)s"
+msgid_plural "Suggested %(count)s"
+msgstr[0] "推荐了 %(count)s 个"
+
 msgid "Suggested questions"
 msgstr "建议问题"
+
+msgid "Suggested sites"
+msgstr "推荐的网站"
 
 msgid "Summarize"
 msgstr "生成摘要"
@@ -8879,6 +9003,9 @@ msgstr "昨天，%(time)s"
 msgid "You"
 msgstr "你"
 
+msgid "You already follow this site."
+msgstr "你已关注此网站。"
+
 #, python-format
 msgid "You are followed by %(count)s person"
 msgid_plural "You are followed by %(count)s people"
@@ -8989,6 +9116,11 @@ msgstr "你需要登录后才能回复评论。"
 
 msgid "You need to be logged in to share a story."
 msgstr "你需要登录后才能分享文章。"
+
+#, python-format
+msgid "You subscribe to %(count)s new site"
+msgid_plural "You subscribe to %(count)s new sites"
+msgstr[0] "将订阅 %(count)s 个新网站"
 
 #, python-format
 msgid "You unsubscribe from %(count)s dead site"
@@ -9122,6 +9254,14 @@ msgstr "无法保存你锁定的文件夹。请重试。"
 
 msgid "Your name"
 msgstr "你的姓名"
+
+msgid "Your plan has no room for more sites, so these won't be added."
+msgstr "你的套餐无法添加更多网站，因此不会添加这些网站。"
+
+#, python-format
+msgid "Your plan has room for %(count)s more site."
+msgid_plural "Your plan has room for %(count)s more sites."
+msgstr[0] "你的套餐还可以添加 %(count)s 个网站。"
 
 msgid "Your premium account is paid until:"
 msgstr "你的高级账户已付费至："

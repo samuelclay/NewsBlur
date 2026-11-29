@@ -443,6 +443,12 @@ msgstr[0] "%(count)s pagina"
 msgstr[1] "%(count)s pagina's"
 
 #, python-format
+msgid "%(count)s per folder"
+msgid_plural "%(count)s per folder"
+msgstr[0] "%(count)s per map"
+msgstr[1] "%(count)s per map"
+
+#, python-format
 msgid "%(count)s podcast"
 msgid_plural "%(count)s podcasts"
 msgstr[0] "%(count)s podcast"
@@ -467,6 +473,13 @@ msgstr[0] "%(count)s geselecteerd"
 msgstr[1] "%(count)s geselecteerd"
 
 #, python-format
+msgctxt "how many suggested sites are currently chosen to be added, a short status shown before anything is applied"
+msgid "%(count)s set to add"
+msgid_plural "%(count)s set to add"
+msgstr[0] "%(count)s ingesteld om toe te voegen"
+msgstr[1] "%(count)s ingesteld om toe te voegen"
+
+#, python-format
 msgctxt "how many sites are currently chosen to be kept, a short status shown before anything is applied"
 msgid "%(count)s set to keep"
 msgid_plural "%(count)s set to keep"
@@ -479,6 +492,15 @@ msgid "%(count)s set to mute"
 msgid_plural "%(count)s set to mute"
 msgstr[0] "%(count)s geselecteerd om te dempen"
 msgstr[1] "%(count)s geselecteerd om te dempen"
+
+#, python-format
+msgctxt ""
+"how many suggested sites are currently chosen to be left out, a short status shown before anything is "
+"applied"
+msgid "%(count)s set to skip"
+msgid_plural "%(count)s set to skip"
+msgstr[0] "%(count)s ingesteld om over te slaan"
+msgstr[1] "%(count)s ingesteld om over te slaan"
 
 #, python-format
 msgctxt "how many sites are currently chosen to be unsubscribed from, a short status shown before anything is applied"
@@ -566,6 +588,12 @@ msgstr[0] "%(count)s artikel"
 msgstr[1] "%(count)s artikelen"
 
 #, python-format
+msgid "%(count)s story a month"
+msgid_plural "%(count)s stories a month"
+msgstr[0] "%(count)s artikel per maand"
+msgstr[1] "%(count)s artikelen per maand"
+
+#, python-format
 msgid "%(count)s story has been deleted."
 msgid_plural "%(count)s stories have been deleted."
 msgstr[0] "%(count)s artikel is verwijderd."
@@ -622,6 +650,42 @@ msgstr[1] "%(count)s abonnees"
 #, python-format
 msgid "%(count)s subscribers"
 msgstr "%(count)s abonnees"
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because it can no longer be subscribed to."
+msgid_plural "%(count)s suggested sites weren't added because they can no longer be subscribed to."
+msgstr[0] "%(count)s voorgestelde site is niet toegevoegd omdat je je er niet meer op kunt abonneren."
+msgstr[1] "%(count)s voorgestelde sites zijn niet toegevoegd omdat je je er niet meer op kunt abonneren."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because its folder is gone."
+msgid_plural "%(count)s suggested sites weren't added because their folders are gone."
+msgstr[0] "%(count)s voorgestelde site is niet toegevoegd omdat de map ervan niet meer bestaat."
+msgstr[1] "%(count)s voorgestelde sites zijn niet toegevoegd omdat de mappen ervan niet meer bestaan."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because its folder is locked."
+msgid_plural "%(count)s suggested sites weren't added because their folders are locked."
+msgstr[0] "%(count)s voorgestelde site is niet toegevoegd omdat de map ervan vergrendeld is."
+msgstr[1] "%(count)s voorgestelde sites zijn niet toegevoegd omdat de mappen ervan vergrendeld zijn."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because you already follow it."
+msgid_plural "%(count)s suggested sites weren't added because you already follow them."
+msgstr[0] "%(count)s voorgestelde site is niet toegevoegd omdat je deze al volgt."
+msgstr[1] "%(count)s voorgestelde sites zijn niet toegevoegd omdat je deze al volgt."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because your plan has no room for more sites."
+msgid_plural "%(count)s suggested sites weren't added because your plan has no room for more sites."
+msgstr[0] "%(count)s voorgestelde site is niet toegevoegd omdat je abonnement geen ruimte biedt voor meer sites."
+msgstr[1] "%(count)s voorgestelde sites zijn niet toegevoegd omdat je abonnement geen ruimte biedt voor meer sites."
+
+#, python-format
+msgid "%(count)s suggested site will be left out."
+msgid_plural "%(count)s suggested sites will be left out."
+msgstr[0] "%(count)s voorgestelde site wordt overgeslagen."
+msgstr[1] "%(count)s voorgestelde sites worden overgeslagen."
 
 #, python-format
 msgid "%(count)s video"
@@ -1231,6 +1295,10 @@ msgstr "Een blurblog met gedeelde artikelen"
 msgid "A clearer, closer sound"
 msgstr "Een helderder, warmer geluid"
 
+msgctxt "how many new sites to suggest for each folder: the fewest"
+msgid "A few"
+msgstr "Een paar"
+
 msgid "A folder"
 msgstr "Een map"
 
@@ -1340,6 +1408,10 @@ msgstr "Activiteiten"
 msgid "Add"
 msgstr "Toevoegen"
 
+msgctxt "a choice for every suggested new site at once: subscribe to them"
+msgid "Add"
+msgstr "Toevoegen"
+
 #, python-format
 msgid "Add %(count)s story tag"
 msgid_plural "Add %(count)s story tags"
@@ -1407,6 +1479,15 @@ msgstr "Artikellijst toevoegen"
 #, python-format
 msgid "Add the folder %(folder)s"
 msgstr "De map %(folder)s toevoegen"
+
+#, python-format
+msgid "Add this %(count)s site"
+msgid_plural "Add these %(count)s sites"
+msgstr[0] "Deze %(count)s site toevoegen"
+msgstr[1] "Deze %(count)s sites toevoegen"
+
+msgid "Add this site"
+msgstr "Deze site toevoegen"
 
 msgid "Add to Chrome"
 msgstr "Toevoegen aan Chrome"
@@ -2238,6 +2319,9 @@ msgstr "Categorieën kiezen"
 msgid "Choose how many days back"
 msgstr "Kies hoeveel dagen terug"
 
+msgid "Choose how many new sites to look for, then try again."
+msgstr "Kies hoeveel nieuwe sites je wilt zoeken en probeer het opnieuw."
+
 msgid "Choose how much to change, then try again."
 msgstr "Kies hoeveel je wilt wijzigen en probeer het opnieuw."
 
@@ -2270,6 +2354,9 @@ msgstr "Kies je favoriete AI-model: Claude, GPT, Gemini of Grok"
 
 msgid "Choose your sites"
 msgstr "Kies je sites"
+
+msgid "Choosing sites for each folder"
+msgstr "Sites voor elke map kiezen"
 
 msgid "Classifier filter scope"
 msgstr "Filterbereik van de classifier"
@@ -3523,6 +3610,9 @@ msgstr "Vrienden zoeken"
 msgid "Find your unique NewsBlur email address in the Email Newsletters dialog"
 msgstr "Vind je unieke NewsBlur-e-mailadres in het venster E-mailnieuwsbrieven"
 
+msgid "Finding sites to add"
+msgstr "Sites zoeken om toe te voegen"
+
 msgid "Fine-tune voice"
 msgstr "Stem verfijnen"
 
@@ -4659,6 +4749,10 @@ msgstr "Handmatig door op %(first_key)s of %(second_key)s te drukken"
 msgid "Manually or by clicking in the story"
 msgstr "Handmatig of door op het artikel te klikken"
 
+msgctxt "how many new sites to suggest for each folder: the most"
+msgid "Many"
+msgstr "Veel"
+
 msgid ""
 "Many feeds only include a summary. Text view extracts the full story from the original website and displays"
 " it right in NewsBlur, with clean formatting and no clutter."
@@ -5087,6 +5181,9 @@ msgstr "Nieuw wachtwoord"
 
 msgid "New posts from feeds you recently read"
 msgstr "Nieuwe berichten uit feeds die je onlangs hebt gelezen"
+
+msgid "New sites that fit your folders"
+msgstr "Nieuwe sites die bij je mappen passen"
 
 msgid "New stories"
 msgstr "Nieuwe artikelen"
@@ -7280,11 +7377,24 @@ msgstr "Sites waarop je je sindsdien hebt geabonneerd, blijven staan."
 msgid "Sketching folders"
 msgstr "Mappen schetsen"
 
+msgctxt "a choice for every suggested new site at once: leave them out"
+msgid "Skip"
+msgstr "Overslaan"
+
 msgid "Skip Back"
 msgstr "Terugspoelen"
 
 msgid "Skip Forward"
 msgstr "Vooruitspoelen"
+
+#, python-format
+msgid "Skip this %(count)s site"
+msgid_plural "Skip these %(count)s sites"
+msgstr[0] "Deze %(count)s site overslaan"
+msgstr[1] "Deze %(count)s sites overslaan"
+
+msgid "Skip this site"
+msgstr "Deze site overslaan"
 
 msgid "Skip this step "
 msgstr "Deze stap overslaan "
@@ -7315,6 +7425,10 @@ msgstr "Sociale connecties"
 
 msgid "Social features"
 msgstr "Sociale functies"
+
+msgctxt "how many new sites to suggest for each folder: a middling number"
+msgid "Some"
+msgstr "Enkele"
 
 msgid "Something went wrong while making the proposal. Please try again."
 msgstr "Er is iets misgegaan bij het maken van het voorstel. Probeer het opnieuw."
@@ -7758,6 +7872,12 @@ msgstr "Abonneer je op subreddits als RSS-feeds."
 msgid "Subscribed"
 msgstr "Geabonneerd"
 
+#, python-format
+msgid "Subscribed to %(count)s new site"
+msgid_plural "Subscribed to %(count)s new sites"
+msgstr[0] "Geabonneerd op %(count)s nieuwe site"
+msgstr[1] "Geabonneerd op %(count)s nieuwe sites"
+
 msgid "Subscribed with errors"
 msgstr "Geabonneerd met fouten"
 
@@ -7776,8 +7896,26 @@ msgstr "Bezig met abonneren..."
 msgid "Subscription tiers"
 msgstr "Abonnementsniveaus"
 
+msgctxt "a filter of the review: the new sites suggested for the reader's folders"
+msgid "Suggested"
+msgstr "Voorgesteld"
+
+msgctxt "a mark on a site the AI suggested adding, in the preview of the folders after applying"
+msgid "Suggested"
+msgstr "Voorgesteld"
+
+#, python-format
+msgctxt "a short heading over the new sites suggested for a folder, then how many there are"
+msgid "Suggested %(count)s"
+msgid_plural "Suggested %(count)s"
+msgstr[0] "%(count)s voorgesteld"
+msgstr[1] "Voorgesteld: %(count)s"
+
 msgid "Suggested questions"
 msgstr "Voorgestelde vragen"
+
+msgid "Suggested sites"
+msgstr "Voorgestelde sites"
 
 msgid "Summarize"
 msgstr "Samenvatten"
@@ -9233,6 +9371,9 @@ msgstr "Gisteren, %(time)s"
 msgid "You"
 msgstr "Jij"
 
+msgid "You already follow this site."
+msgstr "Je volgt deze site al."
+
 #, python-format
 msgid "You are followed by %(count)s person"
 msgid_plural "You are followed by %(count)s people"
@@ -9351,6 +9492,12 @@ msgstr "Je moet ingelogd zijn om op een reactie te antwoorden."
 
 msgid "You need to be logged in to share a story."
 msgstr "Je moet ingelogd zijn om een artikel te delen."
+
+#, python-format
+msgid "You subscribe to %(count)s new site"
+msgid_plural "You subscribe to %(count)s new sites"
+msgstr[0] "Je abonneert je op %(count)s nieuwe site"
+msgstr[1] "Je abonneert je op %(count)s nieuwe sites"
 
 #, python-format
 msgid "You unsubscribe from %(count)s dead site"
@@ -9492,6 +9639,15 @@ msgstr "Je vergrendelde mappen konden niet worden opgeslagen. Probeer het opnieu
 
 msgid "Your name"
 msgstr "Je naam"
+
+msgid "Your plan has no room for more sites, so these won't be added."
+msgstr "Je abonnement biedt geen ruimte voor meer sites, dus deze worden niet toegevoegd."
+
+#, python-format
+msgid "Your plan has room for %(count)s more site."
+msgid_plural "Your plan has room for %(count)s more sites."
+msgstr[0] "Je abonnement biedt ruimte voor nog %(count)s site."
+msgstr[1] "Je abonnement biedt ruimte voor nog %(count)s sites."
 
 msgid "Your premium account is paid until:"
 msgstr "Je Premium-account is betaald tot:"

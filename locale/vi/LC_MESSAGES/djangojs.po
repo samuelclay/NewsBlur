@@ -393,6 +393,11 @@ msgid_plural "%(count)s pages"
 msgstr[0] "%(count)s trang"
 
 #, python-format
+msgid "%(count)s per folder"
+msgid_plural "%(count)s per folder"
+msgstr[0] "%(count)s cho mỗi thư mục"
+
+#, python-format
 msgid "%(count)s podcast"
 msgid_plural "%(count)s podcasts"
 msgstr[0] "%(count)s podcast"
@@ -413,6 +418,12 @@ msgid_plural "%(count)s selected"
 msgstr[0] "Đã chọn %(count)s"
 
 #, python-format
+msgctxt "how many suggested sites are currently chosen to be added, a short status shown before anything is applied"
+msgid "%(count)s set to add"
+msgid_plural "%(count)s set to add"
+msgstr[0] "Đã chọn thêm %(count)s"
+
+#, python-format
 msgctxt "how many sites are currently chosen to be kept, a short status shown before anything is applied"
 msgid "%(count)s set to keep"
 msgid_plural "%(count)s set to keep"
@@ -423,6 +434,14 @@ msgctxt "how many sites are currently chosen to be muted, a short status shown b
 msgid "%(count)s set to mute"
 msgid_plural "%(count)s set to mute"
 msgstr[0] "%(count)s được chọn để tắt tiếng"
+
+#, python-format
+msgctxt ""
+"how many suggested sites are currently chosen to be left out, a short status shown before anything is "
+"applied"
+msgid "%(count)s set to skip"
+msgid_plural "%(count)s set to skip"
+msgstr[0] "Đã chọn bỏ qua %(count)s"
 
 #, python-format
 msgctxt "how many sites are currently chosen to be unsubscribed from, a short status shown before anything is applied"
@@ -496,6 +515,11 @@ msgid_plural "%(count)s stories"
 msgstr[0] "%(count)s bài viết"
 
 #, python-format
+msgid "%(count)s story a month"
+msgid_plural "%(count)s stories a month"
+msgstr[0] "%(count)s bài viết mỗi tháng"
+
+#, python-format
 msgid "%(count)s story has been deleted."
 msgid_plural "%(count)s stories have been deleted."
 msgstr[0] "Đã xóa %(count)s bài viết."
@@ -543,6 +567,36 @@ msgstr[0] "%(count)s người đăng ký"
 #, python-format
 msgid "%(count)s subscribers"
 msgstr "%(count)s người đăng ký"
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because it can no longer be subscribed to."
+msgid_plural "%(count)s suggested sites weren't added because they can no longer be subscribed to."
+msgstr[0] "Không thêm được %(count)s trang web được đề xuất vì không thể đăng ký theo dõi trang web này nữa."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because its folder is gone."
+msgid_plural "%(count)s suggested sites weren't added because their folders are gone."
+msgstr[0] "Không thêm được %(count)s trang web được đề xuất vì thư mục của trang web không còn tồn tại."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because its folder is locked."
+msgid_plural "%(count)s suggested sites weren't added because their folders are locked."
+msgstr[0] "Không thêm được %(count)s trang web được đề xuất vì thư mục của trang web đã bị khóa."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because you already follow it."
+msgid_plural "%(count)s suggested sites weren't added because you already follow them."
+msgstr[0] "Không thêm được %(count)s trang web được đề xuất vì bạn đã theo dõi trang web này."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because your plan has no room for more sites."
+msgid_plural "%(count)s suggested sites weren't added because your plan has no room for more sites."
+msgstr[0] "Không thêm được %(count)s trang web được đề xuất vì gói của bạn không còn chỗ để thêm trang web."
+
+#, python-format
+msgid "%(count)s suggested site will be left out."
+msgid_plural "%(count)s suggested sites will be left out."
+msgstr[0] "Sẽ bỏ qua %(count)s trang web được đề xuất."
 
 #, python-format
 msgid "%(count)s video"
@@ -1136,6 +1190,10 @@ msgstr "Blurblog gồm các bài viết được chia sẻ"
 msgid "A clearer, closer sound"
 msgstr "Âm thanh rõ và gần hơn"
 
+msgctxt "how many new sites to suggest for each folder: the fewest"
+msgid "A few"
+msgstr "Một vài"
+
 msgid "A folder"
 msgstr "Một thư mục"
 
@@ -1245,6 +1303,10 @@ msgstr "Hoạt động"
 msgid "Add"
 msgstr "Thêm"
 
+msgctxt "a choice for every suggested new site at once: subscribe to them"
+msgid "Add"
+msgstr "Thêm"
+
 #, python-format
 msgid "Add %(count)s story tag"
 msgid_plural "Add %(count)s story tags"
@@ -1311,6 +1373,14 @@ msgstr "Thêm danh sách bài viết"
 #, python-format
 msgid "Add the folder %(folder)s"
 msgstr "Thêm thư mục %(folder)s"
+
+#, python-format
+msgid "Add this %(count)s site"
+msgid_plural "Add these %(count)s sites"
+msgstr[0] "Thêm %(count)s trang web này"
+
+msgid "Add this site"
+msgstr "Thêm trang web này"
 
 msgid "Add to Chrome"
 msgstr "Thêm vào Chrome"
@@ -2124,6 +2194,9 @@ msgstr "Chọn danh mục"
 msgid "Choose how many days back"
 msgstr "Chọn số ngày muốn lùi về"
 
+msgid "Choose how many new sites to look for, then try again."
+msgstr "Chọn số lượng trang web mới cần tìm, rồi thử lại."
+
 msgid "Choose how much to change, then try again."
 msgstr "Chọn mức độ thay đổi, rồi thử lại."
 
@@ -2156,6 +2229,9 @@ msgstr "Chọn mô hình AI bạn muốn dùng: Claude, GPT, Gemini hoặc Grok"
 
 msgid "Choose your sites"
 msgstr "Chọn các trang của bạn"
+
+msgid "Choosing sites for each folder"
+msgstr "Chọn trang web cho từng thư mục"
 
 msgid "Classifier filter scope"
 msgstr "Phạm vi bộ lọc phân loại"
@@ -3409,6 +3485,9 @@ msgstr "Tìm bạn bè"
 msgid "Find your unique NewsBlur email address in the Email Newsletters dialog"
 msgstr "Tìm địa chỉ email NewsBlur riêng của bạn trong hộp thoại Bản tin qua email"
 
+msgid "Finding sites to add"
+msgstr "Đang tìm trang web để thêm"
+
 msgid "Fine-tune voice"
 msgstr "Tinh chỉnh giọng đọc"
 
@@ -4538,6 +4617,10 @@ msgstr "Thủ công bằng cách nhấn %(first_key)s hoặc %(second_key)s"
 msgid "Manually or by clicking in the story"
 msgstr "Thủ công hoặc bằng cách nhấp vào bài viết"
 
+msgctxt "how many new sites to suggest for each folder: the most"
+msgid "Many"
+msgstr "Nhiều"
+
 msgid ""
 "Many feeds only include a summary. Text view extracts the full story from the original website and displays"
 " it right in NewsBlur, with clean formatting and no clutter."
@@ -4957,6 +5040,9 @@ msgstr "Mật khẩu mới"
 
 msgid "New posts from feeds you recently read"
 msgstr "Bài đăng mới từ các nguồn cấp bạn vừa đọc"
+
+msgid "New sites that fit your folders"
+msgstr "Trang web mới phù hợp với thư mục của bạn"
 
 msgid "New stories"
 msgstr "Bài viết mới"
@@ -7118,11 +7204,23 @@ msgstr "Các trang web bạn đã đăng ký theo dõi kể từ đó sẽ đư�
 msgid "Sketching folders"
 msgstr "Phác thảo thư mục"
 
+msgctxt "a choice for every suggested new site at once: leave them out"
+msgid "Skip"
+msgstr "Bỏ qua"
+
 msgid "Skip Back"
 msgstr "Tua lùi"
 
 msgid "Skip Forward"
 msgstr "Tua tới"
+
+#, python-format
+msgid "Skip this %(count)s site"
+msgid_plural "Skip these %(count)s sites"
+msgstr[0] "Bỏ qua %(count)s trang web này"
+
+msgid "Skip this site"
+msgstr "Bỏ qua trang web này"
 
 msgid "Skip this step "
 msgstr "Bỏ qua bước này "
@@ -7153,6 +7251,10 @@ msgstr "Kết nối mạng xã hội"
 
 msgid "Social features"
 msgstr "Tính năng mạng xã hội"
+
+msgctxt "how many new sites to suggest for each folder: a middling number"
+msgid "Some"
+msgstr "Một số"
 
 msgid "Something went wrong while making the proposal. Please try again."
 msgstr "Đã xảy ra lỗi khi tạo đề xuất. Vui lòng thử lại."
@@ -7590,6 +7692,11 @@ msgstr "Đăng ký theo dõi các subreddit dưới dạng nguồn cấp RSS."
 msgid "Subscribed"
 msgstr "Đã đăng ký"
 
+#, python-format
+msgid "Subscribed to %(count)s new site"
+msgid_plural "Subscribed to %(count)s new sites"
+msgstr[0] "Đã đăng ký theo dõi %(count)s trang web mới"
+
 msgid "Subscribed with errors"
 msgstr "Đã đăng ký nhưng gặp lỗi"
 
@@ -7608,8 +7715,25 @@ msgstr "Đang đăng ký..."
 msgid "Subscription tiers"
 msgstr "Các gói đăng ký"
 
+msgctxt "a filter of the review: the new sites suggested for the reader's folders"
+msgid "Suggested"
+msgstr "Được đề xuất"
+
+msgctxt "a mark on a site the AI suggested adding, in the preview of the folders after applying"
+msgid "Suggested"
+msgstr "Được đề xuất"
+
+#, python-format
+msgctxt "a short heading over the new sites suggested for a folder, then how many there are"
+msgid "Suggested %(count)s"
+msgid_plural "Suggested %(count)s"
+msgstr[0] "Được đề xuất: %(count)s"
+
 msgid "Suggested questions"
 msgstr "Câu hỏi gợi ý"
+
+msgid "Suggested sites"
+msgstr "Trang web được đề xuất"
 
 msgid "Summarize"
 msgstr "Tóm tắt"
@@ -9040,6 +9164,9 @@ msgstr "Hôm qua, %(time)s"
 msgid "You"
 msgstr "Bạn"
 
+msgid "You already follow this site."
+msgstr "Bạn đã theo dõi trang web này."
+
 #, python-format
 msgid "You are followed by %(count)s person"
 msgid_plural "You are followed by %(count)s people"
@@ -9152,6 +9279,11 @@ msgstr "Bạn cần đăng nhập để trả lời bình luận."
 
 msgid "You need to be logged in to share a story."
 msgstr "Bạn cần đăng nhập để chia sẻ bài viết."
+
+#, python-format
+msgid "You subscribe to %(count)s new site"
+msgid_plural "You subscribe to %(count)s new sites"
+msgstr[0] "Bạn đăng ký theo dõi %(count)s trang web mới"
 
 #, python-format
 msgid "You unsubscribe from %(count)s dead site"
@@ -9291,6 +9423,14 @@ msgstr "Không thể lưu các thư mục đã khóa của bạn. Vui lòng th�
 
 msgid "Your name"
 msgstr "Tên của bạn"
+
+msgid "Your plan has no room for more sites, so these won't be added."
+msgstr "Gói của bạn không còn chỗ để thêm trang web, nên những trang này sẽ không được thêm."
+
+#, python-format
+msgid "Your plan has room for %(count)s more site."
+msgid_plural "Your plan has room for %(count)s more sites."
+msgstr[0] "Gói của bạn còn chỗ cho %(count)s trang web nữa."
 
 msgid "Your premium account is paid until:"
 msgstr "Tài khoản Premium của bạn đã được thanh toán đến ngày:"

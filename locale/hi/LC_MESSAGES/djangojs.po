@@ -441,6 +441,12 @@ msgstr[0] "%(count)s पृष्ठ"
 msgstr[1] "%(count)s पृष्ठ"
 
 #, python-format
+msgid "%(count)s per folder"
+msgid_plural "%(count)s per folder"
+msgstr[0] "हर फ़ोल्डर में %(count)s"
+msgstr[1] "हर फ़ोल्डर में %(count)s"
+
+#, python-format
 msgid "%(count)s podcast"
 msgid_plural "%(count)s podcasts"
 msgstr[0] "%(count)s पॉडकास्ट"
@@ -465,6 +471,13 @@ msgstr[0] "%(count)s चयनित"
 msgstr[1] "%(count)s चुने गए"
 
 #, python-format
+msgctxt "how many suggested sites are currently chosen to be added, a short status shown before anything is applied"
+msgid "%(count)s set to add"
+msgid_plural "%(count)s set to add"
+msgstr[0] "%(count)s जोड़ने के लिए चुनी गई"
+msgstr[1] "%(count)s जोड़ने के लिए चुनी गई"
+
+#, python-format
 msgctxt "how many sites are currently chosen to be kept, a short status shown before anything is applied"
 msgid "%(count)s set to keep"
 msgid_plural "%(count)s set to keep"
@@ -477,6 +490,15 @@ msgid "%(count)s set to mute"
 msgid_plural "%(count)s set to mute"
 msgstr[0] "म्यूट करने के लिए चुनी गईं %(count)s"
 msgstr[1] "म्यूट करने के लिए चुनी गईं %(count)s"
+
+#, python-format
+msgctxt ""
+"how many suggested sites are currently chosen to be left out, a short status shown before anything is "
+"applied"
+msgid "%(count)s set to skip"
+msgid_plural "%(count)s set to skip"
+msgstr[0] "%(count)s छोड़ने के लिए चुनी गई"
+msgstr[1] "%(count)s छोड़ने के लिए चुनी गई"
 
 #, python-format
 msgctxt "how many sites are currently chosen to be unsubscribed from, a short status shown before anything is applied"
@@ -564,6 +586,12 @@ msgstr[0] "%(count)s लेख"
 msgstr[1] "%(count)s लेख"
 
 #, python-format
+msgid "%(count)s story a month"
+msgid_plural "%(count)s stories a month"
+msgstr[0] "महीने में %(count)s लेख"
+msgstr[1] "महीने में %(count)s लेख"
+
+#, python-format
 msgid "%(count)s story has been deleted."
 msgid_plural "%(count)s stories have been deleted."
 msgstr[0] "%(count)s लेख हटा दिया गया है।"
@@ -620,6 +648,42 @@ msgstr[1] "%(count)s सदस्य"
 #, python-format
 msgid "%(count)s subscribers"
 msgstr "%(count)s सदस्य"
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because it can no longer be subscribed to."
+msgid_plural "%(count)s suggested sites weren't added because they can no longer be subscribed to."
+msgstr[0] "%(count)s सुझाई गई साइट नहीं जोड़ी गई, क्योंकि अब उसकी सदस्यता नहीं ली जा सकती।"
+msgstr[1] "%(count)s सुझाई गई साइटें नहीं जोड़ी गईं, क्योंकि अब उनकी सदस्यता नहीं ली जा सकती।"
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because its folder is gone."
+msgid_plural "%(count)s suggested sites weren't added because their folders are gone."
+msgstr[0] "%(count)s सुझाई गई साइट नहीं जोड़ी गई, क्योंकि उसका फ़ोल्डर मौजूद नहीं है।"
+msgstr[1] "%(count)s सुझाई गई साइटें नहीं जोड़ी गईं, क्योंकि उनके फ़ोल्डर मौजूद नहीं हैं।"
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because its folder is locked."
+msgid_plural "%(count)s suggested sites weren't added because their folders are locked."
+msgstr[0] "%(count)s सुझाई गई साइट नहीं जोड़ी गई, क्योंकि उसका फ़ोल्डर लॉक है।"
+msgstr[1] "%(count)s सुझाई गई साइटें नहीं जोड़ी गईं, क्योंकि उनके फ़ोल्डर लॉक हैं।"
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because you already follow it."
+msgid_plural "%(count)s suggested sites weren't added because you already follow them."
+msgstr[0] "%(count)s सुझाई गई साइट नहीं जोड़ी गई, क्योंकि आप इसे पहले से फ़ॉलो करते हैं।"
+msgstr[1] "%(count)s सुझाई गई साइटें नहीं जोड़ी गईं, क्योंकि आप इन्हें पहले से फ़ॉलो करते हैं।"
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because your plan has no room for more sites."
+msgid_plural "%(count)s suggested sites weren't added because your plan has no room for more sites."
+msgstr[0] "आपके प्लान में और साइटों के लिए जगह नहीं है, इसलिए %(count)s सुझाई गई साइट नहीं जोड़ी गई।"
+msgstr[1] "आपके प्लान में और साइटों के लिए जगह नहीं है, इसलिए %(count)s सुझाई गई साइटें नहीं जोड़ी गईं।"
+
+#, python-format
+msgid "%(count)s suggested site will be left out."
+msgid_plural "%(count)s suggested sites will be left out."
+msgstr[0] "%(count)s सुझाई गई साइट शामिल नहीं होगी।"
+msgstr[1] "%(count)s सुझाई गई साइटें शामिल नहीं होंगी।"
 
 #, python-format
 msgid "%(count)s video"
@@ -1229,6 +1293,10 @@ msgstr "साझा किए गए लेखों का blurblog"
 msgid "A clearer, closer sound"
 msgstr "और साफ़, और क़रीबी आवाज़"
 
+msgctxt "how many new sites to suggest for each folder: the fewest"
+msgid "A few"
+msgstr "कम"
+
 msgid "A folder"
 msgstr "एक फ़ोल्डर"
 
@@ -1338,6 +1406,10 @@ msgstr "गतिविधियाँ"
 msgid "Add"
 msgstr "जोड़ें"
 
+msgctxt "a choice for every suggested new site at once: subscribe to them"
+msgid "Add"
+msgstr "जोड़ें"
+
 #, python-format
 msgid "Add %(count)s story tag"
 msgid_plural "Add %(count)s story tags"
@@ -1405,6 +1477,15 @@ msgstr "लेख सूची जोड़ें"
 #, python-format
 msgid "Add the folder %(folder)s"
 msgstr "फ़ोल्डर %(folder)s जोड़ें"
+
+#, python-format
+msgid "Add this %(count)s site"
+msgid_plural "Add these %(count)s sites"
+msgstr[0] "यह %(count)s साइट जोड़ें"
+msgstr[1] "ये %(count)s साइटें जोड़ें"
+
+msgid "Add this site"
+msgstr "यह साइट जोड़ें"
 
 msgid "Add to Chrome"
 msgstr "Chrome में जोड़ें"
@@ -2236,6 +2317,9 @@ msgstr "श्रेणियाँ चुनें"
 msgid "Choose how many days back"
 msgstr "कितने दिन पीछे तक चुनें"
 
+msgid "Choose how many new sites to look for, then try again."
+msgstr "तय करें कि कितनी नई साइटें खोजनी हैं, फिर दोबारा कोशिश करें।"
+
 msgid "Choose how much to change, then try again."
 msgstr "बदलाव की मात्रा चुनें, फिर दोबारा कोशिश करें।"
 
@@ -2268,6 +2352,9 @@ msgstr "अपना पसंदीदा AI मॉडल चुनें: Clau
 
 msgid "Choose your sites"
 msgstr "अपनी साइटें चुनें"
+
+msgid "Choosing sites for each folder"
+msgstr "हर फ़ोल्डर के लिए साइटें चुनना"
 
 msgid "Classifier filter scope"
 msgstr "क्लासिफ़ायर फ़िल्टर का दायरा"
@@ -3520,6 +3607,9 @@ msgstr "दोस्त खोजें"
 msgid "Find your unique NewsBlur email address in the Email Newsletters dialog"
 msgstr "ईमेल न्यूज़लेटर संवाद में अपना विशिष्ट NewsBlur ईमेल पता खोजें"
 
+msgid "Finding sites to add"
+msgstr "जोड़ने के लिए साइटें ढूँढ़ी जा रही हैं"
+
 msgid "Fine-tune voice"
 msgstr "आवाज़ को बारीकी से समायोजित करें"
 
@@ -4654,6 +4744,10 @@ msgstr "%(first_key)s या %(second_key)s दबाकर मैन्यु�
 msgid "Manually or by clicking in the story"
 msgstr "मैन्युअल रूप से या लेख पर क्लिक करके"
 
+msgctxt "how many new sites to suggest for each folder: the most"
+msgid "Many"
+msgstr "कई"
+
 msgid ""
 "Many feeds only include a summary. Text view extracts the full story from the original website and displays"
 " it right in NewsBlur, with clean formatting and no clutter."
@@ -5082,6 +5176,9 @@ msgstr "नया पासवर्ड"
 
 msgid "New posts from feeds you recently read"
 msgstr "हाल ही में पढ़े गए फ़ीड से नई पोस्ट"
+
+msgid "New sites that fit your folders"
+msgstr "आपके फ़ोल्डरों के अनुसार नई साइटें"
 
 msgid "New stories"
 msgstr "नए लेख"
@@ -7261,11 +7358,24 @@ msgstr "उसके बाद आपने जिन साइटों की 
 msgid "Sketching folders"
 msgstr "फ़ोल्डर की रूपरेखा बनाई जा रही है"
 
+msgctxt "a choice for every suggested new site at once: leave them out"
+msgid "Skip"
+msgstr "छोड़ें"
+
 msgid "Skip Back"
 msgstr "पीछे जाएँ"
 
 msgid "Skip Forward"
 msgstr "आगे जाएँ"
+
+#, python-format
+msgid "Skip this %(count)s site"
+msgid_plural "Skip these %(count)s sites"
+msgstr[0] "इस %(count)s साइट को छोड़ें"
+msgstr[1] "इन %(count)s साइटों को छोड़ें"
+
+msgid "Skip this site"
+msgstr "इस साइट को छोड़ें"
 
 msgid "Skip this step "
 msgstr "यह चरण छोड़ें "
@@ -7296,6 +7406,10 @@ msgstr "सोशल कनेक्शन"
 
 msgid "Social features"
 msgstr "सोशल सुविधाएँ"
+
+msgctxt "how many new sites to suggest for each folder: a middling number"
+msgid "Some"
+msgstr "मध्यम"
 
 msgid "Something went wrong while making the proposal. Please try again."
 msgstr "प्रस्ताव बनाते समय कुछ गड़बड़ हुई। कृपया फिर से कोशिश करें।"
@@ -7737,6 +7851,12 @@ msgstr "सबरेडिट को RSS फ़ीड के रूप में
 msgid "Subscribed"
 msgstr "सदस्यता ली गई"
 
+#, python-format
+msgid "Subscribed to %(count)s new site"
+msgid_plural "Subscribed to %(count)s new sites"
+msgstr[0] "%(count)s नई साइट की सदस्यता ली गई"
+msgstr[1] "%(count)s नई साइटों की सदस्यता ली गई"
+
 msgid "Subscribed with errors"
 msgstr "त्रुटियों के साथ सदस्यता ली गई"
 
@@ -7755,8 +7875,26 @@ msgstr "सदस्यता ली जा रही है..."
 msgid "Subscription tiers"
 msgstr "सदस्यता स्तर"
 
+msgctxt "a filter of the review: the new sites suggested for the reader's folders"
+msgid "Suggested"
+msgstr "सुझाई गई"
+
+msgctxt "a mark on a site the AI suggested adding, in the preview of the folders after applying"
+msgid "Suggested"
+msgstr "सुझाई गई"
+
+#, python-format
+msgctxt "a short heading over the new sites suggested for a folder, then how many there are"
+msgid "Suggested %(count)s"
+msgid_plural "Suggested %(count)s"
+msgstr[0] "%(count)s सुझाई गई"
+msgstr[1] "सुझाए गए %(count)s"
+
 msgid "Suggested questions"
 msgstr "सुझाए गए प्रश्न"
+
+msgid "Suggested sites"
+msgstr "सुझाई गई साइटें"
 
 msgid "Summarize"
 msgstr "सारांश दें"
@@ -9199,6 +9337,9 @@ msgstr "कल, %(time)s"
 msgid "You"
 msgstr "आप"
 
+msgid "You already follow this site."
+msgstr "आप इस साइट को पहले से फ़ॉलो करते हैं।"
+
 #, python-format
 msgid "You are followed by %(count)s person"
 msgid_plural "You are followed by %(count)s people"
@@ -9319,6 +9460,12 @@ msgstr "टिप्पणी का जवाब देने के लिए 
 
 msgid "You need to be logged in to share a story."
 msgstr "लेख साझा करने के लिए आपको लॉग इन करना होगा।"
+
+#, python-format
+msgid "You subscribe to %(count)s new site"
+msgid_plural "You subscribe to %(count)s new sites"
+msgstr[0] "आप %(count)s नई साइट की सदस्यता लेंगे"
+msgstr[1] "आप %(count)s नई साइटों की सदस्यता लेंगे"
 
 #, python-format
 msgid "You unsubscribe from %(count)s dead site"
@@ -9460,6 +9607,15 @@ msgstr "आपके लॉक किए गए फ़ोल्डर सहे�
 
 msgid "Your name"
 msgstr "आपका नाम"
+
+msgid "Your plan has no room for more sites, so these won't be added."
+msgstr "आपके प्लान में और साइटों के लिए जगह नहीं है, इसलिए इन्हें जोड़ा नहीं जाएगा।"
+
+#, python-format
+msgid "Your plan has room for %(count)s more site."
+msgid_plural "Your plan has room for %(count)s more sites."
+msgstr[0] "आपके प्लान में %(count)s और साइट के लिए जगह है।"
+msgstr[1] "आपके प्लान में %(count)s और साइटों के लिए जगह है।"
 
 msgid "Your premium account is paid until:"
 msgstr "आपका प्रीमियम खाता इस तारीख तक भुगतान किया गया है:"

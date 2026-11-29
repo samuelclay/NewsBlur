@@ -393,6 +393,11 @@ msgid_plural "%(count)s pages"
 msgstr[0] "%(count)s페이지"
 
 #, python-format
+msgid "%(count)s per folder"
+msgid_plural "%(count)s per folder"
+msgstr[0] "폴더당 %(count)s개"
+
+#, python-format
 msgid "%(count)s podcast"
 msgid_plural "%(count)s podcasts"
 msgstr[0] "팟캐스트 %(count)s개"
@@ -413,6 +418,12 @@ msgid_plural "%(count)s selected"
 msgstr[0] "%(count)s개 선택됨"
 
 #, python-format
+msgctxt "how many suggested sites are currently chosen to be added, a short status shown before anything is applied"
+msgid "%(count)s set to add"
+msgid_plural "%(count)s set to add"
+msgstr[0] "%(count)s개 추가로 설정됨"
+
+#, python-format
 msgctxt "how many sites are currently chosen to be kept, a short status shown before anything is applied"
 msgid "%(count)s set to keep"
 msgid_plural "%(count)s set to keep"
@@ -423,6 +434,14 @@ msgctxt "how many sites are currently chosen to be muted, a short status shown b
 msgid "%(count)s set to mute"
 msgid_plural "%(count)s set to mute"
 msgstr[0] "음소거할 사이트 %(count)s개"
+
+#, python-format
+msgctxt ""
+"how many suggested sites are currently chosen to be left out, a short status shown before anything is "
+"applied"
+msgid "%(count)s set to skip"
+msgid_plural "%(count)s set to skip"
+msgstr[0] "%(count)s개 건너뛰기로 설정됨"
 
 #, python-format
 msgctxt "how many sites are currently chosen to be unsubscribed from, a short status shown before anything is applied"
@@ -496,6 +515,11 @@ msgid_plural "%(count)s stories"
 msgstr[0] "%(count)s개 스토리"
 
 #, python-format
+msgid "%(count)s story a month"
+msgid_plural "%(count)s stories a month"
+msgstr[0] "월 %(count)s개 스토리"
+
+#, python-format
 msgid "%(count)s story has been deleted."
 msgid_plural "%(count)s stories have been deleted."
 msgstr[0] "%(count)s개의 스토리가 삭제되었습니다."
@@ -543,6 +567,36 @@ msgstr[0] "구독자 %(count)s명"
 #, python-format
 msgid "%(count)s subscribers"
 msgstr "구독자 %(count)s명"
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because it can no longer be subscribed to."
+msgid_plural "%(count)s suggested sites weren't added because they can no longer be subscribed to."
+msgstr[0] "더 이상 구독할 수 없어 추천 사이트 %(count)s개를 추가하지 못했습니다."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because its folder is gone."
+msgid_plural "%(count)s suggested sites weren't added because their folders are gone."
+msgstr[0] "폴더가 없어 추천 사이트 %(count)s개를 추가하지 못했습니다."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because its folder is locked."
+msgid_plural "%(count)s suggested sites weren't added because their folders are locked."
+msgstr[0] "폴더가 잠겨 있어 추천 사이트 %(count)s개를 추가하지 못했습니다."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because you already follow it."
+msgid_plural "%(count)s suggested sites weren't added because you already follow them."
+msgstr[0] "이미 팔로우 중이므로 추천 사이트 %(count)s개를 추가하지 못했습니다."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because your plan has no room for more sites."
+msgid_plural "%(count)s suggested sites weren't added because your plan has no room for more sites."
+msgstr[0] "요금제에서 사이트를 더 추가할 수 없어 추천 사이트 %(count)s개를 추가하지 못했습니다."
+
+#, python-format
+msgid "%(count)s suggested site will be left out."
+msgid_plural "%(count)s suggested sites will be left out."
+msgstr[0] "추천 사이트 %(count)s개가 제외됩니다."
 
 #, python-format
 msgid "%(count)s video"
@@ -1132,6 +1186,10 @@ msgstr "공유한 스토리를 모아 보는 Blurblog"
 msgid "A clearer, closer sound"
 msgstr "더 선명하고 가까운 소리"
 
+msgctxt "how many new sites to suggest for each folder: the fewest"
+msgid "A few"
+msgstr "적게"
+
 msgid "A folder"
 msgstr "폴더 하나"
 
@@ -1241,6 +1299,10 @@ msgstr "활동"
 msgid "Add"
 msgstr "추가"
 
+msgctxt "a choice for every suggested new site at once: subscribe to them"
+msgid "Add"
+msgstr "추가"
+
 #, python-format
 msgid "Add %(count)s story tag"
 msgid_plural "Add %(count)s story tags"
@@ -1307,6 +1369,14 @@ msgstr "스토리 목록 추가"
 #, python-format
 msgid "Add the folder %(folder)s"
 msgstr "폴더 %(folder)s 추가"
+
+#, python-format
+msgid "Add this %(count)s site"
+msgid_plural "Add these %(count)s sites"
+msgstr[0] "이 사이트 %(count)s개 추가"
+
+msgid "Add this site"
+msgstr "이 사이트 추가"
 
 msgid "Add to Chrome"
 msgstr "Chrome에 추가"
@@ -2104,6 +2174,9 @@ msgstr "카테고리 선택"
 msgid "Choose how many days back"
 msgstr "며칠 전까지 표시할지 선택"
 
+msgid "Choose how many new sites to look for, then try again."
+msgstr "찾을 새 사이트 수를 선택한 다음 다시 시도하세요."
+
 msgid "Choose how much to change, then try again."
 msgstr "변경 범위를 선택한 다음 다시 시도하세요."
 
@@ -2136,6 +2209,9 @@ msgstr "선호하는 AI 모델을 선택하세요: Claude, GPT, Gemini 또는 Gr
 
 msgid "Choose your sites"
 msgstr "사이트 선택"
+
+msgid "Choosing sites for each folder"
+msgstr "폴더별 사이트 선택"
 
 msgid "Classifier filter scope"
 msgstr "분류 필터 적용 범위"
@@ -3366,6 +3442,9 @@ msgstr "친구 찾기"
 msgid "Find your unique NewsBlur email address in the Email Newsletters dialog"
 msgstr "이메일 뉴스레터 대화상자에서 나만의 NewsBlur 이메일 주소를 확인하세요"
 
+msgid "Finding sites to add"
+msgstr "추가할 사이트 찾는 중"
+
 msgid "Fine-tune voice"
 msgstr "음성 미세 조정"
 
@@ -4481,6 +4560,10 @@ msgstr "%(first_key)s 또는 %(second_key)s 키를 눌러 수동으로"
 msgid "Manually or by clicking in the story"
 msgstr "수동으로 또는 스토리에서 클릭하여"
 
+msgctxt "how many new sites to suggest for each folder: the most"
+msgid "Many"
+msgstr "많이"
+
 msgid ""
 "Many feeds only include a summary. Text view extracts the full story from the original website and displays"
 " it right in NewsBlur, with clean formatting and no clutter."
@@ -4894,6 +4977,9 @@ msgstr "새 비밀번호"
 
 msgid "New posts from feeds you recently read"
 msgstr "최근 읽은 피드의 새 게시물"
+
+msgid "New sites that fit your folders"
+msgstr "폴더에 맞는 새 사이트"
 
 msgid "New stories"
 msgstr "새 스토리"
@@ -7025,11 +7111,23 @@ msgstr "그 이후에 구독한 사이트는 그대로 유지됩니다."
 msgid "Sketching folders"
 msgstr "폴더 구성안 작성 중"
 
+msgctxt "a choice for every suggested new site at once: leave them out"
+msgid "Skip"
+msgstr "건너뛰기"
+
 msgid "Skip Back"
 msgstr "뒤로 건너뛰기"
 
 msgid "Skip Forward"
 msgstr "앞으로 건너뛰기"
+
+#, python-format
+msgid "Skip this %(count)s site"
+msgid_plural "Skip these %(count)s sites"
+msgstr[0] "이 사이트 %(count)s개 건너뛰기"
+
+msgid "Skip this site"
+msgstr "이 사이트 건너뛰기"
 
 msgid "Skip this step "
 msgstr "이 단계 건너뛰기 "
@@ -7060,6 +7158,10 @@ msgstr "소셜 연결"
 
 msgid "Social features"
 msgstr "소셜 기능"
+
+msgctxt "how many new sites to suggest for each folder: a middling number"
+msgid "Some"
+msgstr "보통"
 
 msgid "Something went wrong while making the proposal. Please try again."
 msgstr "제안을 만드는 중 문제가 발생했습니다. 다시 시도하세요."
@@ -7493,6 +7595,11 @@ msgstr "서브레딧을 RSS 피드로 구독하세요."
 msgid "Subscribed"
 msgstr "구독 중"
 
+#, python-format
+msgid "Subscribed to %(count)s new site"
+msgid_plural "Subscribed to %(count)s new sites"
+msgstr[0] "새 사이트 %(count)s개 구독 완료"
+
 msgid "Subscribed with errors"
 msgstr "오류와 함께 구독됨"
 
@@ -7511,8 +7618,25 @@ msgstr "구독 중..."
 msgid "Subscription tiers"
 msgstr "구독 등급"
 
+msgctxt "a filter of the review: the new sites suggested for the reader's folders"
+msgid "Suggested"
+msgstr "추천됨"
+
+msgctxt "a mark on a site the AI suggested adding, in the preview of the folders after applying"
+msgid "Suggested"
+msgstr "추천됨"
+
+#, python-format
+msgctxt "a short heading over the new sites suggested for a folder, then how many there are"
+msgid "Suggested %(count)s"
+msgid_plural "Suggested %(count)s"
+msgstr[0] "추천 %(count)s개"
+
 msgid "Suggested questions"
 msgstr "추천 질문"
+
+msgid "Suggested sites"
+msgstr "추천 사이트"
 
 msgid "Summarize"
 msgstr "요약"
@@ -8891,6 +9015,9 @@ msgstr "어제, %(time)s"
 msgid "You"
 msgstr "나"
 
+msgid "You already follow this site."
+msgstr "이미 이 사이트를 팔로우하고 있습니다."
+
 #, python-format
 msgid "You are followed by %(count)s person"
 msgid_plural "You are followed by %(count)s people"
@@ -9001,6 +9128,11 @@ msgstr "댓글에 답글을 달려면 로그인해야 합니다."
 
 msgid "You need to be logged in to share a story."
 msgstr "스토리를 공유하려면 로그인해야 합니다."
+
+#, python-format
+msgid "You subscribe to %(count)s new site"
+msgid_plural "You subscribe to %(count)s new sites"
+msgstr[0] "새 사이트 %(count)s개를 구독합니다"
 
 #, python-format
 msgid "You unsubscribe from %(count)s dead site"
@@ -9134,6 +9266,14 @@ msgstr "잠긴 폴더를 저장하지 못했습니다. 다시 시도하세요."
 
 msgid "Your name"
 msgstr "이름"
+
+msgid "Your plan has no room for more sites, so these won't be added."
+msgstr "요금제에서 사이트를 더 추가할 수 없어 이 사이트들은 추가되지 않습니다."
+
+#, python-format
+msgid "Your plan has room for %(count)s more site."
+msgid_plural "Your plan has room for %(count)s more sites."
+msgstr[0] "요금제에서 사이트를 %(count)s개 더 추가할 수 있습니다."
 
 msgid "Your premium account is paid until:"
 msgstr "프리미엄 계정 이용 기한:"
