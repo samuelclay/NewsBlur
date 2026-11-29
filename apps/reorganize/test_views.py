@@ -36,7 +36,15 @@ FIRST_FEED_ID = 2_000_300_000
 NO_DECISIONS = {"ops": {}, "moves": {}, "dead": {}, "adds": {}}
 
 # The keys of the model's raw answer and of a proposal's undo snapshot.
-PRIVATE_KEYS = {"answer", "targets", "assignments", "undo", "carried", "muted_feed_ids", "added_feed_ids"}
+PRIVATE_KEYS = {
+    "answer",
+    "targets",
+    "assignments",
+    "undo",
+    "carried",
+    "muted_feed_ids",
+    "added_subscription_ids",
+}
 
 
 def move_id(summary, feed_id):
@@ -551,6 +559,19 @@ class Test_SuggestedSites(DiscoverIndexMixin, ViewsTestCase):
 
         self.assertEqual((revision["find_sites"], revision["site_amount"]), (True, "many"))
         self.assertEqual([entry["feed_id"] for entry in revision["proposal"]["adds"]], [self.suggested])
+
+    def test_a_suggested_site_that_can_no_longer_be_subscribed_to_is_not_described(self):
+        proposal = self.post("propose", level="reorganize", find_sites="true")["proposal"]
+        self.run_queued()
+        self.assertEqual(list(self.status()["proposal"]["suggested_feeds"]), [str(self.suggested)])
+
+        # Down to one reader and outside the public catalogue, so subscribing would refuse it.
+        Feed.objects.filter(pk=self.suggested).update(num_subscribers=1)
+
+        current = self.status()["proposal"]
+        self.assertEqual(current["id"], proposal["id"])
+        self.assertEqual([entry["feed_id"] for entry in current["proposal"]["adds"]], [self.suggested])
+        self.assertEqual(current["suggested_feeds"], {})
 
 
 class Test_Summary(ViewsTestCase):

@@ -26,8 +26,10 @@ import datetime
 
 import redis
 from django.conf import settings
+from django.contrib.auth.models import User
 from django.db import DatabaseError, transaction
 from django.utils.translation import gettext_lazy
+from kombu.exceptions import OperationalError
 from mongoengine.errors import OperationError
 from pymongo.errors import PyMongoError
 
@@ -97,9 +99,14 @@ def apply_proposal(user, proposal_doc):
     if refusal:
         return {"code": refusal}
     # add_feed_ids() asks the remote account about Twitter feeds once, before any lock is taken.
-    twitter_error = _twitter_error_for_adds(user, proposal_doc.proposal)
+    twitter_error = twitter_error_for_adds(user, proposal_doc.proposal)
 
     with transaction.atomic():
+        # The user's row before the folder row, the order add_feed_ids() in
+        # apps/reader/subscription_batch.py takes them in. Subscribing to an added site needs the
+        # user's row, so taking the folder row first could leave an apply and an add of sites by
+        # the same user each waiting on the other.
+        User.objects.select_for_update().get(pk=user.pk)
         user_folders = UserSubscriptionFolders.objects.select_for_update().get(user=user)
         stored_before = user_folders.folders
         if not _start_apply(proposal_doc, stored_before):
@@ -142,12 +149,16 @@ def apply_proposal(user, proposal_doc):
                 _recount_sites_that_changed_folders(user, folders_before, plan.folders, written)
                 muted_feed_ids = _mute(user, plan.mute_feed_ids)
                 unsubscribed_feed_ids = _unsubscribe(user, plan.unsubscribe_feed_ids)
-                added_feed_ids = _subscribe(user, plan.added)
+                _recount_subscribers_on_commit(user, unsubscribed_feed_ids)
+                added_subscription_ids = _subscribe(user, plan.added)
             # The profile's moves, the mutes and the new subscriptions are kept in Postgres, so they
             # are recorded once they hold. Only what was written is recorded, so undo never sets back
             # an entry the user changed before the apply reached it.
             _record_undo(
-                proposal_doc, carried=written, muted_feed_ids=muted_feed_ids, added_feed_ids=added_feed_ids
+                proposal_doc,
+                carried=written,
+                muted_feed_ids=muted_feed_ids,
+                added_subscription_ids=added_subscription_ids,
             )
         except Exception:
             # Whatever failed, Postgres rolls back, and only MongoDB keeps what moved.
@@ -164,7 +175,7 @@ def apply_proposal(user, proposal_doc):
         "folders_removed": len(plan.removed),
         "muted": len(muted_feed_ids),
         "unsubscribed": len(unsubscribed_feed_ids),
-        "added": len(added_feed_ids),
+        "added": len(added_subscription_ids),
         "skipped": plan.skipped,
     }
     _finish(proposal_doc, [APPLYING], set__status=APPLIED, set__result=result)
@@ -194,11 +205,13 @@ def undo_proposal(user, proposal_doc):
             # run the queries that move MongoDB forward again, and the sites unsubscribed from here
             # are subscribed again.
             with transaction.atomic():
-                # The sites the apply added go first, so restore_folders() does not keep them at the
-                # top level as sites subscribed to since. One the user has moved, muted or renamed
-                # since was still added by the change being undone, so it goes too, with the name
-                # the user gave it.
-                _unsubscribe_added(user, proposal_doc.undo.get("added_feed_ids") or [])
+                # The subscriptions the apply made go first, so restore_folders() does not keep
+                # their sites at the top level as sites subscribed to since. One the user has moved,
+                # muted or renamed since was still made by the change being undone, so it goes too,
+                # with the name the user gave it. One the user deleted and made again since is a
+                # subscription of their own, and stays.
+                unsubscribed = _unsubscribe_added(user, proposal_doc.undo.get("added_subscription_ids") or [])
+                _recount_subscribers_on_commit(user, unsubscribed)
                 subscribed_feed_ids = UserSubscription.objects.filter(user=user).values_list(
                     "feed_id", flat=True
                 )
@@ -256,7 +269,12 @@ def _start_apply(proposal_doc, stored_folders):
         set__status=APPLYING,
         set__applied_date=now,
         set__updated_date=now,
-        set__undo={"folders": stored_folders, "carried": [], "muted_feed_ids": [], "added_feed_ids": []},
+        set__undo={
+            "folders": stored_folders,
+            "carried": [],
+            "muted_feed_ids": [],
+            "added_subscription_ids": [],
+        },
     )
     return claimed == 1
 
@@ -373,8 +391,9 @@ def _unsubscribe(user, feed_ids):
     return the feed ids of the subscriptions deleted.
 
     Each is found as UserSubscriptionFolders.delete_feed in apps/reader/models.py finds it: by the
-    feed id, or else through the feed a merged duplicate's id now points to. Subscriber counts are
-    recounted once the change commits, as delete_feed in apps/reader/views.py recounts them.
+    feed id, or else through the feed a merged duplicate's id now points to. The caller has their
+    subscribers recounted (_recount_subscribers_on_commit), as delete_feed in apps/reader/views.py
+    recounts them.
     """
     unsubscribed = []
     for feed_id in feed_ids:
@@ -383,11 +402,10 @@ def _unsubscribe(user, feed_ids):
             continue
         subscription.delete()
         unsubscribed.append(subscription.feed_id)
-        transaction.on_commit(lambda feed_id=subscription.feed_id: _recount_subscribers(feed_id))
     return unsubscribed
 
 
-def _twitter_error_for_adds(user, proposal):
+def twitter_error_for_adds(user, proposal):
     """twitter_error_for() in apps/reader/subscription_batch.py for the sites `proposal` adds."""
     feed_ids = [
         entry.get("feed_id") for entry in (proposal or {}).get("adds") or [] if isinstance(entry, dict)
@@ -411,26 +429,38 @@ def _refused_adds(user, plan, twitter_error):
     if not plan.added:
         return {}
     feed_ids = [feed_id for _, feed_id, _ in plan.added]
-    feeds = Feed.objects.in_bulk(feed_ids)
+    available = available_feeds(user, feed_ids, twitter_error)
     subscribed_ids = set(
         UserSubscription.objects.filter(user=user, feed_id__in=feed_ids).values_list("feed_id", flat=True)
     )
-    public_ids = public_catalog_ids(feed_ids)
     active_count = _active_sites_after(user, plan)
     limit = user.profile.add_feed_limit
 
     refused = {}
     for entry_id, feed_id, _ in plan.added:
-        feed = feeds.get(feed_id)
         if feed_id in subscribed_ids:
             refused[entry_id] = ALREADY_SUBSCRIBED
-        elif feed is None or _access_error(user, feed, False, public_ids, BANNED_URLS, twitter_error):
+        elif feed_id not in available:
             refused[entry_id] = UNAVAILABLE
         elif at_site_limit(None, True, active_count, limit):
             refused[entry_id] = SITE_LIMIT
         else:
             active_count += 1
     return refused
+
+
+def available_feeds(user, feed_ids, twitter_error):
+    """{feed id: Feed} for those of `feed_ids` that still exist and that subscribing `user` would
+    not refuse, by the checks add_feed_ids() in apps/reader/subscription_batch.py makes of each feed
+    (_access_error). `twitter_error` is twitter_error_for_adds()'s. The plan's site limit and whether
+    the user follows a site already are left to the caller."""
+    feeds = Feed.objects.in_bulk(list(feed_ids))
+    public_ids = public_catalog_ids(feeds)
+    return {
+        feed_id: feed
+        for feed_id, feed in feeds.items()
+        if not _access_error(user, feed, False, public_ids, BANNED_URLS, twitter_error)
+    }
 
 
 def _active_sites_after(user, plan):
@@ -450,26 +480,30 @@ def _active_sites_after(user, plan):
 
 def _subscribe(user, added):
     """Subscribe the user to each site of `added`, the plan's (add id, feed id, path) list, which
-    _refused_adds() has checked, and return the feed ids subscribed to. Once the change commits,
-    MaintainFeedSubscriptions in apps/reader/tasks.py sets them up, as it does after add_feed_ids()."""
+    _refused_adds() has checked, and return the ids of the subscriptions made, which undo deletes.
+    Once the change commits, MaintainFeedSubscriptions in apps/reader/tasks.py sets them up, as it
+    does after add_feed_ids()."""
     feeds = Feed.objects.in_bulk([feed_id for _, feed_id, _ in added])
-    changed, feed_ids = [], []
+    changed, feed_ids, subscription_ids = [], [], []
     for _, feed_id, _ in added:
-        _, created, _ = subscribe(user, feeds[feed_id], None, active=True)
+        subscription, created, _ = subscribe(user, feeds[feed_id], None, active=True)
         changed.append((feed_id, created))
         feed_ids.append(feed_id)
+        subscription_ids.append(subscription.pk)
     if feed_ids:
         queue_maintenance(user, changed, feed_ids)
-    return feed_ids
+    return subscription_ids
 
 
-def _unsubscribe_added(user, feed_ids):
-    """Delete the user's subscriptions to `feed_ids`, the sites an apply added. Unlike _unsubscribe(),
-    a site merged into another since is not followed to it, since the user may have had that one
-    before."""
-    for subscription in UserSubscription.objects.filter(user=user, feed_id__in=list(feed_ids)):
+def _unsubscribe_added(user, subscription_ids):
+    """Delete those of the user's subscriptions whose ids are `subscription_ids`, the ones an apply
+    made, and return their feed ids. A subscription the user deleted and made again since has a new
+    id, so it stays."""
+    feed_ids = []
+    for subscription in UserSubscription.objects.filter(user=user, pk__in=list(subscription_ids)):
         subscription.delete()
-        transaction.on_commit(lambda feed_id=subscription.feed_id: _recount_subscribers(feed_id))
+        feed_ids.append(subscription.feed_id)
+    return feed_ids
 
 
 def _subscription_to(user, feed_id):
@@ -483,10 +517,27 @@ def _subscription_to(user, feed_id):
     return subscription
 
 
-def _recount_subscribers(feed_id):
-    feed = Feed.objects.filter(pk=feed_id).first()
-    if feed is not None:
-        feed.count_subscribers()
+def _recount_subscribers_on_commit(user, feed_ids):
+    """Once the change commits, queue one RecountSubscribers in apps/reorganize/tasks.py for every
+    site in `feed_ids` the user was unsubscribed from, so their counts are not made in the request.
+    The change is made by then, so a broker that will not take the task is logged and the counts are
+    left to their next recount."""
+    feed_ids = list(feed_ids)
+    if not feed_ids:
+        return
+
+    def queue():
+        # Imported here, since apps/reorganize/tasks.py imports this module.
+        from apps.reorganize.tasks import RecountSubscribers
+
+        try:
+            RecountSubscribers.apply_async(kwargs={"feed_ids": feed_ids}, queue=settings.REORGANIZE_QUEUE)
+        except OperationalError as error:
+            logging.user(
+                user, "~FBReorganize: ~FRcould not queue a recount of %s sites: %s" % (len(feed_ids), error)
+            )
+
+    transaction.on_commit(queue)
 
 
 def _reload_feeds_on_commit(user):

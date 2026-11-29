@@ -14,6 +14,7 @@ import elasticsearch
 import redis
 from django.conf import settings
 from django.contrib.auth.models import User
+from django.db import DatabaseError
 from django.test import TestCase, override_settings
 
 from apps.discover.models import PopularFeed
@@ -1252,16 +1253,44 @@ class Test_SuggestedSites(SuggestTestCase):
             "msearch",
             side_effect=elasticsearch.exceptions.ConnectionError("N/A", "down", OSError("down")),
         )
+        broken_database = patch.object(
+            suggest, "find_candidates", side_effect=DatabaseError("connection lost")
+        )
 
         with no_new_vectors:
             model = FakeModel()
             self.generate("tidy", model, find_sites=True)
             with broken_search:
                 broken = self.generate("tidy", FakeModel(), find_sites=True)
+            with broken_database:
+                no_database = self.generate("tidy", FakeModel(), find_sites=True)
 
         # Only Cooking's sites have vectors, so Other is never asked about.
         self.assertEqual(list(model.offered()), ["e0"])
         self.assertEqual((broken["code"], broken["proposal"]["adds"]), (generate.READY, []))
+        self.assertEqual((no_database["code"], no_database["proposal"]["adds"]), (generate.READY, []))
+
+    def test_with_more_folders_than_the_limit_only_the_largest_are_asked_about(self):
+        """The folders asked about are the ones with the most active sites, chosen before any vector
+        is read, so only their sites' vectors are. A chosen folder whose sites have none is not asked
+        about, and no other folder takes its place."""
+        braise = self.add_indexed_site("Braise Club", COOKING)
+        cooking = {"key": "e0", "path": ["Cooking"], "feed_ids": [self.pasta, self.soups, self.stews, braise]}
+        tech = {"key": "e1", "path": ["Tech"], "feed_ids": [self.phones, self.laptops, self.chips]}
+        unindexed = {
+            "key": "e2",
+            "path": ["Other"],
+            "feed_ids": [self.add_site("Plain %s" % n) for n in range(4)],
+        }
+        self.add_candidate("Serious Eats", self.topic(COOKING))
+        self.add_candidate("Ars Technica", self.topic(TECH))
+        self.refresh()
+
+        largest = suggest.find_candidates(self.user, [tech, cooking], folder_limit=1)
+        without_vectors = suggest.find_candidates(self.user, [tech, unindexed], folder_limit=1)
+
+        self.assertEqual((largest["queried"], [folder.key for folder in largest["folders"]]), (1, ["e0"]))
+        self.assertEqual((without_vectors["queried"], without_vectors["folders"]), (0, []))
 
     def test_a_run_too_short_of_time_for_a_suggest_call_does_not_look_for_sites(self):
         """A run with too little time left to send a suggest call does not look for candidates,

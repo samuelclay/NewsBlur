@@ -230,13 +230,32 @@ _RULE_TESTS = {
 }
 
 
-def folder_vector(vectors):
-    """The unit-length mean of `vectors`, or None when there are none or they cancel out."""
-    if not vectors:
-        return None
-    mean = np.mean(np.asarray(vectors, dtype=np.float64), axis=0)
-    norm = np.linalg.norm(mean)
-    return (mean / norm).tolist() if norm else None
+def unit_vector(total):
+    """`total`, a sum of vectors, scaled to unit length, which is the direction of their mean. None
+    when it is zero, as when the vectors cancel out."""
+    norm = np.linalg.norm(total)
+    return (total / norm).tolist() if norm else None
+
+
+def _folder_vectors(sites_by_folder):
+    """{folder key: the unit-length mean of its sites' stored vectors} for each folder of
+    `sites_by_folder`, {folder key: feed ids}, with at least one. Each request's vectors are added
+    into running sums as it arrives, so no more than one request's are held at a time."""
+    folders_of = {}
+    for key, feed_ids in sites_by_folder.items():
+        for feed_id in feed_ids:
+            folders_of.setdefault(feed_id, []).append(key)
+    totals = {}
+    for feed_id, vector in SearchFeed.content_vectors(folders_of):
+        values = np.asarray(vector, dtype=np.float64)
+        for key in folders_of[feed_id]:
+            totals[key] = totals[key] + values if key in totals else values
+    vectors = {}
+    for key, total in totals.items():
+        vector = unit_vector(total)
+        if vector is not None:
+            vectors[key] = vector
+    return vectors
 
 
 def title_key(title):
@@ -317,11 +336,13 @@ def find_candidates(user, folders, muted=(), folder_limit=None):
     """The folders worth asking the model about, each with its candidates.
 
     `folders` is the list derive.final_folders() in apps/reorganize/derive.py returns, and `muted`
-    the sites the proposal mutes. A folder is asked about when at least MIN_ACTIVE_SITES of the
+    the sites the proposal mutes. A folder can be asked about when at least MIN_ACTIVE_SITES of the
     sites that will be directly in it are active: the reader follows them, and neither the reader
-    nor the proposal has muted them. At least one of those needs a stored vector too, and the
-    folder's vector is the mean of theirs. With more such folders than `folder_limit`, the ones
-    with the most active sites are asked about.
+    nor the proposal has muted them. Of those, up to `folder_limit` are chosen, the ones with the
+    most active sites and the first of them on a tie, before any vector is read, so only their
+    sites' vectors are. A chosen folder is asked about when at least one of its active sites has a
+    stored vector, and its vector is the mean of theirs. A chosen folder with none is not asked
+    about, and no other takes its place.
 
     Returns {"folders": [SuggestFolder] in the order of `folders`, holding only the folders with
     candidates, "queried": how many folders were asked about, "removed": {rule: feeds removed}}.
@@ -340,16 +361,11 @@ def find_candidates(user, folders, muted=(), folder_limit=None):
         ]
         if len(feed_ids) >= MIN_ACTIVE_SITES:
             active[folder["key"]] = feed_ids
+    chosen = list(active)
+    if folder_limit is not None and len(chosen) > folder_limit:
+        chosen = sorted(chosen, key=lambda key: -len(active[key]))[:folder_limit]
 
-    stored = SearchFeed.content_vectors({feed_id for feed_ids in active.values() for feed_id in feed_ids})
-    vectors = {}
-    for key, feed_ids in active.items():
-        vector = folder_vector([stored[feed_id] for feed_id in feed_ids if feed_id in stored])
-        if vector is not None:
-            vectors[key] = vector
-    if folder_limit is not None and len(vectors) > folder_limit:
-        largest = sorted(vectors, key=lambda key: -len(active[key]))[:folder_limit]
-        vectors = {key: vectors[key] for key in vectors if key in largest}
+    vectors = _folder_vectors({key: active[key] for key in chosen})
     queried = [folder for folder in folders if folder["key"] in vectors]
     if not queried:
         return {"folders": [], "queried": 0, "removed": {}}

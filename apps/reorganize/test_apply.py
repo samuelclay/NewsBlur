@@ -2,6 +2,7 @@
 
 import datetime
 import json
+import re
 from unittest.mock import patch
 from xml.etree import ElementTree
 
@@ -9,6 +10,7 @@ from django.contrib.auth.models import User
 from django.core import mail
 from django.db import DatabaseError, connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from pymongo.collection import Collection
 from pymongo.errors import AutoReconnect
 
@@ -21,6 +23,7 @@ from apps.reader.models import (
     UserSubscription,
     UserSubscriptionFolders,
 )
+from apps.reader.subscription_batch import add_feed_ids
 from apps.reorganize import apply, state
 from apps.reorganize.apply import apply_proposal, undo_proposal
 from apps.reorganize.models import MReorganizeLocks, MReorganizeProposal
@@ -491,7 +494,7 @@ class Test_ApplyProposal(TestCase):
             with self.assertRaises(AutoReconnect):
                 apply_proposal(self.user, proposal)
 
-        self.assertEqual(records[1]["added_feed_ids"], [suggested])
+        self.assertEqual(len(records[1]["added_subscription_ids"]), 1)
         self.assertFalse(self.follows(suggested))
         self.assertEqual(self.tree(self.user), before)
         self.assertEqual(self.stored(proposal).status, "applying")
@@ -500,6 +503,55 @@ class Test_ApplyProposal(TestCase):
 
         self.assertFalse(self.follows(suggested))
         self.assertEqual(self.tree(self.user), before)
+
+    def test_undo_keeps_a_suggested_site_the_user_unsubscribed_from_and_then_subscribed_to_again(self):
+        suggested = self.suggested_site("suggested")
+        proposal = self.propose(self.user, adds=[add("a1", suggested, TECH)])
+        apply_proposal(self.user, proposal)
+        # Since, the user unsubscribed from the site and then subscribed to it again, in Blogs.
+        UserSubscription.objects.filter(user=self.user, feed_id=suggested).delete()
+        UserSubscription.objects.create(user=self.user, feed_id=suggested, active=True)
+        self.set_tree(
+            self.user,
+            [
+                self.home,
+                {"Tech": [self.gadgets, self.phones]},
+                {"Blogs": [self.essays, suggested, {"People": [self.diary]}]},
+                {"Old": [self.silent]},
+            ],
+        )
+
+        self.assertEqual(undo_proposal(self.user, self.stored(proposal))["code"], "undone")
+
+        self.assertTrue(self.follows(suggested))
+        self.assertEqual(
+            FolderTree.from_list(self.tree(self.user)).feeds_in(["Blogs"]), [self.essays, suggested]
+        )
+
+    def test_an_apply_locks_the_users_rows_in_the_order_adding_sites_does(self):
+        """An apply takes the user's row and folder row in the order add_feed_ids() in
+        apps/reader/subscription_batch.py takes them, since an apply that subscribes needs both, so
+        the two never each hold one while waiting for the other."""
+
+        def locked_tables(action):
+            with CaptureQueriesContext(connection) as queries:
+                action()
+            tables = [
+                re.search(r'FROM "(\w+)"', query["sql"]).group(1)
+                for query in queries.captured_queries
+                if "FOR UPDATE" in query["sql"]
+            ]
+            return list(dict.fromkeys(tables))
+
+        with patch("apps.reader.subscription_batch.redis.Redis"):
+            adding = locked_tables(
+                lambda: add_feed_ids(self.user, [self.suggested_site("added")], folder_path=[])
+            )
+        proposal = self.propose(self.user, adds=[add("a1", self.suggested_site("suggested"), TECH)])
+        applying = locked_tables(lambda: apply_proposal(self.user, proposal))
+
+        self.assertEqual(len(adding), 2)
+        self.assertEqual([table for table in applying if table in adding], adding)
 
     def test_a_rename_carries_folder_settings_and_undo_puts_them_back(self):
         # The web names a folder icon by the folder's own name and a folder rule by its full path.

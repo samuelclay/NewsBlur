@@ -38,8 +38,8 @@ class MReorganizeProposal(mongo.Document):
     failed as stale has none. `applied_date` is when the apply started. `result` counts
     what the apply did and lists the items plan.py skipped. `undo` is {"folders": the stored tree
     before, as its JSON text, "carried": what apps/reorganize/state.py moved, "muted_feed_ids": the
-    sites the apply muted, "added_feed_ids": the sites it subscribed the user to}. With `find_sites`
-    the proposal suggests new sites, as many a folder as `site_amount` says.
+    sites the apply muted, "added_subscription_ids": the ids of the subscriptions it made}. With
+    `find_sites` the proposal suggests new sites, as many a folder as `site_amount` says.
 
     A revision is a proposal made again from an earlier one at the user's request: `revises` is the
     earlier proposal's id, `revision_request` what the user asked to change, and `revisions` how

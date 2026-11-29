@@ -508,4 +508,4 @@ class Test_SearchFeedNeighbours(TestCase):
 
         self.assertEqual([feed_id for feed_id, _ in neighbours], [2, 3])
         self.assertAlmostEqual(neighbours[0][1], self.vector(1.0, 0.4)[0], places=3)
-        self.assertEqual(set(SearchFeed.content_vectors([1, 2, 99])), {1, 2})
+        self.assertEqual({feed_id for feed_id, _ in SearchFeed.content_vectors([1, 2, 99])}, {1, 2})

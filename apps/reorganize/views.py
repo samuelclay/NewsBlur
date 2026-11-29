@@ -28,7 +28,7 @@ from apps.reorganize.models import (
     MReorganizeProposal,
 )
 from apps.reorganize.plan import FolderTree, is_feed_id
-from apps.rss_feeds.models import Feed, FeedData
+from apps.rss_feeds.models import FeedData
 from utils import json_functions as json
 from utils import log as logging
 from utils.languages import normalize_language
@@ -227,7 +227,7 @@ def summary(user, proposal_doc):
     if proposal_doc.status in REVIEWED_STATUSES:
         data["proposal"] = proposal_doc.proposal
         data["decisions"] = _decisions(proposal_doc)
-        data["suggested_feeds"] = suggested_feeds(proposal_doc.proposal)
+        data["suggested_feeds"] = suggested_feeds(user, proposal_doc.proposal)
     if proposal_doc.status in APPLIED_STATUSES:
         data["result"] = proposal_doc.result or None
         data["applied_date"] = _iso(proposal_doc.applied_date)
@@ -236,13 +236,15 @@ def summary(user, proposal_doc):
     return data
 
 
-def suggested_feeds(proposal):
+def suggested_feeds(user, proposal):
     """{feed id: what the dialog shows of a site} for every site the proposal's "adds" suggest.
 
     The keys are the names the web client's feed models use, so $.favicon in
     media/js/vendor/jquery.newsblur.js draws one's icon as it draws a subscription's. "address" is
     the hostname the model was shown (apps/reorganize/sites.py). A site that no longer exists is
-    left out.
+    left out, and so is one that subscribing would now refuse, by the checks an apply makes of each
+    site (available_feeds() in apps/reorganize/apply.py), so the dialog never shows a site an apply
+    could not add. The plan's site limit and sites the user follows already are not checked here.
     """
     feed_ids = [
         entry.get("feed_id") for entry in (proposal or {}).get("adds") or [] if isinstance(entry, dict)
@@ -250,9 +252,10 @@ def suggested_feeds(proposal):
     feed_ids = [feed_id for feed_id in feed_ids if is_feed_id(feed_id)]
     if not feed_ids:
         return {}
-    taglines = dict(FeedData.objects.filter(feed_id__in=feed_ids).values_list("feed_id", "feed_tagline"))
+    feeds = apply.available_feeds(user, feed_ids, apply.twitter_error_for_adds(user, proposal))
+    taglines = dict(FeedData.objects.filter(feed_id__in=list(feeds)).values_list("feed_id", "feed_tagline"))
     described = {}
-    for feed in Feed.objects.filter(pk__in=feed_ids):
+    for feed in feeds.values():
         described[str(feed.pk)] = {
             "id": feed.pk,
             "feed_title": feed.feed_title,

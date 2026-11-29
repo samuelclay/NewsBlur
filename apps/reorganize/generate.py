@@ -32,6 +32,7 @@ from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 import anthropic
 import redis
 from django.conf import settings
+from django.db import DatabaseError
 from pymongo.errors import PyMongoError
 
 from apps.ask_ai.providers import AnthropicProvider
@@ -310,8 +311,8 @@ def _suggest_sites(run, user, folders, locks, proposal, amount, instructions, la
     The folders are the open ones the proposal leaves the reader with every item approved, so a
     folder it creates can get sites and one it removes or merges away gets none. The Newsletters
     folder holds what arrives by email, so it gets none either. Reading the candidates or asking
-    the model can only cost suggestions: a store that cannot be read means none, and a suggest call
-    that fails, is declined or runs out of time costs its folders theirs.
+    the model can only cost suggestions: a store that cannot be read, Postgres included, means none,
+    and a suggest call that fails, is declined or runs out of time costs its folders theirs.
 
     With too little time left to send a suggest call, the candidates are not looked for at all,
     since the reads of Elasticsearch, Redis and MongoDB that find them are not bound by the run's
@@ -327,7 +328,9 @@ def _suggest_sites(run, user, folders, locks, proposal, amount, instructions, la
             found = suggest.find_candidates(
                 user, open_folders, after["muted"], folder_limit=SUGGEST_CALLS * FOLDERS_PER_SUGGEST_CALL
             )
-        except (redis.RedisError, PyMongoError) as error:
+        # The run is outside any transaction (apps/reorganize/tasks.py), so a failed Postgres read
+        # leaves the queries after it working.
+        except (redis.RedisError, PyMongoError, DatabaseError) as error:
             logging.error(" ---> ~FRReorganize could not look for new sites: %s" % type(error).__name__)
     run.report(FIND_SITES_STEP)
 

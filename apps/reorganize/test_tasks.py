@@ -394,6 +394,26 @@ class Test_Limits(TasksTestCase):
         self.assertEqual(self.queued, [])
 
 
+class Test_RecountSubscribers(TasksTestCase):
+    def test_each_site_is_recounted_and_one_deleted_since_is_passed_over(self):
+        feed_redis = redis.Redis(connection_pool=settings.REDIS_FEED_SUB_POOL)
+        for feed_id in (self.gadgets, self.phones):
+            # Counting keeps each site's subscribers in the Redis the dev server shares.
+            self.addCleanup(
+                feed_redis.delete,
+                *["%s:%s" % (prefix, feed_id) for prefix in ("s", "sp", "sarchive", "spro")],
+            )
+        Feed.objects.filter(pk__in=[self.gadgets, self.phones]).update(num_subscribers=99)
+        deleted = self.next_feed_id
+
+        tasks.RecountSubscribers.apply(kwargs={"feed_ids": [self.gadgets, deleted, self.phones]}, throw=True)
+
+        counts = dict(
+            Feed.objects.filter(pk__in=[self.gadgets, self.phones]).values_list("pk", "num_subscribers")
+        )
+        self.assertEqual(counts, {self.gadgets: 1, self.phones: 1})
+
+
 class Test_Start(TasksTestCase):
     def test_run_that_cannot_be_queued_is_failed_so_another_can_start(self):
         self.apply_async.side_effect = OperationalError("broker is down")

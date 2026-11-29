@@ -1648,13 +1648,14 @@ class SearchFeed:
 
     @classmethod
     def content_vectors(cls, feed_ids):
-        """{feed id: its stored content vector} for those of `feed_ids` the index has a vector for.
+        """Yields (feed id, its stored content vector) for each of `feed_ids` the index has one for.
 
         index() makes each feed's document id its feed id, so the vectors come back by id,
-        VECTOR_CHUNK ids per request. A feed with no stored vector is left out: nothing here makes
-        one, since that would ask OpenAI. A request that fails is logged, and its feeds left out.
+        VECTOR_CHUNK ids per request, and each request's are yielded before the next is made. A
+        caller that sums them as they come holds one request's vectors at a time. A feed with no
+        stored vector is passed over: nothing here makes one, since that would ask OpenAI. A request
+        that fails is logged, and its feeds passed over.
         """
-        vectors = {}
         feed_ids = sorted({int(feed_id) for feed_id in feed_ids})
         for start in range(0, len(feed_ids), cls.VECTOR_CHUNK):
             chunk = feed_ids[start : start + cls.VECTOR_CHUNK]
@@ -1671,8 +1672,7 @@ class SearchFeed:
             for doc in response["docs"]:
                 vector = (doc.get("_source") or {}).get("content_vector") if doc.get("found") else None
                 if vector:
-                    vectors[int(doc["_id"])] = vector
-        return vectors
+                    yield int(doc["_id"]), vector
 
     @classmethod
     def nearest_feeds(cls, queries, size):

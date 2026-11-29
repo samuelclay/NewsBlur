@@ -14,6 +14,9 @@ channel as "reorganize:" + JSON, which node/reorganize.coffee relays to the web 
 are start, progress (step, done, total), ready and error (code), and each carries the run's
 request_id and proposal_id. The ready event leaves the proposal out, since it can be large; the
 client fetches it.
+
+RecountSubscribers recounts the subscribers of the sites an apply or undo unsubscribed a user from,
+outside the request that made the change.
 """
 
 import json
@@ -44,6 +47,7 @@ from apps.reorganize.models import (
     MReorganizeLocks,
     MReorganizeProposal,
 )
+from apps.rss_feeds.models import Feed
 from newsblur_web.celeryapp import app
 from utils import log as logging
 
@@ -226,6 +230,14 @@ def GenerateReorganizeProposal(proposal_id):
         run.fail(RUN_FAILED)
         raise
     logging.user(user, "~FBReorganize: ~SB%s~SN proposal %s" % (proposal_doc.level, outcome["code"]))
+
+
+@app.task(name="recount-reorganize-subscribers")
+def RecountSubscribers(feed_ids):
+    """Recount the subscribers of each of `feed_ids`, the sites an apply or undo in
+    apps/reorganize/apply.py unsubscribed a user from. A feed deleted since is passed over."""
+    for feed in Feed.objects.filter(pk__in=feed_ids):
+        feed.count_subscribers()
 
 
 def _revised(proposal_doc):
