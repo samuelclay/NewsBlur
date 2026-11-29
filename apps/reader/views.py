@@ -5033,7 +5033,14 @@ def all_classifiers(request):
     )
 
     # Separate scoped classifiers (global/folder) from feed-scoped ones
-    scoped_classifiers = {"titles": [], "authors": [], "tags": [], "texts": [], "urls": [], "hidden_texts": []}
+    scoped_classifiers = {
+        "titles": [],
+        "authors": [],
+        "tags": [],
+        "texts": [],
+        "urls": [],
+        "hidden_texts": [],
+    }
 
     for c in classifier_titles:
         entry = {

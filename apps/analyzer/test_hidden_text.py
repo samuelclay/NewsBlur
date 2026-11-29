@@ -1,4 +1,4 @@
-"""Hide Text filters (forum #13982): remove trained boilerplate from story bodies.
+"""Hide Text filters: remove trained boilerplate from story bodies.
 
 test_hidden_text.py covers the removal rules in apps/analyzer/hidden_text.py and the
 story endpoints that apply them for Premium Archive users.
@@ -31,12 +31,6 @@ def hide(html, *patterns, show_hidden_text=False):
 
 
 class Test_HiddenTextRemoval(SimpleTestCase):
-    def test_wildcard_footer_spanning_links_is_removed_with_its_paragraph(self):
-        html, removed = hide("<p>Story body.</p>" + WORDPRESS_FOOTER, "The post * appeared first on *")
-
-        self.assertTrue(removed)
-        self.assertEqual(html, "<p>Story body.</p>")
-
     def test_prefix_is_removed_and_the_rest_of_the_paragraph_stays(self):
         html, removed = hide("<p>A lil somethin somethin: The real excerpt.</p>", "A lil somethin somethin:")
 

@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-/// TrainerHiddenTextSection.swift is the trainer's Hide Text section (forum #13982), after Story Text like the web's
+/// TrainerHiddenTextSection.swift is the trainer's Hide Text section, after Story Text like the web's
 /// make_hidden_text_section in media/js/newsblur/reader/reader_classifier.js. A pattern removes repeated text from
 /// story bodies without hiding the story: the reader types it, sees what it would remove from this story
 /// (HiddenTextMatcher.swift), and taps the pill to save it. Saved patterns are on or off, with the scope toggles of the

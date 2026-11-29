@@ -407,7 +407,10 @@ def test_prompt_classifier(request):
     import zlib
 
     from apps.rss_feeds.models import MStory
-    from utils.ai_functions import classify_stories_with_ai, classify_stories_with_vision
+    from utils.ai_functions import (
+        classify_stories_with_ai,
+        classify_stories_with_vision,
+    )
 
     if not request.user.profile.can_use_ai_classifiers:
         return {"code": -1, "message": gettext("Usage billing required for AI classifiers")}

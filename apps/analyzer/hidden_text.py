@@ -1,4 +1,4 @@
-"""Hide Text filters: remove trained boilerplate from story bodies (forum #13982).
+"""Hide Text filters: remove trained boilerplate from story bodies.
 
 Premium Archive users train patterns in the trainer's Hide Text section
 (media/js/newsblur/reader/reader_classifier.js), stored as MClassifierHiddenText in

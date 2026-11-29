@@ -58,8 +58,8 @@ NEWSBLUR.ClassifierConstants = {
         'figcaption, figure, footer, h1, h2, h3, h4, h5, h6, header, li, main, nav, ol, p, pre, ' +
         'section, summary, table, td, th, tr, ul',
 
-    // reader_classifier.js: Example in the Hide Text input, the WordPress footer from
-    // forum #13982. * matches any text within one paragraph (apps/analyzer/hidden_text.py).
+    // reader_classifier.js: Example in the Hide Text input, a common WordPress feed footer.
+    // * matches any text within one paragraph (apps/analyzer/hidden_text.py).
     HIDDEN_TEXT_PLACEHOLDER: gettext('e.g., The post * appeared first on *'),
 
     // reader_classifier.js: Upgrade notice beside a trainer section header, such

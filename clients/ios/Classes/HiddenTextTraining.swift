@@ -7,7 +7,7 @@
 
 import Foundation
 
-/// A Hide Text pattern trained for the site in the trainer (forum #13982). The server removes its matches from story
+/// A Hide Text pattern trained for the site in the trainer. The server removes its matches from story
 /// bodies (apps/analyzer/hidden_text.py) and never changes a story's score, so a pattern is only ever on or off.
 struct HiddenTextPattern: Identifiable, Hashable {
     let text: String
