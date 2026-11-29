@@ -1,9 +1,9 @@
-"""Test runs keep their test databases, and each worktree has a pair of its own (apps/test_test_databases.py).
+"""Each worktree has test databases of its own, and runs keep the Postgres one (apps/test_test_databases.py).
 
-Dropping and recreating a test database is slow on a bind mounted data directory, so runs pass `--keepdb`
-and utils/testrunner.py must hand that on to Django's database setup. Several worktrees share one database
-server, so newsblur_web/test_databases.py gives each worktree its own Postgres and Mongo test databases, and
-the main checkout and CI keep the shared names.
+Dropping and recreating a Postgres test database is slow on a bind mounted data directory, so runs pass
+`--keepdb` and utils/testrunner.py must hand that on to Django's database setup. Several worktrees share one
+database server, so newsblur_web/test_databases.py gives each worktree its own Postgres and Mongo test
+databases, and the main checkout and CI keep the shared names.
 """
 
 import io
@@ -83,18 +83,24 @@ class Test_TestDatabaseNames(SimpleTestCase):
 class Test_TestPrune(SimpleTestCase):
     def test_only_databases_of_closed_worktrees_are_pruned(self):
         open_postgres_name, _ = test_databases.names_for_worktree("feed-fix")
-        closed_postgres_name, _ = test_databases.names_for_worktree("forum-370-feed-refresh")
-        existing = [
-            open_postgres_name,
-            closed_postgres_name,
+        closed_postgres_names = sorted(
+            test_databases.names_for_worktree(worktree)[0]
+            for worktree in ["forum-370-feed-refresh", f"{LONG_WORKTREE_NAME}-ios", "___"]
+        )
+        named_by_hand = [
             "test_newsblur",
             "test_newsblur_core",
+            "test_newsblur_billing",
+            "test_newsblur_staging",
+            "test_newsblur_feed_archive",
             "newsblur",
         ]
 
-        pruned = test_databases.closed_worktree_postgres_names(existing, ["feed-fix", "search-phrase"])
+        pruned = test_databases.closed_worktree_postgres_names(
+            [open_postgres_name, *closed_postgres_names, *named_by_hand], ["feed-fix", "search-phrase"]
+        )
 
-        self.assertEqual(pruned, [closed_postgres_name])
+        self.assertEqual(pruned, closed_postgres_names)
 
 
 class Test_TestRunnerKeepdb(TestCase):

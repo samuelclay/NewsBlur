@@ -1,10 +1,11 @@
 """
 Names of the Postgres and Mongo databases a Django test run uses (newsblur_web/test_databases.py).
 
-Test runs keep their test databases between runs (`--keepdb`), because dropping and recreating a test
-database is slow on a bind mounted data directory. Several git worktrees share one database server, so each
-worktree tests against databases of its own: two worktrees testing at once never drop each other's database,
-and a kept database never carries one branch's migrations into another branch's run. Worktree containers set
+Test runs keep their Postgres test database between runs (`--keepdb`), because dropping and recreating it is
+slow on a bind mounted data directory; utils/testrunner.py drops the Mongo one at the end of every run. Several
+git worktrees share one database server, so each worktree tests against databases of its own: two worktrees
+testing at once never drop each other's database, and a kept database never carries one branch's migrations
+into another branch's run. Worktree containers set
 NEWSBLUR_WORKTREE to the worktree's directory name (docker/compose/worktree.yml.j2). Without it, in the main
 checkout and in CI, the names are the shared ones. Redis and Elasticsearch are not covered: every checkout
 still shares those.
@@ -31,11 +32,15 @@ MONGO_PREFIX = "test"
 
 # A worktree's label is a digest of its whole name in lowercase letters and digits, as long as the Mongo name
 # allows. Both of its databases end with it, so names that differ only in case or punctuation stay apart.
+# In Postgres a double underscore comes before the label. The readable part never holds one, so the marker
+# appears exactly once and a name typed by hand, such as test_newsblur_billing, never looks like a worktree's.
 LABEL_ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyz"
 LABEL_LENGTH = MONGO_NAME_LIMIT - len(MONGO_PREFIX)
 
 # The shape of every Postgres name names_for_worktree() gives a worktree; `make test-prune` drops nothing else.
-WORKTREE_POSTGRES_NAME = re.compile(rf"^{SHARED_POSTGRES_NAME}_([a-z0-9_]+_)?[a-z0-9]{{{LABEL_LENGTH}}}$")
+WORKTREE_POSTGRES_NAME = re.compile(
+    rf"^{SHARED_POSTGRES_NAME}(_[a-z0-9]+(_[a-z0-9]+)*)?__[a-z0-9]{{{LABEL_LENGTH}}}$"
+)
 
 
 def worktree_label(worktree):
@@ -54,10 +59,14 @@ def names_for_worktree(worktree):
 
     label = worktree_label(worktree)
 
-    # The readable part goes in front and is cut first, so the label always fits.
-    readable_room = POSTGRES_NAME_LIMIT - len(SHARED_POSTGRES_NAME) - len(label) - 2
-    readable = re.sub(r"[^a-z0-9_]+", "_", worktree.lower()).strip("_")[:readable_room].rstrip("_")
-    postgres_name = "_".join(part for part in (SHARED_POSTGRES_NAME, readable, label) if part)
+    # The readable part goes in front and is cut first, so the marker and label always fit. Every run of other
+    # characters, underscores included, becomes one underscore.
+    readable_room = POSTGRES_NAME_LIMIT - len(SHARED_POSTGRES_NAME) - len("_") - len("__") - len(label)
+    readable = re.sub(r"[^a-z0-9]+", "_", worktree.lower()).strip("_")[:readable_room].rstrip("_")
+    if readable:
+        postgres_name = f"{SHARED_POSTGRES_NAME}_{readable}__{label}"
+    else:
+        postgres_name = f"{SHARED_POSTGRES_NAME}__{label}"
 
     return postgres_name, f"{MONGO_PREFIX}{label}"
 

@@ -22,7 +22,7 @@ python3 $SKILL/scripts/django_junit.py --container newsblur_web_<worktree> \
 
 Run `mutate.py` from the checkout root, so the `edits` paths and the command resolve there. The report's classname is `apps.<app>.<module>.<Class>` and the name is the test method, so a candidate is `{"file": "apps/reader/test_views.py", "name": "Test_Class::test_method"}`.
 
-`isolate_cmd` is the same command with `--exclude apps.<app>.<module>.<Class>.<test_method>` for the candidate. `mutate.py isolate-spec <shard dir>` writes those lines for results that ran without one. The wrapper keeps the test databases between runs, as CI does with `--keepdb`; tests that leave rows behind can still fail a neighbour, which is what `isolate_cmd` is for.
+`isolate_cmd` is the same command with `--exclude apps.<app>.<module>.<Class>.<test_method>` for the candidate. `mutate.py isolate-spec <shard dir>` writes those lines for results that ran without one. The wrapper keeps the Postgres test database between runs, as CI does with `--keepdb`; tests that leave rows behind can still fail a neighbour, which is what `isolate_cmd` is for.
 
 A `SimpleTestCase` module runs in about four seconds, most of it container start-up; modules that use the database take longer. The full `apps` suite takes 3 to 4 minutes; never use it as a `related_cmd`.
 

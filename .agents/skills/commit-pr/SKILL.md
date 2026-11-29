@@ -39,7 +39,7 @@ If genuinely blocked (a review check is stuck, CI is broken by something outside
 | PR footer | `🤖 Generated with [Claude Code](https://claude.com/claude-code)` then the session URL, per the session reminder |
 | Labels | Whatever the caller asks for (`forum` for forum-triage PRs) |
 | Python style | Black line length 110, isort profile black, flake8 |
-| Tests | Run inside Docker: `docker exec -t newsblur_web[_<worktree>] python manage.py test <scope> --noinput --keepdb -v 1`. Never a local Python. `--keepdb` keeps the worktree's own Postgres and Mongo test databases between runs; Redis and Elasticsearch stay shared by every checkout. |
+| Tests | Run inside Docker: `docker exec -t newsblur_web[_<worktree>] python manage.py test <scope> --noinput --keepdb -v 1`. Never a local Python. Each worktree has its own Postgres and Mongo test databases, and `--keepdb` keeps only the Postgres one between runs; Redis and Elasticsearch stay shared by every checkout. |
 | Worktrees | Feature work lives in `.worktree/<branch>` with containers `newsblur_*_<branch>`; see CLAUDE.md |
 
 ## Workflow
