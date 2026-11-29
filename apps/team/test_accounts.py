@@ -366,11 +366,11 @@ class Test_SiteAccountsOwnersActivity(SiteAccountsMixin, TestCase):
 class Test_SiteAccountsCost(SiteAccountsMixin, TestCase):
     """The feed lists and refresh_feeds run for every account many times a day, and almost none is on a team. The
     counts on the commit before team sites were read through the owner, with this setup: SQL queries, Redis commands
-    and cache reads.
+    (but for the request profiler's own, whose number follows how long the request's queries took) and cache reads.
 
-    - Premium: feed list 29, 29, 2; flat feed list 29, 29, 2; refresh_feeds 6, 29, 2.
-    - Premium Pro on no team: 32, 29, 2; 32, 29, 2; 6, 29, 2.
-    - A teammate following two sites of their own, on a team with two sites: 33, 29, 3; 33, 29, 3; 6, 29, 2.
+    - Premium: feed list 29, 13, 2; flat feed list 29, 13, 2; refresh_feeds 6, 13, 2.
+    - Premium Pro on no team: 32, 13, 2; 32, 13, 2; 6, 13, 2.
+    - A teammate following two sites of their own, on a team with two sites: 33, 13, 3; 33, 13, 3; 6, 13, 2.
 
     Since then a Pro account's refresh_feeds looks its team up, the one lookup its feed list makes. A teammate pays
     that lookup and one cache read in each, and one query for the owner's subscriptions wherever the request lists
@@ -378,9 +378,9 @@ class Test_SiteAccountsCost(SiteAccountsMixin, TestCase):
     the one query every listed site makes for its similar sites (Feed.canonical)."""
 
     COSTS = {
-        "premium": {"feeds": (29, 29, 2), "flat": (29, 29, 2), "refresh": (6, 29, 2)},
-        "pro": {"feeds": (32, 29, 2), "flat": (32, 29, 2), "refresh": (7, 29, 2)},
-        "teammate": {"feeds": (36, 29, 3), "flat": (36, 29, 3), "refresh": (9, 29, 3)},
+        "premium": {"feeds": (29, 13, 2), "flat": (29, 13, 2), "refresh": (6, 13, 2)},
+        "pro": {"feeds": (32, 13, 2), "flat": (32, 13, 2), "refresh": (7, 13, 2)},
+        "teammate": {"feeds": (36, 13, 3), "flat": (36, 13, 3), "refresh": (9, 13, 3)},
     }
 
     def measure(self, user, method, path, data):
@@ -390,7 +390,11 @@ class Test_SiteAccountsCost(SiteAccountsMixin, TestCase):
 
         def counting(original, kind):
             def call(*args, **kwargs):
-                counted[kind] += 1
+                # apps/team/test_accounts.py: the request profiler's time per database is written only when the time
+                # it measured rounds above zero (apps/profile/middleware.py _save_times), so it is left uncounted,
+                # as apps/team/test_reading.py leaves it.
+                if not (kind == "redis" and len(args) > 2 and str(args[2]).startswith("DB:")):
+                    counted[kind] += 1
                 return original(*args, **kwargs)
 
             return call
