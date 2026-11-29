@@ -6,12 +6,16 @@ const vm = require('node:vm');
 
 function briefing_reader() {
     const NEWSBLUR = {
-        Models: {}, Collections: {}, Globals: { is_authenticated: true }, Preferences: { read_story_delay: -1 },
+        Models: {}, Collections: {}, Views: {}, app: {}, Globals: { is_authenticated: true }, Preferences: { read_story_delay: -1 },
         log() {}, reader: { flags: {}, active_feed: 'briefing' }, utils: { compute_story_score: () => 0 },
     };
-    const context = vm.createContext({ NEWSBLUR, clearTimeout, gettext: text => text, $: { extend: Object.assign, isFunction: fn => typeof fn === 'function' } });
-    for (const source of ['vendor/underscore-1.4.3.js', 'vendor/backbone-1.0.0.js',
-        'newsblur/models/stories.js', 'newsblur/common/assetmodel.js']) {
+    const jquery = { extend: Object.assign, isFunction: fn => typeof fn === 'function' };
+    const context = vm.createContext({
+        NEWSBLUR, clearTimeout, gettext: text => text, $: jquery, jQuery: jquery, window: { addEventListener() {} },
+    });
+    for (const source of ['vendor/underscore-1.4.3.js', 'vendor/underscore.string.js', 'vendor/backbone-1.0.0.js',
+        'newsblur/models/stories.js', 'newsblur/common/assetmodel.js', 'newsblur/reader/reader.js',
+        'newsblur/views/dashboard_rivers_view.js']) {
         vm.runInContext(fs.readFileSync(path.join(__dirname, '../../media/js', source), 'utf8'), context);
     }
     NEWSBLUR.Collections.Comments = context.Backbone.Collection;
@@ -28,12 +32,28 @@ function briefing_reader() {
         ajax: { queue, queue_clear: queue },
     });
 
+    const dashboard = new NEWSBLUR.Collections.Stories([summary]);
+    const feed = new context.Backbone.Model({ nt: 1 });
+    feed.force_update_counts = () => {};
+    function dashboard_side(rivers) {
+        return Object.assign(Object.create(NEWSBLUR.Views.DashboardRivers.prototype), { rivers });
+    }
+    NEWSBLUR.app.dashboard_rivers = {
+        left: dashboard_side([{ options: { dashboard_stories: dashboard } }]),
+        right: dashboard_side([]),
+    };
+    const reader = Object.assign(Object.create(NEWSBLUR.Reader.prototype), NEWSBLUR.reader);
+    NEWSBLUR.reader = reader;
+    function notify(status) {
+        reader.handle_realtime_update('subscriber', 'story:' + status + ':' + summary.story_hash);
+    }
+
     function rebuild() {
         const briefing = NEWSBLUR.assets.briefing_data.briefings[0];
         stories.reset([briefing.summary_story, ...briefing.curated_stories], { silent: true });
         return stories.get_by_story_hash(summary.story_hash);
     }
-    return { assets: NEWSBLUR.assets, stories, summary, curated, other, requests, rebuild };
+    return { assets: NEWSBLUR.assets, stories, summary, curated, other, requests, rebuild, dashboard, reader, notify, feed };
 }
 
 test('a rejected unread action restores the briefing and its rebuilt story', () => {
@@ -84,41 +104,36 @@ test('a rejection from an earlier unread action cannot undo a later toggle', () 
 });
 
 test('a confirmed unread survives a briefing rebuild and a late HTTP rejection', () => {
-    const { stories, summary, requests, rebuild } = briefing_reader();
+    const { stories, notify, requests, rebuild } = briefing_reader();
     stories.at(0).toggle_read_status();
     const displayed = rebuild();
-    stories.mark_unread_pubsub(summary.story_hash);
+    notify('unread');
     requests[0].success({ code: -1, message: 'Late rejection' });
     assert.equal(displayed.get('read_status'), 0);
     assert.equal(rebuild().get('read_status'), 0);
 });
 
 test('a dashboard notification updates its own story and the next briefing even when the reader is empty', () => {
-    const { stories, summary, requests, rebuild } = briefing_reader();
-    const dashboard = new stories.constructor([summary]);
+    const { stories, dashboard, notify, requests, rebuild } = briefing_reader();
     stories.at(0).toggle_read_status();
     stories.reset([]);
-    stories.mark_unread_pubsub(summary.story_hash);
-    dashboard.mark_unread_pubsub(summary.story_hash);
+    notify('unread');
     requests[0].success({ code: -1 });
     assert.equal(dashboard.at(0).get('read_status'), 0);
     assert.equal(rebuild().get('read_status'), 0);
     stories.reset([]);
-    stories.mark_read_pubsub(summary.story_hash);
-    dashboard.mark_read_pubsub(summary.story_hash);
+    notify('read');
     assert.equal(dashboard.at(0).get('read_status'), 1);
     assert.equal(rebuild().get('read_status'), 1);
 });
 
 test('a superseded request cannot retry over a newer toggle or retire its rollback', () => {
-    const { stories, summary, requests, rebuild } = briefing_reader();
+    const { stories, notify, requests, rebuild } = briefing_reader();
     const story = stories.at(0);
-    const dashboard = new stories.constructor([summary]);
     story.toggle_read_status();
-    stories.mark_unread_pubsub(summary.story_hash);
+    notify('unread');
     story.toggle_read_status();
     story.toggle_read_status();
-    dashboard.mark_unread_pubsub(summary.story_hash);
     const request_count = requests.length;
     requests[0].error({ status: 503 }, 'error', 'Service Unavailable');
     assert.equal(requests.length, request_count);
@@ -128,6 +143,71 @@ test('a superseded request cannot retry over a newer toggle or retire its rollba
 
 const network_error = request => request.error({ status: 503 }, 'error', 'Service Unavailable');
 const lost_authentication = request => request.success({ authenticated: false });
+const abort = request => request.error({ status: 0 }, 'abort', 'abort');
+const reject = request => request.success({ code: -1, message: 'Too old' });
+const accept = request => request.success({ code: 1 });
+
+for (const [outcome, confirmations, settle, final_status] of [
+    ['retry succeeds after an old read echo', ['read'], accept, 0],
+    ['unread is rejected after an old read echo', ['read'], reject, 1],
+    ['unread is confirmed before rejection', ['read', 'unread'], reject, 0],
+    ['read is confirmed again before rejection', ['unread', 'read'], reject, 1],
+    ['read is confirmed before an abort', ['read'], abort, 1],
+    ['read is confirmed before authentication is lost', ['read'], lost_authentication, 1],
+]) {
+    test(outcome + ' while the story is rebuilt', () => {
+        const { assets, stories, dashboard, reader, summary, requests, rebuild, notify, feed } = briefing_reader();
+        const story = stories.at(0);
+        const hash = summary.story_hash;
+        assets.get_feed = id => id === story.get('story_feed_id') ? feed : undefined;
+        reader.realtime_new_story_list = () => ({ key: 'feed:1', feed_ids: { 1: true }, unread_only: true });
+        reader.keep_realtime_new_story_places = reader.show_realtime_new_stories_pill = () => {};
+
+        story.set('read_status', 0);
+        story.toggle_read_status();
+        assert.equal(feed.get('nt'), 0);
+        reader.realtime_new_stories = {
+            key: 'feed:1', buffered: { [hash]: { read_status: 0 } }, overflow: {}, read_elsewhere: {},
+        };
+        story.toggle_read_status();
+        const unread = requests.at(-1);
+        const displayed = rebuild();
+        let message;
+        displayed.on('change:read_status', (model, status, options) => { message = options.message; });
+        confirmations.forEach(notify);
+        assert.equal(displayed.get('read_status'), 0);
+        assert.equal(summary.read_status, 0);
+        assert.equal(dashboard.at(0).get('read_status'), 0);
+        assert.ok(reader.realtime_new_stories.buffered[hash]);
+        assert.equal(feed.get('nt'), 1);
+
+        const attempts = requests.length;
+        network_error(unread);
+        assert.equal(requests.length, attempts + 1);
+        settle(requests.at(-1));
+        assert.equal(rebuild().get('read_status'), final_status);
+        assert.equal(dashboard.at(0).get('read_status'), final_status);
+        assert.equal(Boolean(reader.realtime_new_stories.buffered[hash]), !final_status);
+        assert.equal(feed.get('nt'), 1 - final_status);
+        assert.equal(message, final_status && settle === reject ? 'Too old' : undefined);
+    });
+}
+
+test('a second local toggle updates the dashboard and buffered story before their socket echo', () => {
+    const { stories, reader, dashboard, summary } = briefing_reader();
+    const hash = summary.story_hash;
+    reader.realtime_new_story_list = () => ({ unread_only: false });
+    reader.show_realtime_new_stories_pill = () => {};
+    const buffered = { read_status: 1 };
+    reader.realtime_new_stories = { buffered: { [hash]: buffered }, overflow: {} };
+    for (const status of [0, 1]) {
+        stories.at(0).toggle_read_status();
+        assert.equal(dashboard.at(0).get('read_status'), status);
+        assert.equal(buffered.read_status, status);
+        assert.equal(summary.read_status, status);
+    }
+});
+
 for (const [outcome, first_attempt, second_attempt, final_status] of [
     ['a successful retry', network_error, request => request.success({ code: 1 }), 0],
     ['a failed retry', network_error, network_error, 1],

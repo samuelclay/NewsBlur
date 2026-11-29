@@ -509,22 +509,9 @@ NEWSBLUR.Collections.Stories = Backbone.Collection.extend({
         return inserted;
     },
 
-    mark_read_pubsub: function (story_hash) {
-        this.set_pubsub_read_status(story_hash, 1);
-    },
-
-    mark_unread_pubsub: function (story_hash) {
-        this.set_pubsub_read_status(story_hash, 0);
-    },
-
-    set_pubsub_read_status: function (story_hash, read_status) {
-        // reader.js dispatches to the main collection first, then to every dashboard river.
-        if (this === NEWSBLUR.assets.stories) {
-            delete NEWSBLUR.assets.pending_unread_requests[story_hash];
-            this.sync_briefing_read_status(story_hash, read_status);
-        }
+    set_story_read_status: function (story_hash, read_status, options) {
         var story = this.get_by_story_hash(story_hash);
-        if (story) story.set('read_status', read_status);
+        if (story) story.set('read_status', read_status, options);
     },
 
     // stories.js: Keep briefing_data in sync with read_status changes so
@@ -549,17 +536,15 @@ NEWSBLUR.Collections.Stories = Backbone.Collection.extend({
         var feed = story.feed();
         var story_hash = story.get('story_hash');
 
-        this.sync_briefing_read_status(story_hash, 0);
+        NEWSBLUR.reader.apply_story_read_status(story_hash, 0);
         story.set('read_status', 0);
         NEWSBLUR.assets.mark_story_as_unread(story.id, story.get('story_feed_id'), _.bind(function (read) {
             this.update_read_count(story, { unread: true });
             if (feed) feed.force_update_counts();
         }, this), _.bind(function (data) {
-            this.sync_briefing_read_status(story_hash, 1);
-            var error = { error_marking_unread: true, message: data.message };
+            var error = data && { error_marking_unread: true, message: data.message };
+            NEWSBLUR.reader.apply_story_read_status(story_hash, 1, error);
             story.set('read_status', 1, error);
-            var displayed_story = this.get_by_story_hash(story_hash);
-            if (displayed_story && displayed_story !== story) displayed_story.set('read_status', 1, error);
             this.update_read_count(story, { unread: false });
             if (feed) feed.force_update_counts();
         }, this));

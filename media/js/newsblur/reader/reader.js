@@ -7768,6 +7768,7 @@
             } else {
                 NEWSBLUR.log(['Real-time user update', username, message]);
                 if (this.flags.social_view) return;
+                var story_read_update = /^story:(read|unread):(.+)$/.exec(message);
                 if (_.string.startsWith(message, 'feed:')) {
                     feed_id = parseInt(message.replace('feed:', ''), 10);
                     var active_feed_ids = [];
@@ -7787,24 +7788,16 @@
                         NEWSBLUR.log(['Real-time user update for feed', username, feed_id]);
                         this.feed_unread_count(feed_id);
                     }
-                } else if (_.string.startsWith(message, 'story:read')) {
-                    NEWSBLUR.log(['Real-time user update for read story', username, message]);
-                    var story_hash = message.replace('story:read:', '');
-                    NEWSBLUR.assets.stories.mark_read_pubsub(story_hash);
-                    this.update_realtime_new_story_read_state(story_hash, true);
-                    if (NEWSBLUR.app.dashboard_rivers) {
-                        NEWSBLUR.app.dashboard_rivers['left'].mark_read_pubsub(story_hash);
-                        NEWSBLUR.app.dashboard_rivers['right'].mark_read_pubsub(story_hash);
+                } else if (story_read_update) {
+                    var story_hash = story_read_update[2];
+                    var read_status = story_read_update[1] === 'read' ? 1 : 0;
+                    var pending = NEWSBLUR.assets.pending_unread_requests[story_hash];
+                    if (pending) {
+                        // reader.js: A read echo can belong to an earlier click. Keep showing the pending unread.
+                        pending.confirmed_read = read_status;
+                        read_status = 0;
                     }
-                } else if (_.string.startsWith(message, 'story:unread')) {
-                    NEWSBLUR.log(['Real-time user update for unread story', username, message]);
-                    var story_hash = message.replace('story:unread:', '');
-                    NEWSBLUR.assets.stories.mark_unread_pubsub(story_hash);
-                    this.update_realtime_new_story_read_state(story_hash, false);
-                    if (NEWSBLUR.app.dashboard_rivers) {
-                        NEWSBLUR.app.dashboard_rivers['left'].mark_unread_pubsub(story_hash);
-                        NEWSBLUR.app.dashboard_rivers['right'].mark_unread_pubsub(story_hash);
-                    }
+                    this.apply_story_read_status(story_hash, read_status);
                 } else if (_.string.startsWith(message, 'story:starred') ||
                     _.string.startsWith(message, 'story:unstarred')) {
                     this.update_starred_counts();
@@ -8129,6 +8122,16 @@
             if (!list || list.key != state.key) return indicator.hide();
             indicator.show(this.realtime_visible_new_story_count() + _.size(state.overflow) + _.size(state.refilling),
                 list.oldest_first);
+        },
+
+        apply_story_read_status: function (story_hash, read_status, options) {
+            var stories = NEWSBLUR.assets.stories;
+            stories.sync_briefing_read_status(story_hash, read_status);
+            stories.set_story_read_status(story_hash, read_status, options);
+            this.update_realtime_new_story_read_state(story_hash, !!read_status);
+            _.each(NEWSBLUR.app.dashboard_rivers, function (side) {
+                side.set_story_read_status(story_hash, read_status);
+            });
         },
 
         update_realtime_new_story_read_state: function (story_hash, read) {
