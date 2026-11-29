@@ -54,7 +54,7 @@ from apps.reader.models import (
 from apps.rss_feeds.models import Feed
 from apps.search.models import MUserSearch
 from apps.team.folder_edits import FAILURE_MESSAGES, clean_folder_title, folder_failure
-from apps.team.folders import TeamFolderTree, publish_reload, seat_viewers
+from apps.team.folders import TeamFolderTree, publish_reload, seat_viewers, sees
 from apps.team.models import (
     Team,
     TeamActivity,
@@ -73,6 +73,9 @@ from utils.folder_paths import InvalidFolderPath, resolve_folder_path
 INLINE_HANDOVER_SITES = 5
 # move_to_team.py: a TeamMove still here this long after its commit lost its task, and FinishTeamMoves finishes it.
 LEFT_BEHIND_AFTER = datetime.timedelta(minutes=10)
+# move_to_team.py: how many sites one transaction of finish_team_move hands over under the team row lock, so the
+# team's changes wait on a finish for a short while at a time however many sites it has.
+FINISH_BATCH_SIZE = 50
 # move_to_team.py: the training a site has on its own, scope "feed" with the site's id (apps/analyzer/models.py).
 SITE_TRAINING_CLASSES = (
     MClassifierTitle,
@@ -259,15 +262,18 @@ class MovePlan:
                 refusal = self._map(child, self.top)
                 if refusal:
                     return refusal
+        # move_to_team.py: the folders each site goes into, from one walk of the moved folder, each in the order the
+        # walk meets it, so a folder of thousands of sites costs one pass rather than a pass per site.
+        targets = defaultdict(list)
+        if self.top:
+            for node in self.top.walk():
+                if node.goes:
+                    for feed_id in node.feed_ids:
+                        targets[feed_id].append(node)
         for site in self.sites.values():
             if not site.moves:
                 continue
-            if self.top:
-                site.targets = [
-                    node for node in self.top.walk() if node.goes and site.feed.pk in node.feed_ids
-                ]
-            else:
-                site.targets = [self.destination]
+            site.targets = targets[site.feed.pk] if self.top else [self.destination]
         if self.top is None:
             site = self.sites[request.feed_id]
             if not site.moves:
@@ -276,9 +282,12 @@ class MovePlan:
 
     def _read_folder(self, node, children):
         """The folders and sites inside one of the mover's own folders, in the order their folders keep them."""
+        # move_to_team.py: the sites already listed for this folder, so a folder of thousands isn't searched for each.
+        listed = set()
         for item in children:
             if isinstance(item, int):
-                if item not in node.feed_ids:
+                if item not in listed:
+                    listed.add(item)
                     node.feed_ids.append(item)
             elif isinstance(item, dict):
                 for title, grandchildren in item.items():
@@ -347,9 +356,13 @@ class MovePlan:
 
     def _map_destination(self):
         """Which team folder the moved folder or site goes into: one there already is, or a new one, whose title no
-        folder beside it may have."""
+        folder beside it may have. It has to be one the mover sees in their feed list, or a new one inside a folder
+        they see: what they move stops being theirs, and they'd read it only through a folder they can't open. The
+        owner sees every folder."""
         destination, request, tree = self.destination, self.request, self.tree
         if request.to_folder_id is not None:
+            if not sees(tree.effective_audience(request.to_folder_id), self.mover.pk):
+                return _refusal("folder_not_shared")
             destination.team_folder_id = request.to_folder_id
             destination.team_path = tree.path(request.to_folder_id)
             return None
@@ -359,6 +372,8 @@ class MovePlan:
         if reason:
             return _refusal(reason)
         parent_id = request.parent_id if request.parent_id is not None else tree.root_id
+        if parent_id is not None and not sees(tree.effective_audience(parent_id), self.mover.pk):
+            return _refusal("folder_not_shared")
         if parent_id is not None and self._child_titled(parent_id, title):
             return _refusal("folder_title_taken")
         destination.title = title
@@ -697,43 +712,50 @@ def _moved(move_id, owner_id, taken, merged, usernames, inline):
 
 def finish_team_move(move_id, reload=True):
     """Move what Redis and Mongo keep for a Move to team's sites and folders (TeamMove), then delete the TeamMove
-    and, with reload, tell everyone whose feed list it changed to reload. A site the owner no longer holds, or the
-    mover follows again on their own since, keeps what is still the mover's where it is. Every step finds what has
-    already moved gone from where it was, so it can run again after a failure."""
+    and, with reload, tell everyone whose feed list it changed to reload. Every step finds what has already moved
+    gone from where it was, so it can run again after a failure.
+
+    The sites are handed over FINISH_BATCH_SIZE at a time, each batch in a transaction under the team row lock, the
+    lock a change of owner and a site leaving the team's folders take, and then the two accounts' classifier locks
+    (_classifier_locks). A site is handed over only while the team still has the owner the move recorded and still
+    holds the site, the owner still follows it and the mover doesn't follow it again on their own (_still_the_teams),
+    so a finish that runs late, as a retry or from the hourly FinishTeamMoves, never hands a site's state to an
+    account that no longer holds it for the team. For a site that fails the check nothing moves: the mover's read
+    state, manual unreads, training, prompts, notification settings and icon stay on the mover's account, where
+    they were before the move, and the TeamMove is still deleted once the rest is done."""
     move = TeamMove.objects.select_related("team").filter(pk=move_id).first()
     if not move:
         return
     mover_id, owner_id = move.mover_id, move.owner_id
+    taken_ids = set(move.taken_feed_ids)
     feed_ids = move.taken_feed_ids + move.merged_feed_ids
-    owner_holds = set(
-        UserSubscription.objects.filter(user_id=owner_id, feed_id__in=feed_ids).values_list(
-            "feed_id", flat=True
-        )
-    )
-    mover_holds = set(
-        UserSubscription.objects.filter(user_id=mover_id, feed_id__in=feed_ids).values_list(
-            "feed_id", flat=True
-        )
-    )
-    taken = [feed_id for feed_id in move.taken_feed_ids if feed_id in owner_holds - mover_holds]
-    merged = [feed_id for feed_id in move.merged_feed_ids if feed_id in owner_holds - mover_holds]
 
     r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
-    for feed_id in taken:
-        _hand_over_read_state(r, mover_id, owner_id, feed_id)
-    trained = _hand_over_training(mover_id, owner_id, taken + merged)
-    _hand_over_site_settings(mover_id, owner_id, taken, merged)
+    handed_over = []
+    for start in range(0, len(feed_ids), FINISH_BATCH_SIZE):
+        with transaction.atomic():
+            batch = _still_the_teams(move, feed_ids[start : start + FINISH_BATCH_SIZE])
+            taken = [feed_id for feed_id in batch if feed_id in taken_ids]
+            merged = [feed_id for feed_id in batch if feed_id not in taken_ids]
+            for feed_id in taken:
+                _hand_over_read_state(r, mover_id, owner_id, feed_id)
+            _hand_over_training(mover_id, owner_id, batch)
+            _hand_over_site_settings(mover_id, owner_id, taken, merged)
+        handed_over.extend(batch)
     pipeline = r.pipeline()
     for user_id in (mover_id, owner_id):
         for feed_id in feed_ids:
             pipeline.delete("zU:%s:%s" % (user_id, feed_id), "zUP:%s:%s" % (user_id, feed_id))
     pipeline.execute()
-    if taken or merged:
-        UserSubscription.objects.filter(user_id=owner_id, feed_id__in=taken + merged).update(
+    if handed_over:
+        UserSubscription.objects.filter(user_id=owner_id, feed_id__in=handed_over).update(
             needs_unread_recalc=True
         )
-    if trained:
-        UserSubscription.objects.filter(user_id=owner_id, feed_id__in=trained).update(is_trained=True)
+        # move_to_team.py: read from what the owner's account holds once the training has moved, so a retry after a
+        # run that moved it and then failed still marks the sites trained, and their recounts score with it.
+        trained = _trained_sites(owner_id, handed_over)
+        if trained:
+            UserSubscription.objects.filter(user_id=owner_id, feed_id__in=trained).update(is_trained=True)
 
     if move.folder_moves:
         seat = TeamMember.objects.filter(team_id=move.team_id, user_id=mover_id).order_by("-pk").first()
@@ -760,6 +782,35 @@ def finish_left_moves(now=None):
         FinishTeamMove.delay(move_id=move_id)
 
 
+def _still_the_teams(move, feed_ids):
+    """Of these sites of a Move to team, the ones whose state still goes to the owner it recorded, in the order given:
+    the team still has that owner and holds the site in one of its folders, the owner still follows it, and the mover
+    doesn't follow it again on their own. Takes the team row lock, which a change of owner (apps/team/billing.py
+    _hand_over) and every change that takes a site out of the team's folders (apps/team/sites.py) take, so call it
+    in the transaction that hands the sites over and neither can come between the check and the handover."""
+    team = Team.objects.select_for_update().filter(pk=move.team_id).first()
+    if not team or team.owner_id != move.owner_id:
+        return []
+    held = set(
+        TeamFeed.objects.filter(team_id=team.pk, feed_id__in=feed_ids).values_list("feed_id", flat=True)
+    )
+    owner_holds = set(
+        UserSubscription.objects.filter(user_id=move.owner_id, feed_id__in=feed_ids).values_list(
+            "feed_id", flat=True
+        )
+    )
+    mover_holds = set(
+        UserSubscription.objects.filter(user_id=move.mover_id, feed_id__in=feed_ids).values_list(
+            "feed_id", flat=True
+        )
+    )
+    return [
+        feed_id
+        for feed_id in feed_ids
+        if feed_id in held and feed_id in owner_holds and feed_id not in mover_holds
+    ]
+
+
 def _decoded(values):
     return [value.decode() if isinstance(value, bytes) else value for value in values]
 
@@ -768,36 +819,46 @@ def _hand_over_read_state(r, mover_id, owner_id, feed_id):
     """The mover's read state for a site that became the owner's, added to the owner's: the site's read stories and
     the account's, and the manual unreads an archive account keeps for stories older than its unread window
     (apps/reader/models.py RUserUnreadStory). A story either account has read stays read, so a manual unread of a
-    story read on the other side is dropped. Then the mover's are deleted."""
+    story read on the other side is dropped. Then the mover's are deleted.
+
+    The four keys of the site are watched from the reads to the writes, which go in one MULTI/EXEC, so a story marked
+    read or unread on either account while this works out what to copy makes it start again from the new state,
+    rather than being deleted with the mover's keys without being copied."""
     read_key, owner_read_key = "RS:%s:%s" % (mover_id, feed_id), "RS:%s:%s" % (owner_id, feed_id)
     manual_key, owner_manual_key = "uU:%s:%s" % (mover_id, feed_id), "uU:%s:%s" % (owner_id, feed_id)
-    read = set(_decoded(r.smembers(read_key)))
-    owner_read = set(_decoded(r.smembers(owner_read_key)))
-    manual = {
-        (story_hash.decode() if isinstance(story_hash, bytes) else story_hash): score
-        for story_hash, score in r.zrange(manual_key, 0, -1, withscores=True)
-    }
-    owner_manual = set(_decoded(r.zrange(owner_manual_key, 0, -1)))
-    kept_manual = {story_hash: score for story_hash, score in manual.items() if story_hash not in owner_read}
-    read_by_mover = [story_hash for story_hash in owner_manual if story_hash in read]
-    expire = Feed.days_of_story_hashes_for_feed(feed_id) * 24 * 60 * 60
 
-    pipeline = r.pipeline()
-    if read:
-        for key in (owner_read_key, "RS:%s" % owner_id):
-            pipeline.sadd(key, *read)
-            pipeline.expire(key, expire)
-        pipeline.srem("RS:%s" % mover_id, *read)
-    if kept_manual:
-        pipeline.zadd(owner_manual_key, kept_manual)
-        pipeline.zadd("uU:%s" % owner_id, kept_manual)
-    if read_by_mover:
-        pipeline.zrem(owner_manual_key, *read_by_mover)
-        pipeline.zrem("uU:%s" % owner_id, *read_by_mover)
-    if manual:
-        pipeline.zrem("uU:%s" % mover_id, *manual)
-    pipeline.delete(read_key, manual_key)
-    pipeline.execute()
+    def hand_over(pipeline):
+        read = set(_decoded(pipeline.smembers(read_key)))
+        owner_read = set(_decoded(pipeline.smembers(owner_read_key)))
+        manual = {
+            (story_hash.decode() if isinstance(story_hash, bytes) else story_hash): score
+            for story_hash, score in pipeline.zrange(manual_key, 0, -1, withscores=True)
+        }
+        owner_manual = set(_decoded(pipeline.zrange(owner_manual_key, 0, -1)))
+        kept_manual = {
+            story_hash: score for story_hash, score in manual.items() if story_hash not in owner_read
+        }
+        read_by_mover = [story_hash for story_hash in owner_manual if story_hash in read]
+        expire = Feed.days_of_story_hashes_for_feed(feed_id) * 24 * 60 * 60
+
+        pipeline.multi()
+        if read:
+            for key in (owner_read_key, "RS:%s" % owner_id):
+                pipeline.sadd(key, *read)
+                pipeline.expire(key, expire)
+            pipeline.srem("RS:%s" % mover_id, *read)
+        if kept_manual:
+            pipeline.zadd(owner_manual_key, kept_manual)
+            pipeline.zadd("uU:%s" % owner_id, kept_manual)
+        if read_by_mover:
+            pipeline.zrem(owner_manual_key, *read_by_mover)
+            pipeline.zrem("uU:%s" % owner_id, *read_by_mover)
+        if manual:
+            pipeline.zrem("uU:%s" % mover_id, *manual)
+        pipeline.delete(read_key, manual_key)
+
+    # move_to_team.py: redis-py runs hand_over again, from new reads, whenever a watched key changed before EXEC.
+    r.transaction(hand_over, read_key, owner_read_key, manual_key, owner_manual_key)
 
 
 @contextmanager
@@ -818,10 +879,9 @@ def _hand_over_training(mover_id, owner_id, feed_ids):
     """The mover's training on these sites, the AI prompts on them and the notifications of that training, moved to
     the owner's account, each kept on the owner's side where the owner has one for the same thing
     (apps/analyzer/models.py move_classifier). A prompt's cached scores move with it, so its stories aren't
-    classified again. Returns the sites the owner now has training on."""
-    trained = set()
+    classified again."""
     if not feed_ids:
-        return trained
+        return
     r = redis.Redis(connection_pool=settings.REDIS_POOL)
     with _classifier_locks(mover_id, owner_id):
         for model in SITE_TRAINING_CLASSES:
@@ -829,13 +889,11 @@ def _hand_over_training(mover_id, owner_id, feed_ids):
                 user_id=mover_id, feed_id__in=feed_ids, social_user_id__in=[0, None]
             ).read_preference(ReadPreference.PRIMARY)
             for rule in list(rules):
-                trained.add(rule.feed_id)
                 move_classifier(rule, "user_id", owner_id)
         prompts = MClassifierPrompt.objects(user_id=mover_id, feed_id__in=feed_ids).read_preference(
             ReadPreference.PRIMARY
         )
         for prompt in list(prompts):
-            trained.add(prompt.feed_id)
             cached_key = MClassifierPrompt._cache_key(mover_id, str(prompt.pk), prompt.feed_id)
             move_classifier(prompt, "user_id", owner_id)
             moved = MClassifierPrompt.objects(pk=prompt.pk, user_id=owner_id).read_preference(
@@ -852,6 +910,17 @@ def _hand_over_training(mover_id, owner_id, feed_ids):
             notification.save()
         except NotUniqueError:
             MUserClassifierNotification.objects(pk=notification.pk).delete()
+
+
+def _trained_sites(user_id, feed_ids):
+    """The sites among feed_ids this account has site training or an AI prompt on, read as _hand_over_training reads
+    them, from the primary."""
+    trained = set()
+    for model in SITE_TRAINING_CLASSES:
+        rules = model.objects(user_id=user_id, feed_id__in=feed_ids, social_user_id__in=[0, None])
+        trained.update(rules.read_preference(ReadPreference.PRIMARY).distinct("feed_id"))
+    prompts = MClassifierPrompt.objects(user_id=user_id, feed_id__in=feed_ids)
+    trained.update(prompts.read_preference(ReadPreference.PRIMARY).distinct("feed_id"))
     return trained
 
 

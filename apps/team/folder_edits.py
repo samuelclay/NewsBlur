@@ -75,6 +75,10 @@ FAILURE_MESSAGES = {
     "nothing_to_move": gettext_lazy(
         "Everything in this folder stays in your own folders, so there's nothing to move to the team."
     ),
+    "folder_not_shared": gettext_lazy(
+        "This team folder isn't shared with you, so what you move into it would leave your feed list. Choose a "
+        "folder you get, or have this one shared with you first."
+    ),
 }
 
 

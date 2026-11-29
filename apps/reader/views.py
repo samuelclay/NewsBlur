@@ -836,20 +836,20 @@ def load_feeds_flat(request):
     accounts = site_accounts(user)
 
     # Include expired muted feeds alongside active feeds so they get auto-unmuted
-    user_subs = accounts.subscriptions(
-        Q(active=True) | Q(active=False, mute_expires_at__isnull=False, mute_expires_at__lte=now),
-        select_feed=True,
-    )
+    expired_mutes = Q(active=False, mute_expires_at__isnull=False, mute_expires_at__lte=now)
+    active_or_expired = Q(active=True) | expired_mutes
+    user_subs = accounts.subscriptions(active_or_expired, select_feed=True)
     notifications = MUserFeedNotification.feeds_for_user(user.pk)
     # views.py: only the person's own sites come back on when none of theirs are active, whatever their team
-    # follows.
+    # follows. The team's rows are read again with their expired mutes, which are still muted here.
     if folders and not any(sub.user_id == user.pk for sub in user_subs):
         folders.auto_activate()
-        user_subs = accounts.subscriptions(select_feed=True, active=True)
-    if include_inactive:
-        inactive_subs = accounts.subscriptions(select_feed=True, active=False)
+        user_subs = accounts.subscriptions(active_or_expired, select_feed=True)
 
     _unmute_expired_mutes(request, user, user_subs, now)
+    # views.py: read once the expired mutes are lifted, so a site that came back on is listed only as active.
+    if include_inactive:
+        inactive_subs = accounts.subscriptions(select_feed=True, active=False)
     for sub in user_subs:
         # views.py: an expired mute the limit had no room for stays muted, so it isn't listed with the active sites.
         if not sub.active:

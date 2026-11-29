@@ -4,15 +4,17 @@ and nothing crosses between someone's own folders and the team's. Renames and mo
 the team's, take what is kept under a folder's place with them (apps/reader/folders.py move_folder_path)."""
 
 import datetime
+import threading
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.core import mail
 from django.db import OperationalError, connection
-from django.test import TestCase
+from django.test import TestCase, TransactionTestCase
 from django.test.utils import CaptureQueriesContext
 
-from apps.analyzer.models import MClassifierTitle
+from apps.analyzer import models as analyzer_models
+from apps.analyzer.models import MClassifierTitle, save_classifier_score
 from apps.briefing.models import MBriefingPreferences
 from apps.categories.models import MCategory
 from apps.feed_import.models import OPMLImporter
@@ -28,6 +30,7 @@ from apps.reader.models import (
 from apps.rss_feeds import models as feed_models
 from apps.rss_feeds.models import Feed, MSavedSearch
 from apps.team import folder_requests
+from apps.team import folders as team_folders
 from apps.team.folders import PATH_MOVES_LEFT_AFTER
 from apps.team.models import (
     TeamActivity,
@@ -826,6 +829,35 @@ class Test_FolderPathMoves(TeamFolderRequestsMixin, TestCase):
         self.assertEqual(self.auto_mark_read(self.owner), {"Harbor Dispatch - Chambers": 7})
         self.assertFalse(TeamPathMove.objects.filter(team=self.team).exists())
 
+    def test_a_team_folder_s_path_move_that_failed_partway_is_finished_by_its_retry(self):
+        for user in (self.owner, self.marta, self.rosa):
+            MFolderAutoMarkRead.save_folder_setting(user.pk, "Harbor Dispatch - City Hall", 7)
+        queued = self.queue_path_moves()
+        self.post(
+            self.marta, "folders/rename", team_id=self.team.pk, folder_id=self.city_hall.pk, title="Council"
+        )
+        classifier_write_lock = analyzer_models.classifier_write_lock
+
+        def times_out_for_marta(user_id):
+            if user_id == self.marta.pk:
+                raise OperationalError("lock timeout")
+            return classifier_write_lock(user_id)
+
+        # apps/team/test_folder_requests.py: the owner's move is made and marta's classifier lock times out on every
+        # try, the task's own retries included.
+        with patch("apps.analyzer.models.classifier_write_lock", side_effect=times_out_for_marta):
+            with self.assertRaises(OperationalError):
+                MoveTeamFolderPaths.apply(kwargs=queued[0]).get()
+        self.assertEqual(self.auto_mark_read(self.owner), {"Harbor Dispatch - Council": 7})
+        self.assertEqual(self.auto_mark_read(self.marta), {"Harbor Dispatch - City Hall": 7})
+
+        MoveTeamFolderPaths.apply(kwargs=queued[0]).get()
+
+        for user in (self.owner, self.marta, self.rosa):
+            with self.subTest(user=user.username):
+                self.assertEqual(self.auto_mark_read(user), {"Harbor Dispatch - Council": 7})
+        self.assertFalse(TeamPathMove.objects.filter(team=self.team).exists())
+
     def test_a_team_folder_s_path_move_whose_task_was_lost_is_made_by_the_hourly_task(self):
         MFolderAutoMarkRead.save_folder_setting(self.owner.pk, "Harbor Dispatch - City Hall", 7)
         lost = self.queue_path_moves()
@@ -909,6 +941,45 @@ class Test_FolderPathMoves(TeamFolderRequestsMixin, TestCase):
         self.assertEqual(self.collapsed(self.rosa), ["Bay Desk", "Notes"])
         self.assertEqual(MDashboardRiver.objects.get(user_id=self.rosa.pk).river_id, "river:Bay Desk")
         self.assertEqual(self.reloaded(), {"owner", "marta", "rosa", "tomas"})
+
+
+class Test_FolderPathMovesAtOnce(TeamFolderRequestsMixin, TransactionTestCase):
+    def test_an_account_saves_training_once_its_path_move_is_made_while_the_team_s_others_wait(self):
+        queued = []
+        self.patch(MoveTeamFolderPaths, "delay", side_effect=lambda **kwargs: queued.append(kwargs))
+        self.post(
+            self.marta, "folders/rename", team_id=self.team.pk, folder_id=self.city_hall.pk, title="Council"
+        )
+        move_folder_path = team_folders.move_folder_path
+        saves = []
+
+        def save_owners_training():
+            try:
+                identity = dict(user_id=self.owner.pk, feed_id=self.city.pk, social_user_id=0, title="levy")
+                save_classifier_score(MClassifierTitle, identity, 1)
+            finally:
+                connection.close()
+
+        def moved_while_the_owner_trains(user_id, old_path, new_path, **kwargs):
+            if user_id == self.marta.pk:
+                # apps/team/test_folder_requests.py: the owner's move is made and marta's is next, when the owner
+                # saves training in another request.
+                save = threading.Thread(target=save_owners_training)
+                save.start()
+                save.join(timeout=5)
+                saves.append((save, save.is_alive()))
+            return move_folder_path(user_id, old_path, new_path, **kwargs)
+
+        self.patch(team_folders, "move_folder_path", side_effect=moved_while_the_owner_trains)
+        try:
+            MoveTeamFolderPaths.apply(kwargs=queued[0]).get()
+        finally:
+            for save, _ in saves:
+                save.join(timeout=10)
+
+        self.assertEqual([waited for _, waited in saves], [False])
+        self.assertEqual(MClassifierTitle.objects.get(user_id=self.owner.pk).title, "levy")
+        self.assertFalse(TeamPathMove.objects.filter(team=self.team).exists())
 
 
 class Test_TeamFolderRequestsCost(TeamFolderRequestsMixin, TestCase):

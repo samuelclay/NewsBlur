@@ -1100,8 +1100,9 @@ class TeamPathMove(models.Model):
     were made, and each is applied oldest first and deleted once it has moved (apply_path_moves)."""
 
     team = models.ForeignKey(Team, related_name="+", on_delete=models.CASCADE)
-    # models.py: [user_id, old_path, new_path] for each account that saw the folder, each path its titles from the
-    # top level down under that account's own title for the team's top level folder.
+    # models.py: [user_id, old_path, new_path] for each account that saw the folder and whose move hasn't committed
+    # yet, each path its titles from the top level down under that account's own title for the team's top level
+    # folder. apply_path_moves drops each account once its move commits.
     moves = models.JSONField(default=list, blank=True)
     created_date = models.DateTimeField(default=datetime.datetime.now)
 

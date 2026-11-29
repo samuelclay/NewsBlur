@@ -98,6 +98,39 @@ class Test_SiteAccountsFeedList(SiteAccountsMixin, TestCase):
         self.assertEqual(flat["flat_folders_with_inactive"][CITY_HALL], [self.city.pk, tide.pk])
         self.assertIsNone(flat["categories"])
 
+    def mute_until_an_hour_ago(self, user, feed):
+        UserSubscription.objects.filter(user=user, feed=feed).update(
+            active=False,
+            needs_unread_recalc=False,
+            mute_expires_at=datetime.datetime.now() - datetime.timedelta(hours=1),
+        )
+
+    def test_a_timed_mute_that_runs_out_on_a_flat_feed_list_is_listed_only_with_the_active_sites(self):
+        tide, own = self.site("tide"), self.site("own")
+        self.add_sites(self.city_hall, tide)
+        self.own_folders(self.rosa, [{"Mine": [own.pk]}])
+        self.mute_until_an_hour_ago(self.owner, tide)
+        self.mute_until_an_hour_ago(self.rosa, own)
+
+        flat = self.flat_list(self.rosa, include_inactive="true")
+
+        self.assertEqual(set(self.listed(flat)), {self.harbor.pk, self.city.pk, tide.pk, own.pk})
+        self.assertEqual(flat["inactive_feeds"], {})
+        self.assertTrue(self.row(self.owner, tide).active)
+        self.assertTrue(self.row(self.rosa, own).active)
+
+    def test_the_teams_timed_mutes_run_out_for_a_teammate_with_folders_and_no_active_site_of_their_own(self):
+        tide = self.site("tide")
+        self.add_sites(self.city_hall, tide)
+        self.mute_until_an_hour_ago(self.owner, tide)
+        self.own_folders(self.rosa, [{"Mine": []}])
+
+        flat = self.flat_list(self.rosa)
+
+        self.assertEqual(set(self.listed(flat)), {self.harbor.pk, self.city.pk, tide.pk})
+        self.assertEqual(flat["flat_folders"][CITY_HALL], [self.city.pk, tide.pk])
+        self.assertTrue(self.row(self.owner, tide).active)
+
     def test_a_site_in_a_folder_hidden_from_a_teammate_reaches_them_through_no_feed_list_or_count(self):
         rival = self.site("rival")
         self.team_folder("Competitors", audience=[self.marta], feeds=[rival])

@@ -10,12 +10,13 @@ folders once read (seat_of), so resolving its folders and asking which account s
 
 import datetime
 from collections import defaultdict
+from contextlib import contextmanager
 
 import redis
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.cache import cache
-from django.db import transaction
+from django.db import connection, transaction
 from django.utils.translation import gettext
 
 from apps.reader.folders import move_folder_path, tree_feed_ids
@@ -48,6 +49,9 @@ OVERLAY_MEMO = "_team_overlay_data"
 NOT_READ = object()
 # folders.py: a TeamPathMove still waiting this long after its commit lost its task, and FinishTeamPathMoves queues it.
 PATH_MOVES_LEFT_AFTER = datetime.timedelta(minutes=10)
+# folders.py: the first key of the advisory lock that holds a team's path move queue (path_move_queue), "TPMV", so it
+# never meets another lock taken on a team's id.
+PATH_MOVE_QUEUE_LOCK = 0x54504D56
 
 
 def overlay_cache_key(team_id, folders_version, user_id):
@@ -563,25 +567,50 @@ def move_paths_on_commit(team, moves):
 
 
 def apply_path_moves(team_id):
-    """Apply the path moves a team has waiting (TeamPathMove), oldest first, each in a transaction that deletes it once
-    it has moved, until none is left. The oldest waiting row is locked before it is read, so a second run for the
-    team, on another worker or a retry, waits for the move before it and then carries on with the next: no move is
-    applied before one made earlier. One that fails stays first in line for the next run, its task's retry, the
-    team's next path move or the hourly finish_left_path_moves, and moving again what has already moved finds
-    nothing at the old place. An account deleted since has nothing to move."""
-    while True:
-        with transaction.atomic():
-            path_move = (
-                TeamPathMove.objects.select_for_update().filter(team_id=team_id).order_by("pk").first()
-            )
+    """Apply the path moves a team has waiting (TeamPathMove), oldest first, until none is left. Call it outside any
+    transaction, as its task does.
+
+    The team's queue is held by a lock of its own, a PostgreSQL session lock on the team's id (path_move_queue), never
+    an account's row, so a second run for the team, on another worker or a retry, waits for the run before it and then
+    carries on with the next row: no move is applied before one made earlier. Within a row each account's move runs
+    and commits on its own (apps/reader/folders.py move_folder_path), so the account's classifier lock, its auth_user
+    row, is held only for its own move, and training saves and logins never wait on the rest of the team's. Once an
+    account's move has committed it is dropped from the row, and the row is deleted once none is left.
+
+    A move that fails leaves the row first in line, holding the accounts not yet done with the failed one first, for
+    the next run: its task's retry, the team's next path move or the hourly finish_left_path_moves. An account whose
+    move committed just before a failure that kept it in the row is moved again, which finds nothing left at the old
+    place and changes nothing. An account deleted since has nothing to move."""
+    with path_move_queue(team_id):
+        while True:
+            path_move = TeamPathMove.objects.filter(team_id=team_id).order_by("pk").first()
             if not path_move:
                 return
-            user_ids = [user_id for user_id, _, _ in path_move.moves]
+            moves = list(path_move.moves)
+            user_ids = [user_id for user_id, _, _ in moves]
             existing_ids = set(User.objects.filter(pk__in=user_ids).values_list("pk", flat=True))
-            for user_id, old_path, new_path in path_move.moves:
+            while moves:
+                user_id, old_path, new_path = moves[0]
                 if user_id in existing_ids:
                     move_folder_path(user_id, old_path, new_path)
+                moves = moves[1:]
+                TeamPathMove.objects.filter(pk=path_move.pk).update(moves=moves)
             path_move.delete()
+
+
+@contextmanager
+def path_move_queue(team_id):
+    """Hold the team's path move queue (apply_path_moves) until the block ends: a PostgreSQL session level advisory
+    lock on the team's id, waited for while another run holds it. It is no row of any table, so holding it keeps
+    nobody's training or login waiting, and it is let go when the block ends, or with the connection if the worker
+    dies."""
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_advisory_lock(%s, %s)", [PATH_MOVE_QUEUE_LOCK, team_id])
+    try:
+        yield
+    finally:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT pg_advisory_unlock(%s, %s)", [PATH_MOVE_QUEUE_LOCK, team_id])
 
 
 def finish_left_path_moves(now=None):
