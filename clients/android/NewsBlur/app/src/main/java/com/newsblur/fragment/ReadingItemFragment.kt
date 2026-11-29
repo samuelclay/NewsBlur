@@ -662,12 +662,9 @@ class ReadingItemFragment :
             isVisible = !listenState.isStory(story!!.storyHash)
             setTitle(if (listenState.isQueued(story!!.storyHash)) R.string.listen_remove_from_up_next else R.string.listen_add_to_up_next)
         }
-        if (fs!!.isFilterSaved ||
-            fs!!.isAllSaved ||
-            fs!!.singleSavedTag != null
-        ) {
-            menu.findItem(R.id.menu_reading_markunread).isVisible = false
-        }
+        val canMarkRead = fs!!.let { !it.isFilterSaved && !it.isAllSaved && it.singleSavedTag == null && !it.isGlobalShared }
+        menu.findItem(R.id.menu_mark_story_as_read).isVisible = canMarkRead && !story!!.read
+        menu.findItem(R.id.menu_reading_markunread).isVisible = canMarkRead && story!!.read
 
         if (KeyboardManager.hasHardwareKeyboard(requireContext())) {
             menu.findItem(R.id.menu_shortcuts).isVisible = true
@@ -823,8 +820,10 @@ class ReadingItemFragment :
                 true
             }
 
-            R.id.menu_reading_markunread -> {
-                feedUtils.markStoryUnread(story!!, requireContext())
+            R.id.menu_mark_story_as_read, R.id.menu_reading_markunread -> {
+                // Reading.kt's dwell timer can mark the article read while this menu is open.
+                val markRead = item.itemId == R.id.menu_mark_story_as_read
+                if (story!!.read != markRead) switchMarkStoryReadState()
                 true
             }
 
