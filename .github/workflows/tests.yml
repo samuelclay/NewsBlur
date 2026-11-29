@@ -31,6 +31,9 @@ jobs:
       - name: Test reader keyboard shortcuts
         run: node --test node/tests/reader_hotkeys.test.js
 
+      - name: Test read state in Daily Briefing
+        run: node --test node/tests/briefing_story_read_status.test.js
+
       - name: Test Preferences option drawings
         run: node --test node/tests/preferences_art.test.js
 
