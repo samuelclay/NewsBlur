@@ -33,7 +33,7 @@ TAGLINE_LIMIT = 200
 TAG_LIMIT = 40
 TAGS_PER_SITE = 5
 HEADLINE_LIMIT = 120
-HEADLINES_PER_SITE = 3
+HEADLINES_PER_SITE = 5
 FOLDER_LABEL_LIMIT = 200
 
 # How the top level reads to the model where a folder path would go.

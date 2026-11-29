@@ -124,6 +124,11 @@ Each message lists a batch of sites inside <sites>, one per line as JSON: "id", 
 and "folders", the paths of the folders it is in now. A site with an empty "folders" list is filed \
 somewhere you can't change; assigning it offers the reader a copy of it in your folder.
 
+File a site by what it is about over time, which its title, tagline and tags say best. Its headlines \
+show what it has covered lately, and that can be one subject for a while: a writer or publication with \
+a broad subject belongs with others like it, not in the folder for whatever it has written about \
+recently.
+
 {site_text}
 
 Answer with "assignments", one for each site in the batch that belongs in a different folder than the \

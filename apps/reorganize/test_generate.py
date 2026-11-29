@@ -215,8 +215,9 @@ class Test_WhatTheModelSees(GenerateTestCase):
             tagline="A tagline that goes on " * 40,
             tags=[("python", 30), ("django", 20), ("web", 9), ("css", 8), ("js", 7), ("rss", 6), ("go", 5)],
         )
-        for days, title in ((40, "Oldest story"), (30, "Third newest"), (20, "Second newest")):
-            self.add_story(site, title, days)
+        older = ("Second newest", "Third newest", "Fourth newest", "Fifth newest", "Sixth newest", "Oldest")
+        for position, title in enumerate(older):
+            self.add_story(site, title, 20 + 10 * position)
         self.add_story(site, "Newest " + "word " * 80, 10)
         untitled = self.add_site("A feed title that runs on " * 20)
         self.set_tree([{"Tech": [site, untitled]}])
@@ -232,7 +233,10 @@ class Test_WhatTheModelSees(GenerateTestCase):
         self.assertLessEqual(len(digest["tagline"]), sites.TAGLINE_LIMIT)
         self.assertEqual(digest["tags"][:2], ["python", "django"])
         self.assertLessEqual(len(digest["tags"]), sites.TAGS_PER_SITE)
-        self.assertEqual(digest["headlines"][1:], ["Second newest", "Third newest"])
+        # Only the newest five, newest first.
+        self.assertEqual(
+            digest["headlines"][1:], ["Second newest", "Third newest", "Fourth newest", "Fifth newest"]
+        )
         self.assertTrue(digest["headlines"][0].startswith("Newest word"))
         self.assertLessEqual(len(digest["headlines"][0]), sites.HEADLINE_LIMIT)
         self.assertEqual(digest["folders"], ["Tech"])
