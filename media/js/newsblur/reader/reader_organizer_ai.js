@@ -1413,7 +1413,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                                 className: 'NB-organizer-ai-find-sites',
                                 checked: this.form.find_sites ? 'checked' : null
                             }),
-                            $.make('span', { id: 'NB-organizer-ai-find-sites-label' }, gettext('Suggest new sites'))
+                            $.make('span', { id: 'NB-organizer-ai-find-sites-label' }, gettext('Suggest new sites')).prepend(this.make_suggest_icon())
                         ]),
                         this.$site_amount = this.make_site_amount()
                     ])
@@ -2204,7 +2204,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             className: 'NB-organizer-sidebar-container NB-organizer-ai-filters',
             role: 'group',
             'aria-labelledby': 'NB-organizer-ai-filters-title'
-        }, _.map(filters, function (filter) {
+        }, _.map(filters, _.bind(function (filter) {
+            var $name = $.make('span', { className: 'NB-organizer-ai-filter-name' }, names[filter]);
+            if (filter == 'suggested') $name.prepend(this.make_suggest_icon());
             return $.make('button', {
                 type: 'button',
                 className: 'NB-organizer-ai-filter NB-organizer-ai-filter-' + filter,
@@ -2212,10 +2214,17 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 'data-value': filter,
                 'aria-pressed': 'false'
             }, [
-                $.make('span', { className: 'NB-organizer-ai-filter-name' }, names[filter]),
+                $name,
                 $.make('span', { className: 'NB-organizer-ai-filter-count' })
             ]);
-        }));
+        }, this)));
+    },
+
+    // The Discover icon (nouns/direction.svg, as on the feed bar's Discover button in reader.css)
+    // before the words wherever the dialog names suggested sites, drawn in their color
+    // (.NB-organizer-ai-suggest-icon). The words say it all, so screen readers skip it.
+    make_suggest_icon: function () {
+        return $.make('span', { className: 'NB-organizer-ai-suggest-icon', 'aria-hidden': 'true' });
     },
 
     make_card: function (folder_id, index) {
@@ -2662,6 +2671,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                     site.from && this.make_preview_from(site),
                     site.suggested && $.make('span', { className: 'NB-organizer-ai-preview-from NB-organizer-ai-preview-suggested' },
                         pgettext('a mark on a site the AI suggested adding, in the preview of the folders after applying', 'Suggested'))
+                        .prepend(this.make_suggest_icon())
                 );
             }
             return row.$el;
@@ -2896,9 +2906,10 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     },
 
     // The Suggested sites module, after Dead sites and built like one of its groups (make_dead_groups):
-    // how many suggestions there are, a segmented control that adds or skips them all at once, and,
-    // when the reader's plan can't take every site set to be added, how many it has room for.
-    // fill_suggest_module writes it.
+    // its icon with how many suggestions there are as its words, a segmented control that adds or
+    // skips them all at once, named by the module's heading and that count, and, when the reader's
+    // plan can't take every site set to be added, how many it has room for. fill_suggest_module
+    // writes it.
     make_suggest_module: function () {
         var control = this.review.suggest_control = { signature: null, buttons: {} };
         var labels = {
@@ -2914,20 +2925,19 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 'aria-pressed': 'false'
             }, label);
         });
-        control.$count = $.make('span', { className: 'NB-organizer-ai-dead-group-count', id: 'NB-organizer-ai-suggest-count' });
+        control.$count = $.make('span', { className: 'NB-organizer-ai-dead-group-label', id: 'NB-organizer-ai-suggest-count' });
         control.$split = $.make('div', { className: 'NB-organizer-ai-dead-group-split', id: 'NB-organizer-ai-suggest-split' });
         control.$room = $.make('p', { className: 'NB-organizer-ai-note NB-organizer-ai-suggest-room' });
         return $.make('div', { className: 'NB-organizer-sidebar-container NB-organizer-ai-dead-groups NB-organizer-ai-suggest NB-hidden' }, [
             $.make('div', { className: 'NB-organizer-ai-dead-group' }, [
                 $.make('div', { className: 'NB-organizer-ai-dead-group-head' }, [
                     $.make('span', { className: 'NB-organizer-ai-dead-group-icon NB-organizer-ai-dead-group-icon-suggested', 'aria-hidden': 'true' }),
-                    $.make('span', { className: 'NB-organizer-ai-dead-group-label', id: 'NB-organizer-ai-suggest-label' }, gettext('New sites that fit your folders')),
                     control.$count
                 ]),
                 $.make('div', {
                     className: 'NB-organizer-ai-switch NB-organizer-ai-dead-switch',
                     role: 'group',
-                    'aria-labelledby': 'NB-organizer-ai-suggest-label NB-organizer-ai-suggest-count',
+                    'aria-labelledby': 'NB-organizer-ai-suggest-title NB-organizer-ai-suggest-count',
                     'aria-describedby': 'NB-organizer-ai-suggest-split'
                 }, [control.buttons.add, control.buttons.skip]),
                 control.$split
@@ -2988,7 +2998,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         if (this.$review_list_adds) {
             this.$review_list_adds.toggleClass('NB-hidden', !list_adds_visible);
             this.$review_list_adds_title.text(interpolate(npgettext('a short heading over the new sites suggested for a folder, then how many there are',
-                'Suggested %(count)s', 'Suggested %(count)s', list_adds_visible), { count: Inflector.commas(list_adds_visible) }, true));
+                'Suggested %(count)s', 'Suggested %(count)s', list_adds_visible), { count: Inflector.commas(list_adds_visible) }, true))
+                .prepend(this.make_suggest_icon());
         }
 
         var cards_visible = 0;
@@ -3566,6 +3577,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         section.$el.removeClass('NB-organizer-ai-section-arriving NB-organizer-ai-section-suggested NB-organizer-ai-section-leaving NB-organizer-ai-section-copies')
             .addClass('NB-organizer-ai-section-' + mode);
         section.$title.text(interpolate(titles[mode], { count: Inflector.commas(count) }, true));
+        if (mode == 'suggested') section.$title.prepend(this.make_suggest_icon());
         section.$bulk.empty().append(_.map(bulk, function (choice) {
             return $.make('button', {
                 type: 'button',

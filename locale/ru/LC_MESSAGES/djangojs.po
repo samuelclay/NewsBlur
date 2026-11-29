@@ -5346,9 +5346,6 @@ msgstr "Новый пароль"
 msgid "New posts from feeds you recently read"
 msgstr "Новые публикации из недавно прочитанных вами лент"
 
-msgid "New sites that fit your folders"
-msgstr "Новые сайты, подходящие для ваших папок"
-
 msgid "New stories"
 msgstr "Новые статьи"
 

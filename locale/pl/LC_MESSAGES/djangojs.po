@@ -5356,9 +5356,6 @@ msgstr "Nowe hasło"
 msgid "New posts from feeds you recently read"
 msgstr "Nowe wpisy z kanałów, które niedawno czytano"
 
-msgid "New sites that fit your folders"
-msgstr "Nowe witryny pasujące do Twoich folderów"
-
 msgid "New stories"
 msgstr "Nowe artykuły"
 

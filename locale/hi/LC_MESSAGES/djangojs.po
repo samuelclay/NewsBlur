@@ -5181,9 +5181,6 @@ msgstr "नया पासवर्ड"
 msgid "New posts from feeds you recently read"
 msgstr "हाल ही में पढ़े गए फ़ीड से नई पोस्ट"
 
-msgid "New sites that fit your folders"
-msgstr "आपके फ़ोल्डरों के अनुसार नई साइटें"
-
 msgid "New stories"
 msgstr "नए लेख"
 

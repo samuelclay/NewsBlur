@@ -5226,9 +5226,6 @@ msgstr "Nouveau mot de passe"
 msgid "New posts from feeds you recently read"
 msgstr "Nouveaux articles des flux que vous avez récemment consultés"
 
-msgid "New sites that fit your folders"
-msgstr "Nouveaux sites correspondant à vos dossiers"
-
 msgid "New stories"
 msgstr "Nouveaux articles"
 

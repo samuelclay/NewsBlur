@@ -5186,9 +5186,6 @@ msgstr "Nieuw wachtwoord"
 msgid "New posts from feeds you recently read"
 msgstr "Nieuwe berichten uit feeds die je onlangs hebt gelezen"
 
-msgid "New sites that fit your folders"
-msgstr "Nieuwe sites die bij je mappen passen"
-
 msgid "New stories"
 msgstr "Nieuwe artikelen"
 

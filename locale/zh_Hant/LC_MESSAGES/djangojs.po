@@ -4974,9 +4974,6 @@ msgstr "新密碼"
 msgid "New posts from feeds you recently read"
 msgstr "你最近閱讀的訂閱來源發布的新文章"
 
-msgid "New sites that fit your folders"
-msgstr "符合你資料夾需求的新網站"
-
 msgid "New stories"
 msgstr "新文章"
 

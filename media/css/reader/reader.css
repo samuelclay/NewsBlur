@@ -34102,10 +34102,27 @@ h5.NB-classifier-section-header {
 }
 
 /* The Suggested sites module (reader_organizer_ai.js make_suggest_module) is built from the Dead
-   sites module's parts; only its icon and the line about the plan's room are its own. */
+   sites module's parts; only its icon, the Discover icon below, and the line about the plan's room
+   are its own. */
 .NB-modal-organizer .NB-organizer-ai-dead-group-icon-suggested {
-    -webkit-mask-image: url('/media/embed/icons/nouns/add.svg');
-    mask-image: url('/media/embed/icons/nouns/add.svg');
+    -webkit-mask-image: url('/media/embed/icons/nouns/direction.svg');
+    mask-image: url('/media/embed/icons/nouns/direction.svg');
+}
+
+/* The Discover icon, the one on the feed bar's Discover button (.NB-feedbar-discover-icon), before
+   the words wherever the dialog names suggested sites (reader_organizer_ai.js make_suggest_icon):
+   the setup option, the filter, the section headings and the Final preview's mark. It is sized to
+   the words beside it and drawn in their color, like the dialog's other icons, and isn't turned
+   around right to left, since it points no way in particular. */
+.NB-modal-organizer .NB-organizer-ai-suggest-icon {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    margin-inline-end: 0.3em;
+    vertical-align: -0.125em;
+    background-color: currentColor;
+    -webkit-mask: url('/media/embed/icons/nouns/direction.svg') center / contain no-repeat;
+    mask: url('/media/embed/icons/nouns/direction.svg') center / contain no-repeat;
 }
 
 .NB-modal-organizer .NB-organizer-ai-suggest-room {
@@ -34121,7 +34138,26 @@ h5.NB-classifier-section-header {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     column-gap: 6px;
-    padding: 2px 4px;
+    padding: 2px 0;
+    padding-inline-start: 4px;
+}
+
+/* The label's words follow the Discover icon (make_suggest_icon). The right column is narrow, so
+   the icon is a little smaller than elsewhere and the row reaches the box's own padding, which
+   keeps "Neue Websites vorschlagen" on one line; a language that still runs long wraps under the
+   words, not under the icon. */
+.NB-modal-organizer #NB-organizer-ai-find-sites-label {
+    display: flex;
+    align-items: flex-start;
+    min-width: 0;
+}
+
+.NB-modal-organizer #NB-organizer-ai-find-sites-label .NB-organizer-ai-suggest-icon {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    margin-top: 3px;
+    margin-inline-end: 2px;
 }
 
 .NB-modal-organizer .NB-organizer-ai-check-option > .NB-organizer-ai-check {
@@ -34140,18 +34176,32 @@ h5.NB-classifier-section-header {
     padding-top: 6px;
 }
 
+/* The segments share the width equally while their names fit on one line. A segment never breaks
+   its name; when a language's names don't fit, segments move whole onto a second row, divided like
+   the first, as the Dead sites switch does (.NB-organizer-ai-dead-switch). */
 .NB-modal-organizer .NB-organizer-ai-amount-switch {
     display: flex;
+    flex-wrap: wrap;
+    gap: 1px;
     width: 100%;
     box-sizing: border-box;
+    background-color: var(--nb-reorg-border);
 }
 
 .NB-modal-organizer .NB-organizer-ai-amount-switch .NB-organizer-ai-switch-option {
     flex: 1 1 0;
-    min-width: 0;
+    min-width: max-content;
     padding: 1px 4px;
-    overflow-wrap: anywhere;
     text-align: center;
+    background-color: var(--nb-reorg-control);
+}
+
+.NB-modal-organizer .NB-organizer-ai-amount-switch .NB-organizer-ai-switch-option + .NB-organizer-ai-switch-option {
+    border-inline-start: 0;
+}
+
+.NB-modal-organizer .NB-organizer-ai-amount-switch .NB-organizer-ai-switch-option.NB-active {
+    background-color: var(--nb-reorg-picked);
 }
 
 .NB-modal-organizer .NB-organizer-ai-amount-switch .NB-organizer-ai-switch-option:focus-visible {

@@ -4982,9 +4982,6 @@ msgstr "새 비밀번호"
 msgid "New posts from feeds you recently read"
 msgstr "최근 읽은 피드의 새 게시물"
 
-msgid "New sites that fit your folders"
-msgstr "폴더에 맞는 새 사이트"
-
 msgid "New stories"
 msgstr "새 스토리"
 

@@ -4974,9 +4974,6 @@ msgstr "新しいパスワード"
 msgid "New posts from feeds you recently read"
 msgstr "最近読んだフィードの新着記事"
 
-msgid "New sites that fit your folders"
-msgstr "フォルダーに合う新しいサイト"
-
 msgid "New stories"
 msgstr "新着記事"
 

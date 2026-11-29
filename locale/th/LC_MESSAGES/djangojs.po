@@ -5022,9 +5022,6 @@ msgstr "รหัสผ่านใหม่"
 msgid "New posts from feeds you recently read"
 msgstr "โพสต์ใหม่จากฟีดที่คุณเพิ่งอ่าน"
 
-msgid "New sites that fit your folders"
-msgstr "เว็บไซต์ใหม่ที่เหมาะกับโฟลเดอร์ของคุณ"
-
 msgid "New stories"
 msgstr "บทความใหม่"
 

@@ -5161,9 +5161,6 @@ msgstr "סיסמה חדשה"
 msgid "New posts from feeds you recently read"
 msgstr "פוסטים חדשים מפידים שקראת לאחרונה"
 
-msgid "New sites that fit your folders"
-msgstr "אתרים חדשים שמתאימים לתיקיות שלך"
-
 msgid "New stories"
 msgstr "כתבות חדשות"
 

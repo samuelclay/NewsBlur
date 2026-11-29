@@ -5058,9 +5058,6 @@ msgstr "Yeni şifre"
 msgid "New posts from feeds you recently read"
 msgstr "Yakın zamanda okuduğunuz akışlardan yeni gönderiler"
 
-msgid "New sites that fit your folders"
-msgstr "Klasörlerinize uygun yeni siteler"
-
 msgid "New stories"
 msgstr "Yeni haberler"
 

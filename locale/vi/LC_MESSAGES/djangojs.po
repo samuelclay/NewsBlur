@@ -5045,9 +5045,6 @@ msgstr "Mật khẩu mới"
 msgid "New posts from feeds you recently read"
 msgstr "Bài đăng mới từ các nguồn cấp bạn vừa đọc"
 
-msgid "New sites that fit your folders"
-msgstr "Trang web mới phù hợp với thư mục của bạn"
-
 msgid "New stories"
 msgstr "Bài viết mới"
 

@@ -5200,9 +5200,6 @@ msgstr "Kata sandi baru"
 msgid "New posts from feeds you recently read"
 msgstr "Postingan baru dari feed yang baru-baru ini Anda baca"
 
-msgid "New sites that fit your folders"
-msgstr "Situs baru yang sesuai dengan folder Anda"
-
 msgid "New stories"
 msgstr "Artikel baru"
 

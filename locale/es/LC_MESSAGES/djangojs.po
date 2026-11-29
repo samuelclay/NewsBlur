@@ -5207,9 +5207,6 @@ msgstr "Nueva contraseña"
 msgid "New posts from feeds you recently read"
 msgstr "Nuevas publicaciones de los feeds que has leído recientemente"
 
-msgid "New sites that fit your folders"
-msgstr "Nuevos sitios que encajan en tus carpetas"
-
 msgid "New stories"
 msgstr "Artículos nuevos"
 

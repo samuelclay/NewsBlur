@@ -5230,9 +5230,6 @@ msgstr "Neues Passwort"
 msgid "New posts from feeds you recently read"
 msgstr "Neue Artikel aus Feeds, die du kürzlich gelesen hast"
 
-msgid "New sites that fit your folders"
-msgstr "Neue Websites passend zu deinen Ordnern"
-
 msgid "New stories"
 msgstr "Neue Artikel"
 

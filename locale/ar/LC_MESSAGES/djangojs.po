@@ -5732,9 +5732,6 @@ msgstr "كلمة المرور الجديدة"
 msgid "New posts from feeds you recently read"
 msgstr "منشورات جديدة من الخلاصات التي قرأتها مؤخرًا"
 
-msgid "New sites that fit your folders"
-msgstr "مواقع جديدة تناسب مجلداتك"
-
 msgid "New stories"
 msgstr "قصص جديدة"
 
