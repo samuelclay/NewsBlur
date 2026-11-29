@@ -292,9 +292,10 @@ class UserSubscription(models.Model):
         """The story hashes of these subscriptions, read for user_id. Each subscription's read state (RS, zU, uU) is
         that of the account the subscription belongs to: for a teammate, the team owner's on a team site
         (apps/team/accounts.py, which accounts is the request's SiteAccounts for, to find the subscriptions when
-        usersubs aren't given). Such a subscription reads with its own account's unread window and folder auto mark
-        read settings whatever cutoff_date says, and a date filter trims a copy of its unread cache, never the cache
-        itself, which everyone reading the site shares. Temporary keys are user_id's."""
+        usersubs aren't given, and to tell the team owner's team sites). Such a subscription reads with its own
+        account's unread window and folder auto mark read settings whatever cutoff_date says. A date filter trims a
+        copy of the unread cache of a site the team reads, never the cache itself, which everyone reading the site
+        shares, the owner's own requests included. Temporary keys are user_id's."""
         metrics_source = normalize_reader_metrics_source(metrics_source)
         metrics_read_filter = normalize_reader_metrics_read_filter(read_filter)
         story_hashes_start = time.time()
@@ -411,6 +412,23 @@ class UserSubscription(models.Model):
                 if not cache_exists:
                     needs_unread_recalc[us.feed_id] = True
 
+        def trim_to_dates(pipeline, ranked_stories_key):
+            """Remove the stories outside the date filter from ranked_stories_key, and return the (min_score,
+            max_score) that read all that is left, in the order byscorefunc takes them."""
+            # Remove stories outside the date range from temp copy
+            if date_filter_start:
+                start_score = int(date_filter_start.replace(tzinfo=datetime.timezone.utc).timestamp())
+                pipeline.zremrangebyscore(ranked_stories_key, "-inf", start_score - 1)
+
+            if date_filter_end:
+                end_score = int(date_filter_end.replace(tzinfo=datetime.timezone.utc).timestamp())
+                pipeline.zremrangebyscore(ranked_stories_key, end_score, "+inf")
+
+            # After filtering, retrieve all remaining stories (don't filter by score again)
+            if order == "oldest":
+                return "-inf", "+inf"
+            return "+inf", "-inf"
+
         for feed_id_group in chunks(feed_ids, 50):
             pipeline = r.pipeline()
             for feed_id in feed_id_group:
@@ -456,35 +474,30 @@ class UserSubscription(models.Model):
                     ranked_stories_key = sorted_stories_key
 
                 # If there's a date filter, we need to filter the stories by date
-                if date_filter_start or date_filter_end:
+                date_filtered = bool(date_filter_start or date_filter_end)
+                # models.py: whether someone else reads this unread cache too: another account's subscription, a
+                # team owner's, or the team owner's own subscription to a team site, which the teammates read
+                # through (apps/team/accounts.py). A date filter trims a copy of such a cache, and only once the
+                # manual unreads have joined the copy, so none outside the dates comes back with them. A cache
+                # nobody else reads is trimmed in place, as it always has been.
+                shared_unread = read_filter == "unread" and (
+                    read_user_id != user_id or (accounts is not None and accounts.is_team_site(feed_id))
+                )
+                if date_filtered:
                     logging.debug(f"Applying date filter: {date_filter_start} - {date_filter_end}")
                     # Create temp key for date filtering when using persistent sorted_stories_key
-                    # to avoid corrupting the shared feed data for all users. models.py: the unread cache of
-                    # another account's site is shared by everyone who reads it, so it is copied too.
-                    if read_filter != "unread" or read_user_id != user_id:
+                    # to avoid corrupting the shared feed data for all users.
+                    if read_filter != "unread" or shared_unread:
                         temp_ranked_stories_key = f"zT:{user_id}:{feed_id}"
                         pipeline.zunionstore(temp_ranked_stories_key, [ranked_stories_key])
                         pipeline.expire(temp_ranked_stories_key, 1 * 60 * 60)  # 1 hour
                         ranked_stories_key = temp_ranked_stories_key
-
-                    # Remove stories outside the date range from temp copy
-                    if date_filter_start:
-                        start_score = int(date_filter_start.replace(tzinfo=datetime.timezone.utc).timestamp())
-                        pipeline.zremrangebyscore(ranked_stories_key, "-inf", start_score - 1)
-
-                    if date_filter_end:
-                        end_score = int(date_filter_end.replace(tzinfo=datetime.timezone.utc).timestamp())
-                        pipeline.zremrangebyscore(ranked_stories_key, end_score, "+inf")
-
-                    # After filtering, retrieve all remaining stories (don't filter by score again)
-                    min_score = "-inf"
-                    max_score = "+inf"
-                    if order != "oldest":
-                        min_score, max_score = max_score, min_score
+                    if not shared_unread:
+                        min_score, max_score = trim_to_dates(pipeline, ranked_stories_key)
 
                 # If archive premium user has manually marked an older story as unread. models.py: the stories are
-                # read from ranked_stories_key, the unread cache itself or the date filter's copy of another
-                # account's, so the manual unreads join that.
+                # read from ranked_stories_key, the unread cache itself or the date filter's copy of a shared one,
+                # so the manual unreads join that.
                 if (
                     feed_id in archive_feeds
                     and feed_id in manual_unread_feed_oldest_date
@@ -500,6 +513,9 @@ class UserSubscription(models.Model):
                         [ranked_stories_key, user_manual_unread_stories_feed_key],
                         aggregate="MAX",
                     )
+
+                if date_filtered and shared_unread:
+                    min_score, max_score = trim_to_dates(pipeline, ranked_stories_key)
 
                 if settings.DEBUG and False:
                     debug_stories = r.zrevrange(unread_ranked_stories_key, 0, -1, withscores=True)
@@ -622,12 +638,19 @@ class UserSubscription(models.Model):
         reader_id = accounts.user_id if accounts is not None else self.user_id
         unread_ranked_stories_key = "zU:%s:%s" % (self.user_id, self.feed_id)
         unread_page_cache_key = "zUP:%s:%s" % (reader_id, self.feed_id)
+        # models.py: whether the team reads this site's unread cache too, another account's subscription or the team
+        # owner's own to a team site (apps/team/accounts.py). A date filter then trims only a copy of it
+        # (story_hashes), so a later page is read through story_hashes again rather than from the cache itself.
+        shared_unread = reader_id != self.user_id or (
+            accounts is not None and accounts.is_team_site(self.feed_id)
+        )
+        dated_copy = shared_unread and bool(date_filter_start or date_filter_end)
 
         def story_hashes_of_site(**kwargs):
-            if reader_id == self.user_id:
+            if not shared_unread:
                 return UserSubscription.story_hashes(self.user.pk, feed_ids=[self.feed.pk], **kwargs)
             # models.py: read for the reader, through whom story_hashes finds this account's subscription and reads
-            # it with this account's window.
+            # it with this account's window, and knows the team reads it.
             return UserSubscription.story_hashes(
                 reader_id, feed_ids=[self.feed.pk], accounts=accounts, **kwargs
             )
@@ -690,7 +713,7 @@ class UserSubscription(models.Model):
                 byscorefunc = r.zrevrange
                 if order == "oldest":
                     byscorefunc = r.zrange
-                unread_ranked_exists = r.exists(unread_ranked_stories_key)
+                unread_ranked_exists = not dated_copy and r.exists(unread_ranked_stories_key)
                 while len(candidate_hashes) < candidate_limit:
                     if unread_ranked_exists:
                         candidate_rows = byscorefunc(
@@ -729,7 +752,7 @@ class UserSubscription(models.Model):
                 story_hashes = r.zrange(unread_page_cache_key, start=offset, end=offset + limit - 1)
             else:
                 story_hashes = r.zrevrange(unread_page_cache_key, start=offset, end=offset + limit - 1)
-        elif offset and r.exists(unread_ranked_stories_key):
+        elif offset and not dated_copy and r.exists(unread_ranked_stories_key):
             fast_path_dirty = "dirty" if self.needs_unread_recalc else "clean"
             UNREAD_CACHE_FAST_PATH.labels(source=metrics_source, dirty=fast_path_dirty).inc()
             if self.needs_unread_recalc:

@@ -573,28 +573,31 @@ def apply_path_moves(team_id):
     The team's queue is held by a lock of its own, a PostgreSQL session lock on the team's id (path_move_queue), never
     an account's row, so a second run for the team, on another worker or a retry, waits for the run before it and then
     carries on with the next row: no move is applied before one made earlier. Within a row each account's move runs
-    and commits on its own (apps/reader/folders.py move_folder_path), so the account's classifier lock, its auth_user
-    row, is held only for its own move, and training saves and logins never wait on the rest of the team's. Once an
-    account's move has committed it is dropped from the row, and the row is deleted once none is left.
+    in a transaction of its own (apps/reader/folders.py move_folder_path) with the row's count of accounts done
+    (moves_done), so the account's classifier lock, its auth_user row, is held from the start of its move until that
+    count commits and let go before the next account's starts, and training saves and logins never wait on the rest
+    of the team's. Each count writes one number, however many accounts the row lists. The row is deleted once every
+    account is done.
 
-    A move that fails leaves the row first in line, holding the accounts not yet done with the failed one first, for
-    the next run: its task's retry, the team's next path move or the hourly finish_left_path_moves. An account whose
-    move committed just before a failure that kept it in the row is moved again, which finds nothing left at the old
-    place and changes nothing. An account deleted since has nothing to move."""
+    A move that fails leaves the row first in line, its count at the failed account, for the next run: its task's
+    retry, the team's next path move or the hourly finish_left_path_moves. What the failed move changed in Postgres
+    goes back with its count. What it moved in Mongo stays moved, and the next run's move of that account finds
+    nothing left at the old place for it. An account deleted since has nothing to move. A row written before the count
+    was kept has none, and its moves are the accounts it had still to do, so it starts from its first."""
     with path_move_queue(team_id):
         while True:
             path_move = TeamPathMove.objects.filter(team_id=team_id).order_by("pk").first()
             if not path_move:
                 return
-            moves = list(path_move.moves)
+            moves = path_move.moves
             user_ids = [user_id for user_id, _, _ in moves]
             existing_ids = set(User.objects.filter(pk__in=user_ids).values_list("pk", flat=True))
-            while moves:
-                user_id, old_path, new_path = moves[0]
-                if user_id in existing_ids:
-                    move_folder_path(user_id, old_path, new_path)
-                moves = moves[1:]
-                TeamPathMove.objects.filter(pk=path_move.pk).update(moves=moves)
+            for done in range(path_move.moves_done or 0, len(moves)):
+                user_id, old_path, new_path = moves[done]
+                with transaction.atomic():
+                    if user_id in existing_ids:
+                        move_folder_path(user_id, old_path, new_path)
+                    TeamPathMove.objects.filter(pk=path_move.pk).update(moves_done=done + 1)
             path_move.delete()
 
 

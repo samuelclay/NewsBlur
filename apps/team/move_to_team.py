@@ -76,6 +76,10 @@ LEFT_BEHIND_AFTER = datetime.timedelta(minutes=10)
 # move_to_team.py: how many sites one transaction of finish_team_move hands over under the team row lock, so the
 # team's changes wait on a finish for a short while at a time however many sites it has.
 FINISH_BATCH_SIZE = 50
+# move_to_team.py: how many times a site's read state handover starts again because a story of the site was marked
+# read or unread while it worked out what to copy (_hand_over_read_state), before it leaves the rest for a later
+# finish, so a busy site never holds the team row lock for long.
+HANDOVER_ATTEMPTS = 3
 # move_to_team.py: the training a site has on its own, scope "feed" with the site's id (apps/analyzer/models.py).
 SITE_TRAINING_CLASSES = (
     MClassifierTitle,
@@ -383,10 +387,14 @@ class MovePlan:
 
     def _map(self, node, parent):
         """The team folder one of the mover's folders inside the moved one becomes: inside a team folder there already
-        is, the one with its title if there is one, and otherwise a new one with its title."""
+        is, the one with its title if there is one, and otherwise a new one with its title. A folder with its title
+        that isn't shared with the mover refuses the whole move, as a destination that isn't does (_map_destination):
+        its sites would leave the mover's feed list."""
         if not node.goes:
             return None
         existing = None if parent.creates else self._child_titled(parent.team_folder_id, node.title)
+        if existing and not sees(self.tree.effective_audience(existing), self.mover.pk):
+            return _refusal("folder_not_shared", folder_path=node.own_path)
         if existing:
             node.team_folder_id = existing
             node.team_path = self.tree.path(existing)
@@ -692,14 +700,18 @@ def _moved(move_id, owner_id, taken, merged, usernames, inline):
     from apps.team.tasks import FinishTeamMove, RecountTeamSites
 
     if move_id is not None and inline:
+        finished = False
         try:
-            finish_team_move(move_id, reload=False)
+            finished = finish_team_move(move_id, reload=False)
         except Exception as e:
             # move_to_team.py: the sites are the team's whatever went wrong here, so the move is answered as made and
             # its TeamMove, still there, is finished by the task with its retries.
             logging.error(
                 " ***> Couldn't finish Move to team %s in the request, queued it: %r" % (move_id, e)
             )
+        if not finished:
+            # move_to_team.py: also when a site's read state kept changing while it was handed over, so the task
+            # hands the rest over once this request has let go of the team row.
             FinishTeamMove.delay(move_id=move_id)
     publish_reload(usernames)
     if move_id is not None and not inline:
@@ -713,7 +725,9 @@ def _moved(move_id, owner_id, taken, merged, usernames, inline):
 def finish_team_move(move_id, reload=True):
     """Move what Redis and Mongo keep for a Move to team's sites and folders (TeamMove), then delete the TeamMove
     and, with reload, tell everyone whose feed list it changed to reload. Every step finds what has already moved
-    gone from where it was, so it can run again after a failure.
+    gone from where it was, so it can run again after a failure. Returns whether the move is finished: a site whose
+    read state kept changing while it was handed over (_hand_over_read_state) has the rest of it handed over by a
+    later finish, which the TeamMove is kept for, holding only those sites.
 
     The sites are handed over FINISH_BATCH_SIZE at a time, each batch in a transaction under the team row lock, the
     lock a change of owner and a site leaving the team's folders take, and then the two accounts' classifier locks
@@ -732,13 +746,16 @@ def finish_team_move(move_id, reload=True):
 
     r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
     handed_over = []
+    # move_to_team.py: the sites whose read state kept changing while it was handed over (_hand_over_read_state).
+    waiting = []
     for start in range(0, len(feed_ids), FINISH_BATCH_SIZE):
         with transaction.atomic():
             batch = _still_the_teams(move, feed_ids[start : start + FINISH_BATCH_SIZE])
             taken = [feed_id for feed_id in batch if feed_id in taken_ids]
             merged = [feed_id for feed_id in batch if feed_id not in taken_ids]
             for feed_id in taken:
-                _hand_over_read_state(r, mover_id, owner_id, feed_id)
+                if not _hand_over_read_state(r, mover_id, owner_id, feed_id):
+                    waiting.append(feed_id)
             _hand_over_training(mover_id, owner_id, batch)
             _hand_over_site_settings(mover_id, owner_id, taken, merged)
         handed_over.extend(batch)
@@ -764,14 +781,24 @@ def finish_team_move(move_id, reload=True):
             move_folder_path(mover_id, own_path, [root_title] + team_path)
 
     usernames = move.usernames
-    move.delete()
+    if waiting:
+        # move_to_team.py: the TeamMove now holds only what is left, the read state of those sites, for the task that
+        # retries it (FinishTeamMove, queued by _moved) or the hourly FinishTeamMoves. What else they had has moved,
+        # and moving it again finds nothing left on the mover's account.
+        TeamMove.objects.filter(pk=move.pk).update(
+            taken_feed_ids=waiting, merged_feed_ids=[], folder_moves=[]
+        )
+    else:
+        move.delete()
     if reload:
         publish_reload(usernames)
+    return not waiting
 
 
 def finish_left_moves(now=None):
     """Queue a finish for every Move to team still unfinished LEFT_BEHIND_AFTER its commit: its task was lost between
-    the commit and the queue, or ran out of retries. Each runs on its own with its retries (FinishTeamMove).
+    the commit and the queue, ran out of retries, or left a site whose read state kept changing while it was handed
+    over (finish_team_move). Each runs on its own with its retries (FinishTeamMove).
     """
     from apps.team.tasks import FinishTeamMove
 
@@ -819,13 +846,22 @@ def _hand_over_read_state(r, mover_id, owner_id, feed_id):
     """The mover's read state for a site that became the owner's, added to the owner's: the site's read stories and
     the account's, and the manual unreads an archive account keeps for stories older than its unread window
     (apps/reader/models.py RUserUnreadStory). A story either account has read stays read, so a manual unread of a
-    story read on the other side is dropped. Then the mover's are deleted.
+    story read on the other side is dropped. Then the mover's are deleted. Returns whether it was all handed over.
 
     The four keys of the site are watched from the reads to the writes, which go in one MULTI/EXEC, so a story marked
     read or unread on either account while this works out what to copy makes it start again from the new state,
-    rather than being deleted with the mover's keys without being copied."""
+    rather than being deleted with the mover's keys without being copied. After HANDOVER_ATTEMPTS starts that each
+    met such a mark, the mover's read stories are added to the owner's without watching, which loses nothing since
+    nothing is deleted, so no story the mover read shows unread to the team, and the rest waits for a later finish:
+    the mover's keys stay whole, and their manual unreads stay theirs until then. Handing over again adds nothing
+    the owner already has."""
     read_key, owner_read_key = "RS:%s:%s" % (mover_id, feed_id), "RS:%s:%s" % (owner_id, feed_id)
     manual_key, owner_manual_key = "uU:%s:%s" % (mover_id, feed_id), "uU:%s:%s" % (owner_id, feed_id)
+
+    def add_reads(pipeline, read, expire):
+        for key in (owner_read_key, "RS:%s" % owner_id):
+            pipeline.sadd(key, *read)
+            pipeline.expire(key, expire)
 
     def hand_over(pipeline):
         read = set(_decoded(pipeline.smembers(read_key)))
@@ -843,9 +879,7 @@ def _hand_over_read_state(r, mover_id, owner_id, feed_id):
 
         pipeline.multi()
         if read:
-            for key in (owner_read_key, "RS:%s" % owner_id):
-                pipeline.sadd(key, *read)
-                pipeline.expire(key, expire)
+            add_reads(pipeline, read, expire)
             pipeline.srem("RS:%s" % mover_id, *read)
         if kept_manual:
             pipeline.zadd(owner_manual_key, kept_manual)
@@ -857,8 +891,23 @@ def _hand_over_read_state(r, mover_id, owner_id, feed_id):
             pipeline.zrem("uU:%s" % mover_id, *manual)
         pipeline.delete(read_key, manual_key)
 
-    # move_to_team.py: redis-py runs hand_over again, from new reads, whenever a watched key changed before EXEC.
-    r.transaction(hand_over, read_key, owner_read_key, manual_key, owner_manual_key)
+    # move_to_team.py: what redis-py's transaction() does, with a bound: hand_over runs again, from new reads, when
+    # a watched key changed before EXEC, at most HANDOVER_ATTEMPTS times.
+    for _ in range(HANDOVER_ATTEMPTS):
+        with r.pipeline() as pipeline:
+            try:
+                pipeline.watch(read_key, owner_read_key, manual_key, owner_manual_key)
+                hand_over(pipeline)
+                pipeline.execute()
+                return True
+            except redis.WatchError:
+                continue
+    read = _decoded(r.smembers(read_key))
+    if read:
+        pipeline = r.pipeline()
+        add_reads(pipeline, read, Feed.days_of_story_hashes_for_feed(feed_id) * 24 * 60 * 60)
+        pipeline.execute()
+    return False
 
 
 @contextmanager

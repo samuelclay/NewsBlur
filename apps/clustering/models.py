@@ -941,6 +941,7 @@ def apply_clustering_to_stories(
     classifiers_context=None,
     include_expanded_data=False,
     cluster_mode=CLUSTER_TIER_RELATED,
+    member_classifiers=None,
 ):
     """Apply clustering to a list of story dicts from the river view.
 
@@ -955,6 +956,11 @@ def apply_clustering_to_stories(
         classifiers_context: dict with classifier_feeds, classifier_authors,
             classifier_titles, classifier_tags, classifier_texts, classifier_urls,
             folder_feed_ids, user_is_pro, unread_feed_story_hashes, read_filter
+        member_classifiers: for a view whose sites are scored with different
+            training, a team's sites with the team's (apps/team/accounts.py
+            ClassifierContexts.serving), a function from a member's feed id to
+            the classifier lists of classifiers_context its story is scored
+            with. Without it every member is scored with classifiers_context's.
         include_expanded_data: if True, include image_urls, story_content,
             secure_image_thumbnails for expanded cluster preview
         cluster_mode: "title" to read only Tier 1 title-match clusters, or
@@ -1124,6 +1130,8 @@ def apply_clustering_to_stories(
                 # Compute intelligence score if classifiers are available
                 if classifiers_context:
                     cf = classifiers_context
+                    if member_classifiers:
+                        cf = member_classifiers(story.story_feed_id)
                     story_dict = {
                         "story_feed_id": story.story_feed_id,
                         "story_author_name": story.story_author_name or "",

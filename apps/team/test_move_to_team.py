@@ -19,9 +19,12 @@ Ways this can fail, listed before the code:
 - the preview writes something;
 - a crash after the commit loses the read state still to move, or finishing it again undoes what moved;
 - a manager moves a site into a team folder that isn't shared with them, and loses it from their feed list;
+- a manager's folder inside the moved one joins a team folder of its title that isn't shared with them;
 - a finish that runs late hands a site's state to an owner who no longer holds it for the team;
 - a retry after the training moved leaves the site untrained, so its recounts ignore the training;
-- a story marked read while the finish hands the read state over is lost."""
+- a story marked read while the finish hands the read state over is lost;
+- a site read on every try of its handover keeps the team row locked, or its read state is lost, handed over twice
+  or shows unread until a later finish."""
 
 import datetime
 import time
@@ -38,6 +41,7 @@ from apps.reader.models import (
     MCustomFeedIcon,
     MFolderAutoMarkRead,
     MFolderIcon,
+    RUserUnreadStory,
     UserSubscription,
     UserSubscriptionFolders,
 )
@@ -498,6 +502,31 @@ class Test_MoveToTeamDestination(MoveToTeamMixin, TestCase):
         self.assertEqual(self.move(self.owner, feed_id=self.weather.pk, to_folder_id=legal.pk)["code"], 1)
         self.assertEqual(self.team_feed_ids(legal), [self.weather.pk])
 
+    def test_a_manager_moves_nothing_into_a_folder_they_see_whose_folder_of_the_same_title_they_do_not(self):
+        reporting = self.team_folder("Reporting")
+        courts_folder = self.team_folder("Courts", parent=reporting, audience=[self.rosa])
+        tips, courts = self.site("tips"), self.site("courts")
+        self.own_folders(self.marta, [{"Desk": [tips.pk, {"courts": [courts.pk]}]}])
+        self.reloaded()
+        before = self.everything()
+        not_shared = self.preview(self.marta, feed_id=tips.pk, to_folder_id=courts_folder.pk)["problem"]
+
+        preview = self.preview(self.marta, folder_path=["Desk"], to_folder_id=reporting.pk)
+
+        self.assertEqual(
+            (preview["problem"]["reason"], preview["problem"]["message"], preview["problem"]["folder_path"]),
+            ("folder_not_shared", not_shared["message"], ["Desk", "courts"]),
+        )
+        refusal = self.move(self.marta, folder_path=["Desk"], to_folder_id=reporting.pk)
+        self.assertEqual((refusal["code"], refusal["reason"]), (-1, "folder_not_shared"))
+        self.assertEqual(self.everything(), before)
+        self.assertEqual(self.reloaded(), set())
+
+        # apps/team/test_move_to_team.py: the owner is in every folder's audience.
+        self.own_folders(self.owner, [{"Desk": [self.weather.pk, {"courts": [courts.pk]}]}])
+        self.assertEqual(self.move(self.owner, folder_path=["Desk"], to_folder_id=reporting.pk)["code"], 1)
+        self.assertEqual(self.team_feed_ids(courts_folder), [courts.pk])
+
 
 class Test_MoveToTeamWhoIsTold(MoveToTeamMixin, TestCase):
     def test_the_mover_and_everyone_who_sees_the_folder_reload_and_nobody_else(self):
@@ -702,6 +731,58 @@ class Test_MoveToTeamFinishing(MoveToTeamMixin, TestCase):
         self.assertEqual(marked["response"]["code"], 1)
         self.assertEqual(self.read("RS:%s:%s" % (self.owner.pk, tips.pk)), {read, read_meanwhile})
         self.assertEqual(self.read("RS:%s:%s" % (self.marta.pk, tips.pk)), set())
+
+    def test_a_site_read_on_every_try_of_its_handover_is_finished_later_and_reads_as_read_meanwhile(self):
+        tips = self.site("tips")
+        self.own_folders(self.marta, [{"Tips": [tips.pk]}])
+        ferry, pier = self.story(tips, "Ferry"), self.story(tips, "Old pier", days_ago=40)
+        self.r.sadd("RS:%s:%s" % (self.marta.pk, tips.pk), ferry.story_hash)
+        RUserUnreadStory.mark_unread(self.marta.pk, pier.story_hash, pier.story_date)
+        MClassifierTitle.objects.create(
+            user_id=self.marta.pk, feed_id=tips.pk, social_user_id=0, title="port", score=1
+        )
+        busy = [self.story(tips, "Busy %s" % number).story_hash for number in range(10)]
+        self.addCleanup(self.delete_read_counts, tips)
+        queued = self.patch(FinishTeamMove, "delay")
+        days_of_story_hashes = Feed.days_of_story_hashes_for_feed
+        marking = []
+
+        def days_while_rosa_reads(feed_id):
+            # apps/team/test_move_to_team.py: asked by the handover once it has read both accounts' read state, before
+            # it writes. Each time rosa, who reads tips as the team's site now, reads another of its stories, as on a
+            # busy site. Her mark asks again itself, and is answered as usual.
+            if feed_id == tips.pk and busy and not marking:
+                marking.append(busy.pop(0))
+                self.reader_post(self.rosa, "mark_story_hashes_as_read", story_hash=marking)
+                marking.clear()
+            return days_of_story_hashes(feed_id)
+
+        self.patch(Feed, "days_of_story_hashes_for_feed", side_effect=days_while_rosa_reads)
+
+        self.assertEqual(self.move(self.marta, folder_path=["Tips"])["code"], 1)
+
+        # apps/team/test_move_to_team.py: the move stands, and the request left tips' read state for the task.
+        self.assertTrue(UserSubscription.objects.filter(user=self.owner, feed=tips).exists())
+        self.assertFalse(UserSubscription.objects.filter(user=self.marta, feed=tips).exists())
+        self.assertEqual(self.team_feed_ids(self.folder("Tips")), [tips.pk])
+        self.assertEqual(TeamMove.objects.get().taken_feed_ids, [tips.pk])
+        self.assertEqual(queued.call_count, 1)
+        self.assertTrue(busy)
+        # apps/team/test_move_to_team.py: meanwhile the story marta read reads as read to the team, and her training
+        # is the team's.
+        stories = self.reader_get(self.rosa, "feed/%s" % tips.pk, read_filter="all", limit=20)["stories"]
+        self.assertEqual({story["story_title"]: story["read_status"] for story in stories}["Ferry"], 1)
+        self.assertEqual(list(MClassifierTitle.objects(feed_id=tips.pk).scalar("user_id")), [self.owner.pk])
+
+        busy.clear()
+        FinishTeamMove.apply(kwargs=queued.call_args.kwargs).get()
+
+        self.assertFalse(TeamMove.objects.exists())
+        self.assertIn(ferry.story_hash, self.read("RS:%s:%s" % (self.owner.pk, tips.pk)))
+        self.assertEqual(self.read("RS:%s:%s" % (self.marta.pk, tips.pk)), set())
+        self.assertEqual(self.manual_unreads("uU:%s:%s" % (self.owner.pk, tips.pk)), {pier.story_hash})
+        self.assertEqual(self.manual_unreads("uU:%s:%s" % (self.marta.pk, tips.pk)), set())
+        self.assertEqual(list(MClassifierTitle.objects(feed_id=tips.pk).scalar("user_id")), [self.owner.pk])
 
     def delete_read_counts(self, feed):
         """The weekly count of reads a mark read keeps for its site (apps/reader/models.py

@@ -858,6 +858,55 @@ class Test_FolderPathMoves(TeamFolderRequestsMixin, TestCase):
                 self.assertEqual(self.auto_mark_read(user), {"Harbor Dispatch - Council": 7})
         self.assertFalse(TeamPathMove.objects.filter(team=self.team).exists())
 
+    def test_an_account_s_path_move_and_its_count_in_the_queue_commit_together(self):
+        self.collapse(self.marta, "City Hall")
+        self.queue_path_moves()
+        self.post(
+            self.marta, "folders/rename", team_id=self.team.pk, folder_id=self.city_hall.pk, title="Council"
+        )
+        move_folder_path = team_folders.move_folder_path
+        moved = []
+
+        def fails_once_after_martas_move(user_id, old_path, new_path, **kwargs):
+            move_folder_path(user_id, old_path, new_path, **kwargs)
+            moved.append(user_id)
+            if user_id == self.marta.pk and moved.count(user_id) == 1:
+                # apps/team/test_folder_requests.py: the worker fails once marta's move has run, before the queue
+                # counts her done.
+                raise RuntimeError("worker went away")
+
+        self.patch(team_folders, "move_folder_path", side_effect=fails_once_after_martas_move)
+        with self.assertRaises(RuntimeError):
+            team_folders.apply_path_moves(self.team.pk)
+        self.assertEqual(self.collapsed(self.marta), ["City Hall"])
+
+        team_folders.apply_path_moves(self.team.pk)
+
+        self.assertEqual(self.collapsed(self.marta), ["Council"])
+        self.assertEqual(
+            {user_id: moved.count(user_id) for user_id in moved if user_id != self.marta.pk},
+            {self.owner.pk: 1, self.rosa.pk: 1, self.tomas.pk: 1},
+        )
+        self.assertFalse(TeamPathMove.objects.filter(team=self.team).exists())
+
+    def test_a_path_move_counts_each_account_done_with_one_number_however_many_it_lists(self):
+        queued = self.queue_path_moves()
+        self.post(self.owner, "rename", team_id=self.team.pk, name="Bay Desk")
+        self.assertEqual(len(TeamPathMove.objects.get(team=self.team).moves), 4)
+
+        with CaptureQueriesContext(connection) as queries:
+            MoveTeamFolderPaths.apply(kwargs=queued[0]).get()
+
+        counts = [
+            query["sql"]
+            for query in queries.captured_queries
+            if query["sql"].startswith('UPDATE "team_teampathmove"')
+        ]
+        self.assertEqual(len(counts), 4)
+        for sql in counts:
+            self.assertRegex(sql, r'^UPDATE "team_teampathmove" SET "moves_done" = \d+ WHERE ')
+        self.assertFalse(TeamPathMove.objects.filter(team=self.team).exists())
+
     def test_a_team_folder_s_path_move_whose_task_was_lost_is_made_by_the_hourly_task(self):
         MFolderAutoMarkRead.save_folder_setting(self.owner.pk, "Harbor Dispatch - City Hall", 7)
         lost = self.queue_path_moves()
@@ -979,6 +1028,46 @@ class Test_FolderPathMovesAtOnce(TeamFolderRequestsMixin, TransactionTestCase):
 
         self.assertEqual([waited for _, waited in saves], [False])
         self.assertEqual(MClassifierTitle.objects.get(user_id=self.owner.pk).title, "levy")
+        self.assertFalse(TeamPathMove.objects.filter(team=self.team).exists())
+
+    def test_an_account_saves_training_once_its_path_move_is_counted_done(self):
+        queued = []
+        self.patch(MoveTeamFolderPaths, "delay", side_effect=lambda **kwargs: queued.append(kwargs))
+        self.post(
+            self.marta, "folders/rename", team_id=self.team.pk, folder_id=self.city_hall.pk, title="Council"
+        )
+        move_folder_path = team_folders.move_folder_path
+
+        def save_martas_training():
+            try:
+                identity = dict(user_id=self.marta.pk, feed_id=self.city.pk, social_user_id=0, title="levy")
+                save_classifier_score(MClassifierTitle, identity, 1)
+            finally:
+                connection.close()
+
+        save = threading.Thread(target=save_martas_training)
+        waited = []
+
+        def moved_while_marta_trains(user_id, old_path, new_path, **kwargs):
+            moved = move_folder_path(user_id, old_path, new_path, **kwargs)
+            if user_id == self.marta.pk:
+                # apps/team/test_folder_requests.py: marta's move has run and the queue hasn't counted her done yet
+                # when she saves training in another request.
+                save.start()
+                save.join(timeout=1)
+                waited.append(save.is_alive())
+            return moved
+
+        self.patch(team_folders, "move_folder_path", side_effect=moved_while_marta_trains)
+        try:
+            MoveTeamFolderPaths.apply(kwargs=queued[0]).get()
+        finally:
+            if save.ident is not None:
+                save.join(timeout=10)
+
+        self.assertEqual(waited, [True])
+        self.assertFalse(save.is_alive())
+        self.assertEqual(MClassifierTitle.objects.get(user_id=self.marta.pk).title, "levy")
         self.assertFalse(TeamPathMove.objects.filter(team=self.team).exists())
 
 

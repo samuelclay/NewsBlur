@@ -16,6 +16,7 @@ from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 
 from apps.analyzer.models import MClassifierPrompt, MClassifierTitle
+from apps.clustering.models import CLUSTER_TIER_RELATED, cluster_mode_prefixes
 from apps.profile.models import Profile
 from apps.reader.models import MFolderAutoMarkRead, RUserUnreadStory, UserSubscription
 from apps.rss_feeds.models import Feed, MStarredStory, MStory
@@ -412,6 +413,38 @@ class Test_ReadingTeamSites(ReadingMixin, TestCase):
             with self.subTest(user=user.username):
                 self.assertEqual(self.titles(self.river(user, self.harbor)["stories"]), whole)
 
+    def test_the_owners_date_filter_on_a_team_site_leaves_the_teams_unread_stories_whole(self):
+        Profile.objects.filter(user=self.owner).update(days_of_unread=7)
+        for title, days_ago in (("Fresh", 1), ("Recent", 2), ("Older", 5)):
+            self.story(self.harbor, title, days_ago=days_ago)
+        # apps/team/test_reading.py: a story older than the team's unread window, kept unread by hand.
+        notice = self.story(self.harbor, "Old notice", days_ago=10)
+        RUserUnreadStory.mark_unread(self.owner.pk, notice.story_hash, notice.story_date)
+        UserSubscription.objects.filter(user=self.owner).update(needs_unread_recalc=False)
+        owner_now = datetime.datetime.now(Profile.objects.get(user=self.owner).timezone)
+        since = (owner_now - datetime.timedelta(days=3)).strftime("%Y-%m-%d")
+
+        dated = self.river(self.owner, self.harbor, date_filter_start=since)
+        self.assertEqual(self.titles(dated["stories"]), ["Fresh", "Recent"])
+        self.assertEqual(
+            self.titles(self.river(self.rosa, self.harbor)["stories"]),
+            ["Fresh", "Recent", "Older", "Old notice"],
+        )
+        pages = [
+            self.titles(
+                self.reader_get(
+                    self.owner,
+                    "feed/%s" % self.harbor.pk,
+                    read_filter="unread",
+                    limit=1,
+                    page=page,
+                    date_filter_start=since,
+                )["stories"]
+            )
+            for page in (1, 2, 3)
+        ]
+        self.assertEqual(pages, [["Fresh"], ["Recent"], []])
+
 
 class Test_ReadingTeamTraining(ReadingMixin, TestCase):
     """The training that scores a team site's stories in every list is the training its count is scored with: the
@@ -477,30 +510,109 @@ class Test_ReadingTeamTraining(ReadingMixin, TestCase):
         self.assertEqual(self.scores(owners["stories"]), {"Storm watch": -1})
 
     def test_the_training_a_teammate_is_sent_names_no_folder_they_cannot_see(self):
+        prompts = {}
         for feed_id, folder_id, prompt in (
             (self.harbor.pk, "", "site prompt"),
             (0, "", "global prompt"),
             (0, "Harbor Dispatch - Competitors", "rival prompt"),
         ):
-            MClassifierPrompt.objects.create(
+            prompts[prompt] = MClassifierPrompt.objects.create(
                 user_id=self.owner.pk,
                 feed_id=feed_id,
                 folder_id=folder_id,
                 prompt=prompt,
                 classifier_type="focus",
             )
-        rosa = self.reader_get(self.rosa, "feed/%s" % self.harbor.pk, read_filter="all")["classifiers"]
-        owner = self.reader_get(self.owner, "feed/%s" % self.harbor.pk, read_filter="all")["classifiers"]
-        river = self.river(self.rosa, self.harbor, self.city, read_filter="all")["classifiers"]
+        # apps/team/test_reading.py: the AI found the hidden folder's prompt in one harbor story, as the fetcher caches
+        # it for the owner's account, which pays for the team's prompts.
+        Profile.objects.filter(user=self.owner).update(is_usage_billing=True)
+        surge = MStory.objects.get(story_feed_id=self.harbor.pk, story_title="Storm surge")
+        MClassifierPrompt.set_cached_scores(
+            self.owner.pk, str(prompts["rival prompt"].pk), self.harbor.pk, {surge.story_hash: 1}
+        )
+        rosa = self.reader_get(self.rosa, "feed/%s" % self.harbor.pk, read_filter="all")
+        owner = self.reader_get(self.owner, "feed/%s" % self.harbor.pk, read_filter="all")
+        river = self.river(self.rosa, self.harbor, self.city, read_filter="all")
+        owners_river = self.river(self.owner, self.harbor, self.city, read_filter="all")
 
-        self.assertEqual((rosa["titles"], rosa["prompts"]), ({"ferry": 1}, {"site prompt": 1}))
         self.assertEqual(
-            (owner["titles"], owner["prompts"]),
+            (rosa["classifiers"]["titles"], rosa["classifiers"]["prompts"]),
+            ({"ferry": 1}, {"site prompt": 1}),
+        )
+        self.assertEqual(
+            (owner["classifiers"]["titles"], owner["classifiers"]["prompts"]),
             ({"ferry": 1, "dredging": 1}, {"site prompt": 1, "rival prompt": 1}),
         )
-        self.assertEqual(river[str(self.harbor.pk)]["titles"], {"ferry": 1})
-        self.assertEqual(river[str(self.city.pk)]["titles"], {"budget": 1})
-        self.assertEqual(river[str(self.city.pk)]["titles_scope"]["budget"]["folder_name"], CITY_HALL)
+        self.assertEqual(river["classifiers"][str(self.harbor.pk)]["titles"], {"ferry": 1})
+        self.assertEqual(river["classifiers"][str(self.city.pk)]["titles"], {"budget": 1})
+        self.assertEqual(
+            river["classifiers"][str(self.city.pk)]["titles_scope"]["budget"]["folder_name"], CITY_HALL
+        )
+
+        def surge_of(stories):
+            story = next(story for story in stories if story["story_title"] == "Storm surge")
+            return story["score"], [match["prompt"] for match in story["prompt_classifiers"]]
+
+        # apps/team/test_reading.py: the hidden folder's prompt scores the story for everyone, as it scores the site's
+        # count, and only the owner, who sees the folder, is told which prompt it was.
+        for view, response in (("site", rosa), ("river", river)):
+            with self.subTest(user="rosa", view=view):
+                self.assertEqual(surge_of(response["stories"]), (1, []))
+        for view, response in (("site", owner), ("river", owners_river)):
+            with self.subTest(user="owner", view=view):
+                self.assertEqual(surge_of(response["stories"]), (1, ["rival prompt"]))
+
+
+class Test_ReadingTeamClusters(ReadingMixin, TestCase):
+    """A story in a cluster with one on the page and not itself on the page is scored with the training of its own
+    site, as the page's stories are: the team's for a team site, the reader's own for any other. The owner's global
+    training sinks "levy" and the team's City Hall training lifts it."""
+
+    def setUp(self):
+        super().setUp()
+        MClassifierTitle.objects.create(
+            user_id=self.owner.pk, feed_id=0, social_user_id=0, title="levy", score=-2, scope="global"
+        )
+        self.train_folder(self.owner, CITY_HALL, "levy")
+
+    def cluster(self, *stories):
+        """The stories clustered as apps/clustering/models.py store_clusters_to_redis clusters them."""
+        story_key, members_key = cluster_mode_prefixes(CLUSTER_TIER_RELATED)
+        cluster_id = stories[0].story_hash
+        members_key = "%s:%s" % (members_key, cluster_id)
+        for story in stories:
+            self.r.set("%s:%s" % (story_key, story.story_hash), cluster_id, ex=600)
+            self.r.zadd(members_key, {story.story_hash: 1})
+            self.addCleanup(self.r.delete, "%s:%s" % (story_key, story.story_hash))
+        self.addCleanup(self.r.delete, members_key)
+
+    def member_scores(self, stories, title):
+        story = next(story for story in stories if story["story_title"] == title)
+        return {member["story_title"]: member["score"] for member in story["cluster_stories"]}
+
+    def test_a_cluster_member_off_the_page_is_scored_with_the_training_of_its_own_site(self):
+        vote, levy = self.story(self.weather, "Council vote"), self.story(self.city, "Council levy vote")
+        self.story(self.harbor, "Pier news")
+        self.cluster(vote, levy)
+        self.cluster(self.story(self.harbor, "Ferry times", 2), self.story(self.weather, "Ferry levy", 2))
+        self.cluster(self.story(self.weather, "Rain report", 3), self.story(self.city, "Rain levy", 3))
+
+        # apps/team/test_reading.py: the owner's own site and a team site, with the city story off the page.
+        mixed = self.river(self.owner, self.weather, self.harbor, read_filter="all")
+        self.assertEqual(self.member_scores(mixed["stories"], "Council vote"), {"Council levy vote": 1})
+        # apps/team/test_reading.py: team sites alone, with the owner's own weather story off the page.
+        team = self.river(self.owner, self.harbor, read_filter="all")
+        self.assertEqual(self.member_scores(team["stories"], "Ferry times"), {"Ferry levy": -2})
+        # apps/team/test_reading.py: the owner's own site alone, with a team site's story off the page.
+        own = self.river(self.owner, self.weather, read_filter="all")
+        self.assertEqual(self.member_scores(own["stories"], "Rain report"), {"Rain levy": 1})
+
+        # apps/team/test_reading.py: a team site's own view, with the owner's own weather story off the page, and the
+        # owner's own site's view, with a team site's story off the page.
+        team_site = self.reader_get(self.owner, "feed/%s" % self.harbor.pk, read_filter="all")
+        self.assertEqual(self.member_scores(team_site["stories"], "Ferry times"), {"Ferry levy": -2})
+        own_site = self.reader_get(self.owner, "feed/%s" % self.weather.pk, read_filter="all")
+        self.assertEqual(self.member_scores(own_site["stories"], "Rain report"), {"Rain levy": 1})
 
 
 class Test_ReadingTeamAccess(ReadingMixin, TestCase):

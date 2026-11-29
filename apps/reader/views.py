@@ -1121,11 +1121,16 @@ def refresh_feed(request, feed_id):
     return load_single_feed(request, feed_id)
 
 
-def get_prompt_scores_or_queue(user, stories, feed_ids, folder_feed_ids=None, include_global=True):
+def get_prompt_scores_or_queue(
+    user, stories, feed_ids, folder_feed_ids=None, include_global=True, sent_folder_paths=None
+):
     """Read cached AI prompt classifier scores (cache-read-only).
 
     user is the account whose prompts score these stories: for a team's sites the team owner, whose global prompts
-    score none of them (include_global=False, apps/analyzer/models.py ClassifierContext).
+    score none of them (include_global=False, apps/analyzer/models.py ClassifierContext). sent_folder_paths are then
+    the team folders the reader sees, the only folders a story's details may name: a folder prompt on another of the
+    team's folders still scores the story, so its score agrees with the site's count, and is left out of its details,
+    as the classifiers payload leaves it out (get_classifiers_for_user).
 
     Classification happens at FeedFetch time, not at read time.
     This function only reads from Redis cache and returns whatever
@@ -1176,6 +1181,7 @@ def get_prompt_scores_or_queue(user, stories, feed_ids, folder_feed_ids=None, in
 
         for prompt in prompts_by_feed.get(feed_id, []):
             prompt_id = str(prompt.id)
+            sent = sent_folder_paths is None or prompt.feed_id or prompt.folder_id in sent_folder_paths
             cached = MClassifierPrompt.get_cached_scores(user.pk, prompt_id, feed_id, story_hashes)
 
             for sh in story_hashes:
@@ -1195,13 +1201,14 @@ def get_prompt_scores_or_queue(user, stories, feed_ids, folder_feed_ids=None, in
                         # like and a hidden match is a dislike, and as with any other pair of
                         # classifiers the like wins, so the story keeps the strongest score.
                         prompt_scores[sh] = max(prompt_scores.get(sh, effective_score), effective_score)
-                        prompt_details[sh].append(
-                            {
-                                "prompt": prompt.prompt,
-                                "score": effective_score,
-                                "include_images": prompt.include_images,
-                            }
-                        )
+                        if sent:
+                            prompt_details[sh].append(
+                                {
+                                    "prompt": prompt.prompt,
+                                    "score": effective_score,
+                                    "include_images": prompt.include_images,
+                                }
+                            )
 
     return {"scores": prompt_scores, "details": dict(prompt_details)}
 
@@ -1218,6 +1225,7 @@ def prompt_scores_by_context(contexts, stories, feed_ids):
             feed_ids=context_feed_ids,
             folder_feed_ids=context.folder_feed_ids,
             include_global=not context.team,
+            sent_folder_paths=context.sent_folder_paths,
         )
         prompt_data["scores"].update(context_data["scores"])
         prompt_data["details"].update(context_data["details"])
@@ -1405,9 +1413,10 @@ def load_single_feed(request, feed_id):
     # Get intelligence classifier for user. views.py: a team site's is the team's, read on the team owner's account
     # (apps/team/accounts.py classifier_contexts), the training its count is scored with. The site training and,
     # with folder or global training, the scoped classifiers and the folders they need (Premium Archive).
-    context = accounts.classifier_contexts(
+    contexts = accounts.classifier_contexts(
         [], [feed.pk], feed_id=feed_id if usersub and usersub.is_trained else None
-    ).for_feed(feed.pk)
+    )
+    context = contexts.for_feed(feed.pk)
     folder_feed_ids = context.folder_feed_ids
     classifiers = context.classifiers_for_feed(feed_id)
     checkpoint3 = time.time()
@@ -1464,6 +1473,7 @@ def load_single_feed(request, feed_id):
         feed_ids=[feed_id],
         folder_feed_ids=folder_feed_ids,
         include_global=not context.team,
+        sent_folder_paths=context.sent_folder_paths,
     )
 
     for story in stories:
@@ -1626,18 +1636,20 @@ def load_single_feed(request, feed_id):
                 from apps.clustering.models import apply_clustering_to_stories
 
                 classifiers_context = dict(
-                    context.clustering_context(),
                     unread_feed_story_hashes=unread_story_hashes,
                     read_filter=read_filter,
                 )
                 include_expanded = user_prefs.get("cluster_preview_style") == "expanded"
                 cluster_mode = user_prefs.get("cluster_mode", "related")
+                # views.py: a story of another site in a cluster with one on the page is scored with the training of
+                # its own site, as in the river: the team's for a team site, the person's own for any other.
                 stories = apply_clustering_to_stories(
                     stories,
                     user,
                     classifiers_context=classifiers_context,
                     include_expanded_data=include_expanded,
                     cluster_mode=cluster_mode,
+                    member_classifiers=lambda site_id: contexts.serving(site_id).clustering_context(),
                 )
 
     data = dict(
@@ -2971,18 +2983,20 @@ def load_river_stories__redis(request):
                 from apps.clustering.models import apply_clustering_to_stories
 
                 classifiers_context = dict(
-                    (contexts.personal or contexts.team).clustering_context(),
                     unread_feed_story_hashes=unread_feed_story_hashes,
                     read_filter=read_filter,
                 )
                 include_expanded = user_preferences.get("cluster_preview_style") == "expanded"
                 cluster_mode = user_preferences.get("cluster_mode", "related")
+                # views.py: a story in a cluster with one on the page is scored with the training of its own site,
+                # as the page's stories are: the team's for a team site, the person's own for any other.
                 stories = apply_clustering_to_stories(
                     stories,
                     user,
                     classifiers_context=classifiers_context,
                     include_expanded_data=include_expanded,
                     cluster_mode=cluster_mode,
+                    member_classifiers=lambda feed_id: contexts.serving(feed_id).clustering_context(),
                 )
 
     checkpoint4 = time.time()

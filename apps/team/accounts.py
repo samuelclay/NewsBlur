@@ -290,30 +290,41 @@ class TeamAccounts(SiteAccounts):
         # accounts.py: feed_id comes only with a single site's view, whose one site is feed_ids, as the view names it
         # (a site merged into another keeps its old id there).
         single_on_team = feed_id is not None and bool(team_sites)
-        personal = None
-        if not feed_ids or len(team_sites) < len({feed_id_of(site) for site in feed_ids}):
-            personal = ClassifierContext(
-                self.user,
-                trained_feed_ids=own,
-                feed_id=None if single_on_team else feed_id,
-                resolved_folders=resolved_folders,
+
+        def personal_context(trained=(), site=None):
+            return ClassifierContext(
+                self.user, trained_feed_ids=list(trained), feed_id=site, resolved_folders=resolved_folders
             )
-        team = None
-        if team_sites:
+
+        def team_context(trained=(), site=None, personal=None):
             if self.is_owner:
                 owner = self.user
                 # accounts.py: the owner's folders hold the team's, so the ones already read serve both.
                 owner_folders = (personal and personal.resolved_folders) or resolved_folders
             else:
                 owner, owner_folders = self.owner, None
-            team = ClassifierContext(
+            return ClassifierContext(
                 owner,
-                trained_feed_ids=on_team,
-                feed_id=feed_id if single_on_team else None,
+                trained_feed_ids=list(trained),
+                feed_id=site,
                 resolved_folders=owner_folders,
                 team_folder_paths=self.team_folder_paths,
             )
-        return ClassifierContexts(personal, team, self.team_feed_ids)
+
+        personal = None
+        if not feed_ids or len(team_sites) < len({feed_id_of(site) for site in feed_ids}):
+            personal = personal_context(own, None if single_on_team else feed_id)
+        team = None
+        if team_sites:
+            team = team_context(on_team, feed_id if single_on_team else None, personal)
+        contexts = ClassifierContexts(
+            personal,
+            team,
+            self.team_feed_ids,
+            read_personal=personal_context,
+            read_team=lambda: team_context(personal=contexts.personal),
+        )
+        return contexts
 
     def split(self, items, by="read"):
         account_of = self.read_user_id if by == "read" else self.state_user_id
@@ -426,16 +437,32 @@ class TeamAccounts(SiteAccounts):
 class ClassifierContexts:
     """The training each story of a view is scored with (apps/analyzer/models.py ClassifierContext): the person's own
     for their own sites, and for team sites the team's, read on the owner's account. personal or team is None when
-    no site of its kind is in the view."""
+    no site of its kind is in the view, and read_personal and read_team read it, without any site's own training,
+    when serving needs it."""
 
-    def __init__(self, personal, team=None, team_feed_ids=frozenset()):
+    def __init__(self, personal, team=None, team_feed_ids=frozenset(), read_personal=None, read_team=None):
         self.personal = personal
         self.team = team
         self.team_feed_ids = team_feed_ids
+        self._read_personal = read_personal
+        self._read_team = read_team
 
     def for_feed(self, feed_id):
         if self.team and feed_id_of(feed_id) in self.team_feed_ids:
             return self.team
+        return self.personal
+
+    def serving(self, feed_id):
+        """The training that scores this site's stories, for a site the view may not hold, such as that of a story
+        in a cluster with one on the page (apps/clustering/models.py apply_clustering_to_stories): the team's for a
+        team site and the person's own for any other, as for_feed gives them, the one the view had no site of its
+        kind for read now, once."""
+        if feed_id_of(feed_id) in self.team_feed_ids:
+            if self.team is None:
+                self.team = self._read_team()
+            return self.team
+        if self.personal is None:
+            self.personal = self._read_personal()
         return self.personal
 
     def groups(self, feed_ids):

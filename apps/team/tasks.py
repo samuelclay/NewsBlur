@@ -290,8 +290,9 @@ def TeamOwnerSeen(user_id):
 
 
 # tasks.py: queued once a Move to team handing over more than a few sites commits (apps/team/move_to_team.py), or one
-# whose finish failed in the request, and by FinishTeamMoves for one left unfinished. Each step finds what has already
-# moved gone from where it was, so a retry repeats the whole move.
+# whose finish failed or left a site waiting in the request, and by FinishTeamMoves for one left unfinished. Each step
+# finds what has already moved gone from where it was, so a retry repeats the whole move. A site whose read state
+# keeps changing while it is handed over waits in its TeamMove for the hourly FinishTeamMoves.
 @app.task(
     name="team-finish-move",
     autoretry_for=(Exception,),
@@ -303,7 +304,7 @@ def FinishTeamMove(move_id):
 
 
 # tasks.py: hourly. A Move to team still unfinished some minutes after its commit lost its task to a crash between the
-# commit and the queue, or ran out of retries, and is queued again here.
+# commit and the queue, ran out of retries, or left a site whose read state kept changing, and is queued again here.
 @app.task(name="team-finish-moves")
 def FinishTeamMoves():
     finish_left_moves()

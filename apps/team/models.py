@@ -1072,7 +1072,8 @@ class TeamMove(models.Model):
     """What a Move to team (apps/team/move_to_team.py) leaves to move once its tables have changed: what Redis and Mongo
     keep for its sites and folders, which goes from the mover's account to the owner's. It is written in the
     transaction that hands the sites over, so it can't be lost to a crash after that commit, and deleted once
-    everything in it has moved (finish_team_move). Every step of finishing it can run again."""
+    everything in it has moved (finish_team_move). Every step of finishing it can run again. A finish that leaves a
+    site's read state for later keeps it holding only those sites, in taken_feed_ids."""
 
     team = models.ForeignKey(Team, related_name="+", on_delete=models.CASCADE)
     mover = models.ForeignKey(User, related_name="+", on_delete=models.CASCADE)
@@ -1100,10 +1101,13 @@ class TeamPathMove(models.Model):
     were made, and each is applied oldest first and deleted once it has moved (apply_path_moves)."""
 
     team = models.ForeignKey(Team, related_name="+", on_delete=models.CASCADE)
-    # models.py: [user_id, old_path, new_path] for each account that saw the folder and whose move hasn't committed
-    # yet, each path its titles from the top level down under that account's own title for the team's top level
-    # folder. apply_path_moves drops each account once its move commits.
+    # models.py: [user_id, old_path, new_path] for each account that saw the folder, as the change wrote them, each path
+    # its titles from the top level down under that account's own title for the team's top level folder.
     moves = models.JSONField(default=list, blank=True)
+    # models.py: how many of moves, from the first, have moved: apply_path_moves counts each account in the
+    # transaction its move commits in, so a checkpoint writes one number however many accounts the row lists. None
+    # is none, as on a row written before this was kept, whose moves are the accounts it had still to do.
+    moves_done = models.PositiveIntegerField(null=True, blank=True)
     created_date = models.DateTimeField(default=datetime.datetime.now)
 
     def __str__(self):
