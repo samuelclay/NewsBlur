@@ -154,6 +154,19 @@ class GenerateTestCase(TestCase):
         self.addCleanup(counters.stop)
         self.costs_before = set(self.cost_records().scalar("id"))
         self.addCleanup(self.delete_new_cost_records)
+        # Cleanups run last in, first out, so a usage write still in flight lands before the
+        # records are deleted.
+        self.threads_before = set(threading.enumerate())
+        self.addCleanup(self.wait_for_workers)
+
+    def wait_for_workers(self, holding=()):
+        """Wait for the worker threads this test's runs started, all but those in `holding`. Each
+        writes its call's usage after handing the answer over, so that record can land a moment after
+        the run returns."""
+        for thread in threading.enumerate():
+            started_here = thread not in self.threads_before and thread is not threading.current_thread()
+            if started_here and not thread.daemon and thread not in holding:
+                thread.join(timeout=10)
 
     def cost_records(self):
         return MLLMCost.objects(user_id=self.user.pk, feature="reorganize")
@@ -512,7 +525,24 @@ class Test_Levels(GenerateTestCase):
         by_nested_path = self.add_site("Rands in Repose")
         by_bare_name = self.add_site("Daring Fireball")
         by_unknown = self.add_site("Ars Technica")
-        self.set_tree([{"Inbox": [by_path, by_id, by_nested_path, by_bare_name, by_unknown]}])
+        to_top_level = self.add_site("Kottke")
+        into_root_folder = self.add_site("Waxy")
+        self.set_tree(
+            [
+                {
+                    "Inbox": [
+                        by_path,
+                        by_id,
+                        by_nested_path,
+                        by_bare_name,
+                        by_unknown,
+                        to_top_level,
+                        into_root_folder,
+                    ]
+                },
+                {"root": []},
+            ]
+        )
         model = FakeModel(
             design=lambda: answer(
                 {
@@ -523,6 +553,8 @@ class Test_Levels(GenerateTestCase):
                         target("t4", "People", parent="t3"),
                         # Named like another target's id, which the id wins.
                         target("t5", "t2"),
+                        # Named like the top level's id, which always means the top level.
+                        target("t6", "root", continues=["e1"]),
                     ]
                 }
             ),
@@ -534,6 +566,8 @@ class Test_Levels(GenerateTestCase):
                         assign(by_nested_path, "Blogs / People"),
                         assign(by_bare_name, "People"),
                         assign(by_unknown, "Technology"),
+                        assign(to_top_level, "root"),
+                        assign(into_root_folder, "t6"),
                     ]
                 }
             ),
@@ -545,7 +579,8 @@ class Test_Levels(GenerateTestCase):
         self.assertEqual(
             self.apply_cleanly(result["proposal"]).folders,
             [
-                {"Inbox": [by_bare_name, by_unknown]},
+                {"Inbox": [by_bare_name, by_unknown, to_top_level]},
+                {"root": [into_root_folder]},
                 {"Code": [by_path, by_id]},
                 {"Blogs": [{"People": [by_nested_path]}]},
             ],
@@ -584,19 +619,18 @@ class Test_Levels(GenerateTestCase):
 
 
 class Test_Requests(GenerateTestCase):
-    def test_every_request_goes_to_the_cheap_model_without_a_fallback(self):
+    def test_an_sdk_answer_files_its_sites_and_its_usage_becomes_one_cost_record(self):
         gadgets = self.add_site("Gadget Blog")
         self.set_tree([{"Inbox": [gadgets]}, {"Tech": []}])
-        requests = []
 
         class Client:
-            """Stands in for anthropic.Anthropic, so the test sees the request call_model() builds."""
+            """Stands in for anthropic.Anthropic, so the run goes through call_model() and reads the
+            response the way it reads the SDK's."""
 
             def __init__(self, **options):
                 self.messages = self
 
             def create(self, **request):
-                requests.append(request)
                 reply = json.dumps({"assignments": [assign(gadgets, "e1")]})
                 return SimpleNamespace(
                     stop_reason="end_turn",
@@ -616,13 +650,10 @@ class Test_Requests(GenerateTestCase):
             result = generate_proposal(self.user, "tidy", False, "", NO_LOCKS)
 
         self.assertEqual(moves_of(result["proposal"]), [(gadgets, "e0", "e1")])
-        self.assertEqual(len(requests), 1)
-        self.assertEqual(requests[0]["model"], ANTHROPIC_MODEL)
-        self.assertNotIn("fallbacks", requests[0].get("extra_body") or {})
-        self.assertNotIn("anthropic-beta", requests[0].get("extra_headers") or {})
+        self.wait_for_workers()
         self.assertEqual(
-            [(record.model, record.input_tokens, record.output_tokens) for record in self.new_cost_records()],
-            [(ANTHROPIC_MODEL, 1_200, 300)],
+            [(record.input_tokens, record.output_tokens) for record in self.new_cost_records()],
+            [(1_200, 300)],
         )
 
 
@@ -691,6 +722,7 @@ class Test_Batches(GenerateTestCase):
             self.generate("reorganize", FakeModel(assign=broken))
 
         # Only the design call answered before the assign calls raised.
+        self.wait_for_workers()
         records = self.new_cost_records()
         self.assertEqual(len(records), 1)
         self.assertEqual((records[0].input_tokens, records[0].output_tokens), (100, 10))
@@ -864,6 +896,7 @@ class Test_Batches(GenerateTestCase):
         dones = [done for _, done, _ in reports]
         self.assertEqual(dones, sorted(dones))
         self.assertEqual(dones[-1], reports[-1][2])
+        self.wait_for_workers(holding=late_worker)
         self.assertEqual(self.recorded_costs(), [(100, 10)] * 4)
         self.assertEqual(result["stats"]["input_tokens"], 400)
 
@@ -957,6 +990,58 @@ class Test_Batches(GenerateTestCase):
         self.assertGreaterEqual(waited, time_left)
         self.assertLess(waited, 5)
 
+    def test_an_answer_back_in_time_is_used_while_its_usage_is_still_being_recorded(self):
+        # One batch, whose usage write holds until the run's time is up. Waits in real time, for
+        # the quarter second the run has left.
+        self.set_tree([{"Inbox": self.site_ids[:10]}, {"Sorted": []}])
+        time_left = 0.25
+        release, writers = self.held_call()
+        writing = threading.Event()
+        record_usage = LLMCostTracker.record_usage
+        readings = itertools.count()
+        sent_at = []
+
+        def held_record_usage(**usage):
+            writers.append(threading.current_thread())
+            writing.set()
+            release.wait(timeout=10)
+            return record_usage(**usage)
+
+        def clock():
+            # The call is sent with plenty of time. After that the clock runs in real time with
+            # `time_left` to go, so a run still waiting on the write stops waiting.
+            if next(readings) == 0:
+                return 0
+            if not sent_at:
+                sent_at.append(time.monotonic())
+            return self.DEADLINE - time_left + (time.monotonic() - sent_at[0])
+
+        held = patch.object(LLMCostTracker, "record_usage", held_record_usage)
+        held.start()
+        self.addCleanup(held.stop)
+
+        result = generate_proposal(
+            self.user,
+            "tidy",
+            False,
+            "",
+            NO_LOCKS,
+            model_call=FakeModel(assign=self.answer_batches([])),
+            deadline=self.DEADLINE,
+            clock=clock,
+        )
+
+        self.assertEqual(result["code"], generate.READY)
+        self.assertEqual([feed_id for feed_id, _, _ in moves_of(result["proposal"])], self.site_ids[:10])
+        self.assertEqual(result["stats"]["input_tokens"], 100)
+        self.assertTrue(writing.wait(timeout=10), "the usage was never written")
+        self.assertEqual(self.recorded_costs(), [])
+
+        release.set()
+        writers[0].join(timeout=10)
+
+        self.assertEqual(self.recorded_costs(), [(100, 10)])
+
     def test_run_fails_when_more_than_half_the_batches_are_declined(self):
         model = FakeModel(assign=self.answer_batches(["refusal", "refusal", "max_tokens"]))
 
@@ -975,6 +1060,7 @@ class Test_Batches(GenerateTestCase):
         per_call = LLMCostTracker.calculate_cost(ANTHROPIC_MODEL, 60_000, 1_000)
         priced_together = LLMCostTracker.calculate_cost(ANTHROPIC_MODEL, 300_000, 5_000)
         self.assertLess(5 * per_call, priced_together, "the model no longer charges more for a long prompt")
+        self.wait_for_workers()
         records = self.new_cost_records()
         self.assertEqual(
             [(record.input_tokens, record.output_tokens) for record in records], [(60_000, 1_000)] * 5

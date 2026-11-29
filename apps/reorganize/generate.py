@@ -24,11 +24,12 @@ Every outcome is a return value: {"code": READY, ...} or {"code": one of the fai
 
 import json
 import math
+import queue
 import threading
 import time
 import uuid
 from collections import Counter, deque
-from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from concurrent.futures import ThreadPoolExecutor
 
 import anthropic
 import redis
@@ -519,14 +520,14 @@ def call_model(system, content, schema, effort, timeout=REQUEST_TIMEOUT, retries
 class _Run:
     """The model calls of one generate_proposal() run: their tokens and cost, and the progress reports.
 
-    Each call records its own usage as it returns, priced on its own prompt, since the price per
-    token of ANTHROPIC_MODEL rises for a long prompt (MODEL_PRICING in utils/llm_costs.py) and the
-    calls of a run are each short of that while their sum is not. So every answered call is recorded
-    exactly once, whether the run finishes, fails, or stops waiting for it at its deadline. call_all()
-    makes calls from worker threads, so the run's sums are kept under a lock; they count the calls
-    back by the time a caller reads them. Progress is only ever reported from the thread that runs
-    generate_proposal(), so `progress` is never called from two threads at once, and the clock is
-    only read there too.
+    Each call records its own usage once its answer is handed over, priced on its own prompt, since
+    the price per token of ANTHROPIC_MODEL rises for a long prompt (MODEL_PRICING in
+    utils/llm_costs.py) and the calls of a run are each short of that while their sum is not. So every
+    answered call is recorded exactly once, whether the run finishes, fails, or stops waiting for it
+    at its deadline. call_all() makes calls from worker threads, so the run's sums are kept under a
+    lock; they count every answer the run has taken. Progress is only ever reported from the thread
+    that runs generate_proposal(), so `progress` is never called from two threads at once, and the
+    clock is only read there too.
     """
 
     def __init__(self, user, model_call, progress, total, deadline=None, clock=time.monotonic):
@@ -544,17 +545,30 @@ class _Run:
         self.output_tokens = 0
         self.cost = 0.0
 
-    def call(
-        self, system, content, schema, effort, timeout=REQUEST_TIMEOUT, retries=REQUEST_RETRIES, step=None
-    ):
-        result = self.model_call(system, content, schema, effort, timeout=timeout, retries=retries)
-        input_tokens = _token_count(result.get("input_tokens"))
-        output_tokens = _token_count(result.get("output_tokens"))
+    def ask(self, index, request, step, limits, answers):
+        """Make the call for `request`, a (system, content, schema, effort), in a worker thread.
+
+        Its result goes on `answers` as (index, result, None) the moment the model is back, with its
+        tokens already in the run's sums, and only then is its usage recorded, so however long that
+        write takes, it never holds an answer the run is waiting for. A call that raises puts
+        (index, None, the error) there instead, for call_all() to raise in the run's thread.
+        """
+        system, content, schema, effort = request
+        try:
+            result = self.model_call(system, content, schema, effort, **limits)
+            input_tokens = _token_count(result.get("input_tokens"))
+            output_tokens = _token_count(result.get("output_tokens"))
+        # Whatever is raised here has to reach the run's thread, or the run would wait on an answer
+        # that never comes.
+        except BaseException as error:
+            answers.put((index, None, error))
+            return
         cost = LLMCostTracker.calculate_cost(ANTHROPIC_MODEL, input_tokens, output_tokens)
         with self.lock:
             self.input_tokens += input_tokens
             self.output_tokens += output_tokens
             self.cost += cost
+        answers.put((index, result, None))
         if input_tokens or output_tokens:
             # utils/llm_costs.py writes this feature's usage to Redis and MongoDB only, with no
             # Django ORM query, so a worker thread can record it.
@@ -568,10 +582,9 @@ class _Run:
                 request_id=self.run_id,
                 metadata={"step": step, "effort": effort, "stop_reason": result.get("stop_reason")},
             )
-        return result
 
     def call_all(self, requests, step):
-        """call() for each of `requests`, a list of (system, content, schema, effort), sent in order
+        """ask() for each of `requests`, a list of (system, content, schema, effort), sent in order
         with up to ASSIGN_WORKERS out at once and each with the limits() of the moment it is sent,
         reporting `step` as each one answers. Returns the results in the order of `requests`, with
         None for each one the run's time ran out on: not sent because too little was left, or still
@@ -582,7 +595,7 @@ class _Run:
         length. Answers already back when the run stops waiting are kept, even one that came back
         just after the deadline, since the deadline bounds the waiting and an answer that is back
         takes no time to use. A call still out then keeps its worker thread until its request ends,
-        and nothing waits for that: its answer is never read, and call() records its usage when it
+        and nothing waits for that: its answer is never read, and ask() records its usage when it
         returns.
 
         A call that raises fails the run as soon as it is seen: the requests not yet sent never
@@ -590,7 +603,8 @@ class _Run:
         """
         results = [None] * len(requests)
         unsent = deque(enumerate(requests))
-        out = {}
+        out = set()
+        answers = queue.SimpleQueue()
         sending = True
         executor = ThreadPoolExecutor(max_workers=ASSIGN_WORKERS, thread_name_prefix="reorganize-assign")
         try:
@@ -602,21 +616,29 @@ class _Run:
                         sending = False
                         break
                     index, request = unsent.popleft()
-                    out[executor.submit(self.call, *request, step=step, **limits)] = index
+                    executor.submit(self.ask, index, request, step, limits, answers)
+                    out.add(index)
                 if not out:
                     break
                 # The wait lasts as long as the run's clock says is left, and the clock is read
                 # again after every wake, so a wait never runs past the deadline by that clock.
+                # Once it has passed, only the answers already back are taken.
                 time_left = self.time_left()
-                if time_left is not None and time_left <= 0:
-                    for future in [future for future in out if future.done()]:
-                        results[out.pop(future)] = future.result()
-                        self.report(step)
-                    break
-                answered, _ = wait(out, timeout=time_left, return_when=FIRST_COMPLETED)
-                for future in answered:
-                    results[out.pop(future)] = future.result()
-                    self.report(step)
+                time_up = time_left is not None and time_left <= 0
+                try:
+                    if time_up:
+                        index, result, error = answers.get_nowait()
+                    else:
+                        index, result, error = answers.get(timeout=time_left)
+                except queue.Empty:
+                    if time_up:
+                        break
+                    continue
+                out.discard(index)
+                if error is not None:
+                    raise error
+                results[index] = result
+                self.report(step)
         finally:
             # Never waits for a call still out, so a request that will not end cannot hold the run.
             executor.shutdown(wait=False, cancel_futures=True)
@@ -673,12 +695,15 @@ def _folder_names(folders):
 
     The model is shown each folder's id beside its path and sometimes answers with the path. So a
     folder is named by its id, and also by its exact path label when no other folder has that label
-    and it is not some folder's id. A value that is neither names no folder.
+    and it is not some folder's id. ROOT_KEY always means the top level, so a folder literally named
+    "root" is named only by its id. A value that is neither names no folder.
     """
     ids = {folder_id for folder_id, _ in folders}
     label_counts = Counter(label for _, label in folders)
     names = {
-        label: folder_id for folder_id, label in folders if label_counts[label] == 1 and label not in ids
+        label: folder_id
+        for folder_id, label in folders
+        if label_counts[label] == 1 and label not in ids and label != ROOT_KEY
     }
     names.update((folder_id, folder_id) for folder_id in ids)
     return names
