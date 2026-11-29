@@ -6,6 +6,8 @@ import re
 from unittest.mock import patch
 from xml.etree import ElementTree
 
+import redis
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.core import mail
 from django.db import DatabaseError, connection
@@ -34,6 +36,9 @@ from apps.social.models import MActivity
 
 # Keys a proposal made on the tree setUp() stores uses for its existing folders.
 TECH, BLOGS, PEOPLE, OLD = "e0", "e1", "e2", "e3"
+
+# The first id of the sites whose subscribers a test counts (counted_site).
+COUNTED_FEED_ID = 2_000_400_000
 
 
 def move(move_id, feed_id, source, destination):
@@ -140,6 +145,46 @@ class Test_ApplyProposal(TestCase):
             fetched_once=True,
         )
         return feed.pk
+
+    def counted_site(self, name, stored):
+        """A site outside the public catalogue whose stored subscriber count is `stored`. Counting its
+        subscribers keeps them in the Redis the dev server shares, so it takes an id far above any
+        local feed's and apart from the ids other test modules use."""
+        feed_id = getattr(self, "next_counted_id", COUNTED_FEED_ID)
+        self.next_counted_id = feed_id + 1
+        feed_redis = redis.Redis(connection_pool=settings.REDIS_FEED_SUB_POOL)
+        self.addCleanup(
+            feed_redis.delete, *["%s:%s" % (prefix, feed_id) for prefix in ("s", "sp", "sarchive", "spro")]
+        )
+        Feed.objects.create(
+            pk=feed_id,
+            feed_address="https://%s.example.com/rss" % name,
+            feed_link="https://%s.example.com" % name,
+            feed_title=name.title(),
+            num_subscribers=stored,
+            fetched_once=True,
+        )
+        return feed_id
+
+    def committed(self, action):
+        """Run `action`, then the commit callbacks it registered, in order, as Django runs them once
+        a transaction commits. Django 3.1 has no captureOnCommitCallbacks, and a TestCase never
+        commits, so they wait in connection.run_on_commit as (savepoint ids, function). Returns the
+        stand-in for Redis's publish, which the reload of the user's other clients calls."""
+        start = len(connection.run_on_commit)
+        action()
+        callbacks = connection.run_on_commit[start:]
+        del connection.run_on_commit[start:]
+        with patch.object(redis.Redis, "publish") as publish:
+            for _, callback in callbacks:
+                callback()
+        return publish
+
+    def refusing_broker(self):
+        return patch(
+            "apps.reorganize.tasks.RecountSubscribers.apply_async",
+            side_effect=OperationalError("broker down"),
+        )
 
     def follows(self, feed_id):
         return self.follows_as(self.user, feed_id)
@@ -557,27 +602,79 @@ class Test_ApplyProposal(TestCase):
         self.assertEqual(len(adding), 2)
         self.assertEqual([table for table in applying if table in adding], adding)
 
-    def test_a_site_left_by_its_second_reader_cannot_be_added_by_id_even_before_its_recount(self):
-        """Once an apply or undo commits, each site it unsubscribed the user from counts one reader
-        fewer at once, since whether a site can be added by id depends on that count, even when the
-        task that recounts it in full cannot be queued."""
-        shared = self.suggested_site("shared", subscribers=2)
-        other = self.make_user("reorganize_other_reader")
-        UserSubscription.objects.create(user=other, feed_id=shared, active=True)
+    def test_once_a_change_commits_each_small_site_it_left_has_its_exact_count(self):
+        """Once an apply or undo commits, each site with few readers that it unsubscribed the user
+        from is recounted at once, exactly, since whether it can be added by id depends on that
+        count, even when the task that recounts every site cannot be queued."""
         stranger = self.make_user("reorganize_stranger")
-        refusing_broker = patch(
-            "apps.reorganize.tasks.RecountSubscribers.apply_async",
-            side_effect=OperationalError("broker down"),
+        # A site outside the public catalogue with two readers, and a stored count already too high.
+        left = self.counted_site("left", stored=3)
+        UserSubscription.objects.create(user=self.user, feed_id=left, active=True)
+        UserSubscription.objects.create(user=self.make_user("reorganize_other"), feed_id=left, active=True)
+        self.set_tree(
+            self.user,
+            [
+                self.home,
+                {"Tech": [self.gadgets, self.phones]},
+                {"Blogs": [self.essays, {"People": [self.diary]}]},
+                {"Old": [self.silent, left]},
+            ],
         )
+        leaving = self.propose(self.user, dead=[dead_site("d1", left, "unsubscribe")])
 
-        # The step an apply that unsubscribed the user from the site runs once it commits.
-        with refusing_broker:
-            apply._settle_subscriber_counts(self.user, [shared])
+        with self.refusing_broker():
+            self.committed(lambda: apply_proposal(self.user, leaving))
 
-        self.assertEqual(Feed.objects.get(pk=shared).num_subscribers, 1)
+        self.assertEqual(Feed.objects.get(pk=left).num_subscribers, 1)
         with patch("apps.reader.subscription_batch.redis.Redis"):
-            added = add_feed_ids(stranger, [shared], folder_path=[])
-        self.assertEqual((added["code"], self.follows_as(stranger, shared)), (-1, False))
+            self.assertEqual(add_feed_ids(stranger, [left], folder_path=[])["code"], -1)
+
+        # A suggested site two others follow, added and then taken away by an undo before any task
+        # that sets up or recounts subscriptions ran.
+        followed = self.counted_site("followed", stored=2)
+        for name in ("first", "second"):
+            follower = self.make_user("reorganize_follower_" + name)
+            UserSubscription.objects.create(user=follower, feed_id=followed, active=True)
+        adding = self.propose(self.user, adds=[add("a1", followed, TECH)])
+
+        with self.refusing_broker(), patch("apps.reader.tasks.MaintainFeedSubscriptions.delay"):
+            self.committed(lambda: apply_proposal(self.user, adding))
+            self.committed(lambda: undo_proposal(self.user, self.stored(adding)))
+
+        self.assertEqual(Feed.objects.get(pk=followed).num_subscribers, 2)
+        with patch("apps.reader.subscription_batch.redis.Redis"):
+            self.assertEqual(add_feed_ids(stranger, [followed], folder_path=[])["code"], 1)
+
+    def test_a_recount_that_fails_once_a_change_commits_raises_nothing(self):
+        """The recount runs among an apply's commit callbacks, after its change has committed, so a
+        database error in it is logged and the callbacks after it still run."""
+        left = self.counted_site("left", stored=2)
+        UserSubscription.objects.create(user=self.user, feed_id=left, active=True)
+        self.set_tree(self.user, [self.home, {"Old": [self.silent, left]}])
+        leaving = self.propose(self.user, dead=[dead_site("d1", left, "unsubscribe")])
+        failing = patch.object(Feed, "count_subscribers", side_effect=DatabaseError("connection lost"))
+
+        with self.refusing_broker(), failing:
+            publish = self.committed(lambda: apply_proposal(self.user, leaving))
+
+        publish.assert_called_once_with(self.user.username, "reload:feeds")
+        self.assertEqual(self.stored(leaving).status, "applied")
+
+    def test_a_recount_of_an_unmuted_site_that_fails_once_an_undo_commits_raises_nothing(self):
+        """An undo recounts each site it unmutes among its commit callbacks, after its change has
+        committed, so a database error in that recount is logged and the callbacks after it still
+        run."""
+        proposal = self.propose(self.user, dead=[dead_site("d1", self.silent, "mute")])
+        apply_proposal(self.user, proposal)
+        self.assertFalse(self.is_active(self.silent))
+        failing = patch.object(Feed, "count_subscribers", side_effect=DatabaseError("connection lost"))
+
+        with failing:
+            publish = self.committed(lambda: undo_proposal(self.user, self.stored(proposal)))
+
+        self.assertTrue(self.is_active(self.silent))
+        publish.assert_called_once_with(self.user.username, "reload:feeds")
+        self.assertEqual(self.stored(proposal).status, "undone")
 
     def test_a_rename_carries_folder_settings_and_undo_puts_them_back(self):
         # The web names a folder icon by the folder's own name and a folder rule by its full path.
