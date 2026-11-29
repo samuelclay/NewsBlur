@@ -39,6 +39,12 @@ class LastSeenMiddleware(object):
                 from apps.profile.tasks import CleanupUser
 
                 CleanupUser.delay(user_id=request.user.pk)
+                if request.user.profile.is_pro:
+                    # middleware.py: a teammate's visit counts as their team owner's (apps/team/tasks.py
+                    # TeamOwnerSeen). Everyone on a team carries Premium Pro, so other accounts queue nothing.
+                    from apps.team.tasks import TeamOwnerSeen
+
+                    TeamOwnerSeen.delay(user_id=request.user.pk)
             elif settings.DEBUG:
                 logging.user(
                     request,

@@ -92,6 +92,7 @@ from apps.team.tasks import (
     SettleHandOver,
     SettleOwnPlanOnJoin,
     StopRenewalsMadeBefore,
+    TeamOwnerSeen,
     TeamProGrants,
 )
 from apps.webfeed.models import MWebFeedConfig
@@ -148,6 +149,9 @@ class TeamClientMixin:
         # apps/team/tests.py: settling an old owner's subscription asks its provider, so a test that hands over a team
         # whose provider it doesn't stand in for leaves it queued (settle_hand_overs).
         self.patch(SettleHandOver, "delay")
+        # apps/team/tests.py: a teammate's visit after an hour away cleans up the owner's account (TeamOwnerSeen),
+        # which writes to the dev server's Redis, so only a test that asks for it runs it.
+        self.owner_seen = self.patch(TeamOwnerSeen, "delay")
         self.patch(EmailTeamWelcome, "delay", side_effect=lambda team_id: EmailTeamWelcome(team_id))
         for task in (EmailNewPremiumTrial, EmailStaffPremiumUpgrade, EmailStaffNotification):
             self.patch(task, "delay")

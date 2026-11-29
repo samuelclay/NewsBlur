@@ -188,12 +188,15 @@ class ResolvedFolders:
             self.tree = personal_tree
 
     def flatten_folders(self, feeds=None, inactive_feeds=None):
-        """UserSubscriptionFolders.flatten_folders over the merged tree. feeds and inactive_feeds filter only the
-        person's own folders. A team folder lists every team site in it, since teammates read team sites through
-        the team's owner rather than through subscriptions of their own."""
+        """UserSubscriptionFolders.flatten_folders over the merged tree. feeds and inactive_feeds filter the team's
+        folders as they filter the person's own: a feed list's feeds hold a teammate's team sites too, as the team
+        owner's subscriptions (apps/team/accounts.py), so a site the team muted is listed only with the inactive
+        ones."""
         flat_folders = flatten_tree(self.personal_tree, feeds=feeds, inactive_feeds=inactive_feeds)
         if self.team:
-            team_flat_folders = flatten_tree([{self.team.root_title: self.team.tree}])
+            team_flat_folders = flatten_tree(
+                [{self.team.root_title: self.team.tree}], feeds=feeds, inactive_feeds=inactive_feeds
+            )
             del team_flat_folders[" "]
             flat_folders.update(team_flat_folders)
         return flat_folders
@@ -310,6 +313,49 @@ def resolve_folders(user, usf=None, folder_paths=None):
     if folder_paths is None or not set(folder_paths) <= set(flatten_tree(personal_tree)):
         team = team_overlay(user, personal_tree, profile=profile)
     return ResolvedFolders(personal, personal_tree, team)
+
+
+class RecountFolders:
+    """One account's folder auto mark read settings and folders, each read at most once however many steps of one
+    recount ask for them (apps/reader/models.py UserSubscription.calculate_feed_scores: the auto mark read cutoff,
+    the unread story hashes and folder scoped training). user is a User or a user id, as resolve_folders takes it.
+    The team is looked up only for a path none of the account's own folders has, as resolve_folders gates it, and
+    then once."""
+
+    def __init__(self, user):
+        self.user = user
+        self._settings = None
+        self._resolved = None
+        self._own_paths = None
+        self._team_asked = False
+
+    def settings(self):
+        """{folder title: auto mark read days} of the account's folder settings (MFolderAutoMarkRead)."""
+        # folders.py: apps.reader.models imports this module.
+        from apps.reader.models import MFolderAutoMarkRead
+
+        if self._settings is None:
+            user_id = self.user if isinstance(self.user, int) else self.user.pk
+            self._settings = {
+                setting.folder_title: setting.auto_mark_read_days
+                for setting in MFolderAutoMarkRead.get_folder_settings_for_user(user_id)
+            }
+        return self._settings
+
+    def resolved(self, folder_paths):
+        """The account's folders (ResolvedFolders) for a step that looks up only these flat paths."""
+        folder_paths = set(folder_paths)
+        if self._resolved is None:
+            self._resolved = resolve_folders(self.user, folder_paths=folder_paths)
+            self._own_paths = set(flatten_tree(self._resolved.personal_tree))
+            self._team_asked = not folder_paths <= self._own_paths
+        elif not self._team_asked and not folder_paths <= self._own_paths:
+            # folders.py: a User's own folders are kept; a user id reads them again with its profile, so telling
+            # whether it has Pro still costs no query of its own.
+            usf = None if isinstance(self.user, int) else (self._resolved.personal or False)
+            self._resolved = resolve_folders(self.user, usf=usf, folder_paths=folder_paths)
+            self._team_asked = True
+        return self._resolved
 
 
 def own_folder_leaf(user, personal_tree, folder):

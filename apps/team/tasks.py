@@ -1,6 +1,6 @@
 """Team tasks: invite emails, what joining does to a teammate's own plan, handing a team to a new owner, the hourly
-upkeep of teammates' Premium Pro (apps/team/grants.py), and the work a change to the team's folders leaves for after
-its commit."""
+upkeep of teammates' Premium Pro (apps/team/grants.py), the work a change to the team's folders leaves for after
+its commit, and a teammate's visit counted as the owner's."""
 
 import datetime
 
@@ -8,9 +8,10 @@ from django.contrib.auth.models import User
 from django.db import transaction
 
 from apps.profile.models import Profile
-from apps.profile.tasks import EmailStaffNotification
+from apps.profile.tasks import CleanupUser, EmailStaffNotification
 from apps.reader.folders import move_folder_path
 from apps.rss_feeds.models import Feed
+from apps.team.folders import active_seat
 from apps.team.grants import (
     deactivate_team,
     own_subscription,
@@ -259,6 +260,24 @@ def MoveTeamFolderPaths(moves):
 def RecountTeamSites(feed_ids):
     for feed in Feed.objects.filter(pk__in=feed_ids):
         feed.count_subscribers()
+
+
+# tasks.py: queued when someone with Premium Pro comes back after an hour away (apps/profile/middleware.py
+# LastSeenMiddleware). Team sites are the owner's subscriptions, which the feed fetcher refreshes and recounts, and
+# fetches as often as their followers are seen, only while the owner has been seen lately (utils/feed_fetcher.py,
+# apps/profile/models.py count_all_feed_subscribers_for_user). So a teammate's visit counts as the owner's: their
+# last seen moves forward and their account gets the upkeep a visit of theirs would, at most once an hour however
+# many teammates come back, and not at all while the owner is around themselves.
+@app.task(name="team-owner-seen")
+def TeamOwnerSeen(user_id):
+    seat = active_seat(user_id)
+    if not seat or seat.team.owner_id == user_id:
+        return
+    now = datetime.datetime.utcnow()
+    hour_ago = now - datetime.timedelta(minutes=60)
+    owner_id = seat.team.owner_id
+    if Profile.objects.filter(user_id=owner_id, last_seen_on__lt=hour_ago).update(last_seen_on=now):
+        CleanupUser(user_id=owner_id)
 
 
 # tasks.py: queued once a Move to team handing over more than a few sites commits (apps/team/move_to_team.py), or one

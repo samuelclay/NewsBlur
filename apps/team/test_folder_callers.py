@@ -414,11 +414,13 @@ class Test_TeamFolderCallersCost(TeamFolderCallersMixin, TestCase):
     Auto mark read now reads the folders by user id, whose row brings the profile along, so it no longer loads the
     account first, and the single feed load gains that too. A Pro account's river and single feed load look up its
     team once for their folder scoped training, as its feed list does; the recount and auto mark read, which run
-    for every subscription, never do."""
+    for every subscription, never do. The recount reads the folder settings and the folders once for all its steps
+    (apps/reader/folders.py RecountFolders), where it read them once for the cutoff and again for the unread story
+    hashes."""
 
     COSTS = {
-        "archive": {"river": 14, "single_feed": 23, "recount": 11, "auto_mark_read": 2},
-        "pro": {"river": 16, "single_feed": 25, "recount": 11, "auto_mark_read": 2},
+        "archive": {"river": 14, "single_feed": 23, "recount": 9, "auto_mark_read": 2},
+        "pro": {"river": 16, "single_feed": 25, "recount": 9, "auto_mark_read": 2},
     }
 
     def setUp(self):

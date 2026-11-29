@@ -13,6 +13,7 @@ from django.utils.translation import gettext, gettext_lazy
 from apps.reader.folders import ANY_PARENT, names_own_folder, resolve_folders
 from apps.reader.models import UserSubscriptionFolders
 from apps.rss_feeds.models import Feed
+from apps.team.accounts import forget_site_accounts
 from apps.team.folder_edits import (
     create_team_folder,
     delete_team_folder,
@@ -20,7 +21,7 @@ from apps.team.folder_edits import (
     move_team_folder,
     rename_team_folder,
 )
-from apps.team.folders import active_seat
+from apps.team.folders import seat_of
 from apps.team.models import TeamFolder, TeamMember
 from apps.team.sites import add_team_site, move_team_site, remove_team_site
 from utils import json_functions as json
@@ -93,7 +94,7 @@ class TeamFolderRequest:
             if all(names_own_folder(personal_tree, folder) for folder in names):
                 return None
         if usf is None:
-            if not active_seat(user.pk):
+            if not seat_of(user):
                 return None
             usf = UserSubscriptionFolders.objects.filter(user=user).first() or False
         resolved = resolve_folders(user, usf=usf)
@@ -138,7 +139,9 @@ class TeamFolderRequest:
 
     def tree(self):
         """The person's folders after a change to the team's, for the response's folders: the team's top level
-        folder as it is now, since the change raised the team's folders_version."""
+        folder as it is now, since the change raised the team's folders_version. The seat and team folders the
+        request kept from before the change are dropped first (apps/team/accounts.py forget_site_accounts)."""
+        forget_site_accounts(self.user)
         return resolve_folders(self.user, usf=self.resolved.personal or False).tree
 
     def tree_with(self, usf):

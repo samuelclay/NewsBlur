@@ -4,7 +4,9 @@ resolve_folders), and the title of the team's top level folder for each member.
 What a member may see is cached per member under the team's folders_version, which every change to the team's
 folders or members raises (Team.bump_folders_version), so a change is never served from an older copy. The parts
 that follow a member's own seat, their role and the top level folder's title, are read with the membership on every
-request and are never cached."""
+request and are never cached across requests. Within one request a User instance keeps its seat and its team
+folders once read (seat_of), so resolving its folders and asking which account serves each site
+(apps/team/accounts.py) look the seat up once."""
 
 from collections import defaultdict
 
@@ -29,12 +31,26 @@ from utils import json_functions as json
 from utils.languages import account_translation
 
 OVERLAY_CACHE_SECONDS = 60 * 60 * 24
+# folders.py: raised whenever what overlay_data or team_site_map caches changes shape or meaning, so no copy made by
+# an older release is read. 2: the owner is in every chosen audience, and site_readers.
+OVERLAY_FORMAT = 2
 # folders.py: the modes that make a site a team site, in team_sites.
 TEAM_SITE_MODES = (TeamFolder.MODE_RECEIPTS, TeamFolder.MODE_SHARED)
+# folders.py: the owner's profile columns a seat leaves unread (active_seat). Reading team sites through the owner's
+# account needs their plan and when they were last seen, never these long ones.
+OWNER_PROFILE_DEFERRED = ("preferences", "view_settings", "collapsed_folders")
+# folders.py: where a User instance keeps its seat and team folders for the rest of its request (seat_of).
+SEAT_MEMO = "_team_seat"
+OVERLAY_MEMO = "_team_overlay_data"
+NOT_READ = object()
 
 
 def overlay_cache_key(team_id, folders_version, user_id):
-    return "team:overlay:%s:%s:%s" % (team_id, folders_version or 0, user_id)
+    return "team:overlay:v%s:%s:%s:%s" % (OVERLAY_FORMAT, team_id, folders_version or 0, user_id)
+
+
+def site_map_cache_key(team_id, folders_version):
+    return "team:sites:v%s:%s:%s" % (OVERLAY_FORMAT, team_id, folders_version or 0)
 
 
 class TeamOverlay:
@@ -46,7 +62,9 @@ class TeamOverlay:
     team, this member's role and the
     members. site_modes
     maps each site to the most shared mode, "receipts" or "shared", among the folders this member sees that hold it.
-    icons maps flat paths to folder icons."""
+    site_readers maps each of those sites whose mode is shared to the user ids of everyone whose read state of it is
+    the team's, through any folder, those this member can't see included. icons maps flat paths to folder icons.
+    """
 
     def __init__(self, member, root_title, data):
         team = member.team
@@ -57,6 +75,7 @@ class TeamOverlay:
         self.can_edit = member.is_manager
         self.tree = data["tree"]
         self.site_modes = data["site_modes"]
+        self.site_readers = data["site_readers"]
         self.members = data["members"]
         self.feed_ids = set(tree_feed_ids(self.tree))
         self.folders = {}
@@ -88,15 +107,14 @@ class TeamOverlay:
 def team_overlay(user, personal_tree, profile=None):
     """The TeamOverlay of a User or a user id, or None when they hold no seat on an active team. Everyone on an
     active team carries the Pro flags (apps/team/grants.py), so a User without them, or a user id given with a
-    profile without them, costs nothing; otherwise this is one indexed query, then one cache read for a teammate.
+    profile without them, costs nothing; otherwise this is one indexed query, then one cache read for a teammate,
+    made once in a User's request (seat_of).
     """
-    if isinstance(user, int):
-        user_id = user
-    else:
-        user_id, profile = user.pk, user.profile
+    if not isinstance(user, int):
+        profile = user.profile
     if profile is not None and not profile.is_pro:
         return None
-    member, data = _seat_and_overlay_data(user_id)
+    member, data = seat_and_overlay_data(user)
     if not member:
         return None
     return TeamOverlay(member, settled_root_title(member, personal_tree, profile), data)
@@ -107,7 +125,7 @@ def visible_team_site_ids(user):
     hold no seat on an active team. Costs what team_overlay costs without reading the person's own folders."""
     if not user.profile.is_pro:
         return set()
-    member, data = _seat_and_overlay_data(user.pk)
+    member, data = seat_and_overlay_data(user)
     if not member:
         return set()
     return set(tree_feed_ids(data["tree"]))
@@ -119,16 +137,19 @@ def team_folders_stamp(user):
     once they can't or the folders change. Nothing for an account without Pro, one indexed query otherwise."""
     if not user.profile.is_pro:
         return ""
-    member = active_seat(user.pk)
+    member = seat_of(user)
     if not member:
         return ""
     return "%s:%s" % (member.team_id, member.team.folders_version or 0)
 
 
 def active_seat(user_id):
-    """This account's seat on an active team, with the team, or None: one indexed query."""
+    """This account's seat on an active team, with the team and the account of its owner, through whom team sites
+    are read (apps/team/accounts.py), with the owner's profile but for its long columns, or None: one indexed
+    query."""
     return (
-        TeamMember.objects.select_related("team")
+        TeamMember.objects.select_related("team__owner__profile")
+        .defer(*("team__owner__profile__%s" % field for field in OWNER_PROFILE_DEFERRED))
         .filter(
             user_id=user_id,
             status=TeamMember.STATUS_ACTIVE,
@@ -139,96 +160,101 @@ def active_seat(user_id):
     )
 
 
-def _seat_and_overlay_data(user_id):
-    """This account's seat on an active team and the overlay_data cached for it, or (None, None): one indexed query,
-    then one cache read."""
-    member = active_seat(user_id)
-    if not member:
+def seat_of(user):
+    """The seat of a User or a user id on an active team (active_seat), or None. A User instance keeps it for the
+    rest of its request, so every helper that asks in that request shares the one lookup; a user id is looked up
+    each time. A request that changes the team and then reads it again drops what it kept first
+    (apps/team/accounts.py forget_site_accounts)."""
+    if isinstance(user, int):
+        return active_seat(user)
+    seat = getattr(user, SEAT_MEMO, NOT_READ)
+    if seat is NOT_READ:
+        seat = active_seat(user.pk)
+        setattr(user, SEAT_MEMO, seat)
+    return seat
+
+
+def seat_and_overlay_data(user):
+    """(seat, overlay_data) of a User or a user id, or (None, None) when they hold no seat on an active team: the
+    seat lookup (seat_of), then one cache read, each kept by a User instance for the rest of its request."""
+    seat = seat_of(user)
+    if not seat:
         return None, None
-    team = member.team
-    key = overlay_cache_key(team.pk, team.folders_version, user_id)
+    if isinstance(user, int):
+        return seat, _cached_overlay_data(seat)
+    data = getattr(user, OVERLAY_MEMO, None)
+    if data is None:
+        data = _cached_overlay_data(seat)
+        setattr(user, OVERLAY_MEMO, data)
+    return seat, data
+
+
+def forget_seat(user):
+    """Drop the seat and team folders a User instance kept for its request (seat_of)."""
+    for name in (SEAT_MEMO, OVERLAY_MEMO):
+        if hasattr(user, name):
+            delattr(user, name)
+
+
+def _cached_overlay_data(seat):
+    team = seat.team
+    key = overlay_cache_key(team.pk, team.folders_version, seat.user_id)
     data = cache.get(key)
     if data is None:
-        data = overlay_data(team.pk, team.owner_id, user_id)
+        data = overlay_data(team, seat.user_id)
         cache.set(key, data, OVERLAY_CACHE_SECONDS)
-    return member, data
+    return data
 
 
-def overlay_data(team_id, owner_id, user_id):
+def overlay_data(team, user_id):
     """What team_overlay caches for one member, with paths below the team's top level folder: four queries for the
-    folders, their sites, their people and the members, and one for the members' photos. A folder shared with
-    chosen teammates is always shared with the team's owner too, whose account holds every team site."""
+    members, the folders, their people and their sites, and one for the members' photos. Who sees a folder is
+    TeamFolderTree's rule, the one every team change asks too. A folder shared with chosen teammates is always
+    shared with the team's owner, whose account holds every team site."""
     members = list(
-        TeamMember.objects.filter(team_id=team_id, status=TeamMember.STATUS_ACTIVE)
+        TeamMember.objects.filter(team_id=team.pk, status=TeamMember.STATUS_ACTIVE)
         .order_by("joined_date")
         .values_list("user_id", "user__username")
     )
     member_ids = [member_id for member_id, _ in members]
-    photos = profile_photos(member_ids)
-    folders = list(
-        TeamFolder.objects.filter(team_id=team_id).values(
-            "id", "parent_id", "title", "read_mode", "audience", *TeamFolder.ICON_FIELDS
-        )
-    )
-    feeds_of = defaultdict(list)
-    for folder_id, feed_id in (
-        TeamFeed.objects.filter(team_id=team_id).order_by("pk").values_list("team_folder_id", "feed_id")
-    ):
-        # folders.py: a folder holds a site once (TeamFeed's unique_together).
-        feeds_of[folder_id].append(feed_id)
     # folders.py: people who have left keep their rows for a rejoin, and are never in an audience or assigned.
-    people_of = {
-        TeamFolderMember.KIND_AUDIENCE: defaultdict(set),
-        TeamFolderMember.KIND_ASSIGNED: defaultdict(set),
-    }
-    for folder_id, person_id, kind in TeamFolderMember.objects.filter(
-        team_folder__team_id=team_id, user_id__in=member_ids
-    ).values_list("team_folder_id", "user_id", "kind"):
-        if kind in people_of:
-            people_of[kind][folder_id].add(person_id)
-
-    root = next((folder for folder in folders if folder["parent_id"] is None), None)
-    children_of = defaultdict(list)
-    for folder in folders:
-        if folder["parent_id"] is not None:
-            children_of[folder["parent_id"]].append(folder)
-    for children in children_of.values():
-        children.sort(key=lambda folder: (folder["title"].lower(), folder["id"]))
+    seat_ids = set(member_ids) | {team.owner_id}
+    photos = profile_photos(member_ids)
+    folder_tree = TeamFolderTree(team)
+    feeds_of = folder_tree.feeds_of()
 
     entries = []
     site_modes = {}
 
-    def visible_tree(folder, path, inherited_audience):
-        """The folder's tree for this member, or None when they can't see it. An audience is None for everyone."""
-        if folder is root or folder["audience"] == TeamFolder.AUDIENCE_EVERYONE:
-            audience = inherited_audience
-        else:
-            own_audience = people_of[TeamFolderMember.KIND_AUDIENCE][folder["id"]] | {owner_id}
-            audience = own_audience if inherited_audience is None else inherited_audience & own_audience
-        if audience is not None and user_id not in audience:
+    def visible_tree(folder_id, path):
+        """The folder's tree for this member, or None when they can't see it."""
+        audience = folder_tree.effective_audience(folder_id)
+        if not sees(audience, user_id):
             return None
+        folder = folder_tree.folders[folder_id]
         entries.append(
             {
-                "id": folder["id"],
+                "id": folder_id,
                 "path": path,
                 "read_mode": folder["read_mode"],
-                "audience": TeamFolder.AUDIENCE_EVERYONE if audience is None else sorted(audience),
-                "assignees": sorted(people_of[TeamFolderMember.KIND_ASSIGNED][folder["id"]]),
+                "audience": TeamFolder.AUDIENCE_EVERYONE if audience is None else sorted(audience & seat_ids),
+                "assignees": sorted(folder_tree.assignees(folder_id) & seat_ids),
                 "icon": TeamFolder.icon_json(*(folder[field] for field in TeamFolder.ICON_FIELDS)),
             }
         )
-        tree = list(feeds_of[folder["id"]])
+        tree = list(feeds_of[folder_id])
         if folder["read_mode"] in TEAM_SITE_MODES:
             for feed_id in tree:
                 site_modes[feed_id] = more_shared(site_modes.get(feed_id), folder["read_mode"])
-        for child in children_of[folder["id"]]:
-            child_tree = visible_tree(child, path + [child["title"]], audience)
+        for child_id in folder_tree.children[folder_id]:
+            title = folder_tree.folders[child_id]["title"]
+            child_tree = visible_tree(child_id, path + [title])
             if child_tree is not None:
-                tree.append({child["title"]: child_tree})
+                tree.append({title: child_tree})
         return tree
 
-    if root:
-        tree = visible_tree(root, [], None)
+    if folder_tree.root_id is not None:
+        tree = visible_tree(folder_tree.root_id, [])
     else:
         # folders.py: a team that has no folder yet still shows its empty top level folder, where managers add
         # the first ones (TeamFolder.root_of).
@@ -243,10 +269,16 @@ def overlay_data(team_id, owner_id, user_id):
                 "icon": None,
             }
         )
+    site_people = folder_tree.site_people(seat_ids)
     return {
         "tree": tree,
         "folders": entries,
         "site_modes": site_modes,
+        "site_readers": {
+            feed_id: sorted(site_people[feed_id][1])
+            for feed_id, mode in site_modes.items()
+            if mode == TeamFolder.MODE_SHARED
+        },
         "members": [
             {"user_id": member_id, "username": username, "photo_url": photos.get(member_id)}
             for member_id, username in members
@@ -254,19 +286,42 @@ def overlay_data(team_id, owner_id, user_id):
     }
 
 
+def team_site_map(team):
+    """Who each team site concerns, for the changes that tell teammates about a site (apps/team/accounts.py
+    read_channels and state_channels): {"viewers": {feed_id: [user ids who see it in a team folder]}, "readers":
+    {feed_id: [user ids whose read state of it is the team's]}, "usernames": {user_id: username}}, for everyone holding
+    a seat. Cached under the team's folders_version like each member's overlay_data, and three queries to build.
+    """
+    key = site_map_cache_key(team.pk, team.folders_version)
+    site_map = cache.get(key)
+    if site_map is None:
+        usernames = {user_id: username for user_id, username, _ in team_seats(team)}
+        site_people = TeamFolderTree(team).site_people(set(usernames))
+        site_map = {
+            "viewers": {feed_id: sorted(viewers) for feed_id, (viewers, _) in site_people.items()},
+            "readers": {feed_id: sorted(readers) for feed_id, (_, readers) in site_people.items() if readers},
+            "usernames": usernames,
+        }
+        cache.set(key, site_map, OVERLAY_CACHE_SECONDS)
+    return site_map
+
+
 class TeamFolderTree:
     """Every folder of one team with the people each is shared with and assigned to, read in two queries, for the
-    team's folder changes (apps/team/folder_edits.py, apps/team/sites.py) and the Folders tab's listing.
+    team's folder changes (apps/team/folder_edits.py, apps/team/sites.py), the Folders tab's listing and what each
+    member sees in their feed list (overlay_data).
 
     An audience is None for everyone, or the set of user ids that see a folder. A folder's own audience is everyone,
     or the teammates it is shared with and the team's owner, who sees every folder. Its effective audience is its own
-    narrowed by every folder above it, so a child can narrow its parent's audience and never widen it: overlay_data's
-    rule for one member, asked of the whole team. The team's top level folder is everyone's. People who have left
-    keep their rows (TeamFolderMember), so callers that show people keep to the seats held now (seat_viewers).
+    narrowed by every folder above it, so a child can narrow its parent's audience and never widen it. The team's top
+    level folder is everyone's. People who have left keep their rows (TeamFolderMember), so callers that show people
+    keep to the seats held now (seat_viewers).
     """
 
     def __init__(self, team):
+        self.team_id = team.pk
         self.owner_id = team.owner_id
+        self._feeds_of = None
         self.folders = {
             folder["id"]: folder
             for folder in TeamFolder.objects.filter(team_id=team.pk).values(
@@ -348,6 +403,35 @@ class TeamFolderTree:
 
     def assignees(self, folder_id):
         return self.people[TeamFolderMember.KIND_ASSIGNED][folder_id]
+
+    def feeds_of(self):
+        """{folder_id: [the folder's sites in the order they were added]}: one query, made the first time it is
+        asked. A folder holds a site once (TeamFeed's unique_together)."""
+        if self._feeds_of is None:
+            self._feeds_of = defaultdict(list)
+            for folder_id, feed_id in (
+                TeamFeed.objects.filter(team_id=self.team_id)
+                .order_by("pk")
+                .values_list("team_folder_id", "feed_id")
+            ):
+                self._feeds_of[folder_id].append(feed_id)
+        return self._feeds_of
+
+    def site_people(self, seat_ids):
+        """{feed_id: (viewers, readers)} for every team site, each a set of these seat holders' user ids: who sees the
+        site in a team folder, and who sees it in a shared folder, the most shared mode there is, so their read state
+        of it is the team's (overlay_data's site_modes)."""
+        site_people = defaultdict(lambda: (set(), set()))
+        for folder_id in self.walk():
+            audience = self.effective_audience(folder_id)
+            seeing = set(seat_ids) if audience is None else audience & set(seat_ids)
+            shared = self.folders[folder_id]["read_mode"] == TeamFolder.MODE_SHARED
+            for feed_id in self.feeds_of()[folder_id]:
+                viewers, readers = site_people[feed_id]
+                viewers |= seeing
+                if shared:
+                    readers |= seeing
+        return site_people
 
 
 def narrowed(audience, own_audience):

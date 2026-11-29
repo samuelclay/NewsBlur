@@ -153,6 +153,9 @@ class Test_MoveToTeamByTheOwner(MoveToTeamMixin, TestCase):
         response = self.move(self.owner, folder_path=["Reading"])
 
         self.assertEqual(response["code"], 1)
+        # apps/team/test_move_to_team.py: before any teammate's feed list, which counts the owner's team sites again
+        # (apps/reader/views.py load_feeds_flat).
+        self.assertEqual(self.owners_sites(), sites_before)
         team_tree = [
             self.harbor.pk,
             {"City Hall": [self.city.pk]},
@@ -171,7 +174,6 @@ class Test_MoveToTeamByTheOwner(MoveToTeamMixin, TestCase):
                 ROOT + " - Reading - Long reads": [self.ledger.pk],
             },
         )
-        self.assertEqual(self.owners_sites(), sites_before)
         self.assertEqual(self.read(read_key), set(self.hashes(self.nieman, "read")))
         self.assertEqual(
             list(MClassifierTitle.objects(feed_id=self.poynter.pk).scalar("user_id")), [self.owner.pk]

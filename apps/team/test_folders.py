@@ -468,7 +468,14 @@ class Test_TeamFoldersFeedListCost(TeamFoldersMixin, TestCase):
         return [query["sql"] for query in queries.captured_queries]
 
     def team_folder_queries(self, queries):
-        return [query for query in queries if '"team_teamfolder' in query or '"team_teamfeed"' in query]
+        """The queries that read the team's folders, leaving out the one that reads the owner's subscriptions to the
+        team's sites (apps/team/accounts.py), which every feed list of a teammate makes."""
+        return [
+            query
+            for query in queries
+            if ('"team_teamfolder' in query or '"team_teamfeed"' in query)
+            and 'FROM "reader_usersubscription"' not in query
+        ]
 
     def test_an_account_without_pro_pays_nothing_and_a_pro_account_on_no_team_one_lookup(self):
         premium = self.reader("premium", "premium", premium_expire=self.now + self.days(30))

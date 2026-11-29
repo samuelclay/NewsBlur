@@ -104,6 +104,7 @@ from apps.search.models import MUserSearch, SearchStory
 from apps.statistics.models import MAnalyticsLoader, MStatistics
 from apps.statistics.rstats import RStats
 from apps.statistics.rtrending import RTrendingStory
+from apps.team.accounts import site_accounts
 from apps.team.folder_requests import TeamFolderRequest, is_top_level
 from apps.team.folders import team_folders_stamp, visible_team_site_ids
 from apps.team.sites import TeamSites, owned_team_site
@@ -365,7 +366,8 @@ def index(request, **kwargs):
 
 def dashboard(request, **kwargs):
     user = request.user
-    feed_count = UserSubscription.objects.filter(user=request.user).count()
+    # views.py: a teammate's count takes in the team sites they see (apps/team/accounts.py).
+    feed_count = site_accounts(request.user).site_count()
     # recommended_feeds = RecommendedFeed.objects.filter(is_public=True,
     #                                                    approved_date__lte=datetime.datetime.now()
     #                                                    ).select_related('feed')[:2]
@@ -592,8 +594,10 @@ def dev_autologin(request, username=None):
 def _unmute_expired_mutes(request, user, user_subs, now):
     """Timed mutes that have run out come back on as far as the account's own site limit allows, and for a
     teammate the team's shared limit (apps/team/sites.py). A site the team has no room for stays muted for good, so
-    it isn't tried again on every load. Run before the feed list is built, and leaves user_subs as it saved them,
-    so the list shows and schedules only the sites that came back."""
+    it isn't tried again on every load. user_subs are the subscriptions the feed list shows, a teammate's team sites
+    among them as their team owner's (apps/team/accounts.py), so the team's own timed mutes run out on whichever
+    teammate's load comes first. Run before the feed list is built, and leaves user_subs as it saved them, so the
+    list shows and schedules only the sites that came back."""
     expired_subs = {
         sub.pk: sub
         for sub in user_subs
@@ -668,7 +672,9 @@ def load_feeds(request):
         data = dict(feeds=[], folders=[])
         return data
 
-    user_subs = UserSubscription.objects.select_related("feed").filter(user=user)
+    # views.py: a teammate's team sites are their team owner's subscriptions, with the owner's counts, title and mute
+    # (apps/team/accounts.py).
+    user_subs = site_accounts(user).subscriptions(select_feed=True)
     notifications = MUserFeedNotification.feeds_for_user(user.pk)
 
     now = datetime.datetime.now()
@@ -678,7 +684,7 @@ def load_feeds(request):
     for sub in user_subs:
         pk = sub.feed_id
         if update_counts and sub.needs_unread_recalc:
-            sub.calculate_feed_scores(silent=True)
+            _recount(user, sub)
         feeds[pk] = sub.canonical(include_favicon=include_favicons)
 
         if not sub.active:
@@ -763,15 +769,24 @@ def load_feeds(request):
     return data
 
 
+def _recount(user, sub):
+    """Count a subscription listed for this User again. A team site's subscription is its team owner's
+    (apps/team/accounts.py), counted as the owner even when the owner hasn't been seen for longer than their unread
+    window, since teammates read it."""
+    sub.calculate_feed_scores(silent=True, force=sub.user_id != user.pk)
+
+
 def _team_folder_keys(resolved_folders):
-    """The feed list's team keys for a teammate, each team folder by flat path and the team sites this person can
-    see with their most shared read mode (apps/team/folders.py TeamOverlay). An account on no team gets neither.
-    """
+    """The feed list's team keys for a teammate, each team folder by flat path, the team sites this person can see
+    with their most shared read mode, and for each of those in a shared folder everyone whose read state of it is
+    the team's, through folders this person can't see too, so a client can say how many teammates a mark as read
+    reaches (apps/team/folders.py TeamOverlay). An account on no team gets none of them."""
     if not resolved_folders.team:
         return {}
     return {
         "team_folders": resolved_folders.team.folders,
         "team_sites": resolved_folders.team.site_modes,
+        "team_site_readers": resolved_folders.team.site_readers,
     }
 
 
@@ -781,8 +796,7 @@ def load_feed_favicons(request):
     feed_ids = request.GET.getlist("feed_ids") or request.GET.getlist("feed_ids[]")
 
     if not feed_ids:
-        user_subs = UserSubscription.objects.select_related("feed").filter(user=user, active=True)
-        feed_ids = [sub["feed__pk"] for sub in user_subs.values("feed__pk")]
+        feed_ids = site_accounts(user).subscribed_feed_ids(active=True)
 
     feed_icons = dict([(i.feed_id, i.data) for i in MFeedIcon.objects(feed_id__in=feed_ids)])
 
@@ -818,19 +832,22 @@ def load_feeds_flat(request):
     except UserSubscriptionFolders.DoesNotExist:
         folders = []
     resolved_folders = resolve_folders(user, usf=folders or False)
+    # views.py: a teammate's team sites are their team owner's subscriptions (apps/team/accounts.py).
+    accounts = site_accounts(user)
 
     # Include expired muted feeds alongside active feeds so they get auto-unmuted
-    user_subs = (
-        UserSubscription.objects.select_related("feed")
-        .filter(user=user)
-        .filter(Q(active=True) | Q(active=False, mute_expires_at__isnull=False, mute_expires_at__lte=now))
+    user_subs = accounts.subscriptions(
+        Q(active=True) | Q(active=False, mute_expires_at__isnull=False, mute_expires_at__lte=now),
+        select_feed=True,
     )
     notifications = MUserFeedNotification.feeds_for_user(user.pk)
-    if not user_subs and folders:
+    # views.py: only the person's own sites come back on when none of theirs are active, whatever their team
+    # follows.
+    if folders and not any(sub.user_id == user.pk for sub in user_subs):
         folders.auto_activate()
-        user_subs = UserSubscription.objects.select_related("feed").filter(user=user, active=True)
+        user_subs = accounts.subscriptions(select_feed=True, active=True)
     if include_inactive:
-        inactive_subs = UserSubscription.objects.select_related("feed").filter(user=user, active=False)
+        inactive_subs = accounts.subscriptions(select_feed=True, active=False)
 
     _unmute_expired_mutes(request, user, user_subs, now)
     for sub in user_subs:
@@ -840,7 +857,7 @@ def load_feeds_flat(request):
 
         pk = sub.feed_id
         if update_counts and sub.needs_unread_recalc:
-            sub.calculate_feed_scores(silent=True)
+            _recount(user, sub)
         feeds[pk] = sub.canonical(include_favicon=include_favicons)
         if not sub.feed.active and not sub.feed.has_feed_exception:
             scheduled_feeds.append(sub.feed.pk)
@@ -968,6 +985,7 @@ def refresh_feeds(request):
 
     feeds = {}
     if feed_ids or (not social_feed_ids and not feed_ids):
+        # views.py: a teammate's team sites too, counted on their team owner's subscriptions (apps/team/accounts.py).
         feeds = UserSubscription.feeds_with_updated_counts(
             user, feed_ids=feed_ids, check_fetch_status=check_fetch_status
         )
@@ -987,8 +1005,7 @@ def refresh_feeds(request):
                 feeds[feed_id]["favicon_color"] = feed_icons[feed_id].color
                 feeds[feed_id]["favicon_fetching"] = feed.get("favicon_fetching")
 
-    user_subs = UserSubscription.objects.filter(user=user, active=True).only("feed")
-    sub_feed_ids = [s.feed_id for s in user_subs]
+    sub_feed_ids = site_accounts(user).subscribed_feed_ids(active=True)
 
     if favicons_fetching:
         moved_feed_ids = [f for f in favicons_fetching if f not in sub_feed_ids]
@@ -1089,14 +1106,12 @@ def refresh_feed(request, feed_id):
     feed = get_object_or_404(Feed, pk=feed_id)
 
     feed = feed.update(force=True, compute_scores=False)
-    try:
-        usersub = UserSubscription.objects.get(user=user, feed=feed)
-    except UserSubscription.DoesNotExist:
-        # An unsubscribed user can still refresh a feed, there are just no scores to
-        # recalculate. load_single_feed below already handles a missing subscription.
-        usersub = None
+    # An unsubscribed user can still refresh a feed, there are just no scores to
+    # recalculate. load_single_feed below already handles a missing subscription.
+    # views.py: a team site's subscription is the team owner's (apps/team/accounts.py), counted as the owner.
+    usersub = site_accounts(user).subscription(feed)
     if usersub:
-        usersub.calculate_feed_scores(silent=False)
+        usersub.calculate_feed_scores(silent=False, force=usersub.user_id != user.pk)
 
     logging.user(request, "~FBRefreshing feed: %s" % feed)
     MAnalyticsLoader.add(page_load=time.time() - start)

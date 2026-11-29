@@ -97,6 +97,7 @@ Decided on 2026-11-26:
 - [x] Story rows say who read a story in words: "Read by devon", or "3 of 5 read" in a read receipts folder (2026-11-28)
 - [x] The coverage view opens as a grid of teammates against folders, and can be shown as a list by folder or by person (2026-11-28)
 - [x] People are named by their usernames as they are, as the Members tab does (2026-11-28)
+- [x] No dead ends between the team's screens. A team folder's settings open inside the team dialog, under the Folders tab, with a breadcrumb back to the folder list, and to Coverage when the person came from there. Esc steps back one level. There is no separate folder dialog (2026-11-28)
 - [x] The owner sees every team folder. A folder's audience never leaves the owner out (2026-11-28)
 - [x] A teammate sees coverage for the folders they can see, and the owner for all of them (2026-11-28)
 - [x] Nobody's global training applies to team sites (2026-11-28)
@@ -203,7 +204,7 @@ The upgrade dialog (`media/js/newsblur/reader/reader_premium_upgrade.js`) has th
 - [ ] A feed list with private folders and team folders side by side
 - [ ] A manager adding a site to a team folder
 - [ ] "Move to team" on a private folder
-- [ ] The team folder dialog
+- [ ] A team folder's settings, inside the team dialog
 - [ ] What a member sees on a folder they cannot edit
 
 ### 3. Read status
@@ -222,7 +223,7 @@ The upgrade dialog (`media/js/newsblur/reader/reader_premium_upgrade.js`) has th
 - [ ] The join screen says which reading the team can see
 - [ ] A manager can switch a folder to read receipts: everyone keeps their own read state and sees who has read each story
 - [ ] A manager can switch a folder to personal: everyone keeps their own read state and nobody sees it
-- [ ] A site in two team folders takes the most shared of their read modes, and the folder dialog says so
+- [ ] A site in two team folders takes the most shared of their read modes, and the folder's settings say so
 
 **Screenshots**
 
@@ -230,7 +231,7 @@ The upgrade dialog (`media/js/newsblur/reader/reader_premium_upgrade.js`) has th
 - [ ] The "Read by" line on an open story
 - [ ] The mark all as read confirmation on a team folder, and the Undo after it
 - [ ] A site muted for the team
-- [ ] The three read modes as option cards in the folder dialog
+- [ ] The three read modes as option cards in a folder's settings
 
 ### 4. Assignments and coverage
 
@@ -268,7 +269,7 @@ The upgrade dialog (`media/js/newsblur/reader/reader_premium_upgrade.js`) has th
 
 **Screenshots**
 
-- [ ] A notification rule in the folder dialog
+- [ ] A notification rule in a folder's settings
 - [ ] The checkup grid with green, yellow and red cells
 - [ ] A test notification arriving on a phone
 - [ ] "Set by your team" in a member's notifications dialog
@@ -306,7 +307,8 @@ The upgrade dialog (`media/js/newsblur/reader/reader_premium_upgrade.js`) has th
 - [ ] Built from the same pieces as the redesigned Preferences dialog: grouped rows, option cards with drawings, chips, a "Saved" pill, instant tooltips
 - [ ] Every change is saved as it is made
 - [ ] An activity log of who added, removed and changed what
-- [ ] The team folder dialog: name and icon, who gets it, read mode, assignments, notifications
+- [ ] A team folder's settings open inside the team dialog, under the Folders tab: name and icon, who gets it, read mode, assignments, sites, notifications
+- [ ] A breadcrumb in a folder's settings goes back to the folder list, and to Coverage when the person came from there. Esc steps back one level
 - [ ] Works in the Light, Dark, Warm and Gray themes
 - [ ] A native team screen on iOS, in SwiftUI, in the app's four themes
 - [ ] The same screen on macOS, laid out for a Mac window
@@ -553,8 +555,8 @@ Where an idea comes from a competitor, the competitor is named.
 
 - [ ] Team badges, banners and "Read by" in the iOS app
 - [ ] Team badges, banners and "Read by" in the Android app
-- [ ] The team dialog and folder dialog in the iOS app
-- [ ] The team dialog and folder dialog in the Android app
+- [ ] The team screens and a folder's settings in the iOS app
+- [ ] The team screens and a folder's settings in the Android app
 - [ ] Home screen widget for a team folder
 - [ ] Team folders in the Mac app's menu bar
 
@@ -632,7 +634,7 @@ In every mode, a team site's mute, training, saved stories, notifications, name 
 It has to be obvious at a glance what is shared.
 
 - **Feed list.** The team's top level folder is pinned above a person's own folders and shows the team name and member count. Its whole tree sits on a tinted band. Faces on a folder show who is assigned. A folder in read receipts or personal mode carries a small mark, and a private copy of a team site a team badge.
-- **Story list header.** A banner on every team folder: "Team folder. Shared read status. Assigned to Maya and Dev. Notifications on for 6 of 6." Managers get a link to the folder dialog.
+- **Story list header.** A banner on every team folder: "Team folder. Shared read status. Assigned to Maya and Dev. Notifications on for 6 of 6." Managers get a link to the folder's settings.
 - **Story rows.** In shared and read receipt folders, a small pill: "Read by Maya" or "3 of 6 read".
 - **Story detail.** A "Read by" line with names and times.
 - **Notifications dialog.** Rules set by a manager show "Set by your team", with a lock if they cannot be turned off.
@@ -642,7 +644,7 @@ It has to be obvious at a glance what is shared.
 All of them are built from the redesigned Preferences dialog's pieces (`media/js/newsblur/reader/reader_preferences.js`): tabs across the top, titled groups of rows, a name and a line of explanation on the left of each row and its control on the right, option cards with small drawings, chips for lists, a "Saved" pill, and no Done button.
 
 1. **Team dialog.** Tabs: Members, Folders, Notifications, Activity, Billing, Security.
-2. **Team folder dialog.** Name and icon, who gets it, read mode, assignments, notifications.
+2. **Team folder settings.** Inside the team dialog, under the Folders tab, with a breadcrumb back: name and icon, who gets it, read mode, assignments, sites, notifications.
 3. **Notification checkup.** The grid described below.
 4. **Join screen.** What joining means, what the team can and cannot see.
 5. **Upgrade dialog.** The "For teams" row.
@@ -732,7 +734,7 @@ A team is its owner's account, so a team site is the owner's `UserSubscription`,
 - [ ] The feed chooser never mutes a team site. A team site is muted from its own menu, for everyone
 - [x] A feed merge moves the team's site to the surviving feed
 - [x] "Move to team": the folder leaves the mover's blob and becomes a `TeamFolder` with the same sites. When a manager who is not the owner moves a site the owner does not follow, the manager's subscription, read state and training become the team's. When the owner already follows it, the owner's stay
-- [ ] The feed list gives a teammate the owner's rows for the team sites they can see, with one extra query, and hides their own copy of such a site while it is a team site
+- [x] The feed list gives a teammate the owner's rows for the team sites they can see, with one extra query, and hides their own copy of such a site while it is a team site
 - [ ] The river, unread story hashes (the apps' offline sync), a single feed, folder RSS and the read and saved story views read each site with the account that serves it, so a list mixing private and team sites is ordered, paged and filtered correctly
 - [ ] A request with no team sites runs exactly the commands it runs today
 - [ ] Team sites always use the owner's unread window, so one teammate's settings cannot shorten what another sees
@@ -741,7 +743,7 @@ A team is its owner's account, so a team site is the owner's `UserSubscription`,
 - [ ] Each read records who made it (a Redis hash per story, kept 30 days) and when the site was last read by whom. Story payloads carry it as `team_reads`. No new endpoint
 - [ ] A teammate's own "Read stories" list holds what they read, team stories included
 - [ ] The feed list tells the client how many teammates read each team site, so it can ask before a bulk mark as read. A bulk mark as read on team sites moves read dates forward only and keeps an undo record for 7 days. One sent by an app version that cannot ask is shared like any other and can be undone from the Activity tab
-- [ ] Teammates' visits count as the owner's activity for fetching and counting, so team sites stay fresh while the owner is away
+- [x] Teammates' visits count as the owner's activity for fetching and counting, so team sites stay fresh while the owner is away
 - [ ] The briefing, Listen, search, IFTTT, the archive assistant, clustering and trending treat a team site as the person's own to read
 
 ### Training, saved stories, notifications, names and view settings: one for the team
@@ -990,14 +992,14 @@ Core:
   - [x] b. Every other folder caller on the merged list, and the owner sees every folder
   - [x] c. Team sites on the owner's account: adding and removing sites, team folder editing, guards on the personal folder endpoints, merged folders in edit responses, the guards on the owner's account, feed merges
   - [x] d. "Move to team"
-  - [ ] e. Site accounts, the feed list and counts
+  - [x] e. Site accounts, the feed list and counts
   - [ ] f. Reading team sites: the river, unread hashes, a single feed, folder RSS, scoring with team training
   - [ ] g. Marking read and unread, who read it, live updates to teammates, bulk reads with undo
   - [ ] h. The other reading surfaces: briefing, Listen, search, IFTTT, archive assistant, blurblogs, clustering, trending
   - [ ] i. Team wide training, mute, names, auto mark read and icons
   - [ ] j. Team wide saved stories, notification settings and view settings
   - [ ] k. Transfer, lapse and revival, leaving, account deletion
-  - [ ] l. Team folders on the web: the tinted team section, locks and menus, the Folders tab, the team folder dialog, "Move to team"
+  - [ ] l. Team folders on the web: the tinted team section, locks and menus, the Folders tab with each folder's settings inside it, "Move to team"
   - [ ] m. Read status on the web: banner, "Read by" pills and line, the mark as read confirmation and Undo
   - [ ] n. Coverage on the server and the web
   - [ ] o. Read receipts and personal modes on the server

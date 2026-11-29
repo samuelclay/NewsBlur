@@ -1,0 +1,269 @@
+"""Which account serves each site for the person making a request.
+
+A team is its owner's account. A team site, a site in a team folder, is the owner's UserSubscription: its read state,
+counts, mute, title and training are the owner's, and a teammate holds nothing for it. For the person asking, the
+owner's account serves the sites in the team folders they can see (apps/team/folders.py overlay_data), and their own
+account serves everything else, so a site named by any other feed id is theirs, where they usually follow nothing.
+That is the whole access rule. Nothing here hands out a row of another account but the owner's, and only for those
+sites (TeamAccounts._through_owner). A seat that ends, a team that lapses or a folder hidden from someone stops serving
+the owner's rows on their next request: the seat is read on every request, and what they can see is cached under the
+team's folders_version, which each of those changes raises.
+
+For each site two accounts are asked for. read_user_id is the account whose read state the person reads and marks,
+and state_user_id the one whose subscription holds the site's counts, title, mute and training. In a shared team
+folder, the mode every team folder is in for now, both are the owner. A site whose most shared mode among the folders
+the person sees is read receipts or personal keeps the person's own read state, and everything else the owner's.
+
+Reader code imports this module where it needs it, as it does apps/team/sites.py, since this module imports
+apps.reader.models."""
+
+from django.db.models import Subquery
+
+from apps.reader.folders import tree_feed_ids
+from apps.reader.models import UserSubscription
+from apps.team.folders import forget_seat, seat_and_overlay_data, team_site_map
+from apps.team.models import TeamFeed, TeamFolder
+
+# accounts.py: where a User instance keeps its SiteAccounts for the rest of its request.
+ACCOUNTS_MEMO = "_site_accounts"
+
+
+def site_accounts(user):
+    """Which account serves each site for this User (SiteAccounts), kept by the instance for the rest of its request,
+    so every helper the request passes it to shares one. Nothing is read for an account without Premium Pro, which
+    every teammate holds (apps/team/grants.py). An account with it pays the seat lookup its feed list already makes
+    (apps/team/folders.py seat_of), which resolving its folders in the same request shares, and a teammate one cache
+    read of the team folders they see."""
+    accounts = getattr(user, ACCOUNTS_MEMO, None)
+    if accounts is None:
+        accounts = _site_accounts(user)
+        setattr(user, ACCOUNTS_MEMO, accounts)
+    return accounts
+
+
+def _site_accounts(user):
+    if not user.profile.is_pro:
+        return SiteAccounts(user)
+    seat, data = seat_and_overlay_data(user)
+    if not seat:
+        return SiteAccounts(user)
+    return TeamAccounts(user, seat, data)
+
+
+def forget_site_accounts(user):
+    """Drop what a User instance kept for its request (site_accounts, apps/team/folders.py seat_of), for a request
+    that changes the team and then reads the team again for its response."""
+    forget_seat(user)
+    if hasattr(user, ACCOUNTS_MEMO):
+        delattr(user, ACCOUNTS_MEMO)
+
+
+def feed_id_of(item):
+    """The site an item names, as an int: a feed id, a Feed, or a story hash ("<feed id>:<hash>"). None for an item
+    that names no site, such as "social:3" or "river:"."""
+    if isinstance(item, int):
+        return item
+    if hasattr(item, "pk"):
+        return item.pk
+    try:
+        return int(str(item).split(":")[0])
+    except ValueError:
+        return None
+
+
+class SiteAccounts:
+    """For an account on no active team: its own account serves every site, and each method makes exactly the query
+    the code it stands in for made."""
+
+    team_id = None
+    owner_id = None
+    # accounts.py: the sites in the team folders the person sees, in any read mode.
+    team_feed_ids = frozenset()
+    # accounts.py: those whose read state the person shares with the team, the sites they see in a shared folder.
+    shared_feed_ids = frozenset()
+
+    def __init__(self, user):
+        self.user = user
+        self.user_id = user.pk
+
+    def read_user_id(self, feed_id):
+        """The account whose read state of this site the person reads and marks."""
+        return self.user_id
+
+    def state_user_id(self, feed_id):
+        """The account whose subscription to this site holds its counts, title, mute and training for the person."""
+        return self.user_id
+
+    def is_team_site(self, feed_id):
+        return feed_id_of(feed_id) in self.team_feed_ids
+
+    def subscription(self, feed):
+        """The subscription that holds this site, a Feed or a feed id, for the person, or None. Their own is found as
+        UserSubscription.objects.get finds it, through a site merged into another too."""
+        try:
+            return UserSubscription.objects.get(user=self.user, feed=feed)
+        except UserSubscription.DoesNotExist:
+            return None
+
+    def subscriptions(self, *filters, feed_ids=None, select_feed=False, **lookups):
+        """The subscriptions that hold the person's sites, as a list: filtered by Q objects and field lookups as
+        UserSubscription.objects.filter filters, to feed_ids when any are given, and with each site's Feed read
+        alongside when select_feed. One query."""
+        return list(self._own_rows(filters, feed_ids, select_feed, lookups))
+
+    def subscribed_feed_ids(self, *filters, **lookups):
+        """The feed ids of subscriptions(*filters, **lookups), without reading the rows. One query."""
+        return list(self._own_rows(filters, None, False, lookups).values_list("feed_id", flat=True))
+
+    def site_count(self):
+        """How many sites the person follows, muted ones included. One query."""
+        return UserSubscription.objects.filter(user=self.user).count()
+
+    def split(self, items, by="read"):
+        """{account user id: [items]}: feed ids or story hashes grouped by the account that serves each, by its read
+        state (read_user_id) or by everything else (state_user_id), each group in the order given. With no items,
+        the person's own account with none."""
+        return {self.user_id: list(items)}
+
+    def read_channels(self, feed_ids):
+        """The usernames whose open clients must hear that the person's read state of these sites changed."""
+        return [self.user.username]
+
+    def state_channels(self, feed_ids):
+        """The usernames whose open clients must hear that a mute, a title or training on these sites changed."""
+        return [self.user.username]
+
+    def _own_rows(self, filters, feed_ids, select_feed, lookups):
+        rows = UserSubscription.objects.select_related("feed") if select_feed else UserSubscription.objects
+        rows = rows.filter(*filters, user=self.user, **lookups)
+        if feed_ids:
+            rows = rows.filter(feed__in=feed_ids)
+        return rows
+
+
+class TeamAccounts(SiteAccounts):
+    """For someone holding a seat on an active team. The team's owner holds every team site in subscriptions of
+    their own, so for them only the channels differ from SiteAccounts. A teammate reads each team site they see
+    through the owner's subscription. Their own subscription to the same site, if they kept one, rests while it is a
+    team site of theirs: it is left out, nothing here writes it, and once the site is no team site of theirs it holds
+    the site again with the state it kept.
+
+    Each subscription carries the account it is read as, so a recount runs as that account: the person's own as the
+    requesting User, and the owner's as the owner's User from the seat, one instance shared by all of them."""
+
+    def __init__(self, user, seat, data):
+        super().__init__(user)
+        self.team = seat.team
+        self.team_id = self.team.pk
+        self.owner_id = self.team.owner_id
+        self.owner = self.team.owner
+        self.is_owner = self.user_id == self.owner_id
+        self.team_feed_ids = frozenset(tree_feed_ids(data["tree"]))
+        self.shared_feed_ids = frozenset(
+            feed_id for feed_id, mode in data["site_modes"].items() if mode == TeamFolder.MODE_SHARED
+        )
+
+    def read_user_id(self, feed_id):
+        if self.is_owner or feed_id_of(feed_id) in self.shared_feed_ids:
+            return self.owner_id
+        return self.user_id
+
+    def state_user_id(self, feed_id):
+        return self.owner_id if self.is_team_site(feed_id) else self.user_id
+
+    def subscription(self, feed):
+        if self.is_owner or not self.is_team_site(feed):
+            subscription = super().subscription(feed)
+            if subscription:
+                subscription.user = self.user
+            return subscription
+        # accounts.py: the owner's row for this very site, never one a merge points to instead
+        # (UserSubscriptionManager.get), which may be no team site of the person's.
+        rows = self._through_owner(
+            UserSubscription.objects.filter(user_id=self.owner_id, feed_id=feed_id_of(feed))
+        )
+        return rows[0] if rows else None
+
+    def subscriptions(self, *filters, feed_ids=None, select_feed=False, **lookups):
+        own = super().subscriptions(*filters, feed_ids=feed_ids, select_feed=select_feed, **lookups)
+        for row in own:
+            row.user = self.user
+        if self.is_owner:
+            return own
+        owners = self._owner_rows(filters, feed_ids, select_feed, lookups)
+        return [row for row in own if row.feed_id not in self.team_feed_ids] + (
+            self._through_owner(owners) if owners is not None else []
+        )
+
+    def subscribed_feed_ids(self, *filters, **lookups):
+        own = super().subscribed_feed_ids(*filters, **lookups)
+        if self.is_owner:
+            return own
+        owners = self._owner_rows(filters, None, False, lookups)
+        owner_feed_ids = [] if owners is None else owners.values_list("feed_id", flat=True)
+        return [feed_id for feed_id in own if feed_id not in self.team_feed_ids] + [
+            feed_id for feed_id in owner_feed_ids if feed_id in self.team_feed_ids
+        ]
+
+    def site_count(self):
+        if self.is_owner:
+            return super().site_count()
+        return len(self.subscribed_feed_ids())
+
+    def split(self, items, by="read"):
+        account_of = self.read_user_id if by == "read" else self.state_user_id
+        groups = {}
+        for item in items:
+            groups.setdefault(account_of(item), []).append(item)
+        return groups or {self.user_id: []}
+
+    def read_channels(self, feed_ids):
+        return self._channels(feed_ids, self.shared_feed_ids, "readers")
+
+    def state_channels(self, feed_ids):
+        return self._channels(feed_ids, self.team_feed_ids, "viewers")
+
+    def _channels(self, feed_ids, team_sites, kind):
+        """The person's own username, and for each of these sites that is one of team_sites, everyone the team's
+        site map (apps/team/folders.py team_site_map) lists as its kind. The map is read only when a site needs it.
+        """
+        usernames = {self.user.username}
+        site_map = None
+        for feed_id in map(feed_id_of, feed_ids):
+            if feed_id not in team_sites:
+                continue
+            if site_map is None:
+                site_map = team_site_map(self.team)
+            usernames.update(
+                site_map["usernames"][user_id]
+                for user_id in site_map[kind].get(feed_id, ())
+                if user_id in site_map["usernames"]
+            )
+        return sorted(usernames)
+
+    def _owner_rows(self, filters, feed_ids, select_feed, lookups):
+        """The query for the owner's subscriptions to the team sites among feed_ids, or to every team site when none
+        are given, or None when there is nothing of the owner's to read."""
+        if feed_ids:
+            wanted = {feed_id_of(feed_id) for feed_id in feed_ids} & self.team_feed_ids
+            if not wanted:
+                return None
+            sites = sorted(wanted)
+        elif self.team_feed_ids:
+            # accounts.py: the team's sites as a subquery rather than a list of up to 10,000 ids;
+            # _through_owner keeps the ones this person sees.
+            sites = Subquery(TeamFeed.objects.filter(team_id=self.team_id).values("feed_id"))
+        else:
+            return None
+        rows = UserSubscription.objects.select_related("feed") if select_feed else UserSubscription.objects
+        return rows.filter(*filters, user_id=self.owner_id, feed_id__in=sites, **lookups)
+
+    def _through_owner(self, rows):
+        """The owner's subscriptions among rows to the sites this person sees in team folders, each read as the
+        owner. The one way a row of another account leaves this module."""
+        through_owner = []
+        for row in rows:
+            if row.user_id == self.owner_id and row.feed_id in self.team_feed_ids:
+                row.user = self.owner
+                through_owner.append(row)
+        return through_owner

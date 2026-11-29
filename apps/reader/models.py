@@ -218,6 +218,7 @@ class UserSubscription(models.Model):
         offset=0,
         limit=500,
         metrics_source="other",
+        recount_folders=None,
     ):
         metrics_source = normalize_reader_metrics_source(metrics_source)
         metrics_read_filter = normalize_reader_metrics_read_filter(read_filter)
@@ -270,13 +271,12 @@ class UserSubscription(models.Model):
         folder_settings = None
         feed_folder_mapping = None
         if is_archive and usersubs:
-            folder_settings = {}
-            for setting in MFolderAutoMarkRead.get_folder_settings_for_user(user_id):
-                folder_settings[setting.folder_title] = setting.auto_mark_read_days
+            # A recount hands in the folder settings and folders it has read already (apps/reader/folders.py
+            # RecountFolders).
+            folders = recount_folders or folder_trees.RecountFolders(user)
+            folder_settings = folders.settings()
             # Pre-compute feed-to-folder mapping to avoid N+1 queries
-            feed_folder_mapping = folder_trees.resolve_folders(
-                user, folder_paths=folder_settings
-            ).feed_folder_mapping()
+            feed_folder_mapping = folders.resolved(folder_settings).feed_folder_mapping()
 
         # usersub_count = len(usersubs)
         for us in usersubs:
@@ -1118,26 +1118,29 @@ class UserSubscription(models.Model):
 
     @classmethod
     def feeds_with_updated_counts(cls, user, feed_ids=None, check_fetch_status=False, force=False):
+        # models.py: apps/team/accounts.py imports this module.
+        from apps.team.accounts import site_accounts
+
         feeds = {}
         silent = not getattr(settings, "TEST_DEBUG", False)
 
-        # Get subscriptions for user
-        user_subs = cls.objects.select_related("feed").filter(user=user, active=True)
         feed_ids = [
             f for f in feed_ids if f and not any(f.startswith(prefix) for prefix in ["river", "saved"])
         ]
-        if feed_ids:
-            user_subs = user_subs.filter(feed__in=feed_ids)
+        # Get subscriptions for user. A teammate's team sites are their team owner's subscriptions, each counted
+        # as the owner, in the owner's unread window and even while the owner is away (apps/team/accounts.py).
+        user_subs = site_accounts(user).subscriptions(select_feed=True, active=True, feed_ids=feed_ids)
 
         for i, sub in enumerate(user_subs):
+            profile = user.profile if sub.user_id == user.pk else sub.user.profile
             # Count unreads if subscription is stale.
             if (
                 force
                 or sub.needs_unread_recalc
-                or sub.unread_count_updated < user.profile.unread_cutoff
-                or sub.oldest_unread_story_date < user.profile.unread_cutoff
+                or sub.unread_count_updated < profile.unread_cutoff
+                or sub.oldest_unread_story_date < profile.unread_cutoff
             ):
-                sub = sub.calculate_feed_scores(silent=silent, force=force)
+                sub = sub.calculate_feed_scores(silent=silent, force=force or sub.user_id != user.pk)
             if not sub:
                 continue  # TODO: Figure out the correct sub and give it a new feed_id
 
@@ -1927,7 +1930,7 @@ class UserSubscription(models.Model):
         return data
 
     def get_effective_auto_mark_read_days(
-        self, folder_settings=None, feed_folder_mapping=None, user_profile=None
+        self, folder_settings=None, feed_folder_mapping=None, user_profile=None, recount_folders=None
     ):
         """
         Returns the effective auto_mark_read_days setting following inheritance:
@@ -1940,6 +1943,8 @@ class UserSubscription(models.Model):
             feed_folder_mapping: Pre-fetched dict of feed_id -> list of folder titles
                                  (use apps/reader/folders.py resolve_folders().feed_folder_mapping())
             user_profile: Pre-fetched Profile to avoid N+1 queries on self.user.profile
+            recount_folders: The recount's apps/reader/folders.py RecountFolders, which reads the folder settings
+                             and folders once for every step of a recount
         """
         # First check if feed has explicit setting
         if self.auto_mark_read_days is not None:
@@ -1947,19 +1952,16 @@ class UserSubscription(models.Model):
                 return (None, "feed")  # Explicit "never auto-mark"
             return (self.auto_mark_read_days, "feed")
 
+        folders = recount_folders or folder_trees.RecountFolders(self.user_id)
         # Get all folder settings for this user if not provided
         if folder_settings is None:
-            folder_settings = {}
-            for setting in MFolderAutoMarkRead.get_folder_settings_for_user(self.user_id):
-                folder_settings[setting.folder_title] = setting.auto_mark_read_days
+            folder_settings = folders.settings()
 
         # Find folders containing this feed, the team's folders included (apps/reader/folders.py)
         if feed_folder_mapping is not None:
             feed_folders = feed_folder_mapping.get(self.feed_id, [])
         else:
-            feed_folders = folder_trees.resolve_folders(
-                self.user_id, folder_paths=folder_settings
-            ).find_feed_folders(self.feed_id)
+            feed_folders = folders.resolved(folder_settings).find_feed_folders(self.feed_id)
 
         # Walk up the folder hierarchy for each folder containing the feed
         for folder_title in feed_folders:
@@ -1997,7 +1999,9 @@ class UserSubscription(models.Model):
 
         return (None, "default")
 
-    def get_auto_mark_read_cutoff(self, folder_settings=None, feed_folder_mapping=None, user_profile=None):
+    def get_auto_mark_read_cutoff(
+        self, folder_settings=None, feed_folder_mapping=None, user_profile=None, recount_folders=None
+    ):
         """
         Returns the unread cutoff date based on auto_mark_read_days setting.
         Takes into account feed, folder, and site-wide settings.
@@ -2007,9 +2011,10 @@ class UserSubscription(models.Model):
             folder_settings: Pre-fetched dict of folder_title -> auto_mark_read_days
             feed_folder_mapping: Pre-fetched dict of feed_id -> list of folder titles
             user_profile: Pre-fetched Profile to avoid N+1 queries on self.user.profile
+            recount_folders: The recount's apps/reader/folders.py RecountFolders
         """
         days, source = self.get_effective_auto_mark_read_days(
-            folder_settings, feed_folder_mapping, user_profile=user_profile
+            folder_settings, feed_folder_mapping, user_profile=user_profile, recount_folders=recount_folders
         )
         if days is None:
             return None
@@ -2045,9 +2050,13 @@ class UserSubscription(models.Model):
 
         feed_scores = dict(negative=0, neutral=0, positive=0)
 
+        # models.py: the account's folder settings and folders, read once for every step of the recount below
+        # (apps/reader/folders.py RecountFolders), so a team site's recount looks its team up once.
+        recount_folders = folder_trees.RecountFolders(self.user)
+
         # Determine the unread cutoff. Per-feed/folder settings take priority over site-wide.
         # Check for per-feed or per-folder auto_mark_read_days setting first
-        auto_mark_cutoff = self.get_auto_mark_read_cutoff()
+        auto_mark_cutoff = self.get_auto_mark_read_cutoff(recount_folders=recount_folders)
         if auto_mark_cutoff is not None:
             date_delta = auto_mark_cutoff
         else:
@@ -2085,6 +2094,7 @@ class UserSubscription(models.Model):
                 read_filter="unread",
                 cutoff_date=date_delta,
                 metrics_source="score_recalc",
+                recount_folders=recount_folders,
             )
 
             if not stories:
@@ -2142,9 +2152,7 @@ class UserSubscription(models.Model):
                     if getattr(classifier, "scope", "feed") != "folder":
                         return True
                     if folder_feed_map is None:
-                        folder_feed_map = folder_trees.resolve_folders(
-                            self.user, folder_paths=folder_names
-                        ).flatten_folders()
+                        folder_feed_map = recount_folders.resolved(folder_names).flatten_folders()
                     return self.feed_id in folder_feed_map.get(classifier.folder_name, [])
 
                 classifier_authors = [c for c in classifier_authors if _in_folder(c)]
@@ -2271,6 +2279,7 @@ class UserSubscription(models.Model):
                 include_timestamps=True,
                 cutoff_date=date_delta,
                 metrics_source="score_recalc",
+                recount_folders=recount_folders,
             )
 
             feed_scores["neutral"] = len(unread_story_hashes)
