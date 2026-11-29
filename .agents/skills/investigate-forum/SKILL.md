@@ -151,7 +151,7 @@ Branch and worktree are named `forum-<topic id>-<three or four word slug>`, for 
    ```
    `make worktree` prints the workspace URLs and ports. Containers are `newsblur_web_<name>`, `newsblur_celery_<name>`, etc. Restart `newsblur_celery_<name>` after touching anything a Celery task imports.
 
-2. **Reproduce with a failing test first.** Test classes are `Test_*`, methods `test_*`. Run `make test SCOPE=apps.<app> ARGS="-v 2"` from the worktree and keep the failing output for the PR. For client bugs (iOS, Android) follow the platform notes in CLAUDE.md and `clients/ios/CLAUDE.md`; a unit test where one is feasible, otherwise a clear manual repro.
+2. **Reproduce with a failing test first.** Test classes are `Test_*`, methods `test_*`. Run `make test SCOPE=apps.<app> ARGS="-v 2"` from the worktree (it runs in the worktree's container and keeps the worktree's own test database between runs) and keep the failing output for the PR. For client bugs (iOS, Android) follow the platform notes in CLAUDE.md and `clients/ios/CLAUDE.md`; a unit test where one is feasible, otherwise a clear manual repro.
 
 3. **Before screenshot** when the symptom is visible in the web UI. Put screenshots in `.worktree/<name>/screenshots/` (that directory is inside the gitignored worktree, so nothing is committed).
    ```bash

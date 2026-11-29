@@ -146,6 +146,8 @@ adb -s emulator-5554 exec-out screencap -p > /tmp/newsblur-launch-02.png
 - `make lint` - Run linting (isort, black, flake8)
 - `make test` - Run all tests (defaults: SCOPE=apps, ARGS="--noinput -v 1 --failfast")
 - `make test SCOPE=apps.rss_feeds ARGS="-v 2"`
+- Test runs keep their test databases between runs, since dropping and recreating one is slow: `make test` passes `--keepdb`, and so should any `manage.py test` you run by hand. Each worktree has its own pair, named after its directory (`newsblur_web/test_databases.py`); the main checkout and CI use `test_newsblur` and `nb_test`.
+- `make test-reset` drops this checkout's test databases. Use it only when a branch rewrote migrations its kept test database already applied, because dropping is the slow step.
 
 **IMPORTANT: Do NOT run `make rebuild` or `make nb` during development!**
 - Web and Node servers restart automatically when code changes
@@ -161,7 +163,7 @@ Note: All docker commands must use `-t` instead of `-it` to avoid interactive mo
 - **Main repo**: `docker exec -t newsblur_web python manage.py <command>`
 - **Worktree**: `docker exec -t newsblur_web_<worktree-name> python manage.py <command>`
 - Example (main): `docker exec -t newsblur_web python manage.py shell -c "<python code>"`
-- Example (worktree): `docker exec -t newsblur_web_search-by-phrase python manage.py test apps`
+- Example (worktree): `docker exec -t newsblur_web_search-by-phrase python manage.py test apps --keepdb`
 
 ## Deployment Commands
 **Standard code deploys (use these):**

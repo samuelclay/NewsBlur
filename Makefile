@@ -457,14 +457,27 @@ jekyll_build:
 	
 # runs tests
 # Usage: make test [SCOPE=apps.reader] [ARGS="--noinput -v 2"]
+# Runs keep their test databases (--keepdb), and each worktree has its own pair (newsblur_web/test_databases.py).
+# Compose names a checkout's project after its directory, so in a worktree this runs in newsblur_web_<worktree>.
 SCOPE ?= apps
 ARGS ?= --noinput -v 1 --failfast
 test:
-	docker compose exec -T newsblur_web python3 manage.py test $(SCOPE) --noinput $(ARGS)
+	docker compose exec -T newsblur_web python3 manage.py test $(SCOPE) --noinput --keepdb $(ARGS)
 
 # runs river stories tests with query profiling
 test-river:
-	docker compose exec -T newsblur_web python3 manage.py test apps.reader.test_river_stories --noinput -v 2
+	docker compose exec -T newsblur_web python3 manage.py test apps.reader.test_river_stories --noinput --keepdb -v 2
+
+# Drops this checkout's two test databases so the next make test creates them again. Only for a kept database
+# left stale by a branch that rewrote migrations it had already applied: dropping a database is the slow step.
+test-reset:
+	@NAMES=$$(docker compose exec -T newsblur_web python3 -c "from newsblur_web.test_databases import database_names; print(*database_names())") || exit 1; \
+	set -- $$NAMES; \
+	case "$$1" in test_newsblur*) ;; *) echo "Unexpected Postgres test database name: $$1"; exit 1;; esac; \
+	case "$$2" in nb?????) ;; *) echo "Unexpected Mongo test database name: $$2"; exit 1;; esac; \
+	echo "Dropping test databases $$1 (Postgres) and $$2 (Mongo)"; \
+	docker exec newsblur_db_postgres dropdb -U newsblur --if-exists "$$1" && \
+	docker exec newsblur_db_mongo mongo --port 29019 --quiet "$$2" --eval "printjson(db.dropDatabase())"
 
 keys:
 	@if [ -f "config/certificates/localhost.pem" ]; then \

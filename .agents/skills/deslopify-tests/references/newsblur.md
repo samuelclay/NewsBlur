@@ -9,7 +9,7 @@ Tests run inside a web container, never a local Python. Each checkout has its ow
 - **Review mode** runs in the checkout that holds the diff, against its container.
 - **Prune mode** runs in its own worktree (`make worktree` from `.worktree/<branch>`), so the mutations never touch the main checkout. The web server in that stack reloads on every edit; that is harmless.
 
-**One run at a time, machine-wide.** Every checkout shares one Postgres test database (`test_newsblur`) and one Mongo test database (`nb_test`). Two test runs at once, even from different worktrees, collide and the second stalls. So shards run one after another, and nothing else may run tests while a prune is going. Stop other worktree stacks, or at least confirm nobody is testing in them.
+**One run at a time per checkout.** Each checkout has its own Postgres and Mongo test databases: `test_newsblur` and `nb_test` in the main checkout, a pair named after the worktree in each worktree (`newsblur_web/test_databases.py`). Two test runs at once in the same checkout collide. So shards run one after another, and nothing else may run tests in the prune's worktree while it is going.
 
 ## Command
 
