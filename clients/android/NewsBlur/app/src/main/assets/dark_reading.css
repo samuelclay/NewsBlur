@@ -46,6 +46,12 @@ del {
     background-color: #920000;
 }
 
+/* Text the reader's Hide Text patterns removed, shown again by "Show hidden text"
+   (ReadingItemFragment.kt): a muted red, so links in it stay readable. Story changes keep #920000. */
+.NB-story del.NB-hidden-text {
+    background-color: #5c2b2b;
+}
+
 .NB-starred-story-selection-highlight {
   background: rgba(255, 214, 10, 0.35);
   padding: 0 .06em;

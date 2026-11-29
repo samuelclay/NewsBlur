@@ -79,6 +79,19 @@ class Test_TrainerHiddenText {
     }
 
     @Test
+    fun test_a_passage_in_both_the_story_and_its_text_view_counts_once() {
+        // TrainerHiddenTextSection.kt previews against the story body and the cached Text view together,
+        // and the extracted article text often spaces the same footer differently.
+        val storyBody = "<p>Story body.</p>$wordpressFooter"
+        val textView = "<div>Article.</div><p>The post <a href=\"/a\">A Very Long Title</a>  appeared first on Example Site.</p>"
+        val lines = TrainerHiddenText.lines(storyBody) + TrainerHiddenText.lines(textView)
+
+        val preview = TrainerHiddenText.preview("The post * appeared first on *", isRegex = false, lines = lines)
+
+        assertEquals(Preview.Matches(listOf("The post A Very Long Title appeared first on Example Site.")), preview)
+    }
+
+    @Test
     fun test_script_and_style_text_is_never_matched() {
         val html = "<p>Sponsored by Acme.</p><script>var ad = \"<p>Sponsored by Acme.</p>\";</script><style>/* Sponsored by */</style>"
 

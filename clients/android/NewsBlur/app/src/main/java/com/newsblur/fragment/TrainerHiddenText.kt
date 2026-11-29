@@ -79,6 +79,9 @@ object TrainerHiddenText {
     /**
      * The passages [pattern] would remove from [lines], from lines(). Runs on the trainer's regex
      * threads with a time budget, since a regex can backtrack for minutes; call it off the main thread.
+     *
+     * Each passage counts once: the story body and its Text view usually carry the same footer, and
+     * TrainerHiddenTextSection.kt reads both, so text that differs only in spacing is one passage.
      */
     @JvmStatic
     fun preview(
@@ -100,7 +103,8 @@ object TrainerHiddenText {
                     }
                 }
             }
-        return if (passages == null) Preview.TimedOut else Preview.Matches(passages)
+        if (passages == null) return Preview.TimedOut
+        return Preview.Matches(passages.distinctBy { it.trim().replace(spaces, " ") })
     }
 
     /** The story's text split into the lines a pattern matches within, in document order. */
