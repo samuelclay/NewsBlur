@@ -51,6 +51,7 @@ from django.utils.encoding import smart_str
 from django.utils.translation import gettext, gettext_lazy, ngettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import ensure_csrf_cookie
+from django.views.decorators.http import require_GET
 from mongoengine.queryset import NotUniqueError, OperationError
 from pymongo import ReadPreference
 from pymongo.errors import PyMongoError
@@ -3434,6 +3435,23 @@ def unread_story_hashes(request):
         % (len(feed_ids), len(story_hashes)),
     )
     return dict(unread_feed_story_hashes=story_hashes)
+
+
+@never_cache
+@ajax_login_required
+@require_GET
+@json.json_view
+def story_read_status(request):
+    """Read back an explicit mark after conflicting socket and HTTP results."""
+    story_hash = request.GET.get("story_hash", "")
+    match = MStory.RE_STORY_HASH.fullmatch(story_hash)
+    if not match:
+        raise Http404
+    r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+    pipeline = r.pipeline()
+    pipeline.sismember(f"RS:{request.user.pk}", story_hash)
+    pipeline.sismember(f"RS:{request.user.pk}:{match.group(1)}", story_hash)
+    return dict(story_hash=story_hash, read_status=int(any(pipeline.execute())))
 
 
 @ajax_login_required

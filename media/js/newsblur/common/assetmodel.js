@@ -149,7 +149,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             success: function (o) {
                 // NEWSBLUR.log(['make_request 1', o]);
 
-                var lost_authentication = self.check_authentication_lost(o);
+                var lost_authentication = o && self.check_authentication_lost(o);
                 if (lost_authentication) {
                     if (may_retry()) {
                         console.log(['Retrying due to lost auth cookie', o]);
@@ -422,7 +422,8 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         if (NEWSBLUR.Globals.is_authenticated) {
             // assetmodel.js: A later read or unread action supersedes this request, even across a story list reset.
             var pending = this.pending_unread_requests;
-            var request = { confirmed_read: null, saw_unread: false };
+            var request = { confirmed_read: null };
+            var self = this;
             pending[story_hash] = request;
             function is_current() {
                 return pending[story_hash] === request;
@@ -433,11 +434,30 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
                 if (read) restore_read(error);
             }
             function accept() {
-                // assetmodel.js: A read received after the unread confirmation is newer than this action.
-                finish(request.saw_unread && request.confirmed_read === 1);
+                settle(0);
             }
             function reject(error) {
-                finish(request.confirmed_read !== 0, error);
+                settle(1, error);
+            }
+            function settle(read, error) {
+                if (!is_current()) return;
+                if (request.confirmed_read === null || request.confirmed_read === read) {
+                    finish(read, error);
+                    return;
+                }
+                // assetmodel.js: Socket echoes carry no action ID. Only use a lookup started after the last echo.
+                function reconciled(data) {
+                    if (!is_current()) return;
+                    if (request.confirmed_read !== null) verify();
+                    else finish(data && data.story_hash === story_hash && data.read_status === 1, error);
+                }
+                function verify() {
+                    request.confirmed_read = null;
+                    self.make_request('/reader/story_read_status', { story_hash: story_hash }, reconciled, reconciled, {
+                        request_type: 'GET', ajax_group: 'rapid', retry: false, on_abandon: reconciled
+                    });
+                }
+                verify();
             }
             function abandon() {
                 finish(request.confirmed_read === 1);

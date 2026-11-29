@@ -7795,7 +7795,6 @@
                     if (pending) {
                         // reader.js: A read echo can belong to an earlier click. Keep showing the pending unread.
                         pending.confirmed_read = read_status;
-                        if (!read_status) pending.saw_unread = true;
                         read_status = 0;
                     }
                     this.apply_story_read_status(story_hash, read_status);

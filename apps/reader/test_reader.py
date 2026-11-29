@@ -1,13 +1,16 @@
 from unittest.mock import MagicMock, patch
+from uuid import uuid4
 
 import redis
 from django.conf import settings
-from django.contrib.auth.models import User
-from django.test import TestCase, TransactionTestCase
+from django.contrib.auth.models import AnonymousUser, User
+from django.http import Http404
+from django.test import RequestFactory, SimpleTestCase, TestCase, TransactionTestCase
 from django.test.client import Client
-from django.urls import reverse
+from django.urls import resolve, reverse
 
-from apps.reader.models import UserSubscription, UserSubscriptionFolders
+from apps.reader.models import RUserStory, UserSubscription, UserSubscriptionFolders
+from apps.rss_feeds.models import Feed
 from utils import json_functions as json
 
 
@@ -685,6 +688,66 @@ class Test_Reader(TransactionTestCase):
 
         # Clean up
         MClassifierTag.objects(user_id=user.pk, scope="folder").delete()
+
+
+class Test_StoryReadStatus(SimpleTestCase):
+    def setUp(self):
+        self.user = User(pk=-uuid4().int, username=f"read-status-{uuid4().hex}")
+        pool = redis.ConnectionPool(**dict(settings.REDIS_STORY_HASH_POOL.connection_kwargs, db=10))
+        self.r = redis.Redis(connection_pool=pool)
+        self.addCleanup(self.r.delete, f"RS:{self.user.pk}", f"RS:{self.user.pk}:1", f"lRS:{self.user.pk}")
+        retention = patch.object(Feed, "days_of_story_hashes_for_feed", return_value=14)
+        retention.start()
+        self.addCleanup(retention.stop)
+
+    def test_status_follows_the_signed_in_users_explicit_marks(self):
+        url = reverse("story-read-status")
+        view = resolve(url).func
+        story_hash = "1:abc123"
+        request = RequestFactory().get(url, {"story_hash": story_hash, "user_id": 4})
+        request.user = AnonymousUser()
+        self.assertEqual(view(request).status_code, 403)
+        request.user = self.user
+        with self.settings(REDIS_STORY_HASH_POOL=self.r.connection_pool):
+            RUserStory.mark_read(self.user.pk, 1, story_hash, r=self.r, aggregated=True)
+            response = view(request)
+            self.assertEqual(json.decode(response.content)["read_status"], 1)
+            self.assertIn("no-store", response["Cache-Control"])
+            for key in [f"RS:{self.user.pk}", f"RS:{self.user.pk}:1"]:
+                self.r.srem(key, story_hash)
+                self.assertEqual(json.decode(view(request).content)["read_status"], 1)
+                self.r.sadd(key, story_hash)
+            RUserStory.mark_unread(self.user.pk, 1, story_hash, r=self.r)
+            self.assertEqual(json.decode(view(request).content)["read_status"], 0)
+        request = RequestFactory().get(url, {"story_hash": story_hash + "\n"})
+        request.user = self.user
+        with self.assertRaises(Http404):
+            view(request)
+
+    def test_read_notifications_follow_the_marker_commit(self):
+        hashes = ["1:abc123", "1:def456"]
+        ps = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
+        subscriber = ps.pubsub()
+        self.addCleanup(subscriber.close)
+        subscriber.subscribe(self.user.username)
+        self.assertEqual(subscriber.get_message(timeout=2)["type"], "subscribe")
+        markers = self.r.pipeline()
+        commit = markers.execute
+
+        def check_then_commit():
+            self.assertIsNone(subscriber.get_message())
+            return commit()
+
+        with patch.object(self.r, "pipeline", return_value=markers), patch.object(
+            markers, "execute", side_effect=check_then_commit
+        ):
+            RUserStory.mark_story_hashes_read(self.user.pk, hashes, self.user.username, r=self.r, s=self.r)
+        direct_hash = "1:123abc"
+        RUserStory.mark_read(self.user.pk, 1, direct_hash, r=self.r, username=self.user.username, ps=ps)
+        for story_hash in hashes + [direct_hash]:
+            message = subscriber.get_message(timeout=2)
+            self.assertEqual(message["data"], f"story:read:{story_hash}")
+            self.assertTrue(self.r.sismember(f"RS:{self.user.pk}", story_hash))
 
 
 class Test_TrimUserReadStories(TestCase):

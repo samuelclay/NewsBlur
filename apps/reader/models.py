@@ -2561,7 +2561,7 @@ class RUserStory:
             r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
         if not s:
             s = redis.Redis(connection_pool=settings.REDIS_POOL)
-        ps = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
+        notifications = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL).pipeline(transaction=False)
         if not username:
             username = User.objects.get(pk=user_id).username
 
@@ -2593,10 +2593,12 @@ class RUserStory:
                 social_user_ids=friends_with_shares,
                 r=p,
                 username=username,
-                ps=ps,
+                ps=notifications,
             )
 
         p.execute()
+        # models.py: A client can read the markers as soon as it receives the notification.
+        notifications.execute()
 
         return list(feed_ids), list(friend_ids)
 

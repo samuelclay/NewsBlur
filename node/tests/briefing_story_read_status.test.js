@@ -9,7 +9,7 @@ function briefing_reader() {
         Models: {}, Collections: {}, Views: {}, app: {}, Globals: { is_authenticated: true }, Preferences: { read_story_delay: -1 },
         log() {}, reader: { flags: {}, active_feed: 'briefing' }, utils: { compute_story_score: () => 0 },
     };
-    const jquery = { extend: Object.assign, isFunction: fn => typeof fn === 'function' };
+    const jquery = { extend: Object.assign, isFunction: fn => typeof fn === 'function', toJSON: JSON.stringify };
     const context = vm.createContext({
         NEWSBLUR, clearTimeout, gettext: text => text, $: jquery, jQuery: jquery, window: { addEventListener() {} },
     });
@@ -19,7 +19,7 @@ function briefing_reader() {
         vm.runInContext(fs.readFileSync(path.join(__dirname, '../../media/js', source), 'utf8'), context);
     }
     NEWSBLUR.Collections.Comments = context.Backbone.Collection;
-    const summary = { id: 'article', story_hash: '1:article', story_feed_id: 1, read_status: 1 };
+    const summary = { id: 'article', story_hash: '1:abc123', story_feed_id: 1, read_status: 1 };
     const curated = { ...summary };
     const other = { story_hash: '1:other', read_status: 1 };
     const requests = [];
@@ -29,7 +29,7 @@ function briefing_reader() {
         stories, queued_read_stories: {}, pending_unread_requests: {},
         briefing_data: { briefings: [{ summary_story: summary, curated_stories: [curated, other] }] },
         get_feed: () => undefined,
-        ajax: { queue, queue_clear: queue },
+        ajax: { queue, queue_clear: queue, rapid: queue },
     });
 
     const dashboard = new NEWSBLUR.Collections.Stories([summary]);
@@ -108,21 +108,23 @@ test('a rejection from an earlier unread action cannot undo a later toggle', () 
 });
 
 test('a confirmed unread survives a briefing rebuild and a late HTTP rejection', () => {
-    const { stories, notify, requests, rebuild } = briefing_reader();
+    const { stories, notify, requests, rebuild, summary } = briefing_reader();
     stories.at(0).toggle_read_status();
     const displayed = rebuild();
     notify('unread');
     requests[0].success({ code: -1, message: 'Late rejection' });
+    requests.at(-1).success({ story_hash: summary.story_hash, read_status: 0 });
     assert.equal(displayed.get('read_status'), 0);
     assert.equal(rebuild().get('read_status'), 0);
 });
 
 test('a dashboard notification updates its own story and the next briefing even when the reader is empty', () => {
-    const { stories, dashboard, notify, requests, rebuild } = briefing_reader();
+    const { stories, dashboard, notify, requests, rebuild, summary } = briefing_reader();
     stories.at(0).toggle_read_status();
     stories.reset([]);
     notify('unread');
     requests[0].success({ code: -1 });
+    requests.at(-1).success({ story_hash: summary.story_hash, read_status: 0 });
     assert.equal(dashboard.at(0).get('read_status'), 0);
     assert.equal(rebuild().get('read_status'), 0);
     stories.reset([]);
@@ -166,10 +168,65 @@ const abort = request => request.error({ status: 0 }, 'abort', 'abort');
 const reject = request => request.success({ code: -1, message: 'Too old' });
 const accept = request => request.success({ code: 1 });
 
+for (const [outcome, snapshot, newer, expected] of [
+    ['the third unread succeeded', 0, null, 0],
+    ['a different device read it', 1, null, 1],
+    ['the lookup failed', 'error', null, 0],
+    ['the lookup was cancelled', 'abort', null, 0],
+    ['the lookup returned no story', null, null, 0],
+    ['an old unread echo arrived during the lookup', 0, 'unread', 1],
+    ['an old read echo arrived during the lookup', 1, 'read', 0],
+    ['the user toggled twice again', 1, 'local', 0],
+]) {
+    test('two older echoes during a third toggle: ' + outcome, () => {
+        const { assets, stories, dashboard, feed, requests, rebuild, notify, summary } = briefing_reader();
+        const story = stories.at(0);
+        assets.get_feed = id => id === story.get('story_feed_id') ? feed : undefined;
+        story.toggle_read_status();
+        story.toggle_read_status();
+        story.toggle_read_status();
+        const displayed = rebuild();
+        notify('unread');
+        notify('read');
+        accept(requests.at(-1));
+        const lookup = requests.at(-1);
+        assert.equal(lookup.url, '/reader/story_read_status');
+        assert.equal(lookup.data.story_hash, summary.story_hash);
+        const request_count = requests.length;
+        if (newer === 'local') {
+            displayed.toggle_read_status();
+            displayed.toggle_read_status();
+        } else if (newer) {
+            notify('unread');
+            notify(newer);
+            assert.equal(requests.length, request_count);
+        }
+        if (snapshot === 'error') network_error(lookup);
+        else if (snapshot === 'abort') abort(lookup);
+        else lookup.success(snapshot === null ? null : { story_hash: summary.story_hash, read_status: snapshot });
+        if (newer === 'read' || newer === 'unread') {
+            assert.equal(requests.length, request_count + 1);
+            assert.equal(displayed.get('read_status'), 0);
+            requests.at(-1).success({ story_hash: summary.story_hash, read_status: expected });
+        }
+        assert.equal(displayed.get('read_status'), expected);
+        assert.equal(dashboard.at(0).get('read_status'), expected);
+        assert.equal(summary.read_status, expected);
+        assert.equal(feed.get('nt'), 2 - expected);
+        if (newer === 'local') {
+            reject(requests.at(-1));
+            assert.equal(displayed.get('read_status'), 1);
+        } else {
+            assert.equal(assets.pending_unread_requests[summary.story_hash], undefined);
+        }
+    });
+}
+
 for (const [outcome, confirmations, settle, final_status] of [
     ['retry succeeds after an old read echo', ['read'], accept, 0],
     ['unread is rejected after an old read echo', ['read'], reject, 1],
     ['unread is confirmed before rejection', ['read', 'unread'], reject, 0],
+    ['an earlier unread echo conflicts with a verified rejection', ['read', 'unread'], reject, 1],
     ['a newer server read arrives before unread succeeds', ['unread', 'read'], accept, 1],
     ['a newer server unread arrives before unread succeeds', ['unread', 'read', 'unread'], accept, 0],
     ['a newer server read arrives before an aborted retry', ['unread', 'read'], abort, 1],
@@ -208,6 +265,10 @@ for (const [outcome, confirmations, settle, final_status] of [
         network_error(unread);
         assert.equal(requests.length, attempts + 1);
         settle(requests.at(-1));
+        const last_request = requests.at(-1);
+        if (last_request.url === '/reader/story_read_status') {
+            last_request.success({ story_hash: hash, read_status: final_status });
+        }
         assert.equal(rebuild().get('read_status'), final_status);
         assert.equal(dashboard.at(0).get('read_status'), final_status);
         assert.equal(Boolean(reader.realtime_new_stories.buffered[hash]), !final_status);
