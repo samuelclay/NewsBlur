@@ -542,16 +542,20 @@ NEWSBLUR.Collections.Stories = Backbone.Collection.extend({
 
     mark_unread: function (story, options) {
         options = options || {};
+        var feed = story.feed();
+        var story_hash = story.get('story_hash');
 
+        this.sync_briefing_read_status(story_hash, 0);
+        story.set('read_status', 0);
         NEWSBLUR.assets.mark_story_as_unread(story.id, story.get('story_feed_id'), _.bind(function (read) {
             this.update_read_count(story, { unread: true });
-            NEWSBLUR.assets.get_feed(story.get('story_feed_id')).force_update_counts();
+            if (feed) feed.force_update_counts();
         }, this), _.bind(function (data) {
+            this.sync_briefing_read_status(story_hash, 1);
             story.set('read_status', 1, { 'error_marking_unread': true, 'message': data.message });
             this.update_read_count(story, { unread: false });
-            NEWSBLUR.assets.get_feed(story.get('story_feed_id')).force_update_counts();
+            if (feed) feed.force_update_counts();
         }, this));
-        story.set('read_status', 0);
     },
 
     update_read_count: function (story, options) {

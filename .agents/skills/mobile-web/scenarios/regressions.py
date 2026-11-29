@@ -36,6 +36,8 @@ def check_manual_story_action(ctx):
     read = ctx.evaluate("gettext('Mark as read')")
     unread = ctx.evaluate("gettext('Mark as unread')")
     preference = ctx.evaluate("NEWSBLUR.Preferences.read_story_delay")
+    feed_id = story.evaluate("el => el.nb_story_detail_view.model.get('story_feed_id')")
+    set_source = "(el, id) => { el.nb_story_detail_view.model.set('story_feed_id', id, {silent: true}); }"
     read_status = "el => !!el.nb_story_detail_view.model.get('read_status')"
 
     def set_mode(delay):
@@ -53,6 +55,9 @@ def check_manual_story_action(ctx):
     try:
         for delay in [-2, -1]:
             set_mode(delay)
+            # A saved story can remain in the reader after its source feed is gone.
+            if delay == -1:
+                story.evaluate(set_source, -1)
             initial = story.evaluate(read_status)
             for before in [initial, not initial]:
                 label = unread if before else read
@@ -65,6 +70,16 @@ def check_manual_story_action(ctx):
                 ctx.check(
                     f"{label} changes the story once in mode {delay}", story.evaluate(read_status) != before
                 )
+        ctx.check(
+            "toggling a story without its source feed completes without errors",
+            not ctx.errors,
+            ctx.errors[:3],
+        )
+        for key in ["Enter", "Space"]:
+            before = story.evaluate(read_status)
+            with page.expect_response(mark_url):
+                first_action.press(key)
+            ctx.check(f"{key} activates the focused read button", story.evaluate(read_status) != before)
         set_mode(0)
         ctx.check(
             "the automatic reader hides the article read action",
@@ -72,6 +87,7 @@ def check_manual_story_action(ctx):
             and not actions.get_by_role("button", name=unread, exact=True).count(),
         )
     finally:
+        story.evaluate(set_source, feed_id)
         set_mode(preference)
         page.unroute(mark_url)
 
