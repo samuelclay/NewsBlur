@@ -493,6 +493,7 @@ class Test_ReorganizePromptMonitor(ReorganizeGauges, TestCase):
 
     def forget_prompt(self):
         MStatistics.objects(key=rollout.START_KEY).delete()
+        rollout.forget_start()
         MReorganizePromptDay.objects.delete()
 
     def test_share_follows_the_recorded_start_and_a_scrape_never_records_one(self):

@@ -9,10 +9,11 @@ process, so the real generate_proposal(), apply and undo run behind every respon
 import datetime
 import json
 import re
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
+from pymongo.errors import ServerSelectionTimeoutError
 
 from apps.monitor.models import MLLMCost
 from apps.profile.models import Profile
@@ -790,10 +791,12 @@ class Test_OrganizePrompt(TestCase):
     the counts POST /reorganize/prompt keeps (prompt_event).
 
     The rollout's start and the daily counts live in the test MongoDB, which other test runs share,
-    so each test removes both first and after, and dates its events years from today.
+    so each test removes both first and after, along with the start this process keeps, and dates
+    its events years from today.
     """
 
     DAY = datetime.date(2031, 3, 15)
+    LATER = datetime.timedelta(days=4)
 
     def setUp(self):
         self.archive = self.make_reader("reorganize_prompt_archive", is_archive=True)
@@ -811,12 +814,36 @@ class Test_OrganizePrompt(TestCase):
 
     def forget_prompt(self):
         MStatistics.objects(key=rollout.START_KEY).delete()
+        rollout.forget_start()
         MReorganizePromptDay.objects.delete()
 
     def on(self, day):
         """Run at noon UTC on `day`."""
         moment = datetime.datetime.combine(day, datetime.time(12, 0))
         return patch.object(usage, "clock", lambda: moment)
+
+    def page_share(self, day):
+        """The share the reader's page carries on `day`, as JavaScript reads it."""
+        self.client.force_login(self.free)
+        with self.on(day):
+            response = self.client.get("/")
+        self.assertEqual(response.status_code, 200)
+        found = re.search(r"'organize_prompt_percent'\s*:\s*([^,}\n]*)", response.content.decode())
+        self.assertIsNotNone(found)
+        return json.loads(found.group(1))
+
+    def mongodb_failing(self, reads):
+        """MongoDB refusing what the rollout asks of it: every read when `reads`, else only the write
+        that records a start, after a read that found none."""
+        failing = Mock()
+        failing.get.side_effect = ServerSelectionTimeoutError("no primary") if reads else None
+        failing.get.return_value = None
+        failing.objects.side_effect = ServerSelectionTimeoutError("no primary")
+        return patch.object(rollout, "MStatistics", failing)
+
+    def record_elsewhere(self, day):
+        """Record the start as another process does, without this process learning of it."""
+        MStatistics.set(rollout.START_KEY, day.isoformat())
 
     def post_event(self, reader, event):
         self.client.force_login(reader)
@@ -828,17 +855,41 @@ class Test_OrganizePrompt(TestCase):
 
     def test_page_gives_the_share_as_a_number_javascript_reads(self):
         rollout.record_start(self.DAY - datetime.timedelta(days=10))
-        self.client.force_login(self.free)
 
-        with self.on(self.DAY):
-            page = self.client.get("/").content.decode()
+        share = self.page_share(self.DAY)
 
-        found = re.search(r"'organize_prompt_percent'\s*:\s*([^,}\n]*)", page)
-        self.assertIsNotNone(found)
         # A JSON number is what a JavaScript object literal reads as one; a quoted value would be a
         # string, which reader_growth_prompts.js treats as no rollout at all.
-        self.assertEqual(json.loads(found.group(1)), 21)
-        self.assertIsInstance(json.loads(found.group(1)), int)
+        self.assertEqual(share, 21)
+        self.assertIsInstance(share, int)
+
+    def test_page_still_renders_and_reaches_nobody_when_the_start_cannot_be_read_or_recorded(self):
+        for reads in (True, False):
+            with self.subTest(reads_fail=reads), self.mongodb_failing(reads):
+                self.assertEqual(self.page_share(self.DAY), 0)
+
+    def test_once_read_or_recorded_the_start_keeps_the_share_growing_without_mongodb(self):
+        # Read: another process recorded the start ten days before.
+        self.record_elsewhere(self.DAY - datetime.timedelta(days=10))
+        self.assertEqual(self.page_share(self.DAY), 21)
+        with self.mongodb_failing(reads=True):
+            self.assertEqual(self.page_share(self.DAY + self.LATER), 29)
+
+        # Recorded: this process served the rollout's first page.
+        self.forget_prompt()
+        self.assertEqual(self.page_share(self.DAY), 1)
+        with self.mongodb_failing(reads=True):
+            self.assertEqual(self.page_share(self.DAY + self.LATER), 9)
+
+    @override_settings(SERVER_NAME="hstaging")
+    def test_staging_never_records_and_picks_up_the_start_production_records_later(self):
+        self.assertEqual(self.page_share(self.DAY), 0)
+        self.assertIsNone(MStatistics.get(rollout.START_KEY))
+
+        # Production, a separate process on the databases staging shares, serves its first page.
+        self.record_elsewhere(self.DAY)
+
+        self.assertEqual(self.page_share(self.DAY + self.LATER), 9)
 
     def test_each_event_counts_once_on_its_day_under_the_readers_plan(self):
         with self.on(self.DAY):

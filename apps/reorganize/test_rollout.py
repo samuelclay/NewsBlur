@@ -2,13 +2,15 @@
 Reorganize with AI reaches each day, and the start date it counts from, recorded once.
 
 The start lives in the MStatistics collection of the test MongoDB, which other test runs share, so
-each test removes it first and after.
+each test removes it first and after, along with the start this process keeps. The staging rule and
+what a page does when MongoDB cannot be read are tested on the page itself, in Test_OrganizePrompt
+in apps/reorganize/test_views.py.
 """
 
 import datetime
 from unittest.mock import patch
 
-from django.test import TestCase, override_settings
+from django.test import TestCase
 
 from apps.reorganize import rollout, usage
 from apps.statistics.models import MStatistics
@@ -23,6 +25,12 @@ class Test_Rollout(TestCase):
 
     def forget_start(self):
         MStatistics.objects(key=rollout.START_KEY).delete()
+        rollout.forget_start()
+
+    def stored_start(self):
+        """The start as MongoDB holds it, not as this process keeps it."""
+        rollout.forget_start()
+        return rollout.recorded_start()
 
     def on(self, day):
         """Read the rollout at noon UTC on `day`."""
@@ -53,23 +61,11 @@ class Test_Rollout(TestCase):
             self.assertEqual(rollout.page_percent(), 1)
         with self.on(self.days_after_start(3)):
             self.assertEqual(rollout.page_percent(), 7)
-        self.assertEqual(rollout.recorded_start(), START)
+        self.assertEqual(self.stored_start(), START)
 
     def test_a_page_that_found_no_start_keeps_the_one_recorded_meanwhile(self):
         # Two pages on the first day both find no start; the one that records second keeps the
         # first's date, even across midnight.
         self.assertEqual(rollout.record_start(START), START)
         self.assertEqual(rollout.record_start(self.days_after_start(1)), START)
-        self.assertEqual(rollout.recorded_start(), START)
-
-    @override_settings(SERVER_NAME="hstaging")
-    def test_staging_reads_the_start_but_never_records_one(self):
-        with self.on(START):
-            self.assertEqual(rollout.page_percent(), 0)
-        self.assertIsNone(rollout.recorded_start())
-
-        # Production records the start in the databases staging shares.
-        with override_settings(SERVER_NAME="happ-web-01"), self.on(START):
-            rollout.page_percent()
-        with self.on(self.days_after_start(4)):
-            self.assertEqual(rollout.page_percent(), 9)
+        self.assertEqual(self.stored_start(), START)
