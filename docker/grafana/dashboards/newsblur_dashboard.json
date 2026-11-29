@@ -24911,7 +24911,7 @@
     "type": "prometheus",
     "uid": "U1-fPO3Mk"
    },
-   "description": "Proposals whose apply finished in the last 30 days, undone since or not. Site moves applied is the share of their proposed site moves the apply made. Folder changes accepted is the share of their proposed folder changes the reader did not turn down and the apply did not refuse, which includes a new folder dropped again because none of its sites arrived. Both shares are blank while no proposal was applied in the 30 days.",
+   "description": "Finished applies that started in the last 30 days, including any undone since. Site moves applied is the share of their proposed site moves the apply made. Folder changes accepted is the share of their proposed folder changes the reader did not turn down and the apply did not refuse, which includes a new folder dropped again because none of its sites arrived. Both shares are blank while no proposal was applied in the 30 days.",
    "fieldConfig": {
     "defaults": {
      "color": {
