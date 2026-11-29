@@ -408,11 +408,6 @@ msgid_plural "%(count)s replies"
 msgstr[0] "%(count)s 条回复"
 
 #, python-format
-msgid "%(count)s revision left."
-msgid_plural "%(count)s revisions left."
-msgstr[0] "还剩 %(count)s 次修订"
-
-#, python-format
 msgid "%(count)s selected"
 msgid_plural "%(count)s selected"
 msgstr[0] "已选择 %(count)s 项"
@@ -7911,14 +7906,16 @@ msgstr "这会匹配整个标题，因此只匹配这篇完全相同的文章。
 msgid "This proposal can't be changed right now."
 msgstr "目前无法更改此方案。"
 
-msgid "This proposal can't be revised again."
-msgstr "此提案无法再次修改。"
-
 msgid "This proposal couldn't be found."
 msgstr "找不到此方案。"
 
 msgid "This proposal has already been applied."
 msgstr "此提案已应用。"
+
+#, python-format
+msgid "This proposal has been revised %(count)s time, which is the most allowed. Propose again to start over."
+msgid_plural "This proposal has been revised %(count)s times, which is the most allowed. Propose again to start over."
+msgstr[0] "此提案已修改 %(count)s 次，已达到允许的上限。请重新提出提案以重新开始。"
 
 msgid "This proposal isn't ready to apply."
 msgstr "此整理建议尚未准备好应用。"
@@ -8274,11 +8271,6 @@ msgstr "未分类"
 
 msgid "Undo"
 msgstr "撤销"
-
-msgid ""
-"Undo brings back muted sites but not unsubscribed ones, which the backup email sent when you apply still "
-"lists."
-msgstr "撤销操作可以恢复已屏蔽的网站，但无法恢复已取消订阅的网站。应用更改时发送的备份电子邮件中仍会列出已取消订阅的网站。"
 
 msgid "Undo puts your folders back as they were before it started."
 msgstr "撤销会将你的文件夹恢复到操作开始前的状态。"

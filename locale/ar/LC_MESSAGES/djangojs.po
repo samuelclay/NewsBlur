@@ -664,16 +664,6 @@ msgstr[4] "%(count)s ردًا"
 msgstr[5] "%(count)s رد"
 
 #, python-format
-msgid "%(count)s revision left."
-msgid_plural "%(count)s revisions left."
-msgstr[0] "تبقى %(count)s مراجعة"
-msgstr[1] "تبقى %(count)s مراجعة"
-msgstr[2] "تبقى %(count)s مراجعتان"
-msgstr[3] "تبقّت %(count)s مراجعات."
-msgstr[4] "تبقّت %(count)s مراجعةً."
-msgstr[5] "تبقّت %(count)s مراجعة."
-
-#, python-format
 msgid "%(count)s selected"
 msgid_plural "%(count)s selected"
 msgstr[0] "تم تحديد %(count)s"
@@ -8797,14 +8787,21 @@ msgstr "يطابق هذا العنوان بالكامل، ولن يطابق سو
 msgid "This proposal can't be changed right now."
 msgstr "لا يمكن تغيير هذا المقترح الآن."
 
-msgid "This proposal can't be revised again."
-msgstr "لا يمكن تعديل هذا الاقتراح مرة أخرى."
-
 msgid "This proposal couldn't be found."
 msgstr "تعذّر العثور على هذا المقترح."
 
 msgid "This proposal has already been applied."
 msgstr "تم تطبيق هذا الاقتراح من قبل."
+
+#, python-format
+msgid "This proposal has been revised %(count)s time, which is the most allowed. Propose again to start over."
+msgid_plural "This proposal has been revised %(count)s times, which is the most allowed. Propose again to start over."
+msgstr[0] "وصل هذا المقترح إلى الحد الأقصى المسموح به من التعديلات (%(count)s). قدّم مقترحًا جديدًا للبدء من جديد."
+msgstr[1] "وصل هذا المقترح إلى الحد الأقصى المسموح به من التعديلات (%(count)s). قدّم مقترحًا جديدًا للبدء من جديد."
+msgstr[2] "وصل هذا المقترح إلى الحد الأقصى المسموح به من التعديلات (%(count)s). قدّم مقترحًا جديدًا للبدء من جديد."
+msgstr[3] "وصل هذا المقترح إلى الحد الأقصى المسموح به من التعديلات (%(count)s). قدّم مقترحًا جديدًا للبدء من جديد."
+msgstr[4] "وصل هذا المقترح إلى الحد الأقصى المسموح به من التعديلات (%(count)s). قدّم مقترحًا جديدًا للبدء من جديد."
+msgstr[5] "وصل هذا المقترح إلى الحد الأقصى المسموح به من التعديلات (%(count)s). قدّم مقترحًا جديدًا للبدء من جديد."
 
 msgid "This proposal isn't ready to apply."
 msgstr "هذا الاقتراح غير جاهز للتطبيق."
@@ -9178,13 +9175,6 @@ msgstr "غير مصنّف"
 
 msgid "Undo"
 msgstr "تراجع"
-
-msgid ""
-"Undo brings back muted sites but not unsubscribed ones, which the backup email sent when you apply still "
-"lists."
-msgstr ""
-"يعيد التراجع المواقع المكتومة، لكنه لا يعيد الاشتراك في المواقع التي ألغيت الاشتراك فيها. وتظل هذه المواقع "
-"مدرجة في رسالة البريد الإلكتروني الاحتياطية التي تُرسل عند التطبيق."
 
 msgid "Undo puts your folders back as they were before it started."
 msgstr "يعيدك التراجع إلى حالة مجلداتك قبل بدء العملية."

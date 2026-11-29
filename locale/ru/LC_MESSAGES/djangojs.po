@@ -511,13 +511,6 @@ msgstr[1] "%(count)s ответа"
 msgstr[2] "%(count)s ответов"
 
 #, python-format
-msgid "%(count)s revision left."
-msgid_plural "%(count)s revisions left."
-msgstr[0] "Осталось %(count)s изменение."
-msgstr[1] "Осталось %(count)s изменения."
-msgstr[2] "Осталось %(count)s изменений."
-
-#, python-format
 msgid "%(count)s selected"
 msgid_plural "%(count)s selected"
 msgstr[0] "Выбрано: %(count)s"
@@ -8398,14 +8391,24 @@ msgstr ""
 msgid "This proposal can't be changed right now."
 msgstr "Сейчас это предложение нельзя изменить."
 
-msgid "This proposal can't be revised again."
-msgstr "Это предложение больше нельзя изменить."
-
 msgid "This proposal couldn't be found."
 msgstr "Это предложение не найдено."
 
 msgid "This proposal has already been applied."
 msgstr "Это предложение уже применено."
+
+#, python-format
+msgid "This proposal has been revised %(count)s time, which is the most allowed. Propose again to start over."
+msgid_plural "This proposal has been revised %(count)s times, which is the most allowed. Propose again to start over."
+msgstr[0] ""
+"Это предложение было изменено %(count)s раз — это максимально допустимое число изменений. Предложите снова,"
+" чтобы начать сначала."
+msgstr[1] ""
+"Это предложение было изменено %(count)s раза — это максимально допустимое число изменений. Предложите "
+"снова, чтобы начать сначала."
+msgstr[2] ""
+"Это предложение было изменено %(count)s раз — это максимально допустимое число изменений. Предложите снова,"
+" чтобы начать сначала."
 
 msgid "This proposal isn't ready to apply."
 msgstr "Это предложение пока нельзя применить."
@@ -8778,13 +8781,6 @@ msgstr "Без категории"
 
 msgid "Undo"
 msgstr "Отменить"
-
-msgid ""
-"Undo brings back muted sites but not unsubscribed ones, which the backup email sent when you apply still "
-"lists."
-msgstr ""
-"Отмена возвращает отключённые сайты, но не восстанавливает подписку на отписанные. В письме с резервной "
-"копией, которое придёт после применения изменений, они всё ещё будут перечислены."
 
 msgid "Undo puts your folders back as they were before it started."
 msgstr "Отмена вернёт папки в исходное состояние."

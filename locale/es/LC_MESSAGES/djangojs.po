@@ -461,12 +461,6 @@ msgstr[0] "%(count)s respuesta"
 msgstr[1] "%(count)s respuestas"
 
 #, python-format
-msgid "%(count)s revision left."
-msgid_plural "%(count)s revisions left."
-msgstr[0] "Queda %(count)s revisión."
-msgstr[1] "Quedan %(count)s revisiones."
-
-#, python-format
 msgid "%(count)s selected"
 msgid_plural "%(count)s selected"
 msgstr[0] "%(count)s seleccionado"
@@ -8242,14 +8236,21 @@ msgstr ""
 msgid "This proposal can't be changed right now."
 msgstr "No se puede cambiar esta propuesta ahora."
 
-msgid "This proposal can't be revised again."
-msgstr "Esta propuesta ya no se puede revisar."
-
 msgid "This proposal couldn't be found."
 msgstr "No se pudo encontrar esta propuesta."
 
 msgid "This proposal has already been applied."
 msgstr "Esta propuesta ya se aplicó."
+
+#, python-format
+msgid "This proposal has been revised %(count)s time, which is the most allowed. Propose again to start over."
+msgid_plural "This proposal has been revised %(count)s times, which is the most allowed. Propose again to start over."
+msgstr[0] ""
+"Esta propuesta se ha revisado %(count)s vez, el máximo permitido. Haz una nueva propuesta para empezar de "
+"cero."
+msgstr[1] ""
+"Esta propuesta se ha revisado %(count)s veces, el máximo permitido. Haz una nueva propuesta para empezar de"
+" cero."
 
 msgid "This proposal isn't ready to apply."
 msgstr "Esta propuesta no está lista para aplicarse."
@@ -8624,13 +8625,6 @@ msgstr "Sin categoría"
 
 msgid "Undo"
 msgstr "Deshacer"
-
-msgid ""
-"Undo brings back muted sites but not unsubscribed ones, which the backup email sent when you apply still "
-"lists."
-msgstr ""
-"Deshacer restaura los sitios silenciados, pero no los sitios cuya suscripción hayas cancelado; el correo "
-"electrónico de respaldo que se envía al aplicar los cambios seguirá incluyéndolos."
 
 msgid "Undo puts your folders back as they were before it started."
 msgstr "Deshacer devuelve tus carpetas a como estaban antes de empezar."

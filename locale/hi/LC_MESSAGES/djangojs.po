@@ -459,12 +459,6 @@ msgstr[0] "%(count)s जवाब"
 msgstr[1] "%(count)s जवाब"
 
 #, python-format
-msgid "%(count)s revision left."
-msgid_plural "%(count)s revisions left."
-msgstr[0] "%(count)s संशोधन बाकी"
-msgstr[1] "%(count)s संशोधन बाकी"
-
-#, python-format
 msgid "%(count)s selected"
 msgid_plural "%(count)s selected"
 msgstr[0] "%(count)s चयनित"
@@ -8190,14 +8184,21 @@ msgstr "यह पूरे शीर्षक से मेल खाता ह
 msgid "This proposal can't be changed right now."
 msgstr "इस प्रस्ताव को अभी बदला नहीं जा सकता।"
 
-msgid "This proposal can't be revised again."
-msgstr "इस प्रस्ताव में फिर से संशोधन नहीं किया जा सकता।"
-
 msgid "This proposal couldn't be found."
 msgstr "यह प्रस्ताव नहीं मिला।"
 
 msgid "This proposal has already been applied."
 msgstr "यह प्रस्ताव पहले ही लागू किया जा चुका है।"
+
+#, python-format
+msgid "This proposal has been revised %(count)s time, which is the most allowed. Propose again to start over."
+msgid_plural "This proposal has been revised %(count)s times, which is the most allowed. Propose again to start over."
+msgstr[0] ""
+"इस प्रस्ताव में %(count)s बार संशोधन किया जा चुका है, जो अधिकतम अनुमत संख्या है। फिर से शुरू करने के लिए "
+"दोबारा प्रस्ताव दें।"
+msgstr[1] ""
+"इस प्रस्ताव में %(count)s बार संशोधन किया जा चुका है, जो अधिकतम अनुमत संख्या है। फिर से शुरू करने के लिए "
+"दोबारा प्रस्ताव दें।"
 
 msgid "This proposal isn't ready to apply."
 msgstr "यह प्रस्ताव लागू करने के लिए तैयार नहीं है।"
@@ -8567,13 +8568,6 @@ msgstr "बिना श्रेणी"
 
 msgid "Undo"
 msgstr "पूर्ववत करें"
-
-msgid ""
-"Undo brings back muted sites but not unsubscribed ones, which the backup email sent when you apply still "
-"lists."
-msgstr ""
-"पूर्ववत करने से म्यूट की गई साइटें वापस आ जाएँगी, लेकिन अनसब्सक्राइब की गई साइटें नहीं। फिर भी, लागू करने "
-"पर भेजे गए बैकअप ईमेल में वे सूचीबद्ध होंगी।"
 
 msgid "Undo puts your folders back as they were before it started."
 msgstr "पूर्ववत करने पर आपके फ़ोल्डर वैसे ही हो जाएँगे जैसे यह प्रक्रिया शुरू होने से पहले थे।"

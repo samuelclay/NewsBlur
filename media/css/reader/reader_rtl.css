@@ -191,6 +191,12 @@ html[dir="rtl"] .NB-modal-organizer .NB-organizer-ai-preview-collapsed > .NB-org
     transform: rotate(90deg);
 }
 
+/* reader_rtl.css: the bar on the folder Folders after marks as the one in view (reader.css
+   .NB-organizer-ai-outline-folder[aria-current]) sits on its leading edge, the right. */
+html[dir="rtl"] .NB-modal-organizer .NB-organizer-ai-outline-folder[aria-current] {
+    box-shadow: inset -2px 0 0 var(--nb-reorg-accent);
+}
+
 
 /* ================================================= */
 /* = 5. Sliding controls                            = */

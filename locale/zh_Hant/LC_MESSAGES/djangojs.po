@@ -408,11 +408,6 @@ msgid_plural "%(count)s replies"
 msgstr[0] "%(count)s 則回覆"
 
 #, python-format
-msgid "%(count)s revision left."
-msgid_plural "%(count)s revisions left."
-msgstr[0] "還有 %(count)s 次修訂"
-
-#, python-format
 msgid "%(count)s selected"
 msgid_plural "%(count)s selected"
 msgstr[0] "已選取 %(count)s 個"
@@ -7911,14 +7906,16 @@ msgstr "這會比對完整標題，因此只會比對這篇完全相同的文章
 msgid "This proposal can't be changed right now."
 msgstr "目前無法變更此提案。"
 
-msgid "This proposal can't be revised again."
-msgstr "無法再次修改此提案。"
-
 msgid "This proposal couldn't be found."
 msgstr "找不到此提案。"
 
 msgid "This proposal has already been applied."
 msgstr "此提案已套用。"
+
+#, python-format
+msgid "This proposal has been revised %(count)s time, which is the most allowed. Propose again to start over."
+msgid_plural "This proposal has been revised %(count)s times, which is the most allowed. Propose again to start over."
+msgstr[0] "這項提案已修改 %(count)s 次，已達允許的上限。請重新提出提案以重新開始。"
 
 msgid "This proposal isn't ready to apply."
 msgstr "這項提案尚未準備好套用。"
@@ -8274,11 +8271,6 @@ msgstr "未分類"
 
 msgid "Undo"
 msgstr "復原"
-
-msgid ""
-"Undo brings back muted sites but not unsubscribed ones, which the backup email sent when you apply still "
-"lists."
-msgstr "復原會重新顯示已靜音的網站，但不會還原已取消訂閱的網站；你套用變更時收到的備份電子郵件仍會列出這些網站。"
 
 msgid "Undo puts your folders back as they were before it started."
 msgstr "復原會將資料夾還原成開始前的狀態。"

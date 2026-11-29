@@ -408,11 +408,6 @@ msgid_plural "%(count)s replies"
 msgstr[0] "답글 %(count)s개"
 
 #, python-format
-msgid "%(count)s revision left."
-msgid_plural "%(count)s revisions left."
-msgstr[0] "수정 사항 %(count)s개 남음"
-
-#, python-format
 msgid "%(count)s selected"
 msgid_plural "%(count)s selected"
 msgstr[0] "%(count)s개 선택됨"
@@ -7921,14 +7916,16 @@ msgstr "제목 전체와 일치하므로 이 스토리만 정확히 일치합니
 msgid "This proposal can't be changed right now."
 msgstr "지금은 이 제안을 변경할 수 없습니다."
 
-msgid "This proposal can't be revised again."
-msgstr "이 제안은 더 이상 수정할 수 없습니다."
-
 msgid "This proposal couldn't be found."
 msgstr "이 제안을 찾을 수 없습니다."
 
 msgid "This proposal has already been applied."
 msgstr "이 제안은 이미 적용되었습니다."
+
+#, python-format
+msgid "This proposal has been revised %(count)s time, which is the most allowed. Propose again to start over."
+msgid_plural "This proposal has been revised %(count)s times, which is the most allowed. Propose again to start over."
+msgstr[0] "이 제안은 허용된 최대 횟수인 %(count)s회 수정되었습니다. 다시 제안하려면 처음부터 시작하세요."
 
 msgid "This proposal isn't ready to apply."
 msgstr "이 제안은 적용할 준비가 되지 않았습니다."
@@ -8286,11 +8283,6 @@ msgstr "분류되지 않음"
 
 msgid "Undo"
 msgstr "실행 취소"
-
-msgid ""
-"Undo brings back muted sites but not unsubscribed ones, which the backup email sent when you apply still "
-"lists."
-msgstr "실행 취소를 하면 음소거한 사이트는 복원되지만 구독 취소한 사이트는 복원되지 않습니다. 구독 취소를 적용할 때 전송되는 백업 이메일에는 해당 사이트가 계속 표시됩니다."
 
 msgid "Undo puts your folders back as they were before it started."
 msgstr "실행 취소하면 폴더가 작업을 시작하기 전 상태로 돌아갑니다."

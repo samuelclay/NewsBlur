@@ -461,12 +461,6 @@ msgstr[0] "%(count)s resposta"
 msgstr[1] "%(count)s respostas"
 
 #, python-format
-msgid "%(count)s revision left."
-msgid_plural "%(count)s revisions left."
-msgstr[0] "Resta %(count)s revisão."
-msgstr[1] "Restam %(count)s revisões."
-
-#, python-format
 msgid "%(count)s selected"
 msgid_plural "%(count)s selected"
 msgstr[0] "%(count)s selecionado"
@@ -8220,14 +8214,17 @@ msgstr "Isso corresponde ao título inteiro e só corresponderá a este artigo e
 msgid "This proposal can't be changed right now."
 msgstr "Não é possível alterar esta proposta agora."
 
-msgid "This proposal can't be revised again."
-msgstr "Esta proposta não pode ser revisada novamente."
-
 msgid "This proposal couldn't be found."
 msgstr "Não foi possível encontrar esta proposta."
 
 msgid "This proposal has already been applied."
 msgstr "Esta proposta já foi aplicada."
+
+#, python-format
+msgid "This proposal has been revised %(count)s time, which is the most allowed. Propose again to start over."
+msgid_plural "This proposal has been revised %(count)s times, which is the most allowed. Propose again to start over."
+msgstr[0] "Esta proposta foi revisada %(count)s vez, o máximo permitido. Proponha novamente para começar do zero."
+msgstr[1] "Esta proposta foi revisada %(count)s vezes, o máximo permitido. Proponha novamente para começar do zero."
 
 msgid "This proposal isn't ready to apply."
 msgstr "Esta proposta não está pronta para ser aplicada."
@@ -8601,13 +8598,6 @@ msgstr "Sem categoria"
 
 msgid "Undo"
 msgstr "Desfazer"
-
-msgid ""
-"Undo brings back muted sites but not unsubscribed ones, which the backup email sent when you apply still "
-"lists."
-msgstr ""
-"Desfazer restaura os sites silenciados, mas não os sites cuja inscrição foi cancelada. O e-mail de backup "
-"enviado quando você aplicar a ação ainda os listará."
 
 msgid "Undo puts your folders back as they were before it started."
 msgstr "Desfazer restaura suas pastas como estavam antes de começar."

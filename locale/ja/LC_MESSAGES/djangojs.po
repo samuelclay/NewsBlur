@@ -408,11 +408,6 @@ msgid_plural "%(count)s replies"
 msgstr[0] "%(count)s件の返信"
 
 #, python-format
-msgid "%(count)s revision left."
-msgid_plural "%(count)s revisions left."
-msgstr[0] "残り%(count)s回の修正"
-
-#, python-format
 msgid "%(count)s selected"
 msgid_plural "%(count)s selected"
 msgstr[0] "%(count)s件を選択中"
@@ -7913,14 +7908,16 @@ msgstr "これはタイトル全体に一致するため、この記事だけに
 msgid "This proposal can't be changed right now."
 msgstr "現在、この提案は変更できません。"
 
-msgid "This proposal can't be revised again."
-msgstr "この提案はこれ以上修正できません。"
-
 msgid "This proposal couldn't be found."
 msgstr "この提案が見つかりませんでした。"
 
 msgid "This proposal has already been applied."
 msgstr "この提案はすでに適用されています。"
+
+#, python-format
+msgid "This proposal has been revised %(count)s time, which is the most allowed. Propose again to start over."
+msgid_plural "This proposal has been revised %(count)s times, which is the most allowed. Propose again to start over."
+msgstr[0] "この提案は許可された上限の%(count)s回まで修正されました。最初からやり直すには、もう一度提案してください。"
 
 msgid "This proposal isn't ready to apply."
 msgstr "この提案はまだ適用できる状態ではありません。"
@@ -8276,11 +8273,6 @@ msgstr "未分類"
 
 msgid "Undo"
 msgstr "元に戻す"
-
-msgid ""
-"Undo brings back muted sites but not unsubscribed ones, which the backup email sent when you apply still "
-"lists."
-msgstr "元に戻すとミュートしたサイトは復元されますが、配信停止したサイトは復元されません。適用時に送信されるバックアップメールには、配信停止したサイトも記載されています。"
 
 msgid "Undo puts your folders back as they were before it started."
 msgstr "元に戻すと、フォルダーは変更開始前の状態に戻ります。"

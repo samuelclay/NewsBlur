@@ -32704,6 +32704,16 @@ h5.NB-classifier-section-header {
     float: none;
 }
 
+/* The active tab runs straight into the tab body below it: it takes the dialog's own background in
+   every theme, where the dark themes otherwise give it a lighter one, and its shadow reaches a pixel
+   past the 1px the tabs overlap the body's top border by (modals.css .NB-modal-tabs), so at
+   fractional zoom levels no sliver of that border shows under it. */
+.NB-modal.NB-modal-organizer .NB-organizer-titlebar .NB-modal-tab.NB-active {
+    border-bottom-color: var(--nb-reorg-surface);
+    background-color: var(--nb-reorg-surface);
+    box-shadow: 0 1px 0 var(--nb-reorg-surface);
+}
+
 /* Steps: Set up, Review, Apply */
 
 .NB-modal-organizer .NB-organizer-ai-steps {
@@ -34588,10 +34598,6 @@ h5.NB-classifier-section-header {
     margin-inline-end: 6px;
 }
 
-.NB-modal-organizer .NB-organizer-ai-dead-undo {
-    margin-top: 10px;
-}
-
 .NB-modal-organizer .NB-organizer-ai-outline-box {
     padding: 4px;
 }
@@ -34622,6 +34628,20 @@ h5.NB-classifier-section-header {
 }
 
 .NB-modal-organizer .NB-organizer-ai-outline-folder:hover {
+    background-color: var(--nb-reorg-selected);
+}
+
+/* reader_organizer_ai.js spy_review: the folder the review list shows at its top, set on the dialog's
+   own surface with an accent bar on its leading edge. Hover keeps its fill and keyboard focus its
+   ring. reader_rtl.css moves the bar to the right. */
+.NB-modal-organizer .NB-organizer-ai-outline-folder[aria-current] {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+    box-shadow: inset 2px 0 0 var(--nb-reorg-accent);
+    background-color: var(--nb-reorg-surface);
+}
+
+.NB-modal-organizer .NB-organizer-ai-outline-folder[aria-current]:hover {
     background-color: var(--nb-reorg-selected);
 }
 
@@ -34681,6 +34701,14 @@ h5.NB-classifier-section-header {
     resize: vertical;
     font-family: inherit;
     font-size: 12px;
+}
+
+/* reader_organizer_ai.js fill_revise_box: a proposal that has had every revision it may takes no more,
+   and the line under the button says why. */
+.NB-modal-organizer .NB-organizer-ai-revise-input:disabled {
+    opacity: .55;
+    resize: none;
+    cursor: not-allowed;
 }
 
 .NB-modal-organizer .NB-organizer-ai-revise-button,

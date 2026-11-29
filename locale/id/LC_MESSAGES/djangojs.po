@@ -459,12 +459,6 @@ msgstr[0] "%(count)s balasan"
 msgstr[1] "%(count)s balasan"
 
 #, python-format
-msgid "%(count)s revision left."
-msgid_plural "%(count)s revisions left."
-msgstr[0] "Tersisa %(count)s revisi."
-msgstr[1] "Tersisa %(count)s revisi."
-
-#, python-format
 msgid "%(count)s selected"
 msgid_plural "%(count)s selected"
 msgstr[0] "%(count)s dipilih"
@@ -8222,14 +8216,21 @@ msgstr ""
 msgid "This proposal can't be changed right now."
 msgstr "Usulan ini tidak dapat diubah sekarang."
 
-msgid "This proposal can't be revised again."
-msgstr "Usulan ini tidak dapat direvisi lagi."
-
 msgid "This proposal couldn't be found."
 msgstr "Usulan ini tidak dapat ditemukan."
 
 msgid "This proposal has already been applied."
 msgstr "Usulan ini sudah diterapkan."
+
+#, python-format
+msgid "This proposal has been revised %(count)s time, which is the most allowed. Propose again to start over."
+msgid_plural "This proposal has been revised %(count)s times, which is the most allowed. Propose again to start over."
+msgstr[0] ""
+"Usulan ini telah direvisi sebanyak %(count)s kali, jumlah maksimum yang diizinkan. Ajukan usulan lagi untuk"
+" memulai dari awal."
+msgstr[1] ""
+"Usulan ini telah direvisi sebanyak %(count)s kali, jumlah maksimum yang diizinkan. Ajukan usulan lagi untuk"
+" memulai dari awal."
 
 msgid "This proposal isn't ready to apply."
 msgstr "Usulan ini belum siap diterapkan."
@@ -8601,13 +8602,6 @@ msgstr "Tanpa kategori"
 
 msgid "Undo"
 msgstr "Urungkan"
-
-msgid ""
-"Undo brings back muted sites but not unsubscribed ones, which the backup email sent when you apply still "
-"lists."
-msgstr ""
-"Urungkan akan mengembalikan situs yang dibisukan, tetapi tidak situs yang dihentikan langganannya. Daftar "
-"situs tersebut tetap tercantum dalam email cadangan yang dikirim saat Anda menerapkan perubahan."
 
 msgid "Undo puts your folders back as they were before it started."
 msgstr "Urungkan untuk mengembalikan folder Anda seperti sebelum proses dimulai."

@@ -461,12 +461,6 @@ msgstr[0] "%(count)s Antwort"
 msgstr[1] "%(count)s Antworten"
 
 #, python-format
-msgid "%(count)s revision left."
-msgid_plural "%(count)s revisions left."
-msgstr[0] "%(count)s Überarbeitung übrig."
-msgstr[1] "%(count)s Überarbeitungen übrig."
-
-#, python-format
 msgid "%(count)s selected"
 msgid_plural "%(count)s selected"
 msgstr[0] "%(count)s ausgewählt"
@@ -8262,14 +8256,21 @@ msgstr ""
 msgid "This proposal can't be changed right now."
 msgstr "Dieser Vorschlag kann momentan nicht geändert werden."
 
-msgid "This proposal can't be revised again."
-msgstr "Dieser Vorschlag kann nicht erneut überarbeitet werden."
-
 msgid "This proposal couldn't be found."
 msgstr "Dieser Vorschlag wurde nicht gefunden."
 
 msgid "This proposal has already been applied."
 msgstr "Dieser Vorschlag wurde bereits angewendet."
+
+#, python-format
+msgid "This proposal has been revised %(count)s time, which is the most allowed. Propose again to start over."
+msgid_plural "This proposal has been revised %(count)s times, which is the most allowed. Propose again to start over."
+msgstr[0] ""
+"Dieser Vorschlag wurde %(count)s Mal überarbeitet. Das ist das Maximum. Mach einen neuen Vorschlag, um von "
+"vorn anzufangen."
+msgstr[1] ""
+"Dieser Vorschlag wurde %(count)s Mal überarbeitet. Das ist das Maximum. Mach einen neuen Vorschlag, um von "
+"vorn anzufangen."
 
 msgid "This proposal isn't ready to apply."
 msgstr "Dieser Vorschlag kann noch nicht angewendet werden."
@@ -8646,13 +8647,6 @@ msgstr "Ohne Kategorie"
 
 msgid "Undo"
 msgstr "Rückgängig"
-
-msgid ""
-"Undo brings back muted sites but not unsubscribed ones, which the backup email sent when you apply still "
-"lists."
-msgstr ""
-"Mit „Rückgängig“ werden stummgeschaltete Websites wiederhergestellt, aber nicht abbestellte. Diese sind "
-"weiterhin in der Sicherungs-E-Mail aufgeführt, die du nach dem Anwenden erhältst."
 
 msgid "Undo puts your folders back as they were before it started."
 msgstr "Mit „Rückgängig“ werden deine Ordner in den Zustand vor Beginn zurückversetzt."

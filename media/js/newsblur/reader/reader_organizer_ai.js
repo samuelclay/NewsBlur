@@ -77,13 +77,24 @@ _.extend(NEWSBLUR.ReaderOrganizerAI, {
     // UNDO_DAYS in apps/reorganize/apply.py: how long an applied proposal can be undone.
     UNDO_DAYS: 30,
 
-    // The least the tab holds while it first loads (show_first_load), about the height of the setup
-    // screen's options, so a short By hand tab doesn't make the loading screen a sliver.
-    FIRST_LOAD_MIN_HEIGHT: 480,
+    // REVISIONS_WITH_ARCHIVE and REVISIONS_WITHOUT_ARCHIVE in apps/reorganize/usage.py: how many
+    // times in a row a proposal can be revised with Premium Archive or Pro, and without.
+    REVISIONS_WITH_ARCHIVE: 5,
+    REVISIONS_WITHOUT_ARCHIVE: 2,
+
+    // The least the tab holds while it first loads (show_first_load): about the height of the setup
+    // screen a reader without a proposal lands on, in English, so a first open doesn't grow when that
+    // screen arrives.
+    FIRST_LOAD_MIN_HEIGHT: 510,
 
     // The height the tab had when it last showed a screen in this page (show_screen), which the next
     // first load holds (hold_height).
     last_screen_height: 0,
+
+    // Where this browser keeps that height between pages (remember_screen_height), so the first open
+    // after a page load holds the height of the screen the reader last saw, such as a review that
+    // fills the window, instead of growing to it.
+    SCREEN_HEIGHT_KEY: 'NB:reorganize:screen_height',
 
     // The groups the review shows dead sites in, by the `cause` apps/reorganize/sites.py gives them.
     DEAD_GROUPS: ['failing', 'quiet'],
@@ -882,6 +893,19 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.load_status();
     },
 
+    // The dialog has appeared, opened on this tab (reader_organizer.js init). Only now can the title
+    // row be measured for the steps, and the dialog's height be known: a first load still under way
+    // holds its height again, and a screen that arrived while the dialog was hidden fits the window.
+    shown: function () {
+        this.place_steps();
+        if (!this.screen) {
+            this.hold_height();
+            return;
+        }
+        this.fit_screen();
+        this.remember_screen_height(this.$tab.outerHeight());
+    },
+
     close: function () {
         this.closed = true;
         this.stop_polling();
@@ -996,8 +1020,10 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.update_steps();
         this.fit_screen();
         this.organizer.resize();
-        // The next first load in this page holds at least this height (hold_height).
-        NEWSBLUR.ReaderOrganizerAI.last_screen_height = this.$tab.outerHeight();
+        // The next first load holds at least this height (hold_height). A dialog that hasn't
+        // appeared yet has no height to keep (shown).
+        var height = this.$tab.outerHeight();
+        if (height) this.remember_screen_height(height);
     },
 
     // The first load: an indicator and what it is doing, in the middle of a tab held at a steady
@@ -1027,17 +1053,40 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     },
 
     // Keeps the tab at the height the By hand tab had (open), or at the height this tab last had in
-    // this page if that is taller, so a later open doesn't grow when its screen arrives. Never shorter
-    // than the setup screen usually is, and never taller than the dialog can grow in this window: the
-    // dialog's container is at most 80px shorter than the window (setContainerDimensions in
-    // jquery.simplemodal-1.4.js), and its title row and padding take their share of that.
+    // this page or browser if that is taller, so a later open doesn't grow when its screen arrives.
+    // Never shorter than the setup screen usually is, and never taller than the dialog can grow in
+    // this window: the dialog's container is at most 80px shorter than the window
+    // (setContainerDimensions in jquery.simplemodal-1.4.js), and its title row and padding take their
+    // share of that.
     hold_height: function () {
         var chrome = this.organizer.$modal.outerHeight(true) - this.$tab.outerHeight(true);
         var tallest = $(window).height() - 80 - chrome;
-        var wanted = Math.max(this.held_height || 0, NEWSBLUR.ReaderOrganizerAI.last_screen_height || 0,
+        var wanted = Math.max(this.held_height || 0, this.remembered_screen_height(),
             NEWSBLUR.ReaderOrganizerAI.FIRST_LOAD_MIN_HEIGHT);
         var height = Math.min(wanted, tallest);
         this.$tab.addClass('NB-organizer-ai-holding').css({ 'min-height': Math.max(0, Math.round(height)) });
+    },
+
+    // The height the tab last showed a screen at, in this page or else in this browser. Storage can
+    // be missing or blocked, and then there is only this page's.
+    remembered_screen_height: function () {
+        var height = NEWSBLUR.ReaderOrganizerAI.last_screen_height;
+        if (height) return height;
+        try {
+            return parseInt(window.localStorage.getItem(NEWSBLUR.ReaderOrganizerAI.SCREEN_HEIGHT_KEY), 10) || 0;
+        } catch (error) {
+            return 0;
+        }
+    },
+
+    remember_screen_height: function (height) {
+        height = Math.round(height);
+        NEWSBLUR.ReaderOrganizerAI.last_screen_height = height;
+        try {
+            window.localStorage.setItem(NEWSBLUR.ReaderOrganizerAI.SCREEN_HEIGHT_KEY, String(height));
+        } catch (error) {
+            // Without storage the height is kept for this page only.
+        }
     },
 
     release_height: function () {
@@ -1052,6 +1101,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // reach without the whole dialog scrolling. On a phone the columns stack and the sheet scrolls.
     fit_screen: function () {
         var screen = this.$screen[0];
+        // The list's size changes, and on a phone Folders after stops following it (spy_review).
+        this.schedule_review_spy();
         if ($('body').hasClass('NB-mobile')) {
             screen.style.removeProperty('--nb-reorg-screen-max');
             return;
@@ -1746,6 +1797,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             ]),
             this.make_review_sidebar()
         ]);
+        this.watch_review_spy();
         this.refresh_review();
         this.update_review_error();
         return $screen;
@@ -2227,7 +2279,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 ])
             ]);
             row.$reason = $.make('span', { className: 'NB-organizer-ai-row-reason', dir: 'auto' });
-            row.$el = $.make('div', { className: 'NB-organizer-ai-row NB-organizer-ai-route-row' }, [
+            row.$el = $.make('div', { className: 'NB-organizer-ai-row NB-organizer-ai-route-row', 'data-id': move.id }, [
                 this.make_site_icon(move.feed),
                 $.make('div', { className: 'NB-organizer-ai-row-main' }, [
                     $.make('div', { className: 'NB-organizer-ai-row-title', dir: 'auto' }).text(move.title),
@@ -2449,6 +2501,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.review.preview_collapsed[folder_id] = collapsed;
         $branch.toggleClass('NB-organizer-ai-preview-collapsed', collapsed);
         $(button).attr('aria-expanded', collapsed ? 'false' : 'true');
+        // What the list shows at its top can change under it (spy_review).
+        this.review.spy_pin = null;
+        this.schedule_review_spy();
     },
 
     make_review_sidebar: function () {
@@ -2535,10 +2590,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             review.dead_controls[group] = control;
             return control.$el;
         }, this));
-        this.$review_dead_undo = $.make('p', { className: 'NB-organizer-ai-note NB-organizer-ai-dead-undo' },
-            gettext('Undo brings back muted sites but not unsubscribed ones, which the backup email sent when you apply still lists.'));
-        return $.make('div', { className: 'NB-organizer-sidebar-container NB-organizer-ai-dead-groups NB-hidden' },
-            $groups.concat([this.$review_dead_undo]));
+        return $.make('div', { className: 'NB-organizer-sidebar-container NB-organizer-ai-dead-groups NB-hidden' }, $groups);
     },
 
     // ===================
@@ -2619,12 +2671,14 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.fill_revise_box();
         this.fill_review_apply(tally);
         if (anchor) this.restore_review_anchor(anchor);
-        // The right-hand column sets the screen's height, and it changes with the decisions (the
-        // Dead sites module's sentence, the Apply note), so the dialog follows it.
+        // The right-hand column sets the screen's height, and it changes with the decisions (a Dead
+        // sites group's mixed counts, the Apply note), so the dialog follows it.
         var height = this.$screen.outerHeight();
         if (review.screen_height && height != review.screen_height) this.organizer.resize();
         review.screen_height = height;
         this.mark_side_scroll();
+        // Cards come, go and change height, and the view may have switched (spy_review).
+        this.schedule_review_spy();
     },
 
     // The server's proposal or locks arrived again for the proposal on screen. Decisions the server
@@ -2918,7 +2972,6 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         if (!review.dead_controls) return;
         var actions = NEWSBLUR.ReaderOrganizerAI.DEAD_ACTIONS;
         var any_site = false;
-        var unsubscribing = false;
         _.each(review.dead_controls, function (control, group) {
             var counts = { keep: 0, mute: 0, unsubscribe: 0 };
             var total = 0;
@@ -2931,7 +2984,6 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             var used = _.filter(actions, function (action) { return counts[action]; });
             var view = { total: total, counts: counts, pressed: used.length == 1 && counts[used[0]] == total ? used[0] : null };
             any_site = any_site || total > 0;
-            unsubscribing = unsubscribing || counts.unsubscribe > 0;
             var signature = JSON.stringify(view);
             if (signature == control.signature) return;
             control.signature = signature;
@@ -2956,7 +3008,6 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         });
         this.$review_dead_title.toggleClass('NB-hidden', !any_site);
         this.$review_dead_groups.toggleClass('NB-hidden', !any_site);
-        this.$review_dead_undo.toggleClass('NB-hidden', !unsubscribing);
     },
 
     // Writes a card and returns whether it is shown.
@@ -3242,6 +3293,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         var signature = JSON.stringify(items);
         if (signature == review.outline_signature) return;
         review.outline_signature = signature;
+        review.outline_rows = {};
         this.$review_outline.empty().append(_.map(items, function (item) {
             var changes = [];
             if (item.arrivals) {
@@ -3268,30 +3320,50 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 ]))
             ]);
             $button.css({ 'padding-inline-start': (4 + item.depth * 12) + 'px' });
+            review.outline_rows[item.id] = $button[0];
             return $.make('li', { className: 'NB-organizer-ai-outline-item' + (item.gone ? ' NB-organizer-ai-outline-gone' : '') }, [$button]);
         }));
+        // The rebuilt rows mark the folder the list is showing again (spy_review).
+        var current = review.spy_id && review.outline_rows[review.spy_id];
+        if (current) current.setAttribute('aria-current', 'location');
     },
 
+    // No running count while revisions remain. Once the proposal has had every revision the reader's
+    // plan allows, the box takes no more and says why (revision_limit_sentence).
     fill_revise_box: function () {
         if (!this.$revise_notes) return;
         var proposal = this.proposal;
-        var revisions_left = proposal.revisions_left || 0;
+        var used_up = (proposal.revisions_left || 0) <= 0;
         var notes = [];
-        if (this.revise_error) {
+        // A revision the server refused for the limit is explained by the limit's own line.
+        if (this.revise_error && !(used_up && this.revise_error == 'revision_limit')) {
             notes.push($.make('div', { className: 'NB-organizer-ai-error', role: 'alert' }).text(this.error_message(this.revise_error)));
         }
-        notes.push($.make('p', { className: 'NB-organizer-ai-note' }).text(revisions_left > 0
-            ? interpolate(ngettext('%(count)s revision left.', '%(count)s revisions left.', revisions_left),
-                { count: Inflector.commas(revisions_left) }, true)
-            : gettext("This proposal can't be revised again.")));
+        if (used_up) {
+            notes.push($.make('p', { className: 'NB-organizer-ai-note' }).text(this.revision_limit_sentence()));
+        }
         if (proposal.revision_request) {
             notes.push($.make('p', { className: 'NB-organizer-ai-note NB-organizer-ai-revise-last' },
                 this.sentence(gettext('Revised as you asked: “%(request)s”'), { request: proposal.revision_request })));
         }
         this.$revise_notes.empty().append(notes);
-        var disabled = this.revising || revisions_left <= 0;
+        this.$revise_input.prop('disabled', used_up);
+        var disabled = this.revising || used_up;
         this.$revise_button.prop('disabled', disabled).toggleClass('NB-disabled', disabled)
             .text(this.revising ? gettext('Revising...') : gettext('Revise proposal'));
+    },
+
+    // Why a proposal takes no more revisions, with the most the reader's plan allows. The server
+    // sends only how many are left (revisions_left in apps/reorganize/views.py), so the most comes
+    // from the plan, as usage.revision_limit() in apps/reorganize/usage.py picks it.
+    revision_limit_sentence: function () {
+        var count = this.limits && this.limits.can_apply
+            ? NEWSBLUR.ReaderOrganizerAI.REVISIONS_WITH_ARCHIVE
+            : NEWSBLUR.ReaderOrganizerAI.REVISIONS_WITHOUT_ARCHIVE;
+        return interpolate(ngettext(
+            'This proposal has been revised %(count)s time, which is the most allowed. Propose again to start over.',
+            'This proposal has been revised %(count)s times, which is the most allowed. Propose again to start over.',
+            count), { count: Inflector.commas(count) }, true);
     },
 
     fill_review_apply: function (tally) {
@@ -3597,6 +3669,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         if (view == this.review_view && this.review_filter != 'both') return;
         this.review_view = view;
         if (this.review_filter == 'both' && view != 'preview') this.review_filter = 'all';
+        this.review.spy_pin = null;
         this.refresh_review();
         this.$review_list.scrollTop(0);
         this.organizer.resize();
@@ -3605,6 +3678,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     set_review_filter: function (filter) {
         if (filter == this.review_filter) return;
         this.review_filter = filter;
+        this.review.spy_pin = null;
         this.refresh_review();
         this.$review_list.scrollTop(0);
         this.organizer.resize();
@@ -3639,6 +3713,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 this.toggle_preview_folder($(branch).children('button').attr('data-id'), $(branch).children('button')[0]);
             }, this));
             this.scroll_review_to($row, 0);
+            this.pin_outline_folder(folder_id);
             return;
         }
         if (this.effective_review_view() != 'folders' || this.review_filter != 'all') {
@@ -3648,6 +3723,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         }
         var card = this.review.cards_by_folder[folder_id];
         this.scroll_review_to(card && card.visible ? card.$el : this.$review_unchanged, 0);
+        this.pin_outline_folder(folder_id);
     },
 
     scroll_review_to: function ($el, margin) {
@@ -3662,6 +3738,135 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         $row.addClass('NB-organizer-ai-flash');
         clearTimeout(this.flash_timer);
         this.flash_timer = setTimeout(function () { $row.removeClass('NB-organizer-ai-flash'); }, 700);
+    },
+
+    // ============================
+    // = Review: Folders after spy =
+    // ============================
+
+    // As the review list scrolls, Folders after marks the folder the list shows at its top
+    // (spy_review). The list's own scroll runs it, at most once a frame, so it costs nothing while
+    // the list is still or hidden.
+    watch_review_spy: function () {
+        var review = this.review;
+        var outline = this.$review_outline[0];
+        this.$review_list[0].addEventListener('scroll', _.bind(this.schedule_review_spy, this), { passive: true });
+        // Folders after only scrolls itself while the reader is neither pointing at it nor has just
+        // scrolled it (reveal_outline_row). Its own scrolls are told apart by where they left it.
+        outline.addEventListener('mouseenter', function () { review.outline_hovered = true; });
+        outline.addEventListener('mouseleave', function () { review.outline_hovered = false; });
+        outline.addEventListener('scroll', function () {
+            if (review.outline_scrolled_to != null && Math.abs(outline.scrollTop - review.outline_scrolled_to) < 1) {
+                review.outline_scrolled_to = null;
+                return;
+            }
+            review.outline_scrolled_at = Date.now();
+        }, { passive: true });
+    },
+
+    schedule_review_spy: function () {
+        if (this.review_spy_frame) return;
+        this.review_spy_frame = window.requestAnimationFrame(_.bind(function () {
+            this.review_spy_frame = null;
+            this.spy_review();
+        }, this));
+    },
+
+    // Marks the folder the list shows at its top. A folder picked in Folders after (go_to_folder)
+    // stays marked until the list scrolls again, even where the list couldn't bring it to the top.
+    spy_review: function () {
+        var review = this.review;
+        if (this.closed || this.screen != 'review' || !review || !this.$review_list) return;
+        var list = this.$review_list[0];
+        if (!list.offsetParent) return;
+        // On a phone Folders after sits further down the sheet, not beside the list, and the list
+        // doesn't scroll on its own, so there is nothing to follow.
+        if ($('body').hasClass('NB-mobile')) {
+            this.mark_outline_folder(null);
+            return;
+        }
+        var folder_id;
+        if (review.spy_pin && Math.abs(list.scrollTop - review.spy_pin.scroll_top) < 1) {
+            folder_id = review.spy_pin.id;
+        } else {
+            review.spy_pin = null;
+            folder_id = this.review_folder_at_top(list);
+        }
+        if (folder_id !== undefined) this.mark_outline_folder(folder_id);
+        // Every pass, so Folders after catches up once the reader stops pointing at it.
+        var row = review.spy_id && review.outline_rows && review.outline_rows[review.spy_id];
+        if (row) this.reveal_outline_row(row);
+    },
+
+    // The folder the list shows at its top: in By folder the card there, a folder inside another
+    // having a card of its own; in All moves the folder the top site ends up in, since the moves are
+    // in site order and Folders after shows the folders as they will be; in the Final preview the
+    // innermost folder whose rows are there. null where the top shows no folder (No changes, Dead
+    // sites, the preview's closing lines), and undefined where it can't tell, as in the gap between
+    // two cards, so the mark stays where it is. One hit test, however long the list.
+    review_folder_at_top: function (list) {
+        var box = list.getBoundingClientRect();
+        // A little below the edge, so a card that has all but scrolled away gives way to the next.
+        var hit = document.elementFromPoint(box.left + box.width / 2, box.top + list.clientTop + 12);
+        if (!hit || hit === list || !$.contains(list, hit)) return undefined;
+        var $hit = $(hit);
+        var review = this.review;
+        var view = this.effective_review_view();
+        if (view == 'preview') {
+            var $branch = $hit.closest('.NB-organizer-ai-preview-folder');
+            if ($branch.length) return $branch.children('.NB-organizer-ai-preview-folder-row').attr('data-id');
+        } else if (view == 'list') {
+            var move = review.moves_by_id[$hit.closest('.NB-organizer-ai-route-row').attr('data-id')];
+            if (move) return review.plan.moves[move.id].happens ? move.destination_id : move.source_id;
+        } else {
+            var card = review.cards[$hit.closest('.NB-organizer-ai-card').attr('data-card')];
+            if (card) return card.id;
+        }
+        var no_folder = '.NB-organizer-ai-unchanged, .NB-organizer-ai-dead-card, .NB-organizer-ai-review-empty, ' +
+            '.NB-organizer-ai-preview-foot, .NB-organizer-ai-moves-legend';
+        return $hit.closest(no_folder).length ? null : undefined;
+    },
+
+    // Marks `folder_id` in Folders after (reader.css .NB-organizer-ai-outline-folder[aria-current]),
+    // or nothing for null. A folder Folders after doesn't list, such as a new one that won't be made,
+    // marks nothing.
+    mark_outline_folder: function (folder_id) {
+        var review = this.review;
+        if (folder_id == review.spy_id) return;
+        var rows = review.outline_rows || {};
+        var previous = review.spy_id && rows[review.spy_id];
+        if (previous) previous.removeAttribute('aria-current');
+        review.spy_id = folder_id;
+        var row = folder_id && rows[folder_id];
+        if (row) row.setAttribute('aria-current', 'location');
+    },
+
+    // Scrolls Folders after, and nothing around it, just far enough to show `row` with a row of room
+    // beside it, unless the reader is pointing at Folders after or scrolled it in the last second.
+    reveal_outline_row: function (row) {
+        var review = this.review;
+        var outline = this.$review_outline[0];
+        if (outline.scrollHeight <= outline.clientHeight) return;
+        if (review.outline_hovered || Date.now() - (review.outline_scrolled_at || 0) < 1000) return;
+        var top = row.getBoundingClientRect().top - outline.getBoundingClientRect().top - outline.clientTop + outline.scrollTop;
+        var height = row.offsetHeight;
+        var room = Math.max(0, Math.min(height, (outline.clientHeight - height) / 2));
+        var scroll_top = outline.scrollTop;
+        if (top - room < scroll_top) {
+            scroll_top = top - room;
+        } else if (top + height + room > scroll_top + outline.clientHeight) {
+            scroll_top = top + height + room - outline.clientHeight;
+        }
+        scroll_top = Math.max(0, Math.round(scroll_top));
+        if (Math.abs(scroll_top - outline.scrollTop) < 1) return;
+        outline.scrollTop = scroll_top;
+        review.outline_scrolled_to = outline.scrollTop;
+    },
+
+    // A folder picked in Folders after is the one marked there, wherever the list could scroll to.
+    pin_outline_folder: function (folder_id) {
+        this.review.spy_pin = { id: folder_id, scroll_top: this.$review_list[0].scrollTop };
+        this.mark_outline_folder(folder_id);
     },
 
     // The clicked element and its card, with where each sits on screen before the change.
@@ -4298,7 +4503,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             'replaced': gettext('This proposal was replaced by a newer one.'),
             'not_ready': gettext("This proposal can't be changed right now."),
             'not_found': gettext("This proposal couldn't be found."),
-            'revision_limit': gettext("This proposal can't be revised again."),
+            'revision_limit': this.revision_limit_sentence(),
             'empty_request': gettext('Say what the AI should change, then try again.')
         };
         return messages[code] || gettext('Something went wrong. Please try again.');

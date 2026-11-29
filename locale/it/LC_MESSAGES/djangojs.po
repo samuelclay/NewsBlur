@@ -461,12 +461,6 @@ msgstr[0] "%(count)s risposta"
 msgstr[1] "%(count)s risposte"
 
 #, python-format
-msgid "%(count)s revision left."
-msgid_plural "%(count)s revisions left."
-msgstr[0] "Resta %(count)s revisione."
-msgstr[1] "Restano %(count)s revisioni."
-
-#, python-format
 msgid "%(count)s selected"
 msgid_plural "%(count)s selected"
 msgstr[0] "%(count)s selezionato"
@@ -8239,14 +8233,21 @@ msgstr "Corrisponde all'intero titolo e troverà solo questo articolo. Seleziona
 msgid "This proposal can't be changed right now."
 msgstr "Al momento non puoi modificare questa proposta."
 
-msgid "This proposal can't be revised again."
-msgstr "Questa proposta non può essere modificata di nuovo."
-
 msgid "This proposal couldn't be found."
 msgstr "Impossibile trovare questa proposta."
 
 msgid "This proposal has already been applied."
 msgstr "Questa proposta è già stata applicata."
+
+#, python-format
+msgid "This proposal has been revised %(count)s time, which is the most allowed. Propose again to start over."
+msgid_plural "This proposal has been revised %(count)s times, which is the most allowed. Propose again to start over."
+msgstr[0] ""
+"Questa proposta è stata rivista %(count)s volta, il numero massimo consentito. Proponi di nuovo per "
+"ricominciare da capo."
+msgstr[1] ""
+"Questa proposta è stata rivista %(count)s volte, il numero massimo consentito. Proponi di nuovo per "
+"ricominciare da capo."
 
 msgid "This proposal isn't ready to apply."
 msgstr "Questa proposta non è pronta per essere applicata."
@@ -8617,13 +8618,6 @@ msgstr "Senza categoria"
 
 msgid "Undo"
 msgstr "Annulla"
-
-msgid ""
-"Undo brings back muted sites but not unsubscribed ones, which the backup email sent when you apply still "
-"lists."
-msgstr ""
-"Annulla ripristina i siti silenziati, ma non quelli a cui hai annullato l'iscrizione; questi ultimi sono "
-"comunque elencati nell'email di backup inviata quando applichi le modifiche."
 
 msgid "Undo puts your folders back as they were before it started."
 msgstr "Annulla per ripristinare le cartelle com’erano prima dell’inizio."

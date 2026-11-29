@@ -1,6 +1,8 @@
-NEWSBLUR.ReaderOrganizer = function (user_id, options) {
+NEWSBLUR.ReaderOrganizer = function (options) {
     var defaults = {
         width: 800,
+        // The tab the dialog opens on: "ai" (Reorganize with AI) or "hand" (By hand).
+        tab: 'ai',
         sorting: 'alphabetical',
         onOpen: _.bind(function () {
             this.resize_modal();
@@ -21,8 +23,18 @@ _.extend(NEWSBLUR.ReaderOrganizer.prototype, {
     init: function () {
         this.reset_feeds();
         this.ai = new NEWSBLUR.ReaderOrganizerAI(this);
+        this.opening_tab = this.options.tab == 'hand' ? 'hand' : 'ai';
         this.make_modal();
-        this.open_modal();
+        // The dialog is made with its first tab showing, since it is hidden until it fades in and a
+        // switch then would measure nothing. Reorganize with AI starts loading its status during the
+        // fade, and once the dialog shows it can measure the title row for its steps
+        // (reader_organizer_ai.js shown). By hand fits its site list to the window in onOpen.
+        if (this.opening_tab == 'ai') {
+            this.open_modal(_.bind(function () { this.ai.shown(); }, this));
+            this.ai.open();
+        } else {
+            this.open_modal();
+        }
 
         this.$modal.bind('click', $.rescope(this.handle_click, this));
         this.$modal.bind('change', $.rescope(this.handle_change, this));
@@ -47,6 +59,12 @@ _.extend(NEWSBLUR.ReaderOrganizer.prototype, {
             this.ai.open(held_height);
         }
         this.resize();
+        // Opened on the AI tab, the dialog had no height for this one to fit its site list to the
+        // window with, so it fits it now, as onOpen does when the dialog opens here.
+        if (tab == 'hand') {
+            this.resize_modal();
+            this.resize();
+        }
     },
 
     handle_modal_closed: function () {
@@ -66,11 +84,14 @@ _.extend(NEWSBLUR.ReaderOrganizer.prototype, {
         // The title row holds a slot between the title and the tabs where the Reorganize with AI
         // tab puts its steps when they fit (reader_organizer_ai.js place_steps).
         this.$title_steps = $.make('div', { className: 'NB-organizer-titlebar-steps' });
-        this.$modal = $.make('div', { className: 'NB-modal NB-modal-organizer' }, [
+        // Reorganize with AI is the first tab and, unless options.tab says otherwise, the one the
+        // dialog opens on; By hand is the older way, a click away.
+        var on_ai = this.opening_tab == 'ai';
+        this.$modal = $.make('div', { className: 'NB-modal NB-modal-organizer' + (on_ai ? ' NB-organizer-tab-ai' : '') }, [
             $.make('div', { className: 'NB-organizer-titlebar' }, [
                 $.make('div', { className: 'NB-modal-tabs' }, [
-                    $.make('div', { className: 'NB-modal-tab NB-active NB-modal-tab-hand' }, gettext('By hand')),
-                    $.make('div', { className: 'NB-modal-tab NB-modal-tab-ai' }, gettext('Reorganize with AI'))
+                    $.make('div', { className: 'NB-modal-tab NB-modal-tab-ai' + (on_ai ? ' NB-active' : '') }, gettext('Reorganize with AI')),
+                    $.make('div', { className: 'NB-modal-tab NB-modal-tab-hand' + (on_ai ? '' : ' NB-active') }, gettext('By hand'))
                 ]),
                 $.make('h2', { className: 'NB-modal-title' }, [
                     $.make('div', { className: 'NB-modal-loading' }),
@@ -80,7 +101,7 @@ _.extend(NEWSBLUR.ReaderOrganizer.prototype, {
                 ]),
                 this.$title_steps
             ]),
-            $.make('div', { className: 'NB-tab NB-tab-hand NB-active' }, [
+            $.make('div', { className: 'NB-tab NB-tab-hand' + (on_ai ? '' : ' NB-active') }, [
                 $.make('div', { className: 'NB-organizer-sidebar' }, [
                     $.make('div', { className: 'NB-organizer-sidebar-hierarchy' }, [
                         $.make('div', { className: 'NB-organizer-sidebar-title' }, gettext('Show Folders')),
@@ -137,7 +158,7 @@ _.extend(NEWSBLUR.ReaderOrganizer.prototype, {
                 ]),
                 this.make_feeds()
             ]),
-            this.ai.$tab
+            this.ai.$tab.toggleClass('NB-active', on_ai)
         ]);
     },
 

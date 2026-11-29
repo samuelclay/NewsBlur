@@ -461,12 +461,6 @@ msgstr[0] "%(count)s reactie"
 msgstr[1] "%(count)s reacties"
 
 #, python-format
-msgid "%(count)s revision left."
-msgid_plural "%(count)s revisions left."
-msgstr[0] "Nog %(count)s revisie"
-msgstr[1] "Nog %(count)s revisies"
-
-#, python-format
 msgid "%(count)s selected"
 msgid_plural "%(count)s selected"
 msgstr[0] "%(count)s geselecteerd"
@@ -8215,14 +8209,21 @@ msgstr ""
 msgid "This proposal can't be changed right now."
 msgstr "Dit voorstel kan nu niet worden gewijzigd."
 
-msgid "This proposal can't be revised again."
-msgstr "Dit voorstel kan niet nogmaals worden aangepast."
-
 msgid "This proposal couldn't be found."
 msgstr "Dit voorstel is niet gevonden."
 
 msgid "This proposal has already been applied."
 msgstr "Dit voorstel is al toegepast."
+
+#, python-format
+msgid "This proposal has been revised %(count)s time, which is the most allowed. Propose again to start over."
+msgid_plural "This proposal has been revised %(count)s times, which is the most allowed. Propose again to start over."
+msgstr[0] ""
+"Dit voorstel is %(count)s keer aangepast, het maximaal toegestane aantal. Doe een nieuw voorstel om opnieuw"
+" te beginnen."
+msgstr[1] ""
+"Dit voorstel is %(count)s keer aangepast, het maximaal toegestane aantal. Doe een nieuw voorstel om opnieuw"
+" te beginnen."
 
 msgid "This proposal isn't ready to apply."
 msgstr "Dit voorstel kan nog niet worden toegepast."
@@ -8595,13 +8596,6 @@ msgstr "Zonder categorie"
 
 msgid "Undo"
 msgstr "Ongedaan maken"
-
-msgid ""
-"Undo brings back muted sites but not unsubscribed ones, which the backup email sent when you apply still "
-"lists."
-msgstr ""
-"Met Ongedaan maken herstel je gedempte sites, maar sites waarop je je hebt afgemeld niet. Die staan nog wel"
-" in de back-upmail die je ontvangt nadat je dit toepast."
 
 msgid "Undo puts your folders back as they were before it started."
 msgstr "Met Ongedaan maken zet je je mappen terug zoals ze waren voordat dit begon."

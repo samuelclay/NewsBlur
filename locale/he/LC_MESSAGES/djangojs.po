@@ -459,12 +459,6 @@ msgstr[0] "%(count)s תגובה"
 msgstr[1] "%(count)s תגובות"
 
 #, python-format
-msgid "%(count)s revision left."
-msgid_plural "%(count)s revisions left."
-msgstr[0] "נותרה %(count)s עריכה."
-msgstr[1] "נותרו %(count)s עריכות."
-
-#, python-format
 msgid "%(count)s selected"
 msgid_plural "%(count)s selected"
 msgstr[0] "%(count)s נבחרו"
@@ -8140,14 +8134,17 @@ msgstr "ההתאמה כוללת את כל הכותרת ותתאים רק לכת�
 msgid "This proposal can't be changed right now."
 msgstr "אי אפשר לשנות את ההצעה הזאת כרגע."
 
-msgid "This proposal can't be revised again."
-msgstr "אי אפשר לשנות את ההצעה הזו שוב."
-
 msgid "This proposal couldn't be found."
 msgstr "לא ניתן למצוא את ההצעה הזו."
 
 msgid "This proposal has already been applied."
 msgstr "ההצעה הזו כבר הוחלה."
+
+#, python-format
+msgid "This proposal has been revised %(count)s time, which is the most allowed. Propose again to start over."
+msgid_plural "This proposal has been revised %(count)s times, which is the most allowed. Propose again to start over."
+msgstr[0] "ההצעה הזו נערכה %(count)s פעם, המספר המרבי המותר. הציעו שוב כדי להתחיל מחדש."
+msgstr[1] "ההצעה הזו נערכה %(count)s פעמים, המספר המרבי המותר. הציעו שוב כדי להתחיל מחדש."
 
 msgid "This proposal isn't ready to apply."
 msgstr "ההצעה הזו עדיין לא מוכנה להחלה."
@@ -8511,13 +8508,6 @@ msgstr "ללא קטגוריה"
 
 msgid "Undo"
 msgstr "ביטול הפעולה"
-
-msgid ""
-"Undo brings back muted sites but not unsubscribed ones, which the backup email sent when you apply still "
-"lists."
-msgstr ""
-"ביטול הפעולה מחזיר אתרים שהושתקו, אך לא אתרים שהוסרו מרשימת התפוצה. האימייל לגיבוי שנשלח לאחר החלת השינויים"
-" עדיין יכלול אותם."
 
 msgid "Undo puts your folders back as they were before it started."
 msgstr "ביטול הפעולה יחזיר את התיקיות למצבן לפני תחילת התהליך."
