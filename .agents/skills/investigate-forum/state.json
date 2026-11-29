@@ -1,5 +1,19 @@
 {
   "topics": {
+    "13991": {
+      "title": "Android App. Marking read manually stopped working several updates ago",
+      "url": "https://forum.newsblur.com/t/android-app-marking-read-manually-stopped-working-several-updates-ago/13991",
+      "status": "tier2-pending",
+      "tier": 2,
+      "handled_at": "2026-11-29T18:30:18Z",
+      "last_posted_at": "2026-11-29T14:21:35.188Z",
+      "pr": null,
+      "branch": null,
+      "worktree": ".worktree/forum-13991-manual-read",
+      "note": "Reproduced on emulator-5554 using the Android_17.2 tag (c8fca89bc9, build 305) and its isolated storecapture fixture. The Android 15.0 redesign deliberately removed the manual-only footer control in f81ebc79a7. In manual mode the sample article remained unread after opening and scrolling to the footer. Its article menu offered Mark as unread. From the story list, long-pressing the same title and selecting Mark as read changed the local stories.read value from 0 to 1 and the list menu then offered Mark as unread. Pending product decision about reversing the deliberate removal. No application changes, PR, release or forum post.",
+      "reply": "You’re right, the Mark story read button disappeared from the bottom of articles in Android 15.0. I reproduced it in 17.2. For now, go back to the story list, press and hold the article title, then tap Mark as read.",
+      "question": "Restore the footer button in manual mode, make the article menu toggle read and unread, or reply with the story-list workaround only?"
+    },
     "13990": {
       "title": "New YouTube video didn't appear in feed",
       "url": "https://forum.newsblur.com/t/new-youtube-video-didnt-appear-in-feed/13990",
