@@ -416,11 +416,13 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         $.isFunction(callback) && callback(read);
     },
 
-    story_read_context: function () {
+    story_read_context: function (story) {
+        // assetmodel.js: Keep a displayed story's original filter until its replacement page actually loads.
+        if (story && story.get('loaded_read_context') !== undefined) return story.get('loaded_read_context');
         var reader = NEWSBLUR.reader, flags = reader.flags, source = String(reader.active_feed || '');
         if (flags.starred_view || flags.briefing_view || flags.trending_view) return 'explicit';
         if (source === 'read' || source === 'river:blurblogs' || source === 'river:global') return null;
-        if (/^social:[1-9]\d*$/.test(source)) return source;
+        if (/^social:[1-9]\d*$/.test(source)) return this.view_setting(source, 'read_filter') === 'all' ? source : null;
         if (flags.social_view) return null;
         var single_feed = /^\d+$/.test(source);
         if (!single_feed && !flags.river_view) return null;
@@ -428,11 +430,9 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         if (flags.classifier_filter) {
             filter = NEWSBLUR.classifier_filter_utils.read_filter_for_matching_view(filter, flags.classifier_filter);
         }
-        if (filter === 'starred') {
-            if (single_feed) return flags.search ? 'single_feed' : null;
-            return flags.search ? null : 'explicit';
-        }
-        return single_feed ? 'single_feed' : 'feed';
+        if (single_feed) return filter === 'all' ? 'single_feed' : null;
+        if (filter === 'starred') return flags.search ? null : 'explicit';
+        return 'feed';
     },
 
     verify_story_read_status: function (hash, request, callback, initial_contexts) {
@@ -475,7 +475,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             // assetmodel.js: A later read or unread action supersedes this request, even across a story list reset.
             var pending = this.pending_unread_requests;
             var context = story.collection && 'read_context' in story.collection ?
-                story.collection.read_context : this.story_read_context();
+                story.collection.read_context : this.story_read_context(story);
             var request = { confirmed_read: null, context: context };
             var self = this;
             pending[story_hash] = request;
@@ -967,27 +967,24 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
     load_feed: function (feed_id, page, first_load, callback, error_callback) {
         var self = this;
 
-        var pre_callback = function (data) {
-            return self.load_feed_precallback(data, feed_id, callback, first_load);
-        };
-
         this.feed_id = feed_id;
         var feed = this.feeds.get(feed_id);
 
         if (feed_id && feed) {
-            // media/js/newsblur/common/assetmodel.js — classifier_filter flag is
-            // read by apps/reader/views.py:load_single_feed the same way the
-            // river endpoint handles it.
-            var cf = NEWSBLUR.reader.flags['classifier_filter'];
+            var cf = NEWSBLUR.reader.flags.classifier_filter;
+            var filter = NEWSBLUR.classifier_filter_utils.read_filter_for_matching_view(
+                this.view_setting(feed_id, 'read_filter'), cf
+            );
+            var read_context = filter === 'all' ? 'single_feed' : null;
+            var pre_callback = function (data) {
+                return self.load_feed_precallback(data, feed_id, callback, first_load, read_context);
+            };
             this.make_request('/reader/feed/' + feed_id,
                 {
                     page: page,
                     feed_address: feed.get('feed_address'),
                     order: this.view_setting(feed_id, 'order'),
-                    read_filter: NEWSBLUR.classifier_filter_utils.read_filter_for_matching_view(
-                        this.view_setting(feed_id, 'read_filter'),
-                        cf
-                    ),
+                    read_filter: filter,
                     date_filter_start: NEWSBLUR.reader.flags.date_filter_start,
                     date_filter_end: NEWSBLUR.reader.flags.date_filter_end,
                     query: NEWSBLUR.reader.flags.search,
@@ -1005,13 +1002,16 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         }
     },
 
-    load_feed_precallback: function (data, feed_id, callback, first_load) {
+    load_feed_precallback: function (data, feed_id, callback, first_load, read_context) {
         var self = this;
 
         if (data.dupe_feed_id && this.feed_id == data.dupe_feed_id) {
             feed_id = data.dupe_feed_id;
         }
         if (feed_id == this.feed_id) {
+            if (read_context !== undefined) {
+                _.each(data.stories, function (story) { story.loaded_read_context = read_context; });
+            }
             if (data.feeds) {
                 var river = _.any(['river:', 'social:'], function (prefix) {
                     return _.isString(feed_id) && _.string.startsWith(feed_id, prefix);
@@ -1281,7 +1281,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         var pre_callback = function (data) {
             if (_.string.startsWith(feed_id, 'trending:')) dashboard_stories.read_context = 'explicit';
             else if (feed_id === 'river:global') dashboard_stories.read_context = null;
-            else if (/^social:[1-9]\d*$/.test(feed_id)) dashboard_stories.read_context = feed_id;
+            else if (/^social:[1-9]\d*$/.test(feed_id)) dashboard_stories.read_context = options.read_filter === 'all' ? feed_id : null;
             else if (options.read_filter === 'starred') dashboard_stories.read_context = options.query ? null : 'explicit';
             else dashboard_stories.read_context = 'feed';
             if (data.user_profiles) {
@@ -1435,9 +1435,9 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
 
     fetch_social_stories: function (feed_id, page, callback, error_callback, first_load) {
         var self = this;
-
+        var filter = this.view_setting(feed_id, 'read_filter');
         var pre_callback = function (data) {
-            return self.load_feed_precallback(data, feed_id, callback, first_load);
+            return self.load_feed_precallback(data, feed_id, callback, first_load, filter === 'all' ? feed_id : null);
         };
 
         this.feed_id = feed_id;
@@ -1446,7 +1446,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         this.make_request('/social/stories/' + user_id + '/', {
             page: page,
             order: this.view_setting(feed_id, 'order'),
-            read_filter: this.view_setting(feed_id, 'read_filter'),
+            read_filter: filter,
             date_filter_start: NEWSBLUR.reader.flags.date_filter_start,
             date_filter_end: NEWSBLUR.reader.flags.date_filter_end,
             query: NEWSBLUR.reader.flags.search

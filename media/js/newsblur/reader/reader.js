@@ -3712,7 +3712,7 @@
 
             if (options.dashboard_transfer) {
                 NEWSBLUR.assets.stories.reset(options.dashboard_transfer.map(function (story) {
-                    return story.toJSON();
+                    return _.extend(story.toJSON(), { loaded_read_context: options.dashboard_transfer.read_context });
                 }));
                 if (this.counts['select_story_in_feed'] || this.flags['select_story_in_feed']) {
                     this.select_story_in_feed();
@@ -8130,8 +8130,9 @@
         },
 
         queued_story_read_context: function () {
-            var queued = this.realtime_new_stories;
-            return queued && /^\d+\|/.test(queued.key) ? 'single_feed' : 'feed';
+            var source = String(this.realtime_new_stories.key).split('|');
+            if (/^\d+$/.test(source[0])) return source[2] === 'all' ? 'single_feed' : null;
+            return 'feed';
         },
 
         story_read_contexts: function (hashes, unread_only) {
@@ -8144,12 +8145,17 @@
                 if (!_.has(result[hash], context)) result[hash][context] = read ? 1 : 0;
             }
             function consider_collection(stories, context) {
-                stories.each(function (story) { consider(story.get('story_hash'), story.get('read_status'), context); });
+                stories.each(function (story) {
+                    var hash = story.get('story_hash');
+                    if (!wanted[hash]) return;
+                    var source = context === undefined ? assets.story_read_context(story) : context;
+                    consider(hash, story.get('read_status'), source);
+                });
             }
             function consider_briefing_story(story) {
                 if (story) consider(story.story_hash, story.read_status, 'explicit');
             }
-            consider_collection(assets.stories, assets.story_read_context());
+            consider_collection(assets.stories);
             _.each(NEWSBLUR.app.dashboard_rivers, function (side) {
                 _.each(side.rivers, function (river) {
                     var stories = river.options.dashboard_stories;
@@ -8198,7 +8204,10 @@
             var scoped = options && 'read_context' in options;
             var context = scoped && options.read_context;
             if (!scoped || context === 'explicit') stories.sync_briefing_read_status(story_hash, read_status);
-            if (!scoped || context === assets.story_read_context()) stories.set_story_read_status(story_hash, read_status, options);
+            var story = stories.get_by_story_hash(story_hash);
+            if (story && (!scoped || context === assets.story_read_context(story))) {
+                story.set('read_status', read_status, options);
+            }
             var queued = this.realtime_new_stories;
             if (!scoped || (queued && context === this.queued_story_read_context() &&
                 (queued.buffered[story_hash] || queued.overflow[story_hash]))) {

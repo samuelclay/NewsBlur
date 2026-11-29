@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 function briefing_reader() {
     const NEWSBLUR = {
-        Models: {}, Collections: {}, Views: {}, app: {}, Globals: { is_authenticated: true }, Preferences: { read_story_delay: -1, view_settings: {} },
+        Models: {}, Collections: {}, Views: {}, app: {}, Globals: { is_authenticated: true }, Preferences: { read_story_delay: -1, default_read_filter: 'all', view_settings: {} },
         log() {}, reader: { flags: { river_view: true }, active_feed: 'river:' }, utils: { compute_story_score: () => 0 },
     };
     const jquery = { extend: Object.assign, isFunction: fn => typeof fn === 'function', toJSON: JSON.stringify };
@@ -14,7 +14,7 @@ function briefing_reader() {
         NEWSBLUR, clearTimeout, gettext: text => text, $: jquery, jQuery: jquery, window: { addEventListener() {} },
     });
     for (const source of ['vendor/underscore-1.4.3.js', 'vendor/underscore.string.js', 'vendor/backbone-1.0.0.js',
-        'newsblur/models/stories.js', 'newsblur/views/story_detail_view.js', 'newsblur/common/assetmodel.js', 'newsblur/reader/reader.js',
+        'newsblur/common/classifier_filter_utils.js', 'newsblur/models/stories.js', 'newsblur/views/story_detail_view.js', 'newsblur/common/assetmodel.js', 'newsblur/reader/reader.js',
         'newsblur/views/dashboard_river_view.js', 'newsblur/views/dashboard_rivers_view.js']) {
         vm.runInContext(fs.readFileSync(path.join(__dirname, '../../media/js', source), 'utf8'), context);
     }
@@ -57,7 +57,7 @@ function briefing_reader() {
         stories.reset([briefing.summary_story, ...briefing.curated_stories], { silent: true });
         return stories.get_by_story_hash(summary.story_hash);
     }
-    return { views: NEWSBLUR.Views, assets: NEWSBLUR.assets, stories, summary, curated, other, requests, rebuild, dashboard, reader, notify, feed };
+    return { preferences: NEWSBLUR.Preferences, views: NEWSBLUR.Views, assets: NEWSBLUR.assets, stories, summary, curated, other, requests, rebuild, dashboard, reader, notify, feed };
 }
 
 test('the manual footer only offers marking for persistent stories, including unfollowed feeds', () => {
@@ -262,6 +262,89 @@ test('Read History follows the mutation result while a Saved copy uses its own v
     assert.equal(message, 'Too old');
     assert.equal(dashboard.at(0).get('read_status'), 0);
     assert.equal(summary.read_status, 0);
+});
+
+for (const source of [1, 'social:72']) {
+    test('an oldest-first unread in ' + source + ' outside the 500 newest keeps its manual action after navigation', () => {
+        const { reader, assets, stories, dashboard, feed, preferences, requests } = briefing_reader();
+        reader.active_feed = source;
+        reader.flags = { social_view: source !== 1 };
+        preferences.view_settings[source] = { o: 'oldest', r: 'unread' };
+        assets.briefing_data = null;
+        dashboard.reset([]);
+        feed.set({ id: source, user_id: 72 });
+        assets.get_feed = () => feed;
+        assets.feeds = { get: () => feed };
+        assets.ajax.feed = { add: assets.ajax.queue.add, clear() {} };
+        function load() {
+            if (source === 1) assets.load_feed(source, 1, true);
+            else assets.fetch_social_stories(source, 1, undefined, undefined, true);
+            return requests.at(-1);
+        }
+        const unread_by_date = Array.from({ length: 501 }, (_, i) => ({
+            id: i + 1, story_hash: '1:' + i.toString(16).padStart(6, '0'), story_feed_id: 1, read_status: 0
+        }));
+        const unread_page = load();
+        assert.equal(unread_page.data.read_filter, 'unread');
+        assert.equal(unread_page.data.order, 'oldest');
+        unread_page.success({ stories: unread_by_date.slice(0, 6) });
+        const oldest = stories.at(0), hash = oldest.get('story_hash');
+        oldest.toggle_read_status();
+        oldest.toggle_read_status();
+        const action = requests.at(-1);
+        assert.equal(action.url, '/reader/mark_story_hash_as_unread');
+        if (source === 1) {
+            reader.realtime_new_stories = { key: '1|oldest|unread', buffered: { [hash]: { read_status: 0 } }, overflow: {} };
+            reader.realtime_new_story_list = () => ({ unread_only: true });
+            reader.show_realtime_new_stories_pill = () => {};
+        }
+        // briefing_story_read_status.test.js: the user switches to All while the unread list is still on screen.
+        delete preferences.view_settings[source];
+        const next_page = load();
+        assert.equal(next_page.data.read_filter, 'all');
+        reader.recheck_committed_story_reads([hash]);
+        accept(action);
+        assert.equal(requests.filter(req => req.url === '/reader/story_read_status').length, 0);
+        assert.equal(oldest.get('read_status'), 0);
+        assert.equal(assets.pending_unread_requests[hash], undefined);
+
+        const newest_500 = new Set(unread_by_date.slice(-500).map(row => row.story_hash));
+        const all_rows = unread_by_date.slice(0, 6).map(row => ({ ...row, read_status: Number(!newest_500.has(row.story_hash)) }));
+        next_page.success({ stories: all_rows });
+        const displayed = stories.at(0);
+        assert.equal(displayed.get('read_status'), 1);
+        displayed.toggle_read_status();
+        reader.recheck_committed_story_reads([hash]);
+        accept(requests.at(-1));
+        const lookup = pending_lookups(requests);
+        assert.deepEqual(lookup.map(req => req.data.read_context), [source === 1 ? 'single_feed' : source]);
+        settle_lookups(lookup, req => req.success({ story_hash: hash, read_status: Number(!newest_500.has(hash)) }));
+        assert.equal(displayed.get('read_status'), 1);
+        assert.equal(oldest.get('read_status'), 0);
+        if (source === 1) assert.equal(reader.realtime_new_stories.buffered[hash].read_status, 0);
+    });
+}
+
+test('a Blurblog dashboard uses its own unread filter while the main reader displays All', () => {
+    const { reader, assets, dashboard, feed, requests, stories } = briefing_reader();
+    stories.reset([]);
+    assets.briefing_data = null;
+    assets.ajax.dashboard = assets.ajax.queue;
+    feed.set('user_id', 72);
+    assets.get_feed = () => feed;
+    assets.fetch_dashboard_stories('social:72', [], 1, dashboard, { order: 'oldest', read_filter: 'unread' }, () => {});
+    const request = requests.at(-1);
+    assert.equal(request.url, '/social/stories/72/');
+    const hash = '1:aaa111';
+    request.success({ stories: [{ id: 'oldest', story_hash: hash, story_feed_id: 1, read_status: 0 }] });
+    dashboard.at(0).toggle_read_status();
+    dashboard.at(0).toggle_read_status();
+    const action = requests.at(-1);
+    reader.recheck_committed_story_reads([hash]);
+    accept(action);
+    assert.equal(requests.filter(req => req.url === '/reader/story_read_status').length, 0);
+    assert.equal(dashboard.at(0).get('read_status'), 0);
+    assert.equal(assets.pending_unread_requests[hash], undefined);
 });
 
 test('a pending readback follows a rebuilt Blurblog without applying the former feed cutoff to it', () => {
