@@ -256,6 +256,15 @@ class Test_AICredits(TransactionTestCase):
             self.assertFalse(ai_credits.can_run(self.profile(free)))
         self.assertNotIn(free.pk, MClassifierPrompt.feed_has_prompt_subscribers(self.feed.pk))
 
+    def test_archive_extra_runs_on_premium_archives_credits(self):
+        """Premium Archive Extra is Premium Archive with more Listen time, so it gets Archive's credits."""
+        extra = self.make_user("creditextra", is_premium=True, is_archive=True, is_archive_extra=True)
+        with at(NOV_10):
+            self.spend(9_000, user=extra)
+            self.assertTrue(ai_credits.can_run(self.profile(extra)))
+            self.spend(3_000, user=extra)
+            self.assertFalse(ai_credits.can_run(self.profile(extra)))
+
     def test_running_out_emails_the_reader_once_a_month(self):
         free = self.make_user("creditfreemail")
         with at(NOV_10):

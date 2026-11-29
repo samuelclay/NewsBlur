@@ -11,6 +11,7 @@
 "%1$@ folder, collapsed, %2$@" = "%1$@ klasörü, daraltılmış, %2$@";
 "%1$@ followed %2$@." = "%1$@, %2$@ kişisini takip etti.";
 "%1$@ is waiting to be charged: at the start of next month if it's at least %2$@, or right away at %3$@." = "%1$@ tutarı tahsil edilmeyi bekliyor: %2$@ veya üzerindeyse gelecek ayın başında, değilse hemen %3$@ tutarında.";
+"%1$@ of %2$@ of listening left this month" = "Bu ayki dinleme hakkınızdan %2$@ üzerinden %1$@ kaldı";
 "%1$@ of %2$@ of listening left this week" = "Bu hafta dinleme sürenizin %1$@ / %2$@ kadarı kaldı";
 "%1$@ of %2$@ sites indexed" = "%2$@ siteden %1$@ tanesi dizine eklendi";
 "%1$@ of %2$@ story previews used today" = "Bugün kullanılan haber önizlemelerinin %1$@ / %2$@ kadarı";
@@ -44,6 +45,7 @@
 "%@ left in this preview" = "Bu önizlemede %@ kaldı";
 "%@ left this week" = "Bu hafta %@ kaldı";
 "%@ match" = "%@ eşleşme";
+"%@ new stories" = "%@ yeni haber";
 "%@ opens" = "%@ açılma";
 "%@ or search" = "%@ veya ara";
 "%@ public comments" = "%@ herkese açık yorum";
@@ -77,7 +79,6 @@
 "2,000 stories" = "2.000 haber";
 "20 stories" = "20 haber";
 "2x daily" = "Günde 2 kez";
-"30s preview" = "30 sn önizleme";
 "3x daily" = "Günde 3 kez";
 "5 stories" = "5 haber";
 "5,000 stories" = "5.000 haber";
@@ -170,6 +171,7 @@
 "Already have an account? Sign in" = "Zaten hesabınız var mı? Giriş yapın";
 "Already have feeds?" = "Zaten akışlarınız var mı?";
 "Also published by %@ sites" = "%@ başka sitede de yayımlandı";
+"Always show story navigation" = "Haber gezinme düğmelerini her zaman göster";
 "An image filter on this site uses about %2$@ credits a month" = "Bu sitedeki bir görsel filtresi ayda yaklaşık %2$@ kredi kullanır";
 "An image filter on this site uses less than one credit a month" = "Bu sitedeki bir görsel filtresi ayda bir krediden az kullanır";
 "Analyze" = "Analiz et";
@@ -280,6 +282,7 @@
 "Couldn't turn off usage billing. Please try again." = "Kullanım başına faturalandırma kapatılamadı. Lütfen tekrar deneyin.";
 "Couldn’t load the full image. You can try opening it in your browser." = "Görselin tamamı yüklenemedi. Tarayıcınızda açmayı deneyebilirsiniz.";
 "Counting is difficult..." = "Saymak zor iş...";
+"Create OAuth applications" = "OAuth uygulamaları oluştur";
 "Create a feed from any web page" = "Herhangi bir web sayfasından akış oluşturun";
 "Create a new account instead" = "Bunun yerine yeni bir hesap oluştur";
 "Create account" = "Hesap oluştur";
@@ -517,6 +520,7 @@
 "Interactions" = "Etkileşimler";
 "Invalid: %@" = "Geçersiz: %@";
 "Invoice" = "Fatura";
+"Keep Previous, Next, and the other reading buttons visible while scrolling." = "Önceki, Sonraki ve diğer okuma düğmelerini kaydırırken görünür tutun.";
 "Keep fades, without movement." = "Solma geçişlerini koru, hareketi kaldır.";
 "Keep filters running" = "Filtreleri çalışır durumda tut";
 "Keeps the dark icon no matter how your device is set." = "Cihazınızın ayarı ne olursa olsun koyu simgeyi kullanır.";
@@ -545,7 +549,6 @@
 "List style" = "Liste stili";
 "Listen" = "Dinle";
 "Listen Settings" = "Dinleme Ayarları";
-"Listen to 1 hour of stories read aloud a week" = "Haftada 1 saat haberleri sesli dinleyin";
 "Listen to 10 hours of stories read aloud a week" = "Haftada 10 saat haberleri sesli dinleyin";
 "Listen to story" = "Haberi dinle";
 "Listening isn't available right now." = "Dinleme şu anda kullanılamıyor.";
@@ -991,6 +994,7 @@
 "Show feed list" = "Akış listesini göster";
 "Show feeds after being read" = "Okunduktan sonra akışları göster";
 "Show hidden stories" = "Gizli haberleri göster";
+"Show new stories as they arrive" = "Yeni haberleri geldikçe göster";
 "Show original story" = "Orijinal haberi göster";
 "Show original text" = "Orijinal metni göster";
 "Show public comments" = "Herkese açık yorumları göster";
@@ -999,6 +1003,7 @@
 "Show unread count" = "Okunmamış sayısını göster";
 "Show with feed icons" = "Akış simgeleriyle göster";
 "Show without icons" = "Simgeler olmadan göster";
+"Shows an \"N new stories\" pill when stories arrive in the open feed or folder." = "Açık akışa veya klasöre yeni haberler geldiğinde “N yeni haber” rozeti gösterir.";
 "Shows the music settings" = "Müzik ayarlarını gösterir";
 "Sidebar" = "Kenar çubuğu";
 "Sign Up" = "Kaydol";
@@ -1125,7 +1130,6 @@
 "Text from yesterday" = "Dünden kalan metin";
 "Text view" = "Metin görünümü";
 "Text view conveniently extracts the story" = "Metin görünümü, haberin içeriğini kolayca ayıklar";
-"That was a 30 second preview. Premium Archive unlocks full stories." = "Bu, 30 saniyelik bir önizlemeydi. Premium Archive tüm haberlerin kilidini açar.";
 "The audio couldn't be loaded. Try again in a moment." = "Ses yüklenemedi. Birazdan tekrar deneyin.";
 "The full Text view is a <a href=\"http://ios.newsblur.com/premium\">premium feature</a>" = "Tam Metin görünümü bir <a href=\"http://ios.newsblur.com/premium\">premium özelliktir</a>";
 "The iOS simulator could not change the Home Screen icon. Try this on a device." = "iOS simülatörü Ana Ekran simgesini değiştiremedi. Bunu bir aygıtta deneyin.";

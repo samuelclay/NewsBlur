@@ -11,6 +11,7 @@
 "%1$@ folder, collapsed, %2$@" = "%1$@ 資料夾，已收合，%2$@";
 "%1$@ followed %2$@." = "%1$@ 追蹤了 %2$@。";
 "%1$@ is waiting to be charged: at the start of next month if it's at least %2$@, or right away at %3$@." = "%1$@ 尚待扣款：若達到 %2$@，會在下個月初扣款；若達到 %3$@，則會立即扣款。";
+"%1$@ of %2$@ of listening left this month" = "本月剩餘聆聽時間：%1$@／%2$@";
 "%1$@ of %2$@ of listening left this week" = "本週聆聽時間剩餘 %1$@／共 %2$@";
 "%1$@ of %2$@ sites indexed" = "已索引 %1$@ / %2$@ 個網站";
 "%1$@ of %2$@ story previews used today" = "今天已使用 %1$@／%2$@ 次文章預覽";
@@ -44,6 +45,7 @@
 "%@ left in this preview" = "此預覽還剩 %@";
 "%@ left this week" = "本週剩餘 %@";
 "%@ match" = "符合 %@ 項";
+"%@ new stories" = "%@ 篇新文章";
 "%@ opens" = "%@ 次開啟";
 "%@ or search" = "%@ 或搜尋";
 "%@ public comments" = "%@ 則公開留言";
@@ -77,7 +79,6 @@
 "2,000 stories" = "2,000 篇文章";
 "20 stories" = "20 篇文章";
 "2x daily" = "每天 2 次";
-"30s preview" = "30 秒預覽";
 "3x daily" = "每天 3 次";
 "5 stories" = "5 篇文章";
 "5,000 stories" = "5,000 篇文章";
@@ -170,6 +171,7 @@
 "Already have an account? Sign in" = "已有帳戶？登入";
 "Already have feeds?" = "已經有訂閱來源了嗎？";
 "Also published by %@ sites" = "另有 %@ 個網站刊載";
+"Always show story navigation" = "一律顯示文章導覽";
 "An image filter on this site uses about %2$@ credits a month" = "此網站的圖片篩選器每月約使用 %2$@ 點數";
 "An image filter on this site uses less than one credit a month" = "這個網站的圖片篩選器每月使用不到 1 點";
 "Analyze" = "分析";
@@ -280,6 +282,7 @@
 "Couldn't turn off usage billing. Please try again." = "無法關閉依用量計費。請再試一次。";
 "Couldn’t load the full image. You can try opening it in your browser." = "無法載入完整圖片。你可以試著在瀏覽器中開啟。";
 "Counting is difficult..." = "計數真不容易……";
+"Create OAuth applications" = "建立 OAuth 應用程式";
 "Create a feed from any web page" = "從任何網頁建立訂閱來源";
 "Create a new account instead" = "改為建立新帳戶";
 "Create account" = "建立帳戶";
@@ -517,6 +520,7 @@
 "Interactions" = "互動";
 "Invalid: %@" = "無效：%@";
 "Invoice" = "發票";
+"Keep Previous, Next, and the other reading buttons visible while scrolling." = "捲動時，持續顯示「上一頁」、「下一頁」及其他閱讀按鈕。";
 "Keep fades, without movement." = "保留淡入淡出，取消移動效果。";
 "Keep filters running" = "繼續執行篩選器";
 "Keeps the dark icon no matter how your device is set." = "無論裝置如何設定，都會維持深色圖示。";
@@ -545,7 +549,6 @@
 "List style" = "清單樣式";
 "Listen" = "聆聽";
 "Listen Settings" = "聆聽設定";
-"Listen to 1 hour of stories read aloud a week" = "每週聆聽朗讀文章最多 1 小時";
 "Listen to 10 hours of stories read aloud a week" = "每週聆聽朗讀文章最多 10 小時";
 "Listen to story" = "聆聽文章";
 "Listening isn't available right now." = "目前無法使用聆聽功能。";
@@ -991,6 +994,7 @@
 "Show feed list" = "顯示訂閱來源清單";
 "Show feeds after being read" = "閱讀後仍顯示訂閱來源";
 "Show hidden stories" = "顯示已隱藏的文章";
+"Show new stories as they arrive" = "新文章到達時立即顯示";
 "Show original story" = "顯示原始文章";
 "Show original text" = "顯示原文";
 "Show public comments" = "顯示公開留言";
@@ -999,6 +1003,7 @@
 "Show unread count" = "顯示未讀數量";
 "Show with feed icons" = "顯示訂閱來源圖示";
 "Show without icons" = "不顯示圖示";
+"Shows an \"N new stories\" pill when stories arrive in the open feed or folder." = "開啟的訂閱來源或資料夾有新文章時，顯示「N 篇新文章」提示標籤。";
 "Shows the music settings" = "顯示音樂設定";
 "Sidebar" = "側邊欄";
 "Sign Up" = "註冊";
@@ -1125,7 +1130,6 @@
 "Text from yesterday" = "昨天的文字";
 "Text view" = "文字檢視";
 "Text view conveniently extracts the story" = "文字檢視會方便地擷取文章內容";
-"That was a 30 second preview. Premium Archive unlocks full stories." = "這是 30 秒預覽。Premium Archive 可解鎖完整文章。";
 "The audio couldn't be loaded. Try again in a moment." = "無法載入音訊。請稍後再試。";
 "The full Text view is a <a href=\"http://ios.newsblur.com/premium\">premium feature</a>" = "完整文字檢視是 <a href=\"http://ios.newsblur.com/premium\">進階功能</a>";
 "The iOS simulator could not change the Home Screen icon. Try this on a device." = "iOS 模擬器無法更改主畫面圖示。請改在裝置上試試。";
