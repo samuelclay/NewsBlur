@@ -106,6 +106,21 @@ Decided on 2026-11-26:
 - [x] The owner cannot delete their account while the team has other members (2026-11-28)
 - [x] A team story that is marked unread again still lists who read it, as a history of who has seen it. A story also keeps when anyone last read it, so undoing a mark as read never unmarks one read again since (2026-11-29)
 - [x] On the web a private site or folder moves to the team from its menu, which opens the Move to team sheet. The team's band takes no drops and team rows do not drag in the first version (2026-11-29)
+- [x] Sort by relevance is a third story order beside newest and oldest, for Premium Archive, Premium Pro, Premium Team and Premium Team Enterprise. It sorts a reader's own sites and folders into five groups, Highly relevant, Likely relevant, Neutral, Less relevant and Not at all relevant (+2 to -2), shown as collapsible groups in the story titles list, newest first inside each (2026-11-29)
+- [x] Relevance learns from what a reader already does: training, saves and shares, the stories they open and how long they read, and "More like this" and "Less like this" on any story (2026-11-29)
+- [x] On a team folder the ranking is the team's, taught by any teammate, and a person's private folders rank by their own taste. Any teammate can edit what the team's relevance has learned and clear any press, and each press shows who made it (2026-11-29)
+- [x] Relevance is offered wherever newest and oldest are: every site, every folder and All Site Stories (2026-11-29)
+- [x] In relevance order nothing is hidden by training: a story training hides sits in Not at all relevant, where "More like this" can rescue it (2026-11-29)
+- [x] All five groups are open when a list opens in relevance order. What a reader collapses is remembered per folder (2026-11-29)
+- [x] Not at all relevant starts open like the other groups. Group headers show four small bars filled by rank, in one neutral color. "More like this" and "Less like this" are two arrow buttons at the end of a row's date line, beside Train, Save and Share in the open story, and in the story menu. After a press, similar unread stories below the reader move to their new group at once, with Undo (2026-11-29, from the prototype)
+- [x] An account without the plan sees Relevance in the order control with a plan mark. Choosing it explains the feature in a sentence and offers Premium Archive, and nothing is ranked for that account (2026-11-29)
+- [x] Relevance's AI matching uses a plan's included AI credits only, rests at 80% used so AI filters keep the rest, and never adds to a usage bill. Ranking carries on without it (2026-11-29)
+- [x] The order of a team folder is the team's, like its other view settings: one teammate choosing Relevance chooses it for all. Which groups a person has collapsed stays their own (2026-11-29)
+- [x] Reading on team sites teaches the team's ranking, with no personal switch to turn that off. A teammate can see and remove anything they taught, and nobody else sees their reading, only team totals (2026-11-29)
+- [x] A story that matches liked training on a title, author, tag, text or a Focus AI filter is always Highly relevant. Liking a whole site only nudges its stories up (2026-11-29)
+- [x] The team's web screens are built before relevance in the one build queue (2026-11-29)
+- [x] In relevance order the intelligence slider never fades a row. Each group header can mark its group as read. Relevance can be the default order in Preferences. In a list that mixes private and team sites, team stories carry the small team mark (2026-11-29, from the prototype)
+- [x] Relevance is built on the AI credits work once that is on main. The ranking that needs no AI call is built first. The personalized Discovery work stays parked, and its vote store and interest learning are rebuilt for relevance (2026-11-29)
 
 Still open. Each has a recommendation further down under "Open decisions":
 
@@ -572,6 +587,34 @@ Where an idea comes from a competitor, the competitor is named.
 
 - [ ] A team license for self hosted NewsBlur with the team features unlocked
 
+### 22. Sort by relevance (Premium Archive, Premium Pro and both team plans)
+
+- [ ] Relevance as a third order beside Newest and Oldest on every site, folder and All Site Stories, saved per site and folder like the order is today
+- [ ] Five collapsible groups in the story titles list, each with its count, newest first inside, all open at first, collapse remembered per folder
+- [ ] "More like this" and "Less like this" on a story row, in the open story and in the story menu: one press, a second press on the other switches, a press on the same clears, with Undo
+- [ ] After a press, similar unread stories below the reader move to their new group at once
+- [ ] Stories that training hides show in Not at all relevant, with how many the header includes
+- [ ] "Why it's here" on any story: the training, the similar stories, the interest or the site habit that placed it
+- [ ] "What relevance has learned": interests a reader can edit, pause, remove or add in their own words, every More and Less press, what they taught by reading, saving and sharing with each removable, the sites that rank up or down, and Reset
+- [ ] On a team folder the ranking is the team's: one score per story for the whole team, on the owner's account, apart from the owner's own taste
+- [ ] A list that mixes private and team sites ranks each story by the taste that serves its site
+- [ ] A teammate sees their own contributions and can remove any. Presses show who made them. Reading is shown to others only as team totals
+- [ ] Mark read on scroll never marks a collapsed group
+- [ ] "Mark as read" on a group header, for that group's unread stories in the open list
+- [ ] Relevance as the default story order in Preferences
+- [ ] An account without the plan sees the choice with a plan mark, an explanation and the offer of Premium Archive, and costs the server nothing
+- [ ] AI matching on the stories the local score cannot place, from the plan's included AI credits, resting at 80% used
+- [ ] The same order, groups, More and Less, Why and learned screen on iOS, macOS and Android
+
+**Screenshots**
+
+- [ ] A folder in relevance order with all five groups
+- [ ] More like this pressed, with stories moving and Undo
+- [ ] Why it's here
+- [ ] What relevance has learned
+- [ ] A team folder in relevance order
+- [ ] The order control for an account without the plan
+
 ## The feature page
 
 A page for Premium Team that the welcome page (`templates/reader/welcome.xhtml`) links to and previews.
@@ -1008,6 +1051,26 @@ Core:
   - [ ] p. The read mode cards and receipt counts on the web
   - [ ] q. iOS and macOS for all of the above
   - [ ] r. Android for all of the above
+- [ ] Sort by relevance, on the server and the web first, in these parts (the AI matching parts after the AI credits work is on main and merged in; team relevance after parts i and j):
+  - [ ] S1. `apps/relevance`: profiles, presses and signals, and the gate that costs other accounts nothing
+  - [ ] S2. More and Less: the endpoint, the history, each story's press in story payloads
+  - [ ] S3. Learning from reading, saves and shares, and each person's removable contributions
+  - [ ] S4. The profile builder: examples, similarity on the stored story embeddings, site habits
+  - [ ] S5. The scorer and its cache: floors from presses and training, the five cuts, reasons
+  - [ ] S6. Scoring new stories as they are fetched, for accounts that use relevance
+  - [ ] S7. The relevance river: tiers, stable paging by cursor, hidden stories in the bottom group, counts
+  - [ ] S8. A press moving similar stories below the reader, with Undo
+  - [ ] S9. Interests learned from presses, editable
+  - [ ] S10. AI matching on the band the local score cannot place, with credits
+  - [ ] S11. Why, the learned screen's data, edit and reset
+  - [ ] S12. Rescoring when training changes, and measuring before launch
+  - [ ] W1. The order control and the screen for accounts without the plan
+  - [ ] W2. Group headers, collapse, paging, mark read on scroll, first run states
+  - [ ] W3. More and Less on rows, in the open story and in the menu, with Undo and moving rows
+  - [ ] W4. Why and "What relevance has learned"
+  - [ ] T. Team relevance: the team's profile on the owner's account, mixed lists, who taught what, transfer
+  - [ ] I1 to I3. iOS and macOS
+  - [ ] A1 to A3. Android
 - [ ] 10. Web Push and the other notification groundwork
 - [ ] 11. Team notification rules, the checkup grid, test notifications (web, iOS, Android)
 - [ ] 12. Slack, Microsoft Teams and webhook channels
@@ -1165,6 +1228,27 @@ Written before any code. Each one is a test.
 - [ ] An unverified domain is used to claim accounts
 - [ ] Require SSO locks out the owner when the identity provider is misconfigured
 - [ ] An account that existed before joining is locked when its teammate is deprovisioned
+
+**Sort by relevance**
+
+- [ ] A free or Premium account runs one more query or Redis command on the river, a single site, unread hashes, mark read or saving training
+- [ ] An Archive or Pro account that never chose relevance pays more than one lookup on a read
+- [ ] `order=relevance` from an account without the plan returns anything but the Newest first list, or ranks anything
+- [ ] A story arriving above the reader shifts or repeats the next page
+- [ ] A collapsed group is marked read by scrolling past it or by reaching the end of the list
+- [ ] A story training hides is dropped from a relevance list, or a press on it cannot bring it up
+- [ ] A press is lost, counted twice, or cannot be undone exactly
+- [ ] A skipped story counts against stories like it
+- [ ] A teammate's private reading reaches the team's ranking, or team reading reaches their own
+- [ ] The owner's own taste or global training ranks team sites
+- [ ] A team site is scored once per teammate instead of once
+- [ ] A teammate sees another's reading, or a press on a folder they cannot see is accepted
+- [ ] A removed contribution comes back on the next refresh
+- [ ] The embedding or search store being down fails a fetch, a press or opening a list
+- [ ] AI matching runs with no credits left, past 80% used, on a site nobody opened in relevance order, or adds to a usage bill
+- [ ] An AI failure caches a wrong answer or loses the local score
+- [ ] Android reads a saved order it does not know and crashes
+- [ ] An account that loses the plan with relevance saved is left with an empty or broken list
 
 ## Open decisions
 
