@@ -59,6 +59,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         this.briefing_section_feeds = new NEWSBLUR.Collections.BriefingSectionFeeds();
         this.searches_feeds = new NEWSBLUR.Collections.SearchesFeeds();
         this.queued_read_stories = {};
+        this.pending_unread_requests = {};
         this.queued_realtime_stories = [];
         this.classifiers = {};
         this.friends = {};
@@ -278,6 +279,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         var self = this;
 
         if (!story.get('read_status')) {
+            delete this.pending_unread_requests[story.get('story_hash')];
             story.set('read_status', 1);
             // assetmodel.js: Keep briefing_data in sync so re-renders preserve read status
             this.stories.sync_briefing_read_status(story.get('story_hash'), 1);
@@ -411,17 +413,24 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
     },
 
     mark_story_as_unread: function (story_id, feed_id, callback, error_callback) {
-        var self = this;
-        var read = true;
         var story = this.get_story(story_id);
+        var story_hash = story.get('story_hash');
         story.set('read_status', 0);
 
         if (NEWSBLUR.Globals.is_authenticated) {
+            // assetmodel.js: A later read or unread action supersedes this request, even across a story list reset.
+            var pending = this.pending_unread_requests;
+            function finish(error) {
+                if (pending[story_hash] !== finish) return;
+                delete pending[story_hash];
+                if (error && error_callback) error_callback.apply(null, arguments);
+            }
+            pending[story_hash] = finish;
             this.make_request('/reader/mark_story_hash_as_unread', {
-                story_hash: story.get('story_hash'),
+                story_hash: story_hash,
                 story_id: story_id,
                 feed_id: feed_id
-            }, null, error_callback, {});
+            }, function () { finish(); }, finish, {});
         }
 
         $.isFunction(callback) && callback();

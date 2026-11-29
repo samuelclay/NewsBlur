@@ -552,7 +552,10 @@ NEWSBLUR.Collections.Stories = Backbone.Collection.extend({
             if (feed) feed.force_update_counts();
         }, this), _.bind(function (data) {
             this.sync_briefing_read_status(story_hash, 1);
-            story.set('read_status', 1, { 'error_marking_unread': true, 'message': data.message });
+            var error = { error_marking_unread: true, message: data.message };
+            story.set('read_status', 1, error);
+            var displayed_story = this.get_by_story_hash(story_hash);
+            if (displayed_story && displayed_story !== story) displayed_story.set('read_status', 1, error);
             this.update_read_count(story, { unread: false });
             if (feed) feed.force_update_counts();
         }, this));
