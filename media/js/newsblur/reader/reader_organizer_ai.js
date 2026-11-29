@@ -1404,15 +1404,19 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                         }),
                         $.make('span', gettext('Dead sites that stopped publishing or keep failing'))
                     ]),
-                    $.make('label', { className: 'NB-organizer-ai-check' }, [
-                        $.make('input', {
-                            type: 'checkbox',
-                            className: 'NB-organizer-ai-find-sites',
-                            checked: this.form.find_sites ? 'checked' : null
-                        }),
-                        $.make('span', { id: 'NB-organizer-ai-find-sites-label' }, gettext('Suggest new sites'))
-                    ]),
-                    this.$site_amount = this.make_site_amount()
+                    // The amount switch sits in the checkbox's text column (reader.css
+                    // .NB-organizer-ai-check-option), whatever width the browser draws the checkbox.
+                    $.make('div', { className: 'NB-organizer-ai-check-option' }, [
+                        $.make('label', { className: 'NB-organizer-ai-check' }, [
+                            $.make('input', {
+                                type: 'checkbox',
+                                className: 'NB-organizer-ai-find-sites',
+                                checked: this.form.find_sites ? 'checked' : null
+                            }),
+                            $.make('span', { id: 'NB-organizer-ai-find-sites-label' }, gettext('Suggest new sites'))
+                        ]),
+                        this.$site_amount = this.make_site_amount()
+                    ])
                 ]),
                 $.make('label', { className: 'NB-organizer-sidebar-title', 'for': 'NB-organizer-ai-instructions' }, gettext('Anything the AI should know')),
                 $.make('div', { className: 'NB-organizer-sidebar-container' }, [
@@ -1434,8 +1438,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
 
     // How many new sites to suggest for each folder, under its checkbox while that is checked: one
     // segment for each amount showing only its name. How many sites a folder gets ("3 per folder" for
-    // Some) is the segment's tooltip, and is in its name for a screen reader as text kept off screen
-    // (reader.css .NB-organizer-ai-site-amount-count).
+    // Some) is the segment's title: a tooltip, and the description a screen reader reads once after
+    // the name.
     make_site_amount: function () {
         var labels = {
             few: pgettext('how many new sites to suggest for each folder: the fewest', 'A few'),
@@ -1455,10 +1459,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 'data-value': amount,
                 'aria-pressed': 'false',
                 title: per_folder
-            }, [
-                $.make('span', { className: 'NB-organizer-ai-site-amount-name' }, labels[amount]),
-                $.make('span', { className: 'NB-organizer-ai-site-amount-count' }, per_folder)
-            ]);
+            }, labels[amount]);
         }));
         var $amount = $.make('div', { className: 'NB-organizer-ai-site-amount-box' }, [$switch]);
         this.fill_site_amount($amount);
