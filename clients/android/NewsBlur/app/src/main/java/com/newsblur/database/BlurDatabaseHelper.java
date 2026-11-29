@@ -1308,6 +1308,42 @@ public class BlurDatabaseHelper {
         return readStoryString(q, hash);
     }
 
+    /**
+     * Whether the reader's Hide Text patterns removed text from the cached Text view of [hash],
+     * for ReadingItemFragment.kt's "Show hidden text" link.
+     */
+    public boolean getStoryTextHasHiddenText(@Nullable String hash) {
+        String q = "SELECT " + DatabaseConstants.STORY_TEXT_HAS_HIDDEN_TEXT +
+                " FROM " + DatabaseConstants.STORY_TEXT_TABLE +
+                " WHERE " + DatabaseConstants.STORY_TEXT_STORY_HASH + " = ?" +
+                " LIMIT 1";
+        return "1".equals(readStoryString(q, hash));
+    }
+
+    /**
+     * Forgets the cached Text view of these stories, which ReadingItemViewModel.kt fetches again.
+     * ReadingAction.kt calls it after a Hide Text pattern changed what the server removes.
+     */
+    public void clearStoryText(@NonNull Collection<String> hashes) {
+        synchronized (RW_MUTEX) {
+            for (String hash : hashes) {
+                dbRW.delete(DatabaseConstants.STORY_TEXT_TABLE, DatabaseConstants.STORY_TEXT_STORY_HASH + " = ?", new String[]{hash});
+            }
+        }
+    }
+
+    /** The stories of the open list, in no particular order, for ReadingAction.kt's Hide Text refresh. */
+    @NonNull
+    public List<String> getReadingSessionStoryHashes() {
+        List<String> hashes = new ArrayList<>();
+        try (Cursor c = dbRO.query(DatabaseConstants.READING_SESSION_TABLE,
+                new String[]{DatabaseConstants.READING_SESSION_STORY_HASH},
+                null, null, null, null, null)) {
+            while (c.moveToNext()) hashes.add(c.getString(0));
+        }
+        return hashes;
+    }
+
     @Nullable
     private String readStoryString(String query, @Nullable String hash) {
         if (hash == null) return null;
@@ -1365,10 +1401,11 @@ public class BlurDatabaseHelper {
         }
     }
 
-    public void putStoryText(@Nullable String hash, @NonNull String text) {
+    public void putStoryText(@Nullable String hash, @NonNull String text, boolean hasHiddenText) {
         ContentValues values = new ContentValues();
         values.put(DatabaseConstants.STORY_TEXT_STORY_HASH, hash);
         values.put(DatabaseConstants.STORY_TEXT_STORY_TEXT, text);
+        values.put(DatabaseConstants.STORY_TEXT_HAS_HIDDEN_TEXT, hasHiddenText);
         synchronized (RW_MUTEX) {
             dbRW.insertOrThrow(DatabaseConstants.STORY_TEXT_TABLE, null, values);
         }

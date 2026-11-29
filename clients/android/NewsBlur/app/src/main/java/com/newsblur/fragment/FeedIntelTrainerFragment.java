@@ -17,6 +17,7 @@ import com.newsblur.domain.Feed;
 import com.newsblur.di.IconLoader;
 import com.newsblur.di.ThumbnailLoader;
 import com.newsblur.network.ClassifierApi;
+import com.newsblur.network.StoryApi;
 import com.newsblur.util.ImageLoader;
 import com.newsblur.preference.PrefsRepo;
 import com.newsblur.util.PrefConstants;
@@ -46,6 +47,9 @@ public class FeedIntelTrainerFragment extends BottomSheetDialogFragment {
 
     @Inject
     ClassifierApi classifierApi;
+
+    @Inject
+    StoryApi storyApi;
 
     @Inject
     @ThumbnailLoader
@@ -102,7 +106,7 @@ public class FeedIntelTrainerFragment extends BottomSheetDialogFragment {
         IntelTrainerSections.styleSheet(binding, theme, false);
 
         sections = new IntelTrainerSections(this, binding.trainerSections, classifier, null, feed.feedId, theme,
-                prefsRepo, dbHelper, classifierApi, thumbnailLoader, iconLoader);
+                prefsRepo, dbHelper, classifierApi, storyApi, thumbnailLoader, iconLoader);
         sections.bind();
 
         binding.cancelButton.setOnClickListener(v -> dismiss());
@@ -111,7 +115,7 @@ public class FeedIntelTrainerFragment extends BottomSheetDialogFragment {
 
     private void saveAndDismiss() {
         sections.commit();
-        feedUtils.updateClassifier(feed.feedId, classifier, fs, requireContext());
+        feedUtils.updateClassifier(feed.feedId, classifier, fs, null, requireContext());
         dismiss();
     }
 

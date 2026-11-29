@@ -14,6 +14,10 @@ object NbSyncManager {
     const val UPDATE_TEXT = 1 shl 6
     const val UPDATE_REBUILD = 1 shl 7
 
+    // NbSyncManager.kt: the stored bodies of loaded stories changed, so a reader showing one reads
+    // it again (ReadingItemFragment.kt), as after a Hide Text pattern changed (util/ReadingAction.kt).
+    const val UPDATE_STORY_CONTENT = 1 shl 8
+
     private val _state =
         MutableSharedFlow<NBSync>(
             replay = 0,

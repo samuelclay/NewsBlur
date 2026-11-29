@@ -188,6 +188,8 @@ public class APIConstants {
     public static final String PARAMETER_ORDER_ID = "order_id";
     public static final String PARAMETER_PRODUCT_ID = "product_id";
     public static final String PARAMETER_SHOW_CHANGES = "show_changes";
+    // Brings back text the reader's Hide Text patterns removed, marked as <del class="NB-hidden-text">.
+    public static final String PARAMETER_SHOW_HIDDEN_TEXT = "show_hidden_text";
     public static final String PARAMETER_FEED_IDS = "feed_ids";
     public static final String PARAMETER_QUESTION_ID = "question_id";
     public static final String PARAMETER_CUSTOM_QUESTION = "custom_question";

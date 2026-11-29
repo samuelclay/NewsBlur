@@ -185,3 +185,11 @@ iframe:not([width]) {
 iframe:not([height]) {
     height: auto;
 }
+
+/* reading.css: text the reader's Hide Text patterns removed, shown again by "Show hidden text"
+   (ReadingItemFragment.kt). It keeps each theme's pink del background, from light_reading.css,
+   sepia_reading.css, dark_reading.css and black_reading.css, without the strikethrough, since
+   it's revealed to be read. */
+del.NB-hidden-text {
+    text-decoration: none;
+}
