@@ -1265,7 +1265,7 @@ import XCTest
         fixture.app.testFeed = RetapPaintedStoryFeed()
         let page = StoryDetailViewController()
         page.appDelegate = fixture.app
-        page.webView = WKWebView()
+        page.loadViewIfNeeded()
         page.activeStory = retained.mutableCopy() as? NSMutableDictionary
         page.activeStoryId = "item-0"
         fixture.pages.currentPage = page
