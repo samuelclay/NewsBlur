@@ -964,8 +964,11 @@ var classifier_prototype = {
     // within, the same way as _text_lines in apps/analyzer/hidden_text.py: each block
     // element, and each run of text between <br>s, is its own line. DOMParser keeps the
     // story inert, so nothing in it loads or runs.
+    // The server already removed saved patterns' text from story_content, so the trainer
+    // matches against the revealed copy (story_content_with_hidden_text) once it's fetched
+    // by handle_hidden_text_input.
     hidden_text_lines: function (story) {
-        var html = (story && story.get('story_content')) || '';
+        var html = (story && (story.get('story_content_with_hidden_text') || story.get('story_content'))) || '';
         var original_text = story && story.get('original_text');
         var lines = [];
         _.each(_.compact([html, original_text]), function (fragment) {
@@ -3708,6 +3711,25 @@ var classifier_prototype = {
         this.update_hidden_text_classifier = update_hidden_text_classifier;
         $input.on('input keyup', update_hidden_text_classifier);
 
+        // Saved patterns already removed their text from this story, so fetch the copy with
+        // that text marked and rebuild the section against it, keeping what's been typed.
+        if (this.story && this.story.get('has_hidden_text') && !this.story.get('story_content_with_hidden_text')) {
+            var story = this.story;
+            NEWSBLUR.assets.fetch_story_changes(story.get('story_hash'), false, function (data) {
+                if (!data || !data.story || self.story !== story) return;
+                story.set('story_content_with_hidden_text', data.story.story_content, { silent: true });
+                var typed = $input.val();
+                var was_regex = $section.hasClass('NB-classifier-section-regex-active');
+                var $rebuilt = self.make_hidden_text_section(story);
+                $section.replaceWith($rebuilt);
+                self.handle_hidden_text_input();
+                if (was_regex) $rebuilt.find('.NB-match-type-regex').trigger('click');
+                if (typed) $rebuilt.find('.NB-classifier-hidden_text-input').val(typed).trigger('input');
+            }, function () {
+                console.log(['Failed to fetch hidden text for the trainer']);
+            }, true);
+        }
+
         $classifier.bind('click', function (e) {
             if (!$.trim($input.val())) {
                 e.preventDefault();
@@ -5750,6 +5772,7 @@ var classifier_prototype = {
             url: 0,
             prompt: 0,
             image_prompt: 0,
+            hidden_text: 0,
             scope_all: 0,
             scope_feed: 0,
             scope_folder: 0,
@@ -5763,9 +5786,10 @@ var classifier_prototype = {
         var countItems = function (items, type, feed_id) {
             _.each(items || [], function (item) {
                 // Hide is the super dislike (score <= -2) and gets its own bucket, so
-                // Likes + Dislikes + Hide add up to All in the sentiment filter
-                var is_like = item.score > 0;
-                var is_hide = item.score <= -2;
+                // Likes + Dislikes + Hide add up to All in the sentiment filter. Hide Text
+                // patterns hide text rather than score, so they count as Hide too.
+                var is_hide = item.score <= -2 || type === 'hidden_text';
+                var is_like = item.score > 0 && !is_hide;
                 var is_dislike = item.score < 0 && !is_hide;
                 var sentiment = is_like ? 'like' : (is_hide ? 'hide' : (is_dislike ? 'dislike' : 'neutral'));
                 var item_scope = item.scope || 'feed';
@@ -5795,7 +5819,7 @@ var classifier_prototype = {
                     if (type === 'title') value = item.title || '';
                     else if (type === 'author') value = item.author || '';
                     else if (type === 'tag') value = item.tag || '';
-                    else if (type === 'text') value = item.text || '';
+                    else if (type === 'text' || type === 'hidden_text') value = item.text || '';
                     else if (type === 'feed') value = item.feed_title || '';
                     else if (type === 'url') value = item.url || '';
                     else if (type === 'prompt' || type === 'image_prompt') value = item.prompt || '';
@@ -5827,6 +5851,7 @@ var classifier_prototype = {
             countItems(scoped.tags, 'tag', 0);
             countItems(scoped.texts, 'text', 0);
             countItems(scoped.urls, 'url', 0);
+            countItems(scoped.hidden_texts, 'hidden_text', 0);
         }
 
         // Count per-feed classifiers
@@ -5842,6 +5867,7 @@ var classifier_prototype = {
                     countItems(classifiers.urls, 'url', feed.feed_id);
                     countItems(classifiers.prompts, 'prompt', feed.feed_id);
                     countItems(classifiers.image_prompts, 'image_prompt', feed.feed_id);
+                    countItems(classifiers.hidden_texts, 'hidden_text', feed.feed_id);
                 }
             });
         });
@@ -5901,6 +5927,7 @@ var classifier_prototype = {
             type_url: type_counts.url,
             type_prompt: type_counts.prompt,
             type_image_prompt: type_counts.image_prompt,
+            type_hidden_text: type_counts.hidden_text,
             // Scope control counts (filtered by sentiment + type)
             scope_all: scope_counts.scope_all,
             scope_feed: scope_counts.scope_feed,
@@ -6183,6 +6210,13 @@ var classifier_prototype = {
                     }, [
                         $.make('span', { className: 'NB-type-label' }, gettext('Image Filter')),
                         $.make('span', { className: 'NB-type-count' }, counts.type_image_prompt)
+                    ]),
+                    $.make('li', {
+                        className: 'NB-manage-filter-type-hidden_text' + (this.manage_filter_types === 'hidden_text' ? ' NB-active' : '') + (counts.type_hidden_text === 0 ? ' NB-zero-count' : ''),
+                        'data-type': 'hidden_text'
+                    }, [
+                        $.make('span', { className: 'NB-type-label' }, gettext('Hide Text')),
+                        $.make('span', { className: 'NB-type-count' }, counts.type_hidden_text)
                     ])
                 ])
             ])
@@ -6226,8 +6260,9 @@ var classifier_prototype = {
             var feed_id = $item.data('feed-id');
             var item_scope = $item.data('scope') || 'feed';
             var value = String($item.data('value') || '').toLowerCase();
-            // Mirrors count_classifiers: hide is score <= -2, dislike is -1, like is positive
-            var sentiment = score > 0 ? 'like' : (score <= -2 ? 'hide' : 'dislike');
+            // Mirrors count_classifiers: hide is score <= -2 or a Hide Text pattern,
+            // dislike is -1, like is positive
+            var sentiment = type === 'hidden_text' || score <= -2 ? 'hide' : (score > 0 ? 'like' : 'dislike');
 
             var type_match = self.manage_filter_types === 'all' || self.manage_filter_types === type;
             var sentiment_match = self.manage_filter_sentiment === 'all' || self.manage_filter_sentiment === sentiment;
