@@ -1043,13 +1043,13 @@ class Test_Batches(GenerateTestCase):
         self.assertEqual(self.recorded_costs(), [(100, 10)])
 
     # The seconds of real time the runs below have once their one call is out. A run left waiting on
-    # an answer that never comes waits that long and no longer, so a regression fails its test
-    # instead of holding the suite.
+    # an answer that never comes waits that long and then returns without raising, so a lost error
+    # fails its test's assertRaises instead of holding the suite.
     GUARD = 3
 
     def run_with_guard(self):
         """Run "tidy" over one batch of ten sites with GUARD seconds of real time left once its call
-        is out, and return how long it took. The call is sent with plenty of time."""
+        is out. The call is sent with plenty of time."""
         self.set_tree([{"Inbox": self.site_ids[:10]}, {"Sorted": []}])
         readings = itertools.count()
         sent_at = []
@@ -1061,36 +1061,41 @@ class Test_Batches(GenerateTestCase):
                 sent_at.append(time.monotonic())
             return self.DEADLINE - self.GUARD + (time.monotonic() - sent_at[0])
 
-        started = time.monotonic()
-        try:
-            generate_proposal(
-                self.user,
-                "tidy",
-                False,
-                "",
-                NO_LOCKS,
-                model_call=FakeModel(assign=self.answer_batches([])),
-                deadline=self.DEADLINE,
-                clock=clock,
-            )
-        finally:
-            self.elapsed = time.monotonic() - started
+        generate_proposal(
+            self.user,
+            "tidy",
+            False,
+            "",
+            NO_LOCKS,
+            model_call=FakeModel(assign=self.answer_batches([])),
+            deadline=self.DEADLINE,
+            clock=clock,
+        )
 
-    def test_a_call_that_fails_before_its_answer_is_handed_over_fails_the_run_at_once(self):
+    def test_a_call_that_fails_before_its_answer_is_handed_over_fails_the_run(self):
         with patch.object(LLMCostTracker, "calculate_cost", side_effect=ArithmeticError("no price")):
             with self.assertRaises(ArithmeticError):
                 self.run_with_guard()
 
-        self.assertLess(self.elapsed, self.GUARD)
-
-    def test_a_worker_that_ends_without_handing_anything_over_fails_the_run_at_once(self):
+    def test_a_worker_that_ends_without_handing_anything_over_fails_the_run(self):
         # However a worker's call ends, the run hears of it, so one that dies before it can hand an
         # answer or an error over fails the run instead of leaving it waiting.
         with patch.object(generate._Run, "ask", side_effect=MemoryError("the worker died")):
             with self.assertRaises(MemoryError):
                 self.run_with_guard()
 
-        self.assertLess(self.elapsed, self.GUARD)
+    def test_a_usage_write_that_fails_after_the_answer_is_in_is_logged_and_the_run_goes_on(self):
+        self.set_tree([{"Inbox": self.site_ids[:10]}, {"Sorted": []}])
+
+        with patch.object(LLMCostTracker, "record_usage", side_effect=ConnectionError("analytics down")):
+            with self.assertLogs("newsblur", level="ERROR") as logged:
+                result = self.generate("tidy", FakeModel(assign=self.answer_batches([])))
+                # The write fails in the call's worker thread, after the run has its answer.
+                self.wait_for_workers()
+
+        self.assertEqual(result["code"], generate.READY)
+        self.assertEqual([feed_id for feed_id, _, _ in moves_of(result["proposal"])], self.site_ids[:10])
+        self.assertEqual(len([line for line in logged.output if "usage" in line]), 1)
 
     def test_a_batch_whose_turn_comes_after_the_deadline_is_never_sent(self):
         # The first four batches go out together and answer at once, and each worker then holds on

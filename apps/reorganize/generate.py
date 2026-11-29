@@ -575,7 +575,9 @@ class _Run:
             messages.put((ANSWERED, index, None, error))
             return
         messages.put((ANSWERED, index, result, None))
-        if input_tokens or output_tokens:
+        if not (input_tokens or output_tokens):
+            return
+        try:
             # utils/llm_costs.py writes this feature's usage to Redis and MongoDB only, with no Django
             # ORM query, so a worker thread can record it.
             LLMCostTracker.record_usage(
@@ -587,6 +589,14 @@ class _Run:
                 user_id=self.user.pk,
                 request_id=self.run_id,
                 metadata={"step": step, "effort": effort, "stop_reason": result.get("stop_reason")},
+            )
+        # The answer is in, so the run goes on, and what goes missing is the run's cost record for this
+        # call. The failure is logged here, where it happens: call_all() may have taken its last answer
+        # and stopped reading `messages` before this worker ends.
+        except Exception as error:
+            logging.error(
+                " ---> ~FRReorganize could not record a model call's usage, so its cost record is missing: %s"
+                % type(error).__name__
             )
 
     def call_all(self, requests, step):
