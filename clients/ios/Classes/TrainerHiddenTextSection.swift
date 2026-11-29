@@ -18,6 +18,7 @@ struct TrainerHiddenTextSection: View {
     /// The story being trained, or nil in the site trainer, which has no story to preview against.
     let story: Story?
     let isPremiumArchive: Bool
+    let isPremiumPro: Bool
     let cache: StoryCache
     let fontBuilder: (String, CGFloat) -> Font
     let isFolderAvailable: Bool
@@ -46,9 +47,21 @@ struct TrainerHiddenTextSection: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 8)
 
+            matchTypeToggle
+
             inputRow
 
             status
+
+            if isRegex && !isPremiumPro && !trimmedPattern.isEmpty {
+                // apps/analyzer/hidden_text.py HiddenTextFilters saves regex patterns for anyone but only applies them
+                // for Premium Pro, so the preview above says what would go, not what will.
+                Text(NBLocalization.text("Regex patterns only apply with Premium Pro"))
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundColor(Color.themed([0xB45309, 0xA0522D, 0xF2B45A, 0xF2B45A]))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("trainer-hidden-text-pro-note")
+            }
 
             if let result = preview, !result.matches.isEmpty {
                 VStack(alignment: .leading, spacing: 3) {
@@ -169,8 +182,6 @@ struct TrainerHiddenTextSection: View {
                 }
                 .buttonStyle(BorderlessButtonStyle())
             }
-
-            matchTypeToggle
         }
     }
 
@@ -179,7 +190,7 @@ struct TrainerHiddenTextSection: View {
                 : NBLocalization.text("e.g., The post * appeared first on *")
     }
 
-    /// Text or Regex, like the web's toggle beside the input.
+    /// Text or Regex, above the input like the other sections' toggles in TrainerRegexInput.swift.
     var matchTypeToggle: some View {
         HStack(spacing: 0) {
             matchTypeButton(NBLocalization.text("Text"), selected: !isRegex) { isRegex = false }
@@ -195,7 +206,7 @@ struct TrainerHiddenTextSection: View {
         Button(action: action) {
             Text(title)
                 .font(fontBuilder("WhitneySSm-Medium", 11))
-                .padding(.horizontal, 10)
+                .padding(.horizontal, 12)
                 .padding(.vertical, 5)
                 .background(selected ? Color.themed([0xFFFFFF, 0xFAF5ED, 0x3A3A3C, 0x3A3A3C]) : Color.clear)
                 .foregroundColor(selected ? Color.themed([0x333333, 0x3C3226, 0xE0E0E0, 0xE0E0E0])
@@ -525,6 +536,7 @@ extension TrainerView {
             feed: feed,
             story: interaction.isStoryTrainer ? cache.selected : nil,
             isPremiumArchive: isArchive,
+            isPremiumPro: cache.appDelegate.isPremiumPro,
             cache: cache,
             fontBuilder: font,
             isFolderAvailable: !currentFolderName.isEmpty,
