@@ -5,14 +5,13 @@ ends. Accounts on no team keep the limits they have on their own.
 
 Team sites, the sites in team folders, are held on the team owner's account: each is the owner's UserSubscription,
 with the owner's read state, counts, mute, title and training, and teammates hold nothing for it. A site enters or
-leaves a team folder only through add_team_site and remove_team_site. No folder of the owner's own places a team site
+leaves a team folder only through add_team_site, remove_team_site, move_team_site and the deletion of a folder that
+holds it (apps/team/folder_edits.py delete_team_folder). No folder of the owner's own places a team site
 unless the owner files it there too, so the paths that file, delete or mute the owner's subscriptions ask
 owned_team_site first."""
 
 import datetime
 
-import redis
-from django.conf import settings
 from django.db import transaction
 from django.db.models import Exists, OuterRef
 from django.utils.translation import gettext
@@ -20,9 +19,10 @@ from django.utils.translation import gettext
 from apps.profile.models import Profile
 from apps.reader.folders import tree_feed_ids
 from apps.reader.models import UserSubscription, UserSubscriptionFolders
+from apps.rss_feeds.models import Feed
 from apps.search.models import MUserSearch
 from apps.statistics.rtrending_subscriptions import RTrendingSubscription
-from apps.team.folders import folder_viewers
+from apps.team.folders import folder_viewers, publish_reload, reload_on_commit
 from apps.team.models import (
     Team,
     TeamActivity,
@@ -147,11 +147,11 @@ def personal_site_reason(feed):
     return None
 
 
-def _locked_folder_change(member, team_folder):
+def lock_folder_change(member):
     """Lock the team row, the first lock every team change takes, and read the acting seat again under it, so a
-    seat that ended or a role that changed since the caller looked can't change the team's folders. Returns (team,
-    seat, None), or (None, None, failure reason) when the seat is no longer the owner's or a manager's, the team
-    is not active, or the folder is not one of the team's."""
+    seat that ended or a role that changed since the caller looked can't change the team's folders. Call it inside
+    the change's transaction. Returns (team, seat, None), or (None, None, failure reason) when the seat is no longer
+    the owner's or a manager's, or the team is not active."""
     team = Team.objects.select_for_update().filter(pk=member.team_id).first()
     seat = (
         TeamMember.objects.select_related("user")
@@ -162,7 +162,16 @@ def _locked_folder_change(member, team_folder):
         return None, None, "not_allowed"
     if team.status != Team.STATUS_ACTIVE or not team.owner_id:
         return None, None, "team_inactive"
-    if not TeamFolder.objects.filter(pk=team_folder.pk, team_id=team.pk).exists():
+    return team, seat, None
+
+
+def _locked_folder_change(member, *team_folders):
+    """lock_folder_change, refused with not_found when a folder is not one of the team's."""
+    team, seat, reason = lock_folder_change(member)
+    if reason:
+        return None, None, reason
+    folder_ids = {team_folder.pk for team_folder in team_folders}
+    if TeamFolder.objects.filter(pk__in=folder_ids, team_id=team.pk).count() != len(folder_ids):
         return None, None, "not_found"
     return team, seat, None
 
@@ -251,11 +260,7 @@ def remove_team_site(member, team_folder, feed):
         removed, _ = TeamFeed.objects.filter(team_folder_id=team_folder.pk, feed=feed).delete()
         if not removed:
             return "not_found"
-        ended = False
-        if not TeamFeed.objects.filter(team_id=team.pk, feed=feed).exists():
-            if feed.pk not in _own_folder_feed_ids(team.owner_id):
-                UserSubscription.objects.filter(user_id=team.owner_id, feed=feed).delete()
-                ended = True
+        ended_feed_ids = end_unplaced_sites(team, [feed.pk])
         Team.bump_folders_version(team.pk)
         path, viewers = folder_viewers(team, team_folder.pk)
         TeamActivity.log(
@@ -268,12 +273,67 @@ def remove_team_site(member, team_folder, feed):
             folder_path=path,
         )
         usernames = list(viewers.values())
-        transaction.on_commit(lambda: _site_removed(feed, ended, usernames))
+        transaction.on_commit(lambda: sites_left(ended_feed_ids, usernames))
     return None
 
 
-def _site_removed(feed, subscription_ended, usernames):
-    if subscription_ended:
+def move_team_site(member, from_folder, to_folder, feed):
+    """Move a site from one team folder to another, as the team's owner or a manager. Returns a failure reason, or
+    None once the site is in to_folder and out of from_folder. A site to_folder already holds is just taken out of
+    from_folder. It stays a team site throughout, so the owner's subscription is left as it is. Everyone who saw
+    either folder is told to reload."""
+    with transaction.atomic():
+        team, seat, reason = _locked_folder_change(member, from_folder, to_folder)
+        if reason:
+            return reason
+        team_feed = TeamFeed.objects.filter(team_folder_id=from_folder.pk, feed=feed).first()
+        if not team_feed:
+            return "not_found"
+        if from_folder.pk == to_folder.pk:
+            return None
+        if TeamFeed.objects.filter(team_folder_id=to_folder.pk, feed=feed).exists():
+            team_feed.delete()
+        else:
+            team_feed.team_folder_id = to_folder.pk
+            team_feed.save(update_fields=["team_folder"])
+        Team.bump_folders_version(team.pk)
+        from_path, from_viewers = folder_viewers(team, from_folder.pk)
+        to_path, to_viewers = folder_viewers(team, to_folder.pk)
+        TeamActivity.log(
+            team,
+            seat.user,
+            "site_moved",
+            feed_id=feed.pk,
+            feed_title=feed.feed_title,
+            from_folder_id=from_folder.pk,
+            from_path=from_path,
+            folder_id=to_folder.pk,
+            folder_path=to_path,
+        )
+        reload_on_commit(list(from_viewers.values()) + list(to_viewers.values()))
+    return None
+
+
+def end_unplaced_sites(team, feed_ids):
+    """These sites just left one or more of the team's folders. The owner's subscription to each that is now in none
+    of the team's folders stays as their own site if one of their own folders places it, and ends otherwise: left
+    placed nowhere, cleanup would file it in the owner's top level folder (UserSubscriptionFolders.add_missing_feeds).
+    Call it under the team row lock. Returns the feed ids whose subscription ended, for sites_left."""
+    still_team_sites = set(
+        TeamFeed.objects.filter(team_id=team.pk, feed_id__in=feed_ids).values_list("feed_id", flat=True)
+    )
+    unplaced = set(feed_ids) - still_team_sites
+    if not unplaced:
+        return []
+    ended_feed_ids = sorted(unplaced - _own_folder_feed_ids(team.owner_id))
+    UserSubscription.objects.filter(user_id=team.owner_id, feed_id__in=ended_feed_ids).delete()
+    return ended_feed_ids
+
+
+def sites_left(ended_feed_ids, usernames):
+    """After the commit of a change that took sites out of the team's folders: the sites whose owner subscription
+    ended are recounted, and everyone who saw them is told to reload."""
+    for feed in Feed.objects.filter(pk__in=ended_feed_ids):
         feed.count_subscribers()
     publish_reload(usernames)
 
@@ -283,10 +343,3 @@ def _own_folder_feed_ids(user_id):
         UserSubscriptionFolders.objects.filter(user_id=user_id).values_list("folders", flat=True).first()
     )
     return set(tree_feed_ids(json.decode(folders))) if folders else set()
-
-
-def publish_reload(usernames):
-    """Tell each of these accounts' open clients to load their feed list again, as every client handles."""
-    r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
-    for username in usernames:
-        r.publish(username, "reload:feeds")

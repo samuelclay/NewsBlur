@@ -108,10 +108,67 @@ _.extend(NEWSBLUR.ReaderTeam, {
             return member && member.username;
         };
         var plan = NEWSBLUR.ReaderTeam.plan_name(details.plan);
+        // reader_team.js: a team folder is logged by its titles below the team's top level folder
+        // (apps/team/folder_edits.py), and named here by its own title.
+        var folder_name = function (path) {
+            return path && path.length ? path[path.length - 1] : gettext('the team\'s top level folder');
+        };
+        var parent_path = (details.folder_path || []).slice(0, -1);
+        var site = details.feed_title || gettext('a site');
         var message;
         var values = { actor: actor };
 
         switch (entry.action) {
+            case 'folder_created':
+                message = parent_path.length ?
+                    gettext('%(actor)s made the folder %(folder)s inside %(parent)s') :
+                    gettext('%(actor)s made the folder %(folder)s');
+                values = { actor: actor, folder: folder_name(details.folder_path), parent: folder_name(parent_path) };
+                break;
+            case 'folder_renamed':
+                message = gettext('%(actor)s renamed the folder %(old_folder)s to %(folder)s');
+                values = { actor: actor, old_folder: folder_name(details.old_path), folder: folder_name(details.folder_path) };
+                break;
+            case 'folder_moved':
+                message = parent_path.length ?
+                    gettext('%(actor)s moved the folder %(folder)s into %(parent)s') :
+                    gettext('%(actor)s moved the folder %(folder)s to the team\'s top level folder');
+                values = { actor: actor, folder: folder_name(details.folder_path), parent: folder_name(parent_path) };
+                break;
+            case 'folder_deleted':
+                message = gettext('%(actor)s deleted the folder %(folder)s and everything in it');
+                values = { actor: actor, folder: folder_name(details.folder_path) };
+                break;
+            case 'folder_audience_changed':
+                message = details.audience == 'chosen' ?
+                    gettext('%(actor)s shared %(folder)s with %(usernames)s') :
+                    gettext('%(actor)s shared %(folder)s with the whole team');
+                values = { actor: actor, folder: folder_name(details.folder_path), usernames: (details.usernames || []).join(', ') };
+                break;
+            case 'folder_assignees_changed':
+                message = details.usernames && details.usernames.length ?
+                    gettext('%(actor)s assigned %(usernames)s to %(folder)s') :
+                    gettext('%(actor)s left %(folder)s with nobody assigned');
+                values = { actor: actor, folder: folder_name(details.folder_path), usernames: (details.usernames || []).join(', ') };
+                break;
+            case 'folder_icon_changed':
+                message = details.icon_type == 'none' ?
+                    gettext('%(actor)s took the icon off %(folder)s') :
+                    gettext('%(actor)s changed the icon of %(folder)s');
+                values = { actor: actor, folder: folder_name(details.folder_path) };
+                break;
+            case 'site_added':
+                message = gettext('%(actor)s added %(site)s to %(folder)s');
+                values = { actor: actor, site: site, folder: folder_name(details.folder_path) };
+                break;
+            case 'site_removed':
+                message = gettext('%(actor)s removed %(site)s from %(folder)s');
+                values = { actor: actor, site: site, folder: folder_name(details.folder_path) };
+                break;
+            case 'site_moved':
+                message = gettext('%(actor)s moved %(site)s from %(old_folder)s to %(folder)s');
+                values = { actor: actor, site: site, old_folder: folder_name(details.from_path), folder: folder_name(details.folder_path) };
+                break;
             case 'team_created':
                 message = gettext('%(actor)s started the team as %(name)s, on %(plan)s');
                 values = { actor: actor, name: details.name, plan: plan };
@@ -946,7 +1003,8 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         var date = NEWSBLUR.ReaderTeam.parse_date(entry.date);
         return $.make('div', { className: 'NB-team-activity-entry' }, [
             $.make('div', { className: 'NB-team-activity-text' },
-                this.make_sentence(sentence.message, sentence.values, ['actor', 'username', 'email', 'name', 'old_name'])),
+                this.make_sentence(sentence.message, sentence.values,
+                    ['actor', 'username', 'email', 'name', 'old_name', 'folder', 'old_folder', 'parent', 'site', 'usernames'])),
             $.make('time', { className: 'NB-team-activity-date', datetime: date ? date.toISOString() : '' }).text(this.format_moment(date))
         ]);
     },

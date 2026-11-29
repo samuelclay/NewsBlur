@@ -78,6 +78,9 @@ test('every action the server logs reads as its own sentence with every name fil
     const details = {
         name: 'Desk', old_name: 'Newsroom', email: 'casey@example.com', role: 'manager', user_id: 5, username: 'casey',
         plan: 'team_enterprise', old_plan: 'team', seat_limit: 25, old_seat_limit: 10, seats: 25, via: 'email', replaced: true,
+        // apps/team/folder_edits.py and apps/team/sites.py log a team folder by its titles below the team's top level folder.
+        feed_title: 'Bayport Ledger', folder_path: ['City Hall', 'Budget'], old_path: ['Courts'], from_path: [],
+        audience: 'chosen', user_ids: [1, 5], usernames: ['maya', 'casey'], icon_type: 'emoji',
     };
     const fallback = rules.activity_message({ action: 'not_an_action', actor: 'maya', details: {} }).message;
     for (const action of actions) {

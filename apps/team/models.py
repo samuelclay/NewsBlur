@@ -975,8 +975,11 @@ class TeamFolder(models.Model):
     @classmethod
     def root_of(cls, team):
         """The team's top level folder, made the first time a team folder or site needs it. Call it under the team
-        row lock, as every team folder write takes it."""
-        root, _ = cls.objects.get_or_create(team=team, parent=None)
+        row lock, as every team folder write takes it. Making it gives the top level folder an id in every member's
+        feed list, so it raises folders_version too."""
+        root, created = cls.objects.get_or_create(team=team, parent=None)
+        if created:
+            Team.bump_folders_version(team.pk)
         return root
 
     @staticmethod

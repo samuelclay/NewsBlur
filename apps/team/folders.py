@@ -8,11 +8,15 @@ request and are never cached."""
 
 from collections import defaultdict
 
+import redis
+from django.conf import settings
 from django.core.cache import cache
+from django.db import transaction
 from django.utils.translation import gettext
 
 from apps.reader.folders import tree_feed_ids
-from apps.reader.models import UserSubscriptionFolders
+from apps.reader.models import UserSubscription, UserSubscriptionFolders
+from apps.rss_feeds.models import Feed
 from apps.team.models import (
     Team,
     TeamFeed,
@@ -250,43 +254,275 @@ def overlay_data(team_id, owner_id, user_id):
     }
 
 
-def folder_viewers(team, team_folder_id):
-    """(path, viewers) of one of the team's folders: its titles below the team's top level folder, and
-    {user_id: username} of everyone holding a seat who sees it in their feed list. That is overlay_data's rule
-    asked for every member at once: a folder shared with chosen teammates is seen by them and the team's owner, and
-    only by those who also see every folder above it. Two or three queries."""
-    folders = {
-        folder["id"]: folder
-        for folder in TeamFolder.objects.filter(team_id=team.pk).values(
-            "id", "parent_id", "title", "audience"
+class TeamFolderTree:
+    """Every folder of one team with the people each is shared with and assigned to, read in two queries, for the
+    team's folder changes (apps/team/folder_edits.py, apps/team/sites.py) and the Folders tab's listing.
+
+    An audience is None for everyone, or the set of user ids that see a folder. A folder's own audience is everyone,
+    or the teammates it is shared with and the team's owner, who sees every folder. Its effective audience is its own
+    narrowed by every folder above it, so a child can narrow its parent's audience and never widen it: overlay_data's
+    rule for one member, asked of the whole team. The team's top level folder is everyone's. People who have left
+    keep their rows (TeamFolderMember), so callers that show people keep to the seats held now (seat_viewers).
+    """
+
+    def __init__(self, team):
+        self.owner_id = team.owner_id
+        self.folders = {
+            folder["id"]: folder
+            for folder in TeamFolder.objects.filter(team_id=team.pk).values(
+                "id", "parent_id", "title", "read_mode", "audience", *TeamFolder.ICON_FIELDS
+            )
+        }
+        self.people = {
+            TeamFolderMember.KIND_AUDIENCE: defaultdict(set),
+            TeamFolderMember.KIND_ASSIGNED: defaultdict(set),
+        }
+        for folder_id, user_id, kind in TeamFolderMember.objects.filter(
+            team_folder__team_id=team.pk
+        ).values_list("team_folder_id", "user_id", "kind"):
+            if kind in self.people:
+                self.people[kind][folder_id].add(user_id)
+        self.root_id = next(
+            (folder_id for folder_id, folder in self.folders.items() if folder["parent_id"] is None), None
         )
-    }
-    chain = []
-    folder = folders.get(team_folder_id)
-    while folder is not None:
-        chain.insert(0, folder)
-        folder = folders.get(folder["parent_id"])
-    path = [folder["title"] for folder in chain if folder["parent_id"] is not None]
-    viewers = dict(
+        self.children = defaultdict(list)
+        for folder_id, folder in self.folders.items():
+            if folder["parent_id"] is not None:
+                self.children[folder["parent_id"]].append(folder_id)
+        # folders.py: the order every client sorts folders in (decision of 2026-11-28), as overlay_data does.
+        for child_ids in self.children.values():
+            child_ids.sort(key=lambda folder_id: (self.folders[folder_id]["title"].lower(), folder_id))
+
+    def chain(self, folder_id):
+        """The folder and every folder above it, the team's top level folder first. A folder is never moved into one
+        inside it (apps/team/folder_edits.py), and the walk up stops at a repeat all the same."""
+        chain = []
+        while folder_id in self.folders and folder_id not in chain:
+            chain.insert(0, folder_id)
+            folder_id = self.folders[folder_id]["parent_id"]
+        return chain
+
+    def path(self, folder_id):
+        """The folder's titles below the team's top level folder."""
+        return [
+            self.folders[chain_id]["title"] for chain_id in self.chain(folder_id) if chain_id != self.root_id
+        ]
+
+    def subtree(self, folder_id):
+        """The folder and every folder inside it, each before the folders inside it."""
+        folder_ids = [folder_id]
+        for child_id in self.children[folder_id]:
+            folder_ids.extend(self.subtree(child_id))
+        return folder_ids
+
+    def walk(self):
+        """Every folder, the team's top level folder first and each folder before the folders inside it."""
+        return self.subtree(self.root_id) if self.root_id is not None else []
+
+    def folder_at(self, path):
+        """The id of the folder at these titles below the team's top level folder, or None. Each title is matched as
+        written, and failing that without regard to case."""
+        folder_id = self.root_id
+        for title in path:
+            child_ids = self.children[folder_id]
+            exact = [child_id for child_id in child_ids if self.folders[child_id]["title"] == title]
+            folded = [
+                child_id for child_id in child_ids if self.folders[child_id]["title"].lower() == title.lower()
+            ]
+            folder_id = (exact or folded or [None])[0]
+            if folder_id is None:
+                return None
+        return folder_id
+
+    def own_audience(self, folder_id):
+        folder = self.folders[folder_id]
+        if folder_id == self.root_id or folder["audience"] != TeamFolder.AUDIENCE_CHOSEN:
+            return None
+        return self.people[TeamFolderMember.KIND_AUDIENCE][folder_id] | {self.owner_id}
+
+    def effective_audience(self, folder_id):
+        audience = None
+        for chain_id in self.chain(folder_id):
+            audience = narrowed(audience, self.own_audience(chain_id))
+        return audience
+
+    def assignees(self, folder_id):
+        return self.people[TeamFolderMember.KIND_ASSIGNED][folder_id]
+
+
+def narrowed(audience, own_audience):
+    """An audience inherited from the folders above, narrowed by a folder's own. None is everyone."""
+    if own_audience is None:
+        return audience
+    if audience is None:
+        return own_audience
+    return audience & own_audience
+
+
+def sees(audience, user_id):
+    return audience is None or user_id in audience
+
+
+def team_seats(team):
+    """(user_id, username, role) of everyone holding a seat on the team, in the order they joined."""
+    return list(
         TeamMember.objects.filter(team_id=team.pk, status=TeamMember.STATUS_ACTIVE)
         .order_by("joined_date")
-        .values_list("user_id", "user__username")
+        .values_list("user_id", "user__username", "role")
     )
-    chosen_ids = [
-        folder["id"]
-        for folder in chain
-        if folder["parent_id"] is not None and folder["audience"] == TeamFolder.AUDIENCE_CHOSEN
+
+
+def seat_viewers(team, *audiences):
+    """{user_id: username} of everyone holding a seat who is in any of these audiences: one query."""
+    return {
+        user_id: username
+        for user_id, username, _ in team_seats(team)
+        if any(sees(audience, user_id) for audience in audiences)
+    }
+
+
+def folder_viewers(team, team_folder_id):
+    """(path, viewers) of one of the team's folders: its titles below the team's top level folder, and
+    {user_id: username} of everyone holding a seat who sees it in their feed list (TeamFolderTree). Three
+    queries."""
+    tree = TeamFolderTree(team)
+    return tree.path(team_folder_id), seat_viewers(team, tree.effective_audience(team_folder_id))
+
+
+def team_folder_path_changed(team, old_path, new_path):
+    """A team folder was renamed or moved. Call it in the change's transaction, under the team row lock, once the
+    folder is at its new place: old_path and new_path are its titles below the team's top level folder before and
+    after. It raises the team's folders_version, so nobody is served the folder at its old path, and once the change
+    commits tells everyone who saw the folder at either path to reload their feed list. It moves nothing else keyed
+    by the folder's path."""
+    tree = TeamFolderTree(team)
+    folder_id = tree.folder_at(new_path)
+    old_parent_id = tree.folder_at(old_path[:-1])
+    if folder_id is None or old_parent_id is None:
+        audiences = [None]
+    else:
+        audiences = [
+            narrowed(tree.effective_audience(old_parent_id), tree.own_audience(folder_id)),
+            tree.effective_audience(folder_id),
+        ]
+    Team.bump_folders_version(team.pk)
+    reload_on_commit(seat_viewers(team, *audiences).values())
+
+
+def reload_on_commit(usernames):
+    usernames = sorted(set(usernames))
+    transaction.on_commit(lambda: publish_reload(usernames))
+
+
+def publish_reload(usernames):
+    """Tell each of these accounts' open clients to load their feed list again, as every client handles."""
+    r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
+    for username in usernames:
+        r.publish(username, "reload:feeds")
+
+
+def team_folder_listing(team, member):
+    """The team's folders for the Folders tab and the folder dialog (apps/team/views.py folders), as the seat member
+    sees them. The owner and managers get every folder, those whose audience leaves them out included, since they
+    manage them, and can_edit. A member gets the folders they see in their feed list, and no can_edit.
+
+    Each folder, the team's top level folder first and each before the folders inside it, has its id, its parent's
+    (None for the top level folder, whose title is the team's name), its path below the top level folder, icon and
+    read mode, its own audience ("everyone", or the user ids it is shared with, the owner always among them), its
+    effective audience after the folders above narrow it, its assignees, and its sites. A site has its feed id, the
+    title the team gives it, the favicon fields the web draws a site with, its average stories a month, the other
+    listed folders that hold it, and whether the team muted it. People who have left are in no audience or
+    assignment. Six queries and one for the members' photos."""
+    tree = TeamFolderTree(team)
+    seats = team_seats(team)
+    seat_ids = {user_id for user_id, _, _ in seats}
+    photos = profile_photos(list(seat_ids))
+    can_edit = member.is_manager
+
+    def shown(audience):
+        return "everyone" if audience is None else sorted(audience & seat_ids)
+
+    folder_ids = [
+        folder_id
+        for folder_id in tree.walk()
+        if can_edit or sees(tree.effective_audience(folder_id), member.user_id)
     ]
-    if chosen_ids:
-        audiences = defaultdict(set)
-        for folder_id, user_id in TeamFolderMember.objects.filter(
-            team_folder_id__in=chosen_ids, kind=TeamFolderMember.KIND_AUDIENCE
-        ).values_list("team_folder_id", "user_id"):
-            audiences[folder_id].add(user_id)
-        for folder_id in chosen_ids:
-            audience = audiences[folder_id] | {team.owner_id}
-            viewers = {user_id: username for user_id, username in viewers.items() if user_id in audience}
-    return path, viewers
+    placements = defaultdict(list)
+    sites_of = defaultdict(list)
+    for folder_id, feed_id in (
+        TeamFeed.objects.filter(team_id=team.pk, team_folder_id__in=folder_ids)
+        .order_by("pk")
+        .values_list("team_folder_id", "feed_id")
+    ):
+        sites_of[folder_id].append(feed_id)
+        placements[feed_id].append(folder_id)
+    feeds = {feed.pk: feed for feed in Feed.objects.filter(pk__in=list(placements))}
+    owner_rows = {
+        feed_id: (active, user_title)
+        for feed_id, active, user_title in UserSubscription.objects.filter(
+            user_id=team.owner_id, feed_id__in=list(placements)
+        ).values_list("feed_id", "active", "user_title")
+    }
+
+    def site(folder_id, feed_id):
+        feed = feeds[feed_id]
+        active, user_title = owner_rows.get(feed_id, (True, None))
+        return {
+            "feed_id": feed_id,
+            "feed_title": user_title or feed.feed_title,
+            "favicon_url": feed.favicon_url,
+            "favicon_color": feed.favicon_color,
+            "favicon_fade": feed.favicon_fade(),
+            "favicon_border": feed.favicon_border(),
+            "favicon_text_color": feed.favicon_text_color(),
+            "stories_per_month": feed.average_stories_per_month,
+            "also_in": [other_id for other_id in placements[feed_id] if other_id != folder_id],
+            "muted": not active,
+        }
+
+    folders = []
+    if tree.root_id is None:
+        # folders.py: a team with no folder yet lists its empty top level folder, where managers add the first
+        # ones, as overlay_data shows it.
+        folders.append(
+            {
+                "id": None,
+                "parent_id": None,
+                "title": team.name,
+                "path": [],
+                "icon": None,
+                "read_mode": TeamFolder.MODE_SHARED,
+                "audience": "everyone",
+                "effective_audience": "everyone",
+                "assignees": [],
+                "sites": [],
+            }
+        )
+    for folder_id in folder_ids:
+        folder = tree.folders[folder_id]
+        folders.append(
+            {
+                "id": folder_id,
+                "parent_id": folder["parent_id"],
+                "title": team.name if folder_id == tree.root_id else folder["title"],
+                "path": tree.path(folder_id),
+                "icon": TeamFolder.icon_json(*(folder[field] for field in TeamFolder.ICON_FIELDS)),
+                "read_mode": folder["read_mode"],
+                "audience": shown(tree.own_audience(folder_id)),
+                "effective_audience": shown(tree.effective_audience(folder_id)),
+                "assignees": sorted(tree.assignees(folder_id) & seat_ids),
+                "sites": [site(folder_id, feed_id) for feed_id in sites_of[folder_id]],
+            }
+        )
+    return {
+        "team_id": team.pk,
+        "can_edit": can_edit,
+        "members": [
+            {"user_id": user_id, "username": username, "photo_url": photos.get(user_id), "role": role}
+            for user_id, username, role in seats
+        ],
+        "folders": folders,
+    }
 
 
 def more_shared(mode, other_mode):

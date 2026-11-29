@@ -1,4 +1,5 @@
-"""Team views: teams, members, roles, invites and join links (apps/team/models.py)."""
+"""Team views: teams, members, roles, invites and join links (apps/team/models.py), and the team's folders and
+their sites (apps/team/folder_edits.py, apps/team/sites.py)."""
 
 import re
 
@@ -7,12 +8,15 @@ from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
+from django.db import transaction
 from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_POST
 
 from apps.profile.apple_subscriptions import app_account_token
 from apps.profile.models import Profile
 from apps.profile.tasks import EmailStaffNotification
+from apps.reader.views import BANNED_URLS, _clean_icon_payload, _process_icon_upload
+from apps.rss_feeds.models import Feed
 from apps.team.billing import (
     accept_comped_transfer,
     comp_refusal,
@@ -20,11 +24,30 @@ from apps.team.billing import (
     end_comp,
     start_comp_team,
 )
+from apps.team.folder_edits import (
+    create_team_folder,
+    delete_team_folder,
+    move_team_folder,
+    rename_team_folder,
+    set_folder_assignees,
+    set_folder_audience,
+    set_folder_icon,
+)
+from apps.team.folders import team_folder_listing
 from apps.team.grants import own_plan_on_join
-from apps.team.models import Team, TeamActivity, TeamInvite, TeamMember, TeamProGrant
+from apps.team.models import (
+    Team,
+    TeamActivity,
+    TeamFolder,
+    TeamInvite,
+    TeamMember,
+    TeamProGrant,
+)
 from apps.team.play_billing import play_account_id
+from apps.team.sites import TeamSites, add_team_site, move_team_site, remove_team_site
 from apps.team.stripe_billing import team_purchase_refusal
 from utils import json_functions as json
+from utils.url_safety import UnsafeUrlError, validate_public_url
 from utils.user_functions import ajax_login_required, get_user
 from utils.view_functions import required_params
 
@@ -74,6 +97,45 @@ FAILURE_MESSAGES = {
     # views.py: what someone asking for more than ten seats is told (contact).
     "invalid_seats": gettext_lazy("Ask for more than 10 seats. Both team plans come with up to 10."),
     "note_too_long": gettext_lazy("That note is too long. Shorten it and send it again."),
+    # views.py: what a manager changing the team's folders is told (apps/team/folder_edits.py, apps/team/sites.py).
+    "invalid_folder_title": gettext_lazy("Give the folder a name of up to 255 characters, on one line."),
+    "folder_title_dash": gettext_lazy("A folder's name can't contain \" - \". Try another name."),
+    "folder_title_taken": gettext_lazy("There's already a folder with that name in the same place."),
+    "folder_into_itself": gettext_lazy("A folder can't go inside itself or a folder inside it."),
+    "top_level_folder": gettext_lazy(
+        "The team's top level folder always holds the team's folders, so it can't be renamed, moved, deleted "
+        "or shared with only some teammates."
+    ),
+    "invalid_audience": gettext_lazy("Share the folder with the whole team or with chosen teammates."),
+    "not_teammate": gettext_lazy("Choose from the people on the team now."),
+    "assignee_cannot_see": gettext_lazy("Only teammates who get this folder can be assigned to it."),
+    "invalid_icon": gettext_lazy("That icon can't be used. Choose another one."),
+    "missing_site": gettext_lazy("Enter a website address or a feed address."),
+    "site_not_found": gettext_lazy(
+        "That address doesn't point to an RSS feed or a website with an RSS feed."
+    ),
+    "site_banned": gettext_lazy("The publisher of this website has banned NewsBlur."),
+    "private_address": gettext_lazy("This address points to a private or reserved network."),
+    "newsletter": gettext_lazy(
+        "Newsletters arrive at one person's own address, so they stay in that person's folders."
+    ),
+    "daily_briefing": gettext_lazy(
+        "A daily briefing is written for one person, so it stays in their folders."
+    ),
+    "private_branch": gettext_lazy(
+        "This site's address is private to the person who follows it, so it stays in their folders."
+    ),
+    # views.py: a team folder change past the team's site limit is told TeamSites.refusal_message instead, which
+    # names the team and its owner (_folder_failure).
+    "site_limit": gettext_lazy("The team has no room for another site."),
+}
+# views.py: what a refused change to the team's folders says where it differs from the rest of the team dialog.
+FOLDER_FAILURE_MESSAGES = {
+    "not_found": gettext_lazy("That team folder or site wasn't found. It may have just been changed."),
+    "not_allowed": gettext_lazy("Only the team's owner and managers can change the team's folders."),
+    "team_inactive": gettext_lazy(
+        "This team's plan has ended, so its folders can't be changed until the team is paid for again."
+    ),
 }
 # views.py: someone asking for more seats is told this however many times they send it (contact).
 MORE_SEATS_SENT = gettext_lazy("Thanks, your request was sent. You'll get a reply by email.")
@@ -492,6 +554,278 @@ def activity(request):
         "activities": [entry.canonical() for entry in activities[: TeamActivity.PAGE_SIZE]],
         "has_more": len(activities) > TeamActivity.PAGE_SIZE,
     }
+
+
+# ================
+# = Team folders =
+# ================
+
+# views.py: the team's folders, for the team dialog's Folders tab and the folder dialog. Anyone holding a seat reads
+# the folders they see in their feed list, and the owner and managers read every folder and change them. Each change
+# answers with the folders as they are after it, as the other team endpoints answer with the team, so the dialog
+# redraws from that. A request that names no folder means the team's top level folder.
+
+
+def _folder_failure(reason, team_id=None):
+    if reason == "site_limit":
+        return _failure(reason, message=TeamSites(team_id).refusal_message())
+    response = _failure(reason)
+    if reason in FOLDER_FAILURE_MESSAGES:
+        response["message"] = str(FOLDER_FAILURE_MESSAGES[reason])
+    return response
+
+
+def _folders_response(membership, **extra):
+    team = Team.objects.get(pk=membership.team_id)
+    response = {"code": 1}
+    response.update(team_folder_listing(team, membership))
+    response.update(extra)
+    return response
+
+
+def _folder_id(value):
+    """views.py: a folder id a request sent, or None when it sent none. Anything but a number names no folder, so
+    the change is refused as not_found."""
+    if value in (None, ""):
+        return None
+    return int(value) if str(value).isdigit() else 0
+
+
+def _user_ids(post):
+    """views.py: the teammates a request names, or None when one isn't a number."""
+    values = post.getlist("user_ids") or post.getlist("user_ids[]")
+    if not all(str(value).isdigit() for value in values):
+        return None
+    return [int(value) for value in values]
+
+
+def _manager_membership(request):
+    """views.py: (membership, None) for the owner or a manager of the team the request names, or (None, the
+    failure response). Each change reads the seat again under the team row lock (apps/team/sites.py
+    lock_folder_change); this answers a teammate before anything is looked up for them."""
+    membership = _membership(get_user(request), request.POST["team_id"])
+    if not membership:
+        return None, _failure("not_found")
+    if not membership.is_manager:
+        return None, _folder_failure("not_allowed")
+    return membership, None
+
+
+def _team_folder(membership, folder_id):
+    """views.py: the team folder a site request names, or the team's top level folder, made the first time it is
+    needed, when it names none. None when the team has no such folder."""
+    if folder_id is None:
+        with transaction.atomic():
+            team = membership.team.lock()
+            return TeamFolder.root_of(team)
+    return TeamFolder.objects.filter(pk=folder_id, team_id=membership.team_id).first()
+
+
+def _site_from(post, user):
+    """views.py: (feed, None) for the site a request names by feed_id or by its address in url, found the way the
+    reader's add_url finds one, or (None, failure reason)."""
+    if post.get("feed_id"):
+        feed = Feed.get_by_id(int(post["feed_id"])) if str(post["feed_id"]).isdigit() else None
+        return (feed, None) if feed else (None, "site_not_found")
+    url = post.get("url", "").strip()
+    if not url:
+        return None, "missing_site"
+    if any(banned_url in url for banned_url in BANNED_URLS):
+        return None, "site_banned"
+    try:
+        validate_public_url(url)
+    except UnsafeUrlError:
+        return None, "private_address"
+    feed = Feed.get_feed_from_url(url, user=user)
+    return (feed, None) if feed else (None, "site_not_found")
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def folders(request):
+    """views.py: the team's folders as the person asking may see them (apps/team/folders.py team_folder_listing)."""
+    membership = _membership(get_user(request), request.GET["team_id"])
+    if not membership:
+        return _failure("not_found")
+    return _folders_response(membership)
+
+
+@required_params("title", team_id=int)
+@ajax_login_required
+@json.json_view
+def create_folder(request):
+    membership, refusal = _manager_membership(request)
+    if refusal:
+        return refusal
+    folder, reason = create_team_folder(
+        membership, _folder_id(request.POST.get("parent_id")), request.POST["title"]
+    )
+    if reason:
+        return _folder_failure(reason)
+    return _folders_response(membership, folder_id=folder.pk)
+
+
+@required_params("title", team_id=int, folder_id=int)
+@ajax_login_required
+@json.json_view
+def rename_folder(request):
+    membership, refusal = _manager_membership(request)
+    if refusal:
+        return refusal
+    reason = rename_team_folder(membership, int(request.POST["folder_id"]), request.POST["title"])
+    if reason:
+        return _folder_failure(reason)
+    return _folders_response(membership)
+
+
+@required_params(team_id=int, folder_id=int)
+@ajax_login_required
+@json.json_view
+def move_folder(request):
+    membership, refusal = _manager_membership(request)
+    if refusal:
+        return refusal
+    reason = move_team_folder(
+        membership, int(request.POST["folder_id"]), _folder_id(request.POST.get("parent_id"))
+    )
+    if reason:
+        return _folder_failure(reason)
+    return _folders_response(membership)
+
+
+@required_params(team_id=int, folder_id=int)
+@ajax_login_required
+@json.json_view
+def delete_folder(request):
+    membership, refusal = _manager_membership(request)
+    if refusal:
+        return refusal
+    reason = delete_team_folder(membership, int(request.POST["folder_id"]))
+    if reason:
+        return _folder_failure(reason)
+    return _folders_response(membership)
+
+
+@required_params("audience", team_id=int, folder_id=int)
+@ajax_login_required
+@json.json_view
+def folder_audience(request):
+    """views.py: audience is "everyone", or "chosen" with the teammates in user_ids."""
+    membership, refusal = _manager_membership(request)
+    if refusal:
+        return refusal
+    user_ids = _user_ids(request.POST)
+    if user_ids is None:
+        return _folder_failure("not_teammate")
+    reason = set_folder_audience(
+        membership, int(request.POST["folder_id"]), request.POST["audience"], user_ids
+    )
+    if reason:
+        return _folder_failure(reason)
+    return _folders_response(membership)
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def folder_assignees(request):
+    """views.py: the teammates in user_ids become the folder's assignees. Sending none leaves it unassigned."""
+    membership, refusal = _manager_membership(request)
+    if refusal:
+        return refusal
+    user_ids = _user_ids(request.POST)
+    if user_ids is None:
+        return _folder_failure("not_teammate")
+    reason = set_folder_assignees(membership, _folder_id(request.POST.get("folder_id")), user_ids)
+    if reason:
+        return _folder_failure(reason)
+    return _folders_response(membership)
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def folder_icon(request):
+    """views.py: the payload a personal folder's icon takes (apps/reader/views.py save_folder_icon), or an image in
+    photo, as apps/reader/views.py upload_folder_icon takes one."""
+    membership, refusal = _manager_membership(request)
+    if refusal:
+        return refusal
+    photo = request.FILES.get("photo")
+    if photo:
+        icon_data, error_message = _process_icon_upload(photo)
+        icon = {"icon_type": "upload", "icon_data": icon_data, "icon_color": None, "icon_set": None}
+    else:
+        icon, error_message = _clean_icon_payload(
+            request.POST.get("icon_type", "none"),
+            request.POST.get("icon_data"),
+            request.POST.get("icon_color"),
+            request.POST.get("icon_set", "lucide"),
+        )
+    if error_message:
+        return _folder_failure("invalid_icon")
+    reason = set_folder_icon(membership, _folder_id(request.POST.get("folder_id")), icon)
+    if reason:
+        return _folder_failure(reason)
+    return _folders_response(membership)
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def add_site(request):
+    """views.py: a site, named by feed_id or by its address in url, joins a team folder for everyone who sees it
+    (apps/team/sites.py add_team_site)."""
+    membership, refusal = _manager_membership(request)
+    if refusal:
+        return refusal
+    feed, reason = _site_from(request.POST, membership.user)
+    if reason:
+        return _folder_failure(reason)
+    team_folder = _team_folder(membership, _folder_id(request.POST.get("folder_id")))
+    if not team_folder:
+        return _folder_failure("not_found")
+    reason = add_team_site(membership, team_folder, feed)
+    if reason:
+        return _folder_failure(reason, team_id=membership.team_id)
+    return _folders_response(membership, feed_id=feed.pk)
+
+
+@required_params(team_id=int, feed_id=int)
+@ajax_login_required
+@json.json_view
+def remove_site(request):
+    membership, refusal = _manager_membership(request)
+    if refusal:
+        return refusal
+    team_folder = _team_folder(membership, _folder_id(request.POST.get("folder_id")))
+    feed = Feed.get_by_id(int(request.POST["feed_id"]))
+    if not team_folder or not feed:
+        return _folder_failure("not_found")
+    reason = remove_team_site(membership, team_folder, feed)
+    if reason:
+        return _folder_failure(reason)
+    return _folders_response(membership)
+
+
+@required_params(team_id=int, feed_id=int)
+@ajax_login_required
+@json.json_view
+def move_site(request):
+    """views.py: a site moves from the team folder from_folder_id to to_folder_id."""
+    membership, refusal = _manager_membership(request)
+    if refusal:
+        return refusal
+    from_folder = _team_folder(membership, _folder_id(request.POST.get("from_folder_id")))
+    to_folder = _team_folder(membership, _folder_id(request.POST.get("to_folder_id")))
+    feed = Feed.get_by_id(int(request.POST["feed_id"]))
+    if not from_folder or not to_folder or not feed:
+        return _folder_failure("not_found")
+    reason = move_team_site(membership, from_folder, to_folder, feed)
+    if reason:
+        return _folder_failure(reason)
+    return _folders_response(membership)
 
 
 def _staff_response(user):
