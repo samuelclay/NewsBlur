@@ -36,8 +36,13 @@
                 android:layout_weight="1"
                 android:paddingStart="4dp"
                 android:paddingEnd="4dp"
+                android:includeFontPadding="false"
                 android:maxLines="2"
                 android:text="@string/gesture_markread"
+                app:autoSizeTextType="uniform"
+                app:autoSizeMinTextSize="10sp"
+                app:autoSizeMaxTextSize="13sp"
+                app:autoSizeStepGranularity="1sp"
                 app:icon="@drawable/ic_read_check" />
 
             <com.google.android.material.button.MaterialButton
