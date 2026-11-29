@@ -45,6 +45,7 @@
 "%@ image filters" = "%@ छवि फ़िल्टर";
 "%@ is now following you." = "अब %@ आपको फ़ॉलो कर रहे हैं।";
 "%@ left in this preview" = "इस प्रीव्यू में %@ बाकी";
+"%@ left this month" = "इस महीने %@ शेष";
 "%@ left this week" = "इस सप्ताह %@ शेष";
 "%@ match" = "%@ मिलान";
 "%@ new stories" = "%@ नए लेख";
@@ -62,6 +63,8 @@
 "%@ unread stories" = "%@ अपठित खबरें";
 "%@ voice previews left" = "आवाज़ के %@ पूर्वावलोकन बाकी हैं";
 "%@/story" = "%@/लेख";
+"%@/year" = "%@/वर्ष";
+"%@s preview" = "%@s का प्रीव्यू";
 "%@×" = "%@×";
 "%ldd ago" = "%ld दिन पहले";
 "%ldh ago" = "%ld घंटे पहले";
@@ -74,7 +77,9 @@
 "/mo" = "/माह";
 "/month" = "/महीना";
 "1 Widget Site" = "1 विजेट साइट";
+"1 hour" = "1 घंटा";
 "1,000 stories" = "1,000 लेख";
+"10 hours" = "10 घंटे";
 "10 stories" = "10 लेख";
 "10,000 stories" = "10,000 लेख";
 "100 stories" = "100 लेख";
@@ -118,6 +123,7 @@
 "Add it directly to your selected folder." = "इसे सीधे अपने चुने हुए फ़ोल्डर में जोड़ें।";
 "Add keyword section" = "कीवर्ड अनुभाग जोड़ें";
 "Add site" = "साइट जोड़ें";
+"Add some text besides *" = "* के अलावा कुछ टेक्स्ट जोड़ें";
 "Add this site" = "यह साइट जोड़ें";
 "Add to Up Next" = "अगला सुनें सूची में जोड़ें";
 "Add to folder" = "फ़ोल्डर में जोड़ें";
@@ -277,6 +283,7 @@
 "Create a new account instead" = "इसके बजाय नया खाता बनाएँ";
 "Create account" = "खाता बनाएँ";
 "Create an account" = "खाता बनाएँ";
+"Current plan" = "मौजूदा प्लान";
 "Custom" = "कस्टम";
 "Custom Domain" = "कस्टम डोमेन";
 "Custom RSS feeds for saved stories" = "सहेजे गए लेखों के लिए कस्टम RSS फ़ीड";
@@ -356,6 +363,7 @@
 "Enter a web page URL..." = "वेब पेज का URL दर्ज करें...";
 "Enter any web page URL and NewsBlur will use AI to analyze the page structure, find stories, and create a custom RSS feed that you can subscribe to." = "किसी भी वेब पेज का URL डालें। NewsBlur AI से पेज की संरचना का विश्लेषण करेगा, लेख ढूँढेगा और एक कस्टम RSS फ़ीड बनाएगा, जिसकी आप सदस्यता ले सकते हैं।";
 "Enter author phrase..." = "लेखक का वाक्यांश दर्ज करें...";
+"Enter text above" = "ऊपर पाठ दर्ज करें";
 "Enter text phrase..." = "पाठ का वाक्यांश दर्ज करें...";
 "Enter the name of the new folder." = "नए फ़ोल्डर का नाम दर्ज करें।";
 "Enter title phrase..." = "शीर्षक का वाक्यांश दर्ज करें...";
@@ -468,11 +476,14 @@
 "Hide Changes" = "बदलाव छिपाएँ";
 "Hide Sidebar" = "साइडबार छिपाएँ";
 "Hide Story Titles" = "लेख के शीर्षक छिपाएँ";
+"Hide Text" = "टेक्स्ट छिपाएँ";
 "Hide [training level]" = "छिपाएँ";
 "Hide beats any number of likes:" = "“छिपाएँ” कितनी भी पसंद पर भारी पड़ता है:";
 "Hide hidden stories" = "छिपे हुए लेख छिपाएँ";
 "Hide status bar" = "स्टेटस बार छिपाएँ";
+"Hide text again" = "टेक्स्ट फिर से छिपाएँ";
 "Hide toolbars when reading" = "पढ़ते समय टूलबार छिपाएँ";
+"Hides %@ passages in this story" = "इस लेख में %@ अंश छिपाता है";
 "Hides the music settings" = "संगीत सेटिंग्स छिपाता है";
 "Highlight the paragraph being read" = "पढ़े जा रहे अनुच्छेद को हाइलाइट करें";
 "How much emotion" = "भावना की मात्रा";
@@ -508,6 +519,7 @@
 "Insta-fetch stories" = "लेख तुरंत प्राप्त करें";
 "Instead of following system dark/light mode, automatically switch themes based on your screen brightness level. Useful for switching themes based on ambient lighting." = "सिस्टम के डार्क/लाइट मोड का अनुसरण करने के बजाय, स्क्रीन की चमक के आधार पर थीम अपने-आप बदलें। आसपास की रोशनी के अनुसार थीम बदलने में उपयोगी।";
 "Interactions" = "इंटरैक्शन";
+"Invalid regex" = "अमान्य रेगेक्स";
 "Invalid: %@" = "अमान्य: %@";
 "Invoice" = "चालान";
 "Keep Previous, Next, and the other reading buttons visible while scrolling." = "स्क्रॉल करते समय पिछला, अगला और पढ़ने के अन्य बटन दिखाई देते रहें।";
@@ -538,6 +550,8 @@
 "List style" = "सूची शैली";
 "Listen" = "सुनें";
 "Listen Settings" = "सुनने की सेटिंग्स";
+"Listen to 1 hour of stories read aloud a month" = "हर महीने 1 घंटे तक लेख पढ़कर सुनें";
+"Listen to 10 hours of stories read aloud a month" = "हर महीने 10 घंटे तक लेख सुनें";
 "Listen to 10 hours of stories read aloud a week" = "हर सप्ताह लेखों को पढ़कर सुनाने के लिए 10 घंटे सुनें";
 "Listen to story" = "लेख सुनें";
 "Listening isn't available right now." = "अभी सुनने की सुविधा उपलब्ध नहीं है।";
@@ -626,6 +640,7 @@
 "Medium [theme]" = "धूसर";
 "Model" = "मॉडल";
 "Monday" = "सोमवार";
+"Monthly listening" = "मासिक सुनने की अवधि";
 "Monthly spending limit" = "मासिक खर्च की सीमा";
 "Monthly spending limit reached. " = "मासिक खर्च की सीमा पूरी हो गई। ";
 "More stories take more disk space, but otherwise have no noticeable effect on performance." = "ज़्यादा लेखों में डिस्क की जगह ज़्यादा लगती है, लेकिन इसके अलावा प्रदर्शन पर कोई ध्यान देने योग्य असर नहीं पड़ता।";
@@ -724,6 +739,7 @@
 "No voices match these filters" = "इन फ़िल्टरों से मेल खाने वाली कोई आवाज़ नहीं है";
 "None" = "कोई नहीं";
 "Normal" = "सामान्य";
+"Not found in story" = "लेख में नहीं मिला";
 "Not included in bundle" = "बंडल में शामिल नहीं";
 "Not the stories you wanted?" = "क्या ये वे लेख नहीं हैं जो आप चाहते थे?";
 "Notifications" = "सूचनाएँ";
@@ -809,6 +825,7 @@
 "Preferred time" = "पसंदीदा समय";
 "Premium" = "Premium";
 "Premium Archive" = "Premium Archive";
+"Premium Archive Extra" = "Premium Archive Extra";
 "Premium Pro" = "Premium Pro";
 "Premium Subscription" = "Premium सदस्यता";
 "Premium subscribers can choose a custom NewsBlur icon. Each flavor includes light and dark variants." = "Premium सदस्य अपनी पसंद का NewsBlur आइकन चुन सकते हैं। हर रूप में हल्का और गहरा, दोनों संस्करण शामिल हैं।";
@@ -863,6 +880,8 @@
 "Refresh site" = "साइट रीफ़्रेश करें";
 "Regex" = "रेगेक्स";
 "Regex Patterns" = "रेगेक्स पैटर्न";
+"Regex patterns only apply with Premium Pro" = "रेगेक्स पैटर्न केवल Premium Pro के साथ लागू होते हैं";
+"Regex requires %@" = "रेगेक्स के लिए %@ आवश्यक है";
 "Registering..." = "पंजीकरण हो रहा है...";
 "Related" = "संबंधित";
 "Related Sites" = "संबंधित साइटें";
@@ -872,6 +891,7 @@
 "Remove %@ from rotation" = "%@ को क्रम से हटाएँ";
 "Remove This List" = "यह सूची हटाएँ";
 "Remove from Up Next" = "अगला सुनें सूची से हटाएँ";
+"Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "लेख के मुख्य भागों से दोहराया गया टेक्स्ट हटाएँ, बिना लेख को छिपाए। किसी पैराग्राफ़ में कोई भी टेक्स्ट मिलाने के लिए * का उपयोग करें।";
 "Removed from Up Next" = "अगला सुनें सूची से हटाया गया";
 "Rename" = "नाम बदलें";
 "Rename \"%@\"" = "\"%@\" का नाम बदलें";
@@ -887,8 +907,10 @@
 "Reply" = "जवाब दें";
 "Reply to %@" = "%@ को जवाब दें";
 "Replying" = "जवाब दिया जा रहा है";
+"Requires %@" = "%@ आवश्यक है";
 "Reset" = "रीसेट करें";
 "Resets %@" = "%@ पर रीसेट होता है";
+"Resets on %@" = "%@ को रीसेट होगा";
 "Resize sidebar" = "साइडबार का आकार बदलें";
 "Restore" = "पुनर्स्थापित करें";
 "Resume" = "फिर शुरू करें";
@@ -993,6 +1015,7 @@
 "Show feed list" = "फ़ीड सूची दिखाएँ";
 "Show feeds after being read" = "पढ़ने के बाद फ़ीड दिखाएँ";
 "Show hidden stories" = "छिपे हुए लेख दिखाएँ";
+"Show hidden text" = "छिपा हुआ पाठ दिखाएँ";
 "Show new stories as they arrive" = "नए लेख आते ही दिखाएँ";
 "Show original story" = "मूल लेख दिखाएँ";
 "Show original text" = "मूल टेक्स्ट दिखाएँ";
@@ -1130,6 +1153,7 @@
 "Text from yesterday" = "कल का टेक्स्ट";
 "Text view" = "पाठ दृश्य";
 "Text view conveniently extracts the story" = "टेक्स्ट दृश्य लेख को सुविधाजनक रूप से निकालता है";
+"That was a %@ second preview. Premium Archive unlocks full stories." = "वह %@ सेकंड का पूर्वावलोकन था। Premium Archive पूरे लेख अनलॉक करता है।";
 "The audio couldn't be loaded. Try again in a moment." = "ऑडियो लोड नहीं हो सका। थोड़ी देर बाद फिर कोशिश करें।";
 "The full Text view is a <a href=\"http://ios.newsblur.com/premium\">premium feature</a>" = "पूरा टेक्स्ट दृश्य एक <a href=\"http://ios.newsblur.com/premium\">प्रीमियम सुविधा</a> है";
 "The iOS simulator could not change the Home Screen icon. Try this on a device." = "iOS सिम्युलेटर होम स्क्रीन का आइकन नहीं बदल सका। इसे किसी डिवाइस पर आज़माएँ।";
@@ -1301,6 +1325,8 @@
 "Your NewsBlur account has been deleted. Remove NewsBlur from Sign in with Apple in your Apple Account settings to finish disconnecting it." = "आपका NewsBlur खाता हटा दिया गया है। इसे डिस्कनेक्ट करना पूरा करने के लिए, अपने Apple Account की सेटिंग में Sign in with Apple से NewsBlur हटाएँ।";
 "Your chosen voice isn't available right now, so %@ is reading this story." = "आपकी चुनी हुई आवाज़ अभी उपलब्ध नहीं है, इसलिए %@ यह लेख पढ़कर सुना रहा है।";
 "Your identity is verified" = "आपकी पहचान सत्यापित है";
+"Your premium archive extra subscription includes everything above" = "आपकी Premium Archive Extra सदस्यता में ऊपर बताई गई सभी सुविधाएँ शामिल हैं।";
+"Your premium archive extra subscription is active" = "आपकी Premium Archive Extra सदस्यता सक्रिय है";
 "Your premium archive subscription includes everything above" = "आपकी Premium Archive सदस्यता में ऊपर दी गई सभी सुविधाएँ शामिल हैं";
 "Your premium archive subscription is active" = "आपकी Premium Archive सदस्यता सक्रिय है";
 "Your premium pro subscription includes everything above" = "आपकी Premium Pro सदस्यता में ऊपर दी गई सभी सुविधाएँ शामिल हैं";
@@ -1314,6 +1340,7 @@
 "e.g. %@" = "जैसे %@";
 "e.g., \"AI and machine learning\" or \"local politics\"" = "उदाहरण के लिए, “AI और मशीन लर्निंग” या “स्थानीय राजनीति”";
 "e.g., \"food photography\" or \"charts and graphs\"" = "जैसे, “खाने की फ़ोटोग्राफ़ी” या “चार्ट और ग्राफ़”";
+"e.g., The post * appeared first on *" = "उदाहरण: The post * appeared first on *";
 "like" = "पसंद";
 "no content" = "कोई सामग्री नहीं";
 "no date" = "कोई तारीख नहीं";

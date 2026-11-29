@@ -938,6 +938,30 @@
 			<string>تقديم %@ ثانية</string>
 		</dict>
 	</dict>
+	<key>Hides %@ passages in this story</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@hidden_text_passage_count@</string>
+		<key>hidden_text_passage_count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>يخفي %@ مقاطع في هذه القصة</string>
+			<key>many</key>
+			<string>يخفي مقاطع تطابق %@ في هذه القصة</string>
+			<key>one</key>
+			<string>يخفي مقطعًا واحدًا يطابق %@ في هذه القصة</string>
+			<key>other</key>
+			<string>يخفي %@ من المقاطع في هذه القصة</string>
+			<key>two</key>
+			<string>يخفي %@ مقاطع في هذه القصة</string>
+			<key>zero</key>
+			<string>يخفي %@ مقاطع في هذه القصة</string>
+		</dict>
+	</dict>
 	<key>Images from %@ days ago</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

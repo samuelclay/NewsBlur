@@ -538,7 +538,7 @@ msgstr "%(date_from)s → %(date_to)s"
 
 #, python-format
 msgid "%(duration)s left this month"
-msgstr ""
+msgstr "इस महीने %(duration)s शेष"
 
 #, python-format
 msgid "%(duration)s left this week"
@@ -594,15 +594,15 @@ msgstr "%(price)s · iPhone, iPad &amp; Mac"
 
 #, python-format
 msgid "%(price)s/year"
-msgstr ""
+msgstr "%(price)s/वर्ष"
 
 #, python-format
 msgid "%(seconds)s second preview"
-msgstr ""
+msgstr "%(seconds)s सेकंड का पूर्वावलोकन"
 
 #, python-format
 msgid "%(seconds)ss preview"
-msgstr ""
+msgstr "%(seconds)ss का पूर्वावलोकन"
 
 #, python-format
 msgid "%(shortcut)s to send"
@@ -1005,7 +1005,7 @@ msgid "/year"
 msgstr "/वर्ष"
 
 msgid "1 hour"
-msgstr ""
+msgstr "1 घंटा"
 
 msgid "1 month"
 msgstr "1 महीना"
@@ -1014,7 +1014,7 @@ msgid "1 year"
 msgstr "1 वर्ष"
 
 msgid "10 hours"
-msgstr ""
+msgstr "10 घंटे"
 
 msgid "12-hour"
 msgstr "12-घंटे का"
@@ -1217,6 +1217,9 @@ msgstr "साइट जोड़ें"
 
 msgid "Add site/folder"
 msgstr "साइट/फ़ोल्डर जोड़ें"
+
+msgid "Add some text besides *"
+msgstr "* के अलावा कुछ पाठ जोड़ें"
 
 msgid "Add story list"
 msgstr "लेख सूची जोड़ें"
@@ -2263,7 +2266,7 @@ msgid "Couldn't load audio for this story."
 msgstr "इस लेख के लिए ऑडियो लोड नहीं हो सका।"
 
 msgid "Couldn't load listening."
-msgstr ""
+msgstr "सुनने की सुविधा लोड नहीं हो सकी।"
 
 msgid "Counting is difficult"
 msgstr "गिनना मुश्किल है"
@@ -2311,7 +2314,7 @@ msgid "Credit"
 msgstr "श्रेय"
 
 msgid "Current plan"
-msgstr ""
+msgstr "मौजूदा प्लान"
 
 msgid "Current voice"
 msgstr "मौजूदा आवाज़"
@@ -3651,8 +3654,8 @@ msgstr "स्वास्थ्य"
 #, python-format
 msgid "Hear the first %(count)s second read aloud. Premium Archive reads whole stories."
 msgid_plural "Hear the first %(count)s seconds read aloud. Premium Archive reads whole stories."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "पहले %(count)s सेकंड सुनें। Premium Archive पूरे लेख पढ़कर सुनाता है।"
+msgstr[1] "पहले %(count)s सेकंड सुनें। Premium Archive पूरे लेख पढ़कर सुनाता है।"
 
 msgid "Hearts"
 msgstr "दिल"
@@ -3671,6 +3674,9 @@ msgstr "छिपाएँ"
 
 msgid "Hide "
 msgstr "छिपाएँ "
+
+msgid "Hide Text"
+msgstr "टेक्स्ट छिपाएँ"
 
 msgid "Hide all sharing, comments, and blurblog features"
 msgstr "सभी शेयरिंग, टिप्पणियाँ और Blurblog सुविधाएँ छिपाएँ"
@@ -3695,6 +3701,9 @@ msgstr "वे साइटें छिपाएँ जिन्हें आ�
 
 msgid "Hide story changes"
 msgstr "लेख में हुए बदलाव छिपाएँ"
+
+msgid "Hide text again"
+msgstr "पाठ फिर से छिपाएँ"
 
 msgid "Highlight"
 msgstr "हाइलाइट करें"
@@ -4030,7 +4039,7 @@ msgstr "पिछली गतिविधि"
 
 #, python-format
 msgid "Last manual reset: %(date)s."
-msgstr ""
+msgstr "आख़िरी मैन्युअल रीसेट: %(date)s।"
 
 msgid "Last seen:"
 msgstr "आख़िरी बार देखा गया:"
@@ -4106,10 +4115,10 @@ msgid "Listen timed out. Try again in a moment."
 msgstr "सुनने का समय समाप्त हो गया। थोड़ी देर में फिर से कोशिश करें।"
 
 msgid "Listen to 1 hour of stories read aloud a month"
-msgstr ""
+msgstr "हर महीने 1 घंटे तक लेखों को पढ़कर सुनें"
 
 msgid "Listen to 10 hours of stories read aloud a month"
-msgstr ""
+msgstr "हर महीने 10 घंटे तक लेख पढ़कर सुनें"
 
 msgid "Listen to 10 hours of stories read aloud a week"
 msgstr "हर सप्ताह लेखों को पढ़कर सुनाने के लिए 10 घंटे सुनें"
@@ -4406,7 +4415,7 @@ msgid "Monday"
 msgstr "सोमवार"
 
 msgid "Monthly listening"
-msgstr ""
+msgstr "मासिक सुनने की सुविधा"
 
 msgid "Monthly spending limit"
 msgstr "मासिक खर्च सीमा"
@@ -4585,7 +4594,7 @@ msgid "Never gonna expire. Congrats!"
 msgstr "अब कभी समाप्त नहीं होगा। बधाई!"
 
 msgid "Never reset."
-msgstr ""
+msgstr "कभी रीसेट न करें।"
 
 msgid "New Arrivals"
 msgstr "नए आगमन"
@@ -5380,15 +5389,15 @@ msgstr "स्थान"
 
 #, python-format
 msgid "Plan: %(tier)s. %(count)s stories previewed today."
-msgstr ""
+msgstr "योजना: %(tier)s। आज %(count)s लेखों का पूर्वावलोकन किया गया।"
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this month, resets %(resets)s."
-msgstr ""
+msgstr "प्लान: %(tier)s। इस महीने के नए ऑडियो के %(used)s में से %(limit)s मिनट, रीसेट %(resets)s को होगा।"
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this week, resets %(resets)s."
-msgstr ""
+msgstr "प्लान: %(tier)s। इस सप्ताह के नए ऑडियो के %(limit)s मिनटों में से %(used)s, रीसेट होगा %(resets)s।"
 
 msgid "Platform"
 msgstr "प्लैटफ़ॉर्म"
@@ -5491,7 +5500,7 @@ msgid "Premium Archive"
 msgstr "Premium Archive"
 
 msgid "Premium Archive Extra"
-msgstr ""
+msgstr "Premium Archive Extra"
 
 msgid "Premium Archive reads whole stories aloud."
 msgstr "Premium Archive पूरे लेख ज़ोर से पढ़कर सुनाता है।"
@@ -5862,6 +5871,9 @@ msgstr "ब्रीफ़िंग फिर से बनाएँ"
 msgid "Regex"
 msgstr "रेगेक्स"
 
+msgid "Regex patterns only apply with Premium Pro"
+msgstr "रेगेक्स पैटर्न केवल Premium Pro के साथ लागू होते हैं"
+
 #, python-format
 msgid "Regex requires %(tier_link)s"
 msgstr "रेगेक्स के लिए %(tier_link)s आवश्यक है"
@@ -5896,6 +5908,11 @@ msgstr "%(voice)s को क्रम से हटाएँ"
 
 msgid "Remove from Up Next"
 msgstr "अगला सुनें सूची से हटाएँ"
+
+msgid "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph."
+msgstr ""
+"लेख के मुख्य भागों से दोहराया गया टेक्स्ट हटाएँ, बिना लेख को छिपाए। किसी पैराग्राफ़ में कोई भी टेक्स्ट "
+"मिलाने के लिए * का उपयोग करें।"
 
 msgid "Remove this list"
 msgstr "यह सूची हटाएँ"
@@ -5966,7 +5983,7 @@ msgid "Reset"
 msgstr "रीसेट करें"
 
 msgid "Reset Listen usage"
-msgstr ""
+msgstr "Listen उपयोग रीसेट करें"
 
 msgid "Reset to original favicon"
 msgstr "मूल फ़ेविकॉन पर रीसेट करें"
@@ -6532,6 +6549,9 @@ msgstr "हर लेख को बिना समूह बनाए अलग
 
 msgid "Show from both friends and the public"
 msgstr "दोस्तों और सार्वजनिक, दोनों की टिप्पणियाँ दिखाएँ"
+
+msgid "Show hidden text"
+msgstr "छिपा हुआ पाठ दिखाएँ"
 
 msgid "Show highlighter when selecting text"
 msgstr "टेक्स्ट चुनते समय हाइलाइटर दिखाएँ"
@@ -8121,7 +8141,7 @@ msgstr "आवाज़"
 
 #, python-format
 msgid "Voice previews today: %(used)s of %(limit)s."
-msgstr ""
+msgstr "आज के वॉइस प्रीव्यू: %(used)s में से %(limit)s।"
 
 msgid "Voice recording failed. Please try again."
 msgstr "आवाज़ रिकॉर्ड नहीं हो सकी। कृपया फिर से कोशिश करें।"
@@ -8697,6 +8717,9 @@ msgstr "उदा., %(example)s"
 msgid "e.g., %(first)s or %(second)s"
 msgstr "जैसे, %(first)s या %(second)s"
 
+msgid "e.g., The post * appeared first on *"
+msgstr "उदाहरण: The post * appeared first on *"
+
 msgid "edit"
 msgstr "संपादित करें"
 
@@ -8884,6 +8907,12 @@ msgstr[1] "✓ %(total)s में से %(count)s छवियाँ इस �
 
 msgid "✓ Found in story"
 msgstr "✓ लेख में मिला"
+
+#, python-format
+msgid "✓ Hides %(count)s passage in this story"
+msgid_plural "✓ Hides %(count)s passages in this story"
+msgstr[0] "✓ इस लेख में %(count)s अंश छिपाता है"
+msgstr[1] "✓ इस लेख में %(count)s अंश छिपाता है"
 
 msgid "✓ Image matches this filter"
 msgstr "✓ छवि इस फ़िल्टर से मेल खाती है"

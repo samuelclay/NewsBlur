@@ -45,6 +45,7 @@
 "%@ image filters" = "ตัวกรองรูปภาพ %@ รายการ";
 "%@ is now following you." = "%@ กำลังติดตามคุณแล้ว";
 "%@ left in this preview" = "เหลือ %@ ในตัวอย่างนี้";
+"%@ left this month" = "เหลือ %@ สำหรับเดือนนี้";
 "%@ left this week" = "เหลือ %@ ในสัปดาห์นี้";
 "%@ match" = "ตรงกัน %@ รายการ";
 "%@ new stories" = "บทความใหม่ %@ รายการ";
@@ -62,6 +63,8 @@
 "%@ unread stories" = "ยังไม่อ่าน %@ เรื่อง";
 "%@ voice previews left" = "เหลือการลองฟังเสียง %@ ครั้ง";
 "%@/story" = "%@/บทความ";
+"%@/year" = "%@/ปี";
+"%@s preview" = "ตัวอย่าง %@";
 "%@×" = "%@×";
 "%ldd ago" = "%ld วันที่แล้ว";
 "%ldh ago" = "%ld ชั่วโมงที่แล้ว";
@@ -74,7 +77,9 @@
 "/mo" = "/เดือน";
 "/month" = "/เดือน";
 "1 Widget Site" = "เว็บไซต์สำหรับวิดเจ็ต 1 แห่ง";
+"1 hour" = "1 ชั่วโมง";
 "1,000 stories" = "1,000 เรื่อง";
+"10 hours" = "10 ชั่วโมง";
 "10 stories" = "10 เรื่อง";
 "10,000 stories" = "10,000 เรื่อง";
 "100 stories" = "100 เรื่อง";
@@ -118,6 +123,7 @@
 "Add it directly to your selected folder." = "เพิ่มลงในโฟลเดอร์ที่เลือกโดยตรง";
 "Add keyword section" = "เพิ่มส่วนคำสำคัญ";
 "Add site" = "เพิ่มเว็บไซต์";
+"Add some text besides *" = "เพิ่มข้อความอื่นนอกเหนือจาก *";
 "Add this site" = "เพิ่มเว็บไซต์นี้";
 "Add to Up Next" = "เพิ่มไปยังคิวถัดไป";
 "Add to folder" = "เพิ่มลงในโฟลเดอร์";
@@ -277,6 +283,7 @@
 "Create a new account instead" = "สร้างบัญชีใหม่แทน";
 "Create account" = "สร้างบัญชี";
 "Create an account" = "สร้างบัญชี";
+"Current plan" = "แพ็กเกจปัจจุบัน";
 "Custom" = "กำหนดเอง";
 "Custom Domain" = "โดเมนที่กำหนดเอง";
 "Custom RSS feeds for saved stories" = "ฟีด RSS แบบกำหนดเองสำหรับบทความที่บันทึกไว้";
@@ -356,6 +363,7 @@
 "Enter a web page URL..." = "ป้อน URL ของหน้าเว็บ...";
 "Enter any web page URL and NewsBlur will use AI to analyze the page structure, find stories, and create a custom RSS feed that you can subscribe to." = "ป้อน URL ของหน้าเว็บใดก็ได้ แล้ว NewsBlur จะใช้ AI วิเคราะห์โครงสร้างของหน้า ค้นหาบทความ และสร้างฟีด RSS แบบกำหนดเองที่คุณสมัครรับได้";
 "Enter author phrase..." = "ป้อนวลีชื่อผู้เขียน...";
+"Enter text above" = "ป้อนข้อความด้านบน";
 "Enter text phrase..." = "ป้อนวลีข้อความ...";
 "Enter the name of the new folder." = "ป้อนชื่อโฟลเดอร์ใหม่";
 "Enter title phrase..." = "ป้อนวลีในชื่อเรื่อง...";
@@ -468,11 +476,14 @@
 "Hide Changes" = "ซ่อนการเปลี่ยนแปลง";
 "Hide Sidebar" = "ซ่อนแถบด้านข้าง";
 "Hide Story Titles" = "ซ่อนชื่อเรื่อง";
+"Hide Text" = "ซ่อนข้อความ";
 "Hide [training level]" = "ซ่อน";
 "Hide beats any number of likes:" = "“ซ่อน” มีน้ำหนักมากกว่าการกดชอบจำนวนเท่าใดก็ได้:";
 "Hide hidden stories" = "ซ่อนบทความที่ซ่อนไว้";
 "Hide status bar" = "ซ่อนแถบสถานะ";
+"Hide text again" = "ซ่อนข้อความอีกครั้ง";
 "Hide toolbars when reading" = "ซ่อนแถบเครื่องมือขณะอ่าน";
+"Hides %@ passages in this story" = "ซ่อนข้อความ %@ ตำแหน่งในบทความนี้";
 "Hides the music settings" = "ซ่อนการตั้งค่าเพลง";
 "Highlight the paragraph being read" = "ไฮไลต์ย่อหน้าที่กำลังอ่าน";
 "How much emotion" = "ระดับอารมณ์";
@@ -508,6 +519,7 @@
 "Insta-fetch stories" = "ดึงบทความทันที";
 "Instead of following system dark/light mode, automatically switch themes based on your screen brightness level. Useful for switching themes based on ambient lighting." = "แทนที่จะใช้โหมดมืด/สว่างของระบบ ให้สลับธีมโดยอัตโนมัติตามระดับความสว่างของหน้าจอ เหมาะสำหรับการสลับธีมตามแสงโดยรอบ";
 "Interactions" = "การโต้ตอบ";
+"Invalid regex" = "Regex ไม่ถูกต้อง";
 "Invalid: %@" = "ไม่ถูกต้อง: %@";
 "Invoice" = "ใบแจ้งหนี้";
 "Keep Previous, Next, and the other reading buttons visible while scrolling." = "แสดงปุ่มก่อนหน้า ถัดไป และปุ่มอ่านอื่นๆ ไว้ขณะเลื่อนหน้า";
@@ -538,6 +550,8 @@
 "List style" = "รูปแบบรายการ";
 "Listen" = "ฟัง";
 "Listen Settings" = "การตั้งค่าการฟัง";
+"Listen to 1 hour of stories read aloud a month" = "ฟังบทความที่อ่านออกเสียงได้ 1 ชั่วโมงต่อเดือน";
+"Listen to 10 hours of stories read aloud a month" = "ฟังบทความที่อ่านออกเสียงได้ 10 ชั่วโมงต่อเดือน";
 "Listen to 10 hours of stories read aloud a week" = "ฟังบทความที่อ่านออกเสียงได้ 10 ชั่วโมงต่อสัปดาห์";
 "Listen to story" = "ฟังบทความ";
 "Listening isn't available right now." = "ยังไม่สามารถฟังได้ในขณะนี้";
@@ -626,6 +640,7 @@
 "Medium [theme]" = "สีเทา";
 "Model" = "โมเดล";
 "Monday" = "วันจันทร์";
+"Monthly listening" = "เวลาฟังรายเดือน";
 "Monthly spending limit" = "วงเงินใช้จ่ายรายเดือน";
 "Monthly spending limit reached. " = "ถึงวงเงินใช้จ่ายรายเดือนแล้ว ";
 "More stories take more disk space, but otherwise have no noticeable effect on performance." = "บทความจำนวนมากขึ้นใช้พื้นที่ดิสก์มากขึ้น แต่ไม่มีผลต่อประสิทธิภาพอย่างเห็นได้ชัด";
@@ -724,6 +739,7 @@
 "No voices match these filters" = "ไม่มีเสียงที่ตรงกับตัวกรองเหล่านี้";
 "None" = "ไม่มี";
 "Normal" = "ปกติ";
+"Not found in story" = "ไม่พบบทความนี้";
 "Not included in bundle" = "ไม่รวมอยู่ในชุด";
 "Not the stories you wanted?" = "บทความไม่ตรงกับที่ต้องการใช่ไหม";
 "Notifications" = "การแจ้งเตือน";
@@ -809,6 +825,7 @@
 "Preferred time" = "เวลาที่ต้องการ";
 "Premium" = "Premium";
 "Premium Archive" = "Premium Archive";
+"Premium Archive Extra" = "Premium Archive Extra";
 "Premium Pro" = "Premium Pro";
 "Premium Subscription" = "การสมัครสมาชิก Premium";
 "Premium subscribers can choose a custom NewsBlur icon. Each flavor includes light and dark variants." = "สมาชิก Premium เลือกไอคอน NewsBlur แบบกำหนดเองได้ แต่ละแบบมีทั้งเวอร์ชันสว่างและมืด";
@@ -863,6 +880,8 @@
 "Refresh site" = "รีเฟรชเว็บไซต์";
 "Regex" = "Regex";
 "Regex Patterns" = "รูปแบบ Regex";
+"Regex patterns only apply with Premium Pro" = "รูปแบบ Regex ใช้ได้เฉพาะกับ Premium Pro";
+"Regex requires %@" = "Regex ต้องมี %@";
 "Registering..." = "กำลังลงทะเบียน...";
 "Related" = "เกี่ยวข้อง";
 "Related Sites" = "เว็บไซต์ที่เกี่ยวข้อง";
@@ -872,6 +891,7 @@
 "Remove %@ from rotation" = "นำ %@ ออกจากการสลับเสียง";
 "Remove This List" = "นำรายการนี้ออก";
 "Remove from Up Next" = "นำออกจากคิวถัดไป";
+"Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "นำข้อความซ้ำออกจากเนื้อหาบทความโดยไม่ซ่อนบทความ ใช้ * เพื่อจับคู่ข้อความใดก็ได้ภายในย่อหน้า";
 "Removed from Up Next" = "นำออกจากคิวถัดไปแล้ว";
 "Rename" = "เปลี่ยนชื่อ";
 "Rename \"%@\"" = "เปลี่ยนชื่อ \"%@\"";
@@ -887,8 +907,10 @@
 "Reply" = "ตอบกลับ";
 "Reply to %@" = "ตอบกลับ %@";
 "Replying" = "กำลังตอบกลับ";
+"Requires %@" = "ต้องใช้ %@";
 "Reset" = "รีเซ็ต";
 "Resets %@" = "รีเซ็ต %@";
+"Resets on %@" = "รีเซ็ตในวันที่ %@";
 "Resize sidebar" = "ปรับขนาดแถบด้านข้าง";
 "Restore" = "กู้คืน";
 "Resume" = "ดำเนินการต่อ";
@@ -993,6 +1015,7 @@
 "Show feed list" = "แสดงรายการฟีด";
 "Show feeds after being read" = "แสดงฟีดหลังจากอ่านแล้ว";
 "Show hidden stories" = "แสดงบทความที่ซ่อนไว้";
+"Show hidden text" = "แสดงข้อความที่ซ่อนไว้";
 "Show new stories as they arrive" = "แสดงบทความใหม่เมื่อเข้ามา";
 "Show original story" = "แสดงบทความต้นฉบับ";
 "Show original text" = "แสดงข้อความต้นฉบับ";
@@ -1130,6 +1153,7 @@
 "Text from yesterday" = "ข้อความจากเมื่อวาน";
 "Text view" = "มุมมองข้อความ";
 "Text view conveniently extracts the story" = "มุมมองข้อความช่วยดึงเนื้อหาบทความออกมา";
+"That was a %@ second preview. Premium Archive unlocks full stories." = "ตัวอย่างเสียงนี้ยาว %@ วินาที Premium Archive ปลดล็อกบทความฉบับเต็ม";
 "The audio couldn't be loaded. Try again in a moment." = "โหลดเสียงไม่ได้ โปรดลองอีกครั้งในอีกสักครู่";
 "The full Text view is a <a href=\"http://ios.newsblur.com/premium\">premium feature</a>" = "มุมมองข้อความฉบับเต็มเป็น<a href=\"http://ios.newsblur.com/premium\">ฟีเจอร์พรีเมียม</a>";
 "The iOS simulator could not change the Home Screen icon. Try this on a device." = "ตัวจำลอง iOS ไม่สามารถเปลี่ยนไอคอนหน้าจอโฮมได้ ลองทำบนอุปกรณ์จริง";
@@ -1301,6 +1325,8 @@
 "Your NewsBlur account has been deleted. Remove NewsBlur from Sign in with Apple in your Apple Account settings to finish disconnecting it." = "บัญชี NewsBlur ของคุณถูกลบแล้ว นำ NewsBlur ออกจากการลงชื่อเข้าใช้ด้วย Apple ในการตั้งค่าบัญชี Apple เพื่อยกเลิกการเชื่อมต่อให้เสร็จสิ้น";
 "Your chosen voice isn't available right now, so %@ is reading this story." = "เสียงที่เลือกยังไม่พร้อมใช้งานในขณะนี้ %@ จึงกำลังอ่านบทความนี้";
 "Your identity is verified" = "ยืนยันตัวตนของคุณแล้ว";
+"Your premium archive extra subscription includes everything above" = "การสมัคร Premium Archive Extra ของคุณรวมทุกฟีเจอร์ข้างต้น";
+"Your premium archive extra subscription is active" = "การสมัคร Premium Archive Extra ของคุณใช้งานอยู่";
 "Your premium archive subscription includes everything above" = "การสมัครสมาชิก Premium Archive ของคุณมีทุกอย่างข้างต้น";
 "Your premium archive subscription is active" = "การสมัครสมาชิก Premium Archive ของคุณใช้งานอยู่";
 "Your premium pro subscription includes everything above" = "การสมัครสมาชิก Premium Pro ของคุณมีทุกอย่างตามรายการข้างต้น";
@@ -1314,6 +1340,7 @@
 "e.g. %@" = "เช่น %@";
 "e.g., \"AI and machine learning\" or \"local politics\"" = "เช่น \"AI และการเรียนรู้ของเครื่อง\" หรือ \"การเมืองท้องถิ่น\"";
 "e.g., \"food photography\" or \"charts and graphs\"" = "เช่น \"ภาพถ่ายอาหาร\" หรือ \"แผนภูมิและกราฟ\"";
+"e.g., The post * appeared first on *" = "เช่น The post * appeared first on *";
 "like" = "ชอบ";
 "no content" = "ไม่มีเนื้อหา";
 "no date" = "ไม่มีวันที่";

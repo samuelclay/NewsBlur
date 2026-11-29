@@ -45,6 +45,7 @@
 "%@ image filters" = "%@ 个图片筛选器";
 "%@ is now following you." = "%@ 开始关注你了。";
 "%@ left in this preview" = "此预览还剩 %@";
+"%@ left this month" = "本月剩余 %@";
 "%@ left this week" = "本周还剩 %@";
 "%@ match" = "%@ 个匹配项";
 "%@ new stories" = "%@ 篇新文章";
@@ -62,6 +63,8 @@
 "%@ unread stories" = "%@ 篇未读文章";
 "%@ voice previews left" = "剩余 %@ 次语音试听";
 "%@/story" = "%@/篇文章";
+"%@/year" = "%@/年";
+"%@s preview" = "%@ 秒预览";
 "%@×" = "%@×";
 "%ldd ago" = "%ld 天前";
 "%ldh ago" = "%ld 小时前";
@@ -74,7 +77,9 @@
 "/mo" = "/月";
 "/month" = "/月";
 "1 Widget Site" = "1 个小组件网站";
+"1 hour" = "1 小时";
 "1,000 stories" = "1,000 篇文章";
+"10 hours" = "10 小时";
 "10 stories" = "10 篇文章";
 "10,000 stories" = "10,000 篇文章";
 "100 stories" = "100 篇文章";
@@ -118,6 +123,7 @@
 "Add it directly to your selected folder." = "直接添加到所选文件夹。";
 "Add keyword section" = "添加关键词分区";
 "Add site" = "添加网站";
+"Add some text besides *" = "除 * 之外，请添加一些文本";
 "Add this site" = "添加此网站";
 "Add to Up Next" = "添加到接下来播放";
 "Add to folder" = "添加到文件夹";
@@ -277,6 +283,7 @@
 "Create a new account instead" = "改为创建新账户";
 "Create account" = "创建账户";
 "Create an account" = "创建账户";
+"Current plan" = "当前套餐";
 "Custom" = "自定义";
 "Custom Domain" = "自定义域名";
 "Custom RSS feeds for saved stories" = "已保存文章的自定义 RSS 源";
@@ -356,6 +363,7 @@
 "Enter a web page URL..." = "输入网页 URL…";
 "Enter any web page URL and NewsBlur will use AI to analyze the page structure, find stories, and create a custom RSS feed that you can subscribe to." = "输入任意网页 URL，NewsBlur 就会使用 AI 分析页面结构、查找文章，并创建可供你订阅的自定义 RSS 订阅源。";
 "Enter author phrase..." = "输入作者短语…";
+"Enter text above" = "在上方输入文本";
 "Enter text phrase..." = "输入文本短语…";
 "Enter the name of the new folder." = "输入新文件夹的名称。";
 "Enter title phrase..." = "输入标题短语…";
@@ -468,11 +476,14 @@
 "Hide Changes" = "隐藏更改";
 "Hide Sidebar" = "隐藏侧边栏";
 "Hide Story Titles" = "隐藏文章标题";
+"Hide Text" = "隐藏文本";
 "Hide [training level]" = "隐藏";
 "Hide beats any number of likes:" = "“隐藏”胜过任意数量的“喜欢”：";
 "Hide hidden stories" = "隐藏已隐藏的文章";
 "Hide status bar" = "隐藏状态栏";
+"Hide text again" = "再次隐藏文本";
 "Hide toolbars when reading" = "阅读时隐藏工具栏";
+"Hides %@ passages in this story" = "会隐藏这篇文章中的 %@ 个段落";
 "Hides the music settings" = "隐藏音乐设置";
 "Highlight the paragraph being read" = "高亮显示正在朗读的段落";
 "How much emotion" = "情感表达程度";
@@ -508,6 +519,7 @@
 "Insta-fetch stories" = "即时抓取文章";
 "Instead of following system dark/light mode, automatically switch themes based on your screen brightness level. Useful for switching themes based on ambient lighting." = "不跟随系统的深色/浅色模式，而是根据屏幕亮度自动切换主题。适合根据环境光线切换主题。";
 "Interactions" = "互动";
+"Invalid regex" = "正则表达式无效";
 "Invalid: %@" = "无效：%@";
 "Invoice" = "发票";
 "Keep Previous, Next, and the other reading buttons visible while scrolling." = "滚动时始终显示上一篇、下一篇和其他阅读按钮。";
@@ -538,6 +550,8 @@
 "List style" = "列表样式";
 "Listen" = "聆听";
 "Listen Settings" = "收听设置";
+"Listen to 1 hour of stories read aloud a month" = "每月可收听 1 小时的文章朗读";
+"Listen to 10 hours of stories read aloud a month" = "每月可收听 10 小时的文章朗读";
 "Listen to 10 hours of stories read aloud a week" = "每周可收听 10 小时文章朗读";
 "Listen to story" = "收听文章";
 "Listening isn't available right now." = "目前无法收听。";
@@ -626,6 +640,7 @@
 "Medium [theme]" = "灰色";
 "Model" = "模型";
 "Monday" = "星期一";
+"Monthly listening" = "每月收听时长";
 "Monthly spending limit" = "每月支出上限";
 "Monthly spending limit reached. " = "已达到每月支出上限。";
 "More stories take more disk space, but otherwise have no noticeable effect on performance." = "保存更多文章会占用更多磁盘空间，但除此之外不会对性能产生明显影响。";
@@ -724,6 +739,7 @@
 "No voices match these filters" = "没有语音符合这些筛选条件";
 "None" = "无";
 "Normal" = "普通";
+"Not found in story" = "文章中未找到";
 "Not included in bundle" = "未加入合集";
 "Not the stories you wanted?" = "这些不是你想看的文章？";
 "Notifications" = "通知";
@@ -809,6 +825,7 @@
 "Preferred time" = "首选时间";
 "Premium" = "高级版";
 "Premium Archive" = "高级归档版";
+"Premium Archive Extra" = "高级归档版额外服务";
 "Premium Pro" = "高级专业版";
 "Premium Subscription" = "高级订阅";
 "Premium subscribers can choose a custom NewsBlur icon. Each flavor includes light and dark variants." = "高级版订阅者可以选择自定义的 NewsBlur 图标。每种样式都包含浅色和深色版本。";
@@ -863,6 +880,8 @@
 "Refresh site" = "刷新网站";
 "Regex" = "正则表达式";
 "Regex Patterns" = "正则表达式模式";
+"Regex patterns only apply with Premium Pro" = "正则表达式模式仅限高级专业版使用";
+"Regex requires %@" = "正则表达式需要 %@";
 "Registering..." = "正在注册…";
 "Related" = "相关内容";
 "Related Sites" = "相关网站";
@@ -872,6 +891,7 @@
 "Remove %@ from rotation" = "将 %@ 移出轮换";
 "Remove This List" = "移除此列表";
 "Remove from Up Next" = "从接下来播放中移除";
+"Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "移除文章正文中的重复文本，但不隐藏文章。使用 * 匹配段落中的任意文本。";
 "Removed from Up Next" = "已从接下来播放中移除";
 "Rename" = "重命名";
 "Rename \"%@\"" = "重命名“%@”";
@@ -887,8 +907,10 @@
 "Reply" = "回复";
 "Reply to %@" = "回复 %@";
 "Replying" = "回复中";
+"Requires %@" = "需要 %@";
 "Reset" = "重置";
 "Resets %@" = "重置于 %@";
+"Resets on %@" = "将于 %@ 重置";
 "Resize sidebar" = "调整侧边栏大小";
 "Restore" = "恢复";
 "Resume" = "继续";
@@ -993,6 +1015,7 @@
 "Show feed list" = "显示订阅源列表";
 "Show feeds after being read" = "显示已读完的订阅源";
 "Show hidden stories" = "显示已隐藏的文章";
+"Show hidden text" = "显示隐藏的文本";
 "Show new stories as they arrive" = "新文章到达时显示";
 "Show original story" = "显示原文";
 "Show original text" = "显示原文";
@@ -1130,6 +1153,7 @@
 "Text from yesterday" = "昨天的文本";
 "Text view" = "文本视图";
 "Text view conveniently extracts the story" = "文本视图可便捷地提取文章内容";
+"That was a %@ second preview. Premium Archive unlocks full stories." = "刚才的预览时长为 %@ 秒。高级归档版可解锁完整文章。";
 "The audio couldn't be loaded. Try again in a moment." = "无法加载音频。请稍后重试。";
 "The full Text view is a <a href=\"http://ios.newsblur.com/premium\">premium feature</a>" = "完整的文本视图是<a href=\"http://ios.newsblur.com/premium\">高级功能</a>";
 "The iOS simulator could not change the Home Screen icon. Try this on a device." = "iOS 模拟器无法更改主屏幕图标。请在设备上尝试。";
@@ -1301,6 +1325,8 @@
 "Your NewsBlur account has been deleted. Remove NewsBlur from Sign in with Apple in your Apple Account settings to finish disconnecting it." = "你的 NewsBlur 账户已删除。请在 Apple 账户设置中的“通过 Apple 登录”里移除 NewsBlur，以完成断开连接。";
 "Your chosen voice isn't available right now, so %@ is reading this story." = "你选择的语音目前不可用，因此由 %@ 为你朗读这篇文章。";
 "Your identity is verified" = "你的身份已验证";
+"Your premium archive extra subscription includes everything above" = "你的高级归档版额外服务订阅包含以上所有权益";
+"Your premium archive extra subscription is active" = "你的高级归档版额外服务订阅已生效";
 "Your premium archive subscription includes everything above" = "你的高级归档版订阅包含以上所有功能";
 "Your premium archive subscription is active" = "你的高级归档版订阅已生效";
 "Your premium pro subscription includes everything above" = "你的高级专业版订阅包含以上所有功能";
@@ -1314,6 +1340,7 @@
 "e.g. %@" = "例如 %@";
 "e.g., \"AI and machine learning\" or \"local politics\"" = "例如：“AI 和机器学习”或“本地政治”";
 "e.g., \"food photography\" or \"charts and graphs\"" = "例如：“美食摄影”或“图表”";
+"e.g., The post * appeared first on *" = "例如：The post * appeared first on *";
 "like" = "喜欢";
 "no content" = "无内容";
 "no date" = "无日期";

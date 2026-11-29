@@ -286,6 +286,8 @@ Menschen zusammenbringt, um über die Welt zu sprechen.</string>
     <string name="story_show_changes">Artikeländerungen anzeigen</string>
     <string name="story_hide_changes">Änderungen am Artikel ausblenden</string>
     <string name="story_changes_loading">Artikeländerungen werden geladen …</string>
+    <string name="story_show_hidden_text">Ausgeblendeten Text anzeigen</string>
+    <string name="story_hide_hidden_text">Text erneut ausblenden</string>
     <string name="story_saved_timestamp">Gespeichert %s</string>
     <string name="your_feeds_search_hint">Feeds durchsuchen</string>
     <string name="feed_list_clear_search">Suche löschen</string>
@@ -406,6 +408,7 @@ Menschen zusammenbringt, um über die Welt zu sprechen.</string>
     <string name="main_menu_upgrade_premium">Auf Premium upgraden</string>
     <string name="main_menu_upgrade_archive">Auf Archive upgraden</string>
     <string name="main_menu_premium_archive">Premium Archive</string>
+    <string name="main_menu_premium_archive_extra">Premium Archive Extra</string>
     <string name="main_menu_premium_pro">Premium Pro</string>
     <string name="main_menu_support_forum">Support-Forum</string>
     <string name="newsblur_opml">NewsBlur-OPML</string>
@@ -426,13 +429,16 @@ Menschen zusammenbringt, um über die Welt zu sprechen.</string>
     <string name="premium_policies">Weitere Informationen findest du in der &lt;a href=\"https://newsblur.com/privacy\"&gt;Datenschutzerklärung&lt;/a&gt; und den &lt;a href=\"https://newsblur.com/tos\"&gt;Nutzungsbedingungen&lt;/a&gt; von NewsBlur.</string>
     <string name="premium_subscription_header">Premium-Abo</string>
     <string name="archive_subscription_header">Premium Archive</string>
+    <string name="archive_extra_subscription_header">Premium Archive Extra</string>
     <string name="pro_subscription_header">Premium Pro</string>
     <string name="premium_subscription_title">NewsBlur-Premium-Abonnement</string>
     <string name="archive_subscription_title">NewsBlur Premium Archive</string>
+    <string name="archive_extra_subscription_title">NewsBlur Premium Archive Extra</string>
     <string name="pro_subscription_title">NewsBlur Premium Pro</string>
     <string name="premium_subscription_price">35,99 $ pro Jahr (3,00 $/Monat)</string>
     <string name="premium_subscription_active">Dein Premium-Abonnement ist aktiv</string>
     <string name="archive_subscription_active">Dein Premium-Archive-Abonnement ist aktiv</string>
+    <string name="archive_extra_subscription_active">Dein Premium-Archive-Extra-Abo ist aktiv</string>
     <string name="pro_subscription_active">Dein Premium-Pro-Abonnement ist aktiv</string>
     <string name="subscription_manage">Abonnement verwalten</string>
     <string name="subscription_details_error">Fehler beim Abrufen der Abonnementdetails</string>
@@ -444,7 +450,10 @@ Menschen zusammenbringt, um über die Welt zu sprechen.</string>
     <string name="subscription_price_yearly">%1$s/Jahr (%2$s/Monat)</string>
     <string name="subscription_price_monthly">%1$s/Monat</string>
     <string name="subscription_price_generic">%1$s/%2$s</string>
+    <string name="subscription_price_per_year">%1$s/Jahr</string>
+    <string name="subscription_current_plan">Aktueller Tarif</string>
     <string name="premium_archive_includes_above">Dein Premium-Archive-Abo umfasst alles oben Genannte</string>
+    <string name="premium_archive_extra_includes_above">Dein zusätzliches Premium-Archive-Abonnement umfasst alles oben Genannte</string>
     <string name="premium_pro_includes_above">Dein Premium-Pro-Abonnement umfasst alles oben Genannte</string>
     <string name="premium_enable_sites">Folge bis zu 1.024 Websites</string>
     <string name="premium_sync">Websites werden bis zu 5-mal häufiger aktualisiert</string>
@@ -761,6 +770,7 @@ Menschen zusammenbringt, um über die Welt zu sprechen.</string>
     <string name="trainer_section_story_text">Artikeltext</string>
     <string name="trainer_section_texts">Text &amp; Formulierungen</string>
     <string name="trainer_section_story_url">Artikel-URL</string>
+    <string name="trainer_section_hide_text">Text ausblenden</string>
     <string name="trainer_section_urls">URLs</string>
     <string name="trainer_section_publisher">Alles von diesem Herausgeber</string>
     <string name="trainer_choose_title_words">Wähle ein oder mehrere Wörter aus dem Titel:</string>
@@ -775,6 +785,8 @@ Menschen zusammenbringt, um über die Welt zu sprechen.</string>
     <string name="trainer_label_author_regex">Autoren-Regex</string>
     <string name="trainer_label_text_regex">Text-Regex</string>
     <string name="trainer_label_url_regex">URL-Regex</string>
+    <string name="trainer_label_hide_text">Text ausblenden</string>
+    <string name="trainer_label_hide_text_regex">Regex zum Ausblenden von Text</string>
     <string name="trainer_exact_phrase">Exakte Formulierung</string>
     <string name="trainer_regex">Regex</string>
     <string name="trainer_title_phrase_hint">Titelformulierung eingeben…</string>
@@ -791,6 +803,15 @@ Menschen zusammenbringt, um über die Welt zu sprechen.</string>
     <string name="trainer_regex_invalid_pattern">Ungültiges Muster</string>
     <string name="trainer_regex_requires_pro">Regex erfordert Premium Pro</string>
     <string name="trainer_scope_no_folder">Diese Website befindet sich in keinem Ordner</string>
+    <string name="trainer_hide_text_explainer">Entferne wiederholten Text aus Artikeltexten, ohne den Artikel auszublenden. Mit * kannst du beliebigen Text innerhalb eines Absatzes finden.</string>
+    <string name="trainer_hide_text_hint">z. B. Der Beitrag * erschien zuerst auf *</string>
+    <string name="trainer_hide_text_wildcard_only">Füge neben * noch Text hinzu</string>
+    <string name="trainer_hide_text_no_match">Im Artikel nicht gefunden</string>
+    <string name="trainer_hide_text_regex_pro_note">Muster für reguläre Ausdrücke funktionieren nur mit Premium Pro</string>
+    <plurals name="trainer_hide_text_matches">
+        <item quantity="one">✓ Blendet %d Passage in diesem Artikel aus</item>
+        <item quantity="other">✓ Blendet %d Textstellen in diesem Artikel aus</item>
+    </plurals>
     <string name="trainer_regex_help">Regex-Hilfe</string>
     <string name="trainer_regex_help_title">Regex-Muster</string>
     <string name="trainer_regex_help_footer">Alle Muster unterscheiden standardmäßig nicht zwischen Groß- und Kleinschreibung</string>
@@ -1372,6 +1393,10 @@ Menschen zusammenbringt, um über die Welt zu sprechen.</string>
     <string name="listen_resume">Fortsetzen</string>
     <string name="listen_pause">Pausieren</string>
     <string name="listen_play">Abspielen</string>
+    <plurals name="listen_preview_pill_seconds">
+        <item quantity="one">%1$d-Sekunden-Vorschau</item>
+        <item quantity="other">Vorschau von %1$d Sekunden</item>
+    </plurals>
     <string name="listen_open_player">Player öffnen</string>
     <string name="listen_close">Player schließen</string>
     <string name="listen_loading">Artikel wird vorbereitet …</string>
@@ -1427,6 +1452,10 @@ Menschen zusammenbringt, um über die Welt zu sprechen.</string>
     <string name="listen_speed_exact">Exakte Wiedergabegeschwindigkeit</string>
     <string name="listen_speed_slider">Regler für die Wiedergabegeschwindigkeit</string>
     <string name="listen_speed_button">Wiedergabegeschwindigkeit %1$s×</string>
+    <plurals name="listen_preview_banner_seconds">
+        <item quantity="one">Vorschau: %1$d Sekunde. Mit Premium Archive erhältst du Zugriff auf vollständige Artikel.</item>
+        <item quantity="other">Vorschau: %1$d Sekunden. Mit Premium Archive kannst du ganze Artikel anhören.</item>
+    </plurals>
     <plurals name="listen_preview_seconds_left">
         <item quantity="one">Noch %1$d Sekunde</item>
         <item quantity="other">Noch %1$d Sekunden</item>
@@ -1492,6 +1521,7 @@ Menschen zusammenbringt, um über die Welt zu sprechen.</string>
     </plurals>
     <string name="listen_hours_and_minutes">%1$s %2$s</string>
     <string name="listen_time_left_this_week">Diese Woche noch %1$s übrig</string>
+    <string name="listen_time_left_this_month">Diesen Monat noch %1$s</string>
     <string name="listen_resets_on">Wird zurückgesetzt am %1$s</string>
     <plurals name="listen_story_previews_left">
         <item quantity="one">Heute noch %1$d kostenlose Artikelvorschau</item>
@@ -1515,6 +1545,8 @@ Menschen zusammenbringt, um über die Welt zu sprechen.</string>
     <string name="settings_listen_voices_summary">Wähle für jede Sprache eine Stimme und deren Vorlesestil aus</string>
     <string name="settings_listen_delivery">Wiedergabe</string>
     <string name="settings_listen_speed">Wiedergabegeschwindigkeit</string>
+    <string name="archive_listen">Höre dir monatlich 1 Stunde lang Artikel vorlesen</string>
+    <string name="archive_extra_listen">Höre dir monatlich 10 Stunden lang Artikel vorlesen</string>
     <string name="pro_listen">Pro Woche 10 Stunden lang Artikel vorlesen lassen</string>
     <plurals name="new_stories_pill">
         <item quantity="one">%d neuer Artikel</item>

@@ -286,6 +286,8 @@
     <string name="story_show_changes">แสดงการเปลี่ยนแปลงของบทความ</string>
     <string name="story_hide_changes">ซ่อนการเปลี่ยนแปลงของบทความ</string>
     <string name="story_changes_loading">กำลังโหลดการเปลี่ยนแปลงของบทความ …</string>
+    <string name="story_show_hidden_text">แสดงข้อความที่ซ่อน</string>
+    <string name="story_hide_hidden_text">ซ่อนข้อความอีกครั้ง</string>
     <string name="story_saved_timestamp">บันทึกเมื่อ %s</string>
     <string name="your_feeds_search_hint">ค้นหาในฟีดของคุณ</string>
     <string name="feed_list_clear_search">ล้างการค้นหา</string>
@@ -403,6 +405,7 @@
     <string name="main_menu_upgrade_premium">อัปเกรดเป็น Premium</string>
     <string name="main_menu_upgrade_archive">อัปเกรดเป็น Archive</string>
     <string name="main_menu_premium_archive">Premium Archive</string>
+    <string name="main_menu_premium_archive_extra">Premium Archive Extra</string>
     <string name="main_menu_premium_pro">Premium Pro</string>
     <string name="main_menu_support_forum">ฟอรัมช่วยเหลือ</string>
     <string name="newsblur_opml">OPML ของ NewsBlur</string>
@@ -423,13 +426,16 @@
     <string name="premium_policies">ดู&lt;a href=\"https://newsblur.com/privacy\"&gt;นโยบายความเป็นส่วนตัว&lt;/a&gt;และ&lt;a href=\"https://newsblur.com/tos\"&gt;ข้อกำหนดการใช้งาน&lt;/a&gt;ของ NewsBlur เพื่อดูรายละเอียด</string>
     <string name="premium_subscription_header">การสมัครสมาชิก Premium</string>
     <string name="archive_subscription_header">Premium Archive</string>
+    <string name="archive_extra_subscription_header">Premium Archive Extra</string>
     <string name="pro_subscription_header">Premium Pro</string>
     <string name="premium_subscription_title">การสมัครสมาชิก NewsBlur Premium</string>
     <string name="archive_subscription_title">NewsBlur Premium Archive</string>
+    <string name="archive_extra_subscription_title">Premium Archive Extra NewsBlur</string>
     <string name="pro_subscription_title">NewsBlur Premium Pro</string>
     <string name="premium_subscription_price">$35.99 ต่อปี ($3.00/เดือน)</string>
     <string name="premium_subscription_active">การสมัครสมาชิกพรีเมียมของคุณใช้งานอยู่</string>
     <string name="archive_subscription_active">การสมัครสมาชิก Premium Archive ของคุณใช้งานอยู่</string>
+    <string name="archive_extra_subscription_active">การสมัคร Premium Archive Extra ของคุณใช้งานอยู่</string>
     <string name="pro_subscription_active">การสมัครสมาชิก Premium Pro ของคุณใช้งานอยู่</string>
     <string name="subscription_manage">จัดการการสมัครสมาชิก</string>
     <string name="subscription_details_error">เกิดข้อผิดพลาดในการเรียกดูรายละเอียดการสมัครสมาชิก</string>
@@ -441,7 +447,10 @@
     <string name="subscription_price_yearly">%1$s/ปี (%2$s/เดือน)</string>
     <string name="subscription_price_monthly">%1$s/เดือน</string>
     <string name="subscription_price_generic">%1$s/%2$s</string>
+    <string name="subscription_price_per_year">%1$s/ปี</string>
+    <string name="subscription_current_plan">แพ็กเกจปัจจุบัน</string>
     <string name="premium_archive_includes_above">การสมัครสมาชิก Premium Archive ของคุณมีทุกอย่างตามรายการด้านบน</string>
+    <string name="premium_archive_extra_includes_above">การสมัครรับ Premium Archive Extra รวมทุกอย่างข้างต้น</string>
     <string name="premium_pro_includes_above">การสมัครสมาชิก Premium Pro ของคุณมีทุกอย่างข้างต้น</string>
     <string name="premium_enable_sites">ติดตามเว็บไซต์ได้สูงสุด 1,024 แห่ง</string>
     <string name="premium_sync">อัปเดตเว็บไซต์บ่อยขึ้นสูงสุด 5 เท่า</string>
@@ -753,6 +762,7 @@
     <string name="trainer_section_story_text">ข้อความในบทความ</string>
     <string name="trainer_section_texts">ข้อความและวลี</string>
     <string name="trainer_section_story_url">URL ของบทความ</string>
+    <string name="trainer_section_hide_text">ซ่อนข้อความ</string>
     <string name="trainer_section_urls">URL</string>
     <string name="trainer_section_publisher">ทุกอย่างจากผู้เผยแพร่รายนี้</string>
     <string name="trainer_choose_title_words">เลือกคำจากชื่อเรื่องอย่างน้อยหนึ่งคำ:</string>
@@ -767,6 +777,8 @@
     <string name="trainer_label_author_regex">Regex ผู้เขียน</string>
     <string name="trainer_label_text_regex">Regex ข้อความ</string>
     <string name="trainer_label_url_regex">Regex URL</string>
+    <string name="trainer_label_hide_text">ซ่อนข้อความ</string>
+    <string name="trainer_label_hide_text_regex">Regex สำหรับซ่อนข้อความ</string>
     <string name="trainer_exact_phrase">วลีตรงกันทุกประการ</string>
     <string name="trainer_regex">Regex</string>
     <string name="trainer_title_phrase_hint">ป้อนวลีในชื่อเรื่อง...</string>
@@ -783,6 +795,14 @@
     <string name="trainer_regex_invalid_pattern">รูปแบบไม่ถูกต้อง</string>
     <string name="trainer_regex_requires_pro">Regex ต้องใช้ Premium Pro</string>
     <string name="trainer_scope_no_folder">เว็บไซต์นี้ไม่ได้อยู่ในโฟลเดอร์</string>
+    <string name="trainer_hide_text_explainer">นำข้อความที่ซ้ำกันออกจากเนื้อหาบทความโดยไม่ซ่อนบทความ ใช้ * เพื่อจับคู่ข้อความใดก็ได้ภายในย่อหน้า</string>
+    <string name="trainer_hide_text_hint">เช่น โพสต์ * ปรากฏครั้งแรกบน *</string>
+    <string name="trainer_hide_text_wildcard_only">เพิ่มข้อความนอกเหนือจาก *</string>
+    <string name="trainer_hide_text_no_match">ไม่พบบทความ</string>
+    <string name="trainer_hide_text_regex_pro_note">รูปแบบ Regex ใช้ได้เฉพาะกับ Premium Pro</string>
+    <plurals name="trainer_hide_text_matches">
+        <item quantity="other">✓ ซ่อนข้อความ %d ช่วงในบทความนี้</item>
+    </plurals>
     <string name="trainer_regex_help">คำแนะนำ Regex</string>
     <string name="trainer_regex_help_title">รูปแบบ Regex</string>
     <string name="trainer_regex_help_footer">รูปแบบทั้งหมดไม่แยกตัวพิมพ์เล็กและใหญ่โดยค่าเริ่มต้น</string>
@@ -1346,6 +1366,9 @@
     <string name="listen_resume">เล่นต่อ</string>
     <string name="listen_pause">หยุดชั่วคราว</string>
     <string name="listen_play">เล่น</string>
+    <plurals name="listen_preview_pill_seconds">
+        <item quantity="other">ตัวอย่าง %1$d</item>
+    </plurals>
     <string name="listen_open_player">เปิดเครื่องเล่น</string>
     <string name="listen_close">ปิดเครื่องเล่น</string>
     <string name="listen_loading">กำลังเตรียมบทความ…</string>
@@ -1399,6 +1422,9 @@
     <string name="listen_speed_exact">ความเร็วในการเล่นแบบละเอียด</string>
     <string name="listen_speed_slider">แถบเลื่อนความเร็วในการเล่น</string>
     <string name="listen_speed_button">ความเร็วในการเล่น %1$s×</string>
+    <plurals name="listen_preview_banner_seconds">
+        <item quantity="other">กำลังฟังตัวอย่าง %1$d วินาที Premium Archive ปลดล็อกบทความฉบับเต็ม</item>
+    </plurals>
     <plurals name="listen_preview_seconds_left">
         <item quantity="other">เหลือ %1$d วินาที</item>
     </plurals>
@@ -1460,6 +1486,7 @@
     </plurals>
     <string name="listen_hours_and_minutes">%1$s %2$s</string>
     <string name="listen_time_left_this_week">เหลือ %1$s ในสัปดาห์นี้</string>
+    <string name="listen_time_left_this_month">เหลือ %1$s ในเดือนนี้</string>
     <string name="listen_resets_on">รีเซ็ต %1$s</string>
     <plurals name="listen_story_previews_left">
         <item quantity="other">วันนี้เหลือตัวอย่างบทความฟรี %1$d รายการ</item>
@@ -1481,6 +1508,8 @@
     <string name="settings_listen_voices_summary">เลือกเสียงสำหรับแต่ละภาษาและรูปแบบการอ่าน</string>
     <string name="settings_listen_delivery">การนำเสนอ</string>
     <string name="settings_listen_speed">ความเร็วในการเล่น</string>
+    <string name="archive_listen">ฟังบทความที่อ่านออกเสียงได้ 1 ชั่วโมงต่อเดือน</string>
+    <string name="archive_extra_listen">ฟังบทความที่อ่านออกเสียงได้ 10 ชั่วโมงต่อเดือน</string>
     <string name="pro_listen">ฟังบทความที่อ่านออกเสียงได้ 10 ชั่วโมงต่อสัปดาห์</string>
     <plurals name="new_stories_pill">
         <item quantity="other">บทความใหม่ %d รายการ</item>

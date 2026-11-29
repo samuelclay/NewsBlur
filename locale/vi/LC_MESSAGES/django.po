@@ -25,6 +25,10 @@ msgid " - Folder: Top Level"
 msgstr " - Thư mục: Cấp cao nhất"
 
 #, python-format
+msgid "\"%(pattern)s\" can't be used to hide text."
+msgstr "Không thể dùng \"%(pattern)s\" để ẩn văn bản."
+
+#, python-format
 msgid ""
 "\"%(value)s\" is already trained for all sites or in another folder. Change the scope on that classifier "
 "instead."
@@ -2764,6 +2768,9 @@ msgstr "Xin chào, tôi là một trong những giọng đọc bài viết cho b
 msgid "Hide"
 msgstr "Ẩn"
 
+msgid "Hide Text requires Premium Archive"
+msgstr "Ẩn văn bản cần Premium Archive"
+
 msgid "Hide the stories you don't like and highlight the stories you do"
 msgstr "Ẩn những bài viết bạn không thích và làm nổi bật những bài bạn thích"
 
@@ -3237,6 +3244,8 @@ msgid ""
 "Listen is included with Premium Archive ($99/year) and Premium Pro. On other plans you can hear the first "
 "60 seconds of any story."
 msgstr ""
+"Tính năng nghe được bao gồm trong Premium Archive (99 USD/năm) và Premium Pro. Với các gói khác, bạn có thể"
+" nghe 60 giây đầu tiên của bất kỳ bài viết nào."
 
 msgid "Listen on the web, iPad, iPhone, and Android"
 msgstr "Nghe trên web, iPad, iPhone và Android"
@@ -3245,7 +3254,7 @@ msgid "Listen playing on a MacBook, an iPad, an iPhone, and an Android phone"
 msgstr "Tính năng Nghe đang phát trên MacBook, iPad, iPhone và điện thoại Android"
 
 msgid "Listen to 1 hour of stories read aloud a month"
-msgstr ""
+msgstr "Nghe đọc thành tiếng bài viết trong 1 giờ mỗi tháng"
 
 msgid "Listen to 10 hours of stories read aloud a week"
 msgstr "Nghe bài viết được đọc thành tiếng 10 giờ mỗi tuần"
@@ -3473,7 +3482,7 @@ msgid "Missing story_hash."
 msgstr "Thiếu story_hash."
 
 msgid "Missing token."
-msgstr ""
+msgstr "Thiếu token."
 
 msgid "Missing username."
 msgstr "Thiếu tên người dùng."
@@ -4324,7 +4333,7 @@ msgid "Only premium users can share multiple stories per day from the same site.
 msgstr "Chỉ người dùng trả phí mới có thể chia sẻ nhiều bài viết mỗi ngày từ cùng một trang."
 
 msgid "Only staff can see or reset another account's listening."
-msgstr ""
+msgstr "Chỉ nhân viên mới có thể xem hoặc đặt lại thời lượng nghe của tài khoản khác."
 
 msgid "Open NewsBlur to register your application."
 msgstr "Mở NewsBlur để đăng ký ứng dụng của bạn."
@@ -4542,7 +4551,7 @@ msgid "Premium Archive - NewsBlur Pricing"
 msgstr "Gói Premium Archive - Bảng giá NewsBlur"
 
 msgid "Premium Archive Extra"
-msgstr ""
+msgstr "Premium Archive Extra"
 
 msgid "Premium Archive keeps every story from every site you follow, forever. You get everything in Premium, plus:"
 msgstr ""
@@ -5864,7 +5873,7 @@ msgid "Thanks!"
 msgstr "Cảm ơn!"
 
 msgid "That account doesn't exist."
-msgstr ""
+msgstr "Tài khoản đó không tồn tại."
 
 msgid "That folder has changed. Refresh your feeds and choose it again."
 msgstr "Thư mục này đã thay đổi. Hãy làm mới các nguồn cấp rồi chọn lại thư mục."
@@ -7372,12 +7381,16 @@ msgid ""
 "You've listened to %(limit)s of stories this month. Listening resets on %(day)s, or switch to Premium "
 "Archive Extra for %(extra_limit)s a month."
 msgstr ""
+"Bạn đã nghe %(limit)s bài viết trong tháng này. Thời gian nghe sẽ được đặt lại vào %(day)s, hoặc chuyển "
+"sang Premium Archive Extra để nghe %(extra_limit)s mỗi tháng."
 
 #, python-format
 msgid ""
 "You've listened to %(limit)s of stories this month. Listening resets on %(day)s, or upgrade to Premium Pro "
 "for %(pro_limit)s a week."
 msgstr ""
+"Bạn đã nghe %(limit)s bài viết trong tháng này. Thời lượng nghe được đặt lại vào %(day)s, hoặc nâng cấp lên"
+" Premium Pro để có %(pro_limit)s mỗi tuần."
 
 #, python-format
 msgid "You've listened to %(limit)s of stories this week. Listening resets on %(day)s."
@@ -7387,6 +7400,8 @@ msgid ""
 "You've played all of today's story previews. They come back at midnight, or upgrade to Premium Archive to "
 "listen to full stories."
 msgstr ""
+"Bạn đã nghe hết các bản xem trước bài viết hôm nay. Chúng sẽ có lại vào nửa đêm, hoặc nâng cấp lên Premium "
+"Archive để nghe toàn bộ bài viết."
 
 msgid "You've played all your voice previews for today. They reset at midnight."
 msgstr "Bạn đã dùng hết lượt nghe thử giọng hôm nay. Lượt nghe sẽ được đặt lại vào lúc nửa đêm."

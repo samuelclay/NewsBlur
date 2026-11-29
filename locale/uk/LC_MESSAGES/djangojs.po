@@ -601,7 +601,7 @@ msgstr "%(date_from)s → %(date_to)s"
 
 #, python-format
 msgid "%(duration)s left this month"
-msgstr ""
+msgstr "%(duration)s залишилося на цей місяць"
 
 #, python-format
 msgid "%(duration)s left this week"
@@ -663,15 +663,15 @@ msgstr "%(price)s · iPhone, iPad &amp; Mac"
 
 #, python-format
 msgid "%(price)s/year"
-msgstr ""
+msgstr "%(price)s/рік"
 
 #, python-format
 msgid "%(seconds)s second preview"
-msgstr ""
+msgstr "Попередній перегляд %(seconds)s секунд"
 
 #, python-format
 msgid "%(seconds)ss preview"
-msgstr ""
+msgstr "Попередній перегляд %(seconds)sс"
 
 #, python-format
 msgid "%(shortcut)s to send"
@@ -1079,7 +1079,7 @@ msgid "/year"
 msgstr "/рік"
 
 msgid "1 hour"
-msgstr ""
+msgstr "1 година"
 
 msgid "1 month"
 msgstr "1 місяць"
@@ -1088,7 +1088,7 @@ msgid "1 year"
 msgstr "1 рік"
 
 msgid "10 hours"
-msgstr ""
+msgstr "10 годин"
 
 msgid "12-hour"
 msgstr "12-годинний"
@@ -1297,6 +1297,9 @@ msgstr "Додати сайт"
 
 msgid "Add site/folder"
 msgstr "Додати сайт/папку"
+
+msgid "Add some text besides *"
+msgstr "Додайте текст, крім *"
 
 msgid "Add story list"
 msgstr "Додати список статей"
@@ -2357,7 +2360,7 @@ msgid "Couldn't load audio for this story."
 msgstr "Не вдалося завантажити аудіо для цієї статті."
 
 msgid "Couldn't load listening."
-msgstr ""
+msgstr "Не вдалося завантажити дані про прослуховування."
 
 msgid "Counting is difficult"
 msgstr "Рахувати — складно"
@@ -2405,7 +2408,7 @@ msgid "Credit"
 msgstr "Бонус"
 
 msgid "Current plan"
-msgstr ""
+msgstr "Поточний план"
 
 msgid "Current voice"
 msgstr "Поточний голос"
@@ -3756,9 +3759,9 @@ msgstr "Здоров’я"
 #, python-format
 msgid "Hear the first %(count)s second read aloud. Premium Archive reads whole stories."
 msgid_plural "Hear the first %(count)s seconds read aloud. Premium Archive reads whole stories."
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "Слухайте озвучення перших %(count)s секунди. Premium Archive озвучує статті повністю."
+msgstr[1] "Слухайте озвучення перших %(count)s секунд. Premium Archive озвучує статті повністю."
+msgstr[2] "Слухайте озвучення перших %(count)s секунд. Premium Archive озвучує статті повністю."
 
 msgid "Hearts"
 msgstr "Серця"
@@ -3777,6 +3780,9 @@ msgstr "Приховати"
 
 msgid "Hide "
 msgstr "Приховати "
+
+msgid "Hide Text"
+msgstr "Приховати текст"
 
 msgid "Hide all sharing, comments, and blurblog features"
 msgstr "Приховати всі функції поширення, коментарів і Blurblog"
@@ -3801,6 +3807,9 @@ msgstr "Приховувати сайти, на які ви вже підпис�
 
 msgid "Hide story changes"
 msgstr "Приховати зміни в статті"
+
+msgid "Hide text again"
+msgstr "Знову приховати текст"
 
 msgid "Highlight"
 msgstr "Виділити"
@@ -4141,7 +4150,7 @@ msgstr "Остання активність"
 
 #, python-format
 msgid "Last manual reset: %(date)s."
-msgstr ""
+msgstr "Останнє ручне скидання: %(date)s."
 
 msgid "Last seen:"
 msgstr "Востаннє в мережі:"
@@ -4217,10 +4226,10 @@ msgid "Listen timed out. Try again in a moment."
 msgstr "Час очікування прослуховування вичерпано. Спробуйте ще раз трохи пізніше."
 
 msgid "Listen to 1 hour of stories read aloud a month"
-msgstr ""
+msgstr "Слухайте озвучені статті 1 годину на місяць"
 
 msgid "Listen to 10 hours of stories read aloud a month"
-msgstr ""
+msgstr "Слухайте озвучені статті до 10 годин на місяць"
 
 msgid "Listen to 10 hours of stories read aloud a week"
 msgstr "Слухайте озвучення статей до 10 годин на тиждень"
@@ -4523,7 +4532,7 @@ msgid "Monday"
 msgstr "Понеділок"
 
 msgid "Monthly listening"
-msgstr ""
+msgstr "Прослуховування на місяць"
 
 msgid "Monthly spending limit"
 msgstr "Місячний ліміт витрат"
@@ -4704,7 +4713,7 @@ msgid "Never gonna expire. Congrats!"
 msgstr "Термін дії ніколи не закінчиться. Вітаємо!"
 
 msgid "Never reset."
-msgstr ""
+msgstr "Ніколи не скидалося."
 
 msgid "New Arrivals"
 msgstr "Нові надходження"
@@ -5509,15 +5518,17 @@ msgstr "Місця"
 
 #, python-format
 msgid "Plan: %(tier)s. %(count)s stories previewed today."
-msgstr ""
+msgstr "План: %(tier)s. Сьогодні переглянуто %(count)s статей."
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this month, resets %(resets)s."
-msgstr ""
+msgstr "План: %(tier)s. Цього місяця доступно %(used)s із %(limit)s хвилин нового аудіо, скидання %(resets)s."
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this week, resets %(resets)s."
 msgstr ""
+"План: %(tier)s. Цього тижня використано %(used)s із %(limit)s хвилин нового аудіо; ліміт оновиться "
+"%(resets)s."
 
 msgid "Platform"
 msgstr "Платформа"
@@ -5620,7 +5631,7 @@ msgid "Premium Archive"
 msgstr "Premium Archive"
 
 msgid "Premium Archive Extra"
-msgstr ""
+msgstr "Додатковий Premium Archive"
 
 msgid "Premium Archive reads whole stories aloud."
 msgstr "Premium Archive читає статті повністю вголос."
@@ -5997,6 +6008,9 @@ msgstr "Створити огляд знову"
 msgid "Regex"
 msgstr "Регулярний вираз"
 
+msgid "Regex patterns only apply with Premium Pro"
+msgstr "Регулярні вирази працюють лише з Premium Pro"
+
 #, python-format
 msgid "Regex requires %(tier_link)s"
 msgstr "Для регулярних виразів потрібен %(tier_link)s"
@@ -6031,6 +6045,11 @@ msgstr "Вилучити %(voice)s із чергування"
 
 msgid "Remove from Up Next"
 msgstr "Видалити з черги «Далі»"
+
+msgid "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph."
+msgstr ""
+"Видаляйте повторюваний текст із тіл статей, не приховуючи самі статті. Використовуйте *, щоб зіставити "
+"будь-який текст у межах абзацу."
 
 msgid "Remove this list"
 msgstr "Видалити цей список"
@@ -6102,7 +6121,7 @@ msgid "Reset"
 msgstr "Скинути"
 
 msgid "Reset Listen usage"
-msgstr ""
+msgstr "Скинути статистику прослуховування"
 
 msgid "Reset to original favicon"
 msgstr "Відновити оригінальну іконку сайту"
@@ -6673,6 +6692,9 @@ msgstr "Показувати кожну статтю окремо, без гру
 
 msgid "Show from both friends and the public"
 msgstr "Показувати коментарі і від друзів, і від усіх"
+
+msgid "Show hidden text"
+msgstr "Показати прихований текст"
 
 msgid "Show highlighter when selecting text"
 msgstr "Показувати підсвічування під час виділення тексту"
@@ -8282,7 +8304,7 @@ msgstr "Голос"
 
 #, python-format
 msgid "Voice previews today: %(used)s of %(limit)s."
-msgstr ""
+msgstr "Попередній перегляд голосу сьогодні: %(used)s із %(limit)s."
 
 msgid "Voice recording failed. Please try again."
 msgstr "Не вдалося записати голос. Спробуйте ще раз."
@@ -8861,6 +8883,9 @@ msgstr "наприклад, %(example)s"
 msgid "e.g., %(first)s or %(second)s"
 msgstr "наприклад, %(first)s або %(second)s"
 
+msgid "e.g., The post * appeared first on *"
+msgstr "наприклад, «Публікацію * вперше розміщено на *»"
+
 msgid "edit"
 msgstr "редагувати"
 
@@ -9050,6 +9075,13 @@ msgstr[2] "✓ %(count)s із %(total)s зображень відповідаю�
 
 msgid "✓ Found in story"
 msgstr "✓ Знайдено в статті"
+
+#, python-format
+msgid "✓ Hides %(count)s passage in this story"
+msgid_plural "✓ Hides %(count)s passages in this story"
+msgstr[0] "✓ Приховує %(count)s фрагмент у цій статті"
+msgstr[1] "✓ Приховує %(count)s фрагменти в цій статті"
+msgstr[2] "✓ Приховує %(count)s фрагментів у цій статті"
 
 msgid "✓ Image matches this filter"
 msgstr "✓ Зображення відповідає цьому фільтру"

@@ -476,7 +476,7 @@ msgstr "%(date_from)s → %(date_to)s"
 
 #, python-format
 msgid "%(duration)s left this month"
-msgstr ""
+msgstr "Còn %(duration)s lượt trong tháng này"
 
 #, python-format
 msgid "%(duration)s left this week"
@@ -532,15 +532,15 @@ msgstr "%(price)s · iPhone, iPad &amp; Mac"
 
 #, python-format
 msgid "%(price)s/year"
-msgstr ""
+msgstr "%(price)s/năm"
 
 #, python-format
 msgid "%(seconds)s second preview"
-msgstr ""
+msgstr "Bản xem trước %(seconds)s giây"
 
 #, python-format
 msgid "%(seconds)ss preview"
-msgstr ""
+msgstr "Bản xem trước %(seconds)s giây"
 
 #, python-format
 msgid "%(shortcut)s to send"
@@ -938,7 +938,7 @@ msgid "/year"
 msgstr "/năm"
 
 msgid "1 hour"
-msgstr ""
+msgstr "1 giờ"
 
 msgid "1 month"
 msgstr "1 tháng"
@@ -947,7 +947,7 @@ msgid "1 year"
 msgstr "1 năm"
 
 msgid "10 hours"
-msgstr ""
+msgstr "10 giờ"
 
 msgid "12-hour"
 msgstr "12 giờ"
@@ -1148,6 +1148,9 @@ msgstr "Thêm trang web"
 
 msgid "Add site/folder"
 msgstr "Thêm trang web/thư mục"
+
+msgid "Add some text besides *"
+msgstr "Thêm văn bản ngoài dấu *"
 
 msgid "Add story list"
 msgstr "Thêm danh sách bài viết"
@@ -2182,7 +2185,7 @@ msgid "Couldn't load audio for this story."
 msgstr "Không tải được âm thanh cho bài viết này."
 
 msgid "Couldn't load listening."
-msgstr ""
+msgstr "Không tải được nội dung nghe."
 
 msgid "Counting is difficult"
 msgstr "Đếm thật khó"
@@ -2230,7 +2233,7 @@ msgid "Credit"
 msgstr "Tín dụng"
 
 msgid "Current plan"
-msgstr ""
+msgstr "Gói hiện tại"
 
 msgid "Current voice"
 msgstr "Giọng đọc hiện tại"
@@ -3569,7 +3572,7 @@ msgstr "Sức khỏe"
 #, python-format
 msgid "Hear the first %(count)s second read aloud. Premium Archive reads whole stories."
 msgid_plural "Hear the first %(count)s seconds read aloud. Premium Archive reads whole stories."
-msgstr[0] ""
+msgstr[0] "Nghe đọc thành tiếng %(count)s giây đầu tiên. Premium Archive đọc toàn bộ bài viết."
 
 msgid "Hearts"
 msgstr "Tim"
@@ -3588,6 +3591,9 @@ msgstr "Ẩn"
 
 msgid "Hide "
 msgstr "Ẩn "
+
+msgid "Hide Text"
+msgstr "Ẩn văn bản"
 
 msgid "Hide all sharing, comments, and blurblog features"
 msgstr "Ẩn tất cả tính năng chia sẻ, bình luận và Blurblog"
@@ -3612,6 +3618,9 @@ msgstr "Ẩn các trang web bạn đã đăng ký"
 
 msgid "Hide story changes"
 msgstr "Ẩn các thay đổi của bài viết"
+
+msgid "Hide text again"
+msgstr "Ẩn lại văn bản"
 
 msgid "Highlight"
 msgstr "Tô sáng"
@@ -3948,7 +3957,7 @@ msgstr "Hoạt động gần nhất"
 
 #, python-format
 msgid "Last manual reset: %(date)s."
-msgstr ""
+msgstr "Lần đặt lại thủ công gần nhất: %(date)s."
 
 msgid "Last seen:"
 msgstr "Lần cuối hoạt động:"
@@ -4024,10 +4033,10 @@ msgid "Listen timed out. Try again in a moment."
 msgstr "Đã hết thời gian chờ khi nghe. Hãy thử lại sau ít phút."
 
 msgid "Listen to 1 hour of stories read aloud a month"
-msgstr ""
+msgstr "Nghe 1 giờ bài viết được đọc thành tiếng mỗi tháng"
 
 msgid "Listen to 10 hours of stories read aloud a month"
-msgstr ""
+msgstr "Nghe đọc thành tiếng bài viết 10 giờ mỗi tháng"
 
 msgid "Listen to 10 hours of stories read aloud a week"
 msgstr "Nghe bài viết được đọc thành tiếng 10 giờ mỗi tuần"
@@ -4318,7 +4327,7 @@ msgid "Monday"
 msgstr "Thứ Hai"
 
 msgid "Monthly listening"
-msgstr ""
+msgstr "Thời gian nghe mỗi tháng"
 
 msgid "Monthly spending limit"
 msgstr "Giới hạn chi tiêu hàng tháng"
@@ -4495,7 +4504,7 @@ msgid "Never gonna expire. Congrats!"
 msgstr "Sẽ không bao giờ hết hạn. Chúc mừng!"
 
 msgid "Never reset."
-msgstr ""
+msgstr "Không bao giờ đặt lại."
 
 msgid "New Arrivals"
 msgstr "Mới thêm"
@@ -5284,15 +5293,15 @@ msgstr "Địa điểm"
 
 #, python-format
 msgid "Plan: %(tier)s. %(count)s stories previewed today."
-msgstr ""
+msgstr "Gói: %(tier)s. Hôm nay đã xem trước %(count)s bài viết."
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this month, resets %(resets)s."
-msgstr ""
+msgstr "Gói: %(tier)s. %(used)s trong tổng số %(limit)s phút âm thanh mới trong tháng này, đặt lại vào %(resets)s."
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this week, resets %(resets)s."
-msgstr ""
+msgstr "Gói: %(tier)s. %(used)s trong số %(limit)s phút âm thanh mới trong tuần này; đặt lại vào %(resets)s."
 
 msgid "Platform"
 msgstr "Nền tảng"
@@ -5395,7 +5404,7 @@ msgid "Premium Archive"
 msgstr "Premium Archive"
 
 msgid "Premium Archive Extra"
-msgstr ""
+msgstr "Premium Archive Extra"
 
 msgid "Premium Archive reads whole stories aloud."
 msgstr "Premium Archive đọc toàn bộ bài viết thành tiếng."
@@ -5760,6 +5769,9 @@ msgstr "Tạo lại bản tin tóm tắt"
 msgid "Regex"
 msgstr "Regex"
 
+msgid "Regex patterns only apply with Premium Pro"
+msgstr "Mẫu biểu thức chính quy chỉ áp dụng với Premium Pro"
+
 #, python-format
 msgid "Regex requires %(tier_link)s"
 msgstr "Biểu thức chính quy cần %(tier_link)s"
@@ -5794,6 +5806,11 @@ msgstr "Xóa %(voice)s khỏi vòng luân phiên"
 
 msgid "Remove from Up Next"
 msgstr "Xóa khỏi danh sách phát tiếp theo"
+
+msgid "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph."
+msgstr ""
+"Xóa văn bản lặp lại trong nội dung bài viết mà không ẩn bài viết. Dùng * để khớp với bất kỳ văn bản nào "
+"trong một đoạn."
 
 msgid "Remove this list"
 msgstr "Xóa danh sách này"
@@ -5863,7 +5880,7 @@ msgid "Reset"
 msgstr "Đặt lại"
 
 msgid "Reset Listen usage"
-msgstr ""
+msgstr "Đặt lại thời lượng nghe"
 
 msgid "Reset to original favicon"
 msgstr "Khôi phục favicon ban đầu"
@@ -6426,6 +6443,9 @@ msgstr "Hiển thị từng bài viết riêng lẻ, không nhóm"
 
 msgid "Show from both friends and the public"
 msgstr "Hiển thị từ cả bạn bè và mọi người"
+
+msgid "Show hidden text"
+msgstr "Hiện văn bản đã ẩn"
 
 msgid "Show highlighter when selecting text"
 msgstr "Hiện công cụ tô sáng khi chọn văn bản"
@@ -8006,7 +8026,7 @@ msgstr "Giọng đọc"
 
 #, python-format
 msgid "Voice previews today: %(used)s of %(limit)s."
-msgstr ""
+msgstr "Số lần nghe thử bằng giọng nói hôm nay: %(used)s trong số %(limit)s."
 
 msgid "Voice recording failed. Please try again."
 msgstr "Không thể ghi âm giọng nói. Vui lòng thử lại."
@@ -8583,6 +8603,9 @@ msgstr "ví dụ: %(example)s"
 msgid "e.g., %(first)s or %(second)s"
 msgstr "ví dụ: %(first)s hoặc %(second)s"
 
+msgid "e.g., The post * appeared first on *"
+msgstr "ví dụ: Bài viết * xuất hiện đầu tiên trên *"
+
 msgid "edit"
 msgstr "chỉnh sửa"
 
@@ -8768,6 +8791,11 @@ msgstr[0] "✓ %(count)s trong số %(total)s hình ảnh khớp với bộ lọ
 
 msgid "✓ Found in story"
 msgstr "✓ Tìm thấy trong bài viết"
+
+#, python-format
+msgid "✓ Hides %(count)s passage in this story"
+msgid_plural "✓ Hides %(count)s passages in this story"
+msgstr[0] "✓ Ẩn đoạn %(count)s trong bài viết này"
 
 msgid "✓ Image matches this filter"
 msgstr "✓ Hình ảnh khớp với bộ lọc này"

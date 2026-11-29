@@ -25,6 +25,10 @@ msgid " - Folder: Top Level"
 msgstr " - フォルダー：最上位"
 
 #, python-format
+msgid "\"%(pattern)s\" can't be used to hide text."
+msgstr "「%(pattern)s」はテキストの非表示に使用できません。"
+
+#, python-format
 msgid ""
 "\"%(value)s\" is already trained for all sites or in another folder. Change the scope on that classifier "
 "instead."
@@ -2559,6 +2563,9 @@ msgstr "こんにちは。NewsBlurの記事を読み上げる音声のひとつ�
 msgid "Hide"
 msgstr "非表示"
 
+msgid "Hide Text requires Premium Archive"
+msgstr "テキストの非表示にはプレミアムアーカイブが必要です"
+
 msgid "Hide the stories you don't like and highlight the stories you do"
 msgstr "好みでない記事を非表示にし、気に入った記事を目立たせる"
 
@@ -2991,7 +2998,7 @@ msgstr "読み上げ機能はサイトから記事全文を取得し、全文を
 msgid ""
 "Listen is included with Premium Archive ($99/year) and Premium Pro. On other plans you can hear the first "
 "60 seconds of any story."
-msgstr ""
+msgstr "Listenはプレミアムアーカイブ（$99/年）とプレミアム Proに含まれています。他のプランでは、記事の最初の60秒を聴くことができます。"
 
 msgid "Listen on the web, iPad, iPhone, and Android"
 msgstr "ウェブ、iPad、iPhone、Androidで読み上げ"
@@ -3000,7 +3007,7 @@ msgid "Listen playing on a MacBook, an iPad, an iPhone, and an Android phone"
 msgstr "MacBook、iPad、iPhone、Androidスマートフォンで読み上げを再生"
 
 msgid "Listen to 1 hour of stories read aloud a month"
-msgstr ""
+msgstr "月に1時間、記事の読み上げを聴く"
 
 msgid "Listen to 10 hours of stories read aloud a week"
 msgstr "読み上げ記事を週10時間聴取"
@@ -3209,7 +3216,7 @@ msgid "Missing story_hash."
 msgstr "story_hashがありません。"
 
 msgid "Missing token."
-msgstr ""
+msgstr "トークンがありません。"
 
 msgid "Missing username."
 msgstr "ユーザー名がありません。"
@@ -3913,7 +3920,7 @@ msgid "Only premium users can share multiple stories per day from the same site.
 msgstr "同じサイトから1日に複数の記事を共有できるのは、プレミアムユーザーのみです。"
 
 msgid "Only staff can see or reset another account's listening."
-msgstr ""
+msgstr "他のアカウントのリスニング状況を表示またはリセットできるのはスタッフのみです。"
 
 msgid "Open NewsBlur to register your application."
 msgstr "アプリケーションを登録するには、NewsBlurを開いてください。"
@@ -4129,7 +4136,7 @@ msgid "Premium Archive - NewsBlur Pricing"
 msgstr "プレミアムアーカイブ - NewsBlurの料金"
 
 msgid "Premium Archive Extra"
-msgstr ""
+msgstr "プレミアムアーカイブ追加プラン"
 
 msgid "Premium Archive keeps every story from every site you follow, forever. You get everything in Premium, plus:"
 msgstr "プレミアムアーカイブでは、フォローしているすべてのサイトの記事を永久に保存できます。プレミアムのすべての機能に加えて、次の機能をご利用いただけます："
@@ -5376,7 +5383,7 @@ msgid "Thanks!"
 msgstr "ありがとうございます！"
 
 msgid "That account doesn't exist."
-msgstr ""
+msgstr "そのアカウントは存在しません。"
 
 msgid "That folder has changed. Refresh your feeds and choose it again."
 msgstr "このフォルダーは変更されました。フィードを更新してからフォルダーを選び直してください。"
@@ -6719,13 +6726,13 @@ msgstr "NewsBlurを広めていただいたお礼として、無料の%(tier_nam
 msgid ""
 "You've listened to %(limit)s of stories this month. Listening resets on %(day)s, or switch to Premium "
 "Archive Extra for %(extra_limit)s a month."
-msgstr ""
+msgstr "今月は記事を%(limit)s分聴きました。聴取時間は%(day)sにリセットされます。または、月額%(extra_limit)sでプレミアムアーカイブ追加プランに切り替えてください。"
 
 #, python-format
 msgid ""
 "You've listened to %(limit)s of stories this month. Listening resets on %(day)s, or upgrade to Premium Pro "
 "for %(pro_limit)s a week."
-msgstr ""
+msgstr "今月は記事を%(limit)s聴きました。リスニング時間は%(day)sにリセットされます。週あたり%(pro_limit)sでプレミアム Proにアップグレードできます。"
 
 #, python-format
 msgid "You've listened to %(limit)s of stories this week. Listening resets on %(day)s."
@@ -6734,7 +6741,7 @@ msgstr "今週は記事を%(limit)s聴きました。聴取時間は%(day)sに�
 msgid ""
 "You've played all of today's story previews. They come back at midnight, or upgrade to Premium Archive to "
 "listen to full stories."
-msgstr ""
+msgstr "本日の記事プレビューをすべて再生しました。プレビューは午前0時にリセットされます。記事をすべて聴くには、プレミアムアーカイブにアップグレードしてください。"
 
 msgid "You've played all your voice previews for today. They reset at midnight."
 msgstr "今日の音声試聴回数をすべて使い切りました。午前0時にリセットされます。"

@@ -538,7 +538,7 @@ msgstr "%(date_from)s → %(date_to)s"
 
 #, python-format
 msgid "%(duration)s left this month"
-msgstr ""
+msgstr "נותרו %(duration)s החודש"
 
 #, python-format
 msgid "%(duration)s left this week"
@@ -594,15 +594,15 @@ msgstr "%(price)s · iPhone, iPad &amp; Mac"
 
 #, python-format
 msgid "%(price)s/year"
-msgstr ""
+msgstr "%(price)s/שנה"
 
 #, python-format
 msgid "%(seconds)s second preview"
-msgstr ""
+msgstr "תצוגה מקדימה של %(seconds)s שניות"
 
 #, python-format
 msgid "%(seconds)ss preview"
-msgstr ""
+msgstr "תצוגה מקדימה של %(seconds)s שניות"
 
 #, python-format
 msgid "%(shortcut)s to send"
@@ -1005,7 +1005,7 @@ msgid "/year"
 msgstr "/שנה"
 
 msgid "1 hour"
-msgstr ""
+msgstr "שעה אחת"
 
 msgid "1 month"
 msgstr "חודש אחד"
@@ -1014,7 +1014,7 @@ msgid "1 year"
 msgstr "שנה אחת"
 
 msgid "10 hours"
-msgstr ""
+msgstr "10 שעות"
 
 msgid "12-hour"
 msgstr "12 שעות"
@@ -1217,6 +1217,9 @@ msgstr "הוספת אתר"
 
 msgid "Add site/folder"
 msgstr "הוסף אתר/תיקייה"
+
+msgid "Add some text besides *"
+msgstr "צריך להוסיף טקסט כלשהו מלבד *"
 
 msgid "Add story list"
 msgstr "הוספת רשימת כתבות"
@@ -2257,7 +2260,7 @@ msgid "Couldn't load audio for this story."
 msgstr "לא ניתן לטעון את השמע של הכתבה הזו."
 
 msgid "Couldn't load listening."
-msgstr ""
+msgstr "טעינת ההאזנה נכשלה."
 
 msgid "Counting is difficult"
 msgstr "קשה לספור"
@@ -2305,7 +2308,7 @@ msgid "Credit"
 msgstr "קרדיט"
 
 msgid "Current plan"
-msgstr ""
+msgstr "התוכנית הנוכחית"
 
 msgid "Current voice"
 msgstr "הקול הנוכחי"
@@ -3635,8 +3638,8 @@ msgstr "בריאות"
 #, python-format
 msgid "Hear the first %(count)s second read aloud. Premium Archive reads whole stories."
 msgid_plural "Hear the first %(count)s seconds read aloud. Premium Archive reads whole stories."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "האזנה להקראה של %(count)s השנייה הראשונה. Premium Archive מקריא כתבות שלמות."
+msgstr[1] "האזנה להקראה של %(count)s השניות הראשונות. Premium Archive מקריא כתבות שלמות."
 
 msgid "Hearts"
 msgstr "לבבות"
@@ -3655,6 +3658,9 @@ msgstr "הסתרה"
 
 msgid "Hide "
 msgstr "הסתרה "
+
+msgid "Hide Text"
+msgstr "הסתרת טקסט"
 
 msgid "Hide all sharing, comments, and blurblog features"
 msgstr "הסתרת כל תכונות השיתוף, התגובות והבלוג האישי"
@@ -3679,6 +3685,9 @@ msgstr "הסתרת אתרים שכבר נרשמת אליהם"
 
 msgid "Hide story changes"
 msgstr "הסתרת השינויים בכתבה"
+
+msgid "Hide text again"
+msgstr "הסתרת הטקסט שוב"
 
 msgid "Highlight"
 msgstr "הדגש"
@@ -4016,7 +4025,7 @@ msgstr "פעילות אחרונה"
 
 #, python-format
 msgid "Last manual reset: %(date)s."
-msgstr ""
+msgstr "איפוס ידני אחרון: %(date)s."
 
 msgid "Last seen:"
 msgstr "נראה לאחרונה:"
@@ -4092,10 +4101,10 @@ msgid "Listen timed out. Try again in a moment."
 msgstr "תם הזמן להאזנה. כדאי לנסות שוב בעוד רגע."
 
 msgid "Listen to 1 hour of stories read aloud a month"
-msgstr ""
+msgstr "האזנה להקראה של כתבות במשך שעה אחת בחודש"
 
 msgid "Listen to 10 hours of stories read aloud a month"
-msgstr ""
+msgstr "האזנה להקראה של כתבות במשך 10 שעות בחודש"
 
 msgid "Listen to 10 hours of stories read aloud a week"
 msgstr "האזנה להקראה של כתבות במשך 10 שעות בשבוע"
@@ -4390,7 +4399,7 @@ msgid "Monday"
 msgstr "יום שני"
 
 msgid "Monthly listening"
-msgstr ""
+msgstr "האזנה חודשית"
 
 msgid "Monthly spending limit"
 msgstr "מגבלת הוצאות חודשית"
@@ -4569,7 +4578,7 @@ msgid "Never gonna expire. Congrats!"
 msgstr "המינוי לעולם לא יפוג. כל הכבוד!"
 
 msgid "Never reset."
-msgstr ""
+msgstr "לעולם לא לאפס."
 
 msgid "New Arrivals"
 msgstr "חדשים שהגיעו"
@@ -5358,15 +5367,15 @@ msgstr "מקומות"
 
 #, python-format
 msgid "Plan: %(tier)s. %(count)s stories previewed today."
-msgstr ""
+msgstr "תוכנית: %(tier)s. תצוגות מקדימות של %(count)s כתבות היום."
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this month, resets %(resets)s."
-msgstr ""
+msgstr "תוכנית: %(tier)s. נותרו %(used)s מתוך %(limit)s דקות של שמע חדש החודש, והן מתאפסות ב־%(resets)s."
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this week, resets %(resets)s."
-msgstr ""
+msgstr "תוכנית: %(tier)s. %(used)s מתוך %(limit)s דקות של אודיו חדש השבוע, האיפוס חל ב-%(resets)s."
 
 msgid "Platform"
 msgstr "פלטפורמה"
@@ -5469,7 +5478,7 @@ msgid "Premium Archive"
 msgstr "Premium Archive"
 
 msgid "Premium Archive Extra"
-msgstr ""
+msgstr "Premium Archive Extra"
 
 msgid "Premium Archive reads whole stories aloud."
 msgstr "Premium Archive מקריא כתבות שלמות בקול."
@@ -5836,6 +5845,9 @@ msgstr "יצירת התדריך מחדש"
 msgid "Regex"
 msgstr "ביטוי רגולרי"
 
+msgid "Regex patterns only apply with Premium Pro"
+msgstr "דפוסי ביטוי רגולרי חלים רק עם Premium Pro"
+
 #, python-format
 msgid "Regex requires %(tier_link)s"
 msgstr "ביטוי רגולרי דורש %(tier_link)s"
@@ -5870,6 +5882,9 @@ msgstr "הסרת %(voice)s מהסבב"
 
 msgid "Remove from Up Next"
 msgstr "הסרה מהתור הבא"
+
+msgid "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph."
+msgstr "הסרת טקסט שחוזר על עצמו מגוף הכתבה בלי להסתיר את הכתבה. השתמשו ב־* כדי להתאים לכל טקסט בתוך פסקה."
 
 msgid "Remove this list"
 msgstr "הסרת הרשימה הזו"
@@ -5940,7 +5955,7 @@ msgid "Reset"
 msgstr "איפוס"
 
 msgid "Reset Listen usage"
-msgstr ""
+msgstr "איפוס השימוש ב-Listen"
 
 msgid "Reset to original favicon"
 msgstr "איפוס לסמל האתר המקורי"
@@ -6502,6 +6517,9 @@ msgstr "הצג כל כתבה בנפרד, ללא קיבוץ"
 
 msgid "Show from both friends and the public"
 msgstr "להציג גם מחברים וגם מהציבור"
+
+msgid "Show hidden text"
+msgstr "הצגת הטקסט המוסתר"
 
 msgid "Show highlighter when selecting text"
 msgstr "הצגת סימון בעת בחירת טקסט"
@@ -8073,7 +8091,7 @@ msgstr "קול"
 
 #, python-format
 msgid "Voice previews today: %(used)s of %(limit)s."
-msgstr ""
+msgstr "תצוגות קוליות מקדימות היום: %(used)s מתוך %(limit)s."
 
 msgid "Voice recording failed. Please try again."
 msgstr "הקלטת הקול נכשלה. נסו שוב."
@@ -8637,6 +8655,9 @@ msgstr "לדוגמה, %(example)s"
 msgid "e.g., %(first)s or %(second)s"
 msgstr "למשל, %(first)s או %(second)s"
 
+msgid "e.g., The post * appeared first on *"
+msgstr "לדוגמה, הפוסט * הופיע לראשונה ב-*"
+
 msgid "edit"
 msgstr "עריכה"
 
@@ -8824,6 +8845,12 @@ msgstr[1] "✓ %(count)s מתוך %(total)s תמונות תואמות למסנן
 
 msgid "✓ Found in story"
 msgstr "✓ נמצא בכתבה"
+
+#, python-format
+msgid "✓ Hides %(count)s passage in this story"
+msgid_plural "✓ Hides %(count)s passages in this story"
+msgstr[0] "✓ מסתיר %(count)s קטע בכתבה הזו"
+msgstr[1] "✓ מסתיר %(count)s קטעים בכתבה הזו"
 
 msgid "✓ Image matches this filter"
 msgstr "✓ התמונה תואמת למסנן הזה"

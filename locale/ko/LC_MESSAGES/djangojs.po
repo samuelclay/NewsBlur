@@ -476,7 +476,7 @@ msgstr "%(date_from)s → %(date_to)s"
 
 #, python-format
 msgid "%(duration)s left this month"
-msgstr ""
+msgstr "이번 달에 %(duration)s 남음"
 
 #, python-format
 msgid "%(duration)s left this week"
@@ -530,15 +530,15 @@ msgstr "%(price)s · iPhone, iPad &amp; Mac"
 
 #, python-format
 msgid "%(price)s/year"
-msgstr ""
+msgstr "%(price)s/년"
 
 #, python-format
 msgid "%(seconds)s second preview"
-msgstr ""
+msgstr "%(seconds)s초 미리 듣기"
 
 #, python-format
 msgid "%(seconds)ss preview"
-msgstr ""
+msgstr "%(seconds)s초 미리 듣기"
 
 #, python-format
 msgid "%(shortcut)s to send"
@@ -936,7 +936,7 @@ msgid "/year"
 msgstr "/년"
 
 msgid "1 hour"
-msgstr ""
+msgstr "1시간"
 
 msgid "1 month"
 msgstr "1개월"
@@ -945,7 +945,7 @@ msgid "1 year"
 msgstr "1년"
 
 msgid "10 hours"
-msgstr ""
+msgstr "10시간"
 
 msgid "12-hour"
 msgstr "12시간"
@@ -1144,6 +1144,9 @@ msgstr "사이트 추가"
 
 msgid "Add site/folder"
 msgstr "사이트/폴더 추가"
+
+msgid "Add some text besides *"
+msgstr "* 외에 다른 텍스트를 입력하세요"
 
 msgid "Add story list"
 msgstr "스토리 목록 추가"
@@ -2156,7 +2159,7 @@ msgid "Couldn't load audio for this story."
 msgstr "이 스토리의 오디오를 불러오지 못했습니다."
 
 msgid "Couldn't load listening."
-msgstr ""
+msgstr "듣기 정보를 불러오지 못했습니다."
 
 msgid "Counting is difficult"
 msgstr "개수 세기는 어렵습니다"
@@ -2204,7 +2207,7 @@ msgid "Credit"
 msgstr "크레딧"
 
 msgid "Current plan"
-msgstr ""
+msgstr "현재 요금제"
 
 msgid "Current voice"
 msgstr "현재 음성"
@@ -3522,7 +3525,7 @@ msgstr "건강"
 #, python-format
 msgid "Hear the first %(count)s second read aloud. Premium Archive reads whole stories."
 msgid_plural "Hear the first %(count)s seconds read aloud. Premium Archive reads whole stories."
-msgstr[0] ""
+msgstr[0] "처음 %(count)s초를 소리 내어 듣습니다. 프리미엄 아카이브에서는 스토리 전체를 들을 수 있습니다."
 
 msgid "Hearts"
 msgstr "하트"
@@ -3541,6 +3544,9 @@ msgstr "숨기기"
 
 msgid "Hide "
 msgstr "숨기기 "
+
+msgid "Hide Text"
+msgstr "텍스트 숨기기"
 
 msgid "Hide all sharing, comments, and blurblog features"
 msgstr "공유, 댓글, Blurblog 기능 모두 숨기기"
@@ -3565,6 +3571,9 @@ msgstr "이미 구독 중인 사이트 숨기기"
 
 msgid "Hide story changes"
 msgstr "스토리 변경 사항 숨기기"
+
+msgid "Hide text again"
+msgstr "텍스트 다시 숨기기"
 
 msgid "Highlight"
 msgstr "강조 표시"
@@ -3895,7 +3904,7 @@ msgstr "마지막 활동"
 
 #, python-format
 msgid "Last manual reset: %(date)s."
-msgstr ""
+msgstr "마지막 수동 초기화: %(date)s."
 
 msgid "Last seen:"
 msgstr "마지막 확인:"
@@ -3969,10 +3978,10 @@ msgid "Listen timed out. Try again in a moment."
 msgstr "듣기 시간이 초과되었습니다. 잠시 후 다시 시도하세요."
 
 msgid "Listen to 1 hour of stories read aloud a month"
-msgstr ""
+msgstr "한 달에 1시간 동안 스토리를 낭독으로 들으세요"
 
 msgid "Listen to 10 hours of stories read aloud a month"
-msgstr ""
+msgstr "한 달에 10시간 동안 스토리를 소리 내어 들을 수 있습니다"
 
 msgid "Listen to 10 hours of stories read aloud a week"
 msgstr "일주일에 스토리를 소리 내어 읽어주는 기능을 10시간 이용"
@@ -4259,7 +4268,7 @@ msgid "Monday"
 msgstr "월요일"
 
 msgid "Monthly listening"
-msgstr ""
+msgstr "월간 듣기"
 
 msgid "Monthly spending limit"
 msgstr "월간 지출 한도"
@@ -4434,7 +4443,7 @@ msgid "Never gonna expire. Congrats!"
 msgstr "만료되지 않습니다. 축하합니다!"
 
 msgid "Never reset."
-msgstr ""
+msgstr "초기화하지 않음"
 
 msgid "New Arrivals"
 msgstr "새로 도착한 항목"
@@ -5211,15 +5220,15 @@ msgstr "장소"
 
 #, python-format
 msgid "Plan: %(tier)s. %(count)s stories previewed today."
-msgstr ""
+msgstr "요금제: %(tier)s. 오늘 %(count)s개의 스토리를 미리 들었습니다."
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this month, resets %(resets)s."
-msgstr ""
+msgstr "요금제: %(tier)s. 이번 달 새 오디오 %(limit)s분 중 %(used)s분이 남았으며, %(resets)s에 초기화됩니다."
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this week, resets %(resets)s."
-msgstr ""
+msgstr "요금제: %(tier)s. 이번 주 새 오디오 %(limit)s분 중 %(used)s분을 사용했습니다. %(resets)s에 초기화됩니다."
 
 msgid "Platform"
 msgstr "플랫폼"
@@ -5322,7 +5331,7 @@ msgid "Premium Archive"
 msgstr "프리미엄 아카이브"
 
 msgid "Premium Archive Extra"
-msgstr ""
+msgstr "프리미엄 아카이브 추가"
 
 msgid "Premium Archive reads whole stories aloud."
 msgstr "프리미엄 아카이브는 스토리 전체를 소리 내어 읽어 줍니다."
@@ -5683,6 +5692,9 @@ msgstr "브리핑 다시 생성"
 msgid "Regex"
 msgstr "정규식"
 
+msgid "Regex patterns only apply with Premium Pro"
+msgstr "정규식 패턴은 프리미엄 프로에서만 적용됩니다"
+
 #, python-format
 msgid "Regex requires %(tier_link)s"
 msgstr "정규식에는 %(tier_link)s이(가) 필요합니다"
@@ -5717,6 +5729,9 @@ msgstr "순환 목록에서 %(voice)s 삭제"
 
 msgid "Remove from Up Next"
 msgstr "다음 재생 목록에서 삭제"
+
+msgid "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph."
+msgstr "스토리를 숨기지 않고 본문에서 반복되는 텍스트를 제거합니다. 문단 안의 모든 텍스트와 일치시키려면 *를 사용하세요."
 
 msgid "Remove this list"
 msgstr "이 목록 삭제"
@@ -5786,7 +5801,7 @@ msgid "Reset"
 msgstr "초기화"
 
 msgid "Reset Listen usage"
-msgstr ""
+msgstr "듣기 사용량 초기화"
 
 msgid "Reset to original favicon"
 msgstr "기본 파비콘으로 재설정"
@@ -6337,6 +6352,9 @@ msgstr "그룹으로 묶지 않고 모든 스토리를 개별적으로 표시"
 
 msgid "Show from both friends and the public"
 msgstr "친구와 전체 공개 항목 모두 표시"
+
+msgid "Show hidden text"
+msgstr "숨겨진 텍스트 표시"
 
 msgid "Show highlighter when selecting text"
 msgstr "텍스트 선택 시 형광펜 표시"
@@ -7881,7 +7899,7 @@ msgstr "음성"
 
 #, python-format
 msgid "Voice previews today: %(used)s of %(limit)s."
-msgstr ""
+msgstr "오늘 음성 미리보기: %(limit)s개 중 %(used)s개."
 
 msgid "Voice recording failed. Please try again."
 msgstr "음성 녹음에 실패했습니다. 다시 시도해 주세요."
@@ -8434,6 +8452,9 @@ msgstr "예: %(example)s"
 msgid "e.g., %(first)s or %(second)s"
 msgstr "예: %(first)s 또는 %(second)s"
 
+msgid "e.g., The post * appeared first on *"
+msgstr "예: 게시물 *이(가) 처음 게시된 곳은 *입니다"
+
 msgid "edit"
 msgstr "수정"
 
@@ -8619,6 +8640,11 @@ msgstr[0] "✓ %(total)s개 이미지 중 %(count)s개가 이 필터와 일치"
 
 msgid "✓ Found in story"
 msgstr "✓ 스토리에서 찾음"
+
+#, python-format
+msgid "✓ Hides %(count)s passage in this story"
+msgid_plural "✓ Hides %(count)s passages in this story"
+msgstr[0] "✓ 이 스토리에서 %(count)s개 구간 숨김"
 
 msgid "✓ Image matches this filter"
 msgstr "✓ 이미지가 이 필터와 일치합니다"

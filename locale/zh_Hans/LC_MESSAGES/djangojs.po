@@ -476,7 +476,7 @@ msgstr "%(date_from)s → %(date_to)s"
 
 #, python-format
 msgid "%(duration)s left this month"
-msgstr ""
+msgstr "本月剩余 %(duration)s"
 
 #, python-format
 msgid "%(duration)s left this week"
@@ -530,15 +530,15 @@ msgstr "%(price)s · iPhone、iPad &amp; Mac"
 
 #, python-format
 msgid "%(price)s/year"
-msgstr ""
+msgstr "%(price)s/年"
 
 #, python-format
 msgid "%(seconds)s second preview"
-msgstr ""
+msgstr "%(seconds)s 秒预览"
 
 #, python-format
 msgid "%(seconds)ss preview"
-msgstr ""
+msgstr "%(seconds)s 秒预览"
 
 #, python-format
 msgid "%(shortcut)s to send"
@@ -936,7 +936,7 @@ msgid "/year"
 msgstr "/年"
 
 msgid "1 hour"
-msgstr ""
+msgstr "1 小时"
 
 msgid "1 month"
 msgstr "1 个月"
@@ -945,7 +945,7 @@ msgid "1 year"
 msgstr "1 年"
 
 msgid "10 hours"
-msgstr ""
+msgstr "10 小时"
 
 msgid "12-hour"
 msgstr "12 小时"
@@ -1144,6 +1144,9 @@ msgstr "添加网站"
 
 msgid "Add site/folder"
 msgstr "添加网站/文件夹"
+
+msgid "Add some text besides *"
+msgstr "除 * 之外，请添加一些文本"
 
 msgid "Add story list"
 msgstr "添加文章列表"
@@ -2152,7 +2155,7 @@ msgid "Couldn't load audio for this story."
 msgstr "无法加载这篇文章的音频。"
 
 msgid "Couldn't load listening."
-msgstr ""
+msgstr "无法加载收听内容。"
 
 msgid "Counting is difficult"
 msgstr "计数很难"
@@ -2200,7 +2203,7 @@ msgid "Credit"
 msgstr "奖励"
 
 msgid "Current plan"
-msgstr ""
+msgstr "当前套餐"
 
 msgid "Current voice"
 msgstr "当前语音"
@@ -3516,7 +3519,7 @@ msgstr "健康"
 #, python-format
 msgid "Hear the first %(count)s second read aloud. Premium Archive reads whole stories."
 msgid_plural "Hear the first %(count)s seconds read aloud. Premium Archive reads whole stories."
-msgstr[0] ""
+msgstr[0] "朗读前 %(count)s 秒。高级归档版可朗读整篇文章。"
 
 msgid "Hearts"
 msgstr "爱心"
@@ -3535,6 +3538,9 @@ msgstr "隐藏"
 
 msgid "Hide "
 msgstr "隐藏 "
+
+msgid "Hide Text"
+msgstr "隐藏文本"
 
 msgid "Hide all sharing, comments, and blurblog features"
 msgstr "隐藏所有分享、评论和 Blurblog 功能"
@@ -3559,6 +3565,9 @@ msgstr "隐藏你已订阅的网站"
 
 msgid "Hide story changes"
 msgstr "隐藏文章变更"
+
+msgid "Hide text again"
+msgstr "再次隐藏文本"
 
 msgid "Highlight"
 msgstr "高亮"
@@ -3887,7 +3896,7 @@ msgstr "最近活动"
 
 #, python-format
 msgid "Last manual reset: %(date)s."
-msgstr ""
+msgstr "上次手动重置：%(date)s。"
 
 msgid "Last seen:"
 msgstr "上次出现："
@@ -3961,10 +3970,10 @@ msgid "Listen timed out. Try again in a moment."
 msgstr "收听超时，请稍后重试。"
 
 msgid "Listen to 1 hour of stories read aloud a month"
-msgstr ""
+msgstr "每月收听 1 小时的文章朗读"
 
 msgid "Listen to 10 hours of stories read aloud a month"
-msgstr ""
+msgstr "每月可收听 10 小时的文章朗读"
 
 msgid "Listen to 10 hours of stories read aloud a week"
 msgstr "每周可收听 10 小时文章朗读"
@@ -4251,7 +4260,7 @@ msgid "Monday"
 msgstr "星期一"
 
 msgid "Monthly listening"
-msgstr ""
+msgstr "每月收听时长"
 
 msgid "Monthly spending limit"
 msgstr "每月支出上限"
@@ -4426,7 +4435,7 @@ msgid "Never gonna expire. Congrats!"
 msgstr "永不过期。恭喜！"
 
 msgid "Never reset."
-msgstr ""
+msgstr "永不重置。"
 
 msgid "New Arrivals"
 msgstr "新加入"
@@ -5203,15 +5212,15 @@ msgstr "地点"
 
 #, python-format
 msgid "Plan: %(tier)s. %(count)s stories previewed today."
-msgstr ""
+msgstr "套餐：%(tier)s。今天已预览 %(count)s 篇文章。"
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this month, resets %(resets)s."
-msgstr ""
+msgstr "套餐：%(tier)s。本月已使用 %(used)s 分钟新音频，共 %(limit)s 分钟，将于 %(resets)s 重置。"
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this week, resets %(resets)s."
-msgstr ""
+msgstr "套餐：%(tier)s。本周新增音频时长为 %(used)s/%(limit)s 分钟，将于 %(resets)s 重置。"
 
 msgid "Platform"
 msgstr "平台"
@@ -5314,7 +5323,7 @@ msgid "Premium Archive"
 msgstr "高级归档版"
 
 msgid "Premium Archive Extra"
-msgstr ""
+msgstr "高级归档版额外套餐"
 
 msgid "Premium Archive reads whole stories aloud."
 msgstr "高级归档版可朗读完整文章。"
@@ -5675,6 +5684,9 @@ msgstr "重新生成简报"
 msgid "Regex"
 msgstr "正则表达式"
 
+msgid "Regex patterns only apply with Premium Pro"
+msgstr "正则表达式模式仅适用于高级专业版"
+
 #, python-format
 msgid "Regex requires %(tier_link)s"
 msgstr "正则表达式需要 %(tier_link)s"
@@ -5709,6 +5721,9 @@ msgstr "将 %(voice)s 移出轮换"
 
 msgid "Remove from Up Next"
 msgstr "从接下来播放中移除"
+
+msgid "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph."
+msgstr "移除文章正文中的重复文本，但不隐藏文章。使用 * 匹配段落中的任意文本。"
 
 msgid "Remove this list"
 msgstr "移除此列表"
@@ -5778,7 +5793,7 @@ msgid "Reset"
 msgstr "重置"
 
 msgid "Reset Listen usage"
-msgstr ""
+msgstr "重置收听时长"
 
 msgid "Reset to original favicon"
 msgstr "恢复原始网站图标"
@@ -6329,6 +6344,9 @@ msgstr "逐篇显示文章，不进行分组"
 
 msgid "Show from both friends and the public"
 msgstr "同时显示好友和公开内容"
+
+msgid "Show hidden text"
+msgstr "显示隐藏的文本"
 
 msgid "Show highlighter when selecting text"
 msgstr "选择文本时显示荧光笔"
@@ -7869,7 +7887,7 @@ msgstr "语音"
 
 #, python-format
 msgid "Voice previews today: %(used)s of %(limit)s."
-msgstr ""
+msgstr "今日语音预览：%(used)s/%(limit)s。"
 
 msgid "Voice recording failed. Please try again."
 msgstr "语音录制失败，请重试。"
@@ -8422,6 +8440,9 @@ msgstr "例如：%(example)s"
 msgid "e.g., %(first)s or %(second)s"
 msgstr "例如：%(first)s 或 %(second)s"
 
+msgid "e.g., The post * appeared first on *"
+msgstr "例如：The post * appeared first on *"
+
 msgid "edit"
 msgstr "编辑"
 
@@ -8607,6 +8628,11 @@ msgstr[0] "✓ %(count)s / %(total)s 张图片符合此筛选条件"
 
 msgid "✓ Found in story"
 msgstr "✓ 在文章中找到"
+
+#, python-format
+msgid "✓ Hides %(count)s passage in this story"
+msgid_plural "✓ Hides %(count)s passages in this story"
+msgstr[0] "✓ 隐藏本文中的 %(count)s 处文本"
 
 msgid "✓ Image matches this filter"
 msgstr "✓ 图片符合此筛选条件"

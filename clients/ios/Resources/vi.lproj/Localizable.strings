@@ -45,6 +45,7 @@
 "%@ image filters" = "%@ bộ lọc hình ảnh";
 "%@ is now following you." = "%@ hiện đang theo dõi bạn.";
 "%@ left in this preview" = "Còn %@ trong bản xem trước này";
+"%@ left this month" = "Còn %@ trong tháng này";
 "%@ left this week" = "Còn %@ trong tuần này";
 "%@ match" = "%@ kết quả phù hợp";
 "%@ new stories" = "%@ bài viết mới";
@@ -62,6 +63,8 @@
 "%@ unread stories" = "%@ bài viết chưa đọc";
 "%@ voice previews left" = "Còn %@ lượt nghe thử giọng";
 "%@/story" = "%@/bài viết";
+"%@/year" = "%@/năm";
+"%@s preview" = "Bản nghe thử %@s";
 "%@×" = "%@×";
 "%ldd ago" = "%ld ngày trước";
 "%ldh ago" = "%ld giờ trước";
@@ -74,7 +77,9 @@
 "/mo" = "/tháng";
 "/month" = "/tháng";
 "1 Widget Site" = "1 trang web cho tiện ích";
+"1 hour" = "1 giờ";
 "1,000 stories" = "1.000 bài viết";
+"10 hours" = "10 giờ";
 "10 stories" = "10 bài viết";
 "10,000 stories" = "10.000 bài viết";
 "100 stories" = "100 bài viết";
@@ -118,6 +123,7 @@
 "Add it directly to your selected folder." = "Thêm trực tiếp vào thư mục bạn đã chọn.";
 "Add keyword section" = "Thêm mục từ khóa";
 "Add site" = "Thêm trang web";
+"Add some text besides *" = "Thêm văn bản ngoài dấu *";
 "Add this site" = "Thêm trang web này";
 "Add to Up Next" = "Thêm vào danh sách phát tiếp theo";
 "Add to folder" = "Thêm vào thư mục";
@@ -277,6 +283,7 @@
 "Create a new account instead" = "Thay vào đó, tạo tài khoản mới";
 "Create account" = "Tạo tài khoản";
 "Create an account" = "Tạo tài khoản";
+"Current plan" = "Gói hiện tại";
 "Custom" = "Tùy chỉnh";
 "Custom Domain" = "Tên miền tùy chỉnh";
 "Custom RSS feeds for saved stories" = "Nguồn cấp RSS tùy chỉnh cho bài viết đã lưu";
@@ -356,6 +363,7 @@
 "Enter a web page URL..." = "Nhập URL trang web...";
 "Enter any web page URL and NewsBlur will use AI to analyze the page structure, find stories, and create a custom RSS feed that you can subscribe to." = "Nhập URL của bất kỳ trang web nào, NewsBlur sẽ dùng AI phân tích cấu trúc trang, tìm bài viết và tạo một nguồn cấp RSS tùy chỉnh để bạn đăng ký.";
 "Enter author phrase..." = "Nhập cụm từ về tác giả...";
+"Enter text above" = "Nhập văn bản ở trên";
 "Enter text phrase..." = "Nhập cụm từ…";
 "Enter the name of the new folder." = "Nhập tên thư mục mới.";
 "Enter title phrase..." = "Nhập cụm từ trong tiêu đề...";
@@ -468,11 +476,14 @@
 "Hide Changes" = "Ẩn thay đổi";
 "Hide Sidebar" = "Ẩn thanh bên";
 "Hide Story Titles" = "Ẩn tiêu đề bài viết";
+"Hide Text" = "Ẩn văn bản";
 "Hide [training level]" = "Ẩn";
 "Hide beats any number of likes:" = "“Ẩn” có giá trị hơn bất kỳ số lượt thích nào:";
 "Hide hidden stories" = "Ẩn các bài viết đã bị ẩn";
 "Hide status bar" = "Ẩn thanh trạng thái";
+"Hide text again" = "Ẩn văn bản lại";
 "Hide toolbars when reading" = "Ẩn thanh công cụ khi đọc";
+"Hides %@ passages in this story" = "Ẩn %@ đoạn trong bài viết này";
 "Hides the music settings" = "Ẩn cài đặt nhạc";
 "Highlight the paragraph being read" = "Tô sáng đoạn văn đang được đọc";
 "How much emotion" = "Mức độ cảm xúc";
@@ -508,6 +519,7 @@
 "Insta-fetch stories" = "Tải bài viết tức thì";
 "Instead of following system dark/light mode, automatically switch themes based on your screen brightness level. Useful for switching themes based on ambient lighting." = "Thay vì theo chế độ sáng/tối của hệ thống, tự động chuyển giao diện dựa trên độ sáng màn hình. Hữu ích khi muốn đổi giao diện theo ánh sáng môi trường.";
 "Interactions" = "Tương tác";
+"Invalid regex" = "Biểu thức chính quy không hợp lệ";
 "Invalid: %@" = "Không hợp lệ: %@";
 "Invoice" = "Hóa đơn";
 "Keep Previous, Next, and the other reading buttons visible while scrolling." = "Giữ các nút Trước, Tiếp và những nút đọc khác luôn hiển thị khi cuộn.";
@@ -538,6 +550,8 @@
 "List style" = "Kiểu danh sách";
 "Listen" = "Nghe";
 "Listen Settings" = "Cài đặt nghe";
+"Listen to 1 hour of stories read aloud a month" = "Nghe đọc thành tiếng bài viết 1 giờ mỗi tháng";
+"Listen to 10 hours of stories read aloud a month" = "Nghe đọc thành tiếng bài viết trong 10 giờ mỗi tháng";
 "Listen to 10 hours of stories read aloud a week" = "Nghe bài viết được đọc thành tiếng 10 giờ mỗi tuần";
 "Listen to story" = "Nghe bài viết";
 "Listening isn't available right now." = "Hiện không thể nghe.";
@@ -626,6 +640,7 @@
 "Medium [theme]" = "Xám";
 "Model" = "Mô hình";
 "Monday" = "Thứ Hai";
+"Monthly listening" = "Thời lượng nghe hằng tháng";
 "Monthly spending limit" = "Giới hạn chi tiêu hàng tháng";
 "Monthly spending limit reached. " = "Đã đạt giới hạn chi tiêu hàng tháng. ";
 "More stories take more disk space, but otherwise have no noticeable effect on performance." = "Nhiều bài viết hơn sẽ chiếm thêm dung lượng đĩa, nhưng ngoài ra không ảnh hưởng đáng kể đến hiệu năng.";
@@ -724,6 +739,7 @@
 "No voices match these filters" = "Không có giọng đọc nào khớp với các bộ lọc này";
 "None" = "Không có";
 "Normal" = "Bình thường";
+"Not found in story" = "Không tìm thấy trong bài viết";
 "Not included in bundle" = "Không có trong gói";
 "Not the stories you wanted?" = "Không phải những bài viết bạn muốn đọc?";
 "Notifications" = "Thông báo";
@@ -809,6 +825,7 @@
 "Preferred time" = "Thời gian ưu tiên";
 "Premium" = "Premium";
 "Premium Archive" = "Premium Archive";
+"Premium Archive Extra" = "Premium Archive Extra";
 "Premium Pro" = "Premium Pro";
 "Premium Subscription" = "Gói đăng ký Premium";
 "Premium subscribers can choose a custom NewsBlur icon. Each flavor includes light and dark variants." = "Người đăng ký Premium có thể chọn biểu tượng NewsBlur tùy chỉnh. Mỗi kiểu có phiên bản sáng và tối.";
@@ -863,6 +880,8 @@
 "Refresh site" = "Làm mới trang web";
 "Regex" = "Biểu thức chính quy";
 "Regex Patterns" = "Mẫu Regex";
+"Regex patterns only apply with Premium Pro" = "Mẫu biểu thức chính quy chỉ áp dụng với Premium Pro";
+"Regex requires %@" = "Biểu thức chính quy cần có %@";
 "Registering..." = "Đang đăng ký...";
 "Related" = "Liên quan";
 "Related Sites" = "Trang web liên quan";
@@ -872,6 +891,7 @@
 "Remove %@ from rotation" = "Xóa %@ khỏi vòng luân phiên";
 "Remove This List" = "Xóa danh sách này";
 "Remove from Up Next" = "Xóa khỏi danh sách phát tiếp theo";
+"Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "Xóa văn bản lặp lại trong nội dung bài viết mà không ẩn bài viết. Dùng * để khớp với bất kỳ văn bản nào trong một đoạn.";
 "Removed from Up Next" = "Đã xóa khỏi danh sách phát tiếp theo";
 "Rename" = "Đổi tên";
 "Rename \"%@\"" = "Đổi tên \"%@\"";
@@ -887,8 +907,10 @@
 "Reply" = "Trả lời";
 "Reply to %@" = "Trả lời %@";
 "Replying" = "Đang trả lời";
+"Requires %@" = "Cần %@";
 "Reset" = "Đặt lại";
 "Resets %@" = "Đặt lại sau %@";
+"Resets on %@" = "Đặt lại vào %@";
 "Resize sidebar" = "Đổi kích thước thanh bên";
 "Restore" = "Khôi phục";
 "Resume" = "Tiếp tục";
@@ -993,6 +1015,7 @@
 "Show feed list" = "Hiển thị danh sách nguồn cấp";
 "Show feeds after being read" = "Hiển thị các nguồn cấp sau khi đã đọc";
 "Show hidden stories" = "Hiện các bài viết đã bị ẩn";
+"Show hidden text" = "Hiện văn bản đã ẩn";
 "Show new stories as they arrive" = "Hiển thị bài viết mới ngay khi có";
 "Show original story" = "Hiển thị bài viết gốc";
 "Show original text" = "Hiển thị văn bản gốc";
@@ -1130,6 +1153,7 @@
 "Text from yesterday" = "Văn bản từ hôm qua";
 "Text view" = "Chế độ xem văn bản";
 "Text view conveniently extracts the story" = "Chế độ xem Văn bản trích xuất nội dung bài viết một cách tiện lợi";
+"That was a %@ second preview. Premium Archive unlocks full stories." = "Bạn vừa nghe bản xem trước %@ giây. Premium Archive mở khóa toàn bộ bài viết.";
 "The audio couldn't be loaded. Try again in a moment." = "Không thể tải âm thanh. Hãy thử lại sau giây lát.";
 "The full Text view is a <a href=\"http://ios.newsblur.com/premium\">premium feature</a>" = "Chế độ xem toàn văn là một <a href=\"http://ios.newsblur.com/premium\">tính năng cao cấp</a>";
 "The iOS simulator could not change the Home Screen icon. Try this on a device." = "Trình mô phỏng iOS không thể thay đổi biểu tượng Màn hình chính. Hãy thử trên thiết bị thật.";
@@ -1301,6 +1325,8 @@
 "Your NewsBlur account has been deleted. Remove NewsBlur from Sign in with Apple in your Apple Account settings to finish disconnecting it." = "Tài khoản NewsBlur của bạn đã bị xóa. Hãy xóa NewsBlur khỏi mục Đăng nhập bằng Apple trong phần cài đặt Tài khoản Apple để hoàn tất ngắt kết nối.";
 "Your chosen voice isn't available right now, so %@ is reading this story." = "Giọng đọc bạn chọn hiện không khả dụng, vì vậy %@ đang đọc bài viết này.";
 "Your identity is verified" = "Danh tính của bạn đã được xác minh";
+"Your premium archive extra subscription includes everything above" = "Gói đăng ký Premium Archive Extra của bạn bao gồm tất cả nội dung trên";
+"Your premium archive extra subscription is active" = "Gói đăng ký Premium Archive Extra của bạn đang hoạt động";
 "Your premium archive subscription includes everything above" = "Gói đăng ký Premium Archive của bạn bao gồm tất cả các quyền lợi trên";
 "Your premium archive subscription is active" = "Gói đăng ký Premium Archive của bạn đang hoạt động";
 "Your premium pro subscription includes everything above" = "Gói đăng ký Premium Pro của bạn bao gồm tất cả những tính năng trên";
@@ -1314,6 +1340,7 @@
 "e.g. %@" = "ví dụ: %@";
 "e.g., \"AI and machine learning\" or \"local politics\"" = "ví dụ: \"AI và học máy\" hoặc \"chính trị địa phương\"";
 "e.g., \"food photography\" or \"charts and graphs\"" = "ví dụ: \"ảnh chụp món ăn\" hoặc \"biểu đồ và đồ thị\"";
+"e.g., The post * appeared first on *" = "ví dụ: Bài viết * xuất hiện đầu tiên trên *";
 "like" = "thích";
 "no content" = "không có nội dung";
 "no date" = "không có ngày";

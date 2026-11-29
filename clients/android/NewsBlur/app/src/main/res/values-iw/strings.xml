@@ -286,6 +286,8 @@
     <string name="story_show_changes">הצגת שינויים בכתבה</string>
     <string name="story_hide_changes">הסתרת שינויים בכתבה</string>
     <string name="story_changes_loading">טוען שינויים בכתבה …</string>
+    <string name="story_show_hidden_text">הצגת טקסט מוסתר</string>
+    <string name="story_hide_hidden_text">הסתרת הטקסט שוב</string>
     <string name="story_saved_timestamp">נשמר %s</string>
     <string name="your_feeds_search_hint">חיפוש בפידים שלך</string>
     <string name="feed_list_clear_search">ניקוי החיפוש</string>
@@ -409,6 +411,7 @@
     <string name="main_menu_upgrade_premium">שדרוג ל-Premium</string>
     <string name="main_menu_upgrade_archive">שדרגו ל-Archive</string>
     <string name="main_menu_premium_archive">Premium Archive</string>
+    <string name="main_menu_premium_archive_extra">Premium Archive Extra</string>
     <string name="main_menu_premium_pro">Premium Pro</string>
     <string name="main_menu_support_forum">פורום תמיכה</string>
     <string name="newsblur_opml">OPML של NewsBlur</string>
@@ -429,13 +432,16 @@
     <string name="premium_policies">לפרטים, עיינו ב&lt;a href=\"https://newsblur.com/privacy\"&gt;מדיניות הפרטיות&lt;/a&gt; וב&lt;a href=\"https://newsblur.com/tos\"&gt;תנאי השימוש&lt;/a&gt; של NewsBlur.</string>
     <string name="premium_subscription_header">מינוי Premium</string>
     <string name="archive_subscription_header">Premium Archive</string>
+    <string name="archive_extra_subscription_header">Premium Archive Extra</string>
     <string name="pro_subscription_header">Premium Pro</string>
     <string name="premium_subscription_title">מינוי NewsBlur Premium</string>
     <string name="archive_subscription_title">NewsBlur Premium Archive</string>
+    <string name="archive_extra_subscription_title">NewsBlur Premium Archive Extra</string>
     <string name="pro_subscription_title">NewsBlur Premium Pro</string>
     <string name="premium_subscription_price">35.99$ לשנה (3.00$ לחודש)</string>
     <string name="premium_subscription_active">מינוי ה־Premium שלך פעיל</string>
     <string name="archive_subscription_active">מינוי ה־Premium Archive שלך פעיל</string>
+    <string name="archive_extra_subscription_active">המינוי שלך ל־Premium Archive Extra פעיל</string>
     <string name="pro_subscription_active">מינוי ה־Premium Pro שלך פעיל</string>
     <string name="subscription_manage">ניהול המינוי</string>
     <string name="subscription_details_error">שגיאה באחזור פרטי המינוי</string>
@@ -447,7 +453,10 @@
     <string name="subscription_price_yearly">%1$s לשנה (%2$s לחודש)</string>
     <string name="subscription_price_monthly">%1$s לחודש</string>
     <string name="subscription_price_generic">%1$s/%2$s</string>
+    <string name="subscription_price_per_year">%1$s/שנה</string>
+    <string name="subscription_current_plan">התוכנית הנוכחית</string>
     <string name="premium_archive_includes_above">מינוי ה־Premium Archive שלך כולל את כל מה שמופיע למעלה</string>
+    <string name="premium_archive_extra_includes_above">מינוי Premium Archive Extra שלך כולל את כל מה שמופיע למעלה</string>
     <string name="premium_pro_includes_above">המינוי Premium Pro שלך כולל את כל מה שמופיע למעלה</string>
     <string name="premium_enable_sites">עקוב אחר עד 1,024 אתרים</string>
     <string name="premium_sync">אתרים מתעדכנים בתדירות גבוהה עד פי 5</string>
@@ -769,6 +778,7 @@
     <string name="trainer_section_story_text">טקסט הכתבה</string>
     <string name="trainer_section_texts">טקסט וביטויים</string>
     <string name="trainer_section_story_url">כתובת ה־URL של הכתבה</string>
+    <string name="trainer_section_hide_text">הסתרת טקסט</string>
     <string name="trainer_section_urls">כתובות URL</string>
     <string name="trainer_section_publisher">הכול מאת המפרסם הזה</string>
     <string name="trainer_choose_title_words">בחרו מילה אחת או יותר מהכותרת:</string>
@@ -783,6 +793,8 @@
     <string name="trainer_label_author_regex">ביטוי רגולרי של מחבר</string>
     <string name="trainer_label_text_regex">ביטוי רגולרי של טקסט</string>
     <string name="trainer_label_url_regex">ביטוי רגולרי של כתובת URL</string>
+    <string name="trainer_label_hide_text">הסתרת טקסט</string>
+    <string name="trainer_label_hide_text_regex">ביטוי רגולרי להסתרת טקסט</string>
     <string name="trainer_exact_phrase">ביטוי מדויק</string>
     <string name="trainer_regex">Regex</string>
     <string name="trainer_title_phrase_hint">הקלדת ביטוי מהכותרת...</string>
@@ -799,6 +811,16 @@
     <string name="trainer_regex_invalid_pattern">תבנית לא תקינה</string>
     <string name="trainer_regex_requires_pro">שימוש בביטוי רגולרי דורש Premium Pro</string>
     <string name="trainer_scope_no_folder">האתר הזה לא נמצא בתיקייה</string>
+    <string name="trainer_hide_text_explainer">הסרת טקסט חוזר מגוף הכתבה בלי להסתיר את הכתבה. השתמשו ב-* כדי להתאים כל טקסט בתוך פסקה.</string>
+    <string name="trainer_hide_text_hint">לדוגמה: הפוסט * הופיע לראשונה ב־*</string>
+    <string name="trainer_hide_text_wildcard_only">יש להוסיף טקסט כלשהו מלבד *</string>
+    <string name="trainer_hide_text_no_match">לא נמצא בכתבה</string>
+    <string name="trainer_hide_text_regex_pro_note">דפוסי ביטוי רגולרי חלים רק עם Premium Pro</string>
+    <plurals name="trainer_hide_text_matches">
+        <item quantity="one">✓ הסתרת קטע %d בכתבה הזו</item>
+        <item quantity="other">✓ מסתיר %d קטעים בכתבה הזו</item>
+        <item quantity="two">✓ הסתרת קטעים %d בכתבה הזו</item>
+    </plurals>
     <string name="trainer_regex_help">עזרה בביטויים רגולריים</string>
     <string name="trainer_regex_help_title">תבניות Regex</string>
     <string name="trainer_regex_help_footer">כברירת מחדל, כל התבניות אינן תלויות באותיות רישיות</string>
@@ -1398,6 +1420,11 @@
     <string name="listen_resume">המשך</string>
     <string name="listen_pause">השהיה</string>
     <string name="listen_play">הפעלה</string>
+    <plurals name="listen_preview_pill_seconds">
+        <item quantity="one">תצוגה מקדימה של %1$d שניות</item>
+        <item quantity="other">תצוגה מקדימה למשך %1$d שניות</item>
+        <item quantity="two">תצוגה מקדימה של %1$d שניות</item>
+    </plurals>
     <string name="listen_open_player">פתיחת הנגן</string>
     <string name="listen_close">סגירת הנגן</string>
     <string name="listen_loading">מכינים את הכתבה…</string>
@@ -1455,6 +1482,11 @@
     <string name="listen_speed_exact">מהירות השמעה מדויקת</string>
     <string name="listen_speed_slider">מחוון מהירות ההשמעה</string>
     <string name="listen_speed_button">מהירות ההשמעה %1$s×</string>
+    <plurals name="listen_preview_banner_seconds">
+        <item quantity="one">תצוגה מקדימה למשך %1$d שנייה. Premium Archive פותח גישה לכתבות המלאות.</item>
+        <item quantity="other">מושמעת תצוגה מקדימה של %1$d שניות. Premium Archive פותח גישה לכתבות המלאות.</item>
+        <item quantity="two">תצוגה מקדימה של %1$d שניות. Premium Archive פותח גישה לכתבות מלאות.</item>
+    </plurals>
     <plurals name="listen_preview_seconds_left">
         <item quantity="one">נותרה %1$d שנייה</item>
         <item quantity="other">נותרו %1$d שניות</item>
@@ -1524,6 +1556,7 @@
     </plurals>
     <string name="listen_hours_and_minutes">%1$s %2$s</string>
     <string name="listen_time_left_this_week">נותרו %1$s השבוע</string>
+    <string name="listen_time_left_this_month">נותרו %1$s החודש</string>
     <string name="listen_resets_on">מתאפס ב־%1$s</string>
     <plurals name="listen_story_previews_left">
         <item quantity="one">נותרה %1$d תצוגה מקדימה של כתבה בחינם להיום</item>
@@ -1549,6 +1582,8 @@
     <string name="settings_listen_voices_summary">בחירת קול לכל שפה ואופן ההקראה</string>
     <string name="settings_listen_delivery">אופן ההקראה</string>
     <string name="settings_listen_speed">מהירות ההשמעה</string>
+    <string name="archive_listen">האזנה להקראה של כתבות במשך שעה אחת בחודש</string>
+    <string name="archive_extra_listen">האזנה להקראה של כתבות במשך 10 שעות בחודש</string>
     <string name="pro_listen">האזנה להקראה של כתבות במשך 10 שעות בשבוע</string>
     <plurals name="new_stories_pill">
         <item quantity="one">%d כתבה חדשה</item>

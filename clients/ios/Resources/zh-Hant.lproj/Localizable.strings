@@ -45,6 +45,7 @@
 "%@ image filters" = "%@ 個圖片篩選器";
 "%@ is now following you." = "%@ 現在開始追蹤你。";
 "%@ left in this preview" = "此預覽還剩 %@";
+"%@ left this month" = "本月尚餘 %@";
 "%@ left this week" = "本週剩餘 %@";
 "%@ match" = "符合 %@ 項";
 "%@ new stories" = "%@ 篇新文章";
@@ -62,6 +63,8 @@
 "%@ unread stories" = "%@ 篇未讀文章";
 "%@ voice previews left" = "剩餘 %@ 次語音預覽";
 "%@/story" = "%@/篇文章";
+"%@/year" = "%@/年";
+"%@s preview" = "%@ 的預覽";
 "%@×" = "%@ 倍";
 "%ldd ago" = "%ld 天前";
 "%ldh ago" = "%ld 小時前";
@@ -74,7 +77,9 @@
 "/mo" = "/月";
 "/month" = "/月";
 "1 Widget Site" = "1 個小工具網站";
+"1 hour" = "1 小時";
 "1,000 stories" = "1,000 篇文章";
+"10 hours" = "10 小時";
 "10 stories" = "10 篇文章";
 "10,000 stories" = "10,000 篇文章";
 "100 stories" = "100 篇文章";
@@ -118,6 +123,7 @@
 "Add it directly to your selected folder." = "直接新增至選取的資料夾。";
 "Add keyword section" = "新增關鍵字區段";
 "Add site" = "新增網站";
+"Add some text besides *" = "請在 * 之外輸入一些文字";
 "Add this site" = "新增此網站";
 "Add to Up Next" = "加入接下來播放";
 "Add to folder" = "加入資料夾";
@@ -277,6 +283,7 @@
 "Create a new account instead" = "改為建立新帳戶";
 "Create account" = "建立帳戶";
 "Create an account" = "建立帳戶";
+"Current plan" = "目前方案";
 "Custom" = "自訂";
 "Custom Domain" = "自訂網域";
 "Custom RSS feeds for saved stories" = "已儲存文章的自訂 RSS 訂閱來源";
@@ -356,6 +363,7 @@
 "Enter a web page URL..." = "輸入網頁網址…";
 "Enter any web page URL and NewsBlur will use AI to analyze the page structure, find stories, and create a custom RSS feed that you can subscribe to." = "輸入任何網頁網址，NewsBlur 就會使用 AI 分析頁面結構、尋找文章，並建立可供你訂閱的自訂 RSS 訂閱來源。";
 "Enter author phrase..." = "輸入作者詞組…";
+"Enter text above" = "請在上方輸入文字";
 "Enter text phrase..." = "輸入文字詞組…";
 "Enter the name of the new folder." = "輸入新資料夾的名稱。";
 "Enter title phrase..." = "輸入標題詞組⋯";
@@ -468,11 +476,14 @@
 "Hide Changes" = "隱藏變更";
 "Hide Sidebar" = "隱藏側邊欄";
 "Hide Story Titles" = "隱藏文章標題";
+"Hide Text" = "隱藏文字";
 "Hide [training level]" = "隱藏";
 "Hide beats any number of likes:" = "「隱藏」勝過任意數量的「喜歡」：";
 "Hide hidden stories" = "隱藏已隱藏的文章";
 "Hide status bar" = "隱藏狀態列";
+"Hide text again" = "再次隱藏文字";
 "Hide toolbars when reading" = "閱讀時隱藏工具列";
+"Hides %@ passages in this story" = "在這篇文章中隱藏 %@ 個段落";
 "Hides the music settings" = "隱藏音樂設定";
 "Highlight the paragraph being read" = "醒目標示正在朗讀的段落";
 "How much emotion" = "情感表現程度";
@@ -508,6 +519,7 @@
 "Insta-fetch stories" = "即時擷取文章";
 "Instead of following system dark/light mode, automatically switch themes based on your screen brightness level. Useful for switching themes based on ambient lighting." = "不跟隨系統的深色／淺色模式，而是根據螢幕亮度自動切換佈景主題。適合依環境光線切換佈景主題。";
 "Interactions" = "互動";
+"Invalid regex" = "Regex 無效";
 "Invalid: %@" = "無效：%@";
 "Invoice" = "發票";
 "Keep Previous, Next, and the other reading buttons visible while scrolling." = "捲動時，持續顯示「上一頁」、「下一頁」及其他閱讀按鈕。";
@@ -538,6 +550,8 @@
 "List style" = "清單樣式";
 "Listen" = "聆聽";
 "Listen Settings" = "聆聽設定";
+"Listen to 1 hour of stories read aloud a month" = "每月聆聽 1 小時的文章朗讀";
+"Listen to 10 hours of stories read aloud a month" = "每月可聆聽 10 小時的文章朗讀";
 "Listen to 10 hours of stories read aloud a week" = "每週聆聽朗讀文章最多 10 小時";
 "Listen to story" = "聆聽文章";
 "Listening isn't available right now." = "目前無法使用聆聽功能。";
@@ -626,6 +640,7 @@
 "Medium [theme]" = "灰色";
 "Model" = "模型";
 "Monday" = "星期一";
+"Monthly listening" = "每月聆聽時數";
 "Monthly spending limit" = "每月支出上限";
 "Monthly spending limit reached. " = "已達每月支出上限。";
 "More stories take more disk space, but otherwise have no noticeable effect on performance." = "更多文章會占用更多磁碟空間，但除此之外，不會對效能造成明顯影響。";
@@ -724,6 +739,7 @@
 "No voices match these filters" = "沒有符合這些篩選條件的語音";
 "None" = "無";
 "Normal" = "一般";
+"Not found in story" = "文章中找不到";
 "Not included in bundle" = "未包含在套件中";
 "Not the stories you wanted?" = "這些文章不是你想看的嗎？";
 "Notifications" = "通知";
@@ -809,6 +825,7 @@
 "Preferred time" = "偏好時間";
 "Premium" = "Premium";
 "Premium Archive" = "Premium Archive";
+"Premium Archive Extra" = "Premium Archive Extra";
 "Premium Pro" = "Premium Pro";
 "Premium Subscription" = "Premium 訂閱";
 "Premium subscribers can choose a custom NewsBlur icon. Each flavor includes light and dark variants." = "Premium 訂閱者可以選擇自訂的 NewsBlur 圖示。每種樣式都包含淺色和深色版本。";
@@ -863,6 +880,8 @@
 "Refresh site" = "重新整理網站";
 "Regex" = "正規表示式";
 "Regex Patterns" = "正規表示式模式";
+"Regex patterns only apply with Premium Pro" = "Regex 模式僅適用於 Premium Pro";
+"Regex requires %@" = "Regex 需要 %@";
 "Registering..." = "正在註冊…";
 "Related" = "相關";
 "Related Sites" = "相關網站";
@@ -872,6 +891,7 @@
 "Remove %@ from rotation" = "將 %@ 移出輪替";
 "Remove This List" = "移除此清單";
 "Remove from Up Next" = "從接下來播放中移除";
+"Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "移除文章內文中的重複文字，但不隱藏文章。使用 * 比對段落中的任意文字。";
 "Removed from Up Next" = "已從接下來播放中移除";
 "Rename" = "重新命名";
 "Rename \"%@\"" = "重新命名「%@」";
@@ -887,8 +907,10 @@
 "Reply" = "回覆";
 "Reply to %@" = "回覆 %@";
 "Replying" = "回覆中";
+"Requires %@" = "需要 %@";
 "Reset" = "重設";
 "Resets %@" = "於 %@ 重設";
+"Resets on %@" = "於 %@ 重設";
 "Resize sidebar" = "調整側邊欄大小";
 "Restore" = "還原";
 "Resume" = "繼續";
@@ -993,6 +1015,7 @@
 "Show feed list" = "顯示訂閱來源清單";
 "Show feeds after being read" = "閱讀後仍顯示訂閱來源";
 "Show hidden stories" = "顯示已隱藏的文章";
+"Show hidden text" = "顯示隱藏文字";
 "Show new stories as they arrive" = "新文章到達時立即顯示";
 "Show original story" = "顯示原始文章";
 "Show original text" = "顯示原文";
@@ -1130,6 +1153,7 @@
 "Text from yesterday" = "昨天的文字";
 "Text view" = "文字檢視";
 "Text view conveniently extracts the story" = "文字檢視會方便地擷取文章內容";
+"That was a %@ second preview. Premium Archive unlocks full stories." = "剛才的預覽為 %@ 秒。Premium Archive 可解鎖完整文章。";
 "The audio couldn't be loaded. Try again in a moment." = "無法載入音訊。請稍後再試。";
 "The full Text view is a <a href=\"http://ios.newsblur.com/premium\">premium feature</a>" = "完整文字檢視是 <a href=\"http://ios.newsblur.com/premium\">進階功能</a>";
 "The iOS simulator could not change the Home Screen icon. Try this on a device." = "iOS 模擬器無法更改主畫面圖示。請改在裝置上試試。";
@@ -1301,6 +1325,8 @@
 "Your NewsBlur account has been deleted. Remove NewsBlur from Sign in with Apple in your Apple Account settings to finish disconnecting it." = "你的 NewsBlur 帳戶已刪除。請在 Apple 帳戶設定中的「使用 Apple 登入」移除 NewsBlur，以完成解除連結。";
 "Your chosen voice isn't available right now, so %@ is reading this story." = "你選擇的語音目前無法使用，因此由 %@ 為你朗讀這篇文章。";
 "Your identity is verified" = "你的身分已驗證";
+"Your premium archive extra subscription includes everything above" = "你的 Premium Archive Extra 訂閱包含以上所有內容";
+"Your premium archive extra subscription is active" = "你的 Premium Archive Extra 訂閱已啟用";
 "Your premium archive subscription includes everything above" = "你的 Premium Archive 訂閱包含以上所有功能";
 "Your premium archive subscription is active" = "你的 Premium Archive 訂閱已啟用";
 "Your premium pro subscription includes everything above" = "你的 Premium Pro 訂閱包含上述所有功能";
@@ -1314,6 +1340,7 @@
 "e.g. %@" = "例如 %@";
 "e.g., \"AI and machine learning\" or \"local politics\"" = "例如：「AI 和機器學習」或「地方政治」";
 "e.g., \"food photography\" or \"charts and graphs\"" = "例如：「美食攝影」或「圖表」";
+"e.g., The post * appeared first on *" = "例如：The post * appeared first on *";
 "like" = "喜歡";
 "no content" = "沒有內容";
 "no date" = "無日期";

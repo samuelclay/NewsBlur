@@ -540,7 +540,7 @@ msgstr "%(date_from)s → %(date_to)s"
 
 #, python-format
 msgid "%(duration)s left this month"
-msgstr ""
+msgstr "%(duration)s restante neste mês"
 
 #, python-format
 msgid "%(duration)s left this week"
@@ -596,15 +596,15 @@ msgstr "%(price)s · iPhone, iPad &amp; Mac"
 
 #, python-format
 msgid "%(price)s/year"
-msgstr ""
+msgstr "%(price)s/ano"
 
 #, python-format
 msgid "%(seconds)s second preview"
-msgstr ""
+msgstr "prévia de %(seconds)s segundo"
 
 #, python-format
 msgid "%(seconds)ss preview"
-msgstr ""
+msgstr "prévia de %(seconds)ss"
 
 #, python-format
 msgid "%(shortcut)s to send"
@@ -1007,7 +1007,7 @@ msgid "/year"
 msgstr "/ano"
 
 msgid "1 hour"
-msgstr ""
+msgstr "1 hora"
 
 msgid "1 month"
 msgstr "1 mês"
@@ -1016,7 +1016,7 @@ msgid "1 year"
 msgstr "1 ano"
 
 msgid "10 hours"
-msgstr ""
+msgstr "10 horas"
 
 msgid "12-hour"
 msgstr "12 horas"
@@ -1221,6 +1221,9 @@ msgstr "Adicionar site"
 
 msgid "Add site/folder"
 msgstr "Adicionar site/pasta"
+
+msgid "Add some text besides *"
+msgstr "Adicione algum texto além de *"
 
 msgid "Add story list"
 msgstr "Adicionar lista de artigos"
@@ -2269,7 +2272,7 @@ msgid "Couldn't load audio for this story."
 msgstr "Não foi possível carregar o áudio deste artigo."
 
 msgid "Couldn't load listening."
-msgstr ""
+msgstr "Não foi possível carregar a audição."
 
 msgid "Counting is difficult"
 msgstr "Contar é difícil"
@@ -2317,7 +2320,7 @@ msgid "Credit"
 msgstr "Crédito"
 
 msgid "Current plan"
-msgstr ""
+msgstr "Plano atual"
 
 msgid "Current voice"
 msgstr "Voz atual"
@@ -3663,8 +3666,8 @@ msgstr "Saúde"
 #, python-format
 msgid "Hear the first %(count)s second read aloud. Premium Archive reads whole stories."
 msgid_plural "Hear the first %(count)s seconds read aloud. Premium Archive reads whole stories."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Ouça em voz alta o primeiro %(count)s segundo. O Premium Archive narra artigos completos."
+msgstr[1] "Ouça em voz alta os primeiros %(count)s segundos. O Premium Archive narra artigos completos."
 
 msgid "Hearts"
 msgstr "Corações"
@@ -3683,6 +3686,9 @@ msgstr "Ocultar"
 
 msgid "Hide "
 msgstr "Ocultar "
+
+msgid "Hide Text"
+msgstr "Ocultar texto"
 
 msgid "Hide all sharing, comments, and blurblog features"
 msgstr "Ocultar todos os recursos de compartilhamento, comentários e Blurblog"
@@ -3707,6 +3713,9 @@ msgstr "Ocultar sites que você já assina"
 
 msgid "Hide story changes"
 msgstr "Ocultar alterações do artigo"
+
+msgid "Hide text again"
+msgstr "Ocultar texto novamente"
 
 msgid "Highlight"
 msgstr "Destacar"
@@ -4044,7 +4053,7 @@ msgstr "Última atividade"
 
 #, python-format
 msgid "Last manual reset: %(date)s."
-msgstr ""
+msgstr "Última redefinição manual: %(date)s."
 
 msgid "Last seen:"
 msgstr "Visto pela última vez:"
@@ -4120,10 +4129,10 @@ msgid "Listen timed out. Try again in a moment."
 msgstr "A escuta expirou. Tente novamente em instantes."
 
 msgid "Listen to 1 hour of stories read aloud a month"
-msgstr ""
+msgstr "Ouça artigos lidos em voz alta por 1 hora por mês"
 
 msgid "Listen to 10 hours of stories read aloud a month"
-msgstr ""
+msgstr "Ouça até 10 horas de artigos narrados por mês"
 
 msgid "Listen to 10 hours of stories read aloud a week"
 msgstr "Ouça artigos narrados por até 10 horas por semana"
@@ -4420,7 +4429,7 @@ msgid "Monday"
 msgstr "Segunda-feira"
 
 msgid "Monthly listening"
-msgstr ""
+msgstr "Audição mensal"
 
 msgid "Monthly spending limit"
 msgstr "Limite mensal de gastos"
@@ -4599,7 +4608,7 @@ msgid "Never gonna expire. Congrats!"
 msgstr "Nunca vai expirar. Parabéns!"
 
 msgid "Never reset."
-msgstr ""
+msgstr "Nunca é redefinido."
 
 msgid "New Arrivals"
 msgstr "Novidades"
@@ -5398,15 +5407,15 @@ msgstr "Lugares"
 
 #, python-format
 msgid "Plan: %(tier)s. %(count)s stories previewed today."
-msgstr ""
+msgstr "Plano: %(tier)s. %(count)s artigos pré-visualizados hoje."
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this month, resets %(resets)s."
-msgstr ""
+msgstr "Plano: %(tier)s. %(used)s de %(limit)s minutos de áudio novo este mês; redefinição em %(resets)s."
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this week, resets %(resets)s."
-msgstr ""
+msgstr "Plano: %(tier)s. %(used)s de %(limit)s minutos de áudio novo nesta semana, redefinidos em %(resets)s."
 
 msgid "Platform"
 msgstr "Plataforma"
@@ -5511,7 +5520,7 @@ msgid "Premium Archive"
 msgstr "Premium Archive"
 
 msgid "Premium Archive Extra"
-msgstr ""
+msgstr "Premium Archive Extra"
 
 msgid "Premium Archive reads whole stories aloud."
 msgstr "O Premium Archive lê artigos completos em voz alta."
@@ -5886,6 +5895,9 @@ msgstr "Gerar resumo novamente"
 msgid "Regex"
 msgstr "Regex"
 
+msgid "Regex patterns only apply with Premium Pro"
+msgstr "Expressões regulares só funcionam com o Premium Pro"
+
 #, python-format
 msgid "Regex requires %(tier_link)s"
 msgstr "A expressão regular requer %(tier_link)s"
@@ -5920,6 +5932,11 @@ msgstr "Remover %(voice)s da rotação"
 
 msgid "Remove from Up Next"
 msgstr "Remover de “A seguir”"
+
+msgid "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph."
+msgstr ""
+"Remova texto repetido do corpo dos artigos sem ocultá-los. Use * para corresponder a qualquer texto dentro "
+"de um parágrafo."
 
 msgid "Remove this list"
 msgstr "Remover esta lista"
@@ -5990,7 +6007,7 @@ msgid "Reset"
 msgstr "Redefinir"
 
 msgid "Reset Listen usage"
-msgstr ""
+msgstr "Redefinir uso do recurso Ouvir"
 
 msgid "Reset to original favicon"
 msgstr "Restaurar favicon original"
@@ -6556,6 +6573,9 @@ msgstr "Mostrar cada artigo individualmente, sem agrupá-los"
 
 msgid "Show from both friends and the public"
 msgstr "Mostrar comentários de amigos e do público"
+
+msgid "Show hidden text"
+msgstr "Mostrar texto oculto"
 
 msgid "Show highlighter when selecting text"
 msgstr "Mostrar realce ao selecionar texto"
@@ -8155,7 +8175,7 @@ msgstr "Voz"
 
 #, python-format
 msgid "Voice previews today: %(used)s of %(limit)s."
-msgstr ""
+msgstr "Prévias de voz hoje: %(used)s de %(limit)s."
 
 msgid "Voice recording failed. Please try again."
 msgstr "Falha ao gravar o áudio. Tente novamente."
@@ -8733,6 +8753,9 @@ msgstr "por exemplo, %(example)s"
 msgid "e.g., %(first)s or %(second)s"
 msgstr "por exemplo, %(first)s ou %(second)s"
 
+msgid "e.g., The post * appeared first on *"
+msgstr "por exemplo, A publicação * apareceu primeiro em *"
+
 msgid "edit"
 msgstr "editar"
 
@@ -8920,6 +8943,12 @@ msgstr[1] "✓ %(count)s de %(total)s imagens correspondem a este filtro"
 
 msgid "✓ Found in story"
 msgstr "✓ Encontrado no artigo"
+
+#, python-format
+msgid "✓ Hides %(count)s passage in this story"
+msgid_plural "✓ Hides %(count)s passages in this story"
+msgstr[0] "✓ Oculta %(count)s trecho neste artigo"
+msgstr[1] "✓ Oculta %(count)s trechos neste artigo"
 
 msgid "✓ Image matches this filter"
 msgstr "✓ A imagem corresponde a este filtro"

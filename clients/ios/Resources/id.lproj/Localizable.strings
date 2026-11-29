@@ -45,6 +45,7 @@
 "%@ image filters" = "filter gambar %@";
 "%@ is now following you." = "%@ kini mengikuti Anda.";
 "%@ left in this preview" = "Sisa %@ dalam pratinjau ini";
+"%@ left this month" = "Sisa %@ bulan ini";
 "%@ left this week" = "Sisa %@ minggu ini";
 "%@ match" = "%@ kecocokan";
 "%@ new stories" = "%@ artikel baru";
@@ -62,6 +63,8 @@
 "%@ unread stories" = "%@ artikel belum dibaca";
 "%@ voice previews left" = "Sisa pratinjau suara: %@";
 "%@/story" = "%@/artikel";
+"%@/year" = "%@/tahun";
+"%@s preview" = "Pratinjau %@s";
 "%@×" = "%@×";
 "%ldd ago" = "%ld hari lalu";
 "%ldh ago" = "%ld jam yang lalu";
@@ -74,7 +77,9 @@
 "/mo" = "/bln";
 "/month" = "/bulan";
 "1 Widget Site" = "1 Situs Widget";
+"1 hour" = "1 jam";
 "1,000 stories" = "1.000 artikel";
+"10 hours" = "10 jam";
 "10 stories" = "10 artikel";
 "10,000 stories" = "10.000 artikel";
 "100 stories" = "100 artikel";
@@ -118,6 +123,7 @@
 "Add it directly to your selected folder." = "Tambahkan langsung ke folder yang Anda pilih.";
 "Add keyword section" = "Tambahkan bagian kata kunci";
 "Add site" = "Tambahkan situs";
+"Add some text besides *" = "Tambahkan teks selain *";
 "Add this site" = "Tambahkan situs ini";
 "Add to Up Next" = "Tambahkan ke Berikutnya";
 "Add to folder" = "Tambahkan ke folder";
@@ -277,6 +283,7 @@
 "Create a new account instead" = "Buat akun baru saja";
 "Create account" = "Buat akun";
 "Create an account" = "Buat akun";
+"Current plan" = "Paket saat ini";
 "Custom" = "Kustom";
 "Custom Domain" = "Domain Khusus";
 "Custom RSS feeds for saved stories" = "Feed RSS khusus untuk artikel tersimpan";
@@ -356,6 +363,7 @@
 "Enter a web page URL..." = "Masukkan URL halaman web...";
 "Enter any web page URL and NewsBlur will use AI to analyze the page structure, find stories, and create a custom RSS feed that you can subscribe to." = "Masukkan URL halaman web apa pun dan NewsBlur akan menggunakan AI untuk menganalisis struktur halaman, menemukan artikel, dan membuat feed RSS khusus yang dapat Anda langgani.";
 "Enter author phrase..." = "Masukkan frasa penulis...";
+"Enter text above" = "Masukkan teks di atas";
 "Enter text phrase..." = "Masukkan frasa teks...";
 "Enter the name of the new folder." = "Masukkan nama folder baru.";
 "Enter title phrase..." = "Masukkan frasa judul...";
@@ -468,11 +476,14 @@
 "Hide Changes" = "Sembunyikan Perubahan";
 "Hide Sidebar" = "Sembunyikan Sidebar";
 "Hide Story Titles" = "Sembunyikan Judul Artikel";
+"Hide Text" = "Sembunyikan Teks";
 "Hide [training level]" = "Sembunyikan";
 "Hide beats any number of likes:" = "Sembunyikan mengalahkan berapa pun jumlah Suka:";
 "Hide hidden stories" = "Sembunyikan artikel tersembunyi";
 "Hide status bar" = "Sembunyikan bilah status";
+"Hide text again" = "Sembunyikan teks lagi";
 "Hide toolbars when reading" = "Sembunyikan bilah alat saat membaca";
+"Hides %@ passages in this story" = "Menyembunyikan %@ bagian dalam artikel ini";
 "Hides the music settings" = "Menyembunyikan pengaturan musik";
 "Highlight the paragraph being read" = "Sorot paragraf yang sedang dibacakan";
 "How much emotion" = "Seberapa banyak emosi";
@@ -508,6 +519,7 @@
 "Insta-fetch stories" = "Ambil artikel seketika";
 "Instead of following system dark/light mode, automatically switch themes based on your screen brightness level. Useful for switching themes based on ambient lighting." = "Alih-alih mengikuti mode gelap/terang sistem, tema akan berganti otomatis berdasarkan tingkat kecerahan layar Anda. Berguna untuk menyesuaikan tema dengan pencahayaan sekitar.";
 "Interactions" = "Interaksi";
+"Invalid regex" = "Regex tidak valid";
 "Invalid: %@" = "Tidak valid: %@";
 "Invoice" = "Faktur";
 "Keep Previous, Next, and the other reading buttons visible while scrolling." = "Tombol Sebelumnya, Berikutnya, dan tombol baca lainnya tetap terlihat saat Anda menggulir.";
@@ -538,6 +550,8 @@
 "List style" = "Gaya daftar";
 "Listen" = "Dengarkan";
 "Listen Settings" = "Pengaturan Dengarkan";
+"Listen to 1 hour of stories read aloud a month" = "Dengarkan artikel yang dibacakan selama 1 jam per bulan";
+"Listen to 10 hours of stories read aloud a month" = "Dengarkan artikel yang dibacakan selama 10 jam per bulan";
 "Listen to 10 hours of stories read aloud a week" = "Dengarkan artikel yang dibacakan hingga 10 jam per minggu";
 "Listen to story" = "Dengarkan artikel";
 "Listening isn't available right now." = "Fitur mendengarkan sedang tidak tersedia.";
@@ -626,6 +640,7 @@
 "Medium [theme]" = "Abu-abu";
 "Model" = "Model";
 "Monday" = "Senin";
+"Monthly listening" = "Waktu mendengarkan bulanan";
 "Monthly spending limit" = "Batas pengeluaran bulanan";
 "Monthly spending limit reached. " = "Batas pengeluaran bulanan tercapai. ";
 "More stories take more disk space, but otherwise have no noticeable effect on performance." = "Semakin banyak artikel, semakin besar ruang disk yang digunakan, tetapi selain itu tidak ada dampak nyata pada kinerja.";
@@ -724,6 +739,7 @@
 "No voices match these filters" = "Tidak ada suara yang cocok dengan filter ini";
 "None" = "Tidak ada";
 "Normal" = "Normal";
+"Not found in story" = "Tidak ditemukan dalam artikel";
 "Not included in bundle" = "Tidak disertakan dalam bundel";
 "Not the stories you wanted?" = "Artikel yang Anda inginkan tidak muncul?";
 "Notifications" = "Notifikasi";
@@ -809,6 +825,7 @@
 "Preferred time" = "Waktu pilihan";
 "Premium" = "Premium";
 "Premium Archive" = "Premium Archive";
+"Premium Archive Extra" = "Premium Archive Extra";
 "Premium Pro" = "Premium Pro";
 "Premium Subscription" = "Langganan Premium";
 "Premium subscribers can choose a custom NewsBlur icon. Each flavor includes light and dark variants." = "Pelanggan Premium dapat memilih ikon NewsBlur khusus. Setiap varian mencakup versi terang dan gelap.";
@@ -863,6 +880,8 @@
 "Refresh site" = "Muat ulang situs";
 "Regex" = "Regex";
 "Regex Patterns" = "Pola Regex";
+"Regex patterns only apply with Premium Pro" = "Pola regex hanya berlaku dengan Premium Pro";
+"Regex requires %@" = "Regex memerlukan %@";
 "Registering..." = "Mendaftar...";
 "Related" = "Terkait";
 "Related Sites" = "Situs Terkait";
@@ -872,6 +891,7 @@
 "Remove %@ from rotation" = "Hapus %@ dari rotasi";
 "Remove This List" = "Hapus Daftar Ini";
 "Remove from Up Next" = "Hapus dari Berikutnya";
+"Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "Hapus teks berulang dari isi artikel tanpa menyembunyikan artikel. Gunakan * untuk mencocokkan teks apa pun dalam paragraf.";
 "Removed from Up Next" = "Dihapus dari Berikutnya";
 "Rename" = "Ganti nama";
 "Rename \"%@\"" = "Ganti nama \"%@\"";
@@ -887,8 +907,10 @@
 "Reply" = "Balas";
 "Reply to %@" = "Balas kepada %@";
 "Replying" = "Membalas";
+"Requires %@" = "Memerlukan %@";
 "Reset" = "Atur ulang";
 "Resets %@" = "Direset %@";
+"Resets on %@" = "Diatur ulang pada %@";
 "Resize sidebar" = "Ubah ukuran bilah samping";
 "Restore" = "Pulihkan";
 "Resume" = "Lanjutkan";
@@ -993,6 +1015,7 @@
 "Show feed list" = "Tampilkan daftar feed";
 "Show feeds after being read" = "Tampilkan feed setelah dibaca";
 "Show hidden stories" = "Tampilkan artikel tersembunyi";
+"Show hidden text" = "Tampilkan teks tersembunyi";
 "Show new stories as they arrive" = "Tampilkan artikel baru saat tersedia";
 "Show original story" = "Tampilkan artikel asli";
 "Show original text" = "Tampilkan teks asli";
@@ -1130,6 +1153,7 @@
 "Text from yesterday" = "Teks dari kemarin";
 "Text view" = "Tampilan teks";
 "Text view conveniently extracts the story" = "Tampilan Teks mengekstrak isi artikel dengan praktis";
+"That was a %@ second preview. Premium Archive unlocks full stories." = "Pratinjau selama %@ detik. Premium Archive membuka akses ke seluruh artikel.";
 "The audio couldn't be loaded. Try again in a moment." = "Audio tidak dapat dimuat. Coba lagi sebentar.";
 "The full Text view is a <a href=\"http://ios.newsblur.com/premium\">premium feature</a>" = "Tampilan Teks penuh adalah <a href=\"http://ios.newsblur.com/premium\">fitur premium</a>";
 "The iOS simulator could not change the Home Screen icon. Try this on a device." = "Simulator iOS tidak dapat mengubah ikon Layar Utama. Coba di perangkat.";
@@ -1301,6 +1325,8 @@
 "Your NewsBlur account has been deleted. Remove NewsBlur from Sign in with Apple in your Apple Account settings to finish disconnecting it." = "Akun NewsBlur Anda telah dihapus. Hapus NewsBlur dari Masuk dengan Apple di pengaturan Akun Apple Anda untuk menyelesaikan pemutusan koneksi.";
 "Your chosen voice isn't available right now, so %@ is reading this story." = "Suara yang Anda pilih sedang tidak tersedia, jadi %@ sedang membacakan artikel ini.";
 "Your identity is verified" = "Identitas Anda telah diverifikasi";
+"Your premium archive extra subscription includes everything above" = "Langganan Premium Archive Extra Anda mencakup semua yang disebutkan di atas";
+"Your premium archive extra subscription is active" = "Langganan Premium Archive Extra Anda aktif";
 "Your premium archive subscription includes everything above" = "Langganan Premium Archive Anda mencakup semua yang disebutkan di atas";
 "Your premium archive subscription is active" = "Langganan Premium Archive Anda aktif";
 "Your premium pro subscription includes everything above" = "Langganan Premium Pro Anda mencakup semua fitur di atas";
@@ -1314,6 +1340,7 @@
 "e.g. %@" = "misalnya %@";
 "e.g., \"AI and machine learning\" or \"local politics\"" = "misalnya, \"AI dan pembelajaran mesin\" atau \"politik lokal\"";
 "e.g., \"food photography\" or \"charts and graphs\"" = "misalnya, \"fotografi makanan\" atau \"diagram dan grafik\"";
+"e.g., The post * appeared first on *" = "misalnya, Postingan * pertama kali muncul di *";
 "like" = "suka";
 "no content" = "tanpa konten";
 "no date" = "tanpa tanggal";

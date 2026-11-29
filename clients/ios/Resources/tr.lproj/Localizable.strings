@@ -45,6 +45,7 @@
 "%@ image filters" = "%@ görsel filtresi";
 "%@ is now following you." = "%@ artık sizi takip ediyor.";
 "%@ left in this preview" = "Bu önizlemede %@ kaldı";
+"%@ left this month" = "Bu ay %@ kaldı";
 "%@ left this week" = "Bu hafta %@ kaldı";
 "%@ match" = "%@ eşleşme";
 "%@ new stories" = "%@ yeni haber";
@@ -62,6 +63,8 @@
 "%@ unread stories" = "%@ okunmamış haber";
 "%@ voice previews left" = "%@ ses önizlemesi kaldı";
 "%@/story" = "%@/haber";
+"%@/year" = "%@/yıl";
+"%@s preview" = "%@ önizlemesi";
 "%@×" = "%@×";
 "%ldd ago" = "%ld gün önce";
 "%ldh ago" = "%ld saat önce";
@@ -74,7 +77,9 @@
 "/mo" = "/ay";
 "/month" = "/ay";
 "1 Widget Site" = "1 Widget sitesi";
+"1 hour" = "1 saat";
 "1,000 stories" = "1.000 haber";
+"10 hours" = "10 saat";
 "10 stories" = "10 haber";
 "10,000 stories" = "10.000 haber";
 "100 stories" = "100 haber";
@@ -118,6 +123,7 @@
 "Add it directly to your selected folder." = "Doğrudan seçili klasörünüze ekleyin.";
 "Add keyword section" = "Anahtar kelime bölümü ekle";
 "Add site" = "Site ekle";
+"Add some text besides *" = "* dışında biraz metin ekleyin";
 "Add this site" = "Bu siteyi ekle";
 "Add to Up Next" = "Sıraya ekle";
 "Add to folder" = "Klasöre ekle";
@@ -277,6 +283,7 @@
 "Create a new account instead" = "Bunun yerine yeni bir hesap oluştur";
 "Create account" = "Hesap oluştur";
 "Create an account" = "Hesap oluştur";
+"Current plan" = "Mevcut plan";
 "Custom" = "Özel";
 "Custom Domain" = "Özel Alan Adı";
 "Custom RSS feeds for saved stories" = "Kaydedilen haberler için özel RSS akışları";
@@ -356,6 +363,7 @@
 "Enter a web page URL..." = "Bir web sayfası URL'si girin...";
 "Enter any web page URL and NewsBlur will use AI to analyze the page structure, find stories, and create a custom RSS feed that you can subscribe to." = "Herhangi bir web sayfasının URL'sini girin; NewsBlur sayfa yapısını yapay zekâyla analiz eder, haberleri bulur ve abone olabileceğiniz özel bir RSS akışı oluşturur.";
 "Enter author phrase..." = "Yazar ifadesini girin...";
+"Enter text above" = "Yukarıya metin girin";
 "Enter text phrase..." = "Metin ifadesi girin...";
 "Enter the name of the new folder." = "Yeni klasörün adını girin.";
 "Enter title phrase..." = "Başlık ifadesi girin...";
@@ -468,11 +476,14 @@
 "Hide Changes" = "Değişiklikleri gizle";
 "Hide Sidebar" = "Kenar çubuğunu gizle";
 "Hide Story Titles" = "Haber başlıklarını gizle";
+"Hide Text" = "Metni Gizle";
 "Hide [training level]" = "Gizle";
 "Hide beats any number of likes:" = "“Gizle”, istediğiniz sayıda beğeninin önüne geçer:";
 "Hide hidden stories" = "Gizli haberleri gizle";
 "Hide status bar" = "Durum çubuğunu gizle";
+"Hide text again" = "Metni yeniden gizle";
 "Hide toolbars when reading" = "Okurken araç çubuklarını gizle";
+"Hides %@ passages in this story" = "Bu haberdeki %@ bölümü gizler";
 "Hides the music settings" = "Müzik ayarlarını gizler";
 "Highlight the paragraph being read" = "Okunan paragrafı vurgula";
 "How much emotion" = "Duygu yoğunluğu";
@@ -508,6 +519,7 @@
 "Insta-fetch stories" = "Haberleri anında getir";
 "Instead of following system dark/light mode, automatically switch themes based on your screen brightness level. Useful for switching themes based on ambient lighting." = "Sisteminizin koyu/açık modunu izlemek yerine temaları ekran parlaklığına göre otomatik değiştirin. Ortam ışığına göre tema değiştirmek için kullanışlıdır.";
 "Interactions" = "Etkileşimler";
+"Invalid regex" = "Geçersiz düzenli ifade";
 "Invalid: %@" = "Geçersiz: %@";
 "Invoice" = "Fatura";
 "Keep Previous, Next, and the other reading buttons visible while scrolling." = "Önceki, Sonraki ve diğer okuma düğmelerini kaydırırken görünür tutun.";
@@ -538,6 +550,8 @@
 "List style" = "Liste stili";
 "Listen" = "Dinle";
 "Listen Settings" = "Dinleme Ayarları";
+"Listen to 1 hour of stories read aloud a month" = "Ayda 1 saat boyunca haberleri sesli dinleyin";
+"Listen to 10 hours of stories read aloud a month" = "Ayda 10 saat haberleri sesli dinleyin";
 "Listen to 10 hours of stories read aloud a week" = "Haftada 10 saat haberleri sesli dinleyin";
 "Listen to story" = "Haberi dinle";
 "Listening isn't available right now." = "Dinleme şu anda kullanılamıyor.";
@@ -626,6 +640,7 @@
 "Medium [theme]" = "Gri";
 "Model" = "Model";
 "Monday" = "Pazartesi";
+"Monthly listening" = "Aylık dinleme";
 "Monthly spending limit" = "Aylık harcama sınırı";
 "Monthly spending limit reached. " = "Aylık harcama sınırına ulaşıldı. ";
 "More stories take more disk space, but otherwise have no noticeable effect on performance." = "Daha fazla haber daha çok disk alanı kaplar; bunun dışında performansı fark edilir biçimde etkilemez.";
@@ -724,6 +739,7 @@
 "No voices match these filters" = "Bu filtrelere uyan ses yok";
 "None" = "Hiçbiri";
 "Normal" = "Normal";
+"Not found in story" = "Haberde bulunamadı";
 "Not included in bundle" = "Pakete dahil değil";
 "Not the stories you wanted?" = "Aradığınız haberler bunlar değil mi?";
 "Notifications" = "Bildirimler";
@@ -809,6 +825,7 @@
 "Preferred time" = "Tercih edilen saat";
 "Premium" = "Premium";
 "Premium Archive" = "Premium Archive";
+"Premium Archive Extra" = "Premium Archive Extra";
 "Premium Pro" = "Premium Pro";
 "Premium Subscription" = "Premium Abonelik";
 "Premium subscribers can choose a custom NewsBlur icon. Each flavor includes light and dark variants." = "Premium aboneleri özel bir NewsBlur simgesi seçebilir. Her tasarımın açık ve koyu sürümleri vardır.";
@@ -863,6 +880,8 @@
 "Refresh site" = "Siteyi yenile";
 "Regex" = "Düzenli ifade";
 "Regex Patterns" = "Regex kalıpları";
+"Regex patterns only apply with Premium Pro" = "Düzenli ifadeler yalnızca Premium Pro ile geçerlidir";
+"Regex requires %@" = "Düzenli ifade için %@ gerekli";
 "Registering..." = "Kayıt oluşturuluyor...";
 "Related" = "İlgili";
 "Related Sites" = "İlgili Siteler";
@@ -872,6 +891,7 @@
 "Remove %@ from rotation" = "%@ sesini döngüden çıkar";
 "Remove This List" = "Bu Listeyi Kaldır";
 "Remove from Up Next" = "Sıradan çıkar";
+"Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "Haberi gizlemeden haber metinlerindeki tekrarlanan metni kaldırın. Bir paragraftaki herhangi bir metni eşleştirmek için * kullanın.";
 "Removed from Up Next" = "Sıradan çıkarıldı";
 "Rename" = "Yeniden adlandır";
 "Rename \"%@\"" = "\"%@\" adını değiştir";
@@ -887,8 +907,10 @@
 "Reply" = "Yanıtla";
 "Reply to %@" = "%@ kullanıcısına yanıt ver";
 "Replying" = "Yanıtlanıyor";
+"Requires %@" = "%@ gerekir";
 "Reset" = "Sıfırla";
 "Resets %@" = "%@ sıfırlanıyor";
+"Resets on %@" = "%@ tarihinde sıfırlanır";
 "Resize sidebar" = "Kenar çubuğunu yeniden boyutlandır";
 "Restore" = "Geri yükle";
 "Resume" = "Devam et";
@@ -993,6 +1015,7 @@
 "Show feed list" = "Akış listesini göster";
 "Show feeds after being read" = "Okunduktan sonra akışları göster";
 "Show hidden stories" = "Gizli haberleri göster";
+"Show hidden text" = "Gizli metni göster";
 "Show new stories as they arrive" = "Yeni haberleri geldikçe göster";
 "Show original story" = "Orijinal haberi göster";
 "Show original text" = "Orijinal metni göster";
@@ -1130,6 +1153,7 @@
 "Text from yesterday" = "Dünden kalan metin";
 "Text view" = "Metin görünümü";
 "Text view conveniently extracts the story" = "Metin görünümü, haberin içeriğini kolayca ayıklar";
+"That was a %@ second preview. Premium Archive unlocks full stories." = "Bu, %@ saniyelik bir önizlemeydi. Premium Archive haberlerin tamamının kilidini açar.";
 "The audio couldn't be loaded. Try again in a moment." = "Ses yüklenemedi. Birazdan tekrar deneyin.";
 "The full Text view is a <a href=\"http://ios.newsblur.com/premium\">premium feature</a>" = "Tam Metin görünümü bir <a href=\"http://ios.newsblur.com/premium\">premium özelliktir</a>";
 "The iOS simulator could not change the Home Screen icon. Try this on a device." = "iOS simülatörü Ana Ekran simgesini değiştiremedi. Bunu bir aygıtta deneyin.";
@@ -1301,6 +1325,8 @@
 "Your NewsBlur account has been deleted. Remove NewsBlur from Sign in with Apple in your Apple Account settings to finish disconnecting it." = "NewsBlur hesabınız silindi. Bağlantıyı tamamen kaldırmak için Apple Hesabı ayarlarınızda Apple ile Giriş Yap bölümünden NewsBlur'u kaldırın.";
 "Your chosen voice isn't available right now, so %@ is reading this story." = "Seçtiğiniz ses şu anda kullanılamıyor; bu nedenle bu haberi %@ okuyor.";
 "Your identity is verified" = "Kimliğiniz doğrulandı";
+"Your premium archive extra subscription includes everything above" = "Premium Archive Extra aboneliğiniz yukarıdakilerin tümünü içerir";
+"Your premium archive extra subscription is active" = "Premium Archive Extra aboneliğiniz etkin";
 "Your premium archive subscription includes everything above" = "Premium Archive aboneliğiniz yukarıdakilerin tümünü içerir";
 "Your premium archive subscription is active" = "Premium Archive aboneliğiniz etkin";
 "Your premium pro subscription includes everything above" = "Premium Pro aboneliğiniz yukarıdakilerin tümünü içerir";
@@ -1314,6 +1340,7 @@
 "e.g. %@" = "ör. %@";
 "e.g., \"AI and machine learning\" or \"local politics\"" = "örn. \"Yapay zekâ ve makine öğrenimi\" veya \"yerel siyaset\"";
 "e.g., \"food photography\" or \"charts and graphs\"" = "ör. \"yemek fotoğrafçılığı\" veya \"grafikler ve çizelgeler\"";
+"e.g., The post * appeared first on *" = "ör. The post * appeared first on *";
 "like" = "beğeniyorsunuz";
 "no content" = "içerik yok";
 "no date" = "tarih yok";

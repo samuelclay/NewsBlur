@@ -286,6 +286,8 @@
     <string name="story_show_changes">Показати зміни в статті</string>
     <string name="story_hide_changes">Приховати зміни в статті</string>
     <string name="story_changes_loading">Завантаження змін статті …</string>
+    <string name="story_show_hidden_text">Показати прихований текст</string>
+    <string name="story_hide_hidden_text">Знову приховати текст</string>
     <string name="story_saved_timestamp">Збережено %s</string>
     <string name="your_feeds_search_hint">Пошук у ваших стрічках</string>
     <string name="feed_list_clear_search">Очистити пошук</string>
@@ -412,6 +414,7 @@
     <string name="main_menu_upgrade_premium">Перейти на Premium</string>
     <string name="main_menu_upgrade_archive">Перейти на Archive</string>
     <string name="main_menu_premium_archive">Premium Archive</string>
+    <string name="main_menu_premium_archive_extra">Premium Archive Extra</string>
     <string name="main_menu_premium_pro">Premium Pro</string>
     <string name="main_menu_support_forum">Форум підтримки</string>
     <string name="newsblur_opml">NewsBlur OPML</string>
@@ -432,13 +435,16 @@
     <string name="premium_policies">Докладніше див. у &lt;a href=\"https://newsblur.com/privacy\"&gt;політиці конфіденційності&lt;/a&gt; та &lt;a href=\"https://newsblur.com/tos\"&gt;умовах використання&lt;/a&gt; NewsBlur.</string>
     <string name="premium_subscription_header">Підписка Premium</string>
     <string name="archive_subscription_header">Premium Archive</string>
+    <string name="archive_extra_subscription_header">Premium Archive Extra</string>
     <string name="pro_subscription_header">Premium Pro</string>
     <string name="premium_subscription_title">Підписка NewsBlur Premium</string>
     <string name="archive_subscription_title">NewsBlur Premium Archive</string>
+    <string name="archive_extra_subscription_title">NewsBlur додаткова опція Premium Archive</string>
     <string name="pro_subscription_title">NewsBlur Premium Pro</string>
     <string name="premium_subscription_price">35,99 $ на рік (3,00 $ на місяць)</string>
     <string name="premium_subscription_active">Ваша преміум-підписка активна</string>
     <string name="archive_subscription_active">Ваша підписка Premium Archive активна</string>
+    <string name="archive_extra_subscription_active">Ваша підписка Premium Archive Extra активна</string>
     <string name="pro_subscription_active">Ваша підписка Premium Pro активна</string>
     <string name="subscription_manage">Керувати підпискою</string>
     <string name="subscription_details_error">Не вдалося отримати відомості про підписку</string>
@@ -450,7 +456,10 @@
     <string name="subscription_price_yearly">%1$s/рік (%2$s/місяць)</string>
     <string name="subscription_price_monthly">%1$s/місяць</string>
     <string name="subscription_price_generic">%1$s/%2$s</string>
+    <string name="subscription_price_per_year">%1$s/рік</string>
+    <string name="subscription_current_plan">Поточний план</string>
     <string name="premium_archive_includes_above">Підписка Premium Archive включає все перелічене вище</string>
+    <string name="premium_archive_extra_includes_above">Додаткова підписка Premium Archive включає все перелічене вище</string>
     <string name="premium_pro_includes_above">Ваша підписка Premium Pro містить усе перелічене вище</string>
     <string name="premium_enable_sites">Відстежуйте до 1 024 сайтів</string>
     <string name="premium_sync">Сайти оновлюються до 5 разів частіше</string>
@@ -777,6 +786,7 @@
     <string name="trainer_section_story_text">Текст статті</string>
     <string name="trainer_section_texts">Текст і фрази</string>
     <string name="trainer_section_story_url">URL статті</string>
+    <string name="trainer_section_hide_text">Приховати текст</string>
     <string name="trainer_section_urls">URL-адреси</string>
     <string name="trainer_section_publisher">Усе від цього видавця</string>
     <string name="trainer_choose_title_words">Виберіть одне або кілька слів із заголовка:</string>
@@ -791,6 +801,8 @@
     <string name="trainer_label_author_regex">Регулярний вираз автора</string>
     <string name="trainer_label_text_regex">Регулярний вираз тексту</string>
     <string name="trainer_label_url_regex">Регулярний вираз URL</string>
+    <string name="trainer_label_hide_text">Приховати текст</string>
+    <string name="trainer_label_hide_text_regex">Регулярний вираз для приховування тексту</string>
     <string name="trainer_exact_phrase">Точна фраза</string>
     <string name="trainer_regex">Регулярний вираз</string>
     <string name="trainer_title_phrase_hint">Введіть фразу із заголовка...</string>
@@ -807,6 +819,17 @@
     <string name="trainer_regex_invalid_pattern">Недійсний шаблон</string>
     <string name="trainer_regex_requires_pro">Для регулярних виразів потрібен Premium Pro</string>
     <string name="trainer_scope_no_folder">Цей сайт не в папці</string>
+    <string name="trainer_hide_text_explainer">Видаляйте повторюваний текст із тексту статей, не приховуючи саму статтю. Використовуйте *, щоб збігався будь-який текст у межах абзацу.</string>
+    <string name="trainer_hide_text_hint">наприклад, Уперше допис з’явився на *</string>
+    <string name="trainer_hide_text_wildcard_only">Додайте текст, крім *</string>
+    <string name="trainer_hide_text_no_match">У статті не знайдено</string>
+    <string name="trainer_hide_text_regex_pro_note">Регулярні вирази працюють лише з Premium Pro</string>
+    <plurals name="trainer_hide_text_matches">
+        <item quantity="few">✓ Приховує %d фрагменти в цій статті</item>
+        <item quantity="many">✓ Приховує %d фрагментів у цій статті</item>
+        <item quantity="one">✓ Приховує %d фрагмент у цій статті</item>
+        <item quantity="other">✓ Приховує %d фрагментів у цій статті</item>
+    </plurals>
     <string name="trainer_regex_help">Довідка з регулярних виразів</string>
     <string name="trainer_regex_help_title">Шаблони регулярних виразів</string>
     <string name="trainer_regex_help_footer">За замовчуванням усі шаблони не враховують регістр</string>
@@ -1424,6 +1447,12 @@
     <string name="listen_resume">Продовжити</string>
     <string name="listen_pause">Пауза</string>
     <string name="listen_play">Відтворити</string>
+    <plurals name="listen_preview_pill_seconds">
+        <item quantity="few">Попередній перегляд %1$d с</item>
+        <item quantity="many">Попередній перегляд %1$d с</item>
+        <item quantity="one">Попередній перегляд — %1$d секунду</item>
+        <item quantity="other">Попередній перегляд %1$d с</item>
+    </plurals>
     <string name="listen_open_player">Відкрити плеєр</string>
     <string name="listen_close">Закрити програвач</string>
     <string name="listen_loading">Підготовка статті…</string>
@@ -1483,6 +1512,12 @@
     <string name="listen_speed_exact">Точна швидкість відтворення</string>
     <string name="listen_speed_slider">Повзунок швидкості відтворення</string>
     <string name="listen_speed_button">Швидкість відтворення %1$s×</string>
+    <plurals name="listen_preview_banner_seconds">
+        <item quantity="few">Попередній перегляд тривалістю %1$d секунди. Premium Archive відкриває доступ до повних статей.</item>
+        <item quantity="many">Попереднє прослуховування: %1$d секунд. Premium Archive відкриває повний доступ до статей.</item>
+        <item quantity="one">Попереднє прослуховування: %1$d секунду. Premium Archive відкриває повний доступ до статей.</item>
+        <item quantity="other">Попередній перегляд: %1$d секунд. Premium Archive відкриває повний доступ до статей.</item>
+    </plurals>
     <plurals name="listen_preview_seconds_left">
         <item quantity="few">Залишилося %1$d секунди</item>
         <item quantity="many">Залишилося %1$d секунд</item>
@@ -1556,6 +1591,7 @@
     </plurals>
     <string name="listen_hours_and_minutes">%1$s %2$s</string>
     <string name="listen_time_left_this_week">Залишилося на цей тиждень: %1$s</string>
+    <string name="listen_time_left_this_month">Залишилося на цей місяць: %1$s</string>
     <string name="listen_resets_on">Скидається %1$s</string>
     <plurals name="listen_story_previews_left">
         <item quantity="few">Сьогодні залишилося безкоштовних попередніх переглядів статей: %1$d</item>
@@ -1583,6 +1619,8 @@
     <string name="settings_listen_voices_summary">Виберіть голос для кожної мови та спосіб читання</string>
     <string name="settings_listen_delivery">Подача</string>
     <string name="settings_listen_speed">Швидкість відтворення</string>
+    <string name="archive_listen">Слухайте озвучені статті до 1 години на місяць</string>
+    <string name="archive_extra_listen">Слухайте озвучені статті 10 годин на місяць</string>
     <string name="pro_listen">Слухайте озвучення статей до 10 годин на тиждень</string>
     <plurals name="new_stories_pill">
         <item quantity="few">%d нові статті</item>

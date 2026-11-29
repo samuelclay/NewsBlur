@@ -538,7 +538,7 @@ msgstr "%(date_from)s → %(date_to)s"
 
 #, python-format
 msgid "%(duration)s left this month"
-msgstr ""
+msgstr "%(duration)s tersisa bulan ini"
 
 #, python-format
 msgid "%(duration)s left this week"
@@ -598,15 +598,15 @@ msgstr "%(price)s · iPhone, iPad &amp; Mac"
 
 #, python-format
 msgid "%(price)s/year"
-msgstr ""
+msgstr "%(price)s/tahun"
 
 #, python-format
 msgid "%(seconds)s second preview"
-msgstr ""
+msgstr "Pratinjau %(seconds)s detik"
 
 #, python-format
 msgid "%(seconds)ss preview"
-msgstr ""
+msgstr "Pratinjau %(seconds)s detik"
 
 #, python-format
 msgid "%(shortcut)s to send"
@@ -1009,7 +1009,7 @@ msgid "/year"
 msgstr "/tahun"
 
 msgid "1 hour"
-msgstr ""
+msgstr "1 jam"
 
 msgid "1 month"
 msgstr "1 bulan"
@@ -1018,7 +1018,7 @@ msgid "1 year"
 msgstr "1 tahun"
 
 msgid "10 hours"
-msgstr ""
+msgstr "10 jam"
 
 msgid "12-hour"
 msgstr "12 jam"
@@ -1221,6 +1221,9 @@ msgstr "Tambahkan situs"
 
 msgid "Add site/folder"
 msgstr "Tambahkan situs/folder"
+
+msgid "Add some text besides *"
+msgstr "Tambahkan teks selain *"
 
 msgid "Add story list"
 msgstr "Tambahkan daftar artikel"
@@ -2269,7 +2272,7 @@ msgid "Couldn't load audio for this story."
 msgstr "Audio untuk artikel ini tidak dapat dimuat."
 
 msgid "Couldn't load listening."
-msgstr ""
+msgstr "Tidak dapat memuat waktu mendengarkan."
 
 msgid "Counting is difficult"
 msgstr "Menghitung itu sulit"
@@ -2317,7 +2320,7 @@ msgid "Credit"
 msgstr "Kredit"
 
 msgid "Current plan"
-msgstr ""
+msgstr "Paket saat ini"
 
 msgid "Current voice"
 msgstr "Suara saat ini"
@@ -3666,8 +3669,8 @@ msgstr "Kesehatan"
 #, python-format
 msgid "Hear the first %(count)s second read aloud. Premium Archive reads whole stories."
 msgid_plural "Hear the first %(count)s seconds read aloud. Premium Archive reads whole stories."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Dengarkan %(count)s detik pertama artikel yang dibacakan. Premium Archive membacakan seluruh artikel."
+msgstr[1] "Dengarkan %(count)s detik pertama artikel yang dibacakan. Premium Archive membacakan seluruh artikel."
 
 msgid "Hearts"
 msgstr "Hati"
@@ -3686,6 +3689,9 @@ msgstr "Sembunyikan"
 
 msgid "Hide "
 msgstr "Sembunyikan "
+
+msgid "Hide Text"
+msgstr "Sembunyikan Teks"
 
 msgid "Hide all sharing, comments, and blurblog features"
 msgstr "Sembunyikan semua fitur berbagi, komentar, dan blurblog"
@@ -3710,6 +3716,9 @@ msgstr "Sembunyikan situs yang sudah Anda ikuti"
 
 msgid "Hide story changes"
 msgstr "Sembunyikan perubahan artikel"
+
+msgid "Hide text again"
+msgstr "Sembunyikan teks lagi"
 
 msgid "Highlight"
 msgstr "Sorot"
@@ -4047,7 +4056,7 @@ msgstr "Aktivitas terakhir"
 
 #, python-format
 msgid "Last manual reset: %(date)s."
-msgstr ""
+msgstr "Pengaturan ulang manual terakhir: %(date)s."
 
 msgid "Last seen:"
 msgstr "Terakhir terlihat:"
@@ -4123,10 +4132,10 @@ msgid "Listen timed out. Try again in a moment."
 msgstr "Waktu untuk mendengarkan habis. Coba lagi sebentar lagi."
 
 msgid "Listen to 1 hour of stories read aloud a month"
-msgstr ""
+msgstr "Dengarkan artikel yang dibacakan selama 1 jam setiap bulan"
 
 msgid "Listen to 10 hours of stories read aloud a month"
-msgstr ""
+msgstr "Dengarkan artikel yang dibacakan selama 10 jam per bulan"
 
 msgid "Listen to 10 hours of stories read aloud a week"
 msgstr "Dengarkan artikel yang dibacakan hingga 10 jam per minggu"
@@ -4423,7 +4432,7 @@ msgid "Monday"
 msgstr "Senin"
 
 msgid "Monthly listening"
-msgstr ""
+msgstr "Waktu mendengarkan bulanan"
 
 msgid "Monthly spending limit"
 msgstr "Batas pengeluaran bulanan"
@@ -4602,7 +4611,7 @@ msgid "Never gonna expire. Congrats!"
 msgstr "Tidak akan pernah kedaluwarsa. Selamat!"
 
 msgid "Never reset."
-msgstr ""
+msgstr "Jangan pernah direset."
 
 msgid "New Arrivals"
 msgstr "Pendatang Baru"
@@ -5399,15 +5408,15 @@ msgstr "Tempat"
 
 #, python-format
 msgid "Plan: %(tier)s. %(count)s stories previewed today."
-msgstr ""
+msgstr "Paket: %(tier)s. %(count)s pratinjau artikel hari ini."
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this month, resets %(resets)s."
-msgstr ""
+msgstr "Paket: %(tier)s. %(used)s dari %(limit)s menit audio baru bulan ini, direset %(resets)s."
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this week, resets %(resets)s."
-msgstr ""
+msgstr "Paket: %(tier)s. %(used)s dari %(limit)s menit audio baru minggu ini, diatur ulang %(resets)s."
 
 msgid "Platform"
 msgstr "Platform"
@@ -5512,7 +5521,7 @@ msgid "Premium Archive"
 msgstr "Premium Archive"
 
 msgid "Premium Archive Extra"
-msgstr ""
+msgstr "Premium Archive Extra"
 
 msgid "Premium Archive reads whole stories aloud."
 msgstr "Premium Archive membacakan artikel secara utuh."
@@ -5883,6 +5892,9 @@ msgstr "Buat Ulang Ringkasan"
 msgid "Regex"
 msgstr "Regex"
 
+msgid "Regex patterns only apply with Premium Pro"
+msgstr "Pola regex hanya berlaku dengan Premium Pro"
+
 #, python-format
 msgid "Regex requires %(tier_link)s"
 msgstr "Regex memerlukan %(tier_link)s"
@@ -5917,6 +5929,11 @@ msgstr "Hapus %(voice)s dari rotasi"
 
 msgid "Remove from Up Next"
 msgstr "Hapus dari Berikutnya"
+
+msgid "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph."
+msgstr ""
+"Hapus teks berulang dari isi artikel tanpa menyembunyikan artikel. Gunakan * untuk mencocokkan teks apa pun"
+" dalam paragraf."
 
 msgid "Remove this list"
 msgstr "Hapus daftar ini"
@@ -5987,7 +6004,7 @@ msgid "Reset"
 msgstr "Atur ulang"
 
 msgid "Reset Listen usage"
-msgstr ""
+msgstr "Atur Ulang Penggunaan Dengarkan"
 
 msgid "Reset to original favicon"
 msgstr "Kembalikan favicon asli"
@@ -6555,6 +6572,9 @@ msgstr "Tampilkan setiap artikel satu per satu tanpa pengelompokan"
 
 msgid "Show from both friends and the public"
 msgstr "Tampilkan dari teman maupun publik"
+
+msgid "Show hidden text"
+msgstr "Tampilkan teks tersembunyi"
 
 msgid "Show highlighter when selecting text"
 msgstr "Tampilkan penyorot saat memilih teks"
@@ -8157,7 +8177,7 @@ msgstr "Suara"
 
 #, python-format
 msgid "Voice previews today: %(used)s of %(limit)s."
-msgstr ""
+msgstr "Pratinjau suara hari ini: %(used)s dari %(limit)s."
 
 msgid "Voice recording failed. Please try again."
 msgstr "Rekaman suara gagal. Silakan coba lagi."
@@ -8733,6 +8753,9 @@ msgstr "mis., %(example)s"
 msgid "e.g., %(first)s or %(second)s"
 msgstr "misalnya, %(first)s atau %(second)s"
 
+msgid "e.g., The post * appeared first on *"
+msgstr "misalnya, Postingan * pertama kali muncul di *"
+
 msgid "edit"
 msgstr "edit"
 
@@ -8920,6 +8943,12 @@ msgstr[1] "✓ %(count)s dari %(total)s gambar cocok dengan filter ini"
 
 msgid "✓ Found in story"
 msgstr "✓ Ditemukan dalam artikel"
+
+#, python-format
+msgid "✓ Hides %(count)s passage in this story"
+msgid_plural "✓ Hides %(count)s passages in this story"
+msgstr[0] "✓ Menyembunyikan %(count)s bagian dalam artikel ini"
+msgstr[1] "✓ Menyembunyikan %(count)s bagian dalam artikel ini"
 
 msgid "✓ Image matches this filter"
 msgstr "✓ Gambar cocok dengan filter ini"

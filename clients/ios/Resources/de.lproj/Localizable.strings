@@ -45,6 +45,7 @@
 "%@ image filters" = "%@ Bildfilter";
 "%@ is now following you." = "%@ folgt dir jetzt.";
 "%@ left in this preview" = "In dieser Vorschau noch %@";
+"%@ left this month" = "%@ diesen Monat übrig";
 "%@ left this week" = "Diese Woche noch %@ übrig";
 "%@ match" = "%@ Übereinstimmung";
 "%@ new stories" = "%@ neue Artikel";
@@ -62,6 +63,8 @@
 "%@ unread stories" = "%@ ungelesene Artikel";
 "%@ voice previews left" = "Noch %@ Sprachvorschauen übrig";
 "%@/story" = "%@/Artikel";
+"%@/year" = "%@/Jahr";
+"%@s preview" = "Vorschau von %@s";
 "%@×" = "%@×";
 "%ldd ago" = "vor %ld Tg.";
 "%ldh ago" = "vor %ld Std.";
@@ -74,7 +77,9 @@
 "/mo" = "/Monat";
 "/month" = "/Monat";
 "1 Widget Site" = "1 Widget-Website";
+"1 hour" = "1 Stunde";
 "1,000 stories" = "1.000 Artikel";
+"10 hours" = "10 Stunden";
 "10 stories" = "10 Artikel";
 "10,000 stories" = "10.000 Artikel";
 "100 stories" = "100 Artikel";
@@ -118,6 +123,7 @@
 "Add it directly to your selected folder." = "Füge es direkt zum ausgewählten Ordner hinzu.";
 "Add keyword section" = "Stichwortabschnitt hinzufügen";
 "Add site" = "Website hinzufügen";
+"Add some text besides *" = "Füge neben * noch Text hinzu";
 "Add this site" = "Diese Website hinzufügen";
 "Add to Up Next" = "Zur Wiedergabeliste hinzufügen";
 "Add to folder" = "Zum Ordner hinzufügen";
@@ -277,6 +283,7 @@
 "Create a new account instead" = "Stattdessen neues Konto erstellen";
 "Create account" = "Konto erstellen";
 "Create an account" = "Konto erstellen";
+"Current plan" = "Aktueller Tarif";
 "Custom" = "Benutzerdefiniert";
 "Custom Domain" = "Eigene Domain";
 "Custom RSS feeds for saved stories" = "Benutzerdefinierte RSS-Feeds für gespeicherte Artikel";
@@ -356,6 +363,7 @@
 "Enter a web page URL..." = "URL einer Webseite eingeben...";
 "Enter any web page URL and NewsBlur will use AI to analyze the page structure, find stories, and create a custom RSS feed that you can subscribe to." = "Gib die URL einer beliebigen Webseite ein. NewsBlur analysiert mit KI die Seitenstruktur, findet Artikel und erstellt einen benutzerdefinierten RSS-Feed, den du abonnieren kannst.";
 "Enter author phrase..." = "Autorenphrase eingeben …";
+"Enter text above" = "Gib oben Text ein";
 "Enter text phrase..." = "Textphrase eingeben…";
 "Enter the name of the new folder." = "Gib den Namen des neuen Ordners ein.";
 "Enter title phrase..." = "Titelphrase eingeben...";
@@ -468,11 +476,14 @@
 "Hide Changes" = "Änderungen ausblenden";
 "Hide Sidebar" = "Seitenleiste ausblenden";
 "Hide Story Titles" = "Artikeltitel ausblenden";
+"Hide Text" = "Text ausblenden";
 "Hide [training level]" = "Ausblenden";
 "Hide beats any number of likes:" = "„Ausblenden“ schlägt beliebig viele „Gefällt mir“:";
 "Hide hidden stories" = "Versteckte Artikel ausblenden";
 "Hide status bar" = "Statusleiste ausblenden";
+"Hide text again" = "Text wieder ausblenden";
 "Hide toolbars when reading" = "Symbolleisten beim Lesen ausblenden";
+"Hides %@ passages in this story" = "Blendet %@ Textstellen in diesem Artikel aus";
 "Hides the music settings" = "Blendet die Musikeinstellungen aus";
 "Highlight the paragraph being read" = "Den gerade vorgelesenen Absatz hervorheben";
 "How much emotion" = "Wie viel Emotion";
@@ -508,6 +519,7 @@
 "Insta-fetch stories" = "Artikel sofort abrufen";
 "Instead of following system dark/light mode, automatically switch themes based on your screen brightness level. Useful for switching themes based on ambient lighting." = "Anstatt dem Dunkel-/Hellmodus des Systems zu folgen, werden die Designs automatisch an die Bildschirmhelligkeit angepasst. Nützlich, um das Design an die Umgebungsbeleuchtung anzupassen.";
 "Interactions" = "Interaktionen";
+"Invalid regex" = "Ungültiger regulärer Ausdruck";
 "Invalid: %@" = "Ungültig: %@";
 "Invoice" = "Rechnung";
 "Keep Previous, Next, and the other reading buttons visible while scrolling." = "Vorherigen, Nächsten und die anderen Leseschaltflächen beim Scrollen sichtbar lassen.";
@@ -538,6 +550,8 @@
 "List style" = "Listenstil";
 "Listen" = "Anhören";
 "Listen Settings" = "Vorleseeinstellungen";
+"Listen to 1 hour of stories read aloud a month" = "Höre dir monatlich 1 Stunde lang Artikel vorlesen";
+"Listen to 10 hours of stories read aloud a month" = "Höre dir jeden Monat 10 Stunden lang Artikel vorlesen an";
 "Listen to 10 hours of stories read aloud a week" = "Pro Woche 10 Stunden lang Artikel vorlesen lassen";
 "Listen to story" = "Artikel anhören";
 "Listening isn't available right now." = "Anhören ist momentan nicht verfügbar.";
@@ -626,6 +640,7 @@
 "Medium [theme]" = "Grau";
 "Model" = "Modell";
 "Monday" = "Montag";
+"Monthly listening" = "Monatliches Vorlesen";
 "Monthly spending limit" = "Monatliches Ausgabenlimit";
 "Monthly spending limit reached. " = "Monatliches Ausgabenlimit erreicht. ";
 "More stories take more disk space, but otherwise have no noticeable effect on performance." = "Mehr Artikel benötigen mehr Speicherplatz, haben ansonsten aber keine spürbaren Auswirkungen auf die Leistung.";
@@ -724,6 +739,7 @@
 "No voices match these filters" = "Keine Stimme entspricht diesen Filtern";
 "None" = "Keine";
 "Normal" = "Normal";
+"Not found in story" = "Im Artikel nicht gefunden";
 "Not included in bundle" = "Nicht im Paket enthalten";
 "Not the stories you wanted?" = "Nicht die gewünschten Artikel?";
 "Notifications" = "Benachrichtigungen";
@@ -809,6 +825,7 @@
 "Preferred time" = "Bevorzugte Uhrzeit";
 "Premium" = "Premium";
 "Premium Archive" = "Premium Archive";
+"Premium Archive Extra" = "Premium Archive Extra";
 "Premium Pro" = "Premium Pro";
 "Premium Subscription" = "Premium-Abonnement";
 "Premium subscribers can choose a custom NewsBlur icon. Each flavor includes light and dark variants." = "Premium-Abonnenten können ein benutzerdefiniertes NewsBlur-Symbol auswählen. Jede Variante gibt es in einer hellen und einer dunklen Ausführung.";
@@ -863,6 +880,8 @@
 "Refresh site" = "Website aktualisieren";
 "Regex" = "Regex";
 "Regex Patterns" = "Regex-Muster";
+"Regex patterns only apply with Premium Pro" = "Regex-Muster funktionieren nur mit Premium Pro";
+"Regex requires %@" = "Der reguläre Ausdruck erfordert %@";
 "Registering..." = "Registrierung läuft …";
 "Related" = "Ähnliches";
 "Related Sites" = "Ähnliche Websites";
@@ -872,6 +891,7 @@
 "Remove %@ from rotation" = "%@ aus der Rotation entfernen";
 "Remove This List" = "Diese Liste entfernen";
 "Remove from Up Next" = "Aus der Wiedergabeliste entfernen";
+"Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "Entfernt wiederholten Text aus Artikeltexten, ohne den Artikel auszublenden. Verwende *, um beliebigen Text innerhalb eines Absatzes zu finden.";
 "Removed from Up Next" = "Aus der Wiedergabeliste entfernt";
 "Rename" = "Umbenennen";
 "Rename \"%@\"" = "„%@“ umbenennen";
@@ -887,8 +907,10 @@
 "Reply" = "Antworten";
 "Reply to %@" = "%@ antworten";
 "Replying" = "Wird geantwortet";
+"Requires %@" = "Erfordert %@";
 "Reset" = "Zurücksetzen";
 "Resets %@" = "Wird zurückgesetzt: %@";
+"Resets on %@" = "Wird am %@ zurückgesetzt";
 "Resize sidebar" = "Seitenleiste in der Größe ändern";
 "Restore" = "Wiederherstellen";
 "Resume" = "Fortsetzen";
@@ -993,6 +1015,7 @@
 "Show feed list" = "Feedliste anzeigen";
 "Show feeds after being read" = "Feeds nach dem Lesen anzeigen";
 "Show hidden stories" = "Versteckte Artikel anzeigen";
+"Show hidden text" = "Ausgeblendeten Text anzeigen";
 "Show new stories as they arrive" = "Neue Artikel direkt bei ihrem Eintreffen anzeigen";
 "Show original story" = "Originalartikel anzeigen";
 "Show original text" = "Originaltext anzeigen";
@@ -1130,6 +1153,7 @@
 "Text from yesterday" = "Text von gestern";
 "Text view" = "Textansicht";
 "Text view conveniently extracts the story" = "Die Textansicht extrahiert den Artikel bequem";
+"That was a %@ second preview. Premium Archive unlocks full stories." = "Das war eine Vorschau von %@ Sekunde. Mit Premium Archive kannst du ganze Artikel anhören.";
 "The audio couldn't be loaded. Try again in a moment." = "Der Ton konnte nicht geladen werden. Versuch es gleich noch einmal.";
 "The full Text view is a <a href=\"http://ios.newsblur.com/premium\">premium feature</a>" = "Die vollständige Textansicht ist eine <a href=\"http://ios.newsblur.com/premium\">Premium-Funktion</a>";
 "The iOS simulator could not change the Home Screen icon. Try this on a device." = "Der iOS-Simulator konnte das Home-Bildschirmsymbol nicht ändern. Versuche es auf einem Gerät.";
@@ -1301,6 +1325,8 @@
 "Your NewsBlur account has been deleted. Remove NewsBlur from Sign in with Apple in your Apple Account settings to finish disconnecting it." = "Dein NewsBlur-Konto wurde gelöscht. Entferne NewsBlur unter „Mit Apple anmelden“ in den Einstellungen deines Apple Accounts, um die Verbindung vollständig zu trennen.";
 "Your chosen voice isn't available right now, so %@ is reading this story." = "Deine ausgewählte Stimme ist gerade nicht verfügbar. Deshalb liest %@ diesen Artikel vor.";
 "Your identity is verified" = "Deine Identität wurde bestätigt";
+"Your premium archive extra subscription includes everything above" = "Dein Premium-Archive-Extra-Abo umfasst alles oben Genannte";
+"Your premium archive extra subscription is active" = "Dein Premium Archive Extra-Abonnement ist aktiv";
 "Your premium archive subscription includes everything above" = "Dein Premium-Archive-Abo umfasst alles oben Genannte";
 "Your premium archive subscription is active" = "Dein Premium-Archive-Abonnement ist aktiv";
 "Your premium pro subscription includes everything above" = "Dein Premium-Pro-Abo umfasst alles oben Genannte";
@@ -1314,6 +1340,7 @@
 "e.g. %@" = "z. B. %@";
 "e.g., \"AI and machine learning\" or \"local politics\"" = "z. B. „KI und maschinelles Lernen“ oder „Lokalpolitik“";
 "e.g., \"food photography\" or \"charts and graphs\"" = "z. B. „Food-Fotografie“ oder „Diagramme und Grafiken“";
+"e.g., The post * appeared first on *" = "z. B. Der Beitrag * erschien zuerst auf *";
 "like" = "gefällt";
 "no content" = "kein Inhalt";
 "no date" = "kein Datum";

@@ -286,6 +286,8 @@
     <string name="story_show_changes">लेख में बदलाव दिखाएँ</string>
     <string name="story_hide_changes">लेख में बदलाव छिपाएँ</string>
     <string name="story_changes_loading">लेख में बदलाव लोड हो रहे हैं…</string>
+    <string name="story_show_hidden_text">छिपा हुआ टेक्स्ट दिखाएँ</string>
+    <string name="story_hide_hidden_text">पाठ फिर से छिपाएँ</string>
     <string name="story_saved_timestamp">%s को सहेजा गया</string>
     <string name="your_feeds_search_hint">अपने फ़ीड खोजें</string>
     <string name="feed_list_clear_search">खोज साफ़ करें</string>
@@ -406,6 +408,7 @@
     <string name="main_menu_upgrade_premium">Premium में अपग्रेड करें</string>
     <string name="main_menu_upgrade_archive">Archive में अपग्रेड करें</string>
     <string name="main_menu_premium_archive">Premium Archive</string>
+    <string name="main_menu_premium_archive_extra">Premium Archive Extra</string>
     <string name="main_menu_premium_pro">Premium Pro</string>
     <string name="main_menu_support_forum">सहायता फ़ोरम</string>
     <string name="newsblur_opml">NewsBlur OPML</string>
@@ -426,13 +429,16 @@
     <string name="premium_policies">विवरण के लिए NewsBlur की &lt;a href=\"https://newsblur.com/privacy\"&gt;गोपनीयता नीति&lt;/a&gt; और &lt;a href=\"https://newsblur.com/tos\"&gt;उपयोग की शर्तें&lt;/a&gt; देखें।</string>
     <string name="premium_subscription_header">Premium सदस्यता</string>
     <string name="archive_subscription_header">Premium Archive</string>
+    <string name="archive_extra_subscription_header">Premium Archive Extra</string>
     <string name="pro_subscription_header">Premium Pro</string>
     <string name="premium_subscription_title">NewsBlur Premium सदस्यता</string>
     <string name="archive_subscription_title">NewsBlur Premium Archive</string>
+    <string name="archive_extra_subscription_title">NewsBlur Premium Archive Extra</string>
     <string name="pro_subscription_title">NewsBlur Premium Pro</string>
     <string name="premium_subscription_price">$35.99 प्रति वर्ष ($3.00/माह)</string>
     <string name="premium_subscription_active">आपकी प्रीमियम सदस्यता सक्रिय है</string>
     <string name="archive_subscription_active">आपकी Premium Archive सदस्यता सक्रिय है</string>
+    <string name="archive_extra_subscription_active">आपकी Premium Archive Extra सदस्यता सक्रिय है।</string>
     <string name="pro_subscription_active">आपकी Premium Pro सदस्यता सक्रिय है</string>
     <string name="subscription_manage">सदस्यता प्रबंधित करें</string>
     <string name="subscription_details_error">सदस्यता विवरण प्राप्त करने में त्रुटि</string>
@@ -444,7 +450,10 @@
     <string name="subscription_price_yearly">%1$s/वर्ष (%2$s/माह)</string>
     <string name="subscription_price_monthly">%1$s/माह</string>
     <string name="subscription_price_generic">%1$s/%2$s</string>
+    <string name="subscription_price_per_year">%1$s/वर्ष</string>
+    <string name="subscription_current_plan">मौजूदा प्लान</string>
     <string name="premium_archive_includes_above">आपकी Premium Archive सदस्यता में ऊपर दी गई सभी सुविधाएँ शामिल हैं</string>
+    <string name="premium_archive_extra_includes_above">आपकी Premium Archive अतिरिक्त सदस्यता में ऊपर बताई गई सभी सुविधाएँ शामिल हैं</string>
     <string name="premium_pro_includes_above">आपकी Premium Pro सदस्यता में ऊपर दी गई सभी सुविधाएँ शामिल हैं</string>
     <string name="premium_enable_sites">1,024 साइटों तक फ़ॉलो करें</string>
     <string name="premium_sync">साइटें 5 गुना तक अधिक बार अपडेट होती हैं</string>
@@ -761,6 +770,7 @@
     <string name="trainer_section_story_text">लेख का पाठ</string>
     <string name="trainer_section_texts">पाठ और वाक्यांश</string>
     <string name="trainer_section_story_url">लेख का URL</string>
+    <string name="trainer_section_hide_text">टेक्स्ट छिपाएँ</string>
     <string name="trainer_section_urls">URL</string>
     <string name="trainer_section_publisher">इस प्रकाशक की सभी सामग्री</string>
     <string name="trainer_choose_title_words">शीर्षक में से एक या अधिक शब्द चुनें:</string>
@@ -775,6 +785,8 @@
     <string name="trainer_label_author_regex">लेखक का रेगेक्स</string>
     <string name="trainer_label_text_regex">पाठ रेगेक्स</string>
     <string name="trainer_label_url_regex">URL रेगेक्स</string>
+    <string name="trainer_label_hide_text">टेक्स्ट छिपाएँ</string>
+    <string name="trainer_label_hide_text_regex">टेक्स्ट छिपाने का रेगेक्स</string>
     <string name="trainer_exact_phrase">सटीक वाक्यांश</string>
     <string name="trainer_regex">रेगेक्स</string>
     <string name="trainer_title_phrase_hint">शीर्षक का वाक्यांश दर्ज करें...</string>
@@ -791,6 +803,15 @@
     <string name="trainer_regex_invalid_pattern">अमान्य पैटर्न</string>
     <string name="trainer_regex_requires_pro">रेगेक्स के लिए Premium Pro आवश्यक है</string>
     <string name="trainer_scope_no_folder">यह साइट किसी फ़ोल्डर में नहीं है</string>
+    <string name="trainer_hide_text_explainer">लेख के मुख्य भागों से दोहराया गया पाठ हटाएँ, बिना लेख को छिपाए। किसी पैराग्राफ़ में मौजूद कोई भी पाठ मिलाने के लिए * का उपयोग करें।</string>
+    <string name="trainer_hide_text_hint">उदाहरण: पोस्ट * सबसे पहले * पर प्रकाशित हुई</string>
+    <string name="trainer_hide_text_wildcard_only">* के अलावा कुछ टेक्स्ट जोड़ें</string>
+    <string name="trainer_hide_text_no_match">लेख में नहीं मिला</string>
+    <string name="trainer_hide_text_regex_pro_note">रेगेक्स पैटर्न केवल Premium Pro के साथ लागू होते हैं</string>
+    <plurals name="trainer_hide_text_matches">
+        <item quantity="one">✓ इस लेख में %d अंश छिपाता है</item>
+        <item quantity="other">✓ इस लेख में %d अंश छिपाता है</item>
+    </plurals>
     <string name="trainer_regex_help">रेगेक्स सहायता</string>
     <string name="trainer_regex_help_title">रेगेक्स पैटर्न</string>
     <string name="trainer_regex_help_footer">डिफ़ॉल्ट रूप से सभी पैटर्न में बड़े-छोटे अक्षरों का भेद नहीं किया जाता।</string>
@@ -1372,6 +1393,10 @@
     <string name="listen_resume">फिर से शुरू करें</string>
     <string name="listen_pause">रोकें</string>
     <string name="listen_play">चलाएँ</string>
+    <plurals name="listen_preview_pill_seconds">
+        <item quantity="one">%1$d सेकंड का पूर्वावलोकन</item>
+        <item quantity="other">%1$ds का प्रीव्यू</item>
+    </plurals>
     <string name="listen_open_player">प्लेयर खोलें</string>
     <string name="listen_close">प्लेयर बंद करें</string>
     <string name="listen_loading">लेख तैयार किया जा रहा है…</string>
@@ -1427,6 +1452,10 @@
     <string name="listen_speed_exact">सटीक प्लेबैक गति</string>
     <string name="listen_speed_slider">प्लेबैक गति स्लाइडर</string>
     <string name="listen_speed_button">प्लेबैक गति %1$s×</string>
+    <plurals name="listen_preview_banner_seconds">
+        <item quantity="one">%1$d सेकंड का प्रीव्यू चल रहा है। Premium Archive से पूरे लेख अनलॉक होते हैं।</item>
+        <item quantity="other">%1$d सेकंड का पूर्वावलोकन। Premium Archive पूरे लेख अनलॉक करता है।</item>
+    </plurals>
     <plurals name="listen_preview_seconds_left">
         <item quantity="one">%1$d सेकंड बाकी</item>
         <item quantity="other">%1$d सेकंड बाकी</item>
@@ -1492,6 +1521,7 @@
     </plurals>
     <string name="listen_hours_and_minutes">%1$s %2$s</string>
     <string name="listen_time_left_this_week">इस सप्ताह सुनने का %1$s समय शेष</string>
+    <string name="listen_time_left_this_month">इस महीने %1$s शेष</string>
     <string name="listen_resets_on">%1$s को रीसेट होगा</string>
     <plurals name="listen_story_previews_left">
         <item quantity="one">आज %1$d मुफ़्त लेख पूर्वावलोकन बाकी</item>
@@ -1515,6 +1545,8 @@
     <string name="settings_listen_voices_summary">हर भाषा के लिए आवाज़ चुनें और तय करें कि वह कैसे पढ़े</string>
     <string name="settings_listen_delivery">डिलीवरी</string>
     <string name="settings_listen_speed">प्लेबैक गति</string>
+    <string name="archive_listen">हर महीने 1 घंटे तक लेख पढ़कर सुनें</string>
+    <string name="archive_extra_listen">हर महीने 10 घंटे तक लेख पढ़कर सुनें</string>
     <string name="pro_listen">हर सप्ताह लेखों को पढ़कर सुनाने के लिए 10 घंटे सुनें</string>
     <plurals name="new_stories_pill">
         <item quantity="one">%d नया लेख</item>

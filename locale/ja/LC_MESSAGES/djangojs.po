@@ -476,7 +476,7 @@ msgstr "%(date_from)s → %(date_to)s"
 
 #, python-format
 msgid "%(duration)s left this month"
-msgstr ""
+msgstr "今月の残り：%(duration)s"
 
 #, python-format
 msgid "%(duration)s left this week"
@@ -530,15 +530,15 @@ msgstr "%(price)s · iPhone、iPad &amp; Mac"
 
 #, python-format
 msgid "%(price)s/year"
-msgstr ""
+msgstr "%(price)s/年"
 
 #, python-format
 msgid "%(seconds)s second preview"
-msgstr ""
+msgstr "%(seconds)s秒のプレビュー"
 
 #, python-format
 msgid "%(seconds)ss preview"
-msgstr ""
+msgstr "%(seconds)s秒のプレビュー"
 
 #, python-format
 msgid "%(shortcut)s to send"
@@ -936,7 +936,7 @@ msgid "/year"
 msgstr "/年"
 
 msgid "1 hour"
-msgstr ""
+msgstr "1時間"
 
 msgid "1 month"
 msgstr "1か月"
@@ -945,7 +945,7 @@ msgid "1 year"
 msgstr "1年"
 
 msgid "10 hours"
-msgstr ""
+msgstr "10時間"
 
 msgid "12-hour"
 msgstr "12時間"
@@ -1144,6 +1144,9 @@ msgstr "サイトを追加"
 
 msgid "Add site/folder"
 msgstr "サイト／フォルダーを追加"
+
+msgid "Add some text besides *"
+msgstr "* 以外のテキストを入力してください"
 
 msgid "Add story list"
 msgstr "記事一覧を追加"
@@ -2152,7 +2155,7 @@ msgid "Couldn't load audio for this story."
 msgstr "この記事の音声を読み込めませんでした。"
 
 msgid "Couldn't load listening."
-msgstr ""
+msgstr "読み上げを読み込めませんでした。"
 
 msgid "Counting is difficult"
 msgstr "数えるのは難しい"
@@ -2200,7 +2203,7 @@ msgid "Credit"
 msgstr "クレジット"
 
 msgid "Current plan"
-msgstr ""
+msgstr "現在のプラン"
 
 msgid "Current voice"
 msgstr "現在の音声"
@@ -3516,7 +3519,7 @@ msgstr "健康"
 #, python-format
 msgid "Hear the first %(count)s second read aloud. Premium Archive reads whole stories."
 msgid_plural "Hear the first %(count)s seconds read aloud. Premium Archive reads whole stories."
-msgstr[0] ""
+msgstr[0] "最初の%(count)s秒を読み上げます。プレミアムアーカイブでは記事全体を読み上げます。"
 
 msgid "Hearts"
 msgstr "ハート"
@@ -3535,6 +3538,9 @@ msgstr "非表示"
 
 msgid "Hide "
 msgstr "非表示 "
+
+msgid "Hide Text"
+msgstr "テキストを非表示"
 
 msgid "Hide all sharing, comments, and blurblog features"
 msgstr "共有、コメント、Blurblog機能をすべて非表示にする"
@@ -3559,6 +3565,9 @@ msgstr "登録済みのサイトを非表示にする"
 
 msgid "Hide story changes"
 msgstr "記事の変更を非表示"
+
+msgid "Hide text again"
+msgstr "テキストを再び非表示にする"
 
 msgid "Highlight"
 msgstr "ハイライト"
@@ -3887,7 +3896,7 @@ msgstr "最終アクティビティ"
 
 #, python-format
 msgid "Last manual reset: %(date)s."
-msgstr ""
+msgstr "最後に手動でリセットした日時：%(date)s。"
 
 msgid "Last seen:"
 msgstr "最終確認："
@@ -3961,10 +3970,10 @@ msgid "Listen timed out. Try again in a moment."
 msgstr "読み上げがタイムアウトしました。少し待ってからもう一度お試しください。"
 
 msgid "Listen to 1 hour of stories read aloud a month"
-msgstr ""
+msgstr "月に1時間、記事の読み上げを聴く"
 
 msgid "Listen to 10 hours of stories read aloud a month"
-msgstr ""
+msgstr "月に10時間分の記事の読み上げを利用"
 
 msgid "Listen to 10 hours of stories read aloud a week"
 msgstr "読み上げ記事を週10時間聴取"
@@ -4251,7 +4260,7 @@ msgid "Monday"
 msgstr "月曜日"
 
 msgid "Monthly listening"
-msgstr ""
+msgstr "月間の聴取時間"
 
 msgid "Monthly spending limit"
 msgstr "月間支出上限"
@@ -4426,7 +4435,7 @@ msgid "Never gonna expire. Congrats!"
 msgstr "有効期限はありません。おめでとうございます！"
 
 msgid "Never reset."
-msgstr ""
+msgstr "リセットしない"
 
 msgid "New Arrivals"
 msgstr "新着"
@@ -5203,15 +5212,15 @@ msgstr "場所"
 
 #, python-format
 msgid "Plan: %(tier)s. %(count)s stories previewed today."
-msgstr ""
+msgstr "プラン：%(tier)s。本日プレビューした記事数：%(count)s。"
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this month, resets %(resets)s."
-msgstr ""
+msgstr "プラン：%(tier)s。今月の新しい音声は%(limit)s分中%(used)s分です。%(resets)sにリセットされます。"
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this week, resets %(resets)s."
-msgstr ""
+msgstr "プラン：%(tier)s。今週の新しい音声は%(limit)s分中%(used)s分です。%(resets)sにリセットされます。"
 
 msgid "Platform"
 msgstr "プラットフォーム"
@@ -5314,7 +5323,7 @@ msgid "Premium Archive"
 msgstr "プレミアムアーカイブ"
 
 msgid "Premium Archive Extra"
-msgstr ""
+msgstr "プレミアムアーカイブ Extra"
 
 msgid "Premium Archive reads whole stories aloud."
 msgstr "プレミアムアーカイブでは、記事全体を読み上げます。"
@@ -5675,6 +5684,9 @@ msgstr "ブリーフィングを再生成"
 msgid "Regex"
 msgstr "正規表現"
 
+msgid "Regex patterns only apply with Premium Pro"
+msgstr "正規表現パターンはプレミアム Proでのみ適用されます"
+
 #, python-format
 msgid "Regex requires %(tier_link)s"
 msgstr "正規表現には%(tier_link)sが必要です"
@@ -5709,6 +5721,9 @@ msgstr "ローテーションから%(voice)sを削除"
 
 msgid "Remove from Up Next"
 msgstr "次に再生から削除"
+
+msgid "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph."
+msgstr "記事本文から繰り返しのテキストを削除します。記事は非表示になりません。段落内の任意のテキストに一致させるには * を使用します。"
 
 msgid "Remove this list"
 msgstr "このリストを削除"
@@ -5778,7 +5793,7 @@ msgid "Reset"
 msgstr "リセット"
 
 msgid "Reset Listen usage"
-msgstr ""
+msgstr "Listenの使用状況をリセット"
 
 msgid "Reset to original favicon"
 msgstr "元のファビコンに戻す"
@@ -6329,6 +6344,9 @@ msgstr "グループ化せず、記事を1件ずつ表示"
 
 msgid "Show from both friends and the public"
 msgstr "友達と一般公開の両方から表示"
+
+msgid "Show hidden text"
+msgstr "非表示のテキストを表示"
 
 msgid "Show highlighter when selecting text"
 msgstr "テキスト選択時にハイライトを表示"
@@ -7871,7 +7889,7 @@ msgstr "音声"
 
 #, python-format
 msgid "Voice previews today: %(used)s of %(limit)s."
-msgstr ""
+msgstr "本日の音声プレビュー：%(limit)s回中%(used)s回。"
 
 msgid "Voice recording failed. Please try again."
 msgstr "音声の録音に失敗しました。もう一度お試しください。"
@@ -8424,6 +8442,9 @@ msgstr "例：%(example)s"
 msgid "e.g., %(first)s or %(second)s"
 msgstr "例：%(first)sまたは%(second)s"
 
+msgid "e.g., The post * appeared first on *"
+msgstr "例：投稿 * は最初に * に掲載されました"
+
 msgid "edit"
 msgstr "編集"
 
@@ -8609,6 +8630,11 @@ msgstr[0] "✓ %(total)s枚中%(count)s枚の画像がこのフィルターに�
 
 msgid "✓ Found in story"
 msgstr "✓ 記事内で見つかりました"
+
+#, python-format
+msgid "✓ Hides %(count)s passage in this story"
+msgid_plural "✓ Hides %(count)s passages in this story"
+msgstr[0] "✓ この記事の%(count)sか所を非表示"
 
 msgid "✓ Image matches this filter"
 msgstr "✓ 画像はこのフィルターに一致します"

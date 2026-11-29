@@ -476,7 +476,7 @@ msgstr "%(date_from)s → %(date_to)s"
 
 #, python-format
 msgid "%(duration)s left this month"
-msgstr ""
+msgstr "เหลืออีก %(duration)s สำหรับเดือนนี้"
 
 #, python-format
 msgid "%(duration)s left this week"
@@ -530,15 +530,15 @@ msgstr "%(price)s · iPhone, iPad &amp; Mac"
 
 #, python-format
 msgid "%(price)s/year"
-msgstr ""
+msgstr "%(price)s/ปี"
 
 #, python-format
 msgid "%(seconds)s second preview"
-msgstr ""
+msgstr "ตัวอย่างเสียง %(seconds)s วินาที"
 
 #, python-format
 msgid "%(seconds)ss preview"
-msgstr ""
+msgstr "ตัวอย่างเสียง %(seconds)s วินาที"
 
 #, python-format
 msgid "%(shortcut)s to send"
@@ -936,7 +936,7 @@ msgid "/year"
 msgstr "/ปี"
 
 msgid "1 hour"
-msgstr ""
+msgstr "1 ชั่วโมง"
 
 msgid "1 month"
 msgstr "1 เดือน"
@@ -945,7 +945,7 @@ msgid "1 year"
 msgstr "1 ปี"
 
 msgid "10 hours"
-msgstr ""
+msgstr "10 ชั่วโมง"
 
 msgid "12-hour"
 msgstr "12 ชั่วโมง"
@@ -1146,6 +1146,9 @@ msgstr "เพิ่มเว็บไซต์"
 
 msgid "Add site/folder"
 msgstr "เพิ่มเว็บไซต์/โฟลเดอร์"
+
+msgid "Add some text besides *"
+msgstr "เพิ่มข้อความอื่นนอกเหนือจาก *"
 
 msgid "Add story list"
 msgstr "เพิ่มรายการบทความ"
@@ -2176,7 +2179,7 @@ msgid "Couldn't load audio for this story."
 msgstr "โหลดเสียงสำหรับบทความนี้ไม่สำเร็จ"
 
 msgid "Couldn't load listening."
-msgstr ""
+msgstr "โหลดรายการฟังไม่สำเร็จ"
 
 msgid "Counting is difficult"
 msgstr "การนับเป็นเรื่องยาก"
@@ -2224,7 +2227,7 @@ msgid "Credit"
 msgstr "เครดิต"
 
 msgid "Current plan"
-msgstr ""
+msgstr "แพ็กเกจปัจจุบัน"
 
 msgid "Current voice"
 msgstr "เสียงปัจจุบัน"
@@ -3552,7 +3555,7 @@ msgstr "สุขภาพ"
 #, python-format
 msgid "Hear the first %(count)s second read aloud. Premium Archive reads whole stories."
 msgid_plural "Hear the first %(count)s seconds read aloud. Premium Archive reads whole stories."
-msgstr[0] ""
+msgstr[0] "ฟังเสียงอ่านช่วงแรก %(count)s วินาที Premium Archive อ่านบทความได้ทั้งบทความ"
 
 msgid "Hearts"
 msgstr "หัวใจ"
@@ -3571,6 +3574,9 @@ msgstr "ซ่อน"
 
 msgid "Hide "
 msgstr "ซ่อน "
+
+msgid "Hide Text"
+msgstr "ซ่อนข้อความ"
 
 msgid "Hide all sharing, comments, and blurblog features"
 msgstr "ซ่อนฟีเจอร์การแชร์ ความคิดเห็น และ Blurblog ทั้งหมด"
@@ -3595,6 +3601,9 @@ msgstr "ซ่อนเว็บไซต์ที่คุณสมัครร
 
 msgid "Hide story changes"
 msgstr "ซ่อนการเปลี่ยนแปลงของบทความ"
+
+msgid "Hide text again"
+msgstr "ซ่อนข้อความอีกครั้ง"
 
 msgid "Highlight"
 msgstr "ไฮไลต์"
@@ -3927,7 +3936,7 @@ msgstr "กิจกรรมล่าสุด"
 
 #, python-format
 msgid "Last manual reset: %(date)s."
-msgstr ""
+msgstr "รีเซ็ตด้วยตนเองครั้งล่าสุด: %(date)s."
 
 msgid "Last seen:"
 msgstr "พบเห็นล่าสุด:"
@@ -4003,10 +4012,10 @@ msgid "Listen timed out. Try again in a moment."
 msgstr "หมดเวลาในการฟัง โปรดลองอีกครั้งในอีกสักครู่"
 
 msgid "Listen to 1 hour of stories read aloud a month"
-msgstr ""
+msgstr "ฟังบทความที่อ่านออกเสียงได้ 1 ชั่วโมงต่อเดือน"
 
 msgid "Listen to 10 hours of stories read aloud a month"
-msgstr ""
+msgstr "ฟังบทความที่อ่านออกเสียงได้ 10 ชั่วโมงต่อเดือน"
 
 msgid "Listen to 10 hours of stories read aloud a week"
 msgstr "ฟังบทความที่อ่านออกเสียงได้ 10 ชั่วโมงต่อสัปดาห์"
@@ -4295,7 +4304,7 @@ msgid "Monday"
 msgstr "วันจันทร์"
 
 msgid "Monthly listening"
-msgstr ""
+msgstr "เวลาฟังรายเดือน"
 
 msgid "Monthly spending limit"
 msgstr "วงเงินใช้จ่ายรายเดือน"
@@ -4472,7 +4481,7 @@ msgid "Never gonna expire. Congrats!"
 msgstr "ไม่มีวันหมดอายุ ยินดีด้วย!"
 
 msgid "Never reset."
-msgstr ""
+msgstr "ไม่ต้องรีเซ็ต"
 
 msgid "New Arrivals"
 msgstr "มาใหม่"
@@ -5251,15 +5260,15 @@ msgstr "สถานที่"
 
 #, python-format
 msgid "Plan: %(tier)s. %(count)s stories previewed today."
-msgstr ""
+msgstr "แพ็กเกจ: %(tier)s. ดูตัวอย่างบทความไปแล้ว %(count)s รายการในวันนี้"
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this month, resets %(resets)s."
-msgstr ""
+msgstr "แพ็กเกจ: %(tier)s ใช้เวลาเสียงใหม่เดือนนี้ไป %(used)s จาก %(limit)s นาที รีเซ็ต %(resets)s"
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this week, resets %(resets)s."
-msgstr ""
+msgstr "แพ็กเกจ: %(tier)s. สัปดาห์นี้ใช้เสียงใหม่ไป %(used)s จาก %(limit)s นาที รีเซ็ต %(resets)s."
 
 msgid "Platform"
 msgstr "แพลตฟอร์ม"
@@ -5362,7 +5371,7 @@ msgid "Premium Archive"
 msgstr "Premium Archive"
 
 msgid "Premium Archive Extra"
-msgstr ""
+msgstr "Premium Archive Extra"
 
 msgid "Premium Archive reads whole stories aloud."
 msgstr "Premium Archive อ่านบทความเต็มทั้งหมดออกเสียง"
@@ -5727,6 +5736,9 @@ msgstr "สร้างสรุปข่าวใหม่"
 msgid "Regex"
 msgstr "Regex"
 
+msgid "Regex patterns only apply with Premium Pro"
+msgstr "รูปแบบ Regex ใช้ได้เฉพาะกับ Premium Pro"
+
 #, python-format
 msgid "Regex requires %(tier_link)s"
 msgstr "นิพจน์ทั่วไปต้องมี %(tier_link)s"
@@ -5761,6 +5773,9 @@ msgstr "นำ %(voice)s ออกจากการสลับเสียง"
 
 msgid "Remove from Up Next"
 msgstr "นำออกจากคิวถัดไป"
+
+msgid "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph."
+msgstr "นำข้อความซ้ำออกจากเนื้อหาบทความโดยไม่ซ่อนบทความ ใช้ * เพื่อจับคู่ข้อความใดก็ได้ภายในย่อหน้า"
 
 msgid "Remove this list"
 msgstr "นำรายการนี้ออก"
@@ -5830,7 +5845,7 @@ msgid "Reset"
 msgstr "รีเซ็ต"
 
 msgid "Reset Listen usage"
-msgstr ""
+msgstr "รีเซ็ตการใช้งานฟัง"
 
 msgid "Reset to original favicon"
 msgstr "รีเซ็ตเป็นไอคอนเว็บไซต์เดิม"
@@ -6387,6 +6402,9 @@ msgstr "แสดงแต่ละเรื่องแยกกันโดย
 
 msgid "Show from both friends and the public"
 msgstr "แสดงทั้งจากเพื่อนและสาธารณะ"
+
+msgid "Show hidden text"
+msgstr "แสดงข้อความที่ซ่อนไว้"
 
 msgid "Show highlighter when selecting text"
 msgstr "แสดงแถบไฮไลต์เมื่อเลือกข้อความ"
@@ -7953,7 +7971,7 @@ msgstr "เสียงพูด"
 
 #, python-format
 msgid "Voice previews today: %(used)s of %(limit)s."
-msgstr ""
+msgstr "ตัวอย่างเสียงวันนี้: %(used)s จาก %(limit)s"
 
 msgid "Voice recording failed. Please try again."
 msgstr "บันทึกเสียงไม่สำเร็จ โปรดลองอีกครั้ง"
@@ -8514,6 +8532,9 @@ msgstr "เช่น %(example)s"
 msgid "e.g., %(first)s or %(second)s"
 msgstr "เช่น %(first)s หรือ %(second)s"
 
+msgid "e.g., The post * appeared first on *"
+msgstr "เช่น The post * appeared first on *"
+
 msgid "edit"
 msgstr "แก้ไข"
 
@@ -8699,6 +8720,11 @@ msgstr[0] "✓ รูปภาพ %(count)s จาก %(total)s รูปตร�
 
 msgid "✓ Found in story"
 msgstr "✓ พบในบทความ"
+
+#, python-format
+msgid "✓ Hides %(count)s passage in this story"
+msgid_plural "✓ Hides %(count)s passages in this story"
+msgstr[0] "✓ ซ่อนข้อความบางส่วน %(count)s ในบทความนี้"
 
 msgid "✓ Image matches this filter"
 msgstr "✓ รูปภาพตรงกับตัวกรองนี้"

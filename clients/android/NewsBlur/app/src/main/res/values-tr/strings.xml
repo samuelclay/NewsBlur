@@ -286,6 +286,8 @@ bir araya getiren kişisel haber okuyucusu.</string>
     <string name="story_show_changes">Haber Değişikliklerini Göster</string>
     <string name="story_hide_changes">Haber Değişikliklerini Gizle</string>
     <string name="story_changes_loading">Haber değişiklikleri yükleniyor…</string>
+    <string name="story_show_hidden_text">Gizli metni göster</string>
+    <string name="story_hide_hidden_text">Metni tekrar gizle</string>
     <string name="story_saved_timestamp">%s kaydedildi</string>
     <string name="your_feeds_search_hint">Akışlarınızda arayın</string>
     <string name="feed_list_clear_search">Aramayı temizle</string>
@@ -406,6 +408,7 @@ bir araya getiren kişisel haber okuyucusu.</string>
     <string name="main_menu_upgrade_premium">Premium\'a yükselt</string>
     <string name="main_menu_upgrade_archive">Archive\'a Yükselt</string>
     <string name="main_menu_premium_archive">Premium Archive</string>
+    <string name="main_menu_premium_archive_extra">Premium Archive Extra</string>
     <string name="main_menu_premium_pro">Premium Pro</string>
     <string name="main_menu_support_forum">Destek Forumu</string>
     <string name="newsblur_opml">NewsBlur OPML</string>
@@ -426,13 +429,16 @@ bir araya getiren kişisel haber okuyucusu.</string>
     <string name="premium_policies">Ayrıntılar için NewsBlur\'ın &lt;a href=\"https://newsblur.com/privacy\"&gt;gizlilik politikasına&lt;/a&gt; ve &lt;a href=\"https://newsblur.com/tos\"&gt;kullanım koşullarına&lt;/a&gt; göz atın.</string>
     <string name="premium_subscription_header">Premium Abonelik</string>
     <string name="archive_subscription_header">Premium Archive</string>
+    <string name="archive_extra_subscription_header">Premium Archive Extra</string>
     <string name="pro_subscription_header">Premium Pro</string>
     <string name="premium_subscription_title">NewsBlur Premium Aboneliği</string>
     <string name="archive_subscription_title">NewsBlur Premium Archive</string>
+    <string name="archive_extra_subscription_title">NewsBlur Premium Archive Extra</string>
     <string name="pro_subscription_title">NewsBlur Premium Pro</string>
     <string name="premium_subscription_price">Yıllık 35,99 $ (aylık 3,00 $)</string>
     <string name="premium_subscription_active">Premium aboneliğiniz etkin</string>
     <string name="archive_subscription_active">Premium Archive aboneliğiniz etkin</string>
+    <string name="archive_extra_subscription_active">Premium Archive Extra aboneliğiniz etkin</string>
     <string name="pro_subscription_active">Premium Pro aboneliğiniz etkin</string>
     <string name="subscription_manage">Aboneliği Yönet</string>
     <string name="subscription_details_error">Abonelik ayrıntıları alınırken hata oluştu</string>
@@ -444,7 +450,10 @@ bir araya getiren kişisel haber okuyucusu.</string>
     <string name="subscription_price_yearly">%1$s/yıl (%2$s/ay)</string>
     <string name="subscription_price_monthly">%1$s/ay</string>
     <string name="subscription_price_generic">%1$s/%2$s</string>
+    <string name="subscription_price_per_year">%1$s/yıl</string>
+    <string name="subscription_current_plan">Mevcut plan</string>
     <string name="premium_archive_includes_above">Premium Archive aboneliğiniz yukarıdakilerin tümünü içerir</string>
+    <string name="premium_archive_extra_includes_above">Premium Archive Extra aboneliğiniz yukarıdakilerin tümünü içerir</string>
     <string name="premium_pro_includes_above">Premium Pro aboneliğiniz yukarıdakilerin tümünü içerir</string>
     <string name="premium_enable_sites">1.024 siteye kadar takip edin</string>
     <string name="premium_sync">Siteler 5 kata kadar daha sık güncellenir</string>
@@ -761,6 +770,7 @@ bir araya getiren kişisel haber okuyucusu.</string>
     <string name="trainer_section_story_text">Haber Metni</string>
     <string name="trainer_section_texts">Metin ve İfadeler</string>
     <string name="trainer_section_story_url">Haber URL\'si</string>
+    <string name="trainer_section_hide_text">Metni Gizle</string>
     <string name="trainer_section_urls">URL\'ler</string>
     <string name="trainer_section_publisher">Bu Yayıncıdaki Her Şey</string>
     <string name="trainer_choose_title_words">Başlıktan bir veya daha fazla kelime seçin:</string>
@@ -775,6 +785,8 @@ bir araya getiren kişisel haber okuyucusu.</string>
     <string name="trainer_label_author_regex">Yazar Regex\'i</string>
     <string name="trainer_label_text_regex">Metin Regex\'i</string>
     <string name="trainer_label_url_regex">URL Regex\'i</string>
+    <string name="trainer_label_hide_text">Metni Gizle</string>
+    <string name="trainer_label_hide_text_regex">Gizlenecek Metin Regex\'i</string>
     <string name="trainer_exact_phrase">Tam ifade</string>
     <string name="trainer_regex">Düzenli ifade</string>
     <string name="trainer_title_phrase_hint">Başlık ifadesini girin...</string>
@@ -791,6 +803,15 @@ bir araya getiren kişisel haber okuyucusu.</string>
     <string name="trainer_regex_invalid_pattern">Geçersiz desen</string>
     <string name="trainer_regex_requires_pro">Regex için Premium Pro gerekir</string>
     <string name="trainer_scope_no_folder">Bu site bir klasörde değil</string>
+    <string name="trainer_hide_text_explainer">Haberi gizlemeden, haber metinlerindeki yinelenen metni kaldırın. Bir paragraf içindeki herhangi bir metinle eşleşmesi için * kullanın.</string>
+    <string name="trainer_hide_text_hint">ör. * gönderisi ilk olarak * üzerinde yayımlandı</string>
+    <string name="trainer_hide_text_wildcard_only">* dışında biraz metin ekleyin</string>
+    <string name="trainer_hide_text_no_match">Haberde bulunamadı</string>
+    <string name="trainer_hide_text_regex_pro_note">Düzenli ifade kalıpları yalnızca Premium Pro\'da kullanılabilir</string>
+    <plurals name="trainer_hide_text_matches">
+        <item quantity="one">✓ Bu haberdeki %d bölümü gizler</item>
+        <item quantity="other">✓ Bu haberdeki %d bölümü gizler</item>
+    </plurals>
     <string name="trainer_regex_help">Regex yardımı</string>
     <string name="trainer_regex_help_title">Düzenli İfade Desenleri</string>
     <string name="trainer_regex_help_footer">Tüm desenlerde varsayılan olarak büyük/küçük harf duyarlılığı yoktur</string>
@@ -1372,6 +1393,10 @@ bir araya getiren kişisel haber okuyucusu.</string>
     <string name="listen_resume">Devam et</string>
     <string name="listen_pause">Duraklat</string>
     <string name="listen_play">Oynat</string>
+    <plurals name="listen_preview_pill_seconds">
+        <item quantity="one">%1$dsn önizleme</item>
+        <item quantity="other">%1$d saniyelik önizleme</item>
+    </plurals>
     <string name="listen_open_player">Oynatıcıyı aç</string>
     <string name="listen_close">Oynatıcıyı kapat</string>
     <string name="listen_loading">Haber hazırlanıyor…</string>
@@ -1427,6 +1452,10 @@ bir araya getiren kişisel haber okuyucusu.</string>
     <string name="listen_speed_exact">Kesin oynatma hızı</string>
     <string name="listen_speed_slider">Oynatma hızı kaydırıcısı</string>
     <string name="listen_speed_button">Oynatma hızı %1$s×</string>
+    <plurals name="listen_preview_banner_seconds">
+        <item quantity="one">%1$d saniyelik önizleme. Premium Archive, haberlerin tamamının kilidini açar.</item>
+        <item quantity="other">%1$d saniyelik önizleme. Premium Archive haberlerin tamamının kilidini açar.</item>
+    </plurals>
     <plurals name="listen_preview_seconds_left">
         <item quantity="one">%1$d saniye kaldı</item>
         <item quantity="other">%1$d saniye kaldı</item>
@@ -1492,6 +1521,7 @@ bir araya getiren kişisel haber okuyucusu.</string>
     </plurals>
     <string name="listen_hours_and_minutes">%1$s %2$s</string>
     <string name="listen_time_left_this_week">Bu hafta %1$s kaldı</string>
+    <string name="listen_time_left_this_month">Bu ay %1$s kaldı</string>
     <string name="listen_resets_on">Sıfırlanma tarihi: %1$s</string>
     <plurals name="listen_story_previews_left">
         <item quantity="one">Bugün %1$d ücretsiz haber önizleme hakkınız kaldı</item>
@@ -1515,6 +1545,8 @@ bir araya getiren kişisel haber okuyucusu.</string>
     <string name="settings_listen_voices_summary">Her dil için bir ses ve okuma biçimini seçin</string>
     <string name="settings_listen_delivery">Sunum</string>
     <string name="settings_listen_speed">Oynatma hızı</string>
+    <string name="archive_listen">Ayda 1 saat boyunca haberleri sesli dinleyin</string>
+    <string name="archive_extra_listen">Ayda 10 saat boyunca haberleri sesli dinleyin</string>
     <string name="pro_listen">Haftada 10 saat haberleri sesli dinleyin</string>
     <plurals name="new_stories_pill">
         <item quantity="one">%d yeni haber</item>
