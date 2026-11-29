@@ -28,7 +28,7 @@ import redis
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import DatabaseError, transaction
-from django.db.models import Count
+from django.db.models import Case, Count, IntegerField, Value, When
 from django.utils.translation import gettext_lazy
 from kombu.exceptions import OperationalError
 from mongoengine.errors import OperationError
@@ -559,8 +559,8 @@ def _write_subscription_totals(feed_ids):
     """Set num_subscribers, for each site in `feed_ids` whose stored count is
     COUNT_AT_ONCE_MAX_SUBSCRIBERS or fewer, to how many subscriptions it has now, 0 for none.
 
-    The rows are counted in one grouped query and written with one UPDATE for each distinct total,
-    so the queries do not grow with the number of sites."""
+    The rows are counted in one grouped query and every total is written in one UPDATE, so the
+    queries do not grow with the number of sites."""
     small = list(
         Feed.objects.filter(pk__in=feed_ids, num_subscribers__lte=COUNT_AT_ONCE_MAX_SUBSCRIBERS).values_list(
             "pk", flat=True
@@ -575,11 +575,13 @@ def _write_subscription_totals(feed_ids):
         .annotate(total=Count("id"))
         .values_list("feed_id", "total")
     )
-    sites_by_total = {}
-    for feed_id in small:
-        sites_by_total.setdefault(totals.get(feed_id, 0), []).append(feed_id)
-    for total, sites in sites_by_total.items():
-        Feed.objects.filter(pk__in=sites).update(num_subscribers=total)
+    Feed.objects.filter(pk__in=small).update(
+        num_subscribers=Case(
+            *[When(pk=feed_id, then=Value(total)) for feed_id, total in totals.items()],
+            default=Value(0),
+            output_field=IntegerField(),
+        )
+    )
 
 
 def _recount_without_raising(user, feed):

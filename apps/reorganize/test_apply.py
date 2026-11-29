@@ -674,16 +674,18 @@ class Test_ApplyProposal(TestCase):
 
     def test_counting_the_sites_a_change_left_takes_no_more_queries_for_more_sites(self):
         """The totals are counted and written in bulk, so the commit callbacks of an apply that
-        leaves a dozen small sites run as many queries as those of one that leaves two."""
-        other = self.make_user("reorganize_other")
+        leaves a dozen small sites, each with its own number of readers, run as many queries as
+        those of one that leaves two."""
+        others = [self.make_user("reorganize_other_%d" % index) for index in range(11)]
 
         def leaving(name, count):
-            # Each site has one other reader, so every total written is 1. Each needs its own
-            # address, since a feed at an address another feed has is never saved.
-            sites = [self.counted_site("%s-%d" % (name, index), stored=2) for index in range(count)]
-            for feed_id in sites:
+            # The nth site keeps n readers once the user leaves it, so the totals differ. Each site
+            # needs its own address, since a feed at an address another feed has is never saved.
+            sites = [self.counted_site("%s-%d" % (name, index), stored=20) for index in range(count)]
+            for index, feed_id in enumerate(sites):
                 UserSubscription.objects.create(user=self.user, feed_id=feed_id, active=True)
-                UserSubscription.objects.create(user=other, feed_id=feed_id, active=True)
+                for reader in others[:index]:
+                    UserSubscription.objects.create(user=reader, feed_id=feed_id, active=True)
             self.set_tree(self.user, [self.home, {"Old": [self.silent] + sites}])
             dead = [dead_site("d%d" % index, feed_id, "unsubscribe") for index, feed_id in enumerate(sites)]
             return self.propose(self.user, dead=dead), sites
@@ -700,10 +702,13 @@ class Test_ApplyProposal(TestCase):
         few = callback_queries(pair)
 
         self.assertEqual(many, few)
-        counts = set(
-            Feed.objects.filter(pk__in=dozen_sites + pair_sites).values_list("num_subscribers", flat=True)
+        counts = dict(
+            Feed.objects.filter(pk__in=dozen_sites + pair_sites).values_list("pk", "num_subscribers")
         )
-        self.assertEqual(counts, {1})
+        expected = {
+            feed_id: index for sites in (dozen_sites, pair_sites) for index, feed_id in enumerate(sites)
+        }
+        self.assertEqual(counts, expected)
 
     def test_a_count_that_fails_once_a_change_commits_raises_nothing(self):
         """The count runs among an apply's commit callbacks, after its change has committed, so a
