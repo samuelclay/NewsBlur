@@ -225,7 +225,7 @@ class Reorganize(View):
     def acceptance(self, metric, since):
         """What became of what the AI proposed, over the proposals applied since `since`.
 
-        Applied proposals are those whose apply finished, applied or undone since. Each item is counted
+        Applied proposals are those whose apply finished, undone since or not. Each item is counted
         once, by what the reader decided (apps/reorganize/plan.py resolve_decisions) and what the apply
         did (the result apps/reorganize/apply.py stores):
 
@@ -234,7 +234,8 @@ class Reorganize(View):
           "other" is the rest, which changed nothing: a copy the reader never accepted, a move into
           a new folder whose creation the reader turned down, or a site unsubscribed as dead.
         - Folder changes (create, rename, nest, merge, remove): "rejected" is one the reader turned
-          down, "skipped" one the apply could not make, and "applied" the rest, including a new
+          down, "skipped" one the apply could not make, and "accepted" the rest, which the reader let
+          stand. The result does not record which of those took effect, so "accepted" includes a new
           folder the apply dropped again because none of its sites arrived.
         - Dead sites: "suggested" is what the AI suggested for each, mute or unsubscribe. "done" is
           what the apply did: muted, unsubscribed, or kept, which covers the reader's choice to keep
@@ -243,7 +244,10 @@ class Reorganize(View):
         rows = list(
             MReorganizeProposal._get_collection().aggregate(
                 [
-                    {"$match": {"applied_date": {"$gte": since}, "status": {"$in": [APPLIED, UNDONE]}}},
+                    # apply_proposal() in apps/reorganize/apply.py stores `result`, which always holds
+                    # "moved", only once the apply finished. An undo of an interrupted apply takes the
+                    # proposal from applying to undone without one, and status cannot tell them apart.
+                    {"$match": {"applied_date": {"$gte": since}, "result.moved": {"$exists": True}}},
                     {
                         "$project": {
                             "moves": _size("$proposal.moves"),
@@ -297,9 +301,9 @@ class Reorganize(View):
         metric("moves", totals["moves_skipped"], state="skipped")
         metric("moves", max(0, moves_other), state="other")
 
-        ops_applied = totals["ops"] - totals["ops_rejected"] - totals["ops_skipped"]
+        ops_accepted = totals["ops"] - totals["ops_rejected"] - totals["ops_skipped"]
         metric("folder_changes", totals["ops"], state="proposed")
-        metric("folder_changes", max(0, ops_applied), state="applied")
+        metric("folder_changes", max(0, ops_accepted), state="accepted")
         metric("folder_changes", totals["ops_rejected"], state="rejected")
         metric("folder_changes", totals["ops_skipped"], state="skipped")
 

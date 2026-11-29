@@ -24911,7 +24911,7 @@
     "type": "prometheus",
     "uid": "U1-fPO3Mk"
    },
-   "description": "Proposals applied in the last 30 days, applied or undone since, and the share of their proposed site moves and folder changes that the apply made.",
+   "description": "Proposals whose apply finished in the last 30 days, undone since or not. Site moves applied is the share of their proposed site moves the apply made. Folder changes accepted is the share of their proposed folder changes the reader did not turn down and the apply did not refuse, which includes a new folder dropped again because none of its sites arrived. Both shares are blank while no proposal was applied in the 30 days.",
    "fieldConfig": {
     "defaults": {
      "color": {
@@ -24949,7 +24949,7 @@
      {
       "matcher": {
        "id": "byName",
-       "options": "Folder changes applied"
+       "options": "Folder changes accepted"
       },
       "properties": [
        {
@@ -25005,8 +25005,10 @@
      },
      "exemplar": true,
      "expr": "sum(reorganize{metric=\"moves\",state=\"applied\"}) / (sum(reorganize{metric=\"moves\",state=\"proposed\"}) > 0)",
+     "instant": true,
      "interval": "",
      "legendFormat": "Site moves applied",
+     "range": false,
      "refId": "B"
     },
     {
@@ -25015,9 +25017,11 @@
       "uid": "U1-fPO3Mk"
      },
      "exemplar": true,
-     "expr": "sum(reorganize{metric=\"folder_changes\",state=\"applied\"}) / (sum(reorganize{metric=\"folder_changes\",state=\"proposed\"}) > 0)",
+     "expr": "sum(reorganize{metric=\"folder_changes\",state=\"accepted\"}) / (sum(reorganize{metric=\"folder_changes\",state=\"proposed\"}) > 0)",
+     "instant": true,
      "interval": "",
-     "legendFormat": "Folder changes applied",
+     "legendFormat": "Folder changes accepted",
+     "range": false,
      "refId": "C"
     }
    ],
@@ -25142,7 +25146,7 @@
     "type": "prometheus",
     "uid": "U1-fPO3Mk"
    },
-   "description": "New, renamed, nested, merged and removed folders in the proposals applied in the last 30 days. Rejected were turned down by the reader, Could not apply no longer fit the folders, and Applied is the rest.",
+   "description": "New, renamed, nested, merged and removed folders in the proposals applied in the last 30 days. Rejected were turned down by the reader and Could not apply no longer fit the folders. Accepted is the rest: changes the reader did not turn down and the apply did not refuse, which includes a new folder dropped again because none of its sites arrived.",
    "fieldConfig": {
     "defaults": {
      "color": {
@@ -25204,10 +25208,10 @@
       "uid": "U1-fPO3Mk"
      },
      "exemplar": true,
-     "expr": "reorganize{metric=\"folder_changes\",state=\"applied\"}",
+     "expr": "reorganize{metric=\"folder_changes\",state=\"accepted\"}",
      "instant": true,
      "interval": "",
-     "legendFormat": "Applied",
+     "legendFormat": "Accepted",
      "refId": "B"
     },
     {

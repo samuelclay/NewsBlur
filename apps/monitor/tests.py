@@ -326,6 +326,26 @@ class Test_ReorganizeMonitor(TestCase):
             proposal={"folders": {}, "moves": entries("m", 4), "ops": [], "dead": []},
             result={"moved": 4, "copied": 0, "muted": 0, "unsubscribed": 0, "skipped": []},
         )
+        # An apply five days ago was interrupted, and the undo took the proposal from applying
+        # straight to undone, so the apply never stored what it did (apps/reorganize/apply.py).
+        self.add_run(
+            self.pro,
+            level="fresh",
+            status=UNDONE,
+            created=ago(days=6),
+            finished=ago(days=6) + datetime.timedelta(seconds=50),
+            applied_date=ago(days=5),
+            undone_date=ago(days=5) + datetime.timedelta(minutes=1),
+            proposal={
+                "folders": {},
+                "moves": entries("m", 3),
+                "ops": [
+                    {"id": "op1", "type": "create", "folder": "n0"},
+                    {"id": "op2", "type": "remove", "folder": "e0"},
+                ],
+                "dead": [{"id": "d1", "feed_id": 804, "suggest": "mute"}],
+            },
+        )
 
     def make_reader(self, username, is_archive=False, is_pro=False):
         user = User.objects.create_user(username=username, password="test")
@@ -408,7 +428,8 @@ class Test_ReorganizeMonitor(TestCase):
         def count(name, state, **labels):
             return self.value(gauges, metric=name, state=state, **labels)
 
-        # The undone proposal counts, the unfinished apply and the one from 40 days ago do not.
+        # The proposal undone after its apply finished counts. The apply still going, the one undone
+        # before it finished and the one from 40 days ago do not, and none of their items count below.
         self.assertEqual(self.value(gauges, metric="applied_proposals"), 2)
         moves = {
             state: count("moves", state) for state in ("proposed", "applied", "rejected", "skipped", "other")
@@ -417,9 +438,9 @@ class Test_ReorganizeMonitor(TestCase):
         # left unaccepted.
         self.assertEqual(moves, {"proposed": 7, "applied": 4, "rejected": 1, "skipped": 1, "other": 1})
         folder_changes = {
-            state: count("folder_changes", state) for state in ("proposed", "applied", "rejected", "skipped")
+            state: count("folder_changes", state) for state in ("proposed", "accepted", "rejected", "skipped")
         }
-        self.assertEqual(folder_changes, {"proposed": 3, "applied": 1, "rejected": 1, "skipped": 1})
+        self.assertEqual(folder_changes, {"proposed": 3, "accepted": 1, "rejected": 1, "skipped": 1})
         suggested = [count("dead_sites", "suggested", action=action) for action in ("mute", "unsubscribe")]
         self.assertEqual(suggested, [1, 2])
         # The reader kept one of the two sites the AI suggested unsubscribing from.
