@@ -1119,8 +1119,11 @@ def refresh_feed(request, feed_id):
     return load_single_feed(request, feed_id)
 
 
-def get_prompt_scores_or_queue(user, stories, feed_ids, folder_feed_ids=None):
+def get_prompt_scores_or_queue(user, stories, feed_ids, folder_feed_ids=None, include_global=True):
     """Read cached AI prompt classifier scores (cache-read-only).
+
+    user is the account whose prompts score these stories: for a team's sites the team owner, whose global prompts
+    score none of them (include_global=False, apps/analyzer/models.py ClassifierContext).
 
     Classification happens at FeedFetch time, not at read time.
     This function only reads from Redis cache and returns whatever
@@ -1157,7 +1160,7 @@ def get_prompt_scores_or_queue(user, stories, feed_ids, folder_feed_ids=None):
     # prompts whose folder holds the feed). Keyed by the stories' own feed ids, which the
     # fetcher caches scores under, even when the request named a duplicate feed id.
     prompts_by_feed = MClassifierPrompt.get_prompts_by_feed(
-        user.pk, list(stories_by_feed.keys()), folder_feed_ids=folder_feed_ids
+        user.pk, list(stories_by_feed.keys()), folder_feed_ids=folder_feed_ids, include_global=include_global
     )
     if not prompts_by_feed:
         return empty_result
@@ -1199,6 +1202,24 @@ def get_prompt_scores_or_queue(user, stories, feed_ids, folder_feed_ids=None):
                         )
 
     return {"scores": prompt_scores, "details": dict(prompt_details)}
+
+
+def prompt_scores_by_context(contexts, stories, feed_ids):
+    """get_prompt_scores_or_queue for a river's stories, each read with the prompts of the training that scores it
+    (apps/team/accounts.py ClassifierContexts): the person's own, or for team sites the team owner's."""
+    prompt_data = {"scores": {}, "details": {}}
+    for context, context_feed_ids in contexts.groups(feed_ids):
+        context_stories = [story for story in stories if contexts.for_feed(story["story_feed_id"]) is context]
+        context_data = get_prompt_scores_or_queue(
+            context.user,
+            context_stories,
+            feed_ids=context_feed_ids,
+            folder_feed_ids=context.folder_feed_ids,
+            include_global=not context.team,
+        )
+        prompt_data["scores"].update(context_data["scores"])
+        prompt_data["details"].update(context_data["details"])
+    return prompt_data
 
 
 @never_cache
@@ -1258,10 +1279,13 @@ def load_single_feed(request, feed_id):
     if not feed:
         raise Http404
 
-    try:
-        usersub = UserSubscription.objects.get(user=user, feed=feed)
-    except UserSubscription.DoesNotExist:
-        usersub = None
+    # views.py: a team site in a team folder the person sees is read through the team owner's subscription
+    # (apps/team/accounts.py), with the owner's read state, unread window and training. Any other site is the
+    # person's own, followed or not.
+    accounts = site_accounts(user)
+    usersub = accounts.subscription(feed)
+    # views.py: the account whose unread window this site is read with.
+    window_profile = usersub.user.profile if usersub and usersub.user_id != user.pk else user.profile
 
     if feed.is_newsletter and not usersub:
         # User must be subscribed to a newsletter in order to read it
@@ -1318,11 +1342,11 @@ def load_single_feed(request, feed_id):
 
         # Auto-switch from unread to all if date filter extends beyond unread cutoff
         read_filter = adjust_read_filter_for_date_range(
-            read_filter, date_filter_start_utc, date_filter_end_start_utc, user.profile.unread_cutoff
+            read_filter, date_filter_start_utc, date_filter_end_start_utc, window_profile.unread_cutoff
         )
 
         # Calculate cutoff date based on auto_mark_read_days setting (for archive users)
-        default_cutoff = user.profile.unread_cutoff
+        default_cutoff = window_profile.unread_cutoff
         if usersub:
             auto_mark_read_cutoff = usersub.get_auto_mark_read_cutoff()
             # Use the more restrictive (newer) cutoff date
@@ -1349,6 +1373,7 @@ def load_single_feed(request, feed_id):
                 date_filter_start=date_filter_start_utc,
                 date_filter_end=date_filter_end_utc,
                 metrics_source="feed_request",
+                accounts=accounts,
             )
             has_more = len(stories) >= effective_limit
         else:
@@ -1375,55 +1400,14 @@ def load_single_feed(request, feed_id):
 
     checkpoint2 = time.time()
 
-    # Get intelligence classifier for user
-
-    has_scoped = user.profile.is_archive and user.profile.has_scoped_classifiers
-    if usersub and usersub.is_trained:
-        classifier_feeds = list(MClassifierFeed.objects(user_id=user.pk, feed_id=feed_id, social_user_id=0))
-        classifier_authors = list(MClassifierAuthor.objects(user_id=user.pk, feed_id=feed_id))
-        classifier_titles = list(MClassifierTitle.objects(user_id=user.pk, feed_id=feed_id))
-        classifier_tags = list(MClassifierTag.objects(user_id=user.pk, feed_id=feed_id))
-        classifier_texts = list(MClassifierText.objects(user_id=user.pk, feed_id=feed_id))
-        classifier_urls = list(MClassifierUrl.objects(user_id=user.pk, feed_id=feed_id))
-    elif has_scoped:
-        classifier_feeds = []
-        classifier_authors = []
-        classifier_titles = []
-        classifier_tags = []
-        classifier_texts = []
-        classifier_urls = []
-    else:
-        classifier_feeds = []
-        classifier_authors = []
-        classifier_titles = []
-        classifier_tags = []
-        classifier_texts = []
-        classifier_urls = []
-
-    # Load global/folder classifiers for Pro users with scoped classifiers
-    folder_feed_ids = None
-    if has_scoped:
-        scoped = load_scoped_classifiers(user.pk)
-        classifier_titles.extend(scoped["titles"])
-        classifier_texts.extend(scoped["texts"])
-        classifier_urls.extend(scoped["urls"])
-        classifier_authors.extend(scoped["authors"])
-        classifier_tags.extend(scoped["tags"])
-        # Build folder_feed_ids map for folder-scoped classifiers, the team's folders included
-        flat_folders = resolve_folders(user).flatten_folders()
-        folder_feed_ids = {name: set(fids) for name, fids in flat_folders.items()}
-
-    classifiers = get_classifiers_for_user(
-        user,
-        feed_id=feed_id,
-        classifier_feeds=classifier_feeds,
-        classifier_authors=classifier_authors,
-        classifier_titles=classifier_titles,
-        classifier_tags=classifier_tags,
-        classifier_texts=classifier_texts,
-        classifier_urls=classifier_urls,
-        folder_feed_ids=folder_feed_ids,
-    )
+    # Get intelligence classifier for user. views.py: a team site's is the team's, read on the team owner's account
+    # (apps/team/accounts.py classifier_contexts), the training its count is scored with. The site training and,
+    # with folder or global training, the scoped classifiers and the folders they need (Premium Archive).
+    context = accounts.classifier_contexts(
+        [], [feed.pk], feed_id=feed_id if usersub and usersub.is_trained else None
+    ).for_feed(feed.pk)
+    folder_feed_ids = context.folder_feed_ids
+    classifiers = context.classifiers_for_feed(feed_id)
     checkpoint3 = time.time()
 
     unread_story_hashes = []
@@ -1431,7 +1415,7 @@ def load_single_feed(request, feed_id):
         if (read_filter == "all" or query) and usersub:
             # Calculate cutoff date for determining unread status
             # This handles both query and non-query cases
-            default_cutoff = user.profile.unread_cutoff
+            default_cutoff = window_profile.unread_cutoff
             auto_mark_read_cutoff = usersub.get_auto_mark_read_cutoff()
             if auto_mark_read_cutoff:
                 unread_cutoff_date = max(auto_mark_read_cutoff, default_cutoff)
@@ -1471,53 +1455,20 @@ def load_single_feed(request, feed_id):
     user_preferences = json.decode(user.profile.preferences)
     youtube_captions_enabled = user_preferences.get("youtube_captions", False)
 
-    user_is_pro = user.profile.is_pro
-
     # AI prompt classifiers (cached in Redis, async classification for uncached)
     prompt_data = get_prompt_scores_or_queue(
-        user, stories, feed_ids=[feed_id], folder_feed_ids=folder_feed_ids
+        context.user,
+        stories,
+        feed_ids=[feed_id],
+        folder_feed_ids=folder_feed_ids,
+        include_global=not context.team,
     )
 
     for story in stories:
         # Calculate intelligence BEFORE deleting story content (text classifier needs it)
-        story["intelligence"] = {
-            "feed": apply_classifier_feeds(classifier_feeds, feed),
-            "author": apply_classifier_authors(classifier_authors, story, folder_feed_ids=folder_feed_ids),
-            "author_regex": (
-                apply_classifier_author_regex(classifier_authors, story, folder_feed_ids=folder_feed_ids)
-                if user_is_pro
-                else 0
-            ),
-            "tags": apply_classifier_tags(classifier_tags, story, folder_feed_ids=folder_feed_ids),
-            "title": apply_classifier_titles(classifier_titles, story, folder_feed_ids=folder_feed_ids),
-            "title_regex": (
-                apply_classifier_title_regex(classifier_titles, story, folder_feed_ids=folder_feed_ids)
-                if user_is_pro
-                else 0
-            ),
-            "text": (
-                apply_classifier_texts(classifier_texts, story, folder_feed_ids=folder_feed_ids)
-                if user.profile.premium_available_text_classifiers
-                else 0
-            ),
-            "text_regex": (
-                apply_classifier_text_regex(classifier_texts, story, folder_feed_ids=folder_feed_ids)
-                if user_is_pro and user.profile.premium_available_text_classifiers
-                else 0
-            ),
-            "url": apply_classifier_urls(
-                classifier_urls,
-                story,
-                user_is_premium=user.profile.is_premium,
-                folder_feed_ids=folder_feed_ids,
-            ),
-            "url_regex": (
-                apply_classifier_url_regex(classifier_urls, story, folder_feed_ids=folder_feed_ids)
-                if user_is_pro
-                else 0
-            ),
-            "prompt": prompt_data["scores"].get(story["story_hash"], 0),
-        }
+        story["intelligence"] = context.intelligence(
+            story, prompt_score=prompt_data["scores"].get(story["story_hash"], 0), feed=feed
+        )
         story["prompt_classifiers"] = prompt_data["details"].get(story["story_hash"], [])
         story["score"] = UserSubscription.score_story(story["intelligence"])
 
@@ -1533,7 +1484,7 @@ def load_single_feed(request, feed_id):
         story["long_parsed_date"] = format_story_link_date__long(story_date, nowtz)
         if usersub:
             story["read_status"] = 1
-            if not user.profile.is_archive and story["story_date"] < user.profile.unread_cutoff:
+            if not window_profile.is_archive and story["story_date"] < window_profile.unread_cutoff:
                 story["read_status"] = 1
             elif (read_filter == "all" or query) and usersub:
                 story["read_status"] = 1 if story["story_hash"] not in unread_story_hashes else 0
@@ -1669,18 +1620,11 @@ def load_single_feed(request, feed_id):
             if not clustering_reads_disabled:
                 from apps.clustering.models import apply_clustering_to_stories
 
-                classifiers_context = {
-                    "classifier_feeds": classifier_feeds,
-                    "classifier_authors": classifier_authors,
-                    "classifier_titles": classifier_titles,
-                    "classifier_tags": classifier_tags,
-                    "classifier_texts": classifier_texts,
-                    "classifier_urls": classifier_urls,
-                    "folder_feed_ids": folder_feed_ids,
-                    "user_is_pro": user_is_pro,
-                    "unread_feed_story_hashes": unread_story_hashes,
-                    "read_filter": read_filter,
-                }
+                classifiers_context = dict(
+                    context.clustering_context(),
+                    unread_feed_story_hashes=unread_story_hashes,
+                    read_filter=read_filter,
+                )
                 include_expanded = user_prefs.get("cluster_preview_style") == "expanded"
                 cluster_mode = user_prefs.get("cluster_mode", "related")
                 stories = apply_clustering_to_stories(
@@ -1935,12 +1879,12 @@ def load_starred_stories(request):
 
     stories, user_profiles = MSharedStory.stories_with_comments_and_profiles(stories, user.pk, check_all=True)
 
+    # views.py: the team sites in team folders the person sees are theirs to read, through the team owner's
+    # subscriptions and read state (apps/team/accounts.py).
+    accounts = site_accounts(user)
     story_hashes = [story["story_hash"] for story in stories]
     story_feed_ids = list(set(s["story_feed_id"] for s in stories))
-    usersub_ids = UserSubscription.objects.filter(user__pk=user.pk, feed__pk__in=story_feed_ids).values(
-        "feed__pk"
-    )
-    usersub_ids = [us["feed__pk"] for us in usersub_ids]
+    usersub_ids = accounts.subscribed_feed_ids(feed__pk__in=story_feed_ids)
     unsub_feed_ids = list(set(story_feed_ids).difference(set(usersub_ids)))
     unsub_feeds = Feed.objects.filter(pk__in=unsub_feed_ids)
     unsub_feeds = dict((feed.pk, feed.canonical(include_favicon=False)) for feed in unsub_feeds)
@@ -1982,14 +1926,13 @@ def load_starred_stories(request):
         ]
     )
 
-    # Look up actual read status for starred stories from Redis
+    # Look up actual read status for starred stories from Redis, a team site's in the team's read state
     r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
-    read_stories_key = "RS:%s" % user.pk
     story_hash_list = [s["story_hash"] for s in stories]
     if story_hash_list:
         pipeline = r.pipeline()
         for sh in story_hash_list:
-            pipeline.sismember(read_stories_key, sh)
+            pipeline.sismember("RS:%s" % accounts.read_user_id(sh), sh)
         read_results = pipeline.execute()
         read_story_hashes = {sh for sh, is_read in zip(story_hash_list, read_results) if is_read}
     else:
@@ -2184,7 +2127,10 @@ def folder_rss_feed(request, user_id, secret_token, unread_filter, folder_slug):
     if not folder_title:
         raise Http404
 
-    usersubs = UserSubscription.subs_for_feeds(user.pk, feed_ids=feed_ids)
+    # views.py: the sites of a team folder are read through the team owner's subscriptions, with the team's read
+    # state and training (apps/team/accounts.py).
+    accounts = site_accounts(user)
+    usersubs = UserSubscription.subs_for_feeds(user.pk, feed_ids=feed_ids, accounts=accounts)
     if feed_ids and ((user.profile.is_archive and date_hack_2023) or (not date_hack_2023)):
         params = {
             "user_id": user.pk,
@@ -2194,6 +2140,7 @@ def folder_rss_feed(request, user_id, secret_token, unread_filter, folder_slug):
             "order": "newest",
             "read_filter": "all",
             "cache_prefix": "RSS:",
+            "accounts": accounts,
         }
         story_hashes, unread_feed_story_hashes = UserSubscription.feed_stories(**params)
     else:
@@ -2206,104 +2153,11 @@ def folder_rss_feed(request, user_id, secret_token, unread_filter, folder_slug):
     found_feed_ids = list(set([story["story_feed_id"] for story in stories]))
     trained_feed_ids = [sub.feed_id for sub in usersubs if sub.is_trained]
     found_trained_feed_ids = list(set(trained_feed_ids) & set(found_feed_ids))
-    has_scoped = user.profile.is_archive and user.profile.has_scoped_classifiers
-    if found_trained_feed_ids or has_scoped:
-        if found_trained_feed_ids:
-            classifier_feeds = list(
-                MClassifierFeed.objects(user_id=user.pk, feed_id__in=found_trained_feed_ids, social_user_id=0)
-            )
-            classifier_authors = list(
-                MClassifierAuthor.objects(user_id=user.pk, feed_id__in=found_trained_feed_ids)
-            )
-            classifier_titles = list(
-                MClassifierTitle.objects(user_id=user.pk, feed_id__in=found_trained_feed_ids)
-            )
-            classifier_tags = list(
-                MClassifierTag.objects(user_id=user.pk, feed_id__in=found_trained_feed_ids)
-            )
-            classifier_texts = list(
-                MClassifierText.objects(user_id=user.pk, feed_id__in=found_trained_feed_ids)
-            )
-            classifier_urls = list(
-                MClassifierUrl.objects(user_id=user.pk, feed_id__in=found_trained_feed_ids)
-            )
-        else:
-            classifier_feeds = []
-            classifier_authors = []
-            classifier_titles = []
-            classifier_tags = []
-            classifier_texts = []
-            classifier_urls = []
-    else:
-        classifier_feeds = []
-        classifier_authors = []
-        classifier_titles = []
-        classifier_tags = []
-        classifier_texts = []
-        classifier_urls = []
-
-    # Load global/folder classifiers for Pro users
-    folder_feed_ids = None
-    if has_scoped:
-        scoped = load_scoped_classifiers(user.pk)
-        classifier_titles.extend(scoped["titles"])
-        classifier_texts.extend(scoped["texts"])
-        classifier_urls.extend(scoped["urls"])
-        classifier_authors.extend(scoped["authors"])
-        classifier_tags.extend(scoped["tags"])
-        flat_folders = resolved_folders.flatten_folders()
-        folder_feed_ids = {name: set(fids) for name, fids in flat_folders.items()}
-
-    sort_classifiers_by_feed(
-        user=user,
-        feed_ids=found_feed_ids,
-        classifier_feeds=classifier_feeds,
-        classifier_authors=classifier_authors,
-        classifier_titles=classifier_titles,
-        classifier_tags=classifier_tags,
-        classifier_texts=classifier_texts,
-        classifier_urls=classifier_urls,
-        folder_feed_ids=folder_feed_ids,
+    contexts = accounts.classifier_contexts(
+        found_trained_feed_ids, found_feed_ids, resolved_folders=resolved_folders
     )
-    user_is_pro = user.profile.is_pro
     for story in stories:
-        story["intelligence"] = {
-            "feed": apply_classifier_feeds(classifier_feeds, story["story_feed_id"]),
-            "author": apply_classifier_authors(classifier_authors, story, folder_feed_ids=folder_feed_ids),
-            "author_regex": (
-                apply_classifier_author_regex(classifier_authors, story, folder_feed_ids=folder_feed_ids)
-                if user_is_pro
-                else 0
-            ),
-            "tags": apply_classifier_tags(classifier_tags, story, folder_feed_ids=folder_feed_ids),
-            "title": apply_classifier_titles(classifier_titles, story, folder_feed_ids=folder_feed_ids),
-            "title_regex": (
-                apply_classifier_title_regex(classifier_titles, story, folder_feed_ids=folder_feed_ids)
-                if user_is_pro
-                else 0
-            ),
-            "text": (
-                apply_classifier_texts(classifier_texts, story, folder_feed_ids=folder_feed_ids)
-                if user.profile.premium_available_text_classifiers
-                else 0
-            ),
-            "text_regex": (
-                apply_classifier_text_regex(classifier_texts, story, folder_feed_ids=folder_feed_ids)
-                if user_is_pro and user.profile.premium_available_text_classifiers
-                else 0
-            ),
-            "url": apply_classifier_urls(
-                classifier_urls,
-                story,
-                user_is_premium=user.profile.is_premium,
-                folder_feed_ids=folder_feed_ids,
-            ),
-            "url_regex": (
-                apply_classifier_url_regex(classifier_urls, story, folder_feed_ids=folder_feed_ids)
-                if user_is_pro
-                else 0
-            ),
-        }
+        story["intelligence"] = contexts.for_feed(story["story_feed_id"]).intelligence(story)
         story["score"] = UserSubscription.score_story(story["intelligence"])
         if unread_filter == "focus" and story["score"] >= 1:
             filtered_stories.append(story)
@@ -2341,12 +2195,10 @@ def folder_rss_feed(request, user_id, secret_token, unread_filter, folder_slug):
     for story in stories:
         feed = Feed.get_by_id(story["story_feed_id"])
         feed_title = feed.feed_title if feed else ""
-        try:
-            usersub = UserSubscription.objects.get(user=user, feed=feed)
-            if usersub.user_title:
-                feed_title = usersub.user_title
-        except UserSubscription.DoesNotExist:
-            usersub = None
+        # views.py: a team site carries the title the team gave it, on the team owner's subscription.
+        usersub = accounts.subscription(feed)
+        if usersub and usersub.user_title:
+            feed_title = usersub.user_title
 
         story_content = """%s<br><br><img src="//%s/rss_feeds/icon/%s" width="16" height="16"> %s""" % (
             smart_str(story["story_content"]),
@@ -2435,6 +2287,9 @@ def load_read_stories(request):
     # Optional feed_id filtering
     feed_ids = request.GET.getlist("feed_id") or request.GET.getlist("feed_id[]")
     feed_ids = [int(f) for f in feed_ids if f]
+    # views.py: the person's own read stories, which include stories of the team sites they read, held on the team
+    # owner's account (apps/team/accounts.py).
+    accounts = site_accounts(user)
 
     if query:
         if user.profile.is_premium:
@@ -2443,8 +2298,7 @@ def load_read_stories(request):
             # Search ES for matching stories across the user's subscribed feeds
             search_feed_ids = feed_ids
             if not search_feed_ids:
-                usersubs = UserSubscription.objects.filter(user__pk=user.pk).only("feed")
-                search_feed_ids = [sub.feed_id for sub in usersubs]
+                search_feed_ids = accounts.subscribed_feed_ids()
             search_stories = Feed.find_feed_stories(search_feed_ids, query, order=order, offset=0, limit=200)
             # Intersect search results with read story hashes
             read_story_hashes_set = set(
@@ -2482,10 +2336,7 @@ def load_read_stories(request):
 
     story_hashes = [story["story_hash"] for story in stories]
     story_feed_ids = list(set(s["story_feed_id"] for s in stories))
-    usersub_ids = UserSubscription.objects.filter(user__pk=user.pk, feed__pk__in=story_feed_ids).values(
-        "feed__pk"
-    )
-    usersub_ids = [us["feed__pk"] for us in usersub_ids]
+    usersub_ids = accounts.subscribed_feed_ids(feed__pk__in=story_feed_ids)
     unsub_feed_ids = list(set(story_feed_ids).difference(set(usersub_ids)))
     unsub_feeds = Feed.objects.filter(pk__in=unsub_feed_ids)
     unsub_feeds = [feed.canonical(include_favicon=False) for feed in unsub_feeds]
@@ -2547,7 +2398,10 @@ def load_read_stories(request):
     }
 
 
-def prune_missing_river_story_hashes(user_id, story_hashes):
+def prune_missing_river_story_hashes(user_id, story_hashes, accounts=None):
+    """Drop story hashes whose stories are gone from the site's indexes and from the unread caches they were read
+    from: user_id's, or for a team site the team owner's, whose subscription the river read it through (accounts,
+    the request's apps/team/accounts.py SiteAccounts)."""
     if not story_hashes:
         return
 
@@ -2566,17 +2420,18 @@ def prune_missing_river_story_hashes(user_id, story_hashes):
 
     for story_hash in unique_story_hashes:
         feed_id = story_hash.split(":", 1)[0]
+        read_user_id = accounts.state_user_id(story_hash) if accounts is not None else user_id
         pipeline.srem(f"F:{feed_id}", story_hash)
         pipeline.zrem(f"zF:{feed_id}", story_hash)
-        pipeline.zrem(f"zU:{user_id}:{feed_id}", story_hash)
-        pipeline.zrem(f"uU:{user_id}:{feed_id}", story_hash)
-        pipeline.zrem(f"uU:{user_id}", story_hash)
+        pipeline.zrem(f"zU:{read_user_id}:{feed_id}", story_hash)
+        pipeline.zrem(f"uU:{read_user_id}:{feed_id}", story_hash)
+        pipeline.zrem(f"uU:{read_user_id}", story_hash)
 
     pipeline.execute()
 
 
 def load_existing_mstories(
-    user_id, story_hashes, unread_feed_story_hashes, story_date_order, limit, fetch_more=None
+    user_id, story_hashes, unread_feed_story_hashes, story_date_order, limit, fetch_more=None, accounts=None
 ):
     if not story_hashes:
         return story_hashes, unread_feed_story_hashes, []
@@ -2595,7 +2450,7 @@ def load_existing_mstories(
         ]
 
         if missing_story_hashes:
-            prune_missing_river_story_hashes(user_id, missing_story_hashes)
+            prune_missing_river_story_hashes(user_id, missing_story_hashes, accounts=accounts)
 
         if (
             len(mstories) >= limit
@@ -2625,6 +2480,9 @@ def load_river_stories__redis(request):
     limit = max(int_or_default(get_post.get("limit", 12), 12), 1)
     start = time.time()
     user = get_user(request)
+    # views.py: the team sites among the river's sites, those in team folders the person sees, are read through the
+    # team owner's subscriptions (apps/team/accounts.py), with the owner's read state, window and training.
+    accounts = site_accounts(user)
     message = None
     feed_ids = get_post.getlist("feeds") or get_post.getlist("feeds[]")
     feed_ids = int_feed_ids(feed_ids)
@@ -2800,7 +2658,9 @@ def load_river_stories__redis(request):
         if user.profile.is_premium:
             user_search = MUserSearch.get_user(user.pk)
             user_search.touch_search_date()
-            usersubs = UserSubscription.subs_for_feeds(user.pk, feed_ids=feed_ids, read_filter="all")
+            usersubs = UserSubscription.subs_for_feeds(
+                user.pk, feed_ids=feed_ids, read_filter="all", accounts=accounts
+            )
             feed_ids = [sub.feed_id for sub in usersubs]
             feed_ids = Feed.exclude_briefing_feeds(feed_ids)
             if infrequent:
@@ -2815,6 +2675,7 @@ def load_river_stories__redis(request):
                 order=order,
                 cutoff_date=user.profile.unread_cutoff,
                 metrics_source="river_request",
+                accounts=accounts,
             )
         else:
             stories = []
@@ -2875,12 +2736,14 @@ def load_river_stories__redis(request):
             requested_feed_ids = list(feed_ids)
             if read_filter == "unread":
                 cache_usersubs = UserSubscription.subs_for_feeds(
-                    user.pk, feed_ids=requested_feed_ids, read_filter="all"
+                    user.pk, feed_ids=requested_feed_ids, read_filter="all", accounts=accounts
                 )
                 cache_feed_ids = [sub.feed_id for sub in cache_usersubs]
             else:
                 cache_feed_ids = []
-            usersubs = UserSubscription.subs_for_feeds(user.pk, feed_ids=feed_ids, read_filter=read_filter)
+            usersubs = UserSubscription.subs_for_feeds(
+                user.pk, feed_ids=feed_ids, read_filter=read_filter, accounts=accounts
+            )
             feed_ids = [sub.feed_id for sub in usersubs]
             if not cache_feed_ids:
                 cache_feed_ids = [sub.feed_id for sub in usersubs]
@@ -2909,6 +2772,7 @@ def load_river_stories__redis(request):
                     story_hashes,
                     usersubs=usersubs,
                     cutoff_date=user.profile.unread_cutoff,
+                    accounts=accounts,
                 )
                 if read_filter == "unread":
                     unread_story_hashes = set(unread_feed_story_hashes)
@@ -2939,6 +2803,7 @@ def load_river_stories__redis(request):
                     "date_filter_end": date_filter_end_utc,
                     "use_lazy_merge": user.pk in RIVER_SLOWDOWN_USERS,
                     "metrics_source": "river_request",
+                    "accounts": accounts,
                 }
                 story_hashes, unread_feed_story_hashes = UserSubscription.feed_stories(**params)
                 has_more = len(story_hashes) >= effective_limit
@@ -2955,6 +2820,7 @@ def load_river_stories__redis(request):
                     story_date_order,
                     effective_limit,
                     fetch_more=fetch_more_story_hashes,
+                    accounts=accounts,
                 )
             else:
                 story_hashes = []
@@ -2976,7 +2842,9 @@ def load_river_stories__redis(request):
     checkpoint2 = time.time()
 
     if not usersubs:
-        usersubs = UserSubscription.subs_for_feeds(user.pk, feed_ids=found_feed_ids, read_filter=read_filter)
+        usersubs = UserSubscription.subs_for_feeds(
+            user.pk, feed_ids=found_feed_ids, read_filter=read_filter, accounts=accounts
+        )
 
     trained_feed_ids = [sub.feed_id for sub in usersubs if sub.is_trained]
     found_trained_feed_ids = list(set(trained_feed_ids) & set(found_feed_ids))
@@ -3007,66 +2875,13 @@ def load_river_stories__redis(request):
     else:
         starred_stories = {}
 
-    # Intelligence classifiers for all feeds involved
-    has_scoped = user.profile.is_archive and user.profile.has_scoped_classifiers
-    if found_trained_feed_ids or has_scoped:
-        if found_trained_feed_ids:
-            classifier_feeds = list(
-                MClassifierFeed.objects(user_id=user.pk, feed_id__in=found_trained_feed_ids, social_user_id=0)
-            )
-            classifier_authors = list(
-                MClassifierAuthor.objects(user_id=user.pk, feed_id__in=found_trained_feed_ids)
-            )
-            classifier_titles = list(
-                MClassifierTitle.objects(user_id=user.pk, feed_id__in=found_trained_feed_ids)
-            )
-            classifier_tags = list(
-                MClassifierTag.objects(user_id=user.pk, feed_id__in=found_trained_feed_ids)
-            )
-            classifier_texts = list(
-                MClassifierText.objects(user_id=user.pk, feed_id__in=found_trained_feed_ids)
-            )
-            classifier_urls = list(
-                MClassifierUrl.objects(user_id=user.pk, feed_id__in=found_trained_feed_ids)
-            )
-        else:
-            classifier_feeds = []
-            classifier_authors = []
-            classifier_titles = []
-            classifier_tags = []
-            classifier_texts = []
-            classifier_urls = []
-    else:
-        classifier_feeds = []
-        classifier_authors = []
-        classifier_titles = []
-        classifier_tags = []
-        classifier_texts = []
-        classifier_urls = []
-
-    # Load global/folder classifiers for Pro users
-    folder_feed_ids = None
-    if has_scoped:
-        scoped = load_scoped_classifiers(user.pk)
-        classifier_titles.extend(scoped["titles"])
-        classifier_texts.extend(scoped["texts"])
-        classifier_urls.extend(scoped["urls"])
-        classifier_authors.extend(scoped["authors"])
-        classifier_tags.extend(scoped["tags"])
-        flat_folders = resolve_folders(user).flatten_folders()
-        folder_feed_ids = {name: set(fids) for name, fids in flat_folders.items()}
-
-    classifiers = sort_classifiers_by_feed(
-        user=user,
-        feed_ids=found_feed_ids,
-        classifier_feeds=classifier_feeds,
-        classifier_authors=classifier_authors,
-        classifier_titles=classifier_titles,
-        classifier_tags=classifier_tags,
-        classifier_texts=classifier_texts,
-        classifier_urls=classifier_urls,
-        folder_feed_ids=folder_feed_ids,
-    )
+    # Intelligence classifiers for all feeds involved. views.py: the person's own for their sites, and for team sites
+    # the team's, read on the team owner's account (apps/team/accounts.py classifier_contexts), the training their
+    # counts are scored with.
+    contexts = accounts.classifier_contexts(found_trained_feed_ids, found_feed_ids)
+    classifiers = {}
+    for context, context_feed_ids in contexts.groups(found_feed_ids):
+        classifiers.update(context.classifiers_by_feed(context_feed_ids))
     checkpoint3 = time.time()
 
     # Just need to format stories
@@ -3076,22 +2891,18 @@ def load_river_stories__redis(request):
     user_preferences = json.decode(user.profile.preferences)
     youtube_captions_enabled = user_preferences.get("youtube_captions", False)
 
-    user_is_pro = user.profile.is_pro
-
     # AI prompt classifiers (cached in Redis, async classification for uncached)
-    prompt_data = get_prompt_scores_or_queue(
-        user, stories, feed_ids=found_feed_ids, folder_feed_ids=folder_feed_ids
-    )
+    prompt_data = prompt_scores_by_context(contexts, stories, found_feed_ids)
 
-    # Look up actual read status for starred stories from Redis
+    # Look up actual read status for starred stories from Redis. views.py: a team site's read state is the team
+    # owner's (apps/team/accounts.py read_user_id).
     if read_filter == "starred":
         r2 = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
-        read_stories_key = "RS:%s" % user.pk
         story_hash_list = [s["story_hash"] for s in stories]
         if story_hash_list:
             pipeline = r2.pipeline()
             for sh in story_hash_list:
-                pipeline.sismember(read_stories_key, sh)
+                pipeline.sismember("RS:%s" % accounts.read_user_id(sh), sh)
             read_results = pipeline.execute()
             starred_read_hashes = {sh for sh, is_read in zip(story_hash_list, read_results) if is_read}
         else:
@@ -3118,44 +2929,9 @@ def load_river_stories__redis(request):
             story["user_tags"] = starred_stories[story["story_hash"]]["user_tags"]
             story["user_notes"] = starred_stories[story["story_hash"]]["user_notes"]
             story["highlights"] = starred_stories[story["story_hash"]]["highlights"]
-        story["intelligence"] = {
-            "feed": apply_classifier_feeds(classifier_feeds, story["story_feed_id"]),
-            "author": apply_classifier_authors(classifier_authors, story, folder_feed_ids=folder_feed_ids),
-            "author_regex": (
-                apply_classifier_author_regex(classifier_authors, story, folder_feed_ids=folder_feed_ids)
-                if user_is_pro
-                else 0
-            ),
-            "tags": apply_classifier_tags(classifier_tags, story, folder_feed_ids=folder_feed_ids),
-            "title": apply_classifier_titles(classifier_titles, story, folder_feed_ids=folder_feed_ids),
-            "title_regex": (
-                apply_classifier_title_regex(classifier_titles, story, folder_feed_ids=folder_feed_ids)
-                if user_is_pro
-                else 0
-            ),
-            "text": (
-                apply_classifier_texts(classifier_texts, story, folder_feed_ids=folder_feed_ids)
-                if user.profile.premium_available_text_classifiers
-                else 0
-            ),
-            "text_regex": (
-                apply_classifier_text_regex(classifier_texts, story, folder_feed_ids=folder_feed_ids)
-                if user_is_pro and user.profile.premium_available_text_classifiers
-                else 0
-            ),
-            "url": apply_classifier_urls(
-                classifier_urls,
-                story,
-                user_is_premium=user.profile.is_premium,
-                folder_feed_ids=folder_feed_ids,
-            ),
-            "url_regex": (
-                apply_classifier_url_regex(classifier_urls, story, folder_feed_ids=folder_feed_ids)
-                if user_is_pro
-                else 0
-            ),
-            "prompt": prompt_data["scores"].get(story["story_hash"], 0),
-        }
+        story["intelligence"] = contexts.for_feed(story["story_feed_id"]).intelligence(
+            story, prompt_score=prompt_data["scores"].get(story["story_hash"], 0)
+        )
         story["prompt_classifiers"] = prompt_data["details"].get(story["story_hash"], [])
         story["score"] = UserSubscription.score_story(story["intelligence"])
 
@@ -3186,18 +2962,11 @@ def load_river_stories__redis(request):
             if not clustering_reads_disabled:
                 from apps.clustering.models import apply_clustering_to_stories
 
-                classifiers_context = {
-                    "classifier_feeds": classifier_feeds,
-                    "classifier_authors": classifier_authors,
-                    "classifier_titles": classifier_titles,
-                    "classifier_tags": classifier_tags,
-                    "classifier_texts": classifier_texts,
-                    "classifier_urls": classifier_urls,
-                    "folder_feed_ids": folder_feed_ids,
-                    "user_is_pro": user_is_pro,
-                    "unread_feed_story_hashes": unread_feed_story_hashes,
-                    "read_filter": read_filter,
-                }
+                classifiers_context = dict(
+                    (contexts.personal or contexts.team).clustering_context(),
+                    unread_feed_story_hashes=unread_feed_story_hashes,
+                    read_filter=read_filter,
+                )
                 include_expanded = user_preferences.get("cluster_preview_style") == "expanded"
                 cluster_mode = user_preferences.get("cluster_mode", "related")
                 stories = apply_clustering_to_stories(
@@ -3440,7 +3209,11 @@ def complete_river(request):
         infrequent = request.POST.get("infrequent")
     stories_truncated = 0
 
-    usersubs = UserSubscription.subs_for_feeds(user.pk, feed_ids=feed_ids, read_filter=read_filter)
+    # views.py: the same sites the river read, team sites included (apps/team/accounts.py), so its page caches,
+    # which are the person's own, are the ones truncated.
+    usersubs = UserSubscription.subs_for_feeds(
+        user.pk, feed_ids=feed_ids, read_filter=read_filter, accounts=site_accounts(user)
+    )
     feed_ids = [sub.feed_id for sub in usersubs]
     # Apply infrequent filter to match load_river_stories() behavior
     if infrequent:
@@ -3469,6 +3242,8 @@ def unread_story_hashes(request):
     order = request.GET.get("order", "newest")
     read_filter = request.GET.get("read_filter", "unread")
 
+    # views.py: the apps' offline sync, team sites included with the team's read state and the team owner's unread
+    # window (apps/team/accounts.py).
     story_hashes = UserSubscription.story_hashes(
         user.pk,
         feed_ids=feed_ids,
@@ -3477,6 +3252,7 @@ def unread_story_hashes(request):
         include_timestamps=include_timestamps,
         group_by_feed=True,
         cutoff_date=user.profile.unread_cutoff,
+        accounts=site_accounts(user),
     )
 
     logging.user(

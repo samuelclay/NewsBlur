@@ -735,9 +735,9 @@ A team is its owner's account, so a team site is the owner's `UserSubscription`,
 - [x] A feed merge moves the team's site to the surviving feed
 - [x] "Move to team": the folder leaves the mover's blob and becomes a `TeamFolder` with the same sites. When a manager who is not the owner moves a site the owner does not follow, the manager's subscription, read state and training become the team's. When the owner already follows it, the owner's stay
 - [x] The feed list gives a teammate the owner's rows for the team sites they can see, with one extra query, and hides their own copy of such a site while it is a team site
-- [ ] The river, unread story hashes (the apps' offline sync), a single feed, folder RSS and the read and saved story views read each site with the account that serves it, so a list mixing private and team sites is ordered, paged and filtered correctly
-- [ ] A request with no team sites runs exactly the commands it runs today
-- [ ] Team sites always use the owner's unread window, so one teammate's settings cannot shorten what another sees
+- [x] The river, unread story hashes (the apps' offline sync), a single feed, folder RSS and the read and saved story views read each site with the account that serves it, so a list mixing private and team sites is ordered, paged and filtered correctly
+- [x] A request with no team sites runs exactly the commands it runs today
+- [x] Team sites always use the owner's unread window, so one teammate's settings cannot shorten what another sees
 - [ ] Every way of marking read or unread acts on the account that serves the site: single stories, batches of hashes, a feed to a date, everything, reading through a blurblog, IFTTT, the API and the archive extension
 - [ ] A change to a team site is published to every teammate who can see it, so stories and counts update in every open client
 - [ ] Each read records who made it (a Redis hash per story, kept 30 days) and when the site was last read by whom. Story payloads carry it as `team_reads`. No new endpoint
@@ -750,7 +750,7 @@ A team is its owner's account, so a team site is the owner's `UserSubscription`,
 
 - [ ] Training on a team site is saved on the owner's account whoever trains, and every teammate's stories and counts are scored with it. Two teammates training at once both keep their rules
 - [ ] Training scoped to a team folder is saved under the owner's path for that folder, whatever title the trainer sees on the team's top level folder
-- [ ] Nobody's global training applies to team sites: they are scored by their site training and their team folder training only
+- [x] Nobody's global training applies to team sites: they are scored by their site training and their team folder training only
 - [ ] A team site's name, mute, auto mark read setting and custom icon are the owner's row's, changed by any teammate who can see the site
 - [ ] A story saved on a team site is saved for the team, with who saved it. A teammate's Saved Stories shows their own saves and the team's on sites they can see. Only saves made after a site joined the team are the team's
 - [ ] A team site's notification setting is one for the team, and is delivered to every teammate who can see the site through their own devices and email
@@ -993,7 +993,7 @@ Core:
   - [x] c. Team sites on the owner's account: adding and removing sites, team folder editing, guards on the personal folder endpoints, merged folders in edit responses, the guards on the owner's account, feed merges
   - [x] d. "Move to team"
   - [x] e. Site accounts, the feed list and counts
-  - [ ] f. Reading team sites: the river, unread hashes, a single feed, folder RSS, scoring with team training
+  - [x] f. Reading team sites: the river, unread hashes, a single feed, folder RSS, scoring with team training
   - [ ] g. Marking read and unread, who read it, live updates to teammates, bulk reads with undo
   - [ ] h. The other reading surfaces: briefing, Listen, search, IFTTT, archive assistant, blurblogs, clustering, trending
   - [ ] i. Team wide training, mute, names, auto mark read and icons

@@ -1177,8 +1177,9 @@ class MClassifierPrompt(mongo.Document):
         )
 
     @classmethod
-    def get_prompts_by_feed(cls, user_id, feed_ids, folder_feed_ids=None):
-        """Map each feed to the user's prompt classifiers that apply to it.
+    def get_prompts_by_feed(cls, user_id, feed_ids, folder_feed_ids=None, include_global=True):
+        """Map each feed to the user's prompt classifiers that apply to it. Without include_global, the user's global
+        prompts apply to none, as for a team's sites, which no global training scores (ClassifierContext).
 
         models.py: One query fetches the prompts scoped to these feeds plus every feed_id=0
         prompt, then applies_to_feed() decides which ones cover each feed. Folder prompts
@@ -1201,6 +1202,8 @@ class MClassifierPrompt(mongo.Document):
         if not feed_ids:
             return {}
         prompts = list(cls.objects.filter(user_id=user_id, feed_id__in=feed_ids + [0]))
+        if not include_global:
+            prompts = [prompt for prompt in prompts if prompt.feed_id or prompt.folder_id]
         if not prompts:
             return {}
 
@@ -1430,7 +1433,11 @@ def get_classifiers_for_user(
     classifier_texts=None,
     classifier_urls=None,
     folder_feed_ids=None,
+    sent_folder_paths=None,
 ):
+    """The classifiers payload a story view sends for a site. sent_folder_paths, for a team site read through the team
+    owner's account (ClassifierContext), are the only folders the payload may name: folder training and folder
+    prompts on any other folder and every global one are left out."""
     params = dict(user_id=user.pk)
     if isinstance(feed_id, list):
         params["feed_id__in"] = feed_id
@@ -1477,6 +1484,18 @@ def get_classifiers_for_user(
         classifier_urls = [
             c for c in classifier_urls if classifier_matches_story_feed(c, active_feed_id, folder_feed_ids)
         ]
+
+    if sent_folder_paths is not None:
+
+        def sent(classifier):
+            scope = getattr(classifier, "scope", "feed")
+            return scope == "feed" or (scope == "folder" and classifier.folder_name in sent_folder_paths)
+
+        classifier_authors = [c for c in classifier_authors if sent(c)]
+        classifier_titles = [c for c in classifier_titles if sent(c)]
+        classifier_tags = [c for c in classifier_tags if sent(c)]
+        classifier_texts = [c for c in classifier_texts if sent(c)]
+        classifier_urls = [c for c in classifier_urls if sent(c)]
 
     feeds = []
     for f in classifier_feeds:
@@ -1565,6 +1584,8 @@ def get_classifiers_for_user(
     else:
         prompts = MClassifierPrompt.objects.filter(user_id=user.pk)
     for p in prompts:
+        if sent_folder_paths is not None and not p.feed_id and p.folder_id not in sent_folder_paths:
+            continue
         score = 1 if p.classifier_type == "focus" else -1
         # Derive scope from the prompt's feed_id/folder_id: a non-zero feed_id is
         # feed-scoped (the default, no entry needed), feed_id=0 with a folder_id
@@ -1619,6 +1640,7 @@ def sort_classifiers_by_feed(
     classifier_texts=None,
     classifier_urls=None,
     folder_feed_ids=None,
+    sent_folder_paths=None,
 ):
     def sort_by_feed(classifiers):
         """Sort classifiers by feed_id, distributing global/folder classifiers to all relevant feeds."""
@@ -1660,6 +1682,177 @@ def sort_classifiers_by_feed(
                 classifier_tags=classifier_tags[feed_id],
                 classifier_texts=classifier_texts[feed_id],
                 classifier_urls=classifier_urls[feed_id],
+                sent_folder_paths=sent_folder_paths,
             )
 
     return classifiers
+
+
+class ClassifierContext:
+    """The training one account scores a view's stories with, read the way the story views (apps/reader/views.py)
+    read it: the classifiers of the trained sites among them, by feed_id__in, or by feed_id for a single site's
+    view, then, with folder or global training (Premium Archive), every scoped classifier of the account and its
+    {folder path: set(feed ids)} map, its team's folders included (apps/reader/folders.py resolve_folders).
+
+    With team_folder_paths it is the training of a team's sites (apps/team/accounts.py classifier_contexts): user is
+    the team's owner, whose account holds those sites, and only the training the team shares scores, the owner's
+    training on each site and on the team folders that hold it, under the owner's path for each folder, never global
+    training and never the owner's own folders. The owner's counts of those sites are scored the same way
+    (apps/reader/models.py UserSubscription.calculate_feed_scores). team_folder_paths are the team folders the reader
+    sees, by their titles below the team's top level folder, and the training sent to them names no other folder.
+    """
+
+    def __init__(
+        self, user, trained_feed_ids=None, feed_id=None, resolved_folders=None, team_folder_paths=None
+    ):
+        # models.py: apps.reader.folders imports apps.reader.models, which imports this module.
+        from apps.reader.folders import resolve_folders
+
+        self.user = user
+        self.team = team_folder_paths is not None
+        if feed_id:
+            lookup = {"feed_id": feed_id}
+        elif trained_feed_ids:
+            lookup = {"feed_id__in": trained_feed_ids}
+        else:
+            lookup = None
+        if lookup:
+            self.feeds = list(MClassifierFeed.objects(user_id=user.pk, social_user_id=0, **lookup))
+            self.authors = list(MClassifierAuthor.objects(user_id=user.pk, **lookup))
+            self.titles = list(MClassifierTitle.objects(user_id=user.pk, **lookup))
+            self.tags = list(MClassifierTag.objects(user_id=user.pk, **lookup))
+            self.texts = list(MClassifierText.objects(user_id=user.pk, **lookup))
+            self.urls = list(MClassifierUrl.objects(user_id=user.pk, **lookup))
+        else:
+            self.feeds, self.authors, self.titles, self.tags, self.texts, self.urls = [], [], [], [], [], []
+
+        self.resolved_folders = resolved_folders
+        self.folder_feed_ids = None
+        self.sent_folder_paths = None
+        profile = user.profile
+        has_scoped = profile.is_archive and profile.has_scoped_classifiers
+        if has_scoped:
+            scoped = load_scoped_classifiers(user.pk)
+        if self.team:
+            # models.py: the team's folders are read whatever the owner trains, since its folder prompts score by
+            # the same map (MClassifierPrompt.get_prompts_by_feed).
+            if self.resolved_folders is None:
+                self.resolved_folders = resolve_folders(user)
+            flat_folders = self.resolved_folders.team_flatten_folders()
+            root = self.resolved_folders.team.root_title if self.resolved_folders.team else None
+            self.sent_folder_paths = (
+                {" - ".join([root] + list(path)) for path in team_folder_paths} if root else set()
+            )
+            if has_scoped:
+                scoped = {
+                    kind: [
+                        classifier
+                        for classifier in classifiers
+                        if getattr(classifier, "scope", "feed") == "folder"
+                        and classifier.folder_name in flat_folders
+                    ]
+                    for kind, classifiers in scoped.items()
+                }
+        elif has_scoped:
+            if self.resolved_folders is None:
+                self.resolved_folders = resolve_folders(user)
+            flat_folders = self.resolved_folders.flatten_folders()
+        if has_scoped:
+            self.titles.extend(scoped["titles"])
+            self.texts.extend(scoped["texts"])
+            self.urls.extend(scoped["urls"])
+            self.authors.extend(scoped["authors"])
+            self.tags.extend(scoped["tags"])
+        if has_scoped or self.team:
+            self.folder_feed_ids = {name: set(feed_ids) for name, feed_ids in flat_folders.items()}
+
+    def intelligence(self, story, prompt_score=None, feed=None):
+        """A story's classifier scores, with the account's plan deciding which kinds apply, as the story views score
+        them. feed is the site the view is of, when it is one site's, and the story's own otherwise. The AI prompt's
+        score is added when given."""
+        profile = self.user.profile
+        user_is_pro = profile.is_pro
+        folder_feed_ids = self.folder_feed_ids
+        intelligence = {
+            "feed": apply_classifier_feeds(self.feeds, feed or story["story_feed_id"]),
+            "author": apply_classifier_authors(self.authors, story, folder_feed_ids=folder_feed_ids),
+            "author_regex": (
+                apply_classifier_author_regex(self.authors, story, folder_feed_ids=folder_feed_ids)
+                if user_is_pro
+                else 0
+            ),
+            "tags": apply_classifier_tags(self.tags, story, folder_feed_ids=folder_feed_ids),
+            "title": apply_classifier_titles(self.titles, story, folder_feed_ids=folder_feed_ids),
+            "title_regex": (
+                apply_classifier_title_regex(self.titles, story, folder_feed_ids=folder_feed_ids)
+                if user_is_pro
+                else 0
+            ),
+            "text": (
+                apply_classifier_texts(self.texts, story, folder_feed_ids=folder_feed_ids)
+                if profile.premium_available_text_classifiers
+                else 0
+            ),
+            "text_regex": (
+                apply_classifier_text_regex(self.texts, story, folder_feed_ids=folder_feed_ids)
+                if user_is_pro and profile.premium_available_text_classifiers
+                else 0
+            ),
+            "url": apply_classifier_urls(
+                self.urls,
+                story,
+                user_is_premium=profile.is_premium,
+                folder_feed_ids=folder_feed_ids,
+            ),
+            "url_regex": (
+                apply_classifier_url_regex(self.urls, story, folder_feed_ids=folder_feed_ids)
+                if user_is_pro
+                else 0
+            ),
+        }
+        if prompt_score is not None:
+            intelligence["prompt"] = prompt_score
+        return intelligence
+
+    def classifiers_for_feed(self, feed_id):
+        """The classifiers payload of a single site's view."""
+        return get_classifiers_for_user(
+            self.user,
+            feed_id=feed_id,
+            classifier_feeds=self.feeds,
+            classifier_authors=self.authors,
+            classifier_titles=self.titles,
+            classifier_tags=self.tags,
+            classifier_texts=self.texts,
+            classifier_urls=self.urls,
+            folder_feed_ids=self.folder_feed_ids,
+            sent_folder_paths=self.sent_folder_paths,
+        )
+
+    def classifiers_by_feed(self, feed_ids):
+        """{feed_id: classifiers payload} for a river's sites."""
+        return sort_classifiers_by_feed(
+            user=self.user,
+            feed_ids=feed_ids,
+            classifier_feeds=self.feeds,
+            classifier_authors=self.authors,
+            classifier_titles=self.titles,
+            classifier_tags=self.tags,
+            classifier_texts=self.texts,
+            classifier_urls=self.urls,
+            folder_feed_ids=self.folder_feed_ids,
+            sent_folder_paths=self.sent_folder_paths,
+        )
+
+    def clustering_context(self):
+        """The classifier lists apps/clustering/models.py apply_clustering_to_stories scores cluster members with."""
+        return {
+            "classifier_feeds": self.feeds,
+            "classifier_authors": self.authors,
+            "classifier_titles": self.titles,
+            "classifier_tags": self.tags,
+            "classifier_texts": self.texts,
+            "classifier_urls": self.urls,
+            "folder_feed_ids": self.folder_feed_ids,
+            "user_is_pro": self.user.profile.is_pro,
+        }

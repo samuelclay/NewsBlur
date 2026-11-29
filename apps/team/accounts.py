@@ -81,6 +81,9 @@ class SiteAccounts:
     team_feed_ids = frozenset()
     # accounts.py: those whose read state the person shares with the team, the sites they see in a shared folder.
     shared_feed_ids = frozenset()
+    # accounts.py: whether any site the person reads is served by another account, the team owner's. Code that
+    # reads stories runs as it always has while this is false (apps/reader/models.py UserSubscription.subs_for_feeds).
+    through_owner = False
 
     def __init__(self, user):
         self.user = user
@@ -105,15 +108,37 @@ class SiteAccounts:
         except UserSubscription.DoesNotExist:
             return None
 
-    def subscriptions(self, *filters, feed_ids=None, select_feed=False, **lookups):
+    def subscriptions(self, *filters, feed_ids=None, select_feed=False, only=None, **lookups):
         """The subscriptions that hold the person's sites, as a list: filtered by Q objects and field lookups as
-        UserSubscription.objects.filter filters, to feed_ids when any are given, and with each site's Feed read
-        alongside when select_feed. One query."""
-        return list(self._own_rows(filters, feed_ids, select_feed, lookups))
+        UserSubscription.objects.filter filters, to feed_ids when any are given, with each site's Feed read
+        alongside when select_feed, and reading only these fields when only names them. One query."""
+        return list(self._own_rows(filters, feed_ids, select_feed, lookups, only))
 
     def subscribed_feed_ids(self, *filters, **lookups):
         """The feed ids of subscriptions(*filters, **lookups), without reading the rows. One query."""
         return list(self._own_rows(filters, None, False, lookups).values_list("feed_id", flat=True))
+
+    def classifier_contexts(self, trained_feed_ids, feed_ids, feed_id=None, resolved_folders=None):
+        """The training each story of these sites is scored with (ClassifierContexts). trained_feed_ids are those
+        whose subscription is trained, feed_id the one site of a single site's view when its subscription is, and
+        resolved_folders the person's folders (apps/reader/folders.py resolve_folders) when the view has them. For
+        the person's own sites, exactly what the story views read for them: their classifiers, and with folder or
+        global training every scoped classifier of theirs and their folders."""
+        from apps.analyzer.models import ClassifierContext
+
+        personal = ClassifierContext(
+            self.user, trained_feed_ids=trained_feed_ids, feed_id=feed_id, resolved_folders=resolved_folders
+        )
+        return ClassifierContexts(personal)
+
+    def _own_rows(self, filters, feed_ids, select_feed, lookups, only=None):
+        rows = UserSubscription.objects.select_related("feed") if select_feed else UserSubscription.objects
+        rows = rows.filter(*filters, user=self.user, **lookups)
+        if feed_ids:
+            rows = rows.filter(feed__in=feed_ids)
+        if only:
+            rows = rows.only(*only)
+        return rows
 
     def site_count(self):
         """How many sites the person follows, muted ones included. One query."""
@@ -132,13 +157,6 @@ class SiteAccounts:
     def state_channels(self, feed_ids):
         """The usernames whose open clients must hear that a mute, a title or training on these sites changed."""
         return [self.user.username]
-
-    def _own_rows(self, filters, feed_ids, select_feed, lookups):
-        rows = UserSubscription.objects.select_related("feed") if select_feed else UserSubscription.objects
-        rows = rows.filter(*filters, user=self.user, **lookups)
-        if feed_ids:
-            rows = rows.filter(feed__in=feed_ids)
-        return rows
 
 
 class TeamAccounts(SiteAccounts):
@@ -162,6 +180,10 @@ class TeamAccounts(SiteAccounts):
         self.shared_feed_ids = frozenset(
             feed_id for feed_id, mode in data["site_modes"].items() if mode == TeamFolder.MODE_SHARED
         )
+        self.through_owner = not self.is_owner and bool(self.team_feed_ids)
+        # accounts.py: the team folders the person sees, each by its titles below the team's top level folder,
+        # which is [] (apps/team/folders.py overlay_data).
+        self.team_folder_paths = [entry["path"] for entry in data["folders"]]
 
     def read_user_id(self, feed_id):
         if self.is_owner or feed_id_of(feed_id) in self.shared_feed_ids:
@@ -184,13 +206,15 @@ class TeamAccounts(SiteAccounts):
         )
         return rows[0] if rows else None
 
-    def subscriptions(self, *filters, feed_ids=None, select_feed=False, **lookups):
-        own = super().subscriptions(*filters, feed_ids=feed_ids, select_feed=select_feed, **lookups)
+    def subscriptions(self, *filters, feed_ids=None, select_feed=False, only=None, **lookups):
+        own = super().subscriptions(
+            *filters, feed_ids=feed_ids, select_feed=select_feed, only=only, **lookups
+        )
         for row in own:
             row.user = self.user
         if self.is_owner:
             return own
-        owners = self._owner_rows(filters, feed_ids, select_feed, lookups)
+        owners = self._owner_rows(filters, feed_ids, select_feed, lookups, only)
         return [row for row in own if row.feed_id not in self.team_feed_ids] + (
             self._through_owner(owners) if owners is not None else []
         )
@@ -209,6 +233,43 @@ class TeamAccounts(SiteAccounts):
         if self.is_owner:
             return super().site_count()
         return len(self.subscribed_feed_ids())
+
+    def classifier_contexts(self, trained_feed_ids, feed_ids, feed_id=None, resolved_folders=None):
+        """The person's own training for their own sites, as SiteAccounts reads it, and for the team sites among
+        feed_ids the team's: the training on the owner's account that the owner's counts of those sites are scored
+        with, read once for all of them. Each is read only when a site of its kind is among feed_ids."""
+        from apps.analyzer.models import ClassifierContext
+
+        team_sites = {feed_id_of(site) for site in feed_ids} & self.team_feed_ids
+        on_team = [site for site in trained_feed_ids if feed_id_of(site) in self.team_feed_ids]
+        own = [site for site in trained_feed_ids if feed_id_of(site) not in self.team_feed_ids]
+        # accounts.py: feed_id comes only with a single site's view, whose one site is feed_ids, as the view names it
+        # (a site merged into another keeps its old id there).
+        single_on_team = feed_id is not None and bool(team_sites)
+        personal = None
+        if not feed_ids or len(team_sites) < len({feed_id_of(site) for site in feed_ids}):
+            personal = ClassifierContext(
+                self.user,
+                trained_feed_ids=own,
+                feed_id=None if single_on_team else feed_id,
+                resolved_folders=resolved_folders,
+            )
+        team = None
+        if team_sites:
+            if self.is_owner:
+                owner = self.user
+                # accounts.py: the owner's folders hold the team's, so the ones already read serve both.
+                owner_folders = (personal and personal.resolved_folders) or resolved_folders
+            else:
+                owner, owner_folders = self.owner, None
+            team = ClassifierContext(
+                owner,
+                trained_feed_ids=on_team,
+                feed_id=feed_id if single_on_team else None,
+                resolved_folders=owner_folders,
+                team_folder_paths=self.team_folder_paths,
+            )
+        return ClassifierContexts(personal, team, self.team_feed_ids)
 
     def split(self, items, by="read"):
         account_of = self.read_user_id if by == "read" else self.state_user_id
@@ -241,7 +302,7 @@ class TeamAccounts(SiteAccounts):
             )
         return sorted(usernames)
 
-    def _owner_rows(self, filters, feed_ids, select_feed, lookups):
+    def _owner_rows(self, filters, feed_ids, select_feed, lookups, only=None):
         """The query for the owner's subscriptions to the team sites among feed_ids, or to every team site when none
         are given, or None when there is nothing of the owner's to read."""
         if feed_ids:
@@ -256,7 +317,8 @@ class TeamAccounts(SiteAccounts):
         else:
             return None
         rows = UserSubscription.objects.select_related("feed") if select_feed else UserSubscription.objects
-        return rows.filter(*filters, user_id=self.owner_id, feed_id__in=sites, **lookups)
+        rows = rows.filter(*filters, user_id=self.owner_id, feed_id__in=sites, **lookups)
+        return rows.only(*only) if only else rows
 
     def _through_owner(self, rows):
         """The owner's subscriptions among rows to the sites this person sees in team folders, each read as the
@@ -267,3 +329,34 @@ class TeamAccounts(SiteAccounts):
                 row.user = self.owner
                 through_owner.append(row)
         return through_owner
+
+
+class ClassifierContexts:
+    """The training each story of a view is scored with (apps/analyzer/models.py ClassifierContext): the person's own
+    for their own sites, and for team sites the team's, read on the owner's account. personal or team is None when
+    no site of its kind is in the view."""
+
+    def __init__(self, personal, team=None, team_feed_ids=frozenset()):
+        self.personal = personal
+        self.team = team
+        self.team_feed_ids = team_feed_ids
+
+    def for_feed(self, feed_id):
+        if self.team and feed_id_of(feed_id) in self.team_feed_ids:
+            return self.team
+        return self.personal
+
+    def groups(self, feed_ids):
+        """[(context, [feed ids it scores])] for these feed ids, each list in the order given. The person's own
+        context comes first, and is listed with no sites when the view has none of theirs, as the views have always
+        asked it for its classifiers."""
+        groups = []
+        if self.personal:
+            groups.append(
+                (self.personal, [feed_id for feed_id in feed_ids if self.for_feed(feed_id) is self.personal])
+            )
+        if self.team:
+            groups.append(
+                (self.team, [feed_id for feed_id in feed_ids if self.for_feed(feed_id) is self.team])
+            )
+        return groups

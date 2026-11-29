@@ -86,6 +86,61 @@ def unread_cutoff_default():
     return datetime.datetime.utcnow() - datetime.timedelta(days=settings.DAYS_OF_UNREAD)
 
 
+# models.py: the fields UserSubscription.subs_for_feeds reads, all that reading a site's stories needs.
+SUBS_FOR_FEEDS_FIELDS = (
+    "user",
+    "feed",
+    "mark_read_date",
+    "is_trained",
+    "needs_unread_recalc",
+    "auto_mark_read_days",
+    "unread_count_neutral",
+    "unread_count_positive",
+)
+# models.py: where a User instance keeps its UnreadWindow for the rest of its request (UnreadWindow.of).
+UNREAD_WINDOW_MEMO = "_unread_window"
+
+
+class UnreadWindow:
+    """How far back one account's unread stories reach on its subscriptions: its unread window (Profile.unread_cutoff),
+    and for Premium Archive its folder auto mark read settings and folders, read once (apps/reader/folders.py
+    RecountFolders). A team site always reads with the team owner's window, whoever reads it, so a teammate's settings
+    never trim what the team's unread cache holds."""
+
+    @classmethod
+    def of(cls, user):
+        """The window of an account whose subscriptions a request reads through, a team owner's, kept by that User
+        instance for the rest of the request (apps/team/folders.py seat_of hands out one owner User a request), so
+        however many times the request reads the owner's sites their settings and folders are read once."""
+        window = getattr(user, UNREAD_WINDOW_MEMO, None)
+        if window is None:
+            window = cls(user)
+            setattr(user, UNREAD_WINDOW_MEMO, window)
+        return window
+
+    def __init__(self, user):
+        self.profile = user.profile
+        self.cutoff_date = self.profile.unread_cutoff
+        self.is_archive = self.profile.is_archive
+        self.folder_settings = None
+        self.feed_folder_mapping = None
+        if self.is_archive:
+            folders = folder_trees.RecountFolders(user)
+            self.folder_settings = folders.settings()
+            self.feed_folder_mapping = folders.resolved(self.folder_settings).feed_folder_mapping()
+
+    def read_date(self, usersub):
+        """The Unix time a subscription's unread stories start at."""
+        effective_cutoff = self.cutoff_date
+        if self.is_archive:
+            auto_mark_read_cutoff = usersub.get_auto_mark_read_cutoff(
+                self.folder_settings, self.feed_folder_mapping, user_profile=self.profile
+            )
+            if auto_mark_read_cutoff:
+                effective_cutoff = max(auto_mark_read_cutoff, self.cutoff_date)
+        return int(max(usersub.mark_read_date, effective_cutoff).strftime("%s"))
+
+
 class UserSubscription(models.Model):
     """
     A feed which a user has subscribed to. Carries all of the cached information
@@ -171,7 +226,20 @@ class UserSubscription(models.Model):
                         self.delete()
 
     @classmethod
-    def subs_for_feeds(cls, user_id, feed_ids=None, read_filter="unread"):
+    def subs_for_feeds(cls, user_id, feed_ids=None, read_filter="unread", accounts=None):
+        """The active subscriptions to these sites, or to all of the account's sites, that may hold unread stories
+        when read_filter is "unread". accounts is the request's apps/team/accounts.py SiteAccounts: for a teammate,
+        the team sites among them are the team owner's subscriptions, carrying the owner's User, as a list. Anyone
+        else gets the one query this has always made."""
+        if accounts is not None and accounts.through_owner:
+            filters = (
+                [Q(unread_count_neutral__gt=0) | Q(unread_count_positive__gt=0)]
+                if read_filter == "unread"
+                else []
+            )
+            return accounts.subscriptions(
+                *filters, feed_ids=feed_ids, only=SUBS_FOR_FEEDS_FIELDS, active=True
+            )
         usersubs = cls.objects
         if read_filter == "unread":
             usersubs = usersubs.filter(Q(unread_count_neutral__gt=0) | Q(unread_count_positive__gt=0))
@@ -219,7 +287,14 @@ class UserSubscription(models.Model):
         limit=500,
         metrics_source="other",
         recount_folders=None,
+        accounts=None,
     ):
+        """The story hashes of these subscriptions, read for user_id. Each subscription's read state (RS, zU, uU) is
+        that of the account the subscription belongs to: for a teammate, the team owner's on a team site
+        (apps/team/accounts.py, which accounts is the request's SiteAccounts for, to find the subscriptions when
+        usersubs aren't given). Such a subscription reads with its own account's unread window and folder auto mark
+        read settings whatever cutoff_date says, and a date filter trims a copy of its unread cache, never the cache
+        itself, which everyone reading the site shares. Temporary keys are user_id's."""
         metrics_source = normalize_reader_metrics_source(metrics_source)
         metrics_read_filter = normalize_reader_metrics_read_filter(read_filter)
         story_hashes_start = time.time()
@@ -233,9 +308,13 @@ class UserSubscription(models.Model):
             return story_hashes
 
         if not usersubs:
-            usersubs = cls.subs_for_feeds(user_id, feed_ids=feed_ids, read_filter=read_filter)
+            usersubs = cls.subs_for_feeds(
+                user_id, feed_ids=feed_ids, read_filter=read_filter, accounts=accounts
+            )
             if not usersubs:
-                usersubs = cls.subs_for_feeds(user_id, feed_ids=feed_ids, read_filter="all")
+                usersubs = cls.subs_for_feeds(
+                    user_id, feed_ids=feed_ids, read_filter="all", accounts=accounts
+                )
             feed_ids = [sub.feed_id for sub in usersubs]
             if not feed_ids:
                 return story_hashes
@@ -267,10 +346,15 @@ class UserSubscription(models.Model):
         manual_unread_feed_oldest_date = dict()
         oldest_manual_unread = None
 
+        # models.py: the account whose read state each site is read with, and whether that account is Premium
+        # Archive. Only another account's subscription, a team owner's, makes these differ from user_id's.
+        read_user_ids = {us.feed_id: us.user_id for us in usersubs}
+        archive_feeds = set()
+
         # Pre-fetch folder settings and feed-to-folder mapping for auto_mark_read calculation
         folder_settings = None
         feed_folder_mapping = None
-        if is_archive and usersubs:
+        if is_archive and any(us.user_id == user_id for us in usersubs):
             # A recount hands in the folder settings and folders it has read already (apps/reader/folders.py
             # RecountFolders).
             folders = recount_folders or folder_trees.RecountFolders(user)
@@ -280,20 +364,29 @@ class UserSubscription(models.Model):
 
         # usersub_count = len(usersubs)
         for us in usersubs:
-            # Calculate effective cutoff for this feed based on auto_mark_read settings
-            effective_cutoff = cutoff_date
-            if is_archive:
-                auto_mark_read_cutoff = us.get_auto_mark_read_cutoff(
-                    folder_settings, feed_folder_mapping, user_profile=user.profile
-                )
-                if auto_mark_read_cutoff:
-                    effective_cutoff = max(auto_mark_read_cutoff, cutoff_date)
-            read_dates[us.feed_id] = int(max(us.mark_read_date, effective_cutoff).strftime("%s"))
+            read_user_id = us.user_id
+            if read_user_id != user_id:
+                # models.py: a team owner's subscription, read with the owner's window, settings and folders.
+                window = UnreadWindow.of(us.user)
+                read_dates[us.feed_id] = window.read_date(us)
+                if window.is_archive:
+                    archive_feeds.add(us.feed_id)
+            else:
+                # Calculate effective cutoff for this feed based on auto_mark_read settings
+                effective_cutoff = cutoff_date
+                if is_archive:
+                    archive_feeds.add(us.feed_id)
+                    auto_mark_read_cutoff = us.get_auto_mark_read_cutoff(
+                        folder_settings, feed_folder_mapping, user_profile=user.profile
+                    )
+                    if auto_mark_read_cutoff:
+                        effective_cutoff = max(auto_mark_read_cutoff, cutoff_date)
+                read_dates[us.feed_id] = int(max(us.mark_read_date, effective_cutoff).strftime("%s"))
             if read_filter == "unread":
                 needs_unread_recalc[us.feed_id] = us.needs_unread_recalc  # or usersub_count == 1
-                user_manual_unread_stories_feed_key = f"uU:{user_id}:{us.feed_id}"
+                user_manual_unread_stories_feed_key = f"uU:{read_user_id}:{us.feed_id}"
                 manual_unread_pipeline.exists(user_manual_unread_stories_feed_key)
-                user_unread_ranked_stories_key = f"zU:{user_id}:{us.feed_id}"
+                user_unread_ranked_stories_key = f"zU:{read_user_id}:{us.feed_id}"
                 manual_unread_pipeline.exists(user_unread_ranked_stories_key)
         if read_filter == "unread":
             results = manual_unread_pipeline.execute()
@@ -301,7 +394,7 @@ class UserSubscription(models.Model):
                 cache_exists = bool(results[i * 2 + 1])
                 cache_dirty = bool(us.needs_unread_recalc)
                 if results[i * 2]:  # user_manual_unread_stories_feed_key
-                    user_manual_unread_stories_feed_key = f"uU:{user_id}:{us.feed_id}"
+                    user_manual_unread_stories_feed_key = f"uU:{us.user_id}:{us.feed_id}"
                     oldest_manual_unread = r.zrevrange(
                         user_manual_unread_stories_feed_key, -1, -1, withscores=True
                     )
@@ -321,12 +414,13 @@ class UserSubscription(models.Model):
         for feed_id_group in chunks(feed_ids, 50):
             pipeline = r.pipeline()
             for feed_id in feed_id_group:
+                read_user_id = read_user_ids.get(feed_id, user_id)
                 stories_key = "F:%s" % feed_id
                 sorted_stories_key = "zF:%s" % feed_id
-                read_stories_key = "RS:%s:%s" % (user_id, feed_id)
-                unread_stories_key = "U:%s:%s" % (user_id, feed_id)
-                unread_ranked_stories_key = "zU:%s:%s" % (user_id, feed_id)
-                user_manual_unread_stories_feed_key = f"uU:{user_id}:{feed_id}"
+                read_stories_key = "RS:%s:%s" % (read_user_id, feed_id)
+                unread_stories_key = "U:%s:%s" % (read_user_id, feed_id)
+                unread_ranked_stories_key = "zU:%s:%s" % (read_user_id, feed_id)
+                user_manual_unread_stories_feed_key = f"uU:{read_user_id}:{feed_id}"
 
                 max_score = current_time
                 if read_filter == "unread":
@@ -365,8 +459,9 @@ class UserSubscription(models.Model):
                 if date_filter_start or date_filter_end:
                     logging.debug(f"Applying date filter: {date_filter_start} - {date_filter_end}")
                     # Create temp key for date filtering when using persistent sorted_stories_key
-                    # to avoid corrupting the shared feed data for all users
-                    if read_filter != "unread":
+                    # to avoid corrupting the shared feed data for all users. models.py: the unread cache of
+                    # another account's site is shared by everyone who reads it, so it is copied too.
+                    if read_filter != "unread" or read_user_id != user_id:
                         temp_ranked_stories_key = f"zT:{user_id}:{feed_id}"
                         pipeline.zunionstore(temp_ranked_stories_key, [ranked_stories_key])
                         pipeline.expire(temp_ranked_stories_key, 1 * 60 * 60)  # 1 hour
@@ -387,16 +482,22 @@ class UserSubscription(models.Model):
                     if order != "oldest":
                         min_score, max_score = max_score, min_score
 
-                # If archive premium user has manually marked an older story as unread
-                if is_archive and feed_id in manual_unread_feed_oldest_date and read_filter == "unread":
+                # If archive premium user has manually marked an older story as unread. models.py: the stories are
+                # read from ranked_stories_key, the unread cache itself or the date filter's copy of another
+                # account's, so the manual unreads join that.
+                if (
+                    feed_id in archive_feeds
+                    and feed_id in manual_unread_feed_oldest_date
+                    and read_filter == "unread"
+                ):
                     if order == "oldest":
                         min_score = manual_unread_feed_oldest_date[feed_id]
                     else:
                         max_score = manual_unread_feed_oldest_date[feed_id]
 
                     pipeline.zunionstore(
-                        unread_ranked_stories_key,
-                        [unread_ranked_stories_key, user_manual_unread_stories_feed_key],
+                        ranked_stories_key,
+                        [ranked_stories_key, user_manual_unread_stories_feed_key],
                         aggregate="MAX",
                     )
 
@@ -510,11 +611,26 @@ class UserSubscription(models.Model):
         date_filter_start=None,
         date_filter_end=None,
         metrics_source="other",
+        accounts=None,
     ):
+        """A page of this subscription's stories. accounts is the request's apps/team/accounts.py SiteAccounts, whose
+        person may be reading another account's subscription, a team owner's: the site's unread cache stays that
+        account's, and the page cache is the reader's own, so two teammates paging one site never share one.
+        """
         metrics_source = normalize_reader_metrics_source(metrics_source)
         r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        reader_id = accounts.user_id if accounts is not None else self.user_id
         unread_ranked_stories_key = "zU:%s:%s" % (self.user_id, self.feed_id)
-        unread_page_cache_key = "zUP:%s:%s" % (self.user_id, self.feed_id)
+        unread_page_cache_key = "zUP:%s:%s" % (reader_id, self.feed_id)
+
+        def story_hashes_of_site(**kwargs):
+            if reader_id == self.user_id:
+                return UserSubscription.story_hashes(self.user.pk, feed_ids=[self.feed.pk], **kwargs)
+            # models.py: read for the reader, through whom story_hashes finds this account's subscription and reads
+            # it with this account's window.
+            return UserSubscription.story_hashes(
+                reader_id, feed_ids=[self.feed.pk], accounts=accounts, **kwargs
+            )
 
         def story_hash_cache_member(story_hash):
             if isinstance(story_hash, bytes):
@@ -584,9 +700,7 @@ class UserSubscription(models.Model):
                             withscores=True,
                         )
                     else:
-                        candidate_rows = UserSubscription.story_hashes(
-                            self.user.pk,
-                            feed_ids=[self.feed.pk],
+                        candidate_rows = story_hashes_of_site(
                             order=order,
                             read_filter=read_filter,
                             offset=0,
@@ -638,9 +752,7 @@ class UserSubscription(models.Model):
                 cache_hashes, cache_scores = split_story_hash_scores(cache_rows)
                 cache_story_hash_scores(cache_hashes, cache_scores)
         else:
-            story_hash_rows = UserSubscription.story_hashes(
-                self.user.pk,
-                feed_ids=[self.feed.pk],
+            story_hash_rows = story_hashes_of_site(
                 order=order,
                 read_filter=read_filter,
                 offset=offset,
@@ -684,12 +796,18 @@ class UserSubscription(models.Model):
         return ranked_stories_key, unread_ranked_stories_key
 
     @classmethod
-    def unread_story_hashes_for_story_hashes(cls, user_id, story_hashes, usersubs=None, cutoff_date=None):
+    def unread_story_hashes_for_story_hashes(
+        cls, user_id, story_hashes, usersubs=None, cutoff_date=None, accounts=None
+    ):
         """
         Return the subset of provided story hashes that are currently unread.
 
         This is used by all-story river pages, where read status is needed only
         for the returned page. Avoid building a full unread companion river.
+
+        models.py: each story is read in the read state of the account its site's subscription belongs to, a team
+        owner's for a teammate's team site, with that account's unread window (story_hashes). accounts is the
+        request's apps/team/accounts.py SiteAccounts, to find the subscriptions when usersubs aren't given.
         """
         if not story_hashes:
             return []
@@ -716,12 +834,12 @@ class UserSubscription(models.Model):
         if not cutoff_date:
             cutoff_date = user.profile.unread_cutoff
         if not usersubs:
-            usersubs = cls.subs_for_feeds(user_id, feed_ids=feed_ids, read_filter="all")
+            usersubs = cls.subs_for_feeds(user_id, feed_ids=feed_ids, read_filter="all", accounts=accounts)
 
         usersubs_by_feed = {sub.feed_id: sub for sub in usersubs if sub.feed_id in feed_ids}
         folder_settings = None
         feed_folder_mapping = None
-        if user.profile.is_archive and usersubs_by_feed:
+        if user.profile.is_archive and any(us.user_id == user_id for us in usersubs_by_feed.values()):
             folder_settings = {}
             for setting in MFolderAutoMarkRead.get_folder_settings_for_user(user_id):
                 folder_settings[setting.folder_title] = setting.auto_mark_read_days
@@ -731,6 +849,10 @@ class UserSubscription(models.Model):
 
         read_dates = {}
         for feed_id, us in usersubs_by_feed.items():
+            if us.user_id != user_id:
+                # models.py: a team owner's subscription, read with the owner's window, settings and folders.
+                read_dates[feed_id] = UnreadWindow.of(us.user).read_date(us)
+                continue
             effective_cutoff = cutoff_date
             if user.profile.is_archive:
                 auto_mark_read_cutoff = us.get_auto_mark_read_cutoff(
@@ -742,9 +864,10 @@ class UserSubscription(models.Model):
 
         pipeline = r.pipeline()
         for story_hash, feed_id in story_hash_feed_ids:
-            pipeline.sismember(f"RS:{user_id}", story_hash)
-            pipeline.sismember(f"RS:{user_id}:{feed_id}", story_hash)
-            pipeline.zscore(f"uU:{user_id}:{feed_id}", story_hash)
+            read_user_id = usersubs_by_feed[feed_id].user_id if feed_id in usersubs_by_feed else user_id
+            pipeline.sismember(f"RS:{read_user_id}", story_hash)
+            pipeline.sismember(f"RS:{read_user_id}:{feed_id}", story_hash)
+            pipeline.zscore(f"uU:{read_user_id}:{feed_id}", story_hash)
             pipeline.zscore(f"zF:{feed_id}", story_hash)
         results = pipeline.execute()
 
@@ -784,7 +907,12 @@ class UserSubscription(models.Model):
         date_filter_end=None,
         use_lazy_merge=False,  # Deprecated: lazy merge is now always used
         metrics_source="other",
+        accounts=None,
     ):
+        """A page of a river's story hashes and the unread ones among them. Each site's stories are read with the
+        account its subscription belongs to (story_hashes), and accounts, the request's apps/team/accounts.py
+        SiteAccounts, finds the subscriptions when usersubs aren't given. The merged page caches are user_id's.
+        """
         metrics_source = normalize_reader_metrics_source(metrics_source)
         rt = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
         across_all_feeds = False
@@ -819,6 +947,7 @@ class UserSubscription(models.Model):
                         story_hashes,
                         usersubs=usersubs,
                         cutoff_date=cutoff_date,
+                        accounts=accounts,
                     )
                 return story_hashes, unread_story_hashes
             # Cache exists but doesn't cover this offset — fall through to
@@ -862,6 +991,7 @@ class UserSubscription(models.Model):
                 date_filter_start=date_filter_start,
                 date_filter_end=date_filter_end,
                 metrics_source=metrics_source,
+                accounts=accounts,
             )
 
             per_feed_has_more = {
@@ -894,6 +1024,7 @@ class UserSubscription(models.Model):
                         date_filter_start=date_filter_start,
                         date_filter_end=date_filter_end,
                         metrics_source=metrics_source,
+                        accounts=accounts,
                     )
                     buffer = next_chunk.get(feed_id, [])
                     per_feed_buffers[feed_id] = buffer
@@ -985,6 +1116,7 @@ class UserSubscription(models.Model):
                 story_hashes,
                 usersubs=usersubs,
                 cutoff_date=cutoff_date,
+                accounts=accounts,
             )
 
         rt.expire(ranked_stories_keys, 60 * 60)
@@ -2020,6 +2152,18 @@ class UserSubscription(models.Model):
             return None
         return datetime.datetime.utcnow() - datetime.timedelta(days=days)
 
+    def held_for_team(self):
+        """Whether this is a team owner's subscription to one of their team's sites, which only the team's training
+        scores. Nothing is read for an account without Premium Pro, which every team owner holds, and otherwise the
+        seat lookup the account's request or recount shares (apps/team/accounts.py site_accounts)."""
+        if not self.user.profile.is_pro:
+            return False
+        # models.py: apps/team/accounts.py imports this module.
+        from apps.team.accounts import site_accounts
+
+        accounts = site_accounts(self.user)
+        return accounts.owner_id == self.user_id and accounts.is_team_site(self.feed_id)
+
     def calculate_feed_scores(self, silent=False, stories=None, stories_cutoff=None, force=False):
         # now = datetime.datetime.strptime("2009-07-06 22:30:03", "%Y-%m-%d %H:%M:%S")
         now = datetime.datetime.now()
@@ -2146,13 +2290,25 @@ class UserSubscription(models.Model):
                     + classifier_urls
                     if getattr(classifier, "scope", "feed") == "folder"
                 }
+                # models.py: a team's site is scored by its own training and its team folders' alone, never by
+                # global training or the owner's own folders (apps/analyzer/models.py ClassifierContext). Asked
+                # only once a classifier of either kind turns up.
+                held_for_team = None
 
                 def _in_folder(classifier):
-                    nonlocal folder_feed_map
-                    if getattr(classifier, "scope", "feed") != "folder":
+                    nonlocal folder_feed_map, held_for_team
+                    scope = getattr(classifier, "scope", "feed")
+                    if scope == "feed":
                         return True
+                    if held_for_team is None:
+                        held_for_team = self.held_for_team()
+                    if scope != "folder":
+                        return not held_for_team
                     if folder_feed_map is None:
-                        folder_feed_map = recount_folders.resolved(folder_names).flatten_folders()
+                        resolved = recount_folders.resolved(folder_names)
+                        folder_feed_map = (
+                            resolved.team_flatten_folders() if held_for_team else resolved.flatten_folders()
+                        )
                     return self.feed_id in folder_feed_map.get(classifier.folder_name, [])
 
                 classifier_authors = [c for c in classifier_authors if _in_folder(c)]

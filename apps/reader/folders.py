@@ -201,6 +201,15 @@ class ResolvedFolders:
             flat_folders.update(team_flat_folders)
         return flat_folders
 
+    def team_flatten_folders(self):
+        """flatten_folders of the team's folders alone, the team's top level folder by its title here: the folders
+        whose training scores the team's sites (apps/analyzer/models.py ClassifierContext). {} on no team."""
+        if not self.team:
+            return {}
+        team_flat_folders = flatten_tree([{self.team.root_title: self.team.tree}])
+        del team_flat_folders[" "]
+        return team_flat_folders
+
     def find_feed_folders(self, feed_id):
         return tree_feed_folders(self.tree, feed_id)
 
