@@ -5,13 +5,13 @@
       "url": "https://forum.newsblur.com/t/android-app-marking-read-manually-stopped-working-several-updates-ago/13991",
       "status": "pr-open",
       "tier": 2,
-      "handled_at": "2026-11-29T19:10:07Z",
+      "handled_at": "2026-11-29T22:44:53Z",
       "last_posted_at": "2026-11-29T14:21:35.188Z",
       "pr": "https://github.com/samuelclay/NewsBlur/pull/2245",
       "branch": "forum-13991-manual-read",
       "worktree": ".worktree/forum-13991-manual-read",
-      "note": "Sam chose the existing article menu to toggle read status. The removed footer control used to say Mark story read, then Read. PR #2245 uses separate read and unread commands so a dwell timer firing while the popup is open cannot reverse the user's action. Removal commit f81ebc79a7 first shipped in Android 15.0. Reproduced in the Android_17.2 (build 305) offline storecapture app and verified the fix by tapping both directions on the emulator in Light, Gray, Black, and Warm. SQLite and the reopened menu confirmed both changes. A separate 30-second on-device dwell test confirmed that tapping the stale read command left the article read. All 1,387 local Android unit tests passed. Removing the stale-action guard failed the regression test, and restoring the guard passed it. Test_ReaderStoryMenuRows passed on a disposable Android 36 emulator. Removing the read row failed that test, and restoring the row passed. Both automated reviews passed on d5f96bece8 and the single review thread was resolved. PR is ready and current-head checks passed. Needs merge and an Android app release. Forum reply is a draft.",
-      "reply": "That button used to sit below the article, above Train, Save and Share. It disappeared in Android 15.0. I’ve fixed the story menu so the gear at the top right offers Mark as read on an unread article and Mark as unread on a read one. That’ll be in the next Android update. In 17.2, you can press and hold the title in the story list and tap Mark as read.",
+      "note": "Android 15.0 removed the standalone read button. Sam requested a two-way action first in the manual article footer on Android, iOS and web, wherever the client supports changing read state. PR #2245 implements it and fixes the Android gear menu. Verified on an Android emulator, iPhone simulator and desktop/mobile web, including both web manual modes, Android rotation, iOS restoration and fast read-state changes. The Mac Catalyst build passed. Sam chose to keep the web conflict fixes with the button. The single-feed and Blurblog loaders report their actual search and date-filter rules; desktop and phone clients retain them through dashboard pagination and navigation. PR is ready with green checks and all automated review threads resolved. Needs merge, make deploy_static and native releases. The forum reply is a draft.",
+      "reply": "That button disappeared in Android 15.0. I’ve got a fix in review that puts Mark read first below the article, next to Train and Save, when marking is set to manual. Tap it and it changes to Mark unread. In 17.2, you can press and hold the story title in the list and choose Mark as read.",
       "question": null
     },
     "13990": {
