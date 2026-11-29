@@ -30,6 +30,7 @@ import time
 import uuid
 from collections import Counter, deque
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 
 import anthropic
 import redis
@@ -97,8 +98,8 @@ ERROR_STOP_REASON = "error"
 # or it had not answered by the deadline. It is never a run's outcome: a run that skips too many
 # batches fails with MODEL_FAILED.
 OUT_OF_TIME = "out_of_time"
-# What a worker of _Run.call_all() tells the run: a call's answer, or the error it raised, and later
-# that the worker is free for another call.
+# What a worker of _Run.call_all() tells the run: a call's answer, or the error it raised, and later,
+# once the worker is done with the call however it ended, that it is free for another (_worker_ended).
 ANSWERED = "answered"
 FREE = "free"
 # The most a call waits for its answer and the most times it is retried, which it gets while the
@@ -650,6 +651,9 @@ class _Run:
                     continue
                 if kind == FREE:
                     busy -= 1
+                    if index in out:
+                        # The worker ended without handing an answer over, so none is coming.
+                        raise error or RuntimeError("A reorganize call ended without an answer")
                     continue
                 out.discard(index)
                 if error is not None:
@@ -691,6 +695,18 @@ class _Run:
                 "output_tokens": self.output_tokens,
                 "cost": round(self.cost, 6),
             }
+
+
+def _worker_ended(messages, index, future):
+    """Put (FREE, index, None, what it raised or None) on `messages` once the worker making call
+    `index` in _Run.call_all() is done with it.
+
+    It runs when _Run.ask() has ended, however it ended, even by raising past its own handling, so
+    the run always learns the worker is free and is never left waiting on an answer that cannot
+    come. ask() puts its answer before it ends, so that answer is ahead of this on `messages`.
+    """
+    error = None if future.cancelled() else future.exception()
+    messages.put((FREE, index, None, error))
 
 
 def _answer_entries(result, key):

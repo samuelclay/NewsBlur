@@ -1042,38 +1042,55 @@ class Test_Batches(GenerateTestCase):
 
         self.assertEqual(self.recorded_costs(), [(100, 10)])
 
-    def test_a_call_that_fails_before_its_answer_is_handed_over_fails_the_run_at_once(self):
-        # A failure between the model's answer and its hand-off has to reach the run, which would
-        # otherwise wait on an answer that never comes, here for the few seconds of real time the
-        # run has left, so a regression fails this test instead of holding the suite.
+    # The seconds of real time the runs below have once their one call is out. A run left waiting on
+    # an answer that never comes waits that long and no longer, so a regression fails its test
+    # instead of holding the suite.
+    GUARD = 3
+
+    def run_with_guard(self):
+        """Run "tidy" over one batch of ten sites with GUARD seconds of real time left once its call
+        is out, and return how long it took. The call is sent with plenty of time."""
         self.set_tree([{"Inbox": self.site_ids[:10]}, {"Sorted": []}])
-        guard = 3
         readings = itertools.count()
         sent_at = []
 
         def clock():
-            # The call is sent with plenty of time, and after that the clock runs in real time.
             if next(readings) == 0:
                 return 0
             if not sent_at:
                 sent_at.append(time.monotonic())
-            return self.DEADLINE - guard + (time.monotonic() - sent_at[0])
+            return self.DEADLINE - self.GUARD + (time.monotonic() - sent_at[0])
 
         started = time.monotonic()
+        try:
+            generate_proposal(
+                self.user,
+                "tidy",
+                False,
+                "",
+                NO_LOCKS,
+                model_call=FakeModel(assign=self.answer_batches([])),
+                deadline=self.DEADLINE,
+                clock=clock,
+            )
+        finally:
+            self.elapsed = time.monotonic() - started
+
+    def test_a_call_that_fails_before_its_answer_is_handed_over_fails_the_run_at_once(self):
         with patch.object(LLMCostTracker, "calculate_cost", side_effect=ArithmeticError("no price")):
             with self.assertRaises(ArithmeticError):
-                generate_proposal(
-                    self.user,
-                    "tidy",
-                    False,
-                    "",
-                    NO_LOCKS,
-                    model_call=FakeModel(assign=self.answer_batches([])),
-                    deadline=self.DEADLINE,
-                    clock=clock,
-                )
+                self.run_with_guard()
 
-        self.assertLess(time.monotonic() - started, guard)
+        self.assertLess(self.elapsed, self.GUARD)
+
+    def test_a_worker_that_ends_without_handing_anything_over_fails_the_run_at_once(self):
+        # However a worker's call ends, the run hears of it, so one that dies before it can hand an
+        # answer or an error over fails the run instead of leaving it waiting.
+        with patch.object(generate._Run, "ask", side_effect=MemoryError("the worker died")):
+            with self.assertRaises(MemoryError):
+                self.run_with_guard()
+
+        self.assertLess(self.elapsed, self.GUARD)
 
     def test_a_batch_whose_turn_comes_after_the_deadline_is_never_sent(self):
         # The first four batches go out together and answer at once, and each worker then holds on
