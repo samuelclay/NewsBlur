@@ -134,6 +134,10 @@
     !self.isWidgetView;
 }
 
+- (BOOL)canMarkStoriesRead {
+    return ![self.activeFolder isEqualToString:@"saved_stories"];
+}
+
 - (BOOL)isCustomFolderOrFeed {
     return !self.isRiverView || self.isCustomFolder;
 }

@@ -4956,7 +4956,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     cell.storyScore = score;
 
     cell.isRead = isClusterRow ? [self isClusterStoryRead:story parentStory:parentStory] : ![storiesCollection isStoryUnread:story];
-    cell.isReadAvailable = !isClusterRow && ![storiesCollection.activeFolder isEqualToString:@"saved_stories"];
+    cell.isReadAvailable = !isClusterRow && storiesCollection.canMarkStoriesRead;
     cell.textSize = self.textSize;
     cell.isShort = NO;
     cell.isClusterStory = isClusterRow;

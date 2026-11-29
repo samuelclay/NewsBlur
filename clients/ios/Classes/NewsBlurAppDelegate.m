@@ -4289,7 +4289,8 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
         StoryDetailViewController *page = pages[index];
         if (!page) continue;
         if ([[page.activeStory objectForKey:@"story_hash"]
-             isEqualToString:[story objectForKey:@"story_hash"]] && page.isRecentlyUnread) {
+             isEqualToString:[story objectForKey:@"story_hash"]] &&
+            (page.isRecentlyUnread || self.feedDetailViewController.isMarkReadManually)) {
             page.isRecentlyUnread = NO;
             [self.storyPagesViewController refreshHeaders];
         }
