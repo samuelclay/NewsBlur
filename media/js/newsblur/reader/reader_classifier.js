@@ -1052,8 +1052,11 @@ var classifier_prototype = {
                 matches.push(match[0]);
             }
         });
-        // The same passage in the story body and the Text view counts once.
-        return _.uniq(matches);
+        // The same passage in the story body and the Text view counts once, even when the
+        // Text view spaces it differently.
+        return _.uniq(matches, false, function (match) {
+            return $.trim(match.replace(/\s+/g, ' '));
+        });
     },
 
     make_story_title_section: function (story_title) {
