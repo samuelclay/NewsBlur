@@ -484,6 +484,7 @@ test-reset:
 # database behind to stay quick. make test-prune CONFIRM=1 drops the listed ones. A worktree counts as existing
 # while git lists it or its directory is under .worktree/; newsblur_web/test_databases.py decides the rest. A
 # short list of worktrees would class live databases as closed, so any failure to read them stops the prune.
+# find -H follows .worktree itself when it is a link to the directory that holds the worktrees.
 test-prune:
 	@GIT_WORKTREES=$$(git worktree list --porcelain) || { echo "git worktree list failed, so nothing was pruned."; exit 1; }; \
 	WORKTREE_PATHS=$$(printf '%s\n' "$$GIT_WORKTREES" | sed -n 's#^worktree ##p'); \
@@ -491,7 +492,7 @@ test-prune:
 	ROOT=$$(printf '%s\n' "$$WORKTREE_PATHS" | head -n 1); \
 	WORKTREE_DIRECTORIES=""; \
 	if [ -e "$$ROOT/.worktree" ]; then \
-		if [ ! -d "$$ROOT/.worktree" ] || ! WORKTREE_DIRECTORIES=$$(find "$$ROOT/.worktree" -mindepth 1 -maxdepth 1 -type d); then \
+		if [ ! -d "$$ROOT/.worktree" ] || ! WORKTREE_DIRECTORIES=$$(find -H "$$ROOT/.worktree" -mindepth 1 -maxdepth 1 -type d); then \
 			echo "Could not list $$ROOT/.worktree, so nothing was pruned."; exit 1; \
 		fi; \
 	fi; \
