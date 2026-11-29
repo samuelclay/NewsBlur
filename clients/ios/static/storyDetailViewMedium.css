@@ -63,7 +63,8 @@ body {
     color: #ffa3a5;
 }
 
-.NB-story-toggle-changes {
+.NB-story-toggle-changes,
+.NB-story-toggle-hidden-text {
     color: #c6c6c6;
     text-shadow: 0 1px 0 rgba(28, 28, 28, .1);
 }
@@ -169,6 +170,12 @@ del {
 
 .NB-story del {
     background-color: #685253
+}
+
+/* Text revealed by "Show hidden text" keeps this theme's del color without a strikethrough. */
+del.NB-hidden-text,
+.NB-story del.NB-hidden-text {
+    text-decoration: none;
 }
 
 .NB-newsletter p,

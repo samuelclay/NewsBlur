@@ -78,6 +78,16 @@
 - (BOOL)isCurrentStoryLoad:(NSUInteger)generation;
 - (NSTimeInterval)fontPreparationTimeout;
 - (void)updateReaderScrollIndicatorInsets:(BOOL)independentHeader;
+- (StoryHiddenTextState *)currentHiddenText;
+- (BOOL)displaysOriginalText;
+- (NSString *)hiddenTextToggleHTML;
+- (void)toggleHiddenText;
+- (void)fetchStoryShowingChanges:(BOOL)showChanges hiddenText:(BOOL)showHiddenText;
+- (void)fetchTextViewShowingHiddenText:(BOOL)showHiddenText checkCache:(BOOL)checkCache;
+
+/// The page's "Show hidden text" state (HiddenTextTraining.swift), kept apart from activeStory, which
+/// refreshHeaders replaces whenever the story list changes.
+@property (nonatomic, strong) StoryHiddenTextState *hiddenText;
 
 @end
 
@@ -787,8 +797,11 @@
     NSString *lineSpacingClass = @"NB-line-spacing-";
     NSString *premiumOnlyClass = (self.inTextView && !appDelegate.isPremium) ? @"NB-premium-only" : @"";
     NSString *storyContent = [self.activeStory objectForKey:@"story_content"];
+    StoryHiddenTextState *hiddenText = [self currentHiddenText];
     if (self.inTextView && [self.activeStory objectForKey:@"original_text"]) {
         storyContent = [self.activeStory objectForKey:@"original_text"];
+    } else if (hiddenText.showsHiddenText && hiddenText.revealedContent) {
+        storyContent = hiddenText.revealedContent;
     }
     NSString *changes = self.activeStory[@"story_changes"];
     if (changes != nil) {
@@ -1772,6 +1785,8 @@
     NSString *storyToggleChanges = [self.activeStory[@"has_modifications"] boolValue] ? [NSString stringWithFormat:@"<a href=\"http://ios.newsblur.com/togglechanges\" "
                                                                            "class=\"NB-story-toggle-changes\" id=\"NB-story-toggle-changes\">%@</a><span class=\"NB-middot\">&middot;</span>", [(self.activeStory[@"story_changes"] != nil ? [NBLocalization text:@"Hide Changes"] : [NBLocalization text:@"Show Changes"]) stringByEncodingHTMLEntities]] : @"";
     
+    NSString *storyToggleHiddenText = [self hiddenTextToggleHTML];
+
     NSString *storyDate = [Utilities formatLongDateFromTimestamp:[[self.activeStory
                                                                   objectForKey:@"story_timestamp"]
                                                                   integerValue]];
@@ -1781,6 +1796,7 @@
                              "  %@"
                              "  <a href=\"%@\" class=\"NB-story-permalink\">%@</a>"
                              "</div>"
+                             "%@"
                              "%@"
                              "<div class=\"NB-story-date\">%@</div>"
                              "%@"
@@ -1795,6 +1811,7 @@
                              storyPermalink,
                              storyTitle,
                              storyToggleChanges,
+                             storyToggleHiddenText,
                              storyDate,
                              storyAuthor,
                              storyTags,
@@ -2861,12 +2878,22 @@
             decisionHandler(WKNavigationActionPolicyCancel);
             return;
         } else if ([action isEqualToString:@"togglechanges"]) {
+            StoryHiddenTextState *hiddenText = [self currentHiddenText];
             if (self.activeStory[@"story_changes"] != nil) {
                 [self.activeStory removeObjectForKey:@"story_changes"];
-                [self drawStory];
+                if (hiddenText.showsHiddenText && !hiddenText.revealedContent) {
+                    // The hidden text was shown alongside the changes, so it's fetched again without them.
+                    [self fetchStoryShowingChanges:NO hiddenText:YES];
+                } else {
+                    [self drawStory];
+                }
             } else {
                 [self fetchStoryChanges];
             }
+            decisionHandler(WKNavigationActionPolicyCancel);
+            return;
+        } else if ([action isEqualToString:@"togglehiddentext"]) {
+            [self toggleHiddenText];
             decisionHandler(WKNavigationActionPolicyCancel);
             return;
         } else if ([action isEqualToString:@"read"]) {
@@ -4217,10 +4244,22 @@
     if (self.activeStory == appDelegate.storyPagesViewController.currentPage.activeStory) {
         [self.appDelegate.storyPagesViewController showFetchingTextNotifier];
     }
+    [self fetchTextViewShowingHiddenText:NO checkCache:YES];
+}
+
+// StoryDetailObjCViewController.m fetches the Text view's article text, with the text the reader's Hide Text
+// patterns removed marked when showHiddenText is on (apps/rss_feeds/views.py original_text).
+- (void)fetchTextViewShowingHiddenText:(BOOL)showHiddenText checkCache:(BOOL)checkCache {
     NSString *storyId = [self.activeStory objectForKey:@"id"];
-    
-    [appDelegate fetchTextForStory:[self.activeStory objectForKey:@"story_hash"] inFeed:[self.activeStory objectForKey:@"story_feed_id"] checkCache:YES withCallback:^(NSString *text) {
+    NSString *storyHash = [self.activeStory objectForKey:@"story_hash"];
+
+    [appDelegate fetchTextForStory:storyHash inFeed:[self.activeStory objectForKey:@"story_feed_id"] checkCache:checkCache showHiddenText:showHiddenText withCallback:^(NSString *text, BOOL hasHiddenText) {
         if (text != nil) {
+            if ([storyHash isEqualToString:self.activeStory[@"story_hash"]]) {
+                StoryHiddenTextState *hiddenText = [self currentHiddenText];
+                hiddenText.originalTextHasHiddenText = hasHiddenText;
+                hiddenText.showsHiddenOriginalText = showHiddenText && hasHiddenText;
+            }
             [self finishFetchText:text storyId:storyId];
         } else {
             [self failedFetchText];
@@ -4279,6 +4318,8 @@
     NSMutableDictionary *params = [NSMutableDictionary dictionary];
     [params setObject:[self.activeStory objectForKey:@"story_hash"] forKey:@"story_hash"];
     [params setObject:@"true" forKey:@"show_changes"];
+    // StoryDetailObjCViewController.m keeps text the reader asked to see from their Hide Text patterns showing.
+    [params setObject:[self currentHiddenText].showsHiddenText ? @"true" : @"false" forKey:@"show_hidden_text"];
     NSString *storyId = [self.activeStory objectForKey:@"id"];
     [appDelegate GET:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
         [self finishFetchStoryChanges:responseObject storyId:storyId];
@@ -4327,6 +4368,113 @@
     [self drawStory];
     
 //    NSLog(@"Fetched Changes: %@", self.activeStory[@"story_title"]);
+}
+
+#pragma mark -
+#pragma mark Hide Text
+
+// StoryDetailObjCViewController.m's hidden text state always belongs to the story the page shows.
+- (StoryHiddenTextState *)currentHiddenText {
+    if (!self.hiddenText) {
+        self.hiddenText = [[StoryHiddenTextState alloc] init];
+    }
+    [self.hiddenText prepareForStoryHash:self.activeStory[@"story_hash"]];
+    return self.hiddenText;
+}
+
+// The page shows the Text view's article text, as drawStory: picks it: story changes replace it.
+- (BOOL)displaysOriginalText {
+    return self.inTextView && self.activeStory[@"original_text"] != nil && self.activeStory[@"story_changes"] == nil;
+}
+
+// "Show hidden text" beside the date, like the web's story header (media/js/newsblur/views/story_detail_view.js),
+// for a story the reader's Hide Text patterns took text out of (apps/analyzer/hidden_text.py).
+- (NSString *)hiddenTextToggleHTML {
+    StoryHiddenTextState *hiddenText = [self currentHiddenText];
+    BOOL hasHiddenText;
+    BOOL showing;
+    if ([self displaysOriginalText]) {
+        hasHiddenText = hiddenText.originalTextHasHiddenText;
+        showing = hiddenText.showsHiddenOriginalText;
+    } else {
+        hasHiddenText = [self.activeStory[@"has_hidden_text"] boolValue];
+        showing = hiddenText.showsHiddenText;
+    }
+    if (!hasHiddenText) return @"";
+
+    NSString *title = showing ? [NBLocalization text:@"Hide text again"] : [NBLocalization text:@"Show hidden text"];
+    return [NSString stringWithFormat:@"<a href=\"http://ios.newsblur.com/togglehiddentext\" "
+            "class=\"NB-story-toggle-hidden-text\" id=\"NB-story-toggle-hidden-text\">%@</a>"
+            "<span class=\"NB-middot\">&middot;</span>", [title stringByEncodingHTMLEntities]];
+}
+
+// Shows the hidden text marked like a story deletion, or takes it out again. The Text view fetches its article
+// text again; the Story view fetches the story through /rss_feeds/story_changes, with its changes if they show.
+- (void)toggleHiddenText {
+    if (!self.activeStoryId || !self.activeStory) return;
+    StoryHiddenTextState *hiddenText = [self currentHiddenText];
+
+    if ([self displaysOriginalText]) {
+        [self fetchTextViewShowingHiddenText:!hiddenText.showsHiddenOriginalText checkCache:NO];
+        return;
+    }
+
+    BOOL showHiddenText = !hiddenText.showsHiddenText;
+    BOOL showChanges = self.activeStory[@"story_changes"] != nil;
+    if (!showHiddenText && !showChanges) {
+        hiddenText.showsHiddenText = NO;
+        hiddenText.revealedContent = nil;
+        [self drawStory];
+        return;
+    }
+    [self fetchStoryShowingChanges:showChanges hiddenText:showHiddenText];
+}
+
+- (void)fetchStoryShowingChanges:(BOOL)showChanges hiddenText:(BOOL)showHiddenText {
+    NSString *urlString = [NSString stringWithFormat:@"%@/rss_feeds/story_changes", self.appDelegate.url];
+    NSString *storyHash = self.activeStory[@"story_hash"];
+    NSDictionary *params = @{@"story_hash": storyHash,
+                             @"show_changes": showChanges ? @"true" : @"false",
+                             @"show_hidden_text": showHiddenText ? @"true" : @"false"};
+    [appDelegate GET:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
+        NSString *content = responseObject[@"story"][@"story_content"];
+        if (![storyHash isEqualToString:self.activeStory[@"story_hash"]] || ![content isKindOfClass:[NSString class]]) return;
+        StoryHiddenTextState *hiddenText = [self currentHiddenText];
+        hiddenText.showsHiddenText = showHiddenText;
+        if (showChanges) {
+            hiddenText.revealedContent = nil;
+            NSMutableDictionary *newActiveStory = [self.activeStory mutableCopy];
+            newActiveStory[@"story_changes"] = content;
+            if ([storyHash isEqualToString:appDelegate.activeStory[@"story_hash"]]) {
+                appDelegate.activeStory = newActiveStory;
+            }
+            self.activeStory = newActiveStory;
+        } else {
+            hiddenText.revealedContent = showHiddenText ? content : nil;
+        }
+        [self drawStory];
+    } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
+        if (self.activeStory == appDelegate.storyPagesViewController.currentPage.activeStory) {
+            [self informError:[NBLocalization text:@"Couldn't reach NewsBlur. Check your connection and try again."]];
+        }
+    }];
+}
+
+// HiddenTextRefresher.swift calls this after a Hide Text save fetched this page's story again. Revealed text went
+// through the old patterns, so it's dropped, and the Text view asks for its article text again.
+- (void)reloadHiddenTextAfterTraining:(BOOL)contentChanged {
+    [[self currentHiddenText] reset];
+    if ([self displaysOriginalText]) {
+        [self fetchTextViewShowingHiddenText:NO checkCache:NO];
+        return;
+    }
+    if (contentChanged) {
+        NSInteger index = [appDelegate.storiesCollection indexOfStoryId:self.activeStoryId];
+        [self setActiveStoryAtIndex:index];
+        [self drawStory];
+    } else {
+        [self refreshHeader];
+    }
 }
 
 @end

@@ -436,6 +436,20 @@ body.NB-iphone {
     white-space: nowrap;
 }
 
+/* storyDetailView.css: "Show hidden text" beside the date, for a story the reader's Hide Text patterns took
+   text out of (StoryDetailObjCViewController.m hiddenTextToggleHTML). Inline rather than floated, so it follows
+   "Show Changes" when a story has both. The icon is media/img/icons/nouns/eye-slash.svg. */
+.NB-story-toggle-hidden-text {
+    display: inline;
+    padding-top: 1px;
+    padding-left: 20px;
+    color: #818776;
+    font-size: .8em;
+    white-space: nowrap;
+    background: transparent url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSIjOTU5NjhlIj48cGF0aCBkPSJNOTYuNjgsNTcuODdhNCw0LDAsMCwxLDIuMDgtNi42QTEzMC4xMywxMzAuMTMsMCwwLDEsMTI4LDQ4YzM0Ljg4LDAsNjYuNTcsMTMuMjYsOTEuNjYsMzguMzUsMTguODMsMTguODMsMjcuMywzNy42MiwyNy42NSwzOC40MWE4LDgsMCwwLDEsMCw2LjVjLS4zNS43OS04LjgyLDE5LjU3LTI3LjY1LDM4LjRxLTQuMjgsNC4yNi04Ljc5LDguMDdhNCw0LDAsMCwxLTUuNTUtLjM2Wk0yMTMuOTIsMjEwLjYyYTgsOCwwLDEsMS0xMS44NCwxMC43NkwxODAsMTk3LjEzQTEyNy4yMSwxMjcuMjEsMCwwLDEsMTI4LDIwOGMtMzQuODgsMC02Ni41Ny0xMy4yNi05MS42Ni0zOC4zNEMxNy41MSwxNTAuODMsOSwxMzIuMDUsOC42OSwxMzEuMjZhOCw4LDAsMCwxLDAtNi41QzksMTI0LDE3LjUxLDEwNS4xOCwzNi4zNCw4Ni4zNWExMzUsMTM1LDAsMCwxLDI1LTE5Ljc4TDQyLjA4LDQ1LjM4QTgsOCwwLDEsMSw1My45MiwzNC42MlptLTY1LjQ5LTQ4LjI1LTUyLjY5LTU4YTQwLDQwLDAsMCwwLDUyLjY5LDU4WiIvPjwvc3ZnPg==") no-repeat 0 center;
+    background-size: 15px;
+}
+
 /* URL Match Display */
 .NB-story-url-match {
     margin: 5px 0 6px;
@@ -1070,6 +1084,13 @@ del {
 
 .NB-story del {
     background-color: #f5c3c3
+}
+
+/* storyDetailView.css: Text a Hide Text pattern removed, shown again by "Show hidden text". Pink like a story
+   change, without the strikethrough, since it's revealed to be read. The theme stylesheets keep this too. */
+del.NB-hidden-text,
+.NB-story del.NB-hidden-text {
+    text-decoration: none;
 }
 
 /* Comments */
@@ -2071,6 +2092,11 @@ html[dir="rtl"] .NB-story-toggle-changes {
     float: right;
     padding-left: 0;
     padding-right: 24px;
+    background-position: right center;
+}
+html[dir="rtl"] .NB-story-toggle-hidden-text {
+    padding-left: 0;
+    padding-right: 20px;
     background-position: right center;
 }
 html[dir="rtl"] .NB-story-url-match {

@@ -140,6 +140,8 @@ enum ClassifierScopeResolver {
             return "authors_scope"
         case "tags":
             return "tags_scope"
+        case "hidden_texts", "hidden_text_regex":
+            return "hidden_texts_scope"
         default:
             return "\(classifierKey)_scope"
         }

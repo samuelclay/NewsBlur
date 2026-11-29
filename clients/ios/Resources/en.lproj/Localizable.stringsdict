@@ -882,5 +882,21 @@
 			<string>%@ new stories</string>
 		</dict>
 	</dict>
+	<key>Hides %@ passages in this story</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@hidden_text_passage_count@</string>
+		<key>hidden_text_passage_count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Hides %@ passage in this story</string>
+			<key>other</key>
+			<string>Hides %@ passages in this story</string>
+		</dict>
+	</dict>
 </dict>
 </plist>
