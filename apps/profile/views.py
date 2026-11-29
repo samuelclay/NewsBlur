@@ -25,6 +25,7 @@ from django.contrib.auth.models import User
 from django.contrib.sites.models import Site
 from django.core.cache import cache
 from django.core.mail import mail_admins
+from django.db.models import Q
 from django.db.models.aggregates import Sum
 from django.http import (
     HttpResponse,
@@ -68,7 +69,7 @@ from apps.profile.models import (
     Profile,
     RNewUserQueue,
 )
-from apps.profile.tasks import TIER_NAMES
+from apps.profile.tasks import TIER_NAMES, EmailStaffNotification
 from apps.reader.forms import LoginForm, SignupForm
 from apps.reader.models import RUserStory, UserSubscription, UserSubscriptionFolders
 from apps.rss_feeds.models import MStarredStory, MStarredStoryCounts
@@ -665,13 +666,27 @@ def find_google_play_user(purchase_token):
         return None
 
 
+# views.py: the notices from Google Play that take a payment: RECOVERED, RENEWED, PURCHASED and RESTARTED.
+GOOGLE_PLAY_PAID_NOTIFICATIONS = (1, 2, 4, 7)
+
+
 def find_google_play_user_by_order(order_id):
+    """The account an order from Google Play is for, from the Android payments on record, whatever their plan.
+    Google numbers a subscription's renewals GPA.1234..0, GPA.1234..1 and so on after the purchase GPA.1234, so a
+    renewal finds its account through the purchase it renews, or through an earlier renewal of it."""
     if not order_id:
         return None
-    payment = PaymentHistory.objects.filter(
-        payment_identifier=order_id,
-        payment_provider="android-subscription",
-    ).first()
+    purchase_order_id = order_id.split("..")[0]
+    payment = (
+        PaymentHistory.objects.filter(payment_provider__startswith="android-")
+        .filter(
+            Q(payment_identifier=order_id)
+            | Q(payment_identifier=purchase_order_id)
+            | Q(payment_identifier__startswith=purchase_order_id + "..")
+        )
+        .order_by("-payment_date")
+        .first()
+    )
     return payment.user if payment else None
 
 
@@ -733,7 +748,7 @@ def handle_google_play_notification(user, notification_type, purchase_token, sub
     type_name = NOTIFICATION_NAMES.get(notification_type, "UNKNOWN(%s)" % notification_type)
     logging.user(user, "~BM~FBGoogle Play RTDN: %s for %s" % (type_name, subscription_id))
 
-    if notification_type in (1, 2, 4, 7):
+    if notification_type in GOOGLE_PLAY_PAID_NOTIFICATIONS:
         # RECOVERED, RENEWED, PURCHASED, RESTARTED -> activate/record payment
         order_id_for_payment = None
         subscription_info = get_google_play_subscription(purchase_token)
@@ -821,7 +836,9 @@ def google_play_rtdn(request):
     # Look up user by purchase token
     user = find_google_play_user(purchase_token)
 
-    # Fallback: call Google Play API to get order ID and match against PaymentHistory
+    # Fallback: call Google Play API to get order ID and match against PaymentHistory. The token is stored once the
+    # account is found, so its later notifications find it directly.
+    latest_order_id = ""
     if not user:
         subscription_info = get_google_play_subscription(purchase_token)
         if subscription_info:
@@ -836,6 +853,20 @@ def google_play_rtdn(request):
 
     if not user:
         logging.debug(" ---> Google Play RTDN user not found for token=%s..." % purchase_token[:20])
+        # views.py: Google took a payment for an order no account here has on record, so staff hear of it, once an
+        # order, and can find whose it is in the Play Console.
+        if (
+            latest_order_id
+            and notification_type in GOOGLE_PLAY_PAID_NOTIFICATIONS
+            and cache.add("google_play_order_unmatched:%s" % latest_order_id, True, 60 * 60 * 24 * 30)
+        ):
+            EmailStaffNotification.delay(
+                event_type="google_play_order_unmatched",
+                subject="Google Play payment with no account: %s" % latest_order_id,
+                body="Google Play reports a payment for %s, order %s, and no account has that order or the purchase "
+                "it renews on record. Its plan was not extended. The Play Console shows who the order belongs to."
+                % (subscription_id or "a subscription", latest_order_id),
+            )
         return HttpResponse("OK")
 
     handle_google_play_notification(user, notification_type, purchase_token, subscription_id)

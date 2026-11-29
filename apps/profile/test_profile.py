@@ -11,6 +11,7 @@ import stripe
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.contrib.sites.models import Site
+from django.core.cache import cache
 from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.test.client import Client
@@ -853,6 +854,89 @@ class Test_AndroidSubscriptionActivation(TestCase):
                 payment_amount=159,
             ).exists()
         )
+
+    def _play_notice(self, notification_type, product_id, purchase_token, latest_order_id):
+        """A subscription notification as Google's Pub/Sub pushes it, for a purchase token whose latest order at
+        Google is latest_order_id."""
+        import base64
+
+        notification = {
+            "version": "1.0",
+            "packageName": "com.newsblur",
+            "subscriptionNotification": {
+                "notificationType": notification_type,
+                "purchaseToken": purchase_token,
+                "subscriptionId": product_id,
+            },
+        }
+        body = {"message": {"data": base64.b64encode(json.encode(notification).encode()).decode()}}
+        subscription_info = {
+            "latestOrderId": latest_order_id,
+            "subscriptionState": "SUBSCRIPTION_STATE_ACTIVE",
+            "lineItems": [{"productId": product_id}],
+        }
+        with patch("apps.profile.views.get_google_play_subscription", return_value=subscription_info):
+            response = self.client.post(
+                reverse("google-play-rtdn"), data=json.encode(body), content_type="application/json"
+            )
+        self.assertEqual(response.status_code, 200)
+
+    @patch("apps.profile.views.EmailStaffNotification")
+    @patch.object(Profile, "setup_premium_history")
+    def test_a_renewal_finds_an_archive_subscriber_whose_token_was_never_stored(self, mock_setup, mock_staff):
+        """The app sent the purchase without its token. A year on, Google's renewal carries a token no account has
+        and an order numbered after the purchase. The renewal is recorded, and the token is the account's from then
+        on."""
+        self.client.login(username="androidsubtest", password="password")
+        self.client.post(
+            reverse("save-android-receipt"),
+            {"order_id": "GPA.2000-0000-0000-00001", "product_id": "nb.premium.archive.99"},
+        )
+        self.client.logout()
+        self.assertFalse(self.user.google_play_ids.exists())
+        a_year = datetime.timedelta(days=365)
+        payments = PaymentHistory.objects.filter(user=self.user, payment_provider="android-archive")
+        payments.update(payment_date=datetime.datetime.now() - a_year)
+
+        self._play_notice(2, "nb.premium.archive.99", "renewal-token", "GPA.2000-0000-0000-00001..0")
+
+        self.assertEqual(
+            sorted(
+                PaymentHistory.objects.filter(user=self.user, payment_provider="android-archive").values_list(
+                    "payment_identifier", flat=True
+                )
+            ),
+            ["GPA.2000-0000-0000-00001", "GPA.2000-0000-0000-00001..0"],
+        )
+        self.assertEqual(
+            list(self.user.google_play_ids.values_list("purchase_token", flat=True)), ["renewal-token"]
+        )
+
+        # Another year on, the next renewal is numbered after the first. An account whose purchase was recorded
+        # without its order is found through the renewal it does have, even without the token.
+        self.user.google_play_ids.all().delete()
+        for payment in payments.all():
+            PaymentHistory.objects.filter(pk=payment.pk).update(payment_date=payment.payment_date - a_year)
+        payments.filter(payment_identifier="GPA.2000-0000-0000-00001").update(payment_identifier=None)
+        self._play_notice(2, "nb.premium.archive.99", "renewal-token", "GPA.2000-0000-0000-00001..1")
+        self.assertEqual(
+            sorted(payments.all().values_list("payment_identifier", flat=True), key=str),
+            ["GPA.2000-0000-0000-00001..0", "GPA.2000-0000-0000-00001..1", None],
+        )
+        mock_staff.delay.assert_not_called()
+
+    @patch("apps.profile.views.EmailStaffNotification")
+    def test_staff_hear_once_of_a_play_payment_no_account_has_on_record(self, mock_staff):
+        cache.delete("google_play_order_unmatched:GPA.2000-0000-0000-00009..0")
+        self.addCleanup(cache.delete, "google_play_order_unmatched:GPA.2000-0000-0000-00009..0")
+        for _ in range(2):
+            self._play_notice(2, "nb.premium.36", "stray-token", "GPA.2000-0000-0000-00009..0")
+        # A cancellation takes no payment, so it tells nobody.
+        self._play_notice(3, "nb.premium.36", "other-stray-token", "GPA.2000-0000-0000-00010..0")
+
+        self.assertEqual(mock_staff.delay.call_count, 1)
+        self.assertIn("GPA.2000-0000-0000-00009..0", mock_staff.delay.call_args.kwargs["body"])
+        self.assertFalse(PaymentHistory.objects.filter(payment_identifier__startswith="GPA.2000").exists())
 
     def _make_archive_extra(self):
         Profile.objects.filter(pk=self.profile.pk).update(
