@@ -3440,7 +3440,7 @@ def unread_story_hashes(request):
 @require_GET
 @json.json_view
 def story_read_status(request):
-    """Read back the status used by the story's originating view."""
+    """Read back the originating view's state. Single-feed and Blurblog contexts use the all-stories list."""
     story_hash = request.GET.get("story_hash", "")
     if not MStory.RE_STORY_HASH.fullmatch(story_hash):
         raise Http404
@@ -3719,10 +3719,6 @@ def mark_story_hashes_as_read(request):
     if request.user.profile.is_archive:
         RUserUnreadStory.mark_read(request.user.pk, story_hashes)
 
-    # views.py: The legacy echoes precede the batch. Reconcile only once Archive manual unread marks have cleared too.
-    if story_hashes:
-        r.publish(request.user.username, "story:invalidate:" + ",".join(story_hashes))
-
     if friend_ids:
         socialsubs = MSocialSubscription.objects.filter(
             user_id=request.user.pk, subscription_user_id__in=friend_ids
@@ -3747,6 +3743,9 @@ def mark_story_hashes_as_read(request):
             r.publish(request.user.username, "feed:%s" % feed_id)
 
     hash_count = len(story_hashes)
+    # views.py: A reader rechecking now sees the committed marks and rebuilds any affected unread cache.
+    if story_hashes:
+        r.publish(request.user.username, "story:invalidate:" + ",".join(story_hashes))
     logging.user(
         request,
         "~FYRead %s %s: %s %s"

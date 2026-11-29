@@ -834,6 +834,67 @@ class Test_StoryReadStatus(SimpleTestCase):
             socialsubs.get.side_effect = MSocialSubscription.DoesNotExist
             self.assertEqual(status(f"social:{sharer}"), 1)
 
+    def test_read_invalidation_rechecks_a_clean_cached_unread_feed(self):
+        now = datetime.datetime.now()
+
+        def subscription():
+            return UserSubscription(
+                user=self.user,
+                feed_id=1,
+                needs_unread_recalc=False,
+                unread_count_neutral=2,
+                mark_read_date=now - datetime.timedelta(days=1),
+                auto_mark_read_days=0,
+            )
+
+        writer = subscription()
+        reader = subscription()
+
+        def save_subscription(**kwargs):
+            if "needs_unread_recalc" in kwargs["update_fields"]:
+                reader.needs_unread_recalc = writer.needs_unread_recalc
+
+        hashes = [f"1:{uuid4().hex[:6]}" for _ in range(2)]
+        unread_cache = f"zU:{self.user.pk}:1"
+        self.r.zadd("zF:1", {story_hash: now.timestamp() for story_hash in hashes})
+        self.r.zadd(unread_cache, {story_hash: now.timestamp() for story_hash in hashes})
+        self.addCleanup(self.r.zrem, "zF:1", *hashes)
+        self.addCleanup(self.r.delete, unread_cache)
+        status_url = reverse("story-read-status")
+        status_request = RequestFactory().get(
+            status_url, {"story_hash": hashes[0], "read_context": "single_feed"}
+        )
+        status_request.user = self.user
+
+        def read_status():
+            return json.decode(resolve(status_url).func(status_request).content)["read_status"]
+
+        observed = []
+        publish = redis.Redis.publish
+
+        def publish_and_observe(client, channel, message):
+            result = publish(client, channel, message)
+            if channel == self.user.username and message.startswith("story:invalidate:"):
+                observed.append(read_status())
+            return result
+
+        mark_url = reverse("mark-story-hashes-as-read")
+        request = RequestFactory().post(mark_url, {"story_hash": hashes})
+        request.user = self.user
+        with self.settings(REDIS_STORY_HASH_POOL=self.r.connection_pool), patch.object(
+            UserSubscription.objects, "filter", return_value=[writer]
+        ), patch.object(UserSubscription.objects, "get", return_value=reader), patch.object(
+            writer, "save", side_effect=save_subscription
+        ), patch.object(
+            MStory, "objects"
+        ) as stories, patch.object(
+            redis.Redis, "publish", publish_and_observe
+        ):
+            stories.return_value.only.return_value.first.return_value = None
+            self.assertEqual(read_status(), 0)
+            self.assertEqual(json.decode(resolve(mark_url).func(request).content)["code"], 1)
+            self.assertEqual(observed, [1])
+
     def test_legacy_read_echoes_and_overlapping_unread_precede_one_postcommit_invalidation(self):
         hashes = ["1:abc123", "1:def456"]
         ps = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
@@ -878,9 +939,9 @@ class Test_StoryReadStatus(SimpleTestCase):
             UserSubscription.objects, "filter", return_value=[MagicMock()]
         ):
             self.assertEqual(json.decode(resolve(url).func(request).content)["code"], 1)
+        self.assertEqual(subscriber.get_message(timeout=1)["data"], "feed:1")
         self.assertEqual(subscriber.get_message(timeout=1)["data"], "story:invalidate:" + ",".join(hashes))
         self.assertIsNone(self.r.zscore(f"uU:{self.user.pk}:1", hashes[0]))
-        self.assertEqual(subscriber.get_message(timeout=1)["data"], "feed:1")
         for story_hash in hashes:
             self.assertTrue(self.r.sismember(f"RS:{self.user.pk}", story_hash))
         direct_hash = "1:123abc"
