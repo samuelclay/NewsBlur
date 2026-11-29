@@ -2889,7 +2889,7 @@ class Test_UsageBillingWebhooks(TestCase):
             self.assertFalse(Profile.objects.get(pk=self.profile.pk).is_usage_billing)
 
     def test_usage_billing_stays_on_when_stripe_cant_charge_what_is_due(self):
-        """Otherwise the credits due would never be charged: the monthly charge only looks at
+        """Otherwise the credits due would never be charged: the monthly charge only charges
         readers with usage billing on."""
         from apps.analyzer import ai_credits
         from apps.analyzer.test_ai_credits import FakeStripeInvoices, isolate_ai_credits
@@ -2906,6 +2906,28 @@ class Test_UsageBillingWebhooks(TestCase):
         self.assertEqual(response["code"], -1)
         self.assertTrue(Profile.objects.get(pk=self.profile.pk).is_usage_billing)
         self.assertEqual(response["ai_credits"]["unbilled_usd"], 1.5)
+
+    def test_usage_billing_stays_on_while_an_invoice_stripe_couldnt_answer_about_is_pending(self):
+        """The invoice's line failed and Stripe couldn't be asked about the draft, so the credits
+        wait on that invoice rather than in the unbilled ones. Usage billing stays on until a
+        charge settles it."""
+        from apps.analyzer import ai_credits
+        from apps.analyzer.test_ai_credits import FakeStripeInvoices, isolate_ai_credits
+
+        isolate_ai_credits(self)
+        Profile.objects.filter(pk=self.profile.pk).update(
+            is_premium=True, is_archive=False, is_pro=False, is_usage_billing=True, stripe_id="cus_hooks"
+        )
+        ai_credits.spend(self.user.pk, "story_classification", (1000 + 150_000) * ai_credits.CREDIT_USD)
+        with FakeStripeInvoices().installed() as invoices:
+            invoices.fail_item = True
+            invoices.fail_retrieve = 1
+            response = json.decode(self.client.post(reverse("cancel-usage-billing")).content)
+
+        self.assertEqual(response["code"], -1)
+        self.assertIn("Stripe", response["message"])
+        self.assertTrue(Profile.objects.get(pk=self.profile.pk).is_usage_billing)
+        self.assertEqual(invoices.charged, [])
 
     def test_a_monthly_limit_has_to_be_a_positive_amount(self):
         for value in ("-5", "0", "NaN", "Infinity", "five", "20000"):

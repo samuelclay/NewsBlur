@@ -68,7 +68,7 @@ class FakeStripeInvoices:
     a failed finalize goes through at Stripe but its response never comes back. `fail_retrieve`
     fails that many invoice lookups. `customer_card` is the customer's default card for invoices
     and `subscription_card` the card on a metered subscription from before AI credits;
-    `created` keeps every invoice's parameters."""
+    `created` keeps every invoice's parameters and `retrieved` every invoice looked up."""
 
     def __init__(self):
         self.charged = []
@@ -84,6 +84,7 @@ class FakeStripeInvoices:
         self.customer_source = None
         self.subscription_card = None
         self.created = []
+        self.retrieved = []
 
     @contextmanager
     def installed(self):
@@ -151,6 +152,7 @@ class FakeStripeInvoices:
             raise stripe.error.APIConnectionError("The response never came back")
 
     def retrieve(self, invoice_id):
+        self.retrieved.append(invoice_id)
         if self.fail_retrieve:
             self.fail_retrieve -= 1
             raise stripe.error.APIConnectionError("Stripe is still down")
@@ -444,6 +446,43 @@ class Test_AICredits(TransactionTestCase):
             with patch("apps.analyzer.ai_credits._cancel_invoice", side_effect=settle_again_meanwhile):
                 ai_credits.settle_pending_invoices(self.profile())
         self.assertEqual(ai_credits.unbilled_credits(self.profile()), 120_000)
+
+    def test_the_daily_charge_settles_a_pending_invoice_once_a_declined_card_turns_billing_off(self):
+        """A declined AI credits invoice turns usage billing off, which takes the reader out of the
+        daily charge. An invoice an earlier charge left pending is still settled there, once."""
+        from apps.profile.models import stripe_usage_billing_invoice_failed
+        from apps.profile.tasks import ChargeMonthlyAICreditOverage
+
+        self.turn_on_usage_billing()
+        declined = {
+            "id": "in_declined",
+            "customer": "cus_credits",
+            "amount_due": 1000,
+            "metadata": {"purpose": ai_credits.INVOICE_PURPOSE},
+        }
+        with FakeStripeInvoices().installed() as invoices:
+            invoices.fail_item = True
+            invoices.fail_retrieve = 1
+            with at(NOV_10):
+                self.spend(1000 + 120_000)
+            with at(DEC_1):
+                ChargeMonthlyAICreditOverage()
+            self.assertEqual(ai_credits.unbilled_credits(self.profile()), 0)
+            with patch("apps.profile.tasks.EmailStaffNotification.delay"):
+                stripe_usage_billing_invoice_failed(None, full_json={"data": {"object": declined}})
+            self.assertFalse(self.profile().is_usage_billing)
+
+            with at(DEC_1 + datetime.timedelta(days=1)):
+                ChargeMonthlyAICreditOverage()
+            self.assertEqual(len(invoices.cancelled), 1)
+            self.assertEqual(ai_credits.unbilled_credits(self.profile()), 120_000)
+            self.assertNotIn(self.user.pk, ai_credits.readers_with_pending_invoices())
+            looked_up = len(invoices.retrieved)
+            with at(DEC_1 + datetime.timedelta(days=2)):
+                ChargeMonthlyAICreditOverage()
+        self.assertEqual(len(invoices.retrieved), looked_up, "A settled reader isn't looked up again")
+        self.assertEqual(len(invoices.cancelled), 1)
+        self.assertEqual(invoices.charged, [])
 
     def test_a_reader_on_the_old_metered_subscription_is_charged_on_its_card(self):
         """Readers who set up usage billing before credits keep their metered subscription, and

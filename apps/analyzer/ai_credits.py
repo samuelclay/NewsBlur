@@ -136,6 +136,17 @@ return 1
 """
 
 
+# ai_credits.py: Drops the reader (ARGV[1]) from the readers with pending invoices (KEYS[2]) once
+# their pending invoices (KEYS[1]) are all settled, in one step, so an invoice a charge leaves
+# pending at the same moment keeps them on the list.
+_FORGET_SETTLED_READER = """
+if redis.call('HLEN', KEYS[1]) == 0 then
+    redis.call('SREM', KEYS[2], ARGV[1])
+end
+return 0
+"""
+
+
 def _redis():
     return redis.Redis(connection_pool=settings.REDIS_POOL)
 
@@ -207,6 +218,21 @@ def _pending_key(user_id):
     return "%s:%s:pending" % (KEY_PREFIX, user_id)
 
 
+def _pending_readers_key():
+    return "%s:pending_readers" % KEY_PREFIX
+
+
+def has_pending_invoices(profile):
+    """Whether a failed charge left an invoice Stripe couldn't be asked about, still unsettled."""
+    return bool(_redis().hlen(_pending_key(profile.user_id)))
+
+
+def readers_with_pending_invoices():
+    """The user ids with a pending invoice, for ChargeMonthlyAICreditOverage to settle whether
+    or not their usage billing is still on."""
+    return [int(user_id) for user_id in _redis().smembers(_pending_readers_key())]
+
+
 def _give_back(r, user_id, taken):
     """Return credits taken for a charge to the months they came from."""
     pipe = r.pipeline()
@@ -230,9 +256,8 @@ def settle_pending_invoices(profile):
     r = _redis()
     pending_key = _pending_key(profile.user_id)
     pending = r.hgetall(pending_key)
-    if not pending:
-        return
-    stripe.api_key = settings.STRIPE_SECRET
+    if pending:
+        stripe.api_key = settings.STRIPE_SECRET
     for invoice_id in pending:
         invoice_id = _text(invoice_id)
         try:
@@ -251,6 +276,7 @@ def settle_pending_invoices(profile):
                 invoice_id,
                 UNBILLED_KEY_TTL,
             )
+    r.eval(_FORGET_SETTLED_READER, 2, pending_key, _pending_readers_key(), profile.user_id)
 
 
 def unbilled_credits(profile):
@@ -425,9 +451,14 @@ def charge_unbilled(profile, minimum_credits=MINIMUM_CHARGE_CREDITS, before_mont
             _give_back(r, profile.user_id, taken)
             logging.error("~BR~FWCouldn't invoice %s AI credits, they'll be charged later: %s" % (credits, e))
         else:
-            # The invoice's state is unknown, so the next charge settles it before going on.
-            r.hset(_pending_key(profile.user_id), invoice_id, json.dumps(taken))
-            r.expire(_pending_key(profile.user_id), UNBILLED_KEY_TTL)
+            # The invoice's state is unknown, so the next charge settles it before going on, and
+            # the daily ChargeMonthlyAICreditOverage settles it even if usage billing is off by then.
+            pipe = r.pipeline()
+            pipe.hset(_pending_key(profile.user_id), invoice_id, json.dumps(taken))
+            pipe.expire(_pending_key(profile.user_id), UNBILLED_KEY_TTL)
+            pipe.sadd(_pending_readers_key(), profile.user_id)
+            pipe.expire(_pending_readers_key(), UNBILLED_KEY_TTL)
+            pipe.execute()
             logging.error("~BR~FWCouldn't finish invoice %s for %s AI credits: %s" % (invoice_id, credits, e))
         return 0
     try:

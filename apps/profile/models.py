@@ -106,9 +106,10 @@ class Profile(models.Model):
     is_grandfathered = models.BooleanField(default=False, blank=True, null=True)
     grandfather_expires = models.DateTimeField(blank=True, null=True)
     has_scoped_classifiers = models.BooleanField(default=False, blank=True, null=True)
-    # models.py: Unused since AI filters moved to Jev and became part of Premium Archive.
-    # Kept until a later deploy drops them, so the release still running during the deploy
-    # that stopped using them can read and write them.
+    # models.py: Usage billing for AI credits past the plan's monthly ones (apps/analyzer/ai_credits.py).
+    # is_usage_billing turns on when the reader saves a card through Stripe Checkout and off when they
+    # cancel it or an AI credits invoice is declined. usage_billing_limit is the optional monthly cap
+    # on that overage: filters pause when it's reached and the bill stops there.
     is_usage_billing = models.BooleanField(default=False, blank=True, null=True)
     usage_billing_limit = models.DecimalField(
         max_digits=8,

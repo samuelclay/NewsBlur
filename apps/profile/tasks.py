@@ -50,15 +50,25 @@ def ChargeAICreditOverage(user_id, minimum_credits):
 @app.task(name="charge-monthly-ai-credit-overage")
 def ChargeMonthlyAICreditOverage():
     """tasks.py: Daily, charges each reader with usage billing for last month's AI credits past
-    their plan's, once a month and only when it's at least $1 (apps/analyzer/ai_credits.py)."""
+    their plan's, once a month and only when it's at least $1 (apps/analyzer/ai_credits.py).
+
+    Charging settles any invoice a failed charge left pending first. A reader whose usage billing
+    a declined card has turned off since still has theirs settled here, so it can never collect
+    later and its credits aren't lost.
+    """
     from apps.analyzer import ai_credits
 
     if not ai_credits.is_billing_available():
         return
+    charged = set()
     for profile in (
         Profile.objects.filter(is_usage_billing=True).exclude(stripe_id=None).exclude(stripe_id="")
     ):
         ai_credits.charge_last_month(profile)
+        charged.add(profile.user_id)
+    pending_user_ids = set(ai_credits.readers_with_pending_invoices()) - charged
+    for profile in Profile.objects.filter(user_id__in=pending_user_ids):
+        ai_credits.settle_pending_invoices(profile)
 
 
 @app.task(name="email-new-premium")

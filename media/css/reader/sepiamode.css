@@ -6087,7 +6087,7 @@ body:where(.NB-sepia) {
 :where(.NB-sepia) .NB-ai-credits-settings {
     --ai-credits-track: var(--nb-sepia-200);
     --ai-credits-ink: var(--nb-sepia-800);
-    --ai-credits-muted: var(--nb-sepia-600);
+    --ai-credits-muted: var(--nb-sepia-700);
 }
 
 :where(.NB-sepia) .NB-classifier-ai-filter-card .NB-ai-filter-mode {
@@ -6104,7 +6104,7 @@ body:where(.NB-sepia) {
 }
 
 :where(.NB-sepia) .NB-ai-filter-estimate {
-    color: var(--nb-sepia-600);
+    color: var(--nb-sepia-700);
 }
 
 :where(.NB-sepia) .NB-ai-credits-notice {
