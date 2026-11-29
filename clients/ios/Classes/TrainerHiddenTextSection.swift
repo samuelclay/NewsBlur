@@ -208,20 +208,12 @@ struct TrainerHiddenTextSection: View {
     // MARK: Status
 
     /// Why the typed pattern can't be saved, as apps/analyzer/hidden_text.py compile_hidden_text_pattern refuses it.
+    /// NSRegularExpression only says a regex is invalid, not where, so the badge says just that.
     var patternError: String? {
         guard !trimmedPattern.isEmpty, HiddenTextMatcher.compile(trimmedPattern, isRegex: isRegex) == nil else {
             return nil
         }
-        guard isRegex else { return NBLocalization.text("Add some text besides *") }
-        do {
-            _ = try NSRegularExpression(pattern: trimmedPattern)
-            return NBLocalization.text("Add some text besides *")
-        } catch {
-            let message = error.localizedDescription
-                .replacingOccurrences(of: "The value [\"“].*[\"”] is invalid\\.", with: "", options: .regularExpression)
-                .trimmingCharacters(in: .whitespaces)
-            return String(format: NBLocalization.text("Invalid: %@"), message.isEmpty ? trimmedPattern : message)
-        }
+        return isRegex ? NBLocalization.text("Invalid regex") : NBLocalization.text("Add some text besides *")
     }
 
     @ViewBuilder
