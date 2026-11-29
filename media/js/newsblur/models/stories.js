@@ -514,9 +514,12 @@ NEWSBLUR.Collections.Stories = Backbone.Collection.extend({
         return inserted;
     },
 
-    set_story_read_status: function (story_hash, read_status, options) {
+    set_story_read_status: function (story_hash, read_status, options, fallback_context) {
         var story = this.get_by_story_hash(story_hash);
-        if (story) story.set('read_status', read_status, options);
+        if (!story) return;
+        if (options && 'read_context' in options &&
+            options.read_context !== NEWSBLUR.assets.story_read_context(story, fallback_context)) return;
+        story.set('read_status', read_status, options);
     },
 
     // stories.js: Keep briefing_data in sync with read_status changes so

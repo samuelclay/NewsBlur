@@ -347,6 +347,85 @@ test('a Blurblog dashboard uses its own unread filter while the main reader disp
     assert.equal(assets.pending_unread_requests[hash], undefined);
 });
 
+for (const [scenario, source, read_filter, options, response_context] of [
+    ['a saved-filtered RSS search', 1, 'starred', { query: 'trains' }, 'verified'],
+    ['a date range promoted from Unread in a Blurblog', 'social:72', 'unread', { date_filter_start: '2019-01-01' }, 'verified'],
+    ['an All request that the server marks unverifiable', 1, 'all', {}, null],
+    ['an older server that omits the context for All', 'social:72', 'all', {}, undefined],
+]) {
+    test(scenario + ' reconciles the reader, a Blurblog dashboard and a cached briefing', () => {
+        const { reader, assets, stories, dashboard, summary, feed, preferences, requests } = briefing_reader();
+        const main_context = source === 1 ? 'single_feed' : source;
+        const widget = 'social:81';
+        const hash = summary.story_hash;
+        reader.active_feed = source;
+        reader.flags = { social_view: source !== 1, search: options.query, date_filter_start: options.date_filter_start };
+        preferences.view_settings[source] = { r: read_filter };
+        assets.ajax.feed = { add: assets.ajax.queue.add, clear() {} };
+        assets.ajax.dashboard = assets.ajax.queue;
+        const blurblog = feed.clone().set({ id: 'social:72', user_id: 72 });
+        const dashboard_feed = feed.clone().set({ id: widget, user_id: 81 });
+        assets.get_feed = id => id === widget ? dashboard_feed : id === 'social:72' ? blurblog : feed;
+        assets.feeds = { get: () => feed };
+        if (source === 1) assets.load_feed(source, 1, true);
+        else assets.fetch_social_stories(source, 1, undefined, undefined, true);
+        assets.fetch_dashboard_stories(widget, [], 1, dashboard, { ...options, read_filter }, () => {});
+        const [main, card] = requests;
+        assert.equal(main.url, source === 1 ? '/reader/feed/1' : '/social/stories/72/');
+        assert.equal(card.url, '/social/stories/81/');
+        for (const [request, context] of [[main, main_context], [card, widget]]) {
+            assert.equal(request.data.read_filter, read_filter);
+            for (const [key, value] of Object.entries(options)) assert.equal(request.data[key], value);
+            const page = { stories: [{ ...summary }] };
+            if (response_context !== undefined) page.read_context = response_context && context;
+            request.success(page);
+        }
+        const displayed = stories.at(0);
+        displayed.toggle_read_status();
+        const unread = requests.at(-1);
+        reader.recheck_committed_story_reads([hash]);
+        accept(unread);
+        const checks = pending_lookups(requests);
+        const expected = response_context === null ? ['explicit'] : ['explicit', main_context, widget];
+        assert.deepEqual(checks.map(req => req.data.read_context).sort(), expected.sort());
+        settle_lookups(checks, req => req.success({
+            story_hash: hash, read_status: Number(req.data.read_context !== 'explicit')
+        }));
+        assert.equal(displayed.get('read_status'), Number(response_context !== null));
+        assert.equal(dashboard.at(0).get('read_status'), Number(response_context !== null));
+        assert.equal(summary.read_status, 0);
+    });
+}
+
+test('a later Blurblog dashboard page cannot change the read rules of already displayed stories', () => {
+    const { reader, assets, stories, dashboard, feed, requests } = briefing_reader();
+    stories.reset([]);
+    assets.briefing_data = null;
+    assets.ajax.dashboard = assets.ajax.queue;
+    feed.set('user_id', 72);
+    assets.get_feed = () => feed;
+    function page(number, hash, context) {
+        assets.fetch_dashboard_stories('social:72', [], number, dashboard,
+            { read_filter: 'unread', query: 'trains' }, () => {});
+        const result = { stories: [{ id: hash, story_hash: hash, story_feed_id: 1, read_status: 0 }] };
+        if (context !== undefined) result.read_context = context;
+        requests.at(-1).success(result);
+    }
+    const first = '1:aaa001', second = '1:aaa002';
+    page(1, first, 'social:72');
+    page(2, second, undefined);
+    reader.recheck_committed_story_reads([first, second]);
+    const checks = pending_lookups(requests);
+    assert.deepEqual(checks.map(req => req.data.story_hash), [first]);
+    settle_lookups(checks, req => req.success({ story_hash: first, read_status: 1 }));
+    assert.equal(dashboard.get_by_story_hash(first).get('read_status'), 1);
+    assert.equal(dashboard.get_by_story_hash(second).get('read_status'), 0);
+    page(3, '1:aaa003', 'social:72');
+    const count = requests.length;
+    reader.recheck_committed_story_reads([second]);
+    assert.equal(requests.length, count);
+});
+
 test('a pending readback follows a rebuilt Blurblog without applying the former feed cutoff to it', () => {
     const { reader, stories, dashboard, summary, requests, notify, rebuild } = briefing_reader();
     reader.active_feed = 1;

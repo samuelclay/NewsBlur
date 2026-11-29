@@ -1397,9 +1397,10 @@ def load_single_feed(request, feed_id):
     )
     checkpoint3 = time.time()
 
+    story_read_filter = "all" if query else read_filter
     unread_story_hashes = []
     if stories:
-        if (read_filter == "all" or query) and usersub:
+        if story_read_filter == "all" and usersub:
             unread_story_hashes = single_feed_unread_hashes(user, usersub)
         story_hashes = [story["story_hash"] for story in stories if story["story_hash"]]
         starred_stories = MStarredStory.objects(
@@ -1491,9 +1492,9 @@ def load_single_feed(request, feed_id):
             story["read_status"] = 1
             if not user.profile.is_archive and story["story_date"] < user.profile.unread_cutoff:
                 story["read_status"] = 1
-            elif (read_filter == "all" or query) and usersub:
+            elif story_read_filter == "all":
                 story["read_status"] = 1 if story["story_hash"] not in unread_story_hashes else 0
-            elif read_filter == "unread" and usersub:
+            elif story_read_filter == "unread":
                 story["read_status"] = 0
             if story["story_hash"] in starred_stories:
                 story["starred"] = True
@@ -1649,6 +1650,7 @@ def load_single_feed(request, feed_id):
 
     data = dict(
         stories=stories,
+        read_context="single_feed" if story_read_filter == "all" else None,
         user_profiles=user_profiles,
         feed_tags=feed_tags,
         feed_authors=feed_authors,

@@ -95,11 +95,11 @@ def sanitize_for_xml(text):
     return INVALID_XML_CHARS.sub("", text)
 
 
-def blurblog_unread_hashes(socialsub, stories, cutoff, read_filter="all", query=""):
+def blurblog_unread_hashes(socialsub, stories, cutoff, read_filter="all"):
     if not socialsub:
         return set()
     candidates = {story["story_hash"] for story in stories if story["story_date"] >= cutoff}
-    if candidates and (read_filter == "all" or query):
+    if candidates and read_filter == "all":
         return candidates.intersection(
             socialsub.get_stories(read_filter="unread", limit=500, cutoff_date=cutoff)
         )
@@ -203,8 +203,10 @@ def load_social_stories(request, user_id, username=None):
             story.extract_image_urls()
         stories = Feed.format_stories(mstories)
 
+    story_read_filter = "all" if query else read_filter
+    read_context = f"social:{social_user_id}" if story_read_filter == "all" else None
     if not stories or False:  # False is to force a recount even if 0 stories
-        return dict(stories=[], message=message)
+        return dict(stories=[], message=message, read_context=read_context)
 
     stories, user_profiles = MSharedStory.stories_with_comments_and_profiles(stories, user.pk, check_all=True)
 
@@ -246,7 +248,7 @@ def load_social_stories(request, user_id, username=None):
     )
 
     unread_story_hashes = blurblog_unread_hashes(
-        socialsub, stories, user.profile.unread_cutoff, read_filter, query
+        socialsub, stories, user.profile.unread_cutoff, story_read_filter
     )
     story_hashes = [story["story_hash"] for story in stories]
 
@@ -352,6 +354,7 @@ def load_social_stories(request, user_id, username=None):
 
     return {
         "stories": stories,
+        "read_context": read_context,
         "user_profiles": user_profiles,
         "feeds": unsub_feeds,
         "classifiers": classifiers,

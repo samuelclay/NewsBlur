@@ -416,9 +416,17 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         $.isFunction(callback) && callback(read);
     },
 
-    story_read_context: function (story) {
+    individual_read_context: function (data, source, requested_filter) {
+        // assetmodel.js: Older responses omit this field. Only an explicit All request has known read rules there.
+        if (data.read_context === undefined) return requested_filter === 'all' ? source : null;
+        return data.read_context === source ? source : null;
+    },
+
+    story_read_context: function (story, fallback) {
         // assetmodel.js: Keep a displayed story's original filter until its replacement page actually loads.
         if (story && story.get('loaded_read_context') !== undefined) return story.get('loaded_read_context');
+        if (story && story.collection && 'read_context' in story.collection) return story.collection.read_context;
+        if (fallback !== undefined) return fallback;
         var reader = NEWSBLUR.reader, flags = reader.flags, source = String(reader.active_feed || '');
         if (flags.starred_view || flags.briefing_view || flags.trending_view) return 'explicit';
         if (source === 'read' || source === 'river:blurblogs' || source === 'river:global') return null;
@@ -474,8 +482,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         if (NEWSBLUR.Globals.is_authenticated) {
             // assetmodel.js: A later read or unread action supersedes this request, even across a story list reset.
             var pending = this.pending_unread_requests;
-            var context = story.collection && 'read_context' in story.collection ?
-                story.collection.read_context : this.story_read_context(story);
+            var context = this.story_read_context(story);
             var request = { confirmed_read: null, context: context };
             var self = this;
             pending[story_hash] = request;
@@ -975,9 +982,9 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             var filter = NEWSBLUR.classifier_filter_utils.read_filter_for_matching_view(
                 this.view_setting(feed_id, 'read_filter'), cf
             );
-            var read_context = filter === 'all' ? 'single_feed' : null;
             var pre_callback = function (data) {
-                return self.load_feed_precallback(data, feed_id, callback, first_load, read_context);
+                var context = self.individual_read_context(data, 'single_feed', filter);
+                return self.load_feed_precallback(data, feed_id, callback, first_load, context);
             };
             this.make_request('/reader/feed/' + feed_id,
                 {
@@ -1281,8 +1288,10 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         var pre_callback = function (data) {
             if (_.string.startsWith(feed_id, 'trending:')) dashboard_stories.read_context = 'explicit';
             else if (feed_id === 'river:global') dashboard_stories.read_context = null;
-            else if (/^social:[1-9]\d*$/.test(feed_id)) dashboard_stories.read_context = options.read_filter === 'all' ? feed_id : null;
-            else if (options.read_filter === 'starred') dashboard_stories.read_context = options.query ? null : 'explicit';
+            else if (/^social:[1-9]\d*$/.test(feed_id)) {
+                dashboard_stories.read_context = self.individual_read_context(data, feed_id, options.read_filter);
+                _.each(data.stories, function (story) { story.loaded_read_context = dashboard_stories.read_context; });
+            } else if (options.read_filter === 'starred') dashboard_stories.read_context = options.query ? null : 'explicit';
             else dashboard_stories.read_context = 'feed';
             if (data.user_profiles) {
                 self.add_user_profiles(data.user_profiles);
@@ -1437,7 +1446,8 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         var self = this;
         var filter = this.view_setting(feed_id, 'read_filter');
         var pre_callback = function (data) {
-            return self.load_feed_precallback(data, feed_id, callback, first_load, filter === 'all' ? feed_id : null);
+            var context = self.individual_read_context(data, feed_id, filter);
+            return self.load_feed_precallback(data, feed_id, callback, first_load, context);
         };
 
         this.feed_id = feed_id;

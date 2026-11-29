@@ -3712,7 +3712,7 @@
 
             if (options.dashboard_transfer) {
                 NEWSBLUR.assets.stories.reset(options.dashboard_transfer.map(function (story) {
-                    return _.extend(story.toJSON(), { loaded_read_context: options.dashboard_transfer.read_context });
+                    return _.extend(story.toJSON(), { loaded_read_context: NEWSBLUR.assets.story_read_context(story) });
                 }));
                 if (this.counts['select_story_in_feed'] || this.flags['select_story_in_feed']) {
                     this.select_story_in_feed();
@@ -8144,12 +8144,11 @@
                 if (!result[hash]) result[hash] = {};
                 if (!_.has(result[hash], context)) result[hash][context] = read ? 1 : 0;
             }
-            function consider_collection(stories, context) {
+            function consider_collection(stories, fallback_context) {
                 stories.each(function (story) {
                     var hash = story.get('story_hash');
                     if (!wanted[hash]) return;
-                    var source = context === undefined ? assets.story_read_context(story) : context;
-                    consider(hash, story.get('read_status'), source);
+                    consider(hash, story.get('read_status'), assets.story_read_context(story, fallback_context));
                 });
             }
             function consider_briefing_story(story) {
@@ -8158,8 +8157,7 @@
             consider_collection(assets.stories);
             _.each(NEWSBLUR.app.dashboard_rivers, function (side) {
                 _.each(side.rivers, function (river) {
-                    var stories = river.options.dashboard_stories;
-                    consider_collection(stories, 'read_context' in stories ? stories.read_context : 'feed');
+                    consider_collection(river.options.dashboard_stories, 'feed');
                 });
             });
             _.each(assets.briefing_data && assets.briefing_data.briefings, function (briefing) {
@@ -8204,10 +8202,7 @@
             var scoped = options && 'read_context' in options;
             var context = scoped && options.read_context;
             if (!scoped || context === 'explicit') stories.sync_briefing_read_status(story_hash, read_status);
-            var story = stories.get_by_story_hash(story_hash);
-            if (story && (!scoped || context === assets.story_read_context(story))) {
-                story.set('read_status', read_status, options);
-            }
+            stories.set_story_read_status(story_hash, read_status, options);
             var queued = this.realtime_new_stories;
             if (!scoped || (queued && context === this.queued_story_read_context() &&
                 (queued.buffered[story_hash] || queued.overflow[story_hash]))) {
