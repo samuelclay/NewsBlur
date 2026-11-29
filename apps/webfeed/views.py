@@ -200,6 +200,7 @@ def subscribe(request):
                 active=True,
                 user_title=feed.feed_title,
             )
+        from apps.reader.folders import own_folder_leaf
         from apps.reader.models import UserSubscriptionFolders
         from utils import json_functions as json_util
         from utils.feed_functions import add_object_to_folder
@@ -208,6 +209,9 @@ def subscribe(request):
             user=request.user, defaults={"folders": "[]"}
         )
         user_sub_folders = json_util.decode(usf.folders) if usf.folders else []
+        # views.py: a folder named by its title is one of the person's own, never their team's
+        # (apps/reader/folders.py).
+        folder = own_folder_leaf(request.user, user_sub_folders, folder)
         user_sub_folders = add_object_to_folder(feed.pk, folder, user_sub_folders)
         usf.folders = json_util.encode(user_sub_folders)
         usf.save()

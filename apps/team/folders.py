@@ -119,13 +119,13 @@ def team_folders_stamp(user):
     once they can't or the folders change. Nothing for an account without Pro, one indexed query otherwise."""
     if not user.profile.is_pro:
         return ""
-    member = _seat(user.pk)
+    member = active_seat(user.pk)
     if not member:
         return ""
     return "%s:%s" % (member.team_id, member.team.folders_version or 0)
 
 
-def _seat(user_id):
+def active_seat(user_id):
     """This account's seat on an active team, with the team, or None: one indexed query."""
     return (
         TeamMember.objects.select_related("team")
@@ -142,7 +142,7 @@ def _seat(user_id):
 def _seat_and_overlay_data(user_id):
     """This account's seat on an active team and the overlay_data cached for it, or (None, None): one indexed query,
     then one cache read."""
-    member = _seat(user_id)
+    member = active_seat(user_id)
     if not member:
         return None, None
     team = member.team
@@ -393,8 +393,10 @@ def team_folder_path_changed(team, old_path, new_path):
     """A team folder was renamed or moved. Call it in the change's transaction, under the team row lock, once the
     folder is at its new place: old_path and new_path are its titles below the team's top level folder before and
     after. It raises the team's folders_version, so nobody is served the folder at its old path, and once the change
-    commits tells everyone who saw the folder at either path to reload their feed list. It moves nothing else keyed
-    by the folder's path."""
+    commits tells everyone who saw the folder at either path to reload their feed list, and moves what each of their
+    accounts keeps under the folder's place (move_paths_on_commit): the owner's, where the team's training and folder
+    settings are kept, and each teammate's own, each under the title their feed list gives the team's top level
+    folder."""
     tree = TeamFolderTree(team)
     folder_id = tree.folder_at(new_path)
     old_parent_id = tree.folder_at(old_path[:-1])
@@ -406,7 +408,62 @@ def team_folder_path_changed(team, old_path, new_path):
             tree.effective_audience(folder_id),
         ]
     Team.bump_folders_version(team.pk)
-    reload_on_commit(seat_viewers(team, *audiences).values())
+    viewers = seat_viewers(team, *audiences)
+    reload_on_commit(viewers.values())
+    root_titles = _root_titles(team, team.name)
+    move_paths_on_commit(
+        [
+            (user_id, [root_titles[user_id]] + old_path, [root_titles[user_id]] + new_path)
+            for user_id in viewers
+        ]
+    )
+
+
+def team_renamed(team, old_name):
+    """The team, under its row lock, was just renamed from old_name to team.name (Team.rename). Every member's title
+    for the team's top level folder is settled for the new name (settle_root_titles), and once the rename commits
+    everyone is told to reload their feed list, and what each account keeps under the old title moves to the new
+    one (move_paths_on_commit)."""
+    old_titles = _root_titles(team, old_name)
+    settle_root_titles(team)
+    new_titles = _root_titles(team, team.name)
+    reload_on_commit(username for _, username, _ in team_seats(team))
+    move_paths_on_commit(
+        [
+            (user_id, [old_titles[user_id]], [title])
+            for user_id, title in new_titles.items()
+            if user_id in old_titles
+        ]
+    )
+
+
+def _root_titles(team, team_name):
+    """{user_id: the title of the team's top level folder in their feed list} for everyone holding a seat, for a team
+    called team_name (TeamMember.folder_title, settled_root_title)."""
+    return {
+        user_id: folder_title or team_name
+        for user_id, folder_title in TeamMember.objects.filter(
+            team_id=team.pk, status=TeamMember.STATUS_ACTIVE
+        ).values_list("user_id", "folder_title")
+    }
+
+
+def move_paths_on_commit(moves):
+    """Once the change commits, move what each account keeps under a folder's old place to its new one, each of moves
+    an account's (user_id, old_path, new_path), in a task that takes one account at a time (apps/team/tasks.py
+    MoveTeamFolderPaths). A move takes the account's classifier lock, its auth_user row (apps/reader/folders.py
+    move_folder_path), which is never taken under the team row lock this change holds."""
+    # folders.py: apps/team/tasks.py imports apps/team/grants.py, which imports apps/team/sites.py, which imports
+    # this module.
+    from apps.team.tasks import MoveTeamFolderPaths
+
+    moves = [
+        [user_id, list(old_path), list(new_path)]
+        for user_id, old_path, new_path in moves
+        if old_path != new_path
+    ]
+    if moves:
+        transaction.on_commit(lambda: MoveTeamFolderPaths.delay(moves=moves))
 
 
 def reload_on_commit(usernames):

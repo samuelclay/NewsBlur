@@ -53,11 +53,9 @@ from django.utils.translation import gettext, gettext_lazy, ngettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import ensure_csrf_cookie
 from mongoengine.queryset import NotUniqueError, OperationError
-from pymongo import ReadPreference
 from pymongo.errors import PyMongoError
 
 from apps.analyzer.models import (
-    SCOPED_CLASSIFIER_CLASSES,
     MClassifierAuthor,
     MClassifierFeed,
     MClassifierPrompt,
@@ -76,15 +74,13 @@ from apps.analyzer.models import (
     apply_classifier_url_regex,
     apply_classifier_urls,
     classifier_title_matches,
-    classifier_write_lock,
     get_classifiers_for_user,
     load_scoped_classifiers,
-    move_classifier,
     sort_classifiers_by_feed,
 )
 from apps.notifications.models import MUserFeedNotification
 from apps.profile.models import MCustomStyling, MDashboardRiver, MGiftCode, MRedeemedCode, MReferral, Profile
-from apps.reader.folders import resolve_folders
+from apps.reader.folders import ANY_PARENT, iter_tree_paths, move_folder_path, resolve_folders
 from apps.reader.forms import FeatureForm, LoginForm, SignupForm
 from apps.reader.metrics import (
     READER_LOAD_PHASE_DURATION,
@@ -108,6 +104,7 @@ from apps.search.models import MUserSearch, SearchStory
 from apps.statistics.models import MAnalyticsLoader, MStatistics
 from apps.statistics.rstats import RStats
 from apps.statistics.rtrending import RTrendingStory
+from apps.team.folder_requests import TeamFolderRequest, is_top_level
 from apps.team.folders import team_folders_stamp, visible_team_site_ids
 from apps.team.sites import TeamSites, owned_team_site
 
@@ -4082,10 +4079,22 @@ def add_url(request):
     skip_fetch = is_true(request.POST.get("skip_fetch", False))
     feed = None
     folder_path = parse_folder_path(request, "folder_path")
-    if folder_path is not None:
+    named_folder = folder_path if folder_path is not None else folder
+    # views.py: a request that names a folder, or makes one, may name the team's (apps/team/folder_requests.py).
+    team_request = TeamFolderRequest.of(request.user) if named_folder or new_folder else None
+    team_folders = team_request.matches(named_folder) if team_request else None
+    if team_folders is not None:
+        refused = team_request.refused(team_folders)
+        if refused:
+            return refused
+    elif folder_path is not None:
         subscription_folders, _ = UserSubscriptionFolders.objects.get_or_create(user=request.user)
         resolve_folder_path(json.decode(subscription_folders.folders or "[]"), folder_path)
         folder = folder_path
+    if team_request and team_folders is None and new_folder and is_top_level(named_folder):
+        refused = team_request.own_title_refused(new_folder)
+        if refused:
+            return refused
 
     if not url:
         code = -1
@@ -4118,6 +4127,10 @@ def add_url(request):
     if code == -1:
         return dict(code=code, message=message)
 
+    if team_folders is not None:
+        refused, feed = team_request.add_site_by_address(team_folders[0], new_folder, url)
+        return refused or dict(code=1, message="", feed=feed)
+
     if new_folder:
         usf, _ = UserSubscriptionFolders.objects.get_or_create(user=request.user)
         usf.add_folder(folder, new_folder)
@@ -4142,7 +4155,7 @@ def add_feeds(request):
     """Subscribe a discovery selection in one request, using already known feed IDs."""
     from django.http import HttpResponseNotAllowed
 
-    from apps.reader.subscription_batch import add_feed_ids
+    from apps.reader.subscription_batch import add_feed_ids, add_feed_ids_to_team
 
     if request.method == "GET":
         return {"batch_add_supported": True, "max_feeds": 100}
@@ -4158,15 +4171,34 @@ def add_feeds(request):
         return {"code": -1, "message": "Provide between 1 and 100 feed IDs.", "results": []}
     if any(not isinstance(value, (str, int)) for value in feed_ids):
         return {"code": -1, "message": "Invalid feed IDs.", "results": []}
-    return add_feed_ids(
+    folder_path = parse_folder_path(request, "folder_path")
+    folder = request.POST.get("folder", "").replace("river:", "")
+    new_folder = request.POST.get("new_folder", "").strip()
+    named_folder = folder_path if folder_path is not None else folder
+    # views.py: a request that names a folder, or makes one, may name the team's (apps/team/folder_requests.py).
+    team_request = TeamFolderRequest.of(request.user) if named_folder or new_folder else None
+    team_folders = team_request.matches(named_folder) if team_request else None
+    if team_folders is not None:
+        response = add_feed_ids_to_team(
+            team_request, team_folders, feed_ids, new_folder, banned_urls=BANNED_URLS
+        )
+        return dict(response, folders=team_request.tree())
+    if team_request and new_folder and is_top_level(named_folder):
+        refused = team_request.own_title_refused(new_folder, results=[])
+        if refused:
+            return refused
+    response = add_feed_ids(
         request.user,
         feed_ids,
-        folder_path=parse_folder_path(request, "folder_path"),
-        folder=request.POST.get("folder", "").replace("river:", ""),
-        new_folder=request.POST.get("new_folder", "").strip(),
+        folder_path=folder_path,
+        folder=folder,
+        new_folder=new_folder,
         auto_active=is_true(request.POST.get("auto_active", 1)),
         banned_urls=BANNED_URLS,
     )
+    if team_request:
+        response["folders"] = team_request.resolved.with_personal_tree(response["folders"])
+    return response
 
 
 @ajax_login_required
@@ -4184,9 +4216,26 @@ def add_folder(request):
     if folder:
         code = 1
         message = ""
+        # views.py: the parent may be the team's (apps/team/folder_requests.py), and a teammate with no folders of
+        # their own is given none for a folder made there.
+        team_request = TeamFolderRequest.of(request.user)
+        team_folders = team_request.matches(parent_folder) if team_request else None
+        if team_folders is not None:
+            refused = team_request.refused(team_folders) or team_request.create_folder(
+                team_folders[0], folder
+            )
+            if refused:
+                return dict(refused, folders=None)
+            return dict(code=code, message=message, folders=team_request.tree())
+        if team_request and is_top_level(parent_folder):
+            refused = team_request.own_title_refused(folder, folders=None)
+            if refused:
+                return refused
         user_sub_folders_object, _ = UserSubscriptionFolders.objects.get_or_create(user=request.user)
         user_sub_folders_object.add_folder(parent_folder, folder)
         folders = json.decode(user_sub_folders_object.folders)
+        if team_request:
+            folders = team_request.tree_with(user_sub_folders_object)
         r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
         r.publish(request.user.username, "reload:feeds")
     else:
@@ -4209,7 +4258,16 @@ def delete_feed(request):
     if folder_path is not None:
         in_folder = folder_path
 
-    user_sub_folders = get_object_or_404(UserSubscriptionFolders, user=request.user)
+    user_sub_folders = UserSubscriptionFolders.objects.filter(user=request.user).first()
+    # views.py: a teammate with no folders of their own still has the team's (apps/team/folder_requests.py).
+    team_request = TeamFolderRequest.of(request.user, user_sub_folders or False, names=[in_folder])
+    team_folders = team_request.matches(in_folder) if team_request else None
+    if team_folders is not None:
+        feed = Feed.get_by_id(feed_id)
+        refused = team_request.refused(team_folders) or team_request.remove_site(team_folders[0], feed)
+        return refused or dict(code=1, message=team_request.removed_message(feed, team_folders[0]))
+    if not user_sub_folders:
+        raise Http404
     user_sub_folders.delete_feed(feed_id, in_folder)
 
     feed = Feed.objects.filter(pk=feed_id)
@@ -4235,7 +4293,15 @@ def delete_feed_by_url(request):
     logging.user(request.user, "~FBFinding feed (delete_feed_by_url): %s" % url)
     feed = Feed.get_feed_from_url(url, create=False)
     if feed:
-        user_sub_folders = get_object_or_404(UserSubscriptionFolders, user=request.user)
+        user_sub_folders = UserSubscriptionFolders.objects.filter(user=request.user).first()
+        # views.py: a teammate with no folders of their own still has the team's (apps/team/folder_requests.py).
+        team_request = TeamFolderRequest.of(request.user, user_sub_folders or False, names=[in_folder])
+        team_folders = team_request.matches(in_folder) if team_request else None
+        if team_folders is not None:
+            refused = team_request.refused(team_folders) or team_request.remove_site(team_folders[0], feed)
+            return refused or dict(code=1, message="")
+        if not user_sub_folders:
+            raise Http404
         user_sub_folders.delete_feed(feed.pk, in_folder)
         code = 1
         feed = Feed.objects.filter(pk=feed.pk)
@@ -4255,9 +4321,21 @@ def delete_folder(request):
     folder_to_delete = request.POST.get("folder_name") or request.POST.get("folder_to_delete")
     in_folder = request.POST.get("in_folder", None)
     folder_path = parse_folder_path(request, "folder_path")
+    if folder_path is not None and not folder_path:
+        raise InvalidFolderPath("Choose a folder, not Top Level.")
+    # views.py: the folder may be the team's (apps/team/folder_requests.py), named by its path or by its title and
+    # its parent's, where no parent means any.
+    team_request = TeamFolderRequest.of(request.user)
+    team_folders = None
+    if team_request and folder_path is not None:
+        team_folders = team_request.matches(folder_path)
+    elif team_request:
+        team_folders = team_request.matches(folder_to_delete, ANY_PARENT if in_folder is None else in_folder)
+    if team_folders is not None:
+        refused = team_request.refused(team_folders, top_level_allowed=False)
+        refused = refused or team_request.delete_folder(team_folders[0])
+        return refused or dict(code=1, folders=team_request.tree())
     if folder_path is not None:
-        if not folder_path:
-            raise InvalidFolderPath("Choose a folder, not Top Level.")
         folder_to_delete = folder_path[-1]
         in_folder = folder_path[:-1]
         folder_tree = UserSubscriptionFolders.objects.get(user=request.user)
@@ -4276,6 +4354,8 @@ def delete_folder(request):
     user_sub_folders = get_object_or_404(UserSubscriptionFolders, user=request.user)
     user_sub_folders.delete_folder(folder_to_delete, in_folder, feed_ids_in_folder)
     folders = json.decode(user_sub_folders.folders)
+    if team_request:
+        folders = team_request.tree_with(user_sub_folders)
 
     # Clean up folder icon when folder is deleted
     MFolderIcon.delete_folder_icon(
@@ -4293,18 +4373,43 @@ def delete_folder(request):
 @json.json_view
 def delete_feeds_by_folder(request):
     feeds_by_folder = json.decode(request.POST["feeds_by_folder"])
+    # views.py: each site's folder may be the team's (apps/team/folder_requests.py). Every one of those is checked
+    # before anything is deleted, and they are taken out of the team's folders, the rest out of the person's own.
+    team_request = TeamFolderRequest.of(request.user)
+    team_sites = []
+    if team_request:
+        own_sites = []
+        for feed_id, in_folder in feeds_by_folder:
+            team_folders = team_request.matches(in_folder)
+            if team_folders is None:
+                own_sites.append([feed_id, in_folder])
+                continue
+            refused = team_request.refused(team_folders)
+            if refused:
+                return refused
+            team_sites.append((feed_id, team_folders[0]))
+        feeds_by_folder = own_sites
 
-    request.user.profile.send_opml_export_email(
-        reason=gettext_lazy(
-            "You have deleted a number of feeds at once, so here's a backup of all of your subscriptions just in case."
+    if feeds_by_folder or not team_sites:
+        request.user.profile.send_opml_export_email(
+            reason=gettext_lazy(
+                "You have deleted a number of feeds at once, so here's a backup of all of your subscriptions just in case."
+            )
         )
-    )
 
     # Works piss poor with duplicate folder titles, if they are both in the same folder.
     # Deletes all, but only in the same folder parent. But nobody should be doing that, right?
     user_sub_folders = get_object_or_404(UserSubscriptionFolders, user=request.user)
     user_sub_folders.delete_feeds_by_folder(feeds_by_folder)
     folders = json.decode(user_sub_folders.folders)
+    if team_request:
+        refusals = [
+            team_request.remove_site(entry, Feed.get_by_id(int(feed_id))) for feed_id, entry in team_sites
+        ]
+        refused = next((refused for refused in refusals if refused), None)
+        folders = team_request.tree() if team_sites else team_request.tree_with(user_sub_folders)
+        if refused:
+            return dict(refused, folders=folders)
 
     r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
     r.publish(request.user.username, "reload:feeds")
@@ -4334,41 +4439,22 @@ def rename_feed(request):
     return dict(code=1)
 
 
-def _find_full_folder_path(flat_folders, folder_leaf_name, parent_leaf_name):
-    """Find the full flattened path for a folder given its leaf name and immediate parent name.
-
-    flat_folders is the dict from UserSubscriptionFolders.flatten_folders(), where keys are
-    full paths like "Parent - Child - Grandchild". parent_leaf_name is the immediate parent's
-    leaf name (empty string for top-level folders).
-    """
-    if isinstance(parent_leaf_name, list):
-        candidate = " - ".join(parent_leaf_name + [folder_leaf_name])
-        return candidate if candidate in flat_folders else None
-
-    for path in flat_folders:
-        parts = path.split(" - ")
-        if parts[-1] != folder_leaf_name:
+def _renamed_folder_titles(tree, folder_to_rename, in_folder):
+    """The titles, from the top level down, of the folder UserSubscriptionFolders.rename_folder renames: titled
+    folder_to_rename in the folder in_folder names, by its titles, or by its title alone, "" for the top level. None
+    when there is no such folder."""
+    for path in iter_tree_paths(tree):
+        if path[-1] != folder_to_rename:
             continue
-        if not parent_leaf_name:
-            if len(parts) == 1:
-                return path
-        elif len(parts) >= 2 and parts[-2] == parent_leaf_name:
+        if isinstance(in_folder, list):
+            in_parent = path[:-1] == in_folder
+        elif not in_folder:
+            in_parent = len(path) == 1
+        else:
+            in_parent = len(path) > 1 and path[-2] == in_folder
+        if in_parent:
             return path
     return None
-
-
-def _update_classifiers_for_folder_path_change(user_id, old_path, new_path):
-    with classifier_write_lock(user_id):
-        for model in [*SCOPED_CLASSIFIER_CLASSES, MClassifierPrompt]:
-            field = "folder_id" if model is MClassifierPrompt else "folder_name"
-            lookup = {"user_id": user_id, field + "__startswith": old_path}
-            if model is not MClassifierPrompt:
-                lookup["scope"] = "folder"
-            rules = model.objects(**lookup).read_preference(ReadPreference.PRIMARY)
-            for rule in list(rules):
-                folder = getattr(rule, field)
-                if folder == old_path or folder.startswith(old_path + " - "):
-                    move_classifier(rule, field, new_path + folder[len(old_path) :])
 
 
 @ajax_login_required
@@ -4381,9 +4467,26 @@ def rename_folder(request):
     if "Top Level" in in_folder:
         in_folder = ""
     folder_path = parse_folder_path(request, "folder_path")
+    if folder_path is not None and not folder_path:
+        raise InvalidFolderPath("Choose a folder, not Top Level.")
+    # views.py: the folder may be the team's (apps/team/folder_requests.py), named by its path or by its title and
+    # its parent's.
+    team_request = TeamFolderRequest.of(request.user)
+    if team_request:
+        if folder_path is not None:
+            team_folders = team_request.matches(folder_path)
+        else:
+            team_folders = team_request.matches(folder_to_rename or "", in_folder)
+        if team_folders is not None:
+            refused = team_request.refused(team_folders, top_level_allowed=False)
+            refused = refused or team_request.rename_folder(team_folders[0], new_folder_name)
+            return refused or dict(code=1)
+        top_level = len(folder_path) == 1 if folder_path is not None else not in_folder
+        if top_level:
+            refused = team_request.own_title_refused(new_folder_name)
+            if refused:
+                return refused
     if folder_path is not None:
-        if not folder_path:
-            raise InvalidFolderPath("Choose a folder, not Top Level.")
         folder_to_rename = folder_path[-1]
         in_folder = folder_path[:-1]
         folder_tree = UserSubscriptionFolders.objects.get(user=request.user)
@@ -4394,21 +4497,22 @@ def rename_folder(request):
     # renames all, but only in the same folder parent. But nobody should be doing that, right?
     if folder_to_rename and new_folder_name:
         user_sub_folders = get_object_or_404(UserSubscriptionFolders, user=request.user)
-        # Find the full flattened path before renaming so we can update classifiers
-        old_flat = user_sub_folders.flatten_folders()
-        old_path = _find_full_folder_path(old_flat, folder_to_rename, in_folder)
+        # Find the folder's titles before renaming so what is kept under its place can follow it
+        old_titles = _renamed_folder_titles(
+            json.decode(user_sub_folders.folders), folder_to_rename, in_folder
+        )
 
         user_sub_folders.rename_folder(folder_to_rename, new_folder_name, in_folder)
-        # Update folder icon when folder is renamed
-        icon_old_name = " - ".join(folder_path) if folder_path else folder_to_rename
-        icon_new_name = " - ".join(folder_path[:-1] + [new_folder_name]) if folder_path else new_folder_name
-        MFolderIcon.rename_folder_icon(request.user.pk, icon_old_name, icon_new_name)
-        # Update folder-scoped classifiers using full flattened paths
-        if old_path:
-            parts = list(folder_path) if folder_path else old_path.split(" - ")
-            parts[-1] = new_folder_name
-            new_path = " - ".join(parts)
-            _update_classifiers_for_folder_path_change(request.user.pk, old_path, new_path)
+        # Move its training, icon, folder settings and the rest kept under its place (apps/reader/folders.py)
+        if old_titles:
+            tree = json.decode(user_sub_folders.folders)
+            move_folder_path(
+                request.user.pk,
+                old_titles,
+                old_titles[:-1] + [new_folder_name],
+                profile=request.user.profile,
+                tree=team_request.resolved.with_personal_tree(tree) if team_request else tree,
+            )
         code = 1
     else:
         code = -1
@@ -4431,6 +4535,13 @@ def move_feed_to_folders(request):
             raise InvalidFolderPath("Supply both source and destination folder paths.")
         in_folders, to_folders = in_paths, to_paths
 
+    # views.py: a site moves between team folders on the team's tables, and never between them and the person's
+    # own folders (apps/team/folder_requests.py).
+    team_request = TeamFolderRequest.of(request.user)
+    if team_request:
+        refused = _team_site_move(team_request, feed_id, in_folders, to_folders)
+        if refused is not None:
+            return refused
     user_sub_folders = get_object_or_404(UserSubscriptionFolders, user=request.user)
     user_sub_folders = user_sub_folders.move_feed_to_folders(
         feed_id, in_folders=in_folders, to_folders=to_folders
@@ -4439,7 +4550,31 @@ def move_feed_to_folders(request):
     r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
     r.publish(request.user.username, "reload:feeds")
 
-    return dict(code=1, folders=json.decode(user_sub_folders.folders))
+    folders = json.decode(user_sub_folders.folders)
+    if team_request:
+        folders = team_request.tree_with(user_sub_folders)
+    return dict(code=1, folders=folders)
+
+
+def _team_site_move(team_request, feed_id, in_folders, to_folders):
+    """views.py: the answer to moving a site out of in_folders into to_folders when any of them is a folder of the
+    team's (apps/team/folder_requests.py): the team's change, or its refusal. None when every one of them is the
+    person's own, for the move to be made in their own folders."""
+
+    def named(folder):
+        return team_request.matches(folder.removeprefix("river:") if isinstance(folder, str) else folder)
+
+    from_matches = [named(folder) for folder in in_folders]
+    to_matches = [named(folder) for folder in to_folders]
+    if all(matches is None for matches in from_matches + to_matches):
+        return None
+    refused = team_request.site_moves_refused(from_matches, to_matches)
+    refused = refused or team_request.move_site(
+        Feed.get_by_id(feed_id),
+        [matches[0] for matches in from_matches],
+        [matches[0] for matches in to_matches],
+    )
+    return refused or dict(code=1, folders=team_request.tree())
 
 
 @ajax_login_required
@@ -4449,23 +4584,45 @@ def move_feed_to_folder(request):
     in_folder = request.POST.get("in_folder", "")
     to_folder = request.POST.get("to_folder", "")
 
+    team_request = TeamFolderRequest.of(request.user)
+    if team_request:
+        refused = _team_site_move(team_request, feed_id, [in_folder], [to_folder])
+        if refused is not None:
+            return refused
     user_sub_folders = get_object_or_404(UserSubscriptionFolders, user=request.user)
     user_sub_folders = user_sub_folders.move_feed_to_folder(feed_id, in_folder=in_folder, to_folder=to_folder)
 
     r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
     r.publish(request.user.username, "reload:feeds")
 
-    return dict(code=1, folders=json.decode(user_sub_folders.folders))
+    folders = json.decode(user_sub_folders.folders)
+    if team_request:
+        folders = team_request.tree_with(user_sub_folders)
+    return dict(code=1, folders=folders)
 
 
 @ajax_login_required
 @json.json_view
 def move_folder_to_folder(request):
     folder_name = request.POST.get("folder_name", "")
+    # views.py: a folder moves inside the team's folders on the team's tables, and never between them and the
+    # person's own (apps/team/folder_requests.py). That is settled before the person's own folders are locked, since
+    # a team change takes the team row lock, which comes before theirs (apps/reader/subscription_batch.py).
+    team_request = TeamFolderRequest.of(request.user)
+    if team_request:
+        team_response = _team_folder_move(request, team_request, folder_name)
+        if team_response:
+            return team_response
     with transaction.atomic():
         user_sub_folders = get_object_or_404(
             UserSubscriptionFolders.objects.select_for_update(), user=request.user
         )
+
+        def folders():
+            if team_request:
+                return team_request.tree_with(user_sub_folders)
+            return json.decode(user_sub_folders.folders)
+
         try:
             in_folder = parse_folder_path(request, "in_folder_path")
             to_folder = parse_folder_path(request, "to_folder_path")
@@ -4475,14 +4632,18 @@ def move_folder_to_folder(request):
                 to_folder=to_folder if to_folder is not None else request.POST.get("to_folder", ""),
             )
         except InvalidFolderPath as exc:
-            return dict(code=-1, message=str(exc), folders=json.decode(user_sub_folders.folders))
+            return dict(code=-1, message=str(exc), folders=folders())
 
-        response = dict(code=1, folders=json.decode(user_sub_folders.folders))
+        response = dict(code=1, folders=folders())
         if moved:
             old_path, new_path = moved
             try:
-                _update_classifiers_for_folder_path_change(
-                    request.user.pk, " - ".join(old_path), " - ".join(new_path)
+                move_folder_path(
+                    request.user.pk,
+                    old_path,
+                    new_path,
+                    profile=request.user.profile,
+                    tree=response["folders"],
                 )
             except (OperationError, PyMongoError):
                 response["message"] = gettext(
@@ -4499,6 +4660,35 @@ def move_folder_to_folder(request):
     return response
 
 
+def _team_folder_move(request, team_request, folder_name):
+    """views.py: the answer to move_folder_to_folder when the folder it moves, or the folder it moves it into, is the
+    team's: the team's change, or its refusal. A folder of the person's own moved to their top level under the title
+    of the team's top level folder is refused too. None when the move is one for the person's own folders, or names
+    folders that aren't there, which their own move reports."""
+    try:
+        in_path = parse_folder_path(request, "in_folder_path")
+        to_path = parse_folder_path(request, "to_folder_path")
+    except InvalidFolderPath:
+        return None
+    if in_path is not None:
+        from_matches = team_request.matches(in_path + [folder_name])
+    else:
+        from_matches = team_request.matches(folder_name, request.POST.get("in_folder", ""))
+    to_folder = to_path if to_path is not None else request.POST.get("to_folder", "").removeprefix("river:")
+    to_matches = team_request.matches(to_folder)
+    if from_matches is None and to_matches is None:
+        if is_top_level(to_folder):
+            return team_request.own_title_refused(folder_name, folders=team_request.resolved.tree)
+        return None
+    if from_matches is None or to_matches is None:
+        return dict(team_request.across(), folders=team_request.resolved.tree)
+    refused = team_request.refused(from_matches, top_level_allowed=False) or team_request.refused(to_matches)
+    refused = refused or team_request.move_folder(from_matches[0], to_matches[0])
+    if refused:
+        return dict(refused, folders=team_request.resolved.tree)
+    return dict(code=1, folders=team_request.tree())
+
+
 @required_params("feeds_by_folder", "to_folder")
 @ajax_login_required
 @json.json_view
@@ -4506,6 +4696,13 @@ def move_feeds_by_folder_to_folder(request):
     feeds_by_folder = json.decode(request.POST["feeds_by_folder"])
     to_folder = request.POST["to_folder"]
     new_folder = request.POST.get("new_folder", None)
+    # views.py: sites move between team folders on the team's tables, every one checked before any moves, and never
+    # between them and the person's own folders (apps/team/folder_requests.py).
+    team_request = TeamFolderRequest.of(request.user)
+    if team_request:
+        team_response = _team_sites_move(team_request, feeds_by_folder, to_folder, new_folder)
+        if team_response:
+            return team_response
 
     request.user.profile.send_opml_export_email(
         reason=gettext_lazy(
@@ -4524,7 +4721,34 @@ def move_feeds_by_folder_to_folder(request):
     r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
     r.publish(request.user.username, "reload:feeds")
 
-    return dict(code=1, folders=json.decode(user_sub_folders.folders))
+    folders = json.decode(user_sub_folders.folders)
+    if team_request:
+        folders = team_request.tree_with(user_sub_folders)
+    return dict(code=1, folders=folders)
+
+
+def _team_sites_move(team_request, feeds_by_folder, to_folder, new_folder):
+    """views.py: the answer to move_feeds_by_folder_to_folder when the folder it moves sites into, or one they leave,
+    is the team's: the team's change, or its refusal. A new folder of the person's own made at their top level under
+    the title of the team's top level folder is refused too. None when the move is one for their own folders.
+    """
+    to_matches = team_request.matches(to_folder.removeprefix("river:"))
+    from_matches = [team_request.matches(in_folder) for _, in_folder in feeds_by_folder]
+    if to_matches is None and all(matches is None for matches in from_matches):
+        if new_folder and is_top_level(to_folder):
+            return team_request.own_title_refused(new_folder)
+        return None
+    refused = team_request.site_moves_refused(from_matches, [to_matches])
+    if refused:
+        return refused
+    moves = [
+        (Feed.get_by_id(int(feed_id)), matches[0])
+        for (feed_id, _), matches in zip(feeds_by_folder, from_matches)
+    ]
+    refused = team_request.move_sites(moves, to_matches[0], new_folder)
+    if refused:
+        return dict(refused, folders=team_request.tree())
+    return dict(code=1, folders=team_request.tree())
 
 
 ICON_TYPES = {"upload", "preset", "emoji", "none"}
@@ -4892,6 +5116,14 @@ def save_feed_order(request):
         assert folders_list is not None
         logging.user(request, "~FBFeed re-ordering: ~SB%s folders/feeds" % (len(folders_list)))
         user_sub_folders = UserSubscriptionFolders.objects.get(user=request.user)
+        # views.py: the team's folders come back in a client's whole tree, and are kept in the team's tables, never
+        # in anyone's own folders (apps/team/folder_requests.py).
+        top_level_titles = [[title] for item in folders_list if isinstance(item, dict) for title in item]
+        team_request = TeamFolderRequest.of(request.user, user_sub_folders, names=top_level_titles)
+        if team_request:
+            folders_list, refused = team_request.without_team_folders(folders_list)
+            if refused:
+                return refused
 
         # Guard against a stale or truncated client blindly overwriting the whole tree.
         # Re-ordering must preserve feeds; deletions go through delete_feed, not here. If
@@ -4930,7 +5162,7 @@ def save_feed_order(request):
                 "Please reload the page and try again." % (len(missing), len(subscribed_ids)),
             )
 
-        user_sub_folders.folders = folders
+        user_sub_folders.folders = json.encode(folders_list)
         user_sub_folders.save()
 
     return {}

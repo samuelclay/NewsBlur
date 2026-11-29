@@ -27,6 +27,7 @@ from apps.team.billing import (
 from apps.team.folder_edits import (
     create_team_folder,
     delete_team_folder,
+    folder_failure,
     move_team_folder,
     rename_team_folder,
     set_folder_assignees,
@@ -44,7 +45,7 @@ from apps.team.models import (
     TeamProGrant,
 )
 from apps.team.play_billing import play_account_id
-from apps.team.sites import TeamSites, add_team_site, move_team_site, remove_team_site
+from apps.team.sites import add_team_site, move_team_site, remove_team_site
 from apps.team.stripe_billing import team_purchase_refusal
 from utils import json_functions as json
 from utils.url_safety import UnsafeUrlError, validate_public_url
@@ -97,45 +98,6 @@ FAILURE_MESSAGES = {
     # views.py: what someone asking for more than ten seats is told (contact).
     "invalid_seats": gettext_lazy("Ask for more than 10 seats. Both team plans come with up to 10."),
     "note_too_long": gettext_lazy("That note is too long. Shorten it and send it again."),
-    # views.py: what a manager changing the team's folders is told (apps/team/folder_edits.py, apps/team/sites.py).
-    "invalid_folder_title": gettext_lazy("Give the folder a name of up to 255 characters, on one line."),
-    "folder_title_dash": gettext_lazy("A folder's name can't contain \" - \". Try another name."),
-    "folder_title_taken": gettext_lazy("There's already a folder with that name in the same place."),
-    "folder_into_itself": gettext_lazy("A folder can't go inside itself or a folder inside it."),
-    "top_level_folder": gettext_lazy(
-        "The team's top level folder always holds the team's folders, so it can't be renamed, moved, deleted "
-        "or shared with only some teammates."
-    ),
-    "invalid_audience": gettext_lazy("Share the folder with the whole team or with chosen teammates."),
-    "not_teammate": gettext_lazy("Choose from the people on the team now."),
-    "assignee_cannot_see": gettext_lazy("Only teammates who get this folder can be assigned to it."),
-    "invalid_icon": gettext_lazy("That icon can't be used. Choose another one."),
-    "missing_site": gettext_lazy("Enter a website address or a feed address."),
-    "site_not_found": gettext_lazy(
-        "That address doesn't point to an RSS feed or a website with an RSS feed."
-    ),
-    "site_banned": gettext_lazy("The publisher of this website has banned NewsBlur."),
-    "private_address": gettext_lazy("This address points to a private or reserved network."),
-    "newsletter": gettext_lazy(
-        "Newsletters arrive at one person's own address, so they stay in that person's folders."
-    ),
-    "daily_briefing": gettext_lazy(
-        "A daily briefing is written for one person, so it stays in their folders."
-    ),
-    "private_branch": gettext_lazy(
-        "This site's address is private to the person who follows it, so it stays in their folders."
-    ),
-    # views.py: a team folder change past the team's site limit is told TeamSites.refusal_message instead, which
-    # names the team and its owner (_folder_failure).
-    "site_limit": gettext_lazy("The team has no room for another site."),
-}
-# views.py: what a refused change to the team's folders says where it differs from the rest of the team dialog.
-FOLDER_FAILURE_MESSAGES = {
-    "not_found": gettext_lazy("That team folder or site wasn't found. It may have just been changed."),
-    "not_allowed": gettext_lazy("Only the team's owner and managers can change the team's folders."),
-    "team_inactive": gettext_lazy(
-        "This team's plan has ended, so its folders can't be changed until the team is paid for again."
-    ),
 }
 # views.py: someone asking for more seats is told this however many times they send it (contact).
 MORE_SEATS_SENT = gettext_lazy("Thanks, your request was sent. You'll get a reply by email.")
@@ -566,15 +528,6 @@ def activity(request):
 # redraws from that. A request that names no folder means the team's top level folder.
 
 
-def _folder_failure(reason, team_id=None):
-    if reason == "site_limit":
-        return _failure(reason, message=TeamSites(team_id).refusal_message())
-    response = _failure(reason)
-    if reason in FOLDER_FAILURE_MESSAGES:
-        response["message"] = str(FOLDER_FAILURE_MESSAGES[reason])
-    return response
-
-
 def _folders_response(membership, **extra):
     team = Team.objects.get(pk=membership.team_id)
     response = {"code": 1}
@@ -607,7 +560,7 @@ def _manager_membership(request):
     if not membership:
         return None, _failure("not_found")
     if not membership.is_manager:
-        return None, _folder_failure("not_allowed")
+        return None, folder_failure("not_allowed")
     return membership, None
 
 
@@ -662,7 +615,7 @@ def create_folder(request):
         membership, _folder_id(request.POST.get("parent_id")), request.POST["title"]
     )
     if reason:
-        return _folder_failure(reason)
+        return folder_failure(reason)
     return _folders_response(membership, folder_id=folder.pk)
 
 
@@ -675,7 +628,7 @@ def rename_folder(request):
         return refusal
     reason = rename_team_folder(membership, int(request.POST["folder_id"]), request.POST["title"])
     if reason:
-        return _folder_failure(reason)
+        return folder_failure(reason)
     return _folders_response(membership)
 
 
@@ -690,7 +643,7 @@ def move_folder(request):
         membership, int(request.POST["folder_id"]), _folder_id(request.POST.get("parent_id"))
     )
     if reason:
-        return _folder_failure(reason)
+        return folder_failure(reason)
     return _folders_response(membership)
 
 
@@ -703,7 +656,7 @@ def delete_folder(request):
         return refusal
     reason = delete_team_folder(membership, int(request.POST["folder_id"]))
     if reason:
-        return _folder_failure(reason)
+        return folder_failure(reason)
     return _folders_response(membership)
 
 
@@ -717,12 +670,12 @@ def folder_audience(request):
         return refusal
     user_ids = _user_ids(request.POST)
     if user_ids is None:
-        return _folder_failure("not_teammate")
+        return folder_failure("not_teammate")
     reason = set_folder_audience(
         membership, int(request.POST["folder_id"]), request.POST["audience"], user_ids
     )
     if reason:
-        return _folder_failure(reason)
+        return folder_failure(reason)
     return _folders_response(membership)
 
 
@@ -736,10 +689,10 @@ def folder_assignees(request):
         return refusal
     user_ids = _user_ids(request.POST)
     if user_ids is None:
-        return _folder_failure("not_teammate")
+        return folder_failure("not_teammate")
     reason = set_folder_assignees(membership, _folder_id(request.POST.get("folder_id")), user_ids)
     if reason:
-        return _folder_failure(reason)
+        return folder_failure(reason)
     return _folders_response(membership)
 
 
@@ -764,10 +717,10 @@ def folder_icon(request):
             request.POST.get("icon_set", "lucide"),
         )
     if error_message:
-        return _folder_failure("invalid_icon")
+        return folder_failure("invalid_icon")
     reason = set_folder_icon(membership, _folder_id(request.POST.get("folder_id")), icon)
     if reason:
-        return _folder_failure(reason)
+        return folder_failure(reason)
     return _folders_response(membership)
 
 
@@ -782,13 +735,13 @@ def add_site(request):
         return refusal
     feed, reason = _site_from(request.POST, membership.user)
     if reason:
-        return _folder_failure(reason)
+        return folder_failure(reason)
     team_folder = _team_folder(membership, _folder_id(request.POST.get("folder_id")))
     if not team_folder:
-        return _folder_failure("not_found")
+        return folder_failure("not_found")
     reason = add_team_site(membership, team_folder, feed)
     if reason:
-        return _folder_failure(reason, team_id=membership.team_id)
+        return folder_failure(reason, team_id=membership.team_id)
     return _folders_response(membership, feed_id=feed.pk)
 
 
@@ -802,10 +755,10 @@ def remove_site(request):
     team_folder = _team_folder(membership, _folder_id(request.POST.get("folder_id")))
     feed = Feed.get_by_id(int(request.POST["feed_id"]))
     if not team_folder or not feed:
-        return _folder_failure("not_found")
+        return folder_failure("not_found")
     reason = remove_team_site(membership, team_folder, feed)
     if reason:
-        return _folder_failure(reason)
+        return folder_failure(reason)
     return _folders_response(membership)
 
 
@@ -821,10 +774,10 @@ def move_site(request):
     to_folder = _team_folder(membership, _folder_id(request.POST.get("to_folder_id")))
     feed = Feed.get_by_id(int(request.POST["feed_id"]))
     if not from_folder or not to_folder or not feed:
-        return _folder_failure("not_found")
+        return folder_failure("not_found")
     reason = move_team_site(membership, from_folder, to_folder, feed)
     if reason:
-        return _folder_failure(reason)
+        return folder_failure(reason)
     return _folders_response(membership)
 
 

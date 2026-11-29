@@ -244,9 +244,10 @@ class Team(models.Model):
     def rename(self, actor, name):
         """Only the owner renames the team (apps/team/views.py), and the first rename confirms the name. The team's
         top level folder takes the new name for every member, under its alternate title for a member with a
-        private top level folder of that name (apps/team/folders.py settle_root_titles)."""
+        private top level folder of that name, and what each member keeps under its old title follows it
+        (apps/team/folders.py team_renamed)."""
         # models.py: apps/team/folders.py imports apps.reader, which imports apps.profile, which imports this module.
-        from apps.team.folders import settle_root_titles
+        from apps.team.folders import team_renamed
 
         with transaction.atomic():
             team = self.lock()
@@ -255,7 +256,7 @@ class Team(models.Model):
             if not team.name_confirmed_date:
                 team.name_confirmed_date = datetime.datetime.now()
             team.save(update_fields=["name", "name_confirmed_date", "updated_date"])
-            settle_root_titles(team)
+            team_renamed(team, old_name)
             Team.bump_folders_version(team.pk)
             TeamActivity.log(team, actor, "team_renamed", old_name=old_name, name=name)
         self.name = team.name

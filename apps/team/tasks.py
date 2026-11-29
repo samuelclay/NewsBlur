@@ -8,6 +8,7 @@ from django.db import transaction
 
 from apps.profile.models import Profile
 from apps.profile.tasks import EmailStaffNotification
+from apps.reader.folders import move_folder_path
 from apps.team.grants import (
     deactivate_team,
     own_subscription,
@@ -225,3 +226,19 @@ def TeamProGrants():
                 restored += Profile.objects.filter(pk=profile_id).exclude(**pro_flags).update(**pro_flags)
     if restored:
         logging.debug(" ---> Put team Premium Pro back on %s overwritten profiles" % restored)
+
+
+# tasks.py: queued once a rename or move of a team folder, or of the team, commits (apps/team/folders.py
+# move_paths_on_commit). moves are [user_id, old_path, new_path] for each account that saw the folder, its titles from
+# the top level down. Each account's move takes that account's classifier lock, so they run one at a time here and
+# never under the team row lock. Moving again what has already moved finds nothing at the old place, so a retry
+# repeats the whole list.
+@app.task(
+    name="team-move-folder-paths",
+    autoretry_for=(Exception,),
+    retry_backoff=60,
+    retry_kwargs={"max_retries": 3},
+)
+def MoveTeamFolderPaths(moves):
+    for user_id, old_path, new_path in moves:
+        move_folder_path(user_id, old_path, new_path)

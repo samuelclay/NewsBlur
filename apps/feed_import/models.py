@@ -13,6 +13,7 @@ from mongoengine.queryset import OperationError
 from oauth2client.client import Error as OAuthError
 
 import vendor.opml as opml
+from apps.reader.folders import own_top_level_title, team_root_title
 from apps.reader.models import UserSubscription, UserSubscriptionFolders
 from apps.rss_feeds.models import DuplicateFeed, Feed
 from utils import json_functions as json
@@ -159,11 +160,23 @@ class OPMLImporter(Importer):
                 self.usf, _ = UserSubscriptionFolders.objects.get_or_create(user=self.user)
                 self.usf = UserSubscriptionFolders.objects.select_for_update().get(pk=self.usf.pk)
                 folders = json.decode(self.usf.folders or "[]")
+                self.keep_off_team_title(imported, folders)
                 self.merge_folders(folders, imported)
                 self.usf.folders = json.encode(folders)
                 self.usf.save(update_fields=["folders"])
 
         return folders
+
+    def keep_off_team_title(self, imported, folders):
+        """Rename, in place, an imported top level folder titled like the person's team's top level folder, which
+        none of their own may be (apps/reader/folders.py own_top_level_title). folders are their own folders.
+        """
+        root_title = team_root_title(self.user, folders)
+        for index, item in enumerate(imported):
+            if isinstance(item, dict):
+                imported[index] = {
+                    own_top_level_title(title, root_title): children for title, children in item.items()
+                }
 
     @classmethod
     def merge_folders(cls, destination, imported):

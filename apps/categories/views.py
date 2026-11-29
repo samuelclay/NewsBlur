@@ -1,7 +1,9 @@
 """Category views: browse and subscribe to feed categories."""
 
 from apps.categories.models import MCategory
+from apps.reader.folders import own_top_level_title, team_root_title
 from apps.reader.models import UserSubscriptionFolders
+from apps.team.folder_requests import TeamFolderRequest
 from utils import json_functions as json
 from utils.user_functions import ajax_login_required
 
@@ -30,10 +32,14 @@ def subscribe(request):
         message = "Choose one or more of these categories: %s" % ", ".join(category_titles)
         return dict(code=-1, message=message)
 
+    # views.py: a category's folder never takes the title of the team's top level folder (apps/reader/folders.py).
+    root_title = team_root_title(user)
     for category_title in subscribe_category_titles:
-        MCategory.subscribe(user.pk, category_title)
+        MCategory.subscribe(user.pk, category_title, own_top_level_title(category_title, root_title))
 
     usf = UserSubscriptionFolders.objects.get(user=user.pk)
+    # views.py: the web redraws its folders from these, the team's included (apps/team/folder_requests.py).
+    team_request = TeamFolderRequest.of(user, usf)
 
     return dict(
         code=1,
@@ -42,5 +48,5 @@ def subscribe(request):
             len(subscribe_category_titles),
             "category" if len(subscribe_category_titles) == 1 else "categories",
         ),
-        folders=json.decode(usf.folders),
+        folders=team_request.resolved.tree if team_request else json.decode(usf.folders),
     )

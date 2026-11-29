@@ -717,11 +717,11 @@ The collision: a user's folders are one JSON blob (`UserSubscriptionFolders` in 
 - [x] An account without Premium Pro pays nothing for any of this, and a Pro account on no team pays one indexed lookup
 - [x] Every other server path that maps a folder to its sites uses the same function: river of a folder, mark a folder unread, folder RSS, the trainer, `load_folder_feed_ids` in `apps/analyzer/models.py`, `calculate_feed_scores`, folder auto mark read, classifier notifications, the briefing and IFTTT
 - [x] The owner sees every team folder: an audience never leaves the owner out
-- [ ] Every endpoint that edits folders refuses a member's edit of a team path with "Managed by your team" and sends a manager's edit to the team tables: add, delete, rename and move for sites and folders
-- [ ] Every response that returns `folders` after an edit returns the merged tree, since the web redraws its folder list from it
-- [ ] `save_feed_order` strips the team's folder before saving, and does not count team sites as missing
-- [ ] A rename or move of a team folder carries along everything keyed by its path, through one helper that personal renames use too: folder scoped training, folder icons, folder auto mark read, collapsed state, classifier notifications, briefing sources and dashboard rivers
-- [ ] A manager's edit publishes `reload:feeds` to every teammate who can see the folder, which all three clients already handle
+- [x] Every endpoint that edits folders refuses a member's edit of a team path with "Managed by your team" and sends a manager's edit to the team tables: add, delete, rename and move for sites and folders
+- [x] Every response that returns `folders` after an edit returns the merged tree, since the web redraws its folder list from it
+- [x] `save_feed_order` strips the team's folder before saving, and does not count team sites as missing
+- [x] A rename or move of a team folder carries along everything keyed by its path, through one helper that personal renames use too: folder scoped training, folder icons, folder auto mark read, collapsed state, classifier notifications, briefing sources and dashboard rivers
+- [x] A manager's edit publishes `reload:feeds` to every teammate who can see the folder, which all three clients already handle
 
 ### Team sites: held on the owner's account, read through it
 
@@ -988,7 +988,7 @@ Core:
 - [ ] 5 to 9. The core: team folders, read status, assignments and coverage, with team sites held on the owner's account and read through it. On the server and the web first, in these parts:
   - [x] a. Team folder tables, the merged folder list, team folders in both feed list responses
   - [x] b. Every other folder caller on the merged list, and the owner sees every folder
-  - [ ] c. Team sites on the owner's account: adding and removing sites, team folder editing, guards on the personal folder endpoints, merged folders in edit responses, the guards on the owner's account, feed merges
+  - [x] c. Team sites on the owner's account: adding and removing sites, team folder editing, guards on the personal folder endpoints, merged folders in edit responses, the guards on the owner's account, feed merges
   - [ ] d. "Move to team"
   - [ ] e. Site accounts, the feed list and counts
   - [ ] f. Reading team sites: the river, unread hashes, a single feed, folder RSS, scoring with team training

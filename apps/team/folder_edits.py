@@ -9,6 +9,7 @@ whose feed list it changed to reload: those who saw the folder before the change
 failure reason, or None once the change is made or there was nothing to change."""
 
 from django.db import transaction
+from django.utils.translation import gettext_lazy
 
 from apps.team.folders import (
     TeamFolderTree,
@@ -19,11 +20,64 @@ from apps.team.folders import (
     team_seats,
 )
 from apps.team.models import Team, TeamActivity, TeamFeed, TeamFolder, TeamFolderMember
-from apps.team.sites import end_unplaced_sites, lock_folder_change, sites_left
+from apps.team.sites import (
+    TeamSites,
+    end_unplaced_sites,
+    lock_folder_change,
+    sites_left,
+)
 
 # folder_edits.py: a folder's flat path joins its titles with this (apps/reader/folders.py flatten_tree), and folder
 # training, folder auto mark read and other settings are keyed by that path, so no title may hold it.
 PATH_SEPARATOR = " - "
+
+# folder_edits.py: what someone changing the team's folders is told for each failure reason here and in
+# apps/team/sites.py, from the team dialog (apps/team/views.py) or a personal folder endpoint (apps/reader/views.py
+# through apps/team/folder_requests.py).
+FAILURE_MESSAGES = {
+    "not_found": gettext_lazy("That team folder or site wasn't found. It may have just been changed."),
+    "not_allowed": gettext_lazy("Only the team's owner and managers can change the team's folders."),
+    "team_inactive": gettext_lazy(
+        "This team's plan has ended, so its folders can't be changed until the team is paid for again."
+    ),
+    "invalid_folder_title": gettext_lazy("Give the folder a name of up to 255 characters, on one line."),
+    "folder_title_dash": gettext_lazy("A folder's name can't contain \" - \". Try another name."),
+    "folder_title_taken": gettext_lazy("There's already a folder with that name in the same place."),
+    "folder_into_itself": gettext_lazy("A folder can't go inside itself or a folder inside it."),
+    "top_level_folder": gettext_lazy(
+        "The team's top level folder always holds the team's folders, so it can't be renamed, moved, deleted "
+        "or shared with only some teammates."
+    ),
+    "invalid_audience": gettext_lazy("Share the folder with the whole team or with chosen teammates."),
+    "not_teammate": gettext_lazy("Choose from the people on the team now."),
+    "assignee_cannot_see": gettext_lazy("Only teammates who get this folder can be assigned to it."),
+    "invalid_icon": gettext_lazy("That icon can't be used. Choose another one."),
+    "missing_site": gettext_lazy("Enter a website address or a feed address."),
+    "site_not_found": gettext_lazy(
+        "That address doesn't point to an RSS feed or a website with an RSS feed."
+    ),
+    "site_banned": gettext_lazy("The publisher of this website has banned NewsBlur."),
+    "private_address": gettext_lazy("This address points to a private or reserved network."),
+    "newsletter": gettext_lazy(
+        "Newsletters arrive at one person's own address, so they stay in that person's folders."
+    ),
+    "daily_briefing": gettext_lazy(
+        "A daily briefing is written for one person, so it stays in their folders."
+    ),
+    "private_branch": gettext_lazy(
+        "This site's address is private to the person who follows it, so it stays in their folders."
+    ),
+}
+
+
+def folder_failure(reason, team_id=None):
+    """The answer to a refused change to the team's folders: {"code": -1, "reason", "message"}. A site past the
+    team's site limit is told TeamSites.refusal_message, which names the team and its owner."""
+    if reason == "site_limit":
+        message = TeamSites(team_id).refusal_message()
+    else:
+        message = str(FAILURE_MESSAGES[reason])
+    return {"code": -1, "reason": reason, "message": message}
 
 
 def clean_folder_title(title):

@@ -23,6 +23,7 @@ from django.utils.translation import gettext
 from mongoengine.queryset import NotUniqueError
 
 from apps.profile.models import Profile
+from apps.reader.folders import own_folder_leaf, own_top_level_title, team_root_title
 from apps.reader.forms import LoginForm, SignupForm
 from apps.reader.models import RUserStory, UserSubscription, UserSubscriptionFolders
 from apps.rss_feeds.models import Feed, MStarredStory, MStarredStoryCounts
@@ -141,6 +142,20 @@ def add_site_load_script(request, token):
     )
 
 
+def _own_new_folder(user, folder, new_folder):
+    """Make the bookmarklet's new folder new_folder inside the person's own folder titled folder, and return both
+    titles as made: a folder of the team's they name is one of their own instead, and a new top level folder doesn't
+    take the title of the team's top level folder (apps/reader/folders.py)."""
+    usf, _ = UserSubscriptionFolders.objects.get_or_create(user=user)
+    tree = json.decode(usf.folders)
+    folder = own_folder_leaf(user, tree, folder)
+    if not (folder or "").strip():
+        new_folder = own_top_level_title(new_folder, team_root_title(user, tree))
+    usf.folders = json.encode(tree)
+    usf.add_folder(folder, new_folder)
+    return folder, new_folder
+
+
 def add_site(request, token):
     code = 0
     profile = None
@@ -158,8 +173,7 @@ def add_site(request, token):
         try:
             profile = Profile.objects.get(secret_token=token)
             if new_folder:
-                usf, _ = UserSubscriptionFolders.objects.get_or_create(user=profile.user)
-                usf.add_folder(folder, new_folder)
+                folder, new_folder = _own_new_folder(profile.user, folder, new_folder)
                 folder = new_folder
             code, message, us = UserSubscription.add_subscription(
                 user=profile.user, feed_address=url, folder=folder, bookmarklet=True
@@ -201,8 +215,7 @@ def add_site_authed(request):
         code = -1
     else:
         if new_folder:
-            usf, _ = UserSubscriptionFolders.objects.get_or_create(user=user)
-            usf.add_folder(folder, new_folder)
+            folder, new_folder = _own_new_folder(user, folder, new_folder)
             folder = new_folder
         code, message, us = UserSubscription.add_subscription(
             user=user, feed_address=url, folder=folder, bookmarklet=True
