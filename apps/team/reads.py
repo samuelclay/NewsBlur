@@ -294,7 +294,7 @@ def undo_bulk_read(undo, membership, user):
         return refusal, [], []
     team = membership.team
     for feed_id in sorted(undo.changes, key=int):
-        refusal = _undo_site(undo.pk, team.pk, feed_id, now)
+        refusal = _undo_site(undo, team.pk, feed_id, now)
         if refusal:
             return refusal, [], []
 
@@ -325,7 +325,7 @@ def undo_bulk_read(undo, membership, user):
     return None, restored, left
 
 
-def _undo_site(undo_id, team_id, feed_id, now):
+def _undo_site(undo, team_id, feed_id, now):
     """One site of an undo, feed_id as its changes name it, in a transaction of its own under the team row lock. A
     site leaves the team's folders under that lock (apps/team/sites.py lock_folder_change), and every step of every
     undo takes it, so nobody else changes whether the site is the team's or finishes this site meanwhile. Unless an
@@ -333,20 +333,24 @@ def _undo_site(undo_id, team_id, feed_id, now):
     read date since, or else left as it is, and the undo keeps which in undone_sites. A failure rolls back the
     site's dates and that record, so the next Undo does the whole site again, and _put_back's Redis writes, sent as
     one transaction, write the same thing when sent again. A refusal reason when the undo or the team is gone, else
-    None."""
+    None.
+
+    undo is the TeamReadUndo as undo_bulk_read read it. What a change did to each site is written once, when it is
+    made, so the site's change comes from it, and under the lock only whether the undo still exists and the sites
+    finished so far are read again, never every site's changes once a site."""
     with transaction.atomic():
         team = Team.objects.select_for_update().filter(pk=team_id).first()
-        undo = TeamReadUndo.objects.filter(pk=undo_id).first()
-        if not team or not undo:
+        finished = list(TeamReadUndo.objects.filter(pk=undo.pk).values_list("undone_sites", flat=True)[:1])
+        if not team or not finished:
             return "undo_not_found"
-        undone_sites = undo.undone_sites or {}
+        undone_sites = finished[0] or {}
         if feed_id in undone_sites:
             return None
         still_the_teams = TeamFeed.objects.filter(team_id=team_id, feed_id=int(feed_id)).exists()
         undone_sites[feed_id] = still_the_teams and _put_back(
             undo, team.owner_id, int(feed_id), undo.changes[feed_id], now
         )
-        TeamReadUndo.objects.filter(pk=undo_id).update(undone_sites=undone_sites)
+        TeamReadUndo.objects.filter(pk=undo.pk).update(undone_sites=undone_sites)
     return None
 
 

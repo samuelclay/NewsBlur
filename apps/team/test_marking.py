@@ -13,6 +13,7 @@ from unittest.mock import patch
 import redis
 from django.conf import settings
 from django.contrib.auth.models import User
+from django.db import connection
 from django.test import TestCase
 
 from apps.archive_extension.models import MArchivedStory
@@ -863,6 +864,24 @@ class Test_MarkingTeamSitesInBulk(MarkingMixin, TestCase):
                 self.assertEqual(self.owner_dates(feed), before[feed.pk])
                 self.assertEqual(self.manual_unreads(self.owner, feed), [memos[feed.pk]])
         self.assertEqual(TeamActivity.objects.filter(team=self.team, action="sites_read_undone").count(), 1)
+
+    def test_an_undo_reads_what_the_change_did_to_its_sites_once_however_many_sites_it_puts_back(self):
+        sites, before, marked, memos = self.marked_with_manual_unreads()
+        selected = []
+
+        def recording(execute, sql, params, many, context):
+            # apps/team/test_marking.py: the SQL as sent, before the request profiler shortens what it logs.
+            selected.append(sql)
+            return execute(sql, params, many, context)
+
+        with connection.execute_wrapper(recording):
+            undone = self.undo(self.rosa, marked["team_undo_id"])
+
+        self.assertEqual(sorted(undone["restored_feed_ids"]), [feed.pk for feed in sites])
+        changes_read = [
+            sql for sql in selected if sql.startswith("SELECT") and '"team_teamreadundo"."changes"' in sql
+        ]
+        self.assertEqual(len(changes_read), 1)
 
     def test_marking_the_last_days_of_a_team_site_unread_is_the_teams_and_can_be_undone(self):
         Profile.objects.filter(user=self.owner).update(days_of_unread=2)
