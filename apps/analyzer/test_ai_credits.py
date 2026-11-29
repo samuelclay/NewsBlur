@@ -66,7 +66,8 @@ class FakeStripeInvoices:
     the cents of every invoice paid and `cancelled` the invoices deleted or voided.
     `fail_create`, `fail_item`, `fail_finalize` and `decline` fail the next invoice at that step;
     a failed finalize goes through at Stripe but its response never comes back. `fail_retrieve`
-    fails that many invoice lookups. `customer_card` is the customer's default card for invoices
+    fails that many invoice lookups, and `lose_delete_response` deletes the next draft asked for
+    with the answer lost, after which Stripe says it doesn't exist. `customer_card` is the customer's default card for invoices
     and `subscription_card` the card on a metered subscription from before AI credits;
     `created` keeps every invoice's parameters and `retrieved` every invoice looked up."""
 
@@ -79,6 +80,7 @@ class FakeStripeInvoices:
         self.fail_item = False
         self.fail_finalize = False
         self.fail_retrieve = 0
+        self.lose_delete_response = False
         self.decline = False
         self.customer_card = "pm_default"
         self.customer_source = None
@@ -95,7 +97,7 @@ class FakeStripeInvoices:
         ), patch(
             "stripe.Invoice.retrieve", side_effect=self.retrieve
         ), patch(
-            "stripe.Invoice.delete", side_effect=self.cancel
+            "stripe.Invoice.delete", side_effect=self.delete
         ), patch(
             "stripe.Invoice.void_invoice", side_effect=self.cancel
         ), patch(
@@ -156,11 +158,23 @@ class FakeStripeInvoices:
         if self.fail_retrieve:
             self.fail_retrieve -= 1
             raise stripe.error.APIConnectionError("Stripe is still down")
+        if invoice_id not in self.status:
+            raise stripe.error.InvalidRequestError(
+                "No such invoice: '%s'" % invoice_id, "id", code="resource_missing"
+            )
         return stripe.Invoice.construct_from({"id": invoice_id, "status": self.status[invoice_id]}, "sk_test")
 
     def cancel(self, invoice_id):
         self.cancelled.append(invoice_id)
         self.status[invoice_id] = "void"
+
+    def delete(self, invoice_id):
+        if not self.lose_delete_response:
+            return self.cancel(invoice_id)
+        self.lose_delete_response = False
+        self.cancelled.append(invoice_id)
+        del self.status[invoice_id]
+        raise stripe.error.APIConnectionError("The response never came back")
 
     def pay(self, invoice_id):
         if self.decline:
@@ -446,6 +460,35 @@ class Test_AICredits(TransactionTestCase):
             with patch("apps.analyzer.ai_credits._cancel_invoice", side_effect=settle_again_meanwhile):
                 ai_credits.settle_pending_invoices(self.profile())
         self.assertEqual(ai_credits.unbilled_credits(self.profile()), 120_000)
+
+    def test_a_draft_stripe_deleted_with_the_answer_lost_is_settled_as_cancelled(self):
+        """Deleting a half-made invoice can go through at Stripe with the answer lost, so it stays
+        pending. Once Stripe says it doesn't exist, its credits go back and are charged once; a
+        lookup that fails any other way leaves it pending."""
+        from apps.profile.tasks import ChargeMonthlyAICreditOverage
+
+        self.turn_on_usage_billing()
+        with FakeStripeInvoices().installed() as invoices:
+            invoices.fail_item = True
+            invoices.lose_delete_response = True
+            with at(NOV_10):
+                self.spend(1000 + 120_000)
+            with at(DEC_1):
+                ChargeMonthlyAICreditOverage()
+            self.assertTrue(ai_credits.has_pending_invoices(self.profile()))
+
+            invoices.fail_retrieve = 1
+            with at(DEC_1 + datetime.timedelta(days=1)):
+                ChargeMonthlyAICreditOverage()
+            self.assertTrue(ai_credits.has_pending_invoices(self.profile()))
+            self.assertEqual(invoices.charged, [])
+
+            with at(DEC_1 + datetime.timedelta(days=2)):
+                ChargeMonthlyAICreditOverage()
+                ChargeMonthlyAICreditOverage()
+        self.assertEqual(invoices.charged, [120])
+        self.assertFalse(ai_credits.has_pending_invoices(self.profile()))
+        self.assertNotIn(self.user.pk, ai_credits.readers_with_pending_invoices())
 
     def test_the_daily_charge_settles_a_pending_invoice_once_a_declined_card_turns_billing_off(self):
         """A declined AI credits invoice turns usage billing off, which takes the reader out of the

@@ -246,8 +246,9 @@ def settle_pending_invoices(profile):
     """Settle invoices a failed charge left behind that Stripe couldn't be asked about then.
 
     ai_credits.py: A paid one keeps its credits charged. Anything else is deleted or voided, and
-    its credits go back to be charged again. One Stripe still can't answer about stays pending.
-    Removing the pending entry and giving its credits back happen in one step
+    its credits go back to be charged again. So does one Stripe says doesn't exist: a draft
+    _cancel_invoice deleted while the answer to the delete was lost. One Stripe still can't answer
+    about stays pending. Removing the pending entry and giving its credits back happen in one step
     (_RETURN_PENDING_CREDITS), so two charges settling at once can't both give them back, and a
     worker stopping between the two can't lose them.
     """
@@ -260,14 +261,20 @@ def settle_pending_invoices(profile):
         stripe.api_key = settings.STRIPE_SECRET
     for invoice_id in pending:
         invoice_id = _text(invoice_id)
+        deleted = False
         try:
             paid = stripe.Invoice.retrieve(invoice_id).status == "paid"
+        except stripe.error.InvalidRequestError as e:
+            if e.code != "resource_missing":
+                logging.error("~BR~FWStill can't check AI credits invoice %s: %s" % (invoice_id, e))
+                continue
+            paid, deleted = False, True
         except stripe.error.StripeError as e:
             logging.error("~BR~FWStill can't check AI credits invoice %s: %s" % (invoice_id, e))
             continue
         if paid:
             r.hdel(pending_key, invoice_id)
-        elif _cancel_invoice(invoice_id):
+        elif deleted or _cancel_invoice(invoice_id):
             r.eval(
                 _RETURN_PENDING_CREDITS,
                 2,
