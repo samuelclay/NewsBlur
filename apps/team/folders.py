@@ -8,15 +8,17 @@ request and are never cached across requests. Within one request a User instance
 folders once read (seat_of), so resolving its folders and asking which account serves each site
 (apps/team/accounts.py) look the seat up once."""
 
+import datetime
 from collections import defaultdict
 
 import redis
 from django.conf import settings
+from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.db import transaction
 from django.utils.translation import gettext
 
-from apps.reader.folders import tree_feed_ids
+from apps.reader.folders import move_folder_path, tree_feed_ids
 from apps.reader.models import UserSubscription, UserSubscriptionFolders
 from apps.rss_feeds.models import Feed
 from apps.team.models import (
@@ -25,6 +27,7 @@ from apps.team.models import (
     TeamFolder,
     TeamFolderMember,
     TeamMember,
+    TeamPathMove,
     profile_photos,
 )
 from utils import json_functions as json
@@ -43,6 +46,8 @@ OWNER_PROFILE_DEFERRED = ("preferences", "view_settings", "collapsed_folders")
 SEAT_MEMO = "_team_seat"
 OVERLAY_MEMO = "_team_overlay_data"
 NOT_READ = object()
+# folders.py: a TeamPathMove still waiting this long after its commit lost its task, and FinishTeamPathMoves queues it.
+PATH_MOVES_LEFT_AFTER = datetime.timedelta(minutes=10)
 
 
 def overlay_cache_key(team_id, folders_version, user_id):
@@ -496,10 +501,11 @@ def team_folder_path_changed(team, old_path, new_path):
     reload_on_commit(viewers.values())
     root_titles = _root_titles(team, team.name)
     move_paths_on_commit(
+        team,
         [
             (user_id, [root_titles[user_id]] + old_path, [root_titles[user_id]] + new_path)
             for user_id in viewers
-        ]
+        ],
     )
 
 
@@ -513,11 +519,12 @@ def team_renamed(team, old_name):
     new_titles = _root_titles(team, team.name)
     reload_on_commit(username for _, username, _ in team_seats(team))
     move_paths_on_commit(
+        team,
         [
             (user_id, [old_titles[user_id]], [title])
             for user_id, title in new_titles.items()
             if user_id in old_titles
-        ]
+        ],
     )
 
 
@@ -532,11 +539,14 @@ def _root_titles(team, team_name):
     }
 
 
-def move_paths_on_commit(moves):
-    """Once the change commits, move what each account keeps under a folder's old place to its new one, each of moves
-    an account's (user_id, old_path, new_path), in a task that takes one account at a time (apps/team/tasks.py
-    MoveTeamFolderPaths). A move takes the account's classifier lock, its auth_user row (apps/reader/folders.py
-    move_folder_path), which is never taken under the team row lock this change holds."""
+def move_paths_on_commit(team, moves):
+    """Move what each account keeps under a folder's old place to its new one, each of moves an account's (user_id,
+    old_path, new_path). Call it in the change's transaction, under the team row lock. The moves are kept in a
+    TeamPathMove written in that transaction, so the team's rows are in the order its changes were made and none is
+    lost to a crash after the commit, and once the change commits a task applies every move the team has waiting,
+    oldest first (apps/team/tasks.py MoveTeamFolderPaths, apply_path_moves). A move takes the account's classifier
+    lock, its auth_user row (apps/reader/folders.py move_folder_path), which is never taken under the team row lock
+    this change holds."""
     # folders.py: apps/team/tasks.py imports apps/team/grants.py, which imports apps/team/sites.py, which imports
     # this module.
     from apps.team.tasks import MoveTeamFolderPaths
@@ -547,7 +557,49 @@ def move_paths_on_commit(moves):
         if old_path != new_path
     ]
     if moves:
-        transaction.on_commit(lambda: MoveTeamFolderPaths.delay(moves=moves))
+        TeamPathMove.objects.create(team_id=team.pk, moves=moves)
+        team_id = team.pk
+        transaction.on_commit(lambda: MoveTeamFolderPaths.delay(team_id=team_id))
+
+
+def apply_path_moves(team_id):
+    """Apply the path moves a team has waiting (TeamPathMove), oldest first, each in a transaction that deletes it once
+    it has moved, until none is left. The oldest waiting row is locked before it is read, so a second run for the
+    team, on another worker or a retry, waits for the move before it and then carries on with the next: no move is
+    applied before one made earlier. One that fails stays first in line for the next run, its task's retry, the
+    team's next path move or the hourly finish_left_path_moves, and moving again what has already moved finds
+    nothing at the old place. An account deleted since has nothing to move."""
+    while True:
+        with transaction.atomic():
+            path_move = (
+                TeamPathMove.objects.select_for_update().filter(team_id=team_id).order_by("pk").first()
+            )
+            if not path_move:
+                return
+            user_ids = [user_id for user_id, _, _ in path_move.moves]
+            existing_ids = set(User.objects.filter(pk__in=user_ids).values_list("pk", flat=True))
+            for user_id, old_path, new_path in path_move.moves:
+                if user_id in existing_ids:
+                    move_folder_path(user_id, old_path, new_path)
+            path_move.delete()
+
+
+def finish_left_path_moves(now=None):
+    """Queue the waiting path moves of every team with one still waiting PATH_MOVES_LEFT_AFTER its commit: its task
+    was lost between the commit and the queue, or ran out of retries (apps/team/tasks.py FinishTeamPathMoves).
+    """
+    # folders.py: apps/team/tasks.py imports this module.
+    from apps.team.tasks import MoveTeamFolderPaths
+
+    cutoff = (now or datetime.datetime.now()) - PATH_MOVES_LEFT_AFTER
+    team_ids = (
+        TeamPathMove.objects.filter(created_date__lt=cutoff)
+        .order_by("team_id")
+        .values_list("team_id", flat=True)
+        .distinct()
+    )
+    for team_id in list(team_ids):
+        MoveTeamFolderPaths.delay(team_id=team_id)
 
 
 def reload_on_commit(usernames):

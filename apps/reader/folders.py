@@ -554,11 +554,13 @@ def move_folder_path(user_id, old_path, new_path, profile=None, tree=None):
         changed["collapsed_folders"] = json.encode(moved_collapsed)
     view_settings = json.decode(profile.view_settings or "{}")
     moved_settings = {}
+    # folders.py: a setting already at the new place stays, and the moving one goes with its old key, so a folder
+    # made at the old place later starts without it.
     for key, setting in view_settings.items():
         moved = moved_river(key)
-        if moved is None or moved in view_settings:
+        if moved is None:
             moved_settings.setdefault(key, setting)
-        else:
+        elif moved not in view_settings:
             moved_settings[moved] = setting
     if moved_settings != view_settings:
         changed["view_settings"] = json.encode(moved_settings)

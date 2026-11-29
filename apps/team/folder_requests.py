@@ -8,10 +8,12 @@ call (apps/team/folder_edits.py, apps/team/sites.py), so it reaches every teamma
 moves between someone's own folders and the team's, the team's top level folder is renamed only as the team, and none
 of a person's own top level folders takes the title the team's has for them."""
 
+from django.db import transaction
 from django.utils.translation import gettext, gettext_lazy
 
 from apps.reader.folders import ANY_PARENT, names_own_folder, resolve_folders
 from apps.reader.models import UserSubscriptionFolders
+from apps.reader.subscription_batch import team_site_refusals
 from apps.rss_feeds.models import Feed
 from apps.team.accounts import forget_site_accounts
 from apps.team.folder_edits import (
@@ -137,12 +139,14 @@ class TeamFolderRequest:
             return refusal(TEAM_TITLE % {"title": self.team.root_title}, **extra)
         return None
 
-    def tree(self):
+    def tree(self, usf=None):
         """The person's folders after a change to the team's, for the response's folders: the team's top level
         folder as it is now, since the change raised the team's folders_version. The seat and team folders the
-        request kept from before the change are dropped first (apps/team/accounts.py forget_site_accounts)."""
+        request kept from before the change are dropped first (apps/team/accounts.py forget_site_accounts). usf is
+        their UserSubscriptionFolders row when the request also changed their own folders, so the answer has them
+        as they are now."""
         forget_site_accounts(self.user)
-        return resolve_folders(self.user, usf=self.resolved.personal or False).tree
+        return resolve_folders(self.user, usf=usf or self.resolved.personal or False).tree
 
     def tree_with(self, usf):
         """The person's folders after a change to their own, for the response's folders, at no cost."""
@@ -169,9 +173,16 @@ class TeamFolderRequest:
         return (folder, None) if folder else (None, "not_found")
 
     def _change(self, change):
-        """Make a change with the person's seat, as change(seat), and answer with its failure, if any."""
+        """Make a change with the person's seat, as change(seat), and answer with its failure, if any. The change is
+        one transaction, so one that fails partway, such as a list of sites whose last can't move, leaves everything
+        as it was, and what the team functions queued for after the commit is dropped with it."""
         seat = self._seat()
-        reason = change(seat) if seat else "not_allowed"
+        if not seat:
+            return folder_failure("not_allowed", self.team.team_id)
+        with transaction.atomic():
+            reason = change(seat)
+            if reason:
+                transaction.set_rollback(True)
         return folder_failure(reason, self.team.team_id) if reason else None
 
     def _site(self, seat, entry, feed, change):
@@ -262,12 +273,18 @@ class TeamFolderRequest:
 
         return self._change(change)
 
-    def move_site(self, feed, from_entries, to_entries):
+    def move_site(self, feed, from_entries, to_entries, banned_urls=()):
         """Move a site from the team folders of from_entries to those of to_entries. One folder to one is a move,
         and otherwise the site goes into each new folder before it leaves the old ones, so it stays the team's
-        throughout (apps/team/sites.py end_unplaced_sites)."""
+        throughout (apps/team/sites.py end_unplaced_sites). A site going into a team folder this way is put there by
+        its id, so unless it is already in a team folder the person sees, it passes the checks for that first
+        (apps/reader/subscription_batch.py team_site_refusals), as one filed from no folder (Android's save to
+        folders) must."""
         if len(from_entries) == 1 and len(to_entries) == 1:
             return self.move_sites([(feed, from_entries[0])], to_entries[0])
+        refusals = feed and team_site_refusals(self.user, self.team.feed_ids, {feed.pk: feed}, banned_urls)
+        if refusals:
+            return refusal(refusals[feed.pk])
 
         def change(seat):
             if not feed:

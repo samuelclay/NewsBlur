@@ -746,6 +746,12 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": datetime.timedelta(hours=1),
         "options": {"queue": "cron_queue"},
     },
+    # Applies a team folder rename's or move's path moves whose task a crash lost (apps/team/folders.py).
+    "team-finish-path-moves": {
+        "task": "team-finish-path-moves",
+        "schedule": datetime.timedelta(hours=1),
+        "options": {"queue": "cron_queue"},
+    },
     # Feeds nobody fetches are never trimmed by a fetch (apps/rss_feeds/tasks.py TrimAbandonedFeeds).
     "trim-abandoned-feeds": {
         "task": "trim-abandoned-feeds",

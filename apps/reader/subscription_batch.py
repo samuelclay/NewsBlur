@@ -114,24 +114,46 @@ def _twitter_error_for(user, feeds, subscribed_ids):
     return None
 
 
+def team_site_refusals(user, team_feed_ids, feeds, banned_urls=()):
+    """Every path that puts sites a person names by feed id into one of their team's folders asks this first: the
+    personal add_feeds (add_feed_ids_to_team), a personal move that files a site in a team folder from no folder
+    (apps/team/folder_requests.py TeamFolderRequest.move_site) and the team dialog's add_site (apps/team/views.py).
+    {feed_id: why it can't go in} for those of feeds, {feed_id: Feed}, that can't. A site the person follows, or sees
+    in a team folder (team_feed_ids), can always go in, and any other passes the checks a site added to their own
+    folders by id passes (_access_error). Nothing is read when every site is already in a team folder they see.
+    """
+    unseen = {feed_id: feed for feed_id, feed in feeds.items() if feed_id not in team_feed_ids}
+    if not unseen:
+        return {}
+    followed_ids = set(team_feed_ids) | set(
+        UserSubscription.objects.filter(user=user, feed_id__in=unseen).values_list("feed_id", flat=True)
+    )
+    twitter_error = _twitter_error_for(user, unseen, followed_ids)
+    public_catalog_ids = set(
+        PopularFeed.objects.filter(is_active=True, feed_id__in=unseen).values_list("feed_id", flat=True)
+    )
+    refusals = {}
+    for feed_id, feed in unseen.items():
+        message = _access_error(
+            user, feed, feed_id in followed_ids, public_catalog_ids, banned_urls, twitter_error
+        )
+        if message:
+            refusals[feed_id] = message
+    return refusals
+
+
 def add_feed_ids_to_team(team_request, team_folders, feed_ids, new_folder="", banned_urls=()):
     """add_feed_ids for a folder of the team's, by its owner or a manager (apps/team/folder_requests.py): each site
-    passes the checks a site added by id passes, then goes into the team folder, or into its subfolder new_folder,
-    for everyone who sees it (apps/team/sites.py add_team_site). A site already in a team folder the person sees is
-    one they follow. The answer has add_feed_ids' shape, without folders."""
+    passes the checks a site added by id to a team folder passes (team_site_refusals), then goes into the team folder,
+    or into its subfolder new_folder, for everyone who sees it (apps/team/sites.py add_team_site). The answer has
+    add_feed_ids' shape, without folders."""
     refused = team_request.refused(team_folders)
     if refused:
         return dict(refused, results=[])
     user = team_request.user
     numeric_ids = _feed_numbers(feed_ids)
     feeds = Feed.objects.in_bulk(number for number in numeric_ids if number is not None)
-    followed_ids = team_request.team.feed_ids | set(
-        UserSubscription.objects.filter(user=user, feed_id__in=feeds).values_list("feed_id", flat=True)
-    )
-    twitter_error = _twitter_error_for(user, feeds, followed_ids)
-    public_catalog_ids = set(
-        PopularFeed.objects.filter(is_active=True, feed_id__in=feeds).values_list("feed_id", flat=True)
-    )
+    access_errors = team_site_refusals(user, team_request.team.feed_ids, feeds, banned_urls)
     results = []
     addable = []
     seen = set()
@@ -142,9 +164,7 @@ def add_feed_ids_to_team(team_request, team_folders, feed_ids, new_folder="", ba
         feed = feeds.get(feed_id)
         message = "Invalid feed ID." if feed_id is None else "Feed not found." if feed is None else None
         if not message:
-            message = _access_error(
-                user, feed, feed_id in followed_ids, public_catalog_ids, banned_urls, twitter_error
-            )
+            message = access_errors.get(feed_id)
         if message:
             results.append({"feed_id": value if feed_id is None else feed_id, "code": -1, "message": message})
         else:

@@ -1093,6 +1093,22 @@ class TeamMove(models.Model):
         return "Move to team %s by %s" % (self.team_id, self.mover_id)
 
 
+class TeamPathMove(models.Model):
+    """What a rename or move of a team folder, or a rename of the team, leaves to move once it commits: what each
+    account keeps under the folder's old place, which goes to its new one (apps/team/folders.py move_paths_on_commit).
+    It is written in the change's transaction, under the team row lock, so a team's rows are in the order its changes
+    were made, and each is applied oldest first and deleted once it has moved (apply_path_moves)."""
+
+    team = models.ForeignKey(Team, related_name="+", on_delete=models.CASCADE)
+    # models.py: [user_id, old_path, new_path] for each account that saw the folder, each path its titles from the
+    # top level down under that account's own title for the team's top level folder.
+    moves = models.JSONField(default=list, blank=True)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+
+    def __str__(self):
+        return "Path move %s for team %s" % (self.pk, self.team_id)
+
+
 class TeamProGrant(models.Model):
     """The Premium Pro a team gives one person on it, its owner included (apps/team/grants.py). Their Profile
     carries the real Pro flags while they hold it, so this row keeps the plan they have on their own to go back to

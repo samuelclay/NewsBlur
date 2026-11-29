@@ -59,6 +59,7 @@ FAILURE_MESSAGES = {
     ),
     "site_banned": gettext_lazy("The publisher of this website has banned NewsBlur."),
     "private_address": gettext_lazy("This address points to a private or reserved network."),
+    "not_by_id": gettext_lazy("This site can't be added by its id. Add it by its address."),
     "newsletter": gettext_lazy(
         "Newsletters arrive at one person's own address, so they stay in that person's folders."
     ),

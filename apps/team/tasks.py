@@ -9,9 +9,8 @@ from django.db import transaction
 
 from apps.profile.models import Profile
 from apps.profile.tasks import CleanupUser, EmailStaffNotification
-from apps.reader.folders import move_folder_path
 from apps.rss_feeds.models import Feed
-from apps.team.folders import active_seat
+from apps.team.folders import active_seat, apply_path_moves, finish_left_path_moves
 from apps.team.grants import (
     deactivate_team,
     own_subscription,
@@ -233,19 +232,26 @@ def TeamProGrants():
 
 
 # tasks.py: queued once a rename or move of a team folder, or of the team, commits (apps/team/folders.py
-# move_paths_on_commit). moves are [user_id, old_path, new_path] for each account that saw the folder, its titles from
-# the top level down. Each account's move takes that account's classifier lock, so they run one at a time here and
-# never under the team row lock. Moving again what has already moved finds nothing at the old place, so a retry
-# repeats the whole list.
+# move_paths_on_commit), and by FinishTeamPathMoves for a team whose moves a crash left waiting. It applies every path
+# move the team has waiting, oldest first, so they land in the order they were made however many of these run at once
+# (apply_path_moves). Each account's move takes that account's classifier lock and never the team row lock. A move
+# that fails stays first in line, and moving again what has already moved finds nothing at the old place, so a retry
+# starts again from it.
 @app.task(
     name="team-move-folder-paths",
     autoretry_for=(Exception,),
     retry_backoff=60,
     retry_kwargs={"max_retries": 3},
 )
-def MoveTeamFolderPaths(moves):
-    for user_id, old_path, new_path in moves:
-        move_folder_path(user_id, old_path, new_path)
+def MoveTeamFolderPaths(team_id):
+    apply_path_moves(team_id)
+
+
+# tasks.py: hourly. A team folder's path move still waiting some minutes after its commit lost its task to a crash
+# between the commit and the queue, or ran out of retries, and its team's moves are queued again here.
+@app.task(name="team-finish-path-moves")
+def FinishTeamPathMoves():
+    finish_left_path_moves()
 
 
 # tasks.py: queued once a change that took sites out of the team's folders commits (apps/team/sites.py sites_left),

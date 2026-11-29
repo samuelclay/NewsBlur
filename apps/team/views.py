@@ -15,6 +15,7 @@ from apps.profile.apple_subscriptions import app_account_token
 from apps.profile.models import Profile
 from apps.profile.tasks import EmailStaffNotification
 from apps.reader.folders import resolve_folders
+from apps.reader.subscription_batch import team_site_refusals
 from apps.reader.views import BANNED_URLS, _clean_icon_payload, _process_icon_upload
 from apps.rss_feeds.models import Feed
 from apps.team.billing import (
@@ -39,6 +40,7 @@ from apps.team.grants import own_plan_on_join
 from apps.team.models import (
     Team,
     TeamActivity,
+    TeamFeed,
     TeamFolder,
     TeamInvite,
     TeamMember,
@@ -48,7 +50,12 @@ from apps.team.move_to_team import MoveRequest
 from apps.team.move_to_team import move_to_team as make_move_to_team
 from apps.team.move_to_team import preview_move
 from apps.team.play_billing import play_account_id
-from apps.team.sites import add_team_site, move_team_site, remove_team_site
+from apps.team.sites import (
+    add_team_site,
+    move_team_site,
+    personal_site_reason,
+    remove_team_site,
+)
 from apps.team.stripe_billing import team_purchase_refusal
 from utils import json_functions as json
 from utils.folder_paths import InvalidFolderPath, validate_folder_path
@@ -741,6 +748,14 @@ def add_site(request):
     feed, reason = _site_from(request.POST, membership.user)
     if reason:
         return folder_failure(reason)
+    # views.py: a site named by its id passes the checks for that (apps/reader/subscription_batch.py
+    # team_site_refusals), after the reasons any site stays in its follower's own folders (add_team_site).
+    if request.POST.get("feed_id") and not personal_site_reason(feed):
+        team_feed_ids = set(
+            TeamFeed.objects.filter(team_id=membership.team_id, feed=feed).values_list("feed_id", flat=True)
+        )
+        if team_site_refusals(membership.user, team_feed_ids, {feed.pk: feed}, BANNED_URLS):
+            return folder_failure("not_by_id")
     team_folder, reason = _team_folder(membership, _folder_id(request.POST.get("folder_id")))
     if reason:
         return folder_failure(reason)

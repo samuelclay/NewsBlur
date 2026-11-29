@@ -415,9 +415,14 @@ class Test_TeamFolderEdits(TeamFolderEditsMixin, TestCase):
         courts = self.site("courts")
         newsletter = Feed.objects.create(feed_address="newsletter:marta-letters", feed_title="Letters")
 
+        # apps/team/test_folder_edits.py: a site with one follower may be someone's private address, so it goes in
+        # by its id only for the one who follows it (apps/reader/subscription_batch.py team_site_refusals).
+        unknown = Feed.objects.create(feed_address="https://unknown.example/feed.xml", num_subscribers=1)
+
         response = self.edit(self.marta, "add_site", folder_id=self.city_hall.pk, url=courts.feed_address)
         self.assertEqual(response["feed_id"], courts.pk)
         self.assertEqual(self.edit(self.marta, "add_site", feed_id=newsletter.pk)["reason"], "newsletter")
+        self.assertEqual(self.edit(self.marta, "add_site", feed_id=unknown.pk)["reason"], "not_by_id")
         self.patch(Profile, "PRO_FEED_LIMIT", new=4)
         response = self.edit(self.marta, "add_site", feed_id=self.site("tips").pk)
         self.assertEqual(response["reason"], "site_limit")
@@ -427,12 +432,17 @@ class Test_TeamFolderEdits(TeamFolderEditsMixin, TestCase):
         self.assertEqual(self.team_feed_ids(self.city_hall), [self.city.pk, courts.pk])
         self.assertEqual(self.team_feed_ids(self.root), [self.harbor.pk])
         self.assertNotIn(newsletter.pk, self.subscribed(self.owner))
+        self.assertNotIn(unknown.pk, self.subscribed(self.owner))
         self.assertEqual(
             [
                 (actor, details["feed_id"], details["folder_path"])
                 for actor, _, details in self.activities("site_added")
             ][-1],
             ("marta", courts.pk, ["City Hall"]),
+        )
+        self.follow(self.marta, unknown)
+        self.assertEqual(
+            self.edit(self.marta, "add_site", folder_id=self.city_hall.pk, feed_id=unknown.pk)["code"], 1
         )
 
     def test_a_folder_takes_the_icon_a_personal_folder_takes(self):

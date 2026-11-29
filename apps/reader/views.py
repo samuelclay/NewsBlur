@@ -4414,15 +4414,22 @@ def delete_feeds_by_folder(request):
 
     # Works piss poor with duplicate folder titles, if they are both in the same folder.
     # Deletes all, but only in the same folder parent. But nobody should be doing that, right?
-    user_sub_folders = get_object_or_404(UserSubscriptionFolders, user=request.user)
-    user_sub_folders.delete_feeds_by_folder(feeds_by_folder)
-    folders = json.decode(user_sub_folders.folders)
+    # views.py: a teammate's folder row is read only for sites of their own, since one with no folders of their own
+    # still has the team's.
+    user_sub_folders = None
+    if feeds_by_folder or not team_sites:
+        user_sub_folders = get_object_or_404(UserSubscriptionFolders, user=request.user)
+        user_sub_folders.delete_feeds_by_folder(feeds_by_folder)
+        folders = json.decode(user_sub_folders.folders)
     if team_request:
         refusals = [
             team_request.remove_site(entry, Feed.get_by_id(int(feed_id))) for feed_id, entry in team_sites
         ]
         refused = next((refused for refused in refusals if refused), None)
-        folders = team_request.tree() if team_sites else team_request.tree_with(user_sub_folders)
+        if team_sites:
+            folders = team_request.tree(usf=user_sub_folders)
+        else:
+            folders = team_request.tree_with(user_sub_folders)
         if refused:
             return dict(refused, folders=folders)
 
@@ -4588,6 +4595,7 @@ def _team_site_move(team_request, feed_id, in_folders, to_folders):
         Feed.get_by_id(feed_id),
         [matches[0] for matches in from_matches],
         [matches[0] for matches in to_matches],
+        banned_urls=BANNED_URLS,
     )
     return refused or dict(code=1, folders=team_request.tree())
 

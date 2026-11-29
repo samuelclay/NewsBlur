@@ -3,9 +3,12 @@
 and nothing crosses between someone's own folders and the team's. Renames and moves, of someone's own folders and of
 the team's, take what is kept under a folder's place with them (apps/reader/folders.py move_folder_path)."""
 
+import datetime
+from unittest.mock import patch
+
 from django.contrib.auth.models import User
 from django.core import mail
-from django.db import connection
+from django.db import OperationalError, connection
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 
@@ -25,7 +28,15 @@ from apps.reader.models import (
 from apps.rss_feeds import models as feed_models
 from apps.rss_feeds.models import Feed, MSavedSearch
 from apps.team import folder_requests
-from apps.team.models import TeamActivity, TeamFeed, TeamFolder, TeamMember
+from apps.team.folders import PATH_MOVES_LEFT_AFTER
+from apps.team.models import (
+    TeamActivity,
+    TeamFeed,
+    TeamFolder,
+    TeamMember,
+    TeamPathMove,
+)
+from apps.team.tasks import FinishTeamPathMoves, MoveTeamFolderPaths
 from apps.team.test_folder_callers import FIRST_USER_ID
 from apps.team.test_sites import TeamSitesMixin
 from utils import json_functions as json
@@ -347,6 +358,83 @@ class Test_TeamFolderRequestsManagers(TeamFolderRequestsMixin, TestCase):
             },
         )
         self.assertEqual(UserSubscription.objects.get(user=self.owner, feed=self.city).pk, subscription.pk)
+
+    def test_a_site_filed_in_team_folders_from_no_folder_passes_the_checks_for_adding_it_by_id(self):
+        # apps/team/test_folder_requests.py: a site with one follower may be someone's private address, and goes in
+        # by its id only for the one who follows it (apps/reader/subscription_batch.py team_site_refusals).
+        unknown = Feed.objects.create(feed_address="https://unknown.example/feed.xml", num_subscribers=1)
+        followed = Feed.objects.create(feed_address="https://followed.example/feed.xml", num_subscribers=1)
+        self.follow(self.marta, followed)
+        before = self.state()
+
+        by_title = self.send(self.marta, "move_feed_to_folders", feed_id=unknown.pk, to_folders=["Ports"])
+        by_path = self.send(
+            self.marta,
+            "move_feed_to_folders",
+            feed_id=unknown.pk,
+            in_folder_paths=json.encode([]),
+            to_folder_paths=json.encode([[TEAM, "Ports"], [TEAM, "City Hall"]]),
+        )
+
+        self.assertEqual((by_title["code"], by_path["code"]), (-1, -1))
+        self.assertEqual(self.state(), before)
+        self.assertEqual(self.reloaded(), set())
+        filed = self.send(self.marta, "move_feed_to_folders", feed_id=followed.pk, to_folders=["Ports"])
+        self.assertEqual(filed["code"], 1)
+        self.assertEqual(self.flat_folders(self.rosa)["Harbor Dispatch - Ports"], [followed.pk])
+        self.assertTrue(self.subscribed(self.owner)[followed.pk])
+
+    def test_a_bulk_move_whose_last_site_can_t_move_moves_none_of_them(self):
+        # apps/team/test_folder_requests.py: harbor is in the team's top level folder, not City Hall, as a list the
+        # client read before another manager's change would have it.
+        stale = json.encode([[self.city.pk, "City Hall"], [self.harbor.pk, "City Hall"]])
+        before = self.state()
+        activity = TeamActivity.objects.filter(team=self.team).count()
+
+        refused = self.send(
+            self.marta, "move_feeds_by_folder_to_folder", feeds_by_folder=stale, to_folder="Ports"
+        )
+
+        self.assertEqual(refused["code"], -1)
+        self.assertEqual(self.state(), before)
+        self.assertEqual(TeamActivity.objects.filter(team=self.team).count(), activity)
+        self.assertEqual(self.reloaded(), set())
+        current = json.encode([[self.city.pk, "City Hall"], [self.harbor.pk, TEAM]])
+        self.assertEqual(
+            self.send(
+                self.marta, "move_feeds_by_folder_to_folder", feeds_by_folder=current, to_folder="Ports"
+            )["code"],
+            1,
+        )
+        self.assertEqual(
+            self.flat_folders(self.rosa)["Harbor Dispatch - Ports"], [self.city.pk, self.harbor.pk]
+        )
+
+    def test_a_bulk_delete_of_team_sites_and_someone_s_own_answers_with_the_folders_left(self):
+        deleted = self.send(
+            self.marta,
+            "delete_feeds_by_folder",
+            feeds_by_folder=json.encode([[self.notes.pk, "Mine"], [self.city.pk, "City Hall"]]),
+        )
+
+        self.assertEqual(deleted["code"], 1)
+        self.assertEqual(deleted["folders"], self.feed_list(self.marta)["folders"])
+        self.assertEqual(deleted["folders"][0], {"Mine": []})
+
+    def test_an_owner_or_manager_with_no_folders_of_their_own_deletes_team_sites_in_bulk(self):
+        UserSubscriptionFolders.objects.filter(user__in=[self.owner, self.marta]).delete()
+
+        by_manager = self.send(
+            self.marta, "delete_feeds_by_folder", feeds_by_folder=json.encode([[self.city.pk, "City Hall"]])
+        )
+        by_owner = self.send(
+            self.owner, "delete_feeds_by_folder", feeds_by_folder=json.encode([[self.harbor.pk, [TEAM]]])
+        )
+
+        self.assertEqual((by_manager["code"], by_owner["code"]), (1, 1))
+        self.assertEqual(by_owner["folders"], self.feed_list(self.owner)["folders"])
+        flat_folders = self.flat_folders(self.rosa)
+        self.assertEqual((flat_folders[TEAM], flat_folders["Harbor Dispatch - City Hall"]), ([], []))
 
     def test_a_move_between_someone_s_own_folders_and_the_team_s_is_refused_both_ways(self):
         before = self.state()
@@ -674,6 +762,90 @@ class Test_FolderPathMoves(TeamFolderRequestsMixin, TestCase):
 
         self.assertEqual(self.collapsed(self.rosa), ["City Hall"])
         self.assertEqual(self.auto_mark_read(self.rosa), {"Town": 3})
+
+    def test_a_view_setting_already_at_a_renamed_folder_s_new_place_stays_and_the_old_place_s_goes(self):
+        # apps/team/test_folder_requests.py: rosa once had a Journal folder, whose river setting outlived it.
+        Profile.objects.filter(user=self.rosa).update(
+            view_settings=json.encode({"river:Notes": {"r": "unread"}, "river:Journal": {"r": "all"}})
+        )
+
+        self.send(self.rosa, "rename_folder", folder_name="Notes", in_folder="", new_folder_name="Journal")
+
+        self.assertEqual(
+            json.decode(Profile.objects.get(user=self.rosa).view_settings), {"river:Journal": {"r": "all"}}
+        )
+
+    def queue_path_moves(self):
+        """The kwargs of each MoveTeamFolderPaths a change queues, for the test to run when it chooses."""
+        queued = []
+        self.patch(MoveTeamFolderPaths, "delay", side_effect=lambda **kwargs: queued.append(kwargs))
+        return queued
+
+    def test_a_team_folder_s_path_moves_are_made_in_the_order_they_were_made_whichever_task_runs_first(self):
+        budget = self.team_folder("Budget", parent=self.city_hall)
+        self.train_folder(self.owner, "Harbor Dispatch - City Hall - Budget", "levy")
+        MFolderAutoMarkRead.save_folder_setting(self.owner.pk, "Harbor Dispatch - City Hall - Budget", 2)
+        queued = self.queue_path_moves()
+
+        self.post(self.marta, "folders/rename", team_id=self.team.pk, folder_id=budget.pk, title="Bills")
+        self.post(
+            self.marta, "folders/move", team_id=self.team.pk, folder_id=budget.pk, parent_id=self.ports.pk
+        )
+        self.post(self.owner, "rename", team_id=self.team.pk, name="Bay Desk")
+        self.assertEqual(len(queued), 3)
+        for kwargs in reversed(queued):
+            MoveTeamFolderPaths.apply(kwargs=kwargs).get()
+
+        self.assertEqual(self.auto_mark_read(self.owner), {"Bay Desk - Ports - Bills": 2})
+        self.assertEqual(
+            MClassifierTitle.objects.get(user_id=self.owner.pk).folder_name, "Bay Desk - Ports - Bills"
+        )
+        self.assertFalse(TeamPathMove.objects.filter(team=self.team).exists())
+
+    def test_a_team_folder_s_path_move_that_failed_is_made_before_a_later_one(self):
+        MFolderAutoMarkRead.save_folder_setting(self.owner.pk, "Harbor Dispatch - City Hall", 7)
+        queued = self.queue_path_moves()
+
+        self.post(
+            self.marta, "folders/rename", team_id=self.team.pk, folder_id=self.city_hall.pk, title="Council"
+        )
+        # apps/team/test_folder_requests.py: the account's classifier lock times out on every try of the first move.
+        with patch(
+            "apps.analyzer.models.classifier_write_lock", side_effect=OperationalError("lock timeout")
+        ):
+            with self.assertRaises(OperationalError):
+                MoveTeamFolderPaths.apply(kwargs=queued[0]).get()
+        self.assertEqual(self.auto_mark_read(self.owner), {"Harbor Dispatch - City Hall": 7})
+        self.post(
+            self.marta, "folders/rename", team_id=self.team.pk, folder_id=self.city_hall.pk, title="Chambers"
+        )
+        MoveTeamFolderPaths.apply(kwargs=queued[1]).get()
+        # apps/team/test_folder_requests.py: the first move's task, retried later, finds it made.
+        MoveTeamFolderPaths.apply(kwargs=queued[0]).get()
+
+        self.assertEqual(self.auto_mark_read(self.owner), {"Harbor Dispatch - Chambers": 7})
+        self.assertFalse(TeamPathMove.objects.filter(team=self.team).exists())
+
+    def test_a_team_folder_s_path_move_whose_task_was_lost_is_made_by_the_hourly_task(self):
+        MFolderAutoMarkRead.save_folder_setting(self.owner.pk, "Harbor Dispatch - City Hall", 7)
+        lost = self.queue_path_moves()
+
+        self.post(
+            self.marta, "folders/rename", team_id=self.team.pk, folder_id=self.city_hall.pk, title="Council"
+        )
+        self.assertEqual(len(lost), 1)
+        self.patch(
+            MoveTeamFolderPaths,
+            "delay",
+            side_effect=lambda **kwargs: MoveTeamFolderPaths.apply(kwargs=kwargs).get(),
+        )
+        TeamPathMove.objects.filter(team=self.team).update(
+            created_date=datetime.datetime.now() - PATH_MOVES_LEFT_AFTER - datetime.timedelta(minutes=1)
+        )
+        FinishTeamPathMoves.apply().get()
+
+        self.assertEqual(self.auto_mark_read(self.owner), {"Harbor Dispatch - Council": 7})
+        self.assertFalse(TeamPathMove.objects.filter(team=self.team).exists())
 
     def test_renaming_or_moving_a_team_folder_moves_the_team_s_training_and_each_teammate_s_own_keys(self):
         self.team_folder("Budget", parent=self.city_hall)
