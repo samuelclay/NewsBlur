@@ -249,6 +249,14 @@ NEWSBLUR.Models.Story = Backbone.Model.extend({
         return NEWSBLUR.assets.stories.mark_read(this, options);
     },
 
+    toggle_read_status: function () {
+        if (this.get('read_status')) {
+            NEWSBLUR.assets.stories.mark_unread(this);
+        } else {
+            this.mark_read({ skip_delay: true });
+        }
+    },
+
     open_story_in_new_tab: function (background) {
         this.mark_read({ skip_delay: true });
 

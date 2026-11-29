@@ -756,6 +756,8 @@
                 .removeClass('NB-dashboard-columns-triple')
                 .toggleClass('NB-dashboard-columns-' + columns);
             this.$s.$body.toggleClass('NB-disable-social', this.model.preference('disable_social') === true || this.model.preference('disable_social') === 'true');
+            this.$s.$body.toggleClass('NB-pref-manual-read',
+                NEWSBLUR.Globals.is_authenticated && this.model.preference('read_story_delay') < 0);
             var sticky_story_sideoptions = this.model.preference('sticky_story_sideoptions');
             this.$s.$body.toggleClass('NB-pref-sticky-story-sideoptions',
                 sticky_story_sideoptions !== false &&
