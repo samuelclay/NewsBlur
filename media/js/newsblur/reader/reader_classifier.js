@@ -3711,19 +3711,24 @@ var classifier_prototype = {
                 $validation.append($.make('span', { className: 'NB-regex-badge NB-regex-badge-error' }, error));
                 return;
             }
-            if (!trainer_story) return;
+            // The server only applies regex patterns for Premium Pro (apps/analyzer/hidden_text.py),
+            // so say so with or without a preview, after the result badge.
+            var $pro_note = is_regex && !NEWSBLUR.Globals.is_pro &&
+                $.make('div', { className: 'NB-classifier-hidden-text-pro-note' }, gettext('Regex patterns only apply with Premium Pro'));
+            if (!trainer_story) {
+                $validation.append($pro_note);
+                return;
+            }
 
             var matches = self.hidden_text_matches(pattern, is_regex, lines);
             if (!matches.length) {
                 $validation.append($.make('span', { className: 'NB-regex-badge NB-regex-badge-no-match' }, gettext('Not found in story')));
+                $validation.append($pro_note);
                 return;
             }
             $validation.append($.make('span', { className: 'NB-regex-badge NB-regex-badge-match' },
                 interpolate(ngettext('✓ Hides %(count)s passage in this story', '✓ Hides %(count)s passages in this story', matches.length), {count: matches.length}, true)));
-            if (is_regex && !NEWSBLUR.Globals.is_pro) {
-                // The server only applies regex patterns for Premium Pro (apps/analyzer/hidden_text.py).
-                $validation.append($.make('div', { className: 'NB-classifier-hidden-text-pro-note' }, gettext('Regex patterns only apply with Premium Pro')));
-            }
+            $validation.append($pro_note);
             _.each(_.first(matches, 3), function (match) {
                 $preview.append($.make('del', { className: 'NB-hidden-text' }, match));
             });
