@@ -20,17 +20,23 @@ from apps.reorganize import generate, tasks, usage
 from apps.reorganize.models import MReorganizeLocks, MReorganizeProposal
 from apps.reorganize.tasks import GenerateReorganizeProposal
 from apps.reorganize.test_derive import assign, target
-from apps.reorganize.test_generate import FakeModel, answer, declined
+from apps.reorganize.test_generate import (
+    TECH,
+    DiscoverIndexMixin,
+    FakeModel,
+    answer,
+    declined,
+)
 from apps.rss_feeds.models import Feed
 
 # The dev server shares this Redis and MongoDB, so test sites take ids far above any local feed and
 # apart from the ids other test modules use.
 FIRST_FEED_ID = 2_000_300_000
 
-NO_DECISIONS = {"ops": {}, "moves": {}, "dead": {}}
+NO_DECISIONS = {"ops": {}, "moves": {}, "dead": {}, "adds": {}}
 
 # The keys of the model's raw answer and of a proposal's undo snapshot.
-PRIVATE_KEYS = {"answer", "targets", "assignments", "undo", "carried", "muted_feed_ids"}
+PRIVATE_KEYS = {"answer", "targets", "assignments", "undo", "carried", "muted_feed_ids", "added_feed_ids"}
 
 
 def move_id(summary, feed_id):
@@ -338,6 +344,7 @@ class Test_Decisions(ViewsTestCase):
             "ops": {create: False},
             "moves": {gadgets_move: {"leave": False}, phones_move: {"arrive": False}},
             "dead": {},
+            "adds": {},
         }
         self.assertEqual((third["code"], third["decisions"]), (1, expected))
         self.assertEqual(self.status()["proposal"]["decisions"], expected)
@@ -463,6 +470,89 @@ class Test_OtherUsers(ViewsTestCase):
         self.assertEqual(self.tree(), tree)
 
 
+class Test_SuggestedSites(DiscoverIndexMixin, ViewsTestCase):
+    def setUp(self):
+        super().setUp()
+        # Every site stays in Tech, which holds three sites near the same subject.
+        self.assignments = []
+        for feed_id in (self.gadgets, self.phones, self.laptops):
+            self.index_feed(feed_id, "Tech site", self.topic(TECH))
+        self.suggested = self.next_feed_id
+        Feed.objects.create(
+            pk=self.suggested,
+            feed_address="https://www.arstechnica.com/rss",
+            feed_link="https://www.arstechnica.com/",
+            feed_title="Ars Technica",
+            num_subscribers=40,
+            fetched_once=True,
+            last_story_date=datetime.datetime.utcnow(),
+            stories_last_month=90,
+            average_stories_per_month=90,
+            favicon_color="ff6600",
+        )
+        self.index_feed(self.suggested, "Ars Technica", self.topic(TECH), "https://www.arstechnica.com/", 40)
+        self.refresh()
+
+    def test_a_proposal_suggests_sites_the_dialog_can_show_decide_on_and_apply(self):
+        started = self.post("propose", level="reorganize", find_sites="true", site_amount="few")
+        self.assertEqual(
+            (started["proposal"]["find_sites"], started["proposal"]["site_amount"]), (True, "few")
+        )
+        self.run_queued()
+
+        status = self.status()
+        proposal = status["proposal"]
+        [entry] = proposal["proposal"]["adds"]
+        self.assertEqual(
+            (entry["id"], entry["feed_id"], entry["to"], entry["reason"]),
+            ("a1", self.suggested, "e0", "Fits"),
+        )
+        self.assertEqual(
+            proposal["suggested_feeds"],
+            {
+                str(self.suggested): {
+                    "id": self.suggested,
+                    "feed_title": "Ars Technica",
+                    "feed_link": "https://www.arstechnica.com/",
+                    "address": "arstechnica.com",
+                    "tagline": "",
+                    "num_subscribers": 40,
+                    "average_stories_per_month": 90,
+                    "favicon_url": Feed.objects.get(pk=self.suggested).favicon_url,
+                    "favicon_color": "ff6600",
+                }
+            },
+        )
+        sites_left = Profile.ARCHIVE_FEED_LIMIT - 4
+        self.assertEqual(status["limits"]["sites_left"], sites_left)
+
+        rejected = self.decide(proposal["id"], {"adds": {"a1": False}})
+        self.assertEqual(rejected["decisions"]["adds"], {"a1": False})
+        cleared = self.decide(proposal["id"], {"adds": {"a1": None}})
+        self.assertEqual(cleared["decisions"]["adds"], {})
+
+        applied = self.post("apply", proposal_id=proposal["id"])
+
+        self.assertEqual(applied["proposal"]["result"]["added"], 1)
+        self.assertEqual(applied["limits"]["sites_left"], sites_left - 1)
+        self.assertEqual(self.tree()[0], {"Tech": [self.gadgets, self.phones, self.laptops, self.suggested]})
+
+    def test_a_revision_suggests_as_the_proposal_did_and_an_unknown_amount_is_refused(self):
+        refused = self.post("propose", level="reorganize", find_sites="true", site_amount="lots")
+        self.assertEqual((refused["code"], refused["reason"]), (-1, "unknown_site_amount"))
+        self.assertEqual((self.queued, self.proposal_count()), ([], 0))
+
+        proposal = self.propose_ready()
+        self.assertEqual((proposal["find_sites"], proposal["site_amount"]), (False, "some"))
+        self.assertEqual(proposal["proposal"]["adds"], [])
+        self.stored(proposal).update(set__find_sites=True, set__site_amount="many")
+
+        revision = self.revise_ready(proposal["id"], "Suggest more")
+
+        self.assertEqual((revision["find_sites"], revision["site_amount"]), (True, "many"))
+        self.assertEqual([entry["feed_id"] for entry in revision["proposal"]["adds"]], [self.suggested])
+
+
 class Test_Summary(ViewsTestCase):
     def test_the_summary_never_carries_the_undo_snapshot_or_the_models_answer(self):
         proposal = self.propose_ready()
@@ -502,7 +592,7 @@ class Test_Revise(ViewsTestCase):
         self.assertEqual([entry["feed_id"] for entry in current["proposal"]["moves"]], [self.gadgets])
         self.assertEqual(
             current["decisions"],
-            {"ops": {}, "moves": {move_id(current, self.gadgets): {"arrive": False}}, "dead": {}},
+            {"ops": {}, "moves": {move_id(current, self.gadgets): {"arrive": False}}, "dead": {}, "adds": {}},
         )
         self.assertEqual(self.stored(original).status, "replaced")
 
@@ -630,6 +720,7 @@ class Test_RevisionLimits(ViewsTestCase):
         self.assertEqual(
             (original["revisions_left"], first["revisions_left"], second["revisions_left"]), (2, 1, 0)
         )
+        self.assertEqual(second["revision_limit"], 2)
         self.assertEqual((refused["code"], refused["reason"]), (-1, "revision_limit"))
         self.assertEqual(december["code"], 1)
 
@@ -643,4 +734,4 @@ class Test_RevisionLimits(ViewsTestCase):
             refused = self.post("revise", proposal_id=revision["id"], request="Fewer still.")
 
         self.assertEqual((refused["code"], refused["reason"]), (-1, "daily_cap"))
-        self.assertEqual(revision["revisions_left"], 4)
+        self.assertEqual((revision["revisions_left"], revision["revision_limit"]), (4, 5))

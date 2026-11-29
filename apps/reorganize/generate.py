@@ -13,23 +13,32 @@ into a proposal for apps/reorganize/plan.py.
 A revision runs the same way, and every call is told what the reader asks to change. The design
 call also sees the targets it designed before and changes them only as far as the request needs.
 
+When the reader asks for new sites, apps/reorganize/suggest.py then finds candidates for the folders
+the proposal leaves them, and suggest calls, SUGGEST_CALLS at most and through the same run, have
+the model pick from them. What it picks goes into the proposal's "adds". Those calls can only ever
+cost suggestions: one that fails, is declined or runs out of time loses its folders' suggestions,
+and the proposal is ready all the same.
+
 Every outcome is a return value: {"code": READY, ...} or {"code": one of the failure codes below}.
 """
 
 import json
+import math
 import threading
 import time
 from collections import deque
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 
 import anthropic
+import redis
 from django.conf import settings
+from pymongo.errors import PyMongoError
 
 from apps.ask_ai.providers import AnthropicProvider
 from apps.reader.models import UserSubscriptionFolders
-from apps.reorganize import prompts
-from apps.reorganize.derive import build_proposal, model_view
-from apps.reorganize.plan import ROOT_KEY, clean_folder_name
+from apps.reorganize import prompts, suggest
+from apps.reorganize.derive import build_proposal, final_folders, model_view, with_adds
+from apps.reorganize.plan import ROOT_KEY, clean_folder_name, is_feed_id
 from apps.reorganize.sites import dead_sites, folder_label, gather_sites
 from utils import log as logging
 from utils.llm_costs import LLMCostTracker
@@ -50,6 +59,27 @@ INSTRUCTIONS_LIMIT = 4000
 MAX_TOKENS = 16000
 DESIGN_EFFORT = "high"
 ASSIGN_EFFORT = "low"
+SUGGEST_EFFORT = "low"
+
+# Sites suggested per folder at each amount a reader can ask for (SITE_AMOUNTS in
+# apps/reorganize/models.py).
+SITES_PER_FOLDER = {"few": 1, "some": 3, "many": 5}
+# Suggest calls per run, each about an even share of the folders, and the most folders one call is
+# about. Progress counts every one of the SUGGEST_CALLS whether it is needed or not, so the run's
+# total is known before its folders are.
+SUGGEST_CALLS = ASSIGN_WORKERS
+FOLDERS_PER_SUGGEST_CALL = 12
+
+# The progress steps generate_proposal() reports, in order. Each report says one more piece of
+# work is done: "sites" once, "design" once unless the level is "tidy", "assign" once per batch of
+# sites, and when the reader asks for new sites, "find_sites" once and "suggest" SUGGEST_CALLS
+# times, then "proposal" once.
+SITES_STEP = "sites"
+DESIGN_STEP = "design"
+ASSIGN_STEP = "assign"
+FIND_SITES_STEP = "find_sites"
+SUGGEST_STEP = "suggest"
+PROPOSAL_STEP = "proposal"
 
 # A refusal and a max_tokens stop both leave no usable answer.
 DECLINED_STOP_REASONS = ("refusal", "max_tokens")
@@ -98,15 +128,18 @@ def generate_proposal(
     revision=None,
     deadline=None,
     clock=time.monotonic,
+    find_sites=False,
+    site_amount="some",
 ):
     """Ask the model to reorganize `user`'s sites and folders at `level` and return its proposal.
 
     `level` is "tidy", "reorganize" or "fresh". `locks` is {"keep": [...], "skip": [...]} as
     apps/reorganize/plan.py takes it. `progress(step, done, total)`, when given, is called as the work
-    goes, with `done` rising to `total`. `model_call(system, content, schema, effort, timeout,
-    retries)` is call_model() unless a caller passes its own. `revision`, for a revision of an
-    earlier proposal, is {"answer": the earlier run's answer, "request": what the reader asks to
-    change}.
+    goes, with `done` rising to `total`, one step name of the *_STEP names above per report.
+    `model_call(system, content, schema, effort, timeout, retries)` is call_model() unless a caller
+    passes its own. `revision`, for a revision of an earlier proposal, is {"answer": the earlier
+    run's answer, "request": what the reader asks to change}. With `find_sites` the proposal also
+    suggests up to SITES_PER_FOLDER[`site_amount`] new sites for each of its folders.
 
     `deadline`, when given, is the `clock()` reading by which every model call must be back. Each
     call is sent with a timeout and retries that fit the time left (call_limits), or not sent when
@@ -138,12 +171,12 @@ def generate_proposal(
         user,
         model_call or call_model,
         progress,
-        total=2 + (0 if tidy else 1) + len(batches),
+        total=2 + (0 if tidy else 1) + len(batches) + (1 + SUGGEST_CALLS if find_sites else 0),
         deadline=deadline,
         clock=clock,
     )
     try:
-        run.report("sites")
+        run.report(SITES_STEP)
 
         targets = []
         if tidy:
@@ -165,7 +198,7 @@ def generate_proposal(
                         DESIGN_EFFORT,
                     )
                 ],
-                "design",
+                DESIGN_STEP,
             )
             if result is None:
                 # Not sent, or not back by the deadline: the run fails as when the design call fails.
@@ -187,7 +220,7 @@ def generate_proposal(
             )
             for batch in batches
         ]
-        for batch, result in zip(batches, run.call_all(requests, "assign")):
+        for batch, result in zip(batches, run.call_all(requests, ASSIGN_STEP)):
             failure, entries = _answer_entries(result, "assignments")
             if failure:
                 failures.append(failure)
@@ -199,7 +232,12 @@ def generate_proposal(
 
         dead = dead_sites(sites) if find_dead else []
         proposal = build_proposal(folders, locks, targets, assignments, dead, allow_folder_changes=not tidy)
-        run.report("proposal")
+        suggested = {}
+        if find_sites:
+            proposal, suggested = _suggest_sites(
+                run, user, folders, locks, proposal, site_amount, instructions, language, request
+            )
+        run.report(PROPOSAL_STEP)
         return {
             "code": READY,
             "proposal": proposal,
@@ -213,6 +251,7 @@ def generate_proposal(
                 "design_sites": None if tidy else min(len(sites), DESIGN_SITE_LIMIT),
                 "batches": len(batches),
                 "skipped_batches": len(failures),
+                **suggested,
                 "input_tokens": run.input_tokens,
                 "output_tokens": run.output_tokens,
             },
@@ -263,6 +302,95 @@ def pin_newsletters(targets, view):
         entries.append(pinned)
     pinned.update(name=NEWSLETTERS_FOLDER, parent=None, continues=[key] + pinned.get("continues", []))
     return entries
+
+
+def _suggest_sites(run, user, folders, locks, proposal, amount, instructions, language, request):
+    """`proposal` with the new sites the model picked for its folders, and what to add to the stats.
+
+    The folders are the open ones the proposal leaves the reader with every item approved, so a
+    folder it creates can get sites and one it removes or merges away gets none. The Newsletters
+    folder holds what arrives by email, so it gets none either. Reading the candidates or asking
+    the model can only cost suggestions: a store that cannot be read means none, and a suggest call
+    that fails, is declined or runs out of time costs its folders theirs.
+
+    With too little time left to send a suggest call, the candidates are not looked for at all,
+    since the reads of Elasticsearch, Redis and MongoDB that find them are not bound by the run's
+    deadline. Every step is still reported, so progress reaches its total.
+    """
+    count = SITES_PER_FOLDER[amount]
+    out_of_time = run.limits() is None
+    found = {"folders": [], "queried": 0, "removed": {}}
+    if not out_of_time:
+        after = final_folders(folders, proposal, locks)
+        open_folders = [folder for folder in after["folders"] if folder["path"] != [NEWSLETTERS_FOLDER]]
+        try:
+            found = suggest.find_candidates(
+                user, open_folders, after["muted"], folder_limit=SUGGEST_CALLS * FOLDERS_PER_SUGGEST_CALL
+            )
+        except (redis.RedisError, PyMongoError) as error:
+            logging.error(" ---> ~FRReorganize could not look for new sites: %s" % type(error).__name__)
+    run.report(FIND_SITES_STEP)
+
+    candidate_folders = found["folders"]
+    batches = _batches(candidate_folders, math.ceil(len(candidate_folders) / SUGGEST_CALLS) or 1)
+    if len(batches) < SUGGEST_CALLS:
+        # The steps no call is needed for are done already.
+        run.report(SUGGEST_STEP, SUGGEST_CALLS - len(batches))
+    system = prompts.suggest_system(count, suggest.FOLDER_SITES_SHOWN, instructions, language, request)
+    requests = [
+        (
+            system,
+            prompts.suggest_content([(folder.header(), folder.candidates) for folder in batch]),
+            prompts.SUGGEST_SCHEMA,
+            SUGGEST_EFFORT,
+        )
+        for batch in batches
+    ]
+
+    picks, picked_ids, lost = [], set(), 0
+    for batch, result in zip(batches, run.call_all(requests, SUGGEST_STEP) if requests else []):
+        failure, entries = _answer_entries(result, "folders")
+        if failure:
+            lost += 1
+            continue
+        picks += _picked_sites(entries, batch, count, picked_ids)
+
+    proposal = with_adds(proposal, folders, locks, picks)
+    return proposal, {
+        "suggest_folders": found["queried"],
+        "suggest_candidates": sum(len(folder.candidates) for folder in candidate_folders),
+        "suggestions": len(proposal["adds"]),
+        "suggest_batches": len(batches),
+        "suggest_skipped_batches": lost,
+        "suggest_removed": found["removed"],
+        "suggest_out_of_time": out_of_time,
+    }
+
+
+def _picked_sites(entries, batch, count, picked_ids):
+    """The picks of one suggest call's answer, as {"feed_id", "to", "reason"}: for each folder of
+    `batch`, at most `count` of the candidates it was shown, in the answer's order. A site already
+    in `picked_ids`, picked for a folder earlier in the run, stays there, and each pick taken here
+    joins it."""
+    by_key = {folder.key: folder for folder in batch}
+    taken = {key: 0 for key in by_key}
+    picks = []
+    for entry in entries:
+        folder = by_key.get(entry.get("folder")) if isinstance(entry, dict) else None
+        if folder is None:
+            continue
+        shown = {candidate["id"] for candidate in folder.candidates}
+        chosen = entry.get("picks") if isinstance(entry.get("picks"), list) else []
+        for pick in chosen:
+            feed_id = pick.get("feed_id") if isinstance(pick, dict) else None
+            if taken[folder.key] >= count:
+                break
+            if not is_feed_id(feed_id) or feed_id not in shown or feed_id in picked_ids:
+                continue
+            picked_ids.add(feed_id)
+            taken[folder.key] += 1
+            picks.append({"feed_id": feed_id, "to": folder.key, "reason": pick.get("reason")})
+    return picks
 
 
 def _earlier_targets(answer, view):

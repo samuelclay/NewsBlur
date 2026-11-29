@@ -115,6 +115,7 @@ except:
 import tweepy
 
 from apps.categories.models import MCategory
+from apps.reader.subscription_batch import BANNED_URLS
 from apps.reader.tasks import MarkStoriesAsUnread
 from apps.rss_feeds.page_importer import PageImporter
 from apps.rss_feeds.tasks import ScheduleImmediateFetches
@@ -150,9 +151,6 @@ from utils.user_functions import ajax_login_required, extract_user_agent, get_us
 from utils.view_functions import RequestDeduplicator, get_argument_or_404, is_true, render_to, required_params
 from vendor.timezones.utilities import localtime_for_timezone
 
-BANNED_URLS = [
-    "brentozar.com",
-]
 ALLOWED_SUBDOMAINS = [
     "dev",
     "www",

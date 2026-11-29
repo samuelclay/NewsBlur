@@ -20,12 +20,22 @@ def dead(dead_id, feed_id):
     return {"id": dead_id, "feed_id": feed_id, "reason": "", "suggest": "mute", "cause": "quiet"}
 
 
-def proposal(folders, ops=(), moves=(), dead_sites=()):
-    return {"folders": folders, "ops": list(ops), "moves": list(moves), "dead": list(dead_sites)}
+def add(add_id, feed_id, destination):
+    return {"id": add_id, "feed_id": feed_id, "to": destination, "reason": "fits"}
 
 
-def decided(ops=None, moves=None, dead_sites=None):
-    return {"ops": ops or {}, "moves": moves or {}, "dead": dead_sites or {}}
+def proposal(folders, ops=(), moves=(), dead_sites=(), adds=()):
+    return {
+        "folders": folders,
+        "ops": list(ops),
+        "moves": list(moves),
+        "dead": list(dead_sites),
+        "adds": list(adds),
+    }
+
+
+def decided(ops=None, moves=None, dead_sites=None, adds=None):
+    return {"ops": ops or {}, "moves": moves or {}, "dead": dead_sites or {}, "adds": adds or {}}
 
 
 REVIEWED = proposal(
@@ -71,6 +81,22 @@ class Test_MergeDecisions(unittest.TestCase):
 
 
 class Test_CarryDecisions(unittest.TestCase):
+    def test_a_turned_down_site_stays_turned_down_while_the_revision_suggests_it_for_that_folder(self):
+        old = proposal(
+            {"e0": {"path": ["Tech"]}, "e1": {"path": ["Sorted"]}},
+            adds=[add("a1", GADGETS, "e0"), add("a2", PHONES, "e0")],
+        )
+        # A folder added ahead of Tech shifts its key, and the revision suggests Phones Weekly for
+        # Sorted instead.
+        new = proposal(
+            {"e0": {"path": ["Inbox"]}, "e1": {"path": ["Tech"]}, "e2": {"path": ["Sorted"]}},
+            adds=[add("a1", PHONES, "e2"), add("a2", GADGETS, "e1")],
+        )
+
+        carried = carry_decisions(old, decided(adds={"a1": False, "a2": False}), new)
+
+        self.assertEqual(carried, decided(adds={"a2": False}))
+
     def test_a_move_keeps_its_decision_when_folder_keys_are_renumbered(self):
         old = proposal(
             {"e0": {"path": ["Tech"]}, "e1": {"path": ["Sorted"]}},

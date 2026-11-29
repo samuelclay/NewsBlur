@@ -1,9 +1,9 @@
 """Merge a user's decisions on a reorganization proposal, and carry them into a revision of it.
 
 Decisions take the shape apps/reorganize/plan.py reads: {"ops": {op id: False}, "moves": {move id:
-{"arrive": bool, "leave": bool}}, "dead": {dead id: "keep" | "mute" | "unsubscribe"}}. Every item
-without a decision is approved, so stored decisions hold only the choices a user made, and both
-functions here return all three sections.
+{"arrive": bool, "leave": bool}}, "dead": {dead id: "keep" | "mute" | "unsubscribe"}, "adds": {add
+id: False}}. Every item without a decision is approved, so stored decisions hold only the choices a
+user made, and both functions here return every section.
 
 When a proposal is revised its items get new ids and its folders new keys, so carry_decisions()
 matches items by what they change. Folders are matched by identity: an existing folder by the path
@@ -15,13 +15,15 @@ This module imports only the standard library and apps/reorganize/plan.py.
 from apps.reorganize.plan import DEAD_ACTIONS, ROOT_KEY, SECTIONS, is_feed_id
 
 MOVE_SIDES = ("arrive", "leave")
+# Sections whose only decision is a rejection.
+REJECTABLE_SECTIONS = ("ops", "adds")
 
 
 def merge_decisions(stored, changes, proposal):
     """The stored decisions with `changes`, which holds only what the user just changed, merged in.
 
     A move change is {"arrive": ..., "leave": ...} with either key optional, each true, false, or
-    null to clear that side. An op change is false to reject, or null or true to clear the
+    null to clear that side. An op or add change is false to reject, or null or true to clear the
     rejection. A dead site change is one of DEAD_ACTIONS, or null to clear. Ids that are not in
     `proposal` and values of the wrong type are dropped, and an entry left with nothing set is
     removed.
@@ -48,7 +50,8 @@ def carry_decisions(old_proposal, old_decisions, new_proposal):
 
     Moves are the same with the same site, source folder and destination folder. Ops are the same
     with the same type and folder, and for a rename the same new name, for a merge the same folder
-    merged into, for a nest the same new parent. Dead sites are the same with the same site.
+    merged into, for a nest the same new parent. Dead sites are the same with the same site, and
+    adds with the same site and destination folder.
     """
     old_decisions = merge_decisions(old_decisions, {}, old_proposal)
     old_change = _change_identities(old_proposal)
@@ -75,7 +78,7 @@ def _set_choice(entries, section, entry_id, value):
         }
         if sides:
             entries[entry_id] = sides
-    elif section == "ops":
+    elif section in REJECTABLE_SECTIONS:
         if value is False:
             entries[entry_id] = False
     elif _is_dead_action(value):
@@ -98,7 +101,7 @@ def _change_choice(entries, section, entry_id, change):
             entries[entry_id] = sides
         else:
             entries.pop(entry_id, None)
-    elif section == "ops":
+    elif section in REJECTABLE_SECTIONS:
         if change is False:
             entries[entry_id] = False
         elif change is None or change is True:
@@ -138,6 +141,11 @@ def _change_identities(proposal):
     for entry in _entries(proposal, "dead"):
         if is_feed_id(entry.get("feed_id")):
             identities["dead"][entry["id"]] = entry["feed_id"]
+
+    for entry in _entries(proposal, "adds"):
+        destination = folder(entry.get("to"))
+        if is_feed_id(entry.get("feed_id")) and destination is not None:
+            identities["adds"][entry["id"]] = (entry["feed_id"], destination)
     return identities
 
 

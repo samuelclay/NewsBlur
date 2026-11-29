@@ -34,10 +34,12 @@ from apps.reorganize.generate import INSTRUCTIONS_LIMIT
 from apps.reorganize.generate import READY as GENERATED
 from apps.reorganize.generate import generate_proposal
 from apps.reorganize.models import (
+    DEFAULT_SITE_AMOUNT,
     FAILED,
     LEVELS,
     READY,
     REPLACED,
+    SITE_AMOUNTS,
     WORKING,
     MReorganizeLocks,
     MReorganizeProposal,
@@ -47,6 +49,7 @@ from utils import log as logging
 
 STARTED = "started"
 UNKNOWN_LEVEL = "unknown_level"  # the level is not one of LEVELS in apps/reorganize/models.py
+UNKNOWN_SITE_AMOUNT = "unknown_site_amount"  # the amount is not one of SITE_AMOUNTS there
 EMPTY_REQUEST = "empty_request"  # a revision was asked for without saying what to change
 REVISION_LIMIT = "revision_limit"  # the proposal has had usage.revision_limit() revisions in a row
 # The error stored on a run that raised. One that could not be queued gets usage.NOT_QUEUED.
@@ -65,15 +68,20 @@ ANSWER_BUDGET = SOFT_TIME_LIMIT - ANSWER_MARGIN
 EVENT_PREFIX = "reorganize:"
 
 
-def start_proposal(user, level, find_dead, instructions, language):
+def start_proposal(user, level, find_dead, instructions, language, find_sites=False, site_amount=None):
     """Start making a proposal for `user` in the background.
 
-    Returns {"code": STARTED, "proposal": the new working MReorganizeProposal}, or a refusal that
-    starts nothing: {"code": UNKNOWN_LEVEL}, or {"code": a refusal from usage.can_start(),
-    "next_date"}. A run that cannot be queued is failed with usage.NOT_QUEUED, and the error raised.
+    `site_amount` is one of SITE_AMOUNTS, or None or "" for DEFAULT_SITE_AMOUNT, which is what a
+    client too old to send one gets. Returns {"code": STARTED, "proposal": the new working
+    MReorganizeProposal}, or a refusal that starts nothing: {"code": UNKNOWN_LEVEL or
+    UNKNOWN_SITE_AMOUNT}, or {"code": a refusal from usage.can_start(), "next_date"}. A run that
+    cannot be queued is failed with usage.NOT_QUEUED, and the error raised.
     """
     if level not in LEVELS:
         return {"code": UNKNOWN_LEVEL}
+    site_amount = site_amount or DEFAULT_SITE_AMOUNT
+    if site_amount not in SITE_AMOUNTS:
+        return {"code": UNKNOWN_SITE_AMOUNT}
     verdict = usage.can_start(user)
     if not verdict["allowed"]:
         return {"code": verdict["code"], "next_date": verdict["next_date"]}
@@ -81,6 +89,8 @@ def start_proposal(user, level, find_dead, instructions, language):
         user,
         level=level,
         find_dead=bool(find_dead),
+        find_sites=bool(find_sites),
+        site_amount=site_amount,
         instructions=(instructions or "").strip()[:INSTRUCTIONS_LIMIT],
         language=language or "en",
     )
@@ -89,11 +99,11 @@ def start_proposal(user, level, find_dead, instructions, language):
 def start_revision(user, proposal_doc, request):
     """Start revising `proposal_doc`, a ready proposal of `user`'s, as the user's `request` asks.
 
-    The revision is a new working proposal with the same level, dead site search, instructions and
-    language, and the user's locks as they are now. Returns {"code": STARTED, "proposal": it}, or a
-    refusal that starts nothing: {"code": NOT_FOUND, NOT_READY, ALREADY_APPLIED, REPLACED,
-    REVISION_LIMIT, EMPTY_REQUEST or a refusal from usage.can_start(), "next_date"}. A revision that
-    cannot be queued is failed, and the error raised.
+    The revision is a new working proposal with the same level, dead site search, new site search,
+    instructions and language, and the user's locks as they are now. Returns {"code": STARTED,
+    "proposal": it}, or a refusal that starts nothing: {"code": NOT_FOUND, NOT_READY,
+    ALREADY_APPLIED, REPLACED, REVISION_LIMIT, EMPTY_REQUEST or a refusal from usage.can_start(),
+    "next_date"}. A revision that cannot be queued is failed, and the error raised.
     """
     request = (request or "").strip()[:INSTRUCTIONS_LIMIT]
     refusal = _revision_refusal(user, proposal_doc, request)
@@ -106,6 +116,8 @@ def start_revision(user, proposal_doc, request):
         user,
         level=proposal_doc.level,
         find_dead=proposal_doc.find_dead,
+        find_sites=bool(proposal_doc.find_sites),
+        site_amount=proposal_doc.site_amount or DEFAULT_SITE_AMOUNT,
         instructions=proposal_doc.instructions,
         language=proposal_doc.language,
         revises=proposal_doc.id,
@@ -203,6 +215,8 @@ def GenerateReorganizeProposal(proposal_id):
             progress=run.progress,
             revision=revision,
             deadline=deadline,
+            find_sites=bool(proposal_doc.find_sites),
+            site_amount=proposal_doc.site_amount or DEFAULT_SITE_AMOUNT,
         )
         if outcome["code"] == GENERATED:
             run.ready(outcome, revised)

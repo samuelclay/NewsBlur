@@ -45,10 +45,20 @@ ABF, ABF_SCIENCE, BLOGS, PEOPLE, BLOGLETS, TECH, SCIENCE, MOBILITY, WOOD, NEW_YO
 NO_LOCKS = {"keep": [], "skip": []}
 
 
-def make_proposal(ops=(), moves=(), dead=(), new_folders=None):
+def make_proposal(ops=(), moves=(), dead=(), new_folders=None, adds=()):
     folders = {key: {"path": list(path)} for key, path in PATHS.items()}
     folders.update(new_folders or {})
-    return {"folders": folders, "ops": list(ops), "moves": list(moves), "dead": list(dead)}
+    return {
+        "folders": folders,
+        "ops": list(ops),
+        "moves": list(moves),
+        "dead": list(dead),
+        "adds": list(adds),
+    }
+
+
+def add(add_id, feed_id, destination):
+    return {"id": add_id, "feed_id": feed_id, "to": destination, "reason": "fits the folder"}
 
 
 def move(move_id, feed_id, source, destination):
@@ -369,6 +379,74 @@ class Test_DeadSites(unittest.TestCase):
         self.assertEqual(result.folders, expected)
         self.assertEqual(result.unsubscribe_feed_ids, [30, 80])
         self.assertEqual(result.mute_feed_ids, [70, 81])
+
+
+class Test_SuggestedSites(unittest.TestCase):
+    def test_an_add_happens_unless_turned_down_or_its_folder_is_locked_rejected_or_cannot_be_made(self):
+        proposal = make_proposal(
+            ops=[
+                op("op1", "create", "n0"),
+                op("op2", "create", "n1"),
+                op("op3", "create", "n2"),
+            ],
+            new_folders={
+                "n0": new_folder("Podcasts"),
+                "n1": new_folder("Video", parent="n0"),
+                "n2": new_folder("Physics", parent=ABF),
+                "n3": new_folder("Never Created"),
+            },
+            adds=[
+                add("a1", 901, TECH),
+                add("a2", 902, BLOGS),
+                add("a3", 903, "n0"),
+                add("a4", 904, "n1"),
+                add("a5", 905, ABF_SCIENCE),
+                add("a6", 906, "n2"),
+                add("a7", 907, "n3"),
+            ],
+        )
+        decisions = {"adds": {"a2": False}, "ops": {"op1": False}}
+        locked = locks(keep=[PATHS[ABF]])
+
+        resolved = resolve_decisions(proposal, decisions, TREE, locked)["adds"]
+        result = apply_plan(TREE, proposal, decisions, locked)
+
+        self.assertEqual(
+            resolved,
+            {"a1": True, "a2": False, "a3": None, "a4": None, "a5": None, "a6": None, "a7": None},
+        )
+        self.assertEqual([(entry_id, feed_id) for entry_id, feed_id, _ in result.added], [("a1", 901)])
+        self.assertEqual(tree_of(result).feeds_in(PATHS[TECH]), [30, 31, 32, 33, 901])
+        # Turning down a site or its new folder skips no add. A lock does, as for a dead site.
+        self.assertEqual(
+            skips(result),
+            {"op2": "folder_rejected", "op3": "locked", "a5": "locked", "a6": "locked", "a7": "invalid"},
+        )
+
+    def test_sanitizing_keeps_only_adds_that_can_happen(self):
+        proposal = make_proposal(
+            ops=[op("op1", "create", "n0")],
+            new_folders={"n0": new_folder("Podcasts")},
+            adds=[
+                add("a1", 901, TECH),
+                add("a2", 31, BLOGS),
+                add("a3", 902, "e99"),
+                add("a4", 901, BLOGS),
+                add("a5", 903, "root"),
+                {"id": "a6", "feed_id": "904", "to": TECH},
+                add("a7", 905, "n0"),
+            ],
+        )
+
+        clean = sanitize_proposal(proposal, TREE, NO_LOCKS)
+
+        # A site the reader follows, an unknown folder, a site already added, the top level and a
+        # malformed id are dropped. A new folder that only an add fills is kept with it.
+        self.assertEqual([entry["id"] for entry in clean["adds"]], ["a1", "a7"])
+        self.assertEqual([entry["id"] for entry in clean["ops"]], ["op1"])
+        self.assertEqual(set(clean["folders"]), {TECH, "n0"})
+        result = apply_plan(TREE, clean, {}, NO_LOCKS)
+        self.assertEqual((skips(result), tree_of(result).feeds_in(["Podcasts"])), ({}, [905]))
 
 
 class Test_SanitizeProposal(unittest.TestCase):

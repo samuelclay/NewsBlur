@@ -7,7 +7,9 @@ comes from a handful of bulk queries, and a site in the folder tree with no subs
 is left out.
 
 dead_sites() flags sites by rule, never by the model. It queries stories one site at a time, but
-only for the few sites the stored statistics cannot already show to be alive.
+only for the few sites the stored statistics cannot already show to be alive. apps/reorganize/
+suggest.py asks the same question of the sites it suggests, through might_be_dead() and
+feeds_with_stories_since(), and describes them with the helpers here.
 """
 
 import datetime
@@ -174,7 +176,9 @@ def dead_sites(sites):
 
     entries = []
     for site in sites:
-        if site.muted or not _might_be_dead(site, recent):
+        if site.muted or not might_be_dead(
+            site.newest_story_time, site.last_story_date, site.stories_last_month, recent
+        ):
             continue
         latest = _latest_story_date(site.feed_id)
         if latest is not None and latest >= recent:
@@ -201,17 +205,30 @@ def dead_sites(sites):
     return entries
 
 
-def _might_be_dead(site, recent):
+def might_be_dead(newest_story_time, last_story_date, stories_last_month, recent):
     """False only when the stored data shows a story since `recent`.
 
-    A newest story in Redis is a real story. Feed.last_story_date is the latest story's date, except
-    that calculate_last_story_date in apps/rss_feeds/models.py sets it to the current time for a
-    feed with no stories, and such a feed counts no stories last month. So a recent date backed by
-    a count above zero is a real story too.
+    `newest_story_time` is when the site's newest story in Redis was published (_newest_stories),
+    and the other two are the Feed fields of those names. A newest story in Redis is a real story.
+    Feed.last_story_date is the latest story's date, except that calculate_last_story_date in
+    apps/rss_feeds/models.py sets it to the current time for a feed with no stories, and such a feed
+    counts no stories last month. So a recent date backed by a count above zero is a real story too.
     """
-    if site.newest_story_time is not None and site.newest_story_time >= time.mktime(recent.timetuple()):
+    if newest_story_time is not None and newest_story_time >= time.mktime(recent.timetuple()):
         return False
-    return site.last_story_date is None or site.last_story_date < recent or site.stories_last_month == 0
+    return last_story_date is None or last_story_date < recent or not stories_last_month
+
+
+def feeds_with_stories_since(feed_ids, since):
+    """Those of `feed_ids` with a story in MongoDB published since `since`, in one query.
+
+    The (story_feed_id, -story_date) index on MStory bounds it to the stories since then, which for
+    sites might_be_dead() could not clear are few."""
+    if not feed_ids:
+        return set()
+    return set(
+        MStory.objects(story_feed_id__in=list(feed_ids), story_date__gte=since).distinct("story_feed_id")
+    )
 
 
 def _latest_story_date(feed_id):

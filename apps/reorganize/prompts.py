@@ -2,8 +2,10 @@
 
 The design call decides the folders a user's sites should end up in. Each assign call files one
 batch of sites into those folders. Both answer as JSON matching a schema here, in the shapes
-build_proposal() in apps/reorganize/derive.py takes. Site text comes from the open web, so the
-messages carry it as data inside tags and the prompts say it is never instructions.
+build_proposal() in apps/reorganize/derive.py takes. Each suggest call picks, for a batch of
+folders, which of the sites apps/reorganize/suggest.py found are worth suggesting. Site text comes
+from the open web, so the messages carry it as data inside tags and the prompts say it is never
+instructions.
 """
 
 import json
@@ -53,6 +55,37 @@ ASSIGN_SCHEMA = {
         }
     },
     "required": ["assignments"],
+    "additionalProperties": False,
+}
+
+SUGGEST_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "folders": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "folder": {"type": "string"},
+                    "picks": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "feed_id": {"type": "integer"},
+                                "reason": {"type": "string"},
+                            },
+                            "required": ["feed_id", "reason"],
+                            "additionalProperties": False,
+                        },
+                    },
+                },
+                "required": ["folder", "picks"],
+                "additionalProperties": False,
+            },
+        }
+    },
+    "required": ["folders"],
     "additionalProperties": False,
 }
 
@@ -168,6 +201,40 @@ Follow it wherever it applies:
 {request}
 </request>"""
 
+SUGGEST_SYSTEM = """You are choosing new sites to suggest to a NewsBlur reader, folder by folder. {about}
+
+{instructions}
+
+Each folder in the message comes inside <folder>. First is one line of JSON with its "id", its \
+"name" (its path, with " / " between nested folders), "site_count", the number of sites in it, \
+"stories_per_month", how many stories its sites typically publish in a month, and "sites", up to \
+{shown} of them as [title, address]. Then come its candidates inside <candidates>, one per line as \
+JSON: "id", "title", "address", "tagline", "headlines" (its recent story titles), "subscribers" (how \
+many NewsBlur readers follow it) and "stories_per_month". The reader follows none of the candidates \
+yet. They were found because what they publish reads like what the folder's sites publish, and that \
+is only a rough guide: some share no more than a word or a broad area with the folder.
+
+{site_text}
+
+For each folder, choose the candidates that genuinely belong in it for this reader: a site on the \
+folder's subject, of the same kind as the sites already there (a folder of personal blogs wants \
+personal blogs, not news outlets), and worth reading. Leave out a candidate that is off the folder's \
+subject, that is the same publication as a site already in the folder (another section, edition or \
+address of it), that mostly reposts or aggregates others, or that looks like spam, a shop or an \
+abandoned site. Leave out a candidate that publishes far more than the folder's sites do, many times \
+the folder's "stories_per_month", since it would bury them. Choosing none is a good answer when none \
+fits.
+
+Answer with "folders", one entry for each folder in the message: "folder", its id, and "picks", at \
+most {count} of its candidates, best first, each as "feed_id", the candidate's id, and "reason", a \
+few words on why it fits, written in {language}."""
+
+SUGGEST_REVISION = """After seeing an earlier proposal, the reader asked for a change. Follow it \
+wherever it applies to the sites you suggest:
+<request>
+{request}
+</request>"""
+
 
 def design_system(level, instructions, language, request=None):
     """The design call's system prompt. `request`, for a revision, is what the reader asks to change."""
@@ -227,6 +294,34 @@ def assign_system(tidy, destinations, instructions, language, request=None):
 
 def assign_content(digests):
     return "<sites>\n%s\n</sites>" % "\n".join(_json(digest) for digest in digests)
+
+
+def suggest_system(count, shown, instructions, language, request=None):
+    """The suggest calls' system prompt, asking for at most `count` sites a folder with each folder
+    showing up to `shown` of its own sites. It is the same for every batch of folders. `request`,
+    for a revision, is what the reader asks to change."""
+    instructions = _instructions(instructions)
+    if request:
+        instructions += "\n\n" + SUGGEST_REVISION.format(request=request)
+    text = SUGGEST_SYSTEM.format(
+        about=ABOUT_NEWSBLUR,
+        instructions=instructions,
+        shown=shown,
+        site_text=SITE_TEXT_IS_DATA,
+        count=count,
+        language=language_name(language),
+    )
+    return [{"type": "text", "text": text, "cache_control": {"type": "ephemeral"}}]
+
+
+def suggest_content(folders):
+    """A suggest call's message: for each of `folders`, (its header line, its candidates' digests)."""
+    blocks = [
+        "<folder>\n%s\n<candidates>\n%s\n</candidates>\n</folder>"
+        % (_json(header), "\n".join(_json(candidate) for candidate in candidates))
+        for header, candidates in folders
+    ]
+    return "\n\n".join(blocks)
 
 
 def language_name(code):

@@ -10,18 +10,21 @@ import threading
 import time
 from unittest.mock import patch
 
+import elasticsearch
 import redis
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
 
+from apps.discover.models import PopularFeed
 from apps.monitor.models import MLLMCost
 from apps.reader.models import UserSubscription, UserSubscriptionFolders
-from apps.reorganize import generate, sites
+from apps.reorganize import generate, sites, suggest
 from apps.reorganize.generate import generate_proposal
-from apps.reorganize.plan import apply_plan
+from apps.reorganize.plan import FolderTree, apply_plan
 from apps.reorganize.test_derive import assign, moves_of, target
 from apps.rss_feeds.models import Feed, MStory
+from apps.search.models import SearchFeed
 
 NO_LOCKS = {"keep": [], "skip": []}
 
@@ -55,23 +58,45 @@ class FakeModel:
     in the order they arrive, and an assign handler that answers by batch should tell the batch by
     its feed ids rather than by how many calls came before it."""
 
-    def __init__(self, design=None, assign=None):
+    def __init__(self, design=None, assign=None, suggest=None):
         self.design = design or (lambda: answer({"targets": []}))
         self.assign = assign or (lambda feed_ids: answer({"assignments": []}))
+        self.suggest = suggest or pick_every_candidate
         self.calls = []
 
     def __call__(self, system, content, schema, effort, timeout=None, retries=None):
         designs = "targets" in schema["properties"]
+        suggests = "folders" in schema["properties"]
         text = "\n".join(block["text"] for block in system) + "\n" + content
         self.calls.append(
-            {"designs": designs, "text": text, "content": content, "timeout": timeout, "retries": retries}
+            {
+                "designs": designs,
+                "suggests": suggests,
+                "text": text,
+                "content": content,
+                "timeout": timeout,
+                "retries": retries,
+            }
         )
         if designs:
             return self.design()
+        if suggests:
+            return self.suggest(folders_in(content))
         return self.assign([digest["id"] for digest in digests_in(content)])
 
     def assign_calls(self):
-        return [call for call in self.calls if not call["designs"]]
+        return [call for call in self.calls if not call["designs"] and not call["suggests"]]
+
+    def suggest_calls(self):
+        return [call for call in self.calls if call["suggests"]]
+
+    def offered(self):
+        """{folder key: [the ids of the candidates it was shown]} over every suggest call."""
+        return {
+            folder["header"]["id"]: [candidate["id"] for candidate in folder["candidates"]]
+            for call in self.suggest_calls()
+            for folder in folders_in(call["content"])
+        }
 
     def digests(self):
         """{feed id: digest} for every site an assign call was sent."""
@@ -82,6 +107,33 @@ class FakeModel:
 
 def digests_in(content):
     return [json.loads(line) for line in content.splitlines() if line.startswith("{")]
+
+
+def folders_in(content):
+    """The folders of a suggest call's message, each as {"header", "candidates"}."""
+    folders = []
+    for block in content.split("<folder>")[1:]:
+        header, _, rest = block.strip().partition("\n")
+        candidates = rest.split("<candidates>")[1].split("</candidates>")[0]
+        folders.append({"header": json.loads(header), "candidates": digests_in(candidates)})
+    return folders
+
+
+def pick_every_candidate(folders):
+    """A suggest answer that picks every candidate of every folder, in the order shown."""
+    return answer(
+        {
+            "folders": [
+                {
+                    "folder": folder["header"]["id"],
+                    "picks": [
+                        {"feed_id": candidate["id"], "reason": "Fits"} for candidate in folder["candidates"]
+                    ],
+                }
+                for folder in folders
+            ]
+        }
+    )
 
 
 @override_settings(ANTHROPIC_API_KEY="sk-ant-test-" + "k" * 24)
@@ -188,7 +240,9 @@ class GenerateTestCase(TestCase):
     def tree(self):
         return json.loads(UserSubscriptionFolders.objects.get(user=self.user).folders)
 
-    def generate(self, level, model, find_dead=False, instructions="", locks=NO_LOCKS, progress=None):
+    def generate(
+        self, level, model, find_dead=False, instructions="", locks=NO_LOCKS, progress=None, **options
+    ):
         return generate_proposal(
             self.user,
             level,
@@ -198,6 +252,7 @@ class GenerateTestCase(TestCase):
             language="en",
             progress=progress,
             model_call=model,
+            **options,
         )
 
     def apply_cleanly(self, proposal, locks=NO_LOCKS):
@@ -901,3 +956,361 @@ class Test_NothingToAsk(GenerateTestCase):
 
         self.assertEqual(self.generate("reorganize", model), {"code": generate.NOTHING_TO_ORGANIZE})
         self.assertEqual(model.calls, [])
+
+
+# Discover's feed index, swapped for one these tests own on the Elasticsearch they share with the dev
+# server, as apps/search/tests.py swaps the story index.
+TEST_DISCOVER_INDEX = "test-reorganize-discover-feeds-index"
+VECTOR_DIMENSIONS = 1536
+COOKING, BAKING, TECH, GARDEN, NEWS = 0, 1, 2, 3, 4
+
+
+def vector(weights):
+    """A unit content vector from {dimension: weight}."""
+    values = [0.0] * VECTOR_DIMENSIONS
+    for dimension, weight in weights.items():
+        values[dimension] = weight
+    norm = sum(value * value for value in values) ** 0.5
+    return [value / norm for value in values]
+
+
+class DiscoverIndexMixin:
+    """Swaps Discover's feed index for TEST_DISCOVER_INDEX, empty at the start of every test."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.real_index_name = SearchFeed.__dict__["index_name"]
+        SearchFeed.index_name = classmethod(lambda cls: TEST_DISCOVER_INDEX)
+        SearchFeed.create_elasticsearch_mapping(delete=True)
+
+    @classmethod
+    def tearDownClass(cls):
+        SearchFeed.drop()
+        SearchFeed.index_name = cls.real_index_name
+        super().tearDownClass()
+
+    def setUp(self):
+        super().setUp()
+        # Feed ids start over in every test, so the documents of the one before must go.
+        SearchFeed.ES().delete_by_query(
+            index=TEST_DISCOVER_INDEX, body={"query": {"match_all": {}}}, refresh=True, conflicts="proceed"
+        )
+        self.noise = itertools.count(100)
+
+    def topic(self, dimension, spread=0.3):
+        """A vector close to `dimension`, a little apart from every other made here."""
+        return vector({dimension: 1.0, next(self.noise): spread})
+
+    def index_feed(self, feed_id, title, content_vector, link="https://example.com/", subscribers=5):
+        SearchFeed.index(feed_id, title, link + "rss", link, subscribers, content_vector)
+
+    def refresh(self):
+        SearchFeed.ES().indices.refresh(index=TEST_DISCOVER_INDEX)
+
+
+class SuggestTestCase(DiscoverIndexMixin, GenerateTestCase):
+    """Runs that suggest new sites, against a Discover index of their own."""
+
+    def add_indexed_site(self, title, dimension):
+        """A site the user follows, with a vector near `dimension`."""
+        feed_id = self.add_site(title)
+        self.index_feed(feed_id, title, self.topic(dimension))
+        return feed_id
+
+    def add_candidate(self, title, content_vector, link=None, subscribers=5, story_days=3, **fields):
+        """A healthy, publishing site the user does not follow, in the index."""
+        feed_id = self.next_feed_id
+        self.next_feed_id += 1
+        link = link or "https://candidate-%s.example.com/" % feed_id
+        Feed.objects.create(
+            pk=feed_id,
+            feed_address=fields.pop("feed_address", link + "rss"),
+            feed_link=link,
+            feed_title=title,
+            num_subscribers=subscribers,
+            fetched_once=True,
+            last_story_date=days_ago(story_days),
+            stories_last_month=3 if story_days < 30 else 0,
+            average_stories_per_month=12,
+            **fields,
+        )
+        self.index_feed(feed_id, title, content_vector, link, subscribers)
+        return feed_id
+
+    def adds_of(self, proposal):
+        return [(entry["feed_id"], entry["to"]) for entry in proposal["adds"]]
+
+
+class Test_SuggestedSites(SuggestTestCase):
+    def setUp(self):
+        super().setUp()
+        self.pasta = self.add_indexed_site("Pasta Daily", COOKING)
+        self.soups = self.add_indexed_site("Soup Notes", COOKING)
+        self.stews = self.add_indexed_site("Stew Weekly", COOKING)
+        self.phones = self.add_indexed_site("Phones Weekly", TECH)
+        self.laptops = self.add_indexed_site("Laptop News", TECH)
+        self.chips = self.add_indexed_site("Chip Talk", TECH)
+
+    def test_a_suggestion_is_an_ordinary_live_site_the_reader_follows_nothing_like(self):
+        followed_elsewhere = self.add_indexed_site("Braise Club", COOKING)
+        self.set_tree(
+            [followed_elsewhere, {"Cooking": [self.pasta, self.soups, self.stews]}, {"Tech": [self.phones]}]
+        )
+        good = self.add_candidate("Serious Eats", self.topic(COOKING))
+        catalogued = self.add_candidate("Curated Kitchen", self.topic(COOKING), subscribers=1)
+        PopularFeed.objects.create(
+            feed_id=catalogued,
+            feed_url="https://catalogued.example.com/rss",
+            feed_type="rss",
+            category="food",
+            title="Curated Kitchen",
+        )
+        food_section = self.add_candidate(
+            "NYT Food", self.topic(COOKING, spread=0.2), link="https://www.nytimes.com/section/food"
+        )
+        self.add_candidate(
+            "NYT Dining", self.topic(COOKING, spread=0.6), link="https://www.nytimes.com/section/dining"
+        )
+        first_channel = self.add_candidate(
+            "Chef John", self.topic(COOKING), link="https://www.youtube.com/@foodwishes"
+        )
+        second_channel = self.add_candidate(
+            "Kenji", self.topic(COOKING), link="https://www.youtube.com/@jkenjilopezalt"
+        )
+        self.add_candidate("Old Recipes", self.topic(COOKING), story_days=200)
+        self.add_candidate("Broken Recipes", self.topic(COOKING), has_feed_exception=True)
+        self.add_candidate("Someone's Kitchen", self.topic(COOKING), subscribers=1)
+        self.add_candidate(
+            "Recipe Letter", self.topic(COOKING), feed_address="newsletter:recipes@example.com"
+        )
+        self.add_candidate("Cooking Copy", self.topic(COOKING), branch_from_feed_id=good)
+        self.add_candidate("Refused Recipes", self.topic(COOKING), link="https://www.brentozar.com/cooking/")
+        self.add_candidate("Pasta Daily", self.topic(COOKING))
+        self.index_feed(self.next_feed_id + 50, "Merged Away", self.topic(COOKING))
+        self.refresh()
+        model = FakeModel()
+
+        result = self.generate("tidy", model, find_sites=True, site_amount="many")
+
+        self.assertEqual(result["code"], generate.READY)
+        # The model is shown only these, and the sites it picks from them are the suggestions. A site
+        # the reader follows, one that has stopped publishing or is failing, one with a single
+        # reader outside the catalogue, a newsletter, a reader's own copy, a banned site, one named
+        # like a followed site and a feed gone from the database never reach it. Two sections of one
+        # newspaper are one site, and two channels on one video host are two.
+        offered = model.offered()
+        self.assertEqual(
+            sorted(offered["e0"]), sorted([good, catalogued, food_section, first_channel, second_channel])
+        )
+        self.assertNotIn("e1", offered)
+        self.assertEqual(
+            sorted(feed_id for feed_id, _ in self.adds_of(result["proposal"])), sorted(offered["e0"])
+        )
+        self.assertEqual(
+            {key for _, key in self.adds_of(result["proposal"])}, {"e0"}, "every suggestion is for Cooking"
+        )
+        self.assertEqual(result["stats"]["suggestions"], 5)
+
+    def test_suggestions_are_for_the_folders_the_proposal_leaves(self):
+        bread = self.add_indexed_site("Bread Lab", BAKING)
+        cake = self.add_indexed_site("Cake Corner", BAKING)
+        pie = self.add_indexed_site("Pie Society", BAKING)
+        roses = self.add_indexed_site("Rose Garden", GARDEN)
+        herbs = self.add_indexed_site("Herb Patch", GARDEN)
+        beans = self.add_indexed_site("Bean Rows", GARDEN)
+        wires = [self.add_indexed_site("Wire %s" % index, NEWS) for index in range(3)]
+        self.set_tree(
+            [
+                {"Cooking": [self.pasta, self.soups, self.stews, bread, cake, pie]},
+                {"Tech": [self.phones, self.laptops, self.chips]},
+                {"Old": [roses, herbs, beans]},
+                {"News": wires},
+            ]
+        )
+        locks = {"keep": [["News"]], "skip": []}
+        baking = self.add_candidate("King Arthur", self.topic(BAKING))
+        cooking = self.add_candidate("Serious Eats", self.topic(COOKING))
+        garden = self.add_candidate("Garden Rant", self.topic(GARDEN))
+        self.add_candidate("Wire Service", self.topic(NEWS))
+        self.refresh()
+        # Baking sites leave Cooking for a new Baking folder, and Old merges into Tech.
+        model = FakeModel(
+            design=lambda: answer(
+                {
+                    "targets": [
+                        target("t1", "Cooking", continues=["e0"]),
+                        target("t2", "Baking"),
+                        target("t3", "Tech", continues=["e1", "e2"]),
+                    ]
+                }
+            ),
+            assign=lambda feed_ids: answer(
+                {"assignments": [assign(bread, "t2"), assign(cake, "t2"), assign(pie, "t2")]}
+            ),
+        )
+
+        result = self.generate("reorganize", model, locks=locks, find_sites=True)
+
+        proposal = result["proposal"]
+        adds = dict(self.adds_of(proposal))
+        new_folder = next(entry["folder"] for entry in proposal["ops"] if entry["type"] == "create")
+        # The new folder gets the baking site. The gardening site is for Tech, where the merge puts
+        # the gardening sites, and neither the merged folder nor the locked one gets any.
+        self.assertEqual((adds[baking], adds[cooking], adds[garden]), (new_folder, "e0", "e1"))
+        self.assertTrue(set(adds.values()).isdisjoint({"e2", "e3"}))
+        applied = apply_plan(self.tree(), proposal, {}, locks)
+        self.assertEqual(applied.skipped, [])
+        self.assertIn(baking, FolderTree.from_list(applied.folders).feeds_in(["Baking"]))
+
+    def test_the_model_picks_only_from_what_each_folder_was_shown_and_no_more_than_asked(self):
+        self.set_tree(
+            [
+                {"Cooking": [self.pasta, self.soups, self.stews]},
+                {"Tech": [self.phones, self.laptops, self.chips]},
+            ]
+        )
+        first_cook = self.add_candidate("Serious Eats", self.topic(COOKING, spread=0.1))
+        second_cook = self.add_candidate("Food52", self.topic(COOKING, spread=0.5))
+        first_tech = self.add_candidate("Ars Technica", self.topic(TECH, spread=0.1))
+        second_tech = self.add_candidate("The Verge", self.topic(TECH, spread=0.5))
+        self.refresh()
+
+        def overeager(folders):
+            return answer(
+                {
+                    "folders": [
+                        {
+                            "folder": "e0",
+                            "picks": [
+                                {"feed_id": 999_999_999, "reason": "Unknown"},
+                                {"feed_id": first_tech, "reason": "Shown to Tech"},
+                                {"feed_id": second_cook, "reason": "Fits"},
+                                {"feed_id": first_cook, "reason": "Fits"},
+                            ],
+                        },
+                        {"folder": "e0", "picks": [{"feed_id": first_cook, "reason": "Again"}]},
+                        {
+                            "folder": "e1",
+                            "picks": [
+                                {"feed_id": first_tech, "reason": "Fits"},
+                                {"feed_id": second_tech, "reason": "Fits"},
+                            ],
+                        },
+                    ]
+                }
+            )
+
+        result = self.generate("tidy", FakeModel(suggest=overeager), find_sites=True, site_amount="few")
+
+        self.assertEqual(self.adds_of(result["proposal"]), [(second_cook, "e0"), (first_tech, "e1")])
+
+    def test_a_suggest_call_that_fails_costs_only_its_folders_suggestions(self):
+        self.set_tree(
+            [
+                {"Cooking": [self.pasta, self.soups, self.stews]},
+                {"Tech": [self.phones, self.laptops, self.chips]},
+            ]
+        )
+        cook = self.add_candidate("Serious Eats", self.topic(COOKING))
+        self.add_candidate("Ars Technica", self.topic(TECH))
+        self.refresh()
+
+        def declines_tech(folders):
+            if any(folder["header"]["id"] == "e1" for folder in folders):
+                return declined()
+            return pick_every_candidate(folders)
+
+        model = FakeModel(suggest=declines_tech)
+        reports = []
+        result = self.generate(
+            "tidy", model, find_sites=True, progress=lambda *report: reports.append(report)
+        )
+
+        self.assertEqual(result["code"], generate.READY)
+        self.assertEqual(self.adds_of(result["proposal"]), [(cook, "e0")])
+        stats = result["stats"]
+        self.assertEqual((stats["suggest_batches"], stats["suggest_skipped_batches"]), (2, 1))
+        self.assertEqual(stats["input_tokens"], 100 * len(model.calls))
+        # The bar still fills: the calls no folder needed count as done, and done ends at the total
+        # the first report gave.
+        dones = [done for _, done, _ in reports]
+        self.assertEqual(dones, sorted(dones))
+        self.assertEqual({total for _, _, total in reports}, {dones[-1]})
+        self.assertEqual(reports[-1][0], generate.PROPOSAL_STEP)
+
+    def test_without_stored_vectors_or_a_working_search_nothing_is_suggested_and_none_is_made(self):
+        unindexed = [self.add_site("Unindexed %s" % index) for index in range(3)]
+        self.set_tree([{"Cooking": [self.pasta, self.soups, self.stews]}, {"Other": unindexed}])
+        self.add_candidate("Serious Eats", self.topic(COOKING))
+        self.refresh()
+        no_new_vectors = patch.object(
+            SearchFeed, "generate_feed_content_vector", side_effect=AssertionError("asked OpenAI")
+        )
+        broken_search = patch.object(
+            SearchFeed.ES(),
+            "msearch",
+            side_effect=elasticsearch.exceptions.ConnectionError("N/A", "down", OSError("down")),
+        )
+
+        with no_new_vectors:
+            model = FakeModel()
+            self.generate("tidy", model, find_sites=True)
+            with broken_search:
+                broken = self.generate("tidy", FakeModel(), find_sites=True)
+
+        # Only Cooking's sites have vectors, so Other is never asked about.
+        self.assertEqual(list(model.offered()), ["e0"])
+        self.assertEqual((broken["code"], broken["proposal"]["adds"]), (generate.READY, []))
+
+    def test_a_run_too_short_of_time_for_a_suggest_call_does_not_look_for_sites(self):
+        """A run with too little time left to send a suggest call does not look for candidates,
+        since those reads are not bound by its deadline. Its proposal is ready without suggestions,
+        and progress still ends at its total."""
+        self.set_tree([{"Cooking": [self.pasta, self.soups, self.stews]}])
+        self.add_candidate("Serious Eats", self.topic(COOKING))
+        self.refresh()
+        deadline = 1000
+        # The assign call goes out with plenty of time, and then too little is left for the
+        # shortest attempt worth sending.
+        model = FakeModel()
+        too_late = deadline - generate.MIN_ANSWER_TIMEOUT
+        reports = []
+        never_looks = patch.object(suggest, "find_candidates", side_effect=AssertionError("looked for sites"))
+
+        with never_looks:
+            result = self.generate(
+                "tidy",
+                model,
+                find_sites=True,
+                progress=lambda *report: reports.append(report),
+                deadline=deadline,
+                clock=lambda: too_late if model.calls else 0,
+            )
+
+        self.assertEqual(result["code"], generate.READY)
+        self.assertEqual((result["proposal"]["adds"], model.suggest_calls()), ([], []))
+        stats = result["stats"]
+        self.assertEqual((stats["suggest_folders"], stats["suggest_out_of_time"]), (0, True))
+        dones = [done for _, done, _ in reports]
+        self.assertEqual(dones, sorted(dones))
+        self.assertEqual({total for _, _, total in reports}, {dones[-1]})
+        self.assertEqual(reports[-1][0], generate.PROPOSAL_STEP)
+
+    def test_a_revision_and_the_readers_instructions_reach_the_suggest_call(self):
+        self.set_tree([{"Cooking": [self.pasta, self.soups, self.stews]}])
+        self.add_candidate("Serious Eats", self.topic(COOKING))
+        self.refresh()
+        model = FakeModel()
+
+        self.generate(
+            "tidy",
+            model,
+            instructions="Only vegetarian sites",
+            find_sites=True,
+            revision={"answer": {}, "request": "No video channels"},
+        )
+
+        [call] = model.suggest_calls()
+        self.assertIn("Only vegetarian sites", call["text"])
+        self.assertIn("No video channels", call["text"])

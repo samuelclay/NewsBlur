@@ -24,7 +24,7 @@ from apps.reorganize.test_plan import (
     locks,
 )
 
-EMPTY_PROPOSAL = {"folders": {}, "ops": [], "moves": [], "dead": []}
+EMPTY_PROPOSAL = {"folders": {}, "ops": [], "moves": [], "dead": [], "adds": []}
 
 
 def target(target_id, name, parent=None, continues=(), reason="These belong together"):

@@ -24,6 +24,7 @@ import pytz
 from mongoengine.queryset.visitor import Q
 from pymongo import ReadPreference
 
+from apps.reader.models import UserSubscription
 from apps.reorganize.generate import NO_API_KEY, NOTHING_TO_ORGANIZE
 from apps.reorganize.models import FAILED, WORKING, MReorganizeProposal
 
@@ -84,13 +85,29 @@ def limits(user):
 
     Returns {"can_apply": whether the user may apply a proposal, "period": MONTH or ROLLING_DAY,
     "limit": runs allowed in it, "remaining": runs left in it, "next_date", "running": whether a run
-    is working}. The period is ROLLING_DAY with Premium Archive or Pro, and MONTH without unless the
-    24 hours are used up and the month is not. For MONTH, next_date is when the month resets. For
-    ROLLING_DAY it is when the next run counted now stops counting, or None if no run counts.
+    is working, "sites_left": how many more active sites the user's plan has room for, which caps the
+    suggested sites an apply adds, or None for no limit}. The period is ROLLING_DAY with Premium
+    Archive or Pro, and MONTH without unless the 24 hours are used up and the month is not. For
+    MONTH, next_date is when the month resets. For ROLLING_DAY it is when the next run counted now
+    stops counting, or None if no run counts.
     """
     now = clock()
     _fail_stale_runs(user.pk, now)
-    return {"can_apply": _has_archive(user), **_window(user, now), "running": _is_running(user.pk)}
+    return {
+        "can_apply": _has_archive(user),
+        **_window(user, now),
+        "running": _is_running(user.pk),
+        "sites_left": sites_left(user),
+    }
+
+
+def sites_left(user):
+    """How many more active sites `user`'s plan has room for, or None when it has no limit. The
+    limit is the one add_feed_ids() in apps/reader/subscription_batch.py enforces."""
+    limit = user.profile.add_feed_limit
+    if not limit:
+        return None
+    return max(0, limit - UserSubscription.objects.filter(user=user, active=True).count())
 
 
 def _window(user, now):

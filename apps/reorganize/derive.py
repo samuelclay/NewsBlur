@@ -6,6 +6,9 @@ folder per site); dead sites come from the rule in apps/reorganize/sites.py. bui
 resolves all of that against the stored folders into a proposal in plan.py's shape. The answer may
 be malformed or name folders and sites that do not exist; whatever cannot be used is dropped.
 
+Suggested sites come after: final_folders() is what the folders will be once the proposal applies,
+and with_adds() files the sites picked for them into the proposal.
+
 This module imports only the standard library and apps/reorganize/plan.py.
 """
 
@@ -68,7 +71,7 @@ def build_proposal(folders, locks, targets, assignments, dead, allow_folder_chan
     filed = _filed_sites(assignments, sites, _destinations(resolved, paths))
     dead_sites = _dead_sites(dead, sites)
     if not (resolved or filed or dead_sites):
-        return {"folders": {}, "ops": [], "moves": [], "dead": []}
+        return {"folders": {}, "ops": [], "moves": [], "dead": [], "adds": []}
 
     new_folders, ops = _folder_ops(resolved, paths)
     merges = [entry for entry in ops if entry["type"] == "merge"]
@@ -82,6 +85,52 @@ def build_proposal(folders, locks, targets, assignments, dead, allow_folder_chan
     if allow_folder_changes:
         proposal = _with_removes(proposal, folders, locks, paths, next_op=len(ops) + 1)
     return proposal
+
+
+def final_folders(folders, proposal, locks):
+    """The open folders the user will have once `proposal` applies with every item as proposed.
+
+    Returns {"folders": [{"key", "path", "feed_ids"}], "muted": feed ids the proposal mutes}, with
+    the folders in the new tree's document order. "key" is what an add names the folder by,
+    "path" its path then and "feed_ids" the sites directly in it then. A folder the proposal
+    removes or merges away is not there, and a new one it creates is. The plan engine works out the
+    new tree, so nothing here repeats its rules.
+    """
+    result = apply_plan(folders, proposal, {}, locks)
+    after = FolderTree.from_list(result.folders)
+    paths_before = FolderTree.from_list(folders).folder_keys()
+    open_folders = []
+    for key, path in result.final_paths.items():
+        if lock_for(path, locks) is not None or lock_for(paths_before.get(key), locks) is not None:
+            continue
+        open_folders.append({"key": key, "path": path, "feed_ids": after.feeds_in(path)})
+    order = {tuple(path): index for index, path in enumerate(after.folder_keys().values())}
+    open_folders.sort(key=lambda folder: order[tuple(folder["path"])])
+    return {"folders": open_folders, "muted": set(result.mute_feed_ids)}
+
+
+def with_adds(proposal, folders, locks, picks):
+    """`proposal` with an add for each of `picks`, a list of {"feed_id", "to": a key from
+    final_folders(), "reason"}, numbered in their order.
+
+    A site picked twice keeps its first pick. sanitize_proposal in apps/reorganize/plan.py then drops
+    any add the proposal cannot make, such as one of a site the user follows or into a folder that
+    will not be there.
+    """
+    paths = FolderTree.from_list(folders).folder_keys()
+    proposal = dict(proposal, folders=dict(proposal.get("folders") or {}))
+    adds, seen = [], set()
+    for entry in _dict_entries(picks):
+        feed_id, key = entry.get("feed_id"), entry.get("to")
+        if not is_feed_id(feed_id) or feed_id in seen or not isinstance(key, str):
+            continue
+        seen.add(feed_id)
+        adds.append({"feed_id": feed_id, "to": key, "reason": _reason(entry.get("reason"))})
+        # A folder the proposal leaves alone has no entry yet, and an add names its folder by one.
+        if key in paths and key not in proposal["folders"]:
+            proposal["folders"][key] = {"path": paths[key]}
+    proposal["adds"] = _numbered(adds, "a")
+    return sanitize_proposal(proposal, folders, locks)
 
 
 @dataclass

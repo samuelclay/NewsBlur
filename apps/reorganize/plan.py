@@ -7,8 +7,12 @@ and new folders by name and parent ("n0", "n1", ...). Every item in a proposal i
 the user's decisions say otherwise. Anything that no longer fits the tree is skipped and reported,
 and everything else still applies.
 
-This module imports only the standard library. Callers save the new tree and mute or unsubscribe
-the feeds it reports.
+A proposal's sections are "ops" (folder changes), "moves" (sites changing folders), "dead" (sites to
+mute or unsubscribe from) and "adds" (sites the user does not follow yet, each suggested for one
+folder).
+
+This module imports only the standard library. Callers save the new tree, mute or unsubscribe the
+feeds it reports and subscribe the user to the feeds it adds.
 """
 
 from dataclasses import dataclass, field
@@ -16,7 +20,7 @@ from dataclasses import dataclass, field
 ROOT_KEY = "root"
 OP_TYPES = ("create", "rename", "nest", "merge", "remove")
 DEAD_ACTIONS = ("keep", "mute", "unsubscribe")
-SECTIONS = ("ops", "moves", "dead")
+SECTIONS = ("ops", "moves", "dead", "adds")
 
 # Ids the clients give built-in rivers and sidebar sections (media/js/newsblur/reader/reader.js,
 # media/js/newsblur/views/sidebar.js, clients/ios/Classes/FeedChooserViewController.m). Settings
@@ -45,6 +49,11 @@ NAME_TAKEN = "name_taken"  # a sibling folder already has that name, ignoring ca
 WOULD_CYCLE = "would_cycle"  # the folder would end up inside itself
 NOT_EMPTY = "not_empty"  # the folder to remove or merge away still holds a site or folder
 FOLDER_REJECTED = "folder_rejected"  # the change needs a new folder whose create the user rejected
+ALREADY_SUBSCRIBED = "already_subscribed"  # the site to add is one the user follows already
+# Reasons the caller finds for an add, which apply_plan() reports as it is given them
+# (apps/reorganize/apply.py).
+SITE_LIMIT = "site_limit"  # the user's plan has no room for another active site
+UNAVAILABLE = "unavailable"  # the site can no longer be subscribed to
 
 
 class PlanError(Exception):
@@ -57,7 +66,11 @@ class ApplyResult:
 
     `moved` and `copied` hold (feed_id, from_path, to_path) with each folder's final path.
     `path_changes` lists {"old", "new"} for every existing folder whose path ended up different,
-    `merged` lists {"old", "into"} and `removed` lists old paths. `skipped` lists {"id", "reason"}.
+    `merged` lists {"old", "into"} and `removed` lists old paths. `added` holds (add id, feed_id,
+    to_path) for each site added, in proposal order. `skipped` lists {"id", "reason"}.
+    `final_paths` maps the key of every folder the new tree has to its path there: "eN" as
+    FolderTree.folder_keys() names the folder in the tree before, "nN" for a folder the proposal
+    created.
     """
 
     folders: list
@@ -69,7 +82,9 @@ class ApplyResult:
     removed: list = field(default_factory=list)
     mute_feed_ids: list = field(default_factory=list)
     unsubscribe_feed_ids: list = field(default_factory=list)
+    added: list = field(default_factory=list)
     skipped: list = field(default_factory=list)
+    final_paths: dict = field(default_factory=dict)
 
 
 class _Folder:
@@ -233,12 +248,14 @@ def resolve_decisions(proposal, decisions, folders, locks):
 
     Moves resolve to "move", "both" (copy), "ask" (nothing until the user accepts a copy) or "stay".
     Ops resolve to True unless rejected. Dead sites resolve to "keep", "mute", "unsubscribe" or None.
+    Adds resolve as _add_outcome() says: True, False when rejected, or None when they cannot happen.
     """
     proposal = _as_dict(proposal)
     decisions = _as_dict(decisions)
     op_decisions = _as_dict(decisions.get("ops"))
     move_decisions = _as_dict(decisions.get("moves"))
     dead_decisions = _as_dict(decisions.get("dead"))
+    add_decisions = _as_dict(decisions.get("adds"))
     folder_entries = _as_dict(proposal.get("folders"))
 
     ops = {
@@ -264,7 +281,37 @@ def resolve_decisions(proposal, decisions, folders, locks):
         else:
             dead[entry["id"]] = _dead_action(entry, dead_decisions.get(entry["id"]))
 
-    return {"moves": moves, "ops": ops, "dead": dead}
+    adds = {
+        entry["id"]: _add_outcome(
+            entry, add_decisions.get(entry["id"]), rejected_folders, folder_entries, locks
+        )
+        for entry in _entries(proposal, "adds", unique=True)
+    }
+    return {"moves": moves, "ops": ops, "dead": dead, "adds": adds}
+
+
+def _add_outcome(entry, decision, rejected_folders, folder_entries, locks):
+    """False when the user rejected the add. None when it cannot happen: its folder is a new one
+    whose create, or the create of a new folder around it, is rejected or missing, or its folder is
+    locked, or is a new one that would be made inside a locked folder. True otherwise."""
+    if decision is False:
+        return False
+    key = entry.get("to")
+    if key in rejected_folders:
+        return None
+    if lock_for(_made_in(folder_entries, key), locks) is not None:
+        return None
+    return True
+
+
+def _made_in(folder_entries, key):
+    """The recorded path of the existing folder `key` names, or for a new folder the existing folder
+    it would be made in, through any new folders around it. [] for the top level or an unknown key."""
+    seen = set()
+    while _is_new_key(key) and key not in seen:
+        seen.add(key)
+        key = _as_dict(folder_entries.get(key)).get("parent")
+    return _recorded_path(folder_entries, key)
 
 
 def _move_outcome(arrive, leave, source_lock):
@@ -315,9 +362,13 @@ def _feeds_in_locked_folders(tree, locks):
     }
 
 
-def apply_plan(folders, proposal, decisions, locks):
-    """Apply the approved parts of `proposal` to the stored `folders` list and return an ApplyResult."""
-    applier = _Applier(folders, proposal, decisions, locks)
+def apply_plan(folders, proposal, decisions, locks, refused=None):
+    """Apply the approved parts of `proposal` to the stored `folders` list and return an ApplyResult.
+
+    `refused` is {add id: reason} for adds the caller has found it cannot make, such as a site that
+    can no longer be subscribed to. Each is skipped with its reason and adds nothing.
+    """
+    applier = _Applier(folders, proposal, decisions, locks, refused)
     applier.run()
     return applier.result()
 
@@ -360,7 +411,8 @@ def sanitize_proposal(proposal, folders, locks):
 
     The checks are apply_plan's own, run with every item approved, every move accepted as at least a
     copy and every dead site muted. Whatever apply_plan skips in that run, and
-    any new folder that would end up empty, is removed until a run skips nothing.
+    any new folder that would end up empty, is removed until a run skips nothing. So an add survives
+    only into a folder the run keeps, of a site the user does not follow, once per site.
     """
     tree = FolderTree.from_list(folders)
     clean = _normalized_proposal(proposal)
@@ -430,7 +482,13 @@ def _normalized_proposal(proposal):
             suggest = "unsubscribe" if entry.get("suggest") == "unsubscribe" else "mute"
             dead.append(dict(entry, suggest=suggest))
 
-    return {"folders": folders, "ops": ops, "moves": moves, "dead": dead}
+    adds = [
+        dict(entry)
+        for entry in _entries(proposal, "adds", unique=True)
+        if is_feed_id(entry.get("feed_id")) and isinstance(entry.get("to"), str)
+    ]
+
+    return {"folders": folders, "ops": ops, "moves": moves, "dead": dead, "adds": adds}
 
 
 def _point_matching_creates_at_existing_folders(proposal, tree):
@@ -487,7 +545,7 @@ def _point_matching_creates_at_existing_folders(proposal, tree):
         for field_name in ("folder", "parent", "into"):
             if entry.get(field_name) in rewrites:
                 entry[field_name] = rewrites[entry[field_name]]
-    for entry in proposal["moves"]:
+    for entry in proposal["moves"] + proposal["adds"]:
         for field_name in ("from", "to"):
             if entry.get(field_name) in rewrites:
                 entry[field_name] = rewrites[entry[field_name]]
@@ -517,6 +575,8 @@ def _referenced_folders(proposal):
         referenced.update(entry.get(field_name) for field_name in ("folder", "parent", "into"))
     for entry in proposal["moves"]:
         referenced.update((entry.get("from"), entry.get("to")))
+    for entry in proposal["adds"]:
+        referenced.add(entry.get("to"))
 
     pending = [key for key in referenced if _is_new_key(key)]
     while pending:
@@ -532,11 +592,12 @@ def _referenced_folders(proposal):
 class _Applier:
     """One application of a proposal to a tree, in the order run() lists."""
 
-    def __init__(self, folders, proposal, decisions, locks):
+    def __init__(self, folders, proposal, decisions, locks, refused=None):
         self.tree = FolderTree.from_list(folders)
         self.proposal = _as_dict(proposal)
         self.folder_entries = _as_dict(self.proposal.get("folders"))
         self.resolved = resolve_decisions(proposal, decisions, folders, locks)
+        self.refused = _as_dict(refused)
         decisions = _as_dict(decisions)
         self.move_decisions = _as_dict(decisions.get("moves"))
         self.dead_decisions = _as_dict(decisions.get("dead"))
@@ -559,6 +620,7 @@ class _Applier:
         self.moved, self.copied = [], []  # (feed id, source folder, destination folder)
         self.merged, self.removed = [], []
         self.mute, self.unsubscribe = [], []
+        self.added = []  # (add id, feed id, destination folder)
 
     def run(self):
         for section in SECTIONS:
@@ -570,6 +632,9 @@ class _Applier:
         self._apply_renames()
         self._apply_nests()
         self._apply_merges()
+        # After merges, so an add never keeps a folder from merging away, and before the empty new
+        # folders go, so a new folder the user kept for its suggested sites alone keeps them.
+        self._apply_adds()
         # Pruned before removes too, so an empty new folder does not keep its parent from being removed.
         self._prune_empty_new_folders()
         self._apply_removes()
@@ -600,11 +665,28 @@ class _Applier:
             removed=list(self.removed),
             mute_feed_ids=list(self.mute),
             unsubscribe_feed_ids=list(self.unsubscribe),
+            added=[
+                (entry_id, feed_id, self._final_path(destination))
+                for entry_id, feed_id, destination in self.added
+            ],
             skipped=[{"id": entry_id, "reason": reason} for _, entry_id, reason in self.skipped],
+            final_paths=self._final_paths(),
         )
 
     def attached(self, folder):
         return folder.top() is self.tree.root
+
+    def _final_paths(self):
+        """{folder key: path} for every folder left in the tree, keyed as ApplyResult describes."""
+        paths = {}
+        # original_paths follows the tree's document order, which FolderTree.folder_keys() numbers.
+        for index, folder in enumerate(self.original_paths):
+            if self.attached(folder):
+                paths["e%d" % index] = folder.path()
+        for key, folder in self.created_folders:
+            if self.attached(folder):
+                paths[key] = folder.path()
+        return paths
 
     # Entries and keys
 
@@ -901,6 +983,31 @@ class _Applier:
                 self.removed.append(self.original_paths[folder])
                 self._drop(folder)
 
+    def _apply_adds(self):
+        seen_feeds = set()
+        for entry in self.entries["adds"]:
+            feed_id, key = entry.get("feed_id"), entry.get("to")
+            destination, reason = self._node(key)
+            if not is_feed_id(feed_id) or feed_id in seen_feeds or key == ROOT_KEY or reason == INVALID:
+                self._skip("adds", entry, INVALID)
+                continue
+            seen_feeds.add(feed_id)
+            outcome = self.resolved["adds"].get(entry["id"])
+            if outcome is False or (outcome is None and reason == FOLDER_REJECTED):
+                # The user turned it down, or turned down the new folder it was for.
+                continue
+            if outcome is None or (destination is not None and self._is_locked(destination)):
+                self._skip("adds", entry, LOCKED)
+            elif destination is None:
+                self._skip("adds", entry, reason)
+            elif feed_id in self.feeds_before:
+                self._skip("adds", entry, ALREADY_SUBSCRIBED)
+            elif entry["id"] in self.refused:
+                self._skip("adds", entry, self.refused[entry["id"]])
+            else:
+                destination.append(feed_id)
+                self.added.append((entry["id"], feed_id, destination))
+
     def _prune_empty_new_folders(self):
         # Deepest first, so a new folder holding only an empty new folder goes too.
         for _, folder in sorted(self.created_folders, key=lambda created: -len(created[1].path())):
@@ -908,7 +1015,9 @@ class _Applier:
                 self._drop(folder)
 
     def _check_invariants(self):
-        expected_feeds = self.feeds_before - set(self.unsubscribe)
+        expected_feeds = (self.feeds_before - set(self.unsubscribe)) | {
+            feed_id for _, feed_id, _ in self.added
+        }
         if self.tree.feed_ids() != expected_feeds:
             raise PlanError(
                 "Feed set changed: lost %s, gained %s"

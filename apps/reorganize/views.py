@@ -16,17 +16,19 @@ from kombu.exceptions import OperationalError
 from pymongo import ReadPreference
 
 from apps.reader.models import UserSubscriptionFolders
-from apps.reorganize import apply, decisions, tasks, usage
+from apps.reorganize import apply, decisions, sites, tasks, usage
 from apps.reorganize.models import (
     APPLIED,
     APPLYING,
+    DEFAULT_SITE_AMOUNT,
     READY,
     REPLACED,
     UNDONE,
     MReorganizeLocks,
     MReorganizeProposal,
 )
-from apps.reorganize.plan import FolderTree
+from apps.reorganize.plan import FolderTree, is_feed_id
+from apps.rss_feeds.models import Feed, FeedData
 from utils import json_functions as json
 from utils import log as logging
 from utils.languages import normalize_language
@@ -92,7 +94,8 @@ def save_locks(request):
 @require_http_methods(["POST"])
 @json.json_view
 def propose(request):
-    """Start a proposal at `level`, finding dead sites when `find_dead`, with the user's `instructions`."""
+    """Start a proposal at `level`, finding dead sites when `find_dead`, suggesting new sites when
+    `find_sites`, `site_amount` of them a folder, with the user's `instructions`."""
     user = request.user
     try:
         started = tasks.start_proposal(
@@ -101,6 +104,8 @@ def propose(request):
             is_true(request.POST.get("find_dead")),
             request.POST.get("instructions", ""),
             _interface_language(request),
+            find_sites=is_true(request.POST.get("find_sites")),
+            site_amount=request.POST.get("site_amount"),
         )
     except OperationalError:
         return {"code": -1, "reason": tasks.RUN_FAILED, "limits": _limits(user)}
@@ -195,13 +200,16 @@ def undo_proposal(request):
 
 def summary(user, proposal_doc):
     """What the dialog shows of one proposal. Site titles and icons are left out, since the web
-    client already has every subscription by feed id."""
+    client already has every subscription by feed id, except for the suggested sites the reader
+    does not follow yet, which "suggested_feeds" describes."""
     can_undo = proposal_doc.status in (APPLYING, APPLIED) and apply.undo_refusal(user, proposal_doc) is None
     data = {
         "id": str(proposal_doc.id),
         "status": proposal_doc.status,
         "level": proposal_doc.level,
         "find_dead": bool(proposal_doc.find_dead),
+        "find_sites": bool(proposal_doc.find_sites),
+        "site_amount": proposal_doc.site_amount or DEFAULT_SITE_AMOUNT,
         "instructions": proposal_doc.instructions or "",
         "progress": proposal_doc.progress or None,
         "error": proposal_doc.error or None,
@@ -210,6 +218,8 @@ def summary(user, proposal_doc):
         "revises": str(proposal_doc.revises) if proposal_doc.revises else None,
         "revision_request": proposal_doc.revision_request or None,
         "revisions_left": max(0, usage.revision_limit(user) - (proposal_doc.revisions or 0)),
+        # The dialog names the limit when it says why a proposal cannot be revised again.
+        "revision_limit": usage.revision_limit(user),
         "sites": (proposal_doc.stats or {}).get("sites"),
         "can_undo": can_undo,
         "undo_until": None,
@@ -217,12 +227,44 @@ def summary(user, proposal_doc):
     if proposal_doc.status in REVIEWED_STATUSES:
         data["proposal"] = proposal_doc.proposal
         data["decisions"] = _decisions(proposal_doc)
+        data["suggested_feeds"] = suggested_feeds(proposal_doc.proposal)
     if proposal_doc.status in APPLIED_STATUSES:
         data["result"] = proposal_doc.result or None
         data["applied_date"] = _iso(proposal_doc.applied_date)
         if can_undo:
             data["undo_until"] = _iso(proposal_doc.applied_date + datetime.timedelta(days=apply.UNDO_DAYS))
     return data
+
+
+def suggested_feeds(proposal):
+    """{feed id: what the dialog shows of a site} for every site the proposal's "adds" suggest.
+
+    The keys are the names the web client's feed models use, so $.favicon in
+    media/js/vendor/jquery.newsblur.js draws one's icon as it draws a subscription's. "address" is
+    the hostname the model was shown (apps/reorganize/sites.py). A site that no longer exists is
+    left out.
+    """
+    feed_ids = [
+        entry.get("feed_id") for entry in (proposal or {}).get("adds") or [] if isinstance(entry, dict)
+    ]
+    feed_ids = [feed_id for feed_id in feed_ids if is_feed_id(feed_id)]
+    if not feed_ids:
+        return {}
+    taglines = dict(FeedData.objects.filter(feed_id__in=feed_ids).values_list("feed_id", "feed_tagline"))
+    described = {}
+    for feed in Feed.objects.filter(pk__in=feed_ids):
+        described[str(feed.pk)] = {
+            "id": feed.pk,
+            "feed_title": feed.feed_title,
+            "feed_link": feed.feed_link or "",
+            "address": sites._address({"feed_link": feed.feed_link, "feed_address": feed.feed_address}),
+            "tagline": sites._text(taglines.get(feed.pk), sites.TAGLINE_LIMIT),
+            "num_subscribers": feed.num_subscribers,
+            "average_stories_per_month": feed.average_stories_per_month,
+            "favicon_url": feed.favicon_url,
+            "favicon_color": feed.favicon_color,
+        }
+    return described
 
 
 def _started_response(user, started):

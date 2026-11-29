@@ -44,6 +44,10 @@ def dead_site(dead_id, feed_id, suggest):
     return {"id": dead_id, "feed_id": feed_id, "reason": "no stories in a year", "suggest": suggest}
 
 
+def add(add_id, feed_id, destination):
+    return {"id": add_id, "feed_id": feed_id, "to": destination, "reason": "fits the folder"}
+
+
 class Test_ApplyProposal(TestCase):
     def setUp(self):
         self.user = self.make_user("reorganizer")
@@ -99,7 +103,9 @@ class Test_ApplyProposal(TestCase):
     def tree(self, user):
         return json.loads(UserSubscriptionFolders.objects.get(user=user).folders)
 
-    def propose(self, user, ops=(), moves=(), dead=(), new_folders=None, decisions=None, status="ready"):
+    def propose(
+        self, user, ops=(), moves=(), dead=(), new_folders=None, decisions=None, status="ready", adds=()
+    ):
         """A stored proposal made on the user's tree as it is now."""
         paths = FolderTree.from_list(self.tree(user)).folder_keys()
         folders = {key: {"path": path} for key, path in paths.items()}
@@ -110,9 +116,29 @@ class Test_ApplyProposal(TestCase):
             status=status,
             level="reorganize",
             locks=MReorganizeLocks.for_user(user.pk),
-            proposal={"folders": folders, "ops": list(ops), "moves": list(moves), "dead": list(dead)},
+            proposal={
+                "folders": folders,
+                "ops": list(ops),
+                "moves": list(moves),
+                "dead": list(dead),
+                "adds": list(adds),
+            },
             decisions=decisions or {},
         )
+
+    def suggested_site(self, name, subscribers=5):
+        """A site nobody here follows yet, of the kind a proposal suggests."""
+        feed = Feed.objects.create(
+            feed_address="https://%s.example.com/rss" % name,
+            feed_link="https://%s.example.com" % name,
+            feed_title=name.title(),
+            num_subscribers=subscribers,
+            fetched_once=True,
+        )
+        return feed.pk
+
+    def follows(self, feed_id):
+        return UserSubscription.objects.filter(user=self.user, feed_id=feed_id).exists()
 
     def stored(self, proposal):
         return MReorganizeProposal.objects.get(id=proposal.id)
@@ -355,6 +381,125 @@ class Test_ApplyProposal(TestCase):
         self.assertEqual(response["result"]["unsubscribed"], 1)
         self.assertFalse(UserSubscription.objects.filter(user=self.user, feed_id=self.silent).exists())
         self.assertEqual(self.tree(self.user), [self.home, {"Old": []}])
+
+    def test_suggested_sites_are_subscribed_unless_turned_down_and_undo_unsubscribes_only_those(self):
+        before = self.tree(self.user)
+        fitting = self.suggested_site("fitting")
+        turned_down = self.suggested_site("turned-down")
+        for_new_folder = self.suggested_site("for-new-folder")
+        proposal = self.propose(
+            self.user,
+            ops=[op("op1", "create", "n0")],
+            new_folders={"n0": {"name": "Podcasts", "parent": "root"}},
+            adds=[add("a1", fitting, TECH), add("a2", turned_down, BLOGS), add("a3", for_new_folder, "n0")],
+            decisions={"adds": {"a2": False}, "ops": {"op1": False}},
+        )
+
+        response = apply_proposal(self.user, proposal)
+
+        # Turning down a site or the new folder it was for is the user's choice, not a skip.
+        self.assertEqual((response["result"]["added"], self.skips(response)), (1, {}))
+        self.assertEqual(
+            [self.follows(feed_id) for feed_id in (fitting, turned_down, for_new_folder)],
+            [True, False, False],
+        )
+        self.assertTrue(self.is_active(fitting))
+        tree = FolderTree.from_list(self.tree(self.user))
+        self.assertEqual(tree.feeds_in(["Tech"]), [self.gadgets, self.phones, fitting])
+        self.assertNotIn(["Podcasts"], list(tree.folder_keys().values()))
+
+        # Since the apply, the user subscribed to another site, and moved and muted the one added.
+        later = self.subscribe(self.user, "later")
+        self.set_tree(
+            self.user,
+            [
+                self.home,
+                {"Tech": [self.gadgets, self.phones]},
+                {"Blogs": [self.essays, fitting, {"People": [self.diary]}]},
+                {"Old": [self.silent]},
+                later,
+            ],
+        )
+        self.mute(fitting)
+
+        self.assertEqual(undo_proposal(self.user, self.stored(proposal))["code"], "undone")
+
+        self.assertFalse(self.follows(fitting))
+        self.assertTrue(self.follows(later))
+        self.assertEqual(self.tree(self.user), before + [later])
+        self.assertTrue(all(self.is_active(feed_id) for feed_id in (self.home, self.gadgets, self.silent)))
+
+    def test_suggested_sites_stop_at_the_site_limit_and_the_ones_that_cannot_be_added_are_reported(self):
+        first, second, third = (self.suggested_site(name) for name in ("first", "second", "third"))
+        lonely = self.suggested_site("lonely", subscribers=1)
+        since = self.suggested_site("since")
+        elsewhere = self.suggested_site("elsewhere")
+        proposal = self.propose(
+            self.user,
+            dead=[dead_site("d1", self.silent, "mute")],
+            adds=[
+                add("a1", first, TECH),
+                add("a2", lonely, TECH),
+                add("a3", second, BLOGS),
+                add("a4", third, PEOPLE),
+                add("a5", since, TECH),
+                add("a6", elsewhere, OLD),
+            ],
+        )
+        # Since the proposal, the user subscribed to one of its sites and renamed Old.
+        UserSubscription.objects.create(user=self.user, feed_id=since, active=True)
+        self.set_tree(
+            self.user,
+            [
+                self.home,
+                {"Tech": [self.gadgets, self.phones]},
+                {"Blogs": [self.essays, {"People": [self.diary]}]},
+                {"Archive": [self.silent]},
+                since,
+            ],
+        )
+
+        # Eight active sites at most: seven now, less the one this apply mutes, leaves room for two.
+        with patch.object(Profile, "ARCHIVE_FEED_LIMIT", 8):
+            response = apply_proposal(self.user, proposal)
+
+        self.assertEqual(response["result"]["added"], 2)
+        self.assertEqual(
+            self.skips(response),
+            {"a2": "unavailable", "a4": "site_limit", "a5": "already_subscribed", "a6": "folder_changed"},
+        )
+        self.assertEqual(
+            [self.follows(feed_id) for feed_id in (first, second, third, lonely)], [True] * 2 + [False] * 2
+        )
+        self.assertNotIn(third, FolderTree.from_list(self.tree(self.user)).feed_ids())
+
+    def test_an_apply_that_fails_after_subscribing_leaves_no_subscription_and_can_be_undone(self):
+        before = self.tree(self.user)
+        suggested = self.suggested_site("suggested")
+        proposal = self.propose(self.user, adds=[add("a1", suggested, TECH)])
+        record_undo = apply._record_undo
+        records = []
+
+        def lost_on_the_second(proposal_doc, **fields):
+            records.append(fields)
+            if len(records) == 2:
+                raise AutoReconnect("connection lost")
+            record_undo(proposal_doc, **fields)
+
+        # The second record is saved once the subscriptions are made.
+        with patch.object(apply, "_record_undo", side_effect=lost_on_the_second):
+            with self.assertRaises(AutoReconnect):
+                apply_proposal(self.user, proposal)
+
+        self.assertEqual(records[1]["added_feed_ids"], [suggested])
+        self.assertFalse(self.follows(suggested))
+        self.assertEqual(self.tree(self.user), before)
+        self.assertEqual(self.stored(proposal).status, "applying")
+
+        self.assertEqual(undo_proposal(self.user, self.stored(proposal))["code"], "undone")
+
+        self.assertFalse(self.follows(suggested))
+        self.assertEqual(self.tree(self.user), before)
 
     def test_a_rename_carries_folder_settings_and_undo_puts_them_back(self):
         # The web names a folder icon by the folder's own name and a folder rule by its full path.

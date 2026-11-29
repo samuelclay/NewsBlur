@@ -2,10 +2,12 @@
 
 apply_proposal() claims the proposal, then runs apps/reorganize/plan.py with its stored decisions
 against the stored tree and the user's locks as they are at that moment, saves the new tree,
-carries folder settings with apps/reorganize/state.py, and mutes or unsubscribes the sites the plan
-names. undo_proposal() puts the tree and those settings back and unmutes what the apply muted.
-Sites the apply unsubscribed from stay unsubscribed. Both mark for recounting the subscriptions
-whose sites changed folders.
+carries folder settings with apps/reorganize/state.py, mutes or unsubscribes the sites the plan
+names, and subscribes the user to the suggested sites it adds, by the rules add_feed_ids() in
+apps/reader/subscription_batch.py follows and up to the plan's site limit. undo_proposal()
+unsubscribes from the sites the apply added, puts the tree and those settings back and unmutes what
+the apply muted. Sites the apply unsubscribed from stay unsubscribed. Both mark for recounting the
+subscriptions whose sites changed folders.
 
 Both hold the user's UserSubscriptionFolders row lock for the whole change. The proposal and most
 folder settings live in MongoDB, outside the Postgres transaction, so the undo snapshot is saved
@@ -30,6 +32,15 @@ from mongoengine.errors import OperationError
 from pymongo.errors import PyMongoError
 
 from apps.reader.models import UserSubscription, UserSubscriptionFolders
+from apps.reader.subscription_batch import (
+    BANNED_URLS,
+    _access_error,
+    at_site_limit,
+    public_catalog_ids,
+    queue_maintenance,
+    subscribe,
+    twitter_error_for,
+)
 from apps.reorganize.models import (
     APPLIED,
     APPLYING,
@@ -40,7 +51,15 @@ from apps.reorganize.models import (
     MReorganizeLocks,
     MReorganizeProposal,
 )
-from apps.reorganize.plan import FolderTree, apply_plan, restore_folders
+from apps.reorganize.plan import (
+    ALREADY_SUBSCRIBED,
+    SITE_LIMIT,
+    UNAVAILABLE,
+    FolderTree,
+    apply_plan,
+    is_feed_id,
+    restore_folders,
+)
 from apps.reorganize.state import (
     FOLDER_AUTO_MARK_READ,
     PATH_SEPARATOR,
@@ -77,6 +96,8 @@ def apply_proposal(user, proposal_doc):
     refusal = _apply_refusal(user, proposal_doc)
     if refusal:
         return {"code": refusal}
+    # add_feed_ids() asks the remote account about Twitter feeds once, before any lock is taken.
+    twitter_error = _twitter_error_for_adds(user, proposal_doc.proposal)
 
     with transaction.atomic():
         user_folders = UserSubscriptionFolders.objects.select_for_update().get(user=user)
@@ -89,12 +110,15 @@ def apply_proposal(user, proposal_doc):
             # refuses one after it.
             proposal_doc.reload()
             folders_before = json.decode(stored_before) or []
-            plan = apply_plan(
-                folders_before,
-                proposal_doc.proposal,
-                proposal_doc.decisions,
-                MReorganizeLocks.for_user(user.pk),
-            )
+            locks = MReorganizeLocks.for_user(user.pk)
+            plan = apply_plan(folders_before, proposal_doc.proposal, proposal_doc.decisions, locks)
+            refused = _refused_adds(user, plan, twitter_error)
+            if refused:
+                # Adds come after every other change in the plan, so leaving some out changes
+                # nothing else it does, only which new folders end up empty.
+                plan = apply_plan(
+                    folders_before, proposal_doc.proposal, proposal_doc.decisions, locks, refused=refused
+                )
 
             carried = plan_folder_state(user, plan.path_changes, folders_before, plan.folders)
             # A MongoDB write outlasts a Postgres rollback, so the moves are recorded before any is made.
@@ -118,10 +142,13 @@ def apply_proposal(user, proposal_doc):
                 _recount_sites_that_changed_folders(user, folders_before, plan.folders, written)
                 muted_feed_ids = _mute(user, plan.mute_feed_ids)
                 unsubscribed_feed_ids = _unsubscribe(user, plan.unsubscribe_feed_ids)
-            # The profile's moves and the mutes are kept in Postgres, so they are recorded once they
-            # hold. Only what was written is recorded, so undo never sets back an entry the user
-            # changed before the apply reached it.
-            _record_undo(proposal_doc, carried=written, muted_feed_ids=muted_feed_ids)
+                added_feed_ids = _subscribe(user, plan.added)
+            # The profile's moves, the mutes and the new subscriptions are kept in Postgres, so they
+            # are recorded once they hold. Only what was written is recorded, so undo never sets back
+            # an entry the user changed before the apply reached it.
+            _record_undo(
+                proposal_doc, carried=written, muted_feed_ids=muted_feed_ids, added_feed_ids=added_feed_ids
+            )
         except Exception:
             # Whatever failed, Postgres rolls back, and only MongoDB keeps what moved.
             _put_back(user, carried)
@@ -137,6 +164,7 @@ def apply_proposal(user, proposal_doc):
         "folders_removed": len(plan.removed),
         "muted": len(muted_feed_ids),
         "unsubscribed": len(unsubscribed_feed_ids),
+        "added": len(added_feed_ids),
         "skipped": plan.skipped,
     }
     _finish(proposal_doc, [APPLYING], set__status=APPLIED, set__result=result)
@@ -144,7 +172,8 @@ def apply_proposal(user, proposal_doc):
 
 
 def undo_proposal(user, proposal_doc):
-    """Put back the tree and folder settings `proposal_doc` changed. Returns {"code", "folders"}."""
+    """Unsubscribe from the sites `proposal_doc` added, and put back the tree and folder settings it
+    changed. Returns {"code", "folders"}."""
     refusal = undo_refusal(user, proposal_doc)
     if refusal:
         return {"code": refusal}
@@ -157,19 +186,27 @@ def undo_proposal(user, proposal_doc):
         if refusal:
             return {"code": refusal}
 
-        subscribed_feed_ids = UserSubscription.objects.filter(user=user).values_list("feed_id", flat=True)
         folders_before = json.decode(user_folders.folders) or []
-        folders = restore_folders(
-            json.decode(proposal_doc.undo["folders"]) or [],
-            folders_before,
-            subscribed_feed_ids,
-        )
         carried = proposal_doc.undo.get("carried")
         reverted = []
         try:
             # A savepoint, as in apply_proposal(), so that after a failure the transaction can still
-            # run the queries that move MongoDB forward again.
+            # run the queries that move MongoDB forward again, and the sites unsubscribed from here
+            # are subscribed again.
             with transaction.atomic():
+                # The sites the apply added go first, so restore_folders() does not keep them at the
+                # top level as sites subscribed to since. One the user has moved, muted or renamed
+                # since was still added by the change being undone, so it goes too, with the name
+                # the user gave it.
+                _unsubscribe_added(user, proposal_doc.undo.get("added_feed_ids") or [])
+                subscribed_feed_ids = UserSubscription.objects.filter(user=user).values_list(
+                    "feed_id", flat=True
+                )
+                folders = restore_folders(
+                    json.decode(proposal_doc.undo["folders"]) or [],
+                    folders_before,
+                    subscribed_feed_ids,
+                )
                 user_folders.folders = json.encode(folders)
                 user_folders.save(update_fields=["folders"])
                 revert_folder_state(user, carried, reverted)
@@ -219,7 +256,7 @@ def _start_apply(proposal_doc, stored_folders):
         set__status=APPLYING,
         set__applied_date=now,
         set__updated_date=now,
-        set__undo={"folders": stored_folders, "carried": [], "muted_feed_ids": []},
+        set__undo={"folders": stored_folders, "carried": [], "muted_feed_ids": [], "added_feed_ids": []},
     )
     return claimed == 1
 
@@ -341,17 +378,109 @@ def _unsubscribe(user, feed_ids):
     """
     unsubscribed = []
     for feed_id in feed_ids:
-        subscription = UserSubscription.objects.filter(user=user, feed_id=feed_id).first()
-        if subscription is None:
-            duplicate = DuplicateFeed.objects.filter(duplicate_feed_id=str(feed_id)).first()
-            if duplicate is not None:
-                subscription = UserSubscription.objects.filter(user=user, feed_id=duplicate.feed_id).first()
+        subscription = _subscription_to(user, feed_id)
         if subscription is None:
             continue
         subscription.delete()
         unsubscribed.append(subscription.feed_id)
         transaction.on_commit(lambda feed_id=subscription.feed_id: _recount_subscribers(feed_id))
     return unsubscribed
+
+
+def _twitter_error_for_adds(user, proposal):
+    """twitter_error_for() in apps/reader/subscription_batch.py for the sites `proposal` adds."""
+    feed_ids = [
+        entry.get("feed_id") for entry in (proposal or {}).get("adds") or [] if isinstance(entry, dict)
+    ]
+    feed_ids = [feed_id for feed_id in feed_ids if is_feed_id(feed_id)]
+    if not feed_ids:
+        return None
+    subscribed_ids = set(
+        UserSubscription.objects.filter(user=user, feed_id__in=feed_ids).values_list("feed_id", flat=True)
+    )
+    return twitter_error_for(user, Feed.objects.filter(pk__in=feed_ids), subscribed_ids)
+
+
+def _refused_adds(user, plan, twitter_error):
+    """{add id: reason} for each site `plan` adds that this apply cannot subscribe the user to.
+
+    The checks are add_feed_ids()'s in apps/reader/subscription_batch.py, made in the plan's order: a
+    site the user follows already, one that no longer exists or that subscribing would refuse, and
+    then each one past the plan's site limit. The limit counts the active sites the user will have
+    once this apply has muted and unsubscribed from what it plans to."""
+    if not plan.added:
+        return {}
+    feed_ids = [feed_id for _, feed_id, _ in plan.added]
+    feeds = Feed.objects.in_bulk(feed_ids)
+    subscribed_ids = set(
+        UserSubscription.objects.filter(user=user, feed_id__in=feed_ids).values_list("feed_id", flat=True)
+    )
+    public_ids = public_catalog_ids(feed_ids)
+    active_count = _active_sites_after(user, plan)
+    limit = user.profile.add_feed_limit
+
+    refused = {}
+    for entry_id, feed_id, _ in plan.added:
+        feed = feeds.get(feed_id)
+        if feed_id in subscribed_ids:
+            refused[entry_id] = ALREADY_SUBSCRIBED
+        elif feed is None or _access_error(user, feed, False, public_ids, BANNED_URLS, twitter_error):
+            refused[entry_id] = UNAVAILABLE
+        elif at_site_limit(None, True, active_count, limit):
+            refused[entry_id] = SITE_LIMIT
+        else:
+            active_count += 1
+    return refused
+
+
+def _active_sites_after(user, plan):
+    """How many active sites the user will have once `plan`'s mutes and unsubscribes are made, each
+    found as _mute() and _unsubscribe() find it."""
+    leaving = set(
+        UserSubscription.objects.filter(user=user, feed_id__in=plan.mute_feed_ids, active=True).values_list(
+            "pk", flat=True
+        )
+    )
+    for feed_id in plan.unsubscribe_feed_ids:
+        subscription = _subscription_to(user, feed_id)
+        if subscription is not None and subscription.active:
+            leaving.add(subscription.pk)
+    return UserSubscription.objects.filter(user=user, active=True).exclude(pk__in=leaving).count()
+
+
+def _subscribe(user, added):
+    """Subscribe the user to each site of `added`, the plan's (add id, feed id, path) list, which
+    _refused_adds() has checked, and return the feed ids subscribed to. Once the change commits,
+    MaintainFeedSubscriptions in apps/reader/tasks.py sets them up, as it does after add_feed_ids()."""
+    feeds = Feed.objects.in_bulk([feed_id for _, feed_id, _ in added])
+    changed, feed_ids = [], []
+    for _, feed_id, _ in added:
+        _, created, _ = subscribe(user, feeds[feed_id], None, active=True)
+        changed.append((feed_id, created))
+        feed_ids.append(feed_id)
+    if feed_ids:
+        queue_maintenance(user, changed, feed_ids)
+    return feed_ids
+
+
+def _unsubscribe_added(user, feed_ids):
+    """Delete the user's subscriptions to `feed_ids`, the sites an apply added. Unlike _unsubscribe(),
+    a site merged into another since is not followed to it, since the user may have had that one
+    before."""
+    for subscription in UserSubscription.objects.filter(user=user, feed_id__in=list(feed_ids)):
+        subscription.delete()
+        transaction.on_commit(lambda feed_id=subscription.feed_id: _recount_subscribers(feed_id))
+
+
+def _subscription_to(user, feed_id):
+    """The user's subscription to `feed_id`, or else to the feed a merged duplicate's id now points
+    to, as UserSubscriptionFolders.delete_feed in apps/reader/models.py finds it, or None."""
+    subscription = UserSubscription.objects.filter(user=user, feed_id=feed_id).first()
+    if subscription is None:
+        duplicate = DuplicateFeed.objects.filter(duplicate_feed_id=str(feed_id)).first()
+        if duplicate is not None:
+            subscription = UserSubscription.objects.filter(user=user, feed_id=duplicate.feed_id).first()
+    return subscription
 
 
 def _recount_subscribers(feed_id):

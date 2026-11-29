@@ -8,7 +8,7 @@ per run, so nothing is counted as it happens:
 - The runs started in the last 24 hours: by level, kind and outcome, with their batches, run time,
   tokens and sites.
 - What readers accept: over the proposals applied in the last 30 days, what became of the proposed
-  site moves, folder changes and dead sites.
+  site moves, folder changes, dead sites and suggested sites.
 
 Requests to each of the dialog's endpoints are charted from the request metrics django-prometheus
 already records (view_method:django_requests:rate2m in docker/prometheus/rules.yml).
@@ -86,6 +86,10 @@ ACCEPTANCE_FIELDS = (
     "dead_suggest_unsubscribe",
     "muted",
     "unsubscribed",
+    "adds",
+    "adds_added",
+    "adds_rejected",
+    "adds_skipped",
 )
 
 
@@ -132,6 +136,7 @@ class Reorganize(View):
                             "error": 1,
                             "revision": {"$gt": ["$revises", None]},
                             "find_dead": {"$eq": ["$find_dead", True]},
+                            "find_sites": {"$eq": ["$find_sites", True]},
                             "instructions": {"$gt": [{"$strLenCP": {"$ifNull": ["$instructions", ""]}}, 0]},
                             "sites": "$stats.sites",
                             "batches": "$stats.batches",
@@ -191,6 +196,7 @@ class Reorganize(View):
         for outcome in OUTCOMES:
             metric("runs_by_outcome", outcomes[outcome], outcome=outcome)
         metric("runs_with", sum(1 for run in runs if run["find_dead"]), option="find_dead")
+        metric("runs_with", sum(1 for run in runs if run["find_sites"]), option="find_sites")
         metric("runs_with", sum(1 for run in runs if run["instructions"]), option="instructions")
 
         made = [run for run in runs if run.get("status") in MADE_STATUSES]
@@ -240,6 +246,10 @@ class Reorganize(View):
         - Dead sites: "suggested" is what the AI suggested for each, mute or unsubscribe. "done" is
           what the apply did: muted, unsubscribed, or kept, which covers the reader's choice to keep
           a site, a site in a locked folder and one that was muted already.
+        - Suggested sites: "added" is a site the apply subscribed the reader to. "rejected" is one
+          the reader turned down. "skipped" is one the apply could not add, such as one past the
+          plan's site limit. "other" is the rest, which added nothing: a site for a new folder whose
+          creation the reader turned down.
         """
         rows = list(
             MReorganizeProposal._get_collection().aggregate(
@@ -277,6 +287,13 @@ class Reorganize(View):
                             ),
                             "muted": {"$ifNull": ["$result.muted", 0]},
                             "unsubscribed": {"$ifNull": ["$result.unsubscribed", 0]},
+                            "adds": _size("$proposal.adds"),
+                            "adds_added": {"$ifNull": ["$result.added", 0]},
+                            "adds_rejected": _count_where(
+                                {"$objectToArray": {"$ifNull": ["$decisions.adds", {}]}},
+                                {"$eq": ["$$item.v", False]},
+                            ),
+                            "adds_skipped": _skipped_from("adds"),
                         }
                     },
                     {
@@ -313,6 +330,13 @@ class Reorganize(View):
         metric("dead_sites", max(0, kept), state="done", action="keep")
         metric("dead_sites", totals["muted"], state="done", action="mute")
         metric("dead_sites", totals["unsubscribed"], state="done", action="unsubscribe")
+
+        adds_other = totals["adds"] - totals["adds_added"] - totals["adds_rejected"] - totals["adds_skipped"]
+        metric("suggested_sites", totals["adds"], state="proposed")
+        metric("suggested_sites", totals["adds_added"], state="added")
+        metric("suggested_sites", totals["adds_rejected"], state="rejected")
+        metric("suggested_sites", totals["adds_skipped"], state="skipped")
+        metric("suggested_sites", max(0, adds_other), state="other")
 
 
 def _size(array):

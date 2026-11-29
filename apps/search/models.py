@@ -1267,6 +1267,14 @@ class SearchFeed:
     _es_client = None
     name = "discover-feeds-openai"
     model = None
+    # content_vectors() fetches this many stored vectors per request, each about 30 KB of JSON.
+    VECTOR_CHUNK = 500
+    # Elasticsearch's default index.max_terms_count, the most ids one terms query may hold.
+    MAX_EXCLUDED_FEEDS = 65536
+    # How long content_vectors() and nearest_feeds() wait for each request. They take under a second
+    # on production, and the reorganize run in apps/reorganize/generate.py that calls them has a
+    # deadline, so a slow index should cost that run its suggested sites, not its proposal.
+    REQUEST_TIMEOUT = 10
 
     @classmethod
     def ES(cls):
@@ -1637,6 +1645,93 @@ class SearchFeed:
             return []
 
         return results["hits"]["hits"][0]["_source"]["content_vector"]
+
+    @classmethod
+    def content_vectors(cls, feed_ids):
+        """{feed id: its stored content vector} for those of `feed_ids` the index has a vector for.
+
+        index() makes each feed's document id its feed id, so the vectors come back by id,
+        VECTOR_CHUNK ids per request. A feed with no stored vector is left out: nothing here makes
+        one, since that would ask OpenAI. A request that fails is logged, and its feeds left out.
+        """
+        vectors = {}
+        feed_ids = sorted({int(feed_id) for feed_id in feed_ids})
+        for start in range(0, len(feed_ids), cls.VECTOR_CHUNK):
+            chunk = feed_ids[start : start + cls.VECTOR_CHUNK]
+            try:
+                response = cls.ES().mget(
+                    body={"ids": [str(feed_id) for feed_id in chunk]},
+                    index=cls.index_name(),
+                    _source_includes="content_vector",
+                    request_timeout=cls.REQUEST_TIMEOUT,
+                )
+            except elasticsearch.exceptions.TransportError as error:
+                logging.error(" ***> ~FRCould not fetch %s feed vectors: %s" % (len(chunk), error))
+                continue
+            for doc in response["docs"]:
+                vector = (doc.get("_source") or {}).get("content_vector") if doc.get("found") else None
+                if vector:
+                    vectors[int(doc["_id"])] = vector
+        return vectors
+
+    @classmethod
+    def nearest_feeds(cls, queries, size):
+        """The `size` feeds nearest each query, all queries in one request.
+
+        `queries` is a list of (vector, feed ids to leave out). Returns one list per query, in their
+        order, of (feed id, cosine similarity) best first. The similarity is exact: every document is
+        scored, as vector_query() scores them. Only each hit's id comes back, not its vector. At most
+        MAX_EXCLUDED_FEEDS ids are left out of a query, the most an Elasticsearch terms query takes
+        (index.max_terms_count), so a caller that excludes more still finds some of them. A query, or
+        the request, that fails is logged and finds nothing.
+        """
+        if not queries:
+            return []
+        # The script vector_query() scores with.
+        similarity = "cosineSimilarity(params.query_vector, 'content_vector') + 1.0"
+        body = []
+        for vector, excluded in queries:
+            excluded = sorted({int(feed_id) for feed_id in excluded})[: cls.MAX_EXCLUDED_FEEDS]
+            body.append({})
+            body.append(
+                {
+                    "query": {
+                        "bool": {
+                            "must": {
+                                "script_score": {
+                                    "query": {"match_all": {}},
+                                    "script": {
+                                        "source": similarity,
+                                        "params": {"query_vector": [float(value) for value in vector]},
+                                    },
+                                }
+                            },
+                            "must_not": [{"terms": {"feed_id": excluded}}] if excluded else [],
+                        }
+                    },
+                    "size": size,
+                    "_source": ["feed_id"],
+                }
+            )
+        try:
+            response = cls.ES().msearch(
+                body=body, index=cls.index_name(), request_timeout=cls.REQUEST_TIMEOUT
+            )
+        except elasticsearch.exceptions.TransportError as error:
+            logging.error(" ***> ~FRCould not search for feeds near %s vectors: %s" % (len(queries), error))
+            return [[] for _ in queries]
+
+        results = []
+        for answer in response.get("responses", []):
+            if "error" in answer:
+                logging.error(" ***> ~FRA search for nearby feeds failed: %s" % answer["error"])
+                results.append([])
+                continue
+            # cosineSimilarity() + 1.0 keeps the score from going negative, which Elasticsearch refuses.
+            results.append(
+                [(int(hit["_source"]["feed_id"]), hit["_score"] - 1.0) for hit in answer["hits"]["hits"]]
+            )
+        return results + [[] for _ in range(len(queries) - len(results))]
 
     @classmethod
     def generate_combined_feed_content_vector(cls, feed_ids):

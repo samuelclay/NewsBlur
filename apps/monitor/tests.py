@@ -203,13 +203,14 @@ class Test_ReorganizeMonitor(TestCase):
         self.pro = self.make_reader("reorganize_monitor_pro", is_pro=True)
         self.free = self.make_reader("reorganize_monitor_free")
 
-        # The Archive reader applied a proposal three hours old, rejecting one move, one folder change
-        # and the unsubscribe of one dead site, and has a run working now.
+        # The Archive reader applied a proposal three hours old, rejecting one move, one folder change,
+        # the unsubscribe of one dead site and one suggested site, and has a run working now.
         self.add_run(
             self.archive,
             level="reorganize",
             status=APPLIED,
             find_dead=True,
+            find_sites=True,
             instructions="Keep the news sites apart",
             created=ago(hours=3),
             finished=ago(hours=3) + datetime.timedelta(seconds=120),
@@ -228,6 +229,13 @@ class Test_ReorganizeMonitor(TestCase):
                     {"id": "d2", "feed_id": 802, "suggest": "unsubscribe"},
                     {"id": "d3", "feed_id": 803, "suggest": "unsubscribe"},
                 ],
+                # a4 is for the new folder op1 creates, which the result shows was dropped.
+                "adds": [
+                    {"id": "a1", "feed_id": 901, "to": "e0"},
+                    {"id": "a2", "feed_id": 902, "to": "e0"},
+                    {"id": "a3", "feed_id": 903, "to": "e1"},
+                    {"id": "a4", "feed_id": 904, "to": "n0"},
+                ],
             },
             # m4 is a copy the reader accepted and m5 a copy they never accepted.
             decisions={
@@ -238,15 +246,18 @@ class Test_ReorganizeMonitor(TestCase):
                 },
                 "ops": {"op2": False},
                 "dead": {"d2": "keep"},
+                "adds": {"a2": False},
             },
             result={
                 "moved": 1,
                 "copied": 1,
                 "muted": 1,
                 "unsubscribed": 1,
+                "added": 1,
                 "skipped": [
                     {"id": "m3", "reason": "feed_not_in_folder"},
                     {"id": "op3", "reason": "name_taken"},
+                    {"id": "a3", "reason": "site_limit"},
                 ],
             },
         )
@@ -408,6 +419,7 @@ class Test_ReorganizeMonitor(TestCase):
         }
         self.assertEqual(outcomes, {"ready": 3, "working": 1, "stalled": 1, "model_failed": 1})
         self.assertEqual(self.value(gauges, metric="runs_with", option="find_dead"), 2)
+        self.assertEqual(self.value(gauges, metric="runs_with", option="find_sites"), 1)
         self.assertEqual(self.value(gauges, metric="runs_with", option="instructions"), 1)
         self.assertEqual(self.value(gauges, metric="skipped_batches"), 1)
 
@@ -446,6 +458,11 @@ class Test_ReorganizeMonitor(TestCase):
         # The reader kept one of the two sites the AI suggested unsubscribing from.
         done = [count("dead_sites", "done", action=action) for action in ("keep", "mute", "unsubscribe")]
         self.assertEqual(done, [1, 1, 1])
+        sites = {
+            state: count("suggested_sites", state)
+            for state in ("proposed", "added", "rejected", "skipped", "other")
+        }
+        self.assertEqual(sites, {"proposed": 4, "added": 1, "rejected": 1, "skipped": 1, "other": 1})
 
     def test_a_day_without_runs_still_reports(self):
         gauges = self.gauges(now=REORGANIZE_NOW + datetime.timedelta(days=60))
