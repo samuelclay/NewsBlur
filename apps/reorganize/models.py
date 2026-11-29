@@ -29,7 +29,9 @@ class MReorganizeProposal(mongo.Document):
 
     apps/reorganize/tasks.py makes the proposal. While it works, `progress` is {"step", "done",
     "total"}. Once ready, `answer` is the model's answer and `stats` what generate_proposal() in
-    apps/reorganize/generate.py counted. `applied_date` is when the apply started. `result` counts
+    apps/reorganize/generate.py counted. `finished_date` is when the run became ready or failed, since
+    `updated_date` moves on whenever the user saves a decision. A run apps/reorganize/usage.py
+    failed as stale has none. `applied_date` is when the apply started. `result` counts
     what the apply did and lists the items plan.py skipped. `undo` is {"folders": the stored tree
     before, as its JSON text, "carried": what apps/reorganize/state.py moved, "muted_feed_ids": the
     sites the apply muted}.
@@ -58,6 +60,7 @@ class MReorganizeProposal(mongo.Document):
     error = mongo.StringField()
     created_date = mongo.DateTimeField(default=datetime.datetime.now)
     updated_date = mongo.DateTimeField(default=datetime.datetime.now)
+    finished_date = mongo.DateTimeField()
     applied_date = mongo.DateTimeField()
     undone_date = mongo.DateTimeField()
     result = mongo.DictField()
@@ -67,6 +70,11 @@ class MReorganizeProposal(mongo.Document):
         "collection": "reorganize_proposals",
         "indexes": [
             {"fields": ["user_id", "-created_date"]},
+            # /monitor/reorganize (apps/monitor/views/newsblur_reorganize.py) reads every user's runs
+            # started, applied or undone since a date.
+            {"fields": ["created_date"]},
+            {"fields": ["applied_date"], "sparse": True},
+            {"fields": ["undone_date"], "sparse": True},
             # A user has one run working at a time, so of two starts at the same moment in different
             # processes, MongoDB saves one and refuses the other (_start in apps/reorganize/tasks.py).
             {

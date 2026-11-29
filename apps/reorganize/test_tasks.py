@@ -191,6 +191,31 @@ class Test_Outcomes(TasksTestCase):
         self.assertEqual((doc.status, doc.error), (FAILED, tasks.RUN_FAILED))
         self.assertEqual(self.start()["code"], tasks.STARTED)
 
+    def test_failed_and_ready_runs_record_when_they_finished(self):
+        """/monitor/reorganize (apps/monitor/views/newsblur_reorganize.py) times runs up to this, since
+        updated_date moves on whenever the reader saves a decision."""
+        started = datetime.datetime(2031, 3, 15, 12, 0)
+
+        def minutes_later(minutes):
+            return started + datetime.timedelta(minutes=minutes)
+
+        design = self.model.design
+        self.model.design = lambda: declined()
+        with self.at(started):
+            failed = self.start()["proposal"]
+        with self.at(minutes_later(2)):
+            self.run_queued()
+        self.model.design = design
+        with self.at(minutes_later(3)):
+            ready = self.start()["proposal"]
+        with self.at(minutes_later(7)):
+            self.run_queued()
+
+        failed.reload()
+        ready.reload()
+        self.assertEqual((failed.status, failed.finished_date), (FAILED, minutes_later(2)))
+        self.assertEqual((ready.status, ready.finished_date), (READY, minutes_later(7)))
+
     def test_run_uses_the_locks_saved_when_it_started(self):
         hidden = self.add_site("Hidden Diary")
         self.set_tree([{"Tech": [self.gadgets]}, {"Sorted": [self.phones]}, {"Secret Stash": [hidden]}])

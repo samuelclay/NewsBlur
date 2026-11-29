@@ -258,6 +258,7 @@ class _Run:
             set__answer=outcome["answer"],
             set__stats=outcome["stats"],
             set__decisions=decisions,
+            set__finished_date=usage.clock(),
         )
         if saved:
             self.publish("ready")
@@ -265,7 +266,7 @@ class _Run:
             _restore(revised)
 
     def fail(self, code):
-        if self._save(set__status=FAILED, set__error=code):
+        if self._save(set__status=FAILED, set__error=code, set__finished_date=usage.clock()):
             self.publish("error", code=code)
 
     def publish(self, event_type, **fields):

@@ -1,0 +1,328 @@
+"""Prometheus gauges for the Reorganize with AI tab of the web Organize sites dialog (apps/reorganize).
+
+Every number is worked out from the MReorganizeProposal documents in apps/reorganize/models.py, one
+per run, so nothing is counted as it happens:
+
+- The funnel: distinct readers in the last 24 hours who asked for a proposal, got one, applied one
+  and undid one, by plan, since applying needs Premium Archive or Pro (apps/reorganize/apply.py).
+- The runs started in the last 24 hours: by level, kind and outcome, with their batches, run time,
+  tokens and sites.
+- What readers accept: over the proposals applied in the last 30 days, what became of the proposed
+  site moves, folder changes and dead sites.
+
+Requests to each of the dialog's endpoints are charted from the request metrics django-prometheus
+already records (view_method:django_requests:rate2m in docker/prometheus/rules.yml).
+"""
+
+import datetime
+import statistics
+import time
+from collections import Counter
+
+from django.db.models import Q
+from django.shortcuts import render
+from django.views import View
+
+from apps.profile.models import Profile
+from apps.reorganize import usage
+from apps.reorganize.apply import ALREADY_APPLIED, NOT_READY
+from apps.reorganize.generate import (
+    MODEL_DECLINED,
+    MODEL_FAILED,
+    NO_API_KEY,
+    NOTHING_TO_ORGANIZE,
+)
+from apps.reorganize.models import (
+    APPLIED,
+    APPLYING,
+    FAILED,
+    LEVELS,
+    READY,
+    REPLACED,
+    UNDONE,
+    WORKING,
+    MReorganizeProposal,
+)
+from apps.reorganize.tasks import RUN_FAILED
+
+DAY = datetime.timedelta(hours=24)
+MONTH = datetime.timedelta(days=30)
+
+# The statuses of a run that made a proposal, whatever the reader has done with it since.
+MADE_STATUSES = (READY, REPLACED, APPLYING, APPLIED, UNDONE)
+KINDS = ("proposal", "revision")
+PLANS = ("archive", "other")
+STEPS = ("asked", "got", "applied", "undid")
+# Every error a failed run is stored with: generate_proposal()'s failures (apps/reorganize/generate.py),
+# a run that raised or could not be queued (apps/reorganize/tasks.py), one failed as stale
+# (apps/reorganize/usage.py), and a revision whose proposal stopped being ready while it worked
+# (_Run.ready() in apps/reorganize/tasks.py). Any other error counts as "other_error", so the outcome
+# label keeps a fixed set of values.
+ERRORS = (
+    NO_API_KEY,
+    NOTHING_TO_ORGANIZE,
+    MODEL_DECLINED,
+    MODEL_FAILED,
+    RUN_FAILED,
+    usage.NOT_QUEUED,
+    usage.STALLED,
+    REPLACED,
+    NOT_READY,
+    ALREADY_APPLIED,
+)
+# A run that made a proposal has the outcome "ready", even once it has been replaced or applied.
+OUTCOMES = ("working", "ready") + ERRORS + ("other_error",)
+# What acceptance() sums over the applied proposals, one value per proposal.
+ACCEPTANCE_FIELDS = (
+    "moves",
+    "moves_applied",
+    "moves_rejected",
+    "moves_skipped",
+    "ops",
+    "ops_rejected",
+    "ops_skipped",
+    "dead",
+    "dead_suggest_mute",
+    "dead_suggest_unsubscribe",
+    "muted",
+    "unsubscribed",
+)
+
+
+class Reorganize(View):
+    def get(self, request):
+        """Prometheus metrics endpoint for Reorganize with AI usage, as the module docstring describes."""
+        start_time = time.time()
+        # The documents store naive UTC dates, the ones usage.clock() reads.
+        now = usage.clock()
+        chart_name = "reorganize"
+        chart_type = "gauge"
+        lines = {}
+
+        def metric(name, value, **labels):
+            label_text = ",".join([f'metric="{name}"'] + [f'{key}="{val}"' for key, val in labels.items()])
+            lines[label_text] = f"{chart_name}{{{label_text}}} {round(value, 2)}"
+
+        runs = self.runs_since(now - DAY)
+        self.funnel(metric, runs, now - DAY)
+        self.run_counts(metric, runs)
+        self.acceptance(metric, now - MONTH)
+
+        metric("scrape_duration_ms", (time.time() - start_time) * 1000)
+        context = {
+            "data": lines,
+            "chart_name": chart_name,
+            "chart_type": chart_type,
+        }
+        return render(request, "monitor/prometheus_data.html", context, content_type="text/plain")
+
+    def runs_since(self, since):
+        """One small row per run started since `since`: who asked, for what, and how it ended. The
+        proposal, the model's answer and the undo snapshot stay in MongoDB."""
+        return list(
+            MReorganizeProposal._get_collection().aggregate(
+                [
+                    {"$match": {"created_date": {"$gte": since}}},
+                    {
+                        "$project": {
+                            "_id": 0,
+                            "user_id": 1,
+                            "status": 1,
+                            "level": 1,
+                            "error": 1,
+                            "revision": {"$gt": ["$revises", None]},
+                            "find_dead": {"$eq": ["$find_dead", True]},
+                            "instructions": {"$gt": [{"$strLenCP": {"$ifNull": ["$instructions", ""]}}, 0]},
+                            "sites": "$stats.sites",
+                            "batches": "$stats.batches",
+                            "skipped_batches": "$stats.skipped_batches",
+                            "input_tokens": "$stats.input_tokens",
+                            "output_tokens": "$stats.output_tokens",
+                            # A run failed as stale has no finished_date, so its time is unknown.
+                            "seconds": {
+                                "$divide": [{"$subtract": ["$finished_date", "$created_date"]}, 1000]
+                            },
+                        }
+                    },
+                ]
+            )
+        )
+
+    def funnel(self, metric, runs, since):
+        """Distinct readers at each step in the last 24 hours, by their plan now.
+
+        "asked" started a run, a first proposal or a revision. "got" started a run that made a
+        proposal. "applied" and "undid" started an apply or finished an undo, whenever the proposal
+        was made.
+        """
+        collection = MReorganizeProposal._get_collection()
+        steps = {
+            "asked": {run["user_id"] for run in runs},
+            "got": {run["user_id"] for run in runs if run.get("status") in MADE_STATUSES},
+            "applied": set(collection.distinct("user_id", {"applied_date": {"$gte": since}})),
+            "undid": set(collection.distinct("user_id", {"undone_date": {"$gte": since}})),
+        }
+        archive = self.archive_readers(set().union(*steps.values()))
+        for step in STEPS:
+            metric("readers", len(steps[step] & archive), step=step, plan="archive")
+            metric("readers", len(steps[step] - archive), step=step, plan="other")
+
+    def archive_readers(self, user_ids):
+        """Those of `user_ids` with Premium Archive or Pro now, the plans _has_archive() in
+        apps/reorganize/usage.py lets apply a proposal."""
+        if not user_ids:
+            return set()
+        return set(
+            Profile.objects.filter(Q(is_archive=True) | Q(is_pro=True), user_id__in=user_ids).values_list(
+                "user_id", flat=True
+            )
+        )
+
+    def run_counts(self, metric, runs):
+        """The runs started in the last 24 hours: how many of each level, kind and outcome, and for the
+        runs that made a proposal, their batches, tokens and sites. Run time covers every finished
+        run, by whether it made a proposal."""
+        kinds = Counter((run.get("level"), "revision" if run["revision"] else "proposal") for run in runs)
+        for level in LEVELS:
+            for kind in KINDS:
+                metric("runs", kinds[(level, kind)], level=level, kind=kind)
+
+        outcomes = Counter(self.outcome(run) for run in runs)
+        for outcome in OUTCOMES:
+            metric("runs_by_outcome", outcomes[outcome], outcome=outcome)
+        metric("runs_with", sum(1 for run in runs if run["find_dead"]), option="find_dead")
+        metric("runs_with", sum(1 for run in runs if run["instructions"]), option="instructions")
+
+        made = [run for run in runs if run.get("status") in MADE_STATUSES]
+        metric("batches", sum(run.get("batches") or 0 for run in made))
+        metric("skipped_batches", sum(run.get("skipped_batches") or 0 for run in made))
+        metric("runs_with_skipped_batches", sum(1 for run in made if run.get("skipped_batches")))
+        for direction in ("input", "output"):
+            tokens = sum(run.get(f"{direction}_tokens") or 0 for run in made)
+            metric("tokens", tokens, direction=direction, stat="total")
+            if made:
+                metric("tokens", tokens / len(made), direction=direction, stat="per_run")
+        if made:
+            sites = [run.get("sites") or 0 for run in made]
+            metric("sites_per_run", sum(sites) / len(sites), stat="average")
+            metric("sites_per_run", max(sites), stat="max")
+
+        failed = [run for run in runs if run.get("status") == FAILED]
+        for outcome, finished in (("ready", made), ("failed", failed)):
+            seconds = [run["seconds"] for run in finished if run.get("seconds") is not None]
+            if seconds:
+                metric("run_seconds", statistics.median(seconds), outcome=outcome, stat="median")
+                metric("run_seconds", max(seconds), outcome=outcome, stat="max")
+
+    def outcome(self, run):
+        status = run.get("status")
+        if status == WORKING:
+            return "working"
+        if status == FAILED:
+            return run.get("error") if run.get("error") in ERRORS else "other_error"
+        return "ready"
+
+    def acceptance(self, metric, since):
+        """What became of what the AI proposed, over the proposals applied since `since`.
+
+        Applied proposals are those whose apply finished, applied or undone since. Each item is counted
+        once, by what the reader decided (apps/reorganize/plan.py resolve_decisions) and what the apply
+        did (the result apps/reorganize/apply.py stores):
+
+        - Site moves: "applied" moved or copied the site. "rejected" is a move the reader turned down.
+          "skipped" is one the apply could not make, such as a site no longer in its folder.
+          "other" is the rest, which changed nothing: a copy the reader never accepted, a move into
+          a new folder whose creation the reader turned down, or a site unsubscribed as dead.
+        - Folder changes (create, rename, nest, merge, remove): "rejected" is one the reader turned
+          down, "skipped" one the apply could not make, and "applied" the rest, including a new
+          folder the apply dropped again because none of its sites arrived.
+        - Dead sites: "suggested" is what the AI suggested for each, mute or unsubscribe. "done" is
+          what the apply did: muted, unsubscribed, or kept, which covers the reader's choice to keep
+          a site, a site in a locked folder and one that was muted already.
+        """
+        rows = list(
+            MReorganizeProposal._get_collection().aggregate(
+                [
+                    {"$match": {"applied_date": {"$gte": since}, "status": {"$in": [APPLIED, UNDONE]}}},
+                    {
+                        "$project": {
+                            "moves": _size("$proposal.moves"),
+                            "moves_applied": {
+                                "$add": [
+                                    {"$ifNull": ["$result.moved", 0]},
+                                    {"$ifNull": ["$result.copied", 0]},
+                                ]
+                            },
+                            "moves_rejected": _count_where(
+                                {"$objectToArray": {"$ifNull": ["$decisions.moves", {}]}},
+                                {"$eq": ["$$item.v.arrive", False]},
+                            ),
+                            "moves_skipped": _skipped_from("moves"),
+                            "ops": _size("$proposal.ops"),
+                            "ops_rejected": _count_where(
+                                {"$objectToArray": {"$ifNull": ["$decisions.ops", {}]}},
+                                {"$eq": ["$$item.v", False]},
+                            ),
+                            "ops_skipped": _skipped_from("ops"),
+                            "dead": _size("$proposal.dead"),
+                            "dead_suggest_mute": _count_where(
+                                "$proposal.dead", {"$eq": ["$$item.suggest", "mute"]}
+                            ),
+                            "dead_suggest_unsubscribe": _count_where(
+                                "$proposal.dead", {"$eq": ["$$item.suggest", "unsubscribe"]}
+                            ),
+                            "muted": {"$ifNull": ["$result.muted", 0]},
+                            "unsubscribed": {"$ifNull": ["$result.unsubscribed", 0]},
+                        }
+                    },
+                    {
+                        "$group": {
+                            "_id": None,
+                            "proposals": {"$sum": 1},
+                            **{field: {"$sum": f"${field}"} for field in ACCEPTANCE_FIELDS},
+                        }
+                    },
+                ]
+            )
+        )
+        totals = Counter(rows[0] if rows else {})
+
+        metric("applied_proposals", totals["proposals"])
+        moves_other = (
+            totals["moves"] - totals["moves_applied"] - totals["moves_rejected"] - totals["moves_skipped"]
+        )
+        metric("moves", totals["moves"], state="proposed")
+        metric("moves", totals["moves_applied"], state="applied")
+        metric("moves", totals["moves_rejected"], state="rejected")
+        metric("moves", totals["moves_skipped"], state="skipped")
+        metric("moves", max(0, moves_other), state="other")
+
+        ops_applied = totals["ops"] - totals["ops_rejected"] - totals["ops_skipped"]
+        metric("folder_changes", totals["ops"], state="proposed")
+        metric("folder_changes", max(0, ops_applied), state="applied")
+        metric("folder_changes", totals["ops_rejected"], state="rejected")
+        metric("folder_changes", totals["ops_skipped"], state="skipped")
+
+        kept = totals["dead"] - totals["muted"] - totals["unsubscribed"]
+        metric("dead_sites", totals["dead_suggest_mute"], state="suggested", action="mute")
+        metric("dead_sites", totals["dead_suggest_unsubscribe"], state="suggested", action="unsubscribe")
+        metric("dead_sites", max(0, kept), state="done", action="keep")
+        metric("dead_sites", totals["muted"], state="done", action="mute")
+        metric("dead_sites", totals["unsubscribed"], state="done", action="unsubscribe")
+
+
+def _size(array):
+    return {"$size": {"$ifNull": [array, []]}}
+
+
+def _count_where(array, condition):
+    """How many items of `array`, each as $$item, meet `condition`."""
+    return {"$size": {"$filter": {"input": {"$ifNull": [array, []]}, "as": "item", "cond": condition}}}
+
+
+def _skipped_from(section):
+    """How many of the apply's skipped items belong to one section of the proposal. result.skipped
+    lists {"id", "reason"} for every section's items (ApplyResult in apps/reorganize/plan.py)."""
+    return _count_where(
+        "$result.skipped", {"$in": ["$$item.id", {"$ifNull": [f"$proposal.{section}.id", []]}]}
+    )

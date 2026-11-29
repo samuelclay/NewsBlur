@@ -1,8 +1,23 @@
+import datetime
+import re
 from unittest.mock import patch
 
+from django.contrib.auth.models import User
 from django.test import TestCase
 from django.test.client import Client
 
+from apps.profile.models import Profile
+from apps.reorganize import usage
+from apps.reorganize.models import (
+    APPLIED,
+    APPLYING,
+    FAILED,
+    READY,
+    REPLACED,
+    UNDONE,
+    WORKING,
+    MReorganizeProposal,
+)
 from apps.statistics.rscrapingbee import RScrapingBee
 
 
@@ -152,3 +167,269 @@ class Test_RedListenMonitor(TestCase):
         self.assertIn('redlisten{metric="projected_month_requests"}', body)
         projected = float(body.split('redlisten{metric="projected_month_requests"} ')[1].split()[0])
         self.assertGreaterEqual(projected, 120 + 15)
+
+
+# The moment the Reorganize with AI tests read the gauges at, years from any document another test
+# module writes to the shared test MongoDB, so only this class's runs fall inside its windows.
+REORGANIZE_NOW = datetime.datetime(2031, 3, 15, 12, 0)
+
+
+def ago(**delta):
+    return REORGANIZE_NOW - datetime.timedelta(**delta)
+
+
+def entries(prefix, count):
+    """`count` proposal entries with ids like apps/reorganize/derive.py numbers them."""
+    return [{"id": "%s%d" % (prefix, index), "feed_id": 900 + index} for index in range(1, count + 1)]
+
+
+def run_stats(sites, batches, skipped_batches, input_tokens, output_tokens):
+    """A run's stats as generate_proposal() in apps/reorganize/generate.py counts them."""
+    return {
+        "sites": sites,
+        "batches": batches,
+        "skipped_batches": skipped_batches,
+        "input_tokens": input_tokens,
+        "output_tokens": output_tokens,
+    }
+
+
+class Test_ReorganizeMonitor(TestCase):
+    """The /monitor/reorganize Prometheus endpoint in apps/monitor/views/newsblur_reorganize.py, over a
+    day of Reorganize with AI runs by three readers on different plans."""
+
+    def setUp(self):
+        self.archive = self.make_reader("reorganize_monitor_archive", is_archive=True)
+        self.pro = self.make_reader("reorganize_monitor_pro", is_pro=True)
+        self.free = self.make_reader("reorganize_monitor_free")
+
+        # The Archive reader applied a proposal three hours old, rejecting one move, one folder change
+        # and the unsubscribe of one dead site, and has a run working now.
+        self.add_run(
+            self.archive,
+            level="reorganize",
+            status=APPLIED,
+            find_dead=True,
+            instructions="Keep the news sites apart",
+            created=ago(hours=3),
+            finished=ago(hours=3) + datetime.timedelta(seconds=120),
+            applied_date=ago(hours=2),
+            stats=run_stats(40, batches=2, skipped_batches=1, input_tokens=1000, output_tokens=200),
+            proposal={
+                "folders": {},
+                "moves": entries("m", 5),
+                "ops": [
+                    {"id": "op1", "type": "create", "folder": "n0"},
+                    {"id": "op2", "type": "rename", "folder": "e0"},
+                    {"id": "op3", "type": "nest", "folder": "e1"},
+                ],
+                "dead": [
+                    {"id": "d1", "feed_id": 801, "suggest": "mute"},
+                    {"id": "d2", "feed_id": 802, "suggest": "unsubscribe"},
+                    {"id": "d3", "feed_id": 803, "suggest": "unsubscribe"},
+                ],
+            },
+            # m4 is a copy the reader accepted and m5 a copy they never accepted.
+            decisions={
+                "moves": {
+                    "m2": {"arrive": False},
+                    "m4": {"arrive": True, "leave": False},
+                    "m5": {"leave": False},
+                },
+                "ops": {"op2": False},
+                "dead": {"d2": "keep"},
+            },
+            result={
+                "moved": 1,
+                "copied": 1,
+                "muted": 1,
+                "unsubscribed": 1,
+                "skipped": [
+                    {"id": "m3", "reason": "feed_not_in_folder"},
+                    {"id": "op3", "reason": "name_taken"},
+                ],
+            },
+        )
+        self.add_run(self.archive, level="fresh", status=WORKING, created=ago(minutes=10))
+        # An apply that started an hour ago and never finished, of a proposal made days ago.
+        self.add_run(
+            self.archive,
+            level="reorganize",
+            status=APPLYING,
+            created=ago(days=3),
+            finished=ago(days=3) + datetime.timedelta(seconds=60),
+            applied_date=ago(hours=1),
+            proposal={"folders": {}, "moves": entries("m", 3), "ops": [], "dead": []},
+        )
+        # A run from the day before, outside every 24 hour count.
+        self.add_run(
+            self.archive,
+            level="tidy",
+            status=READY,
+            created=ago(days=2),
+            finished=ago(days=2) + datetime.timedelta(seconds=10),
+            stats=run_stats(900, batches=9, skipped_batches=9, input_tokens=99999, output_tokens=9999),
+        )
+
+        # The free reader's first run stalled, then they got a tidy proposal and revised it, saving a
+        # decision on the revision an hour ago.
+        self.add_run(self.free, level="tidy", status=FAILED, error=usage.STALLED, created=ago(hours=20))
+        first = self.add_run(
+            self.free,
+            level="tidy",
+            status=REPLACED,
+            created=ago(hours=5),
+            finished=ago(hours=5) + datetime.timedelta(seconds=30),
+            stats=run_stats(10, batches=1, skipped_batches=0, input_tokens=300, output_tokens=50),
+        )
+        self.add_run(
+            self.free,
+            level="tidy",
+            status=READY,
+            revises=first.id,
+            revisions=1,
+            created=ago(hours=4),
+            finished=ago(hours=4) + datetime.timedelta(seconds=40),
+            updated=ago(hours=1),
+            stats=run_stats(10, batches=1, skipped_batches=0, input_tokens=300, output_tokens=50),
+        )
+
+        # The Pro reader's fresh run failed after ten minutes, and they undid a proposal applied ten
+        # days ago. A proposal they applied 40 days ago is outside the 30 days.
+        self.add_run(
+            self.pro,
+            level="fresh",
+            status=FAILED,
+            error="model_failed",
+            find_dead=True,
+            created=ago(hours=10),
+            finished=ago(hours=10) + datetime.timedelta(seconds=600),
+        )
+        self.add_run(
+            self.pro,
+            level="reorganize",
+            status=UNDONE,
+            created=ago(days=10),
+            finished=ago(days=10) + datetime.timedelta(seconds=50),
+            applied_date=ago(days=10) + datetime.timedelta(hours=1),
+            undone_date=ago(hours=6),
+            proposal={"folders": {}, "moves": entries("m", 2), "ops": [], "dead": []},
+            result={"moved": 2, "copied": 0, "muted": 0, "unsubscribed": 0, "skipped": []},
+        )
+        self.add_run(
+            self.pro,
+            level="reorganize",
+            status=APPLIED,
+            created=ago(days=41),
+            finished=ago(days=41) + datetime.timedelta(seconds=50),
+            applied_date=ago(days=40),
+            proposal={"folders": {}, "moves": entries("m", 4), "ops": [], "dead": []},
+            result={"moved": 4, "copied": 0, "muted": 0, "unsubscribed": 0, "skipped": []},
+        )
+
+    def make_reader(self, username, is_archive=False, is_pro=False):
+        user = User.objects.create_user(username=username, password="test")
+        Profile.objects.filter(user=user).update(is_premium=True, is_archive=is_archive, is_pro=is_pro)
+        MReorganizeProposal.objects(user_id=user.pk).delete()
+        self.addCleanup(MReorganizeProposal.objects(user_id=user.pk).delete)
+        return user
+
+    def add_run(self, user, created, finished=None, updated=None, **fields):
+        proposal_doc = MReorganizeProposal(
+            user_id=user.pk,
+            created_date=created,
+            finished_date=finished,
+            updated_date=updated or finished or created,
+            **fields,
+        )
+        proposal_doc.save()
+        return proposal_doc
+
+    def gauges(self, now=REORGANIZE_NOW):
+        with patch.object(usage, "clock", lambda: now):
+            response = self.client.get("/monitor/reorganize")
+        self.assertEqual(response.status_code, 200)
+        gauges = {}
+        for line in response.content.decode().splitlines():
+            match = re.fullmatch(r"reorganize\{(.*)\} (\S+)", line)
+            if match:
+                gauges[frozenset(re.findall(r'(\w+)="([^"]*)"', match.group(1)))] = float(match.group(2))
+        return gauges
+
+    def value(self, gauges, **labels):
+        return gauges.get(frozenset(labels.items()))
+
+    def test_funnel_counts_each_reader_once_per_step_by_plan(self):
+        gauges = self.gauges()
+
+        def readers(step, plan):
+            return self.value(gauges, metric="readers", step=step, plan=plan)
+
+        # Two Archive or Pro readers and one free reader started runs, each more than one.
+        self.assertEqual((readers("asked", "archive"), readers("asked", "other")), (2, 1))
+        # A proposal counts as got once it was made, whether it is still ready, replaced or applied.
+        # The Pro reader's only run today failed.
+        self.assertEqual((readers("got", "archive"), readers("got", "other")), (1, 1))
+        self.assertEqual((readers("applied", "archive"), readers("applied", "other")), (1, 0))
+        # The undo counts on the day it happened, though the proposal was made ten days before.
+        self.assertEqual((readers("undid", "archive"), readers("undid", "other")), (1, 0))
+
+    def test_runs_by_level_kind_and_outcome_with_their_time_and_tokens(self):
+        gauges = self.gauges()
+
+        def runs(level, kind):
+            return self.value(gauges, metric="runs", level=level, kind=kind)
+
+        self.assertEqual((runs("tidy", "proposal"), runs("tidy", "revision")), (2, 1))
+        self.assertEqual((runs("reorganize", "proposal"), runs("fresh", "proposal")), (1, 2))
+        outcomes = {
+            outcome: self.value(gauges, metric="runs_by_outcome", outcome=outcome)
+            for outcome in ("ready", "working", "stalled", "model_failed")
+        }
+        self.assertEqual(outcomes, {"ready": 3, "working": 1, "stalled": 1, "model_failed": 1})
+        self.assertEqual(self.value(gauges, metric="runs_with", option="find_dead"), 2)
+        self.assertEqual(self.value(gauges, metric="runs_with", option="instructions"), 1)
+        self.assertEqual(self.value(gauges, metric="skipped_batches"), 1)
+
+        # Run time ends when the run finished, not at the decision saved on the revision since. The
+        # stalled run has no finish, so it is left out rather than timed as nothing.
+        self.assertEqual(self.value(gauges, metric="run_seconds", outcome="ready", stat="median"), 40)
+        self.assertEqual(self.value(gauges, metric="run_seconds", outcome="ready", stat="max"), 120)
+        self.assertEqual(self.value(gauges, metric="run_seconds", outcome="failed", stat="median"), 600)
+
+        # Tokens and sites are averaged over the three runs that made a proposal.
+        self.assertEqual(self.value(gauges, metric="tokens", direction="input", stat="total"), 1600)
+        self.assertEqual(self.value(gauges, metric="tokens", direction="input", stat="per_run"), 533.33)
+        self.assertEqual(self.value(gauges, metric="sites_per_run", stat="average"), 20)
+
+    def test_acceptance_over_proposals_applied_in_30_days(self):
+        gauges = self.gauges()
+
+        def count(name, state, **labels):
+            return self.value(gauges, metric=name, state=state, **labels)
+
+        # The undone proposal counts, the unfinished apply and the one from 40 days ago do not.
+        self.assertEqual(self.value(gauges, metric="applied_proposals"), 2)
+        moves = {
+            state: count("moves", state) for state in ("proposed", "applied", "rejected", "skipped", "other")
+        }
+        # Only the move the reader turned down is rejected, not the copy they accepted or the one they
+        # left unaccepted.
+        self.assertEqual(moves, {"proposed": 7, "applied": 4, "rejected": 1, "skipped": 1, "other": 1})
+        folder_changes = {
+            state: count("folder_changes", state) for state in ("proposed", "applied", "rejected", "skipped")
+        }
+        self.assertEqual(folder_changes, {"proposed": 3, "applied": 1, "rejected": 1, "skipped": 1})
+        suggested = [count("dead_sites", "suggested", action=action) for action in ("mute", "unsubscribe")]
+        self.assertEqual(suggested, [1, 2])
+        # The reader kept one of the two sites the AI suggested unsubscribing from.
+        done = [count("dead_sites", "done", action=action) for action in ("keep", "mute", "unsubscribe")]
+        self.assertEqual(done, [1, 1, 1])
+
+    def test_a_day_without_runs_still_reports(self):
+        gauges = self.gauges(now=REORGANIZE_NOW + datetime.timedelta(days=60))
+
+        self.assertEqual(self.value(gauges, metric="readers", step="asked", plan="archive"), 0)
+        self.assertEqual(self.value(gauges, metric="runs_by_outcome", outcome="ready"), 0)
+        self.assertEqual(self.value(gauges, metric="applied_proposals"), 0)
+        self.assertIsNone(self.value(gauges, metric="tokens", direction="input", stat="per_run"))
