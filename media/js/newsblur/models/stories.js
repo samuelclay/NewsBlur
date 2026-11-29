@@ -510,17 +510,21 @@ NEWSBLUR.Collections.Stories = Backbone.Collection.extend({
     },
 
     mark_read_pubsub: function (story_hash) {
-        var story = this.get_by_story_hash(story_hash);
-        if (!story) return;
-        story.set('read_status', 1);
-        this.sync_briefing_read_status(story_hash, 1);
+        this.set_pubsub_read_status(story_hash, 1);
     },
 
     mark_unread_pubsub: function (story_hash) {
+        this.set_pubsub_read_status(story_hash, 0);
+    },
+
+    set_pubsub_read_status: function (story_hash, read_status) {
+        // reader.js dispatches to the main collection first, then to every dashboard river.
+        if (this === NEWSBLUR.assets.stories) {
+            delete NEWSBLUR.assets.pending_unread_requests[story_hash];
+            this.sync_briefing_read_status(story_hash, read_status);
+        }
         var story = this.get_by_story_hash(story_hash);
-        if (!story) return;
-        story.set('read_status', 0);
-        this.sync_briefing_read_status(story_hash, 0);
+        if (story) story.set('read_status', read_status);
     },
 
     // stories.js: Keep briefing_data in sync with read_status changes so

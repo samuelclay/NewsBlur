@@ -112,6 +112,9 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         }, options);
         var request_type = options.request_type || 'POST';
         var clear_queue = false;
+        function may_retry() {
+            return $.isFunction(options.retry) ? options.retry() : options.retry;
+        }
 
         if (options['ajax_group'] == 'feed') {
             clear_queue = true;
@@ -148,12 +151,13 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
 
                 var lost_authentication = self.check_authentication_lost(o);
                 if (lost_authentication) {
-                    if (options.retry) {
+                    if (may_retry()) {
                         console.log(['Retrying due to lost auth cookie', o]);
                         options.retry = false;
                         self.make_request(url, data, callback, error_callback, options);
                     } else {
                         console.log(['Woah! Lost auth cookie, letting user know...']);
+                        if (options.on_abandon) options.on_abandon();
                         // NEWSBLUR.reader.show_authentication_lost();
                     }
                     return;
@@ -168,12 +172,13 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             },
             error: function (e, textStatus, errorThrown) {
                 if (errorThrown == 'abort') {
+                    if (options.on_abandon) options.on_abandon();
                     return;
                 }
                 NEWSBLUR.log(['AJAX Error', e, e.status, textStatus, errorThrown,
                     !!error_callback, error_callback, $.isFunction(callback)]);
 
-                if (options.retry && !NEWSBLUR.Globals.debug) {
+                if (may_retry() && !NEWSBLUR.Globals.debug) {
                     NEWSBLUR.log(['Retrying...', url, data, !!callback, !!error_callback, options]);
                     options.retry = false;
                     self.make_request(url, data, callback, error_callback, options);
@@ -420,17 +425,21 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         if (NEWSBLUR.Globals.is_authenticated) {
             // assetmodel.js: A later read or unread action supersedes this request, even across a story list reset.
             var pending = this.pending_unread_requests;
+            var token = _.uniqueId();
+            pending[story_hash] = token;
+            function is_current() {
+                return pending[story_hash] === token;
+            }
             function finish(error) {
-                if (pending[story_hash] !== finish) return;
+                if (!is_current()) return;
                 delete pending[story_hash];
                 if (error && error_callback) error_callback.apply(null, arguments);
             }
-            pending[story_hash] = finish;
             this.make_request('/reader/mark_story_hash_as_unread', {
                 story_hash: story_hash,
                 story_id: story_id,
                 feed_id: feed_id
-            }, function () { finish(); }, finish, {});
+            }, function () { finish(); }, finish, { retry: is_current, on_abandon: finish });
         }
 
         $.isFunction(callback) && callback();
