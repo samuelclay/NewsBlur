@@ -107,7 +107,10 @@ LEVEL_GUIDANCE = {
         "40 sites, give a subject its own folder when several of its sites are scattered across other "
         "folders, merge folders that cover the same thing, nest a folder inside another when it is plainly "
         "a part of it, and rename a folder whose name is vague or isn't written the way the others are. "
-        "The sites with no folder keys are part of the picture: the folders should suit them too."
+        "The sites with no folder keys are part of the picture: the folders should suit them too. "
+        "A folder with more than about 80 sites is too big to read and must be split: give it subfolders by "
+        "subject, and keep in the folder itself only the sites that fit none of them. The Newsletters folder "
+        "stays where it is, and it gets subfolders like any other folder that size."
     ),
     "fresh": (
         "Start over. Work out the subjects from the sites themselves, as if the reader had no folders, "
@@ -161,6 +164,10 @@ File a site by what it is about over time, which its title, tagline and tags say
 show what it has covered lately, and that can be one subject for a while: a writer or publication with \
 a broad subject belongs with others like it, not in the folder for whatever it has written about \
 recently.
+
+When the list has a folder more specific to a site's subject than the folder the site is in now, such \
+as a subfolder of it, the site belongs in the more specific one. A site stays in a broad folder only \
+when no narrower folder fits it.
 
 {site_text}
 

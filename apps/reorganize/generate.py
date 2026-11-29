@@ -26,7 +26,8 @@ import json
 import math
 import threading
 import time
-from collections import deque
+import uuid
+from collections import Counter, deque
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 
 import anthropic
@@ -43,7 +44,7 @@ from apps.reorganize.plan import ROOT_KEY, clean_folder_name, is_feed_id
 from apps.reorganize.sites import dead_sites, folder_label, gather_sites
 from utils import log as logging
 from utils.llm_costs import LLMCostTracker
-from utils.llm_models import ANTHROPIC_CHAT_MODEL
+from utils.llm_models import ANTHROPIC_MODEL
 
 READY = "ready"
 NO_API_KEY = "no_api_key"  # no Anthropic key is configured, so the model was never called
@@ -57,8 +58,13 @@ ASSIGN_BATCH_SIZE = 80
 ASSIGN_WORKERS = 4
 DESIGN_SITE_LIMIT = 2000
 INSTRUCTIONS_LIMIT = 4000
-MAX_TOKENS = 16000
-DESIGN_EFFORT = "high"
+# The model thinks before it answers, and its thinking counts toward this, so it is a backstop that
+# leaves a design call at DESIGN_EFFORT room for its answer, not a budget any call is expected to use.
+MAX_TOKENS = 32000
+# Measured on a 644-site account: at "high" the design call thought for over 100 seconds with no
+# better folders, and at "low" it could ignore the split guidance in LEVEL_GUIDANCE
+# (apps/reorganize/prompts.py). Filing at "medium" was slower and no better than at "low".
+DESIGN_EFFORT = "medium"
 ASSIGN_EFFORT = "low"
 SUGGEST_EFFORT = "low"
 
@@ -90,13 +96,12 @@ ERROR_STOP_REASON = "error"
 # or it had not answered by the deadline. It is never a run's outcome: a run that skips too many
 # batches fails with MODEL_FAILED.
 OUT_OF_TIME = "out_of_time"
-# A declined request is retried on a fallback model the API picks for the kind of decline.
-FALLBACK_BETA = "server-side-fallback-2026-07-01"
 # The most a call waits for its answer and the most times it is retried, which it gets while the
 # run has time for them (call_limits). The SDK's own defaults, ten minutes a request and two
 # retries, let one request outlast the task's TIME_LIMIT in apps/reorganize/tasks.py. Five minutes
-# is about how long the model takes to write MAX_TOKENS, and an answer that reaches MAX_TOKENS is
-# declined anyway. One retry still covers a dropped connection or an overloaded server.
+# is more than the model takes to write MAX_TOKENS (a design call wrote 8,000 tokens in about 30
+# seconds), and an answer that reaches MAX_TOKENS is declined anyway. One retry still covers a
+# dropped connection or an overloaded server.
 REQUEST_TIMEOUT = 300
 REQUEST_RETRIES = 1
 # How long each attempt may spend connecting before its wait for the answer starts, the SDK's own
@@ -176,91 +181,88 @@ def generate_proposal(
         deadline=deadline,
         clock=clock,
     )
-    try:
-        run.report(SITES_STEP)
+    run.report(SITES_STEP)
 
-        targets = []
-        if tidy:
-            destinations = [
-                {"id": folder["key"], "path": folder_label(folder["path"])} for folder in view["folders"]
-            ]
-        else:
-            shown = _even_sample(sites, DESIGN_SITE_LIMIT)
-            earlier_targets = _earlier_targets(revision.get("answer"), view) if revision else None
-            # Made like an assign call, in a worker thread, so the wait for it ends at the deadline too.
-            [result] = run.call_all(
-                [
-                    (
-                        prompts.design_system(level, instructions, language, request),
-                        prompts.design_content(
-                            view["folders"], [site.line() for site in shown], len(sites), earlier_targets
-                        ),
-                        prompts.DESIGN_SCHEMA,
-                        DESIGN_EFFORT,
-                    )
-                ],
-                DESIGN_STEP,
-            )
-            if result is None:
-                # Not sent, or not back by the deadline: the run fails as when the design call fails.
-                return {"code": MODEL_FAILED}
-            failure, targets = _answer_entries(result, "targets")
-            if failure:
-                return {"code": failure}
-            targets = pin_newsletters(targets, view)
-            destinations = _target_destinations(targets, view)
-
-        assignments, failures = [], []
-        system = prompts.assign_system(tidy, destinations, instructions, language, request)
-        requests = [
-            (
-                system,
-                prompts.assign_content([site.digest() for site in batch]),
-                prompts.ASSIGN_SCHEMA,
-                ASSIGN_EFFORT,
-            )
-            for batch in batches
+    targets = []
+    if tidy:
+        destinations = [
+            {"id": folder["key"], "path": folder_label(folder["path"])} for folder in view["folders"]
         ]
-        for batch, result in zip(batches, run.call_all(requests, ASSIGN_STEP)):
-            failure, entries = _answer_entries(result, "assignments")
-            if failure:
-                failures.append(failure)
-            else:
-                batch_ids = {site.feed_id for site in batch}
-                assignments += [entry for entry in entries if _files_into_a_folder(entry, batch_ids)]
-        if len(failures) * 2 > len(batches):
-            return {"code": MODEL_DECLINED if set(failures) == {MODEL_DECLINED} else MODEL_FAILED}
+    else:
+        shown = _even_sample(sites, DESIGN_SITE_LIMIT)
+        earlier_targets = _earlier_targets(revision.get("answer"), view) if revision else None
+        # Made like an assign call, in a worker thread, so the wait for it ends at the deadline too.
+        [result] = run.call_all(
+            [
+                (
+                    prompts.design_system(level, instructions, language, request),
+                    prompts.design_content(
+                        view["folders"], [site.line() for site in shown], len(sites), earlier_targets
+                    ),
+                    prompts.DESIGN_SCHEMA,
+                    DESIGN_EFFORT,
+                )
+            ],
+            DESIGN_STEP,
+        )
+        if result is None:
+            # Not sent, or not back by the deadline: the run fails as when the design call fails.
+            return {"code": MODEL_FAILED}
+        failure, targets = _answer_entries(result, "targets")
+        if failure:
+            return {"code": failure}
+        targets = pin_newsletters(targets, view)
+        destinations = _target_destinations(targets, view)
 
-        dead = dead_sites(sites) if find_dead else []
-        proposal = build_proposal(folders, locks, targets, assignments, dead, allow_folder_changes=not tidy)
-        suggested = {}
-        if find_sites:
-            proposal, suggested = _suggest_sites(
-                run, user, folders, locks, proposal, site_amount, instructions, language, request
-            )
-        run.report(PROPOSAL_STEP)
-        return {
-            "code": READY,
-            "proposal": proposal,
-            "answer": {
-                "targets": targets,
-                "assignments": assignments,
-                "folders": {folder["key"]: folder["path"] for folder in view["folders"]},
-            },
-            "stats": {
-                "sites": len(sites),
-                "design_sites": None if tidy else min(len(sites), DESIGN_SITE_LIMIT),
-                "batches": len(batches),
-                "skipped_batches": len(failures),
-                **suggested,
-                "input_tokens": run.input_tokens,
-                "output_tokens": run.output_tokens,
-            },
-        }
-    finally:
-        # Every call costs, so a run that fails or is stopped at its time limit records what its
-        # calls spent too.
-        run.record_cost()
+    assignments, failures = [], []
+    folder_names = _folder_names([(destination["id"], destination["path"]) for destination in destinations])
+    system = prompts.assign_system(tidy, destinations, instructions, language, request)
+    requests = [
+        (
+            system,
+            prompts.assign_content([site.digest() for site in batch]),
+            prompts.ASSIGN_SCHEMA,
+            ASSIGN_EFFORT,
+        )
+        for batch in batches
+    ]
+    for batch, result in zip(batches, run.call_all(requests, ASSIGN_STEP)):
+        failure, entries = _answer_entries(result, "assignments")
+        if failure:
+            failures.append(failure)
+        else:
+            batch_ids = {site.feed_id for site in batch}
+            named = [_with_folder_id(entry, folder_names) for entry in entries]
+            assignments += [entry for entry in named if _files_into_a_folder(entry, batch_ids)]
+    if len(failures) * 2 > len(batches):
+        return {"code": MODEL_DECLINED if set(failures) == {MODEL_DECLINED} else MODEL_FAILED}
+
+    dead = dead_sites(sites) if find_dead else []
+    proposal = build_proposal(folders, locks, targets, assignments, dead, allow_folder_changes=not tidy)
+    suggested = {}
+    if find_sites:
+        proposal, suggested = _suggest_sites(
+            run, user, folders, locks, proposal, site_amount, instructions, language, request
+        )
+    run.report(PROPOSAL_STEP)
+    return {
+        "code": READY,
+        "proposal": proposal,
+        "answer": {
+            "targets": targets,
+            "assignments": assignments,
+            "folders": {folder["key"]: folder["path"] for folder in view["folders"]},
+        },
+        "stats": {
+            "sites": len(sites),
+            "design_sites": None if tidy else min(len(sites), DESIGN_SITE_LIMIT),
+            "batches": len(batches),
+            "skipped_batches": len(failures),
+            **suggested,
+            # The calls back when the run ends. One still out then records its usage when it returns.
+            **run.spent(),
+        },
+    }
 
 
 def pin_newsletters(targets, view):
@@ -269,7 +271,8 @@ def pin_newsletters(targets, view):
     The target that is that folder (one named Newsletters at the top level, or else the first whose
     first open continues key is the folder) keeps the folder under its own name at the top level,
     and every other target loses the folder's key. With no such target, one is added. Sites still
-    move in and out of the folder as the assignments say.
+    move in and out of the folder as the assignments say, and the targets inside that target stay
+    inside it, so a large Newsletters folder can be split into subfolders.
     """
     key = next((folder["key"] for folder in view["folders"] if folder["path"] == [NEWSLETTERS_FOLDER]), None)
     if key is None:
@@ -310,7 +313,8 @@ def _suggest_sites(run, user, folders, locks, proposal, amount, instructions, la
 
     The folders are the open ones the proposal leaves the reader with every item approved, so a
     folder it creates can get sites and one it removes or merges away gets none. The Newsletters
-    folder holds what arrives by email, so it gets none either. Reading the candidates or asking
+    folder and every folder inside it hold what arrives by email, so they get none either. Reading
+    the candidates or asking
     the model can only cost suggestions: a store that cannot be read, Postgres included, means none,
     and a suggest call that fails, is declined or runs out of time costs its folders theirs.
 
@@ -323,7 +327,7 @@ def _suggest_sites(run, user, folders, locks, proposal, amount, instructions, la
     found = {"folders": [], "queried": 0, "removed": {}}
     if not out_of_time:
         after = final_folders(folders, proposal, locks)
-        open_folders = [folder for folder in after["folders"] if folder["path"] != [NEWSLETTERS_FOLDER]]
+        open_folders = [folder for folder in after["folders"] if folder["path"][:1] != [NEWSLETTERS_FOLDER]]
         try:
             found = suggest.find_candidates(
                 user, open_folders, after["muted"], folder_limit=SUGGEST_CALLS * FOLDERS_PER_SUGGEST_CALL
@@ -376,10 +380,12 @@ def _picked_sites(entries, batch, count, picked_ids):
     in `picked_ids`, picked for a folder earlier in the run, stays there, and each pick taken here
     joins it."""
     by_key = {folder.key: folder for folder in batch}
+    folder_names = _folder_names([(folder.key, folder_label(folder.path)) for folder in batch])
     taken = {key: 0 for key in by_key}
     picks = []
     for entry in entries:
-        folder = by_key.get(entry.get("folder")) if isinstance(entry, dict) else None
+        folder_id = _with_folder_id(entry, folder_names).get("folder") if isinstance(entry, dict) else None
+        folder = by_key.get(folder_id) if isinstance(folder_id, str) else None
         if folder is None:
             continue
         shown = {candidate["id"] for candidate in folder.candidates}
@@ -445,7 +451,7 @@ def call_limits(time_left):
 
 
 def call_model(system, content, schema, effort, timeout=REQUEST_TIMEOUT, retries=REQUEST_RETRIES):
-    """One request to ANTHROPIC_CHAT_MODEL whose answer is JSON matching `schema`.
+    """One request to ANTHROPIC_MODEL whose answer is JSON matching `schema`.
 
     Returns {"data": the answer as a dict, or None, "stop_reason", "input_tokens", "output_tokens"}.
     A failed request has stop_reason ERROR_STOP_REASON. A declined or cut off one has no data; a
@@ -462,15 +468,14 @@ def call_model(system, content, schema, effort, timeout=REQUEST_TIMEOUT, retries
     )
     try:
         response = client.messages.create(
-            model=ANTHROPIC_CHAT_MODEL,
+            model=ANTHROPIC_MODEL,
             max_tokens=MAX_TOKENS,
             system=system,
             messages=[{"role": "user", "content": content}],
-            # anthropic 0.75 has no output_config or fallbacks parameters, so they go in the body.
-            extra_headers={"anthropic-beta": FALLBACK_BETA},
+            # anthropic 0.75 has no output_config parameter, so it goes in the body. ANTHROPIC_MODEL
+            # has no server-side fallback, so a declined request stays declined.
             extra_body={
                 "output_config": {"effort": effort, "format": {"type": "json_schema", "schema": schema}},
-                "fallbacks": "default",
             },
         )
     except anthropic.APIStatusError as error:
@@ -512,14 +517,16 @@ def call_model(system, content, schema, effort, timeout=REQUEST_TIMEOUT, retries
 
 
 class _Run:
-    """The model calls of one generate_proposal() run: their summed tokens and the progress reports.
+    """The model calls of one generate_proposal() run: their tokens and cost, and the progress reports.
 
-    call_all() makes calls from worker threads, so the counts are summed under a lock as each call
-    returns, whatever order they return in. record_cost() records them once the run ends. A run
-    that fails, or whose deadline comes first, can leave calls out, and each of those records its
-    own usage when it returns, so every answered call is recorded exactly once. Progress is only
-    ever reported from the thread that runs generate_proposal(), so `progress` is never called from
-    two threads at once, and the clock is only read there too.
+    Each call records its own usage as it returns, priced on its own prompt, since the price per
+    token of ANTHROPIC_MODEL rises for a long prompt (MODEL_PRICING in utils/llm_costs.py) and the
+    calls of a run are each short of that while their sum is not. So every answered call is recorded
+    exactly once, whether the run finishes, fails, or stops waiting for it at its deadline. call_all()
+    makes calls from worker threads, so the run's sums are kept under a lock; they count the calls
+    back by the time a caller reads them. Progress is only ever reported from the thread that runs
+    generate_proposal(), so `progress` is never called from two threads at once, and the clock is
+    only read there too.
     """
 
     def __init__(self, user, model_call, progress, total, deadline=None, clock=time.monotonic):
@@ -531,25 +538,36 @@ class _Run:
         self.clock = clock
         self.done = 0
         self.lock = threading.Lock()
-        self.recorded = False
-        self.calls = 0
+        # Every usage record of the run carries it, so a run's records can be found together.
+        self.run_id = uuid.uuid4().hex
         self.input_tokens = 0
         self.output_tokens = 0
+        self.cost = 0.0
 
-    def call(self, system, content, schema, effort, timeout=REQUEST_TIMEOUT, retries=REQUEST_RETRIES):
+    def call(
+        self, system, content, schema, effort, timeout=REQUEST_TIMEOUT, retries=REQUEST_RETRIES, step=None
+    ):
         result = self.model_call(system, content, schema, effort, timeout=timeout, retries=retries)
         input_tokens = _token_count(result.get("input_tokens"))
         output_tokens = _token_count(result.get("output_tokens"))
+        cost = LLMCostTracker.calculate_cost(ANTHROPIC_MODEL, input_tokens, output_tokens)
         with self.lock:
-            late = self.recorded
-            if not late:
-                self.calls += 1
-                self.input_tokens += input_tokens
-                self.output_tokens += output_tokens
-        if late:
+            self.input_tokens += input_tokens
+            self.output_tokens += output_tokens
+            self.cost += cost
+        if input_tokens or output_tokens:
             # utils/llm_costs.py writes this feature's usage to Redis and MongoDB only, with no
             # Django ORM query, so a worker thread can record it.
-            self._record_usage(1, input_tokens, output_tokens)
+            LLMCostTracker.record_usage(
+                provider="anthropic",
+                model=ANTHROPIC_MODEL,
+                feature=COST_FEATURE,
+                input_tokens=input_tokens,
+                output_tokens=output_tokens,
+                user_id=self.user.pk,
+                request_id=self.run_id,
+                metadata={"step": step, "effort": effort, "stop_reason": result.get("stop_reason")},
+            )
         return result
 
     def call_all(self, requests, step):
@@ -584,7 +602,7 @@ class _Run:
                         sending = False
                         break
                     index, request = unsent.popleft()
-                    out[executor.submit(self.call, *request, **limits)] = index
+                    out[executor.submit(self.call, *request, step=step, **limits)] = index
                 if not out:
                     break
                 # The wait lasts as long as the run's clock says is left, and the clock is read
@@ -626,25 +644,14 @@ class _Run:
         if self.progress:
             self.progress(step, self.done, self.total)
 
-    def record_cost(self):
-        """Record the usage of the calls answered so far, once. A call answered after this records
-        its own."""
+    def spent(self):
+        """{"input_tokens", "output_tokens", "cost"} of the calls back so far, cost in dollars."""
         with self.lock:
-            self.recorded = True
-            calls, input_tokens, output_tokens = self.calls, self.input_tokens, self.output_tokens
-        if calls:
-            self._record_usage(calls, input_tokens, output_tokens)
-
-    def _record_usage(self, calls, input_tokens, output_tokens):
-        LLMCostTracker.record_usage(
-            provider="anthropic",
-            model=ANTHROPIC_CHAT_MODEL,
-            feature=COST_FEATURE,
-            input_tokens=input_tokens,
-            output_tokens=output_tokens,
-            user_id=self.user.pk,
-            metadata={"calls": calls},
-        )
+            return {
+                "input_tokens": self.input_tokens,
+                "output_tokens": self.output_tokens,
+                "cost": round(self.cost, 6),
+            }
 
 
 def _answer_entries(result, key):
@@ -659,6 +666,30 @@ def _answer_entries(result, key):
     if not isinstance(entries, list):
         return MODEL_FAILED, None
     return None, entries
+
+
+def _folder_names(folders):
+    """{a value an answer may name a folder by: that folder's id}, for `folders` as (id, path label).
+
+    The model is shown each folder's id beside its path and sometimes answers with the path. So a
+    folder is named by its id, and also by its exact path label when no other folder has that label
+    and it is not some folder's id. A value that is neither names no folder.
+    """
+    ids = {folder_id for folder_id, _ in folders}
+    label_counts = Counter(label for _, label in folders)
+    names = {
+        label: folder_id for folder_id, label in folders if label_counts[label] == 1 and label not in ids
+    }
+    names.update((folder_id, folder_id) for folder_id in ids)
+    return names
+
+
+def _with_folder_id(entry, folder_names):
+    """`entry` with its "folder" turned into the id it names in `folder_names`, or as it was."""
+    folder = entry.get("folder") if isinstance(entry, dict) else None
+    if isinstance(folder, str) and folder in folder_names:
+        return dict(entry, folder=folder_names[folder])
+    return entry
 
 
 def _files_into_a_folder(entry, batch_ids):
@@ -728,20 +759,13 @@ def _stored_folders(user):
 
 
 def _usage_tokens(usage):
-    """(input tokens, output tokens) of a response. With a fallback, `iterations` lists every attempt,
-    and the top-level counts cover only the last. Cached input tokens count as input."""
-    attempts = getattr(usage, "iterations", None)
-    entries = attempts if isinstance(attempts, list) and attempts else [usage]
-    input_tokens = output_tokens = 0
-    for entry in entries:
-        for field in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"):
-            input_tokens += _token_count(_field(entry, field))
-        output_tokens += _token_count(_field(entry, "output_tokens"))
-    return input_tokens, output_tokens
-
-
-def _field(entry, name):
-    return entry.get(name) if isinstance(entry, dict) else getattr(entry, name, None)
+    """(input tokens, output tokens) of a response. Cached input tokens count as input, so the input
+    count is the whole prompt, the length that picks a price in LLMCostTracker.calculate_cost()."""
+    input_tokens = sum(
+        _token_count(getattr(usage, field, None))
+        for field in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
+    )
+    return input_tokens, _token_count(getattr(usage, "output_tokens", None))
 
 
 def _token_count(value):

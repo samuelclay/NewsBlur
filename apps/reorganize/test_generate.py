@@ -8,6 +8,7 @@ import itertools
 import json
 import threading
 import time
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import elasticsearch
@@ -26,6 +27,8 @@ from apps.reorganize.plan import FolderTree, apply_plan
 from apps.reorganize.test_derive import assign, moves_of, target
 from apps.rss_feeds.models import Feed, MStory
 from apps.search.models import SearchFeed
+from utils.llm_costs import LLMCostTracker
+from utils.llm_models import ANTHROPIC_MODEL
 
 NO_LOCKS = {"keep": [], "skip": []}
 
@@ -503,6 +506,125 @@ class Test_Levels(GenerateTestCase):
             [{"Newsletters": [other_letter]}, {"Tech": [gadgets, letter]}],
         )
 
+    def test_an_answer_naming_a_folder_by_its_exact_path_files_the_site_there(self):
+        by_path = self.add_site("Coding Horror")
+        by_id = self.add_site("Joel on Software")
+        by_nested_path = self.add_site("Rands in Repose")
+        by_bare_name = self.add_site("Daring Fireball")
+        by_unknown = self.add_site("Ars Technica")
+        self.set_tree([{"Inbox": [by_path, by_id, by_nested_path, by_bare_name, by_unknown]}])
+        model = FakeModel(
+            design=lambda: answer(
+                {
+                    "targets": [
+                        target("t1", "Inbox", continues=["e0"]),
+                        target("t2", "Code"),
+                        target("t3", "Blogs"),
+                        target("t4", "People", parent="t3"),
+                        # Named like another target's id, which the id wins.
+                        target("t5", "t2"),
+                    ]
+                }
+            ),
+            assign=lambda feed_ids: answer(
+                {
+                    "assignments": [
+                        assign(by_path, "Code"),
+                        assign(by_id, "t2"),
+                        assign(by_nested_path, "Blogs / People"),
+                        assign(by_bare_name, "People"),
+                        assign(by_unknown, "Technology"),
+                    ]
+                }
+            ),
+        )
+
+        result = self.generate("reorganize", model)
+
+        self.assertEqual(result["code"], generate.READY)
+        self.assertEqual(
+            self.apply_cleanly(result["proposal"]).folders,
+            [
+                {"Inbox": [by_bare_name, by_unknown]},
+                {"Code": [by_path, by_id]},
+                {"Blogs": [{"People": [by_nested_path]}]},
+            ],
+        )
+
+    def test_newsletters_folder_can_be_split_into_subfolders(self):
+        tech_letter = self.add_site("A Tech Newsletter")
+        food_letter = self.add_site("A Food Newsletter")
+        other_letter = self.add_site("Another Newsletter")
+        self.set_tree([{"Newsletters": [tech_letter, food_letter, other_letter]}])
+        # The answer also renames Newsletters and nests it, which the folder never allows, so its
+        # subfolders have to follow it back to where it is.
+        model = FakeModel(
+            design=lambda: answer(
+                {
+                    "targets": [
+                        target("t1", "Reading"),
+                        target("t2", "Email", parent="t1", continues=["e0"]),
+                        target("t3", "Tech", parent="t2"),
+                        target("t4", "Food", parent="t2"),
+                    ]
+                }
+            ),
+            assign=lambda feed_ids: answer(
+                {"assignments": [assign(tech_letter, "t3"), assign(food_letter, "t4")]}
+            ),
+        )
+
+        result = self.generate("reorganize", model)
+
+        self.assertEqual(result["code"], generate.READY)
+        self.assertEqual(
+            self.apply_cleanly(result["proposal"]).folders,
+            [{"Newsletters": [other_letter, {"Tech": [tech_letter]}, {"Food": [food_letter]}]}],
+        )
+
+
+class Test_Requests(GenerateTestCase):
+    def test_every_request_goes_to_the_cheap_model_without_a_fallback(self):
+        gadgets = self.add_site("Gadget Blog")
+        self.set_tree([{"Inbox": [gadgets]}, {"Tech": []}])
+        requests = []
+
+        class Client:
+            """Stands in for anthropic.Anthropic, so the test sees the request call_model() builds."""
+
+            def __init__(self, **options):
+                self.messages = self
+
+            def create(self, **request):
+                requests.append(request)
+                reply = json.dumps({"assignments": [assign(gadgets, "e1")]})
+                return SimpleNamespace(
+                    stop_reason="end_turn",
+                    content=[
+                        SimpleNamespace(type="thinking", thinking=""),
+                        SimpleNamespace(type="text", text=reply),
+                    ],
+                    usage=SimpleNamespace(
+                        input_tokens=1_200,
+                        output_tokens=300,
+                        cache_creation_input_tokens=0,
+                        cache_read_input_tokens=0,
+                    ),
+                )
+
+        with patch("anthropic.Anthropic", Client):
+            result = generate_proposal(self.user, "tidy", False, "", NO_LOCKS)
+
+        self.assertEqual(moves_of(result["proposal"]), [(gadgets, "e0", "e1")])
+        self.assertEqual(len(requests), 1)
+        self.assertEqual(requests[0]["model"], ANTHROPIC_MODEL)
+        self.assertNotIn("fallbacks", requests[0].get("extra_body") or {})
+        self.assertNotIn("anthropic-beta", requests[0].get("extra_headers") or {})
+        self.assertEqual(
+            [(record.model, record.input_tokens, record.output_tokens) for record in self.new_cost_records()],
+            [(ANTHROPIC_MODEL, 1_200, 300)],
+        )
+
 
 class Test_Batches(GenerateTestCase):
     def setUp(self):
@@ -742,12 +864,13 @@ class Test_Batches(GenerateTestCase):
         dones = [done for _, done, _ in reports]
         self.assertEqual(dones, sorted(dones))
         self.assertEqual(dones[-1], reports[-1][2])
-        self.assertEqual(self.recorded_costs(), [(400, 40)])
+        self.assertEqual(self.recorded_costs(), [(100, 10)] * 4)
+        self.assertEqual(result["stats"]["input_tokens"], 400)
 
         release.set()
         late_worker[0].join(timeout=10)
 
-        self.assertEqual(self.recorded_costs(), [(400, 40), (7000, 700)])
+        self.assertEqual(self.recorded_costs(), [(100, 10)] * 4 + [(7000, 700)])
 
     def test_a_design_call_still_out_at_the_deadline_fails_the_run(self):
         design_out = threading.Event()
@@ -841,15 +964,27 @@ class Test_Batches(GenerateTestCase):
 
         self.assertEqual(result, {"code": generate.MODEL_DECLINED})
 
-    def test_one_cost_record_holds_the_tokens_of_every_call(self):
-        model = FakeModel(assign=self.answer_batches(["refusal"]))
+    def test_each_call_is_recorded_and_priced_on_its_own_prompt(self):
+        def handler(feed_ids):
+            return dict(answer({"assignments": []}), input_tokens=60_000, output_tokens=1_000)
 
-        self.generate("reorganize", model)
+        result = self.generate("tidy", FakeModel(assign=handler))
 
+        # Each call's prompt is short of the model's long-prompt price, while the five together are
+        # well past it.
+        per_call = LLMCostTracker.calculate_cost(ANTHROPIC_MODEL, 60_000, 1_000)
+        priced_together = LLMCostTracker.calculate_cost(ANTHROPIC_MODEL, 300_000, 5_000)
+        self.assertLess(5 * per_call, priced_together, "the model no longer charges more for a long prompt")
         records = self.new_cost_records()
-        self.assertEqual(len(records), 1)
-        self.assertEqual((records[0].input_tokens, records[0].output_tokens), (600, 60))
-        self.assertEqual(records[0].provider, "anthropic")
+        self.assertEqual(
+            [(record.input_tokens, record.output_tokens) for record in records], [(60_000, 1_000)] * 5
+        )
+        self.assertAlmostEqual(sum(record.cost_usd for record in records), 5 * per_call)
+        self.assertEqual(len({record.request_id for record in records} - {None}), 1)
+        self.assertAlmostEqual(result["stats"]["cost"], 5 * per_call)
+        self.assertEqual(
+            (result["stats"]["input_tokens"], result["stats"]["output_tokens"]), (300_000, 5_000)
+        )
 
     def test_progress_never_goes_backwards_and_ends_at_its_total(self):
         reports = []
@@ -963,7 +1098,7 @@ class Test_NothingToAsk(GenerateTestCase):
 # server, as apps/search/tests.py swaps the story index.
 TEST_DISCOVER_INDEX = "test-reorganize-discover-feeds-index"
 VECTOR_DIMENSIONS = 1536
-COOKING, BAKING, TECH, GARDEN, NEWS = 0, 1, 2, 3, 4
+COOKING, BAKING, TECH, GARDEN, NEWS, LETTERS = 0, 1, 2, 3, 4, 5
 
 
 def vector(weights):
@@ -1121,12 +1256,14 @@ class Test_SuggestedSites(SuggestTestCase):
         herbs = self.add_indexed_site("Herb Patch", GARDEN)
         beans = self.add_indexed_site("Bean Rows", GARDEN)
         wires = [self.add_indexed_site("Wire %s" % index, NEWS) for index in range(3)]
+        letters = [self.add_indexed_site("Letter %s" % index, LETTERS) for index in range(4)]
         self.set_tree(
             [
                 {"Cooking": [self.pasta, self.soups, self.stews, bread, cake, pie]},
                 {"Tech": [self.phones, self.laptops, self.chips]},
                 {"Old": [roses, herbs, beans]},
                 {"News": wires},
+                {"Newsletters": [letters[0], {"Weekly": letters[1:]}]},
             ]
         )
         locks = {"keep": [["News"]], "skip": []}
@@ -1134,6 +1271,7 @@ class Test_SuggestedSites(SuggestTestCase):
         cooking = self.add_candidate("Serious Eats", self.topic(COOKING))
         garden = self.add_candidate("Garden Rant", self.topic(GARDEN))
         self.add_candidate("Wire Service", self.topic(NEWS))
+        self.add_candidate("Morning Digest", self.topic(LETTERS))
         self.refresh()
         # Baking sites leave Cooking for a new Baking folder, and Old merges into Tech.
         model = FakeModel(
@@ -1157,9 +1295,10 @@ class Test_SuggestedSites(SuggestTestCase):
         adds = dict(self.adds_of(proposal))
         new_folder = next(entry["folder"] for entry in proposal["ops"] if entry["type"] == "create")
         # The new folder gets the baking site. The gardening site is for Tech, where the merge puts
-        # the gardening sites, and neither the merged folder nor the locked one gets any.
+        # the gardening sites, and neither the merged folder nor the locked one gets any. Nothing
+        # under Newsletters gets any either, its subfolder included, since email fills them.
         self.assertEqual((adds[baking], adds[cooking], adds[garden]), (new_folder, "e0", "e1"))
-        self.assertTrue(set(adds.values()).isdisjoint({"e2", "e3"}))
+        self.assertTrue(set(adds.values()).isdisjoint({"e2", "e3", "e4", "e5"}))
         applied = apply_plan(self.tree(), proposal, {}, locks)
         self.assertEqual(applied.skipped, [])
         self.assertIn(baking, FolderTree.from_list(applied.folders).feeds_in(["Baking"]))
@@ -1205,6 +1344,39 @@ class Test_SuggestedSites(SuggestTestCase):
         result = self.generate("tidy", FakeModel(suggest=overeager), find_sites=True, site_amount="few")
 
         self.assertEqual(self.adds_of(result["proposal"]), [(second_cook, "e0"), (first_tech, "e1")])
+
+    def test_a_folder_named_by_its_exact_path_keeps_its_picks(self):
+        self.set_tree(
+            [
+                {"Cooking": [self.pasta, self.soups, self.stews]},
+                {"Tech": [self.phones, self.laptops, self.chips]},
+            ]
+        )
+        cook = self.add_candidate("Serious Eats", self.topic(COOKING))
+        tech = self.add_candidate("Ars Technica", self.topic(TECH))
+        self.refresh()
+
+        def cooking_by_path(folders):
+            return answer(
+                {
+                    "folders": [
+                        {
+                            "folder": "Cooking"
+                            if folder["header"]["name"] == "Cooking"
+                            else folder["header"]["id"],
+                            "picks": [
+                                {"feed_id": candidate["id"], "reason": "Fits"}
+                                for candidate in folder["candidates"]
+                            ],
+                        }
+                        for folder in folders
+                    ]
+                }
+            )
+
+        result = self.generate("tidy", FakeModel(suggest=cooking_by_path), find_sites=True)
+
+        self.assertEqual(sorted(self.adds_of(result["proposal"])), sorted([(cook, "e0"), (tech, "e1")]))
 
     def test_a_suggest_call_that_fails_costs_only_its_folders_suggestions(self):
         self.set_tree(
