@@ -107,7 +107,7 @@ class IntelTrainerSections(
                 colors,
                 scopePicker,
                 canHideText = prefsRepo.getIsArchive() || prefsRepo.getIsPro(),
-                canUseRegex = prefsRepo.getIsPro(),
+                regexApplies = prefsRepo.getIsPro(),
                 storyApi = storyApi,
                 dbHelper = dbHelper,
             )

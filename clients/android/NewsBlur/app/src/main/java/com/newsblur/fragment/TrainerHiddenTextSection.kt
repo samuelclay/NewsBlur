@@ -60,9 +60,10 @@ class TrainerHiddenTextSection(
     private val story: Story?,
     private val colors: TrainerPalette.Colors,
     private val scopePicker: TrainerScopePicker,
-    // reader_classifier.js: Hide Text needs Premium Archive, and its regexes Premium Pro.
+    // reader_classifier.js: Hide Text needs Premium Archive. Anyone with it can save a regex, but
+    // apps/analyzer/hidden_text.py only applies regexes for Premium Pro.
     private val canHideText: Boolean,
-    private val canUseRegex: Boolean,
+    private val regexApplies: Boolean,
     private val storyApi: StoryApi,
     private val dbHelper: BlurDatabaseHelper,
 ) {
@@ -84,6 +85,7 @@ class TrainerHiddenTextSection(
     private val textField = EditText(context)
     private val clearButton = ImageView(context)
     private val badges = TrainerFlowLayout(context)
+    private val proNote = TextView(context)
     private val passages = LinearLayout(context)
     private val draft = TrainerCapsuleView(context)
     private var isRegex = false
@@ -254,11 +256,9 @@ class TrainerHiddenTextSection(
         }
         textSegment.setOnClickListener { setRegex(false) }
         regexSegment.setOnClickListener {
-            if (!canUseRegex) {
-                Toast.makeText(context, R.string.trainer_regex_requires_pro, Toast.LENGTH_SHORT).show()
-            } else {
-                setRegex(true)
-            }
+            // Like the web, the toggle still switches: the regex saves, and proNote says it won't apply.
+            if (!regexApplies) Toast.makeText(context, R.string.trainer_regex_requires_pro, Toast.LENGTH_SHORT).show()
+            setRegex(true)
         }
         toggleRow.addView(track)
         helpButton.setImageResource(R.drawable.ic_trainer_info)
@@ -321,6 +321,11 @@ class TrainerHiddenTextSection(
         badges.horizontalSpacing = dp(6)
         badges.verticalSpacing = dp(6)
         card.addView(badges, matchWidth(topMargin = dp(8)))
+        proNote.setText(R.string.trainer_hide_text_regex_pro_note)
+        proNote.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+        proNote.setTextColor(colors.hiddenTextProNote)
+        proNote.typeface = medium
+        card.addView(proNote, matchWidth(topMargin = dp(4)))
         passages.orientation = LinearLayout.VERTICAL
         card.addView(passages, matchWidth(topMargin = dp(6)))
 
@@ -395,11 +400,14 @@ class TrainerHiddenTextSection(
         val pattern = pattern
         badges.isVisible = pattern.isNotEmpty()
         passages.isVisible = false
+        proNote.isVisible = false
         if (pattern.isEmpty()) return
         if (TrainerHiddenText.compile(pattern, isRegex) == null) {
             badges.addView(badge(invalidMessage(pattern), Badge.ERROR))
             return
         }
+        // reader_classifier.js: the server saves this regex but only applies it for Premium Pro.
+        proNote.isVisible = isRegex && !regexApplies
         // The site trainer has no story to preview against.
         if (story == null) return
         val isRegex = isRegex

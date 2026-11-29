@@ -903,6 +903,8 @@ people together to talk about the world.</string>
     <string name="trainer_hide_text_hint">e.g., The post * appeared first on *</string>
     <string name="trainer_hide_text_wildcard_only">Add some text besides *</string>
     <string name="trainer_hide_text_no_match">Not found in story</string>
+    <!-- TrainerHiddenTextSection.kt: under the preview when an account without Premium Pro types a regex, which saves but the server doesn't apply. -->
+    <string name="trainer_hide_text_regex_pro_note">Regex patterns only apply with Premium Pro</string>
     <plurals name="trainer_hide_text_matches">
         <item quantity="one">✓ Hides %d passage in this story</item>
         <item quantity="other">✓ Hides %d passages in this story</item>
