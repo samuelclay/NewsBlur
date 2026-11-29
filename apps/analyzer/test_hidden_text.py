@@ -5,7 +5,7 @@ story endpoints that apply them for Premium Archive users.
 """
 
 import time
-from unittest.mock import patch
+import zlib
 
 from django.contrib.auth.models import User
 from django.test import SimpleTestCase, TransactionTestCase
@@ -279,17 +279,21 @@ class Test_HiddenTextStories(TransactionTestCase):
 
     def test_text_view_hides_text_unless_asked_to_show_it(self):
         self.train("Sponsored by *")
-        original_text = "<div><p>%s</p><p>Sponsored by Acme.</p></div>" % ("Full article text. " * 10)
+        # The article text as MStory caches it: zlib bytes, read back as bytes.
+        story = MStory.objects.get(story_hash=self.story_hashes[1])
+        story.original_text_z = zlib.compress(
+            ("<div><p>%s</p><p>Sponsored by Acme.</p></div>" % ("Full article text. " * 10)).encode("utf-8")
+        )
+        story.save()
 
-        with patch.object(MStory, "fetch_original_text", return_value=original_text):
-            hidden = json.decode(
-                self.client.get(reverse("original-text"), {"story_hash": self.story_hashes[1]}).content
-            )
-            shown = json.decode(
-                self.client.get(
-                    reverse("original-text"), {"story_hash": self.story_hashes[1], "show_hidden_text": "true"}
-                ).content
-            )
+        hidden = json.decode(
+            self.client.get(reverse("original-text"), {"story_hash": self.story_hashes[1]}).content
+        )
+        shown = json.decode(
+            self.client.get(
+                reverse("original-text"), {"story_hash": self.story_hashes[1], "show_hidden_text": "true"}
+            ).content
+        )
 
         self.assertNotIn("Sponsored", hidden["original_text"])
         self.assertTrue(hidden["has_hidden_text"])
