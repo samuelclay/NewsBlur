@@ -223,9 +223,12 @@ class Test_ReadingCostOnNoTeam(ReadingMixin, TestCase):
             self.save(user, stories[0])
             self.accounts[plan] = (user, near, far)
 
-    def requests(self, near, far):
+    def requests(self, user, near, far):
         sites = [near.pk, far.pk]
-        three_days_ago = (datetime.datetime.now() - datetime.timedelta(days=3)).strftime("%Y-%m-%d")
+        # apps/team/test_reading.py: a filter from the start of the day two days back where the account is, so at any
+        # time of day it starts between its stories of two days ago and of three and a half.
+        account_now = datetime.datetime.now(Profile.objects.get(user=user).timezone)
+        two_days_ago = (account_now - datetime.timedelta(days=2)).strftime("%Y-%m-%d")
         return (
             ("river unread", "/reader/river_stories", {"feeds": sites, "limit": 2}),
             ("river unread page 2", "/reader/river_stories", {"feeds": sites, "limit": 2, "page": 2}),
@@ -233,7 +236,7 @@ class Test_ReadingCostOnNoTeam(ReadingMixin, TestCase):
             (
                 "river unread since",
                 "/reader/river_stories",
-                {"feeds": sites, "date_filter_start": three_days_ago},
+                {"feeds": sites, "date_filter_start": two_days_ago},
             ),
             ("river saved", "/reader/river_stories", {"feeds": sites, "read_filter": "starred"}),
             ("site unread", "/reader/feed/%s" % near.pk, {"read_filter": "unread", "limit": 1}),
@@ -248,7 +251,7 @@ class Test_ReadingCostOnNoTeam(ReadingMixin, TestCase):
 
     def recordings(self, plan):
         user, near, far = self.accounts[plan]
-        return {name: self.record(user, path, data) for name, path, data in self.requests(near, far)}
+        return {name: self.record(user, path, data) for name, path, data in self.requests(user, near, far)}
 
     def test_an_account_on_no_team_reads_with_the_commands_it_ran_before_team_sites(self):
         recorded = {plan: self.recordings(plan) for plan in self.accounts}
