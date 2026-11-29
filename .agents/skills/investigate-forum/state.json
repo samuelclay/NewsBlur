@@ -3,16 +3,16 @@
     "13991": {
       "title": "Android App. Marking read manually stopped working several updates ago",
       "url": "https://forum.newsblur.com/t/android-app-marking-read-manually-stopped-working-several-updates-ago/13991",
-      "status": "tier2-pending",
+      "status": "pr-open",
       "tier": 2,
-      "handled_at": "2026-11-29T18:30:18Z",
+      "handled_at": "2026-11-29T19:10:07Z",
       "last_posted_at": "2026-11-29T14:21:35.188Z",
-      "pr": null,
-      "branch": null,
+      "pr": "https://github.com/samuelclay/NewsBlur/pull/2245",
+      "branch": "forum-13991-manual-read",
       "worktree": ".worktree/forum-13991-manual-read",
-      "note": "Reproduced on emulator-5554 using the Android_17.2 tag (c8fca89bc9, build 305) and its isolated storecapture fixture. The Android 15.0 redesign deliberately removed the manual-only footer control in f81ebc79a7. In manual mode the sample article remained unread after opening and scrolling to the footer. Its article menu offered Mark as unread. From the story list, long-pressing the same title and selecting Mark as read changed the local stories.read value from 0 to 1 and the list menu then offered Mark as unread. Pending product decision about reversing the deliberate removal. No application changes, PR, release or forum post.",
-      "reply": "You’re right, the Mark story read button disappeared from the bottom of articles in Android 15.0. I reproduced it in 17.2. For now, go back to the story list, press and hold the article title, then tap Mark as read.",
-      "question": "Restore the footer button in manual mode, make the article menu toggle read and unread, or reply with the story-list workaround only?"
+      "note": "Sam chose the existing article menu to toggle read status. The removed footer control used to say Mark story read, then Read. PR #2245 uses separate read and unread commands so a dwell timer firing while the popup is open cannot reverse the user's action. Removal commit f81ebc79a7 first shipped in Android 15.0. Reproduced in the Android_17.2 (build 305) offline storecapture app and verified the fix by tapping both directions on the emulator in Light, Gray, Black, and Warm. SQLite and the reopened menu confirmed both changes. A separate 30-second on-device dwell test confirmed that tapping the stale read command left the article read. All 1,387 local Android unit tests passed. Removing the stale-action guard failed the regression test, and restoring the guard passed it. Test_ReaderStoryMenuRows passed on a disposable Android 36 emulator. Removing the read row failed that test, and restoring the row passed. Both automated reviews passed on d5f96bece8 and the single review thread was resolved. PR is ready and current-head checks passed. Needs merge and an Android app release. Forum reply is a draft.",
+      "reply": "That button used to sit below the article, above Train, Save and Share. It disappeared in Android 15.0. I’ve fixed the story menu so the gear at the top right offers Mark as read on an unread article and Mark as unread on a read one. That’ll be in the next Android update. In 17.2, you can press and hold the title in the story list and tap Mark as read.",
+      "question": null
     },
     "13990": {
       "title": "New YouTube video didn't appear in feed",
