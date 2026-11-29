@@ -21,13 +21,20 @@ from apps.analyzer.models import (
     MClassifierUrl,
 )
 from apps.profile.models import Profile
-from apps.reader.models import MCustomFeedIcon, MFolderAutoMarkRead, UserSubscription
+from apps.reader.models import (
+    MCustomFeedIcon,
+    MFolderAutoMarkRead,
+    UserSubscription,
+    UserSubscriptionFolders,
+)
 from apps.rss_feeds import models as rss_feed_models
 from apps.rss_feeds import views as rss_feed_views
-from apps.rss_feeds.models import Feed
+from apps.rss_feeds.models import Feed, MFetchHistory, merge_feeds
 from apps.team.accounts import TeamAccounts
+from apps.team.folder_edits import FAILURE_MESSAGES
 from apps.team.folder_requests import MANAGED_BY_TEAM
-from apps.team.models import TeamActivity, TeamFeed, TeamSiteMute
+from apps.team.models import TeamActivity, TeamFeed, TeamMember, TeamSiteMute
+from apps.team.sites import remove_team_site
 from apps.team.test_accounts import SEAT_QUERY
 from apps.team.test_folder_callers import CITY_HALL, FIRST_USER_ID
 from apps.team.test_marking import MarkingMixin
@@ -83,11 +90,37 @@ class TeamSettingsMixin(WrittenDocumentsMixin, MarkingMixin):
         self.assertEqual(trained["code"], 0)
         return trained
 
+    def save_all(self, user, classifiers):
+        response = self.client_for(user).post(
+            "/classifier/save_all",
+            stdlib_json.dumps({"classifiers": classifiers}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        saved = json.decode(response.content)
+        self.assertEqual(saved["code"], 0)
+        return saved
+
     def titles_of(self, user_id):
         return sorted(
             (rule.feed_id, rule.title, rule.score, rule.scope or "feed", rule.folder_name or "")
             for rule in MClassifierTitle.objects(user_id=user_id)
         )
+
+    def site_rules_of(self, user):
+        """(site, score) of each rule on a site this account keeps."""
+        return sorted((rule.feed_id, rule.score) for rule in MClassifierFeed.objects(user_id=user.pk))
+
+    def merge_into_new_feed(self, feed):
+        """Fold feed into a new feed the way a fetch that finds it moved does, and return the new feed."""
+        # apps/team/test_team_settings.py: the analytics database a merge clears fetch history from isn't a test one.
+        self.patch(MFetchHistory, "delete_for_feed", return_value=0)
+        survivor = self.site("%s-moved" % feed.feed_title)
+        merge_feeds(survivor.pk, feed.pk, force=True)
+        return Feed.objects.get(pk=survivor.pk)
+
+    def team_site_ids(self):
+        return sorted(TeamFeed.objects.filter(team=self.team).values_list("feed_id", flat=True))
 
     def give_rosa_a_folder_named_like_the_team(self):
         own = self.site("own")
@@ -430,6 +463,77 @@ class Test_TeamTraining(TeamSettingsMixin, TestCase):
             ],
         )
 
+    def test_a_site_rule_a_member_sends_with_a_team_site_for_another_site_is_kept_as_their_own(self):
+        MClassifierFeed.objects.create(
+            user_id=self.owner.pk, feed_id=self.rival.pk, social_user_id=0, score=-1
+        )
+
+        self.train(self.rosa, self.harbor, like_feed=[self.harbor.pk, self.rival.pk])
+
+        self.assertEqual(self.site_rules_of(self.owner), [(self.harbor.pk, 1), (self.rival.pk, -1)])
+        self.assertEqual(self.site_rules_of(self.rosa), [(self.rival.pk, 1)])
+
+        self.train(self.rosa, self.harbor, remove_like_feed=self.rival.pk)
+
+        self.assertEqual(self.site_rules_of(self.owner), [(self.harbor.pk, 1), (self.rival.pk, -1)])
+        self.assertEqual(self.site_rules_of(self.rosa), [])
+
+    def test_a_bulk_training_save_keeps_a_site_rule_for_another_site_on_the_members_own_account(self):
+        MClassifierFeed.objects.create(
+            user_id=self.owner.pk, feed_id=self.rival.pk, social_user_id=0, score=-1
+        )
+
+        self.save_all(self.rosa, {str(self.harbor.pk): {"like_feed": [self.harbor.pk, self.rival.pk]}})
+
+        self.assertEqual(self.site_rules_of(self.owner), [(self.harbor.pk, 1), (self.rival.pk, -1)])
+        self.assertEqual(self.site_rules_of(self.rosa), [(self.rival.pk, 1)])
+
+        self.save_all(self.rosa, {str(self.harbor.pk): {"remove_like_feed": [self.rival.pk]}})
+
+        self.assertEqual(self.site_rules_of(self.owner), [(self.harbor.pk, 1), (self.rival.pk, -1)])
+        self.assertEqual(self.site_rules_of(self.rosa), [])
+
+    def test_everyone_told_of_a_training_save_hears_only_of_the_sites_they_see(self):
+        own = self.site("own")
+        self.follow(self.marta, own)
+        self.messages.clear()
+
+        self.save_all(
+            self.marta,
+            {
+                str(own.pk): {"like_title": ["column"]},
+                str(self.harbor.pk): {"like_title": ["ferry"]},
+                str(self.rival.pk): {"like_title": ["scoop"]},
+            },
+        )
+
+        self.assertEqual(
+            sorted(self.messages),
+            [
+                ("marta", "feed:%s,%s,%s" % (own.pk, self.harbor.pk, self.rival.pk)),
+                ("owner", "feed:%s,%s" % (self.harbor.pk, self.rival.pk)),
+                ("rosa", "feed:%s" % self.harbor.pk),
+                ("tomas", "feed:%s" % self.harbor.pk),
+            ],
+        )
+
+        # apps/team/test_team_settings.py: training a team folder from a story of a site of her own.
+        mine = self.site("mine")
+        self.follow(self.rosa, mine)
+        self.messages.clear()
+
+        self.train(self.rosa, mine, scope="folder", folder_name=CITY_HALL, like_title="council")
+
+        self.assertEqual(
+            sorted(self.messages),
+            [
+                ("marta", "feed:%s" % self.city.pk),
+                ("owner", "feed:%s" % self.city.pk),
+                ("rosa", "feed:%s" % mine.pk),
+                ("tomas", "feed:%s" % self.city.pk),
+            ],
+        )
+
 
 class Test_TeamTrainingAtOnce(TeamSettingsMixin, TransactionTestCase):
     def test_two_teammates_training_a_team_site_at_once_both_keep_their_rules(self):
@@ -543,6 +647,17 @@ class Test_TeamSiteMute(TeamSettingsMixin, TestCase):
         self.assertTrue(self.feed_entry(self.tomas, self.harbor)["active"])
 
         self.assertFalse(TeamSiteMute.objects.filter(team=self.team).exists())
+
+    def test_a_merge_of_a_muted_team_sites_feed_keeps_who_muted_it(self):
+        self.reader_post(self.rosa, "set_feed_mute", feed_id=self.harbor.pk, mute="true")
+
+        survivor = self.merge_into_new_feed(self.harbor)
+
+        for user in (self.tomas, self.owner):
+            with self.subTest(user=user.username):
+                entry = self.feed_entry(user, survivor)
+                muted_by = entry.get("team_muted_by") or {}
+                self.assertEqual((entry["active"], muted_by.get("username")), (False, "rosa"))
 
 
 class Test_TeamSiteNamesSettingsAndIcons(TeamSettingsMixin, TestCase):
@@ -661,22 +776,42 @@ class Test_TeamSiteAccess(TeamSettingsMixin, TestCase):
 
 
 class Test_TeamSiteExceptionFixes(TeamSettingsMixin, TestCase):
+    NEW_ADDRESS = "https://harbor.example/new.xml"
+
     def setUp(self):
         super().setUp()
         # apps/team/test_team_settings.py: the test sites' addresses don't resolve, and a fix fetches the site.
         self.patch(rss_feed_views, "validate_public_url")
         self.patch(rss_feed_models, "validate_public_url")
-        self.patch(Feed, "update", autospec=True, side_effect=lambda feed, *args, **kwargs: feed)
+        self.fetch = self.patch(Feed, "update", autospec=True, side_effect=lambda feed, *args, **kwargs: feed)
         self.patch(Feed, "schedule_feed_fetch_immediately")
         self.patch(Feed, "update_all_statistics")
 
     def fix_address(self, user):
         response = self.client_for(user).post(
             "/rss_feeds/exception_change_feed_address",
-            {"feed_id": self.harbor.pk, "feed_address": "https://harbor.example/new.xml"},
+            {"feed_id": self.harbor.pk, "feed_address": self.NEW_ADDRESS},
         )
         self.assertEqual(response.status_code, 200)
         return json.decode(response.content)
+
+    def feed_at_new_address(self, title, **fields):
+        """A feed already at the address the fixes here send, beside harbor's link, so a fix lands on it."""
+        return Feed.objects.create(
+            feed_address=self.NEW_ADDRESS, feed_link=self.harbor.feed_link, feed_title=title, **fields
+        )
+
+    def fetching(self, change):
+        """The fix's fetch of the site, during which change() happens."""
+
+        def fetch(feed, *args, **kwargs):
+            change()
+            return feed
+
+        self.fetch.side_effect = fetch
+
+    def owner_site_ids(self):
+        return set(UserSubscription.objects.filter(user=self.owner).values_list("feed_id", flat=True))
 
     def test_only_the_owner_and_managers_fix_a_team_site_and_the_teams_folders_follow_the_new_feed(self):
         self.reader_post(self.tomas, "set_feed_mute", feed_id=self.harbor.pk, mute="true")
@@ -703,3 +838,98 @@ class Test_TeamSiteExceptionFixes(TeamSettingsMixin, TestCase):
         self.assertEqual(TeamSiteMute.objects.get(team=self.team).feed_id, new_feed.pk)
         self.assertIn(str(new_feed.pk), self.feed_list(self.rosa)["feeds"])
         self.assertEqual(self.told("reload:feeds"), EVERYONE)
+
+    def test_an_owners_retry_whose_fetch_merges_the_site_keeps_the_teams_site_on_the_feed_it_moved_to(self):
+        MClassifierTitle.objects.create(
+            user_id=self.owner.pk, feed_id=self.harbor.pk, social_user_id=0, title="ferry", score=1
+        )
+        merged = []
+
+        def fetch_that_merges(feed, *args, **kwargs):
+            merged.append(self.merge_into_new_feed(feed))
+            return merged[0]
+
+        self.fetch.side_effect = fetch_that_merges
+
+        retried = self.client_for(self.owner).post(
+            "/rss_feeds/exception_retry", {"feed_id": self.harbor.pk, "reset_fetch": "false"}
+        )
+
+        survivor = merged[0]
+        self.assertEqual(json.decode(retried.content)["code"], 1)
+        self.assertEqual(self.owner_site_ids(), {self.city.pk, self.rival.pk, self.weather.pk, survivor.pk})
+        self.assertEqual(self.team_site_ids(), sorted([self.city.pk, self.rival.pk, survivor.pk]))
+        self.assertEqual(self.titles_of(self.owner.pk), [(survivor.pk, "ferry", 1, "feed", "")])
+        self.assertIn(str(survivor.pk), self.feed_list(self.rosa)["feeds"])
+
+    def test_a_fix_onto_a_branch_made_for_someone_elses_subscription_is_refused_for_the_team_site(self):
+        # apps/team/test_team_settings.py: another reader's own copy of a site, at the address marta types for harbor.
+        theirs = self.feed_at_new_address("their copy", branch_from_feed=self.site("elsewhere"))
+        outsider = self.reader("outsider")
+        self.follow(outsider, theirs)
+        self.messages.clear()
+
+        refused = self.fix_address(self.marta)
+
+        self.assertEqual(
+            (refused["code"], refused.get("reason"), refused.get("message")),
+            (-1, "private_branch", str(FAILURE_MESSAGES["private_branch"])),
+        )
+        self.assertEqual(self.team_site_ids(), sorted([self.city.pk, self.rival.pk, self.harbor.pk]))
+        self.assertEqual(
+            self.owner_site_ids(), {self.city.pk, self.rival.pk, self.weather.pk, self.harbor.pk}
+        )
+        self.assertEqual(
+            list(UserSubscription.objects.filter(feed=theirs).values_list("user_id", flat=True)),
+            [outsider.pk],
+        )
+        self.assertEqual(self.messages, [])
+
+    def test_a_fix_onto_a_site_the_team_already_holds_answers_with_that_site_and_moves_nothing(self):
+        held = self.feed_at_new_address("harbor too", num_subscribers=20)
+        self.add_sites(self.city_hall, held)
+        self.messages.clear()
+
+        fixed = self.fix_address(self.marta)
+
+        self.assertEqual((fixed["code"], fixed.get("new_feed_id")), (1, held.pk))
+        self.assertEqual(self.team_site_ids(), sorted([self.city.pk, self.rival.pk, self.harbor.pk, held.pk]))
+        self.assertEqual(
+            self.owner_site_ids(), {self.city.pk, self.rival.pk, self.weather.pk, self.harbor.pk, held.pk}
+        )
+        self.assertEqual(self.messages, [])
+
+    def test_a_manager_made_a_member_while_the_site_is_fetched_moves_nothing_of_the_teams(self):
+        self.fetching(
+            lambda: TeamMember.objects.filter(team=self.team, user=self.marta).update(
+                role=TeamMember.ROLE_MEMBER
+            )
+        )
+        self.messages.clear()
+
+        refused = self.fix_address(self.marta)
+
+        self.assertEqual((refused["code"], refused.get("message")), (-1, str(MANAGED_BY_TEAM)))
+        self.assertEqual(self.team_site_ids(), sorted([self.city.pk, self.rival.pk, self.harbor.pk]))
+        self.assertEqual(
+            self.owner_site_ids(), {self.city.pk, self.rival.pk, self.weather.pk, self.harbor.pk}
+        )
+        self.assertEqual(self.messages, [])
+
+    def test_a_site_that_leaves_the_team_while_it_is_fetched_stays_where_its_owner_files_it(self):
+        self.own_folders(self.owner, [{"Desk": [self.weather.pk, self.harbor.pk]}])
+        owner_seat = TeamMember.objects.get(team=self.team, user=self.owner)
+        self.fetching(lambda: self.assertIsNone(remove_team_site(owner_seat, None, self.harbor)))
+        self.messages.clear()
+
+        refused = self.fix_address(self.marta)
+
+        self.assertEqual((refused["code"], refused.get("message")), (-1, str(MANAGED_BY_TEAM)))
+        self.assertEqual(self.team_site_ids(), sorted([self.city.pk, self.rival.pk]))
+        self.assertEqual(
+            self.owner_site_ids(), {self.city.pk, self.rival.pk, self.weather.pk, self.harbor.pk}
+        )
+        self.assertEqual(
+            json.decode(UserSubscriptionFolders.objects.get(user=self.owner).folders),
+            [{"Desk": [self.weather.pk, self.harbor.pk]}],
+        )

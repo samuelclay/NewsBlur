@@ -32,6 +32,7 @@ from apps.search.models import MUserSearch
 from apps.statistics.rdiscover_usage import RDiscoverUsage
 from apps.statistics.rtrending_subscriptions import RTrendingSubscription
 from apps.team.accounts import forget_site_accounts, site_accounts
+from apps.team.folder_edits import folder_failure
 from apps.team.folder_requests import MANAGED_BY_TEAM
 from apps.team.site_settings import switch_team_site
 from utils import feedfinder_forman as feedfinder
@@ -361,7 +362,9 @@ def exception_retry(request):
     feed = Feed.get_by_id(feed.pk)
 
     if accounts.is_team_site(original_feed.pk):
-        accounts, usersub = _team_site_after_fix(accounts, user, original_feed, feed)
+        accounts, usersub, refusal = _team_site_after_fix(accounts, user, original_feed, feed)
+        if refusal:
+            return refusal
         if not usersub:
             return {"code": -1}
         usersub.calculate_feed_scores(silent=False, force=usersub.user_id != user.pk)
@@ -405,21 +408,30 @@ def _fixed_site_classifiers(accounts, usersub):
     return get_classifiers_for_user(usersub.user, feed_id=usersub.feed_id)
 
 
-def _team_site_after_fix(accounts, user, original_feed, feed):
-    """(accounts, subscription) once an exception fix by the team's owner or a manager left the team site
+def _team_site_after_fix(accounts, user, original_feed, feed, created_feed_id=None):
+    """(accounts, subscription, refusal) once an exception fix by the team's owner or a manager left the team site
     original_feed following feed: the team owner's subscription, moved onto feed with its read state and training
-    when the fix moved the site (UserSubscription.switch_feed), and the team's folders with it. A merge during the fix
-    has moved both already (apps/rss_feeds/models.py merge_feeds). The accounts are read again whenever the team's
-    folders may have changed."""
-    usersub = accounts.subscription(original_feed)
-    if usersub and feed.pk != original_feed.pk:
-        usersub.switch_feed(feed, original_feed)
-        switch_team_site(accounts, original_feed.pk, feed.pk)
-    if feed.pk != original_feed.pk or not usersub:
-        forget_site_accounts(user)
-        accounts = site_accounts(user)
-        usersub = accounts.subscription(feed)
-    return accounts, usersub
+    when the fix moved the site, and the team's folders with it (apps/team/site_settings.py switch_team_site). When
+    a merge during the fix has moved them already, or the team already holds feed, the subscription is the one feed
+    has now, as for any account. created_feed_id is the id of the feed this fix made for its new address or link
+    (find_or_create_feed_for_branch), or None. The accounts are read again whenever the team's folders may have
+    changed. refusal is the response refusing the fix, with nothing of the team's moved: a feed that has to stay in
+    its follower's own folders is refused with that reason's message, and a fixer who is no longer the owner or a
+    manager, or whose team no longer holds the site, as a member is refused (_team_site_refusal).
+    """
+    if feed.pk == original_feed.pk:
+        usersub = accounts.subscription(original_feed)
+        if usersub:
+            return accounts, usersub, None
+    else:
+        reason = switch_team_site(accounts, original_feed, feed, created_feed_id)
+        if reason == "not_allowed":
+            return accounts, None, {"code": -1, "message": str(MANAGED_BY_TEAM)}
+        if reason:
+            return accounts, None, folder_failure(reason)
+    forget_site_accounts(user)
+    accounts = site_accounts(user)
+    return accounts, accounts.subscription(feed), None
 
 
 def find_or_create_feed_for_branch(original_feed, feed_address, feed_link):
@@ -458,6 +470,7 @@ def exception_change_feed_address(request):
     feed_address = request.POST["feed_address"]
     timezone = request.user.profile.timezone
     code = -1
+    created_feed_id = None
 
     try:
         validate_public_url(feed_address)
@@ -499,6 +512,9 @@ def exception_change_feed_address(request):
         feed, created_branch, left_in_place = find_or_create_feed_for_branch(
             original_feed, feed_address, feed.feed_link
         )
+        # views.py: the feed this request made for the address, the one a team site may move onto though it is
+        # a branch (apps/team/site_settings.py switch_team_site).
+        created_feed_id = feed.pk if created_branch else None
         code = -1 if left_in_place else 1
         # Only a feed made here for this reader becomes a branch. A feed that already holds the
         # address has readers of its own: re-parenting it under this one hid it from search and
@@ -515,7 +531,11 @@ def exception_change_feed_address(request):
     feed = feed.update()
     feed = Feed.get_by_id(feed.pk)
     if accounts.is_team_site(original_feed.pk):
-        accounts, usersub = _team_site_after_fix(accounts, request.user, original_feed, feed)
+        accounts, usersub, refusal = _team_site_after_fix(
+            accounts, request.user, original_feed, feed, created_feed_id
+        )
+        if refusal:
+            return refusal
     else:
         try:
             usersub = UserSubscription.objects.get(user=request.user, feed=feed)
@@ -568,6 +588,7 @@ def exception_change_feed_link(request):
     feed_link = request.POST["feed_link"]
     timezone = request.user.profile.timezone
     code = -1
+    created_feed_id = None
 
     try:
         validate_public_url(feed_link)
@@ -606,6 +627,8 @@ def exception_change_feed_link(request):
         feed, created_branch, left_in_place = find_or_create_feed_for_branch(
             original_feed, feed.feed_address, feed_link
         )
+        # views.py: as in exception_change_feed_address, the feed this request made for the link.
+        created_feed_id = feed.pk if created_branch else None
         code = -1 if left_in_place else 1
         # As in exception_change_feed_address: an existing feed at this link is never
         # re-parented or locked, only switched to (forum #13860). apps/rss_feeds/views.py
@@ -621,7 +644,11 @@ def exception_change_feed_link(request):
     feed = Feed.get_by_id(feed.pk)
 
     if accounts.is_team_site(original_feed.pk):
-        accounts, usersub = _team_site_after_fix(accounts, request.user, original_feed, feed)
+        accounts, usersub, refusal = _team_site_after_fix(
+            accounts, request.user, original_feed, feed, created_feed_id
+        )
+        if refusal:
+            return refusal
     else:
         try:
             usersub = UserSubscription.objects.get(user=request.user, feed=feed)

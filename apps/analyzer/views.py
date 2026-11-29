@@ -209,6 +209,11 @@ def save_classifier(request):
                     elif content_type == "feed":
                         if not post_content.startswith("social:"):
                             classifier_dict["feed_id"] = post_content
+                            # views.py: a rule on a site names the site it scores. Only a rule on the site the
+                            # request names goes to the account holding that site's training; one naming any other
+                            # site is saved on the person's own account, as it is for every account.
+                            if post_content != str(feed_id):
+                                classifier_dict["user_id"] = request.user.pk
                     try:
                         save_classifier_score(ClassifierCls, classifier_dict, score)
                     except NotUniqueError:
@@ -264,8 +269,9 @@ def save_classifier(request):
             request.user.profile.has_scoped_classifiers = True
             request.user.profile.save()
 
-    # views.py: everyone who sees a team site hears that its training, and so its counts, changed.
-    accounts.announce_state(told_feed_ids, "feed:%s" % feed_id)
+    # views.py: everyone who sees a team site hears that its training, and so its counts, changed, each told only of
+    # the sites they see.
+    accounts.announce_sites(told_feed_ids, "feed:%s" % feed_id)
 
     story_id = post.get("story_id")
     has_positive_classifier = any(key.startswith("like_") and post.getlist(key) for key in post.keys())
@@ -355,7 +361,7 @@ def save_prompt_classifier(request):
         for p in prompts
     ]
 
-    accounts.announce_state([feed_id], "feed:%s" % feed_id)
+    accounts.announce_sites([feed_id], "feed:%s" % feed_id)
 
     from apps.analyzer.vlm_usage import AIClassifierCostEstimator
 
@@ -602,18 +608,19 @@ def save_all_classifiers(request):
 
         # Process each classifier type
         trained_user_id = accounts.state_user_id(feed_id) if feed_id else request.user.pk
-        _save_classifiers_for_feed(trained_user_id, feed_id, social_user_id, classifier_data)
+        _save_classifiers_for_feed(trained_user_id, feed_id, social_user_id, classifier_data, request.user.pk)
         feeds_updated.append(feed_id_str)
 
-    # Publish update notification, to everyone who sees a team site among them
-    accounts.announce_state(feeds_updated, "feed:%s" % ",".join(map(str, feeds_updated)))
+    # Publish update notification, to everyone who sees a team site among them, each told only of the sites they see
+    accounts.announce_sites(feeds_updated, "feed:%s" % ",".join(map(str, feeds_updated)))
 
     return {"code": 0, "message": "OK", "feeds_updated": feeds_updated}
 
 
-def _save_classifiers_for_feed(user_id, feed_id, social_user_id, classifier_data):
+def _save_classifiers_for_feed(user_id, feed_id, social_user_id, classifier_data, own_user_id):
     """
-    Helper function to save classifiers for a single feed.
+    Helper function to save classifiers for a single feed, on user_id, the account that holds the feed's training.
+    A site rule naming any other site is saved on own_user_id, the person's own account, as save_classifier saves it.
     classifier_data is a dict like:
     {
         "like_author": ["author1"],
@@ -689,6 +696,8 @@ def _save_classifiers_for_feed(user_id, feed_id, social_user_id, classifier_data
                             except (ValueError, TypeError):
                                 # Skip invalid feed IDs
                                 continue
+                            if classifier_dict["feed_id"] != feed_id:
+                                classifier_dict["user_id"] = own_user_id
 
                     try:
                         save_classifier_score(ClassifierCls, classifier_dict, score)

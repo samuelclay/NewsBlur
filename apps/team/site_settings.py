@@ -9,9 +9,11 @@ import datetime
 
 from django.db import transaction
 
+from apps.reader.models import UserSubscription
+from apps.rss_feeds.models import Feed
 from apps.team.folders import publish_reload
 from apps.team.models import Team, TeamActivity, TeamFeed, TeamSiteMute
-from apps.team.sites import TeamSites
+from apps.team.sites import TeamSites, lock_folder_change, personal_site_reason
 
 
 def _site_title(subscription):
@@ -93,18 +95,57 @@ def rename_team_site(accounts, subscription, actor, title):
     accounts.announce_state([subscription.feed_id], "reload:feeds")
 
 
-def switch_team_site(accounts, old_feed_id, new_feed_id):
-    """The team's site old_feed_id is followed as new_feed_id from now on, after an exception fix by the owner or a
-    manager moved the owner's subscription to it (apps/rss_feeds/views.py). Each team folder that held the old feed
-    holds the new one (TeamFeed.switch_feed, under the team row lock), who muted it stays named, and everyone who saw
-    the site is told to reload."""
-    usernames = accounts.state_channels([old_feed_id])
-    TeamFeed.switch_feed(new_feed_id, old_feed_id, team_id=accounts.team_id)
+def switch_team_site(accounts, original_feed, feed, created_feed_id=None):
+    """The team's site original_feed is followed as feed from now on, after an exception fix by the owner or a manager
+    left it on feed (apps/rss_feeds/views.py). created_feed_id is the id of the feed the fix made for its new address
+    or link, a branch of the team's site, or None when it made none. Returns None once the team follows feed, or the
+    reason the fix is refused with nothing of the team's moved: not_allowed when the fixer is no longer the team's
+    owner or a manager or the team no longer holds the site, or what personal_site_reason (apps/team/sites.py) says of
+    feed.
+
+    feed is refused when it is a newsletter or a daily briefing, or a private branch the fix did not make: a branch
+    made for another reader's subscription can carry an address of theirs. A branch the fix made from the team's site
+    is the team's own. It is the one fix made only when it is the very feed the fetch left, so a made feed the fetch
+    folded into another feed leaves that other feed to be judged as any other. A feed the team already holds is
+    where the site already is, so nothing moves, as for anyone who already follows the feed a fix lands on.
+
+    The fix fetched the site over the network after the fixer's role and the site's place were read, so both are read
+    again under the team row lock, which a role change and a site leaving the team take (lock_folder_change). In the
+    same transaction the owner's subscription moves onto feed with its read state, training and folders
+    (UserSubscription.switch_feed), and each team folder that held original_feed holds feed, who muted it staying
+    named (TeamFeed.switch_feed). A merge during the fetch that folded original_feed into feed has moved all of that
+    already (apps/rss_feeds/models.py merge_feeds), so nothing more moves. Everyone who saw the site is told to reload.
+    """
     with transaction.atomic():
-        Team.objects.select_for_update().filter(pk=accounts.team_id).first()
-        mutes = TeamSiteMute.objects.filter(team_id=accounts.team_id)
-        if mutes.filter(feed_id=new_feed_id).exists():
-            mutes.filter(feed_id=old_feed_id).delete()
-        else:
-            mutes.filter(feed_id=old_feed_id).update(feed_id=new_feed_id)
+        team, _, reason = lock_folder_change(accounts.seat)
+        if reason:
+            return "not_allowed"
+        # site_settings.py: a merge deletes the feed it folds into another, once everything on it has moved.
+        if not Feed.objects.filter(pk=original_feed.pk).exists():
+            return None
+        held = set(
+            TeamFeed.objects.filter(team_id=team.pk, feed_id__in=[original_feed.pk, feed.pk]).values_list(
+                "feed_id", flat=True
+            )
+        )
+        if original_feed.pk not in held:
+            return "not_allowed"
+        if feed.pk in held:
+            return None
+        # site_settings.py: the owner's row for the old feed itself, never the row a merge points to instead
+        # (UserSubscriptionManager.get), which already follows feed and so is no row to move onto it.
+        subscription = UserSubscription.objects.filter(
+            user_id=team.owner_id, feed_id=original_feed.pk
+        ).first()
+        if not subscription:
+            return None
+        reason = personal_site_reason(feed)
+        if reason == "private_branch" and feed.pk == created_feed_id:
+            reason = None
+        if reason:
+            return reason
+        usernames = accounts.state_channels([original_feed.pk])
+        subscription.switch_feed(feed, original_feed)
+        TeamFeed.switch_feed(feed.pk, original_feed.pk, team_id=team.pk)
     publish_reload(usernames)
+    return None

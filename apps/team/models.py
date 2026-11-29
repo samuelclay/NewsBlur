@@ -1017,10 +1017,12 @@ class TeamFeed(models.Model):
     def switch_feed(cls, original_feed_id, duplicate_feed_id, team_id=None):
         """merge_feeds (apps/rss_feeds/models.py) folds a duplicate feed into its original and then deletes it, which
         would take the team's site with it. Each team's site moves to the original instead, once per folder: a
-        folder that already holds the original keeps that entry alone. The team's owner's subscription moves with
-        the other subscriptions (UserSubscription.switch_feed). Each team is changed under its row lock, as every
-        team folder write is, and its members' cached folders retired. With team_id only that team's site moves, as
-        an exception fix that leaves its feed for another moves it (apps/team/site_settings.py switch_team_site).
+        folder that already holds the original keeps that entry alone. Who muted the team's site stays named on the
+        original (TeamSiteMute), unless the team keeps a record for the original already. The team's owner's
+        subscription moves with the other subscriptions (UserSubscription.switch_feed). Each team is changed under
+        its row lock, as every team folder write is, and its members' cached folders retired. With team_id only that
+        team's site moves, as an exception fix that leaves its feed for another moves it
+        (apps/team/site_settings.py switch_team_site).
         """
         # models.py: this module loads no other app's modules, so that apps/profile/models.py and the rest can import it.
         from apps.rss_feeds.models import renew_merge_feeds_locks
@@ -1041,6 +1043,11 @@ class TeamFeed(models.Model):
                     else:
                         team_feed.feed_id = original_feed_id
                         team_feed.save(update_fields=["feed"])
+                mutes = TeamSiteMute.objects.filter(team_id=team_id)
+                if mutes.filter(feed_id=original_feed_id).exists():
+                    mutes.filter(feed_id=duplicate_feed_id).delete()
+                else:
+                    mutes.filter(feed_id=duplicate_feed_id).update(feed_id=original_feed_id)
                 Team.bump_folders_version(team_id)
         if team_ids:
             logging.info(
@@ -1165,7 +1172,8 @@ class TeamSiteMute(models.Model):
     """Who muted a team site for the team, and when (apps/team/site_settings.py). The mute itself is the team owner's
     subscription to the site, which holds every team site; this row names who made it, for the feed list and the
     Folders tab to say so. It is written by a mute and removed by anything that brings the site back for the team:
-    an unmute, a timed mute running out, or a manager adding the site to a team folder."""
+    an unmute, a timed mute running out, or a manager adding the site to a team folder. It moves with the team's site
+    to the feed a merge or an exception fix leaves it on (TeamFeed.switch_feed)."""
 
     team = models.ForeignKey(Team, related_name="+", on_delete=models.CASCADE)
     feed = models.ForeignKey("rss_feeds.Feed", related_name="+", on_delete=models.CASCADE)

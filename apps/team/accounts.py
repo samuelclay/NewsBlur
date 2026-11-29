@@ -201,6 +201,11 @@ class SiteAccounts:
         each with those sites."""
         return {}
 
+    def teammates_seeing(self, feed_ids):
+        """{username: [feed ids]}: everyone but the person who sees some of these sites in a team folder, each with
+        those sites."""
+        return {}
+
     def write_reads(self, pipeline, story_hashes, last_read=True):
         """Into a pipeline that writes the read state: that the person read these stories now, for the ones whose
         site's reads the team sees (apps/team/reads.py write_team_reads). Whether it wrote anything."""
@@ -220,11 +225,20 @@ class SiteAccounts:
 
     def announce_state(self, feed_ids, message):
         """Tell the open clients of everyone who sees these sites (state_channels) that their mute, title, icon,
-        settings or training changed: message is what every client already handles, reload:feeds or feed:<id>.
+        settings or training changed: message is what every client already handles and names no site, reload:feeds.
+        A message naming sites goes through announce_sites, so each person hears only the sites they see.
         """
         ps = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
         for channel in self.state_channels(feed_ids):
             ps.publish(channel, message)
+
+    def announce_sites(self, feed_ids, message):
+        """Tell the open clients of everyone who sees these sites that their training, and so their counts, changed,
+        with the feed: message every client already handles. The person's own clients are told message, as they have
+        always been, and everyone else who sees some of these sites in a team folder (teammates_seeing) is told
+        feed:<those sites>, so nobody hears the id of a site of the person's own, or of a team site hidden from them.
+        """
+        redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL).publish(self.user.username, message)
 
     def team_folder(self, folder, resolved_folders):
         """For a folder a request names, by its flat path or its own title as the folder endpoints take either:
@@ -425,15 +439,31 @@ class TeamAccounts(SiteAccounts):
         return self._site_map
 
     def teammates_reading(self, feed_ids):
+        return self._teammates(feed_ids, self.shared_feed_ids, "readers")
+
+    def teammates_seeing(self, feed_ids):
+        return self._teammates(feed_ids, self.team_feed_ids, "viewers")
+
+    def _teammates(self, feed_ids, team_sites, kind):
+        """{username: [feed ids]}: everyone but the person whom the team's site map lists as one of kind for some of
+        these sites that are among team_sites, each with those sites, read as _channels reads the map."""
         teammates = {}
         for feed_id in map(feed_id_of, feed_ids):
-            if feed_id not in self.shared_feed_ids:
+            if feed_id not in team_sites:
                 continue
             site_map = self.site_map()
-            for user_id in site_map["readers"].get(feed_id, ()):
+            for user_id in site_map[kind].get(feed_id, ()):
                 if user_id != self.user_id and user_id in site_map["usernames"]:
                     teammates.setdefault(site_map["usernames"][user_id], []).append(feed_id)
         return teammates
+
+    def announce_sites(self, feed_ids, message):
+        super().announce_sites(feed_ids, message)
+        # accounts.py: each site once, however often the request named it.
+        sites = list(dict.fromkeys(map(feed_id_of, feed_ids)))
+        ps = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
+        for username, seen in self.teammates_seeing(sites).items():
+            ps.publish(username, "feed:%s" % ",".join(map(str, seen)))
 
     def write_reads(self, pipeline, story_hashes, last_read=True):
         recorded = [story_hash for story_hash in story_hashes if self.records_reads(story_hash)]
