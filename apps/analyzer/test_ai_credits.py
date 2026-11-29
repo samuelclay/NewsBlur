@@ -66,10 +66,11 @@ class FakeStripeInvoices:
     the cents of every invoice paid and `cancelled` the invoices deleted or voided.
     `fail_create`, `fail_item`, `fail_finalize` and `decline` fail the next invoice at that step;
     a failed finalize goes through at Stripe but its response never comes back. `fail_retrieve`
-    fails that many invoice lookups, and `lose_delete_response` deletes the next draft asked for
-    with the answer lost, after which Stripe says it doesn't exist. `customer_card` is the customer's default card for invoices
-    and `subscription_card` the card on a metered subscription from before AI credits;
-    `created` keeps every invoice's parameters and `retrieved` every invoice looked up."""
+    fails that many invoice lookups, and `lose_delete_response` loses the answer to the next
+    delete of a draft. A deleted draft no longer exists at Stripe, whether or not the answer
+    arrived, and a voided invoice stays there as void. `customer_card` is the customer's default
+    card for invoices and `subscription_card` the card on a metered subscription from before AI
+    credits; `created` keeps every invoice's parameters and `retrieved` every invoice looked up."""
 
     def __init__(self):
         self.charged = []
@@ -169,12 +170,11 @@ class FakeStripeInvoices:
         self.status[invoice_id] = "void"
 
     def delete(self, invoice_id):
-        if not self.lose_delete_response:
-            return self.cancel(invoice_id)
-        self.lose_delete_response = False
         self.cancelled.append(invoice_id)
         del self.status[invoice_id]
-        raise stripe.error.APIConnectionError("The response never came back")
+        if self.lose_delete_response:
+            self.lose_delete_response = False
+            raise stripe.error.APIConnectionError("The response never came back")
 
     def pay(self, invoice_id):
         if self.decline:
