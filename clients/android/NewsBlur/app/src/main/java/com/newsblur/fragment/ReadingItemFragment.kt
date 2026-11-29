@@ -644,7 +644,7 @@ class ReadingItemFragment :
 
                     override fun onMenuItemSelected(itemId: Int): Boolean = onMenuItemClick(buildStoryContextMenu().findItem(itemId))
                 },
-        ).show(anchor)
+        ).show(anchor, fs!!, story!!.read)
     }
 
     private fun buildStoryContextMenu(): Menu {
@@ -662,10 +662,6 @@ class ReadingItemFragment :
             isVisible = !listenState.isStory(story!!.storyHash)
             setTitle(if (listenState.isQueued(story!!.storyHash)) R.string.listen_remove_from_up_next else R.string.listen_add_to_up_next)
         }
-        val canMarkRead = fs!!.let { !it.isFilterSaved && !it.isAllSaved && it.singleSavedTag == null && !it.isGlobalShared }
-        menu.findItem(R.id.menu_mark_story_as_read).isVisible = canMarkRead && !story!!.read
-        menu.findItem(R.id.menu_reading_markunread).isVisible = canMarkRead && story!!.read
-
         if (KeyboardManager.hasHardwareKeyboard(requireContext())) {
             menu.findItem(R.id.menu_shortcuts).isVisible = true
         }
