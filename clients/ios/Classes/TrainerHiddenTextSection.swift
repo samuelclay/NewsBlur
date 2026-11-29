@@ -265,7 +265,7 @@ struct TrainerHiddenTextSection: View {
 
     /// storyDetailView.css's del colors in the Light, Sepia, Medium and Dark themes.
     static var revealedTextBackground: Color {
-        Color.themed([0xF5C3C3, 0xF0C9BF, 0x685253, 0x685253])
+        Color.themed([0xF5C3C3, 0xF5C3C3, 0x685253, 0x685253])
     }
 
     // MARK: Pills
