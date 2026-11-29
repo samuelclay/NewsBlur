@@ -282,6 +282,37 @@ _.extend(NEWSBLUR.ReaderTeam, {
                 message = gettext('The team\'s plan started again');
                 values = {};
                 break;
+            // reader_team.js: a bulk read or unread of team sites (apps/team/reads.py) names its site when it
+            // changed one, and otherwise counts them.
+            case 'sites_marked_read':
+                message = details.feed_title ? gettext('%(actor)s marked %(site)s as read') :
+                    ngettext('%(actor)s marked %(count)s team site as read',
+                        '%(actor)s marked %(count)s team sites as read', details.sites);
+                values = { actor: actor, site: site, count: details.sites };
+                break;
+            case 'sites_marked_unread':
+                message = details.feed_title ? gettext('%(actor)s marked recent stories in %(site)s as unread') :
+                    ngettext('%(actor)s marked recent stories in %(count)s team site as unread',
+                        '%(actor)s marked recent stories in %(count)s team sites as unread', details.sites);
+                values = { actor: actor, site: site, count: details.sites };
+                break;
+            case 'sites_read_undone':
+                var undid_unread = details.kind == 'unread_days';
+                if (details.feed_title) {
+                    message = undid_unread ?
+                        gettext('%(actor)s undid marking recent stories in %(site)s as unread') :
+                        gettext('%(actor)s undid marking %(site)s as read');
+                } else if (details.sites) {
+                    message = undid_unread ?
+                        ngettext('%(actor)s undid marking recent stories in %(count)s team site as unread',
+                            '%(actor)s undid marking recent stories in %(count)s team sites as unread', details.sites) :
+                        ngettext('%(actor)s undid marking %(count)s team site as read',
+                            '%(actor)s undid marking %(count)s team sites as read', details.sites);
+                } else {
+                    message = gettext('%(actor)s tried to undo a change to what was read, but every site had changed again since');
+                }
+                values = { actor: actor, site: site, count: details.sites };
+                break;
             case 'more_seats_requested':
                 message = ngettext('%(actor)s asked NewsBlur for a team of %(count)s seat',
                     '%(actor)s asked NewsBlur for a team of %(count)s seats', details.seats);

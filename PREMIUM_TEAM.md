@@ -738,11 +738,11 @@ A team is its owner's account, so a team site is the owner's `UserSubscription`,
 - [x] The river, unread story hashes (the apps' offline sync), a single feed, folder RSS and the read and saved story views read each site with the account that serves it, so a list mixing private and team sites is ordered, paged and filtered correctly
 - [x] A request with no team sites runs exactly the commands it runs today
 - [x] Team sites always use the owner's unread window, so one teammate's settings cannot shorten what another sees
-- [ ] Every way of marking read or unread acts on the account that serves the site: single stories, batches of hashes, a feed to a date, everything, reading through a blurblog, IFTTT, the API and the archive extension
+- [x] Every way of marking read or unread acts on the account that serves the site: single stories, batches of hashes, a feed to a date, everything, reading through a blurblog, IFTTT, the API and the archive extension
 - [ ] A change to a team site is published to every teammate who can see it, so stories and counts update in every open client
-- [ ] Each read records who made it (a Redis hash per story, kept 30 days) and when the site was last read by whom. Story payloads carry it as `team_reads`. No new endpoint
-- [ ] A teammate's own "Read stories" list holds what they read, team stories included
-- [ ] The feed list tells the client how many teammates read each team site, so it can ask before a bulk mark as read. A bulk mark as read on team sites moves read dates forward only and keeps an undo record for 7 days. One sent by an app version that cannot ask is shared like any other and can be undone from the Activity tab
+- [x] Each read records who made it (a Redis hash per story, kept 30 days) and when the site was last read by whom. Story payloads carry it as `team_reads`. No new endpoint
+- [x] A teammate's own "Read stories" list holds what they read, team stories included
+- [x] The feed list tells the client how many teammates read each team site, so it can ask before a bulk mark as read. A bulk mark as read on team sites moves read dates forward only and keeps an undo record for 7 days. One sent by an app version that cannot ask is shared like any other and can be undone from the Activity tab
 - [x] Teammates' visits count as the owner's activity for fetching and counting, so team sites stay fresh while the owner is away
 - [ ] The briefing, Listen, search, IFTTT, the archive assistant, clustering and trending treat a team site as the person's own to read
 
@@ -994,7 +994,7 @@ Core:
   - [x] d. "Move to team"
   - [x] e. Site accounts, the feed list and counts
   - [x] f. Reading team sites: the river, unread hashes, a single feed, folder RSS, scoring with team training
-  - [ ] g. Marking read and unread, who read it, live updates to teammates, bulk reads with undo
+  - [x] g. Marking read and unread, who read it, live updates to teammates, bulk reads with undo
   - [ ] h. The other reading surfaces: briefing, Listen, search, IFTTT, archive assistant, blurblogs, clustering, trending
   - [ ] i. Team wide training, mute, names, auto mark read and icons
   - [ ] j. Team wide saved stories, notification settings and view settings

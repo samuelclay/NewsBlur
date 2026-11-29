@@ -11,8 +11,8 @@ from dataclasses import dataclass
 from typing import Optional
 from urllib.parse import parse_qs, urlencode, urlparse
 
-from apps.reader.models import UserSubscription
 from apps.rss_feeds.models import MStory
+from apps.team.accounts import site_accounts
 from utils import log as logging
 
 
@@ -182,8 +182,9 @@ def find_matching_story(user, url):
     """
     normalized_url = normalize_url_for_matching(url)
 
-    # Get all feed IDs the user is subscribed to
-    feed_ids = list(UserSubscription.objects.filter(user=user, active=True).values_list("feed_id", flat=True))
+    # Get all feed IDs the user is subscribed to. matching.py: a teammate's team sites too, read through the team
+    # owner's account (apps/team/accounts.py).
+    feed_ids = site_accounts(user).subscribed_feed_ids(active=True)
 
     if not feed_ids:
         return None, None
@@ -322,9 +323,16 @@ def mark_story_read(user, story, feed_id):
     """
     from apps.reader.models import UserSubscription
 
+    # matching.py: a team site's story is read on the team owner's subscription, for the team (apps/team/accounts.py).
+    accounts = site_accounts(user)
     try:
-        usersub = UserSubscription.objects.get(user=user, feed_id=feed_id)
-        usersub.mark_story_ids_as_read([story.story_hash], request=None)
+        if accounts.reads_through_owner(feed_id):
+            usersub = accounts.subscription(feed_id)
+            if not usersub:
+                raise UserSubscription.DoesNotExist
+        else:
+            usersub = UserSubscription.objects.get(user=user, feed_id=feed_id)
+        usersub.mark_story_ids_as_read([story.story_hash], request=None, accounts=accounts)
         logging.debug(f"Marked story {story.story_hash} as read via Archive Extension")
     except UserSubscription.DoesNotExist:
         logging.warning(f"UserSubscription not found for user {user.pk} feed {feed_id}")

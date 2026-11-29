@@ -1110,6 +1110,43 @@ class TeamPathMove(models.Model):
         return "Path move %s for team %s" % (self.pk, self.team_id)
 
 
+class TeamReadUndo(models.Model):
+    """What a bulk read or unread of team sites changed on the team owner's subscriptions, kept so the person who made
+    it, the owner or a manager can put it back for KEEP_DAYS (apps/team/reads.py). Each site's entry in changes holds
+    what it takes to put that site back, and undoing puts back only the sites whose read date nothing has moved since.
+    The hourly team task deletes the rows that ran out (apps/team/tasks.py TeamProGrants)."""
+
+    KEEP_DAYS = 7
+
+    # models.py: a site marked read to a date (mark_feed_as_read, mark_all_as_read), its stories newer than a date
+    # marked read one by one, or its last days marked unread (mark_stories_as_unread).
+    KIND_READ = "read"
+    KIND_READ_NEWER = "read_newer"
+    KIND_UNREAD_DAYS = "unread_days"
+    KIND_CHOICES = (
+        (KIND_READ, "Marked read"),
+        (KIND_READ_NEWER, "Newer stories marked read"),
+        (KIND_UNREAD_DAYS, "Last days marked unread"),
+    )
+
+    team = models.ForeignKey(Team, related_name="+", on_delete=models.CASCADE)
+    actor = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    kind = models.CharField(max_length=16, choices=KIND_CHOICES)
+    # models.py: {feed_id: {"from": [mark_read_date, oldest_unread_story_date, last_read_date], "to": mark_read_date,
+    # "unreads": [[story_hash, score], ...], "read": [story_hash, ...], "unread": [story_hash, ...],
+    # "added_unreads": [story_hash, ...]}}, dates in ISO format. "unreads" are the manual unreads of a Premium Archive
+    # owner the change cleared, "read" and "unread" the story hashes it marked read or unread one by one, and
+    # "added_unreads" the manual unreads it added.
+    changes = models.JSONField(default=dict, blank=True)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+    expire_date = models.DateTimeField(db_index=True)
+    undone_date = models.DateTimeField(null=True, blank=True)
+    undone_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+
+    def __str__(self):
+        return "%s of %s sites on %s by %s" % (self.kind, len(self.changes), self.team_id, self.actor_id)
+
+
 class TeamProGrant(models.Model):
     """The Premium Pro a team gives one person on it, its owner included (apps/team/grants.py). Their Profile
     carries the real Pro flags while they hold it, so this row keeps the plan they have on their own to go back to

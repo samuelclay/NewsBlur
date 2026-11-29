@@ -17,12 +17,15 @@ the person sees is read receipts or personal keeps the person's own read state, 
 Reader code imports this module where it needs it, as it does apps/team/sites.py, since this module imports
 apps.reader.models."""
 
+import redis
+from django.conf import settings
 from django.db.models import Subquery
 
 from apps.reader.folders import tree_feed_ids
 from apps.reader.models import UserSubscription
 from apps.team.folders import forget_seat, seat_and_overlay_data, team_site_map
 from apps.team.models import TeamFeed, TeamFolder
+from apps.team.reads import team_reads, write_team_reads
 
 # accounts.py: where a User instance keeps its SiteAccounts for the rest of its request.
 ACCOUNTS_MEMO = "_site_accounts"
@@ -84,6 +87,9 @@ class SiteAccounts:
     # accounts.py: whether any site the person reads is served by another account, the team owner's. Code that
     # reads stories runs as it always has while this is false (apps/reader/models.py UserSubscription.subs_for_feeds).
     through_owner = False
+    # accounts.py: the sites whose reads the team sees, those the person sees in a shared or read receipts folder: the
+    # team records who read each of their stories and when (apps/team/reads.py).
+    recorded_feed_ids = frozenset()
 
     def __init__(self, user):
         self.user = user
@@ -99,6 +105,19 @@ class SiteAccounts:
 
     def is_team_site(self, feed_id):
         return feed_id_of(feed_id) in self.team_feed_ids
+
+    def reads_through_owner(self, feed_id):
+        """Whether the person reads and marks this site's read state on another account's subscription, their team
+        owner's, rather than on a subscription of their own."""
+        return self.read_user_id(feed_id) != self.user_id
+
+    def reads_with_team(self, feed_id):
+        """Whether this site's read state is the team's: one the person sees in a shared team folder, held on the
+        owner's subscription, whoever of the team marks it."""
+        return feed_id_of(feed_id) in self.shared_feed_ids
+
+    def records_reads(self, feed_id):
+        return feed_id_of(feed_id) in self.recorded_feed_ids
 
     def subscription(self, feed):
         """The subscription that holds this site, a Feed or a feed id, for the person, or None. Their own is found as
@@ -158,6 +177,28 @@ class SiteAccounts:
         """The usernames whose open clients must hear that a mute, a title or training on these sites changed."""
         return [self.user.username]
 
+    def teammates_reading(self, feed_ids):
+        """{username: [feed ids]}: everyone but the person whose read state of some of these sites is the team's,
+        each with those sites."""
+        return {}
+
+    def write_reads(self, pipeline, story_hashes, last_read=True):
+        """Into a pipeline that writes the read state: that the person read these stories now, for the ones whose
+        site's reads the team sees (apps/team/reads.py write_team_reads). Whether it wrote anything."""
+        return False
+
+    def record_reads(self, story_hashes, last_read=True):
+        """write_reads in a pipeline of its own, sent only when it has something to write."""
+
+    def announce_reads(self, story_hashes, unread=False):
+        """Tell everyone else who reads the team's read state of these stories' sites that they are now read, or
+        unread, as the person's own clients are told: story:read or story:unread for each, then feed: for each site.
+        Nothing for a site whose read state isn't the team's."""
+
+    def attach_team_reads(self, stories):
+        """Give each story payload of a site whose reads the team sees team_reads, who on the team read it and when
+        ([[user id, Unix time], ...], first reader first), in one Redis round trip for them all."""
+
 
 class TeamAccounts(SiteAccounts):
     """For someone holding a seat on an active team. The team's owner holds every team site in subscriptions of
@@ -180,7 +221,10 @@ class TeamAccounts(SiteAccounts):
         self.shared_feed_ids = frozenset(
             feed_id for feed_id, mode in data["site_modes"].items() if mode == TeamFolder.MODE_SHARED
         )
+        # accounts.py: site_modes holds the sites the person sees in shared and read receipts folders.
+        self.recorded_feed_ids = frozenset(data["site_modes"])
         self.through_owner = not self.is_owner and bool(self.team_feed_ids)
+        self._site_map = None
         # accounts.py: the team folders the person sees, each by its titles below the team's top level folder,
         # which is [] (apps/team/folders.py overlay_data).
         self.team_folder_paths = [entry["path"] for entry in data["folders"]]
@@ -286,21 +330,69 @@ class TeamAccounts(SiteAccounts):
 
     def _channels(self, feed_ids, team_sites, kind):
         """The person's own username, and for each of these sites that is one of team_sites, everyone the team's
-        site map (apps/team/folders.py team_site_map) lists as its kind. The map is read only when a site needs it.
-        """
+        site map (apps/team/folders.py team_site_map) lists as its kind. The map is read only when a site needs it,
+        and once a request."""
         usernames = {self.user.username}
-        site_map = None
         for feed_id in map(feed_id_of, feed_ids):
             if feed_id not in team_sites:
                 continue
-            if site_map is None:
-                site_map = team_site_map(self.team)
+            site_map = self.site_map()
             usernames.update(
                 site_map["usernames"][user_id]
                 for user_id in site_map[kind].get(feed_id, ())
                 if user_id in site_map["usernames"]
             )
         return sorted(usernames)
+
+    def site_map(self):
+        if self._site_map is None:
+            self._site_map = team_site_map(self.team)
+        return self._site_map
+
+    def teammates_reading(self, feed_ids):
+        teammates = {}
+        for feed_id in map(feed_id_of, feed_ids):
+            if feed_id not in self.shared_feed_ids:
+                continue
+            site_map = self.site_map()
+            for user_id in site_map["readers"].get(feed_id, ()):
+                if user_id != self.user_id and user_id in site_map["usernames"]:
+                    teammates.setdefault(site_map["usernames"][user_id], []).append(feed_id)
+        return teammates
+
+    def write_reads(self, pipeline, story_hashes, last_read=True):
+        recorded = [story_hash for story_hash in story_hashes if self.records_reads(story_hash)]
+        if recorded:
+            write_team_reads(pipeline, self.team_id, self.user_id, recorded, last_read=last_read)
+        return bool(recorded)
+
+    def record_reads(self, story_hashes, last_read=True):
+        pipeline = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL).pipeline()
+        if self.write_reads(pipeline, story_hashes, last_read=last_read):
+            pipeline.execute()
+
+    def announce_reads(self, story_hashes, unread=False):
+        by_site = {}
+        for story_hash in story_hashes:
+            if self.reads_with_team(story_hash):
+                by_site.setdefault(feed_id_of(story_hash), []).append(story_hash)
+        if not by_site:
+            return
+        ps = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
+        message = "story:unread:%s" if unread else "story:read:%s"
+        for feed_id, site_hashes in by_site.items():
+            for channel in self.read_channels([feed_id]):
+                for story_hash in site_hashes:
+                    ps.publish(channel, message % story_hash)
+                ps.publish(channel, "feed:%s" % feed_id)
+
+    def attach_team_reads(self, stories):
+        recorded = [story for story in stories if self.records_reads(story["story_feed_id"])]
+        if not recorded:
+            return
+        reads = team_reads(self.team_id, [story["story_hash"] for story in recorded])
+        for story in recorded:
+            story["team_reads"] = reads[story["story_hash"]]
 
     def _owner_rows(self, filters, feed_ids, select_feed, lookups, only=None):
         """The query for the owner's subscriptions to the team sites among feed_ids, or to every team site when none

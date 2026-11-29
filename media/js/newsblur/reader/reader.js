@@ -202,12 +202,15 @@
                 }
             }, this));
 
-            NEWSBLUR.assets.feeds.bind('loaded_from_server', function () {
+            NEWSBLUR.assets.feeds.bind('loaded_from_server', _.bind(function () {
                 if (NEWSBLUR.app.media_player && !NEWSBLUR.app.media_player.state_restored) {
                     NEWSBLUR.app.media_player.restore_state();
                     NEWSBLUR.app.media_player.setup_beforeunload();
                 }
-            });
+                // reader.js: a feed list the server sent again can hold sites the socket isn't listening to yet, such
+                // as a team site a manager just added, so it listens to the sites listed now.
+                this.send_socket_active_feeds();
+            }, this));
             // reader.js: a cached feed list whose refresh failed brings no playback state, so the
             // player asks for its own and restores from that, or with nothing if that fails too.
             NEWSBLUR.assets.feeds.bind('refresh_failed', function () {

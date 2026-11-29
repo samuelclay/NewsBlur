@@ -33,6 +33,7 @@ from apps.rss_feeds.models import Feed, MStarredStory, MStarredStoryCounts, MSto
 from apps.rss_feeds.text_importer import TextImporter
 from apps.social.models import MSharedStory, MSocialServices, MSocialSubscription
 from apps.social.tasks import SyncFacebookFriends, SyncTwitterFriends
+from apps.team.accounts import site_accounts
 from utils import json_functions as json
 from utils import log as logging
 from utils import urlnorm
@@ -803,12 +804,21 @@ def api_share_new_story(request):
     except MSocialSubscription.DoesNotExist:
         socialsub = None
 
+    # views.py: a team site's story is read for the team (apps/team/accounts.py).
+    accounts = site_accounts(user)
     if socialsub and shared_story:
         socialsub.mark_story_ids_as_read(
-            [shared_story.story_hash], shared_story.story_feed_id, request=request
+            [shared_story.story_hash], shared_story.story_feed_id, request=request, accounts=accounts
         )
     elif shared_story:
-        RUserStory.mark_read(user.pk, shared_story.story_feed_id, shared_story.story_hash)
+        RUserStory.mark_read(
+            user.pk,
+            shared_story.story_feed_id,
+            shared_story.story_hash,
+            read_user_id=accounts.read_user_id(shared_story.story_feed_id),
+        )
+        accounts.record_reads([shared_story.story_hash])
+        accounts.announce_reads([shared_story.story_hash])
 
     if shared_story:
         shared_story.publish_update_to_subscribers()

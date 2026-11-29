@@ -1,6 +1,7 @@
 """Team views: teams, members, roles, invites and join links (apps/team/models.py), and the team's folders and
 their sites (apps/team/folder_edits.py, apps/team/sites.py)."""
 
+import datetime
 import re
 
 from django.contrib.admin.views.decorators import staff_member_required
@@ -45,11 +46,13 @@ from apps.team.models import (
     TeamInvite,
     TeamMember,
     TeamProGrant,
+    TeamReadUndo,
 )
 from apps.team.move_to_team import MoveRequest
 from apps.team.move_to_team import move_to_team as make_move_to_team
 from apps.team.move_to_team import preview_move
 from apps.team.play_billing import play_account_id
+from apps.team.reads import UNDOABLE_ACTIONS, undo_bulk_read
 from apps.team.sites import (
     add_team_site,
     move_team_site,
@@ -109,6 +112,10 @@ FAILURE_MESSAGES = {
     # views.py: what someone asking for more than ten seats is told (contact).
     "invalid_seats": gettext_lazy("Ask for more than 10 seats. Both team plans come with up to 10."),
     "note_too_long": gettext_lazy("That note is too long. Shorten it and send it again."),
+    # views.py: what someone undoing a mark as read of team sites is told (undo_mark_read).
+    "undo_not_found": gettext_lazy("That change wasn't found."),
+    "already_undone": gettext_lazy("That change was already undone."),
+    "undo_expired": gettext_lazy("That change is more than 7 days old, so it can't be undone."),
 }
 # views.py: someone asking for more seats is told this however many times they send it (contact).
 MORE_SEATS_SENT = gettext_lazy("Thanks, your request was sent. You'll get a reply by email.")
@@ -522,11 +529,43 @@ def activity(request):
         .select_related("actor")
         .order_by("-created_date", "-pk")[offset : offset + TeamActivity.PAGE_SIZE + 1]
     )
+    entries = [entry.canonical() for entry in activities[: TeamActivity.PAGE_SIZE]]
+    # views.py: a bulk read or unread of team sites (apps/team/reads.py) can be undone from here while its undo
+    # record lasts, read for the whole page in one query.
+    undo_ids = {entry["details"]["undo_id"] for entry in entries if entry["action"] in UNDOABLE_ACTIONS}
+    if undo_ids:
+        undoable = set(
+            TeamReadUndo.objects.filter(
+                pk__in=undo_ids, undone_date__isnull=True, expire_date__gt=datetime.datetime.now()
+            ).values_list("pk", flat=True)
+        )
+        for entry in entries:
+            if entry["action"] in UNDOABLE_ACTIONS:
+                entry["undoable"] = entry["details"]["undo_id"] in undoable
     return {
         "code": 1,
-        "activities": [entry.canonical() for entry in activities[: TeamActivity.PAGE_SIZE]],
+        "activities": entries,
         "has_more": len(activities) > TeamActivity.PAGE_SIZE,
     }
+
+
+@required_params(team_id=int, undo_id=int)
+@ajax_login_required
+@json.json_view
+def undo_mark_read(request):
+    """Put back a bulk read or unread of team sites (apps/team/reads.py undo_bulk_read), for the person who made it,
+    the owner and managers, within 7 days. A site whose read date someone moved since is left as it is."""
+    user = get_user(request)
+    membership = _membership(user, request.POST["team_id"])
+    if not membership:
+        return _failure("not_found")
+    undo = TeamReadUndo.objects.filter(pk=request.POST["undo_id"], team_id=membership.team_id).first()
+    if not undo:
+        return _failure("undo_not_found")
+    refusal, restored, left = undo_bulk_read(undo, membership, user)
+    if refusal:
+        return _failure(refusal)
+    return {"code": 1, "restored_feed_ids": restored, "unchanged_feed_ids": left}
 
 
 # ================

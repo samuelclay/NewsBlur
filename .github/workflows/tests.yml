@@ -40,6 +40,9 @@ jobs:
       - name: Test the team dialog's rules
         run: node --test node/tests/team_dialog.test.js
 
+      - name: Test live read updates on team sites
+        run: node --test node/tests/team_realtime.test.js
+
       - name: Test theme switching
         run: node --test node/tests/theme_switch.test.js
 

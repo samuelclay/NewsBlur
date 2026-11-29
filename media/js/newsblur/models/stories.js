@@ -504,7 +504,12 @@ NEWSBLUR.Collections.Stories = Backbone.Collection.extend({
     mark_read_pubsub: function (story_hash) {
         var story = this.get_by_story_hash(story_hash);
         if (!story) return;
+        // stories.js: a story read elsewhere, by a teammate on a team site or on another device, lowers the count of
+        // the site that is open, whose feed: recount reader.js handle_realtime_update skips. One already read here
+        // was counted when it was read.
+        var previously_read = story.get('read_status');
         story.set('read_status', 1);
+        this.update_read_count(story, { previously_read: previously_read });
         this.sync_briefing_read_status(story_hash, 1);
     },
 

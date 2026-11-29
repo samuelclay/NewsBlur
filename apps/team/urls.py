@@ -20,6 +20,7 @@ urlpatterns = [
     url(r"^decline_transfer/?$", views.decline_transfer, name="team-decline-transfer"),
     url(r"^accept_transfer/?$", views.accept_transfer, name="team-accept-transfer"),
     url(r"^activity/?$", views.activity, name="team-activity"),
+    url(r"^undo_mark_read/?$", views.undo_mark_read, name="team-undo-mark-read"),
     url(r"^folders/?$", views.folders, name="team-folders"),
     url(r"^folders/create/?$", views.create_folder, name="team-folders-create"),
     url(r"^folders/rename/?$", views.rename_folder, name="team-folders-rename"),

@@ -734,7 +734,8 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": datetime.timedelta(hours=24),
         "options": {"queue": "cron_queue"},
     },
-    # Lapses teams past their paid period and puts back teammates' overwritten Pro flags (apps/team/tasks.py).
+    # Lapses teams past their paid period, puts back teammates' overwritten Pro flags and deletes the undo records of
+    # bulk reads of team sites older than 7 days (apps/team/tasks.py).
     "team-pro-grants": {
         "task": "team-pro-grants",
         "schedule": datetime.timedelta(hours=1),

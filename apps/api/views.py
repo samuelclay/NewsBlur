@@ -29,6 +29,7 @@ from apps.reader.models import RUserStory, UserSubscription, UserSubscriptionFol
 from apps.rss_feeds.models import Feed, MStarredStory, MStarredStoryCounts
 from apps.rss_feeds.text_importer import TextImporter
 from apps.social.models import MSharedStory, MSocialProfile, MSocialSubscription
+from apps.team.accounts import site_accounts
 from utils import json_functions as json
 from utils import log as logging
 from utils.feed_functions import relative_timesince
@@ -477,12 +478,21 @@ def share_story(request, token=None):
     except MSocialSubscription.DoesNotExist:
         socialsub = None
 
+    # views.py: a team site's story is read for the team (apps/team/accounts.py).
+    accounts = site_accounts(profile.user)
     if socialsub:
         socialsub.mark_story_ids_as_read(
-            [shared_story.story_hash], shared_story.story_feed_id, request=request
+            [shared_story.story_hash], shared_story.story_feed_id, request=request, accounts=accounts
         )
     else:
-        RUserStory.mark_read(profile.user.pk, shared_story.story_feed_id, shared_story.story_hash)
+        RUserStory.mark_read(
+            profile.user.pk,
+            shared_story.story_feed_id,
+            shared_story.story_hash,
+            read_user_id=accounts.read_user_id(shared_story.story_feed_id),
+        )
+        accounts.record_reads([shared_story.story_hash])
+        accounts.announce_reads([shared_story.story_hash])
 
     shared_story.publish_update_to_subscribers()
 

@@ -21,7 +21,7 @@ from apps.team.grants import (
     send_transfer_requested_email,
     settle_own_plan_on_join,
 )
-from apps.team.models import Team, TeamInvite, TeamProGrant
+from apps.team.models import Team, TeamInvite, TeamProGrant, TeamReadUndo
 from apps.team.move_to_team import finish_left_moves, finish_team_move
 from newsblur_web.celeryapp import app
 from utils import log as logging
@@ -229,6 +229,9 @@ def TeamProGrants():
                 restored += Profile.objects.filter(pk=profile_id).exclude(**pro_flags).update(**pro_flags)
     if restored:
         logging.debug(" ---> Put team Premium Pro back on %s overwritten profiles" % restored)
+
+    # tasks.py: a bulk read of team sites can be undone for 7 days (apps/team/reads.py), and its record goes after.
+    TeamReadUndo.objects.filter(expire_date__lte=now).delete()
 
 
 # tasks.py: queued once a rename or move of a team folder, or of the team, commits (apps/team/folders.py

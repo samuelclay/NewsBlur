@@ -37,6 +37,8 @@ QUOTED_DATE = re.compile(r"'\d{4}-\d{2}-\d{2}[ T][0-9:.]+(?:[+-]\d{2}:?\d{2})?'"
 SAVEPOINT = re.compile(r'"s\d+_x\d+"')
 NUMBER = re.compile(r"(?<![\w.])-?\d+(?:\.\d+)?(?![\w.])")
 SESSION_KEY = re.compile(r"^[a-z0-9]{32}$")
+# apps/team/test_reading.py: the week a site's weekly read count is kept under (RUserStory.aggregate_mark_read).
+WEEK = re.compile(r"\d{4}-\d{2}")
 IN_LIST = re.compile(r"IN \(([^()]*)\)")
 # apps/team/test_reading.py: from here on a number in a command is a time, a score or an expiry date. The tests' unread
 # window is DAYS_OF_UNREAD, 9999 days, so its cutoff is a time in 1999.
@@ -109,7 +111,7 @@ class ReadingMixin(TeamFolderCallersMixin):
         )
         return names
 
-    def record(self, user, path, data):
+    def record(self, user, path, data, method="get"):
         """(SQL queries, Redis commands) of one request as user, each written without the ids and times that change
         from run to run, so two runs of the same code write the same lists."""
         client = self.client_for(User.objects.get(pk=user.pk))
@@ -136,8 +138,9 @@ class ReadingMixin(TeamFolderCallersMixin):
         ), CaptureQueriesContext(
             connection
         ) as queries:
-            response = client.get(path, data)
+            response = getattr(client, method)(path, data)
         self.assertEqual(response.status_code, 200)
+        self.recorded_response = response
         return [self.sql(query["sql"], names) for query in queries.captured_queries], commands
 
     def sql(self, sql, names):
@@ -164,6 +167,8 @@ class ReadingMixin(TeamFolderCallersMixin):
                 part = "<time>"
             elif re.fullmatch(r"-?\d+\.\d+", part):
                 part = "<time>"
+            elif WEEK.fullmatch(part):
+                part = "<week>"
             elif SESSION_KEY.match(part):
                 part = "<session>"
             parts.append(part)
@@ -594,7 +599,8 @@ class Test_ReadingCost(ReadingMixin, TestCase):
     subscriptions wherever the request lists subscriptions, twice in an unread river; the owner's folder auto mark
     read settings and folders once a request, for the owner's unread window; and, once a team site's story is to be
     scored, the owner's folders, seat lookup and cache read for the team's training and the owner's usage billing
-    lookup for the team's AI prompts. Each team site then costs the Redis commands a site of their own costs.
+    lookup for the team's AI prompts. Each team site then costs the Redis commands a site of their own costs, and
+    each of its stories one more, for who on the team read it, all in one round trip (apps/team/reads.py).
     """
 
     # apps/team/test_reading.py: (SQL queries, Redis commands, cache reads), seat lookups.
@@ -610,9 +616,9 @@ class Test_ReadingCost(ReadingMixin, TestCase):
             "offline sync": ((7, 13, 0), 1),
         },
         "teammate": {
-            "river": ((22, 71, 2), 2),
+            "river": ((22, 73, 2), 2),
             "own site": ((22, 17, 1), 1),
-            "team site": ((24, 17, 2), 2),
+            "team site": ((24, 18, 2), 2),
             "offline sync": ((9, 25, 1), 1),
         },
     }

@@ -73,9 +73,18 @@ class TeamFolderCallersMixin(TeamFoldersMixin):
         ids = {str(written_id) for written_id in user_ids + feed_ids}
         for pool in WRITTEN_REDIS_POOLS:
             r = redis.Redis(connection_pool=getattr(settings, pool))
-            for key in r.scan_iter(match="*:9[09]0000*", count=1000):
+            # apps/team/test_folder_callers.py: every key naming one of these ids after a colon, an account's own
+            # read set (RS:<user id>) as much as a site's.
+            for key in r.scan_iter(match="*:9[09]000*", count=1000):
                 if ids & set(key.split(":")):
                     r.delete(key)
+        # apps/team/test_folder_callers.py: a team's last read of each site (apps/team/reads.py) names sites only in
+        # its fields. Test teams reuse the dev server's team ids, so only these tests' sites leave it.
+        last_reads = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        last_reads_key = "TL:%s" % self.team.pk
+        test_sites = [feed_id for feed_id in last_reads.hkeys(last_reads_key) if feed_id in ids]
+        if test_sites:
+            last_reads.hdel(last_reads_key, *test_sites)
         for document in (
             MClassifierTitle,
             MClassifierPrompt,

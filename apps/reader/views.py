@@ -107,6 +107,8 @@ from apps.statistics.rtrending import RTrendingStory
 from apps.team.accounts import site_accounts
 from apps.team.folder_requests import TeamFolderRequest, is_top_level
 from apps.team.folders import team_folders_stamp, visible_team_site_ids
+from apps.team.models import TeamReadUndo
+from apps.team.reads import TeamBulkRead
 from apps.team.sites import TeamSites, owned_team_site
 
 # from apps.search.models import SearchStarredStory
@@ -1510,6 +1512,9 @@ def load_single_feed(request, feed_id):
                 )
         else:
             story["read_status"] = 1
+
+    # views.py: who on the team read each story of a team site and when (apps/team/reads.py), for a teammate.
+    accounts.attach_team_reads(stories)
 
     # Intelligence
     feed_tags = json.decode(feed.data.popular_tags) if feed.data.popular_tags else []
@@ -2953,6 +2958,9 @@ def load_river_stories__redis(request):
                 hidden_stories_removed += 1
         stories = new_stories
 
+    # views.py: who on the team read each story of a team site and when (apps/team/reads.py), for a teammate.
+    accounts.attach_team_reads(stories)
+
     # Apply story clustering for authenticated users who have it enabled
     if request.user.is_authenticated:
         if user_preferences.get("story_clustering", True):
@@ -3273,19 +3281,43 @@ def mark_all_as_read(request):
         return dict(code=-1, message="Days parameter must be an integer, not: %s" % request.POST.get("days"))
     read_date = datetime.datetime.utcnow() - datetime.timedelta(days=days)
 
-    feeds = UserSubscription.objects.filter(user=request.user)
-
+    # views.py: for a teammate, the team sites they see in shared folders too, held on the team owner's subscriptions
+    # (apps/team/accounts.py). Those are marked read forward only, and the team keeps what changed to undo and is
+    # told (apps/team/reads.py TeamBulkRead).
+    accounts = site_accounts(request.user)
+    bulk = TeamBulkRead(accounts, TeamReadUndo.KIND_READ, days=days)
     infrequent = is_true(request.POST.get("infrequent", False))
-    if infrequent:
-        infrequent = request.POST.get("infrequent")
-        feed_ids = Feed.low_volume_feeds([usersub.feed.pk for usersub in feeds], stories_per_month=infrequent)
-        feeds = UserSubscription.objects.filter(user=request.user, feed_id__in=feed_ids)
+    if accounts.team_id is None:
+        feeds = UserSubscription.objects.filter(user=request.user)
+        if infrequent:
+            infrequent = request.POST.get("infrequent")
+            feed_ids = Feed.low_volume_feeds(
+                [usersub.feed.pk for usersub in feeds], stories_per_month=infrequent
+            )
+            feeds = UserSubscription.objects.filter(user=request.user, feed_id__in=feed_ids)
+    else:
+        feeds = [
+            usersub
+            for usersub in accounts.subscriptions()
+            if usersub.user_id == request.user.pk or accounts.reads_with_team(usersub.feed_id)
+        ]
+        if infrequent:
+            infrequent = request.POST.get("infrequent")
+            feed_ids = set(
+                Feed.low_volume_feeds([usersub.feed_id for usersub in feeds], stories_per_month=infrequent)
+            )
+            feeds = [usersub for usersub in feeds if usersub.feed_id in feed_ids]
 
     socialsubs = MSocialSubscription.objects.filter(user_id=request.user.pk)
     updated_feed_ids = []
     for subtype in [feeds, socialsubs]:
         for sub in subtype:
-            if days == 0:
+            if isinstance(sub, UserSubscription) and accounts.reads_with_team(sub.feed_id):
+                if days == 0:
+                    bulk.mark_read(sub)
+                else:
+                    bulk.mark_read_since(sub, read_date)
+            elif days == 0:
                 sub.mark_feed_read(force=True)
             else:
                 if sub.mark_read_date < read_date:
@@ -3301,7 +3333,9 @@ def mark_all_as_read(request):
     if request.user.profile.is_archive and updated_feed_ids:
         r_story = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
         read_date_ts = int(read_date.strftime("%s"))
-        if infrequent:
+        # views.py: a team owner's account also holds the manual unreads of team sites, which only the sites above
+        # lose, so the owner's own sites are cleared one by one too.
+        if infrequent or accounts.owner_id == request.user.pk:
             # Infrequent: read entries first, then remove from per-feed and all-feeds keys
             read_pipeline = r_story.pipeline()
             for feed_id in updated_feed_ids:
@@ -3334,7 +3368,7 @@ def mark_all_as_read(request):
             days,
         ),
     )
-    return dict(code=code)
+    return dict(code=code, **bulk.finish())
 
 
 @ajax_login_required
@@ -3346,8 +3380,13 @@ def mark_story_as_read(request):
     except ValueError:
         return dict(code=-1, errors=["You must pass a valid feed_id: %s" % request.POST.get("feed_id")])
 
+    # views.py: a team site's stories are marked on the team owner's subscription (apps/team/accounts.py).
+    accounts = site_accounts(request.user)
     try:
-        usersub = UserSubscription.objects.select_related("feed").get(user=request.user, feed=feed_id)
+        if accounts.reads_through_owner(feed_id):
+            usersub = accounts.subscription(feed_id)
+        else:
+            usersub = UserSubscription.objects.select_related("feed").get(user=request.user, feed=feed_id)
     except Feed.DoesNotExist:
         duplicate_feed = DuplicateFeed.objects.filter(duplicate_feed_id=feed_id)
         if duplicate_feed:
@@ -3362,7 +3401,7 @@ def mark_story_as_read(request):
         usersub = None
 
     if usersub:
-        data = usersub.mark_story_ids_as_read(story_ids, request=request)
+        data = usersub.mark_story_ids_as_read(story_ids, request=request, accounts=accounts)
     else:
         data = dict(code=-1, errors=["User is not subscribed to this feed."])
 
@@ -3385,20 +3424,26 @@ def mark_story_hashes_as_read(request):
     # because trim_read_stories can remove from the feed-specific set when a story is
     # temporarily missing from the feed (e.g. unpublish/republish), creating an
     # inconsistency where the global set says "read" but the feed set doesn't.
+    # views.py: a team site's read state is the team owner's (apps/team/accounts.py read_user_id), so its stories are
+    # checked, marked and announced there.
+    accounts = site_accounts(request.user)
     if story_hashes:
         rsh = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
-        all_read_key = "RS:%s" % request.user.pk
         p = rsh.pipeline()
         for story_hash in story_hashes:
             feed_id = story_hash.split(":")[0]
-            p.sismember(all_read_key, story_hash)
-            p.sismember("RS:%s:%s" % (request.user.pk, feed_id), story_hash)
+            read_user_id = accounts.read_user_id(story_hash)
+            p.sismember("RS:%s" % read_user_id, story_hash)
+            p.sismember("RS:%s:%s" % (read_user_id, feed_id), story_hash)
         results = p.execute()
         original_count = len(story_hashes)
         # Only skip if read in BOTH global and feed-specific sets
+        already_read = [sh for i, sh in enumerate(story_hashes) if results[i * 2] and results[i * 2 + 1]]
         story_hashes = [
             sh for i, sh in enumerate(story_hashes) if not (results[i * 2] and results[i * 2 + 1])
         ]
+        # views.py: a teammate reading a story the team has read already is one more of the people who read it.
+        accounts.record_reads(already_read, last_read=False)
         skipped_count = original_count - len(story_hashes)
         if skipped_count > 0 and not story_hashes:
             logging.user(
@@ -3482,11 +3527,13 @@ def mark_story_hashes_as_read(request):
                     RClusteringUsage.record_mark_read(len(cluster_hashes))
 
     feed_ids, friend_ids = RUserStory.mark_story_hashes_read(
-        request.user.pk, story_hashes, username=request.user.username
+        request.user.pk, story_hashes, username=request.user.username, accounts=accounts
     )
 
-    if request.user.profile.is_archive:
-        RUserUnreadStory.mark_read(request.user.pk, story_hashes)
+    for read_user_id, read_hashes in accounts.split(story_hashes).items():
+        read_profile = request.user.profile if read_user_id == request.user.pk else accounts.owner.profile
+        if read_profile.is_archive:
+            RUserUnreadStory.mark_read(read_user_id, read_hashes)
 
     if friend_ids:
         socialsubs = MSocialSubscription.objects.filter(
@@ -3500,7 +3547,10 @@ def mark_story_hashes_as_read(request):
 
     # Also count on original subscription
     for feed_id in feed_ids:
-        usersubs = UserSubscription.objects.filter(user=request.user.pk, feed=feed_id)
+        if accounts.reads_through_owner(feed_id):
+            usersubs = [usersub for usersub in [accounts.subscription(feed_id)] if usersub]
+        else:
+            usersubs = UserSubscription.objects.filter(user=request.user.pk, feed=feed_id)
         if usersubs:
             usersub = usersubs[0]
             usersub.last_read_date = datetime.datetime.now()
@@ -3509,7 +3559,8 @@ def mark_story_hashes_as_read(request):
                 usersub.save(update_fields=["needs_unread_recalc", "last_read_date"])
             else:
                 usersub.save(update_fields=["last_read_date"])
-            r.publish(request.user.username, "feed:%s" % feed_id)
+            for channel in accounts.read_channels([feed_id]):
+                r.publish(channel, "feed:%s" % feed_id)
 
     hash_count = len(story_hashes)
     logging.user(
@@ -3533,6 +3584,8 @@ def mark_feed_stories_as_read(request):
     feeds_stories = request.POST.get("feeds_stories", "{}")
     feeds_stories = json.decode(feeds_stories)
     data = {"code": -1, "message": gettext("Nothing was marked as read")}
+    # views.py: a team site's stories are marked on the team owner's subscription (apps/team/accounts.py).
+    accounts = site_accounts(request.user)
 
     for feed_id, story_ids in list(feeds_stories.items()):
         try:
@@ -3540,8 +3593,13 @@ def mark_feed_stories_as_read(request):
         except ValueError:
             continue
         try:
-            usersub = UserSubscription.objects.select_related("feed").get(user=request.user, feed=feed_id)
-            data = usersub.mark_story_ids_as_read(story_ids, request=request)
+            if accounts.reads_through_owner(feed_id):
+                usersub = accounts.subscription(feed_id)
+                if not usersub:
+                    raise UserSubscription.DoesNotExist
+            else:
+                usersub = UserSubscription.objects.select_related("feed").get(user=request.user, feed=feed_id)
+            data = usersub.mark_story_ids_as_read(story_ids, request=request, accounts=accounts)
         except UserSubscription.DoesNotExist:
             return dict(code=-1, error="You are not subscribed to this feed_id: %d" % feed_id)
         except Feed.DoesNotExist:
@@ -3550,7 +3608,7 @@ def mark_feed_stories_as_read(request):
                 if not duplicate_feed:
                     raise Feed.DoesNotExist
                 usersub = UserSubscription.objects.get(user=request.user, feed=duplicate_feed[0].feed)
-                data = usersub.mark_story_ids_as_read(story_ids, request=request)
+                data = usersub.mark_story_ids_as_read(story_ids, request=request, accounts=accounts)
             except (UserSubscription.DoesNotExist, Feed.DoesNotExist):
                 return dict(code=-1, error="No feed exists for feed_id: %d" % feed_id)
 
@@ -3568,6 +3626,8 @@ def mark_social_stories_as_read(request):
     r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
     users_feeds_stories = request.POST.get("users_feeds_stories", "{}")
     users_feeds_stories = json.decode(users_feeds_stories)
+    # views.py: a team site's story read through a blurblog is read for the team (apps/team/accounts.py).
+    accounts = site_accounts(request.user)
 
     for social_user_id, feeds in list(users_feeds_stories.items()):
         for feed_id, story_ids in list(feeds.items()):
@@ -3576,13 +3636,15 @@ def mark_social_stories_as_read(request):
                 socialsub = MSocialSubscription.objects.get(
                     user_id=request.user.pk, subscription_user_id=social_user_id
                 )
-                data = socialsub.mark_story_ids_as_read(story_ids, feed_id, request=request)
+                data = socialsub.mark_story_ids_as_read(
+                    story_ids, feed_id, request=request, accounts=accounts
+                )
             except OperationError as e:
                 code = -1
                 errors.append("Already read story: %s" % e)
             except MSocialSubscription.DoesNotExist:
                 MSocialSubscription.mark_unsub_story_ids_as_read(
-                    request.user.pk, social_user_id, story_ids, feed_id, request=request
+                    request.user.pk, social_user_id, story_ids, feed_id, request=request, accounts=accounts
                 )
             except Feed.DoesNotExist:
                 duplicate_feed = DuplicateFeed.objects.filter(duplicate_feed_id=feed_id)
@@ -3592,7 +3654,7 @@ def mark_social_stories_as_read(request):
                             user_id=request.user.pk, subscription_user_id=social_user_id
                         )
                         data = socialsub.mark_story_ids_as_read(
-                            story_ids, duplicate_feed[0].feed.pk, request=request
+                            story_ids, duplicate_feed[0].feed.pk, request=request, accounts=accounts
                         )
                     except (UserSubscription.DoesNotExist, Feed.DoesNotExist):
                         code = -1
@@ -3612,9 +3674,16 @@ def mark_social_stories_as_read(request):
 def mark_story_as_unread(request):
     story_id = request.POST.get("story_id", None)
     feed_id = int(request.POST.get("feed_id", 0))
+    # views.py: a team site's story is marked unread on the team owner's subscription (apps/team/accounts.py).
+    accounts = site_accounts(request.user)
 
     try:
-        usersub = UserSubscription.objects.select_related("feed").get(user=request.user, feed=feed_id)
+        if accounts.reads_through_owner(feed_id):
+            usersub = accounts.subscription(feed_id)
+            if not usersub:
+                raise UserSubscription.DoesNotExist
+        else:
+            usersub = UserSubscription.objects.select_related("feed").get(user=request.user, feed=feed_id)
         feed = usersub.feed
     except UserSubscription.DoesNotExist:
         usersub = None
@@ -3639,17 +3708,18 @@ def mark_story_as_unread(request):
         return data
 
     if usersub:
-        data = usersub.invert_read_stories_after_unread_story(story, request)
+        data = usersub.invert_read_stories_after_unread_story(story, request, accounts=accounts)
 
     social_subs = MSocialSubscription.mark_dirty_sharing_story(
         user_id=request.user.pk, story_feed_id=feed_id, story_guid_hash=story.guid_hash
     )
     dirty_count = social_subs and social_subs.count()
     dirty_count = ("(%s social_subs)" % dirty_count) if dirty_count else ""
-    RUserStory.mark_story_hash_unread(request.user, story_hash=story.story_hash)
+    RUserStory.mark_story_hash_unread(request.user, story_hash=story.story_hash, accounts=accounts)
 
     r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
-    r.publish(request.user.username, "feed:%s" % feed_id)
+    for channel in accounts.read_channels([feed_id]):
+        r.publish(channel, "feed:%s" % feed_id)
 
     logging.user(request, "~FY~SBUnread~SN story in feed: %s %s" % (feed, dirty_count))
 
@@ -3664,6 +3734,8 @@ def mark_story_hash_as_unread(request):
     story_hashes = request.POST.getlist("story_hash") or request.POST.getlist("story_hash[]")
     is_list = len(story_hashes) > 1
     datas = []
+    # views.py: a team site's story is marked unread on the team owner's subscription (apps/team/accounts.py).
+    accounts = site_accounts(request.user)
     for story_hash in story_hashes:
         feed_id, _ = MStory.split_story_hash(story_hash)
         story, _ = MStory.find_story(feed_id, story_hash)
@@ -3686,16 +3758,20 @@ def mark_story_hash_as_unread(request):
                 datas.append(data)
 
         # Also count on original subscription
-        usersubs = UserSubscription.objects.filter(user=request.user.pk, feed=feed_id)
+        if accounts.reads_through_owner(feed_id):
+            usersubs = [usersub for usersub in [accounts.subscription(feed_id)] if usersub]
+        else:
+            usersubs = UserSubscription.objects.filter(user=request.user.pk, feed=feed_id)
         if usersubs:
             usersub = usersubs[0]
             if not usersub.needs_unread_recalc:
                 usersub.needs_unread_recalc = True
                 usersub.save(update_fields=["needs_unread_recalc"])
-            data = usersub.invert_read_stories_after_unread_story(story, request)
-            r.publish(request.user.username, "feed:%s" % feed_id)
+            data = usersub.invert_read_stories_after_unread_story(story, request, accounts=accounts)
+            for channel in accounts.read_channels([feed_id]):
+                r.publish(channel, "feed:%s" % feed_id)
 
-        feed_id, friend_ids = RUserStory.mark_story_hash_unread(request.user, story_hash)
+        feed_id, friend_ids = RUserStory.mark_story_hash_unread(request.user, story_hash, accounts=accounts)
 
         if friend_ids:
             socialsubs = MSocialSubscription.objects.filter(
@@ -3742,6 +3818,10 @@ def mark_stories_as_unread(request):
 
     feed_id = request.POST.get("feed_id", None)
     folder = request.POST.get("folder", None)
+    # views.py: a team site's stories are marked unread on the team owner's account, and the team keeps what changed
+    # to undo (apps/team/reads.py TeamBulkRead).
+    accounts = site_accounts(request.user)
+    team = {}
 
     is_async = False
     if feed_id:
@@ -3750,7 +3830,12 @@ def mark_stories_as_unread(request):
         except ValueError:
             return dict(code=-1, message=gettext("Invalid feed_id."))
         feed_ids = [feed_id]
-        total = UserSubscription.mark_stories_as_unread(request.user.pk, feed_ids, days)
+        bulk = TeamBulkRead.unread_days(accounts, days) if accounts.reads_with_team(feed_id) else None
+        total = UserSubscription.mark_stories_as_unread(
+            request.user.pk, feed_ids, days, accounts=accounts, team_bulk=bulk
+        )
+        if bulk:
+            team = bulk.finish()
         logging.user(request, "~FY~SBUnread~SN %s stories in feed %s (%s days)" % (total, feed_id, days))
     elif folder:
         feed_ids = resolve_folders(request.user).flatten_folders().get(folder, [])
@@ -3763,14 +3848,14 @@ def mark_stories_as_unread(request):
             "~FY~SBUnread~SN stories in folder %s (%s feeds, %s days)" % (folder, len(feed_ids), days),
         )
     else:
-        feed_ids = list(UserSubscription.objects.filter(user=request.user).values_list("feed_id", flat=True))
+        feed_ids = accounts.subscribed_feed_ids()
         if not feed_ids:
             return dict(code=-1, message=gettext("No feeds found."))
         MarkStoriesAsUnread.delay(request.user.pk, feed_ids, days)
         is_async = True
         logging.user(request, "~FY~SBUnread~SN stories in all %s feeds (%s days)" % (len(feed_ids), days))
 
-    return dict(code=1, **{"async": is_async})
+    return dict(code=1, **{"async": is_async}, **team)
 
 
 @ajax_login_required
@@ -3799,6 +3884,13 @@ def mark_feed_as_read(request):
             % (len(feed_ids), direction, cutoff_timestamp, cutoff_date),
         )
 
+    # views.py: a team site is marked read on the team owner's subscription, forward only, and the team keeps what
+    # changed to undo and is told (apps/team/reads.py TeamBulkRead).
+    accounts = site_accounts(request.user)
+    bulk = TeamBulkRead(
+        accounts, TeamReadUndo.KIND_READ if direction == "older" else TeamReadUndo.KIND_READ_NEWER
+    )
+
     for feed_id in feed_ids:
         if "social:" in feed_id:
             user_id = int(feed_id.replace("social:", ""))
@@ -3813,7 +3905,12 @@ def mark_feed_as_read(request):
         else:
             try:
                 feed = Feed.objects.get(id=feed_id)
-                sub = UserSubscription.objects.get(feed=feed, user=request.user)
+                if accounts.reads_through_owner(feed.pk):
+                    sub = accounts.subscription(feed)
+                    if not sub:
+                        raise UserSubscription.DoesNotExist(feed.pk)
+                else:
+                    sub = UserSubscription.objects.get(feed=feed, user=request.user)
                 if not multiple:
                     logging.user(request, "~FMMarking feed as read: ~SB%s" % (feed,))
             except (Feed.DoesNotExist, UserSubscription.DoesNotExist) as e:
@@ -3827,8 +3924,13 @@ def mark_feed_as_read(request):
             errors.append("User not subscribed: %s" % feed_id)
             continue
 
+        team_site = isinstance(sub, UserSubscription) and accounts.reads_with_team(sub.feed_id)
         try:
-            if direction == "older":
+            if team_site and direction == "older":
+                marked_read = bulk.mark_read(sub, cutoff_date=cutoff_date)
+            elif team_site:
+                marked_read = bulk.mark_newer_read(sub, cutoff_date=cutoff_date)
+            elif direction == "older":
                 marked_read = sub.mark_feed_read(cutoff_date=cutoff_date, force=True)
             else:
                 marked_read = sub.mark_newer_stories_read(cutoff_date=cutoff_date)
@@ -3845,7 +3947,7 @@ def mark_feed_as_read(request):
     if errors:
         logging.user(request, "~FMMarking read had errors: ~FR%s" % errors)
 
-    return dict(code=code, errors=errors, cutoff_date=cutoff_date, direction=direction)
+    return dict(code=code, errors=errors, cutoff_date=cutoff_date, direction=direction, **bulk.finish())
 
 
 def _parse_user_info(user):

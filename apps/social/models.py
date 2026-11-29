@@ -1425,10 +1425,14 @@ class MSocialSubscription(mongo.Document):
         return data
 
     def mark_story_ids_as_read(
-        self, story_hashes, feed_id=None, mark_all_read=False, request=None, aggregated=False
+        self, story_hashes, feed_id=None, mark_all_read=False, request=None, aggregated=False, accounts=None
     ):
+        """Mark stories read through this blurblog. accounts is the reader's SiteAccounts
+        (apps/team/accounts.py): a team site's story is read on the team owner's account, everyone who reads it there
+        is told, and the team records who read it. The reader's blurblog read state stays theirs."""
         data = dict(code=0, payload=story_hashes)
         r = redis.Redis(connection_pool=settings.REDIS_POOL)
+        read_hashes = []
 
         if not request:
             request = User.objects.get(pk=self.user_id)
@@ -1466,7 +1470,9 @@ class MSocialSubscription(mongo.Document):
                 story_hash,
                 social_user_ids=friends_with_shares,
                 aggregated=(mark_all_read or aggregated),
+                read_user_id=accounts.read_user_id(feed_id) if accounts else None,
             )
+            read_hashes.append(MStory.ensure_story_hash(story_hash, story_feed_id=feed_id))
 
             if self.user_id in friends_with_shares:
                 friends_with_shares.remove(self.user_id)
@@ -1480,19 +1486,33 @@ class MSocialSubscription(mongo.Document):
                         socialsub.save()
 
             # Also count on original subscription
-            usersubs = UserSubscription.objects.filter(user=self.user_id, feed=feed_id)
+            if accounts and accounts.reads_through_owner(feed_id):
+                usersubs = [usersub for usersub in [accounts.subscription(feed_id)] if usersub]
+            else:
+                usersubs = UserSubscription.objects.filter(user=self.user_id, feed=feed_id)
             if usersubs:
                 usersub = usersubs[0]
                 if not usersub.needs_unread_recalc:
                     usersub.needs_unread_recalc = True
                     usersub.save()
 
+        if accounts:
+            read_hashes = [story_hash for story_hash in read_hashes if story_hash]
+            if not (mark_all_read or aggregated):
+                accounts.record_reads(read_hashes)
+            accounts.announce_reads(read_hashes)
+
         return data
 
     @classmethod
-    def mark_unsub_story_ids_as_read(cls, user_id, social_user_id, story_ids, feed_id=None, request=None):
+    def mark_unsub_story_ids_as_read(
+        cls, user_id, social_user_id, story_ids, feed_id=None, request=None, accounts=None
+    ):
+        """Mark read stories of a blurblog the reader doesn't follow, on the team owner's account for a team site
+        with accounts, the reader's SiteAccounts, as mark_story_ids_as_read does."""
         data = dict(code=0, payload=story_ids)
         r = redis.Redis(connection_pool=settings.REDIS_POOL)
+        read_hashes = []
 
         if not request:
             request = User.objects.get(pk=user_id)
@@ -1514,17 +1534,28 @@ class MSocialSubscription(mongo.Document):
             friends_with_shares = [int(f) for f in r.sinter(share_key, friend_key)]
 
             RUserStory.mark_read(
-                user_id, story.story_feed_id, story.story_hash, social_user_ids=friends_with_shares
+                user_id,
+                story.story_feed_id,
+                story.story_hash,
+                social_user_ids=friends_with_shares,
+                read_user_id=accounts.read_user_id(story.story_feed_id) if accounts else None,
             )
+            read_hashes.append(story.story_hash)
 
             # Also count on original subscription
-            usersubs = UserSubscription.objects.filter(user=user_id, feed=story.story_feed_id)
+            if accounts and accounts.reads_through_owner(story.story_feed_id):
+                usersubs = [usersub for usersub in [accounts.subscription(story.story_feed_id)] if usersub]
+            else:
+                usersubs = UserSubscription.objects.filter(user=user_id, feed=story.story_feed_id)
             if usersubs:
                 usersub = usersubs[0]
                 if not usersub.needs_unread_recalc:
                     usersub.needs_unread_recalc = True
                     usersub.save()
                 # XXX TODO: Real-time notification, just for this user
+        if accounts:
+            accounts.record_reads(read_hashes)
+            accounts.announce_reads(read_hashes)
         return data
 
     def mark_feed_read(self, cutoff_date=None, force=False):

@@ -1850,7 +1850,12 @@ class UserSubscription(models.Model):
             % (old_count - new_total, old_count, new_count, missing_count),
         )
 
-    def mark_feed_read(self, cutoff_date=None, force=False):
+    def mark_feed_read(self, cutoff_date=None, force=False, forward_only=False, removed_unreads=None):
+        """Mark the site read up to cutoff_date, or to its latest story. It saves only the columns it changes, so a
+        rename, a mute or a recount written at the same moment by someone else on the same subscription, a teammate
+        on a team site (apps/team/accounts.py), stays. With forward_only, as for a team site, the read date moves only
+        forward, and only if nobody moved it further meanwhile. removed_unreads, when given, collects the
+        [story_hash, score] of each manual unread it clears (apps/team/reads.py TeamBulkRead, to undo)."""
         # Zero badge counts can't always be trusted: they go stale whenever a
         # recount is missed (the webfeed notify bug left thousands of subs with
         # zero badges over weeks of unread stories), and skipping on stale zeros
@@ -1888,11 +1893,16 @@ class UserSubscription(models.Model):
                 cutoff_date = datetime.datetime.utcnow()
                 recount = False
 
-        if cutoff_date > self.mark_read_date or cutoff_date > self.oldest_unread_story_date:
+        read_dates = ("last_read_date", "mark_read_date", "oldest_unread_story_date")
+        if forward_only:
+            moves_forward = cutoff_date > self.mark_read_date
+        else:
+            moves_forward = cutoff_date > self.mark_read_date or cutoff_date > self.oldest_unread_story_date
+        if moves_forward and not forward_only:
             self.last_read_date = cutoff_date
             self.mark_read_date = cutoff_date
             self.oldest_unread_story_date = cutoff_date
-        else:
+        elif not moves_forward:
             logging.user(
                 self.user,
                 "Not marking %s as read: %s > %s/%s"
@@ -1904,7 +1914,12 @@ class UserSubscription(models.Model):
             r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
             cutoff_ts = int(cutoff_date.strftime("%s"))
             # Get story hashes being removed from per-feed key before clearing
-            old_hashes = r.zrangebyscore(f"uU:{self.user_id}:{self.feed_id}", 0, cutoff_ts)
+            old_hashes = r.zrangebyscore(
+                f"uU:{self.user_id}:{self.feed_id}", 0, cutoff_ts, withscores=removed_unreads is not None
+            )
+            if removed_unreads is not None:
+                removed_unreads.extend([story_hash, score] for story_hash, score in old_hashes)
+                old_hashes = [story_hash for story_hash, _ in old_hashes]
             if old_hashes:
                 pipeline = r.pipeline()
                 pipeline.zremrangebyscore(f"uU:{self.user_id}:{self.feed_id}", 0, cutoff_ts)
@@ -1918,14 +1933,37 @@ class UserSubscription(models.Model):
             self.unread_count_neutral = 0
             self.unread_count_updated = datetime.datetime.utcnow()
             self.needs_unread_recalc = False
+            changed = [
+                "unread_count_neutral",
+                "unread_count_positive",
+                "unread_count_negative",
+                "unread_count_updated",
+                "needs_unread_recalc",
+            ]
         else:
             self.needs_unread_recalc = True
+            changed = ["needs_unread_recalc"]
 
-        self.save()
+        if forward_only and moves_forward:
+            # models.py: the read date moves only while it is still behind the cutoff, so a read that moved it
+            # further meanwhile, by another teammate on a team site, is never moved back.
+            moved = UserSubscription.objects.filter(pk=self.pk, mark_read_date__lt=cutoff_date).update(
+                **{read_date: cutoff_date for read_date in read_dates}
+            )
+            if moved:
+                self.last_read_date = cutoff_date
+                self.mark_read_date = cutoff_date
+                self.oldest_unread_story_date = cutoff_date
+        elif moves_forward:
+            changed = list(read_dates) + changed
+
+        self.save(update_fields=changed)
 
         return True
 
-    def mark_newer_stories_read(self, cutoff_date):
+    def mark_newer_stories_read(self, cutoff_date, accounts=None):
+        """Mark read, one by one, the site's unread stories newer than cutoff_date, as mark_story_ids_as_read does for
+        the person accounts is for."""
         if (
             self.unread_count_negative == 0
             and self.unread_count_neutral == 0
@@ -1942,15 +1980,26 @@ class UserSubscription(models.Model):
             read_filter="unread",
             cutoff_date=cutoff_date,
         )
-        data = self.mark_story_ids_as_read(story_hashes, aggregated=True)
+        data = self.mark_story_ids_as_read(story_hashes, aggregated=True, accounts=accounts)
         return data
 
-    def mark_story_ids_as_read(self, story_hashes, request=None, aggregated=False):
+    def mark_story_ids_as_read(self, story_hashes, request=None, aggregated=False, accounts=None):
+        """Mark these stories of the site read on this subscription's account. accounts is the SiteAccounts
+        (apps/team/accounts.py) of the person marking them, who may be a teammate reading a team site through its
+        owner's subscription: the stories go in their own "Read stories" list, everyone who reads the site's read
+        state is told, and unless aggregated, a bulk read, the team records that they read them. Without accounts,
+        the subscription's own account marks them."""
         data = dict(code=0, payload=story_hashes)
         r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
 
         if not request:
             request = self.user
+        actor_id = accounts.user_id if accounts else self.user_id
+        channels = accounts.read_channels([self.feed_id]) if accounts else [self.user.username]
+        # models.py: a team's record of who read each story rides in one pipeline with the read state.
+        story_pipeline = None
+        if accounts and not aggregated and accounts.records_reads(self.feed_id):
+            story_pipeline = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL).pipeline()
 
         if not self.needs_unread_recalc:
             self.needs_unread_recalc = True
@@ -1964,13 +2013,30 @@ class UserSubscription(models.Model):
 
         for story_hash in set(story_hashes):
             # logging.user(request, "~FYRead story: %s" % (story_hash))
-            RUserStory.mark_read(self.user_id, self.feed_id, story_hash, aggregated=aggregated)
-            r.publish(self.user.username, "story:read:%s" % story_hash)
+            RUserStory.mark_read(
+                actor_id,
+                self.feed_id,
+                story_hash,
+                aggregated=aggregated,
+                r=story_pipeline,
+                read_user_id=self.user_id,
+            )
+            for channel in channels:
+                r.publish(channel, "story:read:%s" % story_hash)
 
             if self.user.profile.is_archive:
                 RUserUnreadStory.mark_read(self.user_id, story_hash)
 
-        r.publish(self.user.username, "feed:%s" % self.feed_id)
+        if story_pipeline is not None:
+            read_hashes = {
+                MStory.ensure_story_hash(story_hash, story_feed_id=self.feed_id)
+                for story_hash in story_hashes
+            }
+            accounts.write_reads(story_pipeline, sorted(read_hashes - {None}))
+            story_pipeline.execute()
+
+        for channel in channels:
+            r.publish(channel, "feed:%s" % self.feed_id)
 
         self.last_read_date = datetime.datetime.now()
         UserSubscription.objects.filter(pk=self.pk).update(last_read_date=self.last_read_date)
@@ -1978,7 +2044,11 @@ class UserSubscription(models.Model):
         return data
 
     @classmethod
-    def mark_stories_as_unread(cls, user_id, feed_ids, days):
+    def mark_stories_as_unread(cls, user_id, feed_ids, days, accounts=None, team_bulk=None):
+        """Mark unread the stories of these sites from the last days days. A site whose read state is the team's
+        (apps/team/accounts.py reads_with_team, for the request's accounts or else this account's) is marked unread on
+        the team owner's account through team_bulk (apps/team/reads.py TeamBulkRead), which keeps what it changed to
+        undo, or through one made and finished here when the caller gives none."""
         cutoff_date = datetime.datetime.utcnow() - datetime.timedelta(days=days)
         now = datetime.datetime.utcnow()
         r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
@@ -1986,8 +2056,21 @@ class UserSubscription(models.Model):
         user = User.objects.get(pk=user_id)
         unread_cutoff = user.profile.unread_cutoff
         total_stories = 0
+        if accounts is None:
+            from apps.team.accounts import site_accounts
+
+            accounts = site_accounts(user)
+        bulk = team_bulk
 
         for feed_id in feed_ids:
+            if accounts.reads_with_team(feed_id):
+                if bulk is None:
+                    from apps.team.reads import TeamBulkRead
+
+                    bulk = TeamBulkRead.unread_days(accounts, days)
+                total_stories += bulk.mark_days_unread(feed_id, cutoff_date, now)
+                continue
+
             stories = MStory.objects(
                 story_feed_id=feed_id,
                 story_date__gte=cutoff_date,
@@ -2025,10 +2108,15 @@ class UserSubscription(models.Model):
             except cls.DoesNotExist:
                 continue
 
+        if bulk is not None and team_bulk is None:
+            bulk.finish()
         ps.publish(user.username, "reload:feeds")
         return total_stories
 
-    def invert_read_stories_after_unread_story(self, story, request=None):
+    def invert_read_stories_after_unread_story(self, story, request=None, accounts=None):
+        """Mark one story unread that is older than the site's read date: the read date moves back to it and the
+        stories after it are marked read one by one, for the person accounts is for (mark_story_ids_as_read). It
+        saves only the columns it changes."""
         data = dict(code=1)
         unread_cutoff = self.user.profile.unread_cutoff
         if self.mark_read_date > unread_cutoff:
@@ -2053,11 +2141,11 @@ class UserSubscription(models.Model):
         newer_stories = [s.story_hash for s in newer_stories]
         self.mark_read_date = story.story_date - datetime.timedelta(minutes=1)
         self.needs_unread_recalc = True
-        self.save()
+        self.save(update_fields=["mark_read_date", "needs_unread_recalc"])
 
         # Mark stories as read only after the mark_read_date has been moved, otherwise
         # these would be ignored.
-        data = self.mark_story_ids_as_read(newer_stories, request=request, aggregated=True)
+        data = self.mark_story_ids_as_read(newer_stories, request=request, aggregated=True, accounts=accounts)
 
         return data
 
@@ -2754,9 +2842,19 @@ class UserSubscription(models.Model):
         # return cofeeds
 
 
+def pubsub_channels(username):
+    """models.py: the channels a read state change goes to, one username or a list of them."""
+    return [username] if isinstance(username, str) else list(username)
+
+
 class RUserStory:
     @classmethod
-    def mark_story_hashes_read(cls, user_id, story_hashes, username=None, r=None, s=None):
+    def mark_story_hashes_read(cls, user_id, story_hashes, username=None, r=None, s=None, accounts=None):
+        """Mark these story hashes read for user_id, who read them: their social read state and "Read stories" list
+        are theirs. With accounts, user_id's SiteAccounts (apps/team/accounts.py), each story is marked on the account
+        whose read state of its site user_id reads, a team owner's for a team site, everyone who reads that read state
+        is told, and the team records who read it, all in the one pipeline. Without, every story is user_id's and
+        username is told."""
         if not r:
             r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
         if not s:
@@ -2792,16 +2890,21 @@ class RUserStory:
                 story_hash,
                 social_user_ids=friends_with_shares,
                 r=p,
-                username=username,
+                username=accounts.read_channels([feed_id]) if accounts else username,
                 ps=ps,
+                read_user_id=accounts.read_user_id(feed_id) if accounts else None,
             )
 
+        if accounts:
+            accounts.write_reads(p, story_hashes)
         p.execute()
 
         return list(feed_ids), list(friend_ids)
 
     @classmethod
-    def mark_story_hash_unread(cls, user, story_hash, r=None, s=None, ps=None):
+    def mark_story_hash_unread(cls, user, story_hash, r=None, s=None, ps=None, accounts=None):
+        """Mark a story unread for user, as mark_story_hashes_read marks one read: with accounts, user's SiteAccounts,
+        on the account whose read state of its site they read, telling everyone who reads it."""
         if not r:
             r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
         if not s:
@@ -2823,8 +2926,9 @@ class RUserStory:
             story_hash,
             social_user_ids=friends_with_shares,
             r=r,
-            username=user.username,
+            username=accounts.read_channels([feed_id]) if accounts else user.username,
             ps=ps,
+            read_user_id=accounts.read_user_id(feed_id) if accounts else None,
         )
 
         return feed_id, list(friend_ids)
@@ -2855,7 +2959,11 @@ class RUserStory:
         r=None,
         username=None,
         ps=None,
+        read_user_id=None,
     ):
+        """user_id read the story: its social read state and "Read stories" list (lRS) are theirs. The read state of
+        its site that changes is read_user_id's, a team owner's for a team site (apps/team/accounts.py read_user_id),
+        or else user_id's. username, told when ps is given, is one channel or a list of them."""
         if not r:
             r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
 
@@ -2868,14 +2976,15 @@ class RUserStory:
             r.sadd(key, story_hash)
             r.expire(key, Feed.days_of_story_hashes_for_feed(story_feed_id) * 24 * 60 * 60)
 
-        all_read_stories_key = "RS:%s" % (user_id)
+        all_read_stories_key = "RS:%s" % (read_user_id or user_id)
         redis_commands(all_read_stories_key)
 
-        read_story_key = "RS:%s:%s" % (user_id, story_feed_id)
+        read_story_key = "RS:%s:%s" % (read_user_id or user_id, story_feed_id)
         redis_commands(read_story_key)
 
         if ps and username:
-            ps.publish(username, "story:read:%s" % story_hash)
+            for channel in pubsub_channels(username):
+                ps.publish(channel, "story:read:%s" % story_hash)
 
         if social_user_ids:
             for social_user_id in social_user_ids:
@@ -2921,7 +3030,18 @@ class RUserStory:
         return message
 
     @staticmethod
-    def mark_unread(user_id, story_feed_id, story_hash, social_user_ids=None, r=None, username=None, ps=None):
+    def mark_unread(
+        user_id,
+        story_feed_id,
+        story_hash,
+        social_user_ids=None,
+        r=None,
+        username=None,
+        ps=None,
+        read_user_id=None,
+    ):
+        """user_id marked the story unread, on read_user_id's read state of its site or else their own, as
+        mark_read marks one read."""
         if not r:
             r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
 
@@ -2934,17 +3054,18 @@ class RUserStory:
             r.srem(key, story_hash)
             r.expire(key, Feed.days_of_story_hashes_for_feed(story_feed_id) * 24 * 60 * 60)
 
-        all_read_stories_key = "RS:%s" % (user_id)
+        all_read_stories_key = "RS:%s" % (read_user_id or user_id)
         redis_commands(all_read_stories_key)
 
-        read_story_key = "RS:%s:%s" % (user_id, story_feed_id)
+        read_story_key = "RS:%s:%s" % (read_user_id or user_id, story_feed_id)
         redis_commands(read_story_key)
 
         read_stories_list_key = "lRS:%s" % user_id
         r.lrem(read_stories_list_key, 1, story_hash)
 
         if ps and username:
-            ps.publish(username, "story:unread:%s" % story_hash)
+            for channel in pubsub_channels(username):
+                ps.publish(channel, "story:unread:%s" % story_hash)
 
         if social_user_ids:
             for social_user_id in social_user_ids:
