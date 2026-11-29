@@ -1357,8 +1357,10 @@
             var self = this;
 
             this.$s.$feed_list.sortable({
-                items: '.feed,li.folder',
-                connectWith: 'ul.folder,.feed.NB-empty',
+                // reader.js: the team's rows are arranged by its managers, so none of them starts a drag and the
+                // team's band takes no drop (views/folder_view.js render_team_folder).
+                items: '.feed:not(.NB-team-root .feed),li.folder:not(.NB-team-folder)',
+                connectWith: 'ul.folder,.feed.NB-empty:not(.NB-team-root .feed)',
                 placeholder: 'NB-feeds-list-highlight',
                 axis: 'y',
                 distance: 4,
@@ -1420,7 +1422,8 @@
                             folders.push(feed_id);
                         }
                     } else if ($item.hasClass('folder')) {
-                        var folder_title = $item.find('.folder_title_text').eq(0).text();
+                        // reader.js: the title's own span, without the teammate count the team's folder adds.
+                        var folder_title = $item.find('.folder_title_text').eq(0).children('span').eq(0).text();
                         var child_folders = {};
                         child_folders[folder_title] = combine_folders($item.children('ul.folder').eq(0));
                         folders.push(child_folders);
@@ -1430,7 +1433,10 @@
                 return folders;
             };
 
-            var combined_folders = combine_folders(this.$s.$feed_list);
+            // reader.js: the order saved is the person's own, never with the team's folder in it
+            // (common/team_feed_list.js saved_order).
+            var combined_folders = NEWSBLUR.team_feed_list.saved_order(combine_folders(this.$s.$feed_list),
+                this.model.team_folders);
             // NEWSBLUR.log(['Save new folder/feed order', {'combined': combined_folders}]);
             this.model.save_feed_order(combined_folders);
         },
@@ -5391,6 +5397,14 @@
             var $manage_menu;
             // NEWSBLUR.log(["make_manage_menu", type, feed_id, story_id, inverse, $item]);
 
+            // reader.js: a teammate's team rows get the team's menus, and a manager's own rows gain Move to team
+            // (common/team_feed_list.js menu). On no team this is null and every menu is the reader's own.
+            var team_place = (type == 'feed' || type == 'folder') && this.team_menu_place(type, feed_id, $item);
+            var team_menu = team_place && NEWSBLUR.team_feed_list.menu(type, team_place);
+            if (team_menu && team_menu.items) {
+                return this.make_team_manage_menu(type, feed_id, $item, team_place, team_menu.items);
+            }
+
             if (type == 'site') {
                 var show_chooser = !NEWSBLUR.Globals.is_premium && NEWSBLUR.Globals.is_authenticated;
                 $manage_menu = $.make('ul', { className: 'NB-menu-manage' }, [
@@ -6016,7 +6030,318 @@
                 // this.update_share_button_label($('.NB-sideoption-share-comments', $manage_menu));
             }
 
+            if (team_menu && team_menu.extra) {
+                this.add_team_menu_items($manage_menu, type, feed_id, team_place, team_menu.extra);
+            }
+
             return $manage_menu;
+        },
+
+        // ======================
+        // = Manage menu - Team =
+        // ======================
+
+        // reader.js: where a feed list row sits for common/team_feed_list.js menu: the team's top level entry, the
+        // team folder the row is or is placed in, and for a site whether it is a team site. Empty on no team.
+        team_menu_place: function (type, feed_id, $item) {
+            var team = this.model.team_root();
+            if (!team) return null;
+            if (type == 'folder') {
+                var folder_view = $item && NEWSBLUR.assets.folders.get_view($item);
+                var folder_model = folder_view && folder_view.model;
+                if (!folder_model) return null;
+                return {
+                    team: team,
+                    folder: folder_model.team_folder(),
+                    folder_path: folder_model.folder_path(),
+                    folder_view: folder_view
+                };
+            }
+
+            var feed = this.model.get_feed(feed_id);
+            if (!feed || !feed.is_feed()) return null;
+            var feed_view = $item && feed.get_view($item);
+            var collection = feed_view && feed_view.options.folder;
+            // reader.js: opened from the story list's feed bar, the row is the team's placement when there is one.
+            if (!feed_view) {
+                collection = _.find(feed.folders, function (folder_collection) {
+                    var path = _.compact(folder_collection.parent_folder_names()).reverse();
+                    return !!this.model.team_folder_for_path(path);
+                }, this) || feed.folders[0];
+            }
+            var path = collection ? _.compact(collection.parent_folder_names()).reverse() : [];
+            return {
+                team: team,
+                folder: this.model.team_folder_for_path(path),
+                folder_path: path,
+                team_site: this.model.is_team_site(feed.id),
+                exception: !!(feed.get('has_exception') && feed.get('exception_type') == 'feed'),
+                feed_view: feed_view
+            };
+        },
+
+        make_team_manage_menu: function (type, feed_id, $item, place, items) {
+            var $manage_menu = $.make('ul', {
+                className: 'NB-menu-manage NB-team-manage-menu NB-menu-manage-' + (type == 'folder' ? 'folder' : 'feed')
+            }, [$.make('li', { className: 'NB-menu-separator-inverse' })].concat(
+                _.flatten(_.map(items, function (key) {
+                    return this.make_team_menu_item(key, type, feed_id, place);
+                }, this))
+            ));
+            if (type == 'folder') {
+                $manage_menu.data('folder_name', feed_id);
+                $manage_menu.data('$folder', $item);
+            } else {
+                $manage_menu.data('feed_id', feed_id);
+                $manage_menu.data('$feed', $item);
+                if (this.get_total_unread_count(feed_id) == 0) {
+                    $('.NB-menu-manage-feed-mark-read', $manage_menu).addClass('NB-disabled');
+                }
+            }
+            $manage_menu.data('team_place', place);
+            return $manage_menu;
+        },
+
+        // reader.js: Move to team in a manager's own folder and site menus, after Folder settings on a folder and
+        // before Change folders on a site.
+        add_team_menu_items: function ($manage_menu, type, feed_id, place, items) {
+            var $items = _.flatten(_.map(items, function (key) {
+                return this.make_team_menu_item(key, type, feed_id, place);
+            }, this));
+            var $anchor = type == 'folder' ?
+                $('.NB-menu-manage-folder-settings', $manage_menu) :
+                $('.NB-menu-manage-feed-move', $manage_menu);
+            if (type == 'folder') {
+                $anchor.after($items);
+            } else {
+                $anchor.before($items);
+            }
+            $manage_menu.data('team_place', place);
+        },
+
+        // reader.js: one item of a team menu, in the markup and class names of the reader's own items, so the
+        // reader's handlers and confirmations work on it. Some items come with the row their confirmation opens.
+        make_team_menu_item: function (key, type, feed_id, place) {
+            var item = function (class_name, title, subtitle, options) {
+                options = options || {};
+                return $.make('li', _.extend({
+                    className: 'NB-menu-item ' + class_name + (options.team_icon ? ' NB-team-menu-team' : ''),
+                    role: 'button'
+                }, options.attrs || {}), _.compact([
+                    options.save_class && $.make('div', {
+                        className: options.save_class + ' NB-modal-submit-green NB-modal-submit-button'
+                    }, gettext('Save')),
+                    $.make('div', { className: 'NB-menu-manage-image' }, options.team_icon ? [
+                        $.make('span', { className: 'NB-team-icon NB-team-icon-team', 'aria-hidden': 'true' })
+                    ] : []),
+                    $.make('div', { className: 'NB-menu-manage-title' }, title),
+                    subtitle && $.make('div', { className: 'NB-menu-manage-subtitle' }, subtitle)
+                ]));
+            };
+            var confirm = function (class_name, children) {
+                return $.make('li', { className: 'NB-menu-subitem NB-menu-manage-confirm ' + class_name + ' NB-modal-submit', role: 'button' }, [
+                    $.make('div', { className: 'NB-menu-manage-confirm-position' }, children)
+                ]);
+            };
+            var team = place.team;
+            var feed = type == 'feed' && this.model.get_feed(feed_id);
+            var shared = type == 'folder' ?
+                place.folder && place.folder.read_mode == 'shared' :
+                this.model.team_sites[feed_id] == 'shared';
+            var folder_title = place.folder && place.folder.path[place.folder.path.length - 1];
+
+            switch (key) {
+                case 'separator':
+                    return $.make('li', { className: 'NB-menu-separator' });
+                case 'mark_read':
+                    if (type == 'folder') {
+                        return item('NB-menu-manage-mark-read NB-menu-manage-folder-mark-read',
+                            shared ? gettext('Mark folder as read for the team') : gettext('Mark folder as read'));
+                    }
+                    return item('NB-menu-manage-mark-read NB-menu-manage-feed-mark-read',
+                        shared ? gettext('Mark as read for the team') : gettext('Mark as read'));
+                case 'team_add_site':
+                    return item('NB-menu-manage-folder-subscribe', gettext('Add a site to this folder'));
+                case 'team_add_folder':
+                    return item('NB-menu-manage-folder-subfolder', gettext('Create a new subfolder'));
+                case 'folder_settings':
+                    return item('NB-menu-manage-folder-settings', gettext('Folder settings'));
+                case 'team_settings':
+                    return item('NB-menu-manage-team-folder-settings', gettext('Team folder settings'), null, { team_icon: true });
+                case 'team_move':
+                    return [
+                        item('NB-menu-manage-move NB-menu-manage-folder-move', gettext('Move to folder'), null, {
+                            save_class: 'NB-menu-manage-move-save NB-menu-manage-folder-move-save'
+                        }),
+                        confirm('NB-menu-manage-folder-move-confirm', [$.make('div', { className: 'NB-change-folders' })])
+                    ];
+                case 'team_rename':
+                    return [
+                        item('NB-menu-manage-rename NB-menu-manage-folder-rename', gettext('Rename this folder')),
+                        confirm('NB-menu-manage-folder-rename-confirm', [
+                            $.make('div', { className: 'NB-menu-manage-rename-save NB-menu-manage-folder-rename-save NB-modal-submit-green NB-modal-submit-button' }, gettext('Save')),
+                            $.make('div', { className: 'NB-menu-manage-image' }),
+                            $.make('input', { name: 'new_title', className: 'NB-menu-manage-title NB-input', value: feed_id })
+                        ])
+                    ];
+                case 'team_delete':
+                    return [
+                        item('NB-menu-manage-delete NB-menu-manage-folder-delete', gettext('Delete this folder')),
+                        item('NB-menu-manage-delete-confirm NB-menu-manage-folder-delete-confirm', gettext('Really delete?'))
+                    ];
+                case 'managed':
+                    return item('NB-team-menu-managed', gettext('Managed by your team'), type == 'folder' ?
+                        gettext('Only managers add sites, rename, move or delete') :
+                        gettext('Only managers move or remove team sites'), { team_icon: true });
+                case 'exception':
+                    return item('NB-menu-manage-feed-exception', gettext('Fix this misbehaving site'));
+                case 'reload':
+                    return item('NB-menu-manage-feed-reload', gettext('Insta-fetch stories'));
+                case 'stats':
+                    return item('NB-menu-manage-feed-stats', gettext('Statistics'));
+                case 'site_settings':
+                    return item('NB-menu-manage-feed-settings', gettext('Site settings'));
+                case 'notifications':
+                    return item('NB-menu-manage-feed-notifications', gettext('Notifications'));
+                case 'team_note':
+                    return $.make('li', { className: 'NB-team-menu-note' }, [
+                        $.make('span', { className: 'NB-team-icon NB-team-icon-team', 'aria-hidden': 'true' }),
+                        $.make('span', gettext('Training, muting and renaming act for the whole team'))
+                    ]);
+                case 'train':
+                    return item('NB-menu-manage-feed-train', gettext('Train &amp; filter'), gettext('What the team likes and dislikes'));
+                case 'mute':
+                    if (!feed.get('active')) {
+                        var muted_by = feed.get('team_muted_by');
+                        return item('NB-menu-manage-unmute NB-menu-manage-feed-unmute', _.compact([
+                            gettext('Un-mute for the team'),
+                            feed.get('mute_expires_at') && $.make('span', { className: 'NB-mute-time-remaining' },
+                                ' · ' + NEWSBLUR.utils.mute_time_remaining(feed.get('mute_expires_at')))
+                        ]), muted_by && interpolate(gettext('Muted for the team by %(username)s'), { username: _.escape(muted_by.username) }, true));
+                    }
+                    return [
+                        item('NB-menu-manage-mute NB-menu-manage-feed-mute', gettext('Mute for the team'), null, {
+                            attrs: { 'data-title': gettext('Mute for the team') }
+                        }),
+                        confirm('NB-menu-manage-feed-mute-confirm', [
+                            $.make('div', { className: 'NB-mute-slider-container' }, [
+                                $.make('input', { type: 'range', className: 'NB-mute-slider', min: '0', max: '15', value: '6', step: '1' }),
+                                $.make('div', { className: 'NB-mute-buttons' }, [
+                                    $.make('div', { className: 'NB-modal-submit-button NB-modal-submit-green NB-mute-slider-save' }, NEWSBLUR.utils.format_mute_button_label(7)),
+                                    $.make('div', { className: 'NB-modal-submit-button NB-modal-submit-green NB-mute-forever-save' }, gettext('Mute indefinitely'))
+                                ])
+                            ])
+                        ])
+                    ];
+                case 'rename':
+                    return [
+                        item('NB-menu-manage-rename NB-menu-manage-feed-rename', gettext('Rename for the team'), null, {
+                            attrs: { 'data-title': gettext('Rename for the team') }
+                        }),
+                        confirm('NB-menu-manage-feed-rename-confirm', [
+                            $.make('div', { className: 'NB-menu-manage-rename-save NB-menu-manage-feed-rename-save NB-modal-submit-green NB-modal-submit-button' }, gettext('Save')),
+                            $.make('div', { className: 'NB-menu-manage-image' }),
+                            $.make('input', { name: 'new_title', className: 'NB-menu-manage-title NB-input', value: feed.get('feed_title') })
+                        ])
+                    ];
+                case 'change_folders':
+                case 'team_change_folders':
+                    return [
+                        item('NB-menu-manage-move NB-menu-manage-feed-move', gettext('Change folders'),
+                            key == 'team_change_folders' ? gettext('Between team folders') : null, {
+                                save_class: 'NB-menu-manage-move-save NB-menu-manage-feed-move-save'
+                            }),
+                        confirm('NB-menu-manage-feed-move-confirm', [$.make('div', { className: 'NB-change-folders' })])
+                    ];
+                case 'delete':
+                    return [
+                        item('NB-menu-manage-delete NB-menu-manage-feed-delete', gettext('Delete this site')),
+                        item('NB-menu-manage-delete-confirm NB-menu-manage-feed-delete-confirm', gettext('Really delete?'))
+                    ];
+                case 'team_remove':
+                    var remove_title = interpolate(gettext('Remove from %(folder)s'), { folder: _.escape(folder_title) }, true);
+                    return [
+                        item('NB-menu-manage-delete NB-menu-manage-feed-delete', remove_title, gettext('For everyone'), {
+                            attrs: { 'data-title': remove_title }
+                        }),
+                        item('NB-menu-manage-delete-confirm NB-menu-manage-feed-delete-confirm', gettext('Really remove?'))
+                    ];
+                case 'move_to_team':
+                    return item('NB-team-menu-move', gettext('Move to team'), type == 'folder' ?
+                        interpolate(gettext('Make it a %(team)s folder'), { team: _.escape(team.team_name) }, true) :
+                        gettext('Put it in a team folder'), { team_icon: true });
+            }
+            return [];
+        },
+
+        // reader.js: a refusal from the team endpoints, in the menu that asked, which stays open until Esc or a
+        // click outside closes it.
+        show_team_menu_error: function (message) {
+            var $container = $('.NB-menu-manage-container');
+            var $menu = $('.NB-menu-manage', $container);
+            $('.NB-team-menu-error', $menu).remove();
+            var $error = $.make('li', { className: 'NB-team-menu-error', role: 'alert' }, [
+                $.make('span', { dir: 'auto' }).text(message || gettext('That didn\'t work. Please try again.'))
+            ]);
+            if ($container.hasClass('NB-inverse')) {
+                $menu.append($error);
+            } else {
+                $menu.children('.NB-menu-separator-inverse').first().after($error);
+            }
+            this.flags['showing_confirm_input_on_manage_menu'] = true;
+        },
+
+        // reader.js: one change to the team's folders from a feed list menu (assetmodel.js team_folder_action).
+        // The feed list reads the team's folders again once it is made; a refusal stays in the menu.
+        team_menu_action: function (action, data, success, failure) {
+            var self = this;
+            this.flags['reloading_feeds'] = true;
+            this.model.team_folder_action(action, data, function (response) {
+                self.flags['reloading_feeds'] = false;
+                if (success) success(response);
+                NEWSBLUR.assets.load_feeds();
+            }, function (response) {
+                self.flags['reloading_feeds'] = false;
+                if (failure) failure(response);
+                self.show_team_menu_error(response && response.message);
+            });
+        },
+
+        // reader.js: the team's id for a team folder entry, left out for the team's top level folder, which the
+        // team endpoints take as their default (apps/team/views.py _folder_id).
+        team_folder_param: function (entry, name) {
+            var params = {};
+            if (entry && !entry.root && entry.id) params[name] = entry.id;
+            return params;
+        },
+
+        // reader.js: a team folder's settings live in the team dialog (reader_team.js), under its Folders tab.
+        open_team_folder_settings: function (folder_id) {
+            this.hide_manage_menu();
+            this.open_team_modal({ tab: 'folders', folder_id: folder_id });
+        },
+
+        // reader.js: a feed list row brought into view and lit once (reader.css .NB-team-row-focus), where
+        // something the person just moved now is.
+        light_feed_list_row: function ($row) {
+            var $feed_lists = this.$s.$feed_lists;
+            if (!$feed_lists.isScrollVisible($row)) {
+                $feed_lists.scrollTop($row.position().top + $feed_lists.scrollTop() - $feed_lists.outerHeight() / 5);
+            }
+            $row.removeClass('NB-team-row-focus');
+            _.defer(function () {
+                $row.addClass('NB-team-row-focus');
+                _.delay(function () { $row.removeClass('NB-team-row-focus'); }, 2200);
+            });
+        },
+
+        // reader.js: the Move to team sheet (reader_move_to_team.js) for one of a manager's own folders or sites.
+        open_move_to_team_modal: function (type, feed_id, place) {
+            this.hide_manage_menu();
+            var options = type == 'folder' ?
+                { kind: 'folder', folder_path: place.folder_path } :
+                { kind: 'site', feed_id: feed_id };
+            NEWSBLUR.move_to_team = new NEWSBLUR.ReaderMoveToTeam(options);
         },
 
         show_manage_menu: function (type, $item, options) {
@@ -6489,7 +6814,8 @@
             var $confirm = $('.NB-menu-manage-feed-mute-confirm');
 
             $mute.removeClass('NB-menu-manage-feed-mute-cancel');
-            $('.NB-menu-manage-title', $mute).text(gettext('Mute this site'));
+            // reader.js: a team site's item says it mutes for the team (make_team_menu_item).
+            $('.NB-menu-manage-title', $mute).text($mute.attr('data-title') || gettext('Mute this site'));
             $confirm.slideUp(500);
         },
 
@@ -6515,7 +6841,8 @@
             var text = $delete.hasClass('NB-menu-manage-folder-delete') ?
                 gettext('Delete this folder') :
                 gettext('Delete this site');
-            $('.NB-menu-manage-title', $delete).text(text);
+            // reader.js: a team site's item removes it from its team folder (make_team_menu_item).
+            $('.NB-menu-manage-title', $delete).text($delete.attr('data-title') || text);
             $confirm.slideUp(500);
         },
 
@@ -6524,6 +6851,15 @@
             feed_id = feed_id || this.active_feed;
             var feed = this.model.get_feed(feed_id);
             var feed_view = feed.get_view($feed, true);
+            var team_place = $('.NB-menu-manage-container .NB-menu-manage').data('team_place');
+            if (team_place && team_place.folder) {
+                // reader.js: a team site leaves its team folder for everyone (apps/team/views.py remove_site).
+                return this.team_menu_action('remove_site', _.extend({ feed_id: feed_id },
+                    this.team_folder_param(team_place.folder, 'folder_id')), function () {
+                        self.hide_manage_menu('feed', $feed);
+                        if (feed_view) feed_view.delete_feed();
+                    });
+            }
             feed.delete_feed({ view: feed_view });
         },
 
@@ -6568,7 +6904,16 @@
             var self = this;
             var folder_view = NEWSBLUR.assets.folders.get_view($folder) ||
                 this.active_folder.folder_view;
+            var team_folder = folder_view.model.team_folder();
 
+            if (team_folder) {
+                // reader.js: a team folder goes for everyone, with the folders and sites inside it
+                // (apps/team/views.py delete_folder).
+                return this.team_menu_action('delete', { folder_id: team_folder.id }, function () {
+                    self.hide_manage_menu('folder', $folder);
+                    folder_view.delete_folder();
+                });
+            }
             folder_view.model.delete_folder();
         },
 
@@ -6581,7 +6926,20 @@
             var $confirm = $('.NB-menu-manage-feed-move-confirm,.NB-menu-manage-folder-move-confirm');
             var $save = $('.NB-menu-manage-move-save');
 
-            if (_.isNumber(feed_id)) {
+            var team_place = $('.NB-menu-manage-container .NB-menu-manage').data('team_place');
+            if (team_place && team_place.folder) {
+                // reader.js: a team folder or team site moves only between team folders, so the picker holds the
+                // team's folders alone, each named by its path (apps/team/views.py move, move_site).
+                var placed_in = _.isNumber(feed_id) ? team_place.folder_path : team_place.folder_path.slice(0, -1);
+                this.folder_picker = {
+                    feed_id: _.isNumber(feed_id) ? feed_id : null,
+                    team: true,
+                    multiple: false,
+                    original: [JSON.stringify(placed_in)],
+                    selected: [JSON.stringify(placed_in)],
+                    moving_folder_path: _.isNumber(feed_id) ? null : team_place.folder_path
+                };
+            } else if (_.isNumber(feed_id)) {
                 var feed = this.model.get_feed(feed_id);
                 var in_folders = feed.in_folders();
                 this.folder_picker = {
@@ -6651,7 +7009,7 @@
         folder_picker_tree: function (items) {
             var self = this;
             var tree = [];
-            items.each(function (item) {
+            _.each(items.models || items, function (item) {
                 if (item.is_folder()) {
                     tree.push({
                         title: item.get('folder_title'),
@@ -6664,11 +7022,21 @@
 
         folder_picker_rows: function () {
             var picker = this.folder_picker;
-            var rows = NEWSBLUR.folder_picker_utils.build_rows(this.folder_picker_tree(NEWSBLUR.assets.get_folders()), {
+            var folders = NEWSBLUR.assets.get_folders();
+            if (picker.team) {
+                // reader.js: the team's top level folder and the folders under it, and none of the person's own.
+                var team_root_title = this.model.team_root_title();
+                folders = folders.filter(function (item) {
+                    return item.is_folder() && item.get('folder_title') == team_root_title;
+                });
+            }
+            var rows = NEWSBLUR.folder_picker_utils.build_rows(this.folder_picker_tree(folders), {
                 selected: picker.selected,
                 moving_folder_path: picker.moving_folder_path,
+                path_values: picker.team,
                 top_level_title: gettext('Top Level')
             });
+            if (picker.team) rows = _.reject(rows, function (row) { return row.depth == 0; });
             return NEWSBLUR.folder_picker_utils.filter_rows(rows, picker.query);
         },
 
@@ -6690,7 +7058,7 @@
                 $.make('div', { className: 'NB-folder-option-check' }),
                 $.make('div', { className: 'NB-folder-option-icon' }, [row.depth > 0 && $.favicon_el('river:' + row.title)]),
                 $.make('div', { className: 'NB-folder-option-title', dir: 'auto' }, row.title),
-                (picker.feed_id && $.make('div', { className: 'NB-icon-add' }))
+                (picker.feed_id && !picker.team && $.make('div', { className: 'NB-icon-add' }))
             ]).data('folder', row.value).data('depth', row.depth);
         },
 
@@ -6931,6 +7299,24 @@
             var in_folders = this.folder_picker.selected;
             var feed_view = feed.get_view($feed);
 
+            if (this.folder_picker.team) {
+                var team_place = $('.NB-menu-manage-container .NB-menu-manage').data('team_place');
+                var to_folder = this.model.team_folder_for_path(JSON.parse(in_folders[0]));
+                if (!to_folder || this.folder_picker.moving) return;
+                this.folder_picker.moving = true;
+                // reader.js: a team site moves from the team folder this row places it in to the one picked
+                // (apps/team/views.py move_site).
+                return this.team_menu_action('move_site', _.extend({ feed_id: feed_id },
+                    this.team_folder_param(team_place.folder, 'from_folder_id'),
+                    this.team_folder_param(to_folder, 'to_folder_id')), function () {
+                        self.folder_picker.moving = false;
+                        self.hide_confirm_move_menu_item(true);
+                        _.delay(function () { self.hide_manage_menu('feed', $feed); }, 500);
+                    }, function () {
+                        self.folder_picker.moving = false;
+                    });
+            }
+
             var moved = feed.move_to_folders(in_folders, { view: feed_view });
             this.hide_confirm_move_menu_item(moved);
             if (moved) {
@@ -6954,6 +7340,21 @@
             if (NEWSBLUR.folder_picker_utils.inside_moving_folder(picker.moving_folder_path, to_folder_path)) return;
             if (picker.moving) return;
             var self = this;
+            var team_folder = folder_view.model.team_folder();
+            if (picker.team && team_folder) {
+                var parent = this.model.team_folder_for_path(to_folder_path);
+                if (!parent) return;
+                picker.moving = true;
+                // reader.js: a team folder moves under another team folder for everyone (apps/team/views.py move).
+                return this.team_menu_action('move', _.extend({ folder_id: team_folder.id },
+                    this.team_folder_param(parent, 'parent_id')), function () {
+                        picker.moving = false;
+                        self.hide_confirm_move_menu_item(true);
+                        _.delay(function () { self.hide_manage_menu('folder', $folder); }, 500);
+                    }, function () {
+                        picker.moving = false;
+                    });
+            }
             picker.moving = folder_view.model.move_to_folder(to_folder_path, {
                 success: function () {
                     picker.moving = false;
@@ -7010,7 +7411,14 @@
             console.log(["Muting feed", feed_id, "mute:", mute, "duration:", mute_duration_days]);
 
             NEWSBLUR.reader.flags['reloading_feeds'] = true;
-            this.model.set_feed_mute(feed_id, mute, mute_duration_days, _.bind(function () {
+            var team_menu = !!$('.NB-menu-manage-container .NB-menu-manage').data('team_place');
+            this.model.set_feed_mute(feed_id, mute, mute_duration_days, _.bind(function (data) {
+                // reader.js: a team site the team has no room to un-mute says so in its menu
+                // (apps/team/site_settings.py unmute_team_site).
+                if (team_menu && data && data.code < 0) {
+                    NEWSBLUR.reader.flags['reloading_feeds'] = false;
+                    return this.show_team_menu_error(data.message);
+                }
                 this.flags['has_saved'] = true;
                 NEWSBLUR.reader.flags['reloading_feeds'] = false;
                 NEWSBLUR.reader.hide_feed_chooser_button();
@@ -7059,9 +7467,9 @@
             var $confirm = $('.NB-menu-manage-feed-rename-confirm,.NB-menu-manage-folder-rename-confirm');
 
             $rename.removeClass('NB-menu-manage-feed-rename-cancel');
-            var text = $rename.hasClass('NB-menu-manage-folder-rename') ?
+            var text = $rename.attr('data-title') || ($rename.hasClass('NB-menu-manage-folder-rename') ?
                 gettext('Rename this folder') :
-                gettext('Rename this site');
+                gettext('Rename this site'));
             if (renamed) {
                 text = gettext('Renamed');
                 $rename.addClass('NB-active');
@@ -7087,7 +7495,16 @@
             var new_folder_name = $('.NB-menu-manage-folder-rename-confirm .NB-menu-manage-title').val();
             var folder_view = NEWSBLUR.assets.folders.get_view($folder) ||
                 this.active_folder.folder_view;
+            var team_folder = folder_view.model.team_folder();
 
+            if (team_folder) {
+                if (!new_folder_name.length) return;
+                // reader.js: a team folder is renamed for everyone, and the refusal of a title taken beside it or
+                // with " - " in it stays in the menu (apps/team/views.py rename_folder).
+                return this.team_menu_action('rename', { folder_id: team_folder.id, title: new_folder_name }, function () {
+                    self.hide_confirm_rename_menu_item(true);
+                });
+            }
             if (new_folder_name.length > 0) folder_view.model.rename(new_folder_name);
             this.hide_confirm_rename_menu_item(true);
         },
@@ -10040,13 +10457,30 @@
                 e.preventDefault();
                 var folder_name = $t.parents('.NB-menu-manage').data('folder_name');
                 var $folder = $t.parents('.NB-menu-manage').data('$folder');
-                self.open_add_feed_modal({ folder_title: folder_name });
+                var team_place = $t.parents('.NB-menu-manage').data('team_place');
+                self.open_add_feed_modal({ folder_title: folder_name, team_folder: team_place && team_place.folder });
             });
             $.targetIs(e, { tagSelector: '.NB-menu-manage-folder-subfolder' }, function ($t, $p) {
                 e.preventDefault();
                 var folder_name = $t.parents('.NB-menu-manage').data('folder_name');
                 var $folder = $t.parents('.NB-menu-manage').data('$folder');
-                self.open_add_feed_modal({ folder_title: folder_name, init_folder: true });
+                var team_place = $t.parents('.NB-menu-manage').data('team_place');
+                self.open_add_feed_modal({
+                    folder_title: folder_name,
+                    init_folder: true,
+                    team_folder: team_place && team_place.folder
+                });
+            });
+            $.targetIs(e, { tagSelector: '.NB-menu-manage-team-folder-settings, .NB-team-menu-managed' }, function ($t, $p) {
+                e.preventDefault();
+                var team_place = $t.parents('.NB-menu-manage').data('team_place');
+                self.open_team_folder_settings(team_place && team_place.folder && team_place.folder.id);
+            });
+            $.targetIs(e, { tagSelector: '.NB-team-menu-move' }, function ($t, $p) {
+                e.preventDefault();
+                var $menu = $t.parents('.NB-menu-manage');
+                var type = $menu.hasClass('NB-menu-manage-folder') ? 'folder' : 'feed';
+                self.open_move_to_team_modal(type, $menu.data('feed_id'), $menu.data('team_place'));
             });
             $.targetIs(e, { tagSelector: '.NB-menu-manage-story-open' }, function ($t, $p) {
                 e.preventDefault();

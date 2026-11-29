@@ -434,7 +434,30 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
         $submit.addClass('NB-disabled').text(gettext('Adding site...'));
 
         NEWSBLUR.reader.flags['reloading_feeds'] = true;
+        if (this.adds_to_team_folder(folder)) {
+            // reader_add_feed.js: opened from a team folder's menu and still adding there, the site goes into that
+            // team folder for everyone (apps/team/views.py add_site).
+            this.model.team_folder_action('add_site', _.extend({ url: url },
+                NEWSBLUR.reader.team_folder_param(this.options.team_folder, 'folder_id')), _.bind(function (data) {
+                    this.post_save_add_url(null, { code: 1, feed: { id: data.feed_id } });
+                }, this), _.bind(this.team_error, this));
+            return;
+        }
         this.model.save_add_url(url, folder, $.rescope(this.post_save_add_url, this), $.rescope(this.error, this));
+    },
+
+    // reader_add_feed.js: whether the folder picked is the team folder whose menu opened this (reader.js
+    // make_team_menu_item), which is added to through the team endpoints.
+    adds_to_team_folder: function (folder_value) {
+        var team_folder = this.options.team_folder;
+        return !!team_folder && folder_value == 'river:' + team_folder.path[team_folder.path.length - 1];
+    },
+
+    team_error: function (data) {
+        this.$('.NB-loading').removeClass('NB-active');
+        this.$('.NB-add-url-submit, .NB-add-folder-submit').removeClass('NB-disabled');
+        this.$('.NB-add-folder-submit').text(gettext('Create'));
+        this.error(data || {});
     },
 
     post_save_add_url: function (e, data) {
@@ -535,6 +558,14 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
         $loading.addClass('NB-active');
         $submit.addClass('NB-disabled').text(gettext('Adding site...'));
 
+        if (this.adds_to_team_folder(parent_folder)) {
+            // reader_add_feed.js: a new folder inside a team folder is the team's (apps/team/views.py create_folder).
+            this.model.team_folder_action('create', _.extend({ title: folder },
+                NEWSBLUR.reader.team_folder_param(this.options.team_folder, 'parent_id')), _.bind(function () {
+                    this.post_save_add_folder(null, { code: 1 });
+                }, this), _.bind(this.team_error, this));
+            return;
+        }
         this.model.save_add_folder(folder, parent_folder, $.rescope(this.post_save_add_folder, this));
     },
 

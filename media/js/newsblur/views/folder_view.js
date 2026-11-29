@@ -81,6 +81,10 @@ NEWSBLUR.Views.Folder = Backbone.View.extend({
         var sorting = this.options.sorting;
         var folder_collection = this.collection;
         this.options.collapsed = folder_title && _.contains(NEWSBLUR.Preferences.collapsed_folders, folder_title);
+        // folder_view.js: the team folder this row draws, in the feed list only (common/team_feed_list.js).
+        this.team_folder = (this.model && !feed_chooser && !organizer && !this.options.feedbar &&
+            this.model.team_folder()) || null;
+        var team_folder = this.team_folder;
         var $folder = this.render_folder();
 
         if (!this.options.only_title) {
@@ -100,6 +104,7 @@ NEWSBLUR.Views.Folder = Backbone.View.extend({
                             depth: depth,
                             folder_title: folder_title,
                             folder: folder_collection,
+                            team_folder: !!team_folder,
                             feed_chooser: feed_chooser,
                             organizer: organizer,
                             hierarchy: hierarchy,
@@ -248,6 +253,7 @@ NEWSBLUR.Views.Folder = Backbone.View.extend({
 
         this.$el.replaceWith($folder);
         this.setElement($folder);
+        if (this.team_folder) this.render_team_folder();
 
         if (this.options.feedbar) {
             this.show_collapsed_folder_count();
@@ -274,6 +280,46 @@ NEWSBLUR.Views.Folder = Backbone.View.extend({
             oldest: gettext("Oldest")
         };
         return labels[value] || value;
+    },
+
+    // folder_view.js: a team folder's row. The team's top level folder carries the team's icon and how many
+    // teammates there are, and its whole tree sits on the team's tinted band (reader.css .NB-team-root). Any team
+    // folder shows the faces of the teammates assigned to it, with their names in a tooltip.
+    render_team_folder: function () {
+        var team_folder = this.team_folder;
+        var team = NEWSBLUR.assets.team_root();
+        var members = (team && team.members) || [];
+        var $title = this.$('.folder_title').eq(0);
+
+        this.$el.addClass('NB-team-folder');
+        if (team_folder.root) {
+            this.$el.addClass('NB-team-root');
+            $('.NB-folder-icon', $title).addClass('NB-has-custom-icon').html(
+                $.make('span', { className: 'NB-team-icon NB-team-icon-team', 'aria-hidden': 'true' }));
+            $('.folder_title_text', $title).append($.make('span', { className: 'NB-team-root-count' },
+                interpolate(ngettext('%(count)s teammate', '%(count)s teammates', members.length),
+                    { count: members.length }, true)));
+        }
+
+        var assignees = _.compact(_.map(team_folder.assignees || [], function (user_id) {
+            return _.find(members, function (member) { return member.user_id == user_id; });
+        }));
+        if (!assignees.length) return;
+        $title.addClass('NB-team-has-assignees');
+        var names = NEWSBLUR.Views.Folder.list_names(_.pluck(assignees, 'username'));
+        var shown = assignees.slice(0, 3);
+        // folder_view.js: the faces float beside the unread counts, which show_collapsed_folder_count puts first
+        // in the row, so they sit just left of a count of any width, and the folder's name gives way to both.
+        $('.folder_title_text', $title).before($.make('div', {
+            className: 'NB-team-folder-assignees',
+            'data-tip': interpolate(gettext('Assigned to %(names)s'), { names: names }, true)
+        }, [
+            $.make('span', { className: 'NB-team-faces' }, _.map(shown, function (member) {
+                return NEWSBLUR.Views.Folder.make_face(member, 'small');
+            }).concat(assignees.length > shown.length ? [
+                $.make('span', { className: 'NB-team-faces-more' }, '+' + (assignees.length - shown.length))
+            ] : []))
+        ]));
     },
 
     update_title: function () {
@@ -693,6 +739,31 @@ NEWSBLUR.Views.Folder = Backbone.View.extend({
             feed_ids: this.model.feed_ids_in_folder(),
             selected_folder_title: this.options.folder_title
         });
+    }
+
+}, {
+
+    // folder_view.js: a teammate as a small round face, their photo or their initial on the hue the team dialog
+    // gives their username (common/team_feed_list.js hue). Usernames stay as they are.
+    make_face: function (member, size) {
+        var class_name = 'NB-team-face' + (size ? ' NB-team-face-' + size : '');
+        var username = member.username || '';
+        if (member.photo_url) {
+            return $.make('img', { className: class_name + ' NB-team-face-photo', src: member.photo_url, alt: '' });
+        }
+        return $.make('span', {
+            className: class_name,
+            style: '--nb-avatar-hue: ' + NEWSBLUR.team_feed_list.hue(username),
+            'aria-hidden': 'true'
+        }, (username.charAt(0) || '?').toUpperCase());
+    },
+
+    // folder_view.js: names joined the way the reader's language joins a list ("maya and devon").
+    list_names: function (names) {
+        if (window.Intl && Intl.ListFormat) {
+            return new Intl.ListFormat(document.documentElement.lang || 'en', { type: 'conjunction' }).format(names);
+        }
+        return names.join(', ');
     }
 
 });

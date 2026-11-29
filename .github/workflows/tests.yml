@@ -43,6 +43,9 @@ jobs:
       - name: Test live read updates on team sites
         run: node --test node/tests/team_realtime.test.js
 
+      - name: Test team folders in the feed list
+        run: node --test node/tests/team_feed_list.test.js
+
       - name: Test theme switching
         run: node --test node/tests/theme_switch.test.js
 

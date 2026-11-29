@@ -221,6 +221,9 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
 
         this.$el.replaceWith($feed);
         this.setElement($feed);
+        if (this.options.type == 'feed' && !this.options.feed_chooser && !this.options.organizer) {
+            this.render_team_marks();
+        }
         this.render_counts();
         this.setup_tooltips();
         this.render_updated_time();
@@ -234,6 +237,46 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
             .bind('contextmenu', _.bind(this.show_manage_menu_rightclick, this));
 
         return this;
+    },
+
+    // feed_title_view.js: what a team site's row says beyond the reader's own. A site muted for the team says who
+    // muted it on a second line (apps/reader/views.py _add_team_mutes). A private placement of a team site, outside
+    // the team's band, carries a small team dot on its favicon, since reading, training or muting it there is the
+    // team's too. Rows on no team, and team sites inside the band, show neither.
+    render_team_marks: function () {
+        var feed = this.model;
+        if (!feed.is_feed() || !NEWSBLUR.assets.is_team_site(feed.id)) return;
+
+        var muted_by = !feed.get('active') && feed.get('team_muted_by');
+        if (muted_by) {
+            this.$el.addClass('NB-team-muted');
+            this.$('.feed_title').after($.make('div', { className: 'NB-team-feed-note', dir: 'auto' },
+                interpolate(gettext('Muted for the team by %(username)s'), { username: _.escape(muted_by.username) }, true)));
+        }
+
+        if (this.options.team_folder === false) {
+            var folders = this.team_folder_titles();
+            // feed_title_view.js: the favicon carries the tooltip, so a click on it still opens the site's menu.
+            this.$('.feed_favicon').eq(0).attr('data-tip', interpolate(ngettext(
+                'Also in the team folder %(folders)s. Reading, saving, training or muting it here counts for the whole team.',
+                'Also in the team folders %(folders)s. Reading, saving, training or muting it here counts for the whole team.',
+                folders.length
+            ), { folders: NEWSBLUR.Views.Folder.list_names(folders) }, true)).after(
+                $.make('span', { className: 'NB-team-site-mark', 'aria-hidden': 'true' }, [
+                    $.make('span', { className: 'NB-team-badge' })
+                ])
+            );
+        }
+    },
+
+    // feed_title_view.js: the team folders this site is in, by their titles in the feed list.
+    team_folder_titles: function () {
+        var root_title = NEWSBLUR.assets.team_root_title();
+        return _.uniq(_.compact(_.map(this.model.folders, function (folder_collection) {
+            var titles = folder_collection.parent_folder_names();
+            var path = _.compact(titles).reverse();
+            return path[0] === root_title ? path[path.length - 1] : null;
+        })));
     },
 
     // feed_title_view.js: Display label for read_filter/order view setting identifiers,

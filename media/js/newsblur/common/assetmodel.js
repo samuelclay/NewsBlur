@@ -75,6 +75,9 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         this.feed_icons = {};
         this.folder_auto_mark_read = {};
         this.playback_state = null;
+        this.team_folders = null;
+        this.team_sites = {};
+        this.team_site_readers = {};
         this.flags = {
             'favicons_fetching': false,
             'has_chosen_feeds': false
@@ -701,6 +704,8 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         var apply_subscriptions = function (subscriptions) {
             self.flags['favicons_fetching'] = self.feeds.any(function (feed) { return feed.get('favicons_fetching'); });
 
+            // assetmodel.js: before the folders, since models/folders.js sorts the team's folder first.
+            self.set_team_folders(subscriptions);
             self.folders.reset(_.compact(subscriptions.folders), { parse: true });
             self.starred_count = subscriptions.starred_count;
             self.starred_feeds.reset(subscriptions.starred_counts, { parse: true });
@@ -745,6 +750,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             self.social_services = subscriptions.social_services;
             self.folder_auto_mark_read = subscriptions.folder_auto_mark_read || {};
             self.playback_state = subscriptions.playback_state || null;
+            self.set_team_folders(subscriptions);
             self.flags['has_chosen_feeds'] = self.feeds.has_chosen_feeds();
             NEWSBLUR.reader.update_starred_count();
         };
@@ -2800,6 +2806,53 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             team_id: team_id,
             page: page
         }, callback, error_callback, { request_type: 'GET' });
+    },
+
+    // assetmodel.js: the team folders the feed list shows this person (apps/reader/views.py _team_folder_keys), the
+    // team sites among them with their read mode, and who shares each one's read state. An account on no team has
+    // none of them (common/team_feed_list.js).
+    set_team_folders: function (subscriptions) {
+        this.team_folders = subscriptions.team_folders || null;
+        this.team_sites = subscriptions.team_sites || {};
+        this.team_site_readers = subscriptions.team_site_readers || {};
+    },
+
+    team_root: function () {
+        return NEWSBLUR.team_feed_list.root_entry(this.team_folders);
+    },
+
+    team_root_title: function () {
+        return NEWSBLUR.team_feed_list.root_title(this.team_folders);
+    },
+
+    team_folder_for_path: function (path) {
+        return NEWSBLUR.team_feed_list.entry_for_path(this.team_folders, path);
+    },
+
+    is_team_site: function (feed_id) {
+        return !!this.team_sites[feed_id];
+    },
+
+    // assetmodel.js: one change to the team's folders or their sites, named by its path under /team/folders/
+    // (apps/team/urls.py), which answers with the folders as they are now or with a reason and a message. Not
+    // retried, since adding or removing a site twice is not harmless.
+    team_folder_action: function (action, data, callback, error_callback) {
+        var team = this.team_root();
+        this.make_request('/team/folders/' + action, _.extend({ team_id: team && team.team_id }, data),
+            callback, error_callback, { retry: false });
+    },
+
+    // assetmodel.js: what Move to team would do to one of this person's own folders or sites, changing nothing
+    // (apps/team/views.py move_to_team_preview). data is folder_path (JSON titles) or feed_id, and to_folder_id or
+    // title with an optional parent_id.
+    preview_move_to_team: function (data, callback, error_callback) {
+        var team = this.team_root();
+        this.make_request('/team/folders/move_to_team_preview', _.extend({ team_id: team && team.team_id }, data),
+            callback, error_callback, { request_type: 'GET', ajax_group: 'rapid' });
+    },
+
+    move_to_team: function (data, callback, error_callback) {
+        this.team_folder_action('move_to_team', data, callback, error_callback);
     },
 
     delete_saved_stories: function (timestamp, callback, error_callback) {
