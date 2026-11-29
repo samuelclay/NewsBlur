@@ -6209,7 +6209,8 @@ body {
     max-width: 700px;
 }
 
-.NB-feed-story .NB-feed-story-header .NB-feed-story-show-changes {
+.NB-feed-story .NB-feed-story-header .NB-feed-story-show-changes,
+.NB-feed-story .NB-feed-story-header .NB-feed-story-show-hidden-text {
     float: left;
     font-size: 12px;
     color: #959B8B;
@@ -6224,29 +6225,40 @@ body {
     align-self: start;
 }
 
-.NB-theme-size-xs .NB-feed-story-header .NB-feed-story-show-changes {
+.NB-theme-size-xs .NB-feed-story-header .NB-feed-story-show-changes,
+.NB-theme-size-xs .NB-feed-story-header .NB-feed-story-show-hidden-text {
     font-size: 10px;
 }
 
-.NB-theme-size-s .NB-feed-story-header .NB-feed-story-show-changes {
+.NB-theme-size-s .NB-feed-story-header .NB-feed-story-show-changes,
+.NB-theme-size-s .NB-feed-story-header .NB-feed-story-show-hidden-text {
     font-size: 11px;
 }
 
-.NB-theme-size-l .NB-feed-story-header .NB-feed-story-show-changes {
+.NB-theme-size-l .NB-feed-story-header .NB-feed-story-show-changes,
+.NB-theme-size-l .NB-feed-story-header .NB-feed-story-show-hidden-text {
     font-size: 13px;
 }
 
-.NB-theme-size-xl .NB-feed-story-header .NB-feed-story-show-changes {
+.NB-theme-size-xl .NB-feed-story-header .NB-feed-story-show-changes,
+.NB-theme-size-xl .NB-feed-story-header .NB-feed-story-show-hidden-text {
     font-size: 14px;
 }
 
-.NB-feed-story .NB-feed-story-header .NB-feed-story-show-changes .NB-middot {
+.NB-feed-story .NB-feed-story-header .NB-feed-story-show-changes .NB-middot,
+.NB-feed-story .NB-feed-story-header .NB-feed-story-show-hidden-text .NB-middot {
     color: #A0A0A0;
     padding-left: 4px;
 }
 
-.NB-feed-story .NB-feed-story-header .NB-feed-story-show-changes:hover {
+.NB-feed-story .NB-feed-story-header .NB-feed-story-show-changes:hover,
+.NB-feed-story .NB-feed-story-header .NB-feed-story-show-hidden-text:hover {
     color: #757B6B;
+}
+
+/* reader.css: Text hidden by the reader's Hide Text patterns (apps/analyzer/hidden_text.py). */
+.NB-feed-story .NB-feed-story-header .NB-feed-story-show-hidden-text {
+    background-image: url('/media/img/icons/nouns/eye-slash.svg');
 }
 
 .NB-feed-story .NB-feed-story-header .NB-feed-story-starred-date {
@@ -6365,6 +6377,14 @@ body {
 
 .NB-feed-story-content del img {
     border: 3px solid #f5c3c3;
+}
+
+/* reader.css: Text a Hide Text pattern removed, shown again by "Show hidden text"
+   (story_detail_view.js). Pink like a story change, without the strikethrough, since
+   it's revealed to be read. */
+.NB-feed-story-content del.NB-hidden-text,
+.NB-classifier-hidden-text-preview .NB-hidden-text {
+    text-decoration: none;
 }
 
 .NB-feed-story-content .NB-starred-story-selection-highlight,
@@ -16814,6 +16834,61 @@ a.NB-feed-story-title.NB-listen-highlight {
     color: white;
 }
 
+/* reader.css: Hide Text section (reader_classifier.js make_hidden_text_section). Its pills
+   are on or off, so they drop the dislike icons and show an eye-slash instead of a thumb. */
+.NB-classifiers .NB-classifier.NB-classifier-hidden_text {
+    padding-right: 10px;
+}
+
+.NB-classifiers .NB-classifier.NB-classifier-hidden_text .NB-classifier-icon-like {
+    background-image: url('/media/img/icons/nouns/eye-slash.svg');
+}
+
+.NB-classifiers .NB-classifier.NB-classifier-hidden_text.NB-classifier-hover-like {
+    background-color: #8A8F86;
+}
+
+.NB-classifiers .NB-classifier.NB-classifier-hidden_text.NB-classifier-like,
+.NB-classifiers .NB-classifier.NB-classifier-hidden_text.NB-classifier-like.NB-classifier-hover-like {
+    background-color: #5F6359;
+}
+
+.NB-classifiers .NB-classifier.NB-classifier-hidden_text.NB-classifier-like .NB-classifier-icon-like,
+.NB-classifiers .NB-classifier.NB-classifier-hidden_text.NB-classifier-hover-like .NB-classifier-icon-like {
+    filter: brightness(0) invert(1);
+}
+
+.NB-classifier-hidden_text-input:disabled {
+    background: #f5f5f5;
+    cursor: not-allowed;
+}
+
+.NB-classifier-hidden-text-preview:empty {
+    display: none;
+}
+
+.NB-classifier-hidden-text-preview {
+    margin: 6px 0 8px;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.NB-classifier-hidden-text-preview .NB-hidden-text {
+    display: block;
+    margin: 2px 0;
+    padding: 2px 6px;
+    background-color: #f5c3c3;
+    border-radius: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.NB-dark .NB-classifier-hidden-text-preview .NB-hidden-text {
+    background-color: #5c2b2b;
+    color: #e0e0e0;
+}
+
 /* Subtitle explainer inside section */
 .NB-classifier-section-explainer {
     font-size: 11px;
@@ -16942,7 +17017,8 @@ a.NB-feed-story-title.NB-listen-highlight {
 /* Unified text/title/url input styling */
 .NB-classifier-text-input,
 .NB-classifier-title-input,
-.NB-classifier-url-input {
+.NB-classifier-url-input,
+.NB-classifier-hidden_text-input {
     flex: 1;
     height: 30px;
     padding: 0 8px;
@@ -16954,7 +17030,8 @@ a.NB-feed-story-title.NB-listen-highlight {
 
 .NB-classifier-text-input:focus,
 .NB-classifier-title-input:focus,
-.NB-classifier-url-input:focus {
+.NB-classifier-url-input:focus,
+.NB-classifier-hidden_text-input:focus {
     border-color: #4A90D9;
     outline: none;
 }

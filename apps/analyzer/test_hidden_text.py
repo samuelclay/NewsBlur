@@ -1,0 +1,296 @@
+"""Hide Text filters (forum #13982): remove trained boilerplate from story bodies.
+
+test_hidden_text.py covers the removal rules in apps/analyzer/hidden_text.py and the
+story endpoints that apply them for Premium Archive users.
+"""
+
+import time
+from unittest.mock import patch
+
+from django.contrib.auth.models import User
+from django.test import SimpleTestCase, TransactionTestCase
+from django.test.client import Client
+from django.urls import reverse
+from django.utils import timezone
+
+from apps.analyzer.hidden_text import compile_hidden_text_pattern, remove_hidden_text
+from apps.analyzer.models import MClassifierHiddenText, MClassifierText
+from apps.reader.models import UserSubscription, UserSubscriptionFolders
+from apps.rss_feeds.models import Feed, MStory
+from utils import json_functions as json
+
+WORDPRESS_FOOTER = (
+    '<p>The post <a href="https://example.com/a">A Very Long Title</a> appeared first on '
+    '<a href="https://example.com">Example Site</a>.</p>'
+)
+
+
+def hide(html, *patterns, show_hidden_text=False):
+    compiled = [compile_hidden_text_pattern(p, is_regex=False) for p in patterns]
+    return remove_hidden_text(html, compiled, show_hidden_text=show_hidden_text)
+
+
+class Test_HiddenTextRemoval(SimpleTestCase):
+    def test_wildcard_footer_spanning_links_is_removed_with_its_paragraph(self):
+        html, removed = hide("<p>Story body.</p>" + WORDPRESS_FOOTER, "The post * appeared first on *")
+
+        self.assertTrue(removed)
+        self.assertEqual(html, "<p>Story body.</p>")
+
+    def test_prefix_is_removed_and_the_rest_of_the_paragraph_stays(self):
+        html, removed = hide("<p>A lil somethin somethin: The real excerpt.</p>", "A lil somethin somethin:")
+
+        self.assertTrue(removed)
+        self.assertNotIn("somethin", html)
+        self.assertIn("The real excerpt.", html)
+
+    def test_trailing_wildcard_stops_at_the_end_of_its_paragraph(self):
+        html, _ = hide("<p>Sponsored by Acme.</p><p>Keep this paragraph.</p>", "Sponsored by *")
+
+        self.assertEqual(html, "<p>Keep this paragraph.</p>")
+
+    def test_wildcard_does_not_join_text_across_a_line_break(self):
+        html, removed = hide(
+            "<p>The post<br>Keep this line appeared first on here</p>", "The post * appeared"
+        )
+
+        self.assertFalse(removed)
+        self.assertIn("Keep this line", html)
+
+    def test_matching_ignores_case_spacing_and_entities(self):
+        html, removed = hide(
+            "<p>THE  post\n<b>Tom &amp; Jerry</b> appeared first on Site</p><p>Body</p>",
+            "the post * appeared first on site",
+        )
+
+        self.assertTrue(removed)
+        self.assertEqual(html, "<p>Body</p>")
+
+    def test_reveal_marks_removed_text_instead_of_removing_it(self):
+        html, removed = hide(
+            "<p>Story body.</p>" + WORDPRESS_FOOTER, "The post * appeared first on *", show_hidden_text=True
+        )
+
+        self.assertTrue(removed)
+        self.assertIn('<del class="NB-hidden-text">The post </del>', html)
+        self.assertIn('<del class="NB-hidden-text">A Very Long Title</del>', html)
+        self.assertIn('href="https://example.com/a"', html)
+
+    def test_story_without_a_match_is_returned_untouched(self):
+        original = "<p>Line one<br>Line two</p><img src='a.png'>"
+
+        html, removed = hide(original, "appeared first on")
+
+        self.assertFalse(removed)
+        self.assertEqual(html, original)
+
+    def test_paragraph_keeps_its_image_when_all_its_text_is_removed(self):
+        html, _ = hide('<p><img src="a.png">Sponsored by Acme.</p>', "Sponsored by *")
+
+        self.assertIn('<img src="a.png"/>', html)
+        self.assertIn("<p>", html)
+
+    def test_pattern_with_nothing_but_wildcards_is_refused(self):
+        self.assertIsNone(compile_hidden_text_pattern(" * ", is_regex=False))
+        self.assertIsNone(compile_hidden_text_pattern("**", is_regex=False))
+
+    def test_runaway_regex_gives_up_and_leaves_the_story_alone(self):
+        original = "<p>" + "x" * 5000 + "</p>"
+        pattern = compile_hidden_text_pattern("(x+x+)+y", is_regex=True)
+
+        started = time.time()
+        html, removed = remove_hidden_text(original, [pattern])
+
+        self.assertLess(time.time() - started, 2)
+        self.assertFalse(removed)
+        self.assertEqual(html, original)
+
+
+class Test_HiddenTextStories(TransactionTestCase):
+    fixtures = [
+        "apps/rss_feeds/fixtures/initial_data.json",
+        "apps/rss_feeds/fixtures/rss_feeds.json",
+        "subscriptions.json",
+        "apps/rss_feeds/fixtures/gawker1.json",
+    ]
+
+    def setUp(self):
+        self.client = Client()
+        self.user = User.objects.get(username="conesus")
+        self.set_plan(archive=True, pro=False)
+        self.client.login(username="conesus", password="test")
+        self.feed_ids = [1, 2]
+        self.story_hashes = {}
+        for feed_id in self.feed_ids:
+            UserSubscription.objects.update_or_create(
+                user=self.user, feed=Feed.objects.get(pk=feed_id), defaults={"active": True}
+            )
+            MStory.objects(story_feed_id=feed_id, story_guid="hidden-text-%s" % feed_id).delete()
+            story = MStory(
+                story_feed_id=feed_id,
+                story_date=timezone.now(),
+                story_title="Hidden text story %s" % feed_id,
+                story_content="<p>Story body %s.</p>%s" % (feed_id, WORDPRESS_FOOTER),
+                story_guid="hidden-text-%s" % feed_id,
+                story_permalink="http://example.com/hidden-text-%s" % feed_id,
+            )
+            story.save()
+            self.story_hashes[feed_id] = story.story_hash
+        self.addCleanup(lambda: MClassifierHiddenText.objects(user_id=self.user.pk).delete())
+        self.addCleanup(lambda: MClassifierText.objects(user_id=self.user.pk).delete())
+
+    def set_plan(self, archive, pro):
+        profile = self.user.profile
+        profile.is_premium = True
+        profile.is_archive = archive
+        profile.is_pro = pro
+        profile.save()
+
+    def train(self, pattern, scope="feed", folder_name="", regex=False):
+        key = "like_hidden_text_regex" if regex else "like_hidden_text"
+        return json.decode(
+            self.client.post(
+                "/classifier/save",
+                {"feed_id": self.feed_ids[0], key: pattern, "scope": scope, "folder_name": folder_name},
+            ).content
+        )
+
+    def river_contents(self):
+        response = self.client.post(
+            reverse("load-river-stories"),
+            {"h": list(self.story_hashes.values()), "include_hidden": "true"},
+        )
+        stories = {s["story_feed_id"]: s for s in json.decode(response.content)["stories"]}
+        return {feed_id: stories[feed_id] for feed_id in self.feed_ids}
+
+    def single_feed_story(self, feed_id):
+        response = self.client.get(
+            reverse("load-single-feed", kwargs={"feed_id": feed_id}),
+            {"read_filter": "all", "include_hidden": "true"},
+        )
+        stories = json.decode(response.content)["stories"]
+        return next(s for s in stories if s["story_hash"] == self.story_hashes[feed_id])
+
+    def test_site_pattern_hides_text_only_on_that_site(self):
+        self.train("The post * appeared first on *")
+
+        stories = self.river_contents()
+
+        self.assertEqual(stories[1]["story_content"], "<p>Story body 1.</p>")
+        self.assertTrue(stories[1]["has_hidden_text"])
+        self.assertIn("appeared first on", stories[2]["story_content"])
+        self.assertNotIn("has_hidden_text", stories[2])
+        self.assertEqual(self.single_feed_story(1)["story_content"], "<p>Story body 1.</p>")
+
+    def test_global_pattern_hides_text_on_every_site(self):
+        self.train("The post * appeared first on *", scope="global")
+
+        stories = self.river_contents()
+
+        self.assertNotIn("appeared first on", stories[1]["story_content"])
+        self.assertNotIn("appeared first on", stories[2]["story_content"])
+
+    def test_folder_pattern_hides_text_only_in_that_folder(self):
+        UserSubscriptionFolders.objects.update_or_create(
+            user=self.user, defaults={"folders": json.encode([{"WordPress": [2]}, 1])}
+        )
+        self.train("The post * appeared first on *", scope="folder", folder_name="WordPress")
+
+        stories = self.river_contents()
+
+        self.assertIn("appeared first on", stories[1]["story_content"])
+        self.assertNotIn("appeared first on", stories[2]["story_content"])
+
+    def test_text_classifiers_still_score_the_hidden_text(self):
+        MClassifierText.objects.create(
+            user_id=self.user.pk, feed_id=1, social_user_id=0, text="appeared first on", score=1
+        )
+        UserSubscription.objects.filter(user=self.user, feed_id=1).update(is_trained=True)
+        self.train("The post * appeared first on *")
+
+        story = self.single_feed_story(1)
+
+        self.assertEqual(story["intelligence"]["text"], 1)
+        self.assertEqual(story["story_content"], "<p>Story body 1.</p>")
+
+    def test_premium_without_archive_cannot_train_or_hide_text(self):
+        self.train("The post * appeared first on *")
+        self.set_plan(archive=False, pro=False)
+
+        result = self.train("Story body")
+
+        self.assertEqual(result["code"], -1)
+        self.assertEqual(MClassifierHiddenText.objects(user_id=self.user.pk).count(), 1)
+        self.assertIn("appeared first on", self.river_contents()[1]["story_content"])
+
+    def test_regex_patterns_only_apply_for_pro(self):
+        self.train(r"The post .* appeared first on .*", regex=True)
+        self.assertIn("appeared first on", self.river_contents()[1]["story_content"])
+
+        self.set_plan(archive=True, pro=True)
+
+        self.assertNotIn("appeared first on", self.river_contents()[1]["story_content"])
+
+    def test_wildcard_only_pattern_is_refused(self):
+        result = self.train("*")
+
+        self.assertEqual(result["code"], -1)
+        self.assertEqual(MClassifierHiddenText.objects(user_id=self.user.pk).count(), 0)
+
+    def test_trained_patterns_come_back_with_the_feed_classifiers_and_can_be_removed(self):
+        self.train("The post * appeared first on *")
+        self.train("Sponsored by *", scope="global")
+
+        classifiers = self.single_feed_classifiers()
+        self.assertEqual(
+            classifiers["hidden_texts"], {"The post * appeared first on *": 1, "Sponsored by *": 1}
+        )
+        self.assertEqual(
+            classifiers["hidden_texts_scope"], {"Sponsored by *": {"scope": "global", "folder_name": ""}}
+        )
+
+        self.client.post(
+            "/classifier/save",
+            {"feed_id": self.feed_ids[0], "remove_like_hidden_text": "The post * appeared first on *"},
+        )
+
+        self.assertEqual(self.single_feed_classifiers()["hidden_texts"], {"Sponsored by *": 1})
+        self.assertIn("appeared first on", self.river_contents()[1]["story_content"])
+
+    def single_feed_classifiers(self):
+        response = self.client.get(
+            reverse("load-single-feed", kwargs={"feed_id": self.feed_ids[0]}), {"read_filter": "all"}
+        )
+        return json.decode(response.content)["classifiers"]
+
+    def test_story_changes_hides_text_unless_asked_to_show_it(self):
+        self.train("The post * appeared first on *")
+        params = {"story_hash": self.story_hashes[1], "show_changes": "false"}
+
+        hidden = json.decode(self.client.get(reverse("story-changes"), params).content)["story"]
+        shown = json.decode(
+            self.client.get(reverse("story-changes"), dict(params, show_hidden_text="true")).content
+        )["story"]
+
+        self.assertEqual(hidden["story_content"], "<p>Story body 1.</p>")
+        self.assertTrue(hidden["has_hidden_text"])
+        self.assertIn('<del class="NB-hidden-text">', shown["story_content"])
+        self.assertTrue(shown["has_hidden_text"])
+
+    def test_text_view_hides_text_unless_asked_to_show_it(self):
+        self.train("Sponsored by *")
+        original_text = "<div><p>%s</p><p>Sponsored by Acme.</p></div>" % ("Full article text. " * 10)
+
+        with patch.object(MStory, "fetch_original_text", return_value=original_text):
+            hidden = json.decode(
+                self.client.get(reverse("original-text"), {"story_hash": self.story_hashes[1]}).content
+            )
+            shown = json.decode(
+                self.client.get(
+                    reverse("original-text"), {"story_hash": self.story_hashes[1], "show_hidden_text": "true"}
+                ).content
+            )
+
+        self.assertNotIn("Sponsored", hidden["original_text"])
+        self.assertTrue(hidden["has_hidden_text"])
+        self.assertIn('<del class="NB-hidden-text">Sponsored by Acme.</del>', shown["original_text"])

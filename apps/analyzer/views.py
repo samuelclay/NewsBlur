@@ -12,10 +12,12 @@ from django.views.decorators.http import require_POST
 from mongoengine.queryset import NotUniqueError
 
 from apps.analyzer.forms import PopularityQueryForm
+from apps.analyzer.hidden_text import compile_hidden_text_pattern
 from apps.analyzer.models import (
     SCOPED_CLASSIFIER_CLASSES,
     MClassifierAuthor,
     MClassifierFeed,
+    MClassifierHiddenText,
     MClassifierPrompt,
     MClassifierTag,
     MClassifierText,
@@ -33,6 +35,18 @@ from apps.statistics.rtrending import RTrendingStory
 from utils import json_functions as json
 from utils import log as logging
 from utils.user_functions import ajax_login_required, get_user
+
+# save_classifier's Hide Text keys: (is_regex, score). Score 0 removes the pattern. They
+# follow the like_<type> naming of the other classifiers so the trainers' generic save
+# code works for them, though a Hide Text pattern is only ever on or off.
+HIDDEN_TEXT_KEYS = {
+    "like_hidden_text": (False, 1),
+    "like_hidden_text_regex": (True, 1),
+    "remove_like_hidden_text": (False, 0),
+    "remove_like_hidden_text_regex": (True, 0),
+}
+# save_classifier keys that say where a classifier goes rather than what it is.
+SAVE_CONTEXT_KEYS = ("feed_id", "scope", "folder_name", "story_id")
 
 
 def index(request):
@@ -86,10 +100,16 @@ def save_classifier(request):
         % (feed, scope, " folder=%s" % scope_folder_name if scope == "folder" else "", post),
     )
 
+    # Hide Text patterns change what a story shows, not its score, so a save of only those
+    # skips the unread recount below.
+    only_hidden_text = all(key in HIDDEN_TEXT_KEYS or key in SAVE_CONTEXT_KEYS for key in post.keys())
+
     # Mark subscription as dirty, so unread counts can be recalculated
     usersub = None
     socialsub = None
-    if social_user_id:
+    if only_hidden_text:
+        pass
+    elif social_user_id:
         socialsub = MSocialSubscription.objects.get(
             user_id=request.user.pk, subscription_user_id=social_user_id
         )
@@ -202,6 +222,39 @@ def save_classifier(request):
     _save_classifier(MClassifierUrl, "url")
     _save_classifier(MClassifierFeed, "feed")
 
+    # Hide Text patterns (apps/analyzer/hidden_text.py) are Premium Archive, checked here
+    # like classifier scope. Regex patterns save like other regex classifiers and only
+    # apply for Premium Pro (HiddenTextFilters), so a lapsed Pro account can re-save them.
+    hidden_text_error = None
+    for key, (is_regex, score) in HIDDEN_TEXT_KEYS.items():
+        for pattern in post.getlist(key):
+            pattern = pattern.strip()
+            if not pattern:
+                continue
+            if score:
+                if not request.user.profile.is_archive:
+                    hidden_text_error = gettext("Hide Text requires Premium Archive")
+                    continue
+                if (
+                    len(pattern) > MClassifierHiddenText._fields["text"].max_length
+                    or compile_hidden_text_pattern(pattern, is_regex) is None
+                ):
+                    hidden_text_error = gettext('"%(pattern)s" can\'t be used to hide text.') % {
+                        "pattern": pattern
+                    }
+                    continue
+            identity = {
+                "user_id": request.user.pk,
+                "feed_id": 0 if scope != "feed" else (feed_id or 0),
+                "social_user_id": social_user_id or 0,
+                "text": pattern,
+                "is_regex": is_regex,
+            }
+            if scope != "feed":
+                identity["scope"] = scope
+                identity["folder_name"] = scope_folder_name if scope == "folder" else ""
+            save_classifier_score(MClassifierHiddenText, identity, score)
+
     # Handle AI prompt classifiers (content and image)
     # Content prompts: like_prompt / dislike_prompt (include_images=False)
     # Image prompts: like_image_prompt / dislike_image_prompt (include_images=True)
@@ -250,6 +303,9 @@ def save_classifier(request):
         if story:
             RTrendingStory.record_quality_action(story.story_hash, request.user.pk)
 
+    if hidden_text_error:
+        code = -1
+        message = hidden_text_error
     if scope_conflicts:
         code = -1
         message = gettext(
@@ -351,10 +407,7 @@ def test_prompt_classifier(request):
     import zlib
 
     from apps.rss_feeds.models import MStory
-    from utils.ai_functions import (
-        classify_stories_with_ai,
-        classify_stories_with_vision,
-    )
+    from utils.ai_functions import classify_stories_with_ai, classify_stories_with_vision
 
     if not request.user.profile.can_use_ai_classifiers:
         return {"code": -1, "message": gettext("Usage billing required for AI classifiers")}

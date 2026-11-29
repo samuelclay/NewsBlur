@@ -573,7 +573,8 @@ body:where(.NB-sepia) {
     border-color: rgba(250, 245, 237, 0.3) transparent rgba(0, 0, 0, .1);
 }
 
-:where(.NB-sepia) .NB-feed-story .NB-feed-story-header .NB-feed-story-show-changes .NB-middot {
+:where(.NB-sepia) .NB-feed-story .NB-feed-story-header .NB-feed-story-show-changes .NB-middot,
+:where(.NB-sepia) .NB-feed-story .NB-feed-story-header .NB-feed-story-show-hidden-text .NB-middot {
     color: var(--nb-sepia-500);
 }
 
@@ -2021,7 +2022,8 @@ body:where(.NB-sepia) {
 
 :where(.NB-sepia) .NB-classifier-text-input,
 :where(.NB-sepia) .NB-classifier-title-input,
-:where(.NB-sepia) .NB-classifier-url-input {
+:where(.NB-sepia) .NB-classifier-url-input,
+:where(.NB-sepia) .NB-classifier-hidden_text-input {
     border-color: var(--nb-sepia-250);
 }
 

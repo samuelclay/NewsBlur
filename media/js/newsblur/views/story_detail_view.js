@@ -26,6 +26,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         "mouseup .NB-story-content-wrapper": "mouseup_check_selection",
         "click .NB-feed-story-manage-icon": "show_manage_menu",
         "click .NB-feed-story-show-changes": "show_story_changes",
+        "click .NB-feed-story-show-hidden-text": "toggle_hidden_text",
         "click .NB-feed-story-header-feed .NB-feedlist-manage-icon": "show_feed_manage_menu",
         "contextmenu .NB-feed-story-header-feed": "show_feed_manage_menu_rightclick",
         "mouseenter .NB-feed-story-header-feed .NB-feedlist-manage-icon": "mouseenter_feed_manage_icon",
@@ -415,6 +416,14 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                         <div class="NB-feed-story-show-changes">\
                             <span class="NB-feed-story-show-changes-text">\
                                 <%- story.get("showing_diff") ? gettext("Hide story changes") : gettext("Show story changes") %>\
+                            </span>\
+                            <span class="NB-middot">&middot;</span>\
+                        </div>\
+                    <% } %>\
+                    <% if (options.text_view ? story.get("original_text_has_hidden_text") : story.get("has_hidden_text")) { %>\
+                        <div class="NB-feed-story-show-hidden-text">\
+                            <span class="NB-feed-story-show-hidden-text-text">\
+                                <%- (options.text_view ? story.get("showing_hidden_original_text") : story.get("showing_hidden_text")) ? gettext("Hide text again") : gettext("Show hidden text") %>\
                             </span>\
                             <span class="NB-middot">&middot;</span>\
                         </div>\
@@ -2020,7 +2029,34 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             NEWSBLUR.app.story_list.fetch_story_locations_in_feed_view();
         }, this), function () {
             console.log(['Failed to fetch story changes']);
-        });
+        }, this.model.get('showing_hidden_text'));
+    },
+
+    // story_detail_view.js: Text removed by the reader's Hide Text patterns comes back
+    // marked like a story change (apps/analyzer/hidden_text.py), and goes away again on
+    // the next click. The Text view refetches the article text instead of the story.
+    toggle_hidden_text: function () {
+        if (this.options.text_view) {
+            var show_original = !this.model.get('showing_hidden_original_text');
+            NEWSBLUR.assets.fetch_original_text(this.model.get('story_hash'), _.bind(function () {
+                this.$('.NB-feed-story-content').html(this.model.original_text());
+                this.render_header();
+                this.attach_handlers();
+            }, this), function () {
+                console.log(['Failed to fetch hidden text']);
+            }, { show_hidden_text: show_original });
+            return;
+        }
+
+        var show_hidden_text = !this.model.get('showing_hidden_text');
+        NEWSBLUR.assets.fetch_story_changes(this.model.get('story_hash'), !!this.model.get('showing_diff'), _.bind(function (data) {
+            this.model.set('showing_hidden_text', show_hidden_text);
+            this.model.set('story_content', data.story['story_content']);
+            this.render_header();
+            NEWSBLUR.app.story_list.fetch_story_locations_in_feed_view();
+        }, this), function () {
+            console.log(['Failed to fetch hidden text']);
+        }, show_hidden_text);
     },
 
     open_feed: function () {
