@@ -123,6 +123,21 @@ struct HiddenTextPattern: Identifiable, Hashable {
         })
     }
 
+    /// The story with the text the reader's patterns removed put back, marked, from /rss_feeds/story_changes
+    /// (apps/rss_feeds/views.py), or nil if it couldn't be fetched.
+    static func fetchRevealedStory(hash: String) async -> String? {
+        guard let appDelegate = NewsBlurAppDelegate.shared, let host = appDelegate.url else { return nil }
+        let parameters: [String: Any] = ["story_hash": hash, "show_changes": "false", "show_hidden_text": "true"]
+        return await withCheckedContinuation { continuation in
+            appDelegate.get("\(host)/rss_feeds/story_changes", parameters: parameters, success: { _, response in
+                let story = (response as? [String: Any])?["story"] as? [String: Any]
+                continuation.resume(returning: story?["story_content"] as? String)
+            }, failure: { _, _ in
+                continuation.resume(returning: nil)
+            })
+        }
+    }
+
     /// apps/analyzer/views.py save_classifier answers code -1 and a message for a pattern it won't save.
     private static func refusal(in response: Any?) -> String? {
         guard let response = response as? [String: Any], (response["code"] as? Int) == -1 else { return nil }

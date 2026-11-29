@@ -31,6 +31,8 @@ struct TrainerHiddenTextSection: View {
     @State private var preview: HiddenTextMatcher.Result?
     /// The saved patterns that remove something from this story, which sit beside the live pill.
     @State private var matchingSavedIds: Set<String> = []
+    /// The story with the text saved patterns removed put back, once fetched.
+    @State private var revealedHTML: String?
     @FocusState private var isFieldFocused: Bool
 
     /// The most snippets the preview shows, like the web's.
@@ -74,6 +76,7 @@ struct TrainerHiddenTextSection: View {
             pattern = cache.hiddenTextPattern
             isRegex = cache.hiddenTextIsRegex
         }
+        .task(id: story?.hash) { await loadRevealedStory() }
         .onChange(of: pattern) { _, newValue in cache.hiddenTextPattern = newValue }
         .onChange(of: isRegex) { _, newValue in cache.hiddenTextIsRegex = newValue }
         .task(id: previewRequest) { await updatePreview(previewRequest) }
@@ -103,10 +106,37 @@ struct TrainerHiddenTextSection: View {
         savedPatterns.contains { $0.text == trimmedPattern && $0.isRegex == isRegex }
     }
 
-    /// The story text the server removes from: the story, and its Text view article once fetched.
+    /// The story text the server removes from: the story, and its Text view article once fetched. The server already
+    /// took saved patterns' text out of story_content, so a story that lost some is matched against the copy with it
+    /// put back, as the web's hidden_text_lines does with story_content_with_hidden_text.
     var storyHTML: String? {
         guard let story else { return nil }
-        return [story.contentHTML, story.dictionary["original_text"] as? String ?? ""].joined(separator: "\n")
+        if story.hasHiddenText && revealedHTML == nil { return nil }
+        let content = story.hasHiddenText ? revealedHTML ?? "" : story.contentHTML
+        // An <hr> keeps the story's last line and the article's first line apart.
+        return [content, story.dictionary["original_text"] as? String ?? ""].joined(separator: "<hr>")
+    }
+
+    /// Fetches the trained story with its hidden text marked, once per story.
+    private func loadRevealedStory() async {
+        guard let story, story.hasHiddenText else {
+            revealedHTML = nil
+            return
+        }
+        if let revealed = cache.hiddenTextRevealedStory, revealed.hash == story.hash {
+            revealedHTML = revealed.html
+            return
+        }
+        revealedHTML = nil
+        let html = await HiddenTextTraining.fetchRevealedStory(hash: story.hash)
+        guard !Task.isCancelled else { return }
+        guard let html else {
+            // Offline, the preview still has the story's remaining text.
+            revealedHTML = story.contentHTML
+            return
+        }
+        cache.hiddenTextRevealedStory = (story.hash, html)
+        revealedHTML = html
     }
 
     // MARK: Input
@@ -188,7 +218,7 @@ struct TrainerHiddenTextSection: View {
             return NBLocalization.text("Add some text besides *")
         } catch {
             let message = error.localizedDescription
-                .replacingOccurrences(of: "The value \".*\" is invalid\\.", with: "", options: .regularExpression)
+                .replacingOccurrences(of: "The value [\"“].*[\"”] is invalid\\.", with: "", options: .regularExpression)
                 .trimmingCharacters(in: .whitespaces)
             return String(format: NBLocalization.text("Invalid: %@"), message.isEmpty ? trimmedPattern : message)
         }
@@ -260,6 +290,7 @@ struct TrainerHiddenTextSection: View {
             }
             .buttonStyle(BorderlessButtonStyle())
             .disabled(patternError != nil)
+            .opacity(patternError == nil ? 1 : 0.5)
             .accessibilityIdentifier("trainer-hidden-text-draft")
         }
     }
@@ -485,8 +516,9 @@ struct TrainerHiddenTextCapsule: View {
             .fixedSize()
     }
 
-    /// #5F6359, reader.css's .NB-classifier-hidden_text.NB-classifier-like.
-    static let onBackground = Color(red: 95 / 255.0, green: 99 / 255.0, blue: 89 / 255.0)
+    /// #5F6359, reader.css's .NB-classifier-hidden_text.NB-classifier-like. The Medium and Dark themes lighten it so an
+    /// on pill stands apart from their #595959 off pills.
+    static var onBackground: Color { Color.themed([0x5F6359, 0x5F6359, 0x777C70, 0x777C70]) }
     static var offBackground: Color { Color.themed([0xD8D8D8, 0xD0C4B4, 0x595959, 0x595959]) }
     static var offBadge: Color { Color.themed([0x8A8F86, 0x9C8E7C, 0x7A7A7A, 0x7A7A7A]) }
     static var offIcon: Color { Color.themed([0x6E7268, 0x7A6B5B, 0xBBBBBB, 0xBBBBBB]) }
