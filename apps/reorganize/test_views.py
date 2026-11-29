@@ -579,6 +579,26 @@ class Test_SuggestedSites(DiscoverIndexMixin, ViewsTestCase):
         self.assertEqual([entry["feed_id"] for entry in current["proposal"]["adds"]], [self.suggested])
         self.assertEqual(current["suggested_feeds"], {})
 
+    def test_a_suggested_twitter_feed_is_never_available_and_no_remote_account_is_asked(self):
+        proposal = self.post("propose", level="reorganize", find_sites="true")["proposal"]
+        self.run_queued()
+        # Its address has since become a Twitter feed's, which add_feed_ids() checks with the
+        # reader's own Twitter account.
+        Feed.objects.filter(pk=self.suggested).update(feed_address="https://twitter.com/arstechnica")
+        remote = patch(
+            "apps.reader.subscription_batch._twitter_access_error",
+            side_effect=AssertionError("asked the reader's Twitter account"),
+        )
+
+        with remote:
+            described = self.status()["proposal"]["suggested_feeds"]
+            applied = self.post("apply", proposal_id=proposal["id"])
+
+        self.assertEqual(described, {})
+        result = applied["proposal"]["result"]
+        self.assertEqual((result["added"], result["skipped"]), (0, [{"id": "a1", "reason": "unavailable"}]))
+        self.assertFalse(UserSubscription.objects.filter(user=self.user, feed_id=self.suggested).exists())
+
 
 class Test_Summary(ViewsTestCase):
     def test_the_summary_never_carries_the_undo_snapshot_or_the_models_answer(self):

@@ -28,6 +28,8 @@ import redis
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import DatabaseError, transaction
+from django.db.models import F
+from django.db.models.functions import Greatest
 from django.utils.translation import gettext_lazy
 from kombu.exceptions import OperationalError
 from mongoengine.errors import OperationError
@@ -36,12 +38,12 @@ from pymongo.errors import PyMongoError
 from apps.reader.models import UserSubscription, UserSubscriptionFolders
 from apps.reader.subscription_batch import (
     BANNED_URLS,
+    TWITTER_ADDRESS,
     _access_error,
     at_site_limit,
     public_catalog_ids,
     queue_maintenance,
     subscribe,
-    twitter_error_for,
 )
 from apps.reorganize.models import (
     APPLIED,
@@ -59,7 +61,6 @@ from apps.reorganize.plan import (
     UNAVAILABLE,
     FolderTree,
     apply_plan,
-    is_feed_id,
     restore_folders,
 )
 from apps.reorganize.state import (
@@ -98,8 +99,6 @@ def apply_proposal(user, proposal_doc):
     refusal = _apply_refusal(user, proposal_doc)
     if refusal:
         return {"code": refusal}
-    # add_feed_ids() asks the remote account about Twitter feeds once, before any lock is taken.
-    twitter_error = twitter_error_for_adds(user, proposal_doc.proposal)
 
     with transaction.atomic():
         # The user's row before the folder row, the order add_feed_ids() in
@@ -119,7 +118,7 @@ def apply_proposal(user, proposal_doc):
             folders_before = json.decode(stored_before) or []
             locks = MReorganizeLocks.for_user(user.pk)
             plan = apply_plan(folders_before, proposal_doc.proposal, proposal_doc.decisions, locks)
-            refused = _refused_adds(user, plan, twitter_error)
+            refused = _refused_adds(user, plan)
             if refused:
                 # Adds come after every other change in the plan, so leaving some out changes
                 # nothing else it does, only which new folders end up empty.
@@ -405,21 +404,7 @@ def _unsubscribe(user, feed_ids):
     return unsubscribed
 
 
-def twitter_error_for_adds(user, proposal):
-    """twitter_error_for() in apps/reader/subscription_batch.py for the sites `proposal` adds."""
-    feed_ids = [
-        entry.get("feed_id") for entry in (proposal or {}).get("adds") or [] if isinstance(entry, dict)
-    ]
-    feed_ids = [feed_id for feed_id in feed_ids if is_feed_id(feed_id)]
-    if not feed_ids:
-        return None
-    subscribed_ids = set(
-        UserSubscription.objects.filter(user=user, feed_id__in=feed_ids).values_list("feed_id", flat=True)
-    )
-    return twitter_error_for(user, Feed.objects.filter(pk__in=feed_ids), subscribed_ids)
-
-
-def _refused_adds(user, plan, twitter_error):
+def _refused_adds(user, plan):
     """{add id: reason} for each site `plan` adds that this apply cannot subscribe the user to.
 
     The checks are add_feed_ids()'s in apps/reader/subscription_batch.py, made in the plan's order: a
@@ -429,7 +414,7 @@ def _refused_adds(user, plan, twitter_error):
     if not plan.added:
         return {}
     feed_ids = [feed_id for _, feed_id, _ in plan.added]
-    available = available_feeds(user, feed_ids, twitter_error)
+    available = available_feeds(user, feed_ids)
     subscribed_ids = set(
         UserSubscription.objects.filter(user=user, feed_id__in=feed_ids).values_list("feed_id", flat=True)
     )
@@ -449,17 +434,22 @@ def _refused_adds(user, plan, twitter_error):
     return refused
 
 
-def available_feeds(user, feed_ids, twitter_error):
+def available_feeds(user, feed_ids):
     """{feed id: Feed} for those of `feed_ids` that still exist and that subscribing `user` would
     not refuse, by the checks add_feed_ids() in apps/reader/subscription_batch.py makes of each feed
-    (_access_error). `twitter_error` is twitter_error_for_adds()'s. The plan's site limit and whether
-    the user follows a site already are left to the caller."""
+    (_access_error). The plan's site limit and whether the user follows a site already are left to
+    the caller.
+
+    A Twitter feed is never available here, and no remote account is asked about it, as
+    add_feed_ids() would ask. Suggestions never include one (kind_of() in apps/reorganize/suggest.py
+    leaves them out), so nothing is lost."""
     feeds = Feed.objects.in_bulk(list(feed_ids))
     public_ids = public_catalog_ids(feeds)
     return {
         feed_id: feed
         for feed_id, feed in feeds.items()
-        if not _access_error(user, feed, False, public_ids, BANNED_URLS, twitter_error)
+        if not TWITTER_ADDRESS.match(feed.feed_address)
+        and not _access_error(user, feed, False, public_ids, BANNED_URLS, None)
     }
 
 
@@ -518,26 +508,33 @@ def _subscription_to(user, feed_id):
 
 
 def _recount_subscribers_on_commit(user, feed_ids):
-    """Once the change commits, queue one RecountSubscribers in apps/reorganize/tasks.py for every
-    site in `feed_ids` the user was unsubscribed from, so their counts are not made in the request.
-    The change is made by then, so a broker that will not take the task is logged and the counts are
-    left to their next recount."""
+    """Once the change commits, settle the subscriber counts of the sites in `feed_ids`, which the
+    user was unsubscribed from (_settle_subscriber_counts)."""
     feed_ids = list(feed_ids)
-    if not feed_ids:
-        return
+    if feed_ids:
+        transaction.on_commit(lambda: _settle_subscriber_counts(user, feed_ids))
 
-    def queue():
-        # Imported here, since apps/reorganize/tasks.py imports this module.
-        from apps.reorganize.tasks import RecountSubscribers
 
-        try:
-            RecountSubscribers.apply_async(kwargs={"feed_ids": feed_ids}, queue=settings.REORGANIZE_QUEUE)
-        except OperationalError as error:
-            logging.user(
-                user, "~FBReorganize: ~FRcould not queue a recount of %s sites: %s" % (len(feed_ids), error)
-            )
+def _settle_subscriber_counts(user, feed_ids):
+    """Lower the subscriber count of each site in `feed_ids` by one, never below zero, and queue one
+    RecountSubscribers in apps/reorganize/tasks.py for their exact figures.
 
-    transaction.on_commit(queue)
+    Both happen because whether a site outside the public catalogue can be added by id depends on
+    its count (_access_error in apps/reader/subscription_batch.py), so that count is right at once,
+    while the full recount, too slow for the request, follows from the task. It runs once the
+    change has committed, so no feed row stays locked while the apply or undo runs, and a broker
+    that will not take the task is logged, leaving the exact figures to the next recount."""
+    Feed.objects.filter(pk__in=feed_ids).update(num_subscribers=Greatest(F("num_subscribers") - 1, 0))
+
+    # Imported here, since apps/reorganize/tasks.py imports this module.
+    from apps.reorganize.tasks import RecountSubscribers
+
+    try:
+        RecountSubscribers.apply_async(kwargs={"feed_ids": feed_ids}, queue=settings.REORGANIZE_QUEUE)
+    except OperationalError as error:
+        logging.user(
+            user, "~FBReorganize: ~FRcould not queue a recount of %s sites: %s" % (len(feed_ids), error)
+        )
 
 
 def _reload_feeds_on_commit(user):

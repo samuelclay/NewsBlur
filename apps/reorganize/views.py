@@ -271,7 +271,7 @@ def suggested_feeds(user, proposal):
     feed_ids = [feed_id for feed_id in feed_ids if is_feed_id(feed_id)]
     if not feed_ids:
         return {}
-    feeds = apply.available_feeds(user, feed_ids, apply.twitter_error_for_adds(user, proposal))
+    feeds = apply.available_feeds(user, feed_ids)
     taglines = dict(FeedData.objects.filter(feed_id__in=list(feeds)).values_list("feed_id", "feed_tagline"))
     described = {}
     for feed in feeds.values():

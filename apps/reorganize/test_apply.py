@@ -11,6 +11,7 @@ from django.core import mail
 from django.db import DatabaseError, connection
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
+from kombu.exceptions import OperationalError
 from pymongo.collection import Collection
 from pymongo.errors import AutoReconnect
 
@@ -141,7 +142,10 @@ class Test_ApplyProposal(TestCase):
         return feed.pk
 
     def follows(self, feed_id):
-        return UserSubscription.objects.filter(user=self.user, feed_id=feed_id).exists()
+        return self.follows_as(self.user, feed_id)
+
+    def follows_as(self, user, feed_id):
+        return UserSubscription.objects.filter(user=user, feed_id=feed_id).exists()
 
     def stored(self, proposal):
         return MReorganizeProposal.objects.get(id=proposal.id)
@@ -552,6 +556,28 @@ class Test_ApplyProposal(TestCase):
 
         self.assertEqual(len(adding), 2)
         self.assertEqual([table for table in applying if table in adding], adding)
+
+    def test_a_site_left_by_its_second_reader_cannot_be_added_by_id_even_before_its_recount(self):
+        """Once an apply or undo commits, each site it unsubscribed the user from counts one reader
+        fewer at once, since whether a site can be added by id depends on that count, even when the
+        task that recounts it in full cannot be queued."""
+        shared = self.suggested_site("shared", subscribers=2)
+        other = self.make_user("reorganize_other_reader")
+        UserSubscription.objects.create(user=other, feed_id=shared, active=True)
+        stranger = self.make_user("reorganize_stranger")
+        refusing_broker = patch(
+            "apps.reorganize.tasks.RecountSubscribers.apply_async",
+            side_effect=OperationalError("broker down"),
+        )
+
+        # The step an apply that unsubscribed the user from the site runs once it commits.
+        with refusing_broker:
+            apply._settle_subscriber_counts(self.user, [shared])
+
+        self.assertEqual(Feed.objects.get(pk=shared).num_subscribers, 1)
+        with patch("apps.reader.subscription_batch.redis.Redis"):
+            added = add_feed_ids(stranger, [shared], folder_path=[])
+        self.assertEqual((added["code"], self.follows_as(stranger, shared)), (-1, False))
 
     def test_a_rename_carries_folder_settings_and_undo_puts_them_back(self):
         # The web names a folder icon by the folder's own name and a folder rule by its full path.
