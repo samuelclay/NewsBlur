@@ -17,8 +17,9 @@ mutate.py's isolate_cmd needs.
 
 The test databases are kept between runs, as CI does with --keepdb. Each
 checkout has its own Postgres and Mongo test databases
-(newsblur_web/test_databases.py), so only one run per checkout may be in
-flight at a time.
+(newsblur_web/test_databases.py), but Redis and Elasticsearch are shared by
+every checkout and worktree on the machine, so only one run may be in flight
+at a time.
 """
 
 import argparse

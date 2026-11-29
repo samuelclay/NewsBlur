@@ -474,10 +474,31 @@ test-reset:
 	@NAMES=$$(docker compose exec -T newsblur_web python3 -c "from newsblur_web.test_databases import database_names; print(*database_names())") || exit 1; \
 	set -- $$NAMES; \
 	case "$$1" in test_newsblur*) ;; *) echo "Unexpected Postgres test database name: $$1"; exit 1;; esac; \
-	case "$$2" in nb?????) ;; *) echo "Unexpected Mongo test database name: $$2"; exit 1;; esac; \
+	case "$$2" in nb_test|test???????) ;; *) echo "Unexpected Mongo test database name: $$2"; exit 1;; esac; \
 	echo "Dropping test databases $$1 (Postgres) and $$2 (Mongo)"; \
 	docker exec newsblur_db_postgres dropdb -U newsblur --if-exists "$$1" && \
 	docker exec newsblur_db_mongo mongo --port 29019 --quiet "$$2" --eval "printjson(db.dropDatabase())"
+
+# Lists the kept Postgres test databases of worktrees that no longer exist, since closing a worktree leaves its
+# database behind to stay quick. make test-prune CONFIRM=1 drops the listed ones. A worktree counts as existing
+# while git lists it or its directory is under .worktree/; newsblur_web/test_databases.py decides the rest.
+test-prune:
+	@ROOT=$$(git worktree list --porcelain | sed -n '1s#^worktree ##p'); \
+	WORKTREES=$$( (git worktree list --porcelain | sed -n 's#^worktree .*/##p'; \
+		find "$$ROOT/.worktree" -mindepth 1 -maxdepth 1 -type d -exec basename {} \; 2>/dev/null) | sort -u); \
+	DATABASES=$$(docker exec newsblur_db_postgres psql -U newsblur -d postgres -Atc "select datname from pg_database where datname like 'test_newsblur_%'") || exit 1; \
+	CLOSED=$$(docker compose exec -T newsblur_web python3 -c "import sys; from newsblur_web.test_databases import closed_worktree_postgres_names; print(*closed_worktree_postgres_names(sys.argv[1].split(), sys.argv[2].splitlines()))" "$$DATABASES" "$$WORKTREES") || exit 1; \
+	if [ -z "$$CLOSED" ]; then echo "No kept test databases of closed worktrees."; exit 0; fi; \
+	for NAME in $$CLOSED; do \
+		case "$$NAME" in test_newsblur_?*) ;; *) echo "Unexpected Postgres test database name: $$NAME"; exit 1;; esac; \
+	done; \
+	echo "Kept test databases of closed worktrees:"; \
+	printf '  %s\n' $$CLOSED; \
+	if [ "$(CONFIRM)" != "1" ]; then echo "Run make test-prune CONFIRM=1 to drop them."; exit 0; fi; \
+	for NAME in $$CLOSED; do \
+		echo "Dropping $$NAME"; \
+		docker exec newsblur_db_postgres dropdb -U newsblur --if-exists "$$NAME" || exit 1; \
+	done
 
 keys:
 	@if [ -f "config/certificates/localhost.pem" ]; then \

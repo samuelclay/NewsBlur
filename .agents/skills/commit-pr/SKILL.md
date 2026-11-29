@@ -39,7 +39,7 @@ If genuinely blocked (a review check is stuck, CI is broken by something outside
 | PR footer | `🤖 Generated with [Claude Code](https://claude.com/claude-code)` then the session URL, per the session reminder |
 | Labels | Whatever the caller asks for (`forum` for forum-triage PRs) |
 | Python style | Black line length 110, isort profile black, flake8 |
-| Tests | Run inside Docker: `docker exec -t newsblur_web[_<worktree>] python manage.py test <scope> --noinput --keepdb -v 1`. Never a local Python. `--keepdb` keeps the worktree's own test database between runs. |
+| Tests | Run inside Docker: `docker exec -t newsblur_web[_<worktree>] python manage.py test <scope> --noinput --keepdb -v 1`. Never a local Python. `--keepdb` keeps the worktree's own Postgres and Mongo test databases between runs; Redis and Elasticsearch stay shared by every checkout. |
 | Worktrees | Feature work lives in `.worktree/<branch>` with containers `newsblur_*_<branch>`; see CLAUDE.md |
 
 ## Workflow
@@ -149,7 +149,7 @@ If a check fails:
 
 Known NewsBlur failure mode: `test_*_records_no_error` style tests in `Test_ScrapingBeeProxy` fail on the GitHub runner when a test feed's hostname cannot be resolved, because `FetchFeed.fetch` records a 401 before the path under test. The fix is `@patch("utils.feed_fetcher.validate_public_url")` on the test.
 
-Local gate before every push that touches `apps/rss_feeds/models.py`, `apps/reader/models.py`, or `utils/feed_fetcher.py`: the full `apps` suite, not just the touched module, since those files reach every app. Run it in the foreground (a run started with `run_in_background` is killed under host memory pressure; a foreground run that outlives its window is moved to the background and survives). Never run two test invocations against the same worktree at once: they collide on the worktree's test databases. Stop the worktree stack (`make worktree-stop`) while waiting on CI and start it again for the next round.
+Local gate before every push that touches `apps/rss_feeds/models.py`, `apps/reader/models.py`, or `utils/feed_fetcher.py`: the full `apps` suite, not just the touched module, since those files reach every app. Run it in the foreground (a run started with `run_in_background` is killed under host memory pressure; a foreground run that outlives its window is moved to the background and survives). Never run two test invocations against the same worktree at once: they collide on the worktree's test databases. Runs in different worktrees have separate Postgres and Mongo test databases but still share Redis and Elasticsearch, where some tests write fixed keys. Stop the worktree stack (`make worktree-stop`) while waiting on CI and start it again for the next round.
 
 The Django CI job aborts the test step at 7 minutes (`timeout --signal=ABRT 420`). The suite takes 3 to 4 minutes on a normal runner and the faulthandler dump shows where it was; if the abort hit the suite still progressing normally, the runner was slow: rerun once before looking for a cause.
 
