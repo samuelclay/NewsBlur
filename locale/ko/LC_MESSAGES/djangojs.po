@@ -3701,6 +3701,11 @@ msgstr "시작하기"
 msgid "Get Started with Archive"
 msgstr "아카이브 시작하기"
 
+#, python-format
+msgid "Get a proposed set of folders for your %(count)s site, then approve or reject each change."
+msgid_plural "Get a proposed set of folders for your %(count)s sites, then approve or reject each change."
+msgstr[0] "%(count)s개 사이트에 사용할 폴더 구성을 제안받고, 각 변경 사항을 승인하거나 거부하세요."
+
 msgid "Get a summary of your top stories, delivered on your schedule."
 msgstr "중요 스토리를 요약해 원하는 일정에 받아보세요."
 
@@ -4288,6 +4293,9 @@ msgstr "왼쪽"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "제외되었습니다. 이 폴더에는 아무런 변경도 적용되지 않습니다."
+
+msgid "Let NewsBlur organize your sites"
+msgstr "NewsBlur에서 사이트 정리하기"
 
 msgid "Let it go"
 msgstr "내보내기"
@@ -6652,6 +6660,9 @@ msgstr "보안"
 #, python-format
 msgid "See %(feature)s"
 msgstr "%(feature)s 보기"
+
+msgid "See a proposal"
+msgstr "제안 보기"
 
 msgid "See all shortcuts"
 msgstr "모든 단축키 보기"

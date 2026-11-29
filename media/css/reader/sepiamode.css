@@ -6097,6 +6097,21 @@ body:where(.NB-sepia) {
     color: var(--nb-sepia-700);
 }
 
+/* The organize prompt's coral (growth_prompts.css .NB-growth-prompt-organize), a shade earthier on
+   the parchment card, with a warm brown shadow under its button. */
+:where(.NB-sepia) .NB-growth-prompt-organize .NB-growth-prompt-header {
+    background-image: linear-gradient(135deg, #e8946c 0%, #db7a4e 50%, #bf6137 100%);
+}
+
+:where(.NB-sepia) .NB-growth-prompt-organize .NB-growth-prompt-cta {
+    background-image: linear-gradient(135deg, #db7a4e 0%, #bf6137 100%);
+    box-shadow: 0 4px 14px rgba(120, 72, 40, 0.28);
+}
+
+:where(.NB-sepia) .NB-growth-prompt-organize .NB-growth-prompt-cta:hover {
+    box-shadow: 0 8px 20px rgba(120, 72, 40, 0.36);
+}
+
 
 
 

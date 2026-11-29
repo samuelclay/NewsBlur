@@ -3746,6 +3746,11 @@ msgstr "Bắt đầu"
 msgid "Get Started with Archive"
 msgstr "Bắt đầu với Kho lưu trữ"
 
+#, python-format
+msgid "Get a proposed set of folders for your %(count)s site, then approve or reject each change."
+msgid_plural "Get a proposed set of folders for your %(count)s sites, then approve or reject each change."
+msgstr[0] "Nhận đề xuất bộ thư mục cho %(count)s trang web của bạn, sau đó chấp nhận hoặc từ chối từng thay đổi."
+
 msgid "Get a summary of your top stories, delivered on your schedule."
 msgstr "Nhận bản tóm tắt những bài viết hàng đầu theo lịch của bạn."
 
@@ -4343,6 +4348,9 @@ msgstr "Trái"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "Bị bỏ qua. Không có gì trong thư mục này thay đổi."
+
+msgid "Let NewsBlur organize your sites"
+msgstr "Để NewsBlur sắp xếp các trang web của bạn"
 
 msgid "Let it go"
 msgstr "Để chuyển đi"
@@ -6737,6 +6745,9 @@ msgstr "Bảo mật"
 #, python-format
 msgid "See %(feature)s"
 msgstr "Xem %(feature)s"
+
+msgid "See a proposal"
+msgstr "Xem đề xuất"
 
 msgid "See all shortcuts"
 msgstr "Xem tất cả phím tắt"

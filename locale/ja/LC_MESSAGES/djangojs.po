@@ -3695,6 +3695,11 @@ msgstr "始める"
 msgid "Get Started with Archive"
 msgstr "アーカイブを始める"
 
+#, python-format
+msgid "Get a proposed set of folders for your %(count)s site, then approve or reject each change."
+msgid_plural "Get a proposed set of folders for your %(count)s sites, then approve or reject each change."
+msgstr[0] "%(count)s件のサイトにおすすめのフォルダー構成を取得し、変更ごとに承認または拒否します。"
+
 msgid "Get a summary of your top stories, delivered on your schedule."
 msgstr "注目記事の要約を、指定したスケジュールでお届けします。"
 
@@ -4280,6 +4285,9 @@ msgstr "左"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "対象外です。このフォルダーには変更はありません。"
+
+msgid "Let NewsBlur organize your sites"
+msgstr "NewsBlurにサイトを整理してもらう"
 
 msgid "Let it go"
 msgstr "移動を許可"
@@ -6644,6 +6652,9 @@ msgstr "セキュリティ"
 #, python-format
 msgid "See %(feature)s"
 msgstr "%(feature)sを見る"
+
+msgid "See a proposal"
+msgstr "提案を見る"
 
 msgid "See all shortcuts"
 msgstr "すべてのショートカットを見る"

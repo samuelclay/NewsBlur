@@ -3862,6 +3862,12 @@ msgstr "Aan de slag"
 msgid "Get Started with Archive"
 msgstr "Aan de slag met het archief"
 
+#, python-format
+msgid "Get a proposed set of folders for your %(count)s site, then approve or reject each change."
+msgid_plural "Get a proposed set of folders for your %(count)s sites, then approve or reject each change."
+msgstr[0] "Ontvang een voorstel met mappen voor je %(count)s site en keur elke wijziging goed of wijs deze af."
+msgstr[1] "Ontvang een voorstel met mappen voor je %(count)s sites en keur elke wijziging goed of wijs deze af."
+
 msgid "Get a summary of your top stories, delivered on your schedule."
 msgstr "Ontvang een overzicht van je belangrijkste artikelen, op een moment dat jou uitkomt."
 
@@ -4463,6 +4469,9 @@ msgstr "Links"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "Overgeslagen. Er verandert niets in deze map."
+
+msgid "Let NewsBlur organize your sites"
+msgstr "Laat NewsBlur je sites indelen"
 
 msgid "Let it go"
 msgstr "Laten gaan"
@@ -6896,6 +6905,9 @@ msgstr "Beveiliging"
 #, python-format
 msgid "See %(feature)s"
 msgstr "Bekijk %(feature)s"
+
+msgid "See a proposal"
+msgstr "Voorstel bekijken"
 
 msgid "See all shortcuts"
 msgstr "Alle sneltoetsen bekijken"

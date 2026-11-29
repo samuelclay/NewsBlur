@@ -4314,6 +4314,16 @@ msgstr "ابدأ"
 msgid "Get Started with Archive"
 msgstr "ابدأ باستخدام الأرشيف"
 
+#, python-format
+msgid "Get a proposed set of folders for your %(count)s site, then approve or reject each change."
+msgid_plural "Get a proposed set of folders for your %(count)s sites, then approve or reject each change."
+msgstr[0] "احصل على مجموعة مقترحة من المجلدات لمواقعك الـ %(count)s، ثم وافق على كل تغيير أو ارفضه."
+msgstr[1] "احصل على مجموعة مقترحة من المجلدات لموقعك الـ %(count)s، ثم وافق على كل تغيير أو ارفضه."
+msgstr[2] "احصل على مجموعة مقترحة من المجلدات لموقعيك الـ %(count)s، ثم وافق على كل تغيير أو ارفضه."
+msgstr[3] "احصل على مجموعة مقترحة من المجلدات لمواقعك الـ %(count)s، ثم وافق على كل تغيير أو ارفضه."
+msgstr[4] "احصل على مجموعة مقترحة من المجلدات لمواقعك الـ %(count)s، ثم وافق على كل تغيير أو ارفضه."
+msgstr[5] "احصل على مجموعة مقترحة من المجلدات لمواقعك الـ %(count)s، ثم وافق على كل تغيير أو ارفضه."
+
 msgid "Get a summary of your top stories, delivered on your schedule."
 msgstr "احصل على ملخص لأهم قصصك في الوقت الذي يناسبك."
 
@@ -4927,6 +4937,9 @@ msgstr "يسار"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "تم الاستبعاد. لن يتغير شيء في هذا المجلد."
+
+msgid "Let NewsBlur organize your sites"
+msgstr "دع NewsBlur ينظّم مواقعك"
 
 msgid "Let it go"
 msgstr "السماح له بالمغادرة"
@@ -7440,6 +7453,9 @@ msgstr "الأمان"
 #, python-format
 msgid "See %(feature)s"
 msgstr "عرض %(feature)s"
+
+msgid "See a proposal"
+msgstr "عرض اقتراح"
 
 msgid "See all shortcuts"
 msgstr "عرض جميع الاختصارات"

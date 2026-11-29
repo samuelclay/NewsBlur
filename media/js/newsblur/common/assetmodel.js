@@ -2012,6 +2012,19 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         });
     },
 
+    // What became of the growth prompt that invites a reader into Reorganize with AI
+    // (reader_growth_prompts.js): "shown", "clicked" or "dismissed", counted for its rollout. Sent once
+    // and forgotten, outside the queue, so a failure is never retried, never shown and never holds up
+    // the prompt or the dialog.
+    reorganize_prompt_event: function (event) {
+        this.make_request('/reorganize/prompt', {
+            'event': event
+        }, null, null, {
+            ajax_group: 'rapid',
+            retry: false
+        });
+    },
+
     preference: function (preference, value, callback) {
         if (typeof value == 'undefined') {
             var pref = NEWSBLUR.Preferences[preference];

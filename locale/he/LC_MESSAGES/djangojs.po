@@ -3839,6 +3839,12 @@ msgstr "מתחילים"
 msgid "Get Started with Archive"
 msgstr "תחילת העבודה עם הארכיון"
 
+#, python-format
+msgid "Get a proposed set of folders for your %(count)s site, then approve or reject each change."
+msgid_plural "Get a proposed set of folders for your %(count)s sites, then approve or reject each change."
+msgstr[0] "קבלו הצעה למערכת תיקיות עבור אתר %(count)s שלך, ואז אשרו או דחו כל שינוי."
+msgstr[1] "קבלו הצעה למערכת תיקיות עבור %(count)s אתרים שלך, ואז אשרו או דחו כל שינוי."
+
 msgid "Get a summary of your top stories, delivered on your schedule."
 msgstr "קבלו סיכום של הכתבות המובילות שלכם, במועד שנוח לכם."
 
@@ -4440,6 +4446,9 @@ msgstr "שמאל"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "הושארו בחוץ. שום דבר בתיקייה הזו לא ישתנה."
+
+msgid "Let NewsBlur organize your sites"
+msgstr "תנו ל־NewsBlur לארגן את האתרים שלך"
 
 msgid "Let it go"
 msgstr "לאפשר יציאה"
@@ -6849,6 +6858,9 @@ msgstr "אבטחה"
 #, python-format
 msgid "See %(feature)s"
 msgstr "הצגת %(feature)s"
+
+msgid "See a proposal"
+msgstr "צפייה בהצעה"
 
 msgid "See all shortcuts"
 msgstr "הצגת כל קיצורי הדרך"

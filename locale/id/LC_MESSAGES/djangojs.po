@@ -3872,6 +3872,12 @@ msgstr "Mulai"
 msgid "Get Started with Archive"
 msgstr "Mulai Menggunakan Arsip"
 
+#, python-format
+msgid "Get a proposed set of folders for your %(count)s site, then approve or reject each change."
+msgid_plural "Get a proposed set of folders for your %(count)s sites, then approve or reject each change."
+msgstr[0] "Dapatkan usulan folder untuk %(count)s situs Anda, lalu setujui atau tolak setiap perubahan."
+msgstr[1] "Dapatkan usulan folder untuk %(count)s situs Anda, lalu setujui atau tolak setiap perubahan."
+
 msgid "Get a summary of your top stories, delivered on your schedule."
 msgstr "Dapatkan ringkasan artikel teratas Anda, dikirim sesuai jadwal yang Anda tentukan."
 
@@ -4473,6 +4479,9 @@ msgstr "Kiri"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "Dikecualikan. Tidak ada yang berubah di folder ini."
+
+msgid "Let NewsBlur organize your sites"
+msgstr "Biarkan NewsBlur mengatur situs Anda"
 
 msgid "Let it go"
 msgstr "Biarkan pindah"
@@ -6898,6 +6907,9 @@ msgstr "Keamanan"
 #, python-format
 msgid "See %(feature)s"
 msgstr "Lihat %(feature)s"
+
+msgid "See a proposal"
+msgstr "Lihat usulan"
 
 msgid "See all shortcuts"
 msgstr "Lihat semua pintasan"

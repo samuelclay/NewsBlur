@@ -3695,6 +3695,11 @@ msgstr "开始使用"
 msgid "Get Started with Archive"
 msgstr "开始使用归档"
 
+#, python-format
+msgid "Get a proposed set of folders for your %(count)s site, then approve or reject each change."
+msgid_plural "Get a proposed set of folders for your %(count)s sites, then approve or reject each change."
+msgstr[0] "获取适用于 %(count)s 个网站的文件夹建议，然后批准或拒绝每项更改。"
+
 msgid "Get a summary of your top stories, delivered on your schedule."
 msgstr "按你的时间安排接收热门文章摘要。"
 
@@ -4280,6 +4285,9 @@ msgstr "左侧"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "未纳入。此文件夹中的内容不会更改。"
+
+msgid "Let NewsBlur organize your sites"
+msgstr "让 NewsBlur 整理你的网站"
 
 msgid "Let it go"
 msgstr "移出"
@@ -6644,6 +6652,9 @@ msgstr "安全"
 #, python-format
 msgid "See %(feature)s"
 msgstr "查看 %(feature)s"
+
+msgid "See a proposal"
+msgstr "查看建议"
 
 msgid "See all shortcuts"
 msgstr "查看所有快捷键"

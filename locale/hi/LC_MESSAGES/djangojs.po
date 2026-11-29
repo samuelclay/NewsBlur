@@ -3859,6 +3859,12 @@ msgstr "शुरू करें"
 msgid "Get Started with Archive"
 msgstr "आर्काइव शुरू करें"
 
+#, python-format
+msgid "Get a proposed set of folders for your %(count)s site, then approve or reject each change."
+msgid_plural "Get a proposed set of folders for your %(count)s sites, then approve or reject each change."
+msgstr[0] "अपनी %(count)s साइट के लिए सुझाए गए फ़ोल्डर पाएँ, फिर हर बदलाव को मंज़ूर या अस्वीकार करें।"
+msgstr[1] "अपनी %(count)s साइटों के लिए सुझाए गए फ़ोल्डर पाएँ, फिर हर बदलाव को मंज़ूर या अस्वीकार करें।"
+
 msgid "Get a summary of your top stories, delivered on your schedule."
 msgstr "अपनी पसंद के समय पर अपने प्रमुख लेखों का सारांश पाएँ।"
 
@@ -4458,6 +4464,9 @@ msgstr "बाएँ"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "छोड़ दिया गया। इस फ़ोल्डर में कुछ नहीं बदलेगा।"
+
+msgid "Let NewsBlur organize your sites"
+msgstr "NewsBlur को अपनी साइटें व्यवस्थित करने दें"
 
 msgid "Let it go"
 msgstr "जाने दें"
@@ -6879,6 +6888,9 @@ msgstr "सुरक्षा"
 #, python-format
 msgid "See %(feature)s"
 msgstr "%(feature)s देखें"
+
+msgid "See a proposal"
+msgstr "एक प्रस्ताव देखें"
 
 msgid "See all shortcuts"
 msgstr "सभी शॉर्टकट देखें"

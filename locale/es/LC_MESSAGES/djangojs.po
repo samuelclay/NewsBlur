@@ -3877,6 +3877,12 @@ msgstr "Empezar"
 msgid "Get Started with Archive"
 msgstr "Empezar con Archivo"
 
+#, python-format
+msgid "Get a proposed set of folders for your %(count)s site, then approve or reject each change."
+msgid_plural "Get a proposed set of folders for your %(count)s sites, then approve or reject each change."
+msgstr[0] "Obtén una propuesta de carpetas para %(count)s sitio y luego acepta o rechaza cada cambio."
+msgstr[1] "Obtén una propuesta de carpetas para tus %(count)s sitios y luego acepta o rechaza cada cambio."
+
 msgid "Get a summary of your top stories, delivered on your schedule."
 msgstr "Obtén un resumen de tus principales artículos, entregado según tu horario."
 
@@ -4482,6 +4488,9 @@ msgstr "Izquierda"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "Se omitió. No se cambiará nada en esta carpeta."
+
+msgid "Let NewsBlur organize your sites"
+msgstr "Deja que NewsBlur organice tus sitios"
 
 msgid "Let it go"
 msgstr "Dejar que se vaya"
@@ -6919,6 +6928,9 @@ msgstr "Seguridad"
 #, python-format
 msgid "See %(feature)s"
 msgstr "Ver %(feature)s"
+
+msgid "See a proposal"
+msgstr "Ver una propuesta"
 
 msgid "See all shortcuts"
 msgstr "Ver todos los atajos"

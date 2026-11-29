@@ -890,6 +890,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // the first load keeps (show_first_load).
     open: function (held_height) {
         if (held_height) this.held_height = held_height;
+        // The reader has found this tab, so the growth prompt that invites them here never shows
+        // (reader_growth_prompts.js record_organize_seen).
+        if (NEWSBLUR.growth_prompts) NEWSBLUR.growth_prompts.record_organize_seen();
         this.load_status();
     },
 

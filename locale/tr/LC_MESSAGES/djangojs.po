@@ -3759,6 +3759,11 @@ msgstr "Başlayın"
 msgid "Get Started with Archive"
 msgstr "Arşivi Kullanmaya Başlayın"
 
+#, python-format
+msgid "Get a proposed set of folders for your %(count)s site, then approve or reject each change."
+msgid_plural "Get a proposed set of folders for your %(count)s sites, then approve or reject each change."
+msgstr[0] "%(count)s siteniz için önerilen klasör düzenini alın, ardından her değişikliği onaylayın veya reddedin."
+
 msgid "Get a summary of your top stories, delivered on your schedule."
 msgstr "Öne çıkan haberlerinizin özetini, belirlediğiniz zamanda alın."
 
@@ -4356,6 +4361,9 @@ msgstr "Sol"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "Dışarıda bırakıldı. Bu klasörde hiçbir şey değişmez."
+
+msgid "Let NewsBlur organize your sites"
+msgstr "Sitelerinizi NewsBlur düzenlesin"
 
 msgid "Let it go"
 msgstr "Bırak"
@@ -6756,6 +6764,9 @@ msgstr "Güvenlik"
 #, python-format
 msgid "See %(feature)s"
 msgstr "%(feature)s öğesine bakın"
+
+msgid "See a proposal"
+msgstr "Bir öneriye göz atın"
 
 msgid "See all shortcuts"
 msgstr "Tüm kısayolları gör"

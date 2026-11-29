@@ -3729,6 +3729,11 @@ msgstr "เริ่มต้นใช้งาน"
 msgid "Get Started with Archive"
 msgstr "เริ่มต้นใช้งานคลังเก็บ"
 
+#, python-format
+msgid "Get a proposed set of folders for your %(count)s site, then approve or reject each change."
+msgid_plural "Get a proposed set of folders for your %(count)s sites, then approve or reject each change."
+msgstr[0] "รับข้อเสนอชุดโฟลเดอร์สำหรับเว็บไซต์ %(count)s ของคุณ แล้วอนุมัติหรือปฏิเสธการเปลี่ยนแปลงแต่ละรายการ"
+
 msgid "Get a summary of your top stories, delivered on your schedule."
 msgstr "รับสรุปข่าวเด่นของคุณตามเวลาที่คุณกำหนด"
 
@@ -4322,6 +4327,9 @@ msgstr "ซ้าย"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "ไม่นำมาพิจารณา ไม่มีอะไรเปลี่ยนแปลงในโฟลเดอร์นี้"
+
+msgid "Let NewsBlur organize your sites"
+msgstr "ให้ NewsBlur จัดระเบียบเว็บไซต์"
 
 msgid "Let it go"
 msgstr "ยอมให้ออกไป"
@@ -6702,6 +6710,9 @@ msgstr "ความปลอดภัย"
 #, python-format
 msgid "See %(feature)s"
 msgstr "ดู %(feature)s"
+
+msgid "See a proposal"
+msgstr "ดูข้อเสนอ"
 
 msgid "See all shortcuts"
 msgstr "ดูปุ่มลัดทั้งหมด"

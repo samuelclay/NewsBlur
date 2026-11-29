@@ -3995,6 +3995,13 @@ msgstr "Начать"
 msgid "Get Started with Archive"
 msgstr "Начало работы с архивом"
 
+#, python-format
+msgid "Get a proposed set of folders for your %(count)s site, then approve or reject each change."
+msgid_plural "Get a proposed set of folders for your %(count)s sites, then approve or reject each change."
+msgstr[0] "Получите предложенный набор папок для %(count)s сайта, затем одобрите или отклоните каждое изменение."
+msgstr[1] "Получите предложенный набор папок для %(count)s сайтов, затем одобрите или отклоните каждое изменение."
+msgstr[2] "Получите предложенный набор папок для %(count)s сайтов, затем одобрите или отклоните каждое изменение."
+
 msgid "Get a summary of your top stories, delivered on your schedule."
 msgstr "Получайте подборку лучших статей в удобное для вас время."
 
@@ -4602,6 +4609,9 @@ msgstr "Слева"
 
 msgid "Left out. Nothing in this folder changes."
 msgstr "Пропустить. В этой папке ничего не изменится."
+
+msgid "Let NewsBlur organize your sites"
+msgstr "Поручить NewsBlur организовать ваши сайты"
 
 msgid "Let it go"
 msgstr "Разрешить уйти"
@@ -7060,6 +7070,9 @@ msgstr "Безопасность"
 #, python-format
 msgid "See %(feature)s"
 msgstr "См. %(feature)s"
+
+msgid "See a proposal"
+msgstr "Посмотреть предложение"
 
 msgid "See all shortcuts"
 msgstr "Все сочетания клавиш"
