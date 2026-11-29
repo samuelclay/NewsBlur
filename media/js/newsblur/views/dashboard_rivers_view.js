@@ -34,7 +34,11 @@ NEWSBLUR.Views.DashboardRivers = Backbone.View.extend({
 
     set_story_read_status: function (story_hash, read_status, options) {
         this.rivers.forEach(function (r) {
-            r.options.dashboard_stories.set_story_read_status(story_hash, read_status, options);
+            var stories = r.options.dashboard_stories;
+            var context = 'read_context' in stories ? stories.read_context : 'feed';
+            if (!options || !('read_context' in options) || options.read_context === context) {
+                stories.set_story_read_status(story_hash, read_status, options);
+            }
         });
     },
 

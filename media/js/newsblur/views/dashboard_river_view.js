@@ -338,6 +338,7 @@ NEWSBLUR.Views.DashboardRiver = Backbone.View.extend({
     },
 
     check_read_stories: function (story, read_status, options) {
+        if (options && 'read_context' in options) return;
         if (!_.contains(this.cache.story_hashes, story.get('story_hash'))) return;
         var dashboard_story = this.options.dashboard_stories.get_by_story_hash(story.get('story_hash'));
         if (!dashboard_story) {

@@ -417,32 +417,55 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
     },
 
     story_read_context: function () {
-        var flags = NEWSBLUR.reader.flags;
-        var explicit = flags.starred_view || flags.briefing_view || flags.trending_view || flags.global_blurblogs ||
-            (flags.river_view && this.view_setting(NEWSBLUR.reader.active_feed, 'read_filter') === 'starred');
-        return explicit ? 'explicit' : 'feed';
+        var reader = NEWSBLUR.reader, flags = reader.flags, source = String(reader.active_feed || '');
+        if (flags.starred_view || flags.briefing_view || flags.trending_view) return 'explicit';
+        if (source === 'read' || source === 'river:blurblogs' || source === 'river:global') return null;
+        if (/^social:[1-9]\d*$/.test(source)) return source;
+        if (flags.social_view) return null;
+        var single_feed = /^\d+$/.test(source);
+        if (!single_feed && !flags.river_view) return null;
+        var filter = this.view_setting(reader.active_feed, 'read_filter');
+        if (flags.classifier_filter) {
+            filter = NEWSBLUR.classifier_filter_utils.read_filter_for_matching_view(filter, flags.classifier_filter);
+        }
+        if (filter === 'starred') {
+            if (single_feed) return flags.search ? 'single_feed' : null;
+            return flags.search ? null : 'explicit';
+        }
+        return single_feed ? 'single_feed' : 'feed';
     },
 
-    verify_story_read_status: function (story_hash, request, callback) {
-        // assetmodel.js: Only use a snapshot requested after the latest socket notification.
+    verify_story_read_status: function (hash, request, callback, initial_contexts) {
         var self = this;
-        function reconciled(data) {
-            if (self.pending_unread_requests[story_hash] !== request) return;
-            if (request.dirty) {
-                verify();
-                return;
-            }
-            var valid = data && data.story_hash === story_hash && (data.read_status === 0 || data.read_status === 1);
-            callback(valid ? data.read_status : null);
+        function contexts() {
+            var present = NEWSBLUR.reader.story_read_contexts([hash], request.passive)[hash] || {};
+            if (request.context) present[request.context] = 0;
+            return _.keys(present);
         }
-        function verify() {
+        function verify(wanted, results) {
+            var remaining = wanted.length;
+            if (!remaining) return callback(results);
             request.dirty = false;
-            var data = { story_hash: story_hash, read_context: request.context };
-            self.make_request('/reader/story_read_status', data, reconciled, reconciled, {
-                request_type: 'GET', ajax_group: 'rapid', retry: false, on_abandon: reconciled
+            _.each(wanted, function (context) {
+                function received(data) {
+                    if (self.pending_unread_requests[hash] !== request) return;
+                    var valid = data && data.story_hash === hash && (data.read_status === 0 || data.read_status === 1);
+                    results[context] = valid ? data.read_status : null;
+                    if (--remaining) return;
+                    var present = contexts();
+                    if (request.dirty) return verify(present, {});
+                    // assetmodel.js: Navigation can introduce a new source for this hash while the GETs are in flight.
+                    var added = _.difference(present, _.keys(results));
+                    if (added.length) return verify(added, results);
+                    callback(results);
+                }
+                var data = { story_hash: hash, read_context: context };
+                self.make_request('/reader/story_read_status', data, received, received, {
+                    request_type: 'GET', ajax_group: 'rapid', retry: false, on_abandon: received
+                });
             });
         }
-        verify();
+        verify(initial_contexts || contexts(), {});
     },
 
     mark_story_as_unread: function (story, callback, restore_read) {
@@ -451,17 +474,18 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         if (NEWSBLUR.Globals.is_authenticated) {
             // assetmodel.js: A later read or unread action supersedes this request, even across a story list reset.
             var pending = this.pending_unread_requests;
-            var context = (story.collection && story.collection.read_context) || this.story_read_context();
+            var context = story.collection && 'read_context' in story.collection ?
+                story.collection.read_context : this.story_read_context();
             var request = { confirmed_read: null, context: context };
             var self = this;
             pending[story_hash] = request;
             function is_current() {
                 return pending[story_hash] === request;
             }
-            function finish(read, error) {
+            function finish(read, error, statuses) {
                 if (!is_current()) return;
                 delete pending[story_hash];
-                if (read) restore_read(error);
+                if (read || statuses) restore_read(error, statuses, read, context);
             }
             function accept() {
                 settle(0);
@@ -475,12 +499,12 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
                     finish(read, error);
                     return;
                 }
-                self.verify_story_read_status(story_hash, request, function (status) {
-                    finish(status === null ? read : status, error);
+                self.verify_story_read_status(story_hash, request, function (statuses) {
+                    finish(read, error, statuses);
                 });
             }
             function abandon() {
-                finish(request.confirmed_read === 1);
+                finish(request.confirmed_read === 1 ? 1 : 0);
             }
             this.make_request('/reader/mark_story_hash_as_unread', {
                 story_hash: story_hash,
@@ -1255,8 +1279,11 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         };
 
         var pre_callback = function (data) {
-            dashboard_stories.read_context = options.read_filter === 'starred' || feed_id === 'river:global' ||
-                _.string.startsWith(feed_id, 'trending:') ? 'explicit' : 'feed';
+            if (_.string.startsWith(feed_id, 'trending:')) dashboard_stories.read_context = 'explicit';
+            else if (feed_id === 'river:global') dashboard_stories.read_context = null;
+            else if (/^social:[1-9]\d*$/.test(feed_id)) dashboard_stories.read_context = feed_id;
+            else if (options.read_filter === 'starred') dashboard_stories.read_context = options.query ? null : 'explicit';
+            else dashboard_stories.read_context = 'feed';
             if (data.user_profiles) {
                 self.add_user_profiles(data.user_profiles);
             }

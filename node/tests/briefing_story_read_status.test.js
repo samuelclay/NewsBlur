@@ -6,15 +6,15 @@ const vm = require('node:vm');
 
 function briefing_reader() {
     const NEWSBLUR = {
-        Models: {}, Collections: {}, Views: {}, app: {}, Globals: { is_authenticated: true }, Preferences: { read_story_delay: -1 },
-        log() {}, reader: { flags: {}, active_feed: 'briefing' }, utils: { compute_story_score: () => 0 },
+        Models: {}, Collections: {}, Views: {}, app: {}, Globals: { is_authenticated: true }, Preferences: { read_story_delay: -1, view_settings: {} },
+        log() {}, reader: { flags: { river_view: true }, active_feed: 'river:' }, utils: { compute_story_score: () => 0 },
     };
     const jquery = { extend: Object.assign, isFunction: fn => typeof fn === 'function', toJSON: JSON.stringify };
     const context = vm.createContext({
         NEWSBLUR, clearTimeout, gettext: text => text, $: jquery, jQuery: jquery, window: { addEventListener() {} },
     });
     for (const source of ['vendor/underscore-1.4.3.js', 'vendor/underscore.string.js', 'vendor/backbone-1.0.0.js',
-        'newsblur/models/stories.js', 'newsblur/common/assetmodel.js', 'newsblur/reader/reader.js',
+        'newsblur/models/stories.js', 'newsblur/views/story_detail_view.js', 'newsblur/common/assetmodel.js', 'newsblur/reader/reader.js',
         'newsblur/views/dashboard_river_view.js', 'newsblur/views/dashboard_rivers_view.js']) {
         vm.runInContext(fs.readFileSync(path.join(__dirname, '../../media/js', source), 'utf8'), context);
     }
@@ -57,7 +57,40 @@ function briefing_reader() {
         stories.reset([briefing.summary_story, ...briefing.curated_stories], { silent: true });
         return stories.get_by_story_hash(summary.story_hash);
     }
-    return { assets: NEWSBLUR.assets, stories, summary, curated, other, requests, rebuild, dashboard, reader, notify, feed };
+    return { views: NEWSBLUR.Views, assets: NEWSBLUR.assets, stories, summary, curated, other, requests, rebuild, dashboard, reader, notify, feed };
+}
+
+test('the manual footer only offers marking for persistent stories, including unfollowed feeds', () => {
+    const { stories, views } = briefing_reader();
+    function has_button(hash, feed_id) {
+        stories.reset([{story_hash: hash, story_feed_id: feed_id}]);
+        const rendered = views.StoryDetailView.prototype.template({
+            story: stories.at(0), story_header: '', feed: null, options: { skip_content: true }, truncatable: false,
+            sharing_services: [], show_sideoption_email: false, show_sideoption_train: false, show_sideoption_save: false,
+            show_sideoption_share: false, show_sideoption_related: false, show_sideoption_ask_ai: false,
+            show_sideoption_listen: false, inline_story_title: false,
+        });
+        return rendered.includes('NB-feed-story-toggle-read');
+    }
+    assert.equal(has_button('briefing-admin:243', 0), false);
+    assert.equal(has_button('362:123abc', 362), true);
+});
+
+function pending_lookups(requests) {
+    const pending = requests.filter(req => req.url === '/reader/story_read_status' && !req.answered);
+    assert.ok(pending.length);
+    return pending;
+}
+
+function settle_lookups(lookups, answer) {
+    for (const lookup of lookups) {
+        lookup.answered = true;
+        answer(lookup);
+    }
+}
+
+function answer_lookups(requests, hash, status) {
+    settle_lookups(pending_lookups(requests), req => req.success({ story_hash: hash, read_status: status }));
 }
 
 test('a rejected unread action restores the briefing and its rebuilt story', () => {
@@ -113,7 +146,7 @@ test('a confirmed unread survives a briefing rebuild and a late HTTP rejection',
     const displayed = rebuild();
     notify('unread');
     requests[0].success({ code: -1, message: 'Late rejection' });
-    requests.at(-1).success({ story_hash: summary.story_hash, read_status: 0 });
+    answer_lookups(requests, summary.story_hash, 0);
     assert.equal(displayed.get('read_status'), 0);
     assert.equal(rebuild().get('read_status'), 0);
 });
@@ -124,7 +157,7 @@ test('a dashboard notification updates its own story and the next briefing even 
     stories.reset([]);
     notify('unread');
     requests[0].success({ code: -1 });
-    requests.at(-1).success({ story_hash: summary.story_hash, read_status: 0 });
+    answer_lookups(requests, summary.story_hash, 0);
     assert.equal(dashboard.at(0).get('read_status'), 0);
     assert.equal(rebuild().get('read_status'), 0);
     stories.reset([]);
@@ -168,6 +201,95 @@ const abort = request => request.error({ status: 0 }, 'abort', 'abort');
 const reject = request => request.success({ code: -1, message: 'Too old' });
 const accept = request => request.success({ code: 1 });
 
+test('a cutoff read updates the standalone feed and its buffer but keeps Saved and Briefing unread', () => {
+    const { reader, stories, dashboard, summary, requests, notify } = briefing_reader();
+    const hash = summary.story_hash;
+    reader.active_feed = 1;
+    dashboard.read_context = 'explicit';
+    reader.realtime_new_story_list = () => ({ key: '1|newest|all', unread_only: false });
+    reader.show_realtime_new_stories_pill = () => {};
+    const buffered = { read_status: 1 };
+    reader.realtime_new_stories = { key: '1|newest|all', buffered: { [hash]: buffered }, overflow: {} };
+    notify('unread');
+    reader.handle_realtime_update('subscriber', 'story:invalidate:' + hash);
+    assert.deepEqual(requests.map(r => r.data.read_context).sort(), ['explicit', 'single_feed']);
+    for (const req of requests) {
+        req.success({ story_hash: hash, read_status: req.data.read_context === 'explicit' ? 0 : 1 });
+    }
+    assert.equal(stories.at(0).get('read_status'), 1);
+    assert.equal(buffered.read_status, 1);
+    assert.equal(dashboard.at(0).get('read_status'), 0);
+    assert.equal(summary.read_status, 0);
+});
+
+test('a second click in Saved changes the feed badge only if its RSS copy changes', () => {
+    const { assets, reader, stories, dashboard, feed, requests, notify, summary } = briefing_reader();
+    reader.active_feed = 1;
+    dashboard.read_context = 'explicit';
+    assets.get_feed = id => id === 1 ? feed : undefined;
+    const story = stories.at(0);
+    story.toggle_read_status();
+    notify('read');
+    accept(requests[0]);
+    settle_lookups(pending_lookups(requests), req => req.success({
+        story_hash: summary.story_hash, read_status: req.data.read_context === 'single_feed' ? 1 : 0
+    }));
+    assert.equal(story.get('read_status'), 1);
+    assert.equal(dashboard.at(0).get('read_status'), 0);
+    assert.equal(feed.get('nt'), 1);
+    dashboard.at(0).toggle_read_status();
+    assert.equal(story.get('read_status'), 1);
+    assert.equal(dashboard.at(0).get('read_status'), 1);
+    assert.equal(feed.get('nt'), 1);
+    dashboard.at(0).toggle_read_status();
+    assert.equal(feed.get('nt'), 2);
+});
+
+test('Read History follows the mutation result while a Saved copy uses its own verified status', () => {
+    const { reader, stories, dashboard, requests, notify, summary } = briefing_reader();
+    reader.active_feed = 'read';
+    dashboard.read_context = 'explicit';
+    const story = stories.at(0);
+    let message;
+    story.on('change:read_status', (model, status, options) => { message = options.message; });
+    story.toggle_read_status();
+    notify('unread');
+    reject(requests[0]);
+    const lookups = pending_lookups(requests);
+    assert.deepEqual(lookups.map(req => req.data.read_context), ['explicit']);
+    settle_lookups(lookups, req => req.success({ story_hash: summary.story_hash, read_status: 0 }));
+    assert.equal(story.get('read_status'), 1);
+    assert.equal(message, 'Too old');
+    assert.equal(dashboard.at(0).get('read_status'), 0);
+    assert.equal(summary.read_status, 0);
+});
+
+test('a pending readback follows a rebuilt Blurblog without applying the former feed cutoff to it', () => {
+    const { reader, stories, dashboard, summary, requests, notify, rebuild } = briefing_reader();
+    reader.active_feed = 1;
+    dashboard.read_context = 'explicit';
+    const original = stories.at(0);
+    original.toggle_read_status();
+    notify('read');
+    accept(requests.at(-1));
+    const lookups = requests.slice(1);
+    reader.active_feed = 'social:72';
+    reader.flags.social_view = true;
+    const social = rebuild();
+    const changes = [];
+    social.on('change:read_status', (model, value) => changes.push(value));
+    for (const req of lookups) {
+        req.success({ story_hash: summary.story_hash, read_status: req.data.read_context === 'explicit' ? 0 : 1 });
+    }
+    assert.deepEqual(changes, []);
+    const social_lookup = requests.find(req => req.data.read_context === 'social:72');
+    assert.ok(social_lookup);
+    social_lookup.success({ story_hash: summary.story_hash, read_status: 1 });
+    assert.deepEqual(changes, [1]);
+    assert.equal(dashboard.at(0).get('read_status'), 0);
+    assert.equal(summary.read_status, 0);
+});
+
 for (const [failure, fail_lookup] of [
     ['timed out', lookup => lookup.error({ status: 0 }, 'timeout', 'timeout')],
     ['returned no status', lookup => lookup.success({})],
@@ -184,7 +306,7 @@ for (const [failure, fail_lookup] of [
         displayed.on('change:read_status', (model, status, options) => { message = options.message; });
         notify('unread');
         reject(requests.at(-1));
-        fail_lookup(requests.at(-1));
+        settle_lookups(pending_lookups(requests), fail_lookup);
         assert.equal(displayed.get('read_status'), 1);
         assert.equal(dashboard.at(0).get('read_status'), 1);
         assert.equal(feed.get('nt'), 1);
@@ -199,7 +321,7 @@ test('a saved story keeps its original read rules after changing views during th
     reader.flags.starred_view = false;
     notify('read');
     accept(requests.at(-1));
-    assert.equal(requests.at(-1).data.read_context, 'explicit');
+    assert.ok(pending_lookups(requests).some(req => req.data.read_context === 'explicit'));
 });
 
 test('a postcommit invalidation repairs a precommit lookup and coalesces overlapping notifications', () => {
@@ -212,37 +334,33 @@ test('a postcommit invalidation repairs a precommit lookup and coalesces overlap
     notify('read');
     notify('unread');
     accept(requests.at(-1));
-    const early = requests.at(-1);
-    assert.equal(early.url, '/reader/story_read_status');
-    early.success({ story_hash: hash, read_status: 0 });
+    answer_lookups(requests, hash, 0);
     assert.equal(assets.pending_unread_requests[hash], undefined);
     stories.reset([]);
     invalidate();
-    const committed = requests.at(-1);
-    assert.notEqual(committed, early);
+    const committed = pending_lookups(requests);
     const count = requests.length;
     invalidate();
     invalidate();
     assert.equal(requests.length, count);
-    committed.success({ story_hash: hash, read_status: 0 });
-    assert.equal(requests.length, count + 1);
-    requests.at(-1).success({ story_hash: hash, read_status: 1 });
+    settle_lookups(committed, req => req.success({ story_hash: hash, read_status: 0 }));
+    assert.equal(requests.length, count + committed.length);
+    answer_lookups(requests, hash, 1);
     assert.equal(dashboard.at(0).get('read_status'), 1);
     assert.equal(rebuild().get('read_status'), 1);
     assert.equal(assets.pending_unread_requests[hash], undefined);
     invalidate();
-    assert.equal(requests.length, count + 1);
+    assert.equal(requests.length, count + committed.length);
 });
 
 test('a late postcommit lookup cannot undo a new local unread', () => {
     const { reader, stories, requests, notify, summary } = briefing_reader();
     notify('unread');
     reader.handle_realtime_update('subscriber', 'story:invalidate:' + summary.story_hash);
-    const committed = requests.at(-1);
-    assert.ok(committed);
+    const committed = pending_lookups(requests);
     stories.at(0).toggle_read_status();
     stories.at(0).toggle_read_status();
-    committed.success({ story_hash: summary.story_hash, read_status: 1 });
+    settle_lookups(committed, req => req.success({ story_hash: summary.story_hash, read_status: 1 }));
     assert.equal(stories.at(0).get('read_status'), 0);
     reject(requests.at(-1));
     assert.equal(stories.at(0).get('read_status'), 1);
@@ -269,9 +387,8 @@ for (const [outcome, snapshot, newer, expected] of [
         notify('unread');
         notify('read');
         accept(requests.at(-1));
-        const lookup = requests.at(-1);
-        assert.equal(lookup.url, '/reader/story_read_status');
-        assert.equal(lookup.data.story_hash, summary.story_hash);
+        const lookups = pending_lookups(requests);
+        assert.ok(lookups.every(req => req.data.story_hash === summary.story_hash));
         const request_count = requests.length;
         if (newer === 'local') {
             displayed.toggle_read_status();
@@ -281,13 +398,15 @@ for (const [outcome, snapshot, newer, expected] of [
             notify(newer);
             assert.equal(requests.length, request_count);
         }
-        if (snapshot === 'error') network_error(lookup);
-        else if (snapshot === 'abort') abort(lookup);
-        else lookup.success(snapshot === null ? null : { story_hash: summary.story_hash, read_status: snapshot });
+        settle_lookups(lookups, req => {
+            if (snapshot === 'error') network_error(req);
+            else if (snapshot === 'abort') abort(req);
+            else req.success(snapshot === null ? null : { story_hash: summary.story_hash, read_status: snapshot });
+        });
         if (newer === 'read' || newer === 'unread') {
-            assert.equal(requests.length, request_count + 1);
+            assert.equal(requests.length, request_count + lookups.length);
             assert.equal(displayed.get('read_status'), 0);
-            requests.at(-1).success({ story_hash: summary.story_hash, read_status: expected });
+            answer_lookups(requests, summary.story_hash, expected);
         }
         assert.equal(displayed.get('read_status'), expected);
         assert.equal(dashboard.at(0).get('read_status'), expected);
@@ -347,7 +466,7 @@ for (const [outcome, confirmations, settle, final_status] of [
         settle(requests.at(-1));
         const last_request = requests.at(-1);
         if (last_request.url === '/reader/story_read_status') {
-            last_request.success({ story_hash: hash, read_status: final_status });
+            answer_lookups(requests, hash, final_status);
         }
         assert.equal(rebuild().get('read_status'), final_status);
         assert.equal(dashboard.at(0).get('read_status'), final_status);

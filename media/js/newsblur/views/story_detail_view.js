@@ -500,10 +500,12 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             <div class="NB-feed-story-comments-container"></div>\
             <div class="NB-feed-story-sideoptions-container">\
                 <div class="NB-feed-story-sideoptions">\
-                    <button type="button" class="NB-sideoption NB-feed-story-toggle-read">\
-                        <span class="NB-sideoption-title"></span>\
-                        <span class="NB-sideoption-icon" aria-hidden="true"></span>\
-                    </button>\
+                    <% if (NEWSBLUR.Globals.is_authenticated && story.has_persisted_hash()) { %>\
+                        <button type="button" class="NB-sideoption NB-feed-story-toggle-read">\
+                            <span class="NB-sideoption-title"></span>\
+                            <span class="NB-sideoption-icon" aria-hidden="true"></span>\
+                        </button>\
+                    <% } %>\
                     <% if (show_sideoption_email) { %>\
                         <div class="NB-sideoption NB-feed-story-email" role="button">\
                             <div class="NB-sideoption-title"><%- gettext("Email") %></div>\

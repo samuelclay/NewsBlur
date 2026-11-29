@@ -8129,32 +8129,19 @@
                 list.oldest_first);
         },
 
-        recheck_committed_story_reads: function (hashes) {
-            if (!NEWSBLUR.Globals.is_authenticated) return;
+        queued_story_read_context: function () {
+            var queued = this.realtime_new_stories;
+            return queued && /^\d+\|/.test(queued.key) ? 'single_feed' : 'feed';
+        },
+
+        story_read_contexts: function (hashes, unread_only) {
             var assets = NEWSBLUR.assets;
-            var pending = assets.pending_unread_requests;
-            var changed = Object.create(null);
-            _.each(hashes, function (hash) {
-                if (_.has(pending, hash)) {
-                    pending[hash].dirty = true;
-                    pending[hash].ambiguous = true;
-                } else changed[hash] = true;
-            });
-            if (_.isEmpty(changed)) return;
-            // reader.js: An ordinary batch's legacy read echoes have already marked its visible copies read.
-            // Recheck only a hash still displayed or queued as unread, including a finished precommit lookup.
+            var wanted = Object.create(null), result = Object.create(null);
+            _.each(hashes, function (hash) { wanted[hash] = true; });
             function consider(hash, read, context) {
-                if (read || !changed[hash]) return;
-                delete changed[hash];
-                var request = { passive: true, context: context };
-                pending[hash] = request;
-                assets.verify_story_read_status(hash, request, function (status) {
-                    delete pending[hash];
-                    if (status === null) return;
-                    NEWSBLUR.reader.apply_story_read_status(hash, status);
-                    var feed = assets.get_feed(parseInt(hash, 10));
-                    if (feed) feed.force_update_counts();
-                });
+                if (!context || !wanted[hash] || (unread_only && read)) return;
+                if (!result[hash]) result[hash] = {};
+                if (!_.has(result[hash], context)) result[hash][context] = read ? 1 : 0;
             }
             function consider_collection(stories, context) {
                 stories.each(function (story) { consider(story.get('story_hash'), story.get('read_status'), context); });
@@ -8166,7 +8153,7 @@
             _.each(NEWSBLUR.app.dashboard_rivers, function (side) {
                 _.each(side.rivers, function (river) {
                     var stories = river.options.dashboard_stories;
-                    consider_collection(stories, stories.read_context || 'feed');
+                    consider_collection(stories, 'read_context' in stories ? stories.read_context : 'feed');
                 });
             });
             _.each(assets.briefing_data && assets.briefing_data.briefings, function (briefing) {
@@ -8175,16 +8162,48 @@
             });
             var queued = this.realtime_new_stories;
             if (queued) {
-                _.each(queued.buffered, function (story, hash) { consider(hash, story.read_status, 'feed'); });
-                _.each(queued.overflow, function (timestamp, hash) { consider(hash, queued.read_elsewhere[hash], 'feed'); });
+                var context = this.queued_story_read_context();
+                _.each(queued.buffered, function (story, hash) { consider(hash, story.read_status, context); });
+                _.each(queued.overflow, function (timestamp, hash) { consider(hash, queued.read_elsewhere[hash], context); });
             }
+            return result;
+        },
+
+        recheck_committed_story_reads: function (hashes) {
+            if (!NEWSBLUR.Globals.is_authenticated) return;
+            var assets = NEWSBLUR.assets, pending = assets.pending_unread_requests;
+            var changed = _.reject(hashes, function (hash) {
+                if (!_.has(pending, hash)) return false;
+                pending[hash].dirty = true;
+                pending[hash].ambiguous = true;
+                return true;
+            });
+            if (!changed.length) return;
+            _.each(this.story_read_contexts(changed, true), function (contexts, hash) {
+                var request = { passive: true };
+                pending[hash] = request;
+                assets.verify_story_read_status(hash, request, function (statuses) {
+                    delete pending[hash];
+                    _.each(statuses, function (status, context) {
+                        if (status !== null) NEWSBLUR.reader.apply_story_read_status(hash, status, { read_context: context });
+                    });
+                    var feed = assets.get_feed(parseInt(hash, 10));
+                    if (feed && (statuses.feed != null || statuses.single_feed != null)) feed.force_update_counts();
+                }, _.keys(contexts));
+            });
         },
 
         apply_story_read_status: function (story_hash, read_status, options) {
-            var stories = NEWSBLUR.assets.stories;
-            stories.sync_briefing_read_status(story_hash, read_status);
-            stories.set_story_read_status(story_hash, read_status, options);
-            this.update_realtime_new_story_read_state(story_hash, !!read_status);
+            var assets = NEWSBLUR.assets, stories = assets.stories;
+            var scoped = options && 'read_context' in options;
+            var context = scoped && options.read_context;
+            if (!scoped || context === 'explicit') stories.sync_briefing_read_status(story_hash, read_status);
+            if (!scoped || context === assets.story_read_context()) stories.set_story_read_status(story_hash, read_status, options);
+            var queued = this.realtime_new_stories;
+            if (!scoped || (queued && context === this.queued_story_read_context() &&
+                (queued.buffered[story_hash] || queued.overflow[story_hash]))) {
+                this.update_realtime_new_story_read_state(story_hash, !!read_status);
+            }
             _.each(NEWSBLUR.app.dashboard_rivers, function (side) {
                 side.set_story_read_status(story_hash, read_status, options);
             });
