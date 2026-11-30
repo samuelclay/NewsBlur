@@ -559,6 +559,12 @@ body.NB-mobile .NB-mobile-icon-layout-grid {
     mask-image: url('/media/img/icons/nouns/layout-grid.svg');
 }
 
+/* mobile.css: the Cancel row of a phone confirmation (views/mobile_confirm_popover.js). */
+body.NB-mobile .NB-mobile-icon-close {
+    -webkit-mask-image: url('/media/img/icons/nouns/close.svg');
+    mask-image: url('/media/img/icons/nouns/close.svg');
+}
+
 /* mobile.css: the story list's layout menu (views/mobile_layout_popover.js), a bottom sheet. */
 body.NB-mobile .NB-mobile-layout-menu {
     padding: 4px 0 calc(8px + var(--nb-mobile-safe-bottom));
