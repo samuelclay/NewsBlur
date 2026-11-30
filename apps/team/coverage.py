@@ -8,27 +8,35 @@ the feed list counts a folder (media/js/newsblur/models/folders.js unread_counts
 folder has the same numbers for everyone who sees the same folders inside it, and a folder inside it that someone
 can't see adds nothing to theirs. Reads are the team's records of them (apps/team/reads.py): TL for each site's last
 read, a bulk mark as read included, and TLR for each teammate's. What a folder's read mode lets Coverage show of it is
-decided in one place, coverage_shows.
+decided in one place, coverage_shows, and each folder says which it is in its reading key:
+- a shared folder (READING_TEAM) shows the team's one read state: its unread, last read, last arrival and stale,
+  counting only the sites the team reads as one, those in a shared folder;
+- a read receipts folder (READING_EACH) shows each assignee's own backlog (backlogs): their own counts of its sites
+  they read with the team or in read receipts, their last read in it from TLR, whether they are caught up, and
+  whether they have left it unread for the team's days, with how many are caught up and who is called out;
+- a personal folder (READING_PRIVATE) shows who is assigned and nothing of anyone's reading.
 
 The whole answer costs the same few queries and Redis commands however many folders, sites and teammates the team
 has: the folders and their people, the seats, the team's sites, the owner's subscriptions to them, both read records in
-one round trip, and the names of former teammates who last read a folder when there are any."""
+one round trip, the names of former teammates who last read a folder when there are any, and when a read receipts
+folder with assignees is shown, one more for the assignees' own counts (_own_counts)."""
 
 import datetime
 import time
 
 from django.contrib.auth.models import User
 from django.db import transaction
-from django.db.models import Subquery
+from django.db.models import Exists, OuterRef, Subquery
 
 from apps.reader.models import UserSubscription
-from apps.team.folders import TeamFolderTree, sees, team_seats
+from apps.team.folders import TEAM_SITE_MODES, TeamFolderTree, sees, team_seats
 from apps.team.models import (
     Team,
     TeamActivity,
     TeamFeed,
     TeamFolder,
     TeamMember,
+    TeamReadRow,
     profile_photos,
 )
 from apps.team.reads import coverage_reads
@@ -39,23 +47,42 @@ STALE_DAYS_DEFAULT = 7
 STALE_DAYS_MIN = 1
 STALE_DAYS_MAX = 90
 
-# coverage.py: what Coverage shows of a folder (coverage_shows): who is assigned to it, and the team's reading of it,
-# what is still to read, who last read in it and when, and when something new last arrived.
+# coverage.py: what Coverage shows of a folder (coverage_shows): who is assigned to it; the team's reading of it,
+# what is still to read, who last read in it and when, and when something new last arrived; and each assignee's own
+# backlog of it, what they have still to read, when they last read in it and whether they are caught up.
 SHOWS_ASSIGNEES = "assignees"
 SHOWS_READING = "reading"
+SHOWS_BACKLOGS = "backlogs"
+
+# coverage.py: how a folder's reading is shown (its "reading" key), for the web to say: the team's one read state
+# (READING_TEAM), each assignee's own (READING_EACH), or nobody's, since reading in it is each teammate's own and
+# private (READING_PRIVATE).
+READING_TEAM = "team"
+READING_EACH = "each"
+READING_PRIVATE = "private"
 
 DAY_SECONDS = 24 * 60 * 60
 
 
 def coverage_shows(read_mode):
     """What Coverage shows of a folder in this read mode. Every folder shows who is assigned, and is called out when it
-    holds sites and nobody is. Only a shared folder, whose reading is the team's one read state, shows its reading,
-    and only a folder that shows its reading is called out for going unread. A personal folder keeps each teammate's
-    reading their own, so it shows who is assigned and nothing else, and a read receipts folder does the same until
-    Coverage counts what nobody has read in one."""
+    holds sites and nobody is. A shared folder, whose reading is the team's one read state, shows that reading, and is
+    called out for going unread. A read receipts folder, where everyone sees who read each story, shows each
+    assignee's own backlog, and calls out each assignee who leaves it unread. A personal folder keeps each teammate's
+    reading their own, so it shows who is assigned and nothing else."""
     if read_mode == TeamFolder.MODE_SHARED:
         return frozenset((SHOWS_ASSIGNEES, SHOWS_READING))
+    if read_mode == TeamFolder.MODE_RECEIPTS:
+        return frozenset((SHOWS_ASSIGNEES, SHOWS_BACKLOGS))
     return frozenset((SHOWS_ASSIGNEES,))
+
+
+def reading_shown(shows):
+    if SHOWS_READING in shows:
+        return READING_TEAM
+    if SHOWS_BACKLOGS in shows:
+        return READING_EACH
+    return READING_PRIVATE
 
 
 def stale_days(team):
@@ -86,6 +113,16 @@ def team_coverage(team, member, now=None):
                 sites |= sites_in[child_id]
         sites_in[folder_id] = sites
 
+    # coverage.py: the sites the team reads as one, those in a shared folder, whose read state is the subscription
+    # holding them for the team. In a read receipts or personal folder alone that subscription is its holder's own
+    # reading, which a folder's team numbers never count.
+    team_read_sites = {
+        feed_id
+        for folder_id in tree.walk()
+        if tree.folders[folder_id]["read_mode"] == TeamFolder.MODE_SHARED
+        for feed_id in feeds_of[folder_id]
+    }
+
     rows = {}
     if folder_ids:
         for feed_id, active, positive, neutral, negative, last_story_date in UserSubscription.objects.filter(
@@ -105,6 +142,64 @@ def team_coverage(team, member, now=None):
     def counted(sites):
         """The sites the feed list counts: those the team hasn't muted."""
         return [feed_id for feed_id in sites if rows.get(feed_id, (True,))[0]]
+
+    def team_counted(sites):
+        """The sites whose reading is the team's one read state, among those the feed list counts."""
+        return [feed_id for feed_id in counted(sites) if feed_id in team_read_sites]
+
+    # coverage.py: how each assignee of a read receipts folder this person sees reads each of its sites, and their own
+    # counts of those they read on a read state of their own, asked only when there is such a folder.
+    backlog_folders = [
+        folder_id
+        for folder_id in folder_ids
+        if SHOWS_BACKLOGS in coverage_shows(tree.folders[folder_id]["read_mode"])
+    ]
+    backlog_people = {
+        user_id
+        for folder_id in backlog_folders
+        for user_id in tree.assignees(folder_id)
+        if user_id in usernames
+    }
+    backlog_sites = {feed_id for folder_id in backlog_folders for feed_id in counted(sites_in[folder_id])}
+    modes = tree.site_modes(backlog_people, backlog_sites) if backlog_people and backlog_sites else {}
+    own_counts = _own_counts(team, modes)
+
+    def backlog(folder, folder_id, user_id):
+        """One assignee's own backlog of a read receipts folder: their counts of its sites they read with the team or
+        in read receipts, never one they get only in a personal folder."""
+        unread = {"ps": 0, "nt": 0, "ng": 0}
+        recount_pending = False
+        sites = []
+        for feed_id in counted(sites_in[folder_id]):
+            if modes.get((user_id, feed_id)) not in TEAM_SITE_MODES:
+                continue
+            sites.append(feed_id)
+            if (user_id, feed_id) in own_counts:
+                positive, neutral, negative, waits = own_counts[(user_id, feed_id)]
+                recount_pending = recount_pending or waits
+            else:
+                # coverage.py: the team's counts, for a site they read with the team, and for one whose own read
+                # state has yet to start, which they read the team's until it does (apps/team/read_rows.py).
+                _, positive, neutral, negative, _ = rows.get(feed_id, (True, 0, 0, 0, None))
+            unread["ps"] += positive
+            unread["nt"] += neutral
+            unread["ng"] += negative
+        reads = [reader_reads[(user_id, feed_id)] for feed_id in sites if (user_id, feed_id) in reader_reads]
+        last_read = max(reads) if reads else None
+        # coverage.py: a count that waits for the person's next feed list may hold stories that arrived since it
+        # was counted, so it is never taken for caught up.
+        to_read = unread["ps"] + unread["nt"] > 0 or recount_pending
+        # coverage.py: nobody has had the days to read a folder made, or one that stopped being personal, more
+        # recently than that. Reading in a personal folder is never recorded.
+        last_seen = max(last_read or 0, _unix(folder["created_date"]), _unix(folder["read_mode_since"]))
+        return {
+            "user_id": user_id,
+            "unread": unread,
+            "recount_pending": recount_pending,
+            "last_read": last_read,
+            "caught_up": not to_read,
+            "stale": to_read and last_seen <= now - days * DAY_SECONDS,
+        }
 
     folders = []
     for folder_id in folder_ids:
@@ -132,9 +227,20 @@ def team_coverage(team, member, now=None):
             "last_story_date": None,
             "unassigned": SHOWS_ASSIGNEES in shows and not assignees and bool(feeds_of[folder_id]),
             "stale": False,
+            "reading": reading_shown(shows),
+            "backlogs": None,
+            "caught_up": None,
+            "stale_assignees": None,
         }
+        if SHOWS_BACKLOGS in shows:
+            backlogs = [backlog(folder, folder_id, user_id) for user_id in assignees]
+            entry.update(
+                backlogs=backlogs,
+                caught_up=sum(1 for each in backlogs if each["caught_up"]),
+                stale_assignees=[each["user_id"] for each in backlogs if each["stale"]],
+            )
         if SHOWS_READING in shows:
-            sites = counted(sites_in[folder_id])
+            sites = team_counted(sites_in[folder_id])
             unread = {"ps": 0, "nt": 0, "ng": 0}
             for feed_id in sites:
                 _, positive, neutral, negative, _ = rows.get(feed_id, (True, 0, 0, 0, None))
@@ -170,7 +276,7 @@ def team_coverage(team, member, now=None):
     read_sites = set()
     for entry in folders:
         if entry["shows_reading"]:
-            read_sites.update(counted(sites_in[entry["id"]]))
+            read_sites.update(team_counted(sites_in[entry["id"]]))
     last_read_by = {}
     for (reader_id, feed_id), when in reader_reads.items():
         if feed_id in read_sites and when > last_read_by.get(reader_id, 0):
@@ -225,6 +331,45 @@ def set_stale_days(member, days):
         Team.objects.filter(pk=team.pk).update(coverage_stale_days=days)
         TeamActivity.log(team, seat.user, "coverage_stale_days_changed", days=days, old_days=old_days)
     return None
+
+
+def _own_counts(team, modes):
+    """{(user id, feed id): (positive, neutral, negative, whether the count waits for a recount)} of the own read
+    states (apps/team/read_rows.py) that have started of the read receipts sites in modes, {(user id, feed id): the
+    most shared mode that person reads the site in} (TeamFolderTree.site_modes), for everyone but the account holding
+    the team's sites, who reads the team's own subscription. One query, and none when nobody keeps such a read state.
+    The fetcher counts only the team's subscription of a site that has new stories and flags these for their person's
+    next feed list (utils/feed_fetcher.py), so a flagged count is the one their last feed list or mark counted.
+    """
+    pairs = {
+        pair
+        for pair, mode in modes.items()
+        if mode == TeamFolder.MODE_RECEIPTS and pair[0] != team.state_holder_id
+    }
+    if not pairs:
+        return {}
+    started = TeamReadRow.objects.filter(
+        team_id=team.pk, user_id=OuterRef("user_id"), feed_id=OuterRef("feed_id")
+    )
+    counts = {}
+    for user_id, feed_id, positive, neutral, negative, waits in (
+        UserSubscription.objects.filter(
+            user_id__in=sorted({user_id for user_id, _ in pairs}),
+            feed_id__in=sorted({feed_id for _, feed_id in pairs}),
+        )
+        .filter(Exists(started))
+        .values_list(
+            "user_id",
+            "feed_id",
+            "unread_count_positive",
+            "unread_count_neutral",
+            "unread_count_negative",
+            "needs_unread_recalc",
+        )
+    ):
+        if (user_id, feed_id) in pairs:
+            counts[(user_id, feed_id)] = (positive, neutral, negative, waits)
+    return counts
 
 
 def _unix(date):

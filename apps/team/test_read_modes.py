@@ -16,20 +16,27 @@ Ways this can fail, listed before the code:
 - a training or mute change counts the team's subscription again and nobody else's;
 - a mark in read receipts or personal mode keeps a team Undo, asks the team's question or tells the team;
 - personal mode records or answers who read a story anywhere;
-- a teammate pays for any of it on a team whose folders are all shared."""
+- a teammate pays for any of it on a team whose folders are all shared;
+- Coverage shows a read receipts folder's assignees the team's counts instead of their own, counts a site they get only
+  in a personal folder, takes a count that waits for their feed list for caught up, or calls out the folder instead of
+  the assignee who left it unread;
+- Coverage shows anything of anyone's reading in a personal folder, or a shared folder above one counts the owner's own
+  reading there among the team's numbers;
+- Coverage costs more for a team without read receipts folders, or more than one query for any number of them."""
 
 import datetime
+import time
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
-from django.db import connection
+from django.db import connection, reset_queries
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 
 from apps.analyzer.models import MClassifierTitle
 from apps.feed_import.models import OPMLExporter
 from apps.reader.models import RUserStory, UserSubscription, UserSubscriptionFolders
-from apps.team import read_rows
+from apps.team import read_rows, reads
 from apps.team.accounts import site_accounts
 from apps.team.grants import activate_team, deactivate_team
 from apps.team.models import (
@@ -716,3 +723,228 @@ class Test_TeamReadModesReturningToShared(ReadModesMixin, TestCase):
 
     def patch_stopping(self, side_effect):
         return patch.object(read_rows, "_return_page", side_effect=side_effect)
+
+
+class Test_TeamReadModesCoverage(ReadModesMixin, TestCase):
+    """apps/team/test_read_modes.py: Coverage (apps/team/coverage.py) of folders in each read mode, with rosa and tomas
+    assigned to Receipts and tomas to Personal. Each read is made at a time the test sets."""
+
+    first_ids = (("auth_user", 934600), ("feeds", 993004600), ("team_team", 934600))
+
+    def setUp(self):
+        super().setUp()
+        self.clock = self.patch(reads, "time")
+        self.now_unix = int(time.time())
+        self.clock.time.return_value = self.now_unix
+        self.assign(self.receipts, self.rosa, self.tomas)
+        self.assign(self.personal, self.tomas)
+
+    def assign(self, folder, *users):
+        answer = self.team_post(
+            self.owner, "folders/assignees", folder_id=folder.pk, user_ids=[user.pk for user in users]
+        )
+        self.assertEqual(answer["code"], 1, answer)
+
+    def read_at(self, when, user, *stories):
+        self.clock.time.return_value = when
+        self.mark_read(user, *stories)
+
+    def folders(self, user):
+        answer = self.get(user, "coverage", team_id=self.team.pk)
+        self.assertEqual(answer["code"], 1, answer)
+        return {entry["title"]: entry for entry in answer["folders"]}
+
+    def backlogs(self, entry):
+        """{username: (still to read, recount pending, caught up, stale)} of a folder's assignees."""
+        usernames = dict(User.objects.filter(team_memberships__team=self.team).values_list("pk", "username"))
+        return {
+            usernames[each["user_id"]]: (
+                each["unread"]["nt"],
+                each["recount_pending"],
+                each["caught_up"],
+                each["stale"],
+            )
+            for each in entry["backlogs"]
+        }
+
+    def test_a_read_receipts_folder_shows_each_assignees_own_backlog_and_a_personal_folder_nobodys_reading(
+        self,
+    ):
+        notes = self.site("notes")
+        inner = self.team_folder("Notes", parent=self.receipts, feeds=[notes])
+        self.story(notes, "Note one")
+        self.switch_modes()
+        self.set_mode(self.owner, inner, PERSONAL)
+        # test_read_modes.py: their own counts, as their feed lists count them.
+        for user in (self.rosa, self.tomas):
+            self.feed_list(user)
+        self.read_at(self.now_unix - 60, self.tomas, self.opens, self.closes, self.board_vote)
+        self.feed_list(self.tomas)
+        # test_read_modes.py: the owner's own reading of notes, the team's subscription, has five stories to read.
+        UserSubscription.objects.filter(user=self.owner, feed=notes).update(
+            unread_count_neutral=5, needs_unread_recalc=False
+        )
+
+        folders = self.folders(self.marta)
+
+        # test_read_modes.py: rosa read Port closes in her own folder and the team had read Port fees; tomas has read
+        # every port story since. Notes is personal for both, so its story is in neither backlog.
+        self.assertEqual(
+            folders["Receipts"],
+            {
+                "id": self.receipts.pk,
+                "parent_id": self.root.pk,
+                "title": "Receipts",
+                "path": ["Receipts"],
+                "read_mode": RECEIPTS,
+                "audience": TeamFolder.AUDIENCE_EVERYONE,
+                "own_sites": 1,
+                "feed_ids": [self.port.pk],
+                "shows_reading": False,
+                "assignees": [self.rosa.pk, self.tomas.pk],
+                "sites": 2,
+                "unread": None,
+                "last_read": None,
+                "last_story_date": None,
+                "unassigned": False,
+                "stale": False,
+                "reading": "each",
+                "backlogs": [
+                    {
+                        "user_id": self.rosa.pk,
+                        "unread": {"ps": 0, "nt": 1, "ng": 0},
+                        "recount_pending": False,
+                        "last_read": None,
+                        "caught_up": False,
+                        "stale": False,
+                    },
+                    {
+                        "user_id": self.tomas.pk,
+                        "unread": {"ps": 0, "nt": 0, "ng": 0},
+                        "recount_pending": False,
+                        "last_read": self.now_unix - 60,
+                        "caught_up": True,
+                        "stale": False,
+                    },
+                ],
+                "caught_up": 1,
+                "stale_assignees": [],
+            },
+        )
+        # test_read_modes.py: tomas read a story in Personal too, and nothing of it, or of anyone's reading there, is
+        # in its entry.
+        self.assertEqual(
+            folders["Personal"],
+            {
+                "id": self.personal.pk,
+                "parent_id": self.root.pk,
+                "title": "Personal",
+                "path": ["Personal"],
+                "read_mode": PERSONAL,
+                "audience": TeamFolder.AUDIENCE_EVERYONE,
+                "own_sites": 2,
+                "feed_ids": [self.schools.pk, self.dock.pk],
+                "shows_reading": False,
+                "assignees": [self.tomas.pk],
+                "sites": 2,
+                "unread": None,
+                "last_read": None,
+                "last_story_date": None,
+                "unassigned": False,
+                "stale": False,
+                "reading": "private",
+                "backlogs": None,
+                "caught_up": None,
+                "stale_assignees": None,
+            },
+        )
+        # test_read_modes.py: City Hall, shared, shows the team's reading as it always has.
+        self.assertEqual(
+            {key: folders["City Hall"][key] for key in ("reading", "shows_reading", "backlogs", "caught_up")},
+            {"reading": "team", "shows_reading": True, "backlogs": None, "caught_up": None},
+        )
+
+    def test_a_count_waiting_for_the_persons_feed_list_is_never_caught_up_and_each_assignee_is_called_out_alone(
+        self,
+    ):
+        self.switch_modes()
+        TeamFolder.objects.filter(pk=self.receipts.pk).update(
+            created_date=datetime.datetime.now() - datetime.timedelta(days=30)
+        )
+        for user in (self.rosa, self.tomas):
+            self.feed_list(user)
+        self.read_at(self.now_unix - 10 * 24 * 60 * 60, self.tomas, self.opens, self.closes)
+        self.feed_list(self.tomas)
+
+        receipts = self.folders(self.owner)["Receipts"]
+
+        # test_read_modes.py: rosa has a story to read and has read nothing for the team's seven days; tomas read
+        # everything ten days ago.
+        self.assertEqual(
+            self.backlogs(receipts), {"rosa": (1, False, False, True), "tomas": (0, False, True, False)}
+        )
+        self.assertEqual((receipts["caught_up"], receipts["stale_assignees"]), (1, [self.rosa.pk]))
+        self.assertFalse(receipts["stale"])
+
+        # test_read_modes.py: a new story arrives, and the fetcher counts only the team's subscription, leaving
+        # everyone's own read state of port for their next feed list.
+        self.story(self.port, "Port expands", days_ago=0)
+        UserSubscription.objects.filter(feed=self.port).update(needs_unread_recalc=True)
+        receipts = self.folders(self.owner)["Receipts"]
+        self.assertEqual(
+            self.backlogs(receipts), {"rosa": (1, True, False, True), "tomas": (0, True, False, True)}
+        )
+        self.assertEqual(
+            (receipts["caught_up"], receipts["stale_assignees"]), (0, [self.rosa.pk, self.tomas.pk])
+        )
+
+        self.feed_list(self.tomas)
+        self.assertEqual(
+            self.backlogs(self.folders(self.owner)["Receipts"])["tomas"], (1, False, False, True)
+        )
+
+    def test_a_shared_folders_numbers_count_only_the_sites_the_team_reads_as_one(self):
+        self.switch_modes()
+        for feed, neutral in (
+            (self.harbor, 1),
+            (self.city, 2),
+            (self.dock, 4),
+            (self.port, 8),
+            (self.schools, 16),
+        ):
+            UserSubscription.objects.filter(user=self.owner, feed=feed).update(
+                unread_count_neutral=neutral,
+                unread_count_positive=0,
+                unread_count_negative=0,
+                needs_unread_recalc=False,
+            )
+        # test_read_modes.py: the owner reads the team's own subscriptions, also of port in read receipts and of
+        # schools in a personal folder, which is their own reading there.
+        self.read_at(self.now_unix - 60, self.owner, self.board_vote)
+
+        root = self.folders(self.rosa)["Harbor Dispatch"]
+
+        # test_read_modes.py: harbor, city and dock, the last shared through City Hall.
+        self.assertEqual(root["unread"], {"ps": 0, "nt": 7, "ng": 0})
+        self.assertEqual(root["sites"], 5)
+        self.assertIsNone(root["last_read"])
+
+    def test_coverage_costs_one_query_more_with_read_receipts_folders_however_many_and_none_for_personal(
+        self,
+    ):
+        self.assign(self.board, self.marta)
+
+        def queries():
+            reset_queries()
+            with CaptureQueriesContext(connection) as captured:
+                self.folders(self.owner)
+            return len(captured)
+
+        shared = queries()
+        self.set_mode(self.owner, self.personal, PERSONAL)
+        personal = queries()
+        self.set_mode(self.owner, self.receipts, RECEIPTS)
+        self.set_mode(self.owner, self.board, RECEIPTS)
+        receipts = queries()
+
+        self.assertEqual((personal - shared, receipts - shared), (0, 1))
