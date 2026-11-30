@@ -308,8 +308,13 @@ NEWSBLUR.Views.Folder = Backbone.View.extend({
         }
 
         // folder_view.js: a folder in read receipts or personal mode carries a small mark after its name, whose tip
-        // says the mode (common/team_read_status.js mode_mark). Shared, the default, carries none.
-        var mark = NEWSBLUR.team_read_status.mode_mark(team_folder.read_mode);
+        // says the mode (common/team_read_status.js mode_mark), and how many of the sites in it the viewer reads in a
+        // more shared way because another folder they get holds them too. Shared, the default, carries none.
+        var own_sites = this.collection ? _.compact(this.collection.map(function (item) {
+            return item.is_feed() ? item.feed.id : null;
+        })) : [];
+        var mark = NEWSBLUR.team_read_status.mode_mark(team_folder.read_mode,
+            NEWSBLUR.team_read_status.more_shared_count(team_folder.read_mode, own_sites, NEWSBLUR.assets.team_sites));
         if (mark) {
             $('.folder_title_text', $title).append($.make('span', {
                 className: 'NB-team-mode-mark NB-team-icon NB-team-icon-' + mark.icon,

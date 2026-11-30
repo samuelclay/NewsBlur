@@ -220,9 +220,12 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
             var folder = reader.active_folder;
             var entry = folder && folder.team_folder && folder.team_folder();
             if (!entry) return null;
-            // story_titles_view.js: a folder's river holds the stories of the folders inside it, so it is read as they
-            // all are (common/team_read_status.js folder_mode).
-            return { kind: 'folder', entry: entry, team: team, mode: NEWSBLUR.team_read_status.folder_mode(entry, assets.team_folders) };
+            // story_titles_view.js: a folder's river holds the stories of the folders inside it, so it is read as its
+            // sites are, a site that is also in a more shared folder the viewer gets read that way here too
+            // (common/team_read_status.js river_reading).
+            var reading = NEWSBLUR.team_read_status.river_reading(entry, assets.team_folders, reader.open_list_feed_ids(),
+                assets.team_sites, assets.team_site_readers);
+            return { kind: 'folder', entry: entry, team: team, mode: reading.mode, people: reading.people, shared: reading.shared };
         }
         var feed_id = reader.active_feed;
         if (!feed_id || reader.flags.social_view || reader.flags.starred_view) return null;
@@ -269,6 +272,7 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
             entry: entry,
             mode: place.mode,
             people: place.people,
+            shared: place.shared,
             team_name: team.team_name,
             folder_title: entry.path && entry.path[entry.path.length - 1],
             members: team.members,

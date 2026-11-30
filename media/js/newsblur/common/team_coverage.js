@@ -126,18 +126,75 @@
         return Math.max(0, Math.floor((as_of - date) / DAY_SECONDS));
     }
 
+    // One assignee's own backlog in a read receipts folder (backlogs, apps/team/coverage.py): their still to read and
+    // their last read, kept on their own read status. Null for a folder of another mode, and for someone assigned
+    // since Coverage was read, until it is read again. A personal folder has none: nothing of anyone's reading there
+    // is answered.
+    function backlog(folder, user_id) {
+        var list = folder && folder.backlogs;
+        if (!Array.isArray(list)) return null;
+        for (var i = 0; i < list.length; i++) {
+            if (list[i].user_id === user_id) return list[i];
+        }
+        return null;
+    }
+
+    // What Coverage shows of one backlog, by the reader's unread view. A count that waits for the assignee's next
+    // visit (recount_pending) is the one their last feed list or mark counted, so newer stories may be missing from
+    // it: it is shown as pending, and never as caught up, which the server never says of it either.
+    function backlog_view(entry, unread_view) {
+        var caught_up = !!entry.caught_up && !entry.recount_pending;
+        return {
+            user_id: entry.user_id,
+            count: caught_up ? 0 : unread_total(entry.unread, unread_view) || 0,
+            caught_up: caught_up,
+            pending: !!entry.recount_pending,
+            last_read: entry.last_read || null,
+            stale: !!entry.stale
+        };
+    }
+
+    // A read receipts folder's own line, "1 of 2 caught up": how many of its assignees with a backlog are caught up,
+    // of how many. Null for a folder of another mode or with nobody assigned.
+    function caught_up_line(folder) {
+        var list = folder && folder.backlogs;
+        if (!Array.isArray(list) || !list.length) return null;
+        return {
+            count: list.filter(function (entry) { return entry.caught_up && !entry.recount_pending; }).length,
+            total: list.length
+        };
+    }
+
+    // The assignees of a read receipts folder it calls out (stale_assignees), each with the days since their own last
+    // read from the answer's own time, or never read.
+    function behind(coverage, folder) {
+        return (folder.stale_assignees || []).filter(function (user_id) {
+            return !!person_by_id(coverage, user_id);
+        }).map(function (user_id) {
+            var entry = backlog(folder, user_id);
+            var read = entry && entry.last_read;
+            return { user_id: user_id, days: read ? days_between(coverage.as_of, read) : null, never_read: !read };
+        });
+    }
+
+    // Whether a folder is called out: nobody assigned while it holds sites, stories waiting while nobody has read it
+    // for the team's number of days, or in a read receipts folder, an assignee who hasn't.
+    function flagged(folder) {
+        return !!(folder.unassigned || folder.stale || (folder.stale_assignees || []).length);
+    }
+
     // The folders that need someone, in the grid's order, and why: nobody assigned while it holds sites
     // (unassigned), or stories waiting while nobody has read it for the team's number of days (stale), with how many
-    // days since the last read from the answer's own time, or never read.
+    // days since the last read from the answer's own time, or never read. In a read receipts folder each assignee
+    // reads on their own, so the folder is called out for each assignee who hasn't read it lately (behind).
     function needs(coverage) {
-        return ((coverage && coverage.folders) || []).filter(function (folder) {
-            return folder.unassigned || folder.stale;
-        }).map(function (folder) {
+        return ((coverage && coverage.folders) || []).filter(flagged).map(function (folder) {
             var read = folder.stale && folder.last_read && folder.last_read.date;
             return {
                 folder: folder,
                 unassigned: !!folder.unassigned,
                 stale: !!folder.stale,
+                behind: behind(coverage, folder),
                 days: read ? days_between(coverage.as_of, read) : null,
                 never_read: !!folder.stale && !read,
                 action: folder.unassigned ? 'assign' : 'change'
@@ -172,6 +229,17 @@
             }];
         }
         if (need.unassigned) return [{ message: gettext('%(folder)s has no one assigned.'), values: values }];
+        // team_coverage.js: a read receipts folder names each assignee it calls out, as the grid names them.
+        if (need.behind && need.behind.length) {
+            return need.behind.map(function (assignee) {
+                var named = { folder: folder.title, name: person_by_id(coverage, assignee.user_id).username, days: assignee.days };
+                return {
+                    message: assignee.days === null ? gettext('%(name)s hasn\'t read %(folder)s yet.') :
+                        ngettext('%(name)s hasn\'t read %(folder)s in %(days)s day.', '%(name)s hasn\'t read %(folder)s in %(days)s days.', assignee.days),
+                    values: named
+                };
+            });
+        }
         var sentences = [{
             message: need.days === null ? gettext('Nobody has read %(folder)s yet.') :
                 ngettext('Nobody has read %(folder)s in %(days)s day.', 'Nobody has read %(folder)s in %(days)s days.', need.days),
@@ -252,31 +320,54 @@
     }
 
     // Each teammate's row of the list by person: the folders they are assigned to, in the grid's order, the ones
-    // among them called out for going unread, how much is still to read in them, and when they last read a folder
-    // the viewer sees. A folder inside another one they are assigned to is in that one's count already, so it isn't
-    // counted again. still_to_read is null when none of their folders shows reading.
+    // among them called out for going unread by the team or, in read receipts, by them, how much is still to read in
+    // them, and when they last read a folder the viewer sees. A shared folder counts the team's unread and a read
+    // receipts folder their own backlog; a personal folder counts nothing. A folder inside another one they are
+    // assigned to isn't counted again when that one's count holds it: a read receipts folder's backlog holds the
+    // folders inside it, a shared folder's count only the shared ones (apps/team/coverage.py). still_to_read is null
+    // when none of their folders shows any reading, pending when a backlog in it waits for their next visit, and
+    // their last read is the latest of the team's answer for them and their own backlogs (the server's people
+    // last_read keeps to shared folders).
     function person_rows(coverage, fresh, unread_view) {
         return ((coverage && coverage.people) || []).map(function (person) {
             var folders = ((coverage && coverage.folders) || []).filter(function (folder) {
                 return contains(person.assigned, folder.id);
             });
+            var own = function (folder) { return backlog(folder, person.user_id); };
+            var holds = function (above, folder) {
+                if (own(above)) return true;
+                return above.shows_reading && folder.shows_reading;
+            };
             var total = null;
+            var pending = false;
+            var last_read = person.last_read || null;
             folders.forEach(function (folder) {
-                if (!folder.shows_reading) return;
+                var entry = own(folder);
+                if (entry && entry.last_read && entry.last_read > (last_read || 0)) last_read = entry.last_read;
+                if (!folder.shows_reading && !entry) return;
                 var parent = folder.parent_id;
                 while (parent !== null && parent !== undefined) {
-                    if (contains(person.assigned, parent)) return;
                     var above = folder_by_id(coverage, parent);
+                    if (above && contains(person.assigned, parent) && holds(above, folder)) return;
                     parent = above ? above.parent_id : null;
+                }
+                if (entry) {
+                    var shown = backlog_view(entry, unread_view);
+                    total = (total || 0) + shown.count;
+                    if (shown.pending) pending = true;
+                    return;
                 }
                 total = (total || 0) + (still_to_read(folder, fresh, unread_view) || 0);
             });
             return {
                 person: person,
                 folders: folders,
-                stale: folders.filter(function (folder) { return folder.stale; }).map(function (folder) { return folder.id; }),
+                stale: folders.filter(function (folder) {
+                    return folder.stale || contains(folder.stale_assignees, person.user_id);
+                }).map(function (folder) { return folder.id; }),
                 still_to_read: total,
-                last_read: person.last_read || null
+                pending: pending,
+                last_read: last_read
             };
         });
     }
@@ -311,7 +402,9 @@
     // whether it has nobody assigned while it holds sites of its own, and each teammate's folders. Assigning moves no
     // count, no last read and no stale flag. The folder is looked up by id, since a manager's listing holds folders
     // Coverage leaves out, and only that folder is taken from the answer, since answers to assignments of other
-    // folders sent at the same time can come back in either order.
+    // folders sent at the same time can come back in either order. A read receipts folder keeps the backlogs of the
+    // assignees still on it, and only those are called out; someone newly assigned has none until Coverage is read
+    // again (reader_team.js coverage_assign reads it).
     function after_assign(coverage, listing, folder_id) {
         var folders = coverage.folders.map(function (folder) {
             var listed = folder.id === folder_id && listed_folder(listing, folder.id);
@@ -322,6 +415,11 @@
             var own = holds_own_sites(folder);
             if (own === null) own = Array.isArray(listed.sites) && listed.sites.length > 0;
             copy.unassigned = !copy.assignees.length && own;
+            if (Array.isArray(folder.backlogs)) {
+                copy.backlogs = folder.backlogs.filter(function (entry) { return contains(copy.assignees, entry.user_id); });
+                copy.stale_assignees = (folder.stale_assignees || []).filter(function (user_id) { return contains(copy.assignees, user_id); });
+                copy.caught_up = copy.backlogs.filter(function (entry) { return entry.caught_up && !entry.recount_pending; }).length;
+            }
             return copy;
         });
         var people = coverage.people.map(function (person) {
@@ -378,21 +476,30 @@
     }
 
     // The lines of the key under the grid and the list: each read mode the drawn folders use, once, in the order they
-    // first appear, and whether the grid shows that mode's reading. A folder shows what is still to read and who read
-    // it last only when the server says so (shows_reading, apps/team/coverage.py coverage_shows), so a mode whose
-    // folders don't is keyed as showing only who is assigned.
+    // first appear, and what the grid shows of that mode's reading: "team" for one count for the whole team where the
+    // server says a folder shows it (shows_reading, apps/team/coverage.py coverage_shows), "each" for each
+    // assignee's own backlog in read receipts (backlogs), and otherwise "assigned", only who is assigned, as for a
+    // personal folder, whose reading is each teammate's own and never answered.
     function legend(columns) {
         var lines = [];
         var by_mode = {};
         (columns || []).forEach(function (folder) {
             var mode = folder.read_mode || 'shared';
             if (!by_mode[mode]) {
-                by_mode[mode] = { mode: mode, shows_reading: false };
+                by_mode[mode] = { mode: mode, shows: 'assigned' };
                 lines.push(by_mode[mode]);
             }
-            if (folder.shows_reading) by_mode[mode].shows_reading = true;
+            if (folder.shows_reading) by_mode[mode].shows = 'team';
+            else if (Array.isArray(folder.backlogs) && by_mode[mode].shows != 'team') by_mode[mode].shows = 'each';
         });
         return lines;
+    }
+
+    // Whether any assignee's count drawn in these folders waits for their next visit, which the key then explains.
+    function has_pending(columns) {
+        return (columns || []).some(function (folder) {
+            return (folder.backlogs || []).some(function (entry) { return !!entry.recount_pending; });
+        });
     }
 
     // The layout the person last chose, kept in their own preferences (team_coverage_layout, team_coverage_list):
@@ -419,6 +526,10 @@
         cell: cell,
         assign_list: assign_list,
         days_between: days_between,
+        backlog: backlog,
+        backlog_view: backlog_view,
+        caught_up_line: caught_up_line,
+        flagged: flagged,
         needs: needs,
         names: names,
         need_sentences: need_sentences,
@@ -436,6 +547,7 @@
         page_scroll: page_scroll,
         flagged_out_of_view: flagged_out_of_view,
         legend: legend,
+        has_pending: has_pending,
         layout: layout
     };
 });

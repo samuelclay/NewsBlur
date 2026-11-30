@@ -31571,6 +31571,58 @@ h5.NB-classifier-section-header {
     opacity: 0.8;
 }
 
+/* reader.css: a read receipts folder in the list has a line for each assignee, each in the columns of who, still to
+ * read and last read, under the folder's name and its "1 of 2 caught up". */
+.NB-team-coverage-row.NB-team-coverage-row-each {
+    padding-top: 6px;
+    padding-bottom: 6px;
+}
+
+.NB-team-coverage-row-each > .NB-team-folder-name {
+    grid-row: span var(--nb-team-coverage-lines, 1);
+    align-self: start;
+}
+
+.NB-team-coverage-line {
+    display: contents;
+}
+
+.NB-team-coverage-line .NB-team-coverage-assigned {
+    padding: 6px 0;
+}
+
+.NB-team-coverage-caught-up {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13px;
+    line-height: 18px;
+}
+
+.NB-team-coverage-pending-note {
+    font-size: 11px;
+    font-style: italic;
+    line-height: 14px;
+    opacity: 0.6;
+}
+
+/* reader.css: a personal folder's one calm line where the counts would be. */
+.NB-team-coverage-own-line {
+    grid-column: 3 / -1;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 0;
+    font-size: 12px;
+    line-height: 17px;
+    opacity: 0.6;
+}
+
+.NB-team-coverage-own-line .NB-team-icon {
+    width: 12px;
+    height: 12px;
+}
+
 /* reader.css: assigning from the list opens the teammates who get the folder, or the folders a teammate gets, as
  * chips in place under the row. */
 .NB-team-coverage-picker {
@@ -32169,6 +32221,57 @@ button.NB-team-matrix-cell:active:not(:disabled) {
     font-weight: bold;
 }
 
+/* reader.css: in a read receipts folder's column each assignee's own backlog sits beside their face: what they still
+ * have to read, or a check once caught up, over how long since they last read. */
+.NB-team-matrix-each {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+}
+
+.NB-team-matrix-backlog {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+    font-size: 12px;
+    line-height: 13px;
+    text-align: start;
+    cursor: default;
+}
+
+.NB-team-matrix-backlog .NB-team-matrix-kind {
+    overflow: hidden;
+    max-width: 100%;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.NB-team-matrix-backlog .NB-team-icon,
+.NB-team-coverage-caught-up .NB-team-icon {
+    width: 13px;
+    height: 13px;
+    color: var(--nb-team-accent);
+}
+
+.NB-team-matrix-caught-up {
+    display: inline-block;
+    font-size: 12px;
+    line-height: 14px;
+}
+
+/* reader.css: a count that waits for the assignee's next visit, as the key under the grid says. */
+.NB-team-coverage-pending {
+    font-style: italic;
+}
+
+.NB-team-matrix-backlog.NB-team-coverage-pending b,
+.NB-team-coverage-unread-count.NB-team-coverage-pending,
+.NB-team-coverage-unread-line.NB-team-coverage-pending {
+    opacity: 0.7;
+}
+
 /* reader.css: the key under the grid and the list, saying what a count means in each read mode. */
 .NB-team-coverage-legend {
     display: flex;
@@ -32189,6 +32292,10 @@ button.NB-team-matrix-cell:active:not(:disabled) {
     height: 12px;
     margin-right: 5px;
     color: var(--nb-team-accent);
+}
+
+.NB-team-coverage-legend .NB-team-coverage-legend-pending {
+    font-style: italic;
 }
 
 /* reader.css: the one setting Coverage has, how long a folder can go unread before it is called out. */
@@ -32259,6 +32366,31 @@ button.NB-team-matrix-cell:active:not(:disabled) {
 
 .NB-mobile .NB-team-coverage-row .NB-team-coverage-assigned {
     padding-top: 0;
+}
+
+/* reader.css: at phone width each assignee's line of a read receipts folder keeps who, still to read and last read
+ * on one line under the folder's name, in the same proportions on every line so the lines line up, and a personal
+ * folder's calm line goes under who is assigned. */
+.NB-mobile .NB-team-coverage-row-each > .NB-team-folder-name {
+    grid-row: auto;
+}
+
+.NB-mobile .NB-team-coverage-line {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.25fr) minmax(0, 1fr);
+    column-gap: 12px;
+    align-items: center;
+}
+
+.NB-mobile .NB-team-coverage-row .NB-team-coverage-line .NB-team-coverage-assigned {
+    grid-column: auto;
+    padding: 4px 0;
+}
+
+.NB-mobile .NB-team-coverage-own-line {
+    grid-column: 1 / -1;
+    padding-top: 2px;
 }
 
 .NB-mobile .NB-team-coverage-person-row {
