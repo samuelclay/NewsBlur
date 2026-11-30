@@ -415,7 +415,9 @@ NEWSBLUR.Views.FeedList = Backbone.View.extend({
         } else if (next == 'chooser' || next == 'feedchooser') {
             NEWSBLUR.reader.open_feedchooser_modal();
         } else if (next == 'premium' || next == 'renew') {
-            NEWSBLUR.reader.open_premium_upgrade_modal();
+            // feed_list_view.js: plan=team, team_enterprise or teams lands on the upgrade dialog's "For teams" row
+            // (reader_premium_upgrade.js show_team_row), where the team callouts lead.
+            NEWSBLUR.reader.open_premium_upgrade_modal({ plan: $.getQueryString('plan') || undefined });
         } else if (next == 'password') {
             NEWSBLUR.reader.open_account_modal({ 'change_password': true });
         } else if (next == 'notifications') {
@@ -443,6 +445,17 @@ NEWSBLUR.Views.FeedList = Backbone.View.extend({
                 tab: team_folder ? 'folders' : $.getQueryString('team_tab') || undefined,
                 folder_id: team_folder || undefined
             });
+        } else if (next == NEWSBLUR.team_join.NEXT) {
+            // feed_list_view.js: an invite link (apps/team/models.py TeamInvite.join_url) opens the join screen. A
+            // visitor who isn't signed in is on the welcome page, which keeps the invite until they are
+            // (reader_team_join.js open_from_link).
+            NEWSBLUR.ReaderTeamJoin.open_from_link($.getQueryString('team_invite'));
+        } else if (next == 'team_joined') {
+            NEWSBLUR.reader.show_team_joined();
+        } else if (NEWSBLUR.Globals.is_authenticated) {
+            // feed_list_view.js: an invite opened before logging in or signing up waits in the browser
+            // (common/team_join.js remember_token) and opens here once, whichever way the visitor came back.
+            NEWSBLUR.ReaderTeamJoin.open_saved();
         }
 
         var gift_redeemed = $.getQueryString('gift_redeemed');

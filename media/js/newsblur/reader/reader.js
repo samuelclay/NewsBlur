@@ -6056,6 +6056,16 @@
                         $.make('div', { className: 'NB-menu-manage-image' }),
                         $.make('div', { className: 'NB-menu-manage-title' }, gettext('Folder settings'))
                     ]),
+                    // reader.js: for an account on no team, the way to the team plans (common/team_plans.js
+                    // shows_callouts). An owner or manager has Move to team here instead.
+                    (NEWSBLUR.team_plans.shows_callouts(NEWSBLUR.team_plans.viewer(NEWSBLUR.Globals)) &&
+                        $.make('li', { className: 'NB-menu-item NB-menu-manage-team-callout NB-team-menu-team', role: "button" }, [
+                            $.make('div', { className: 'NB-menu-manage-image' }, [
+                                $.make('span', { className: 'NB-team-icon NB-team-icon-team', 'aria-hidden': 'true' })
+                            ]),
+                            $.make('div', { className: 'NB-menu-manage-title' }, gettext('Share this folder with a team')),
+                            $.make('div', { className: 'NB-menu-manage-subtitle' }, gettext('See Premium Team'))
+                        ])),
                     $.make('li', { className: 'NB-menu-separator' }),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-move NB-menu-manage-folder-move', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-move-save NB-menu-manage-folder-move-save NB-modal-submit-green NB-modal-submit-button' }, gettext('Save')),
@@ -6594,6 +6604,30 @@
         open_team_folder_settings: function (folder_id) {
             this.hide_manage_menu();
             this.open_team_modal({ tab: 'folders', folder_id: folder_id });
+        },
+
+        // reader.js: after joining a team (reader_team_join.js), one line over the feed list says where the team's
+        // folders are, and the team's top level folder lights once. It stays until it is closed.
+        show_team_joined: function () {
+            var team = this.model.team_root();
+            var $root = $('.NB-feedlist .NB-team-root', this.$s.$feed_lists).first();
+            $('.NB-team-joined-notice').remove();
+            if (!team || !$root.length) return;
+            var $notice = $.make('div', { className: 'NB-team-joined-notice', role: 'status' }, [
+                $.make('span', { className: 'NB-team-icon NB-team-icon-team', 'aria-hidden': 'true' }),
+                $.make('span', { className: 'NB-team-joined-text' }, NEWSBLUR.utils.interpolate_nodes(
+                    gettext('You joined %(team)s. Its folders are at the top of your feed list.'),
+                    { team: $.make('b', { dir: 'auto' }).text(team.team_name || '')[0] })),
+                $.make('button', { type: 'button', className: 'NB-team-joined-dismiss', title: gettext('Close'), 'aria-label': gettext('Close') }, [
+                    $.make('span', { className: 'NB-team-icon NB-team-icon-close', 'aria-hidden': 'true' })
+                ])
+            ]);
+            $notice.on('click', '.NB-team-joined-dismiss', function (e) {
+                e.preventDefault();
+                $notice.remove();
+            });
+            $root.closest('.NB-feedlist').before($notice);
+            this.light_feed_list_row($root.children('.folder_title').first());
         },
 
         // reader.js: a feed list row brought into view and lit once (reader.css .NB-team-row-focus), where
@@ -10779,6 +10813,11 @@
                 var $menu = $t.parents('.NB-menu-manage');
                 var type = $menu.hasClass('NB-menu-manage-folder') ? 'folder' : 'feed';
                 self.open_move_to_team_modal(type, $menu.data('feed_id'), $menu.data('team_place'));
+            });
+            $.targetIs(e, { tagSelector: '.NB-menu-manage-team-callout' }, function ($t, $p) {
+                e.preventDefault();
+                self.hide_manage_menu();
+                self.open_premium_upgrade_modal({ plan: 'teams' });
             });
             $.targetIs(e, { tagSelector: '.NB-menu-manage-story-open' }, function ($t, $p) {
                 e.preventDefault();

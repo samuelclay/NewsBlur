@@ -52,6 +52,12 @@ jobs:
       - name: Test read status on team sites
         run: node --test node/tests/team_read_status.test.js
 
+      - name: Test the team plans in the upgrade dialog
+        run: node --test node/tests/team_plans.test.js
+
+      - name: Test the join screen
+        run: node --test node/tests/team_join.test.js
+
       - name: Test site names drawn as text
         run: node --test node/tests/site_names.test.js
 

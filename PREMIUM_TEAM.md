@@ -1031,7 +1031,7 @@ Core:
 - [ ] 3b. Buying a team plan from each client: the web upgrade dialog (Stripe and PayPal), StoreKit 2 on iOS and macOS, Play Billing on Android, and the store products themselves. Built with step 4's screens
 - [ ] 4. Shared dialog pieces from Preferences, the team dialog with Members and Billing tabs, the join screen, the upgrade dialog row and callouts (web, iOS, Android)
   - [x] Web: the shared dialog pieces, the team dialog with Members, Activity and Billing tabs, the staff Team section, Team in the settings menu and the dashboard list
-  - [ ] Web: the join screen, the upgrade dialog row with Stripe and PayPal, the contact form, callouts
+  - [x] Web: the join screen, the upgrade dialog row with Stripe and PayPal, the contact form, callouts
   - [ ] iOS and macOS
   - [ ] Android
 - [ ] 5 to 9. The core: team folders, read status, assignments and coverage, with team sites held on the owner's account and read through it. On the server and the web first, in these parts:

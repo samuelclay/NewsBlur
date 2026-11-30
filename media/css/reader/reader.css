@@ -26965,6 +26965,654 @@ h5.NB-classifier-section-header {
     }
 }
 
+/* =================================== */
+/* = Premium Upgrade Modal: For teams = */
+/* =================================== */
+
+/* reader.css: the "For teams" row between the personal plans and the bottom row (reader_premium_upgrade.js
+ * make_team_row). The cards are the upgrade dialog's own (.NB-premium-tier), so their surfaces follow every theme
+ * the way the other cards do; what is the team's is drawn in the team's blue, the --nb-team-* palette of the team
+ * feed list section below. .NB-dark covers Dark and Gray, and .NB-sepia covers Warm. */
+.NB-premium-teams {
+    margin-top: 14px;
+    padding: 14px;
+    border-radius: 10px;
+    background-color: rgba(92, 137, 201, 0.07);
+    box-shadow: inset 0 0 0 1px rgba(92, 137, 201, 0.22);
+}
+
+.NB-premium-teams-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 14px;
+    row-gap: 4px;
+    margin: 0 2px 12px;
+}
+
+.NB-premium-teams-title {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--nb-team-accent-text);
+}
+
+.NB-premium-teams-title .NB-team-icon {
+    width: 17px;
+    height: 17px;
+}
+
+.NB-premium-teams-subtitle,
+.NB-premium-teams-note,
+.NB-premium-team-note,
+.NB-premium-tier-status-detail,
+.NB-premium-tier-features li.NB-premium-tier-team-link {
+    color: #6b7280;
+}
+
+.NB-premium-teams-subtitle {
+    font-size: 12px;
+    line-height: 17px;
+    text-wrap: pretty;
+}
+
+.NB-premium-teams-cards {
+    display: flex;
+    gap: 12px;
+    align-items: stretch;
+}
+
+.NB-premium-teams-cards .NB-premium-tier-team {
+    flex: 1;
+    min-width: 0;
+}
+
+.NB-premium-tier-team .NB-premium-tier-header {
+    padding: 16px 16px 14px;
+}
+
+.NB-premium-tier-team.NB-premium-tier-team .NB-premium-tier-header {
+    background: linear-gradient(145deg, #7aa3dc 0%, #5C89C9 50%, #3F6AA6 100%);
+}
+
+.NB-premium-tier-team_enterprise.NB-premium-tier-team_enterprise .NB-premium-tier-header {
+    background: linear-gradient(145deg, #4e6f9f 0%, #36537f 50%, #243a5c 100%);
+}
+
+.NB-premium-tier-seats {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+    padding: 3px 10px 3px 8px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.18);
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.NB-premium-tier-features.NB-premium-tier-features-team {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 18px;
+    align-content: start;
+}
+
+.NB-premium-tier-features-team li.NB-premium-tier-includes {
+    grid-column: 1 / -1;
+}
+
+.NB-premium-tier-team .NB-premium-tier-features li.NB-premium-tier-includes {
+    color: var(--nb-team-accent-text);
+}
+
+.NB-premium-tier-features-team li {
+    padding-left: 22px;
+}
+
+/* reader.css: a check in the team's blue, drawn with a mask so it takes the color of every theme. */
+.NB-premium-tier-features-team li .NB-premium-bullet-image {
+    top: 7px;
+    width: 13px;
+    height: 13px;
+    background-color: var(--nb-team-accent);
+    -webkit-mask: url('/media/img/icons/phosphor-fill/check-circle-fill.svg') center / contain no-repeat;
+    mask: url('/media/img/icons/phosphor-fill/check-circle-fill.svg') center / contain no-repeat;
+}
+
+.NB-premium-tier-team .NB-premium-tier-buttons .NB-modal-submit-button.NB-modal-submit-green {
+    background: linear-gradient(180deg, #6f9ad6 0%, #4f7cbf 100%);
+    box-shadow: 0 1px 2px rgba(63, 106, 166, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+.NB-premium-tier-team .NB-premium-tier-buttons .NB-modal-submit-button.NB-modal-submit-green:hover {
+    background: linear-gradient(180deg, #5C89C9 0%, #3F6AA6 100%);
+    box-shadow: 0 4px 12px rgba(63, 106, 166, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+.NB-premium-tier-team_enterprise .NB-premium-tier-buttons .NB-modal-submit-button.NB-modal-submit-green {
+    background: linear-gradient(180deg, #4e6f9f 0%, #36537f 100%);
+}
+
+.NB-premium-tier-team_enterprise .NB-premium-tier-buttons .NB-modal-submit-button.NB-modal-submit-green:hover {
+    background: linear-gradient(180deg, #36537f 0%, #243a5c 100%);
+}
+
+.NB-premium-tier-team .NB-premium-tier-buttons .NB-modal-submit-button.NB-modal-submit-grey {
+    background: #FFFFFF;
+    border: 1px solid #d1d5db;
+    color: #374151;
+}
+
+.NB-premium-tier-team.NB-premium-tier-team-current {
+    border-color: rgba(92, 137, 201, 0.55);
+}
+
+.NB-premium-tier-team .NB-premium-tier-status-active {
+    background: rgba(92, 137, 201, 0.09);
+    border: 1px solid rgba(92, 137, 201, 0.42);
+}
+
+.NB-premium-tier-team .NB-premium-tier-status-active .NB-premium-tier-status-text {
+    color: var(--nb-team-accent-text);
+}
+
+.NB-premium-tier-team .NB-premium-tier-status-active .NB-premium-tier-status-icon {
+    background: rgba(92, 137, 201, 0.14) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233F6AA6' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'%3E%3C/polyline%3E%3C/svg%3E") center / 14px no-repeat;
+}
+
+.NB-premium-tier-status-detail {
+    margin-top: 4px;
+    font-size: 12px;
+    line-height: 16px;
+    text-align: center;
+}
+
+.NB-premium-tier-team .NB-premium-tier-status .NB-modal-submit-button,
+.NB-premium-team-personal .NB-modal-submit-button {
+    width: 100%;
+    box-sizing: border-box;
+    border-radius: 8px;
+}
+
+.NB-premium-team-note {
+    margin-top: 10px;
+    font-size: 11px;
+    line-height: 15px;
+    text-align: center;
+    text-wrap: pretty;
+}
+
+.NB-premium-team-error {
+    margin-top: 10px;
+    font-size: 12px;
+    line-height: 16px;
+    color: #b3382c;
+    text-wrap: pretty;
+}
+
+/* reader.css: a switch Stripe would make at once is asked about in place, under the card it is for. */
+.NB-premium-team-confirm {
+    padding: 12px 14px;
+    border-radius: 8px;
+    background-color: rgba(224, 163, 60, 0.13);
+    box-shadow: inset 0 0 0 1px rgba(196, 136, 36, 0.32);
+    font-size: 12px;
+    line-height: 17px;
+    text-wrap: pretty;
+}
+
+.NB-premium-team-confirm-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.NB-premium-team-confirm-buttons .NB-modal-submit-button {
+    flex: 1 1 auto;
+    padding: 9px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 8px;
+    white-space: nowrap;
+}
+
+.NB-premium-teams-contact {
+    margin: 12px 2px 0;
+    font-size: 13px;
+    text-align: center;
+    color: #4b5563;
+}
+
+/* reader.css: a line of text that does something, in the team's blue. */
+.NB-premium-teams-contact button,
+.NB-premium-see-teams {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--nb-team-accent-text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 2px;
+    transition: text-decoration-color 0.15s ease;
+}
+
+.NB-premium-teams-contact button:hover,
+.NB-premium-see-teams:hover {
+    text-decoration-color: currentColor;
+}
+
+.NB-premium-teams-contact button:focus-visible,
+.NB-premium-see-teams:focus-visible {
+    outline: 2px solid rgba(92, 137, 201, 0.6);
+    outline-offset: 2px;
+    border-radius: 3px;
+}
+
+.NB-premium-teams-note {
+    max-width: 680px;
+    margin: 8px auto 0;
+    font-size: 11px;
+    line-height: 15px;
+    text-align: center;
+    text-wrap: pretty;
+}
+
+.NB-premium-tier-features li.NB-premium-tier-team-link {
+    margin-top: 8px;
+    padding: 9px 0 0;
+    border-top: 1px solid rgba(0, 0, 0, 0.06);
+    font-size: 12px;
+}
+
+/* reader.css: the row, or one card in it, lit once when something brought it into view. */
+.NB-premium-teams.NB-premium-teams-lit,
+.NB-premium-tier-team.NB-premium-teams-lit {
+    animation: NB-premium-teams-lit 2.2s ease-out;
+}
+
+@keyframes NB-premium-teams-lit {
+    from {
+        box-shadow: inset 0 0 0 1px rgba(92, 137, 201, 0.22), 0 0 0 4px rgba(92, 137, 201, 0.5);
+    }
+    to {
+        box-shadow: inset 0 0 0 1px rgba(92, 137, 201, 0.22), 0 0 0 4px rgba(92, 137, 201, 0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .NB-premium-teams.NB-premium-teams-lit,
+    .NB-premium-tier-team.NB-premium-teams-lit {
+        animation: none;
+    }
+}
+
+/* reader.css: "More than 10 teammates? Get in touch" takes the place of the plans, with a way back. */
+.NB-premium-contact {
+    display: none;
+}
+
+.NB-modal-premium-upgrade.NB-premium-contact-open .NB-premium-tiers,
+.NB-modal-premium-upgrade.NB-premium-contact-open .NB-premium-teams,
+.NB-modal-premium-upgrade.NB-premium-contact-open .NB-premium-tiers-bottom {
+    display: none;
+}
+
+/* reader.css: as tall as the shortest the dialog gets (reader_premium_upgrade.js resize_modal), so a short answer
+ * leaves no bare strip under it. */
+.NB-modal-premium-upgrade.NB-premium-contact-open {
+    box-sizing: border-box;
+    min-height: 484px;
+}
+
+.NB-modal-premium-upgrade.NB-premium-contact-open .NB-premium-contact {
+    display: block;
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 0 0 12px;
+    overflow: visible;
+}
+
+.NB-premium-contact .NB-team-crumbs.NB-premium-contact-crumbs {
+    position: static;
+    margin: 0;
+    padding: 2px 0 6px;
+    background: none;
+    box-shadow: none;
+}
+
+.NB-premium-contact-intro {
+    margin: 12px 2px 0;
+    font-size: 13px;
+    line-height: 19px;
+    text-wrap: pretty;
+}
+
+.NB-premium-contact .NB-preference-group {
+    margin-top: 14px;
+}
+
+.NB-modal-team.NB-premium-contact .NB-preference .NB-preference-options .NB-premium-contact-seats-input {
+    max-width: 140px;
+}
+
+.NB-premium-contact .NB-premium-contact-buttons {
+    margin-top: 14px;
+}
+
+.NB-premium-contact .NB-premium-contact-error {
+    margin-top: 10px;
+}
+
+.NB-premium-contact .NB-team-notice {
+    margin-top: 14px;
+}
+
+@media (max-width: 900px) {
+    .NB-premium-teams {
+        padding: 12px;
+    }
+
+    .NB-premium-teams-cards {
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .NB-premium-tier-features.NB-premium-tier-features-team {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.NB-sepia .NB-premium-teams-subtitle,
+.NB-sepia .NB-premium-teams-note,
+.NB-sepia .NB-premium-team-note,
+.NB-sepia .NB-premium-tier-status-detail,
+.NB-sepia .NB-premium-tier-features li.NB-premium-tier-team-link {
+    color: var(--nb-sepia-500);
+}
+
+.NB-sepia .NB-premium-teams-contact {
+    color: var(--nb-sepia-700);
+}
+
+.NB-sepia .NB-premium-tier-team .NB-premium-tier-buttons .NB-modal-submit-button.NB-modal-submit-grey {
+    background: var(--nb-sepia-0);
+    border-color: var(--nb-sepia-300);
+}
+
+.NB-dark .NB-premium-teams {
+    background-color: rgba(143, 189, 232, 0.05);
+    box-shadow: inset 0 0 0 1px rgba(143, 189, 232, 0.2);
+}
+
+.NB-dark .NB-premium-teams-subtitle,
+.NB-dark .NB-premium-teams-note,
+.NB-dark .NB-premium-team-note,
+.NB-dark .NB-premium-tier-status-detail,
+.NB-dark .NB-premium-tier-features li.NB-premium-tier-team-link {
+    color: var(--nb-dark-muted, #9ca3af);
+}
+
+.NB-dark .NB-premium-tier-features li.NB-premium-tier-team-link {
+    border-top-color: rgba(255, 255, 255, 0.07);
+}
+
+.NB-dark .NB-premium-teams-contact {
+    color: var(--nb-dark-text, #d1d5db);
+}
+
+.NB-dark .NB-premium-tier-team .NB-premium-tier-features li.NB-premium-tier-includes {
+    color: var(--nb-team-accent-text);
+}
+
+.NB-dark .NB-premium-tier-team .NB-premium-tier-buttons .NB-modal-submit-button.NB-modal-submit-grey {
+    background: #374151;
+    border-color: #4b5563;
+    color: #e5e7eb;
+}
+
+/* reader.css: darker headers and buttons, as darkmode.css darkens the other cards' and keeps their hue. */
+.NB-dark .NB-premium-tier-team.NB-premium-tier-team .NB-premium-tier-header {
+    background: linear-gradient(135deg, #2c4a76 0%, #3b5f98 100%);
+}
+
+.NB-dark .NB-premium-tier-team_enterprise.NB-premium-tier-team_enterprise .NB-premium-tier-header {
+    background: linear-gradient(135deg, #1c2a42 0%, #2a3f63 100%);
+}
+
+.NB-dark .NB-premium-tier-team .NB-premium-tier-buttons .NB-modal-submit-button.NB-modal-submit-green {
+    background: linear-gradient(180deg, #4a74b0 0%, #3a5f96 100%);
+}
+
+.NB-dark .NB-premium-tier-team_enterprise .NB-premium-tier-buttons .NB-modal-submit-button.NB-modal-submit-green {
+    background: linear-gradient(180deg, #3b5582 0%, #2c4266 100%);
+}
+
+.NB-dark .NB-premium-tier-team.NB-premium-tier-team-current {
+    border-color: rgba(143, 189, 232, 0.5);
+}
+
+.NB-dark .NB-premium-tier-team .NB-premium-tier-status-active.NB-premium-tier-status-active {
+    background: rgba(143, 189, 232, 0.1);
+    border-color: rgba(143, 189, 232, 0.42);
+}
+
+.NB-dark .NB-premium-tier-team .NB-premium-tier-status-active.NB-premium-tier-status-active .NB-premium-tier-status-text {
+    color: var(--nb-team-accent-text);
+}
+
+.NB-dark .NB-premium-tier-team .NB-premium-tier-status-active.NB-premium-tier-status-active .NB-premium-tier-status-icon {
+    background: rgba(143, 189, 232, 0.16) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B5D4F0' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'%3E%3C/polyline%3E%3C/svg%3E") center / 14px no-repeat;
+    filter: none;
+}
+
+.NB-dark .NB-premium-team-confirm {
+    background-color: rgba(217, 169, 78, 0.12);
+    box-shadow: inset 0 0 0 1px rgba(217, 169, 78, 0.35);
+    color: var(--nb-dark-text, #e5e7eb);
+}
+
+.NB-dark .NB-premium-team-error {
+    color: #E8A0A6;
+}
+
+/* ============================================ */
+/* = Team callouts, the join screen and after = */
+/* ============================================ */
+
+/* reader.css: the account dialog's row that leads an account on no team to the team plans
+ * (reader_account.js). */
+.NB-account-team-callout-text {
+    margin-bottom: 10px;
+    font-size: 13px;
+    line-height: 18px;
+    text-wrap: pretty;
+}
+
+.NB-modal-account .NB-account-team-plans {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.NB-modal-account .NB-account-team-plans .NB-team-icon {
+    width: 15px;
+    height: 15px;
+    color: var(--nb-team-accent);
+}
+
+/* reader.css: the line at the foot of the notifications dialog for an account on no team
+ * (reader_notifications.js make_team_callout). */
+.NB-notifications-team-callout {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    margin: 16px 12px 4px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background-color: rgba(92, 137, 201, 0.08);
+    box-shadow: inset 0 0 0 1px rgba(92, 137, 201, 0.24);
+    font-size: 13px;
+    line-height: 18px;
+}
+
+.NB-notifications-team-callout .NB-team-icon {
+    width: 16px;
+    height: 16px;
+    color: var(--nb-team-accent);
+}
+
+.NB-notifications-team-callout .NB-notifications-team-plans {
+    margin-inline-start: auto;
+    color: var(--nb-team-accent-text);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.NB-notifications-team-callout .NB-notifications-team-plans:hover {
+    text-decoration: underline;
+}
+
+.NB-dark .NB-notifications-team-callout {
+    background-color: rgba(143, 189, 232, 0.08);
+    box-shadow: inset 0 0 0 1px rgba(143, 189, 232, 0.24);
+}
+
+/* reader.css: the one line over the feed list after joining a team (reader.js show_team_joined). */
+.NB-team-joined-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 6px 8px 4px;
+    padding: 8px 8px 8px 12px;
+    border-radius: 8px;
+    background-color: var(--nb-team-tint);
+    box-shadow: inset 0 0 0 1px rgba(92, 137, 201, 0.3);
+    color: inherit;
+    font-size: 12px;
+    line-height: 17px;
+}
+
+.NB-team-joined-notice > .NB-team-icon {
+    width: 15px;
+    height: 15px;
+    margin-top: 1px;
+    color: var(--nb-team-accent);
+}
+
+.NB-team-joined-text {
+    flex: 1;
+    min-width: 0;
+    text-wrap: pretty;
+}
+
+.NB-team-joined-dismiss {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    margin: -1px 0 0;
+    padding: 0;
+    border: 0;
+    border-radius: 5px;
+    background: none;
+    color: inherit;
+    opacity: 0.55;
+    cursor: pointer;
+}
+
+.NB-team-joined-dismiss:hover {
+    opacity: 0.9;
+    background-color: rgba(0, 0, 0, 0.06);
+}
+
+.NB-team-joined-dismiss .NB-team-icon {
+    width: 11px;
+    height: 11px;
+}
+
+.NB-dark .NB-team-joined-notice {
+    box-shadow: inset 0 0 0 1px rgba(143, 189, 232, 0.3);
+}
+
+.NB-dark .NB-team-joined-dismiss:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+/* reader.css: the join screen (reader_team_join.js) is the team dialog with one page and no tabs. */
+.NB-modal.NB-modal-team-join .NB-modal-title {
+    margin-bottom: 4px;
+}
+
+.NB-modal.NB-modal-team.NB-modal-team-join.NB-team-single .NB-tab {
+    max-height: calc(100vh - 170px);
+    padding-bottom: 20px;
+    overflow-y: auto;
+}
+
+.NB-modal-team-join .NB-team-join-invitation .NB-team-notice-title {
+    font-size: 16px;
+    line-height: 22px;
+}
+
+.NB-modal-team-join .NB-team-join-buttons {
+    margin-top: 20px;
+}
+
+.NB-modal-team-join a.NB-team-join-manage {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    text-decoration: none;
+}
+
+.NB-modal-team-join .NB-team-error {
+    margin-top: 10px;
+}
+
+.NB-modal-team-join .NB-team-join-loading .NB-modal-loading,
+.NB-modal-team-join .NB-team-loading .NB-modal-loading {
+    width: 16px;
+    height: 16px;
+    margin: 80px auto;
+}
+
+/* reader.css: the welcome page names the team beside its login and signup forms while an invite waits
+ * (reader_team_join.js name_team_on_welcome_page). */
+.NB-welcome-team-invite {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 12px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    background-color: rgba(92, 137, 201, 0.12);
+    box-shadow: inset 0 0 0 1px rgba(92, 137, 201, 0.35);
+    font-size: 13px;
+    line-height: 18px;
+    text-align: start;
+}
+
+.NB-welcome-team-invite .NB-team-icon {
+    width: 16px;
+    height: 16px;
+    color: var(--nb-team-accent);
+}
+
 /* ===================== */
 /* = Newsletters Modal = */
 /* ===================== */

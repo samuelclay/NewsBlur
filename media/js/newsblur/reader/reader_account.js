@@ -233,6 +233,23 @@ _.extend(NEWSBLUR.ReaderAccount.prototype, {
                             gettext('Premium status')
                         ])
                     ]),
+                    // reader_account.js: for an account on no team, the way to the team plans
+                    // (common/team_plans.js shows_callouts).
+                    (NEWSBLUR.team_plans.shows_callouts(NEWSBLUR.team_plans.viewer(NEWSBLUR.Globals)) &&
+                        $.make('div', { className: 'NB-preference NB-preference-team-callout' }, [
+                            $.make('div', { className: 'NB-preference-options' }, [
+                                $.make('div', { className: 'NB-account-team-callout-text' },
+                                    gettext('Up to 10 NewsBlur accounts on one bill. Everyone keeps their own account, and every teammate gets Premium Pro.')),
+                                $.make('a', { href: '#', className: 'NB-modal-submit-button NB-modal-submit-grey NB-account-team-plans' }, [
+                                    $.make('span', { className: 'NB-team-icon NB-team-icon-team', 'aria-hidden': 'true' }),
+                                    gettext('See the team plans')
+                                ])
+                            ]),
+                            $.make('div', { className: 'NB-preference-label' }, [
+                                gettext('Reading with coworkers?'),
+                                $.make('div', { className: 'NB-preference-sublabel' }, gettext('Premium Team'))
+                            ])
+                        ])),
                     (NEWSBLUR.Globals.is_premium && $.make('div', { className: 'NB-preference NB-preference-premium-renew' }, [
                         $.make('div', { className: 'NB-preference-options' }, [
                             $.make('div', { className: "NB-premium-renewal-details-container" }, this.make_premium_renewal_details()),
@@ -1170,6 +1187,10 @@ _.extend(NEWSBLUR.ReaderAccount.prototype, {
             e.preventDefault();
 
             self.close_and_load_premium();
+        });
+        $.targetIs(e, { tagSelector: '.NB-account-team-plans' }, function ($t, $p) {
+            e.preventDefault();
+            self.close_and_load_premium({ plan: 'teams' });
         });
         $.targetIs(e, { tagSelector: '.NB-account-premium-renew' }, function ($t, $p) {
             e.preventDefault();
