@@ -93,6 +93,7 @@ Decided on 2026-11-26:
 - [x] Every teammate sees the coverage view in full: who is assigned to each folder, how much is unread, who last read it and when. Personal folders show assignees only. Only the owner and managers change assignments (2026-11-28)
 - [x] A teammate who already has a private folder with the team's name sees the team's folder as "<team name> (Team)". Their own folder is never renamed (2026-11-28)
 - [x] Team folders sort the way every folder does, alphabetically. There is no manual order (2026-11-28)
+- [x] A team has one setting for whether members can edit team folders, on until the owner or a manager turns it off. With it on a member does everything a manager does with folders: makes, renames, moves and deletes folders, adds, moves and removes sites, uses "Move to team", fixes a team site, chooses who gets a folder, assigns teammates in Coverage and sets a folder's read mode. A member reaches only the folders they see. Members, invites, roles, billing and transfer stay with the owner and managers (2026-11-30)
 - [x] In the feed list the team's folder is pinned above a person's own folders, and its whole tree sits on a tinted band so it cannot be mistaken for their own. A private copy of a team site carries a small team badge (2026-11-28)
 - [x] Story rows say who read a story in words: "Read by devon", or "3 of 5 read" in a read receipts folder (2026-11-28)
 - [x] The coverage view opens as a grid of teammates against folders, and can be shown as a list by folder or by person (2026-11-28)
@@ -213,7 +214,7 @@ The upgrade dialog (`media/js/newsblur/reader/reader_premium_upgrade.js`) has th
 - [ ] Share a folder with the whole team or only some teammates. The owner sees every folder
 - [ ] New teammates get the right folders the moment they join
 - [ ] Move one of your own folders or sites to the team in one step
-- [ ] Members cannot rename or delete team folders, or add and remove their sites. They see "Managed by your team"
+- [ ] Members edit team folders as managers do while the team's setting allows it. With it off they cannot rename or delete team folders, or add and remove their sites, and see "Managed by your team"
 - [ ] A site can be in a team folder and in a private folder at the same time
 - [ ] A private copy of a team site shows the team badge and says its reads are shared
 - [ ] Newsletters and briefing feeds stay personal and cannot be placed in a team folder
@@ -653,7 +654,7 @@ Things that are not team features but that the team features need.
 |---|---|
 | Owner | Everything, plus billing, single sign-on, deleting the team, transferring ownership. One per team |
 | Manager | Create and edit team folders, assign teammates, set notifications, invite and remove members |
-| Member | Read team folders, and mark read, mute, train, save and rename team sites for the team. Keep their own private feeds |
+| Member | Read team folders, and mark read, mute, train, save and rename team sites for the team. Edit team folders as a manager does unless the team's setting is turned off. Keep their own private feeds |
 
 A person joins with a NewsBlur account. If they already have one, they keep it. The team never sees their private feeds, folders, saved stories or reading.
 
@@ -662,7 +663,7 @@ A person joins with a NewsBlur account. If they already have one, they keep it. 
 - Team folders live under one top level folder named after the team. Inside it, managers build whatever tree they want.
 - A manager's changes reach every teammate's open app within seconds.
 - Each folder is shared with everyone or with a chosen set of teammates.
-- Members cannot rename, move or delete team folders, or add and remove their sites. What they do to a team site (read it, mute it, train it, save a story, rename it, change how it is shown) they do for the team.
+- Members edit the folders they see as managers do, unless the owner or a manager turns the team's setting off; then they cannot rename, move or delete team folders, or add and remove their sites. What they do to a team site (read it, mute it, train it, save a story, rename it, change how it is shown) they do for the team.
 
 ### Read status
 
