@@ -7206,6 +7206,18 @@ body {
     transition: background-color 0.36s ease-out;
 }
 
+.NB-feed-story-toggle-read {
+    display: none;
+    width: 100%;
+    border: 0;
+    padding: 0;
+    font-family: inherit;
+}
+
+.NB-pref-manual-read .NB-feed-story-toggle-read {
+    display: flex;
+}
+
 .NB-narrow-content .NB-sideoption {
     float: left;
     margin: 8px 2px 0 0;
@@ -7288,6 +7300,14 @@ body {
     display: flex;
     align-items: center;
     opacity: .25;
+}
+
+.NB-feed-story-toggle-read .NB-sideoption-icon {
+    background-image: url("/media/embed/icons/nouns/mark-read.svg");
+}
+
+.NB-feed-story-toggle-read.NB-mark-unread .NB-sideoption-icon {
+    background-image: url("/media/embed/icons/nouns/indicator-unread.svg");
 }
 
 .NB-sideoption.NB-feed-story-train .NB-sideoption-icon-train {

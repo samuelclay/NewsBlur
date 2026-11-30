@@ -44,8 +44,29 @@ import WidgetKit
     }
 }
 
+private extension UserDefaults {
+    @objc(default_mark_read_filter) dynamic var markReadPreference: String? {
+        string(forKey: "default_mark_read_filter")
+    }
+}
+
 /// Manages story pages, containing the previous, current, and next stories.
 class StoryPagesViewController: StoryPagesObjCViewController {
+    private var markReadObservation: NSKeyValueObservation?
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        markReadObservation = UserDefaults.standard.observe(\.markReadPreference, options: [.old, .new]) { [weak self] _, change in
+            guard (change.oldValue == "manually") != (change.newValue == "manually") else { return }
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                for page in [previousPage, currentPage, nextPage] {
+                    page?.refreshSideOptions()
+                }
+            }
+        }
+    }
+
     /// Convenience initializer to load a new instance of this class from the XIB.
     convenience init() {
         self.init(nibName: "StoryPagesViewController", bundle: nil)

@@ -339,6 +339,10 @@ public class FeedSet implements Serializable {
         return this.isGlobalShared;
     }
 
+    public boolean canMarkStoryRead() {
+        return !isFilterSaved() && !isAllSaved() && getSingleSavedTag() == null && !isGlobalShared();
+    }
+
     public void setFolderName(String folderName) {
         this.folderName = folderName;
     }

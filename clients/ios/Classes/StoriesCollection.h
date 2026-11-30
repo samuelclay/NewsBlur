@@ -67,6 +67,7 @@
 @property (nonatomic, readonly) BOOL isRiverOrSocial;
 @property (nonatomic, readonly) BOOL isCustomFolder;
 @property (nonatomic, readonly) BOOL isCustomFolderOrFeed;
+@property (nonatomic, readonly) BOOL canMarkStoriesRead;
 @property (nonatomic) NSString *searchQuery;
 @property (nonatomic) NSString *savedSearchQuery;
 

@@ -1,5 +1,33 @@
 {
   "topics": {
+    "13991": {
+      "title": "Android App. Marking read manually stopped working several updates ago",
+      "url": "https://forum.newsblur.com/t/android-app-marking-read-manually-stopped-working-several-updates-ago/13991",
+      "status": "pr-open",
+      "tier": 2,
+      "handled_at": "2026-11-29T22:44:53Z",
+      "last_posted_at": "2026-11-29T14:21:35.188Z",
+      "pr": "https://github.com/samuelclay/NewsBlur/pull/2245",
+      "branch": "forum-13991-manual-read",
+      "worktree": ".worktree/forum-13991-manual-read",
+      "note": "Android 15.0 removed the standalone read button. Sam requested a two-way action first in the manual article footer on Android, iOS and web, wherever the client supports changing read state. PR #2245 implements it and fixes the Android gear menu. Verified on an Android emulator, iPhone simulator and desktop/mobile web, including both web manual modes, Android rotation, iOS restoration and fast read-state changes. The Mac Catalyst build passed. Sam chose to keep the web conflict fixes with the button. The single-feed and Blurblog loaders report their actual search and date-filter rules; desktop and phone clients retain them through dashboard pagination and navigation. PR is ready with green checks and all automated review threads resolved. Needs merge, make deploy_static and native releases. The forum reply is a draft.",
+      "reply": "That button disappeared in Android 15.0. I’ve got a fix in review that puts Mark read first below the article, next to Train and Save, when marking is set to manual. Tap it and it changes to Mark unread. In 17.2, you can press and hold the story title in the list and choose Mark as read.",
+      "question": null
+    },
+    "13990": {
+      "title": "New YouTube video didn't appear in feed",
+      "url": "https://forum.newsblur.com/t/new-youtube-video-didnt-appear-in-feed/13990",
+      "status": "tier2-pending",
+      "tier": 2,
+      "handled_at": "2026-11-29T18:27:17Z",
+      "last_posted_at": "2026-11-28T13:55:12.693Z",
+      "pr": null,
+      "branch": null,
+      "worktree": null,
+      "note": "Production story 5963383:261482 for video iLsLhqUOOPw had an October 11 05:35:40 UTC story date. Its Mongo ObjectId dates its insertion to November 16 at 10:23:51 UTC. YouTube's Data API shows a scheduled start at 10:45:00, actual start and current video publishedAt at 10:45:10. The public Atom feed agrees on publication. A local replay with an upcoming and then live API response emitted the same GUID twice with different dates. Feed.add_update_stories deliberately keeps the first date to preserve unread counts. The original YouTube response and October visibility are unverified.",
+      "reply": "I found the video in our records. NewsBlur picked it up on November 16 at 10:23 UTC, about 21 minutes before the broadcast started, and saved it with an October 11 date. YouTube now lists the broadcast start as the publication time. NewsBlur keeps the first date it sees for a story, so by the time you could watch the video, it was already outside the 30 day unread window.",
+      "question": "Should upcoming YouTube broadcasts first appear on the fetch after they start, should we keep advance listings and investigate moving them to the start date while preserving read status, or should we keep the current behavior and reply?"
+    },
     "13926": {
       "title": "Traversal button not always available",
       "url": "https://forum.newsblur.com/t/traversal-button-not-always-available/13926",
@@ -515,6 +543,20 @@
       "note": "PR #2208 merged 2026-11-11 bounds replayed mark-all-read, but an emulator repro on 2026-11-12 (pre-fix build, Slashdot marked read, new story arrived) showed the new story unread, and logging showed the followup is added, replayed and cleared within 7ms in the normal flow. The merged fix is a narrow hardening and probably NOT the cause of this report. Real cause still unknown. Do not post the earlier 'Found it' reply.",
       "reply": "I haven't been able to reproduce this yet. A few things would help narrow it down: is the folder set to Unread or All stories, and newest or oldest first? Do you usually mark the folder as read when you finish, or read stories one at a time? And do you use the home screen widget, notifications, or Listen? If it happens again, the names of one or two of the stories that showed up read would let me check what the server thinks happened to them.",
       "question": "Forum #13927: merged fix is probably not the cause (could not reproduce; followup clears in 7ms). Keep digging, or post a reply asking JeremyCouch for details?"
+    },
+    "13982": {
+      "title": "Hide certain text pattern from post body",
+      "url": "https://forum.newsblur.com/t/hide-certain-text-pattern-from-post-body/13982",
+      "status": "pr-open",
+      "tier": 2,
+      "handled_at": "2026-11-29T22:45:19Z",
+      "last_posted_at": "2026-11-28T10:56:24.814Z",
+      "pr": "https://github.com/samuelclay/NewsBlur/pull/2246",
+      "branch": "forum-13982-hide-text",
+      "worktree": ".worktree/forum-13982-hide-text",
+      "note": "Sam asked for it as a Premium Archive trainer filter on web, iOS and Android. Server strips matching text from story bodies and the Text view; Show hidden text reveals it. Reply assumes deploy (make deploy_static + make celery); the app trainer sections ship with the next iOS and Android releases.",
+      "reply": "This is now built in for Premium Archive. Open the trainer on one of those stories and there's a new Hide Text section right under Story Text. Type the text you want gone and use * for the parts that change, like `The post * appeared first on *` or `A lil somethin somethin:`. It shows you what it will remove from that story before you save, and you can apply it to one site, a folder, or all your sites. The story still shows up, just without that text, and a \"Show hidden text\" link at the top of the story brings it back. Premium Pro accounts can also use regex.",
+      "question": null
     }
   }
 }
