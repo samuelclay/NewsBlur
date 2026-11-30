@@ -74,7 +74,7 @@ from apps.profile.tasks import TIER_NAMES, EmailStaffNotification
 from apps.reader.forms import LoginForm, SignupForm
 from apps.reader.models import RUserStory, UserSubscription, UserSubscriptionFolders
 from apps.relevance.signals import note_saves_and_shares
-from apps.rss_feeds.models import MStarredStory, MStarredStoryCounts
+from apps.rss_feeds.models import MStarredStoryCounts
 from apps.social.models import (
     MActivity,
     MSharedStory,
@@ -86,6 +86,7 @@ from apps.team import play_billing
 from apps.team.lifecycle import account_deletion_refusal
 from apps.team.models import Team, team_owner_id
 from apps.team.paypal_billing import refunded_sale_user, settled_by_team_sync
+from apps.team.saves import own_saves, saved_stories
 from apps.team.sites import owned_team_site
 from apps.team.stripe_billing import TEAM_PLANS, team_purchase_refusal
 from apps.team.view_settings import team_view_settings
@@ -2206,7 +2207,8 @@ def delete_starred_stories(request):
         delete_date = datetime.datetime.fromtimestamp(int(timestamp))
     else:
         delete_date = datetime.datetime.now()
-    starred_stories = MStarredStory.objects.filter(user_id=request.user.pk, starred_date__lte=delete_date)
+    # views.py: the person's own saves, never the team's that their account keeps for it (apps/team/saves.py).
+    starred_stories = own_saves(request.user, starred_date__lte=delete_date)
     stories_deleted = starred_stories.count()
     starred_stories.delete()
     if stories_deleted:
@@ -2217,6 +2219,8 @@ def delete_starred_stories(request):
 
     MStarredStoryCounts.count_for_user(request.user.pk, total_only=True)
     starred_counts, starred_count = MStarredStoryCounts.user_counts(request.user.pk, include_total=True)
+    # views.py: a teammate's hold the team's saves on the team sites they see, which stay (apps/team/saves.py).
+    starred_counts, starred_count = saved_stories(request.user).counts(starred_counts, starred_count)
 
     logging.user(
         request.user,
@@ -2237,7 +2241,8 @@ def count_starred_stories(request):
         delete_date = datetime.datetime.fromtimestamp(int(timestamp))
     else:
         delete_date = datetime.datetime.now()
-    count = MStarredStory.objects.filter(user_id=request.user.pk, starred_date__lte=delete_date).count()
+    # views.py: what delete_starred_stories would delete, the person's own saves alone.
+    count = own_saves(request.user, starred_date__lte=delete_date).count()
     return dict(code=1, count=count)
 
 
