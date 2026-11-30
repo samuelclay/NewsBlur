@@ -8,7 +8,6 @@ import json as stdlib_json
 import os
 import time
 
-from django.core.cache import cache
 from django.test import TestCase
 
 from apps.rss_feeds.models import MStarredStory, MStarredStoryCounts
@@ -110,10 +109,6 @@ class SavesBulkDeleteMixin(TeamSavesMixin):
 
     def setUp(self):
         super().setUp()
-        # apps/team/test_team_saves_bulk_delete.py: every test of this block starts its team at the same id and folders
-        # version, so the team folders one test cached in the tests' local cache (apps/team/test_folders.py
-        # LOCAL_CACHE) go with it, while that cache is still the one in use.
-        self.addCleanup(cache.clear)
         self.column = self.site("column")
         self.own_folders(self.rosa, [self.column.pk])
 

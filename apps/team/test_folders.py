@@ -3,6 +3,7 @@ render the team's folders as one more top level folder in `folders` and the flat
 `team_folders` and `team_sites` beside them."""
 
 from django.contrib.auth.models import User
+from django.core.cache import cache
 from django.db import connection
 from django.test import TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
@@ -38,6 +39,10 @@ class TeamFoldersMixin(TeamProMixin):
         local_cache = override_settings(CACHES=LOCAL_CACHE)
         local_cache.enable()
         self.addCleanup(local_cache.disable)
+        # apps/team/test_folders.py: the local cache outlives each test, and tests that start their ids again start
+        # their teams at the same id and folders version, so every test starts with it empty and never reads team
+        # folders a test before it cached.
+        cache.clear()
         super().setUp()
         self.patch(ScheduleImmediateFetches, "apply_async")
         self.patch(CleanupUser, "delay")
