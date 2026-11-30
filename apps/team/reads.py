@@ -4,14 +4,17 @@ and the undo record of a bulk read or unread of team sites.
 A team site's read state is its owner's (apps/team/accounts.py read_user_id), so whoever on the team marks one of its
 stories read or unread marks it for everyone who reads the site there. On a site whose reads the team sees, one in a
 shared or read receipts folder, each story read records who read it and when: TR:{team}:{story hash} holds
-{user id: when they first read it}, and under LATEST_READ_FIELD when anyone last read it, for RECEIPT_SECONDS, and
-TL:{team} holds {feed id: "<user id>:<when>"}, the last read of each site, for the coverage view. Both are written in
-the pipeline that writes the read state. Marking a story unread leaves its readers listed.
+{user id: when they first read it}, and under LATEST_READ_FIELD when anyone last read it, for RECEIPT_SECONDS,
+TL:{team} holds {feed id: "<user id>:<when>"}, the last read of each site, and TLR:{team} holds
+{"<user id>:<feed id>": when}, each teammate's last read of each site, both for the coverage view
+(apps/team/coverage.py). They are written in the pipeline that writes the read state. Marking a story unread leaves
+its readers listed. Everyone told of a read or an unread there also hears who made it and when (reader_message).
 
 A bulk read or unread of team sites (TeamBulkRead) changes the owner's subscriptions. A mark as read moves each
-site's read date forward only. What it changed is kept in a TeamReadUndo for TeamReadUndo.KEEP_DAYS, so the person
-who made it, the owner or a manager can put it back (undo_bulk_read), and each is a TeamActivity entry the Activity
-tab can offer Undo from. Every teammate who reads the sites is told, whether or not their app could ask first."""
+site's read date forward only, and is the last read of each site it changed, by the person who made it. What it
+changed is kept in a TeamReadUndo for TeamReadUndo.KEEP_DAYS, so the person who made it, the owner or a manager can
+put it back (undo_bulk_read), the last reads it replaced included, and each is a TeamActivity entry the Activity tab
+can offer Undo from. Every teammate who reads the sites is told, whether or not their app could ask first."""
 
 import datetime
 import time
@@ -36,6 +39,29 @@ REFRESH_LIMIT = 100
 # Each has its sentence in media/js/newsblur/reader/reader_team.js activity_message.
 UNDOABLE_ACTIONS = ("sites_marked_read", "sites_marked_unread")
 
+# reads.py: the messages that tell an open list who read, or marked unread, stories of a team site and when
+# (reader_message). They are messages of their own beside story:read and story:unread, whose shape the released apps
+# and older web tabs parse, and every one of those passes over a message it doesn't know.
+READ_MESSAGE = "team:read"
+UNREAD_MESSAGE = "team:unread"
+
+# reads.py: puts back a bulk read's last read of one site (put_back_last_read): on the team's last reads (KEYS[1])
+# and the reader's own (KEYS[2]), each only while it is still the one the bulk read wrote, so a read made since stays.
+PUT_BACK_LAST_READ = """
+local function put_back(key, field, written, previous)
+    if redis.call('HGET', key, field) == written then
+        if previous == '' then
+            redis.call('HDEL', key, field)
+        else
+            redis.call('HSET', key, field, previous)
+        end
+    end
+end
+put_back(KEYS[1], ARGV[1], ARGV[2], ARGV[3])
+put_back(KEYS[2], ARGV[4], ARGV[5], ARGV[6])
+return 1
+"""
+
 
 def receipts_key(team_id, story_hash):
     return "TR:%s:%s" % (team_id, story_hash)
@@ -45,13 +71,37 @@ def last_reads_key(team_id):
     return "TL:%s" % team_id
 
 
+def reader_reads_key(team_id):
+    return "TLR:%s" % team_id
+
+
+def reader_field(user_id, feed_id):
+    return "%s:%s" % (user_id, feed_id)
+
+
+def read_time():
+    """Now, as the team's records of reads keep it: whole seconds since the epoch."""
+    return int(time.time())
+
+
+def reader_message(user_id, when, story_hashes, unread=False):
+    """What tells an open list that user_id read these stories of one site, or marked them unread, at when:
+    "team:read:<user id>:<Unix time>:<story hash>,<story hash>", or "team:unread:..." for an unread. A story hash holds
+    a colon, so the hashes come last."""
+    return "%s:%s:%s:%s" % (UNREAD_MESSAGE if unread else READ_MESSAGE, user_id, when, ",".join(story_hashes))
+
+
 def write_team_reads(pipeline, team_id, user_id, story_hashes, last_read=True, now=None):
     """Into a pipeline: user_id read these stories now. A story keeps each teammate's first read and the latest read
-    by anyone, and unless last_read is false each site's last read becomes this one."""
-    now = int(now if now is not None else time.time())
+    by anyone, and unless last_read is false each site's last read, the team's and user_id's own, becomes this one.
+    (now, [(story hash, the index in the pipeline of the command that answers whether this is user_id's first read of
+    it)])."""
+    now = int(now if now is not None else read_time())
     feed_ids = []
+    first_reads = []
     for story_hash in story_hashes:
         key = receipts_key(team_id, story_hash)
+        first_reads.append((story_hash, len(pipeline)))
         pipeline.hsetnx(key, user_id, now)
         # reads.py: every read moves the latest one, a story already read too. An app that sends its read stories
         # again on each sync (apps/reader/views.py mark_story_hashes_as_read) reads them again here, which errs toward
@@ -64,6 +114,8 @@ def write_team_reads(pipeline, team_id, user_id, story_hashes, last_read=True, n
     if last_read:
         for feed_id in feed_ids:
             pipeline.hset(last_reads_key(team_id), feed_id, "%s:%s" % (user_id, now))
+            pipeline.hset(reader_reads_key(team_id), reader_field(user_id, feed_id), now)
+    return now, first_reads
 
 
 def team_reads(team_id, story_hashes):
@@ -84,10 +136,66 @@ def team_reads(team_id, story_hashes):
 def last_reads(team_id):
     """{feed id: (user id, Unix time)}: who last read each team site and when."""
     r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
-    return {
-        int(feed_id): tuple(int(part) for part in value.split(":"))
-        for feed_id, value in r.hgetall(last_reads_key(team_id)).items()
+    return _parsed_last_reads(r.hgetall(last_reads_key(team_id)))
+
+
+def coverage_reads(team_id):
+    """(last_reads, {(user id, feed id): Unix time}): who last read each team site and when, and when each teammate,
+    those who have left included, last read each site. One Redis round trip."""
+    pipeline = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL).pipeline()
+    pipeline.hgetall(last_reads_key(team_id))
+    pipeline.hgetall(reader_reads_key(team_id))
+    sites, readers = pipeline.execute()
+    return _parsed_last_reads(sites), {
+        tuple(int(part) for part in field.split(":")): int(when) for field, when in readers.items()
     }
+
+
+def _parsed_last_reads(values):
+    return {int(feed_id): tuple(int(part) for part in value.split(":")) for feed_id, value in values.items()}
+
+
+def replace_last_reads(team_id, user_id, feed_ids, now):
+    """user_id's read now becomes the last read of each of these sites, the team's and their own, as a bulk read of
+    them is. {feed id: {"by": user_id, "at": now, "site": the team's last read it replaced, "reader": user_id's own}},
+    each replaced value as the hashes held it or None, for an undo to put back (put_back_last_read)."""
+    feed_ids = [str(feed_id) for feed_id in feed_ids]
+    r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+    pipeline = r.pipeline()
+    pipeline.hmget(last_reads_key(team_id), feed_ids)
+    pipeline.hmget(reader_reads_key(team_id), [reader_field(user_id, feed_id) for feed_id in feed_ids])
+    sites, readers = pipeline.execute()
+    pipeline = r.pipeline()
+    pipeline.hset(
+        last_reads_key(team_id), mapping={feed_id: "%s:%s" % (user_id, now) for feed_id in feed_ids}
+    )
+    pipeline.hset(
+        reader_reads_key(team_id), mapping={reader_field(user_id, feed_id): now for feed_id in feed_ids}
+    )
+    pipeline.execute()
+    return {
+        feed_id: {"by": user_id, "at": now, "site": site, "reader": reader}
+        for feed_id, site, reader in zip(feed_ids, sites, readers)
+    }
+
+
+def put_back_last_read(pipeline, team_id, feed_id, last_read):
+    """Into a pipeline: the last reads of one site that a bulk read replaced (replace_last_reads) come back, each while
+    nobody has read the site since."""
+    by, at = last_read["by"], last_read["at"]
+    script = pipeline.register_script(PUT_BACK_LAST_READ)
+    script(
+        keys=[last_reads_key(team_id), reader_reads_key(team_id)],
+        args=[
+            feed_id,
+            "%s:%s" % (by, at),
+            last_read["site"] or "",
+            reader_field(by, feed_id),
+            at,
+            last_read["reader"] or "",
+        ],
+        client=pipeline,
+    )
 
 
 def _date(value):
@@ -225,12 +333,19 @@ class TeamBulkRead:
 
     def finish(self):
         """Write the undo record and the activity entry, and tell every teammate who reads the sites that changed.
-        {"team_undo_id", "teammates": how many were told} for the response, or {} when no site changed."""
+        A mark as read is the last read of each site it changed whose reads the team sees, by the person who made it,
+        as Coverage shows it, and the undo record keeps the last reads it replaced. {"team_undo_id", "teammates": how
+        many were told} for the response, or {} when no site changed."""
         if not self.changes:
             return {}
         accounts = self.accounts
         now = datetime.datetime.now()
         feed_ids = [int(feed_id) for feed_id in self.changes]
+        read_feed_ids = [feed_id for feed_id in feed_ids if accounts.records_reads(feed_id)]
+        if self.kind != TeamReadUndo.KIND_UNREAD_DAYS and read_feed_ids:
+            replaced = replace_last_reads(accounts.team_id, accounts.user_id, read_feed_ids, read_time())
+            for feed_id, last_read in replaced.items():
+                self.changes[feed_id]["last_read"] = last_read
         undo = TeamReadUndo.objects.create(
             team_id=accounts.team_id,
             actor_id=accounts.user_id,
@@ -359,7 +474,8 @@ def _put_back(undo, owner_id, feed_id, change, now):
     stories the change marked read unread again and those it marked unread read again, and its manual unreads as they
     were, but for stories read since: one in the read state now that a manual unread named, or one the change marked
     read whose latest read by anyone on the team (LATEST_READ_FIELD) is at or after the change was made, which a
-    read of a story already read moves too."""
+    read of a story already read moves too. The last reads a mark as read replaced come back unless someone has read
+    the site since (put_back_last_read)."""
     mark_read_date, oldest_unread_story_date, _ = map(_date, change["from"])
     if not UserSubscription.objects.filter(
         user_id=owner_id, feed_id=feed_id, mark_read_date=_date(change["to"])
@@ -407,5 +523,7 @@ def _put_back(undo, owner_id, feed_id, change, now):
     for story_hash in change.get("added_unreads", []):
         pipeline.zrem("uU:%s:%s" % (owner_id, feed_id), story_hash)
         pipeline.zrem("uU:%s" % owner_id, story_hash)
+    if change.get("last_read"):
+        put_back_last_read(pipeline, undo.team_id, feed_id, change["last_read"])
     pipeline.execute()
     return True

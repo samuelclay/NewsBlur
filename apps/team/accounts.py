@@ -26,6 +26,7 @@ from collections import namedtuple
 
 import redis
 from django.conf import settings
+from django.contrib.auth.models import User
 from django.db.models import Subquery
 
 from apps.reader.folders import retitled_path, tree_feed_ids
@@ -33,7 +34,7 @@ from apps.reader.models import MCustomFeedIcon, MFolderAutoMarkRead, UserSubscri
 from apps.rss_feeds.models import MStory
 from apps.team.folders import forget_seat, seat_and_overlay_data, team_site_map
 from apps.team.models import TeamFeed, TeamFolder, TeamMember, TeamSiteMute
-from apps.team.reads import team_reads, write_team_reads
+from apps.team.reads import read_time, reader_message, team_reads, write_team_reads
 
 # accounts.py: a team folder a request names (TeamAccounts.team_folder): reader, its flat path in the person's feed
 # list, and owner, the flat path the team keeps its training and settings under on the owner's account.
@@ -208,20 +209,31 @@ class SiteAccounts:
 
     def write_reads(self, pipeline, story_hashes, last_read=True):
         """Into a pipeline that writes the read state: that the person read these stories now, for the ones whose
-        site's reads the team sees (apps/team/reads.py write_team_reads). Whether it wrote anything."""
+        site's reads the team sees (apps/team/reads.py write_team_reads), and everyone told of the read hears that
+        the person read them (announce_readers). Whether it wrote anything."""
         return False
 
     def record_reads(self, story_hashes, last_read=True):
-        """write_reads in a pipeline of its own, sent only when it has something to write."""
+        """write_reads in a pipeline of its own, sent only when it has something to write. Only the stories the
+        person reads for the first time are announced, since an app may send every story it has read on each sync.
+        """
 
     def announce_reads(self, story_hashes, unread=False):
         """Tell everyone else who reads the team's read state of these stories' sites that they are now read, or
         unread, as the person's own clients are told: story:read or story:unread for each, then feed: for each site.
         Nothing for a site whose read state isn't the team's."""
 
+    def announce_readers(self, story_hashes, now=None, unread=False):
+        """Tell everyone told of a read or an unread of these stories (read_channels) that the person read them, or
+        marked them unread, at now: one message for each site whose reads the team sees (apps/team/reads.py
+        reader_message), beside the story:read or story:unread they hear. Nothing for any other site."""
+
     def attach_team_reads(self, stories):
         """Give each story payload of a site whose reads the team sees team_reads, who on the team read it and when
-        ([[user id, Unix time], ...], first reader first), in one Redis round trip for them all."""
+        ([[user id, Unix time], ...], first reader first), in one Redis round trip for them all. {user id: username}
+        of the readers on the page who are no longer on the team, for the story list to name them, in one query and
+        only when there are any: an account since deleted has no name and is left out."""
+        return {}
 
     def announce_state(self, feed_ids, message):
         """Tell the open clients of everyone who sees these sites (state_channels) that their mute, title, icon,
@@ -299,6 +311,8 @@ class TeamAccounts(SiteAccounts):
         )
         # accounts.py: site_modes holds the sites the person sees in shared and read receipts folders.
         self.recorded_feed_ids = frozenset(data["site_modes"])
+        # accounts.py: everyone on the team now, whom the feed list names (apps/team/folders.py overlay_data).
+        self.member_ids = frozenset(member["user_id"] for member in data["members"])
         self.through_owner = not self.is_owner and bool(self.team_feed_ids)
         self._site_map = None
         # accounts.py: the team folders the person sees, each by its titles below the team's top level folder,
@@ -468,13 +482,34 @@ class TeamAccounts(SiteAccounts):
     def write_reads(self, pipeline, story_hashes, last_read=True):
         recorded = [story_hash for story_hash in story_hashes if self.records_reads(story_hash)]
         if recorded:
-            write_team_reads(pipeline, self.team_id, self.user_id, recorded, last_read=last_read)
+            now, _ = write_team_reads(pipeline, self.team_id, self.user_id, recorded, last_read=last_read)
+            self.announce_readers(recorded, now)
         return bool(recorded)
 
     def record_reads(self, story_hashes, last_read=True):
+        recorded = [story_hash for story_hash in story_hashes if self.records_reads(story_hash)]
+        if not recorded:
+            return
         pipeline = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL).pipeline()
-        if self.write_reads(pipeline, story_hashes, last_read=last_read):
-            pipeline.execute()
+        now, first_reads = write_team_reads(
+            pipeline, self.team_id, self.user_id, recorded, last_read=last_read
+        )
+        results = pipeline.execute()
+        self.announce_readers([story_hash for story_hash, index in first_reads if results[index]], now)
+
+    def announce_readers(self, story_hashes, now=None, unread=False):
+        by_site = {}
+        for story_hash in story_hashes:
+            if self.records_reads(story_hash):
+                by_site.setdefault(feed_id_of(story_hash), []).append(story_hash)
+        if not by_site:
+            return
+        now = read_time() if now is None else now
+        ps = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
+        for feed_id, site_hashes in by_site.items():
+            message = reader_message(self.user_id, now, site_hashes, unread=unread)
+            for channel in self.read_channels([feed_id]):
+                ps.publish(channel, message)
 
     def site_story_ids(self, feed_id, story_ids):
         if not self.reads_through_owner(feed_id):
@@ -504,10 +539,15 @@ class TeamAccounts(SiteAccounts):
     def attach_team_reads(self, stories):
         recorded = [story for story in stories if self.records_reads(story["story_feed_id"])]
         if not recorded:
-            return
+            return {}
         reads = team_reads(self.team_id, [story["story_hash"] for story in recorded])
+        former_ids = set()
         for story in recorded:
             story["team_reads"] = reads[story["story_hash"]]
+            former_ids.update(user_id for user_id, _ in story["team_reads"] if user_id not in self.member_ids)
+        if not former_ids:
+            return {}
+        return dict(User.objects.filter(pk__in=sorted(former_ids)).values_list("pk", "username"))
 
     def root_title(self, resolved_folders=None):
         """The title of the team's top level folder in the person's feed list: as their folders, when the request

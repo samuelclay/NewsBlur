@@ -2955,7 +2955,8 @@ class RUserStory:
     @classmethod
     def mark_story_hash_unread(cls, user, story_hash, r=None, s=None, ps=None, accounts=None):
         """Mark a story unread for user, as mark_story_hashes_read marks one read: with accounts, user's SiteAccounts,
-        on the account whose read state of its site they read, telling everyone who reads it."""
+        on the account whose read state of its site they read, telling everyone who reads it, and on a site whose
+        reads the team sees, that user marked it unread (apps/team/accounts.py announce_readers)."""
         if not r:
             r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
         if not s:
@@ -2981,6 +2982,9 @@ class RUserStory:
             ps=ps,
             read_user_id=accounts.read_user_id(feed_id) if accounts else None,
         )
+        unread_hash = MStory.ensure_story_hash(story_hash, story_feed_id=feed_id)
+        if accounts and unread_hash:
+            accounts.announce_readers([unread_hash], unread=True)
 
         return feed_id, list(friend_ids)
 

@@ -1546,8 +1546,9 @@ def load_single_feed(request, feed_id):
         else:
             story["read_status"] = 1
 
-    # views.py: who on the team read each story of a team site and when (apps/team/reads.py), for a teammate.
-    accounts.attach_team_reads(stories)
+    # views.py: who on the team read each story of a team site and when (apps/team/reads.py), for a teammate, and
+    # the names of those readers who have left the team, whom the feed list no longer names.
+    former_readers = accounts.attach_team_reads(stories)
     # views.py: the More like this or Less like this on each story, under the taste that ranks its site
     # (apps/relevance/feedback.py), for an account with relevance.
     attach_relevance_votes(user, stories)
@@ -1696,6 +1697,8 @@ def load_single_feed(request, feed_id):
         data["feeds"] = feeds
     if not include_hidden:
         data["hidden_stories_removed"] = hidden_stories_removed
+    if former_readers:
+        data["team_former_readers"] = former_readers
     if dupe_feed_id:
         data["dupe_feed_id"] = dupe_feed_id
     if not usersub:
@@ -2996,8 +2999,9 @@ def load_river_stories__redis(request):
                 hidden_stories_removed += 1
         stories = new_stories
 
-    # views.py: who on the team read each story of a team site and when (apps/team/reads.py), for a teammate.
-    accounts.attach_team_reads(stories)
+    # views.py: who on the team read each story of a team site and when (apps/team/reads.py), for a teammate, and
+    # the names of those readers who have left the team, whom the feed list no longer names.
+    former_readers = accounts.attach_team_reads(stories)
     # views.py: the More like this or Less like this on each story, under the taste that ranks its site
     # (apps/relevance/feedback.py), for an account with relevance.
     attach_relevance_votes(user, stories)
@@ -3132,6 +3136,8 @@ def load_river_stories__redis(request):
         data["feeds"] = feeds
     if not include_hidden:
         data["hidden_stories_removed"] = hidden_stories_removed
+    if former_readers:
+        data["team_former_readers"] = former_readers
 
     # Cache result briefly for any waiting duplicate Android requests
     if deduper:

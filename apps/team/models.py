@@ -103,6 +103,9 @@ class Team(models.Model):
     folders_version = models.PositiveIntegerField(null=True, blank=True, default=0)
     created_date = models.DateTimeField(default=datetime.datetime.now)
     updated_date = models.DateTimeField(auto_now=True)
+    # models.py: how many days without a read Coverage waits before it calls out a team folder with stories still to
+    # read (apps/team/coverage.py), set by the owner or a manager. Empty means STALE_DAYS_DEFAULT.
+    coverage_stale_days = models.PositiveSmallIntegerField(null=True, blank=True)
 
     def __str__(self):
         return "%s (%s)" % (self.name, self.slug)
@@ -1159,7 +1162,9 @@ class TeamReadUndo(models.Model):
     # "unreads": [[story_hash, score], ...], "read": [story_hash, ...], "unread": [story_hash, ...],
     # "added_unreads": [story_hash, ...]}}, dates in ISO format. "unreads" are the manual unreads of a Premium Archive
     # owner the change cleared, "read" and "unread" the story hashes it marked read or unread one by one, and
-    # "added_unreads" the manual unreads it added.
+    # "added_unreads" the manual unreads it added. A mark as read also keeps "last_read": {"by": user id, "at": Unix
+    # time, "site": the team's last read of the site it replaced, "reader": the person's own}, the replaced values as
+    # apps/team/reads.py replace_last_reads read them, or None.
     changes = models.JSONField(default=dict, blank=True)
     created_date = models.DateTimeField(default=datetime.datetime.now)
     expire_date = models.DateTimeField(db_index=True)

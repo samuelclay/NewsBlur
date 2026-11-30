@@ -86,6 +86,11 @@ class TeamFolderCallersMixin(TeamFoldersMixin):
         test_sites = [feed_id for feed_id in last_reads.hkeys(last_reads_key) if feed_id in ids]
         if test_sites:
             last_reads.hdel(last_reads_key, *test_sites)
+        # apps/team/test_folder_callers.py: and each teammate's last read of each site, "<user id>:<feed id>".
+        reader_reads_key = "TLR:%s" % self.team.pk
+        test_fields = [field for field in last_reads.hkeys(reader_reads_key) if ids & set(field.split(":"))]
+        if test_fields:
+            last_reads.hdel(reader_reads_key, *test_fields)
         for document in (
             MClassifierTitle,
             MClassifierPrompt,

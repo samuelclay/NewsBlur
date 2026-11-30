@@ -26,6 +26,7 @@ from apps.team.billing import (
     end_comp,
     start_comp_team,
 )
+from apps.team.coverage import set_stale_days, team_coverage
 from apps.team.folder_edits import (
     create_team_folder,
     delete_team_folder,
@@ -116,6 +117,8 @@ FAILURE_MESSAGES = {
     "undo_not_found": gettext_lazy("That change wasn't found."),
     "already_undone": gettext_lazy("That change was already undone."),
     "undo_expired": gettext_lazy("That change is more than 7 days old, so it can't be undone."),
+    # views.py: what the owner or a manager setting when Coverage calls out a folder is told (coverage_stale_days).
+    "invalid_stale_days": gettext_lazy("Choose a number of days from 1 to 90."),
 }
 # views.py: someone asking for more seats is told this however many times they send it (contact).
 MORE_SEATS_SENT = gettext_lazy("Thanks, your request was sent. You'll get a reply by email.")
@@ -567,6 +570,49 @@ def undo_mark_read(request):
     if refusal:
         return _failure(refusal)
     return {"code": 1, "restored_feed_ids": restored, "unchanged_feed_ids": left}
+
+
+# ============
+# = Coverage =
+# ============
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def coverage(request):
+    """views.py: the team's Coverage tab (apps/team/coverage.py team_coverage), for anyone holding a seat, for the
+    folders they see. An account on no team is answered after its seat lookup alone."""
+    membership = _membership(get_user(request), request.GET["team_id"])
+    if not membership:
+        return _failure("not_found")
+    response = {"code": 1}
+    response.update(team_coverage(membership.team, membership))
+    return response
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def coverage_stale_days(request):
+    """views.py: the owner or a manager sets how many days Coverage waits before calling out a folder nobody has read
+    (apps/team/coverage.py set_stale_days), answered with Coverage as it is after. A member is refused before what
+    they sent is read."""
+    membership = _membership(get_user(request), request.POST["team_id"])
+    if not membership:
+        return _failure("not_found")
+    if not membership.is_manager:
+        return _failure("not_allowed")
+    try:
+        days = int(request.POST.get("days", ""))
+    except ValueError:
+        return _failure("invalid_stale_days")
+    reason = set_stale_days(membership, days)
+    if reason:
+        return _failure(reason)
+    response = {"code": 1}
+    response.update(team_coverage(Team.objects.get(pk=membership.team_id), membership))
+    return response
 
 
 # ================

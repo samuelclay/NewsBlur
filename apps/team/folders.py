@@ -335,7 +335,7 @@ class TeamFolderTree:
         self.folders = {
             folder["id"]: folder
             for folder in TeamFolder.objects.filter(team_id=team.pk).values(
-                "id", "parent_id", "title", "read_mode", "audience", *TeamFolder.ICON_FIELDS
+                "id", "parent_id", "title", "read_mode", "audience", "created_date", *TeamFolder.ICON_FIELDS
             )
         }
         self.people = {
