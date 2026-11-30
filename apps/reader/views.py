@@ -3030,7 +3030,7 @@ def load_river_stories__redis(request):
         classifier_texts=classifier_texts,
         classifier_urls=classifier_urls,
         folder_feed_ids=folder_feed_ids,
-        classifier_hidden_texts=hidden_text_filters.classifiers,
+        hidden_text_filters=hidden_text_filters,
     )
     checkpoint3 = time.time()
 
@@ -4942,6 +4942,8 @@ def feeds_trainer(request):
             folder_feed_ids = {name: set(fids) for name, fids in flat_folders.items()}
         except UserSubscriptionFolders.DoesNotExist:
             folder_feed_ids = {}
+    # Hide Text patterns load once, not once per site (apps/analyzer/hidden_text.py).
+    hidden_text_filters = HiddenTextFilters.for_user(user)
 
     for us in usersubs:
         if (not us.is_trained and us.feed.stories_last_month > 0) or feed_id:
@@ -4966,9 +4968,14 @@ def feeds_trainer(request):
                     classifier_texts=classifier_texts,
                     classifier_urls=classifier_urls,
                     folder_feed_ids=folder_feed_ids,
+                    classifier_hidden_texts=hidden_text_filters.classifiers_for_feed(us.feed.pk),
                 )
             else:
-                classifier["classifiers"] = get_classifiers_for_user(user, feed_id=us.feed.pk)
+                classifier["classifiers"] = get_classifiers_for_user(
+                    user,
+                    feed_id=us.feed.pk,
+                    classifier_hidden_texts=hidden_text_filters.classifiers_for_feed(us.feed.pk),
+                )
             classifier["feed_id"] = us.feed_id
             classifier["stories_last_month"] = us.feed.stories_last_month
             classifier["num_subscribers"] = us.feed.num_subscribers
@@ -6149,7 +6156,7 @@ def load_trending_stories(request):
         classifier_texts=classifier_texts,
         classifier_urls=classifier_urls,
         folder_feed_ids=folder_feed_ids,
-        classifier_hidden_texts=hidden_text_filters.classifiers,
+        hidden_text_filters=hidden_text_filters,
     )
 
     user_is_pro = user.profile.is_pro

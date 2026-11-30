@@ -94,10 +94,15 @@ def save_classifier(request):
     if scope != "feed" and not request.user.profile.is_archive:
         return dict(code=-1, message=gettext("Premium Archive required for folder and global classifiers"))
 
+    # Hide Text patterns can quote a private feed's text, so the log counts them instead.
+    logged_post = {
+        key: ("[%s hidden text]" % len(post.getlist(key)) if key in HIDDEN_TEXT_KEYS else post.getlist(key))
+        for key in post.keys()
+    }
     logging.user(
         request,
         "~FGSaving classifier: ~SB%s~SN (scope=%s%s) ~FW%s"
-        % (feed, scope, " folder=%s" % scope_folder_name if scope == "folder" else "", post),
+        % (feed, scope, " folder=%s" % scope_folder_name if scope == "folder" else "", logged_post),
     )
 
     # Hide Text patterns change what a story shows, not its score, so a save of only those
@@ -297,7 +302,10 @@ def save_classifier(request):
     r.publish(request.user.username, "feed:%s" % feed_id)
 
     story_id = post.get("story_id")
-    has_positive_classifier = any(key.startswith("like_") and post.getlist(key) for key in post.keys())
+    # Hiding a story's boilerplate isn't praise for the story, so Hide Text keys don't count.
+    has_positive_classifier = any(
+        key.startswith("like_") and key not in HIDDEN_TEXT_KEYS and post.getlist(key) for key in post.keys()
+    )
     if story_id and feed_id and has_positive_classifier:
         story, _ = MStory.find_story(story_feed_id=feed_id, story_id=story_id)
         if story:

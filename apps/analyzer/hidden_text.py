@@ -14,6 +14,8 @@ any run of text in that line; regex patterns are Premium Pro only.
 """
 
 import html as html_lib
+import time
+from collections import namedtuple
 
 import regex
 from bs4 import BeautifulSoup, NavigableString, Tag
@@ -21,9 +23,9 @@ from bs4 import BeautifulSoup, NavigableString, Tag
 from apps.analyzer.models import MClassifierHiddenText, ScopedClassifiers, load_folder_feed_ids
 from utils import log as logging
 
-# Per pattern, per story. Wildcard patterns finish in microseconds; this only stops
-# a runaway Pro regex from holding a story request.
-PATTERN_TIMEOUT_SECONDS = 0.05
+# All of a story's patterns share this much matching time. Wildcard patterns finish in
+# microseconds; the budget stops a runaway regex, or a long story, from holding a request.
+STORY_TIME_BUDGET_SECONDS = 0.1
 
 PATTERN_FLAGS = regex.IGNORECASE | regex.DOTALL
 
@@ -70,6 +72,9 @@ KEPT_WHEN_EMPTY_TAGS = {"table", "tbody", "td", "tfoot", "th", "thead", "tr"}
 
 TAG_PATTERN = regex.compile(r"<[^>]*>")
 
+# A compiled pattern and whether the reader wrote it as a regex (see remove_hidden_text).
+HiddenTextPattern = namedtuple("HiddenTextPattern", ["regex", "is_regex"])
+
 
 def compile_hidden_text_pattern(pattern, is_regex):
     """Compile a trained pattern, or return None when it can't be used.
@@ -81,7 +86,7 @@ def compile_hidden_text_pattern(pattern, is_regex):
         return None
     if is_regex:
         try:
-            return regex.compile(pattern, PATTERN_FLAGS)
+            return HiddenTextPattern(regex.compile(pattern, PATTERN_FLAGS), True)
         except regex.error:
             return None
 
@@ -98,7 +103,7 @@ def compile_hidden_text_pattern(pattern, is_regex):
             # the least text that lets the rest of the pattern match.
             is_edge = index == 0 and not words or index == len(parts) - 2 and not parts[-1].split()
             pieces.append(r"\s*.*\s*" if is_edge else r"\s*.*?\s*")
-    return regex.compile("".join(pieces), PATTERN_FLAGS)
+    return HiddenTextPattern(regex.compile("".join(pieces), PATTERN_FLAGS), False)
 
 
 def remove_hidden_text(html, patterns, show_hidden_text=False):
@@ -110,26 +115,28 @@ def remove_hidden_text(html, patterns, show_hidden_text=False):
     patterns = [p for p in patterns if p is not None]
     if not html or not patterns:
         return html, False
+    deadline = time.monotonic() + STORY_TIME_BUDGET_SECONDS
 
     # Cheap check before parsing: a line's text is a contiguous run of the tag-stripped
-    # story, so a pattern that misses the whole story misses every line. Anchored
-    # regexes can match a line but not the whole story, so they skip this check.
+    # story, and a plain pattern has no anchors, word boundaries or lookarounds, so one that
+    # misses the whole story misses every line. A regex can match a line but not the glued
+    # text ("\bFooter" in "BodyFooter"), so regexes skip this check.
     plain_text = html_lib.unescape(TAG_PATTERN.sub("", html))
     candidates = []
     for pattern in patterns:
-        if "^" in pattern.pattern or "$" in pattern.pattern:
+        if pattern.is_regex:
             candidates.append(pattern)
             continue
         try:
-            if pattern.search(plain_text, timeout=PATTERN_TIMEOUT_SECONDS):
+            if pattern.regex.search(plain_text, timeout=_time_left(deadline)):
                 candidates.append(pattern)
         except TimeoutError:
-            logging.info(" ---> Hide Text pattern timed out: %s" % pattern.pattern[:80])
+            _log_timeout()
     if not candidates:
         return html, False
 
     soup = BeautifulSoup(html, "html.parser")
-    removals = _find_removals(soup, candidates)
+    removals = _find_removals(soup, candidates, deadline)
     if not removals:
         return html, False
 
@@ -173,38 +180,59 @@ def _text_lines(soup):
     return lines
 
 
-def _find_removals(soup, patterns):
+def _time_left(deadline):
+    """Seconds left in the story's budget. At zero, regex raises TimeoutError at once."""
+    return max(0.0, deadline - time.monotonic())
+
+
+def _log_timeout():
+    # The pattern stays out of the log: it can quote a private feed's text.
+    logging.info(" ---> Hide Text pattern ran out of time, skipped for this story")
+
+
+def _find_removals(soup, patterns, deadline):
     """List (text node, ranges) pairs: the (start, end) ranges of each node's text that match.
 
     A list, not a dict: text nodes hash and compare by their text, so two identical
-    paragraphs would collapse into one key.
+    paragraphs would collapse into one key. A pattern that runs out of the story's time is
+    dropped for the rest of the story; what the others matched still counts.
     """
+    active = list(patterns)
     removals = []
     for nodes in _text_lines(soup):
+        if not active:
+            break
         line_text = "".join(str(node) for node in nodes)
         if not line_text.strip():
             continue
         spans = []
-        for pattern in patterns:
+        for pattern in list(active):
             try:
-                for match in pattern.finditer(line_text, timeout=PATTERN_TIMEOUT_SECONDS):
+                for match in pattern.regex.finditer(line_text, timeout=_time_left(deadline)):
                     if match.end() > match.start():
                         spans.append((match.start(), match.end()))
             except TimeoutError:
-                logging.info(" ---> Hide Text pattern timed out: %s" % pattern.pattern[:80])
-                return []
+                _log_timeout()
+                active.remove(pattern)
         if not spans:
             continue
 
+        # Spans and text nodes both run left to right, so each node starts from the first
+        # span that hasn't ended before it.
+        merged = _merge_spans(spans)
+        first = 0
         offset = 0
         for node in nodes:
             node_start, node_end = offset, offset + len(node)
             offset = node_end
-            ranges = [
-                (max(start, node_start) - node_start, min(end, node_end) - node_start)
-                for start, end in _merge_spans(spans)
-                if start < node_end and end > node_start
-            ]
+            while first < len(merged) and merged[first][1] <= node_start:
+                first += 1
+            ranges = []
+            index = first
+            while index < len(merged) and merged[index][0] < node_end:
+                start, end = merged[index]
+                ranges.append((max(start, node_start) - node_start, min(end, node_end) - node_start))
+                index += 1
             if ranges:
                 removals.append((node, ranges))
     return removals

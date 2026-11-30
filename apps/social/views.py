@@ -333,7 +333,7 @@ def load_social_stories(request, user_id, username=None):
         classifier_tags=classifier_tags,
         classifier_texts=classifier_texts,
         classifier_urls=classifier_urls,
-        classifier_hidden_texts=hidden_text_filters.classifiers,
+        hidden_text_filters=hidden_text_filters,
     )
     if socialsub:
         socialsub.feed_opens += 1
@@ -622,7 +622,7 @@ def load_river_blurblog(request):
         classifier_tags=classifier_tags,
         classifier_texts=classifier_texts,
         classifier_urls=classifier_urls,
-        classifier_hidden_texts=hidden_text_filters.classifiers,
+        hidden_text_filters=hidden_text_filters,
     )
 
     diff = time.time() - start

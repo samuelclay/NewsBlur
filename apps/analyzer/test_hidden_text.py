@@ -6,6 +6,7 @@ story endpoints that apply them for Premium Archive users.
 
 import time
 import zlib
+from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.test import SimpleTestCase, TransactionTestCase
@@ -17,6 +18,7 @@ from apps.analyzer.hidden_text import compile_hidden_text_pattern, remove_hidden
 from apps.analyzer.models import MClassifierHiddenText, MClassifierText
 from apps.reader.models import UserSubscription, UserSubscriptionFolders
 from apps.rss_feeds.models import Feed, MStory
+from apps.statistics.rtrending import RTrendingStory
 from utils import json_functions as json
 
 WORDPRESS_FOOTER = (
@@ -98,6 +100,26 @@ class Test_HiddenTextRemoval(SimpleTestCase):
         self.assertLess(time.time() - started, 2)
         self.assertFalse(removed)
         self.assertEqual(html, original)
+
+    def test_regex_with_a_word_boundary_matches_a_later_paragraph(self):
+        pattern = compile_hidden_text_pattern(r"\bFooter.*", is_regex=True)
+
+        html, removed = remove_hidden_text("<p>Body</p><p>Footer text</p>", [pattern])
+
+        self.assertTrue(removed)
+        self.assertEqual(html, "<p>Body</p>")
+
+    def test_a_runaway_regex_leaves_other_patterns_removals_in_place(self):
+        patterns = [
+            compile_hidden_text_pattern("Sponsored by *", is_regex=False),
+            compile_hidden_text_pattern("(x+x+)+y", is_regex=True),
+        ]
+
+        html, removed = remove_hidden_text("<p>Sponsored by Acme.</p><p>" + "x" * 5000 + "</p>", patterns)
+
+        self.assertTrue(removed)
+        self.assertNotIn("Sponsored", html)
+        self.assertIn("x" * 5000, html)
 
 
 class Test_HiddenTextStories(TransactionTestCase):
@@ -224,6 +246,20 @@ class Test_HiddenTextStories(TransactionTestCase):
         self.set_plan(archive=True, pro=True)
 
         self.assertNotIn("appeared first on", self.river_contents()[1]["story_content"])
+
+    def test_hiding_a_storys_boilerplate_is_not_a_trending_vote(self):
+        story = MStory.objects.get(story_hash=self.story_hashes[1])
+        save = {"feed_id": 1, "story_id": story.story_guid}
+
+        with patch.object(RTrendingStory, "record_quality_action") as record:
+            self.client.post(
+                "/classifier/save", dict(save, like_hidden_text="The post * appeared first on *")
+            )
+            hidden_text_votes = record.call_count
+            self.client.post("/classifier/save", dict(save, like_title="Hidden text story"))
+
+        self.assertEqual(hidden_text_votes, 0)
+        self.assertEqual(record.call_count, 1)
 
     def test_wildcard_only_pattern_is_refused(self):
         result = self.train("*")

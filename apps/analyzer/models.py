@@ -1495,7 +1495,12 @@ def get_classifiers_for_user(
             params["social_user_id"] = 0
         classifier_feeds = list(MClassifierFeed.objects(**params))
     if classifier_hidden_texts is None:
-        classifier_hidden_texts = hidden_text_classifiers_for_feed(user.pk, feed_id, folder_feed_ids)
+        # Like the story views (HiddenTextFilters.for_user), only Premium Archive gets them.
+        classifier_hidden_texts = (
+            hidden_text_classifiers_for_feed(user.pk, feed_id, folder_feed_ids)
+            if user.profile.is_archive
+            else []
+        )
 
     # Filter scoped classifiers to only those applicable to the current feed.
     # Without this, folder-scoped classifiers bleed into other folders for
@@ -1692,7 +1697,7 @@ def sort_classifiers_by_feed(
     classifier_texts=None,
     classifier_urls=None,
     folder_feed_ids=None,
-    classifier_hidden_texts=None,
+    hidden_text_filters=None,
 ):
     def sort_by_feed(classifiers):
         """Sort classifiers by feed_id, distributing global/folder classifiers to all relevant feeds."""
@@ -1723,9 +1728,6 @@ def sort_classifiers_by_feed(
         classifier_tags = sort_by_feed(classifier_tags)
         classifier_texts = sort_by_feed(classifier_texts)
         classifier_urls = sort_by_feed(classifier_urls)
-        if classifier_hidden_texts is None:
-            classifier_hidden_texts = list(MClassifierHiddenText.objects(user_id=user.pk))
-        classifier_hidden_texts = sort_by_feed(classifier_hidden_texts)
 
         for feed_id in feed_ids:
             classifiers[feed_id] = get_classifiers_for_user(
@@ -1737,7 +1739,11 @@ def sort_classifiers_by_feed(
                 classifier_tags=classifier_tags[feed_id],
                 classifier_texts=classifier_texts[feed_id],
                 classifier_urls=classifier_urls[feed_id],
-                classifier_hidden_texts=classifier_hidden_texts[feed_id],
+                # HiddenTextFilters (apps/analyzer/hidden_text.py) already placed folder and global
+                # patterns on each feed, which sort_by_feed can't without the folder map.
+                classifier_hidden_texts=(
+                    hidden_text_filters.classifiers_for_feed(feed_id) if hidden_text_filters else []
+                ),
             )
 
     return classifiers
