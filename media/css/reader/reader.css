@@ -33814,6 +33814,45 @@ body.NB-mobile .NB-relevance-menu-key {
     }
 }
 
+/* reader.css: rows a press moved (views/story_titles_view.js light_relevance_rows), or brought in by hash at their new
+ * place, light once with the accent's tint and an edge on their reading side, as the prototype's rows do. The light is
+ * an inset shadow over the row's own background, so a row sliding over others never shows them through it. */
+.NB-story-title.NB-relevance-moved {
+    animation: NB-relevance-moved-light 2200ms ease-out;
+}
+
+.NB-story-title.NB-relevance-moved::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 3px;
+    background-color: var(--nb-relevance-accent);
+    animation: NB-relevance-moved-edge 2600ms ease-out forwards;
+    pointer-events: none;
+}
+
+@keyframes NB-relevance-moved-light {
+    0%, 30% { box-shadow: inset 0 0 0 999px var(--nb-relevance-tint-strong); }
+    100% { box-shadow: inset 0 0 0 999px transparent; }
+}
+
+@keyframes NB-relevance-moved-edge {
+    0%, 60% { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .NB-story-title.NB-relevance-moved {
+        animation: none;
+    }
+
+    .NB-story-title.NB-relevance-moved::after {
+        display: none;
+    }
+}
+
 .NB-relevance-toast-icon {
     color: var(--nb-relevance-toast-action);
 }

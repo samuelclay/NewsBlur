@@ -796,6 +796,32 @@ NEWSBLUR.Collections.Stories = Backbone.Collection.extend({
         return inserted;
     },
 
+    // stories.js: stories of a list in relevance order that a press moved take their new group and place, and go to
+    // that place among the stories loaded (reader.js place_relevance_moves). places are each {story_hash, tier, rank}.
+    // Returns the stories moved, in the list's order.
+    move_by_rank: function (places) {
+        var moved = _.compact(_.map(places, function (place) {
+            var story = this.get_by_story_hash(place.story_hash);
+            if (!story) return null;
+            story.set({ relevance_tier: place.tier, relevance_rank: place.rank });
+            this.models.splice(this.models.indexOf(story), 1);
+            this.models.splice(NEWSBLUR.relevance_order.rank_index(this.models, place.rank), 0, story);
+            return story;
+        }, this));
+        return _.sortBy(moved, function (story) { return this.indexOf(story); }, this);
+    },
+
+    // stories.js: stories of a list in relevance order that a press moved below where the list's paging has got to
+    // leave it, for the page that reaches their new place to bring them (reader.js place_relevance_moves). Returns
+    // the stories that left.
+    remove_moved: function (story_hashes) {
+        var left = _.compact(_.map(story_hashes, function (story_hash) {
+            return this.get_by_story_hash(story_hash);
+        }, this));
+        if (left.length) this.remove(left, { silent: true });
+        return left;
+    },
+
     limit: function (count) {
         this.models = this.models.slice(0, count);
     },

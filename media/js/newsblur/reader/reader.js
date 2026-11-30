@@ -4374,15 +4374,36 @@
         // (views/story_title_view.js), the open story's More and Less (views/story_detail_view.js), the row menu or the
         // ] and [ keys (common/relevance_press.js). Pressing the other choice switches in one request, and pressing the
         // current one clears it. Returns whether a press was made: an account without the plan, a list that doesn't
-        // get the arrows, or a story the open list doesn't hold makes none, and sends nothing.
+        // get the arrows, or a story the open list doesn't hold makes none, and sends nothing. On a list open in
+        // relevance order the press names the list's snapshot and the story the reader is on (relevance_reader_place),
+        // and the server moves similar stories below it (place_relevance_moves).
         press_relevance: function (story_hash, pressed) {
             var rules = NEWSBLUR.relevance_press;
             if (!rules || !rules.list_gets_arrows(NEWSBLUR.Globals, this)) return false;
             var story = NEWSBLUR.assets.stories.get_by_story_hash(story_hash);
             if (!story) return false;
             var before = story.get('relevance_vote') || 0;
-            this.send_relevance_press({ story_hash: story_hash, before: before, after: rules.next_value(before, pressed) });
+            var press = { story_hash: story_hash, before: before, after: rules.next_value(before, pressed) };
+            var state = this.relevance_state();
+            if (state && state.snapshot) {
+                press.snapshot = state.snapshot;
+                press.after_story_hash = this.relevance_reader_place(story_hash);
+                press.list_state = state;
+            }
+            this.send_relevance_press(press);
             return true;
+        },
+
+        // reader.js: the story the reader is on, for a press made in a list in relevance order: the open story or the
+        // pressed one, whichever comes later in the list. The server moves stories only below it, so neither the
+        // pressed row under the pointer nor the open story moves, and no moved story lands where the reader has
+        // already been, for mark read on scroll to mark unseen (apps/relevance/moves.py).
+        relevance_reader_place: function (story_hash) {
+            var stories = NEWSBLUR.assets.stories;
+            var pressed = stories.get_by_story_hash(story_hash);
+            var open = this.active_story && stories.get_by_story_hash(this.active_story.get('story_hash'));
+            if (!open || stories.indexOf(open) < stories.indexOf(pressed)) return story_hash;
+            return open.get('story_hash');
         },
 
         // reader.js: the open list and each dashboard river hold their own copy of a story, and every copy shows a
@@ -4433,16 +4454,13 @@
                 var latest = store.saved(entry, press, rules.held_after_saved(entry.confirmed, press, answer, viewer, new Date()));
                 this.relevance_press_drawn(entry);
                 if (!latest) return;
-                var applied = null;
-                if (press.undo) {
-                    rules.restore_moved(press.moved_back);
-                } else {
-                    applied = rules.apply_moved(this.relevance_story_lists(), answer, press.story_hash);
-                }
+                // reader.js: a press made in a list in relevance order moved similar stories in that list, and its
+                // Undo moved them back; an Undo the server could no longer honour (undone false) moved nothing.
+                if (press.list_state) this.place_relevance_moves(press.list_state, answer, press.story_hash);
                 var story = NEWSBLUR.assets.stories.get_by_story_hash(press.story_hash);
                 var hidden_by_training = !!story && story.score() < 0;
                 this.show_relevance_toast(rules.saved_toast(press, answer, hidden_by_training), {
-                    press: press, answer: answer, applied: applied
+                    press: press, answer: answer
                 });
             }, this), _.bind(function (response) {
                 var value = store.failed(entry, press);
@@ -4461,13 +4479,62 @@
         },
 
         // reader.js: Undo, from the toast after a press, sends the value the story had before it, and the stories it
-        // moved go back to where they were once the server has it.
+        // moved go back to where the Undo's answer places them (place_relevance_moves).
         undo_relevance_press: function () {
             var shown = this.relevance_toast;
             if (!shown || !shown.press || shown.toast.action != 'undo') return;
-            var undo = NEWSBLUR.relevance_press.undo_press(shown.press, shown.answer);
-            undo.moved_back = shown.applied;
-            this.send_relevance_press(undo);
+            this.send_relevance_press(NEWSBLUR.relevance_press.undo_press(shown.press, shown.answer));
+        },
+
+        // reader.js: the stories a press made on the open list in relevance order moved, or its Undo moved back
+        // (apps/relevance/moves.py), placed against where the list's paging has got to (common/relevance_order.js
+        // move_places). A loaded row above it goes to its new place, sliding there with a short light; one below it
+        // leaves, for the page that reaches its new place to bring it; a story paging has passed is asked for by hash
+        // and put in its place; and one moved into a collapsed group changes only the counts. The counts are the
+        // answer's (take_moves). The pressed story stays where it is, and nothing moves at or above the story the
+        // reader is on. A list opened again since takes nothing.
+        place_relevance_moves: function (state, answer, story_hash) {
+            var stories = NEWSBLUR.assets.stories;
+            if (stories.relevance !== state || !answer) return;
+            var order = NEWSBLUR.relevance_order;
+            var places = order.move_places(state, NEWSBLUR.relevance_press.moved_entries(answer, story_hash), function (hash) {
+                return !!stories.get_by_story_hash(hash);
+            });
+            order.take_moves(state, answer, places);
+            var placed = _.filter(places, function (place) { return place.place == 'move' || place.place == 'collapsed'; });
+            var lit = _.pluck(_.where(places, { place: 'move' }), 'story_hash');
+            var titles = NEWSBLUR.app.story_titles;
+            // reader.js: the rows' places before the move, for their slide (views/story_titles_view.js).
+            var before = titles && titles.relevance_row_places ? titles.relevance_row_places(placed) : null;
+            var moved = stories.move_by_rank(placed);
+            var left = stories.remove_moved(_.pluck(_.where(places, { place: 'leave' }), 'story_hash'));
+            if (titles && titles.move_relevance_rows) {
+                titles.move_relevance_rows(moved, left, before, lit);
+            } else if (titles) {
+                titles.draw_relevance();
+            }
+            var fetching = _.pluck(_.where(places, { place: 'fetch' }), 'story_hash');
+            if (fetching.length) this.fetch_relevance_moves(state, fetching);
+        },
+
+        // reader.js: stories a press moved to a place in the open list that paging has passed, asked for by hash with
+        // the list's snapshot, which answers the place the press gave them (common/relevance_order.js arrival_params),
+        // and put there, with the same short light. Paging never brings them again.
+        fetch_relevance_moves: function (state, story_hashes) {
+            var params = _.extend({ h: story_hashes, include_hidden: true }, NEWSBLUR.relevance_order.arrival_params(state));
+            this.model.make_request('/reader/river_stories', params, _.bind(function (data) {
+                var stories = this.model.stories;
+                if (stories.relevance !== state) return;
+                NEWSBLUR.relevance_order.take_arrivals(state, data);
+                if (data && data.user_profiles) this.model.add_user_profiles(data.user_profiles);
+                var placed = _.filter((data && data.stories) || [], function (attributes) {
+                    return _.contains(story_hashes, attributes.story_hash) && typeof attributes.relevance_rank == 'number';
+                });
+                var added = stories.insert_by_rank(this.model.note_relevance_stories(state, placed, stories));
+                var titles = NEWSBLUR.app.story_titles;
+                if (titles && titles.light_relevance_rows) titles.light_relevance_rows(added);
+                if (titles) titles.draw_relevance();
+            }, this), function () {}, { 'ajax_group': 'rapid', 'request_type': 'GET' });
         },
 
         // reader.js: Retry, from the toast after a press that failed, sends that press again from where the story is
