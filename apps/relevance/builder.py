@@ -25,7 +25,10 @@ refresh_profile(key) rebuilds one profile, under a lease of its own, always from
 
 Whose reading, saves and training teach a profile: a person's own profile, theirs on their own sites; a team's, the
 team's on its sites, from each teammate who holds a seat now, with the team's training kept on its owner's account
-and none of the owner's global training. Presses stay with the profile whoever made them.
+and none of the owner's global training. A team's profile learns from reading only in shared and read receipts
+folders: a site its people get only in personal folders has no reading measured (team_readers), and a site whose
+folder stopped being personal is measured only on its stories published since (_recent_reading). Presses stay with
+the profile whoever made them.
 
 The rebuild writes only when what it learned differs from what the profile holds (its fingerprint), and then raises
 the revision by one, in one update that also checks the revision it started from, so two rebuilds of the same inputs
@@ -151,9 +154,15 @@ STOPPED = "stopped"
 
 Example = namedtuple("Example", ["story_hash", "sign", "weight", "kind", "date"])
 # builder.py: the sites a profile ranks and what teaches it about them. readers is {feed id: [the accounts whose read
-# state of the site is the profile's reading]}, people the user ids whose signals count, and context the training
-# that scores the sites' stories (apps/analyzer/models.py ClassifierContext), or None without sites.
-ProfileSites = namedtuple("ProfileSites", ["account", "feed_ids", "trained", "context", "readers", "people"])
+# state of the site is the profile's reading]}, people the user ids whose signals count, context the training that
+# scores the sites' stories (apps/analyzer/models.py ClassifierContext), or None without sites, and taught_since
+# {feed id: the Unix time its reading began to teach the profile}, for a team site whose folder was personal before
+# (apps/team/folders.py TeamFolderTree.taught_since), or None when no site has one.
+ProfileSites = namedtuple(
+    "ProfileSites",
+    ["account", "feed_ids", "trained", "context", "readers", "people", "taught_since"],
+    defaults=(None,),
+)
 Learned = namedtuple(
     "Learned",
     [
@@ -367,25 +376,35 @@ def profile_sites(key):
     feed_ids = sorted(feed_id for feed_id, _ in rows)
     trained = sorted(feed_id for feed_id, is_trained in rows if is_trained)
     site_map = team_site_map(accounts.team)
-    readers = {}
-    for feed_id in feed_ids:
-        # builder.py: a site some teammates read in a shared folder is read on the owner's account for them, and
-        # anyone who sees it only in a folder of another mode reads it on their own.
-        sharing = set(site_map["readers"].get(feed_id, ()))
-        own = set(site_map["viewers"].get(feed_id, ())) - sharing
-        readers[feed_id] = sorted(({account.pk} if sharing else set()) | own)
     return ProfileSites(
         account=account,
         feed_ids=feed_ids,
         trained=trained,
         context=accounts.classifier_contexts(trained, feed_ids).team if feed_ids else None,
-        readers=readers,
+        readers=team_readers(site_map, account.pk, feed_ids),
         people=set(
             TeamMember.objects.filter(team_id=team_id, status=TeamMember.STATUS_ACTIVE).values_list(
                 "user_id", flat=True
             )
         ),
+        taught_since=site_map["taught_since"],
     )
+
+
+def team_readers(site_map, holder_id, feed_ids):
+    """{feed id: [the accounts whose read state is a team's profile's reading of it]}, from the team's site map
+    (apps/team/folders.py team_site_map) and the account holding the team's sites: that account's, the team's own read
+    state, for a site some teammates read in a shared folder, and the own read state of each teammate who reads it in
+    a read receipts folder and in no shared one, the holding account's own reading in such a folder among them.
+    Nobody's for a site held only in personal folders: reading there teaches the team nothing
+    (apps/relevance/access.py reading_teaches), so such a site has no readers and its reading is not measured.
+    """
+    readers = {}
+    for feed_id in feed_ids:
+        sharing = set(site_map["readers"].get(feed_id, ()))
+        own = set(site_map["receivers"].get(feed_id, ())) - sharing
+        readers[feed_id] = sorted(({holder_id} if sharing else set()) | own)
+    return readers
 
 
 def measured_since(now, days, reset_date=None):
@@ -417,7 +436,7 @@ def learn(key, sites, now=None, reset_date=None, until=None):
         passive,
         _trained_stories(sites, now - datetime.timedelta(days=EXAMPLE_DAYS), until),
     )
-    recent, read = _recent_reading(sites, habit_window, until)
+    recent, habits_read = _recent_reading(sites, habit_window, until)
     sample = _calibration_sample(sites, recent, examples) if examples else []
 
     asked = [example.story_hash for example in examples] + sample
@@ -450,12 +469,11 @@ def learn(key, sites, now=None, reset_date=None, until=None):
     calibration = _calibrate(
         positive, negative, [found[story_hash] for story_hash in sample if story_hash in found]
     )
-    habits_recent, habits_read = recent, read
     if habit_since > habit_window:
         # builder.py: a profile someone reset learns its sites' habits only from the stories published since, while
         # its calibration still takes the sites' recent stories.
-        habits_recent, habits_read = _recent_reading(sites, habit_since, until)
-    affinity = _affinity(sites, habits_recent, habits_read, engaged)
+        _, habits_read = _recent_reading(sites, habit_since, until)
+    affinity = _affinity(sites, habits_read, engaged)
     return Learned(
         examples=stored,
         positive=positive,
@@ -614,9 +632,10 @@ def _trained_stories(sites, since, until=None):
     return trained
 
 
-def _newest_story_hashes(feed_ids, since, per_site, until=None):
+def _newest_story_hashes(feed_ids, since, per_site, until=None, dated=False):
     """{feed id: the story hashes of up to per_site of its newest stories since since, and before until when it is
-    given}, from each site's story index, REDIS_BATCH sites a round trip."""
+    given}, newest first, each as (story hash, its score in the index) when dated, from each site's story index,
+    REDIS_BATCH sites a round trip."""
     r = relevance_redis()
     newest = {}
     # builder.py: a site's story index is scored by each story's date as apps/rss_feeds/models.py MStory writes it.
@@ -625,7 +644,9 @@ def _newest_story_hashes(feed_ids, since, per_site, until=None):
     for batch in chunks(list(feed_ids), REDIS_BATCH):
         pipeline = r.pipeline(transaction=False)
         for feed_id in batch:
-            pipeline.zrevrangebyscore("zF:%s" % feed_id, highest, lowest, start=0, num=per_site)
+            pipeline.zrevrangebyscore(
+                "zF:%s" % feed_id, highest, lowest, start=0, num=per_site, withscores=dated
+            )
         for feed_id, story_hashes in zip(batch, pipeline.execute()):
             if story_hashes:
                 newest[feed_id] = story_hashes
@@ -634,21 +655,39 @@ def _newest_story_hashes(feed_ids, since, per_site, until=None):
 
 def _recent_reading(sites, habit_since, until=None):
     """({feed id: its newest HABIT_STORIES_PER_SITE story hashes since habit_since, and before until when it is
-    given}, {feed id: how many of them its readers read}). A story counts as read when any account whose read state is
-    the profile's reading of the site holds it, a story opened or scrolled past alike."""
-    recent = _newest_story_hashes(sites.feed_ids, habit_since, HABIT_STORIES_PER_SITE, until)
-    asked = [(feed_id, user_id) for feed_id in sorted(recent) for user_id in sites.readers.get(feed_id, ())]
+    given}, {feed id: (how many of them its reading is measured on, how many of those its readers read)}). A story
+    counts as read when any account whose read state is the profile's reading of the site holds it, a story opened or
+    scrolled past alike. Reading is measured only where it teaches the profile: not at all on a site without readers,
+    one a team's people get only in personal folders, and on a site in sites.taught_since only on those of its newest
+    stories published since then, which nobody can have read while it was personal."""
+    dated = _newest_story_hashes(sites.feed_ids, habit_since, HABIT_STORIES_PER_SITE, until, dated=True)
+    recent = {feed_id: [story_hash for story_hash, _ in stories] for feed_id, stories in dated.items()}
+    taught_since = sites.taught_since or {}
+    measured = {}
+    for feed_id, stories in dated.items():
+        if not sites.readers.get(feed_id):
+            continue
+        since = taught_since.get(feed_id)
+        measured[feed_id] = [story_hash for story_hash, score in stories if since is None or score >= since]
+    asked = [
+        (feed_id, user_id)
+        for feed_id in sorted(measured)
+        if measured[feed_id]
+        for user_id in sites.readers[feed_id]
+    ]
     read_by_any = defaultdict(set)
     r = relevance_redis()
     for batch in chunks(asked, REDIS_BATCH):
         pipeline = r.pipeline(transaction=False)
         for feed_id, user_id in batch:
-            pipeline.smismember("RS:%s:%s" % (user_id, feed_id), recent[feed_id])
+            pipeline.smismember("RS:%s:%s" % (user_id, feed_id), measured[feed_id])
         for (feed_id, _), flags in zip(batch, pipeline.execute()):
             read_by_any[feed_id].update(
-                story_hash for story_hash, is_read in zip(recent[feed_id], flags) if is_read
+                story_hash for story_hash, is_read in zip(measured[feed_id], flags) if is_read
             )
-    return recent, {feed_id: len(read_by_any[feed_id]) for feed_id in recent}
+    return recent, {
+        feed_id: (len(story_hashes), len(read_by_any[feed_id])) for feed_id, story_hashes in measured.items()
+    }
 
 
 def _calibration_sample(sites, recent, examples):
@@ -743,20 +782,22 @@ def _calibrate(positive, negative, sample_vectors):
     }
 
 
-def _affinity(sites, recent, read, engaged):
+def _affinity(sites, read, engaged):
     """{feed id as a string: affinity} for the profile's sites, without those at 0, at most AFFINITY_SITES, the
-    strongest. A site's affinity is AFFINITY_CAP times, held between -1 and 1:
+    strongest. read is how much of each site's recent stories its readers read (_recent_reading). A site's affinity
+    is AFFINITY_CAP times, held between -1 and 1:
     - READ_SHARE_WEIGHT times twice how much more of its recent stories are read than of all the profile's sites
-      together, between -1 and 1, for a site with READ_SHARE_MIN_STORIES recent stories or more;
+      together, between -1 and 1, for a site whose reading is measured on READ_SHARE_MIN_STORIES recent stories or
+      more;
     - ENGAGED_WEIGHT times how close its stories read long, saved or shared come to many (ENGAGED_SCALE);
     - SITE_TRAINING_NUDGE for a site trained as liked, less it for one trained as disliked."""
     measured = {
-        feed_id: len(story_hashes)
-        for feed_id, story_hashes in recent.items()
-        if len(story_hashes) >= READ_SHARE_MIN_STORIES
+        feed_id: (stories, read_count)
+        for feed_id, (stories, read_count) in read.items()
+        if stories >= READ_SHARE_MIN_STORIES
     }
-    published = sum(measured.values())
-    baseline = sum(read[feed_id] for feed_id in measured) / published if published else 0
+    published = sum(stories for stories, _ in measured.values())
+    baseline = sum(read_count for _, read_count in measured.values()) / published if published else 0
     site_training = {}
     if sites.context:
         site_training = {
@@ -769,7 +810,8 @@ def _affinity(sites, recent, read, engaged):
     for feed_id in sites.feed_ids:
         read_part = 0.0
         if feed_id in measured:
-            read_part = max(-1.0, min(1.0, 2 * (read[feed_id] / measured[feed_id] - baseline)))
+            stories, read_count = measured[feed_id]
+            read_part = max(-1.0, min(1.0, 2 * (read_count / stories - baseline)))
         engaged_part = 1 - math.exp(-len(engaged.get(feed_id, ())) / ENGAGED_SCALE)
         training = site_training.get(feed_id, 0)
         nudge = SITE_TRAINING_NUDGE if training > 0 else -SITE_TRAINING_NUDGE if training < 0 else 0.0

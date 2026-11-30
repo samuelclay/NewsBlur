@@ -5,9 +5,11 @@ A site's affinity is what the profile's last rebuild learned (apps/relevance/bui
 0.5, which lifts or lowers every story of the site. The facts beside it are read now, the way the builder reads them,
 from the last HABIT_DAYS days, or from the profile's reset when that is later, the moment the builder measured from
 (apps/relevance/builder.py measured_since), so they are always the reading the affinity was learned from (site_facts):
-- stories: how many of the site's newest stories of those days were looked at, at most the builder's
+- stories: how many of the site's newest stories of those days its reading was measured on, at most the builder's
   HABIT_STORIES_PER_SITE, and read: how many of those the profile's reading holds, opened or scrolled past alike.
-  measured says whether there were enough of them (READ_SHARE_MIN_STORIES) for how much is read to count;
+  measured says whether there were enough of them (READ_SHARE_MIN_STORIES) for how much is read to count. On a
+  team's profile a site its people get only in personal folders has none, and a site whose folder stopped being
+  personal counts only its stories published since (apps/relevance/builder.py _recent_reading);
 - long_reads, saves and shares: how many of its stories the profile's people read for 30 seconds or more, saved and
   shared, each story once a kind, leaving out what they removed from what relevance learns;
 - trained: the site's own training, 1 liked, -1 disliked, 0 none.
@@ -34,6 +36,7 @@ from apps.relevance.builder import (
     ProfileSites,
     _recent_reading,
     measured_since,
+    team_readers,
 )
 from apps.relevance.learned import learned_profile
 from apps.relevance.models import (
@@ -76,10 +79,16 @@ def site_facts(key, accounts, feed_ids, reset_date=None, now=None):
     if not feed_ids:
         return {}
     habit_since = measured_since(now or datetime.datetime.utcnow(), HABIT_DAYS, reset_date)
-    readers, people = _readers_and_people(key, accounts, feed_ids)
-    recent, read = _recent_reading(
+    readers, people, taught_since = _readers_and_people(key, accounts, feed_ids)
+    _, read = _recent_reading(
         ProfileSites(
-            account=None, feed_ids=feed_ids, trained=[], context=None, readers=readers, people=people
+            account=None,
+            feed_ids=feed_ids,
+            trained=[],
+            context=None,
+            readers=readers,
+            people=people,
+            taught_since=taught_since,
         ),
         habit_since,
     )
@@ -102,11 +111,11 @@ def site_facts(key, accounts, feed_ids, reset_date=None, now=None):
     }
     facts = {}
     for feed_id in feed_ids:
-        stories = len(recent.get(feed_id, ()))
+        stories, read_count = read.get(feed_id, (0, 0))
         kinds = engaged.get(feed_id, {})
         facts[feed_id] = SiteFacts(
             stories=stories,
-            read=read.get(feed_id, 0),
+            read=read_count,
             measured=stories >= READ_SHARE_MIN_STORIES,
             long_reads=len(kinds.get(SIGNAL_READ, ())),
             saves=len(kinds.get(SIGNAL_SAVE, ())),
@@ -118,18 +127,17 @@ def site_facts(key, accounts, feed_ids, reset_date=None, now=None):
 
 def _readers_and_people(key, accounts, feed_ids):
     """({feed id: the accounts whose read state is the profile's reading of it}, the user ids whose long reads, saves
-    and shares count), as the builder takes them (apps/relevance/builder.py profile_sites): for a person's own
-    profile, their own; for a team's, the team owner's for a site some teammates read in a shared folder and each
-    viewer's own who sees it only in a folder of another mode, and everyone holding a seat."""
+    and shares count, {feed id: when its reading began to teach the profile} or None), as the builder takes them
+    (apps/relevance/builder.py profile_sites): for a person's own profile, their own; for a team's, those of
+    team_readers, everyone holding a seat, and the team site map's taught_since."""
     if not is_team_scope(key.scope):
-        return {feed_id: [key.account_id] for feed_id in feed_ids}, {key.account_id}
+        return {feed_id: [key.account_id] for feed_id in feed_ids}, {key.account_id}, None
     site_map = team_site_map(accounts.team)
-    readers = {}
-    for feed_id in feed_ids:
-        sharing = set(site_map["readers"].get(feed_id, ()))
-        own = set(site_map["viewers"].get(feed_id, ())) - sharing
-        readers[feed_id] = sorted(({key.account_id} if sharing else set()) | own)
-    return readers, set(accounts.member_ids)
+    return (
+        team_readers(site_map, key.account_id, feed_ids),
+        set(accounts.member_ids),
+        site_map["taught_since"],
+    )
 
 
 def facts_json(feed_id, affinity, facts):

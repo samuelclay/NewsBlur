@@ -1092,7 +1092,8 @@ class TeamFolder(models.Model):
     title = models.CharField(max_length=TITLE_MAX_LENGTH, blank=True)
     # models.py: a team folder acts as one account unless a manager picks another mode.
     read_mode = models.CharField(max_length=16, choices=MODE_CHOICES, default=MODE_SHARED)
-    # models.py: when the folder last became a read receipts or shared folder.
+    # models.py: when the folder last stopped being a personal folder, from which its reading teaches the team's
+    # relevance (apps/team/folders.py TeamFolderTree.taught_since). None for a folder that was never personal.
     read_mode_since = models.DateTimeField(null=True, blank=True)
     # models.py: who sees the folder. A chosen audience is its TeamFolderMember rows, and a folder is seen only by
     # people who see its parent, so a child can narrow its parent's audience but never widen it. The team's top

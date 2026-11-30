@@ -6,7 +6,11 @@ Reading arrives with the reading times clients send to mark_story_hashes_as_read
 notes each read of MIN_READ_TIME_SECONDS or more for the profile that ranks its site, when that profile's account uses
 relevance, in a Redis list per profile (RLVe), written in one pipeline for the whole request, with the profile added
 to the set of profiles with reads waiting (RLVw). The request asks no database anything for it: whether the person
-reads each site is asked when the list is drained.
+reads each site is asked when the list is drained. A team's profile learns from reading only in shared and read
+receipts folders, where the team records who read what: a read of a site the person gets only in personal folders is
+noted for nobody, so it never becomes a signal, now or once the folder stops being personal. Reads noted while a site
+taught the team stay the team's when its folder turns personal later, since the drain asks only whether the person
+still sees the site.
 
 collect_signals turns a profile's waiting reads into signals and mirrors its people's saves and shares, under a lease
 so only one collection of a profile runs at a time. A story opened for MIN_READ_TIME_SECONDS or more is an open and
@@ -51,6 +55,7 @@ from apps.relevance import metrics
 from apps.relevance.access import (
     RelevanceProfileKey,
     has_relevance,
+    reading_teaches,
     relevance_profile_for,
 )
 from apps.relevance.models import (
@@ -103,7 +108,9 @@ def reading_kind(seconds):
 
 def note_reads(user, read_times):
     """Note the reads among read_times, {story hash: seconds} as the clients send them, of MIN_READ_TIME_SECONDS or
-    more, each for the profile that ranks its site for this person, when that profile's account uses relevance. An
+    more, each for the profile that ranks its site for this person, when that profile's account uses relevance and
+    the read teaches it: a read of a team site the person reads only in personal folders teaches the team's profile
+    nothing (apps/relevance/access.py reading_teaches), and is only counted, out of the person's own lists. An
     account without relevance is asked nothing; an account with it pays one Redis command, whether those profiles'
     accounts use relevance, and only when one does, one pipeline that writes every note, and never a query. Whether
     the person reads each site is asked when the notes are drained (_sites_read). Returns whether anything was
@@ -128,17 +135,22 @@ def note_reads(user, read_times):
     profiles = {story_hash: key for story_hash, key in profiles.items() if key.account_id in using}
     if not profiles:
         return False
+    # signals.py: a read of a site the person reads only in personal folders is noted for no profile
+    # (reading_teaches), and still counted below, out of the person's own lists, as every read is.
+    teaching = {
+        story_hash: key for story_hash, key in profiles.items() if reading_teaches(user, key, story_hash)
+    }
 
     now = int(time.time())
     pipeline = relevance_redis().pipeline()
-    for key in sorted(set(profiles.values())):
+    for key in sorted(set(teaching.values())):
         waiting = waiting_reads_key(*key)
         pipeline.lpush(
             waiting,
             *[
                 "%s|%s|%s|%s" % (story_hash, seconds_read[story_hash], user.pk, now)
-                for story_hash in sorted(profiles)
-                if profiles[story_hash] == key
+                for story_hash in sorted(teaching)
+                if teaching[story_hash] == key
             ],
         )
         pipeline.ltrim(waiting, 0, WAITING_READS_CAP - 1)
@@ -153,7 +165,7 @@ def note_reads(user, read_times):
         RTrendingStory.GOOD_READ_TIME_SECONDS,
     )
     metrics.count_opened(pipeline.execute()[opened])
-    return True
+    return bool(teaching)
 
 
 def note_saves_and_shares(user, story_hashes=None):

@@ -410,7 +410,9 @@ def set_folder_read_mode(member, folder_id, read_mode):
         old_read_mode = folder.read_mode
         folder.read_mode = read_mode
         update_fields = ["read_mode", "updated_date"]
-        if read_mode in (TeamFolder.MODE_RECEIPTS, TeamFolder.MODE_SHARED):
+        if old_read_mode == TeamFolder.MODE_PERSONAL:
+            # folder_edits.py: reading in it teaches the team's relevance from now on, and nothing read while it was
+            # personal ever does (apps/team/folders.py TeamFolderTree.taught_since).
             folder.read_mode_since = datetime.datetime.now()
             update_fields.append("read_mode_since")
         folder.save(update_fields=update_fields)

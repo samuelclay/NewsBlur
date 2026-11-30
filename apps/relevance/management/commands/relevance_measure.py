@@ -67,7 +67,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.http import QueryDict
 
 from apps.reader.folders import resolve_folders
-from apps.reader.models import UnreadWindow, UserSubscription
+from apps.reader.models import UnreadWindow, UserSubscription, team_window_user
 from apps.relevance import evaluation, fetched, order
 from apps.relevance.access import (
     RelevanceProfileKey,
@@ -166,21 +166,24 @@ def embedded_story_hashes(story_hashes):
 
 def unread_story_hashes(accounts, subscriptions):
     """{feed id: [story hashes]}: each site's stories since its read date, in its account's unread window, that the
-    read set the person reads it with doesn't hold. Read only: the feed's story index and the read set."""
+    read set the person reads it with doesn't hold: the subscription's own, the team's read through its holder or the
+    person's own read state of a team site, read in the team's unread window as the reader reads it
+    (apps/reader/models.py team_window_user). Read only: the feed's story index and the read set."""
     r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
     pipeline = r.pipeline()
     for subscription in subscriptions:
-        window_user = accounts.user if subscription.user_id == accounts.user_id else subscription.user
+        window_user = team_window_user(subscription, accounts.user_id) or accounts.user
         pipeline.zrangebyscore(
             "zF:%s" % subscription.feed_id, UnreadWindow.of(window_user).read_date(subscription), "+inf"
         )
     candidates = dict(zip([subscription.feed_id for subscription in subscriptions], pipeline.execute()))
 
+    read_user_ids = {subscription.feed_id: subscription.user_id for subscription in subscriptions}
     pipeline = r.pipeline()
     asked = []
     for feed_id, story_hashes in candidates.items():
         if story_hashes:
-            pipeline.smismember("RS:%s:%s" % (accounts.read_user_id(feed_id), feed_id), story_hashes)
+            pipeline.smismember("RS:%s:%s" % (read_user_ids[feed_id], feed_id), story_hashes)
             asked.append(feed_id)
     unread = {feed_id: [] for feed_id in candidates}
     for feed_id, read_flags in zip(asked, pipeline.execute()):
@@ -395,7 +398,7 @@ def score_site(user, feed_id, limit=SCORE_STORIES):
     down, each one's tier, reasons and title, with how many came from the cache, were stale or wait for an
     embedding. None for a site the account doesn't read."""
     accounts = site_accounts(user)
-    subscription = accounts.subscription(feed_id)
+    subscription = accounts.read_subscription(feed_id)
     if not subscription:
         return None
     key = relevance_profile_for(user, subscription.feed_id)
