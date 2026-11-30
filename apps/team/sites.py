@@ -21,7 +21,12 @@ from apps.reader.folders import tree_feed_ids
 from apps.reader.models import UserSubscription, UserSubscriptionFolders
 from apps.rss_feeds.models import Feed
 from apps.statistics.rtrending_subscriptions import RTrendingSubscription
-from apps.team.folders import folder_viewers, publish_reload, reload_on_commit
+from apps.team.folders import (
+    FolderReach,
+    folder_viewers,
+    publish_reload,
+    reload_on_commit,
+)
 from apps.team.models import (
     Team,
     TeamActivity,
@@ -169,12 +174,14 @@ def team_moving(team):
 
 def lock_folder_change(member):
     """Lock the team row, the first lock every team change takes, and read the acting seat again under it, so a
-    seat that ended or a role that changed since the caller looked can't change the team's folders. Call it inside
-    the change's transaction. Returns (team, seat, None), or (None, None, failure reason) when the seat is no longer
-    the owner's or a manager's, the team is not active, or a hand over is moving the team's state to the new owner's
+    seat that ended, a role that changed or a team that stopped letting its members change its folders since the
+    caller looked can't change the team's folders. Call it inside the change's transaction. Returns (team, seat,
+    None), or (None, None, failure reason) when the seat may no longer change them (TeamMember.can_edit_folders, asked
+    of the team row read here), the team is not active, or a hand over is moving the team's state to the new owner's
     account (team_moving), which takes a few minutes and is done before the team's folders or their sites change. A
     move starts and ends its phases without the team's folders changing, so a site added during it is never taken
-    for one the previous owner held for the team, and one taken out never ends halfway through being moved.
+    for one the previous owner held for the team, and one taken out never ends halfway through being moved. A member
+    then acts only on the folders they see (apps/team/folders.py FolderReach).
     """
     team = Team.objects.select_for_update().filter(pk=member.team_id).first()
     seat = (
@@ -182,7 +189,7 @@ def lock_folder_change(member):
         .filter(pk=member.pk, status=TeamMember.STATUS_ACTIVE)
         .first()
     )
-    if not team or not seat or not seat.is_manager:
+    if not team or not seat or not seat.can_edit_folders(team):
         return None, None, "not_allowed"
     if team.status != Team.STATUS_ACTIVE or not team.owner_id:
         return None, None, "team_inactive"
@@ -192,14 +199,19 @@ def lock_folder_change(member):
 
 
 def _locked_folder_change(member, *team_folders):
-    """lock_folder_change, refused with not_found when a folder is not one of the team's. A folder given as None is
-    the team's top level folder, which the change reads under the lock."""
+    """lock_folder_change, refused with not_found when a folder is not one of the team's, or is one a member doesn't
+    see (FolderReach). A folder given as None is the team's top level folder, which the change reads under the lock
+    and everyone sees."""
     team, seat, reason = lock_folder_change(member)
     if reason:
         return None, None, reason
     folder_ids = {team_folder.pk for team_folder in team_folders if team_folder}
     if TeamFolder.objects.filter(pk__in=folder_ids, team_id=team.pk).count() != len(folder_ids):
         return None, None, "not_found"
+    if folder_ids and not seat.is_manager:
+        reach = FolderReach(team, seat)
+        if not all(reach.folder(folder_id) for folder_id in folder_ids):
+            return None, None, "not_found"
     return team, seat, None
 
 
@@ -210,9 +222,10 @@ def _top_level_folder(team):
 
 
 def add_team_site(member, team_folder, feed):
-    """Put a site in a team folder, or in the team's top level folder when team_folder is None, as the team's owner or
-    a manager (member is the actor's TeamMember seat). Returns a failure reason, or None once the site is in the
-    folder. The top level folder is made the first time a site goes in it, once the change is allowed.
+    """Put a site in a team folder, or in the team's top level folder when team_folder is None, as someone who may
+    change the team's folders (member is the actor's TeamMember seat, TeamMember.can_edit_folders), in a folder they
+    reach (_locked_folder_change). Returns a failure reason, or None once the site is in the folder. The top level
+    folder is made the first time a site goes in it, once the change is allowed.
 
     The team's owner then follows the site, as the team: their subscription is made or unmuted, since the team is
     being asked to read it, and is filed in none of the owner's own folders and posted nowhere on their profile. A
@@ -290,8 +303,9 @@ def _site_added(feed, subscription_created, subscription_started, allow_skip_res
 
 
 def remove_team_site(member, team_folder, feed):
-    """Take a site out of a team folder, or out of the team's top level folder when team_folder is None, as the team's
-    owner or a manager. Returns a failure reason, or None once the site is out of it.
+    """Take a site out of a team folder, or out of the team's top level folder when team_folder is None, as someone who
+    may change the team's folders, from a folder they reach. Returns a failure reason, or None once the site is out of
+    it. A team folder they don't reach that holds the site too keeps it.
 
     Once the site is in none of the team's folders, the owner's subscription stays as their own site if one of their
     own folders places it, and ends otherwise: left placed nowhere, cleanup would file it in the owner's top level
@@ -324,8 +338,9 @@ def remove_team_site(member, team_folder, feed):
 
 
 def move_team_site(member, from_folder, to_folder, feed):
-    """Move a site from one team folder to another, as the team's owner or a manager, either folder None for the
-    team's top level folder. Returns a failure reason, or None once the site is in to_folder and out of from_folder.
+    """Move a site from one team folder to another, as someone who may change the team's folders, between folders they
+    both reach, either folder None for the team's top level folder. Returns a failure reason, or None once the site is
+    in to_folder and out of from_folder.
     A site to_folder already holds is just taken out of from_folder. It stays a team site throughout, so the owner's
     subscription is left as it is. Everyone who saw either folder is told to reload."""
     with transaction.atomic():

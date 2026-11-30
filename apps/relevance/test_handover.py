@@ -1,0 +1,751 @@
+"""What a team taught Sort by relevance goes with the team when its owner hands it to a teammate
+(apps/relevance/handover.py, run by the move of the team's state, apps/team/state_move.py): through the real hand
+over, with the move run in place, the team's presses, signals, waiting reads, learned profile and Undo records end on
+the new owner's account with who did each unchanged, nothing of anyone's own moves, what is written at any moment of
+the move is there once, a rebuild or a collection under way at the flip publishes nothing on the previous account, a
+reset waits for the move, open lists sort again and rank from the new account, fetches score the team where it is,
+a departure takes nothing of the previous owner's own, a stopped move ends the same, and a team that never used
+relevance costs only the checks."""
+
+import datetime
+import time
+from unittest.mock import patch
+
+from django.contrib.auth.models import User
+from django.test import TestCase
+
+from apps.notifications.models import MUserFeedNotification
+from apps.profile.models import Profile
+from apps.reader.models import MCustomFeedIcon, UserSubscription
+from apps.relevance import builder, handover, models
+from apps.relevance import signals as relevance_signals
+from apps.relevance.feedback import _save_press
+from apps.relevance.fetched import score_fetched_stories
+from apps.relevance.models import (
+    COLLECTING_PROFILES_KEY,
+    QUEUING_REFRESHES_KEY,
+    QUEUING_RESCORES_KEY,
+    REFRESH_REQUESTS_KEY,
+    RELEVANCE_ACCOUNTS_KEY,
+    RESCORE_REQUESTS_KEY,
+    SCOPE_PERSONAL,
+    WAITING_PROFILES_KEY,
+    MRelevanceFeedback,
+    MRelevanceProfile,
+    MRelevanceSignal,
+    add_relevance_account,
+    cleared_presses_key,
+    press_moves_key,
+    profile_member,
+    relevance_account_uses,
+    rescore_claim_key,
+    rescore_sites_key,
+    scored_sites_key,
+    waiting_reads_key,
+)
+from apps.relevance.test_reset import ResetMixin
+from apps.rss_feeds.models import Feed, MStarredStoryCounts, MStory
+from apps.social.models import MActivity
+from apps.team import state_move
+from apps.team.models import TeamStateMove
+from apps.team.state_move import run_state_move
+from apps.team.tasks import MoveTeamState
+from apps.team.tests import PLANS
+
+# apps/relevance/test_handover.py: these tests' own block of account, site and team ids.
+FIRST_HANDOVER_ID = 919000
+LAST_HANDOVER_ID = 920000
+HANDOVER_IDS = (("auth_user", FIRST_HANDOVER_ID), ("feeds", 991009000), ("team_team", FIRST_HANDOVER_ID))
+
+
+def in_block(member):
+    """Whether a "<account id>:<scope>" member, or an account id, names one of these tests' accounts."""
+    account = str(member).split(":")[0]
+    return account.isdigit() and FIRST_HANDOVER_ID <= int(account) < LAST_HANDOVER_ID
+
+
+class HandOverMixin(ResetMixin):
+    """apps/relevance/test_handover.py: RelevanceMixin's Harbor Dispatch (apps/relevance/test_access.py), with the owner,
+    marta (a manager, to whom the owner hands the team), rosa and tomas (members), City Hall (city) and harbor, which
+    everyone sees, and Competitors (rival), which only marta sees beside the owner. The team also has pier, which the
+    owner files in their own Desk beside weather, so keeps at the hand over, and marta follows garden on her own. The
+    accounts that use relevance are kept in a sorted set of these tests' own, so what the move asks of it depends on
+    these tests alone, whatever other runs sharing this Redis add to the real one or take from it."""
+
+    first_ids = HANDOVER_IDS
+
+    def setUp(self):
+        super().setUp()
+        self.addCleanup(self.delete_moved_documents)
+        self.accounts_key = "%s:%s" % (RELEVANCE_ACCOUNTS_KEY, FIRST_HANDOVER_ID)
+        self.patch(models, "RELEVANCE_ACCOUNTS_KEY", new=self.accounts_key)
+        self.addCleanup(self.relevance_redis.delete, self.accounts_key)
+        self.pier, self.garden = self.site("pier"), self.site("garden")
+        self.add_sites(self.city_hall, self.pier)
+        self.own_folders(self.owner, [{"Desk": [self.weather.pk, self.pier.pk]}])
+        self.own_folders(self.marta, [{"Mine": [self.garden.pk]}])
+        self.old = self.key(self.owner, self.team_scope)
+        self.new = self.key(self.marta, self.team_scope)
+        self.vote = self.story(self.city, "Council vote")
+        self.hearing = self.story(self.city, "Budget hearing", days_ago=2)
+        self.fair = self.story(self.harbor, "Harbor fair")
+        self.ferry = self.story(self.harbor, "Ferry delays", days_ago=2)
+        self.scoop = self.story(self.rival, "Rival scoop")
+        self.repairs = self.story(self.pier, "Pier repairs")
+        self.storm = self.story(self.weather, "Storm watch")
+        self.tips = self.story(self.garden, "Garden tips")
+
+    def delete_relevance(self):
+        """What relevance keeps for these tests' accounts alone, in Mongo and in the sets the dev server shares."""
+        own = {"account_id__gte": FIRST_HANDOVER_ID, "account_id__lt": LAST_HANDOVER_ID}
+        MRelevanceProfile.objects(**own).delete()
+        for document in (MRelevanceFeedback, MRelevanceSignal):
+            document.objects(**own).delete()
+            document.objects(user_id__gte=FIRST_HANDOVER_ID, user_id__lt=LAST_HANDOVER_ID).delete()
+        for key in (WAITING_PROFILES_KEY, COLLECTING_PROFILES_KEY):
+            members = [member for member in self.relevance_redis.smembers(key) if in_block(member)]
+            if members:
+                self.relevance_redis.srem(key, *members)
+        for key in (
+            REFRESH_REQUESTS_KEY,
+            QUEUING_REFRESHES_KEY,
+            RESCORE_REQUESTS_KEY,
+            QUEUING_RESCORES_KEY,
+            RELEVANCE_ACCOUNTS_KEY,
+        ):
+            members = [member for member in self.relevance_redis.zrange(key, 0, -1) if in_block(member)]
+            if members:
+                self.relevance_redis.zrem(key, *members)
+
+    def delete_moved_documents(self):
+        """What a hand over's move of the team's state writes to Mongo for these tests' accounts
+        (apps/team/state_move.py)."""
+        user_ids = list(
+            User.objects.filter(pk__gte=FIRST_HANDOVER_ID, pk__lt=LAST_HANDOVER_ID).values_list(
+                "pk", flat=True
+            )
+        )
+        for document in (MUserFeedNotification, MCustomFeedIcon, MStarredStoryCounts, MActivity):
+            document.objects(user_id__in=user_ids).delete()
+
+    def hand_over(self):
+        """The owner asks marta to take the team over, and she accepts, the team being a comp."""
+        asked = self.post(self.owner, "transfer_ownership", team_id=self.team.pk, user_id=self.marta.pk)
+        self.assertEqual(asked["code"], 1, asked)
+        accepted = self.post(self.marta, "accept_transfer", team_id=self.team.pk)
+        self.assertEqual(accepted["code"], 1, accepted)
+
+    def hand_over_to_the_finish(self):
+        """The hand over, and a move that copies, flips and settles and waits for its finish."""
+        self.patch(state_move, "CATCH_UP_AFTER", new=datetime.timedelta(hours=1))
+        with patch.object(MoveTeamState, "delay"):
+            self.hand_over()
+        self.assertFalse(self.committed(run_state_move, self.team.pk))
+        self.assertEqual(TeamStateMove.objects.get(team=self.team).phase, TeamStateMove.PHASE_FINISH)
+
+    def finish(self):
+        """The move's finish, once requests under way at the flip have ended."""
+        TeamStateMove.objects.filter(team=self.team).update(
+            flipped_date=datetime.datetime.now() - datetime.timedelta(hours=2)
+        )
+        self.assertTrue(self.committed(run_state_move, self.team.pk))
+
+    def collect(self, key):
+        """The hourly collection of one profile, run in place."""
+        from apps.relevance.tasks import CollectProfileSignals
+
+        CollectProfileSignals(account_id=key.account_id, scope=key.scope)
+
+    def presses_on(self, key):
+        """{(story title, value, who pressed)} of a profile's presses."""
+        names = dict(User.objects.filter(pk__gte=FIRST_HANDOVER_ID).values_list("pk", "username"))
+        return {
+            (self.story_titles[press.story_hash], press.value, names.get(press.user_id))
+            for press in MRelevanceFeedback.objects(account_id=key.account_id, scope=key.scope)
+        }
+
+    def late_read(self, user, story, seconds=40):
+        """A read a request noted for the team's profile on the previous account before the flip and wrote after it,
+        as apps/relevance/signals.py note_reads writes one."""
+        self.relevance_redis.lpush(
+            waiting_reads_key(*self.old),
+            "%s|%s|%s|%s" % (story.story_hash, seconds, user.pk, int(time.time())),
+        )
+        self.relevance_redis.sadd(WAITING_PROFILES_KEY, profile_member(*self.old))
+
+    def late_signal(self, user, story, kind, seconds, excluded=False):
+        """A signal a collection of the team's profile on the previous account, under way at the flip, wrote after
+        it."""
+        MRelevanceSignal(
+            account_id=self.owner.pk,
+            scope=self.team_scope,
+            user_id=user.pk,
+            story_hash=story.story_hash,
+            kind=kind,
+            seconds=seconds,
+            date=datetime.datetime.utcnow(),
+            excluded=excluded,
+        ).save()
+
+    def nothing_of_the_team_on_the_previous_account(self):
+        self.assertEqual(
+            (
+                self.presses_on(self.old),
+                self.learned(self.owner, self.team_scope),
+                self.profile(self.owner, self.team_scope),
+                self.waiting(self.owner, self.team_scope),
+                self.relevance_redis.exists(
+                    scored_sites_key(*self.old), cleared_presses_key(*self.old), press_moves_key(*self.old)
+                ),
+                self.relevance_redis.sismember(WAITING_PROFILES_KEY, profile_member(*self.old)),
+            ),
+            (set(), {}, None, [], 0, False),
+        )
+
+
+class Test_RelevanceHandOver(HandOverMixin, TestCase):
+    def test_a_hand_over_moves_what_the_team_taught_to_the_new_owner_and_nothing_of_anyones_own(self):
+        add_relevance_account(self.owner.pk)
+        # apps/relevance/test_handover.py: the team's relevance was reset once, and learns from then on.
+        self.assertEqual(self.reset(self.rosa, "team")["code"], 1)
+        self.pressed(self.rosa, self.vote, 1)
+        self.pressed(self.tomas, self.ferry, -1)
+        self.pressed(self.marta, self.scoop, 1)
+        self.pressed(self.owner, self.repairs, 1)
+        # apps/relevance/test_handover.py: what the owner and marta pressed on their own sites is their own.
+        self.pressed(self.owner, self.storm, 1)
+        self.pressed(self.marta, self.tips, 1)
+        # apps/relevance/test_handover.py: a press cleared on a story since gone, kept for its Undo, and the record of
+        # what a press made in a list moved.
+        archive = self.story(self.harbor, "Harbor archive")
+        self.pressed(self.rosa, archive, 1)
+        MStory.objects(story_hash=archive.story_hash).delete()
+        self.assertEqual(self.press(self.rosa, archive, 0)["code"], 1)
+        self.relevance_redis.hset(press_moves_key(*self.old), self.vote.story_hash, '{"value": 1}')
+        self.relevance_redis.expire(press_moves_key(*self.old), 3600)
+        self.read(self.rosa, (self.hearing, 40))
+        self.read(self.tomas, (self.fair, 5))
+        self.starred(self.rosa, self.vote)
+        self.collect(self.old)
+        self.assertEqual(self.remove(self.rosa, self.hearing, "read", "team")["code"], 1)
+        self.assertEqual(builder.refresh_profile(self.old), builder.REBUILT)
+        # apps/relevance/test_handover.py: a read still waiting to be collected.
+        self.read(self.rosa, (self.ferry, 40))
+        learned = self.profile(self.owner, self.team_scope)
+        own = self.profile(self.owner, SCOPE_PERSONAL)
+        marta_own = self.profile(self.marta, SCOPE_PERSONAL)
+
+        self.hand_over()
+
+        self.assertEqual(
+            self.presses_on(self.new),
+            {
+                ("Council vote", 1, "rosa"),
+                ("Ferry delays", -1, "tomas"),
+                ("Rival scoop", 1, "marta"),
+                ("Pier repairs", 1, self.owner.username),
+            },
+        )
+        self.assertEqual(
+            self.learned(self.marta, self.team_scope),
+            {
+                ("rosa", "Budget hearing", "read"): (40, True),
+                ("tomas", "Harbor fair", "open"): (5, False),
+                ("rosa", "Council vote", "save"): (None, False),
+            },
+        )
+        self.assertEqual(
+            [note.split("|")[:3] for note in self.waiting(self.marta, self.team_scope)],
+            [[self.ferry.story_hash, "40", str(self.rosa.pk)]],
+        )
+        moved = self.profile(self.marta, self.team_scope)
+        self.assertEqual(
+            (moved.id, moved.revision, moved.reset_date, len(moved.examples)),
+            (learned.id, learned.revision, learned.reset_date, len(learned.examples)),
+        )
+        self.assertNotEqual(moved.attempt, learned.attempt)
+        self.nothing_of_the_team_on_the_previous_account()
+        # apps/relevance/test_handover.py: everyone's own profile is where it was, as it was.
+        self.assertEqual(self.presses_on(self.key(self.owner)), {("Storm watch", 1, self.owner.username)})
+        self.assertEqual(self.presses_on(self.key(self.marta)), {("Garden tips", 1, "marta")})
+        for before in (own, marta_own):
+            after = MRelevanceProfile.objects(id=before.id).first()
+            self.assertEqual((after.account_id, after.scope), (before.account_id, SCOPE_PERSONAL))
+        # apps/relevance/test_handover.py: the new owner uses relevance, and the previous owner still does for their own.
+        self.assertEqual(
+            set(relevance_account_uses([self.owner.pk, self.marta.pk])), {self.owner.pk, self.marta.pk}
+        )
+        self.assertTrue(self.relevance_redis.sismember(WAITING_PROFILES_KEY, profile_member(*self.new)))
+        self.assertIn(profile_member(*self.new), self.requested())
+        self.assertNotIn(profile_member(*self.old), self.requested())
+        self.assertGreater(self.relevance_redis.ttl(press_moves_key(*self.new)), 3000)
+        # apps/relevance/test_handover.py: every teammate sees the team's presses, a folder's to those who see it.
+        self.assertEqual(
+            self.river_votes(self.rosa, self.city, self.harbor), {"Council vote": 1, "Ferry delays": -1}
+        )
+        self.assertEqual(self.site_votes(self.marta, self.rival), {"Rival scoop": 1})
+        # apps/relevance/test_handover.py: the Undo of the press cleared before the hand over makes it again.
+        self.assertEqual(self.press(self.rosa, archive, 1)["code"], 1)
+        self.assertIn(("Harbor archive", 1, "rosa"), self.presses_on(self.new))
+
+    def test_a_press_and_a_read_made_before_the_flip_between_it_and_the_finish_and_after_it_are_each_there_once(
+        self,
+    ):
+        add_relevance_account(self.owner.pk)
+        self.pressed(self.rosa, self.vote, 1)
+        self.patch(state_move, "CATCH_UP_AFTER", new=datetime.timedelta(hours=1))
+        with patch.object(MoveTeamState, "delay"):
+            self.hand_over()
+        # apps/relevance/test_handover.py: before the flip, on the previous owner's account.
+        self.pressed(self.tomas, self.hearing, -1)
+        self.read(self.rosa, (self.fair, 40))
+        self.assertFalse(self.committed(run_state_move, self.team.pk))
+
+        # apps/relevance/test_handover.py: between the flip and the finish, on the new owner's account, Harbor fair
+        # among them.
+        self.pressed(self.marta, self.scoop, 1)
+        self.pressed(self.rosa, self.fair, -1)
+        self.read(self.tomas, (self.ferry, 40))
+        # apps/relevance/test_handover.py: and what requests under way at the flip write to the previous account after
+        # it: a press of Pier repairs, a press of Harbor fair the new account's press came after, and a read.
+        _save_press(self.old, self.repairs.story_hash, 1, self.owner.pk, self.repairs)
+        _save_press(self.old, self.fair.story_hash, 1, self.tomas.pk, self.fair)
+        self.late_read(self.rosa, self.vote)
+        self.finish()
+        # apps/relevance/test_handover.py: after the move.
+        self.pressed(self.tomas, self.ferry, 1)
+        self.read(self.rosa, (self.hearing, 40))
+        self.collect(self.new)
+
+        self.assertEqual(
+            self.presses_on(self.new),
+            {
+                ("Council vote", 1, "rosa"),
+                ("Budget hearing", -1, "tomas"),
+                ("Rival scoop", 1, "marta"),
+                ("Harbor fair", -1, "rosa"),
+                ("Pier repairs", 1, self.owner.username),
+                ("Ferry delays", 1, "tomas"),
+            },
+        )
+        self.assertEqual(
+            self.learned(self.marta, self.team_scope),
+            {
+                ("rosa", "Harbor fair", "read"): (40, False),
+                ("tomas", "Ferry delays", "read"): (40, False),
+                ("rosa", "Council vote", "read"): (40, False),
+                ("rosa", "Budget hearing", "read"): (40, False),
+            },
+        )
+        self.assertEqual(MRelevanceFeedback.objects(scope=self.team_scope).count(), 6)
+        self.assertEqual(MRelevanceSignal.objects(scope=self.team_scope).count(), 4)
+        self.nothing_of_the_team_on_the_previous_account()
+
+    def test_a_signal_on_both_accounts_keeps_the_longer_read_and_stays_removed_when_either_was(self):
+        add_relevance_account(self.owner.pk)
+        self.pressed(self.rosa, self.vote, 1)
+        self.read(self.rosa, (self.fair, 40))
+        self.read(self.tomas, (self.hearing, 90))
+        self.collect(self.old)
+        self.assertEqual(self.remove(self.rosa, self.fair, "read", "team")["code"], 1)
+        # apps/relevance/test_handover.py: the worker stops right after the flip, so the team's signals are still on
+        # the previous owner's account while teammates read on the new one.
+        self.patch(state_move, "CATCH_UP_AFTER", new=datetime.timedelta(hours=1))
+        with patch.object(MoveTeamState, "delay"):
+            self.hand_over()
+        with patch.object(handover, "team_relevance_flipped", side_effect=RuntimeError("the worker stopped")):
+            with self.assertRaises(RuntimeError):
+                run_state_move(self.team.pk)
+        self.assertFalse(self.committed(run_state_move, self.team.pk))
+        # apps/relevance/test_handover.py: on the new account, which a teammate's press counts among those using
+        # relevance, rosa reads Harbor fair for longer than before, knowing nothing of her removing it, tomas reads
+        # Budget hearing for less, and Ferry delays, of which a collection under way at the flip writes his open on
+        # the previous account.
+        add_relevance_account(self.marta.pk)
+        self.read(self.rosa, (self.fair, 50))
+        self.read(self.tomas, (self.hearing, 40), (self.ferry, 40))
+        self.collect(self.new)
+        self.late_signal(self.tomas, self.ferry, "open", 5)
+
+        self.finish()
+
+        self.assertEqual(
+            self.learned(self.marta, self.team_scope),
+            {
+                ("rosa", "Harbor fair", "read"): (50, True),
+                ("tomas", "Budget hearing", "read"): (90, False),
+                ("tomas", "Ferry delays", "read"): (40, False),
+            },
+        )
+        self.nothing_of_the_team_on_the_previous_account()
+
+    def test_a_rebuild_under_way_at_the_flip_publishes_nothing_and_the_new_account_asks_for_one(self):
+        add_relevance_account(self.owner.pk)
+        self.pressed(self.rosa, self.vote, 1)
+        self.assertEqual(builder.refresh_profile(self.old), builder.REBUILT)
+        self.pressed(self.tomas, self.hearing, -1)
+        with patch.object(MoveTeamState, "delay"):
+            self.hand_over()
+        learn = builder.learn
+
+        def learn_across_the_flip(key, sites, **kwargs):
+            learned = learn(key, sites, **kwargs)
+            self.assertTrue(self.committed(run_state_move, self.team.pk))
+            return learned
+
+        with patch.object(builder, "learn", side_effect=learn_across_the_flip):
+            self.assertEqual(builder.refresh_profile(self.old), builder.SUPERSEDED)
+
+        self.assertEqual(self.profile(self.marta, self.team_scope).revision, 1)
+        self.assertIsNone(self.profile(self.owner, self.team_scope))
+        self.assertIn(profile_member(*self.new), self.requested())
+        self.assertEqual(builder.refresh_profile(self.new), builder.REBUILT)
+        self.assertEqual(
+            self.examples(self.marta, self.team_scope),
+            {"Council vote": (1, 1.0, "more"), "Budget hearing": (-1, 1.0, "less")},
+        )
+
+    def test_reads_a_collection_is_draining_at_the_flip_arrive_once_on_the_new_account(self):
+        add_relevance_account(self.owner.pk)
+        self.pressed(self.rosa, self.vote, 1)
+        made = self.profile(self.owner, self.team_scope)
+        self.read(self.rosa, (self.fair, 40), (self.ferry, 40))
+        self.patch(handover, "COLLECTION_WAIT_SECONDS", new=0.2)
+        self.patch(state_move, "CATCH_UP_AFTER", new=datetime.timedelta(hours=1))
+        with patch.object(MoveTeamState, "delay"):
+            self.hand_over()
+        write_reads, flipped = relevance_signals._write_reads, []
+
+        def write_across_the_flip(key, notes, reset=None):
+            if key == self.old and not flipped:
+                flipped.append(key)
+                self.assertFalse(self.committed(run_state_move, self.team.pk))
+            return write_reads(key, notes, reset)
+
+        with patch.object(relevance_signals, "_write_reads", side_effect=write_across_the_flip):
+            self.collect(self.old)
+        self.assertEqual(
+            set(self.learned(self.owner, self.team_scope)),
+            {("rosa", "Harbor fair", "read"), ("rosa", "Ferry delays", "read")},
+        )
+        self.read(self.tomas, (self.hearing, 40))
+
+        self.finish()
+        self.collect(self.new)
+
+        self.assertEqual(
+            self.learned(self.marta, self.team_scope),
+            {
+                ("rosa", "Harbor fair", "read"): (40, False),
+                ("rosa", "Ferry delays", "read"): (40, False),
+                ("tomas", "Budget hearing", "read"): (40, False),
+            },
+        )
+        # apps/relevance/test_handover.py: the collection made the profile again on the previous account as it ended,
+        # and the team's, made first, stands on the new one.
+        self.assertEqual(self.profile(self.marta, self.team_scope).id, made.id)
+        self.nothing_of_the_team_on_the_previous_account()
+
+
+class Test_RelevanceHandOverRefusals(HandOverMixin, TestCase):
+    def test_a_reset_of_the_teams_relevance_waits_for_the_move_and_a_persons_own_does_not(self):
+        add_relevance_account(self.owner.pk)
+        self.pressed(self.rosa, self.vote, 1)
+        with patch.object(MoveTeamState, "delay"):
+            self.hand_over()
+
+        refused = self.reset(self.rosa, "team")
+        self.assertEqual((refused["code"], refused["reason"]), (-1, "team_moving"))
+        self.assertIn("moving to its new owner's account", refused["message"])
+        self.assertEqual(self.reset(self.rosa, "personal")["code"], 1)
+        self.patch(state_move, "CATCH_UP_AFTER", new=datetime.timedelta(hours=1))
+        self.assertFalse(self.committed(run_state_move, self.team.pk))
+        self.assertEqual(self.reset(self.tomas, "team")["reason"], "team_moving")
+        self.assertEqual(self.presses_on(self.new), {("Council vote", 1, "rosa")})
+
+        self.finish()
+
+        self.assertEqual(self.reset(self.tomas, "team")["code"], 1)
+        self.assertEqual(self.presses_on(self.new), set())
+
+
+class Test_RelevanceHandOverLists(HandOverMixin, TestCase):
+    def test_open_lists_of_team_sites_sort_again_once_and_rank_and_explain_from_the_new_account(self):
+        add_relevance_account(self.owner.pk)
+        # apps/relevance/test_handover.py: the team learned harbor's stories like Lighthouse, which rosa saved, and
+        # unlike Tabloid, which she pressed Less on, calibrated over 24 of harbor's recent stories.
+        self.indexed(self.harbor)
+        self.recent_stories(self.harbor, 24, axis=0)
+        lighthouse = self.embed(self.story(self.harbor, "Lighthouse"), 1.0, offset=40)
+        tabloid = self.embed(self.story(self.harbor, "Tabloid"), 1.0, offset=100)
+        beacon = self.embed(self.story(self.harbor, "Beacon"), 1.0, 0.1, offset=40)
+        self.pressed(self.rosa, tabloid, -1)
+        self.starred(self.rosa, lighthouse)
+        self.assertEqual(builder.refresh_profile(self.old), builder.REBUILT)
+        explained = self.why(self.rosa, beacon)
+        self.assertIn("similar", [reason["kind"] for reason in explained["reasons"]])
+        team_list = self.open_list(self.rosa, self.city, self.harbor)
+        own_list = self.open_list(self.owner, self.weather)
+        listener = self.listening(self.rosa, self.owner)
+
+        self.hand_over()
+
+        self.assertEqual(
+            self.told(listener, {team_list, own_list}),
+            {(self.rosa.username, "relevance:ranked:%s" % team_list)},
+        )
+        self.assertEqual((self.held(self.rosa, team_list), self.held(self.owner, own_list)), (False, True))
+        self.assertEqual(self.why(self.rosa, beacon), explained)
+        self.open_list(self.rosa, self.city, self.harbor)
+        self.assertEqual(
+            (
+                bool(self.relevance_redis.exists(scored_sites_key(*self.new))),
+                bool(self.relevance_redis.exists(scored_sites_key(*self.old))),
+            ),
+            (True, False),
+        )
+
+
+class Test_RelevanceHandOverRescoring(HandOverMixin, TestCase):
+    def relevance_tiers(self, user, *feeds):
+        """{story title: tier} of a list opened in relevance order."""
+        UserSubscription.objects.filter(feed__in=feeds).update(
+            unread_count_neutral=1, needs_unread_recalc=True
+        )
+        answer = self.river(user, *feeds, order="relevance")
+        self.assertEqual(answer["order"], "relevance", answer)
+        return {story["story_title"]: story["relevance_tier"] for story in answer["stories"]}
+
+    def test_a_rescoring_asked_for_just_before_the_flip_waits_on_neither_account_and_lists_rank_with_the_change(
+        self,
+    ):
+        add_relevance_account(self.owner.pk)
+        levy = self.story(self.city, "Harbor levy")
+        self.pressed(self.rosa, self.hearing, 1)
+        self.assertEqual(self.relevance_tiers(self.rosa, self.city)[levy.story_title], 0)
+        with patch.object(MoveTeamState, "delay"):
+            self.hand_over()
+        # apps/relevance/test_handover.py: just before the flip rosa trains City Hall's site to like levy stories, on
+        # the previous owner's account, which still holds the team's sites, and the change asks for the team's kept
+        # scores of the site to be scored again there, as apps/relevance/rescoring.py ask_rescore asks, which a minute's
+        # run has taken to queue.
+        trained = self.client_for(self.rosa).post(
+            "/classifier/save", {"feed_id": self.city.pk, "like_title": "levy"}
+        )
+        self.assertEqual(trained.status_code, 200)
+        waiting, member = rescore_sites_key(*self.old), profile_member(*self.old)
+        self.relevance_redis.sadd(waiting, str(self.city.pk))
+        self.relevance_redis.expire(waiting, 24 * 60 * 60)
+        # apps/relevance/test_handover.py: and a rescoring of the profile there holds a claim on a site of its own.
+        claim = rescore_claim_key(*self.old)
+        self.relevance_redis.hset(
+            claim, mapping={"run": "a run", "at": time.time(), "sites": str(self.city.pk)}
+        )
+        self.relevance_redis.expire(claim, 24 * 60 * 60)
+        self.relevance_redis.zadd(RESCORE_REQUESTS_KEY, {member: time.time() + 30})
+        self.relevance_redis.zadd(QUEUING_RESCORES_KEY, {member: time.time()})
+
+        # apps/relevance/test_handover.py: the worker stops once the flip has passed, before the team's training moves,
+        # and rosa's list on the new account keeps a score of Harbor levy from before the training arrived there.
+        with patch.object(state_move, "_move_folder_state", side_effect=RuntimeError("the worker stopped")):
+            with self.assertRaises(RuntimeError):
+                run_state_move(self.team.pk)
+        rescoring = (
+            self.relevance_redis.exists(waiting, claim),
+            self.relevance_redis.zscore(RESCORE_REQUESTS_KEY, member),
+            self.relevance_redis.zscore(QUEUING_RESCORES_KEY, member),
+        )
+        self.assertEqual(rescoring, (0, None, None))
+        self.assertEqual(self.relevance_tiers(self.rosa, self.city)[levy.story_title], 0)
+
+        self.assertTrue(self.committed(run_state_move, self.team.pk))
+
+        self.assertEqual(
+            (
+                self.relevance_redis.exists(waiting, claim),
+                self.relevance_redis.zscore(RESCORE_REQUESTS_KEY, member),
+                self.relevance_redis.zscore(QUEUING_RESCORES_KEY, member),
+            ),
+            (0, None, None),
+        )
+        self.assertEqual(self.relevance_tiers(self.rosa, self.city)[levy.story_title], 2)
+        self.nothing_of_the_team_on_the_previous_account()
+
+
+class Test_RelevanceHandOverAccounts(HandOverMixin, TestCase):
+    def test_the_new_owner_uses_relevance_from_the_flip_and_a_fetch_scores_the_team_once_where_it_is(self):
+        add_relevance_account(self.owner.pk)
+        self.pressed(self.rosa, self.vote, 1)
+        Feed.objects.filter(pk=self.harbor.pk).update(archive_subscribers=1, discover_indexed=False)
+        used = relevance_account_uses([self.owner.pk])[self.owner.pk]
+        self.hand_over_to_the_finish()
+
+        self.assertEqual(relevance_account_uses([self.marta.pk]), {self.marta.pk: used})
+        tonight = self.story(self.harbor, "Harbor tonight")
+        scored = score_fetched_stories(self.harbor.pk, [tonight.story_hash])
+        self.assertEqual(scored["profiles"], 1)
+        self.assertEqual(
+            (
+                self.kept(self.new, self.harbor, tonight) is not None,
+                self.kept(self.old, self.harbor, tonight),
+                self.kept(self.key(self.marta), self.harbor, tonight),
+            ),
+            (True, None, None),
+        )
+
+        self.finish()
+
+        # apps/relevance/test_handover.py: the previous owner used relevance only for the team.
+        self.assertEqual(set(relevance_account_uses([self.owner.pk, self.marta.pk])), {self.marta.pk})
+
+    def test_a_previous_owner_who_left_keeps_their_own_and_their_presses_as_a_teammate_stay_the_teams(self):
+        add_relevance_account(self.owner.pk)
+        self.pressed(self.owner, self.repairs, 1)
+        self.pressed(self.rosa, self.vote, 1)
+        self.read(self.owner, (self.hearing, 40))
+        self.collect(self.old)
+        self.assertEqual(
+            set(self.learned(self.owner, self.team_scope)), {(self.owner.username, "Budget hearing", "read")}
+        )
+        # apps/relevance/test_handover.py: the worker stops right after the flip, before it carries anything, so the
+        # team's relevance is still on the previous owner's account when they leave.
+        self.patch(state_move, "CATCH_UP_AFTER", new=datetime.timedelta(hours=1))
+        with patch.object(MoveTeamState, "delay"):
+            self.hand_over()
+        with patch.object(handover, "team_relevance_flipped", side_effect=RuntimeError("the worker stopped")):
+            with self.assertRaises(RuntimeError):
+                run_state_move(self.team.pk)
+        self.assertEqual(TeamStateMove.objects.get(team=self.team).phase, TeamStateMove.PHASE_SETTLE)
+
+        left = self.post(self.owner, "leave", team_id=self.team.pk)
+        self.assertEqual(left["code"], 1, left)
+        self.assertIsNotNone(TeamStateMove.objects.get(team=self.team).from_user_left_date)
+        # apps/relevance/test_handover.py: on their own now, with a plan of their own: pier is their own site.
+        Profile.objects.filter(user=self.owner).update(**PLANS["archive"])
+        own_press = self.press(User.objects.get(pk=self.owner.pk), self.repairs, -1)
+        self.assertEqual((own_press["code"], own_press["scope"]), (1, "personal"))
+
+        self.finish()
+
+        self.assertEqual(
+            self.presses_on(self.new), {("Pier repairs", 1, self.owner.username), ("Council vote", 1, "rosa")}
+        )
+        self.assertEqual(self.learned(self.marta, self.team_scope), {})
+        self.assertEqual(self.presses_on(self.key(self.owner)), {("Pier repairs", -1, self.owner.username)})
+        self.nothing_of_the_team_on_the_previous_account()
+        self.assertEqual(
+            set(relevance_account_uses([self.owner.pk, self.marta.pk])), {self.owner.pk, self.marta.pk}
+        )
+
+
+class Test_RelevanceHandOverStopped(HandOverMixin, TestCase):
+    def test_a_move_stopped_after_any_page_and_run_again_ends_as_one_that_never_stopped(self):
+        add_relevance_account(self.owner.pk)
+        self.pressed(self.rosa, self.vote, 1)
+        self.pressed(self.tomas, self.hearing, -1)
+        self.pressed(self.marta, self.scoop, 1)
+        self.pressed(self.owner, self.repairs, 1)
+        self.read(self.rosa, (self.fair, 40))
+        self.read(self.tomas, (self.ferry, 5))
+        self.collect(self.old)
+        made = self.profile(self.owner, self.team_scope)
+        self.patch(handover, "HANDOVER_PAGE_SIZE", new=1)
+        with patch.object(MoveTeamState, "delay"):
+            self.hand_over()
+        move_each, pages = handover._move_each, []
+
+        def stop_every_other_page(*args):
+            pages.append(args[1])
+            if len(pages) % 2:
+                raise RuntimeError("the worker stopped between two pages")
+            return move_each(*args)
+
+        restarts = 0
+        with patch.object(handover, "_move_each", side_effect=stop_every_other_page):
+            while TeamStateMove.objects.filter(team=self.team).exists():
+                restarts += 1
+                self.assertLess(restarts, 50, "the move never finished")
+                try:
+                    self.committed(run_state_move, self.team.pk)
+                except RuntimeError:
+                    continue
+        self.assertGreater(restarts, 3)
+
+        self.assertEqual(
+            self.presses_on(self.new),
+            {
+                ("Council vote", 1, "rosa"),
+                ("Budget hearing", -1, "tomas"),
+                ("Rival scoop", 1, "marta"),
+                ("Pier repairs", 1, self.owner.username),
+            },
+        )
+        self.assertEqual(
+            self.learned(self.marta, self.team_scope),
+            {("rosa", "Harbor fair", "read"): (40, False), ("tomas", "Ferry delays", "open"): (5, False)},
+        )
+        self.assertEqual(self.profile(self.marta, self.team_scope).id, made.id)
+        self.nothing_of_the_team_on_the_previous_account()
+
+
+class Test_RelevanceHandOverCost(HandOverMixin, TestCase):
+    def relevance_commands(self, trips):
+        """Every Redis command of these round trips that names a relevance key."""
+        return [
+            command
+            for trip in trips
+            for command in trip
+            if any(part.startswith("RLV") for part in command[1:])
+        ]
+
+    def test_a_team_that_never_used_relevance_costs_one_check_at_the_flip_and_one_at_the_finish(self):
+        self.mark_read(self.rosa, self.vote)
+
+        with self.round_trips() as trips, self.mongo_calls() as calls:
+            self.hand_over()
+
+        self.assertFalse(TeamStateMove.objects.filter(team=self.team).exists())
+        self.assertEqual(
+            self.relevance_commands(trips), [["ZMSCORE", self.accounts_key, str(self.owner.pk)]] * 2
+        )
+        self.assertEqual([call for call in calls if call[0].startswith("relevance_")], [])
+
+    def test_a_team_whose_previous_owner_uses_relevance_on_their_own_moves_nothing_and_writes_nothing(self):
+        add_relevance_account(self.owner.pk)
+        self.pressed(self.owner, self.storm, 1)
+        own = self.profile(self.owner, SCOPE_PERSONAL)
+
+        with self.round_trips() as trips, self.mongo_calls() as calls:
+            self.hand_over()
+
+        self.assertEqual(
+            sorted({call for call in calls if call[0].startswith("relevance_")}),
+            [("relevance_profile", "find"), ("relevance_signal", "find")],
+        )
+        self.assertEqual(
+            {command[0] for command in self.relevance_commands(trips)}, {"ZMSCORE", "SISMEMBER", "EXISTS"}
+        )
+        self.assertEqual(set(relevance_account_uses([self.owner.pk, self.marta.pk])), {self.owner.pk})
+        self.assertEqual(MRelevanceProfile.objects(id=own.id).first().account_id, self.owner.pk)
+        self.assertEqual(self.presses_on(self.key(self.owner)), {("Storm watch", 1, self.owner.username)})
+
+    def test_a_hand_over_of_a_team_on_accounts_without_the_plan_carries_nothing_and_fails_nothing(self):
+        for user in (self.owner, self.marta, self.rosa, self.tomas):
+            Profile.objects.filter(user=user).update(**PLANS["premium"])
+        refused = self.press(self.rosa, self.vote, 1)
+        self.assertEqual(refused["reason"], "not_allowed")
+
+        with self.round_trips() as trips, self.mongo_calls() as calls:
+            self.hand_over()
+
+        self.assertFalse(TeamStateMove.objects.filter(team=self.team).exists())
+        self.assertEqual(
+            self.relevance_commands(trips), [["ZMSCORE", self.accounts_key, str(self.owner.pk)]] * 2
+        )
+        self.assertEqual([call for call in calls if call[0].startswith("relevance_")], [])
+        self.assertEqual(
+            MRelevanceProfile.objects(
+                account_id__gte=FIRST_HANDOVER_ID, account_id__lt=LAST_HANDOVER_ID
+            ).count(),
+            0,
+        )

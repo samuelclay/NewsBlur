@@ -6,6 +6,7 @@ urlpatterns = [
     url(r"^$", views.load_team, name="team-load"),
     url(r"^create/?$", views.create_team, name="team-create"),
     url(r"^rename/?$", views.rename_team, name="team-rename"),
+    url(r"^members_edit_folders/?$", views.members_edit_folders, name="team-members-edit-folders"),
     url(r"^invite/?$", views.invite, name="team-invite"),
     url(r"^revoke_invite/?$", views.revoke_invite, name="team-revoke-invite"),
     url(r"^join_link/?$", views.create_join_link, name="team-join-link"),

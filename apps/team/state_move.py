@@ -27,6 +27,9 @@ of sites at a time (run_state_move):
   team's on the account that holds its sites, to be the team's for everyone again if their site comes back
   (apps/team/saves.py), so the previous account keeps no save of the team's.
 
+What the team taught Sort by relevance, kept on the same account in the team's scope, moves right after the flip, and
+what requests in flight at the flip wrote to it moves at the finish (apps/relevance/handover.py).
+
 The read state follows three rules. A change made on the new account since the flip always stands: a story the new
 account holds otherwise than the move last wrote it there is the new account's for the rest of the move, and no pass
 writes it again. What the previous account wrote late arrives: any other story the previous account changed since the
@@ -532,7 +535,9 @@ def run_state_move(team_id):
     """Carry the team's move on from where it is, batch after batch, until it is done or waits for its finish
     (CATCH_UP_AFTER after the flip, when the task is queued again for then). Call it outside any transaction, as its
     task does. Returns whether the move is done."""
-    # state_move.py: apps/team/tasks.py imports apps/team/billing.py's imports, which import this module.
+    # state_move.py: apps/team/tasks.py imports apps/team/billing.py's imports, which import this module, and
+    # apps/relevance imports apps/team.
+    from apps.relevance.handover import team_relevance_finished, team_relevance_flipped
     from apps.team.tasks import MoveTeamState
 
     with _move_lock(team_id) as held:
@@ -552,6 +557,7 @@ def run_state_move(team_id):
                 _advance(move, sites, done, TeamStateMove.PHASE_FLIP)
             elif move.phase == TeamStateMove.PHASE_FLIP:
                 _flip(move)
+                team_relevance_flipped(move)
             elif move.phase == TeamStateMove.PHASE_SETTLE:
                 if _departure_deciding(r, move) or (move.cursor is None and not _move_folder_state(move, r)):
                     MoveTeamState.apply_async(kwargs=dict(team_id=team_id), countdown=DEPARTURE_WAIT)
@@ -576,6 +582,7 @@ def run_state_move(team_id):
                 sites, done = _next_sites(move)
                 _settle(r, move, sites, finishing=True)
                 if done:
+                    team_relevance_finished(move)
                     _move_left_saves(move)
                     _finished(move)
                     return True

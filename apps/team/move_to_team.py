@@ -1,8 +1,10 @@
-"""Move to team: the team's owner or a manager gives the team one of their own folders, or one of their own sites
-(apps/team/views.py move_to_team_preview and move_to_team). A folder leaves their own folders and becomes a team folder
-with the same sites, each folder inside it a team folder inside that one, or joins a team folder they pick. A site
-leaves every one of their own folders for a team folder. Newsletters, briefings and private branches stay in their own
-folders (apps/team/sites.py personal_site_reason), and so does each folder of theirs that holds one, holding those.
+"""Move to team: the team's owner or a manager, or a member while the team lets its members change its folders
+(apps/team/models.py TeamMember.can_edit_folders), gives the team one of their own folders, or one of their own sites
+(apps/team/views.py move_to_team_preview and move_to_team). A member's move goes only into team folders they see, and
+what is said of a manager's sites below is true of a member's. A folder leaves their own folders and becomes a team
+folder with the same sites, each folder inside it a team folder inside that one, or joins a team folder they pick. A
+site leaves every one of their own folders for a team folder. Newsletters, briefings and private branches stay in their
+own folders (apps/team/sites.py personal_site_reason), and so does each folder of theirs that holds one, holding those.
 
 A team site is the owner's subscription (apps/team/sites.py), so what moves depends on who follows it:
 - The owner's own sites are the team's as they stand. Their folder's training, auto mark read and other settings kept
@@ -53,7 +55,13 @@ from apps.reader.models import (
 )
 from apps.rss_feeds.models import Feed
 from apps.team.folder_edits import FAILURE_MESSAGES, clean_folder_title, folder_failure
-from apps.team.folders import TeamFolderTree, publish_reload, seat_viewers, sees
+from apps.team.folders import (
+    FolderReach,
+    TeamFolderTree,
+    publish_reload,
+    seat_viewers,
+    sees,
+)
 from apps.team.models import (
     Team,
     TeamActivity,
@@ -208,11 +216,14 @@ class MovePlan:
     stand: refusal is the refusal of the whole move, or None. The preview shows it, and move_to_team makes it, read
     again under the team row lock."""
 
-    def __init__(self, team, mover, tree, personal_tree, move_request):
+    def __init__(self, team, mover, reach, personal_tree, move_request):
         self.team = team
         self.mover = mover
         self.owner_id = team.owner_id
-        self.tree = tree
+        # move_to_team.py: the team folders the move may act on (apps/team/folders.py FolderReach): every one for the
+        # owner and managers, and those they see for a member, who is told of no other.
+        self.reach = reach
+        self.tree = reach.tree or TeamFolderTree(team)
         self.personal_tree = personal_tree
         self.request = move_request
         self.sites = {}
@@ -227,7 +238,7 @@ class MovePlan:
         if (request.folder_path is None) == (request.feed_id is None):
             return _refusal("missing_move")
         for folder_id in (request.to_folder_id, request.parent_id):
-            if folder_id is not None and folder_id not in tree.folders:
+            if folder_id is not None and (folder_id not in tree.folders or not self.reach.folder(folder_id)):
                 return _refusal("not_found")
 
         if request.folder_path is not None:
@@ -363,6 +374,17 @@ class MovePlan:
                 return child_id
         return None
 
+    def _unreached_refusal(self, folder_id, **extra):
+        """The refusal of a move into a team folder the mover doesn't see, one they named or one with the title of a
+        folder of theirs: folder_not_shared for the owner and managers, who manage every folder and are told what it
+        would do, and managed_by_team for a member, which names nothing of the folder or its place. None when they
+        see it."""
+        if sees(self.tree.effective_audience(folder_id), self.mover.pk):
+            return None
+        if self.reach.folder(folder_id):
+            return _refusal("folder_not_shared", **extra)
+        return _refusal("managed_by_team")
+
     def _map_destination(self):
         """Which team folder the moved folder or site goes into: one there already is, or a new one, whose title no
         folder beside it may have. It has to be one the mover sees in their feed list, or a new one inside a folder
@@ -370,8 +392,9 @@ class MovePlan:
         owner sees every folder."""
         destination, request, tree = self.destination, self.request, self.tree
         if request.to_folder_id is not None:
-            if not sees(tree.effective_audience(request.to_folder_id), self.mover.pk):
-                return _refusal("folder_not_shared")
+            refusal = self._unreached_refusal(request.to_folder_id)
+            if refusal:
+                return refusal
             destination.team_folder_id = request.to_folder_id
             destination.team_path = tree.path(request.to_folder_id)
             return None
@@ -381,10 +404,12 @@ class MovePlan:
         if reason:
             return _refusal(reason)
         parent_id = request.parent_id if request.parent_id is not None else tree.root_id
-        if parent_id is not None and not sees(tree.effective_audience(parent_id), self.mover.pk):
-            return _refusal("folder_not_shared")
-        if parent_id is not None and self._child_titled(parent_id, title):
-            return _refusal("folder_title_taken")
+        refusal = parent_id is not None and self._unreached_refusal(parent_id)
+        if refusal:
+            return refusal
+        taken_id = parent_id is not None and self._child_titled(parent_id, title)
+        if taken_id:
+            return _refusal("folder_title_taken" if self.reach.folder(taken_id) else "managed_by_team")
         destination.title = title
         destination.creates = True
         destination.team_path = (tree.path(parent_id) if parent_id is not None else []) + [title]
@@ -398,8 +423,9 @@ class MovePlan:
         if not node.goes:
             return None
         existing = None if parent.creates else self._child_titled(parent.team_folder_id, node.title)
-        if existing and not sees(self.tree.effective_audience(existing), self.mover.pk):
-            return _refusal("folder_not_shared", folder_path=node.own_path)
+        refusal = existing and self._unreached_refusal(existing, folder_path=node.own_path)
+        if refusal:
+            return refusal
         if existing:
             node.team_folder_id = existing
             node.team_path = self.tree.path(existing)
@@ -518,7 +544,11 @@ class MovePlan:
                     "action": self.action(site),
                     "reason": site.reason,
                     "message": str(FAILURE_MESSAGES[site.reason]) if site.reason else None,
-                    "in_team_folders": [tree.path(folder_id) for folder_id in site.team_folder_ids],
+                    "in_team_folders": [
+                        tree.path(folder_id)
+                        for folder_id in site.team_folder_ids
+                        if self.reach.folder(folder_id)
+                    ],
                     "also_leaves": site.also_leaves,
                     "keeps": keeps,
                 }
@@ -666,9 +696,9 @@ class MovePlan:
 
 
 def preview_move(member, move_request):
-    """What a Move to team would do, as the preview answers it, with nothing changed, for the seat member of the
-    team's owner or a manager (apps/team/views.py answers anyone else). A refusal that leaves nothing to show is
-    answered on its own."""
+    """What a Move to team would do, as the preview answers it, with nothing changed, for the seat member of someone
+    who may change the team's folders (apps/team/views.py answers anyone else, TeamMember.can_edit_folders). A refusal
+    that leaves nothing to show is answered on its own."""
     team = Team.objects.get(pk=member.team_id)
     if team.status != Team.STATUS_ACTIVE or not team.owner_id:
         return folder_failure("team_inactive")
@@ -676,16 +706,16 @@ def preview_move(member, move_request):
         return folder_failure("team_moving")
     usf = UserSubscriptionFolders.objects.filter(user_id=member.user_id).first()
     personal_tree = json.decode(usf.folders) if usf else []
-    plan = MovePlan(team, member.user, TeamFolderTree(team), personal_tree, move_request)
+    plan = MovePlan(team, member.user, FolderReach(team, member), personal_tree, move_request)
     if plan.refusal and not plan.planned:
         return plan.refusal
     return plan.preview()
 
 
 def move_to_team(member, move_request):
-    """Make a Move to team as the seat member, the team's owner or a manager. Returns (what moved, None) or (None,
-    the refusal). The plan is made again under the team row lock and the mover's own folders locked after it, the
-    order a teammate's own adds take them in (apps/reader/subscription_batch.py), so it can't act on a list the
+    """Make a Move to team as the seat member, someone who may change the team's folders. Returns (what moved, None) or
+    (None, the refusal). The plan is made again under the team row lock and the mover's own folders locked after it,
+    the order a teammate's own adds take them in (apps/reader/subscription_batch.py), so it can't act on a list the
     preview read before another change."""
     with transaction.atomic():
         team, seat, reason = lock_folder_change(member)
@@ -693,7 +723,7 @@ def move_to_team(member, move_request):
             return None, folder_failure(reason)
         usf = UserSubscriptionFolders.objects.select_for_update().filter(user_id=seat.user_id).first()
         personal_tree = json.decode(usf.folders) if usf else []
-        plan = MovePlan(team, seat.user, TeamFolderTree(team), personal_tree, move_request)
+        plan = MovePlan(team, seat.user, FolderReach(team, seat), personal_tree, move_request)
         if plan.refusal:
             return None, plan.refusal
         return plan.carry_out(usf), None

@@ -111,6 +111,8 @@ class TeamFolderRequestsMixin(TeamSitesMixin):
 
 class Test_TeamFolderRequestsMembers(TeamFolderRequestsMixin, TestCase):
     def test_a_member_is_refused_on_every_folder_endpoint_by_path_and_by_title(self):
+        # apps/team/test_folder_requests.py: on a team that doesn't let its members change its folders.
+        self.stop_member_folder_edits()
         courts = self.site("courts")
         city_hall = json.encode([TEAM, "City Hall"])
         requests = {
@@ -196,6 +198,12 @@ class Test_TeamFolderRequestsMembers(TeamFolderRequestsMixin, TestCase):
         self.assertEqual(
             shared, dict(shared, code=-1, message=folder_requests.SHARED_TITLE % {"title": "Budget"})
         )
+        # apps/team/test_folder_requests.py: rosa's team lets its members change its folders, so she is told what
+        # marta is.
+        self.assertEqual(member["message"], folder_requests.SHARED_TITLE % {"title": "Budget"})
+        self.assertEqual(self.state(), before)
+        self.stop_member_folder_edits()
+        member = self.send(self.rosa, "add_url", url=courts.feed_address, folder="Budget", skip_fetch="true")
         self.assertEqual(member["message"], MANAGED)
         self.assertEqual(self.state(), before)
         by_path = json.encode([TEAM, "Ports", "Budget"])
@@ -492,6 +500,13 @@ class Test_TeamFolderRequestsManagers(TeamFolderRequestsMixin, TestCase):
                     (response["code"], response["message"]), (-1, str(folder_requests.ACROSS_FOLDERS))
                 )
                 self.assertEqual(self.state(), before)
+        own_site_into_team = self.send(
+            self.rosa, "move_feed_to_folder", feed_id=self.notes.pk, in_folder="Notes", to_folder="City Hall"
+        )
+        # apps/team/test_folder_requests.py: rosa's team lets its members change its folders, so she is told what
+        # marta is, and Managed once it doesn't.
+        self.assertEqual(own_site_into_team["message"], str(folder_requests.ACROSS_FOLDERS))
+        self.stop_member_folder_edits()
         own_site_into_team = self.send(
             self.rosa, "move_feed_to_folder", feed_id=self.notes.pk, in_folder="Notes", to_folder="City Hall"
         )

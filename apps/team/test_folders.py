@@ -56,6 +56,12 @@ class TeamFoldersMixin(TeamProMixin):
         TeamMember.objects.filter(user=self.marta).update(role=TeamMember.ROLE_MANAGER)
         self.root = TeamFolder.root_of(self.team)
 
+    def stop_member_folder_edits(self):
+        """apps/team/test_folders.py: the team stops its members changing its folders, as its owner or a manager does
+        (apps/team/models.py Team.set_members_edit_folders). A team lets them until then, so the tests of what a member
+        is refused start with this."""
+        Team.objects.filter(pk=self.team.pk).update(members_edit_folders=False)
+
     def site(self, name):
         return Feed.objects.create(
             feed_address=urlnorm.normalize("https://%s.example/feed.xml" % name),
@@ -321,8 +327,12 @@ class Test_TeamFoldersFeedList(TeamFoldersMixin, TestCase):
             {str(city.pk): RECEIPTS, str(harbor.pk): SHARED},
         )
 
-    def test_the_owner_and_managers_can_edit_team_folders_and_members_cannot(self):
+    def test_the_owner_and_managers_can_edit_team_folders_and_members_only_while_the_team_lets_them(self):
         self.team_folder("City Hall")
+        self.assertTrue(self.feed_list(self.rosa)["team_folders"]["Harbor Dispatch - City Hall"]["can_edit"])
+        # apps/team/test_folders.py: the feed list rosa had cached stays at the same folders version, and still
+        # answers what she may change now.
+        self.stop_member_folder_edits()
 
         for user, role, can_edit in (
             (self.owner, "owner", True),

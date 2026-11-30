@@ -139,9 +139,16 @@ class Test_Coverage(CoverageMixin, TestCase):
                 "sites": 2,
             },
         )
-        self.assertFalse(rosas["can_edit"])
+        # apps/team/test_coverage.py: whoever may change the team's folders assigns and sets the days: everyone while
+        # the team lets its members, and the owner and managers once it doesn't.
+        self.assertTrue(rosas["can_edit"])
+        self.assertEqual(
+            rosas["stale_days_editors"], [self.owner.pk, self.marta.pk, self.rosa.pk, self.tomas.pk]
+        )
+        self.stop_member_folder_edits()
+        self.assertFalse(self.coverage(self.rosa)["can_edit"])
         self.assertTrue(self.coverage(self.marta)["can_edit"])
-        self.assertEqual(rosas["stale_days_editors"], [self.owner.pk, self.marta.pk])
+        self.assertEqual(self.coverage(self.rosa)["stale_days_editors"], [self.owner.pk, self.marta.pk])
         # apps/team/test_coverage.py: marta's assignment to Competitors is hers, but rosa never hears of the folder.
         assigned = {person["username"]: person["assigned"] for person in rosas["people"]}
         self.assertEqual(assigned["rosa"], [self.port_folder.pk])
@@ -302,7 +309,9 @@ class Test_Coverage(CoverageMixin, TestCase):
         self.assertEqual(stale(self.owner), {"City Hall", "Competitors", "Private"})
         self.assertEqual(stale(self.rosa), {"City Hall"})
 
-        # apps/team/test_coverage.py: a member is refused before what they sent is read.
+        # apps/team/test_coverage.py: a member of a team that doesn't let its members change its folders is refused
+        # before what they sent is read.
+        self.stop_member_folder_edits()
         for days in ("14", "0"):
             response = self.post(self.tomas, "coverage/stale_days", team_id=self.team.pk, days=days)
             self.assertEqual((response["code"], response["reason"]), (-1, "not_allowed"))
