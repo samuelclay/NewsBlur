@@ -227,6 +227,7 @@
         MORE: MORE,
         LESS: LESS,
         NONE: NONE,
+        OTHER_LIST_FLAGS: OTHER_LIST_FLAGS,
         has_plan: has_plan,
         list_gets_arrows: list_gets_arrows,
         row_gets_arrows: row_gets_arrows,

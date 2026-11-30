@@ -1709,6 +1709,11 @@
 
             // reader.js: paging starts over, so the page still loading for the last feed or folder is thrown out.
             NEWSBLUR.assets.cancel_story_pages();
+            // reader.js: the last list's relevance order (common/assetmodel.js take_relevance_answer) goes with it.
+            if (NEWSBLUR.assets.stories.relevance || NEWSBLUR.assets.stories.served_order) {
+                NEWSBLUR.assets.stories.relevance = null;
+                NEWSBLUR.assets.stories.served_order = null;
+            }
             $.extend(this.counts, {
                 'page': 1,
                 'find_next_unread_on_page_of_feed_stories_load': 0,
@@ -3231,12 +3236,16 @@
             var visible_only = this.model.view_setting(this.active_feed, 'read_filter') == 'unread';
             if (NEWSBLUR.reader.flags.search) visible_only = false;
             if (NEWSBLUR.reader.flags.feed_list_showing_starred) visible_only = false;
+            // reader.js: a list in relevance order hides nothing by training, so its sites include those whose unread
+            // stories training all hides (common/relevance_order.js asks_relevance).
+            var relevance_order = NEWSBLUR.relevance_order &&
+                NEWSBLUR.relevance_order.asks_relevance(this.model.view_setting(this.active_feed, 'order'), NEWSBLUR.Globals);
             var feeds;
             // Guard against active_folder not having expected methods (e.g., in Add Site view)
             if (!this.active_folder || typeof this.active_folder.feed_ids_in_folder !== 'function') {
                 feeds = [];
             } else if (visible_only) {
-                feeds = _.pluck(this.active_folder.feeds_with_unreads(), 'id');
+                feeds = _.pluck(this.active_folder.feeds_with_unreads(relevance_order ? { include_hidden: true } : undefined), 'id');
                 if (!feeds.length) {
                     feeds = this.active_folder.feed_ids_in_folder();
                 }
@@ -3251,7 +3260,9 @@
             }
             NEWSBLUR.app.taskbar_info.hide_stories_error();
             // NEWSBLUR.app.taskbar_info.show_stories_progress_bar(feeds.length);
-            if (options.dashboard_transfer) {
+            // reader.js: a dashboard module's stories come from its own snapshot, so a list in relevance order opens
+            // from its first page instead of from them.
+            if (options.dashboard_transfer && !relevance_order) {
                 NEWSBLUR.assets.stories.reset(options.dashboard_transfer.map(function (story) {
                     return story.toJSON();
                 }));
@@ -4094,6 +4105,12 @@
                 _.contains(feeds, this.model.stories.first().get('story_feed_id')) &&
                 order == 'newest') {
                 cutoff_timestamp = this.model.stories.first().get('story_timestamp');
+            } else if (!days_back && this.model.stories.relevance && this.model.stories.length) {
+                // reader.js: a list in relevance order isn't newest first, so its newest loaded story is found by
+                // date: marking it all read leaves stories that arrived since unread, as Newest first does.
+                cutoff_timestamp = this.model.stories.max(function (story) {
+                    return parseInt(story.get('story_timestamp'), 10);
+                }).get('story_timestamp');
             }
 
             if ((order == 'newest' && direction == 'newer') || (order == 'oldest' && direction == 'older')) {
@@ -6331,7 +6348,9 @@
                 var listen_preview_seconds = (listen_usage && listen_usage.preview_seconds) || 60;
                 var listen_queued = NEWSBLUR.app.media_player &&
                     NEWSBLUR.app.media_player.listen_queue_state(story.get('story_hash')) === 'queued';
-                var order = NEWSBLUR.assets.view_setting(this.active_feed, 'order');
+                // reader.js: Mark newer and Mark older act on dates, in a list in relevance order as in Newest first
+                // (common/relevance_order.js date_order).
+                var order = NEWSBLUR.relevance_order.date_order(NEWSBLUR.assets.view_setting(this.active_feed, 'order'));
                 var in_river = this.flags.river_view || this.flags.social_view;
                 var story_feed_muted = story_feed && !story_feed.get('active');
                 story.story_share_menu_view = new NEWSBLUR.Views.StoryShareView({

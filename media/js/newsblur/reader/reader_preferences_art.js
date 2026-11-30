@@ -152,6 +152,15 @@ NEWSBLUR.PreferencesArt = (function () {
         'layout-magazine': function () { return reader(_.map(_.range(3), function (i) { var y = 5 + i * 23; return R(40, y, 76, 20, 'as', 3) + R(92, y + 3, 20, 14, 'al', 2) + B(44, y + 4, 38, 'ab') + B(44, y + 11, 44, 'al', 3); }).join('')); },
         'sort-newest': function () { return page() + rows(8, 6, 80, 4, { preview: false, h: 14 }) + arrow(104, 12, 104, 64) + C(104, 12, 3, 'aa'); },
         'sort-oldest': function () { return page() + rows(8, 6, 80, 4, { preview: false, h: 14 }) + arrow(104, 64, 104, 12) + C(104, 64, 3, 'aa'); },
+        // reader_preferences_art.js: Relevance (common/relevance_order.js): groups of stories under headers whose four
+        // bars fill by how relevant the group is.
+        'sort-relevance': function () {
+            var group = function (y, level) {
+                var bars = _.map(_.range(4), function (i) { return R(10 + i * 4, y + 9 - (i + 1) * 2, 3, (i + 1) * 2, i < level ? 'aa' : 'al', 1); }).join('');
+                return R(4, y, 112, 12, 'as', 2) + bars + B(30, y + 4, 40, 'ab') + row(8, y + 14, 104, { preview: false, h: 10 });
+            };
+            return page() + group(3, 4) + group(28, 2) + group(53, 0);
+        },
         'filter-all': function () { return page() + row(8, 6, 104, { dot: 'aa', preview: false, h: 14 }) + row(8, 23, 104, { dot: 'al', read: true, preview: false, h: 14 }) + row(8, 40, 104, { dot: 'aa', preview: false, h: 14 }) + row(8, 57, 104, { dot: 'al', read: true, preview: false, h: 14 }); },
         'filter-unread': function () { return page() + row(8, 6, 104, { dot: 'aa', preview: false, h: 14 }) + row(8, 23, 104, { dot: 'aa', preview: false, h: 14 }); },
         'preview-on': function () { return page() + rows(8, 6, 104, 4); },

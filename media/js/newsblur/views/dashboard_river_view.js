@@ -119,7 +119,9 @@ NEWSBLUR.Views.DashboardRiver = Backbone.View.extend({
         var order = NEWSBLUR.assets.view_setting(feed_id, "order");
         // dashboard_river_view.js maps view setting identifiers to display labels; the identifiers stay untranslated.
         var read_filter_labels = { all: gettext("All"), unread: gettext("Unread") };
-        var order_labels = { newest: gettext("Newest"), oldest: gettext("Oldest") };
+        var order_labels = { newest: gettext("Newest"), oldest: gettext("Oldest"), relevance: gettext("Relevance") };
+        // dashboard_river_view.js: Relevance shows as the order only with the plan (common/relevance_order.js).
+        order = NEWSBLUR.relevance_order.shown_order(order, NEWSBLUR.Globals, this.options.dashboard_stories.served_order);
         var $options = $(_.template('<div class="NB-feedbar-options-container">\
             <span class="NB-feedbar-options" role="button">\
                 <div class="NB-icon"></div>\

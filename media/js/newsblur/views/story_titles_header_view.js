@@ -248,6 +248,12 @@ NEWSBLUR.Views.StoryTitlesHeader = Backbone.View.extend({
             newest: gettext("Newest"),
             oldest: gettext("Oldest")
         };
+        // story_titles_header_view.js: Relevance shows as the order only with the plan; without it the list is served Newest first
+        // (common/relevance_order.js shown_order).
+        if (value == 'relevance') {
+            return NEWSBLUR.relevance_order.shown_order(value, NEWSBLUR.Globals) == 'relevance' ?
+                gettext("Relevance") : labels.newest;
+        }
         return labels[value] || value;
     },
 

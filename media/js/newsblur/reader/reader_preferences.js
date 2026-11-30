@@ -208,7 +208,13 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, NEWSBLUR.SettingsDialog, {
                         ]),
                         $.make('li', { className: 'NB-pref-card NB-preference-view-setting-order-oldest', role: 'radio', tabindex: '0', 'data-tip': gettext('The oldest stories come first') }, [
                             this.make_art('sort-oldest'), $.make('span', { className: 'NB-pref-caption' }, gettext('Oldest first'))
-                        ])
+                        ]),
+                        // reader_preferences.js: Relevance as the default order, for an account with the plan
+                        // (common/relevance_order.js default_orders). Lists that don't offer it stay Newest first.
+                        (_.contains(NEWSBLUR.relevance_order.default_orders(NEWSBLUR.Globals), 'relevance') &&
+                            $.make('li', { className: 'NB-pref-card NB-preference-view-setting-order-relevance', role: 'radio', tabindex: '0', 'data-tip': gettext('The most relevant stories come first, in five groups') }, [
+                                this.make_art('sort-relevance'), $.make('span', { className: 'NB-pref-caption' }, gettext('Relevance'))
+                            ]))
                     ])
                 ], this.make_override_links('order', gettext('You can override this on a per-site and per-folder basis.'))),
                 this.make_row('NB-preference-view-setting NB-preference-read-filter', gettext('Stories shown'), null, [
@@ -954,8 +960,7 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, NEWSBLUR.SettingsDialog, {
 
         var order = NEWSBLUR.Preferences['default_order'];
         var read_filter = NEWSBLUR.Preferences['default_read_filter'];
-        $('.NB-preference-view-setting-order-oldest', $modal).toggleClass('NB-active', order == 'oldest');
-        $('.NB-preference-view-setting-order-newest', $modal).toggleClass('NB-active', order != 'oldest');
+        this.show_default_order(order, $modal);
         $('.NB-preference-view-setting-read-filter-unread', $modal).toggleClass('NB-active', read_filter == 'unread');
         $('.NB-preference-view-setting-read-filter-all', $modal).toggleClass('NB-active', read_filter != 'unread');
 
@@ -1255,7 +1260,7 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, NEWSBLUR.SettingsDialog, {
         $('input[type=hidden]', this.$modal).each(function () {
             preferences[$(this).attr('name')] = $(this).val();
         });
-        preferences['default_order'] = $('.NB-preference-view-setting-order li.NB-active', this.$modal).hasClass('NB-preference-view-setting-order-oldest') ? 'oldest' : 'newest';
+        preferences['default_order'] = this.chosen_default_order($('.NB-preference-view-setting-order li.NB-active', this.$modal));
         preferences['default_read_filter'] = $('.NB-preference-view-setting-read-filter li.NB-active', this.$modal).hasClass('NB-preference-view-setting-read-filter-unread') ? 'unread' : 'all';
 
         // Handle days_of_unread: check which option is selected
@@ -1397,10 +1402,26 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, NEWSBLUR.SettingsDialog, {
         }, 600);
     },
 
+    // reader_preferences.js: the default story order's cards. Relevance shows as chosen only where its card is drawn;
+    // an account that lost the plan with Relevance as its default sees Newest first, as its lists do.
+    show_default_order: function (order, $modal) {
+        var $cards = $('.NB-preference-view-setting-order', $modal || this.$modal);
+        var $relevance = $cards.find('.NB-preference-view-setting-order-relevance');
+        if (order == 'relevance' && !$relevance.length) order = 'newest';
+        $cards.find('.NB-preference-view-setting-order-oldest').toggleClass('NB-active', order == 'oldest');
+        $cards.find('.NB-preference-view-setting-order-newest').toggleClass('NB-active', order != 'oldest' && order != 'relevance');
+        $relevance.toggleClass('NB-active', order == 'relevance');
+    },
+
+    chosen_default_order: function ($card) {
+        if ($card.hasClass('NB-preference-view-setting-order-oldest')) return 'oldest';
+        if ($card.hasClass('NB-preference-view-setting-order-relevance')) return 'relevance';
+        return 'newest';
+    },
+
     change_view_setting: function (view, setting) {
         if (view == 'order') {
-            $('.NB-preference-view-setting-order-oldest').toggleClass('NB-active', setting == 'oldest');
-            $('.NB-preference-view-setting-order-newest').toggleClass('NB-active', setting != 'oldest');
+            this.show_default_order(setting);
         } else if (view == 'read_filter') {
             $('.NB-preference-view-setting-read-filter-unread').toggleClass('NB-active', setting == 'unread');
             $('.NB-preference-view-setting-read-filter-all').toggleClass('NB-active', setting != 'unread');
@@ -1480,8 +1501,7 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, NEWSBLUR.SettingsDialog, {
         });
         $.targetIs(e, { tagSelector: '.NB-preference-view-setting-order li' }, function ($t, $p) {
             e.preventDefault();
-            var order = $t.hasClass('NB-preference-view-setting-order-oldest') ? 'oldest' : 'newest';
-            self.change_view_setting('order', order);
+            self.change_view_setting('order', self.chosen_default_order($t));
         });
         $.targetIs(e, { tagSelector: '.NB-preference-view-setting-read-filter li' }, function ($t, $p) {
             e.preventDefault();

@@ -67,6 +67,9 @@ jobs:
       - name: Test what relevance has learned
         run: node --test node/tests/relevance_learned.test.js
 
+      - name: Test the relevance order
+        run: node --test node/tests/relevance_order.test.js
+
       - name: Test the team plans in the upgrade dialog
         run: node --test node/tests/team_plans.test.js
 

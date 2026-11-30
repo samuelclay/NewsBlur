@@ -167,6 +167,7 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
                             $.make('div', { className: 'NB-premium-bullet-image' }),
                             gettext('Ask AI questions about stories')
                         ]),
+                        this.make_relevance_feature(),
                         $.make('li', { className: 'NB-16 NB-feature-training-scope' }, [
                             $.make('div', { className: 'NB-premium-bullet-image' }),
                             gettext('Apply training across a folder')
@@ -260,6 +261,7 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
                             $.make('div', { className: 'NB-premium-bullet-image' }),
                             gettext('Train stories with regular expressions')
                         ]),
+                        this.make_relevance_feature(true),
                         $.make('li', { className: 'NB-5 NB-feature-listen' }, [
                             $.make('div', { className: 'NB-premium-bullet-image' }),
                             gettext('Listen to 10 hours of stories read aloud a week')
@@ -391,6 +393,7 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
                     gettext('Check that every teammate\'s notifications are working'),
                     gettext('Send stories to Slack, Microsoft Teams or a webhook'),
                     gettext('Train a folder once for everybody'),
+                    gettext('Sort team folders by relevance, one order taught by the whole team'),
                     gettext('One bill, with invoices')
                 ]
             },
@@ -937,6 +940,9 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
     handle_modal_closed: function () {
         if (this.escape_listener) document.removeEventListener('keydown', this.escape_listener, true);
         this.escape_listener = null;
+        // reader_premium_upgrade.js: whoever opened the dialog can take the reader back to where they were, as the
+        // order control does with its offer of Relevance (views/feed_options_popover.js open_relevance_upgrade).
+        if (this.options.on_closed) this.options.on_closed();
     },
 
     // ============================================
@@ -946,6 +952,16 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
     // reader_premium_upgrade.js: Premium Archive Extra is Premium Archive with 10 hours of Listen a month instead
     // of 1, so it is a toggle on the Archive card rather than its own card. Every account sees it, Pro included,
     // since a Pro subscriber can switch down to either plan.
+
+    // reader_premium_upgrade.js: Sort by relevance (common/relevance_order.js) comes with Premium Archive and every plan
+    // above it. The Archive card's row is the one the order control's offer highlights (highlight_feature
+    // 'relevance'); the cards above list it under their own class, so only the plan the offer is for lights up.
+    make_relevance_feature: function (listed_above) {
+        return $.make('li', { className: listed_above ? 'NB-feature-relevance-listed' : 'NB-feature-relevance' }, [
+            $.make('div', { className: 'NB-premium-bullet-image' }),
+            gettext('Sort any folder by relevance, with More like this and Less like this')
+        ]);
+    },
 
     initial_listen_hours: function () {
         if (NEWSBLUR.Globals.is_archive_extra) return 10;

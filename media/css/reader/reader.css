@@ -34225,6 +34225,146 @@ a.NB-relevance-story-link:hover {
     font-size: 13px;
 }
 
+/* ============================ */
+/* = Relevance order          = */
+/* ============================ */
+
+/* reader.css: the third story order (common/relevance_order.js), moved from the relevance prototype
+ * (media/prototypes/relevance/prototype.css). The order control in the feed options popover
+ * (views/feed_options_popover.js) gains Relevance; without the plan it carries Premium Archive's small mark, in the
+ * purple of the popover's other Premium Archive badges, and choosing it shows what it is with an offer of the plan. */
+body {
+    --nb-relevance-plan: linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%);
+    --nb-relevance-plan-tint: rgba(99, 102, 241, 0.07);
+    --nb-relevance-plan-edge: rgba(99, 102, 241, 0.25);
+}
+
+body.NB-dark {
+    --nb-relevance-plan-tint: rgba(139, 92, 246, 0.12);
+    --nb-relevance-plan-edge: rgba(139, 92, 246, 0.35);
+}
+
+.NB-relevance-plan-mark {
+    display: inline-block;
+    margin: 0 0 0 5px;
+    padding: 0 4px;
+    border-radius: 3px;
+    background-image: var(--nb-relevance-plan);
+    color: #FFFFFF;
+    font-size: 8px;
+    font-weight: 700;
+    line-height: 13px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    vertical-align: 1px;
+}
+
+.NB-filter-popover .segmented-control li.NB-relevance-asking {
+    box-shadow: inset 0 0 0 1px #7C6AF2;
+}
+
+.NB-relevance-order-note {
+    margin: 6px 0 2px 32px;
+    color: var(--nb-relevance-muted);
+    font-size: 11px;
+    line-height: 15px;
+}
+
+.NB-relevance-order-team {
+    display: flex;
+    align-items: flex-start;
+    gap: 5px;
+}
+
+.NB-relevance-order-team .NB-team-icon {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    margin-top: 1px;
+    color: var(--nb-team-accent-text);
+}
+
+.NB-relevance-upsell {
+    margin: 8px 0 4px 32px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    background-color: var(--nb-relevance-plan-tint);
+    box-shadow: inset 0 0 0 1px var(--nb-relevance-plan-edge);
+    font-size: 12px;
+    line-height: 17px;
+    animation: NB-relevance-pop-in 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@keyframes NB-relevance-pop-in {
+    from { opacity: 0; transform: scale(0.97); }
+    to { opacity: 1; transform: none; }
+}
+
+.NB-relevance-upsell-text {
+    text-wrap: pretty;
+}
+
+.NB-relevance-upsell-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 9px;
+}
+
+.NB-relevance-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 24px;
+    margin: 0;
+    padding: 0 10px;
+    border: none;
+    border-radius: 5px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.12s ease-out, transform 0.12s ease-out;
+}
+
+.NB-relevance-button:active {
+    transform: scale(0.96);
+}
+
+.NB-relevance-button:focus-visible {
+    outline: 2px solid var(--nb-relevance-accent);
+    outline-offset: 2px;
+}
+
+.NB-relevance-button-quiet {
+    background-color: var(--nb-relevance-control);
+    color: inherit;
+}
+
+.NB-relevance-button-quiet:hover {
+    background-color: var(--nb-relevance-tint-strong);
+}
+
+.NB-relevance-button-plan {
+    background-image: var(--nb-relevance-plan);
+    color: #FFFFFF;
+    text-shadow: 0 1px 0 rgba(60, 40, 140, 0.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .NB-relevance-upsell {
+        animation: none;
+    }
+}
+
+/* reader.css: Relevance's row in the upgrade dialog (reader_premium_upgrade.js make_relevance_feature), under Premium
+ * Archive and listed again under Premium Pro. */
+.NB-premium-tier-features li.NB-feature-relevance .NB-premium-bullet-image,
+.NB-premium-tier-features li.NB-feature-relevance-listed .NB-premium-bullet-image {
+    background-image: url('/media/img/icons/nouns/relevance.svg');
+    filter: invert(36%) sepia(60%) saturate(1500%) hue-rotate(195deg) brightness(92%) contrast(95%);
+}
+
 .NB-modal-preferences .NB-preference-feedorder label img {
     vertical-align: middle;
     margin: -3px 6px 0 2px;

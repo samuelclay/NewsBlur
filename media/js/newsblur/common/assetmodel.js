@@ -995,15 +995,17 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             var filter = NEWSBLUR.classifier_filter_utils.read_filter_for_matching_view(
                 this.view_setting(feed_id, 'read_filter'), cf
             );
+            var order = this.view_setting(feed_id, 'order');
+            var relevance = this.relevance_page_request(feed_id, order, page <= 1, this.stories);
             var pre_callback = function (data) {
                 var context = self.individual_read_context(data, 'single_feed', filter);
-                return self.load_feed_precallback(data, feed_id, callback, first_load, context);
+                return self.load_feed_precallback(data, feed_id, callback, first_load, context, relevance && relevance.state);
             };
             this.make_request('/reader/feed/' + feed_id,
-                {
+                _.extend({
                     page: page,
                     feed_address: feed.get('feed_address'),
-                    order: this.view_setting(feed_id, 'order'),
+                    order: order,
                     read_filter: filter,
                     date_filter_start: NEWSBLUR.reader.flags.date_filter_start,
                     date_filter_end: NEWSBLUR.reader.flags.date_filter_end,
@@ -1012,8 +1014,8 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
                     classifier_filter_value: cf ? cf.value : null,
                     classifier_filter_scope: cf ? cf.scope : null,
                     include_hidden: true
-                }, pre_callback,
-                error_callback,
+                }, relevance && relevance.params), pre_callback,
+                this.relevance_error(relevance, pre_callback, error_callback),
                 {
                     'ajax_group': (page > 1 ? 'feed_page' : 'feed'),
                     'request_type': 'GET'
@@ -1022,7 +1024,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         }
     },
 
-    load_feed_precallback: function (data, feed_id, callback, first_load, read_context) {
+    load_feed_precallback: function (data, feed_id, callback, first_load, read_context, relevance_state) {
         var self = this;
 
         if (data.dupe_feed_id && this.feed_id == data.dupe_feed_id) {
@@ -1032,6 +1034,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             if (read_context !== undefined) {
                 _.each(data.stories, function (story) { story.loaded_read_context = read_context; });
             }
+            var relevance = relevance_state && this.take_relevance_answer(this.stories, data, relevance_state);
             if (data.feeds) {
                 var river = _.any(['river:', 'social:'], function (prefix) {
                     return _.isString(feed_id) && _.string.startsWith(feed_id, prefix);
@@ -1087,6 +1090,11 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             }
 
             if (data.stories && !data.stories.length) {
+                this.stories.no_more_stories = true;
+                this.stories.trigger('no_more_stories');
+            } else if (relevance && relevance.done) {
+                // assetmodel.js: a list in relevance order ends where its cursor does (common/relevance_order.js
+                // take_answer), even on a page that brought stories.
                 this.stories.no_more_stories = true;
                 this.stories.trigger('no_more_stories');
             }
@@ -1213,6 +1221,8 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             options.read_filter,
             cf
         );
+        var relevance = this.relevance_page_request(feed_id, options.order, page <= 1, this.stories);
+        if (relevance) _.extend(options, relevance.params);
 
         var pre_callback = function (data) {
             if (!NEWSBLUR.Globals.is_premium && NEWSBLUR.Globals.is_authenticated) {
@@ -1223,12 +1233,13 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
                 }
             }
 
-            self.load_feed_precallback(data, feed_id, callback, first_load);
+            self.load_feed_precallback(data, feed_id, callback, first_load, undefined, relevance && relevance.state);
         };
 
         this.feed_id = feed_id;
 
-        this.make_request('/reader/river_stories', options, pre_callback, error_callback, {
+        this.make_request('/reader/river_stories', options, pre_callback,
+            this.relevance_error(relevance, pre_callback, error_callback), {
             'ajax_group': (page ? 'feed_page' : 'feed'),
             'request_type': 'GET'
         });
@@ -1290,10 +1301,18 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             dashboard: true,
             on_dashboard: true
         }, options);
+        // assetmodel.js: a module in relevance order pages its own snapshot, with the sites it asked for first on every
+        // page, since the snapshot is bound to them (common/relevance_order.js page_params).
+        var relevance = this.relevance_page_request(feed_id, options.order, page <= 1, dashboard_stories);
+        if (relevance) {
+            if (page <= 1) relevance.state.feeds = options.feeds;
+            _.extend(options, relevance.params, { feeds: relevance.state.feeds || options.feeds });
+        }
 
         dashboard_stories.comparator = function (a, b) {
             var a_time = parseInt(a.get('story_timestamp'), 10);
             var b_time = parseInt(b.get('story_timestamp'), 10);
+            if (relevance) return NEWSBLUR.relevance_order.compare_ranks(a, b);
             if (options.order == "newest")
                 return a_time < b_time ? 1 : (a_time == b_time) ? 0 : -1;
             else
@@ -1301,6 +1320,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         };
 
         var pre_callback = function (data) {
+            if (relevance) self.take_relevance_answer(dashboard_stories, data, relevance.state);
             if (_.string.startsWith(feed_id, 'trending:')) dashboard_stories.read_context = 'explicit';
             else if (feed_id === 'river:global') dashboard_stories.read_context = null;
             else if (/^social:[1-9]\d*$/.test(feed_id)) {
@@ -1356,7 +1376,8 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
                 'request_type': 'GET'
             });
         } else if (_.string.startsWith(feed_id, 'river:') || _.string.startsWith(feed_id, 'feed:') || _.string.startsWith(feed_id, 'search:')) {
-            this.make_request('/reader/river_stories', options, pre_callback, error_callback, {
+            this.make_request('/reader/river_stories', options, pre_callback,
+                this.relevance_error(relevance, pre_callback, error_callback), {
                 'ajax_group': 'dashboard',
                 'request_type': 'GET'
             });
@@ -2126,6 +2147,9 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
                 default_setting = 'unread';
             }
             var view_setting = feed && feed[s] || default_setting;
+            // assetmodel.js: Relevance as the default order (reader_preferences.js) is for the lists that offer it;
+            // Saved stories, Read stories, blurblogs and the rest keep Newest first (common/relevance_order.js).
+            if (view_setting == 'relevance' && !NEWSBLUR.relevance_order.takes_relevance(feed_id)) view_setting = 'newest';
             // if (view_setting == "magazine") view_setting = "list";
             // assetmodel.js: phones only have list and grid layouts (common/mobile_utils.js).
             if (setting == 'layout' && NEWSBLUR.reader && NEWSBLUR.reader.flags.mobile) {
@@ -3432,6 +3456,44 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
     // =============
     // = Relevance =
     // =============
+
+    // assetmodel.js: what a request for a page of a list adds for the relevance order (common/relevance_order.js), or
+    // null for a list not asking for it, whose request is exactly what it was. The first page starts a new state,
+    // which the answer leaves on the list's stories once the server serves it in relevance order; a later page names
+    // that state's snapshot and cursor.
+    relevance_page_request: function (feed_id, order, first_page, stories) {
+        var rules = NEWSBLUR.relevance_order;
+        if (!rules || !rules.asks_relevance(order, NEWSBLUR.Globals)) return null;
+        var state = first_page ? rules.new_state(feed_id) : stories.relevance;
+        if (!state || state.place != feed_id) return null;
+        return { state: state, params: rules.page_params(state, first_page) };
+    },
+
+    // assetmodel.js: a refused page of a list in relevance order (an expired snapshot or a cursor the server can't
+    // read) is answered as a page, so it ends the list and the reader offers to refresh it, never an error box. Any
+    // other failure, and every failure of a list not in relevance order, goes where it always did.
+    relevance_error: function (relevance, pre_callback, error_callback) {
+        if (!relevance) return error_callback;
+        return function (data) {
+            if (NEWSBLUR.relevance_order.refusal(data)) return pre_callback(data);
+            if (error_callback) return error_callback.apply(this, arguments);
+        };
+    },
+
+    // assetmodel.js: a page's answer for a list that asked for relevance order. Its first answer says which order the
+    // list was served in, for the order control (views/feed_options_popover.js served_order), and leaves the state on
+    // the stories when that is relevance. Returns what the answer did, or null for a list served by date.
+    take_relevance_answer: function (stories, data, state) {
+        if (!state || !data) return null;
+        var first = !state.answered;
+        var answer = NEWSBLUR.relevance_order.take_answer(state, data);
+        state.answered = true;
+        if (first) {
+            stories.served_order = answer.served;
+            stories.relevance = answer.served == NEWSBLUR.relevance_order.RELEVANCE ? state : null;
+        }
+        return stories.relevance === state ? answer : null;
+    },
 
     // assetmodel.js: one More like this or Less like this press (apps/relevance/views.py save_feedback,
     // common/relevance_press.js press_request). Presses have a queue of their own, made with the first one, so they go
