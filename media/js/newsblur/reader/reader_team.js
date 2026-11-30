@@ -552,6 +552,9 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         this.options.onOpen = _.bind(function () {
             this.resize_modal();
             this.focus_name_prompt();
+            // reader_team.js: a team that loaded before the dialog finished opening was drawn while hidden, where
+            // the tab strip has no size to bring the open tab into view in.
+            this.show_active_tab();
         }, this);
         this.make_modal();
         this.bind_events();
@@ -678,6 +681,8 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         this.restore_focus(focus);
         this.rendering = false;
         this.resize();
+        // reader_team.js: drawing the tabs again starts the phone's tab strip back at its start.
+        this.show_active_tab();
         if (this.loaded && this.team) this.after_render($new_tab);
     },
 
@@ -3837,6 +3842,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         this.folder_notice = null;
         NEWSBLUR.utils.hide_tip();
         this.switch_tab(name);
+        this.show_active_tab();
         if (name == 'activity' && this.activity.stale) this.load_activity(1);
         if (name == 'folders' && this.folders.stale) this.load_folders();
         // reader_team.js: Coverage is read again whenever it is shown, so what teammates read since it was last

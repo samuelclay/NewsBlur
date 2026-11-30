@@ -2200,6 +2200,14 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             if (data.view_settings) {
                 NEWSBLUR.Preferences.view_settings = data.view_settings;
             }
+            // assetmodel.js: the person's own settings kept under the team's (take_team_view_settings) lose the
+            // same kinds the server cleared (apps/profile/views.py clear_view_setting).
+            var cleared = { layout: ['l'], view: ['v'], order: ['o', 'r'] }[view_setting_type];
+            if (this.team_view_underneath && cleared) {
+                _.each(this.team_view_underneath, function (setting, key, underneath) {
+                    if (_.isObject(setting)) underneath[key] = _.omit(setting, cleared);
+                });
+            }
             callback(data);
         }, this);
 
@@ -3004,9 +3012,31 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
     // person's own setting with the team's laid over it, kind by kind, for each such place, keyed as the reader keys
     // view settings (a feed id, or river:<folder title>), and those replace the person's own here. An account on no
     // team gets no team_view_settings, and nothing changes.
+    //
+    // What a place held before the team's setting first covered it, the person's own setting as the page started
+    // with it (templates/base.html) or none, is kept aside in team_view_underneath. A later feed list that no longer
+    // names the place, because the team cleared its setting or the person no longer sees the place, puts that back,
+    // so their own applies again without a reload. This only changes what the page holds: nothing here is saved, and
+    // the person's own saved view settings never take the team's.
     take_team_view_settings: function (subscriptions) {
-        if (!subscriptions.team_view_settings) return;
-        _.extend(NEWSBLUR.Preferences.view_settings, subscriptions.team_view_settings);
+        if (!subscriptions.team_view_settings && !this.team_view_underneath) return;
+        var team_settings = subscriptions.team_view_settings || {};
+        var underneath = this.team_view_underneath || {};
+        var view_settings = NEWSBLUR.Preferences.view_settings;
+        _.each(_.keys(underneath), function (key) {
+            if (_.has(team_settings, key)) return;
+            if (_.isUndefined(underneath[key])) {
+                delete view_settings[key];
+            } else {
+                view_settings[key] = underneath[key];
+            }
+            delete underneath[key];
+        });
+        _.each(team_settings, function (setting, key) {
+            if (!_.has(underneath, key)) underneath[key] = _.clone(view_settings[key]);
+            view_settings[key] = setting;
+        });
+        this.team_view_underneath = _.isEmpty(underneath) ? null : underneath;
     },
 
     // assetmodel.js: a story list names the readers of its team stories who have left the team

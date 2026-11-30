@@ -20,6 +20,52 @@ NEWSBLUR.SettingsDialog = {
         return $.make('div', { className: 'NB-preferences-status', role: 'status' });
     },
 
+    // settings_dialog.js: on a phone the tabs are one strip that scrolls sideways (css/reader/mobile.css), as in
+    // Preferences and Account. The open tab is brought into view in it, however the dialog was opened or
+    // redrawn, and mark_more_tabs says at which end the strip holds tabs out of view. Nothing moves while the
+    // strip fits, as it always does on a desktop.
+    show_active_tab: function () {
+        var strip = $('.NB-modal-tabs', this.$modal)[0];
+        if (!strip) return;
+        // settings_dialog.js: the strip is made once with the dialog and only its tabs are drawn again, so it is
+        // listened to directly, once (a scroll is not heard by a delegated handler).
+        if (!strip.more_tabs_heard) {
+            strip.more_tabs_heard = true;
+            strip.addEventListener('scroll', _.bind(this.mark_more_tabs, this));
+        }
+        var active = $(strip).children('.NB-modal-tab.NB-active')[0];
+        if (active && strip.scrollWidth > strip.clientWidth) {
+            var bounds = strip.getBoundingClientRect();
+            var tab = active.getBoundingClientRect();
+            // settings_dialog.js: a little of the next tab stays in view, so the strip reads as going on.
+            var peek = 24;
+            if (tab.right > bounds.right) strip.scrollLeft += tab.right - bounds.right + peek;
+            else if (tab.left < bounds.left) strip.scrollLeft -= bounds.left - tab.left + peek;
+        }
+        this.mark_more_tabs();
+    },
+
+    // settings_dialog.js: NB-more-start and NB-more-end on the strip when tabs sit past its start or its end, in
+    // the page's own direction, for the fade that shows there is more to scroll to (css/reader/mobile.css).
+    mark_more_tabs: function () {
+        var $strip = $('.NB-modal-tabs', this.$modal);
+        var strip = $strip[0];
+        if (!strip) return;
+        var more_left = false;
+        var more_right = false;
+        if (strip.scrollWidth > strip.clientWidth) {
+            var bounds = strip.getBoundingClientRect();
+            $strip.children('.NB-modal-tab').each(function () {
+                var tab = this.getBoundingClientRect();
+                if (tab.left < bounds.left - 1) more_left = true;
+                if (tab.right > bounds.right + 1) more_right = true;
+            });
+        }
+        var rtl = window.getComputedStyle(strip).direction == 'rtl';
+        $strip.toggleClass('NB-more-start', rtl ? more_right : more_left)
+            .toggleClass('NB-more-end', rtl ? more_left : more_right);
+    },
+
     make_tab: function (name, groups, active) {
         return $.make('div', { className: 'NB-tab NB-tab-' + name + (active ? ' NB-active' : '') }, _.compact(groups));
     },
