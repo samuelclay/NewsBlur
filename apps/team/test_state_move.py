@@ -5,7 +5,7 @@ same once restarted, and what a running move can't allow is refused."""
 
 import datetime
 import hashlib
-from unittest.mock import patch
+from unittest.mock import PropertyMock, patch
 
 import redis
 from django.conf import settings
@@ -829,7 +829,8 @@ class Test_TeamStateMoveAfterTheFlip(TransferMixin, TestCase):
         unread = self.reader_post(self.tomas, "mark_story_hash_as_unread", story_hash=self.vote.story_hash)
         self.assertEqual(unread["code"], 1)
         self.assertNotIn(self.vote.story_hash, self.read_set(self.marta, self.city))
-        # The move stands still for days: no batch has moved on, and every snapshot is near the end of its time.
+        # The move stands still for days: it began six days ago, no batch has moved on since, and every snapshot is
+        # near the end of its time.
         snapshots = [
             key
             for feed in (self.city, self.harbor, self.rival, self.pier)
@@ -839,8 +840,9 @@ class Test_TeamStateMoveAfterTheFlip(TransferMixin, TestCase):
         self.assertEqual(len(snapshots), 5)
         for key in snapshots:
             self.r.expire(key, 60)
+        six_days_ago = datetime.datetime.now() - datetime.timedelta(days=6)
         TeamStateMove.objects.filter(team=self.team).update(
-            progress_date=datetime.datetime.now() - datetime.timedelta(days=6)
+            created_date=six_days_ago, progress_date=six_days_ago
         )
 
         # The hourly sweep keeps the snapshots of the move it queues again.
@@ -902,6 +904,124 @@ class Test_TeamStateMoveAfterTheFlip(TransferMixin, TestCase):
         )
         self.assertEqual(self.snapshots_left(), 0)
         self.assertEqual(self.r.exists(*state_move._snapshot_keys(self.team.pk, dock.pk)), 0)
+
+    def kept_dock(self):
+        """Dock, a team site the previous owner files in Desk too, so keeps once the team is handed over, and a story
+        of it nobody has read."""
+        dock = self.site("dock")
+        self.add_sites(self.city_hall, dock)
+        self.own_folders(self.owner, [{"Desk": [self.weather.pk, self.pier.pk, dock.pk]}])
+        return dock, self.story(dock, "Ferry landing", days_ago=1)
+
+    def test_a_previous_owner_who_leaves_and_comes_back_during_the_move_gives_the_team_nothing_of_their_own_reading(
+        self,
+    ):
+        dock, landing = self.kept_dock()
+        self.patch(state_move, "CATCH_UP_AFTER", new=datetime.timedelta(hours=1))
+        self.hand_over_and_flip()
+        # The previous owner leaves the team, reads Ferry landing on their own copy of dock, and joins the team again
+        # before the settle. The mark of their leaving is lost, as when Redis has lost a key, so only the move's
+        # record of it is left.
+        self.leave(self.owner)
+        self.mark_read(self.owner, landing)
+        self.join(self.owner, self.join_link_token(self.team, self.marta))
+        self.assertTrue(
+            TeamMember.objects.filter(
+                team=self.team, user=self.owner, status=TeamMember.STATUS_ACTIVE
+            ).exists()
+        )
+        self.r.delete(state_move._left_key(self.team.pk))
+        TeamStateMove.objects.filter(team=self.team).update(
+            flipped_date=datetime.datetime.now() - datetime.timedelta(hours=2)
+        )
+
+        self.assertTrue(self.committed(run_state_move, self.team.pk))
+
+        self.assertEqual(self.read_set(self.marta, dock), set())
+        self.assertEqual(self.read_set(self.owner, dock), {landing.story_hash})
+        self.assertEqual(self.site_states(self.rosa, dock), {"Ferry landing": 0})
+        self.assertEqual(self.r.exists(*state_move._snapshot_keys(self.team.pk, dock.pk)), 0)
+
+    def test_a_lapse_during_the_move_ends_what_it_carries_of_the_sites_the_previous_owner_keeps(self):
+        dock, landing = self.kept_dock()
+        self.patch(state_move, "CATCH_UP_AFTER", new=datetime.timedelta(hours=1))
+        self.hand_over_and_flip()
+        # The team lapses, so the previous owner reads Ferry landing on their own copy of dock, and the team is paid
+        # for again before the settle. The mark of their seat's end is lost, as when Redis has lost a key.
+        self.lapse(self.marta)
+        self.mark_read(self.owner, landing)
+        self.assertEqual(self.read_set(self.owner, dock), {landing.story_hash})
+        self.pay(self.marta, self.now + self.days(30))
+        self.r.delete(state_move._left_key(self.team.pk))
+        TeamStateMove.objects.filter(team=self.team).update(
+            flipped_date=datetime.datetime.now() - datetime.timedelta(hours=2)
+        )
+
+        self.assertTrue(self.committed(run_state_move, self.team.pk))
+
+        self.assertEqual(self.read_set(self.marta, dock), set())
+        self.assertEqual(self.read_set(self.owner, dock), {landing.story_hash})
+        self.assertEqual(self.site_states(self.rosa, dock), {"Ferry landing": 0})
+
+    def test_a_previous_owner_leaving_while_a_catch_up_batch_is_under_way_is_seen_by_its_scripts(self):
+        dock, landing = self.kept_dock()
+        self.patch(state_move, "CATCH_UP_AFTER", new=datetime.timedelta(hours=1))
+        self.hand_over_and_flip()
+        # The settle has read the move, and finds no departure on it, when the previous owner leaves the team and
+        # reads Ferry landing on their own copy of dock, just before the settle's scripts reach Redis.
+        site_pipeline, departures = state_move._site_pipeline, []
+
+        def leaving_before_the_scripts(r):
+            pipeline = site_pipeline(r)
+            execute = pipeline.execute
+
+            def execute_after_leaving(*args, **kwargs):
+                if not departures:
+                    departures.append(TeamStateMove.objects.get(team=self.team).from_user_left_date)
+                    self.leave(self.owner)
+                    self.mark_read(self.owner, landing)
+                return execute(*args, **kwargs)
+
+            pipeline.execute = execute_after_leaving
+            return pipeline
+
+        with patch.object(state_move, "_site_pipeline", side_effect=leaving_before_the_scripts):
+            self.assertFalse(self.committed(run_state_move, self.team.pk))
+        self.assertEqual(departures, [None])
+        self.assertEqual(self.read_set(self.marta, dock), set())
+
+        TeamStateMove.objects.filter(team=self.team).update(
+            flipped_date=datetime.datetime.now() - datetime.timedelta(hours=2)
+        )
+        self.assertTrue(self.committed(run_state_move, self.team.pk))
+
+        self.assertEqual(self.read_set(self.marta, dock), set())
+        self.assertEqual(self.read_set(self.owner, dock), {landing.story_hash})
+        self.assertEqual(self.site_states(self.rosa, dock), {"Ferry landing": 0})
+        self.assertEqual(self.r.exists(state_move._left_key(self.team.pk)), 0)
+
+    def test_a_move_that_keeps_moving_for_days_has_its_first_snapshots_kept(self):
+        self.hand_over_and_flip()
+        # The move began four days ago and its last batch has just moved on, and every snapshot is near the end of
+        # its time, as the first sites' are when no pass has come back to them since the copy.
+        snapshots = [
+            key
+            for feed in (self.city, self.harbor, self.rival, self.pier)
+            for key in state_move._snapshot_keys(self.team.pk, feed.pk)
+            if self.r.exists(key)
+        ]
+        self.assertEqual(len(snapshots), 5)
+        for key in snapshots:
+            self.r.expire(key, 60)
+        TeamStateMove.objects.filter(team=self.team).update(
+            created_date=datetime.datetime.now() - datetime.timedelta(days=4),
+            progress_date=datetime.datetime.now(),
+        )
+
+        with patch.object(MoveTeamState, "delay"):
+            self.committed(TeamProGrants)
+
+        self.assertEqual([key for key in snapshots if self.r.ttl(key) < state_move.SNAPSHOT_KEPT - 3600], [])
 
     def test_a_previous_owner_who_left_before_the_teams_saves_moved_deletes_only_their_own_in_bulk(self):
         # The owner saves Storm watch on a site of their own, and Budget hearing for the team.
@@ -1178,3 +1298,36 @@ class Test_TeamStateMoveSaves(TransferMixin, TestCase):
         self.assertEqual(rival_saves(), moved_saves)
         self.assert_moved()
         self.assertEqual(self.saved(self.marta), before)
+
+    def test_two_team_saves_of_a_site_that_share_a_story_hash_both_move_in_the_settle(self):
+        # A story hash keeps six hex digits of the guid's digest, so two stories of one site can share one. The move
+        # reads a save at a time, and its finish waits.
+        self.patch(state_move, "SAVES_PAGE_SIZE", new=1)
+        self.patch(state_move, "CATCH_UP_AFTER", new=datetime.timedelta(hours=1))
+        scoops = [self.story(self.rival, "Rival scoop %s" % number, days_ago=number) for number in (1, 2)]
+        with patch.object(MStarredStory, "guid_hash", new_callable=PropertyMock, return_value="c0ffee"):
+            for scoop in scoops:
+                saved = self.reader_post(
+                    self.marta, "mark_story_hash_as_starred", story_hash=scoop.story_hash
+                )
+                self.assertEqual(saved["code"], 1, saved)
+        self.assertEqual(
+            {
+                save.story_hash
+                for save in MStarredStory.objects(story_feed_id=self.rival.pk, team_id=self.team.pk)
+            },
+            {"%s:c0ffee" % self.rival.pk},
+        )
+        with patch.object(MoveTeamState, "delay"):
+            self.hand_over()
+
+        self.assertFalse(self.committed(run_state_move, self.team.pk))
+
+        self.assertEqual(TeamStateMove.objects.get(team=self.team).phase, TeamStateMove.PHASE_FINISH)
+        self.assertEqual(
+            sorted(
+                (save.story_title, save.user_id, save.team_id)
+                for save in MStarredStory.objects(story_feed_id=self.rival.pk, user_id__ne=0)
+            ),
+            [("Rival scoop 1", self.marta.pk, self.team.pk), ("Rival scoop 2", self.marta.pk, self.team.pk)],
+        )

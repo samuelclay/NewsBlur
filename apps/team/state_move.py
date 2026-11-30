@@ -31,11 +31,11 @@ The read state follows three rules. A change made on the new account since the f
 account holds otherwise than the move last wrote it there is the new account's for the rest of the move, and no pass
 writes it again. What the previous account wrote late arrives: any other story the previous account changed since the
 last pass over its site is carried. And the previous owner's own reading of a site they keep is never the team's:
-nothing of a kept site moves once they hold no seat, or without a snapshot to compare against. No pass leaves a story
-both read and manually unread. Each site's snapshot is one more copy of its read stories and manual unreads, as the
-move last wrote them to the new account, with the stories the new account changed since: the copy takes it, each pass
-carries it on, the hourly sweep keeps it while the move stands still, and the finish clears it with the site
-(CATCH_UP_SITE, SNAPSHOT_KEPT).
+nothing of a kept site moves once their seat has ended during the move, whatever seat they hold later, or without a
+snapshot to compare against (previous_owner_leaving). No pass leaves a story both read and manually unread. Each site's
+snapshot is one more copy of its read stories and manual unreads, as the move last wrote them to the new account, with
+the stories the new account changed since: the copy takes it, each pass carries it on, the hourly sweep keeps it once
+the move is old enough for it to near its end, and the finish clears it with the site (CATCH_UP_SITE, SNAPSHOT_KEPT).
 
 Every step finds what has already moved gone from where it was, or writes the same thing again, so a run that stops in
 any batch is picked up from the batch it was in, by its task's retry or the hourly sweep (finish_left_state_moves), and
@@ -104,9 +104,13 @@ MOVE_BATCH_SIZE = 500
 # many saves one site holds.
 SAVES_PAGE_SIZE = 200
 # state_move.py: how long a site's snapshot is kept from the last time the move kept it: the copy starts it, each pass
-# and the hourly sweep of a move standing still keep it this long again (_keep_snapshots), and the finish deletes it as
-# it clears the site. So a move keeps its snapshots for as long as it lasts, and what a move that is gone left lapses.
+# and the hourly sweep of a move older than SNAPSHOTS_RENEWED_AFTER keep it this long again (_keep_snapshots), and the
+# finish deletes it as it clears the site. So a move keeps its snapshots for as long as it lasts, and what a move that
+# is gone left lapses.
 SNAPSHOT_KEPT = 7 * 24 * 60 * 60
+# state_move.py: how old a move is when the hourly sweep starts keeping every one of its snapshots, moving or not:
+# half their lifetime, so each is kept again long before it could lapse (finish_left_state_moves).
+SNAPSHOTS_RENEWED_AFTER = datetime.timedelta(seconds=SNAPSHOT_KEPT // 2)
 # state_move.py: the member every snapshot of read stories holds, no story's hash, so a snapshot of a site with no read
 # stories is still there to be told apart from none.
 SNAPSHOT_MARK = "-"
@@ -204,8 +208,12 @@ return #members
 #
 # A site the previous owner keeps (ARGV[6]) is their own from the flip on. While they hold a seat they read it through
 # the new account, as a team site, so what reaches it on the previous account is late, and is carried against the
-# snapshot like any other site's. Once they hold no seat (ARGV[7]) what reaches it is their own reading, and it is left
-# as it is, its snapshot going at the finish.
+# snapshot like any other site's. Once their seat has ended during the move, by leaving, by removal or by the team's
+# lapse, what reaches it can be their own reading, so it is left as it is for the rest of the move, whatever seat they
+# hold later, its snapshot going at the finish. The move knows it from its record (ARGV[7], from_user_left_date), and
+# from the mark set before the seat's end commits (KEYS[16], previous_owner_leaving), which this script reads with
+# everything it carries: a script that runs before the mark is set runs before the seat's end commits, so before any
+# reading of theirs on their own account, and one that runs after it sees it.
 #
 # Without a snapshot, which a move that still exists keeps (each pass and the hourly sweep keep it, _keep_snapshots),
 # so only a site the copy never took, such as a feed merged into a team site's during the move, or a key Redis lost: a
@@ -218,13 +226,14 @@ return #members
 # Before the finish, each pass keeps the snapshot and the changed stories SNAPSHOT_KEPT from then. With ARGV[3] they go
 # instead, and with ARGV[4] the previous account's read state of the site is cleared after it was caught up, its account
 # sets losing what it held. Both accounts' stored unread story lists of the site go. KEYS: those of COPY_SITE, then the
-# previous account's read set and manual unreads. ARGV: seconds the read sets are kept, SNAPSHOT_MARK, "1" to drop the
-# snapshot, "1" to clear the previous account's site, seconds the snapshot is kept, "1" for a site the previous owner
-# keeps, "1" for a kept site of a previous owner who holds no seat. Returns {how, stories carried}, how being 1 for a
-# site caught up against its snapshot, 0 for one caught up without, -1 for one left.
+# previous account's read set and manual unreads, then the mark of the previous owner's leaving. ARGV: seconds the read
+# sets are kept, SNAPSHOT_MARK, "1" to drop the snapshot, "1" to clear the previous account's site, seconds the
+# snapshot is kept, "1" for a site the previous owner keeps, "1" once the move has recorded their seat's end. Returns
+# {how, stories carried}, how being 1 for a site caught up against its snapshot, 0 for one caught up without, -1 for
+# one left.
 CATCH_UP_SITE = """
 local has_snapshot = redis.call('SISMEMBER', KEYS[4], ARGV[2]) == 1
-if ARGV[7] == '1' or (not has_snapshot and ARGV[6] == '1') then
+if ARGV[6] == '1' and (ARGV[7] == '1' or redis.call('EXISTS', KEYS[16]) == 1 or not has_snapshot) then
   if ARGV[3] == '1' then
     redis.call('DEL', KEYS[4], KEYS[8], KEYS[13])
   end
@@ -402,6 +411,40 @@ def moving_team_refusal(user):
     return None
 
 
+def _moves_left_by(team_id, user_id):
+    """The team's move of which user_id is the previous owner and has had the flip, whose kept sites are theirs
+    (TeamStateMove.kept_feed_ids), or with user_id None the team's move whatever its phase, for a lapse that ends every
+    seat at once."""
+    moves = TeamStateMove.objects.filter(team_id=team_id)
+    if user_id is not None:
+        moves = moves.filter(from_user_id=user_id).exclude(team__state_user_id=user_id)
+    return moves
+
+
+def previous_owner_leaving(team_id, user_id=None):
+    """Call before the transaction that may end user_id's seat on the team (apps/team/models.py TeamMember.leave,
+    Team.remove_member), or every seat with user_id None (apps/team/grants.py deactivate_team), outside any lock: when
+    a move of the team has that person as its previous owner, its mark of their leaving is set (_left_key), which the
+    catch up reads in the same script as everything it carries (CATCH_UP_SITE). The mark is set before the seat's end
+    commits, and the person reads the sites they keep on their own account only once it has, so no catch up that misses
+    the mark can carry their own reading. A seat's end that is then refused or rolled back leaves the mark set, and
+    the sites they keep move nothing more for the rest of the move. One query, and one Redis command only during a
+    move."""
+    if _moves_left_by(team_id, user_id).exists():
+        r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        r.set(_left_key(team_id), "1", ex=SNAPSHOT_KEPT)
+
+
+def previous_owner_left(team_id, user_id=None):
+    """In the transaction that ends user_id's seat, or every seat of the team with user_id None, under the team row lock
+    (apps/team/lifecycle.py seat_ended, team_lapsed): the team's move records that its previous owner's seat ended, so
+    the sites they keep move nothing more for the rest of the move, whatever seat they hold later (CATCH_UP_SITE). One
+    update."""
+    _moves_left_by(team_id, user_id).filter(from_user_left_date__isnull=True).update(
+        from_user_left_date=datetime.datetime.now()
+    )
+
+
 @contextmanager
 def _move_lock(team_id):
     """Hold the team's move lock for one run of its move, a PostgreSQL session level advisory lock on the team's id, or
@@ -467,18 +510,26 @@ def run_state_move(team_id):
 
 
 def finish_left_state_moves(now=None):
-    """Queue the move of every team whose move no batch has moved on for MOVE_LEFT_AFTER: its task was lost between the
-    commit and the queue, or ran out of retries (apps/team/tasks.py MoveTeamState). Its snapshots are kept first, so a
-    move that stands still for days still has them when it moves on (_keep_snapshots)."""
+    """The hourly sweep of moves. Every move older than SNAPSHOTS_RENEWED_AFTER, moving or standing still, has every
+    snapshot kept SNAPSHOT_KEPT again (_keep_snapshots): its first snapshots were taken when it began, and a pass renews
+    only the sites it visits, so a move that lasts keeps them all however long its batches take. A younger move's
+    snapshots have more than SNAPSHOTS_RENEWED_AFTER left, more than the hour to the next sweep. Then the move of every
+    team no batch has moved on for MOVE_LEFT_AFTER is queued again: its task was lost between the commit and the queue,
+    or ran out of retries (apps/team/tasks.py MoveTeamState)."""
     from apps.team.tasks import MoveTeamState
 
-    cutoff = (now or datetime.datetime.now()) - MOVE_LEFT_AFTER
+    now = now or datetime.datetime.now()
     for team_id in list(
-        TeamStateMove.objects.filter(progress_date__lt=cutoff)
+        TeamStateMove.objects.filter(created_date__lt=now - SNAPSHOTS_RENEWED_AFTER)
         .order_by("team_id")
         .values_list("team_id", flat=True)
     ):
         _keep_snapshots(team_id)
+    for team_id in list(
+        TeamStateMove.objects.filter(progress_date__lt=now - MOVE_LEFT_AFTER)
+        .order_by("team_id")
+        .values_list("team_id", flat=True)
+    ):
         MoveTeamState.delay(team_id=team_id)
 
 
@@ -555,12 +606,20 @@ def _site_script_keys(move, feed_id):
     ]
 
 
+def _left_key(team_id):
+    """The mark that the previous owner's seat has ended during the team's move, which the catch up reads in the same
+    script as everything it carries (CATCH_UP_SITE, previous_owner_leaving)."""
+    return "tmL:%s" % team_id
+
+
 def _keep_snapshots(team_id):
-    """Every site's snapshot of a move that still exists kept SNAPSHOT_KEPT from now, MOVE_BATCH_SIZE sites a round
-    trip, for the hourly sweep to call on a move that has not moved on (finish_left_state_moves): a move keeps what its
-    catch up compares against for as long as it lasts, however long it stands still, and once it is gone what is left
-    of a site it never finished lapses."""
+    """Every site's snapshot of a move that still exists, and the mark of its previous owner's leaving, kept
+    SNAPSHOT_KEPT from now, MOVE_BATCH_SIZE sites a round trip in pipelines that are not transactions, with no lock
+    held, for the hourly sweep to call on a move whose first snapshots near their end (finish_left_state_moves): a move
+    keeps what its catch up compares against for as long as it lasts, and once it is gone what is left of a site it
+    never finished lapses."""
     r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+    r.expire(_left_key(team_id), SNAPSHOT_KEPT)
     after = None
     while True:
         sites = TeamFeed.objects.filter(team_id=team_id)
@@ -610,29 +669,23 @@ def _catch_up_read_state(r, move, sites, finishing=False):
     account has them for the rest of the move, and each site's snapshot and changed stories kept SNAPSHOT_KEPT from now
     (CATCH_UP_SITE). A site with no snapshot gets what the previous account holds of stories the new account holds
     neither way, unless the previous owner keeps it as their own (TeamStateMove.kept_feed_ids), when nothing of it moves
-    at any pass. With finishing, each site's snapshot goes, and the previous account's read state of the site is
-    cleared once caught up, but for the sites it keeps, whose read state is its own: a site is caught up, cleared and
-    its snapshot dropped in one script, so a finish batch run again finds nothing to carry. One round trip for the
-    batch. Returns {feed_id: (how, stories carried)}, how as CATCH_UP_SITE answers it, and logs the sites caught up
-    without a snapshot or left."""
+    at any pass, as nothing of any site they keep moves once their seat has ended during the move
+    (previous_owner_leaving). With finishing, each site's snapshot goes, and the previous account's read state of the
+    site is cleared once caught up, but for the sites it keeps, whose read state is its own: a site is caught up,
+    cleared and its snapshot dropped in one script, so a finish batch run again finds nothing to carry. One round trip
+    for the batch. Returns {feed_id: (how, stories carried)}, how as CATCH_UP_SITE answers it, and logs the sites caught
+    up without a snapshot or left."""
     if not sites:
         return {}
     catch_up_site = r.register_script(CATCH_UP_SITE)
     expires = _expires(sites)
     kept = set(move.kept_feed_ids) & set(sites)
     old = move.from_user_id
-    # state_move.py: a kept site takes the previous owner's own reading once they hold no seat (CATCH_UP_SITE).
-    kept_alone = (
-        bool(kept)
-        and not TeamMember.objects.filter(
-            team_id=move.team_id, user_id=old, status=TeamMember.STATUS_ACTIVE
-        ).exists()
-    )
     pipeline = _site_pipeline(r)
     for feed_id in sites:
         clear = finishing and feed_id not in kept
         catch_up_site(
-            keys=_site_script_keys(move, feed_id) + ["RS:%s" % old, "uU:%s" % old],
+            keys=_site_script_keys(move, feed_id) + ["RS:%s" % old, "uU:%s" % old, _left_key(move.team_id)],
             args=[
                 expires[feed_id],
                 SNAPSHOT_MARK,
@@ -640,7 +693,7 @@ def _catch_up_read_state(r, move, sites, finishing=False):
                 "1" if clear else "0",
                 SNAPSHOT_KEPT,
                 "1" if feed_id in kept else "0",
-                "1" if kept_alone and feed_id in kept else "0",
+                "1" if move.from_user_left_date else "0",
             ],
             client=pipeline,
         )
@@ -658,7 +711,7 @@ def _catch_up_read_state(r, move, sites, finishing=False):
     left = sorted(feed_id for feed_id, (how, _) in answers.items() if how == LEFT_WITHOUT_SNAPSHOT)
     if left:
         logging.info(
-            " ---> Team %s's move left %s kept sites with no snapshot as they are: %s"
+            " ---> Team %s's move left %s sites the previous owner keeps as they are: %s"
             % (move.team_id, len(left), left)
         )
     return answers
@@ -969,15 +1022,9 @@ def _move_saves(move, sites):
     )
     moved = False
     for feed_id in sorted(team_saves.filter(story_feed_id__in=sites).distinct("story_feed_id")):
-        after = None
-        while True:
-            page = _team_saves_page(team_saves, feed_id, after)
-            for save in page:
-                _move_save(move, save)
-                moved = True
-            if len(page) < SAVES_PAGE_SIZE:
-                break
-            after = page[-1].story_hash
+        for save in _each_team_save(team_saves, feed_id):
+            _move_save(move, save)
+            moved = True
     if moved:
         team_saves_changed(move.team_id)
 
@@ -986,44 +1033,57 @@ def _move_left_saves(move):
     """The team's saves still on the previous account once every site the team holds has moved: saves of sites that
     left the team before the hand over, which stay the team's on the account that holds its sites (apps/team/saves.py).
     Each moves as _move_save moves a team save, so one the new account can't take beside a save of its own goes to its
-    saver, as their own. Read SAVES_PAGE_SIZE at a time in story hash order on the account's (user_id, story_hash)
-    index, each page after the last, so a run that stops finds only the saves still to move."""
+    saver, as their own. Read SAVES_PAGE_SIZE at a time (_each_team_save), so a run that stops finds only the saves
+    still to move."""
     team_saves = MStarredStory.objects(user_id=move.from_user_id, team_id=move.team_id).read_preference(
         ReadPreference.PRIMARY
     )
-    after = ""
     moved = False
-    while True:
-        page = list(
-            team_saves.filter(story_hash__gt=after)
-            .only("id", "story_hash", "story_guid", "saved_by")
-            .order_by("story_hash")
-            .limit(SAVES_PAGE_SIZE)
-        )
-        for save in page:
-            _move_save(move, save)
-            moved = True
-        if len(page) < SAVES_PAGE_SIZE:
-            break
-        after = page[-1].story_hash
+    for save in _each_team_save(team_saves, None):
+        _move_save(move, save)
+        moved = True
     if moved:
         team_saves_changed(move.team_id)
 
 
+def _each_team_save(team_saves, feed_id):
+    """Every save team_saves finds, of one site or with feed_id None of every site, SAVES_PAGE_SIZE at a time in story
+    hash order on the account's (user_id, story_hash) index, each page read once the caller has handled the one before.
+    Two saves of one site can share a story hash, which keeps six hex digits of the guid's digest, so each page starts
+    at the last page's last story hash, that hash included, and leaves out the saves already read at it: no save is
+    skipped and none is read twice, and the reading ends once each save has been read once, whether or not handling it
+    took it out of team_saves."""
+    after = None
+    while True:
+        page = _team_saves_page(team_saves, feed_id, after)
+        for save in page:
+            yield save
+        if len(page) < SAVES_PAGE_SIZE:
+            return
+        last = page[-1].story_hash
+        read_at_last = [save.pk for save in page if save.story_hash == last]
+        if after and after[0] == last:
+            read_at_last = after[1] + read_at_last
+        after = (last, read_at_last)
+
+
 def _team_saves_page(team_saves, feed_id, after):
-    """The next SAVES_PAGE_SIZE of the team's saves of one site on the previous account, after the story hash after, in
-    story hash order: the account's (user_id, story_hash) index lists a site's saves together, its story hashes all
-    starting with the site's id, and an account holds one save of a story hash. Only the fields a move decides by.
-    """
+    """The next SAVES_PAGE_SIZE of the team's saves on the previous account, of one site or with feed_id None of every
+    site, from after on in story hash order: after is None for the first page, or (a story hash, the ids of the saves
+    already read at it), and the page starts at that hash and leaves those saves out (_each_team_save). A site's saves
+    sit together on the account's (user_id, story_hash) index, their story hashes all starting with the site's id.
+    Only the fields a move decides by."""
+    saves = team_saves
+    start = ""
+    if feed_id is not None:
+        saves = saves.filter(story_feed_id=feed_id, story_hash__lt="%s;" % feed_id)
+        start = "%s:" % feed_id
+    last, read_at_last = after or (start, [])
+    saves = saves.filter(story_hash__gte=last)
+    if read_at_last:
+        saves = saves.filter(id__nin=read_at_last)
     return list(
-        team_saves.filter(
-            story_feed_id=feed_id,
-            story_hash__gt=after or "%s:" % feed_id,
-            story_hash__lt="%s;" % feed_id,
-        )
-        .only("id", "story_hash", "story_guid", "saved_by")
-        .order_by("story_hash")
-        .limit(SAVES_PAGE_SIZE)
+        saves.only("id", "story_hash", "story_guid", "saved_by").order_by("story_hash").limit(SAVES_PAGE_SIZE)
     )
 
 
@@ -1078,6 +1138,7 @@ def _finished(move):
     dropped = move.dropped_feed_ids
     for start in range(0, len(dropped), RECOUNT_BATCH_SIZE):
         RecountTeamSites.delay(feed_ids=dropped[start : start + RECOUNT_BATCH_SIZE])
+    redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL).delete(_left_key(move.team_id))
     # state_move.py: last, so a run that stops before it does all of the above again, which counts the same.
     TeamStateMove.objects.filter(pk=move.pk).delete()
     _publish_to_seats(move.team_id)

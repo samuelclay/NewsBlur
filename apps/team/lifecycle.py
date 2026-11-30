@@ -67,15 +67,18 @@ def _site_of(story_hash):
 def seat_ended(member):
     """A seat ends (apps/team/models.py TeamMember.mark_removed): call it in that transaction, under the team row lock.
     The person's own subscriptions to the team's sites rested while those were team sites of theirs, and hold the
-    sites again from the next request, counted afresh with the state they kept. Once the end commits, a task takes the
-    team's stories off their Read stories list and the team's folders off their profile (clear_team_from_account).
-    """
+    sites again from the next request, counted afresh with the state they kept. A hand over's move of the team records
+    it when the person is its previous owner (apps/team/state_move.py previous_owner_left). Once the end commits, a task
+    takes the team's stories off their Read stories list and the team's folders off their profile
+    (clear_team_from_account)."""
     # lifecycle.py: apps/team/tasks.py imports apps/team/grants.py, which imports this module.
+    from apps.team.state_move import previous_owner_left
     from apps.team.tasks import ClearTeamFromAccount
 
     UserSubscription.objects.filter(user_id=member.user_id, feed_id__in=team_feed_ids(member.team_id)).update(
         needs_unread_recalc=True
     )
+    previous_owner_left(member.team_id, member.user_id)
     team_id, user_id = member.team_id, member.user_id
     root_title = member.folder_title or member.team.name
     transaction.on_commit(
@@ -178,7 +181,12 @@ def _river_name(view_key):
 def team_lapsed(team, member_ids):
     """The team, under its row lock, has just gone inactive (apps/team/grants.py deactivate_team), with member_ids
     holding seats. Their own subscriptions to the team's sites hold those sites again from their next request, counted
-    afresh. The sites held for the team are set aside once the lapse commits (settle_parking)."""
+    afresh. The sites held for the team are set aside once the lapse commits (settle_parking), and a hand over's move
+    of the team carries nothing more of the sites its previous owner keeps (apps/team/state_move.py)."""
+    # lifecycle.py: apps/team/state_move.py imports this module's imports.
+    from apps.team.state_move import previous_owner_left
+
+    previous_owner_left(team.pk)
     teammate_ids = [user_id for user_id in member_ids if user_id != team.state_holder_id]
     if teammate_ids:
         UserSubscription.objects.filter(user_id__in=teammate_ids, feed_id__in=team_feed_ids(team.pk)).update(
