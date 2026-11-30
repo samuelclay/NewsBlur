@@ -7057,7 +7057,8 @@
             }, [
                 $.make('div', { className: 'NB-folder-option-check' }),
                 $.make('div', { className: 'NB-folder-option-icon' }, [row.depth > 0 && $.favicon_el('river:' + row.title)]),
-                $.make('div', { className: 'NB-folder-option-title', dir: 'auto' }, row.title),
+                // reader.js: a folder's title is text, never markup; a team folder's is chosen by a manager.
+                $.make('div', { className: 'NB-folder-option-title', dir: 'auto' }).text(row.title),
                 (picker.feed_id && !picker.team && $.make('div', { className: 'NB-icon-add' }))
             ]).data('folder', row.value).data('depth', row.depth);
         },
@@ -8272,6 +8273,11 @@
                             }, true);
                         } else {
                             NEWSBLUR.assets.load_feeds();
+                        }
+                        // reader.js: an open team dialog's Folders tab follows a change a teammate made to the
+                        // team's folders (reader_team.js folders_changed).
+                        if (NEWSBLUR.team_dialog && NEWSBLUR.team_dialog.folders_changed) {
+                            NEWSBLUR.team_dialog.folders_changed();
                         }
                     }
                 } else if (_.string.startsWith(message, 'briefing:')) {
@@ -10257,11 +10263,13 @@
                 if (!$t.hasClass('NB-disabled')) {
                     var folder_title = $t.parents('.NB-menu-manage').data('folder_name');
                     var $folder = $t.parents('.NB-menu-manage').data('$folder');
+                    var team_place = $t.parents('.NB-menu-manage').data('team_place');
+                    var settings_options = { folder_title: folder_title, $folder: $folder };
+                    // reader.js: on a team, the menu knows whether this row is a team folder, even one named like a
+                    // folder of the person's own (reader_feed_exception.js team_folder).
+                    if (team_place) settings_options.team_folder = team_place.folder || null;
 
-                    self.open_feed_exception_modal(folder_title, {
-                        folder_title: folder_title,
-                        $folder: $folder
-                    });
+                    self.open_feed_exception_modal(folder_title, settings_options);
                 }
             });
             $.targetIs(e, { tagSelector: '.NB-menu-manage-feed-reload' }, function ($t, $p) {

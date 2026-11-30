@@ -227,7 +227,7 @@ NEWSBLUR.Views.Folder = Backbone.View.extend({
                 <div class="NB-feedlist-collapse-icon" title="<% if (is_collapsed) { %><%- gettext("Expand Folder") %><% } else {%><%- gettext("Collapse Folder") %><% } %>"></div>\
                 <div class="NB-feedlist-manage-icon" role="button"></div>\
                 <span class="folder_title_text" dir="auto">\
-                    <span><%= folder_title %></span>\
+                    <span><%- folder_title %></span>\
                 </span>\
             </div>\
         <% } %>\
@@ -322,8 +322,10 @@ NEWSBLUR.Views.Folder = Backbone.View.extend({
         ]));
     },
 
+    // folder_view.js: a folder's title is text, never markup. A team folder's title is chosen by a manager and
+    // shows in every teammate's feed list.
     update_title: function () {
-        this.$('.folder_title_text span').eq(0).html(this.model.get('folder_title'));
+        this.$('.folder_title_text span').eq(0).text(this.model.get('folder_title'));
     },
 
     update_selected: function () {
@@ -755,7 +757,7 @@ NEWSBLUR.Views.Folder = Backbone.View.extend({
             className: class_name,
             style: '--nb-avatar-hue: ' + NEWSBLUR.team_feed_list.hue(username),
             'aria-hidden': 'true'
-        }, (username.charAt(0) || '?').toUpperCase());
+        }).text((username.charAt(0) || '?').toUpperCase());
     },
 
     // folder_view.js: names joined the way the reader's language joins a list ("maya and devon").

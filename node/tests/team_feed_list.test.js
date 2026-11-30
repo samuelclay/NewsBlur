@@ -146,3 +146,191 @@ test('a teammate\'s cached feed list is drawn again when who is assigned or who 
     assert.notEqual(signature(Object.assign(response([23], null), { feeds: [{ id: 1, feed_title: 'Alpha', active: false }] })),
         signature(Object.assign(response([23], null), { feeds: [{ id: 1, feed_title: 'Alpha', active: false, team_muted_by: muted }] })));
 });
+
+// team_feed_list.test.js: views/folder_view.js on the Backbone and underscore the reader ships, without a page:
+// what it would put in the page is kept as markup, or as text, the way the browser would take each.
+function folder_view() {
+    const context = { NEWSBLUR: { Views: {}, assets: { preference: () => false, get_folder_auto_mark_read: () => null } } };
+    context.$ = { favicon: () => '/media/img/icons/nouns/folder-open.svg', icon_url_is_custom: () => false, favicon_html: () => '' };
+    context.gettext = text => text;
+    context.interpolate = (format, values) => format.replace(/%\((\w+)\)s/g, (match, name) => String(values[name]));
+    vm.runInNewContext(read('media/js/vendor/underscore-1.4.3.js'), context);
+    vm.runInNewContext(read('media/js/vendor/backbone-1.0.0.js'), context);
+    vm.runInNewContext(read('media/js/newsblur/views/folder_view.js'), context);
+    return context.NEWSBLUR.Views.Folder;
+}
+
+test('a folder\'s title is drawn as text, so a title a manager gives a team folder can\'t become markup in a teammate\'s feed list', () => {
+    const Folder = folder_view();
+    const title = '<b>bold</b>';
+    let markup = null;
+    const view = Object.assign(Object.create(Folder.prototype), {
+        options: { folder_title: title, depth: 1, root: false, feedbar: false, collapsed: false },
+        $el: { replaceWith: html => { markup = html; } },
+        setElement() {},
+    });
+    view.render_folder();
+    assert.match(markup, /<span>&lt;b&gt;bold&lt;(&#x2F;|\/)b&gt;<\/span>/);
+    assert.doesNotMatch(markup, /<b>bold<\/b>/);
+
+    // A rename that arrives while the row is drawn (models/folders.js change:folder_title).
+    const shown = {};
+    const title_span = {
+        html: value => { shown.markup = value; return title_span; },
+        text: value => { shown.text = value; return title_span; },
+    };
+    view.$ = () => ({ eq: () => title_span });
+    view.model = { get: () => title };
+    view.update_title();
+    assert.deepEqual(shown, { text: title });
+});
+
+test('add site sends to a team folder only when the team folder is picked, never to a folder of one\'s own with its name', () => {
+    const team = Object.assign(team_folders('manager'), {
+        'Zebra Desk - Research': { id: 7, path: ['Zebra Desk', 'Research'], read_mode: 'shared', assignees: [], can_edit: true },
+    });
+    // reader_utils.js make_folders: the person's own "Research" is river:Research, the team's is named by its id.
+    const team_research = rules.option_value(team['Zebra Desk - Research']);
+    assert.notEqual(team_research, 'river:Research');
+    assert.equal(rules.entry_for_option_value(team, team_research).id, 7);
+    assert.equal(rules.entry_for_option_value(team, 'river:Research'), null);
+    assert.equal(rules.entry_for_option_value(team, 'river:'), null);
+    assert.equal(rules.entry_for_option_value(null, team_research), null);
+    // A team with no folders yet has a top level folder without an id, which a site can still go into.
+    const new_team = { 'Zebra Desk': Object.assign({}, team['Zebra Desk'], { id: null }) };
+    assert.equal(rules.entry_for_option_value(new_team, rules.option_value(new_team['Zebra Desk'])).root, true);
+});
+
+// team_feed_list.test.js: reader/reader_move_to_team.js's sheet, without its drawing, with its requests held until
+// a test answers them.
+function move_sheet() {
+    const context = { NEWSBLUR: { Modal: function () {}, reader: { flags: {} } } };
+    context.$ = { trim: value => String(value).trim(), extend: Object.assign };
+    context.JSON = JSON;
+    context.clearTimeout = () => {};
+    context.setTimeout = () => 0;
+    vm.runInNewContext(read('media/js/vendor/underscore-1.4.3.js'), context);
+    vm.runInNewContext(read('media/js/newsblur/reader/reader_move_to_team.js'), context);
+    const previews = [];
+    const moves = [];
+    const sheet = Object.assign(Object.create(context.NEWSBLUR.ReaderMoveToTeam.prototype), {
+        is_folder: true,
+        options: { folder_path: ['Reading'] },
+        destination: { kind: 'new' },
+        new_title: 'Reading',
+        preview: null,
+        preview_sequence: 0,
+        loading: false,
+        moving: false,
+        render() {},
+        model: {
+            preview_move_to_team: (params, success) => previews.push({ params: plain(params), success }),
+            move_to_team: params => moves.push(plain(params)),
+        },
+    });
+    return { sheet, previews, moves };
+}
+
+const MOVES = { sites: [{ feed_id: 12, action: 'moves' }], folders: [{ path: ['Reading'], team_path: ['Reading'] }], problem: null };
+
+test('Space and Enter typed in the new team folder\'s name stay in the name, and pick a choice only when it has the keyboard', () => {
+    const { sheet } = move_sheet();
+    const choice = { name: 'choice' };
+    const name_field = { name: 'input' };
+    for (const which of [13, 32]) {
+        let prevented = false;
+        const typed = { which: which, target: name_field, preventDefault: () => { prevented = true; } };
+        assert.equal(sheet.choice_key(typed, choice), false, which);
+        assert.equal(prevented, false, which);
+        const pressed = { which: which, target: choice, preventDefault: () => { prevented = true; } };
+        assert.equal(sheet.choice_key(pressed, choice), true, which);
+        assert.equal(prevented, true, which);
+    }
+});
+
+test('a move waits for the preview of the name as typed, and a preview of an earlier name is let go', () => {
+    const { sheet, previews, moves } = move_sheet();
+    sheet.load_preview();
+    previews[0].success(MOVES);
+    assert.equal(sheet.can_move(), true);
+
+    // Typing a new name lets the preview go at once, so Enter in the field (reader_move_to_team.js move) waits.
+    sheet.load_preview();
+    sheet.title_changed('Reading Desk');
+    previews[1].success(MOVES);
+    assert.equal(sheet.preview, null);
+    sheet.move();
+    assert.deepEqual(moves, []);
+
+    // Once the preview for the name as typed is back, the move goes out with that name.
+    sheet.load_preview();
+    previews[2].success(MOVES);
+    sheet.move();
+    assert.deepEqual(moves, [{ folder_path: '["Reading"]', title: 'Reading Desk' }]);
+
+    // A preview made for one name never lets a move go out under another.
+    const other = move_sheet();
+    other.sheet.load_preview();
+    other.previews[0].success(MOVES);
+    other.sheet.new_title = 'Weekend';
+    assert.equal(other.sheet.can_move(), false);
+});
+
+// team_feed_list.test.js: reader/reader_feed_exception.js's dialog drawn with a $.make that keeps each element as
+// {tag, class_name, children}, the way jquery.newsblur.js make takes its arguments.
+function folder_settings_dialog(options, folder) {
+    const make = (tag, props, children) => {
+        const element = { tag: tag, class_name: '', children: [] };
+        const add = list => list.forEach(child => { if (child) element.children.push(child); });
+        if (Array.isArray(props)) add(props);
+        else if (props && typeof props == 'object') element.class_name = props.className || '';
+        if (Array.isArray(children)) add(children);
+        return element;
+    };
+    const context = {
+        NEWSBLUR: {
+            Modal: function () {},
+            Globals: { MEDIA_URL: '/media/', is_premium: true, is_archive: true },
+            utils: { format_mute_button_label: days => days + ' days' },
+        },
+        $: Object.assign(() => ({}), { make: make, extend: Object.assign }),
+        gettext: text => text,
+        ngettext: (singular, plural, count) => (count == 1 ? singular : plural),
+        interpolate: (format, values) => format.replace(/%\((\w+)\)s/g, (match, name) => String(values[name])),
+    };
+    vm.runInNewContext(read('media/js/vendor/underscore-1.4.3.js'), context);
+    vm.runInNewContext(read('media/js/newsblur/reader/reader_feed_exception.js'), context);
+    const dialog = Object.assign(Object.create(context.NEWSBLUR.ReaderFeedException.prototype), {
+        options: options, folder: folder, feed: null, folder_title: 'Research',
+    });
+    dialog.team_folder = dialog.find_team_folder();
+    dialog.make_modal();
+    const classes = [];
+    const walk = element => {
+        if (!element || typeof element != 'object' || !element.children) return;
+        classes.push(element.class_name);
+        element.children.forEach(walk);
+    };
+    walk(dialog.$modal);
+    return classes;
+}
+
+test('the reader\'s folder settings offer no icon tab on a team folder, whose icon is the team\'s, and still do on one\'s own', () => {
+    const team = Object.assign(team_folders('manager'), {
+        'Zebra Desk - Research': { id: 7, path: ['Zebra Desk', 'Research'], read_mode: 'shared', assignees: [], can_edit: true },
+    });
+    const research = team['Zebra Desk - Research'];
+    const folder = found => ({ rss_url: kind => '/reader/folder_rss/' + kind, team_folder: () => found });
+    const has_icon_tab = classes => classes.some(name => /\bNB-modal-tab-folder-icon\b/.test(name));
+    const has_settings = classes => classes.some(name => /\bNB-exception-option-auto-mark-read\b/.test(name));
+
+    // reader.js: the feed list's menu on a team folder, for a manager or a member, names the team folder.
+    const on_team_folder = folder_settings_dialog({ folder_title: 'Research', team_folder: research }, folder(research));
+    assert.equal(has_icon_tab(on_team_folder), false);
+    assert.equal(has_settings(on_team_folder), true);
+    // One's own folder named like the team folder, opened from its own menu, keeps its icon tab.
+    assert.equal(has_icon_tab(folder_settings_dialog({ folder_title: 'Research', team_folder: null }, folder(research))), true);
+    // Opened without the menu (an account on no team, or another way in), the folder found by title decides.
+    assert.equal(has_icon_tab(folder_settings_dialog({ folder_title: 'Research' }, folder(null))), true);
+    assert.equal(has_icon_tab(folder_settings_dialog({ folder_title: 'Research' }, folder(research))), false);
+});

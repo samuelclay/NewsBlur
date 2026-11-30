@@ -67,7 +67,7 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
                         $.make('span', gettext('Add any site or feed')),
                         $.make('div', { className: 'NB-add-folder-row' }, [
                             $.make('span', { className: 'NB-add-folder-label' }, gettext('in')),
-                            NEWSBLUR.utils.make_folders(this.options.folder_title),
+                            NEWSBLUR.utils.make_folders(this.opened_folder_value(), null, null, null, null, { team_values: true }),
                             $.make('div', { className: 'NB-add-folder-icon', title: gettext("New folder"), role: "button" })
                         ])
                     ]),
@@ -434,11 +434,12 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
         $submit.addClass('NB-disabled').text(gettext('Adding site...'));
 
         NEWSBLUR.reader.flags['reloading_feeds'] = true;
-        if (this.adds_to_team_folder(folder)) {
-            // reader_add_feed.js: opened from a team folder's menu and still adding there, the site goes into that
-            // team folder for everyone (apps/team/views.py add_site).
+        var team_folder = this.picked_team_folder(folder);
+        if (team_folder) {
+            // reader_add_feed.js: a team folder picked, the site goes into it for everyone (apps/team/views.py
+            // add_site).
             this.model.team_folder_action('add_site', _.extend({ url: url },
-                NEWSBLUR.reader.team_folder_param(this.options.team_folder, 'folder_id')), _.bind(function (data) {
+                NEWSBLUR.reader.team_folder_param(team_folder, 'folder_id')), _.bind(function (data) {
                     this.post_save_add_url(null, { code: 1, feed: { id: data.feed_id } });
                 }, this), _.bind(this.team_error, this));
             return;
@@ -446,11 +447,17 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
         this.model.save_add_url(url, folder, $.rescope(this.post_save_add_url, this), $.rescope(this.error, this));
     },
 
-    // reader_add_feed.js: whether the folder picked is the team folder whose menu opened this (reader.js
-    // make_team_menu_item), which is added to through the team endpoints.
-    adds_to_team_folder: function (folder_value) {
+    // reader_add_feed.js: the folder picked first, the team folder whose menu opened this (reader.js
+    // make_team_menu_item), or else the folder of the person's own named by title.
+    opened_folder_value: function () {
         var team_folder = this.options.team_folder;
-        return !!team_folder && folder_value == 'river:' + team_folder.path[team_folder.path.length - 1];
+        return team_folder ? NEWSBLUR.team_feed_list.option_value(team_folder) : this.options.folder_title;
+    },
+
+    // reader_add_feed.js: the team folder a picked option names, added to through the team endpoints, or null for
+    // one of the person's own folders, even one with a team folder's name.
+    picked_team_folder: function (folder_value) {
+        return NEWSBLUR.team_feed_list.entry_for_option_value(this.model.team_folders, folder_value);
     },
 
     team_error: function (data) {
@@ -558,10 +565,12 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
         $loading.addClass('NB-active');
         $submit.addClass('NB-disabled').text(gettext('Adding site...'));
 
-        if (this.adds_to_team_folder(parent_folder)) {
+        var team_parent = this.picked_team_folder(parent_folder);
+        if (team_parent) {
             // reader_add_feed.js: a new folder inside a team folder is the team's (apps/team/views.py create_folder).
             this.model.team_folder_action('create', _.extend({ title: folder },
-                NEWSBLUR.reader.team_folder_param(this.options.team_folder, 'parent_id')), _.bind(function () {
+                NEWSBLUR.reader.team_folder_param(team_parent, 'parent_id')), _.bind(function (data) {
+                    this.made_team_folder_id = data.folder_id;
                     this.post_save_add_folder(null, { code: 1 });
                 }, this), _.bind(this.team_error, this));
             return;
@@ -579,8 +588,11 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
 
         if (data.code > 0) {
             $submit.text(gettext('Added!'));
+            // reader_add_feed.js: the folder just made is picked, a new team folder by its id.
+            var made = this.made_team_folder_id ? NEWSBLUR.team_feed_list.option_value({ id: this.made_team_folder_id }) : $folder.val();
+            this.made_team_folder_id = null;
             NEWSBLUR.assets.load_feeds(_.bind(function () {
-                var $folders = NEWSBLUR.utils.make_folders($folder.val());
+                var $folders = NEWSBLUR.utils.make_folders(made, null, null, null, null, { team_values: true });
                 this.$(".NB-folders").replaceWith($folders);
                 this.open_add_folder();
                 $submit.text(gettext('Add Folder'));

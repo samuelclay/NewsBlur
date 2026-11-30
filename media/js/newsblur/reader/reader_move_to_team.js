@@ -229,8 +229,11 @@ _.extend(NEWSBLUR.ReaderMoveToTeam.prototype, {
         ]);
     },
 
+    // reader_move_to_team.js: a move goes out only once the preview for exactly what it would send has come back,
+    // so the button and Enter in the name field never move on a preview of an earlier name.
     can_move: function () {
         if (this.moving || this.loading || !this.preview || this.preview.problem) return false;
+        if (this.previewed_params !== JSON.stringify(this.move_params())) return false;
         if (this.destination.kind == 'new' && !$.trim(this.new_title)) return false;
         return _.any(this.preview.sites, function (site) { return site.action == 'moves'; }) ||
             (this.is_folder && _.any(this.preview.folders, function (folder) { return folder.team_path; }));
@@ -256,13 +259,15 @@ _.extend(NEWSBLUR.ReaderMoveToTeam.prototype, {
     load_preview: function () {
         var self = this;
         var sequence = ++this.preview_sequence;
+        var params = this.move_params();
         this.loading = true;
         this.error = null;
         this.render();
-        this.model.preview_move_to_team(this.move_params(), function (data) {
+        this.model.preview_move_to_team(params, function (data) {
             if (sequence != self.preview_sequence) return;
             self.loading = false;
             self.preview = data;
+            self.previewed_params = JSON.stringify(params);
             self.render();
         }, function (data) {
             if (sequence != self.preview_sequence) return;
@@ -342,16 +347,11 @@ _.extend(NEWSBLUR.ReaderMoveToTeam.prototype, {
             self.choose(kind == 'new' ? { kind: 'new' } : { kind: 'existing', folder: self.destinations[0] });
         });
         this.$modal.on('keydown', '.NB-team-move-choice, .NB-team-move-folder', function (e) {
-            if (e.which == 13 || e.which == 32) {
-                e.preventDefault();
-                $(this).trigger('click');
-            }
+            if (self.choice_key(e, this)) $(this).trigger('click');
         });
         this.$modal.on('input', '.NB-team-move-name', function () {
-            self.new_title = $(this).val();
+            self.title_changed($(this).val());
             $('.NB-team-move-submit', self.$modal).prop('disabled', true);
-            clearTimeout(self.title_timer);
-            self.title_timer = setTimeout(function () { self.load_preview(); }, 350);
         });
         this.$modal.on('keydown', '.NB-team-move-name', function (e) {
             if (e.which == 13) {
@@ -365,6 +365,26 @@ _.extend(NEWSBLUR.ReaderMoveToTeam.prototype, {
         this.$modal.on('click', '.NB-team-move-cancel', function () {
             self.close();
         });
+    },
+
+    // reader_move_to_team.js: Space and Enter pick a choice when the choice itself has the keyboard, the way a radio
+    // button takes them. A key typed in the new folder's name field, which sits inside its choice, is the field's.
+    choice_key: function (e, element) {
+        if (e.target !== element || (e.which != 13 && e.which != 32)) return false;
+        e.preventDefault();
+        return true;
+    },
+
+    // reader_move_to_team.js: the preview on screen no longer describes the name being typed, so it is let go at
+    // once, and an answer to a preview asked for earlier is dropped. A new one is asked for once typing pauses.
+    title_changed: function (title) {
+        var self = this;
+        this.new_title = title;
+        this.preview = null;
+        this.previewed_params = null;
+        this.preview_sequence += 1;
+        clearTimeout(this.title_timer);
+        this.title_timer = setTimeout(function () { self.load_preview(); }, 350);
     },
 
     handle_modal_closed: function () {

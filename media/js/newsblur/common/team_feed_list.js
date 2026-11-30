@@ -69,6 +69,9 @@
             if (!manager) {
                 return { items: ['mark_read', 'separator', 'folder_settings', 'separator', 'managed'] };
             }
+            // team_feed_list.js: the reader's own folder settings keep a team folder's auto mark read, mark unread
+            // and RSS feed; the team's icon is set in its team folder settings (reader_team.js), so the reader's
+            // dialog leaves out its icon tab there (reader_feed_exception.js team_folder).
             var items = ['mark_read', 'team_add_site', 'team_add_folder', 'separator', 'folder_settings', 'team_settings'];
             // team_feed_list.js: the top level folder takes the team's name, so it is renamed with the team and is
             // never moved or deleted (apps/team/folder_edits.py top_level_folder).
@@ -135,6 +138,24 @@
         return folders;
     }
 
+    // The value a team folder's option has in a folder picker (reader_utils.js make_folders with team_values). An
+    // option of the person's own folder is "river:<title>", so a team folder is named by its id instead, which no
+    // folder of theirs can have: a private folder and a team folder with one name stay two choices. The team's top
+    // level folder of a team with no folders yet has no id.
+    function option_value(entry) {
+        return 'team:' + (entry.id === null || entry.id === undefined ? 'root' : entry.id);
+    }
+
+    // The team folder entry a picked option names, or null when it names one of the person's own folders.
+    function entry_for_option_value(team_folders, value) {
+        if (!team_folders || typeof value != 'string' || value.indexOf('team:') !== 0) return null;
+        var titles = Object.keys(team_folders);
+        for (var i = 0; i < titles.length; i++) {
+            if (option_value(team_folders[titles[i]]) === value) return team_folders[titles[i]];
+        }
+        return null;
+    }
+
     // team_feed_list.js: the hue reader_team.js make_avatar gives a username, so a face is the same color here
     // as in the team dialog.
     function hue(username) {
@@ -152,6 +173,8 @@
         menu: menu,
         saved_order: saved_order,
         move_destinations: move_destinations,
+        option_value: option_value,
+        entry_for_option_value: entry_for_option_value,
         hue: hue
     };
 });

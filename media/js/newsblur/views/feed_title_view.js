@@ -155,7 +155,7 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
           <% } %>\
           <%= $.favicon_html(feed, { role: type == "story" ? "button" : null }) %>\
           <span class="feed_title" dir="auto">\
-            <%= feed.get("feed_title") %>\
+            <% if (team_site) { %><%- feed.get("feed_title") %><% } else { %><%= feed.get("feed_title") %><% } %>\
           </span>\
           <div class="NB-feed-exception-icon"></div>\
           <div class="NB-feed-unfetched-icon"></div>\
@@ -178,6 +178,9 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
         </<%= list_type %>>\
         ', {
             feed: feed,
+            // feed_title_view.js: a team site's name is text, never markup: any teammate can rename it for the
+            // whole team (apps/team/site_settings.py rename_team_site).
+            team_site: _.isNumber(feed.id) && !!NEWSBLUR.assets.is_team_site && NEWSBLUR.assets.is_team_site(feed.id),
             read_filter: NEWSBLUR.classifier_filter_utils.read_filter_for_matching_view(
                 NEWSBLUR.assets.view_setting(feed.id, "read_filter"),
                 NEWSBLUR.reader.flags['classifier_filter']

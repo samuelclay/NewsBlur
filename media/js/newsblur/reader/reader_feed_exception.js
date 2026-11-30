@@ -12,6 +12,7 @@ NEWSBLUR.ReaderFeedException = function (feed_id, options) {
     this.feed = this.model.get_feed(feed_id);
     this.folder_title = this.options.folder_title;
     this.folder = this.folder_title && NEWSBLUR.assets.get_folder(this.folder_title);
+    this.team_folder = this.find_team_folder();
 
     this.runner();
 };
@@ -20,6 +21,15 @@ NEWSBLUR.ReaderFeedException.prototype = new NEWSBLUR.Modal;
 NEWSBLUR.ReaderFeedException.prototype.constructor = NEWSBLUR.ReaderFeedException;
 
 _.extend(NEWSBLUR.ReaderFeedException.prototype, {
+
+    // reader_feed_exception.js: the team folder entry (common/team_feed_list.js) when the folder these settings are
+    // for is a team folder, or null. The feed list's menu says so when it opened this (reader.js team_place), even
+    // for a folder of the person's own named like a team folder; otherwise the folder found by title is asked.
+    find_team_folder: function () {
+        if (!this.folder) return null;
+        if (_.has(this.options, 'team_folder')) return this.options.team_folder || null;
+        return (this.folder.team_folder && this.folder.team_folder()) || null;
+    },
 
     runner: function () {
         if (this.folder) {
@@ -200,7 +210,7 @@ _.extend(NEWSBLUR.ReaderFeedException.prototype, {
                     $.make('a', { className: 'NB-folder-icon-clear-header', href: '#', style: 'display: none' }, gettext('Clear icon'))
                 ])
             ]),
-            (this.folder && $.make('div', { className: 'NB-modal-tabs' }, [
+            (this.folder && !this.team_folder && $.make('div', { className: 'NB-modal-tabs' }, [
                 $.make('div', { className: 'NB-modal-tab NB-active NB-modal-tab-settings' }, gettext('Settings')),
                 $.make('div', { className: 'NB-modal-tab NB-modal-tab-folder-icon' }, gettext('Folder Icon'))
             ])),
@@ -843,6 +853,10 @@ _.extend(NEWSBLUR.ReaderFeedException.prototype, {
 
         // Initialize auto-mark-read settings
         this.setup_auto_mark_read_for_folder();
+
+        // reader_feed_exception.js: a team folder's icon is the team's, set in the team dialog (reader_team.js);
+        // this dialog would save one on the person's own account, so it has no icon tab there.
+        if (this.team_folder) return;
 
         // Build folder icon tab content
         this.folder_icon = NEWSBLUR.assets.get_folder_icon(this.folder_title) || {};
