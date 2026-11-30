@@ -2629,7 +2629,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         this.coverage_drawn_fresh = JSON.stringify(fresh);
         var unread_view = this.coverage_unread_view();
         var view = this.coverage_view;
-        var columns = NEWSBLUR.team_coverage.columns(data, this.folders.listing);
+        var columns = NEWSBLUR.team_coverage.columns(data);
         var main;
         if (!columns.length) {
             main = this.make_coverage_empty();
@@ -2658,12 +2658,23 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     // (common/team_coverage.js fresh_counts), since the server's are the owner's stored counts and can lag a read.
     coverage_fresh: function () {
         var assets = NEWSBLUR.assets;
-        return NEWSBLUR.team_coverage.fresh_counts(this.coverage.data, this.folders.listing, function (feed_id) {
+        return NEWSBLUR.team_coverage.fresh_counts(this.coverage.data, function (feed_id) {
             var feed = assets.get_feed(feed_id);
             if (!feed) return null;
             var counts = feed.unread_counts();
             return { ps: counts.ps, nt: counts.nt, ng: counts.ng, active: feed.get('active') };
         });
+    },
+
+    // reader_team.js: a folder's own icon in Coverage's list, from the folder listing when the dialog has it (the
+    // Folders tab read it), or else as the reader's feed list draws the team folder, by its place under the team's
+    // top level folder. Coverage reads only its own answer, which names no icon.
+    coverage_folder_icon: function (folder) {
+        var listed = this.folders.listing && NEWSBLUR.team_coverage.listed_folder(this.folders.listing, folder.id);
+        if (listed) return listed.icon;
+        var assets = NEWSBLUR.assets;
+        if (!assets.get_folder_icon || !assets.team_root_title || !_.isArray(folder.path)) return null;
+        return assets.get_folder_icon([assets.team_root_title()].concat(folder.path).join(' - '));
     },
 
     // reader_team.js: what "still to read" counts, the reader's unread view as the feed list counts it.
@@ -2888,7 +2899,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     // to assign or unassign; while the change is out the cell shows it, and a refusal puts it back.
     make_coverage_cell: function (data, person, folder) {
         var key = 'assignees:' + this.folder_key(folder);
-        var cell = NEWSBLUR.team_coverage.cell(data, this.folders.listing, person, folder, this.shown(key, folder.assignees));
+        var cell = NEWSBLUR.team_coverage.cell(data, person, folder, this.shown(key, folder.assignees));
         var values = { username: person.username, folder: folder.title };
         if (cell.state == 'none') {
             return $.make('span', {
@@ -2944,7 +2955,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             var assignees = this.shown(key, folder.assignees);
             var count = rules.still_to_read(folder, fresh, unread_view);
             var parent = folder.parent_id !== null && rules.folder_by_id(data, folder.parent_id);
-            var listed = rules.listed_folder(this.folders.listing, folder.id);
+            var icon = this.coverage_folder_icon(folder);
             var assigned = assignees.length ?
                 _.compact(_.map(assignees, function (user_id) { return this.make_coverage_person(data, user_id); }, this)) :
                 [$.make('span', { className: 'NB-team-flag-text' }, [this.make_glyph('nobody'), gettext('No one assigned')])];
@@ -2971,7 +2982,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             return $.make('div', { className: 'NB-team-coverage-row' + (folder.unassigned || folder.stale ? ' NB-team-flagged' : '') }, _.compact([
                 $.make('button', { type: 'button', className: 'NB-team-folder-name NB-team-folder-name-link NB-team-coverage-open', 'data-folder-id': folder.id,
                     'data-tip': can_assign ? gettext('Folder settings') : gettext('About this folder') }, [
-                    this.make_folder_icon(folder, listed && listed.icon),
+                    this.make_folder_icon(folder, icon),
                     $.make('div', { className: 'NB-team-folder-name-text' }, [
                         $.make('div', { className: 'NB-team-folder-name-title' }, _.compact([
                             parent && parent.parent_id !== null && $.make('span', { className: 'NB-team-coverage-parent', dir: 'auto' }).text(parent.title + ' / '),
@@ -3024,7 +3035,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     make_coverage_folder_picker: function (data, folder, assignees) {
         var key = 'assignees:' + this.folder_key(folder);
         var people = _.filter(data.people, function (person) {
-            return NEWSBLUR.team_coverage.gets(this.folders.listing, folder.id, person.user_id);
+            return NEWSBLUR.team_coverage.gets(data, folder.id, person.user_id);
         }, this);
         return $.make('div', { className: 'NB-team-coverage-picker NB-team-appear' }, _.compact([
             $.make('span', { className: 'NB-team-coverage-picker-label', dir: 'auto' })
@@ -3110,7 +3121,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     // with the folder's whole new list (coverage_assign).
     make_coverage_person_picker: function (data, columns, person) {
         var folders = _.filter(columns, function (folder) {
-            return NEWSBLUR.team_coverage.gets(this.folders.listing, folder.id, person.user_id);
+            return NEWSBLUR.team_coverage.gets(data, folder.id, person.user_id);
         }, this);
         return $.make('div', { className: 'NB-team-coverage-picker NB-team-appear' }, _.compact([
             $.make('span', { className: 'NB-team-coverage-picker-label', dir: 'auto' })
@@ -3168,11 +3179,11 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         ]);
     },
 
-    // reader_team.js: reads Coverage (apps/team/views.py coverage) and, when the dialog's folder listing is stale,
-    // the listing too, which says who gets each folder, which sites sit in each and what an assignment answers with.
-    // An answer to a read sent while one of the dialog's own folder changes was out, or before one sent since, may be
-    // from before that change, so it is never drawn over what the change's answer drew: Coverage is read again once
-    // no change is out (reload_coverage_after_changes).
+    // reader_team.js: reads Coverage (apps/team/views.py coverage), one request, which says of each folder who gets
+    // it and which sites sit in it (apps/team/coverage.py audience, own_sites, feed_ids). An answer to a read sent
+    // while one of the dialog's own folder changes was out, or before one sent since, may be from before that change,
+    // so it is never drawn over what the change's answer drew: Coverage is read again once no change is out
+    // (reload_coverage_after_changes).
     load_coverage: function () {
         if (!this.team || this.closed) return;
         if (this.coverage.loading) {
@@ -3182,7 +3193,6 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         this.coverage.loading = true;
         this.coverage.again = false;
         this.watch_coverage_counts();
-        if ((this.folders.stale || !this.folders.listing) && !this.folders.loading) this.load_folders();
         var sent = this.folder_changes_sent || 0;
         var changing = this.folder_changes_out || 0;
         this.model.fetch_team_coverage(this.team.id, _.bind(function (data) {
@@ -4000,6 +4010,9 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             }
         });
         this.keep_keys_in_dialog();
+        // reader_team.js: Tab goes through the tab strip too, and round the dialog (settings_dialog.js
+        // keep_tab_in_dialog).
+        this.keep_tab_in_dialog();
         // reader_team.js: a card's tooltip (reader_utils.js show_tip) would be left behind when the tab
         // scrolls its card away.
         this.$modal.on('scroll', '.NB-tab', function () {

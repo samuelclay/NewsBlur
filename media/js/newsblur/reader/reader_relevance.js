@@ -204,7 +204,7 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
         if (failed) {
             return $.make('div', { className: 'NB-relevance-empty' }, _.compact([
                 $.make('div', { className: 'NB-relevance-error', role: 'alert', dir: 'auto' }).text(failed.error),
-                failed.retry && this.make_button('NB-relevance-retry', gettext('Try again'))
+                failed.retry && this.make_button('NB-relevance-retry', gettext('Try again')).attr('data-focus', 'retry')
             ]));
         }
         if (_.any(lists, function (list) { return !list.loaded; })) {
@@ -238,13 +238,14 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
     },
 
     // reader_relevance.js: the end of a list: Show more while the server has more, the way the team dialog's
-    // Activity tab pages, and why a page didn't come, with Try again.
+    // Activity tab pages, and why a page didn't come, with Try again. While its page loads, Show more says so and
+    // can't be pressed again, but keeps the keyboard, so it still has it when the page comes in.
     make_list_more: function (list, kind) {
         if (!list.has_more && !list.error) return null;
         return $.make('div', { className: 'NB-preference NB-relevance-more-rows' }, _.compact([
             list.error && $.make('div', { className: 'NB-relevance-error', role: 'alert', dir: 'auto' }).text(list.error),
-            (list.has_more || list.retry) && this.make_button('NB-relevance-show-more', list.loading ? gettext('Loading...') : gettext('Show more'),
-                { disabled: list.loading }).attr('data-list', kind)
+            (list.has_more || list.retry) && this.make_button('NB-relevance-show-more', list.loading ? gettext('Loading...') : gettext('Show more'))
+                .attr({ 'data-list': kind, 'data-focus': 'more:' + kind, 'aria-disabled': list.loading ? 'true' : 'false' })
         ]));
     },
 
@@ -1126,7 +1127,10 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
         on('.NB-relevance-remove', function ($button) { this.change_contribution($button.attr('data-key'), false, this.scope); });
         on('.NB-relevance-restore', function ($button) { this.change_contribution($button.attr('data-key'), true, this.scope); });
         on('.NB-relevance-note-action', function ($button) { this.note_action($button.attr('data-note')); });
-        on('.NB-relevance-show-more', function ($button) { this.load_list($button.attr('data-list'), true, this.scope); });
+        on('.NB-relevance-show-more', function ($button) {
+            var kind = $button.attr('data-list');
+            if (!this.list(kind).loading) this.load_list(kind, true, this.scope);
+        });
         on('.NB-relevance-retry', function () { this.retry_tab(); });
         on('.NB-relevance-all-presses', function () { this.switch_to_tab('votes'); });
         on('.NB-relevance-summary-retry', function () { this.load_profile(this.scope); });

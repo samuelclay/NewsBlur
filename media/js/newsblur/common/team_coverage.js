@@ -1,6 +1,6 @@
 // team_coverage.js: what the team dialog's Coverage tab (reader/reader_team.js) shows, from the one answer the server
-// gives it (apps/team/coverage.py team_coverage, GET /team/coverage) and the team's folder listing the dialog keeps
-// for its Folders tab (apps/team/views.py folders): which folders are columns of the grid and in what order, which
+// gives it (apps/team/coverage.py team_coverage, GET /team/coverage), which says of each folder who gets it and which
+// sites sit directly in it: which folders are columns of the grid and in what order, which
 // folders are called out and the sentence for each, each cell of the grid, each teammate's row of the list, how much
 // is still to read by the reader's unread view, what the viewer may press, and Coverage as it is after one of its own
 // assignments. Kept free of the DOM so node/tests/team_coverage.test.js can check it. Only someone on a team ever
@@ -33,8 +33,9 @@
         return null;
     }
 
-    // The folder the team's folder listing names by id. A manager's listing holds every team folder, some of them
-    // ones Coverage leaves out, so folders are always looked up by id, never by place.
+    // The folder the team's folder listing names by id (apps/team/views.py folders, which an assignment answers
+    // with). A manager's listing holds every team folder, some of them ones Coverage leaves out, so folders are
+    // always looked up by id, never by place.
     function listed_folder(listing, folder_id) {
         var folders = (listing && listing.folders) || [];
         for (var i = 0; i < folders.length; i++) {
@@ -63,36 +64,35 @@
         return ids;
     }
 
-    // Whether sites sit directly in a folder, from the listing, which lists each folder's own sites, or null when the
-    // listing doesn't say.
-    function holds_own_sites(listing, folder_id) {
-        var listed = listed_folder(listing, folder_id);
-        if (!listed || !Array.isArray(listed.sites)) return null;
-        return listed.sites.length > 0;
+    // Whether sites sit directly in a folder, muted ones included (own_sites, apps/team/coverage.py), or null for an
+    // answer that doesn't say.
+    function holds_own_sites(folder) {
+        return folder && typeof folder.own_sites == 'number' ? folder.own_sites > 0 : null;
     }
 
     // The grid's columns, in the server's order (the top level folder first, then each folder before the folders
     // inside it, siblings by title). The team's top level folder mostly holds other folders, so it is a column only
-    // when sites sit directly in it; without the listing, only when it is called out for having nobody assigned,
-    // which the server says only of a folder holding sites of its own.
-    function columns(coverage, listing) {
+    // when sites sit directly in it; for an answer that doesn't say, only when it is called out for having nobody
+    // assigned, which the server says only of a folder holding sites of its own.
+    function columns(coverage) {
         return ((coverage && coverage.folders) || []).filter(function (folder) {
             if (folder.parent_id !== null) return true;
-            var own = holds_own_sites(listing, folder.id);
+            var own = holds_own_sites(folder);
             return own === null ? !!folder.unassigned : own;
         });
     }
 
-    // Who gets a folder: "everyone", or the user ids it goes to once the folders above it narrow it, from the
-    // listing (apps/team/folders.py TeamFolderTree.effective_audience). Coverage doesn't say, so without the listing
-    // every teammate counts as getting it, and the server turns away an assignment of someone who doesn't.
-    function audience(listing, folder_id) {
-        var listed = listed_folder(listing, folder_id);
-        return listed && listed.effective_audience ? listed.effective_audience : 'everyone';
+    // Who gets a folder: "everyone", or the user ids it goes to once the folders above it narrow it (audience,
+    // apps/team/coverage.py, computed as apps/team/folders.py TeamFolderTree.effective_audience). For an answer that
+    // doesn't say, every teammate counts as getting it, and the server turns away an assignment of someone who
+    // doesn't.
+    function audience(coverage, folder_id) {
+        var folder = folder_by_id(coverage, folder_id);
+        return folder && folder.audience ? folder.audience : 'everyone';
     }
 
-    function gets(listing, folder_id, user_id) {
-        var who = audience(listing, folder_id);
+    function gets(coverage, folder_id, user_id) {
+        var who = audience(coverage, folder_id);
         return who == 'everyone' || contains(who, user_id);
     }
 
@@ -107,9 +107,9 @@
     // One cell of the grid. assignees is the folder's list as shown, which while an assignment is out is the one
     // being sent. state is "assigned", "open" (gets the folder, not assigned) or "none" (doesn't get it); pressable
     // says whether the viewer can change it there.
-    function cell(coverage, listing, person, folder, assignees) {
+    function cell(coverage, person, folder, assignees) {
         var state = contains(assignees || folder.assignees, person.user_id) ? 'assigned' :
-            gets(listing, folder.id, person.user_id) ? 'open' : 'none';
+            gets(coverage, folder.id, person.user_id) ? 'open' : 'none';
         return { state: state, pressable: controls(coverage).assign && state != 'none' };
     }
 
@@ -212,24 +212,25 @@
 
     // Each folder's counts from the feed list, which follows reads as they happen, where Coverage's are the owner's
     // stored counts and can lag a read until a feed list recounts the site (apps/team/coverage.py). A folder counts
-    // its own sites and those of the folders inside it that Coverage lists, each site once, leaving out muted sites,
-    // as the server does. feed_counts(feed_id) gives a site's {ps, nt, ng, active} in this reader's feed list, or
-    // null for one it hasn't loaded, and then the folder keeps the server's counts. Returns {folder id: counts} for
-    // the folders the feed list covers and that show reading.
-    function fresh_counts(coverage, listing, feed_counts) {
+    // its own sites (feed_ids) and those of the folders inside it that Coverage lists, each site once, leaving out
+    // muted sites, as the server does: feed_ids holds muted sites too, which the feed list shows as inactive.
+    // feed_counts(feed_id) gives a site's {ps, nt, ng, active} in this reader's feed list, or null for one it hasn't
+    // loaded, and then the folder keeps the server's counts. Returns {folder id: counts} for the folders the feed
+    // list covers and that show reading.
+    function fresh_counts(coverage, feed_counts) {
         var fresh = {};
-        if (!listing || !feed_counts) return fresh;
+        if (!feed_counts) return fresh;
         ((coverage && coverage.folders) || []).forEach(function (folder) {
             if (!folder.shows_reading) return;
             var seen = {};
             var counts = { ps: 0, nt: 0, ng: 0 };
             var complete = subtree_ids(coverage, folder.id).every(function (id) {
-                var listed = listed_folder(listing, id);
-                if (!listed || !Array.isArray(listed.sites)) return false;
-                return listed.sites.every(function (site) {
-                    if (seen[site.feed_id] || site.muted) return true;
-                    seen[site.feed_id] = true;
-                    var site_counts = feed_counts(site.feed_id);
+                var listed = folder_by_id(coverage, id);
+                if (!listed || !Array.isArray(listed.feed_ids)) return false;
+                return listed.feed_ids.every(function (feed_id) {
+                    if (seen[feed_id]) return true;
+                    seen[feed_id] = true;
+                    var site_counts = feed_counts(feed_id);
                     if (!site_counts) return false;
                     if (site_counts.active === false) return true;
                     counts.ps += site_counts.ps || 0;
@@ -318,7 +319,9 @@
             var copy = {};
             Object.keys(folder).forEach(function (key) { copy[key] = folder[key]; });
             copy.assignees = (listed.assignees || []).slice();
-            copy.unassigned = !copy.assignees.length && Array.isArray(listed.sites) && listed.sites.length > 0;
+            var own = holds_own_sites(folder);
+            if (own === null) own = Array.isArray(listed.sites) && listed.sites.length > 0;
+            copy.unassigned = !copy.assignees.length && own;
             return copy;
         });
         var people = coverage.people.map(function (person) {

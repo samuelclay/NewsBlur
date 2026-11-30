@@ -33550,8 +33550,8 @@ body.NB-dark {
 
 /* reader.css: on a row, the two sit at the end of its date line, which keeps their room so showing them on hover
  * never moves its text. The list layout's date is a 140 pixel box at the right of the row
- * (.NB-story-title-list .story_date), and the two sit in its empty right half. A grid card's and a magazine row's
- * date line is the last line of the row. */
+ * (.NB-story-title-list .story_date), and the two sit after it. A grid card's and a magazine row's date line is the
+ * last line of the row. */
 .NB-story-title.NB-relevance-row .NB-story-title-split-bottom,
 .NB-story-title.NB-relevance-row .NB-storytitles-magazine-bottom {
     position: relative;
@@ -33580,6 +33580,23 @@ body.NB-dark {
     right: 8px;
     transform: none;
     z-index: 1;
+}
+
+/* reader.css: the date box moves over by the two's room, and the row keeps that room beside its title, so the longest
+ * date ("Yesterday, 12:00pm", a date with its year) and the two never cover each other, shown or not. The image
+ * preview sits against the title (.NB-storytitles-story-image), so it moves with it. A narrow list puts the date on a
+ * line of its own (below), and a row without the arrows keeps its own room. */
+#story_titles .NB-story-title-list.NB-relevance-row {
+    padding-right: 220px;
+}
+
+.NB-image-preview-small-right #story_titles .NB-story-title-list.NB-relevance-row.NB-has-image,
+.NB-image-preview-large-right #story_titles .NB-story-title-list.NB-relevance-row.NB-has-image {
+    padding-right: 308px;
+}
+
+#story_titles .NB-story-title-list.NB-relevance-row .story_date {
+    right: 66px;
 }
 
 .NB-density-compact .NB-story-title-list.NB-relevance-row .NB-relevance-vote {
@@ -34197,6 +34214,13 @@ a.NB-relevance-story-link:hover {
 .NB-modal-relevance .NB-modal-submit-button {
     float: none;
     margin: 0;
+}
+
+/* reader.css: Show more while its page loads keeps the keyboard and can't be pressed again (reader_relevance.js
+ * make_list_more). */
+.NB-modal-relevance .NB-relevance-show-more[aria-disabled="true"] {
+    opacity: 0.6;
+    cursor: progress;
 }
 
 /* reader.css: on a phone a row's controls go under its story, and the Team and Yours switch over its note. */
