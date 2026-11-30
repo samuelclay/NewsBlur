@@ -34886,6 +34886,307 @@ body.NB-mobile .NB-relevance-end-line {
     }
 }
 
+/* ============================ */
+/* = Why it's here            = */
+/* ============================ */
+
+/* reader.css: the popover that says why a story sits in its group (views/relevance_why_popover.js), opened from
+ * "Why it's here" in the story's menu (reader.js make_relevance_why_item). It is the reader's popover (.popover), so
+ * its surface, arrow and theme colors are the popover's in every theme, and on a phone it is the bottom sheet every
+ * popover becomes (css/reader/mobile.css). What it holds is moved from the relevance prototype
+ * (media/prototypes/relevance/prototype.css). */
+body {
+    --nb-relevance-line: rgba(0, 0, 0, 0.09);
+}
+
+body.NB-sepia {
+    --nb-relevance-line: rgba(85, 68, 55, 0.14);
+}
+
+body.NB-dark {
+    --nb-relevance-line: rgba(255, 255, 255, 0.09);
+}
+
+.NB-relevance-icon-why { --nb-relevance-glyph: url('/media/img/icons/phosphor-fill/question-fill.svg'); }
+.NB-relevance-icon-thumb-up { --nb-relevance-glyph: url('/media/img/icons/phosphor-fill/thumbs-up-fill.svg'); }
+.NB-relevance-icon-thumb-down { --nb-relevance-glyph: url('/media/img/icons/phosphor-fill/thumbs-down-fill.svg'); }
+.NB-relevance-icon-bookmark { --nb-relevance-glyph: url('/media/img/icons/phosphor-fill/bookmark-simple-fill.svg'); }
+.NB-relevance-icon-book { --nb-relevance-glyph: url('/media/img/icons/phosphor-fill/book-open-fill.svg'); }
+.NB-relevance-icon-neutral { --nb-relevance-glyph: url('/media/img/icons/phosphor-fill/minus-circle-fill.svg'); }
+.NB-relevance-icon-waiting { --nb-relevance-glyph: url('/media/img/icons/phosphor-fill/hourglass-simple-fill.svg'); }
+
+.NB-menu-manage .NB-menu-manage-story-why .NB-menu-manage-image {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #9A9C96;
+}
+
+/* reader.css: on a desktop the page behind stays as it is, in every theme (darkmode.css, sepiamode.css and
+ * graymode.css shade it for other popovers): a click outside still closes the popover, as it does every popover. A
+ * phone keeps the shade under its sheet (css/reader/mobile.css). */
+body:not(.NB-mobile) .NB-overlay.NB-relevance-why-overlay {
+    background: none;
+}
+
+.NB-relevance-why-popover.popover .popover-content {
+    padding: 0;
+}
+
+.NB-relevance-why {
+    padding: 14px 16px 0;
+    font-size: 13px;
+    font-weight: normal;
+    line-height: 18px;
+    text-align: start;
+    -webkit-font-smoothing: antialiased;
+}
+
+.NB-relevance-why-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.NB-relevance-why-tier {
+    flex: 1 1 auto;
+    font-weight: 700;
+}
+
+.NB-relevance-why-close {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    margin: -4px -6px -4px 0;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--nb-relevance-muted);
+    cursor: pointer;
+}
+
+.NB-relevance-why-close:hover {
+    background-color: var(--nb-relevance-control);
+}
+
+.NB-relevance-why-close:focus-visible {
+    outline: 2px solid var(--nb-relevance-accent);
+    outline-offset: 1px;
+}
+
+.NB-relevance-why-close .NB-relevance-icon {
+    width: 12px;
+    height: 12px;
+}
+
+.NB-relevance-why-title {
+    display: -webkit-box;
+    margin: 4px 0 0;
+    overflow: hidden;
+    color: var(--nb-relevance-muted);
+    font-size: 12px;
+    line-height: 16px;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+
+/* reader.css: whose taste ranked the story: the team's, in the team's accent, or the person's own. */
+.NB-relevance-why-taste {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    margin-top: 6px;
+    color: var(--nb-relevance-muted);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 15px;
+}
+
+.NB-relevance-why-taste .NB-team-icon,
+.NB-relevance-why-taste .NB-relevance-icon {
+    width: 12px;
+    height: 12px;
+    color: var(--nb-team-accent-text);
+}
+
+.NB-relevance-why-team-name::before {
+    content: '\00B7';
+    margin-inline-end: 5px;
+}
+
+.NB-relevance-why-reasons {
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.NB-relevance-why-reasons li.NB-relevance-why-reason {
+    display: flex;
+    gap: 9px;
+    margin: 0 0 10px;
+    text-wrap: pretty;
+}
+
+.NB-relevance-why-reason-body {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.NB-relevance-why-icon {
+    margin-top: 2px;
+    color: var(--nb-relevance-accent);
+}
+
+.NB-relevance-why-like .NB-relevance-why-icon {
+    color: var(--nb-relevance-like);
+}
+
+.NB-relevance-why-dislike .NB-relevance-why-icon {
+    color: var(--nb-relevance-dislike);
+}
+
+.NB-relevance-why-nothing .NB-relevance-why-icon,
+.NB-relevance-why-waiting .NB-relevance-why-icon {
+    color: var(--nb-relevance-muted);
+}
+
+.NB-relevance-why-sentence .NB-relevance-trained {
+    vertical-align: -1px;
+}
+
+.NB-relevance-why-note,
+.NB-relevance-why-facts {
+    margin-top: 4px;
+    color: var(--nb-relevance-muted);
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.NB-relevance-why-edit-training {
+    margin-top: 4px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.NB-relevance-why-titles {
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.NB-relevance-why-titles li {
+    margin: 5px 0 0;
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.NB-relevance-why-titles .NB-relevance-why-story {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+
+/* reader.css: a linked title reads as a link in every theme, over darkmode.css's link color. */
+body .NB-relevance-why-titles a.NB-relevance-why-story {
+    color: var(--nb-relevance-accent-text);
+    text-decoration: none;
+}
+
+body .NB-relevance-why-titles a.NB-relevance-why-story:hover {
+    text-decoration: underline;
+}
+
+.NB-relevance-why-example-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 6px;
+    margin-top: 2px;
+    color: var(--nb-relevance-muted);
+    font-size: 11px;
+}
+
+.NB-relevance-why-example-meta .feed_favicon {
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+}
+
+.NB-relevance-why-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 18px 0 20px;
+    text-align: center;
+}
+
+.NB-relevance-why-loading .NB-modal-loading {
+    width: 16px;
+    height: 16px;
+}
+
+.NB-relevance-why-learned {
+    display: block;
+    width: calc(100% + 32px);
+    margin: 0 -16px;
+    padding: 10px 16px;
+    border: none;
+    border-top: 1px solid var(--nb-relevance-line);
+    border-radius: 0 0 8px 8px;
+    background: none;
+    color: var(--nb-relevance-accent-text);
+    font: inherit;
+    font-size: 12px;
+    text-align: start;
+    cursor: pointer;
+}
+
+.NB-relevance-why-learned:hover {
+    background-color: var(--nb-relevance-control);
+}
+
+.NB-relevance-why-learned:focus-visible {
+    outline: 2px solid var(--nb-relevance-accent);
+    outline-offset: -2px;
+}
+
+/* reader.css: on a phone the sheet's words are the phone's size, its close button a 44 pixel target, and its link
+ * the sheet's last row. */
+body.NB-mobile .NB-relevance-why {
+    padding: 4px 20px 0;
+    font-size: 15px;
+    line-height: 21px;
+}
+
+body.NB-mobile .NB-relevance-why-close {
+    width: 44px;
+    height: 44px;
+    margin: -10px -12px -10px 0;
+}
+
+body.NB-mobile .NB-relevance-why-title,
+body.NB-mobile .NB-relevance-why-note,
+body.NB-mobile .NB-relevance-why-facts,
+body.NB-mobile .NB-relevance-why-titles li {
+    font-size: 13px;
+    line-height: 18px;
+}
+
+body.NB-mobile .NB-relevance-why-learned {
+    width: calc(100% + 40px);
+    margin: 0 -20px;
+    padding: 14px 20px;
+    font-size: 15px;
+}
+
 .NB-modal-preferences .NB-preference-feedorder label img {
     vertical-align: middle;
     margin: -3px 6px 0 2px;

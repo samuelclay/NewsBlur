@@ -6750,7 +6750,7 @@
                         $.make('div', { className: 'NB-menu-manage-title' }, gettext('Train &amp; filter')),
                         $.make('div', { className: 'NB-menu-manage-subtitle' }, gettext('What you like and dislike'))
                     ])
-                ].concat(this.make_relevance_menu_items(story), feed_submenu_items).concat([
+                ].concat(this.make_relevance_menu_items(story), this.make_relevance_why_item(story), feed_submenu_items).concat([
                     $.make('li', { className: 'NB-menu-separator' }),
                     (order == "newest" && $.make('li', { className: 'NB-menu-item NB-menu-manage-story-mark-read-newer NB-up', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
@@ -6803,6 +6803,33 @@
                     button.subtitle && $.make('div', { className: 'NB-menu-manage-subtitle' }).text(button.subtitle)
                 ]));
             });
+        },
+
+        // reader.js: "Why it's here" in a story's menu, its row's and the open story's alike, for an account with
+        // relevance on a story of a list that takes relevance, whatever order the list is in (common/relevance_why.js
+        // offers_why). In a list in relevance order it names the story's group. Nothing for anyone else.
+        make_relevance_why_item: function (story) {
+            var rules = NEWSBLUR.relevance_why;
+            if (!rules || !rules.offers_why(NEWSBLUR.Globals, this, story.get('story_hash'))) return [];
+            var tier = this.relevance_state() ? story.get('relevance_tier') : null;
+            return [$.make('li', { className: 'NB-menu-item NB-menu-manage-story-why', role: 'button' }, _.compact([
+                $.make('div', { className: 'NB-menu-manage-image' }, [
+                    $.make('span', { className: 'NB-relevance-icon NB-relevance-icon-why', 'aria-hidden': 'true' })
+                ]),
+                $.make('div', { className: 'NB-menu-manage-title' }, gettext("Why it's here")),
+                _.isNumber(tier) && $.make('div', { className: 'NB-menu-manage-subtitle' }).text(NEWSBLUR.relevance_order.tier_label(tier))
+            ]))];
+        },
+
+        // reader.js: the "Why it's here" popover for a story (views/relevance_why_popover.js), pointing at what its
+        // menu was opened from, the row or the open story. It asks the server once as it opens. Returns whether it
+        // opened: an account without relevance, or a story of a list that doesn't take it, opens and asks nothing.
+        open_relevance_why: function (story_id, $item) {
+            var rules = NEWSBLUR.relevance_why;
+            var story = this.model.get_story(story_id);
+            if (!rules || !story || !rules.offers_why(NEWSBLUR.Globals, this, story.get('story_hash'))) return false;
+            NEWSBLUR.RelevanceWhyPopover.create({ story: story, $item: $item });
+            return true;
         },
 
         // ======================
@@ -11155,6 +11182,11 @@
                 e.preventDefault();
                 var story = NEWSBLUR.assets.get_story($t.closest('.NB-menu-manage').data('story_id'));
                 if (story) self.press_relevance(story.get('story_hash'), parseInt($t.attr('data-value'), 10));
+            });
+            $.targetIs(e, { tagSelector: '.NB-menu-manage-story-why' }, function ($t, $p) {
+                e.preventDefault();
+                var $menu = $t.closest('.NB-menu-manage');
+                self.open_relevance_why($menu.data('story_id'), $menu.data('$story'));
             });
             $.targetIs(e, { tagSelector: '.NB-menu-manage-feed-recommend' }, function ($t, $p) {
                 e.preventDefault();

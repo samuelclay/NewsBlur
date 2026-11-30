@@ -70,6 +70,9 @@ jobs:
       - name: Test the relevance order
         run: node --test node/tests/relevance_order.test.js
 
+      - name: Test why a story is in its relevance group
+        run: node --test node/tests/relevance_why.test.js
+
       - name: Test the team plans in the upgrade dialog
         run: node --test node/tests/team_plans.test.js
 

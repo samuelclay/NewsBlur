@@ -3616,6 +3616,12 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         this.relevance_request('/relevance/contributions', params, callback, error_callback, { request_type: 'GET', ajax_group: 'rapid' });
     },
 
+    // assetmodel.js: why a story sits in its group of the relevance order (apps/relevance/views.py why), scored now,
+    // for "Why it's here" (views/relevance_why_popover.js). params is the story's hash.
+    fetch_relevance_why: function (params, callback, error_callback) {
+        this.relevance_request('/relevance/why', params, callback, error_callback, { request_type: 'GET', ajax_group: 'rapid' });
+    },
+
     // assetmodel.js: every relevance request ends in exactly one of its two callbacks: callback hears the server's
     // answer, and error_callback a refusal ({code: -1, reason, message}), or null when there is no answer to give.
     relevance_request: function (url, data, callback, error_callback, options) {
