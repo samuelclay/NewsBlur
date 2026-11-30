@@ -2943,6 +2943,15 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         });
     },
 
+    // assetmodel.js: the team's coverage as this person may see it, for the team dialog's Coverage tab
+    // (apps/team/views.py coverage): who is assigned to each folder they see, what is still to read and who last read
+    // it, and the folders called out.
+    fetch_team_coverage: function (team_id, callback, error_callback) {
+        this.make_request('/team/coverage', { team_id: team_id }, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid'
+        });
+    },
+
     fetch_team_activity: function (team_id, page, callback, error_callback) {
         this.make_request('/team/activity', {
             team_id: team_id,

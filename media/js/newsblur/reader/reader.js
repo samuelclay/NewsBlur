@@ -4296,6 +4296,13 @@
                     stories.add_team_reader(story_hash, heard.user_id, heard.time);
                 });
             });
+            this.team_coverage_heard();
+        },
+
+        // reader.js: a teammate's reads move Coverage's last reads, so an open team dialog showing Coverage reads it
+        // again (reader_team.js coverage_heard).
+        team_coverage_heard: function () {
+            if (NEWSBLUR.team_dialog && NEWSBLUR.team_dialog.coverage_heard) NEWSBLUR.team_dialog.coverage_heard();
         },
 
         // reader.js: a story of a site was just read or unread on its own (story:read, story:unread), so the feed: of
@@ -8609,6 +8616,7 @@
                     var feeds = message.replace('refresh:', '').split(",");
                     this.force_feeds_refresh(null, false, feeds);
                     this.follow_team_bulk_change(feeds);
+                    this.team_coverage_heard();
                 } else if (_.string.startsWith(message, "reload:")) {
                     this.follow_team_bulk_change(null);
                     if (!NEWSBLUR.reader.flags['reloading_feeds']) {
