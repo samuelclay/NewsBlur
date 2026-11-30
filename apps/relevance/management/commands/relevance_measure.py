@@ -30,10 +30,18 @@ its tier, score and reasons, scored now, keeping nothing. With --sites it prints
 (apps/relevance/summary.py) and every page of its Sites tab (apps/relevance/habits.py) answer the account, for its own
 profile and its team's. Both print the endpoints' own answers and write nothing.
 
-Without --rebuild, --score or --order it writes nothing.
+With --press <story hash> --value 1|-1|0 --snapshot <id> --after <story hash> it prints what that press, made in the
+account's list open in relevance order with that snapshot and the reader on the --after story, would move
+(apps/relevance/moves.py): how many stories below the reader are alike enough, and for each story it would nudge, its
+similarity, its kept score before and after and its place in the list before and after, then the list's counts. It is
+a dry run by default (--dry-run): the press isn't saved and the moves are worked out by the press's own script, run
+read-only, so nothing at all is written. --write saves the press and makes its moves, as pressing it in the list does.
+
+Without --rebuild, --score, --order or --press --write it writes nothing.
 
     python manage.py relevance_measure <username> [--rebuild] [--score <feed id>]
     python manage.py relevance_measure <username> --order <folder, feed id or everything> [--pages 3] [--limit 12]
+    python manage.py relevance_measure <username> --press <story hash> --value 1 --snapshot <id> --after <story hash>
     python manage.py relevance_measure <username> --why <story hash>
     python manage.py relevance_measure <username> --sites
     python manage.py relevance_measure --fetched <feed id>"""
@@ -53,8 +61,13 @@ from django.http import QueryDict
 from apps.reader.folders import resolve_folders
 from apps.reader.models import UnreadWindow, UserSubscription
 from apps.relevance import fetched, order
-from apps.relevance.access import RelevanceProfileKey, relevance_profile_for
+from apps.relevance.access import (
+    RelevanceProfileKey,
+    has_relevance,
+    relevance_profile_for,
+)
 from apps.relevance.builder import rebuild_state, refresh_profile
+from apps.relevance.feedback import record_press
 from apps.relevance.learned import learned_profile
 from apps.relevance.models import (
     SCOPE_PERSONAL,
@@ -64,6 +77,7 @@ from apps.relevance.models import (
     public_scope,
     team_scope,
 )
+from apps.relevance.moves import announce_press, press_moves
 from apps.relevance.scorer import (
     HIGHLY_RELEVANT,
     LESS_RELEVANT,
@@ -530,6 +544,31 @@ def fetch_report(feed_id):
     }
 
 
+def press_report(user, story_hash, value, snapshot, after_story_hash, write=False):
+    """What a press of value on story_hash, made by the account in its list open in relevance order (snapshot) with the
+    reader on after_story_hash, moves (apps/relevance/moves.py press_moves): {"reason", "profile", "moves", "titles"},
+    reason None or why nothing could be pressed, moves the PressMoves and titles {story hash: title} of the stories it
+    names. Without write nothing is written: the press isn't saved, its rebuild isn't asked for, and the moves are
+    worked out by the same script run read-only. With write the press is saved and made as the endpoint makes it.
+    """
+    if not has_relevance(user):
+        return {"reason": "not_allowed", "profile": None, "moves": None, "titles": {}}
+    key = relevance_profile_for(user, story_hash)
+    if write:
+        reason, key = record_press(user, story_hash, value)
+        if reason:
+            return {"reason": reason, "profile": key, "moves": None, "titles": {}}
+    moves = press_moves(user, key, story_hash, value, snapshot, after_story_hash, dry=not write)
+    if write:
+        announce_press(user, key, story_hash, value)
+    named = {story_hash} | set(moves.places) | {change[0] for change in moves.changes} | set(moves.similar)
+    titles = {
+        story.story_hash: story.story_title
+        for story in MStory.objects(story_hash__in=sorted(named)).only("story_hash", "story_title")
+    }
+    return {"reason": None, "profile": key, "moves": moves, "titles": titles}
+
+
 def sites_pages(user, scope):
     """Every page of what GET /relevance/sites answers the account for a scope, following each page's cursor, at most
     SITES_PAGES of them."""
@@ -550,7 +589,7 @@ def _kinds(counts):
 class Command(BaseCommand):
     help = (
         "Print what relevance would rank and learn from for one account, and what it has learned. Reads only, "
-        "unless --rebuild or --score is given."
+        "unless --rebuild, --score or --press with --write is given."
     )
 
     def add_arguments(self, parser):
@@ -600,6 +639,30 @@ class Command(BaseCommand):
             help="Print which subscribers' profiles a fetch of this site's new stories scores, and why or why not. "
             "Needs no account and writes nothing.",
         )
+        parser.add_argument(
+            "--press",
+            metavar="STORY_HASH",
+            help="Print what a press on this story, made in the list --snapshot with the reader on --after, would "
+            "move and by how much. Writes nothing unless --write is given.",
+        )
+        parser.add_argument(
+            "--value", type=int, default=1, choices=(1, -1, 0), help="The press --press makes."
+        )
+        parser.add_argument(
+            "--snapshot", help="The relevance_snapshot of the account's open list for --press."
+        )
+        parser.add_argument("--after", metavar="STORY_HASH", help="The story the reader is on, for --press.")
+        parser.add_argument(
+            "--dry-run",
+            action="store_true",
+            default=True,
+            help="--press writes nothing, the default: it reads the list and the index and prints what would move.",
+        )
+        parser.add_argument(
+            "--write",
+            action="store_true",
+            help="--press saves the press and moves the stories, as pressing it in the list does.",
+        )
 
     def handle(self, *args, **options):
         if options["fetched"] is not None:
@@ -617,6 +680,9 @@ class Command(BaseCommand):
             return
         if options["why"]:
             self.write_answer(why_answer(user, options["why"]))
+            return
+        if options["press"]:
+            self.write_press(user, options)
             return
         if options["sites"]:
             for scope, _ in profile_keys(user):
@@ -735,6 +801,73 @@ class Command(BaseCommand):
 
         if options["score"] is not None:
             self.write_scores(user, options["score"])
+
+    def write_press(self, user, options):
+        if not options["snapshot"] or not options["after"]:
+            raise CommandError("--press needs the list's --snapshot and the story the reader is on, --after.")
+        write = self.stdout.write
+        report = press_report(
+            user,
+            options["press"],
+            options["value"],
+            options["snapshot"],
+            options["after"],
+            write=options["write"],
+        )
+        if report["reason"]:
+            write("%s can't press %s: %s" % (user.username, options["press"], report["reason"]))
+            return
+        moves, titles = report["moves"], report["titles"]
+        write(
+            "%s %s %s (%s) in list %s, the reader on %s, under %s:%s: %s"
+            % (
+                user.username,
+                {1: "presses More like this on", -1: "presses Less like this on", 0: "clears the press on"}[
+                    options["value"]
+                ],
+                options["press"],
+                titles.get(options["press"], "gone"),
+                options["snapshot"],
+                options["after"],
+                report["profile"].account_id,
+                report["profile"].scope,
+                "written" if options["write"] else "dry run, nothing written",
+            )
+        )
+        if moves.counts is None:
+            write("  the list is gone, isn't the account's, or doesn't hold both stories: nothing moves")
+            return
+        write("  stories below the reader alike enough to nudge: %s" % len(moves.similar))
+        for change_hash, _, before, after in moves.changes:
+            places = moves.places.get(change_hash)
+            write(
+                "  %-40s similarity %s  kept %s -> %s  %s"
+                % (
+                    titles.get(change_hash, change_hash)[:40],
+                    "%.3f" % moves.similar[change_hash] if change_hash in moves.similar else "  -  ",
+                    before,
+                    after,
+                    (
+                        "moves from %s (%d) to %s (%d)"
+                        % (
+                            TIER_NAMES[order.tier_of(places[0])],
+                            places[0],
+                            TIER_NAMES[order.tier_of(places[1])],
+                            places[1],
+                        )
+                        if places
+                        else "keeps its place"
+                    ),
+                )
+            )
+        write(
+            "  %s moved; the list's counts after: %s, %s hidden by training"
+            % (
+                len(moves.moved),
+                ", ".join("%s %s" % (TIER_NAMES[int(tier)], count) for tier, count in moves.counts.items()),
+                moves.hidden,
+            )
+        )
 
     def write_answer(self, answer):
         self.stdout.write(json.dumps(answer, indent=2, sort_keys=True, default=str))

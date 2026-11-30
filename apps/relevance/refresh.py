@@ -91,11 +91,12 @@ USED_DAYS = 30
 USED_PROFILES_BATCH = 500
 
 
-def request_refresh(key, now=None):
+def request_refresh(key, now=None, pipeline=None):
     """Ask for a rebuild of the profile key, due REFRESH_DEBOUNCE_SECONDS from now, unless one is already waiting, in
-    one Redis command."""
+    one Redis command, sent at once or, with pipeline, in that pipeline's round trip (apps/relevance/moves.py).
+    """
     now = time.time() if now is None else now
-    relevance_redis().zadd(
+    (pipeline if pipeline is not None else relevance_redis()).zadd(
         REFRESH_REQUESTS_KEY, {profile_member(*key): now + REFRESH_DEBOUNCE_SECONDS}, nx=True
     )
 

@@ -339,9 +339,11 @@ def _utc_string(date):
 
 def attach_relevance_votes(user, stories):
     """Give each story payload this person pressed More like this or Less like this on, under the profile that ranks
-    its site for them, relevance_vote: 1 or -1. An account without relevance is asked nothing. Any other pays one
-    Redis command, whether the accounts of those profiles use relevance, and only when one does, one query for the
-    presses on these stories, its own and its team's together."""
+    its site for them, relevance_vote: 1 or -1, and on a team site relevance_voted_by, the username of who pressed it,
+    the person's own included. An account without relevance is asked nothing. Any other pays one Redis command,
+    whether the accounts of those profiles use relevance, and only when one does, one query for the presses on these
+    stories, its own and its team's together. The pressers' names come from the team the request has already read,
+    with one query more only for a presser who has left it."""
     if not stories or not has_relevance(user):
         return
     profiles = {
@@ -353,15 +355,33 @@ def attach_relevance_votes(user, stories):
     if not using:
         return
     votes = {}
+    pressers = {}
     pressed = MRelevanceFeedback.objects(
         account_id__in=sorted(using),
         story_hash__in=[story_hash for story_hash, key in profiles.items() if key.account_id in using],
-    ).only("account_id", "scope", "story_hash", "value")
+    ).only("account_id", "scope", "story_hash", "value", "user_id")
     for press in pressed:
         # feedback.py: only the press under the profile that ranks the story's site for this person, so a team's
         # presses reach only who sees its sites and an owner's own presses never show on the team's.
         if profiles.get(press.story_hash) == (press.account_id, press.scope):
             votes[press.story_hash] = press.value
+            if is_team_scope(press.scope):
+                pressers[press.story_hash] = press.user_id
+    names = _presser_names(user, set(pressers.values())) if pressers else {}
     for story in stories:
         if story.get("story_hash") in votes:
             story["relevance_vote"] = votes[story["story_hash"]]
+            if names.get(pressers.get(story["story_hash"])):
+                story["relevance_voted_by"] = names[pressers[story["story_hash"]]]
+
+
+def _presser_names(user, user_ids):
+    """{user id: username} of who pressed a team's stories: the person, their teammates as the team the request read
+    names them (apps/team/accounts.py TeamAccounts.member_names), and in one query those who have left the team. An
+    account since deleted has no name."""
+    names = {user.pk: user.username}
+    names.update(getattr(site_accounts(user), "member_names", {}))
+    missing = sorted(user_ids - set(names))
+    if missing:
+        names.update(User.objects.filter(pk__in=missing).values_list("pk", "username"))
+    return names

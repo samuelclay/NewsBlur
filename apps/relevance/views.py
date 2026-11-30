@@ -24,6 +24,7 @@ from apps.relevance.models import (
     public_scope,
     team_scope,
 )
+from apps.relevance.moves import announce_press, answer_keys, press_moves
 from apps.relevance.refresh import request_refresh
 from apps.relevance.reset import confirmed, reset_profile
 from apps.relevance.summary import profile_summary
@@ -92,7 +93,14 @@ def save_feedback(request):
     """story_hash, and value: 1 for More like this, -1 for Less like this, 0 to clear the press. scope, personal or
     team, names the history a press is switched or cleared in; without it the press goes to whoever's taste ranks
     the story's site for the person. Answers the press's story_hash, value and the scope it was kept in, personal or
-    team."""
+    team.
+
+    From a list open in relevance order, snapshot (its relevance_snapshot) and after_story_hash (the story the reader
+    is on) also move the unread stories like it below the reader (apps/relevance/moves.py), and the answer gains moved,
+    [{story_hash, tier, rank}] of each story that changed place, moved_count, and the list's relevance_counts and
+    relevance_hidden after it. undo_moved, sent by an Undo with the value from before the press, only says the press
+    is undone: its moves are put back from the server's own record, and undone says whether they were. A press on a
+    team site is told to everyone who sees its folder (apps/relevance/moves.py announce_press)."""
     user = get_user(request)
     if not has_relevance(user):
         return _failure("not_allowed")
@@ -105,13 +113,30 @@ def save_feedback(request):
         reason, key = _scope_profile(user, request.POST["scope"])
         if reason:
             return _failure(reason)
+    snapshot = request.POST.get("snapshot", "").strip()
+    undo = bool(request.POST.get("undo_moved"))
 
     reason, key = record_press(user, story_hash, value, key=key)
     if reason:
         return _failure(reason)
-    # views.py: one Redis command, and the rebuild runs in a task (apps/relevance/refresh.py).
-    request_refresh(key)
-    return {"code": 1, "story_hash": story_hash, "value": value, "scope": public_scope(key.scope)}
+    answer = {"code": 1, "story_hash": story_hash, "value": value, "scope": public_scope(key.scope)}
+    if snapshot or undo:
+        # views.py: the rebuild's request rides the round trip that reads the snapshot (apps/relevance/moves.py).
+        moves = press_moves(
+            user,
+            key,
+            story_hash,
+            value,
+            snapshot=snapshot,
+            after_story_hash=request.POST.get("after_story_hash", "").strip(),
+            undo=undo,
+        )
+        answer.update(answer_keys(moves))
+    else:
+        # views.py: one Redis command, and the rebuild runs in a task (apps/relevance/refresh.py).
+        request_refresh(key)
+    announce_press(user, key, story_hash, value)
+    return answer
 
 
 @ajax_login_required

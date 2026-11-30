@@ -10,7 +10,9 @@ What a reset forgets, of that one profile, everything recorded before its moment
   token, so no process answers from what it learned before (apps/relevance/learned.py keys its cache by the
   document's reset as well as its revision) and a rebuild that was working on it changes nothing
   (apps/relevance/builder.py Attempt writes only while the profile holds its token);
-- every score kept for it (apps/relevance/scorer.py forget_scores);
+- every score kept for it (apps/relevance/scorer.py forget_scores), the nudges presses made in lists among them, and
+  the record of what its presses moved (RLVm, press_moves_key), so no switch, clear or Undo of a press from before
+  takes back or puts back a nudge (apps/relevance/moves.py);
 - every open list it ranks (RLVs, RLVi), of the person, or for a team's of every teammate, each told
   relevance:ranked:<snapshot id> on its person's own channel, the message a background ranking ends with, so the list
   offers to sort again; a page asked of it afterwards asks for a refresh.
@@ -32,7 +34,9 @@ the moment, is forgotten, and one made at the moment or after is kept. Each stor
   or after, the person's own doing since the reset, keeps its Undo, whether it was cleared before the script or
   after; an entry whose time can't be read is forgotten, since nothing shows it came after;
 - kept scores by order: forget_scores gives every site a new score generation before it forgets them, so a scoring
-  that read the generations before it keeps nothing it computed;
+  that read the generations before it keeps nothing it computed, and a press's nudge written before that is
+  forgotten with the score it was in;
+- what presses moved by order, in one delete after the scores: a press made after it records its moves afresh;
 - open lists by order: those the person or teammates hold when the reset reads them, once the profile is replaced.
 
 Learning only from then on. The replaced document carries reset_date, which collections honour
@@ -62,7 +66,8 @@ What it costs: the plan check, the confirmation, the two leases (one SET each, a
 holds one, one more a tenth of a second, for at most RESET_LEASE_WAIT_SECONDS each, then one script each giving it
 back), the wait for the moment, one replacement of the profile, one delete of its presses and one of its signals, one
 Redis script forgetting its waiting reads, one forgetting what its cleared presses kept, which reads the hash whole
-(a profile's clears of the last hour), two round trips forgetting its scores, three for the open lists
+(a profile's clears of the last hour), two round trips forgetting its scores, one deleting what its presses moved,
+three for the open lists
 (their snapshots, what each holds, and deleting those it ranks), one publishing to those lists' people, one counting
 the account among those using relevance, and for a team's one insert into the Activity, whatever the profile's
 size."""
@@ -84,6 +89,7 @@ from apps.relevance.models import (
     cleared_presses_key,
     draining_reads_key,
     is_team_scope,
+    press_moves_key,
     relevance_redis,
     snapshot_info_key,
     snapshot_key,
@@ -171,6 +177,8 @@ def reset_profile(user, key, accounts):
     reads = _forget_waiting_reads(r, key, moment)
     _forget_cleared_presses(r, key, reset_date)
     sites = forget_scores(key)
+    # reset.py: after the scores, so a nudge a press wrote before them went with them, and its record with it.
+    r.delete(press_moves_key(*key))
     lists = _forget_lists(r, user, key, accounts)
     presses, signals = _forget_before(key, reset_date)
     add_relevance_account(key.account_id)

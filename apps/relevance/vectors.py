@@ -1,7 +1,8 @@
 """Story embeddings for relevance, read from the discovery index (apps/search/models.py DiscoverStory), where each
 story of a site indexed for discovery keeps a 256 dimension vector under its story hash. story_vectors is the one
 place relevance asks the index for them: by id, VECTOR_BATCH stories to a request, reading only the vector, through
-one client per process, and waiting for each request as long as its caller can afford."""
+one client per process, and waiting for each request as long as its caller can afford. similar_stories asks the index
+how like one embedding some stories are, in one search that answers only their ids and similarities."""
 
 import threading
 
@@ -27,6 +28,10 @@ REQUEST_WAIT_SECONDS = 1.0
 # (apps/relevance/fetched.py), under a one minute soft limit. A slow index is worth waiting for there, since giving up
 # fails the rebuild or leaves the stories for their lists.
 TASK_WAIT_SECONDS = 30.0
+# vectors.py: how long each of a press's two requests waits (apps/relevance/moves.py), the pressed story's embedding
+# and the search for the stories like it: the press itself is saved before either is asked, and past this the press
+# simply moves nothing, so a person never waits on an index that is struggling for more than about a second.
+PRESS_WAIT_SECONDS = 0.5
 # vectors.py: how many more times the client tries a request whose connection failed, which is what a pooled
 # connection the index has since closed needs. A request that waited out its time is not tried again, so a caller
 # waits at most twice its wait, and that only when the index takes no connection at all.
@@ -81,3 +86,39 @@ def story_vectors(story_hashes, wait):
     except elasticsearch.exceptions.ElasticsearchException:
         return None
     return vectors
+
+
+def similar_stories(vector, story_hashes, cut, wait):
+    """{story hash: cosine similarity to vector} of the ones of these stories (at most 2,000, the most a relevance list
+    holds) whose embeddings are at least cut alike, in one search over those ids alone, scored on the server and
+    answering ids and scores without any vector, waiting at most wait seconds. A story the index doesn't hold is left
+    out. None when the index can't be read, waits out its time, or a shard couldn't answer."""
+    story_hashes = sorted(set(story_hashes))
+    if not story_hashes:
+        return {}
+    body = {
+        "query": {
+            "script_score": {
+                "query": {
+                    "bool": {
+                        "filter": [{"ids": {"values": story_hashes}}, {"exists": {"field": VECTOR_FIELD}}]
+                    }
+                },
+                # vectors.py: the index's own cosine, moved up by one as Elasticsearch takes no negative score.
+                "script": {
+                    "source": "cosineSimilarity(params.query_vector, '%s') + 1.0" % VECTOR_FIELD,
+                    "params": {"query_vector": [float(value) for value in vector]},
+                },
+                "min_score": cut + 1.0,
+            }
+        },
+        "size": len(story_hashes),
+        "_source": False,
+    }
+    try:
+        answer = discover_client().search(body=body, index=DiscoverStory.index_name(), request_timeout=wait)
+    except elasticsearch.exceptions.ElasticsearchException:
+        return None
+    if answer.get("_shards", {}).get("failed"):
+        return None
+    return {hit["_id"]: hit["_score"] - 1.0 for hit in answer["hits"]["hits"]}

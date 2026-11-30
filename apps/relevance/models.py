@@ -27,7 +27,8 @@ those scores replaces (RLVv), apps/relevance/scorer.py. So are the order of each
 order (RLVs), what it holds (RLVi), and the set of a person's snapshots (RLVn), apps/relevance/order.py, each living
 an hour from its last use, the lease of a list's background ranking (RLVg) and the mark of a person's first opening
 in a day (RLVo). So is what a profile's presses on stories since gone kept of them when cleared, for an hour (RLVu),
-apps/relevance/feedback.py."""
+apps/relevance/feedback.py. So is the record of what each of a profile's presses made in a relevance list moved, and
+nudged in its kept scores, for an hour from its last press (RLVm), apps/relevance/moves.py."""
 
 import re
 import time
@@ -354,6 +355,13 @@ def cleared_presses_key(account_id, scope):
     return "RLVu:%s:%s" % (account_id, scope)
 
 
+def press_moves_key(account_id, scope):
+    """The hash of what a profile's presses made in a relevance list moved, by the pressed story's hash: the stories
+    each one nudged in the profile's kept scores and by how much, where it moved them in its presser's snapshot, and
+    what the press before it on the story had made, for its Undo (apps/relevance/moves.py)."""
+    return "RLVm:%s:%s" % (account_id, scope)
+
+
 def snapshot_key(user_id, snapshot):
     """The sorted set holding the order of one opening of a list in relevance order, each story scored with its rank
     (apps/relevance/order.py)."""
@@ -424,8 +432,8 @@ def delete_account_relevance(user_id):
     profiles and the presses and signals kept on it, its own and, for a team owner, the team's; the signals it gave on
     a team owner's account; its reads waiting to become signals in each of its profiles' lists, and those profiles'
     places among the profiles waiting, being collected, waiting for a rebuild and having one queued, their leases,
-    their score generations (score_generations_key), what their cleared presses kept (cleared_presses_key) and their
-    kept scores
+    their score generations (score_generations_key), what their cleared presses kept (cleared_presses_key), what their
+    presses moved (press_moves_key) and their kept scores
     (scores_key), found through the set of sites each profile has scores for, one command a profile; the snapshots of
     the lists it opened in relevance order (snapshot_key, snapshot_info_key), found through its set of them, the
     leases of their background rankings and the mark of its day's first opening; and its place among the accounts that
@@ -470,6 +478,7 @@ def delete_account_relevance(user_id):
                 refresh_lease_key,
                 score_generations_key,
                 cleared_presses_key,
+                press_moves_key,
             )
         ],
         *[key for scope in sorted(scopes) for key in scored_sites_keys(r, user_id, scope)],

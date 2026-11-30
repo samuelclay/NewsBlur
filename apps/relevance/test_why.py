@@ -500,7 +500,8 @@ class Test_RelevanceWhyCost(WhyMixin, TestCase):
             costs[name] = {
                 "sql": [query["sql"].split(" FROM ")[1].split(" ")[0] for query in queries.captured_queries],
                 "mongo": calls,
-                "redis": [command for command in commands if session_key not in command],
+                # apps/relevance/test_why.py: by name, as the two profiles' keys differ.
+                "redis": [command[0] for command in commands if session_key not in command],
                 "embeddings": len(self.asked),
             }
 
@@ -518,10 +519,14 @@ class Test_RelevanceWhyCost(WhyMixin, TestCase):
         )
         self.assertEqual(costs["big"]["embeddings"], 1)
         # apps/relevance/test_why.py: the account and its plan, the subscription holding the site, whether the site's
-        # stories get embeddings, and the sites to draw; and no Redis command besides the request's own.
+        # stories get embeddings, and the sites to draw; and besides the request's own Redis commands, one HGET of the
+        # story's kept score, for the nudges presses made in lists (apps/relevance/why.py _pressed_similar).
         self.assertEqual(
             (costs["big"]["sql"], costs["big"]["redis"]),
-            (['"auth_user"', '"profile_profile"', '"reader_usersubscription"', '"feeds"', '"feeds"'], []),
+            (
+                ['"auth_user"', '"profile_profile"', '"reader_usersubscription"', '"feeds"', '"feeds"'],
+                ["HGET"],
+            ),
         )
 
 

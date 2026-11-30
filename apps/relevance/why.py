@@ -8,6 +8,12 @@ reader's language. Each reason is a dict with its kind and what the sentence nee
 first, and a reason is given only when it decided the tier or moved it:
 - press: More like this (value 1) or Less like this (-1) on the story itself, who pressed it (user_id, username) and
   when (date). It decides the tier, whatever else is true of the story.
+- pressed_similar: More like this or Less like this pressed on stories like this one, in a list in relevance order,
+  moved it to its tier (apps/relevance/moves.py), the profile not having learned those presses yet: sign, 1 up or -1
+  down; nudge, how far they moved its score together; and examples, up to WHY_EXAMPLES of the pressed stories, the
+  strongest nudge first, each with its hash, site, title, link and date, example more or less, and on a team's
+  profile who pressed it. Only presses on sites the person sees are named. Given first, as it decided the tier, and
+  only while those presses stand as they were made and the profile's kept score of the story still carries them.
 - training: the story's own training that decided its tier, one reason a rule: what was trained (trained: title,
   author, tag, text, url or ai_filter, and regex for a pattern), the trained value to show (value: the phrase, the
   author's name, the tag, the address, or the AI filter's own words), sign (like, dislike or hide) and scope (feed,
@@ -43,8 +49,9 @@ profile's examples and one Elasticsearch request of at most 301 embeddings, the 
 apps/relevance/vectors.py REQUEST_WAIT_SECONDS; for named examples one story find, one press find and, for those that
 expired, one signal find; for a site reason the site's habits (apps/relevance/habits.py site_facts, two Redis round
 trips and two Mongo finds); for an AI filter's reason the story views' verdict reads once more, with its words; one SQL
-query of the sites to draw; and a username query only for a presser no longer on the team. No model is asked anything,
-and nothing is written."""
+query of the sites to draw; and a username query only for a presser no longer on the team. For a story neither pressed
+nor decided by its training, one Redis HGET of its kept score, for the nudges presses on similar stories made, and one
+find of those presses only when there are any. No model is asked anything, and nothing is written."""
 
 from django.contrib.auth.models import User
 
@@ -73,7 +80,16 @@ from apps.relevance.models import (
     is_team_scope,
     public_scope,
 )
-from apps.relevance.scorer import NEUTRAL, SCORE_PLACES, score_parts, tier_for
+from apps.relevance.scorer import (
+    NEUTRAL,
+    SCORE_PLACES,
+    kept_score,
+    nudged_amount,
+    nudged_tier,
+    nudges_of,
+    score_parts,
+    tier_for,
+)
 from apps.relevance.training import AI_FILTER_KIND, story_training
 from apps.rss_feeds.models import Feed, MStory
 from apps.team.accounts import feed_id_of, site_accounts
@@ -87,6 +103,7 @@ KIND_SIMILAR = "similar"
 KIND_SITE = "site"
 KIND_WAITING = "waiting"
 KIND_NOTHING = "nothing"
+KIND_PRESSED_SIMILAR = "pressed_similar"
 
 NOTHING_LEARNED = "nothing_learned"
 NO_EMBEDDING = "no_embedding"
@@ -160,10 +177,15 @@ def explain(user, story_hash, wait=vectors.REQUEST_WAIT_SECONDS):
         found = found or {}
         vector = found.get(story_hash)
     entry, parts = score_parts(learned, story, training, vector, pending, press.value if press else None)
+    nudged = None
+    if not press and not training.score:
+        nudged = _pressed_similar(key, accounts, team, feed_id, story_hash, learned, entry)
 
     names = {user.pk: user.username}
     names.update(getattr(accounts, "member_names", {}))
     reasons, people = [], set()
+    if nudged:
+        reasons.append(nudged[0])
     if press:
         people.add(press.user_id)
         reasons.append(
@@ -205,7 +227,7 @@ def explain(user, story_hash, wait=vectors.REQUEST_WAIT_SECONDS):
     return None, {
         "story_hash": story_hash,
         "story_feed_id": feed_id,
-        "tier": entry.tier,
+        "tier": nudged[1] if nudged else entry.tier,
         "score": entry.score,
         "ranked_by": {
             "scope": public_scope(key.scope),
@@ -214,6 +236,49 @@ def explain(user, story_hash, wait=vectors.REQUEST_WAIT_SECONDS):
         "reasons": reasons,
         "feeds": site_drawings(feed_ids),
     }
+
+
+def _pressed_similar(key, accounts, team, feed_id, story_hash, learned, entry):
+    """(the pressed_similar reason, the tier it moved the story to), or None: when the profile's kept score of the
+    story carries nudges from presses on similar stories made in lists (apps/relevance/moves.py) under the revision
+    the profile has now, so it hasn't learned those presses yet, those presses still stand as they nudged, and
+    together they move the story to another tier than its score gives it. One HGET, and one find of those presses
+    only when the kept score carries nudges. On a team's profile only presses on sites the person sees are named.
+    """
+    kept = kept_score(key, feed_id, story_hash)
+    if not kept or kept.revision != learned.revision:
+        return None
+    nudges = nudges_of(kept.reasons)
+    if not nudges:
+        return None
+    presses = {
+        press.story_hash: press
+        for press in MRelevanceFeedback.objects(
+            account_id=key.account_id, scope=key.scope, story_hash__in=sorted(nudges)
+        ).only("story_hash", "value")
+    }
+    standing = {
+        pressed: amount
+        for pressed, amount in nudges.items()
+        if pressed in presses and (amount > 0) == (presses[pressed].value > 0)
+    }
+    tier = nudged_tier(entry.score, standing.values())
+    if not standing or tier == entry.tier:
+        return None
+    named = sorted(
+        (pressed for pressed in standing if not team or accounts.is_team_site(feed_id_of(pressed))),
+        key=lambda pressed: (-abs(standing[pressed]), pressed),
+    )
+    return {
+        "kind": KIND_PRESSED_SIMILAR,
+        "sign": 1 if tier > entry.tier else -1,
+        "nudge": nudged_amount(standing.values()),
+        "decided": True,
+        "examples": [
+            {"story_hash": pressed, "example": EXAMPLE_MORE if presses[pressed].value > 0 else EXAMPLE_LESS}
+            for pressed in named[:WHY_EXAMPLES]
+        ],
+    }, tier
 
 
 def _training_reasons(context, story, training, accounts, team, decided):

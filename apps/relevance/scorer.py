@@ -37,6 +37,10 @@ Reasons are short codes, the one that decided the tier first and the rest by how
   MRelevanceExample.centroid); S+ or S- alone when the profile has no centroid of that sign.
 - F+, F-: the site's affinity lifts or lowers it.
 - N: nothing to go on.
+- M<amount>@<story hash>: a More or Less press on that story, made in a list in relevance order, nudged this similar
+  one by amount ten thousandths of a score (apps/relevance/moves.py), written into its kept score ahead of the other
+  reasons. A kept score with nudges keeps its score without them and is cut into its tier with all of them together,
+  at most NUDGE_LIMIT, until it is computed again, which no nudge survives.
 
 The cache. Each profile keeps the scores of each site's stories in a hash, RLV:<account>:<scope>:<feed id>
 (apps/relevance/models.py scores_key), by story hash, each "tier|score|reasons|revision": the tier and score without
@@ -80,6 +84,7 @@ each profile keeps against those, so a training change made while the batch runs
 training read before it. score_stories answers the same with it as without."""
 
 import math
+import re
 import uuid
 from collections import defaultdict, namedtuple
 
@@ -145,6 +150,26 @@ LESS_RELEVANT_CUT = -0.2
 NOT_RELEVANT_CUT = -0.55
 # scorer.py: the score is rounded to this many places before it is cut, so a kept score cuts the same as a fresh one.
 SCORE_PLACES = 4
+
+# scorer.py: what a More or Less press made in a list in relevance order does to the unread stories like the pressed
+# one below the reader (apps/relevance/moves.py). A story whose embedding's cosine similarity to the pressed story's is
+# at least NUDGE_SIMILARITY_CUT is nudged in the press's direction: its tier is cut as if its score moved by
+# NUDGE_LIMIT at NUDGE_FULL_SIMILARITY and above, and in proportion between the two. NUDGE_LIMIT is the most all the
+# nudges on one story count together, so two presses never move a story further than one press can, and it is under
+# the width of Likely relevant, so a nudge moves a story one tier at most. The embeddings are text-embedding-3-small
+# cut to 256 dimensions (apps/search/models.py DiscoverStory), on which two news stories about different things
+# usually sit below 0.4 and two about the same event above 0.6: the cut sits between, and the full nudge is kept for
+# a story that is all but the same one. Starting values, measured with the cuts before launch.
+NUDGE_SIMILARITY_CUT = 0.5
+NUDGE_FULL_SIMILARITY = 0.8
+NUDGE_LIMIT = 0.35
+# scorer.py: the most stories one press nudges, the most similar first, which bounds what it moves and keeps the list
+# of moved stories it answers whole.
+NUDGE_STORIES_CAP = 100
+# scorer.py: a nudge is kept in a story's reasons as "M<signed amount in ten thousandths>@<pressed story hash>", one for
+# each press that nudged the story, ahead of the other reasons, while its score stays the score without them.
+NUDGE_REASON = "M"
+NUDGE_CODE = re.compile(r"^M([+-]\d+)@(.+)$")
 
 # scorer.py: the most days a site's scores are kept, however long its stories can stay unread.
 SCORE_DAYS_CAP = 30
@@ -674,6 +699,43 @@ def _with_press(entry, value):
         tier=PRESS_TIERS[value],
         reasons=(reason,) + tuple(other for other in entry.reasons if other != REASON_NOTHING),
     )
+
+
+def kept_score(key, feed_id, story_hash):
+    """The StoryScore the profile key keeps for one story, or None, in one HGET."""
+    return _parsed(relevance_redis().hget(scores_key(key.account_id, key.scope, feed_id), story_hash))
+
+
+def nudge_amount(similarity, value):
+    """How far a press of value, 1 for More like this or -1 for Less like this, nudges a story whose embedding's cosine
+    similarity to the pressed story's is similarity, in signed ten thousandths of a score: nothing below
+    NUDGE_SIMILARITY_CUT, NUDGE_LIMIT from NUDGE_FULL_SIMILARITY on, and in proportion between."""
+    if similarity < NUDGE_SIMILARITY_CUT:
+        return 0
+    share = min(1.0, (similarity - NUDGE_SIMILARITY_CUT) / (NUDGE_FULL_SIMILARITY - NUDGE_SIMILARITY_CUT))
+    return int(round(value * share * NUDGE_LIMIT * 10**SCORE_PLACES))
+
+
+def nudges_of(reasons):
+    """{pressed story hash: signed amount in ten thousandths} of the nudges a kept score's reasons carry."""
+    nudges = {}
+    for reason in reasons:
+        match = NUDGE_CODE.match(reason)
+        if match:
+            nudges[match.group(2)] = int(match.group(1))
+    return nudges
+
+
+def nudged_amount(amounts):
+    """What these nudges (signed ten thousandths) move a score by together, held to NUDGE_LIMIT either way."""
+    limit = round(NUDGE_LIMIT * 10**SCORE_PLACES)
+    return max(-limit, min(limit, sum(amounts))) / 10**SCORE_PLACES
+
+
+def nudged_tier(score, amounts):
+    """The tier a score falls in with these nudges (signed ten thousandths) on it, as apps/relevance/moves.py cuts a
+    nudged story."""
+    return tier_for(round(score + nudged_amount(amounts), SCORE_PLACES))
 
 
 def score_parts(learned, story, training, vector=None, pending=False, press=None):
