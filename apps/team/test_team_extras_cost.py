@@ -76,6 +76,9 @@ class ExtrasIdsMixin:
         # Redis, and recounting tags is a task for the dev broker; neither is what these tests measure.
         self.patch(RTrendingStory, "record_quality_action")
         self.patch(ScheduleCountTagsForUser, "apply_async")
+        # apps/team/test_team_extras_cost.py: an Android push looks up the person's devices only once the Firebase
+        # key is set (apps/notifications/models.py send_android), so every machine runs these tests with one.
+        self.patch(settings, "FCM_SERVICE_ACCOUNT_INFO", new={"project_id": "newsblur-test"})
 
     def delete_extras_state(self):
         user_ids = list(User.objects.filter(pk__gte=FIRST_USER_ID).values_list("pk", flat=True))
