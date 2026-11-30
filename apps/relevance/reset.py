@@ -12,7 +12,8 @@ What a reset forgets, of that one profile, everything recorded before its moment
   (apps/relevance/builder.py Attempt writes only while the profile holds its token);
 - every score kept for it (apps/relevance/scorer.py forget_scores), the nudges presses made in lists among them, and
   the record of what its presses moved (RLVm, press_moves_key), so no switch, clear or Undo of a press from before
-  takes back or puts back a nudge (apps/relevance/moves.py);
+  takes back or puts back a nudge (apps/relevance/moves.py), and the sites waiting for a rescoring after training
+  changed or claimed by one (RLVp, RLVj, apps/relevance/rescoring.py);
 - every open list it ranks (RLVs, RLVi), of the person, or for a team's of every teammate, each told
   relevance:ranked:<snapshot id> on its person's own channel, the message a background ranking ends with, so the list
   offers to sort again; a page asked of it afterwards asks for a refresh.
@@ -37,7 +38,9 @@ the moment, is forgotten, and one made at the moment or after is kept. Each stor
 - kept scores by order: forget_scores gives every site a new score generation before it forgets them, so a scoring
   that read the generations before it keeps nothing it computed, and a press's nudge written before that is
   forgotten with the score it was in;
-- what presses moved by order, in one delete after the scores: a press made after it records its moves afresh;
+- what presses moved, and the sites waiting for a rescoring or claimed by one, by order, in one delete after the
+  scores: a press made after it records its moves afresh, and a training change after it asks for a rescoring
+  afresh;
 - open lists by order: those the person or teammates hold when the reset reads them, once the profile is replaced.
 
 Learning only from then on. The replaced document carries reset_date, which collections honour
@@ -91,6 +94,8 @@ from apps.relevance.models import (
     is_team_scope,
     press_moves_key,
     relevance_redis,
+    rescore_claim_key,
+    rescore_sites_key,
     snapshot_info_key,
     snapshot_key,
     snapshots_key,
@@ -183,8 +188,9 @@ def reset_profile(user, key, accounts):
     reads = _forget_waiting_reads(r, key, moment)
     _forget_cleared_presses(r, key, reset_date)
     sites = forget_scores(key)
-    # reset.py: after the scores, so a nudge a press wrote before them went with them, and its record with it.
-    r.delete(press_moves_key(*key))
+    # reset.py: after the scores, so a nudge a press wrote before them went with them, and its record with it, and the
+    # sites waiting to be scored again or claimed by a rescoring, which the reset has forgotten every score of.
+    r.delete(press_moves_key(*key), rescore_sites_key(*key), rescore_claim_key(*key))
     lists = _forget_lists(r, user, key, accounts)
     presses, signals = _forget_before(key, reset_date)
     add_relevance_account(key.account_id)
@@ -278,7 +284,7 @@ def _forget_lists(r, user, key, accounts):
     pipeline = r.pipeline()
     for person, snapshot in forgotten:
         pipeline.delete(snapshot_key(person, snapshot), snapshot_info_key(person, snapshot))
-        pipeline.srem(snapshots_key(person), snapshot)
+        pipeline.zrem(snapshots_key(person), snapshot)
     pipeline.execute()
     announce = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL).pipeline(transaction=False)
     for person, snapshot in forgotten:

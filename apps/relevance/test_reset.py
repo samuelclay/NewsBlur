@@ -31,6 +31,8 @@ from apps.relevance.models import (
     add_relevance_account,
     cleared_presses_key,
     profile_member,
+    rescore_claim_key,
+    rescore_sites_key,
     scored_sites_key,
     snapshot_info_key,
     snapshot_key,
@@ -145,6 +147,15 @@ class Test_RelevanceReset(ResetMixin, TestCase):
             # apps/relevance/test_reset.py: All Site Stories, a list that names no sites and holds every site read.
             "owner all": (self.owner, self.open_list(self.owner)),
         }
+        # apps/relevance/test_reset.py: sites waiting for a rescoring after training changed, and claimed by one.
+        rescoring = {}
+        for name, key in (("own", own), ("team", team)):
+            self.relevance_redis.sadd(rescore_sites_key(*key), str(self.weather.pk))
+            self.relevance_redis.hset(
+                rescore_claim_key(*key),
+                mapping={"run": "a run", "at": time.time(), "sites": str(self.harbor.pk)},
+            )
+            rescoring[name] = (rescore_sites_key(*key), rescore_claim_key(*key))
         before = {"own": self.profile_state(own), "team": self.profile_state(team)}
         self.assertEqual(
             before["own"],
@@ -174,6 +185,10 @@ class Test_RelevanceReset(ResetMixin, TestCase):
             {"presses": [], "signals": [], "waiting": False, "scores": False, "revision": 0, "examples": 0},
         )
         self.assertEqual(self.profile_state(team), before["team"])
+        self.assertEqual(
+            {name: self.relevance_redis.exists(*keys) for name, keys in rescoring.items()},
+            {"own": 0, "team": 2},
+        )
         self.assertTrue(
             MRelevanceProfile.objects.get(account_id=self.owner.pk, scope=SCOPE_PERSONAL).reset_date
         )

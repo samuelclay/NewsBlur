@@ -31,9 +31,14 @@ for, its sites (every site of it the person read at the opening, or ALL_SITES fo
 dates, the count of unread stories in each tier, how many of the bottom tier's training hides, whether older
 stories were left out, how many are unranked and how many the background ranking is placing, the date of the
 newest story it holds, which arrivals raise and every page answers (relevance_newest), and a flag for each
-story read at the opening or hidden by training, so a story taken off the snapshot takes its counts with it.
-RLVn:<user id> lists the person's snapshots, so deleting an account forgets them. All three live
-SNAPSHOT_SECONDS from their last use: each page read sets their lifetime again.
+story read at the opening or hidden by training, so a story taken off the snapshot takes its counts with it, and
+for the relevance counters (apps/relevance/metrics.py) each story served to the person in the list (s<story hash>,
+its tier) and each opened and read long (o<story hash>, l<story hash>). RLVn:<user id> lists the person's
+snapshots, a sorted set scored by when each was opened, so deleting an account, a reset, a change to training and
+the counters find them. All three live SNAPSHOT_SECONDS from their last use: each page read sets their lifetime
+again. RLVn holds only live snapshots, SNAPSHOTS_KEPT at most: each opening drops from it the snapshots that have
+ended, and deletes the oldest beyond SNAPSHOTS_KEPT, which then asks for a refresh like one that ended
+(KEEP_SNAPSHOTS_SCRIPT), so what walks it walks a bounded set.
 
 What the person may read. Every later page is checked against the sites of the list the person reads now, as
 the story view resolved them for the request: a story of a site they no longer read (a team folder they no
@@ -269,6 +274,34 @@ return newest
 # without a colon.
 FLAG_READ = "r"
 FLAG_HIDDEN = "h"
+# order.py: the most snapshots of lists in relevance order one person keeps at once, the newest opened: at an
+# opening of one more, the oldest beyond it is deleted and its list asks for a refresh at its next page.
+SNAPSHOTS_KEPT = 50
+# order.py: add a person's new snapshot to their sorted set of snapshots (KEYS[1], snapshots_key), scored ARGV[3], when
+# it was opened, and keep in the set only snapshots that live, at most ARGV[4], the newest: a member whose info
+# (RLVi:<ARGV[1], user id>:<snapshot>, snapshot_info_key) has ended is dropped, and one beyond ARGV[4] is dropped with
+# its order and info deleted. ARGV[2] is the new snapshot, whose info the same transaction has just written. A set of
+# an earlier release, a plain set, is replaced. Returns how many it keeps. The set holds at most ARGV[4] + 1 members
+# as it runs, since every opening keeps it so.
+KEEP_SNAPSHOTS_SCRIPT = """
+if redis.call('TYPE', KEYS[1]).ok == 'set' then
+  redis.call('DEL', KEYS[1])
+end
+redis.call('ZADD', KEYS[1], ARGV[3], ARGV[2])
+local kept = 0
+for _, snapshot in ipairs(redis.call('ZREVRANGE', KEYS[1], 0, -1)) do
+  local info = 'RLVi:' .. ARGV[1] .. ':' .. snapshot
+  if snapshot ~= ARGV[2] and redis.call('EXISTS', info) == 0 then
+    redis.call('ZREM', KEYS[1], snapshot)
+  elseif kept >= tonumber(ARGV[4]) then
+    redis.call('DEL', 'RLVs:' .. ARGV[1] .. ':' .. snapshot, info)
+    redis.call('ZREM', KEYS[1], snapshot)
+  else
+    kept = kept + 1
+  end
+end
+return kept
+"""
 # order.py: one atomic change to a snapshot (RelevanceList._change). KEYS[1] is the snapshot, KEYS[2] its info
 # and KEYS[3] the person's set of snapshots. ARGV[1] is their lifetime, ARGV[2] TIER_SPAN, ARGV[3] how many
 # stories to take off, then those story hashes, then five values for each arrival, the lowest first: its story
@@ -474,6 +507,31 @@ class RelevanceList:
         if self.served and self.arrivals:
             self._arrive(stories, {sub.feed_id for sub in usersubs})
 
+    def shown_marks(self, stories):
+        """For a page of this list served the person, a function for apps/relevance/feedback.py
+        attach_relevance_votes to add to the round trip it makes anyway: it marks each story of the page, as the
+        view formatted them, served to the person in this list in its tier (apps/relevance/metrics.py ask_shown), and
+        answers a function that counts those served for the first time. None for any other answer: a list not
+        served in relevance order, a refusal, the measuring command, or new arrivals, which _arrive marks itself.
+        """
+        if not self.served or self.refusal or self.measuring or self.arrivals:
+            return None
+        ranks = dict(self.page_entries)
+        shown = [
+            (story["story_hash"], tier_of(ranks[story["story_hash"]]))
+            for story in stories
+            if story.get("story_hash") in ranks
+        ]
+        if not shown:
+            return None
+        info_key = snapshot_info_key(self.user.pk, self.snapshot)
+
+        def marking(pipeline):
+            place = metrics.ask_shown(pipeline, info_key, shown)
+            return lambda results: metrics.count_shown(results[place])
+
+        return marking
+
     def respond(self, data):
         """Say in a story list's answer which order it was served in, and for relevance where each story of the page
         sits and what the whole list holds, new arrivals placed (arrive) included."""
@@ -498,11 +556,6 @@ class RelevanceList:
             if rank is not None:
                 story["relevance_tier"] = tier_of(rank)
                 story["relevance_rank"] = rank
-        if not self.measuring:
-            metrics.count_stories(
-                metrics.EVENT_SHOWN,
-                [story["relevance_tier"] for story in data["stories"] if "relevance_tier" in story],
-            )
         data.update(
             relevance_snapshot=self.snapshot,
             relevance_counts={str(tier): int(self.info.get("c%d" % tier) or 0) for tier in TIERS},
@@ -609,7 +662,15 @@ class RelevanceList:
         info_key = snapshot_info_key(self.user.pk, self.snapshot)
         pipeline.hset(info_key, mapping={**self.info, **flags})
         pipeline.expire(info_key, SNAPSHOT_SECONDS)
-        pipeline.sadd(snapshots_key(self.user.pk), self.snapshot)
+        pipeline.eval(
+            KEEP_SNAPSHOTS_SCRIPT,
+            1,
+            snapshots_key(self.user.pk),
+            self.user.pk,
+            self.snapshot,
+            now,
+            SNAPSHOTS_KEPT,
+        )
         pipeline.expire(snapshots_key(self.user.pk), SNAPSHOT_SECONDS)
         if self.measuring:
             pipeline.execute()
@@ -788,7 +849,14 @@ class RelevanceList:
             ),
             key=lambda arrival: (arrival[2], arrival[0]),
         )
-        ranks = self._change(lost, joining)
+        # order.py: the stories this answer serves the person with their places, for the counters: those held and of a
+        # site the person reads, and the arrivals that join.
+        shown = [
+            (story_hash, tier_of(rank))
+            for story_hash, rank in held.items()
+            if rank is not None and story_hash not in lost
+        ] + [(arrival[0], arrival[1]) for arrival in joining]
+        ranks = self._change(lost, joining, shown)
         if ranks is None:
             return
         placed = {
@@ -821,11 +889,12 @@ class RelevanceList:
             prune_missing_river_story_hashes(self.user.pk, missing, accounts=accounts)
         return [found[story_hash] for story_hash in story_hashes if story_hash in found]
 
-    def _change(self, taken_off, arrivals):
+    def _change(self, taken_off, arrivals, shown=()):
         """Take these story hashes off the snapshot and place these arrivals, [(story hash, tier, the rank its
         date gives it, whether training hides it, its date)] lowest first, in one atomic step on the server
-        (SNAPSHOT_SCRIPT), then read the info the answer gives, in the same transaction. Returns the arrivals'
-        ranks, or None with refusal set when the snapshot has expired meanwhile."""
+        (SNAPSHOT_SCRIPT), then read the info the answer gives, in the same transaction, with the stories shown,
+        [(story hash, tier)], marked served for the counters (apps/relevance/metrics.py ask_shown). Returns the
+        arrivals' ranks, or None with refusal set when the snapshot has expired meanwhile."""
         args = [SNAPSHOT_SECONDS, TIER_SPAN, len(taken_off), *taken_off]
         for story_hash, tier, rank, hidden, timestamp in arrivals:
             args.extend([story_hash, tier, rank, 1 if hidden else 0, timestamp])
@@ -840,7 +909,11 @@ class RelevanceList:
             *args,
         )
         pipeline.hmget(info_key, INFO_FIELDS)
-        ranks, info = pipeline.execute()
+        marked = metrics.ask_shown(pipeline, info_key, shown) if shown and not self.measuring else None
+        results = pipeline.execute()
+        ranks, info = results[0], results[1]
+        if marked is not None:
+            metrics.count_shown(results[marked])
         if ranks is None:
             self.refusal = REASON_EXPIRED
             return None

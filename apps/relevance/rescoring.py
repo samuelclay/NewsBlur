@@ -12,7 +12,13 @@ in that time they end as one rescoring, as presses end as one rebuild (apps/rele
 minute queues the rescorings that are due, taken and settled as rebuild requests are (RLVy holds those being queued),
 and each runs rescore_profile, never inside a request:
 
-1. It takes the profile's waiting sites in one step, so a change made while it runs waits for the next rescoring.
+1. It claims the profile's waiting sites in one step (CLAIM_SCRIPT): they move from the waiting set to the profile's
+   claim (RLVj, rescore_claim_key), which names the run and when it began, so a change made while it runs gathers in
+   the waiting set again for the run after, and nothing is scored twice. A claim another run holds and began less
+   than RESCORE_CLAIM_STALE_SECONDS ago (longer than any run lasts) is that run's: this one leaves everything as it is.
+   An older claim belongs to a run that stopped without finishing, a worker killed by its hard time limit or lost:
+   its sites join this run's claim and are scored now. Claiming also asks for one more rescoring of the profile, due
+   when its claim would be that old, unless one is already asked for, so a run that stops is always taken over.
 2. It reads the newest RESCORE_STORIES unread stories of those sites on the account the profile is kept on, its
    person's own sites, or the team's sites on the account holding them, as an opening reads its candidates
    (apps/relevance/order.py list_candidates), and scores them RANKING_BATCH at a time, keeping them as a list's
@@ -25,6 +31,11 @@ and each runs rescore_profile, never inside a request:
    holding one of the sites; for a team's, each teammate's lists holding one of the sites that they see. A list
    holding none of them is told nothing. The open list keeps its order until its person sorts again, and its next
    opening reads the scores kept here.
+4. Only then does it let the claim go (FINISH_SCRIPT), while it is still its own: when changes gathered meanwhile, the
+   profile's next rescoring is asked for RESCORE_DEBOUNCE_SECONDS from then (or sooner when it already was);
+   otherwise the rescoring the claim asked for as its safeguard is dropped. A run that fails gives its claim back
+   (RELEASE_SCRIPT) before the failure is raised: its sites rejoin the waiting ones and the rescoring is asked again,
+   so the next run scores them and tells the lists.
 
 Nothing here runs for an account that doesn't use relevance: the forgetting stops before asking for anything when no
 profile it could reach is used (forgetting.py). An account that uses relevance pays three more Redis commands, in the
@@ -33,6 +44,7 @@ nothing more in the request."""
 
 import secrets
 import time
+import uuid
 
 import redis
 from celery.exceptions import SoftTimeLimitExceeded
@@ -47,6 +59,7 @@ from apps.relevance.models import (
     is_team_scope,
     profile_member,
     relevance_redis,
+    rescore_claim_key,
     rescore_sites_key,
     snapshot_info_key,
     snapshots_key,
@@ -79,6 +92,89 @@ RESCORE_STORIES = CANDIDATES_CAP
 RESCORE_KEYS = (RESCORE_REQUESTS_KEY, QUEUING_RESCORES_KEY)
 # rescoring.py: the source a rescoring's reading of unread stories is counted under (apps/reader/metrics.py).
 RESCORE_SOURCE = "other"
+# rescoring.py: how long after a run claims its sites the claim counts as abandoned, by a run that stopped without
+# finishing or giving it back: far longer than a run may last (apps/relevance/tasks.py RescoreTrainedProfile's hard
+# limit, order.py RANKING_SECONDS) with the wait for a worker, as a rebuild request's QUEUING_SECONDS is.
+RESCORE_CLAIM_STALE_SECONDS = 5 * 60
+# rescoring.py: what claiming answers.
+CLAIMED = "claimed"
+BUSY = "busy"
+NOTHING = "nothing"
+
+# rescoring.py: claim a profile's waiting sites for one run. KEYS[1] is its waiting set (rescore_sites_key), KEYS[2] its
+# claim (rescore_claim_key, a hash of run, at and sites, the sites comma joined) and KEYS[3] the rescorings waiting
+# (RLVx). ARGV[1] is the run's token, ARGV[2] now, ARGV[3] how old a claim is when abandoned, ARGV[4] how long a claim
+# and a waiting set live, ARGV[5] the profile's member in KEYS[3] and ARGV[6] when the safeguard rescoring is due. A
+# claim younger than ARGV[3] is another run's at work: nothing changes and {"busy"} is answered. Otherwise the
+# waiting sites and an abandoned claim's are claimed together for this run, the safeguard is asked for (ZADD NX), and
+# {"claimed", site...} is answered, or {"nothing"} with no site to claim.
+CLAIM_SCRIPT = """
+local held = redis.call('HMGET', KEYS[2], 'run', 'at', 'sites')
+if held[1] and tonumber(held[2]) > tonumber(ARGV[2]) - tonumber(ARGV[3]) then
+  return {'busy'}
+end
+local seen, sites = {}, {}
+local function claim(site)
+  if not seen[site] then
+    seen[site] = true
+    sites[#sites + 1] = site
+  end
+end
+for _, site in ipairs(redis.call('SMEMBERS', KEYS[1])) do
+  claim(site)
+end
+if held[3] then
+  for site in string.gmatch(held[3], '[^,]+') do
+    claim(site)
+  end
+end
+redis.call('DEL', KEYS[1])
+if #sites == 0 then
+  redis.call('DEL', KEYS[2])
+  return {'nothing'}
+end
+redis.call('HSET', KEYS[2], 'run', ARGV[1], 'at', ARGV[2], 'sites', table.concat(sites, ','))
+redis.call('EXPIRE', KEYS[2], ARGV[4])
+redis.call('ZADD', KEYS[3], 'NX', ARGV[6], ARGV[5])
+local answer = {'claimed'}
+for _, site in ipairs(sites) do
+  answer[#answer + 1] = site
+end
+return answer
+"""
+# rescoring.py: let a run's claim go once it is done. KEYS and the member as CLAIM_SCRIPT's; ARGV[1] the run's token,
+# ARGV[2] the member and ARGV[3] when a rescoring of changes gathered meanwhile is due. Only while the claim is the
+# run's own: it is deleted, and the profile's waiting rescoring is due at ARGV[3] or sooner when sites gathered
+# meanwhile (ZADD LT, which adds one missing), or dropped when none did. Returns 1 when it was the run's own.
+FINISH_SCRIPT = """
+if redis.call('HGET', KEYS[2], 'run') ~= ARGV[1] then
+  return 0
+end
+redis.call('DEL', KEYS[2])
+if redis.call('EXISTS', KEYS[1]) == 1 then
+  redis.call('ZADD', KEYS[3], 'LT', ARGV[3], ARGV[2])
+else
+  redis.call('ZREM', KEYS[3], ARGV[2])
+end
+return 1
+"""
+# rescoring.py: give a failed run's claim back. KEYS as CLAIM_SCRIPT's; ARGV[1] the run's token, ARGV[2] the member,
+# ARGV[3] when its rescoring is due again and ARGV[4] how long the waiting set lives. Only while the claim is the run's
+# own: its sites rejoin the waiting ones, the claim goes, and the rescoring is due at ARGV[3] or sooner (ZADD LT).
+# Returns 1 when it was the run's own.
+RELEASE_SCRIPT = """
+if redis.call('HGET', KEYS[2], 'run') ~= ARGV[1] then
+  return 0
+end
+local sites = redis.call('HGET', KEYS[2], 'sites') or ''
+for site in string.gmatch(sites, '[^,]+') do
+  redis.call('SADD', KEYS[1], site)
+end
+redis.call('EXPIRE', KEYS[1], ARGV[4])
+redis.call('DEL', KEYS[2])
+redis.call('ZADD', KEYS[3], 'LT', ARGV[3], ARGV[2])
+return 1
+"""
 
 
 def ask_rescore(key, feed_ids=None, now=None):
@@ -107,27 +203,72 @@ def queue_due_rescores(queue, now=None):
 
 def rescore_profile(key):
     """Score again the profile key's unread stories on the sites waiting for it, and tell the open lists those sites
-    reach to sort again, as the module docstring lays out. Returns {"sites", "stories", "scored", "lists"}: how many
-    sites were waiting ("*" counts as every site it ranks), how many unread stories were found, how many were scored
-    with their embedding, and how many open lists were told."""
-    outcome = {"sites": 0, "stories": 0, "scored": 0, "lists": 0}
-    r = relevance_redis()
-    pipeline = r.pipeline(transaction=True)
-    waiting_key = rescore_sites_key(*key)
-    pipeline.smembers(waiting_key)
-    pipeline.delete(waiting_key)
-    waiting = pipeline.execute()[0]
-    if not waiting:
+    reach to sort again, as the module docstring lays out. Returns {"claim", "sites", "stories", "scored", "lists"}:
+    what claiming answered (CLAIMED, BUSY or NOTHING), how many sites were claimed ("*" counts as every site it ranks),
+    how many unread stories were found, how many were scored with their embedding, and how many open lists were told.
+    A failure gives the claim back and is raised."""
+    outcome = {"claim": NOTHING, "sites": 0, "stories": 0, "scored": 0, "lists": 0}
+    token = uuid.uuid4().hex
+    claimed, waiting = _claim(key, token)
+    outcome["claim"] = claimed
+    if claimed != CLAIMED:
         return outcome
+    try:
+        _rescore(key, waiting, outcome)
+    except Exception:
+        # rescoring.py: whatever a run raises, the store or the index away or a bug, its sites must not be lost: the
+        # claim goes back to the waiting sites with the rescoring asked again, and the failure is raised as it was.
+        _settle(RELEASE_SCRIPT, key, token, RESCORE_SITES_SECONDS)
+        raise
+    _settle(FINISH_SCRIPT, key, token)
+    return outcome
+
+
+def _claim(key, token):
+    """(what CLAIM_SCRIPT answered, the claimed sites) for this run of the profile key's rescoring, one round trip."""
+    now = time.time()
+    answer = relevance_redis().eval(
+        CLAIM_SCRIPT,
+        3,
+        rescore_sites_key(*key),
+        rescore_claim_key(*key),
+        RESCORE_REQUESTS_KEY,
+        token,
+        now,
+        RESCORE_CLAIM_STALE_SECONDS,
+        RESCORE_SITES_SECONDS,
+        profile_member(*key),
+        now + RESCORE_CLAIM_STALE_SECONDS,
+    )
+    return answer[0], set(answer[1:])
+
+
+def _settle(script, key, token, *extra):
+    """Run FINISH_SCRIPT or RELEASE_SCRIPT for this run's claim, one round trip."""
+    relevance_redis().eval(
+        script,
+        3,
+        rescore_sites_key(*key),
+        rescore_claim_key(*key),
+        RESCORE_REQUESTS_KEY,
+        token,
+        profile_member(*key),
+        time.time() + RESCORE_DEBOUNCE_SECONDS,
+        *extra,
+    )
+
+
+def _rescore(key, waiting, outcome):
+    """Score the profile key's unread stories on the claimed sites and tell the lists they reach, into outcome."""
     account = User.objects.select_related("profile").filter(pk=key.account_id).first()
     if not account or not has_relevance(account):
-        return outcome
+        return
     accounts = site_accounts(account)
     if is_team_scope(key.scope) and not (
         accounts.team_id == team_id_of_scope(key.scope) and accounts.is_owner
     ):
         # rescoring.py: a team's profile whose account no longer holds that team ranks nothing there.
-        return outcome
+        return
     sites = None if EVERY_SITE in waiting else {int(field) for field in waiting if field.isdigit()}
     usersubs = [
         sub
@@ -154,7 +295,6 @@ def rescore_profile(key):
     except SoftTimeLimitExceeded:
         logging.debug(" ---> ~FBRelevance rescoring of %s:%s ran out of time" % key)
     outcome["lists"] = tell_lists(key, accounts, account, sites)
-    return outcome
 
 
 def tell_lists(key, accounts, user, sites=None):
@@ -190,7 +330,7 @@ def ranked_lists(r, key, accounts, user, sites=None):
     people = sorted(names)
     pipeline = r.pipeline(transaction=False)
     for person in people:
-        pipeline.smembers(snapshots_key(person))
+        pipeline.zrange(snapshots_key(person), 0, -1)
     snapshots = [
         (person, snapshot) for person, held in zip(people, pipeline.execute()) for snapshot in sorted(held)
     ]

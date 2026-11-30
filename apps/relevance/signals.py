@@ -74,7 +74,6 @@ from apps.relevance.models import (
     team_scope,
     waiting_reads_key,
 )
-from apps.relevance.order import TIER_SPAN
 from apps.rss_feeds.models import MStarredStory, MStory
 from apps.social.models import MSharedStory
 from apps.statistics.rtrending import RTrendingStory
@@ -151,7 +150,6 @@ def note_reads(user, read_times):
         pipeline,
         user.pk,
         {story_hash: seconds_read[story_hash] for story_hash in profiles},
-        TIER_SPAN,
         RTrendingStory.GOOD_READ_TIME_SECONDS,
     )
     metrics.count_opened(pipeline.execute()[opened])

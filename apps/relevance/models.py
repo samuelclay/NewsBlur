@@ -29,8 +29,9 @@ an hour from its last use, the lease of a list's background ranking (RLVg) and t
 in a day (RLVo). So is what a profile's presses on stories since gone kept of them when cleared, for an hour (RLVu),
 apps/relevance/feedback.py. So is the record of what each of a profile's presses made in a relevance list moved, and
 nudged in its kept scores, for an hour from its last press (RLVm), apps/relevance/moves.py. So are the sites whose
-training changed since a profile's scores were last computed again for it (RLVp), the profiles waiting for that
-(RLVx) and those whose rescoring is being queued (RLVy), apps/relevance/rescoring.py."""
+training changed since a profile's scores were last computed again for it (RLVp), the sites a rescoring of it has
+claimed (RLVj), the profiles waiting for that (RLVx) and those whose rescoring is being queued (RLVy),
+apps/relevance/rescoring.py."""
 
 import re
 import time
@@ -378,6 +379,13 @@ def rescore_sites_key(account_id, scope):
     return "RLVp:%s:%s" % (account_id, scope)
 
 
+def rescore_claim_key(account_id, scope):
+    """The hash of the sites one rescoring of a profile has claimed from its waiting sites (rescore_sites_key), with the
+    run that claimed them and when, until that run is done or another takes over an abandoned claim
+    (apps/relevance/rescoring.py)."""
+    return "RLVj:%s:%s" % (account_id, scope)
+
+
 def snapshot_key(user_id, snapshot):
     """The sorted set holding the order of one opening of a list in relevance order, each story scored with its rank
     (apps/relevance/order.py)."""
@@ -399,7 +407,9 @@ def date_copy_key(user_id, snapshot, feed_id):
 
 
 def snapshots_key(user_id):
-    """The set of a person's snapshots, so they can be found and forgotten without searching the keyspace."""
+    """The sorted set of a person's snapshots, each scored with when it was opened, so they can be found and forgotten
+    without searching the keyspace. It holds only snapshots that live, at most apps/relevance/order.py SNAPSHOTS_KEPT
+    (KEEP_SNAPSHOTS_SCRIPT)."""
     return "RLVn:%s" % user_id
 
 
@@ -449,8 +459,8 @@ def delete_account_relevance(user_id):
     a team owner's account; its reads waiting to become signals in each of its profiles' lists, and those profiles'
     places among the profiles waiting, being collected, waiting for a rebuild or a rescoring and having one queued,
     their leases, their score generations (score_generations_key), what their cleared presses kept
-    (cleared_presses_key), what their presses moved (press_moves_key), the sites waiting to be scored again
-    (rescore_sites_key) and their kept scores
+    (cleared_presses_key), what their presses moved (press_moves_key), the sites waiting to be scored again and those
+    a rescoring claimed (rescore_sites_key, rescore_claim_key) and their kept scores
     (scores_key), found through the set of sites each profile has scores for, one command a profile; the snapshots of
     the lists it opened in relevance order (snapshot_key, snapshot_info_key), found through its set of them, the
     leases of their background rankings and the mark of its day's first opening; and its place among the accounts that
@@ -479,7 +489,7 @@ def delete_account_relevance(user_id):
     MRelevanceProfile.objects(account_id=user_id).delete()
     presses = MRelevanceFeedback.objects(account_id=user_id).delete()
     signals = MRelevanceSignal.objects(Q(account_id=user_id) | Q(user_id=user_id)).delete()
-    snapshots = sorted(r.smembers(snapshots_key(user_id)))
+    snapshots = sorted(r.zrange(snapshots_key(user_id), 0, -1))
     pipeline = r.pipeline(transaction=False)
     for snapshot in snapshots:
         pipeline.hget(snapshot_info_key(user_id, snapshot), "list")
@@ -497,6 +507,7 @@ def delete_account_relevance(user_id):
                 cleared_presses_key,
                 press_moves_key,
                 rescore_sites_key,
+                rescore_claim_key,
             )
         ],
         *[key for scope in sorted(scopes) for key in scored_sites_keys(r, user_id, scope)],
