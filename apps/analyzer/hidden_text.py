@@ -23,8 +23,9 @@ from bs4 import BeautifulSoup, NavigableString, Tag
 from apps.analyzer.models import MClassifierHiddenText, ScopedClassifiers, load_folder_feed_ids
 from utils import log as logging
 
-# All of a story's patterns share this much matching time. Wildcard patterns finish in
-# microseconds; the budget stops a runaway regex, or a long story, from holding a request.
+# All of a story's patterns share this much matching time; parsing the story doesn't count.
+# Wildcard patterns finish in microseconds; the budget stops a runaway regex, or a long
+# story, from holding a request.
 STORY_TIME_BUDGET_SECONDS = 0.1
 
 PATTERN_FLAGS = regex.IGNORECASE | regex.DOTALL
@@ -115,7 +116,7 @@ def remove_hidden_text(html, patterns, show_hidden_text=False):
     patterns = [p for p in patterns if p is not None]
     if not html or not patterns:
         return html, False
-    deadline = time.monotonic() + STORY_TIME_BUDGET_SECONDS
+    budget = _MatchingBudget(STORY_TIME_BUDGET_SECONDS)
 
     # Cheap check before parsing: a line's text is a contiguous run of the tag-stripped
     # story, and a plain pattern has no anchors, word boundaries or lookarounds, so one that
@@ -128,7 +129,7 @@ def remove_hidden_text(html, patterns, show_hidden_text=False):
             candidates.append(pattern)
             continue
         try:
-            if pattern.regex.search(plain_text, timeout=_time_left(deadline)):
+            if budget.run(lambda timeout: pattern.regex.search(plain_text, timeout=timeout)):
                 candidates.append(pattern)
         except TimeoutError:
             _log_timeout()
@@ -136,7 +137,7 @@ def remove_hidden_text(html, patterns, show_hidden_text=False):
         return html, False
 
     soup = BeautifulSoup(html, "html.parser")
-    removals = _find_removals(soup, candidates, deadline)
+    removals = _find_removals(soup, candidates, budget)
     if not removals:
         return html, False
 
@@ -180,9 +181,20 @@ def _text_lines(soup):
     return lines
 
 
-def _time_left(deadline):
-    """Seconds left in the story's budget. At zero, regex raises TimeoutError at once."""
-    return max(0.0, deadline - time.monotonic())
+class _MatchingBudget:
+    """The matching time one story has left. Only time inside a search counts, so parsing a
+    long story can't leave its patterns nothing to run with."""
+
+    def __init__(self, seconds):
+        self.seconds_left = seconds
+
+    def run(self, search):
+        """Return search(timeout), timed against what's left. At zero, regex raises TimeoutError."""
+        started = time.monotonic()
+        try:
+            return search(max(0.0, self.seconds_left))
+        finally:
+            self.seconds_left -= time.monotonic() - started
 
 
 def _log_timeout():
@@ -190,33 +202,43 @@ def _log_timeout():
     logging.info(" ---> Hide Text pattern ran out of time, skipped for this story")
 
 
-def _find_removals(soup, patterns, deadline):
+def _find_removals(soup, patterns, budget):
     """List (text node, ranges) pairs: the (start, end) ranges of each node's text that match.
 
     A list, not a dict: text nodes hash and compare by their text, so two identical
-    paragraphs would collapse into one key. A pattern that runs out of the story's time is
-    dropped for the rest of the story; what the others matched still counts.
+    paragraphs would collapse into one key. Plain patterns run over the whole story before
+    any regex, so a runaway regex can't spend the time a footer pattern on a later line
+    needs. A pattern that runs out of time is skipped for the rest of the story; what the
+    others matched still counts.
     """
-    active = list(patterns)
-    removals = []
+    lines = []
     for nodes in _text_lines(soup):
-        if not active:
-            break
         line_text = "".join(str(node) for node in nodes)
-        if not line_text.strip():
-            continue
-        spans = []
-        for pattern in list(active):
+        if line_text.strip():
+            lines.append((nodes, line_text))
+    spans_by_line = [[] for _ in lines]
+
+    ordered = [p for p in patterns if not p.is_regex] + [p for p in patterns if p.is_regex]
+    for pattern in ordered:
+        for index, (_, line_text) in enumerate(lines):
             try:
-                for match in pattern.regex.finditer(line_text, timeout=_time_left(deadline)):
-                    if match.end() > match.start():
-                        spans.append((match.start(), match.end()))
+                # finditer matches lazily, so the spans are collected inside the timed call.
+                spans = budget.run(
+                    lambda timeout: [
+                        (m.start(), m.end())
+                        for m in pattern.regex.finditer(line_text, timeout=timeout)
+                        if m.end() > m.start()
+                    ]
+                )
             except TimeoutError:
                 _log_timeout()
-                active.remove(pattern)
+                break
+            spans_by_line[index].extend(spans)
+
+    removals = []
+    for (nodes, _), spans in zip(lines, spans_by_line):
         if not spans:
             continue
-
         # Spans and text nodes both run left to right, so each node starts from the first
         # span that hasn't ended before it.
         merged = _merge_spans(spans)

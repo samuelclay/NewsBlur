@@ -1742,7 +1742,9 @@ def sort_classifiers_by_feed(
                 # HiddenTextFilters (apps/analyzer/hidden_text.py) already placed folder and global
                 # patterns on each feed, which sort_by_feed can't without the folder map.
                 classifier_hidden_texts=(
-                    hidden_text_filters.classifiers_for_feed(feed_id) if hidden_text_filters else []
+                    hidden_text_filters.classifiers_for_feed(feed_id)
+                    if hidden_text_filters is not None
+                    else []
                 ),
             )
 

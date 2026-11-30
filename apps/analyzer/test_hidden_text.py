@@ -8,13 +8,18 @@ import time
 import zlib
 from unittest.mock import patch
 
+from bs4 import BeautifulSoup
 from django.contrib.auth.models import User
 from django.test import SimpleTestCase, TransactionTestCase
 from django.test.client import Client
 from django.urls import reverse
 from django.utils import timezone
 
-from apps.analyzer.hidden_text import compile_hidden_text_pattern, remove_hidden_text
+from apps.analyzer.hidden_text import (
+    STORY_TIME_BUDGET_SECONDS,
+    compile_hidden_text_pattern,
+    remove_hidden_text,
+)
 from apps.analyzer.models import MClassifierHiddenText, MClassifierText
 from apps.reader.models import UserSubscription, UserSubscriptionFolders
 from apps.rss_feeds.models import Feed, MStory
@@ -109,17 +114,28 @@ class Test_HiddenTextRemoval(SimpleTestCase):
         self.assertTrue(removed)
         self.assertEqual(html, "<p>Body</p>")
 
-    def test_a_runaway_regex_leaves_other_patterns_removals_in_place(self):
+    def test_a_runaway_regex_leaves_a_later_footer_pattern_its_time(self):
         patterns = [
-            compile_hidden_text_pattern("Sponsored by *", is_regex=False),
             compile_hidden_text_pattern("(x+x+)+y", is_regex=True),
+            compile_hidden_text_pattern("Sponsored by *", is_regex=False),
         ]
 
-        html, removed = remove_hidden_text("<p>Sponsored by Acme.</p><p>" + "x" * 5000 + "</p>", patterns)
+        html, removed = remove_hidden_text("<p>" + "x" * 5000 + "</p><p>Sponsored by Acme.</p>", patterns)
 
         self.assertTrue(removed)
         self.assertNotIn("Sponsored", html)
         self.assertIn("x" * 5000, html)
+
+    def test_a_slow_parse_leaves_patterns_their_matching_time(self):
+        def slow_soup(*args, **kwargs):
+            time.sleep(STORY_TIME_BUDGET_SECONDS * 1.5)
+            return BeautifulSoup(*args, **kwargs)
+
+        with patch("apps.analyzer.hidden_text.BeautifulSoup", side_effect=slow_soup):
+            html, removed = hide("<p>Body</p><p>Sponsored by Acme.</p>", "Sponsored by *")
+
+        self.assertTrue(removed)
+        self.assertEqual(html, "<p>Body</p>")
 
 
 class Test_HiddenTextStories(TransactionTestCase):
@@ -178,6 +194,13 @@ class Test_HiddenTextStories(TransactionTestCase):
         )
         stories = {s["story_feed_id"]: s for s in json.decode(response.content)["stories"]}
         return {feed_id: stories[feed_id] for feed_id in self.feed_ids}
+
+    def river_classifiers(self):
+        response = self.client.post(
+            reverse("load-river-stories"),
+            {"h": list(self.story_hashes.values()), "include_hidden": "true"},
+        )
+        return json.decode(response.content)["classifiers"]
 
     def single_feed_story(self, feed_id):
         response = self.client.get(
@@ -240,8 +263,11 @@ class Test_HiddenTextStories(TransactionTestCase):
         self.assertIn("appeared first on", self.river_contents()[1]["story_content"])
 
     def test_regex_patterns_only_apply_for_pro(self):
-        self.train(r"The post .* appeared first on .*", regex=True)
+        pattern = r"The post .* appeared first on .*"
+        self.train(pattern, regex=True)
         self.assertIn("appeared first on", self.river_contents()[1]["story_content"])
+        # Still listed for the trainer, so an account that lost Pro can turn it off.
+        self.assertEqual(self.river_classifiers()["1"]["hidden_text_regex"], {pattern: 1})
 
         self.set_plan(archive=True, pro=True)
 
