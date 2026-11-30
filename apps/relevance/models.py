@@ -20,7 +20,8 @@ to show costs one Redis command and, for an account that never pressed anything,
 to become signals: a list per profile (RLVe), the list a drain is working through (RLVd), the drain's lease (RLVl),
 the set of profiles with reads, saves or shares waiting (RLVw), and the set of profiles being collected (RLVc), all
 made and drained by apps/relevance/signals.py. So are the profiles waiting for a rebuild (RLVr) and the lease one
-rebuild of a profile holds (RLVb), apps/relevance/refresh.py and apps/relevance/builder.py."""
+rebuild of a profile holds (RLVb), apps/relevance/refresh.py and apps/relevance/builder.py. So are each profile's
+scores of a site's stories (RLV) and the set of sites it has scores for (RLVk), apps/relevance/scorer.py."""
 
 import re
 import time
@@ -283,6 +284,25 @@ def refresh_lease_key(account_id, scope):
     return "RLVb:%s:%s" % (account_id, scope)
 
 
+def scores_key(account_id, scope, feed_id):
+    """The hash of a profile's scores of one site's stories, by story hash (apps/relevance/scorer.py)."""
+    return "RLV:%s:%s:%s" % (account_id, scope, feed_id)
+
+
+def scored_sites_key(account_id, scope):
+    """The set of the sites a profile has scores kept for (scores_key), so they can be found and forgotten without
+    searching the keyspace."""
+    return "RLVk:%s:%s" % (account_id, scope)
+
+
+def scored_sites_keys(r, account_id, scope):
+    """Every key holding a profile's scores, and the set that lists them, read with one command."""
+    return [scored_sites_key(account_id, scope)] + [
+        scores_key(account_id, scope, feed_id)
+        for feed_id in sorted(r.smembers(scored_sites_key(account_id, scope)))
+    ]
+
+
 def delete_team_reading(team_id, user_id):
     """Remove what a person taught a team by reading, saving and sharing on its sites, their signals in the team's
     scope on whichever account keeps it, once their seat ends (apps/team/models.py TeamMember.mark_removed). Their
@@ -307,7 +327,8 @@ def delete_account_relevance(user_id):
     """Remove what relevance keeps for an account being deleted (apps/profile/models.py Profile.delete_user): its
     profiles and the presses and signals kept on it, its own and, for a team owner, the team's; the signals it gave on
     a team owner's account; its reads waiting to become signals in each of its profiles' lists, and those profiles'
-    places among the profiles waiting, being collected and waiting for a rebuild, and their leases; and its place
+    places among the profiles waiting, being collected and waiting for a rebuild, their leases, and their kept scores
+    (scores_key), found through the set of sites each profile has scores for, one command a profile; and its place
     among the accounts that use relevance. The
     presses it made on a team's sites stay with the team, like its training on them, with its user id, and its reads
     waiting in a team owner's list are dropped by that list's next drain, which keeps only teammates' reads. Returns
@@ -337,7 +358,8 @@ def delete_account_relevance(user_id):
             key(user_id, scope)
             for scope in sorted(scopes)
             for key in (waiting_reads_key, draining_reads_key, drain_lease_key, refresh_lease_key)
-        ]
+        ],
+        *[key for scope in sorted(scopes) for key in scored_sites_keys(r, user_id, scope)],
     )
     members = [profile_member(user_id, scope) for scope in sorted(scopes)]
     for key in (WAITING_PROFILES_KEY, COLLECTING_PROFILES_KEY):

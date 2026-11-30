@@ -76,6 +76,7 @@ from apps.relevance.models import (
 )
 from apps.relevance.refresh import request_refresh
 from apps.relevance.signals import collect_signals
+from apps.relevance.training import story_training
 from apps.rss_feeds.models import Feed, MStory
 from apps.team.accounts import feed_id_of, site_accounts
 from apps.team.folders import team_site_map
@@ -495,38 +496,21 @@ def _trained_stories(sites, since):
     if context.texts:
         fields.extend(["story_content_z", "story_latest_content_z"])
     stories = Feed.format_stories(MStory.objects(story_hash__in=story_hashes).only(*fields))
-    prompt_scores = _cached_prompt_scores(context, stories, training_sites)
+    dates = {story["story_hash"]: story["story_date"] for story in stories}
 
     trained = {}
-    for story in stories:
-        intelligence = context.intelligence(story, prompt_score=prompt_scores.get(story["story_hash"], 0))
-        # builder.py: the story's own training, without what the site's training gives every story of it.
-        score = UserSubscription.score_story(dict(intelligence, feed=0))
-        if score > 0:
-            trained[story["story_hash"]] = Example(
-                story["story_hash"], 1, TRAINED_LIKE_WEIGHT, EXAMPLE_TRAINED, story["story_date"]
+    # builder.py: the story's own training, without what the site's training gives every story of it
+    # (apps/relevance/training.py).
+    for story_hash, training in story_training(context, stories, training_sites).items():
+        if training.score > 0:
+            trained[story_hash] = Example(
+                story_hash, 1, TRAINED_LIKE_WEIGHT, EXAMPLE_TRAINED, dates[story_hash]
             )
-        elif score < 0:
-            trained[story["story_hash"]] = Example(
-                story["story_hash"], -1, TRAINED_DISLIKE_WEIGHT, EXAMPLE_TRAINED, story["story_date"]
+        elif training.score < 0:
+            trained[story_hash] = Example(
+                story_hash, -1, TRAINED_DISLIKE_WEIGHT, EXAMPLE_TRAINED, dates[story_hash]
             )
     return trained
-
-
-def _cached_prompt_scores(context, stories, feed_ids):
-    """{story hash: +1 or -1} of the AI filters' verdicts already cached for these stories, as the story views read
-    them. Nothing is asked of any model."""
-    # builder.py: the story views' own reader of cached verdicts, from a module of views, so it is imported only when
-    # a rebuild needs it.
-    from apps.reader.views import get_prompt_scores_or_queue
-
-    return get_prompt_scores_or_queue(
-        context.user,
-        stories,
-        feed_ids,
-        folder_feed_ids=context.folder_feed_ids,
-        include_global=not context.team,
-    )["scores"]
 
 
 def _newest_story_hashes(feed_ids, since, per_site):

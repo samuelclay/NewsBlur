@@ -4,17 +4,22 @@ discovery (so their new stories get the embedding similarity is measured on), ho
 how many unread stories each site has in the unread window and how many of those have an embedding, and how many
 saves, shares and read times there are to learn from.
 
-It only reads. Unread stories are the site's stories since its read date that its read set doesn't hold, read
+Measuring only reads. Unread stories are the site's stories since its read date that its read set doesn't hold, read
 without the unread cache's own bookkeeping, so stories marked unread by hand before the window aren't counted. Read
 times are kept for 8 days (apps/statistics/rtrending.py), so those cover the last 8 days of the account's last 1,000
 reads. On the team profile, saves, shares and read times are every active teammate's on the team's sites.
 
 Then, for each profile, what it has learned (apps/relevance/builder.py): its revision and state, its examples by kind
 and sign and how many have an embedding, its centroids, its calibration, and the sites with the highest and lowest
-affinity. With --rebuild it first rebuilds each profile on the spot, making it if it doesn't exist yet, which is the
-only time it writes anything.
+affinity. With --rebuild it first rebuilds each profile on the spot, making it if it doesn't exist yet.
 
-    python manage.py relevance_measure <username> [--rebuild]"""
+With --score <feed id> it then scores that site's newest unread stories for the account (apps/relevance/scorer.py),
+under the profile that ranks the site for them, and prints each one's tier and reasons and how many came from the
+cache. Scoring keeps what it computes in the cache, as the reader will.
+
+Without --rebuild or --score it writes nothing.
+
+    python manage.py relevance_measure <username> [--rebuild] [--score <feed id>]"""
 
 import datetime
 import statistics
@@ -27,16 +32,26 @@ from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand, CommandError
 
 from apps.reader.models import UnreadWindow
-from apps.relevance.access import RelevanceProfileKey
+from apps.relevance.access import RelevanceProfileKey, relevance_profile_for
 from apps.relevance.builder import refresh_profile
+from apps.relevance.learned import learned_profile
 from apps.relevance.models import (
     SCOPE_PERSONAL,
     SCOPE_TEAM,
     SIGNAL_DAYS,
     MRelevanceProfile,
+    public_scope,
     team_scope,
 )
-from apps.rss_feeds.models import Feed, MStarredStory
+from apps.relevance.scorer import (
+    HIGHLY_RELEVANT,
+    LESS_RELEVANT,
+    LIKELY_RELEVANT,
+    NEUTRAL,
+    NOT_RELEVANT,
+    score_stories,
+)
+from apps.rss_feeds.models import Feed, MStarredStory, MStory
 from apps.search.models import DiscoverStory
 from apps.social.models import MSharedStory
 from apps.statistics.rtrending import RTrendingStory
@@ -51,6 +66,15 @@ EMBEDDING_BATCH = 500
 # relevance_measure.py: how many read time lookups go to Redis in one round trip, outside a transaction, so the
 # command never holds Redis for long.
 READ_TIME_BATCH = 200
+# relevance_measure.py: how many of a site's newest unread stories --score scores.
+SCORE_STORIES = 500
+TIER_NAMES = {
+    HIGHLY_RELEVANT: "Highly relevant",
+    LIKELY_RELEVANT: "Likely relevant",
+    NEUTRAL: "Neutral",
+    LESS_RELEVANT: "Less relevant",
+    NOT_RELEVANT: "Not at all relevant",
+}
 
 
 def plan_name(profile):
@@ -307,6 +331,48 @@ def describe_learned(profile, outcome=None, top=10):
     }
 
 
+def score_site(user, feed_id, limit=SCORE_STORIES):
+    """What scoring this site's newest unread stories gives for the account, as a dict, keeping the scores computed in
+    the cache (apps/relevance/scorer.py score_stories): the site, the profile that ranks it and its revision, how many
+    unread stories it has, and for up to limit of the newest, newest first within each tier from Highly relevant
+    down, each one's tier, reasons and title, with how many came from the cache, were stale or wait for an
+    embedding. None for a site the account doesn't read."""
+    accounts = site_accounts(user)
+    subscription = accounts.subscription(feed_id)
+    if not subscription:
+        return None
+    key = relevance_profile_for(user, subscription.feed_id)
+    unread = unread_story_hashes(accounts, [subscription])[subscription.feed_id]
+    newest = list(reversed(unread))[:limit]
+    stories = Feed.format_stories(MStory.objects(story_hash__in=newest)) if newest else []
+    scores = score_stories(key, stories)
+    scored = sorted(
+        (story for story in stories if story["story_hash"] in scores),
+        key=lambda story: (
+            -scores[story["story_hash"]].tier,
+            -int(story["story_timestamp"]),
+            story["story_hash"],
+        ),
+    )
+    return {
+        "feed_title": subscription.feed.feed_title,
+        "feed_id": subscription.feed_id,
+        "scope": public_scope(key.scope),
+        "account": User.objects.filter(pk=key.account_id).values_list("username", flat=True).first(),
+        "revision": learned_profile(key).revision,
+        "unread": len(unread),
+        "scored": len(scores),
+        "cached": sum(1 for entry in scores.values() if entry.cached),
+        "stale": sum(1 for entry in scores.values() if entry.stale),
+        "pending": sum(1 for entry in scores.values() if entry.pending),
+        "tiers": Counter(entry.tier for entry in scores.values()),
+        "stories": [
+            (scores[story["story_hash"]].tier, scores[story["story_hash"]].reasons, story["story_title"])
+            for story in scored
+        ],
+    }
+
+
 def _when(date):
     return date.strftime("%Y-%m-%d %H:%M UTC") if date else "never"
 
@@ -317,7 +383,8 @@ def _kinds(counts):
 
 class Command(BaseCommand):
     help = (
-        "Print what relevance would rank and learn from for one account, and what it has learned. Reads only."
+        "Print what relevance would rank and learn from for one account, and what it has learned. Reads only, "
+        "unless --rebuild or --score is given."
     )
 
     def add_arguments(self, parser):
@@ -326,7 +393,14 @@ class Command(BaseCommand):
         parser.add_argument(
             "--rebuild",
             action="store_true",
-            help="Rebuild each of the account's relevance profiles first. The only option that writes.",
+            help="Rebuild each of the account's relevance profiles first. Writes the profiles.",
+        )
+        parser.add_argument(
+            "--score",
+            type=int,
+            metavar="FEED_ID",
+            help="Score this site's newest unread stories for the account and print each one's tier and reasons. "
+            "Keeps the scores in the cache.",
         )
 
     def handle(self, *args, **options):
@@ -441,3 +515,35 @@ class Command(BaseCommand):
                     write("    %+.3f  %s" % (value, title))
                 if not sites:
                     write("    none")
+
+        if options["score"] is not None:
+            self.write_scores(user, options["score"])
+
+    def write_scores(self, user, feed_id):
+        write = self.stdout.write
+        scored = score_site(user, feed_id)
+        write("")
+        if scored is None:
+            write("%s doesn't read site %s" % (user.username, feed_id))
+            return
+        write(
+            "%s (%s) scored for %s under the %s profile kept on %s, revision %s"
+            % (
+                scored["feed_title"],
+                scored["feed_id"],
+                user.username,
+                scored["scope"],
+                scored["account"],
+                scored["revision"],
+            )
+        )
+        write(
+            "  unread: %s, scored: %s of the newest; from the cache: %s, stale: %s, waiting for an embedding: %s"
+            % (scored["unread"], scored["scored"], scored["cached"], scored["stale"], scored["pending"])
+        )
+        write(
+            "  "
+            + ", ".join("%s %s" % (name, scored["tiers"].get(tier, 0)) for tier, name in TIER_NAMES.items())
+        )
+        for tier, reasons, title in scored["stories"]:
+            write("    %+d  %-24s %s" % (tier, ",".join(reasons), title))
