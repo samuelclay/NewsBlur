@@ -893,7 +893,8 @@ class Test_RelevanceSavesAndShares(SignalsMixin, TestCase):
 
         # apps/relevance/test_signals.py: removing every save at once asks about both of the teammate's profiles in
         # the one lookup, and adds the one that uses relevance. The removal has already made the seat lookup, to
-        # leave the saves an account keeps for its team (apps/team/saves.py own_saves), and noting shares it.
+        # have the team's kept counts of its saves counted again (apps/team/saves.py own_saves_removed), and noting
+        # shares it.
         self.save(self.rosa, fair)
         client = self.client_for(User.objects.get(pk=self.rosa.pk))
         [(_, sql, commands, calls)] = self.noting_cost(
@@ -961,8 +962,9 @@ class Test_RelevanceSavesAndShares(SignalsMixin, TestCase):
                         self.assertEqual([query for query in sql if '"team_teammember"' not in query], [])
                         # apps/relevance/test_signals.py: the bookmarklet's and IFTTT's shares already found the
                         # person's sites to mark the story read, the bookmarklet's and IFTTT's saves already found the
-                        # person's sites to know whether the save is the team's, and removing every save already asked
-                        # whether the account keeps saves for a team, so noting shares that request's seat lookup.
+                        # person's sites to know whether the save is the team's, and removing every save already found
+                        # the person's team to have its kept counts counted again, so noting shares that request's seat
+                        # lookup.
                         shares_lookup = (
                             "bookmarklet share",
                             "IFTTT share",

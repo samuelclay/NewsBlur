@@ -2251,19 +2251,19 @@ def delete_starred_stories(request):
         delete_date = datetime.datetime.fromtimestamp(int(timestamp))
     else:
         delete_date = datetime.datetime.now()
-    # views.py: the person's own saves, never the team's that their account keeps for it (apps/team/saves.py).
+    # views.py: the person's own saves, never one made for a team, which their account may keep (apps/team/saves.py).
     starred_stories = own_saves(request.user, starred_date__lte=delete_date)
     stories_deleted = starred_stories.count()
     starred_stories.delete()
     if stories_deleted:
+        # views.py: the person's own saves are gone, some of them of stories their team saved too, so the counts
+        # teammates keep of the team's saves are counted again (apps/team/saves.py own_saves_removed). First, so the
+        # relevance hook below shares the seat lookup a Pro account makes here.
+        saved_stories(request.user).own_saves_removed()
         # views.py: unsaved stories stop teaching relevance at the next hourly collection of every profile the
         # person teaches (apps/relevance/signals.py note_saves_and_shares). An account without relevance is asked
         # nothing.
         note_saves_and_shares(request.user)
-        # views.py: the person's own saves are gone, some of them of stories their team saved too, so the counts
-        # teammates keep of the team's saves are counted again (apps/team/saves.py own_saves_removed). A Pro account
-        # shares the seat lookup own_saves made.
-        saved_stories(request.user).own_saves_removed()
 
     MStarredStoryCounts.count_for_user(request.user.pk, total_only=True)
     starred_counts, starred_count = MStarredStoryCounts.user_counts(request.user.pk, include_total=True)
@@ -2289,7 +2289,7 @@ def count_starred_stories(request):
         delete_date = datetime.datetime.fromtimestamp(int(timestamp))
     else:
         delete_date = datetime.datetime.now()
-    # views.py: what delete_starred_stories would delete, the person's own saves alone.
+    # views.py: what delete_starred_stories would delete, the person's own saves alone, none made for a team.
     count = own_saves(request.user, starred_date__lte=delete_date).count()
     return dict(code=1, count=count)
 

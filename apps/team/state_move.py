@@ -24,10 +24,12 @@ of sites at a time (run_state_move):
 - finish: a short while after the flip, what requests already under way at the flip wrote to the previous account is
   carried over once more, and the previous account's copy of the team's read state is cleared, with the snapshot.
 
-A story's read state is carried only when the previous account changed it since the copy and the new account has
-left it as the copy had it, so a read or an unread made on the new account since the flip always stands. Each site's
-snapshot is one more copy of its read stories and manual unreads, kept from its copy until the finish clears the site
-(SNAPSHOT_KEPT bounds it if a move is left).
+A story's read state is carried only when the previous account changed it since the last pass over its site and the
+new account has left it as that pass had it, so a read or an unread made on the new account since the flip always
+stands, and so does one made there after a pass. Each site's snapshot is one more copy of its read stories and manual
+unreads: the copy takes it, each pass brings it to what the previous account holds, and the finish clears it with the
+site (SNAPSHOT_KEPT bounds it if a move is left). A site whose snapshot is gone is caught up by adding what the
+previous account holds and the new one lacks, before anything of it is cleared.
 
 Every step finds what has already moved gone from where it was, or writes the same thing again, so a run that stops in
 any batch is picked up from the batch it was in, by its task's retry or the hourly sweep (finish_left_state_moves), and
@@ -95,12 +97,19 @@ MOVE_BATCH_SIZE = 500
 # state_move.py: how many of the team's saved stories are read and moved at a time, so memory stays bounded however
 # many saves one site holds.
 SAVES_PAGE_SIZE = 200
-# state_move.py: how long a site's snapshot is kept at most. The finish deletes each one as it clears the site, so this
-# only bounds a move that was left behind.
+# state_move.py: how long a site's snapshot is kept after the last pass over it. The copy starts it and the settle keeps
+# it this long again, and the finish deletes it as it clears the site, so only a move that made no progress past a site
+# for this long finds its snapshot gone, and that site is caught up by the rule that loses nothing (CATCH_UP_SITE).
 SNAPSHOT_KEPT = 7 * 24 * 60 * 60
 # state_move.py: the member every snapshot of read stories holds, no story's hash, so a snapshot of a site with no read
 # stories is still there to be told apart from none.
 SNAPSHOT_MARK = "-"
+# state_move.py: how CATCH_UP_SITE caught a site up: against its snapshot, without one by adding what the previous
+# account holds and the new one lacks, or not at all, for a site the previous owner keeps that the finish meets with no
+# snapshot.
+CAUGHT_UP_WITH_SNAPSHOT = 1
+CAUGHT_UP_WITHOUT_SNAPSHOT = 0
+LEFT_WITHOUT_SNAPSHOT = -1
 # state_move.py: how long after the flip the finish waits, so requests under way at the flip, which still write to the
 # previous account, have ended.
 CATCH_UP_AFTER = datetime.timedelta(minutes=2)
@@ -175,61 +184,117 @@ return #members
 """ % {
     "batch": LUA_BATCH
 }
-# state_move.py: what was written to the previous account's read state of one site since its copy, carried to the new
-# account. A story is carried when the previous account has it otherwise than the snapshot does, read or not, manually
-# unread or not, and the new account has it as the snapshot does: a story the new account changed since the flip keeps
-# its change. A site with no snapshot is left as it is. With ARGV[3] the snapshot goes too, and with ARGV[4] the
-# previous account's read state of the site is cleared, its account sets losing what it held. Both accounts' stored
-# unread story lists of the site go. KEYS: those of COPY_SITE, then the previous account's read set and manual
-# unreads. ARGV: seconds the read sets are kept, SNAPSHOT_MARK, "1" to drop the snapshot, "1" to clear the previous
-# account's site. Returns how many stories were carried, or -1 for a site with no snapshot.
+# state_move.py: what was written to the previous account's read state of one site since the last pass over it, carried
+# to the new account, in one atomic step a pass runs per site (_catch_up_read_state).
+#
+# With a snapshot, a story is carried when the previous account has it otherwise than the snapshot does, read or not,
+# manually unread or not, and the new account has it as the snapshot does: a story the new account changed since the
+# flip keeps its change. Every story the previous account had otherwise than the snapshot then goes into the snapshot as
+# the previous account has it, which for a carried story is what was carried, so the next pass carries only what the
+# previous account writes after this one, and a change made on the new account after this pass always stands.
+#
+# A site with no snapshot (one that lapsed after SNAPSHOT_KEPT, or a site the copy never took, such as a feed merged
+# into a team site's during the move) is caught up by the rule that loses nothing: every read and every manual unread
+# the previous account holds that the new account lacks is added, and nothing the new account holds is taken away. Unless
+# the pass is the finish, the snapshot then starts again from what the previous account holds, so the next pass compares
+# against it. A site the previous owner keeps as their own, which the finish never clears (ARGV[4]), is left as it is
+# when the finish meets it with no snapshot: the snapshot went with a finish that already caught the site up and is now
+# run again, and from the flip on the site's read state on the previous account is the previous owner's own, so adding
+# all of it would hand their own reading to the team.
+#
+# Before the finish, each pass keeps the snapshot SNAPSHOT_KEPT from then. With ARGV[3] the snapshot goes instead, and
+# with ARGV[4] the previous account's read state of the site is cleared after it was caught up, its account sets losing
+# what it held. Both accounts' stored unread story lists of the site go. KEYS: those of COPY_SITE, then the previous
+# account's read set and manual unreads. ARGV: seconds the read sets are kept, SNAPSHOT_MARK, "1" to drop the snapshot,
+# "1" to clear the previous account's site, seconds the snapshot is kept. Returns {how, stories carried}, how being 1
+# for a site caught up against its snapshot, 0 for one caught up without (the rule that loses nothing), -1 for one left.
 CATCH_UP_SITE = """
-if redis.call('SISMEMBER', KEYS[4], ARGV[2]) == 0 then
-  return -1
-end
-local listed = {}
-local changed = {}
-local function note(member)
-  if member ~= ARGV[2] and not listed[member] then
-    listed[member] = true
-    changed[#changed + 1] = member
-  end
-end
-for _, member in ipairs(redis.call('SDIFF', KEYS[1], KEYS[4])) do note(member) end
-for _, member in ipairs(redis.call('SDIFF', KEYS[4], KEYS[1])) do note(member) end
-local previous_unreads = {}
-local entries = redis.call('ZRANGE', KEYS[5], 0, -1, 'WITHSCORES')
-for i = 1, #entries, 2 do
-  previous_unreads[entries[i]] = entries[i + 1]
-  if not redis.call('ZSCORE', KEYS[8], entries[i]) then note(entries[i]) end
-end
-for _, member in ipairs(redis.call('ZRANGE', KEYS[8], 0, -1)) do
-  if not previous_unreads[member] then note(member) end
+local has_snapshot = redis.call('SISMEMBER', KEYS[4], ARGV[2]) == 1
+if not has_snapshot and ARGV[3] == '1' and ARGV[4] ~= '1' then
+  return {-1, 0}
 end
 local carried = 0
-for _, member in ipairs(changed) do
-  local was_read = redis.call('SISMEMBER', KEYS[4], member)
-  local was_unread = redis.call('ZSCORE', KEYS[8], member) ~= false
-  local is_read = redis.call('SISMEMBER', KEYS[2], member)
-  local is_unread = redis.call('ZSCORE', KEYS[6], member) ~= false
-  if is_read == was_read and is_unread == was_unread then
+if has_snapshot then
+  local listed = {}
+  local changed = {}
+  local function note(member)
+    if member ~= ARGV[2] and not listed[member] then
+      listed[member] = true
+      changed[#changed + 1] = member
+    end
+  end
+  for _, member in ipairs(redis.call('SDIFF', KEYS[1], KEYS[4])) do note(member) end
+  for _, member in ipairs(redis.call('SDIFF', KEYS[4], KEYS[1])) do note(member) end
+  local previous_unreads = {}
+  local entries = redis.call('ZRANGE', KEYS[5], 0, -1, 'WITHSCORES')
+  for i = 1, #entries, 2 do
+    previous_unreads[entries[i]] = entries[i + 1]
+    if not redis.call('ZSCORE', KEYS[8], entries[i]) then note(entries[i]) end
+  end
+  for _, member in ipairs(redis.call('ZRANGE', KEYS[8], 0, -1)) do
+    if not previous_unreads[member] then note(member) end
+  end
+  for _, member in ipairs(changed) do
+    local was_read = redis.call('SISMEMBER', KEYS[4], member)
+    local was_unread = redis.call('ZSCORE', KEYS[8], member) ~= false
+    local is_read = redis.call('SISMEMBER', KEYS[2], member)
+    local is_unread = redis.call('ZSCORE', KEYS[6], member) ~= false
     local read_since = redis.call('SISMEMBER', KEYS[1], member)
-    if read_since == 1 and is_read == 0 then
-      redis.call('SADD', KEYS[2], member)
-      redis.call('SADD', KEYS[3], member)
-    elseif read_since == 0 and is_read == 1 then
-      redis.call('SREM', KEYS[2], member)
-      redis.call('SREM', KEYS[3], member)
-    end
     local score = previous_unreads[member]
-    if score and not is_unread then
-      redis.call('ZADD', KEYS[6], score, member)
-      redis.call('ZADD', KEYS[7], score, member)
-    elseif not score and is_unread then
-      redis.call('ZREM', KEYS[6], member)
-      redis.call('ZREM', KEYS[7], member)
+    if is_read == was_read and is_unread == was_unread then
+      if read_since == 1 and is_read == 0 then
+        redis.call('SADD', KEYS[2], member)
+        redis.call('SADD', KEYS[3], member)
+      elseif read_since == 0 and is_read == 1 then
+        redis.call('SREM', KEYS[2], member)
+        redis.call('SREM', KEYS[3], member)
+      end
+      if score and not is_unread then
+        redis.call('ZADD', KEYS[6], score, member)
+        redis.call('ZADD', KEYS[7], score, member)
+      elseif not score and is_unread then
+        redis.call('ZREM', KEYS[6], member)
+        redis.call('ZREM', KEYS[7], member)
+      end
+      carried = carried + 1
     end
-    carried = carried + 1
+    if read_since == 1 then
+      redis.call('SADD', KEYS[4], member)
+    else
+      redis.call('SREM', KEYS[4], member)
+    end
+    if score then
+      redis.call('ZADD', KEYS[8], score, member)
+    else
+      redis.call('ZREM', KEYS[8], member)
+    end
+  end
+else
+  local reads = redis.call('SDIFF', KEYS[1], KEYS[2])
+  for i = 1, #reads, %(batch)s do
+    local last = math.min(i + %(batch)s - 1, #reads)
+    redis.call('SADD', KEYS[2], unpack(reads, i, last))
+    redis.call('SADD', KEYS[3], unpack(reads, i, last))
+  end
+  carried = #reads
+  local entries = redis.call('ZRANGE', KEYS[5], 0, -1, 'WITHSCORES')
+  for i = 1, #entries, 2 do
+    if not redis.call('ZSCORE', KEYS[6], entries[i]) then
+      redis.call('ZADD', KEYS[6], entries[i + 1], entries[i])
+      redis.call('ZADD', KEYS[7], entries[i + 1], entries[i])
+      carried = carried + 1
+    end
+  end
+  if ARGV[3] ~= '1' then
+    redis.call('DEL', KEYS[4], KEYS[8])
+    local members = redis.call('SMEMBERS', KEYS[1])
+    for i = 1, #members, %(batch)s do
+      redis.call('SADD', KEYS[4], unpack(members, i, math.min(i + %(batch)s - 1, #members)))
+    end
+    redis.call('SADD', KEYS[4], ARGV[2])
+    for i = 1, #entries, 2 do
+      redis.call('ZADD', KEYS[8], entries[i + 1], entries[i])
+    end
   end
 end
 if carried > 0 then
@@ -250,8 +315,11 @@ if ARGV[4] == '1' then
 end
 if ARGV[3] == '1' then
   redis.call('DEL', KEYS[4], KEYS[8])
+else
+  redis.call('EXPIRE', KEYS[4], ARGV[5])
+  redis.call('EXPIRE', KEYS[8], ARGV[5])
 end
-return carried
+return {has_snapshot and 1 or 0, carried}
 """ % {
     "batch": LUA_BATCH
 }
@@ -472,14 +540,17 @@ def _copy_read_state(r, move, sites):
 
 
 def _catch_up_read_state(r, move, sites, finishing=False):
-    """What was written to the previous account's read state of these sites since each was copied carried to the new
-    account, each story the new account has left as the copy had it (CATCH_UP_SITE). With finishing, each site's
-    snapshot goes, and the previous account's read state of the site is cleared, but for the sites it keeps as its own
-    (TeamStateMove.kept_feed_ids), whose read state is its own copy of the team's: a site is caught up, cleared and
-    its snapshot dropped in one script, so a finish batch run again finds nothing to carry. One round trip for the
-    batch."""
+    """What was written to the previous account's read state of these sites since the last pass over each carried to
+    the new account, each story the new account has left as the last pass had it, and each site's snapshot brought to
+    what the previous account holds and kept SNAPSHOT_KEPT from now (CATCH_UP_SITE). A site with no snapshot is caught
+    up by adding what the previous account holds and the new one lacks. With finishing, each site's snapshot goes, and
+    the previous account's read state of the site is cleared once caught up, but for the sites it keeps as its own
+    (TeamStateMove.kept_feed_ids), whose read state is its own copy of the team's: a site is caught up, cleared and its
+    snapshot dropped in one script, so a finish batch run again finds nothing to carry. One round trip for the batch.
+    Returns {feed_id: (how, stories carried)}, how as CATCH_UP_SITE answers it, and logs the sites caught up without a
+    snapshot or left."""
     if not sites:
-        return
+        return {}
     catch_up_site = r.register_script(CATCH_UP_SITE)
     expires = _expires(sites)
     kept = set(move.kept_feed_ids)
@@ -489,10 +560,33 @@ def _catch_up_read_state(r, move, sites, finishing=False):
         clear = finishing and feed_id not in kept
         catch_up_site(
             keys=_site_script_keys(move, feed_id) + ["RS:%s" % old, "uU:%s" % old],
-            args=[expires[feed_id], SNAPSHOT_MARK, "1" if finishing else "0", "1" if clear else "0"],
+            args=[
+                expires[feed_id],
+                SNAPSHOT_MARK,
+                "1" if finishing else "0",
+                "1" if clear else "0",
+                SNAPSHOT_KEPT,
+            ],
             client=pipeline,
         )
-    pipeline.execute()
+    answers = {
+        feed_id: (int(how), int(carried)) for feed_id, (how, carried) in zip(sites, pipeline.execute())
+    }
+    without_snapshot = sorted(
+        feed_id for feed_id, (how, _) in answers.items() if how == CAUGHT_UP_WITHOUT_SNAPSHOT
+    )
+    if without_snapshot:
+        logging.info(
+            " ---> Team %s's move found no snapshot of %s sites and added what the previous account held of them: %s"
+            % (move.team_id, len(without_snapshot), without_snapshot)
+        )
+    left = sorted(feed_id for feed_id, (how, _) in answers.items() if how == LEFT_WITHOUT_SNAPSHOT)
+    if left:
+        logging.info(
+            " ---> Team %s's move left %s kept sites with no snapshot as they are: %s"
+            % (move.team_id, len(left), left)
+        )
+    return answers
 
 
 def _drop_resting_site_state(user_id, sites):

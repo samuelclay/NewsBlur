@@ -42,7 +42,6 @@ from apps.rss_feeds.models import MStarredStory, MStarredStoryCounts, MStory
 from apps.social.models import MActivity
 from apps.statistics.rtrending import RTrendingStory
 from apps.team.accounts import feed_id_of, site_accounts
-from apps.team.models import TeamStateMove
 from utils import log as logging
 
 # saves.py: where a User's request keeps its SavedStories (saved_stories).
@@ -596,31 +595,13 @@ class SavedStories:
 
 
 def own_saves(user, **filters):
-    """The saves a person deletes as their own in bulk (apps/profile/views.py delete_starred_stories), as
-    MStarredStory.objects(user_id=<the person>, **filters) finds them, less the saves of their team that their
-    account keeps for it (team_saves_kept_on). Only unsaving the team's save takes one of those away. An account on no
-    team runs exactly that query, a Premium Pro one after its seat lookup (apps/team/accounts.py site_accounts), which
-    the relevance hook of the same request shares (apps/relevance/signals.py note_saves_and_shares)."""
-    saves = MStarredStory.objects(user_id=user.pk, **filters)
-    team_id = team_saves_kept_on(user)
-    if team_id:
-        saves = saves.filter(team_id__ne=team_id)
-    return saves
-
-
-def team_saves_kept_on(user):
-    """The id of the team whose saves this account keeps for it, or None. A team's saves are kept on the account that
-    holds its sites: its owner's, and while a hand over moves the team's state to a new owner, the previous owner's
-    until the move has carried them across (apps/team/state_move.py), one query to ask for a teammate who holds none.
-    """
-    accounts = site_accounts(user)
-    if not accounts.team_id:
-        return None
-    if accounts.is_owner:
-        return accounts.team_id
-    if TeamStateMove.objects.filter(team_id=accounts.team_id, from_user_id=accounts.user_id).exists():
-        return accounts.team_id
-    return None
+    """The saves a person deletes as their own in bulk (apps/profile/views.py delete_starred_stories and its preview
+    count), as MStarredStory.objects(user_id=<the person>, **filters) finds them, less every save made for a team
+    (team_id), whichever team and whatever seat the person holds now. A team's saves are kept on the account holding
+    its sites: its owner's, and after a hand over the previous owner's until the move has carried them across, even
+    once that person has left the team (apps/team/state_move.py). Only unsaving the team's save takes one away. The
+    saves are told apart by the documents themselves, so no account asks anything more to find them."""
+    return MStarredStory.objects(user_id=user.pk, team_id=None, **filters)
 
 
 def save_values(story, user_tags, highlights, user_notes):

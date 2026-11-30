@@ -14,7 +14,7 @@
     ]
    ],
    [
-    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"starred_date\": {\"$lte\": \"<date>\"}, \"user_id\": \"user:solo-archive\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]"
+    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"starred_date\": {\"$lte\": \"<date>\"}, \"team_id\": null, \"user_id\": \"user:solo-archive\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]"
    ],
    [
     "authenticated",
@@ -50,8 +50,8 @@
     ]
    ],
    [
-    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"starred_date\": {\"$lte\": \"<date>\"}, \"user_id\": \"user:solo-archive\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
-    "[\"delete\", {\"delete\": \"starred_stories\", \"deletes\": [{\"limit\": 0, \"q\": {\"starred_date\": {\"$lte\": \"<date>\"}, \"user_id\": \"user:solo-archive\"}}], \"ordered\": true}]",
+    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"starred_date\": {\"$lte\": \"<date>\"}, \"team_id\": null, \"user_id\": \"user:solo-archive\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
+    "[\"delete\", {\"delete\": \"starred_stories\", \"deletes\": [{\"limit\": 0, \"q\": {\"starred_date\": {\"$lte\": \"<date>\"}, \"team_id\": null, \"user_id\": \"user:solo-archive\"}}], \"ordered\": true}]",
     "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"user_id\": \"user:solo-archive\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
     "[\"update\", {\"ordered\": true, \"update\": \"starred_stories_counts\", \"updates\": [{\"multi\": false, \"q\": {\"feed_id\": null, \"is_highlights\": null, \"tag\": null, \"user_id\": \"user:solo-archive\"}, \"u\": {\"$set\": {\"count\": 1}}, \"upsert\": true}]}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"starred_stories_counts\", \"sort\": {\"tag\": 1}}]",
@@ -91,7 +91,7 @@
     ]
    ],
    [
-    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"starred_date\": {\"$lte\": \"<date>\"}, \"user_id\": \"user:solo-archive\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]"
+    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"starred_date\": {\"$lte\": \"<date>\"}, \"team_id\": null, \"user_id\": \"user:solo-archive\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]"
    ],
    [
     "authenticated",
@@ -126,8 +126,8 @@
     ]
    ],
    [
-    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"starred_date\": {\"$lte\": \"<date>\"}, \"user_id\": \"user:solo-archive\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
-    "[\"delete\", {\"delete\": \"starred_stories\", \"deletes\": [{\"limit\": 0, \"q\": {\"starred_date\": {\"$lte\": \"<date>\"}, \"user_id\": \"user:solo-archive\"}}], \"ordered\": true}]",
+    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"starred_date\": {\"$lte\": \"<date>\"}, \"team_id\": null, \"user_id\": \"user:solo-archive\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
+    "[\"delete\", {\"delete\": \"starred_stories\", \"deletes\": [{\"limit\": 0, \"q\": {\"starred_date\": {\"$lte\": \"<date>\"}, \"team_id\": null, \"user_id\": \"user:solo-archive\"}}], \"ordered\": true}]",
     "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"user_id\": \"user:solo-archive\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
     "[\"update\", {\"ordered\": true, \"update\": \"starred_stories_counts\", \"updates\": [{\"multi\": false, \"q\": {\"feed_id\": null, \"is_highlights\": null, \"tag\": null, \"user_id\": \"user:solo-archive\"}, \"u\": {\"$set\": {\"count\": 0}}, \"upsert\": true}]}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"starred_stories_counts\", \"sort\": {\"tag\": 1}}]",
@@ -167,7 +167,7 @@
     ]
    ],
    [
-    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"starred_date\": {\"$lte\": \"<date>\"}, \"user_id\": \"user:solo-pro\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]"
+    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"starred_date\": {\"$lte\": \"<date>\"}, \"team_id\": null, \"user_id\": \"user:solo-pro\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]"
    ],
    [
     "authenticated",
@@ -204,8 +204,8 @@
     ]
    ],
    [
-    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"starred_date\": {\"$lte\": \"<date>\"}, \"user_id\": \"user:solo-pro\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
-    "[\"delete\", {\"delete\": \"starred_stories\", \"deletes\": [{\"limit\": 0, \"q\": {\"starred_date\": {\"$lte\": \"<date>\"}, \"user_id\": \"user:solo-pro\"}}], \"ordered\": true}]",
+    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"starred_date\": {\"$lte\": \"<date>\"}, \"team_id\": null, \"user_id\": \"user:solo-pro\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
+    "[\"delete\", {\"delete\": \"starred_stories\", \"deletes\": [{\"limit\": 0, \"q\": {\"starred_date\": {\"$lte\": \"<date>\"}, \"team_id\": null, \"user_id\": \"user:solo-pro\"}}], \"ordered\": true}]",
     "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"user_id\": \"user:solo-pro\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
     "[\"update\", {\"ordered\": true, \"update\": \"starred_stories_counts\", \"updates\": [{\"multi\": false, \"q\": {\"feed_id\": null, \"is_highlights\": null, \"tag\": null, \"user_id\": \"user:solo-pro\"}, \"u\": {\"$set\": {\"count\": 1}}, \"upsert\": true}]}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"starred_stories_counts\", \"sort\": {\"tag\": 1}}]",
@@ -245,7 +245,7 @@
     ]
    ],
    [
-    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"starred_date\": {\"$lte\": \"<date>\"}, \"user_id\": \"user:solo-pro\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]"
+    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"starred_date\": {\"$lte\": \"<date>\"}, \"team_id\": null, \"user_id\": \"user:solo-pro\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]"
    ],
    [
     "authenticated",
@@ -281,8 +281,8 @@
     ]
    ],
    [
-    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"starred_date\": {\"$lte\": \"<date>\"}, \"user_id\": \"user:solo-pro\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
-    "[\"delete\", {\"delete\": \"starred_stories\", \"deletes\": [{\"limit\": 0, \"q\": {\"starred_date\": {\"$lte\": \"<date>\"}, \"user_id\": \"user:solo-pro\"}}], \"ordered\": true}]",
+    "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"starred_date\": {\"$lte\": \"<date>\"}, \"team_id\": null, \"user_id\": \"user:solo-pro\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
+    "[\"delete\", {\"delete\": \"starred_stories\", \"deletes\": [{\"limit\": 0, \"q\": {\"starred_date\": {\"$lte\": \"<date>\"}, \"team_id\": null, \"user_id\": \"user:solo-pro\"}}], \"ordered\": true}]",
     "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"user_id\": \"user:solo-pro\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
     "[\"update\", {\"ordered\": true, \"update\": \"starred_stories_counts\", \"updates\": [{\"multi\": false, \"q\": {\"feed_id\": null, \"is_highlights\": null, \"tag\": null, \"user_id\": \"user:solo-pro\"}, \"u\": {\"$set\": {\"count\": 0}}, \"upsert\": true}]}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"starred_stories_counts\", \"sort\": {\"tag\": 1}}]",

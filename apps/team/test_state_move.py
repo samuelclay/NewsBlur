@@ -584,25 +584,33 @@ class Test_TeamStateMoveAfterTheFlip(TransferMixin, TestCase):
     def test_changes_made_since_the_flip_stand_and_what_was_written_late_to_the_previous_account_arrives(
         self,
     ):
-        # Ferry delays and Harbor history are read by the team when its read state is copied, and each is marked
-        # unread late on the previous account.
+        # Ferry delays, Harbor history, Harbor tour and Harbor charter are read by the team when its read state is
+        # copied, and each is marked unread late on the previous account. Harbor levy and Bridge tolls are not, and
+        # both are well inside City Hall's 4 days of auto mark read.
         history = self.story(self.harbor, "Harbor history", days_ago=40)
-        self.mark_read(self.rosa, self.ferry, history)
+        tour = self.story(self.harbor, "Harbor tour", days_ago=2)
+        charter = self.story(self.harbor, "Harbor charter", days_ago=2)
+        levy = self.story(self.city, "Harbor levy", days_ago=2.5)
+        tolls = self.story(self.city, "Bridge tolls", days_ago=1.5)
+        self.mark_read(self.rosa, self.ferry, history, tour, charter)
         self.patch(state_move, "CATCH_UP_AFTER", new=datetime.timedelta(hours=1))
         self.hand_over_and_flip()
 
         # On the new owner's account: the manual unread Harbor notice read, Council vote, read, marked unread, and
-        # Harbor history, read, marked unread too, which the new owner's 30 days of unread stories make a manual unread.
+        # Harbor history, read, marked unread too, which the new owner's 30 days of unread stories make a manual unread,
+        # and Harbor charter, read, marked unread.
         Profile.objects.filter(user=self.marta).update(days_of_unread=30)
         self.mark_read(self.rosa, self.notice)
-        for story in (self.vote, history):
+        for story in (self.vote, history, charter):
             unread = self.reader_post(self.tomas, "mark_story_hash_as_unread", story_hash=story.story_hash)
             self.assertEqual(unread["code"], 1)
         self.assertEqual(self.manual_unreads(self.marta, self.harbor), [history.story_hash])
-        # What requests that read the team on the previous account before the flip write to it after: a read, and an
-        # unread of a story the new account changed since.
-        RUserStory.mark_read(self.rosa.pk, self.city.pk, self.hearing.story_hash, read_user_id=self.owner.pk)
-        RUserStory.mark_unread(self.rosa.pk, self.harbor.pk, history.story_hash, read_user_id=self.owner.pk)
+        # What requests that read the team on the previous account before the flip write to it after: reads, an
+        # unread, and unreads of stories the new account changed since.
+        for story in (self.hearing, levy, tolls):
+            RUserStory.mark_read(self.rosa.pk, self.city.pk, story.story_hash, read_user_id=self.owner.pk)
+        for story in (history, tour, charter):
+            RUserStory.mark_unread(self.rosa.pk, self.harbor.pk, story.story_hash, read_user_id=self.owner.pk)
 
         # The settle runs twice: the worker stops once before its place is kept.
         advance, stops = state_move._advance, []
@@ -618,11 +626,26 @@ class Test_TeamStateMoveAfterTheFlip(TransferMixin, TestCase):
                 run_state_move(self.team.pk)
             self.assertFalse(self.committed(run_state_move, self.team.pk))
         self.assertEqual(TeamStateMove.objects.get(team=self.team).phase, TeamStateMove.PHASE_FINISH)
-
-        # An unread written late to the previous account, arriving after the settle.
-        RUserStory.mark_unread(
-            self.rosa.pk, self.harbor.pk, self.ferry.story_hash, read_user_id=self.owner.pk
+        # The settle carried the reads of Budget hearing, Harbor levy and Bridge tolls and the unread of Harbor tour,
+        # and left Harbor history and Harbor charter as the new account has them.
+        self.assertEqual(
+            self.read_set(self.marta, self.city), {self.hearing.story_hash, levy.story_hash, tolls.story_hash}
         )
+        self.assertEqual(
+            self.read_set(self.marta, self.harbor), {self.notice.story_hash, self.ferry.story_hash}
+        )
+
+        # After the settle, on the new owner's account: Harbor levy, whose read it carried, marked unread, and Harbor
+        # tour, whose unread it carried, and Harbor charter, which it left, both read.
+        unread = self.reader_post(self.tomas, "mark_story_hash_as_unread", story_hash=levy.story_hash)
+        self.assertEqual(unread["code"], 1)
+        self.mark_read(self.rosa, tour, charter)
+        # Unreads written late to the previous account, arriving after the settle: Ferry delays, and Bridge tolls,
+        # whose read the settle carried.
+        for story in (self.ferry, tolls):
+            RUserStory.mark_unread(
+                self.rosa.pk, story.story_feed_id, story.story_hash, read_user_id=self.owner.pk
+            )
         TeamStateMove.objects.filter(team=self.team).update(
             flipped_date=datetime.datetime.now() - datetime.timedelta(hours=2)
         )
@@ -641,7 +664,10 @@ class Test_TeamStateMoveAfterTheFlip(TransferMixin, TestCase):
             self.assertTrue(self.committed(run_state_move, self.team.pk))
 
         self.assertEqual(self.read_set(self.marta, self.city), {self.hearing.story_hash})
-        self.assertEqual(self.read_set(self.marta, self.harbor), {self.notice.story_hash})
+        self.assertEqual(
+            self.read_set(self.marta, self.harbor),
+            {self.notice.story_hash, tour.story_hash, charter.story_hash},
+        )
         self.assertEqual(self.manual_unreads(self.marta, self.harbor), [history.story_hash])
         stories = self.view(self.rosa)["stories"]
         self.assertEqual(
@@ -653,6 +679,10 @@ class Test_TeamStateMoveAfterTheFlip(TransferMixin, TestCase):
                     "Harbor notice",
                     "Ferry delays",
                     "Harbor history",
+                    "Harbor levy",
+                    "Harbor tour",
+                    "Harbor charter",
+                    "Bridge tolls",
                 )
             },
             {
@@ -661,12 +691,179 @@ class Test_TeamStateMoveAfterTheFlip(TransferMixin, TestCase):
                 "Harbor notice": 1,
                 "Ferry delays": 0,
                 "Harbor history": 0,
+                "Harbor levy": 0,
+                "Harbor tour": 1,
+                "Harbor charter": 1,
+                "Bridge tolls": 0,
             },
         )
         self.assertEqual(
             (self.read_set(self.owner, self.city), self.read_set(self.owner, self.harbor)), (set(), set())
         )
         self.assertEqual(self.snapshots_left(), 0)
+
+    def test_a_site_whose_snapshot_is_gone_loses_nothing_the_previous_account_holds_and_the_move_still_ends(
+        self,
+    ):
+        # Harbor history, which nobody on the team has read, is older than any unread window.
+        history = self.story(self.harbor, "Harbor history", days_ago=40)
+        self.patch(state_move, "CATCH_UP_AFTER", new=datetime.timedelta(hours=1))
+        self.hand_over_and_flip()
+        # Written late to the previous account: a read of Budget hearing and a manual unread of Harbor history. The
+        # snapshots of City Hall and harbor are gone, as they are once a move stood still for SNAPSHOT_KEPT.
+        RUserStory.mark_read(self.rosa.pk, self.city.pk, self.hearing.story_hash, read_user_id=self.owner.pk)
+        RUserUnreadStory.mark_unread(self.owner.pk, history.story_hash, history.story_date)
+        for feed in (self.city, self.harbor):
+            self.r.delete(*state_move._snapshot_keys(self.team.pk, feed.pk))
+
+        self.assertFalse(self.committed(run_state_move, self.team.pk))
+
+        self.assertEqual(TeamStateMove.objects.get(team=self.team).phase, TeamStateMove.PHASE_FINISH)
+        self.assertEqual(
+            self.read_set(self.marta, self.city), {self.vote.story_hash, self.hearing.story_hash}
+        )
+        self.assertEqual(
+            sorted(self.manual_unreads(self.marta, self.harbor)),
+            sorted([self.notice.story_hash, history.story_hash]),
+        )
+
+        # After the settle, on the new owner's account, Budget hearing marked unread, which stands. Written late to
+        # the previous account, a read of Harbor fair, and harbor's snapshot gone again before the finish, which
+        # catches harbor up before it clears the previous account's read state of it.
+        unread = self.reader_post(self.tomas, "mark_story_hash_as_unread", story_hash=self.hearing.story_hash)
+        self.assertEqual(unread["code"], 1)
+        RUserStory.mark_read(self.rosa.pk, self.harbor.pk, self.fair.story_hash, read_user_id=self.owner.pk)
+        self.r.delete(*state_move._snapshot_keys(self.team.pk, self.harbor.pk))
+        TeamStateMove.objects.filter(team=self.team).update(
+            flipped_date=datetime.datetime.now() - datetime.timedelta(hours=2)
+        )
+
+        self.assertTrue(self.committed(run_state_move, self.team.pk))
+
+        self.assertFalse(TeamStateMove.objects.filter(team=self.team).exists())
+        self.assertEqual(self.read_set(self.marta, self.city), {self.vote.story_hash})
+        self.assertEqual(self.read_set(self.marta, self.harbor), {self.fair.story_hash})
+        self.assertEqual(
+            sorted(self.manual_unreads(self.marta, self.harbor)),
+            sorted([self.notice.story_hash, history.story_hash]),
+        )
+        self.assertEqual(
+            (
+                self.read_set(self.owner, self.city),
+                self.read_set(self.owner, self.harbor),
+                self.manual_unreads(self.owner, self.harbor),
+            ),
+            (set(), set(), []),
+        )
+        stories = self.view(self.rosa)["stories"]
+        self.assertEqual(
+            {title: stories[title][0] for title in ("Council vote", "Budget hearing", "Harbor fair")},
+            {"Council vote": 1, "Budget hearing": 0, "Harbor fair": 1},
+        )
+        self.assertEqual(self.snapshots_left(), 0)
+
+    def test_a_move_that_moves_on_keeps_every_snapshot_it_still_needs(self):
+        self.patch(state_move, "CATCH_UP_AFTER", new=datetime.timedelta(hours=1))
+        answers = []
+        catch_up = state_move._catch_up_read_state
+
+        def answering(*args, **kwargs):
+            answered = catch_up(*args, **kwargs)
+            answers.extend(how for how, _ in answered.values())
+            return answered
+
+        self.patch(state_move, "_catch_up_read_state", side_effect=answering)
+        self.hand_over_and_flip()
+        # Every snapshot near the end of its time, as after a long wait between the copy and the settle: the read
+        # stories of each site, and harbor's manual unreads.
+        snapshots = [
+            key
+            for feed in (self.city, self.harbor, self.rival, self.pier)
+            for key in state_move._snapshot_keys(self.team.pk, feed.pk)
+            if self.r.exists(key)
+        ]
+        self.assertEqual(len(snapshots), 5)
+        for key in snapshots:
+            self.r.expire(key, 60)
+
+        self.assertFalse(self.committed(run_state_move, self.team.pk))
+
+        # The settle kept each one for SNAPSHOT_KEPT again, for the finish to compare against.
+        self.assertEqual([key for key in snapshots if self.r.ttl(key) < state_move.SNAPSHOT_KEPT - 3600], [])
+        TeamStateMove.objects.filter(team=self.team).update(
+            flipped_date=datetime.datetime.now() - datetime.timedelta(hours=2)
+        )
+        self.assertTrue(self.committed(run_state_move, self.team.pk))
+
+        self.assertEqual(answers, [state_move.CAUGHT_UP_WITH_SNAPSHOT] * 8)
+        self.assertEqual(self.snapshots_left(), 0)
+        self.assert_moved()
+
+    def test_a_previous_owner_who_left_before_the_teams_saves_moved_deletes_only_their_own_in_bulk(self):
+        # The owner saves Storm watch on a site of their own, and Budget hearing for the team.
+        self.save_story(self.owner, self.storm)
+        self.save_story(self.owner, self.hearing)
+        team_saves = sorted(
+            (save.story_title, save.saved_by)
+            for save in MStarredStory.objects(user_id=self.owner.pk, team_id=self.team.pk)
+        )
+        self.assertEqual(
+            team_saves,
+            [
+                ("Budget hearing", self.owner.pk),
+                ("Council vote", self.rosa.pk),
+                ("Harbor fair", self.tomas.pk),
+            ],
+        )
+        self.hand_over_and_flip()
+        # The team's saves are still on the previous owner's account, waiting for the settle, and they leave the team.
+        self.assertEqual(self.post(self.owner, "leave", team_id=self.team.pk)["code"], 1)
+        self.assertFalse(
+            TeamMember.objects.filter(
+                team=self.team, user=self.owner, status=TeamMember.STATUS_ACTIVE
+            ).exists()
+        )
+
+        client = self.client_for(self.owner)
+        counted = json.decode(client.post("/profile/count_starred_stories").content)
+        deleted = json.decode(client.post("/profile/delete_starred_stories").content)
+
+        self.assertEqual((counted["count"], deleted["stories_deleted"]), (1, 1))
+        self.assertEqual(MStarredStory.objects(story_hash=self.storm.story_hash, user_id__ne=0).count(), 0)
+        self.assertEqual(
+            sorted(
+                (save.story_title, save.saved_by)
+                for save in MStarredStory.objects(user_id=self.owner.pk, team_id=self.team.pk)
+            ),
+            team_saves,
+        )
+        # The answer counts what the account holds and lists until the move carries the team's saves away.
+        self.assertEqual(self.saved(self.owner), ["Budget hearing", "Council vote", "Harbor fair"])
+        self.assertEqual(deleted["starred_count"], 3)
+
+        self.assertTrue(self.committed(run_state_move, self.team.pk))
+
+        self.assertEqual(
+            sorted(
+                (save.story_title, save.user_id, save.team_id, save.saved_by)
+                for save in MStarredStory.objects(
+                    story_hash__in=[self.vote.story_hash, self.fair.story_hash, self.hearing.story_hash],
+                    user_id__ne=0,
+                )
+            ),
+            sorted(
+                [
+                    ("Budget hearing", self.marta.pk, self.team.pk, self.owner.pk),
+                    ("Council vote", self.marta.pk, self.team.pk, self.rosa.pk),
+                    # The team's save of the story marta had saved on her own goes to tomas, who saved it.
+                    ("Harbor fair", self.tomas.pk, None, self.tomas.pk),
+                    ("Harbor fair", self.marta.pk, None, None),
+                ]
+            ),
+        )
+        self.assertEqual(self.saved(self.owner), [])
+        self.assertEqual(self.reader_get(self.owner, "feeds")["starred_count"], 0)
+        self.assertEqual(self.saved(self.rosa), ["Budget hearing", "Council vote"])
 
     def test_the_copy_before_the_switch_goes_a_batch_at_a_time_and_a_read_made_after_its_batch_arrives(self):
         before = self.view(self.rosa)

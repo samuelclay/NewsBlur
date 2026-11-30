@@ -19,7 +19,9 @@ from utils import json_functions as json
 
 # apps/team/test_team_saves_bulk_delete.py: what counting and deleting saved stories in bulk ran, command by command,
 # for an account on no team, on the commit before a team's saves were kept out of them
-# (Test_SavesBulkDeleteCostOnNoTeam). Written by running that test with RECORD_SAVES_BULK_DELETE_COMMANDS=1.
+# (Test_SavesBulkDeleteCostOnNoTeam). Written by running that test with RECORD_SAVES_BULK_DELETE_COMMANDS=1, then the
+# count and the delete of the person's saves each given, in place, the one condition that leaves out every save made for
+# a team ("team_id": null).
 RECORDED_COMMANDS = os.path.join(os.path.dirname(__file__), "test_team_saves_bulk_delete_commands.json")
 
 # apps/team/test_team_saves_bulk_delete.py: the first account, site and team ids these tests get, a block of their
@@ -34,8 +36,9 @@ def timestamp_of(days_ago):
 
 class Test_SavesBulkDeleteCostOnNoTeam(ExtrasRecordingMixin, TestCase):
     """Counting and deleting one's saved stories in bulk is something any account does, and almost none is on a team.
-    A Premium Archive account runs exactly the SQL queries, Redis commands and Mongo commands it ran before, with the
-    same response keys, and a Pro account on no team the same with at most its one seat lookup on top. Each account
+    A Premium Archive account runs exactly the SQL queries, Redis commands and Mongo commands it ran before, the count
+    and the delete of its saves with the one condition that leaves out a team's, with the same response keys, and a Pro
+    account on no team the same with at most its one seat lookup on top. Each account
     saved three stories, one, three and five days ago, with a tag; a delete before a date takes the two older ones
     and a full delete the last."""
 
@@ -193,7 +196,7 @@ class Test_TeamSavesBulkDelete(SavesBulkDeleteMixin, TestCase):
             (self.listed(self.rosa), self.listed(self.tomas)), (["Harbor fair"], ["Harbor fair"])
         )
 
-    def test_the_account_a_hand_over_still_moves_the_team_from_keeps_its_saves_until_the_move_is_done(self):
+    def test_the_account_a_hand_over_moves_the_team_from_keeps_its_saves_out_of_a_bulk_delete(self):
         fair, forecast = self.story(self.harbor, "Harbor fair"), self.story(self.weather, "Forecast")
         self.save_story(self.rosa, fair, user_tags=["port"])
 
@@ -214,8 +217,10 @@ class Test_TeamSavesBulkDelete(SavesBulkDeleteMixin, TestCase):
         self.assertEqual(self.bulk(self.owner, "delete_starred_stories")["stories_deleted"], 0)
         self.assertEqual(len(self.saves_held(fair)), 1)
 
-        # apps/team/test_team_saves_bulk_delete.py: once the move is done, what is left on the previous owner's
-        # account is theirs to delete.
+        # apps/team/test_team_saves_bulk_delete.py: with the move gone, a save still made for the team stays out of
+        # the bulk delete as every team save does, whatever seat the person holds; their own saves still go.
         move.delete()
+        self.save_story(self.owner, forecast)
         self.assertEqual(self.bulk(self.owner, "delete_starred_stories")["stories_deleted"], 1)
-        self.assertEqual(self.saves_held(fair), [])
+        self.assertEqual(len(self.saves_held(fair)), 1)
+        self.assertEqual(self.saves_held(forecast), [])
