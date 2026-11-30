@@ -32,15 +32,17 @@ from apps.team.grants import deactivate_team
 from apps.team.models import (
     Team,
     TeamActivity,
+    TeamFolder,
     TeamMember,
     TeamParkedSite,
     TeamProGrant,
+    TeamReadRow,
     TeamStateMove,
     TeamViewSetting,
 )
 from apps.team.sites import add_team_site
 from apps.team.state_move import run_state_move
-from apps.team.tasks import MoveTeamState, TeamProGrants
+from apps.team.tasks import MoveTeamState, SettleTeamReadRows, TeamProGrants
 from apps.team.test_marking import MarkingMixin
 from apps.team.tests import PLANS
 from utils import json_functions as json
@@ -1886,6 +1888,281 @@ class Test_TeamStateMoveAfterTheFlip(TransferMixin, TestCase):
         )
         self.assertEqual(self.site_states(self.rosa, dock), {"Ferry landing": 0, "Dock hours": 0})
         self.assertIn(self.harbor.pk, self.held(self.marta))
+
+
+class OwnReadingMixin(TransferMixin):
+    """apps/team/test_state_move.py: Harbor Dispatch as TransferMixin has it, City Hall shared and pier the owner's
+    kept site, with a read receipts folder, Receipts (port and tides), and a personal one, Personal (schools), that
+    everyone sees. The owner read Port fees, School lunch and Low tide for the team while the folders were shared, so
+    when they were switched marta, rosa and tomas each started a read state of their own of the three sites with those
+    read. Since then the owner read Port closes for the team, marta read Port opens and School board on her own and
+    marked Port fees unread, and rosa read Port opens. marta's own read state of tides hasn't started: she reads the
+    team's there, as before the settle reaches someone."""
+
+    def setUp(self):
+        super().setUp()
+        self.port, self.tides, self.schools = (self.site(name) for name in ("port", "tides", "schools"))
+        self.receipts = self.team_folder("Receipts", feeds=[self.port, self.tides])
+        self.personal = self.team_folder("Personal", feeds=[self.schools])
+        self.opens = self.story(self.port, "Port opens", days_ago=1)
+        self.closes = self.story(self.port, "Port closes", days_ago=2)
+        self.fees = self.story(self.port, "Port fees", days_ago=3)
+        self.high = self.story(self.tides, "High tide", days_ago=1)
+        self.low = self.story(self.tides, "Low tide", days_ago=2)
+        self.board = self.story(self.schools, "School board", days_ago=1)
+        self.lunch = self.story(self.schools, "School lunch", days_ago=2)
+        self.mark_read(self.owner, self.fees, self.lunch, self.low)
+        self.set_read_mode(self.receipts, TeamFolder.MODE_RECEIPTS)
+        self.set_read_mode(self.personal, TeamFolder.MODE_PERSONAL)
+        self.mark_read(self.owner, self.closes)
+        self.mark_read(self.marta, self.opens, self.board)
+        unread = self.reader_post(self.marta, "mark_story_hash_as_unread", story_hash=self.fees.story_hash)
+        self.assertEqual(unread["code"], 1, unread)
+        self.mark_read(self.rosa, self.opens)
+        TeamReadRow.objects.filter(user=self.marta, feed=self.tides).delete()
+        UserSubscription.objects.filter(user=self.marta, feed=self.tides).delete()
+        self.r.delete("RS:%s:%s" % (self.marta.pk, self.tides.pk))
+
+    def set_read_mode(self, folder, read_mode):
+        answer = self.team_post(self.owner, "folders/read_mode", folder_id=folder.pk, read_mode=read_mode)
+        self.assertEqual(answer["code"], 1, answer)
+
+    def own_reads(self):
+        """{(username, site title)} of every own read state of a team site."""
+        return {
+            (row.user.username, row.feed.feed_title)
+            for row in TeamReadRow.objects.filter(team=self.team).select_related("user", "feed")
+        }
+
+    def reading(self, user):
+        """{site title: {story title: read status}} of what this person reads of port, tides and schools."""
+        return {
+            feed.feed_title: self.site_states(user, feed) for feed in (self.port, self.tides, self.schools)
+        }
+
+    def counts(self, user):
+        listed = self.feed_list(user)["feeds"]
+        return {feed.feed_title: listed[str(feed.pk)]["nt"] for feed in (self.port, self.tides, self.schools)}
+
+    def scored_by_the_fetcher(self, feed):
+        """The accounts whose subscription to feed the fetcher scores, as its query picks them."""
+        from utils.feed_fetcher import FeedFetcherWorker
+
+        counted = []
+        with patch.object(
+            FeedFetcherWorker,
+            "calculate_feed_scores_with_stories",
+            side_effect=lambda subs, stories, stories_cutoff=None: counted.extend(subs),
+        ):
+            FeedFetcherWorker({"compute_scores": True, "verbose": 0}).count_unreads_for_subscribers(feed)
+        return sorted(sub.user_id for sub in counted)
+
+    def receipts_of(self, user, feed):
+        """{story title: [who read it]} as a story list tells user, or None where it names nobody."""
+        stories = self.reader_get(user, "feed/%s" % feed.pk, read_filter="all")["stories"]
+        return {
+            story["story_title"]: (
+                [reader for reader, _ in story["team_reads"]] if "team_reads" in story else None
+            )
+            for story in stories
+        }
+
+
+class Test_TeamStateMoveOwnReading(OwnReadingMixin, TestCase):
+    """A hand over of a team with read receipts and personal folders: nobody's reading changes."""
+
+    maxDiff = None
+
+    def test_a_hand_over_keeps_everyones_reading_and_makes_the_new_owners_own_the_teams(self):
+        before = {user.username: self.reading(user) for user in (self.owner, self.marta, self.rosa)}
+
+        self.hand_over()
+
+        after = {user.username: self.reading(user) for user in (self.owner, self.marta, self.rosa)}
+        self.assertEqual(after, before)
+        self.assertEqual(after["marta"]["port"], {"Port opens": 1, "Port closes": 0, "Port fees": 0})
+        self.assertEqual(after["owner"]["port"], {"Port opens": 0, "Port closes": 1, "Port fees": 1})
+        self.assertEqual(after["marta"]["tides"], {"High tide": 0, "Low tide": 1})
+        self.assertEqual(
+            {user.username: self.counts(user) for user in (self.owner, self.marta, self.rosa)},
+            {
+                "owner": {"port": 1, "tides": 1, "schools": 1},
+                "marta": {"port": 2, "tides": 1, "schools": 0},
+                "rosa": {"port": 1, "tides": 1, "schools": 1},
+            },
+        )
+        # The new owner holds the team's sites and keeps no read state of their own; the previous owner keeps theirs.
+        self.assertEqual(
+            self.own_reads(),
+            {(user, site) for user in ("owner", "rosa", "tomas") for site in ("port", "tides", "schools")},
+        )
+        for feed in (self.port, self.tides, self.schools):
+            with self.subTest(site=feed.feed_title):
+                self.assertEqual(self.scored_by_the_fetcher(feed), [self.marta.pk])
+        # Read receipts still name who read each story, and the personal folder names nobody.
+        self.assertEqual(
+            self.receipts_of(self.rosa, self.port),
+            {
+                "Port opens": [self.marta.pk, self.rosa.pk],
+                "Port closes": [self.owner.pk],
+                "Port fees": [self.owner.pk],
+            },
+        )
+        self.assertEqual(set(self.receipts_of(self.rosa, self.schools).values()), {None})
+        self.assertFalse(TeamStateMove.objects.filter(team=self.team).exists())
+
+    def test_a_hand_over_stopped_after_each_phase_and_run_again_ends_as_one_that_never_stopped(self):
+        before = {user.username: self.reading(user) for user in (self.owner, self.marta, self.rosa)}
+        self.patch(state_move, "MOVE_BATCH_SIZE", new=2)
+        with patch.object(MoveTeamState, "delay"):
+            self.hand_over()
+        advance, flip, finished = state_move._advance, state_move._flip, state_move._finished
+        finishes = []
+
+        def stop_after_commit(*args):
+            advance(*args)
+            raise RuntimeError("the worker stopped after a batch committed")
+
+        def stop_after_the_flip(*args):
+            flip(*args)
+            raise RuntimeError("the worker stopped after the flip committed")
+
+        def stop_once_finished(move):
+            finishes.append(move.pk)
+            if len(finishes) == 1:
+                raise RuntimeError("the worker stopped before the move's record went")
+            finished(move)
+
+        restarts, read_before_the_flip = 0, []
+        with patch.object(state_move, "_advance", side_effect=stop_after_commit), patch.object(
+            state_move, "_flip", side_effect=stop_after_the_flip
+        ), patch.object(state_move, "_finished", side_effect=stop_once_finished):
+            while TeamStateMove.objects.filter(team=self.team).exists():
+                restarts += 1
+                self.assertLess(restarts, 100, "the move never finished")
+                # Once the copy is done, the previous owner reads High tide for the team before the flip.
+                if TeamStateMove.objects.get(team=self.team).phase == TeamStateMove.PHASE_FLIP:
+                    if not read_before_the_flip:
+                        read_before_the_flip.append(True)
+                        self.mark_read(self.owner, self.high)
+                try:
+                    self.committed(run_state_move, self.team.pk)
+                except RuntimeError:
+                    continue
+        self.assertGreater(restarts, 5)
+        self.assertEqual(read_before_the_flip, [True])
+
+        # The team's tides, which marta takes as it was, and the previous owner's own have High tide read.
+        before["owner"]["tides"]["High tide"] = before["marta"]["tides"]["High tide"] = 1
+        self.assertEqual(
+            {user.username: self.reading(user) for user in (self.owner, self.marta, self.rosa)}, before
+        )
+        self.assertEqual(
+            self.own_reads(),
+            {(user, site) for user in ("owner", "rosa", "tomas") for site in ("port", "tides", "schools")},
+        )
+
+    def hand_over_and_flip(self):
+        """The hand over, and a move that flips and stops before it settles anything."""
+        with patch.object(MoveTeamState, "delay"):
+            self.hand_over()
+        with patch.object(state_move, "_move_folder_state", side_effect=RuntimeError("the worker stopped")):
+            with self.assertRaises(RuntimeError):
+                run_state_move(self.team.pk)
+        self.assertEqual(TeamStateMove.objects.get(team=self.team).phase, TeamStateMove.PHASE_SETTLE)
+
+    def test_a_previous_owner_who_leaves_before_the_settle_takes_their_own_reading_and_gives_the_team_none(
+        self,
+    ):
+        before = {user.username: self.reading(user) for user in (self.marta, self.rosa)}
+        self.hand_over_and_flip()
+        # From the flip on the fetcher scores the team's subscription on the new owner's account.
+        self.assertEqual(self.scored_by_the_fetcher(self.port), [self.marta.pk])
+        # After the flip the previous owner reads Port opens, High tide and School board on their own, then leaves.
+        self.mark_read(self.owner, self.opens, self.high, self.board)
+        self.leave(self.owner)
+
+        self.assertTrue(self.committed(run_state_move, self.team.pk))
+
+        self.assertEqual({user.username: self.reading(user) for user in (self.marta, self.rosa)}, before)
+        self.assertEqual(
+            self.own_reads(),
+            {(user, site) for user in ("rosa", "tomas") for site in ("port", "tides", "schools")},
+        )
+        self.assertEqual(self.held(self.owner), {self.weather.pk, self.pier.pk})
+
+    def test_a_previous_owner_who_leaves_after_the_move_ends_their_own_read_states_as_any_teammate(self):
+        before = {user.username: self.reading(user) for user in (self.marta, self.rosa)}
+        self.hand_over()
+
+        self.leave(self.owner)
+
+        self.assertEqual(
+            self.own_reads(),
+            {(user, site) for user in ("rosa", "tomas") for site in ("port", "tides", "schools")},
+        )
+        self.assertEqual(self.held(self.owner), {self.weather.pk, self.pier.pk})
+        self.assertEqual({user.username: self.reading(user) for user in (self.marta, self.rosa)}, before)
+
+    def test_a_return_to_shared_under_way_when_the_move_begins_keeps_every_read_it_joins(self):
+        tour = self.story(self.port, "Port tour", days_ago=1)
+        # Receipts returns to shared, and its catch up waits, as it does for a while after the switch.
+        held_back = []
+        with patch.object(
+            SettleTeamReadRows,
+            "apply_async",
+            side_effect=lambda kwargs=None, **options: held_back.append(kwargs),
+        ):
+            self.set_read_mode(self.receipts, TeamFolder.MODE_SHARED)
+        self.assertEqual(held_back, [{"team_id": self.team.pk, "catching_up": True}])
+        # A request already running at the switch reads Port tour on marta's own read state.
+        RUserStory.mark_read(self.marta.pk, self.port.pk, tour.story_hash)
+
+        self.hand_over()
+        SettleTeamReadRows.apply(kwargs=held_back[0]).get()
+
+        # Read by anyone is read: everyone now reads port with the team, Port tour and every other story read.
+        for user in (self.owner, self.marta, self.rosa):
+            with self.subTest(user=user.username):
+                self.assertEqual(
+                    self.site_states(user, self.port),
+                    {"Port opens": 1, "Port closes": 1, "Port fees": 1, "Port tour": 1},
+                )
+        self.assertEqual({site for _, site in self.own_reads()}, {"schools"})
+
+    def test_a_return_to_shared_after_the_move_joins_what_the_previous_owner_read_on_their_own(self):
+        bus = self.story(self.schools, "School bus", days_ago=1)
+        # The previous owner reads School bus for the team before the hand over; marta's own read state lacks it.
+        self.mark_read(self.owner, bus)
+        self.hand_over()
+        self.assertEqual(self.site_states(self.marta, self.schools)["School bus"], 0)
+        self.assertEqual(self.site_states(self.owner, self.schools)["School bus"], 1)
+
+        answer = self.team_post(
+            self.marta, "folders/read_mode", folder_id=self.personal.pk, read_mode=TeamFolder.MODE_SHARED
+        )
+        self.assertEqual(answer["code"], 1, answer)
+
+        for user in (self.owner, self.marta, self.rosa):
+            with self.subTest(user=user.username):
+                self.assertEqual(
+                    self.site_states(user, self.schools),
+                    {"School board": 1, "School lunch": 1, "School bus": 1},
+                )
+        self.assertEqual({site for _, site in self.own_reads()}, {"port", "tides"})
+
+    def test_a_teammate_whose_own_read_state_of_a_site_had_not_started_keeps_reading_what_the_team_read(self):
+        # tomas's own read state of port hasn't started, so he reads the team's: what the previous owner read.
+        TeamReadRow.objects.filter(user=self.tomas, feed=self.port).delete()
+        UserSubscription.objects.filter(user=self.tomas, feed=self.port).delete()
+        self.r.delete("RS:%s:%s" % (self.tomas.pk, self.port.pk))
+        before = self.site_states(self.tomas, self.port)
+        self.assertEqual(before, {"Port opens": 0, "Port closes": 1, "Port fees": 1})
+
+        self.hand_over()
+
+        self.assertEqual(self.site_states(self.tomas, self.port), before)
+        self.assertIn(("tomas", "port"), self.own_reads())
 
 
 class Test_TeamStateMoveSaves(TransferMixin, TestCase):
