@@ -28,10 +28,13 @@ A profile waits for its collection in RLVw, put there by a read as it is noted a
 it out only once its drain, mirror and cleanup are done, so a note made meanwhile puts the profile back among those
 waiting, and a collection that fails or never finishes leaves it for the next hourly run.
 
-A profile someone reset (apps/relevance/reset.py) learns only from what is done after its reset_date: a collection
-mirrors only saves and shares made after it, and ends by removing any signal dated before it, which only a collection
-running while the reset ran, from reads noted before it, or a reset stopped half way can have left. That costs two
-more finds a collection, of the profile's reset_date."""
+A profile someone reset (apps/relevance/reset.py) learns only from what is done after its reset_date, and a
+collection judges everything by it, whatever order it and the reset's own steps run in: it reads reset_date once it
+holds its lease, which the reset holds while it replaces the profile; it drops reads noted before it, and mirrors only
+saves and shares made after it; a signal dated before it is not there, so it is removed in the same write as the one
+that takes its place and never kept as the longer read; and the collection ends by removing any signal dated before
+it, which only a collection running while the reset ran, or a reset stopped half way, can have left. That costs two
+finds a collection, of the profile's reset_date, one as it begins and one as it ends."""
 
 import contextlib
 import datetime
@@ -183,11 +186,12 @@ def note_saves_and_shares(user, story_hashes=None):
 
 
 @contextlib.contextmanager
-def profile_lease(key):
+def profile_lease(key, wait=None):
     """Yields whether this collection holds the profile's lease, which only one holds at a time, and gives it back
-    after."""
+    after. With wait, it waits at most that many seconds for the collection holding it to let it go, as a reset does
+    (apps/relevance/reset.py)."""
     lease = relevance_redis().lock(drain_lease_key(*key), timeout=LEASE_SECONDS)
-    held = lease.acquire(blocking=False)
+    held = lease.acquire(blocking=wait is not None, blocking_timeout=wait)
     try:
         yield held
     finally:
@@ -202,10 +206,11 @@ def profile_lease(key):
 def collect_signals(key):
     """Turn the reads waiting for a profile into signals and mirror its people's saves and shares
     (drain_reads, mirror_saves_and_shares), as one collection. Returns a Counter of what changed, with only the
-    counts above zero: notes read, reads dropped (from people no longer on the team), reads added and raised, saves
-    and shares added and removed, signals of people who left the team removed, and empty when nothing did. None when
-    another collection of the profile holds its lease, which does the same work. The profile stops waiting only once
-    all of it is done."""
+    counts above zero: notes read, reads dropped (from people no longer on the team, or noted before the profile's
+    reset), reads added and raised, saves and shares added and removed, signals of people who left the team removed,
+    signals from before the profile's reset removed, and empty when nothing did. None when the profile's lease is
+    held, by another collection of the profile, which does the same work, or by a reset replacing the profile, which
+    leaves it waiting for the next. The profile stops waiting only once all of it is done."""
     return _collect(key, drain=True, mirror=True)
 
 
@@ -239,10 +244,14 @@ def _collect(key, drain, mirror):
         was_waiting = bool(claim.execute()[0])
         try:
             changes = Counter()
+            # signals.py: read once the lease is held, which a reset holds while it replaces the profile, so a
+            # collection reads the reset of any profile replaced before it began, and judges its notes and signals by
+            # it as it compares and writes.
+            reset = _reset_date(key)
             if drain:
-                changes.update(_drain(key))
+                changes.update(_drain(key, reset))
             if mirror:
-                changes.update(_mirror(key))
+                changes.update(_mirror(key, reset))
             changes.update(_remove_former_teammates(key))
             changes.update(_remove_before_reset(key))
         except Exception:
@@ -286,7 +295,8 @@ def _remove_before_reset(key):
     return Counter(before_reset_removed=removed)
 
 
-def _drain(key):
+def _drain(key, reset=None):
+    """Turn the profile's waiting reads into signals (_write_reads), judged by its reset (reset_date, or None)."""
     r = relevance_redis()
     waiting, draining = waiting_reads_key(*key), draining_reads_key(*key)
     changes = Counter()
@@ -297,7 +307,7 @@ def _drain(key):
             except redis.ResponseError:
                 # signals.py: nothing is waiting.
                 break
-        changes.update(_write_reads(key, r.lrange(draining, 0, -1)))
+        changes.update(_write_reads(key, r.lrange(draining, 0, -1), reset))
         r.delete(draining)
     return changes
 
@@ -367,7 +377,12 @@ def _story_fields(story):
     }
 
 
-def _write_reads(key, notes):
+def _write_reads(key, notes, reset=None):
+    """Turn notes of reads into the profile's reading signals, each person and story counting once as its longest
+    read. For a profile reset at reset (its reset_date), what came before is not there: a note from before is dropped,
+    and a signal dated before is removed in the same write, ahead of the read that takes its place, rather than kept
+    as the longer, so a read noted after the reset stays whichever runs first, this or the reset's own delete.
+    """
     changes = Counter(notes=len(notes))
     longest = {}
     for note in notes:
@@ -375,6 +390,9 @@ def _write_reads(key, notes):
         if not parsed or parsed[1] < RTrendingStory.MIN_READ_TIME_SECONDS:
             continue
         story_hash, seconds, user_id, when = parsed
+        if reset and datetime.datetime.utcfromtimestamp(when) < reset:
+            changes["dropped"] += 1
+            continue
         if (seconds, when) > longest.get((user_id, story_hash), (0, 0)):
             longest[(user_id, story_hash)] = (seconds, when)
     if longest:
@@ -392,21 +410,27 @@ def _write_reads(key, notes):
     user_ids = sorted({user_id for user_id, _ in longest})
     story_hashes = sorted({story_hash for _, story_hash in longest})
     signals = {}
+    operations = []
     for signal in MRelevanceSignal.objects(
         account_id=key.account_id,
         scope=key.scope,
         user_id__in=user_ids,
         story_hash__in=story_hashes,
         kind__in=READING_KINDS,
-    ).only("id", "user_id", "story_hash", "kind", "seconds"):
+    ).only("id", "user_id", "story_hash", "kind", "seconds", "date"):
+        if reset and signal.date < reset:
+            # signals.py: from before the reset, which its own delete takes too: removed first, so the read that
+            # takes its place is written even under the same kind.
+            operations.append(DeleteOne({"_id": signal.id, "date": {"$lt": reset}}))
+            continue
         current = signals.get((signal.user_id, signal.story_hash))
         if not current or _stronger(signal, current):
             signals[(signal.user_id, signal.story_hash)] = signal
     stories = {
         story.story_hash: story for story in MStory.objects(story_hash__in=story_hashes).only(*STORY_FIELDS)
     }
+    removed = len(operations)
 
-    operations = []
     for (user_id, story_hash), (seconds, when) in sorted(longest.items()):
         date = datetime.datetime.utcfromtimestamp(when)
         kind = reading_kind(seconds)
@@ -451,7 +475,10 @@ def _write_reads(key, notes):
             )
             changes["reads_raised"] += 1
     if operations:
-        MRelevanceSignal._get_collection().bulk_write(operations, ordered=False)
+        # signals.py: in order, so a removal goes ahead of the write that takes its place.
+        written = MRelevanceSignal._get_collection().bulk_write(operations, ordered=True)
+        if removed:
+            changes["before_reset_removed"] += written.deleted_count
     return changes
 
 
@@ -484,11 +511,13 @@ def _team_saves(key, since):
     return saves
 
 
-def _mirror(key):
+def _mirror(key, reset=None):
+    """Mirror the saves and shares of the profile's people into its signals, for a profile reset at reset (its
+    reset_date) only those made since, a save or share signal dated before it removed in the same write, ahead of the
+    one that takes its place."""
     changes = Counter()
     since = datetime.datetime.now() - datetime.timedelta(days=SIGNAL_DAYS)
     # signals.py: a save or share made before the profile's reset teaches nothing, while it lasts or after.
-    reset = _reset_date(key)
     if reset and reset > since:
         since = reset
     team_saves = _team_saves(key, since)
@@ -513,14 +542,18 @@ def _mirror(key):
                 # and nothing once it isn't.
                 if row.story_hash and relevance_profile_for(user, row.story_hash) == key:
                     wanted[(row.story_hash, kind)] = (getattr(row, date_field), row)
-        kept = {
-            (signal.story_hash, signal.kind): signal
-            for signal in MRelevanceSignal.objects(
-                account_id=key.account_id, scope=key.scope, user_id=user.pk, kind__in=MIRRORED_KINDS
-            ).only("id", "story_hash", "kind", "excluded")
-        }
+        kept, operations = {}, []
+        for signal in MRelevanceSignal.objects(
+            account_id=key.account_id, scope=key.scope, user_id=user.pk, kind__in=MIRRORED_KINDS
+        ).only("id", "story_hash", "kind", "excluded", "date"):
+            if reset and signal.date < reset:
+                # signals.py: from before the reset, so not there: removed first, and mirrored again when it is
+                # wanted, as a save or share made since.
+                operations.append(DeleteOne({"_id": signal.id, "date": {"$lt": reset}}))
+                changes["before_reset_removed"] += 1
+                continue
+            kept[(signal.story_hash, signal.kind)] = signal
 
-        operations = []
         for (story_hash, kind), (date, row) in sorted(wanted.items(), key=lambda item: item[0]):
             if (story_hash, kind) in kept:
                 continue
@@ -544,5 +577,6 @@ def _mirror(key):
                 operations.append(DeleteOne({"_id": signal.id, "excluded": {"$ne": True}}))
                 changes["%ss_removed" % kind] += 1
         if operations:
-            MRelevanceSignal._get_collection().bulk_write(operations, ordered=False)
+            # signals.py: in order, so a removal goes ahead of the write that takes its place.
+            MRelevanceSignal._get_collection().bulk_write(operations, ordered=True)
     return changes

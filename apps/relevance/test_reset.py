@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 import redis
 from django.conf import settings
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 
 from apps.analyzer.models import MClassifierTitle
 from apps.reader.models import UserSubscription
@@ -37,7 +37,7 @@ from apps.relevance.models import (
 from apps.relevance.scorer import score_stories
 from apps.relevance.signals import collect_signals, profile_lease
 from apps.relevance.test_why import WhyMixin
-from apps.rss_feeds.models import MStarredStory
+from apps.rss_feeds.models import MStarredStory, MStory
 from apps.team.models import TeamActivity
 
 # apps/relevance/test_reset.py: each class's own block of account, site and team ids.
@@ -193,32 +193,42 @@ class Test_RelevanceReset(ResetMixin, TestCase):
             [command[1:2] + command[3:4] for command in commands if command[0] == "ZADD"],
         )
 
-    def test_a_reset_forgets_what_its_own_profiles_cleared_presses_kept_for_undo_and_nothing_of_the_others(
+    def test_a_reset_forgets_the_undo_of_presses_cleared_before_it_and_keeps_those_cleared_after_and_the_others(
         self,
     ):
-        storm, regatta = self.story(self.weather, "Storm"), self.story(self.harbor, "Regatta")
-        undo = {
-            "own": (cleared_presses_key(self.owner.pk, SCOPE_PERSONAL), storm),
-            "team": (cleared_presses_key(self.owner.pk, self.team_scope), regatta),
-        }
-        for key, _ in undo.values():
+        storm, gale = self.story(self.weather, "Storm"), self.story(self.weather, "Gale")
+        regatta = self.story(self.harbor, "Regatta")
+        own, team = (cleared_presses_key(self.owner.pk, scope) for scope in (SCOPE_PERSONAL, self.team_scope))
+        for key in (own, team):
             self.addCleanup(self.relevance_redis.delete, key)
+        self.pressed(self.owner, storm, 1)
+        self.pressed(self.owner, gale, -1)
+        self.pressed(self.rosa, regatta, 1)
+        # apps/relevance/test_reset.py: the three stories are gone, so each cleared press keeps what restores it.
+        MStory.objects(story_hash__in=[storm.story_hash, gale.story_hash, regatta.story_hash]).delete()
+        self.pressed(self.owner, storm, 0)
+        self.pressed(self.rosa, regatta, 0)
+        self.relevance_redis.hset(own, "%s:000000" % self.weather.pk, "kept with no time")
+        forget_waiting_reads = relevance_reset._forget_waiting_reads
 
-        def kept():
-            """{profile: whether what a cleared press kept is still there to undo}."""
-            return {name: bool(self.relevance_redis.exists(key)) for name, (key, _) in undo.items()}
+        def gale_cleared_meanwhile(r, key, moment):
+            """The person, on another device, clears a press once the reset has replaced the profile."""
+            self.pressed(self.owner, gale, 0)
+            return forget_waiting_reads(r, key, moment)
 
-        def cleared(*names):
-            for name in names:
-                key, story = undo[name]
-                self.relevance_redis.hset(key, story.story_hash, story.story_title)
+        with patch.object(relevance_reset, "_forget_waiting_reads", side_effect=gale_cleared_meanwhile):
+            self.assertEqual(self.reset(self.owner, "personal")["code"], 1)
 
-        cleared("own", "team")
-        self.assertEqual(self.reset(self.owner, "personal")["code"], 1)
-        self.assertEqual(kept(), {"own": False, "team": True})
-        cleared("own")
-        self.assertEqual(self.reset(self.rosa, "team")["code"], 1)
-        self.assertEqual(kept(), {"own": True, "team": False})
+        self.assertEqual(
+            (self.relevance_redis.hkeys(own), self.relevance_redis.hkeys(team)),
+            ([gale.story_hash], [regatta.story_hash]),
+        )
+        self.assertGreater(self.relevance_redis.ttl(own), 0)
+        # apps/relevance/test_reset.py: pressing the story again, the Undo, restores the press cleared since the
+        # reset, and finds nothing of the one cleared before it.
+        self.assertEqual(self.press(self.owner, gale, -1)["code"], 1)
+        self.assertEqual(self.press(self.owner, storm, 1)["reason"], "not_found")
+        self.assertEqual(self.profile_state(self.key(self.owner))["presses"], ["Gale"])
 
 
 class Test_RelevanceResetLearning(ResetMixin, TestCase):
@@ -380,7 +390,7 @@ class Test_RelevanceResetLearning(ResetMixin, TestCase):
                 self.assertEqual(self.rebuild(user), builder.REBUILT)
                 self.assertEqual(self.learned_from(user), {})
 
-    def test_a_rebuild_asked_for_while_a_reset_replaces_the_profile_waits_for_it_and_asks_again(self):
+    def test_a_rebuild_or_a_collection_asked_for_while_a_reset_replaces_the_profile_waits_for_it(self):
         user, site = self.solo["archive"]
         key = self.key(user)
         self.pressed(user, self.story(site, "Before"), 1)
@@ -388,16 +398,69 @@ class Test_RelevanceResetLearning(ResetMixin, TestCase):
         replace_profile = relevance_reset._replace_profile
         meanwhile = []
 
-        def while_a_rebuild_is_asked(asked_key, reset_date):
+        def while_a_rebuild_and_a_collection_are_asked(asked_key, reset_date):
             meanwhile.append(builder.refresh_profile(asked_key))
+            meanwhile.append(collect_signals(asked_key))
             return replace_profile(asked_key, reset_date)
 
-        with patch.object(relevance_reset, "_replace_profile", side_effect=while_a_rebuild_is_asked):
+        with patch.object(
+            relevance_reset, "_replace_profile", side_effect=while_a_rebuild_and_a_collection_are_asked
+        ):
             self.assertEqual(self.reset(user, "personal")["code"], 1)
 
-        self.assertEqual(meanwhile, [builder.BUSY])
+        # apps/relevance/test_reset.py: the rebuild asks again for later, and the collection, held off, leaves the
+        # profile to the next.
+        self.assertEqual(meanwhile, [builder.BUSY, None])
         self.assertIsNotNone(self.relevance_redis.zscore(REFRESH_REQUESTS_KEY, profile_member(*key)))
         self.assertIsNone(self.profile(user).revision)
+
+    def test_a_shorter_read_collected_while_a_reset_runs_is_kept_and_the_longer_one_from_before_is_not(self):
+        user, site = self.solo["archive"]
+        key = self.key(user)
+        forget_before = relevance_reset._forget_before
+        read_again = {}
+
+        def collect_now():
+            """The person reads the stories again, and the collection drains it, as the reset runs."""
+            add_relevance_account(user.pk)
+            self.read(user, *read_again.items())
+            self.assertTrue(collect_signals(key))
+
+        def collected_then_deleted(asked_key, reset_date):
+            collect_now()
+            return forget_before(asked_key, reset_date)
+
+        def deleted_then_collected(asked_key, reset_date):
+            deleted = forget_before(asked_key, reset_date)
+            collect_now()
+            return deleted
+
+        for order, meanwhile in (
+            ("collected first", collected_then_deleted),
+            ("deleted first", deleted_then_collected),
+        ):
+            with self.subTest(order=order):
+                # apps/relevance/test_reset.py: two stories read for 40 seconds before the reset, then read again
+                # once the reset has begun, the one for less time, the other for a few seconds, which is an open.
+                ferry, tide = self.story(site, "Ferry %s" % order), self.story(site, "Tide %s" % order)
+                for story in (ferry, tide):
+                    self.signal_document(user, SCOPE_PERSONAL, user, story.story_hash, kind="read")
+                read_again.clear()
+                read_again.update({ferry: 33, tide: 10})
+
+                with patch.object(relevance_reset, "_forget_before", side_effect=meanwhile):
+                    self.assertEqual(self.reset(user, "personal")["code"], 1)
+
+                reset_date = self.profile(user).reset_date
+                signals = MRelevanceSignal.objects(account_id=user.pk, scope=SCOPE_PERSONAL)
+                self.assertEqual(
+                    {
+                        (self.story_titles[signal.story_hash], signal.kind, signal.seconds)
+                        for signal in signals
+                    },
+                    {(ferry.story_title, "read", 33), (tide.story_title, "open", 10)},
+                )
+                self.assertTrue(all(signal.date >= reset_date for signal in signals))
 
     def test_two_resets_at_once_leave_one_profile_reset_at_the_later_moment_with_nothing_from_before(self):
         user, site = self.solo["archive"]
@@ -545,3 +608,25 @@ class Test_RelevanceTeamReset(ResetMixin, TestCase):
             self.learned_from(self.owner, self.team_scope),
             {"Pressed": "more", "Switched": "less", "Read": "read", "Noted": "read"},
         )
+
+
+class Test_RelevanceResetMoment(SimpleTestCase):
+    def test_a_reset_waits_for_its_moment_even_when_the_clock_passes_it_between_two_readings(self):
+        # apps/relevance/test_reset.py: the clock reads 0.05 seconds short of the moment, then 0.01 past it.
+        readings = iter([1000.9, 1000.95, 1001.01])
+        slept = []
+
+        class Clock:
+            @staticmethod
+            def time():
+                return next(readings, 1001.02)
+
+            @staticmethod
+            def sleep(seconds):
+                slept.append(seconds)
+                # apps/relevance/test_reset.py: the real wait, which refuses a negative one.
+                time.sleep(seconds)
+
+        with patch.object(relevance_reset, "time", Clock):
+            self.assertEqual(relevance_reset._moment(), 1001)
+        self.assertEqual([round(seconds, 2) for seconds in slept], [0.05])
