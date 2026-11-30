@@ -28,9 +28,10 @@ the moment, is forgotten, and one made at the moment or after is kept. Each stor
   while the delete runs carries its new date and stays;
 - the reads waiting, by the second each was noted in, in one script over both lists, so a read noted after the script
   waits in the list as before, and one noted before it stays when it was noted at the moment or after;
-- what cleared presses kept, by when each was cleared, in one script over the hash, so a press cleared at the moment
-  or after, the person's own doing since the reset, keeps its Undo, whether it was cleared before the script or
-  after; an entry whose time can't be read is forgotten, since nothing shows it came after;
+- what cleared presses kept, by when each was cleared, walked CLEARED_BATCH entries a script, each judged by what it
+  holds as its own script deletes it, so a press cleared at the moment or after, the person's own doing since the
+  reset, keeps its Undo, whenever it was cleared; an entry whose time isn't exactly what a clear writes is forgotten,
+  since nothing shows it came after;
 - kept scores by order: forget_scores gives every site a new score generation before it forgets them, so a scoring
   that read the generations before it keeps nothing it computed;
 - open lists by order: those the person or teammates hold when the reset reads them, once the profile is replaced.
@@ -61,9 +62,9 @@ moment on the profile: the replacement is made only while the profile holds no l
 What it costs: the plan check, the confirmation, the two leases (one SET each, and while a rebuild or a collection
 holds one, one more a tenth of a second, for at most RESET_LEASE_WAIT_SECONDS each, then one script each giving it
 back), the wait for the moment, one replacement of the profile, one delete of its presses and one of its signals, one
-Redis script forgetting its waiting reads, one forgetting what its cleared presses kept, which reads the hash whole
-(a profile's clears of the last hour), two round trips forgetting its scores, three for the open lists
-(their snapshots, what each holds, and deleting those it ranks), one publishing to those lists' people, one counting
+Redis script forgetting its waiting reads, one a CLEARED_BATCH entries forgetting what its cleared presses kept, two
+round trips forgetting its scores, three for the open lists (their snapshots, what each holds, and deleting those it
+ranks), one publishing to those lists' people, one counting
 the account among those using relevance, and for a team's one insert into the Activity, whatever the profile's
 size."""
 
@@ -102,6 +103,9 @@ CONFIRMATION = "reset"
 # usually takes a second or two and a collection less; one waiting on a slow search index or database takes longer,
 # and the reset goes ahead without it.
 RESET_LEASE_WAIT_SECONDS = 5
+# reset.py: how many entries of what a profile's cleared presses kept one script asks Redis for (HSCAN's COUNT), so
+# no one script holds Redis long, however many entries the hash holds.
+CLEARED_BATCH = 100
 
 # reset.py: drops, from each list named in KEYS, the reads noted before ARGV[1], a Unix time, keeping the others in
 # their order and the list's lifetime. A note is "story hash|seconds|user id|Unix time" (apps/relevance/signals.py
@@ -131,26 +135,29 @@ for _, key in ipairs(KEYS) do
 end
 return dropped
 """
-# reset.py: drops, from the hash of what a profile's cleared presses kept (KEYS[1], apps/relevance/models.py
-# cleared_presses_key), the entries cleared before ARGV[1], the reset's moment as a UTC time in ISO form, keeping the
-# others and the hash's lifetime. An entry is JSON whose "cleared" is the UTC time it was cleared in ISO form
-# (apps/relevance/feedback.py _keep_cleared), and two such times compare as their text does. An entry whose time
-# can't be read is dropped. Returns how many were dropped.
+# reset.py: one step of the walk over the hash of what a profile's cleared presses kept (KEYS[1],
+# apps/relevance/models.py cleared_presses_key): from cursor ARGV[1], HSCAN asks for about ARGV[3] entries and drops
+# those cleared before ARGV[2], the reset's moment as a UTC time in ISO form, judging each by what it holds as it is
+# dropped, and keeps the others and the hash's lifetime. An entry is JSON whose "cleared" is the UTC time it was
+# cleared as Python's isoformat writes it (apps/relevance/feedback.py _keep_cleared), YYYY-MM-DDTHH:MM:SS.ffffff, or
+# YYYY-MM-DDTHH:MM:SS when on a whole second, and two such times compare as their text does. An entry whose time is
+# anything else is dropped. Returns {the next cursor, how many were dropped}.
 FORGET_CLEARED_SCRIPT = """
-local entries = redis.call('HGETALL', KEYS[1])
-local dropped = {}
+local scanned = redis.call('HSCAN', KEYS[1], ARGV[1], 'COUNT', ARGV[3])
+local entries = scanned[2]
+local dropped = 0
 for i = 1, #entries, 2 do
     local read, entry = pcall(cjson.decode, entries[i + 1])
     local cleared = read and type(entry) == 'table' and entry['cleared']
-    if type(cleared) ~= 'string' or not string.match(cleared, '^%d%d%d%d%-%d%d%-%d%dT%d%d:%d%d:%d%d')
-            or cleared < ARGV[1] then
-        dropped[#dropped + 1] = entries[i]
+    local written = type(cleared) == 'string' and (
+        string.match(cleared, '^%d%d%d%d%-%d%d%-%d%dT%d%d:%d%d:%d%d$')
+        or string.match(cleared, '^%d%d%d%d%-%d%d%-%d%dT%d%d:%d%d:%d%d%.%d%d%d%d%d%d$'))
+    if not written or cleared < ARGV[2] then
+        redis.call('HDEL', KEYS[1], entries[i])
+        dropped = dropped + 1
     end
 end
-for start = 1, #dropped, 500 do
-    redis.call('HDEL', KEYS[1], unpack(dropped, start, math.min(start + 499, #dropped)))
-end
-return #dropped
+return {scanned[1], dropped}
 """
 
 
@@ -224,10 +231,22 @@ def _forget_waiting_reads(r, key, moment):
 
 
 def _forget_cleared_presses(r, key, reset_date):
-    """Drop what the profile's presses cleared before reset_date kept for their Undo, in one script, so a press
-    cleared at the moment or after, before the script or after it, can still be pressed again. Returns how many were
-    dropped."""
-    return r.eval(FORGET_CLEARED_SCRIPT, 1, cleared_presses_key(*key), reset_date.isoformat())
+    """Drop what the profile's presses cleared before reset_date kept for their Undo, walking the hash a script of
+    CLEARED_BATCH entries at a time (_forget_cleared_batch), so a press cleared at the moment or after, whenever it
+    was, can still be pressed again. Returns how many were dropped."""
+    kept, moment = cleared_presses_key(*key), reset_date.isoformat()
+    cursor, dropped = 0, 0
+    while True:
+        cursor, batch = _forget_cleared_batch(r, kept, cursor, moment)
+        dropped += batch
+        if not int(cursor):
+            return dropped
+
+
+def _forget_cleared_batch(r, kept, cursor, moment):
+    """(the next cursor, how many were dropped) of one step of the walk (FORGET_CLEARED_SCRIPT), one round trip."""
+    cursor, dropped = r.eval(FORGET_CLEARED_SCRIPT, 1, kept, cursor, moment, CLEARED_BATCH)
+    return cursor, dropped
 
 
 def _forget_before(key, reset_date):
