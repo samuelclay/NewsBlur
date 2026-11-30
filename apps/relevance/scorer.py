@@ -355,7 +355,7 @@ def interest_part(learned, story_hash):
     return None
 
 
-def forget_scores(key, feed_ids=None, story_hashes=None):
+def forget_scores(key, feed_ids=None, story_hashes=None, also=None):
     """Forget the profile key's kept scores of these sites, or of every site it has scores for when feed_ids is None,
     so the next ask scores their stories again. One Redis round trip for named sites, two for all of them. Returns
     how many sites' scores were kept. With story_hashes, only those stories' scores are forgotten, each from its own
@@ -363,6 +363,8 @@ def forget_scores(key, feed_ids=None, story_hashes=None):
 
     Each forgetting first gives the sites it forgets, or every site, a new score generation in the same round trip
     (_new_generation), so a scoring that read their training before the change and keeps after this keeps nothing.
+    also, when given, adds commands of its caller's own to the round trip every forgetting makes, the first, after
+    the forgetting's own (apps/relevance/rescoring.py ask_rescore).
     """
     r = relevance_redis()
     if story_hashes is not None:
@@ -375,7 +377,9 @@ def forget_scores(key, feed_ids=None, story_hashes=None):
         _new_generation(pipeline, key, sorted(by_site))
         for feed_id, site_story_hashes in sorted(by_site.items()):
             pipeline.hdel(scores_key(key.account_id, key.scope, feed_id), *site_story_hashes)
-        return sum(pipeline.execute()[2:])
+        if also:
+            also(pipeline)
+        return sum(pipeline.execute()[2 : 2 + len(by_site)])
     index = scored_sites_key(key.account_id, key.scope)
     every_site = feed_ids is None
     if every_site:
@@ -384,6 +388,8 @@ def forget_scores(key, feed_ids=None, story_hashes=None):
         pipeline = r.pipeline(transaction=False)
         _new_generation(pipeline, key, [EVERY_SITE])
         pipeline.smembers(index)
+        if also:
+            also(pipeline)
         feed_ids = pipeline.execute()[2]
     feed_ids = sorted({int(feed_id) for feed_id in feed_ids})
     if not feed_ids:
@@ -391,9 +397,12 @@ def forget_scores(key, feed_ids=None, story_hashes=None):
     pipeline = r.pipeline(transaction=False)
     if not every_site:
         _new_generation(pipeline, key, feed_ids)
+    deleted = len(pipeline)
     pipeline.delete(*[scores_key(key.account_id, key.scope, feed_id) for feed_id in feed_ids])
     pipeline.srem(index, *feed_ids)
-    return pipeline.execute()[-2]
+    if also and not every_site:
+        also(pipeline)
+    return pipeline.execute()[deleted]
 
 
 def _new_generation(pipeline, key, fields):

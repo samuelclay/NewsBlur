@@ -1,8 +1,10 @@
-"""Changes the team's owner and managers make to the team's folders (apps/team/views.py): making, renaming, moving and
-deleting a folder, who gets it, who is assigned to it, and its icon. Sites go in and out of folders through
-apps/team/sites.py.
+"""Changes to the team's folders (apps/team/views.py): making, renaming, moving and deleting a folder, who gets it, who
+is assigned to it, and its icon. Sites go in and out of folders through apps/team/sites.py. The owner and managers
+make them, and so do members while the team lets them (apps/team/models.py TeamMember.can_edit_folders). A member's
+change acts only on the folders they see (apps/team/folders.py FolderReach): one they don't see is not found, and a
+change that would take, move or narrow one along with a folder they see is refused with managed_by_team.
 
-Every change locks the team row first (apps/team/sites.py lock_folder_change), so two managers acting at once take
+Every change locks the team row first (apps/team/sites.py lock_folder_change), so two teammates acting at once take
 turns and each sees what the other changed. It raises the team's folders_version in its transaction, so nobody is
 served their folders from before it, logs a TeamActivity naming who changed what, and once it commits tells everyone
 whose feed list it changed to reload: those who saw the folder before the change or see it after. Each returns a
@@ -12,6 +14,7 @@ from django.db import transaction
 from django.utils.translation import gettext_lazy
 
 from apps.team.folders import (
+    FolderReach,
     TeamFolderTree,
     reload_on_commit,
     seat_viewers,
@@ -39,6 +42,9 @@ PATH_SEPARATOR = " - "
 FAILURE_MESSAGES = {
     "not_found": gettext_lazy("That team folder or site wasn't found. It may have just been changed."),
     "not_allowed": gettext_lazy("Only the team's owner and managers can change the team's folders."),
+    # folder_edits.py: a member's change that would reach a team folder they don't see (apps/team/folders.py
+    # FolderReach), told the way a member who can't change the team's folders is told, naming nothing of it.
+    "managed_by_team": gettext_lazy("Managed by your team"),
     "team_inactive": gettext_lazy(
         "This team's plan has ended, so its folders can't be changed until the team is paid for again."
     ),
@@ -107,35 +113,24 @@ def clean_folder_title(title):
     return title, None
 
 
-def _title_taken(team, parent_id, title, folder_id=None):
-    """Whether another folder in the same parent has this title without regard to case, the way
-    utils/feed_functions.py add_object_to_folder compares folder names. Asked under the team row lock, so two
-    managers giving one title at once can't both pass."""
-    titles = (
-        TeamFolder.objects.filter(team_id=team.pk, parent_id=parent_id)
-        .exclude(pk=folder_id)
-        .values_list("title", flat=True)
-    )
-    return title.lower() in {sibling.lower() for sibling in titles}
-
-
-def _folder(team, folder_id):
-    """(folder, None) for one of the team's folders below its top level folder, or (None, failure reason)."""
+def _folder(team, folder_id, reach):
+    """(folder, None) for one of the team's folders below its top level folder that the change reaches, or (None,
+    failure reason). One it doesn't reach is not found, as one that isn't there."""
     folder = TeamFolder.objects.filter(pk=folder_id, team_id=team.pk).first()
-    if not folder:
+    if not folder or not reach.folder(folder.pk):
         return None, "not_found"
     if folder.parent_id is None:
         return None, "top_level_folder"
     return folder, None
 
 
-def _folder_or_root(team, folder_id):
-    """(folder, None) for one of the team's folders, its top level folder when folder_id is None, or (None,
-    failure reason)."""
+def _folder_or_root(team, folder_id, reach):
+    """(folder, None) for one of the team's folders that the change reaches, its top level folder when folder_id is
+    None, which everyone sees, or (None, failure reason)."""
     if folder_id is None:
         return TeamFolder.root_of(team), None
     folder = TeamFolder.objects.filter(pk=folder_id, team_id=team.pk).first()
-    if not folder:
+    if not folder or not reach.folder(folder.pk):
         return None, "not_found"
     return folder, None
 
@@ -170,11 +165,13 @@ def create_team_folder(member, parent_id, title):
         team, seat, reason = lock_folder_change(member)
         if reason:
             return None, reason
-        parent, reason = _folder_or_root(team, parent_id)
+        reach = FolderReach(team, seat)
+        parent, reason = _folder_or_root(team, parent_id, reach)
         if reason:
             return None, reason
-        if _title_taken(team, parent.pk, title):
-            return None, "folder_title_taken"
+        reason = reach.title_refusal(team, parent.pk, title)
+        if reason:
+            return None, reason
         folder = TeamFolder.objects.create(team=team, parent=parent, title=title, created_by=seat.user)
         Team.bump_folders_version(team.pk)
         tree = TeamFolderTree(team)
@@ -195,13 +192,15 @@ def rename_team_folder(member, folder_id, title):
         team, seat, reason = lock_folder_change(member)
         if reason:
             return reason
-        folder, reason = _folder(team, folder_id)
+        reach = FolderReach(team, seat)
+        folder, reason = _folder(team, folder_id, reach)
         if reason:
             return reason
         if folder.title == title:
             return None
-        if _title_taken(team, folder.parent_id, title, folder.pk):
-            return "folder_title_taken"
+        reason = reach.title_refusal(team, folder.parent_id, title, folder.pk)
+        if reason:
+            return reason
         old_path = TeamFolderTree(team).path(folder.pk)
         new_path = old_path[:-1] + [title]
         folder.title = title
@@ -216,24 +215,30 @@ def rename_team_folder(member, folder_id, title):
 def move_team_folder(member, folder_id, parent_id):
     """Move one of the team's folders, with everything inside it, into another of its folders, or to its top level
     folder when parent_id is None, but never into itself or a folder inside it. Moved under a folder fewer people
-    see, it is seen by fewer too, and whoever no longer sees a folder in it is no longer assigned to it."""
+    see, it is seen by fewer too, and whoever no longer sees a folder in it is no longer assigned to it. A member moves
+    a folder they see into another they see, and never one holding a folder they don't see, whose place and audience
+    would change with it."""
     with transaction.atomic():
         team, seat, reason = lock_folder_change(member)
         if reason:
             return reason
-        folder, reason = _folder(team, folder_id)
+        reach = FolderReach(team, seat)
+        folder, reason = _folder(team, folder_id, reach)
         if reason:
             return reason
-        parent, reason = _folder_or_root(team, parent_id)
+        parent, reason = _folder_or_root(team, parent_id, reach)
         if reason:
             return reason
         if parent.pk == folder.parent_id:
             return None
-        tree = TeamFolderTree(team)
+        tree = reach.tree or TeamFolderTree(team)
         if parent.pk in tree.subtree(folder.pk):
             return "folder_into_itself"
-        if _title_taken(team, parent.pk, folder.title, folder.pk):
-            return "folder_title_taken"
+        if not reach.whole(folder.pk):
+            return "managed_by_team"
+        reason = reach.title_refusal(team, parent.pk, folder.title, folder.pk)
+        if reason:
+            return reason
         old_path = tree.path(folder.pk)
         new_path = tree.path(parent.pk) + [folder.title]
         folder.parent = parent
@@ -258,15 +263,19 @@ def delete_team_folder(member, folder_id):
     """Delete one of the team's folders with every folder and site inside it, in one transaction. Its sites leave
     the team's folders the way apps/team/sites.py remove_team_site takes one out: the owner's subscription to a site
     no other team folder holds ends, unless one of the owner's own folders places it. Everyone who saw the folder is
-    told to reload."""
+    told to reload. A member deletes a folder they see, and never one holding a folder they don't see, which would go
+    with it."""
     with transaction.atomic():
         team, seat, reason = lock_folder_change(member)
         if reason:
             return reason
-        folder, reason = _folder(team, folder_id)
+        reach = FolderReach(team, seat)
+        folder, reason = _folder(team, folder_id, reach)
         if reason:
             return reason
-        tree = TeamFolderTree(team)
+        if not reach.whole(folder.pk):
+            return "managed_by_team"
+        tree = reach.tree or TeamFolderTree(team)
         path = tree.path(folder.pk)
         folder_ids = tree.subtree(folder.pk)
         viewers = seat_viewers(team, tree.effective_audience(folder.pk))
@@ -295,6 +304,8 @@ def set_folder_audience(member, folder_id, audience, user_ids=()):
     """Share one of the team's folders with the whole team (TeamFolder.AUDIENCE_EVERYONE), or with the chosen
     teammates in user_ids (AUDIENCE_CHOSEN), each holding a seat now, and the owner always with them. The folders
     above it still narrow who sees it. Whoever no longer sees it, or a folder inside it, is no longer assigned to
+    it. A member may leave themselves out, and the folder leaves their feed list with the change, as it would leave
+    anyone else's. They never change who gets a folder holding one they don't see, whose audience would change with
     it."""
     if audience not in (TeamFolder.AUDIENCE_EVERYONE, TeamFolder.AUDIENCE_CHOSEN):
         return "invalid_audience"
@@ -302,7 +313,8 @@ def set_folder_audience(member, folder_id, audience, user_ids=()):
         team, seat, reason = lock_folder_change(member)
         if reason:
             return reason
-        folder, reason = _folder(team, folder_id)
+        reach = FolderReach(team, seat)
+        folder, reason = _folder(team, folder_id, reach)
         if reason:
             return reason
         seat_names = _seat_names(team)
@@ -311,12 +323,14 @@ def set_folder_audience(member, folder_id, audience, user_ids=()):
             return "not_teammate"
         if audience == TeamFolder.AUDIENCE_CHOSEN:
             chosen.add(team.owner_id)
-        tree = TeamFolderTree(team)
+        tree = reach.tree or TeamFolderTree(team)
         current = tree.people[TeamFolderMember.KIND_AUDIENCE][folder.pk] & set(seat_names)
         if folder.audience == audience and (
             audience == TeamFolder.AUDIENCE_EVERYONE or current | {team.owner_id} == chosen
         ):
             return None
+        if not reach.whole(folder.pk):
+            return "managed_by_team"
         audience_before = tree.effective_audience(folder.pk)
         folder.audience = audience
         folder.save(update_fields=["audience", "updated_date"])
@@ -357,7 +371,8 @@ def set_folder_assignees(member, folder_id, user_ids):
         team, seat, reason = lock_folder_change(member)
         if reason:
             return reason
-        folder, reason = _folder_or_root(team, folder_id)
+        reach = FolderReach(team, seat)
+        folder, reason = _folder_or_root(team, folder_id, reach)
         if reason:
             return reason
         seat_names = _seat_names(team)
@@ -400,7 +415,8 @@ def set_folder_icon(member, folder_id, icon):
         team, seat, reason = lock_folder_change(member)
         if reason:
             return reason
-        folder, reason = _folder_or_root(team, folder_id)
+        reach = FolderReach(team, seat)
+        folder, reason = _folder_or_root(team, folder_id, reach)
         if reason:
             return reason
         if all(getattr(folder, field) == value for field, value in values.items()):

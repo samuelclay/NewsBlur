@@ -8,6 +8,7 @@ relevance before it asks anything else."""
 from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_GET, require_POST
 
+from apps.relevance import metrics
 from apps.relevance.access import RelevanceProfileKey, has_relevance
 from apps.relevance.contributions import (
     contribution_list,
@@ -140,6 +141,7 @@ def save_feedback(request):
         # views.py: one Redis command, and the rebuild runs in a task (apps/relevance/refresh.py).
         request_refresh(key)
     announce_press(user, key, story_hash, value)
+    metrics.count_action(metrics.ACTION_UNDO if undo else metrics.PRESS_ACTIONS[value])
     return answer
 
 
@@ -280,7 +282,10 @@ def why(request):
     """story_hash: why that story is in its tier for the person, scored now with the profile that ranks its site for
     them, as data (apps/relevance/why.py explain): its tier, score, the profile that ranked it (ranked_by), its
     reasons and the sites to draw. Only for a site the person reads. Keeps and changes no score."""
-    return why_answer(get_user(request), request.GET.get("story_hash", ""))
+    answer = why_answer(get_user(request), request.GET.get("story_hash", ""))
+    if answer["code"] == 1:
+        metrics.count_action(metrics.ACTION_WHY)
+    return answer
 
 
 @ajax_login_required
@@ -327,4 +332,5 @@ def reset(request):
     if reason:
         return _learned_failure(reason)
     reset_profile(user, key, site_accounts(user))
+    metrics.count_action(metrics.ACTION_RESET)
     return {"code": 1, "scope": public_scope(key.scope)}

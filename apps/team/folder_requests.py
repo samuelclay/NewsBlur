@@ -2,9 +2,11 @@
 Android app, and the web until its team screens arrive, edits folders through those endpoints, and they all see the
 team's folders as ordinary folders (apps/reader/folders.py resolve_folders).
 
-A member's change to a team folder, or to a site's place in one, is refused. The owner's or a manager's change that
-stays inside the team's folders is made on the team's tables, through the same functions the team dialog's endpoints
-call (apps/team/folder_edits.py, apps/team/sites.py), so it reaches every teammate and is in the activity log. Nothing
+A member's change to a team folder, or to a site's place in one, is refused while the team doesn't let its members
+change its folders (apps/team/models.py TeamMember.can_edit_folders, asked through TeamOverlay.can_edit), and acts only
+on the folders they see when it does. A change by someone who may that stays inside the team's folders is made on the
+team's tables, through the same functions the team dialog's endpoints call (apps/team/folder_edits.py,
+apps/team/sites.py), so it reaches every teammate and is in the activity log. Nothing
 moves between someone's own folders and the team's, the team's top level folder is renamed only as the team, and none
 of a person's own top level folders takes the title the team's has for them."""
 
@@ -115,9 +117,9 @@ class TeamFolderRequest:
         return self.resolved.team_folder_matches(folder, parent)
 
     def refused(self, matches, top_level_allowed=True):
-        """Why a change naming these team folders can't be made, or None. A member changes none of them. The owner
-        and managers change one team folder, named so it can be told from the others, which is the team's top level
-        folder only for changes to what is inside it."""
+        """Why a change naming these team folders can't be made, or None. Someone who may not change the team's
+        folders changes none of them (TeamOverlay.can_edit). Whoever may changes one team folder, named so it can be
+        told from the others, which is the team's top level folder only for changes to what is inside it."""
         if not self.team.can_edit:
             return refusal(MANAGED_BY_TEAM)
         if not matches:
@@ -192,6 +194,10 @@ class TeamFolderRequest:
             return "not_found"
         return change(seat, team_folder, feed)
 
+    def _seen_folder_ids(self):
+        """The ids of the team folders in the person's feed list, the ones they see."""
+        return {entry["id"] for entry in self.team.folders.values()}
+
     def _folder_named(self, seat, parent_entry, title):
         """The team folder titled title inside parent_entry's, made when there is none yet, so a request sent again
         files its sites in the same folder: (folder, None) or (None, failure reason)."""
@@ -204,6 +210,10 @@ class TeamFolderRequest:
                 team_id=self.team.team_id, parent_id=parent.pk, title__iexact=(title or "").strip()
             ).first()
         )
+        if existing and not seat.is_manager and existing.pk not in self._seen_folder_ids():
+            # folder_requests.py: a member's sites never go into a team folder they don't see, and the refusal names
+            # nothing of it, as a new folder with its title is refused (apps/team/folders.py FolderReach).
+            return None, "managed_by_team"
         if existing:
             return existing, None
         return create_team_folder(seat, parent.pk if parent else None, title)

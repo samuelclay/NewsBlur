@@ -278,6 +278,50 @@ test('a press changed on the team\'s profile shows on a team site\'s loaded stor
         page.story('109:e51613').get('relevance_vote')], [0, -1, -1]);
 });
 
+test('a teammate\'s press, switch or clear heard live shows on the team\'s More and less rows with who made it, and a press of a story the tab doesn\'t list yet asks for its first page again', () => {
+    const page = learned_dialog({ ...PRO, username: 'maya' }, { team: true, stories: [{ ...ferry_cranes, relevance_vote: 1 }] });
+    const dialog = page.open({ scope: 'team' });
+    page.answer(page.sent('/relevance/history')[0], { code: 1, scope: 'team', next_cursor: null, feeds: {},
+        presses: [press('109:e51613', 1, MAYA, 'maya', 1)] });
+    const shown = () => {
+        const row = dialog.press_row('team', '109:e51613');
+        return [row.value, row.username, page.story('109:e51613').get('relevance_vote'), page.story('109:e51613').get('relevance_voted_by')];
+    };
+
+    // apps/relevance/moves.py announce_press: devon switches maya's More to Less, then clears it.
+    page.reader.handle_realtime_update('maya', 'relevance:vote:109:e51613:-1:24:devon');
+    assert.deepEqual(shown(), [-1, 'devon', -1, 'devon']);
+    assert.equal(rules.who_pressed(dialog.press_row('team', '109:e51613'), MAYA), 'Pressed by devon');
+    page.reader.handle_realtime_update('maya', 'relevance:vote:109:e51613:0:24:devon');
+    assert.deepEqual(shown(), [0, 'devon', 0, null]);
+    // A clear of a story the tab doesn't list changes nothing; a press of one asks for the tab's first page again.
+    page.reader.handle_realtime_update('maya', 'relevance:vote:109:aa11bb:0:25:priya');
+    assert.equal(page.sent('/relevance/history').length, 1);
+    page.reader.handle_realtime_update('maya', 'relevance:vote:109:aa11bb:1:25:priya');
+    assert.deepEqual(plain(page.sent('/relevance/history').map(request => request.data.scope)), ['team', 'team']);
+
+    // devon's press heard while one of maya's waits, made here: the row and the loaded story go on showing hers, the
+    // row naming devon as the presser the server holds meanwhile. Saved, it is hers on the row and on every loaded
+    // copy, a dashboard's drawn while it waited too.
+    const dashboard = new page.NEWSBLUR.Collections.Stories([]);
+    page.NEWSBLUR.app.dashboard_rivers = { left: { story_lists: () => [dashboard] } };
+    const everywhere = () => shown().concat([dashboard.get_by_story_hash('109:e51613').get('relevance_vote'),
+        dashboard.get_by_story_hash('109:e51613').get('relevance_voted_by')]);
+    dialog.press_from_list('109:e51613', 1);
+    page.reader.handle_realtime_update('maya', 'relevance:vote:109:e51613:-1:24:devon');
+    assert.deepEqual(shown(), [1, 'devon', 1, 'maya']);
+    dashboard.reset([{ ...ferry_cranes, relevance_vote: -1, relevance_voted_by: 'devon' }]);
+    page.answer(page.sent('/relevance/feedback')[0], { code: 1, story_hash: '109:e51613', value: 1, scope: 'team' });
+    assert.deepEqual(everywhere(), [1, 'maya', 1, 'maya', 1, 'maya']);
+    assert.equal(rules.who_pressed(dialog.press_row('team', '109:e51613'), MAYA), 'Pressed by you');
+    // Made on the story's row and failed: the row and every copy go back to devon's press, which the server holds.
+    page.reader.press_relevance('109:e51613', -1);
+    page.reader.handle_realtime_update('maya', 'relevance:vote:109:e51613:1:24:devon');
+    assert.deepEqual(everywhere(), [-1, 'devon', -1, 'maya', -1, 'maya']);
+    page.fail(page.sent('/relevance/feedback')[1]);
+    assert.deepEqual(everywhere(), [1, 'devon', 1, 'devon', 1, 'devon']);
+});
+
 test('a press made in the dialog and one made on the story\'s row are one story\'s presses: the later decides, and when both fail the story goes back to what the server last confirmed', () => {
     const page = learned_dialog(PRO, { team: true, stories: [{ ...ferry_cranes, relevance_vote: 1 }] });
     const dialog = page.open({ scope: 'team' });

@@ -361,18 +361,13 @@ def save_prompt_classifier(request):
         except MClassifierPrompt.DoesNotExist:
             return {"code": -1, "message": gettext("Prompt classifier not found")}
         # views.py: the relevance scores the prompt's verdicts decided are forgotten (apps/relevance/forgetting.py):
-        # its site's, or for a prompt on a folder or on all sites, every score of the profile it can score for,
-        # rather than read the folder's sites in this request: the person's own for their own prompt, and the team's
-        # for one kept on the owner's account, which for the owner is either.
+        # its site's; for a prompt on a folder, its folder's sites in the profile the folder belongs to, the team's for
+        # a team folder, read only once someone uses relevance; and for a prompt on all sites, every score of the
+        # person's own profile and never the team's.
         if deleted.feed_id:
             forgetting.forget_trained_scores(request.user, accounts, sites=[deleted.feed_id])
         else:
-            forgetting.forget_trained_scores(
-                request.user,
-                accounts,
-                own=deleted.user_id == request.user.pk,
-                team=deleted.user_id == accounts.owner_id,
-            )
+            forgetting.forget_trained_scores(request.user, accounts, folder_prompt=deleted)
     elif action == "save" and prompt:
         if len(prompt) > 500:
             return {"code": -1, "message": gettext("Prompt too long (max 500 characters)")}

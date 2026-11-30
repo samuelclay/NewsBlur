@@ -81,7 +81,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.model.bind('change:team_reads', this.render_team_read_by, this);
         // story_detail_view.js: only an account with relevance listens for presses (render_relevance_sideoptions).
         if (NEWSBLUR.relevance_press && NEWSBLUR.relevance_press.has_plan(NEWSBLUR.Globals)) {
-            this.model.bind('change:relevance_vote', this.render_relevance_sideoptions, this);
+            this.model.bind('change:relevance_vote change:relevance_voted_by', this.render_relevance_sideoptions, this);
         }
         this.model.bind('change:intelligence', this.toggle_intelligence, this);
         this.model.bind('change:shared', this.render_comments, this);
@@ -352,7 +352,8 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         if (!rules || !rules.row_gets_arrows(NEWSBLUR.Globals, NEWSBLUR.reader, {}, this.model.get('story_hash'))) return [];
         if (NEWSBLUR.assets.preference('show_sideoption_relevance') === false) return [];
         return rules.buttons(this.model.get('relevance_vote') || 0,
-            NEWSBLUR.assets.is_team_site(this.model.get('story_feed_id')));
+            NEWSBLUR.assets.is_team_site(this.model.get('story_feed_id')), this.model.get('relevance_voted_by'),
+            NEWSBLUR.Globals.username);
     },
 
     // story_detail_view.js: a press of this story from anywhere redraws More and Less in place, so the one pressed
@@ -361,8 +362,8 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         _.each(this.relevance_buttons(), function (button) {
             this.$('.NB-feed-story-relevance-' + button.kind).toggleClass('NB-active', button.pressed).attr({
                 'aria-pressed': button.pressed ? 'true' : 'false',
-                'aria-label': button.label,
-                'data-tip': button.label
+                'aria-label': button.tip,
+                'data-tip': button.tip
             });
         }, this);
     },
@@ -624,7 +625,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                         </div>\
                     <% } %>\
                     <% _.each(obj.relevance_buttons, function (button) { %>\
-                        <button type="button" class="NB-sideoption NB-feed-story-relevance NB-feed-story-relevance-<%= button.kind %> <% if (button.pressed) { %>NB-active<% } %>" data-value="<%= button.value %>" aria-pressed="<%= button.pressed %>" aria-label="<%- button.label %>" data-tip="<%- button.label %>">\
+                        <button type="button" class="NB-sideoption NB-feed-story-relevance NB-feed-story-relevance-<%= button.kind %> <% if (button.pressed) { %>NB-active<% } %>" data-value="<%= button.value %>" aria-pressed="<%= button.pressed %>" aria-label="<%- button.tip %>" data-tip="<%- button.tip %>">\
                             <span class="NB-sideoption-title"><%- button.short_title %></span>\
                             <span class="NB-sideoption-icon" aria-hidden="true"><span class="NB-relevance-icon NB-relevance-icon-<%= button.kind %>"></span></span>\
                         </button>\

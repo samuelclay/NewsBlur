@@ -24,8 +24,10 @@ from apps.relevance.fetched import score_fetched_stories
 from apps.relevance.models import (
     COLLECTING_PROFILES_KEY,
     QUEUING_REFRESHES_KEY,
+    QUEUING_RESCORES_KEY,
     REFRESH_REQUESTS_KEY,
     RELEVANCE_ACCOUNTS_KEY,
+    RESCORE_REQUESTS_KEY,
     SCOPE_PERSONAL,
     WAITING_PROFILES_KEY,
     MRelevanceFeedback,
@@ -36,6 +38,7 @@ from apps.relevance.models import (
     press_moves_key,
     profile_member,
     relevance_account_uses,
+    rescore_sites_key,
     scored_sites_key,
     waiting_reads_key,
 )
@@ -105,8 +108,8 @@ class HandOverMixin(ResetMixin):
         for key in (
             REFRESH_REQUESTS_KEY,
             QUEUING_REFRESHES_KEY,
-            handover.RESCORE_REQUESTS_KEY,
-            handover.QUEUING_RESCORES_KEY,
+            RESCORE_REQUESTS_KEY,
+            QUEUING_RESCORES_KEY,
             RELEVANCE_ACCOUNTS_KEY,
         ):
             members = [member for member in self.relevance_redis.zrange(key, 0, -1) if in_block(member)]
@@ -529,11 +532,11 @@ class Test_RelevanceHandOverRescoring(HandOverMixin, TestCase):
             "/classifier/save", {"feed_id": self.city.pk, "like_title": "levy"}
         )
         self.assertEqual(trained.status_code, 200)
-        waiting, member = handover._rescore_sites_key(*self.old), handover._rescore_member(*self.old)
+        waiting, member = rescore_sites_key(*self.old), profile_member(*self.old)
         self.relevance_redis.sadd(waiting, str(self.city.pk))
         self.relevance_redis.expire(waiting, 24 * 60 * 60)
-        self.relevance_redis.zadd(handover.RESCORE_REQUESTS_KEY, {member: time.time() + 30})
-        self.relevance_redis.zadd(handover.QUEUING_RESCORES_KEY, {member: time.time()})
+        self.relevance_redis.zadd(RESCORE_REQUESTS_KEY, {member: time.time() + 30})
+        self.relevance_redis.zadd(QUEUING_RESCORES_KEY, {member: time.time()})
 
         # apps/relevance/test_handover.py: the worker stops once the flip has passed, before the team's training moves,
         # and rosa's list on the new account keeps a score of Harbor levy from before the training arrived there.
@@ -542,8 +545,8 @@ class Test_RelevanceHandOverRescoring(HandOverMixin, TestCase):
                 run_state_move(self.team.pk)
         rescoring = (
             self.relevance_redis.exists(waiting),
-            self.relevance_redis.zscore(handover.RESCORE_REQUESTS_KEY, member),
-            self.relevance_redis.zscore(handover.QUEUING_RESCORES_KEY, member),
+            self.relevance_redis.zscore(RESCORE_REQUESTS_KEY, member),
+            self.relevance_redis.zscore(QUEUING_RESCORES_KEY, member),
         )
         self.assertEqual(rescoring, (0, None, None))
         self.assertEqual(self.relevance_tiers(self.rosa, self.city)[levy.story_title], 0)
@@ -553,8 +556,8 @@ class Test_RelevanceHandOverRescoring(HandOverMixin, TestCase):
         self.assertEqual(
             (
                 self.relevance_redis.exists(waiting),
-                self.relevance_redis.zscore(handover.RESCORE_REQUESTS_KEY, member),
-                self.relevance_redis.zscore(handover.QUEUING_RESCORES_KEY, member),
+                self.relevance_redis.zscore(RESCORE_REQUESTS_KEY, member),
+                self.relevance_redis.zscore(QUEUING_RESCORES_KEY, member),
             ),
             (0, None, None),
         )

@@ -93,6 +93,8 @@ class Test_TeamSitesAdd(TeamSitesMixin, TestCase):
         )
 
     def test_a_member_cannot_add_or_remove_a_team_site(self):
+        # apps/team/test_sites.py: on a team that doesn't let its members change its folders.
+        self.stop_member_folder_edits()
         courts = self.site("courts")
         marta_seat = self.seat(self.marta)
         self.leave(self.marta)

@@ -116,40 +116,29 @@ test('a refused press says the server\'s own reason, and one with no answer offe
     }
 });
 
-test('the stories a press moved take their new group in every list that holds them, the pressed one never, and Undo puts them back', () => {
-    const story = (story_hash, tier, rank) => {
-        const attributes = { story_hash, relevance_tier: tier, relevance_rank: rank };
-        return { get: name => attributes[name], set: changes => Object.assign(attributes, changes), attributes };
-    };
-    const list = stories => ({ get_by_story_hash: story_hash => stories.find(each => each.get('story_hash') == story_hash) });
-    const ferry = story('627:d4e5f6', 0, 4);
-    const ferry_on_dashboard = story('627:d4e5f6', 0, 4);
-    const pier = story('109:778899', -1, 9);
-    const pressed = story('627:a1b2c3', 0, 2);
-    const open_list = list([pressed, ferry, pier]);
-    const dashboard = list([ferry_on_dashboard]);
-
+test('a press in relevance order names the list\'s snapshot and the reader\'s story, and its Undo says it is one whatever moved, the pressed story never among them', () => {
     const answer = { code: 1, moved: [
         { story_hash: '627:d4e5f6', tier: 1, rank: 1 },
         { story_hash: '109:778899', tier: 0, rank: 3 },
         { story_hash: '627:a1b2c3', tier: 2, rank: 0 },
         { story_hash: '285:000111', tier: 1, rank: 2 },
     ] };
-    const applied = rules.apply_moved([open_list, dashboard], answer, '627:a1b2c3');
-    assert.equal(applied.count, 3);
-    assert.deepEqual([ferry.attributes, ferry_on_dashboard.attributes, pier.attributes, pressed.attributes].map(each =>
-        [each.relevance_tier, each.relevance_rank]), [[1, 1], [1, 1], [0, 3], [0, 2]]);
+    assert.deepEqual(plain(rules.moved_entries(answer, '627:a1b2c3').map(entry => entry.story_hash)), ['627:d4e5f6', '109:778899', '285:000111']);
 
-    rules.restore_moved(applied);
-    assert.deepEqual([ferry.attributes, ferry_on_dashboard.attributes, pier.attributes].map(each =>
-        [each.relevance_tier, each.relevance_rank]), [[0, 4], [0, 4], [-1, 9]]);
-
-    // Undo sends the value the story had before, and the stories the press moved, for the server to put back.
-    const undo = rules.undo_press({ story_hash: '627:a1b2c3', before: -1, after: 1 }, answer);
-    const request = rules.press_request(undo);
-    assert.deepEqual([request.story_hash, request.value], ['627:a1b2c3', -1]);
+    // apps/relevance/views.py save_feedback: snapshot and after_story_hash, from a list open in relevance order.
+    const press = { story_hash: '627:a1b2c3', before: -1, after: 1, snapshot: 'b6339ee6eb', after_story_hash: '109:778899' };
+    assert.deepEqual(plain(rules.press_request(press)),
+        { story_hash: '627:a1b2c3', value: 1, snapshot: 'b6339ee6eb', after_story_hash: '109:778899' });
+    // Undo sends the value the story had before, the stories the press moved and the snapshot, for the server to put
+    // back what it moved in that list.
+    const request = rules.press_request(rules.undo_press(press, answer));
+    assert.deepEqual([request.story_hash, request.value, request.snapshot], ['627:a1b2c3', -1, 'b6339ee6eb']);
     assert.deepEqual(JSON.parse(request.undo_moved).map(entry => entry.story_hash), ['627:d4e5f6', '109:778899', '285:000111']);
-    assert.equal('undo_moved' in rules.press_request(rules.undo_press({ story_hash: '627:a1b2c3', before: 0, after: 1 }, { code: 1 })), false);
+    // In relevance order an Undo says it is one when nothing moved too; anywhere else it is a plain press of the
+    // earlier value.
+    assert.equal(rules.press_request(rules.undo_press(press, { code: 1, moved: [] })).undo_moved, '[]');
+    assert.deepEqual(plain(rules.press_request(rules.undo_press({ story_hash: '627:a1b2c3', before: 0, after: 1 }, { code: 1 }))),
+        { story_hash: '627:a1b2c3', value: 0 });
 });
 
 // relevance_press.test.js: maya's reader with her own site Originally Reported (627) open, on the reader's own
@@ -264,24 +253,24 @@ test('a refused or failed press puts the story back exactly as it was and says w
     assert.equal(story.get('relevance_vote'), 1);
 });
 
-test('Undo sends the earlier value back, and the stories the press moved, in the open list and a dashboard river alike, go back too', () => {
+test('a press in date order sends the story and its value only, shows on the open list and a dashboard river alike, and Undo sends the earlier value back', () => {
     const page = own_site_reader(ARCHIVE, [{ ...thrift_store }, { ...ferry, relevance_tier: 0 }],
         [{ ...thrift_store }, { ...ferry, relevance_tier: 0 }]);
     const copies = story_hash => [page.story(story_hash), page.dashboard.get_by_story_hash(story_hash)];
 
     page.reader.press_relevance('627:a1b2c3', 1);
+    assert.deepEqual(plain(page.presses()[0].data), { story_hash: '627:a1b2c3', value: 1 });
     assert.deepEqual(copies('627:a1b2c3').map(story => story.get('relevance_vote')), [1, 1]);
-    page.answer(page.presses()[0], { code: 1, value: 1, moved: [{ story_hash: '627:d4e5f6', tier: 1, rank: 0 }] });
-    assert.equal(page.toast().text, 'Got it. 1 similar story moved up.');
-    assert.deepEqual(copies('627:d4e5f6').map(story => story.get('relevance_tier')), [1, 1]);
+    page.answer(page.presses()[0], { code: 1, value: 1 });
+    assert.equal(page.toast().text, "Got it. We'll show more like this.");
 
     page.reader.undo_relevance_press();
     const undo = page.presses()[1];
-    assert.deepEqual([undo.group, undo.data.value, JSON.parse(undo.data.undo_moved)[0].story_hash], ['relevance', 0, '627:d4e5f6']);
+    assert.deepEqual([undo.group, plain(undo.data)], ['relevance', { story_hash: '627:a1b2c3', value: 0 }]);
     assert.deepEqual(copies('627:a1b2c3').map(story => story.get('relevance_vote')), [0, 0]);
     page.answer(undo, { code: 1, value: 0 });
-    assert.deepEqual(copies('627:d4e5f6').map(story => story.get('relevance_tier')), [0, 0]);
     assert.deepEqual([page.toast().text, page.toast().action], ['Undone.', null]);
+    assert.deepEqual(copies('627:d4e5f6').map(story => story.get('relevance_tier')), [0, 0]);
 });
 
 test('two presses on a story that both fail leave every copy as the server last confirmed it, and an answer to an earlier press never overwrites a later one\'s', () => {
@@ -323,6 +312,78 @@ test('two presses on a story that both fail leave every copy as the server last 
     assert.deepEqual(Object.keys(page.reader.relevance_press_store().entries), ['personal:627:a1b2c3']);
     page.answer(page.presses()[8], { code: 1, value: 1 });
     assert.deepEqual(Object.keys(page.reader.relevance_press_store().entries), []);
+});
+
+test('a press heard live is read from its message, whose story hash holds a colon and whose username may, and the chosen arrow on a team story names who chose it', () => {
+    // apps/relevance/moves.py VOTE_MESSAGE: relevance:vote:<story hash>:<value>:<user id>:<username>.
+    assert.deepEqual(plain(rules.vote_message('relevance:vote:991007301:514d85:1:917302:rosa')),
+        { story_hash: '991007301:514d85', value: 1, user_id: 917302, username: 'rosa' });
+    assert.deepEqual(plain(rules.vote_message('relevance:vote:109:e51613:-1:24:dev:on')),
+        { story_hash: '109:e51613', value: -1, user_id: 24, username: 'dev:on' });
+    assert.equal(rules.vote_message('relevance:vote:109:e51613:0:24:devon').value, 0);
+    for (const other of ['relevance:ranked:b6339ee6eb', 'relevance:vote:109:e51613:2:24:devon', 'relevance:vote:109:e51613:1:devon',
+        'story:read:109:e51613', null]) {
+        assert.equal(rules.vote_message(other), null, String(other));
+    }
+
+    // apps/relevance/feedback.py attach_relevance_votes: relevance_voted_by on a team story, the viewer's own included.
+    const said = (current, voted_by, on_team) => plain(rules.buttons(current, on_team, voted_by, 'maya').map(button =>
+        [button.kind, button.tip, button.subtitle]));
+    assert.deepEqual(said(1, 'devon', true), [
+        ['more', 'devon said More like this for the team. Choose it again to clear.', 'devon chose it for the team. Choose it again to clear'],
+        ['less', 'Less like this for the team', null],
+    ]);
+    assert.deepEqual(said(-1, 'maya', true)[1],
+        ['less', 'You said Less like this for the team. Choose it again to clear.', 'You chose it for the team. Choose it again to clear']);
+    // A person's own site names no one.
+    assert.deepEqual(said(1, 'devon', false)[0], ['more', 'Clear More like this', 'Chosen. Choose it again to clear']);
+});
+
+test('a teammate\'s press heard live shows on every loaded copy with their name and a clear takes the name away, this person\'s own press still waiting is let go, and a press made here is theirs at once', () => {
+    const page = own_site_reader({ ...ARCHIVE, username: 'maya' }, [{ ...thrift_store }, { ...ferry }], [{ ...thrift_store }]);
+    // relevance_press.test.js: Originally Reported (627) is a team site here; maya is user 23.
+    page.assets.team_sites = { 627: { read_mode: 'shared' } };
+    const copies = () => [page.story('627:a1b2c3'), page.dashboard.get_by_story_hash('627:a1b2c3')].map(story =>
+        [story.get('relevance_vote'), story.get('relevance_voted_by')]);
+
+    page.reader.handle_realtime_update('maya', 'relevance:vote:627:a1b2c3:1:24:devon');
+    assert.deepEqual(copies(), [[1, 'devon'], [1, 'devon']]);
+    // The list doesn't move, and nothing is sent.
+    assert.equal(page.requests.length, 0);
+    page.reader.handle_realtime_update('maya', 'relevance:vote:627:a1b2c3:0:24:devon');
+    assert.deepEqual(copies(), [[0, null], [0, null]]);
+
+    // Switching a teammate's press makes it this person's at once; a failed switch gives the teammate's back.
+    page.reader.handle_realtime_update('maya', 'relevance:vote:627:a1b2c3:1:24:devon');
+    page.reader.press_relevance('627:a1b2c3', -1);
+    assert.deepEqual(copies(), [[-1, 'maya'], [-1, 'maya']]);
+    // This person's own presses, heard while one still waits here, are let go: here an earlier More of theirs.
+    page.reader.handle_realtime_update('maya', 'relevance:vote:627:a1b2c3:1:23:maya');
+    assert.deepEqual(copies(), [[-1, 'maya'], [-1, 'maya']]);
+    page.fail(page.presses()[0]);
+    assert.deepEqual(copies(), [[1, 'devon'], [1, 'devon']]);
+    // Once nothing waits, this person's press from another tab shows as theirs.
+    page.reader.handle_realtime_update('maya', 'relevance:vote:627:a1b2c3:-1:23:maya');
+    assert.deepEqual(copies(), [[-1, 'maya'], [-1, 'maya']]);
+
+    // A teammate's press heard while one of this person's waits: every copy goes on showing hers until it is answered.
+    // Saved, it is hers with her as its presser on every copy, the dashboard's drawn again while it waited too, and
+    // the open story's More says she chose it.
+    page.reader.active_story = page.story('627:a1b2c3');
+    const open_more = () => rules.buttons(page.reader.active_story.get('relevance_vote'), true,
+        page.reader.active_story.get('relevance_voted_by'), 'maya')[0].tip;
+    page.reader.press_relevance('627:a1b2c3', 1);
+    page.reader.handle_realtime_update('maya', 'relevance:vote:627:a1b2c3:-1:24:devon');
+    assert.deepEqual(copies(), [[1, 'maya'], [1, 'maya']]);
+    page.dashboard.reset([{ ...thrift_store, relevance_vote: -1, relevance_voted_by: 'devon' }]);
+    page.answer(page.presses()[1], { code: 1, value: 1 });
+    assert.deepEqual([copies(), open_more()], [[[1, 'maya'], [1, 'maya']], 'You said More like this for the team. Choose it again to clear.']);
+    // Failed, every copy goes back to the teammate's press, the one the server holds, with their name.
+    page.reader.press_relevance('627:a1b2c3', -1);
+    page.reader.handle_realtime_update('maya', 'relevance:vote:627:a1b2c3:1:24:devon');
+    assert.deepEqual(copies(), [[-1, 'maya'], [-1, 'maya']]);
+    page.fail(page.presses()[2]);
+    assert.deepEqual([copies(), open_more()], [[[1, 'devon'], [1, 'devon']], 'devon said More like this for the team. Choose it again to clear.']);
 });
 
 test('an account without the plan presses nothing, even with a story whose answer once carried a press, and sends nothing', () => {

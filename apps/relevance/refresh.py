@@ -89,6 +89,9 @@ return 1
 USED_DAYS = 30
 # refresh.py: how many profiles the nightly task reads from Mongo at a time.
 USED_PROFILES_BATCH = 500
+# refresh.py: the sorted sets of rebuild requests, waiting and being queued. Rescorings (apps/relevance/rescoring.py)
+# wait and are queued the same way, in sets of their own.
+REFRESH_KEYS = (REFRESH_REQUESTS_KEY, QUEUING_REFRESHES_KEY)
 
 
 def request_refresh(key, now=None, pipeline=None):
@@ -101,16 +104,15 @@ def request_refresh(key, now=None, pipeline=None):
     )
 
 
-def take_due_refreshes(now=None, limit=DUE_REFRESHES_BATCH):
+def take_due_refreshes(now=None, limit=DUE_REFRESHES_BATCH, keys=REFRESH_KEYS):
     """(when they were taken, [(member, its RelevanceProfileKey, or None for a member no code writes)]) of the
     requests whose rebuild is due and those a run took QUEUING_SECONDS ago and never settled, at most limit, moved to
-    RLVq in one step, so two runs at once never take one request. Each must be settled (settle_refreshes)."""
+    RLVq in one step, so two runs at once never take one request. Each must be settled (settle_refreshes). keys are
+    the sorted sets of requests waiting and being queued, a rebuild's unless a caller names another kind's."""
     now = time.time() if now is None else now
     r = relevance_redis()
     take = r.register_script(TAKE_SCRIPT)
-    members = take(
-        keys=[REFRESH_REQUESTS_KEY, QUEUING_REFRESHES_KEY], args=[now, limit, now - QUEUING_SECONDS]
-    )
+    members = take(keys=list(keys), args=[now, limit, now - QUEUING_SECONDS])
     taken = []
     for member in members:
         account_id, _, scope = member.partition(":")
@@ -123,25 +125,26 @@ def take_due_refreshes(now=None, limit=DUE_REFRESHES_BATCH):
     return now, taken
 
 
-def settle_refreshes(taken_at, queued, left):
+def settle_refreshes(taken_at, queued, left, keys=REFRESH_KEYS):
     """Settle the requests taken at taken_at, in one step: those whose rebuild was queued, and the members no code
     writes, which nothing would ever queue, leave RLVq for good, and those left go back to RLVr due at taken_at,
-    unless a request made since is due sooner."""
+    unless a request made since is due sooner. keys as take_due_refreshes takes them."""
     if not (queued or left):
         return
     settle = relevance_redis().register_script(SETTLE_SCRIPT)
     settle(
-        keys=[REFRESH_REQUESTS_KEY, QUEUING_REFRESHES_KEY],
+        keys=list(keys),
         args=[taken_at, len(queued)] + list(queued) + list(left),
     )
 
 
-def queue_due_refreshes(queue, now=None, limit=DUE_REFRESHES_BATCH):
+def queue_due_refreshes(queue, now=None, limit=DUE_REFRESHES_BATCH, keys=REFRESH_KEYS):
     """Queue a rebuild with queue(key) for each profile whose rebuild is due (take_due_refreshes), in the order they
     fell due, and return their RelevanceProfileKeys. When queue raises, the broker away or the like, that request and
     every one after it go back to the requests for the next run (settle_refreshes), and what was raised is logged and
-    not raised, so the beat that runs this goes on."""
-    taken_at, taken = take_due_refreshes(now, limit)
+    not raised, so the beat that runs this goes on. keys as take_due_refreshes takes them: a rescoring's are queued
+    the same way (apps/relevance/rescoring.py)."""
+    taken_at, taken = take_due_refreshes(now, limit, keys)
     queued_members, queued_keys, left = [], [], []
     for place, (member, key) in enumerate(taken):
         if key is None:
@@ -160,7 +163,7 @@ def queue_due_refreshes(queue, now=None, limit=DUE_REFRESHES_BATCH):
             break
         queued_members.append(member)
         queued_keys.append(key)
-    settle_refreshes(taken_at, queued_members, left)
+    settle_refreshes(taken_at, queued_members, left, keys)
     return queued_keys
 
 

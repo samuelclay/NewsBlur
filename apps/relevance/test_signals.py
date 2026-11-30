@@ -21,7 +21,7 @@ from pymongo.collection import Collection
 from pymongo.errors import AutoReconnect
 
 from apps.profile.models import Profile
-from apps.relevance import signals
+from apps.relevance import metrics, signals
 from apps.relevance.access import RelevanceProfileKey
 from apps.relevance.contributions import (
     CONTRIBUTIONS_CURSOR_SECONDS,
@@ -349,7 +349,7 @@ class Test_RelevanceReadingCost(SignalsMixin, TestCase):
         add_relevance_account(user.pk)
         commands, pipelines, used_sql, calls = self.marking_cost(user, (harbor, 40), (tide, 5))
         self.assertEqual(commands[0], lookup)
-        self.assertEqual(len(commands), 5)
+        self.assertEqual(len(commands), 6)
         self.assertEqual(
             pipelines,
             [
@@ -358,6 +358,9 @@ class Test_RelevanceReadingCost(SignalsMixin, TestCase):
                     "LTRIM RLVe:%s:personal" % user.pk,
                     "EXPIRE RLVe:%s:personal" % user.pk,
                     "SADD RLVw",
+                    # apps/relevance/test_signals.py: which of the stories were opened out of a list in relevance
+                    # order, for the counters (apps/relevance/metrics.py), in the same round trip.
+                    "EVAL %s" % metrics.OPENED_SCRIPT,
                 ]
             ],
         )

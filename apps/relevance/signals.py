@@ -47,6 +47,7 @@ from pymongo import DeleteOne, UpdateOne
 from redis.exceptions import LockError
 
 from apps.reader.models import UserSubscription
+from apps.relevance import metrics
 from apps.relevance.access import (
     RelevanceProfileKey,
     has_relevance,
@@ -73,6 +74,7 @@ from apps.relevance.models import (
     team_scope,
     waiting_reads_key,
 )
+from apps.relevance.order import TIER_SPAN
 from apps.rss_feeds.models import MStarredStory, MStory
 from apps.social.models import MSharedStory
 from apps.statistics.rtrending import RTrendingStory
@@ -143,7 +145,16 @@ def note_reads(user, read_times):
         pipeline.ltrim(waiting, 0, WAITING_READS_CAP - 1)
         pipeline.expire(waiting, WAITING_READS_SECONDS)
         pipeline.sadd(WAITING_PROFILES_KEY, profile_member(*key))
-    pipeline.execute()
+    # signals.py: which of these stories the person opened out of a list in relevance order, for its counters
+    # (apps/relevance/metrics.py), one command in this round trip.
+    opened = metrics.ask_opened(
+        pipeline,
+        user.pk,
+        {story_hash: seconds_read[story_hash] for story_hash in profiles},
+        TIER_SPAN,
+        RTrendingStory.GOOD_READ_TIME_SECONDS,
+    )
+    metrics.count_opened(pipeline.execute()[opened])
     return True
 
 

@@ -97,7 +97,7 @@ from django.utils.translation import gettext
 
 from apps.analyzer.models import apply_classifier_feeds
 from apps.reader.models import UserSubscription
-from apps.relevance import vectors
+from apps.relevance import metrics, vectors
 from apps.relevance.access import (
     RelevanceProfileKey,
     has_relevance,
@@ -130,6 +130,8 @@ from utils.view_functions import is_true
 
 RELEVANCE = "relevance"
 NEWEST = "newest"
+# order.py: the date orders a list is opened in otherwise, counted beside relevance's for accounts with it.
+DATE_ORDERS = (NEWEST, "oldest")
 # order.py: the tiers, top to bottom, the order a list walks them in.
 TIERS = (2, 1, 0, -1, -2)
 # order.py: the most stories one opening of a list ranks, the newest. Older ones are in Newest first.
@@ -386,6 +388,11 @@ class RelevanceList:
         self.info = {}
         self.scores = {}
         if not self.served:
+            if order in DATE_ORDERS and not (ignored or by_hash or measuring) and first_page(params):
+                # order.py: a list opened in date order by an account that could have it in relevance order, beside
+                # those opened in relevance order (_make_snapshot), from the profile the request has already read.
+                if has_relevance(user):
+                    metrics.count_list_opened(metrics.ORDER_DATE)
             return
         self.cursor_text = (params.get("relevance_cursor") or "").strip() or None
         self.tiers = open_tiers(params)
@@ -491,6 +498,11 @@ class RelevanceList:
             if rank is not None:
                 story["relevance_tier"] = tier_of(rank)
                 story["relevance_rank"] = rank
+        if not self.measuring:
+            metrics.count_stories(
+                metrics.EVENT_SHOWN,
+                [story["relevance_tier"] for story in data["stories"] if "relevance_tier" in story],
+            )
         data.update(
             relevance_snapshot=self.snapshot,
             relevance_counts={str(tier): int(self.info.get("c%d" % tier) or 0) for tier in TIERS},
@@ -617,6 +629,7 @@ class RelevanceList:
             pipeline.set(lease, self.snapshot, nx=True, ex=RANKING_LEASE_SECONDS)
             pipeline.set(lease, self.snapshot, xx=True, keepttl=True)
         results = pipeline.execute()
+        metrics.count_list_opened(metrics.ORDER_RELEVANCE)
         for profile_key in ranked_by:
             mark_profile_used(profile_key)
         if first_opening is not None and results[first_opening]:
@@ -833,6 +846,14 @@ class RelevanceList:
             return None
         self.info = dict(zip(INFO_FIELDS, info))
         return [int(rank) for rank in ranks]
+
+
+def first_page(params):
+    """Whether a story request asks for a list's first page: no page named, or page 1."""
+    try:
+        return int(params.get("page") or 1) <= 1
+    except (TypeError, ValueError):
+        return False
 
 
 def open_tiers(params):

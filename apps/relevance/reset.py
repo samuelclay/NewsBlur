@@ -96,10 +96,9 @@ from apps.relevance.models import (
     snapshots_key,
     waiting_reads_key,
 )
-from apps.relevance.order import ALL_SITES
+from apps.relevance.rescoring import ranked_lists
 from apps.relevance.scorer import forget_scores
 from apps.relevance.signals import profile_lease
-from apps.team.folders import team_site_map
 from apps.team.relevance import log_relevance_reset
 
 # reset.py: the word a person types to confirm a reset, in any case, as deleting an account asks for "delete"
@@ -272,42 +271,8 @@ def _forget_before(key, reset_date):
 def _forget_lists(r, user, key, accounts):
     """Forget the open lists the profile ranks, and tell each one's person to sort it again: the person's own lists
     holding a site of their own for their own profile, and for a team's every teammate's lists holding a team site
-    they see. Returns how many lists."""
-    if is_team_scope(key.scope):
-        viewers = team_site_map(accounts.team)["viewers"]
-        names = dict(accounts.member_names)
-        ranked = {
-            person: {feed_id for feed_id, people in viewers.items() if person in people} for person in names
-        }
-    else:
-        names = {user.pk: user.username}
-        ranked = None
-    people = sorted(names)
-    pipeline = r.pipeline(transaction=False)
-    for person in people:
-        pipeline.smembers(snapshots_key(person))
-    snapshots = [
-        (person, snapshot) for person, held in zip(people, pipeline.execute()) for snapshot in sorted(held)
-    ]
-    if not snapshots:
-        return 0
-    pipeline = r.pipeline(transaction=False)
-    for person, snapshot in snapshots:
-        pipeline.hget(snapshot_info_key(person, snapshot), "feeds")
-    forgotten = []
-    for (person, snapshot), feeds in zip(snapshots, pipeline.execute()):
-        if feeds == ALL_SITES:
-            # reset.py: a list naming no sites holds every site its person reads, their own and the team sites they
-            # see, so their own profile ranks it, and the team's does when they see any team site.
-            ranks = True if ranked is None else bool(ranked[person])
-        else:
-            sites = {int(feed_id) for feed_id in (feeds or "").split(",") if feed_id}
-            if ranked is None:
-                ranks = bool(sites - accounts.team_feed_ids)
-            else:
-                ranks = bool(sites & ranked[person])
-        if ranks:
-            forgotten.append((person, snapshot))
+    they see (apps/relevance/rescoring.py ranked_lists). Returns how many lists."""
+    forgotten, names = ranked_lists(r, key, accounts, user)
     if not forgotten:
         return 0
     pipeline = r.pipeline()

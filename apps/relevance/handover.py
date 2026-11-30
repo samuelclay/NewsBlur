@@ -67,7 +67,9 @@ from apps.relevance import models
 from apps.relevance.access import RelevanceProfileKey
 from apps.relevance.models import (
     COLLECTING_PROFILES_KEY,
+    QUEUING_RESCORES_KEY,
     REFRESH_REQUESTS_KEY,
+    RESCORE_REQUESTS_KEY,
     SIGNAL_READ,
     WAITING_PROFILES_KEY,
     MRelevanceFeedback,
@@ -80,6 +82,7 @@ from apps.relevance.models import (
     profile_member,
     relevance_account_uses,
     relevance_redis,
+    rescore_sites_key,
     score_generations_key,
     scored_sites_key,
     scores_key,
@@ -108,11 +111,6 @@ HANDOVER_PAGE_SIZE = 500
 COLLECTION_WAIT_SECONDS = 2
 # handover.py: what Mongo answers for a write that would give an account a second document under a unique key.
 DUPLICATE_KEY = 11000
-# handover.py: the sorted set of profiles waiting for their kept scores to be computed again after a change to their
-# training, the twin of apps/relevance/models.py RESCORE_REQUESTS_KEY, and the sorted set of those a run of the
-# minute's task is queuing, the twin of apps/relevance/models.py QUEUING_RESCORES_KEY (apps/relevance/rescoring.py).
-RESCORE_REQUESTS_KEY = "RLVx"
-QUEUING_RESCORES_KEY = "RLVy"
 
 # handover.py: the reads waiting for the previous account's profile of the team moved to the new account's, in one step.
 # KEYS: the previous profile's waiting list and the list a drain is working through, the new profile's waiting list,
@@ -245,24 +243,11 @@ def _forget_requests(r, move):
     old = _old_key(move)
     pipeline = r.pipeline(transaction=False)
     pipeline.zrem(REFRESH_REQUESTS_KEY, profile_member(*old))
-    pipeline.delete(_rescore_sites_key(*old))
-    pipeline.zrem(RESCORE_REQUESTS_KEY, _rescore_member(*old))
-    pipeline.zrem(QUEUING_RESCORES_KEY, _rescore_member(*old))
+    pipeline.delete(rescore_sites_key(*old))
+    pipeline.zrem(RESCORE_REQUESTS_KEY, profile_member(*old))
+    pipeline.zrem(QUEUING_RESCORES_KEY, profile_member(*old))
     _, sites, waiting, queuing = pipeline.execute()
     return int(bool(sites or waiting or queuing))
-
-
-def _rescore_sites_key(account_id, scope):
-    """The set of a profile's sites whose kept scores a change to training forgot and that wait to be scored again,
-    the twin of apps/relevance/models.py rescore_sites_key (apps/relevance/rescoring.py)."""
-    return "RLVp:%s:%s" % (account_id, scope)
-
-
-def _rescore_member(account_id, scope):
-    """How a profile is named among those waiting for a rescoring (RESCORE_REQUESTS_KEY) and being queued for one
-    (QUEUING_RESCORES_KEY), the twin of apps/relevance/models.py profile_member as apps/relevance/rescoring.py
-    ask_rescore uses it."""
-    return "%s:%s" % (account_id, scope)
 
 
 def _old_key(move):

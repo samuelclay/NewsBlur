@@ -367,6 +367,25 @@ NEWSBLUR.motion = (function () {
         }
         return rows;
     }
+    // motion.js slides story rows a relevance press moved within their list (views/story_titles_view.js
+    // move_relevance_rows) from where they were drawn (before: each row and its place then) to where they are now,
+    // over the rows they pass and under the sticky group headers (z-index 5). Only a row on screen before or after
+    // moves. With reduced motion or the reader's animations off, the rows are simply in their new places.
+    var SLIDE_DURATION = 460;
+    function slide(before) {
+        if (!animations_enabled() || reduce_motion()) return;
+        var viewport_bottom = window.innerHeight;
+        before.forEach(function (old, row) {
+            var now = row.getBoundingClientRect();
+            var dy = old.top - now.top;
+            var on_screen = (old.bottom > 0 && old.top < viewport_bottom) || (now.bottom > 0 && now.top < viewport_bottom);
+            if (!dy || !on_screen) return;
+            row.style.position = 'relative';
+            row.style.zIndex = '4';
+            arrival_animation(row, [{ transform: 'translateY(' + dy + 'px)' }, { transform: 'translateY(0)' }],
+                SLIDE_DURATION, 0, function () { row.style.position = ''; row.style.zIndex = ''; });
+        });
+    }
     function article(element) {
         // motion.js enters every header item from story_detail_view.js without moving its nested children twice.
         cascade(element.querySelectorAll('.NB-feed-story-header-feed, .NB-feed-story-title-container, ' +
@@ -653,7 +672,7 @@ NEWSBLUR.motion = (function () {
         owner.motion_observer.before_paint();
     }
     reduced.addEventListener('change', preference_changed);
-    return { enter: enter, exit: exit, depart: depart, remove: remove, cascade: cascade, arrive: arrive, article: article,
+    return { enter: enter, exit: exit, depart: depart, remove: remove, cascade: cascade, arrive: arrive, slide: slide, article: article,
         article_parts: article_parts, feedbar_parts: feedbar_parts, watch_parts: watch_parts, pause_parts: pause_parts, unwatch_parts: unwatch_parts, watch: watch, refresh_completed: refresh_completed,
         reduced: reduce_motion, preference_changed: preference_changed,
         frames: function (frames) { return reduce_motion() ? opacity_frames(frames) : frames; },

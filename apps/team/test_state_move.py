@@ -8,6 +8,7 @@ import hashlib
 from unittest.mock import PropertyMock, patch
 
 import redis
+from bson import ObjectId
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.test import TestCase
@@ -1242,6 +1243,119 @@ class Test_TeamStateMoveAfterTheFlip(TransferMixin, TestCase):
         self.assertEqual(removed["code"], 1, removed)
         self.assertEqual(marked, [1])
         self.assertIsNotNone(TeamStateMove.objects.get(team=self.team).from_user_left_date)
+
+    def test_a_previous_owner_who_left_before_the_settle_keeps_their_own_folder_and_the_team_gets_its_own(
+        self,
+    ):
+        # The team's folder training of City Hall, made an hour before the hand over.
+        an_hour_ago = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=1)
+        MClassifierTitle.objects.create(
+            id=ObjectId.from_datetime(an_hour_ago),
+            user_id=self.owner.pk,
+            feed_id=0,
+            social_user_id=0,
+            title="harbormaster",
+            score=1,
+            scope="folder",
+            folder_name=CITY_HALL,
+        )
+        self.patch(state_move, "CATCH_UP_AFTER", new=datetime.timedelta(hours=1))
+        self.hand_over_and_flip()
+        # Before the settle's folder pass, the previous owner leaves, then makes a folder of their own with the title
+        # the team's top level folder had in their feed list, and trains it.
+        self.leave(self.owner)
+        self.own_folders(
+            self.owner, [{"Desk": [self.weather.pk, self.pier.pk]}, {"Harbor Dispatch": [self.weather.pk]}]
+        )
+        self.train_folder(self.owner, "Harbor Dispatch", "regatta")
+        TeamStateMove.objects.filter(team=self.team).update(
+            flipped_date=datetime.datetime.now() - datetime.timedelta(hours=2)
+        )
+
+        self.assertTrue(self.committed(run_state_move, self.team.pk))
+
+        team_titles = [(title, folder) for _, title, _, folder in self.titles_trained(self.marta)]
+        self.assertIn(("harbormaster", CITY_HALL), team_titles)
+        self.assertNotIn("regatta", [title for title, _ in team_titles])
+        self.assertIn((0, "regatta", 1, "Harbor Dispatch"), self.titles_trained(self.owner))
+
+    def settle_meeting_a_departure_under_way(self, dock):
+        """The settle's batch that holds dock meets the mark of a departure set after it began, and waits where it
+        was, having copied nothing of dock."""
+        taken, marked = state_move._kept_sites_taken, []
+
+        def a_departure_under_way(r, move, finishing):
+            if not finishing and not marked:
+                marked.append(True)
+                r.set(state_move._left_key(self.team.pk), "under way", ex=state_move.LEAVING_MARK_KEPT)
+            return taken(r, move, finishing)
+
+        with patch.object(state_move, "_kept_sites_taken", side_effect=a_departure_under_way):
+            self.assertFalse(self.committed(run_state_move, self.team.pk))
+        move = TeamStateMove.objects.get(team=self.team)
+        self.assertEqual((marked, move.phase, move.cursor), ([True], TeamStateMove.PHASE_SETTLE, None))
+        self.assertEqual(self.titles_trained(self.marta, dock), [])
+
+    def test_a_kept_sites_batch_that_met_a_departure_which_rolled_back_copies_its_training_when_done_again(
+        self,
+    ):
+        dock, _ = self.kept_dock()
+        self.title_rule(self.owner, dock, "ferry")
+        self.patch(state_move, "CATCH_UP_AFTER", new=datetime.timedelta(hours=1))
+        self.hand_over_and_flip()
+        self.settle_meeting_a_departure_under_way(dock)
+
+        # The departure rolls back, and its mark goes with it.
+        self.r.delete(state_move._left_key(self.team.pk))
+        self.assertFalse(self.committed(run_state_move, self.team.pk))
+
+        self.assertEqual(TeamStateMove.objects.get(team=self.team).phase, TeamStateMove.PHASE_FINISH)
+        self.assertEqual(self.titles_trained(self.marta, dock), [(dock.pk, "ferry", 1, "")])
+
+    def test_a_kept_sites_batch_that_met_a_departure_which_committed_never_copies_its_training(self):
+        dock, _ = self.kept_dock()
+        self.title_rule(self.owner, dock, "ferry")
+        self.patch(state_move, "CATCH_UP_AFTER", new=datetime.timedelta(hours=1))
+        self.hand_over_and_flip()
+        self.settle_meeting_a_departure_under_way(dock)
+
+        # The departure commits.
+        self.leave(self.owner)
+        TeamStateMove.objects.filter(team=self.team).update(
+            flipped_date=datetime.datetime.now() - datetime.timedelta(hours=2)
+        )
+        self.assertTrue(self.committed(run_state_move, self.team.pk))
+
+        self.assertEqual(self.titles_trained(self.marta, dock), [])
+        self.assertEqual(self.titles_trained(self.owner, dock), [(dock.pk, "ferry", 1, "")])
+
+    def test_a_seat_end_that_fails_where_its_mark_cannot_be_taken_away_reports_its_own_error(self):
+        dock, _ = self.kept_dock()
+        self.title_rule(self.owner, dock, "ferry")
+        self.patch(state_move, "CATCH_UP_AFTER", new=datetime.timedelta(hours=1))
+        self.hand_over_and_flip()
+
+        def redis_away(*args, **kwargs):
+            raise redis.exceptions.ConnectionError("Redis is away")
+
+        # A removal of the previous owner fails after its mark is set, and Redis is away when the mark is to go.
+        seats = TeamMember.objects.filter(team=self.team)
+        with patch.object(TeamActivity, "log", side_effect=RuntimeError("the database went away")):
+            with patch.object(redis.Redis, "register_script", return_value=redis_away):
+                with self.assertRaisesRegex(RuntimeError, "the database went away"):
+                    Team.objects.get(pk=self.team.pk).remove_member(
+                        seats.get(user=self.marta), seats.get(user=self.owner)
+                    )
+        self.assertEqual(self.r.exists(state_move._left_key(self.team.pk)), 1)
+        self.assertIsNone(TeamStateMove.objects.get(team=self.team).from_user_left_date)
+
+        # The move waits on the mark left behind, and goes on once it has lapsed.
+        self.assertFalse(self.committed(run_state_move, self.team.pk))
+        self.assertEqual(TeamStateMove.objects.get(team=self.team).phase, TeamStateMove.PHASE_SETTLE)
+        self.assertEqual(self.titles_trained(self.marta, dock), [])
+        self.r.delete(state_move._left_key(self.team.pk))
+        self.assertFalse(self.committed(run_state_move, self.team.pk))
+        self.assertEqual(self.titles_trained(self.marta, dock), [(dock.pk, "ferry", 1, "")])
 
     def test_a_mark_with_no_departure_behind_it_is_waited_on_and_never_acted_on(self):
         dock, landing = self.kept_dock()

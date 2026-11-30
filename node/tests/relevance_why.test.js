@@ -118,6 +118,39 @@ test('similar stories are named by what made them examples, by one heading when 
         ['Similar to what you want more of.', 'Similar to what the team wants less of.']);
 });
 
+test('a story a press moved says who pressed More or Less on which similar stories, up or down, linked as similar stories are, and comes first when the server puts it first', () => {
+    // apps/relevance/why.py _pressed_similar: the pressed stories as examples, a teammate's with who pressed.
+    const pressed = (story_hash, kind, extra) => Object.assign({
+        story_hash, story_feed_id: parseInt(story_hash, 10), story_title: 'Story ' + story_hash,
+        story_permalink: 'https://example.com/' + story_hash, story_date: '2026-11-29T15:21:19Z', example: kind, expired: false,
+    }, extra);
+    const moved = (ranked_by, sign, examples, after) => said(ranked_by, [{ kind: 'pressed_similar', sign, nudge: 0.35, decided: true, examples }]
+        .concat(after || []));
+
+    const own = moved(PERSONAL, 1, [pressed('48:a1', 'more')])[0];
+    assert.deepEqual(plain([own.kind, own.text, own.icon, own.examples.map(each => [each.title, each.site_title, each.link, each.tag])]),
+        ['pressed_similar', 'Moved up because you pressed More like this on a similar story:', 'more',
+            [['Story 48:a1', 'Ars Technica', 'https://example.com/48:a1', null]]]);
+    assert.equal(moved(PERSONAL, -1, [pressed('48:a1', 'less'), pressed('134:c3', 'less')])[0].text,
+        'Moved down because you pressed Less like this on similar stories:');
+    const devon = moved(TEAM, 1, [pressed('48:a1', 'more', { user_id: DEVON, username: 'devon' })])[0];
+    assert.deepEqual([devon.text, devon.values.username.text, devon.values.username.strong],
+        ['Moved up because devon pressed More like this on a similar story:', 'devon', true]);
+    assert.equal(moved(TEAM, -1, [pressed('48:a1', 'less', { user_id: 31, username: null })])[0].text,
+        'Moved down because a former teammate pressed Less like this on a similar story:');
+    // Pressed by two people: each story says who.
+    const both = moved(TEAM, 1, [pressed('48:a1', 'more', { user_id: DEVON, username: 'devon' }),
+        pressed('134:c3', 'more', { user_id: MAYA, username: 'maya' })])[0];
+    assert.deepEqual(plain([both.text, both.examples.map(each => each.tag)]),
+        ['Moved up because of presses on similar stories:', ['devon said More like this', 'You said More like this']]);
+    // A press in a folder the viewer doesn't see names nothing.
+    assert.deepEqual([moved(TEAM, 1, [])[0].text, moved(PERSONAL, -1, [])[0].text],
+        ['Moved up because a press on a similar story taught your team.', 'Moved down because of a press on a similar story.']);
+    // It comes first when the server puts it first.
+    assert.deepEqual(plain(moved(PERSONAL, 1, [pressed('48:a1', 'more')], [{ kind: 'nothing', cause: 'weak' }]).map(line => line.kind)),
+        ['pressed_similar', 'nothing']);
+});
+
 test('a site\'s habits say most or few only when the share read is what counts, the facts behind them follow, and nothing to go on says why for each cause', () => {
     const site = (ranked_by, facts) => said(ranked_by, [Object.assign({ kind: 'site', feed_id: 48, decided: true,
         stories: 0, read: 0, measured: false, long_reads: 0, saves: 0, shares: 0, trained: 0 }, facts)])[0];

@@ -397,22 +397,27 @@ def measured_since(now, days, reset_date=None):
     return max(since, reset_date) if reset_date else since
 
 
-def learn(key, sites, now=None, reset_date=None):
+def learn(key, sites, now=None, reset_date=None, until=None):
     """What the profile key learns from its presses, signals, training and reading on sites (ProfileSites), as
     Learned, or None when the discovery index can't be read. reset_date is when someone last reset the profile
     (apps/relevance/reset.py): its presses, signals and sites' habits count only from then (measured_since), even a
     press or signal from before that the reset has not deleted yet, while its training and its calibration sample
-    still take the sites' stories of the whole window."""
+    still take the sites' stories of the whole window. until, given only by the measuring command
+    (apps/relevance/evaluation.py), learns as the profile would have then, with now at it: nothing pressed, read,
+    saved or shared from then on, and no story published from then on, counts. A rebuild gives none and bounds
+    nothing."""
     now = now or datetime.datetime.utcnow()
     since = measured_since(now, EXAMPLE_DAYS, reset_date)
     habit_window = now - datetime.timedelta(days=HABIT_DAYS)
     habit_since = measured_since(now, HABIT_DAYS, reset_date)
 
-    passive, engaged = _signals(key, sites.people, since, habit_since)
+    passive, engaged = _signals(key, sites.people, since, habit_since, until)
     examples = _examples(
-        _presses(key, since), passive, _trained_stories(sites, now - datetime.timedelta(days=EXAMPLE_DAYS))
+        _presses(key, since, until),
+        passive,
+        _trained_stories(sites, now - datetime.timedelta(days=EXAMPLE_DAYS), until),
     )
-    recent, read = _recent_reading(sites, habit_window)
+    recent, read = _recent_reading(sites, habit_window, until)
     sample = _calibration_sample(sites, recent, examples) if examples else []
 
     asked = [example.story_hash for example in examples] + sample
@@ -449,7 +454,7 @@ def learn(key, sites, now=None, reset_date=None):
     if habit_since > habit_window:
         # builder.py: a profile someone reset learns its sites' habits only from the stories published since, while
         # its calibration still takes the sites' recent stories.
-        habits_recent, habits_read = _recent_reading(sites, habit_since)
+        habits_recent, habits_read = _recent_reading(sites, habit_since, until)
     affinity = _affinity(sites, habits_recent, habits_read, engaged)
     return Learned(
         examples=stored,
@@ -465,7 +470,10 @@ def learn(key, sites, now=None, reset_date=None):
     )
 
 
-def _presses(key, since):
+def _presses(key, since, until=None):
+    pressed = MRelevanceFeedback.objects(account_id=key.account_id, scope=key.scope, updated_date__gte=since)
+    if until:
+        pressed = pressed.filter(updated_date__lt=until)
     return {
         press.story_hash: Example(
             press.story_hash,
@@ -474,20 +482,22 @@ def _presses(key, since):
             EXAMPLE_MORE if press.value > 0 else EXAMPLE_LESS,
             press.updated_date,
         )
-        for press in MRelevanceFeedback.objects(
-            account_id=key.account_id, scope=key.scope, updated_date__gte=since
-        ).only("story_hash", "value", "updated_date")
+        for press in pressed.only("story_hash", "value", "updated_date")
     }
 
 
-def _signals(key, people, since, habit_since):
+def _signals(key, people, since, habit_since, until=None):
     """({story hash: the strongest Example of the profile's people's signals on it}, {feed id: {story hashes read
-    long, saved or shared since habit_since}}), leaving out removed signals and anyone not among people."""
+    long, saved or shared since habit_since}}), leaving out removed signals, anyone not among people and, with until,
+    anything from then on."""
     strongest = {}
     engaged = defaultdict(set)
-    for signal in MRelevanceSignal.objects(
+    signals = MRelevanceSignal.objects(
         account_id=key.account_id, scope=key.scope, date__gte=since, excluded__ne=True
-    ).only("story_hash", "kind", "user_id", "date"):
+    )
+    if until:
+        signals = signals.filter(date__lt=until)
+    for signal in signals.only("story_hash", "kind", "user_id", "date"):
         if signal.user_id not in people:
             continue
         example = Example(signal.story_hash, 1, SIGNAL_WEIGHTS[signal.kind], signal.kind, signal.date)
@@ -558,10 +568,11 @@ def _training_sites(sites):
     return sorted(direct) + sorted(covered)
 
 
-def _trained_stories(sites, since):
+def _trained_stories(sites, since, until=None):
     """{story hash: Example} of the stories the profile's story level training marks, among the newest on the sites
-    it covers (TRAINING_STORIES and the limits beside it): a like as a positive, a dislike or a Hide as a negative.
-    Training on a whole site marks no story, and AI filters count with the verdicts they already have cached.
+    it covers (TRAINING_STORIES and the limits beside it), published before until when it is given: a like as a
+    positive, a dislike or a Hide as a negative. Training on a whole site marks no story, and AI filters count with
+    the verdicts they already have cached.
     """
     if sites.context is None:
         return {}
@@ -569,7 +580,7 @@ def _trained_stories(sites, since):
     if not training_sites:
         return {}
     per_site = max(TRAINING_MIN_PER_SITE, min(TRAINING_MAX_PER_SITE, TRAINING_STORIES // len(training_sites)))
-    newest = _newest_story_hashes(training_sites, since, per_site)
+    newest = _newest_story_hashes(training_sites, since, per_site, until)
     story_hashes = [story_hash for feed_id in training_sites for story_hash in newest.get(feed_id, ())]
     if not story_hashes:
         return {}
@@ -603,28 +614,29 @@ def _trained_stories(sites, since):
     return trained
 
 
-def _newest_story_hashes(feed_ids, since, per_site):
-    """{feed id: the story hashes of up to per_site of its newest stories since since}, from each site's story index,
-    REDIS_BATCH sites a round trip."""
+def _newest_story_hashes(feed_ids, since, per_site, until=None):
+    """{feed id: the story hashes of up to per_site of its newest stories since since, and before until when it is
+    given}, from each site's story index, REDIS_BATCH sites a round trip."""
     r = relevance_redis()
     newest = {}
     # builder.py: a site's story index is scored by each story's date as apps/rss_feeds/models.py MStory writes it.
     lowest = time.mktime(since.timetuple())
+    highest = "(%s" % time.mktime(until.timetuple()) if until else "+inf"
     for batch in chunks(list(feed_ids), REDIS_BATCH):
         pipeline = r.pipeline(transaction=False)
         for feed_id in batch:
-            pipeline.zrevrangebyscore("zF:%s" % feed_id, "+inf", lowest, start=0, num=per_site)
+            pipeline.zrevrangebyscore("zF:%s" % feed_id, highest, lowest, start=0, num=per_site)
         for feed_id, story_hashes in zip(batch, pipeline.execute()):
             if story_hashes:
                 newest[feed_id] = story_hashes
     return newest
 
 
-def _recent_reading(sites, habit_since):
-    """({feed id: its newest HABIT_STORIES_PER_SITE story hashes since habit_since}, {feed id: how many of them its
-    readers read}). A story counts as read when any account whose read state is the profile's reading of the site
-    holds it, a story opened or scrolled past alike."""
-    recent = _newest_story_hashes(sites.feed_ids, habit_since, HABIT_STORIES_PER_SITE)
+def _recent_reading(sites, habit_since, until=None):
+    """({feed id: its newest HABIT_STORIES_PER_SITE story hashes since habit_since, and before until when it is
+    given}, {feed id: how many of them its readers read}). A story counts as read when any account whose read state is
+    the profile's reading of the site holds it, a story opened or scrolled past alike."""
+    recent = _newest_story_hashes(sites.feed_ids, habit_since, HABIT_STORIES_PER_SITE, until)
     asked = [(feed_id, user_id) for feed_id in sorted(recent) for user_id in sites.readers.get(feed_id, ())]
     read_by_any = defaultdict(set)
     r = relevance_redis()

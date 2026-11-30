@@ -37,6 +37,12 @@ similarity, its kept score before and after and its place in the list before and
 a dry run by default (--dry-run): the press isn't saved and the moves are worked out by the press's own script, run
 read-only, so nothing at all is written. --write saves the press and makes its moves, as pressing it in the list does.
 
+With --evaluate it prints, instead, how the stories the account opened, read for 30 seconds or more, saved, shared,
+pressed More or Less on and left unread in its last --days days fall across the five groups, under the current
+constants and under each --alternative given (apps/relevance/evaluation.py), each scored with what its profile had
+learned before those days, with a score for each setting, as a table or with --json as JSON. It names stories by
+their hashes, and by their titles only with --titles, and writes nothing.
+
 Without --rebuild, --score, --order or --press --write it writes nothing.
 
     python manage.py relevance_measure <username> [--rebuild] [--score <feed id>]
@@ -44,6 +50,8 @@ Without --rebuild, --score, --order or --press --write it writes nothing.
     python manage.py relevance_measure <username> --press <story hash> --value 1 --snapshot <id> --after <story hash>
     python manage.py relevance_measure <username> --why <story hash>
     python manage.py relevance_measure <username> --sites
+    python manage.py relevance_measure <username> --evaluate [--days 30] [--alternative "cuts=0.5,0.15,-0.15,-0.5
+        weights=0.6,0.3,0.1 scale=2.5 nudge=0.45,0.75"] [--unread-sample 1000] [--titles] [--json]
     python manage.py relevance_measure --fetched <feed id>"""
 
 import datetime
@@ -60,7 +68,7 @@ from django.http import QueryDict
 
 from apps.reader.folders import resolve_folders
 from apps.reader.models import UnreadWindow, UserSubscription
-from apps.relevance import fetched, order
+from apps.relevance import evaluation, fetched, order
 from apps.relevance.access import (
     RelevanceProfileKey,
     has_relevance,
@@ -663,6 +671,34 @@ class Command(BaseCommand):
             action="store_true",
             help="--press saves the press and moves the stories, as pressing it in the list does.",
         )
+        parser.add_argument(
+            "--evaluate",
+            action="store_true",
+            help="Print how the stories the account opened, read long, saved, shared, pressed and left unread in its "
+            "last --days days fall across the five groups, under the current constants and each --alternative. "
+            "Writes nothing.",
+        )
+        parser.add_argument(
+            "--days", type=int, default=evaluation.EVALUATED_DAYS, help="How many days --evaluate measures."
+        )
+        parser.add_argument(
+            "--alternative",
+            action="append",
+            default=[],
+            metavar="SETTING",
+            help='Constants --evaluate also measures, any of "cuts=0.5,0.15,-0.15,-0.5 weights=0.6,0.3,0.1 '
+            'scale=2.5 nudge=0.45,0.75", the current ones for those left out. Give it once for each setting.',
+        )
+        parser.add_argument(
+            "--unread-sample",
+            type=int,
+            default=evaluation.UNREAD_SAMPLE,
+            help="The most unread stories --evaluate measures.",
+        )
+        parser.add_argument(
+            "--titles", action="store_true", help="--evaluate names the stories it lists by title too."
+        )
+        parser.add_argument("--json", action="store_true", help="--evaluate prints JSON.")
 
     def handle(self, *args, **options):
         if options["fetched"] is not None:
@@ -675,6 +711,9 @@ class Command(BaseCommand):
             user = User.objects.get(username=options["username"])
         except User.DoesNotExist:
             raise CommandError("No account is named %s." % options["username"])
+        if options["evaluate"]:
+            self.write_evaluation(user, options)
+            return
         if options["order"]:
             self.write_order(user, options)
             return
@@ -868,6 +907,100 @@ class Command(BaseCommand):
                 moves.hidden,
             )
         )
+
+    def write_evaluation(self, user, options):
+        alternatives = []
+        for text in options["alternative"]:
+            setting, problem = evaluation.parse_setting(text)
+            if problem:
+                raise CommandError("--alternative %s: %s." % (text, problem))
+            alternatives.append(setting)
+        reason, report = evaluation.evaluate(
+            user,
+            days=options["days"],
+            alternatives=alternatives,
+            unread_sample=options["unread_sample"],
+            titles=options["titles"],
+        )
+        write = self.stdout.write
+        if reason:
+            write("%s can't be measured: %s" % (user.username, reason))
+            return
+        if options["json"]:
+            self.write_answer(report)
+            return
+        write(
+            "%s: stories published from %s to %s, each placed with what its profile had learned by %s"
+            % (report["username"], report["since"], report["until"], report["since"])
+        )
+        for profile in report["profiles"]:
+            write(
+                "  %s profile: sites %s, examples %s, centroids %s positive and %s negative, %s, sites with an "
+                "affinity %s"
+                % (
+                    profile["scope"],
+                    profile["sites"],
+                    profile["examples"],
+                    profile["positive_centroids"],
+                    profile["negative_centroids"],
+                    "calibrated" if profile["calibrated"] else "not calibrated",
+                    profile["sites_with_affinity"],
+                )
+            )
+        write(
+            "  stories: %s; no longer stored: %s"
+            % (
+                ", ".join("%s %s" % (kind, count) for kind, count in report["stories"].items()),
+                report["gone"],
+            )
+        )
+        titles = report.get("titles", {})
+        for setting in report["settings"]:
+            write("")
+            write(
+                "%s: cuts %s, weights %s, scale %s, nudge %s"
+                % (
+                    setting["name"],
+                    " ".join("%g" % cut for cut in setting["cuts"]),
+                    " ".join("%g" % weight for weight in setting["weights"]),
+                    "%g" % setting["scale"],
+                    " ".join("%g" % threshold for threshold in setting["nudge"]),
+                )
+            )
+            write("  %-10s %6s %6s %6s %6s %6s %7s" % ("", "+2", "+1", "0", "-1", "-2", "top two"))
+            for kind, counts in setting["groups"].items():
+                total = sum(counts.values())
+                top = counts["2"] + counts["1"]
+                write(
+                    "  %-10s %6s %6s %6s %6s %6s %7s"
+                    % (
+                        kind,
+                        counts["2"],
+                        counts["1"],
+                        counts["0"],
+                        counts["-1"],
+                        counts["-2"],
+                        "%d%%" % round(100.0 * top / total) if total else "-",
+                    )
+                )
+            score = setting["score"]
+            write(
+                "  score: lift %s (opened in the top two %s, unread %s), pressed Less in the top two %s, pressed "
+                "More in the bottom two %s"
+                % (
+                    "-" if score["lift"] is None else "%.2f" % score["lift"],
+                    "-" if score["opened_top"] is None else "%d%%" % round(100 * score["opened_top"]),
+                    "-" if score["unread_top"] is None else "%d%%" % round(100 * score["unread_top"]),
+                    score["less_in_top"],
+                    score["more_in_bottom"],
+                )
+            )
+            for label, listed in (
+                ("pressed Less, in the top two", setting["less_in_top_stories"]),
+                ("pressed More, in the bottom two", setting["more_in_bottom_stories"]),
+            ):
+                for story_hash in listed:
+                    write("    %s: %s %s" % (label, story_hash, titles.get(story_hash, "")))
 
     def write_answer(self, answer):
         self.stdout.write(json.dumps(answer, indent=2, sort_keys=True, default=str))
