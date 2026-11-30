@@ -66,6 +66,37 @@ NEWSBLUR.SettingsDialog = {
             .toggleClass('NB-more-end', rtl ? more_left : more_right);
     },
 
+    // settings_dialog.js: Enter and Space pressed in a settings dialog are the dialog's, so the reader's shortcuts
+    // behind it (reader.js handle_keystrokes, where Space pages through stories and on to the next site) never hear
+    // them. The dialog's own keys, bound on its controls and fields, have run by then.
+    keep_keys_in_dialog: function () {
+        this.$modal.on('keydown.settings_dialog_keys', function (e) {
+            if (e.which == 13 || e.which == 32) e.stopPropagation();
+        });
+    },
+
+    // settings_dialog.js: Tab moves through every control of the dialog in order, its tabs and segments included, and
+    // goes round from the last to the first (Shift+Tab the other way). jquery.simplemodal-1.4.js keeps Tab among
+    // fields and buttons only, which leaves the tab strip out of the way round and holds Tab still in a dialog with
+    // none of them.
+    keep_tab_in_dialog: function () {
+        var self = this;
+        this.$modal.on('keydown.settings_dialog_tab', function (e) {
+            if (e.which != 9) return;
+            e.stopPropagation();
+            var $controls = $(':input:enabled:visible, [tabindex="0"]:visible, a[href]:visible', self.$modal);
+            if (!$controls.length) {
+                e.preventDefault();
+                return;
+            }
+            var index = $controls.index(e.target);
+            if (e.shiftKey ? index <= 0 : (index < 0 || index == $controls.length - 1)) {
+                e.preventDefault();
+                $controls[e.shiftKey ? $controls.length - 1 : 0].focus();
+            }
+        });
+    },
+
     make_tab: function (name, groups, active) {
         return $.make('div', { className: 'NB-tab NB-tab-' + name + (active ? ' NB-active' : '') }, _.compact(groups));
     },

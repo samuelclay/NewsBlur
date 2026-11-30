@@ -281,6 +281,24 @@ test('a press changed on the team\'s profile shows on a team site\'s loaded stor
         page.story('109:e51613').get('relevance_vote')], [0, -1, -1]);
 });
 
+test('a press made in the dialog and one made on the story\'s row are one story\'s presses: the later decides, and when both fail the story goes back to what the server last confirmed', () => {
+    const page = learned_dialog(PRO, { team: true, stories: [{ ...ferry_cranes, relevance_vote: 1 }] });
+    const dialog = page.open({ scope: 'team' });
+    page.answer(page.sent('/relevance/history')[0], { code: 1, scope: 'team', next_cursor: null, feeds: {},
+        presses: [press('109:e51613', 1, PRIYA, 'priya', 1)] });
+    const story = () => page.story('109:e51613').get('relevance_vote');
+
+    // The dialog switches priya's More to Less; before it is answered, the ] key presses More on the story's row.
+    dialog.press_from_list('109:e51613', -1);
+    assert.equal(page.reader.press_relevance('109:e51613', 1), true);
+    assert.deepEqual(plain(page.sent('/relevance/feedback').map(request => request.data.value)), [-1, 1]);
+    assert.deepEqual(plain(Object.keys(page.reader.relevance_press_store().entries)), ['team:109:e51613']);
+    page.fail(page.sent('/relevance/feedback')[0]);
+    assert.equal(story(), 1);
+    page.fail(page.sent('/relevance/feedback')[1]);
+    assert.deepEqual([story(), dialog.press_row('team', '109:e51613').value], [1, 1]);
+});
+
 test('a failed press puts the row and the loaded story back and offers Retry, and a refused one says why', () => {
     const page = learned_dialog(ARCHIVE, { stories: [{ ...thrift_store, relevance_vote: -1 }] });
     const dialog = page.open({});

@@ -12,13 +12,15 @@ const plain = value => JSON.parse(JSON.stringify(value));
 // replaced, so a test decides when each request is answered and with what.
 function team_dialog_context() {
     const context = {
-        NEWSBLUR: { Modal: function () {}, SettingsDialog: {} },
+        NEWSBLUR: { Modal: function () {} },
         gettext: text => text,
         ngettext: (singular, plural, count) => (count == 1 ? singular : plural),
         interpolate: (format, values) => format.replace(/%\((\w+)\)s/g, (match, name) => String(values[name])),
         JSON: JSON,
     };
     vm.runInNewContext(read('media/js/vendor/underscore-1.4.3.js'), context);
+    // team_folders_tab.test.js: the dialog is made of the settings dialogs' own pieces (common/settings_dialog.js).
+    vm.runInNewContext(read('media/js/newsblur/common/settings_dialog.js'), context);
     vm.runInNewContext(read('media/js/newsblur/reader/reader_team.js'), context);
     return context;
 }

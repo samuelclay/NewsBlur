@@ -309,18 +309,9 @@
     }
 
     // relevance_learned.js: what the server holds of a press, as the dialog last heard it: its value (0 once
-    // cleared), who made it and when.
+    // cleared), who made it and when. What a saved press leaves it holding is relevance_press.js held_after_saved.
     function confirmed_press(row) {
         return { value: row.value || 0, user_id: row.user_id, username: row.username, date: row.date };
-    }
-
-    // relevance_learned.js: what the server holds once a press is saved (apps/relevance/feedback.py record_press): a
-    // More or Less is the presser's, made now, whoever made the press before; a clear leaves nothing, so who and when
-    // stay as they were to say what was cleared.
-    function press_saved(confirmed, press, answer, viewer, now) {
-        var value = answer && typeof answer.value == 'number' ? answer.value : press.after;
-        if (!value) return copy(confirmed, { value: 0 });
-        return { value: value, user_id: viewer.user_id, username: viewer.username, date: now.toISOString() };
     }
 
     // relevance_learned.js: how a saved press changed the counts: whether a press now stands on the profile where
@@ -487,7 +478,6 @@
         taught_groups: taught_groups,
         taught_presses: taught_presses,
         confirmed_press: confirmed_press,
-        press_saved: press_saved,
         press_changes: press_changes,
         all_presses_link: all_presses_link,
         team_total_sentence: team_total_sentence,

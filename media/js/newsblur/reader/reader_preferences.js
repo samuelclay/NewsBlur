@@ -1552,6 +1552,7 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, NEWSBLUR.SettingsDialog, {
                 $(this).click();
             }
         });
+        this.keep_keys_in_dialog();
         this.watch_system_theme();
         // reader_preferences.js: a card's tooltip (reader_utils.js show_tip) would be left behind
         // when the tab scrolls its card away.

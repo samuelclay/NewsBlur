@@ -191,12 +191,75 @@
         return undo;
     }
 
-    // relevance_press.js: a press that was not saved puts the story back exactly as it was before it, unless a later
-    // press of the same story was made meanwhile, which then decides.
-    function value_after_failure(press, latest_press) {
-        if (latest_press && latest_press !== press) return null;
-        return press.before;
+    // relevance_press.js: what the server holds once a press is saved (apps/relevance/feedback.py record_press): a More
+    // or Less is the presser's, made now, whoever made the press before; a clear leaves nothing, so who and when stay
+    // as they were, to say what was cleared. confirmed is what it held before: { value, user_id, username, date }.
+    function held_after_saved(confirmed, press, answer, viewer, now) {
+        var value = answer && typeof answer.value == 'number' ? answer.value : press.after;
+        if (!value) {
+            return { value: NONE, user_id: confirmed.user_id, username: confirmed.username, date: confirmed.date };
+        }
+        return { value: value, user_id: viewer.user_id, username: viewer.username, date: now.toISOString() };
     }
+
+    // relevance_press.js: one place for each press still being made: what the server last confirmed it holds, and the
+    // latest press still waiting for its answer, which is what every copy of the story shows meanwhile. The story
+    // rows, the open story and the row menu (reader.js send_relevance_press) and "What relevance has learned"
+    // (reader/reader_relevance.js) share one store, the reader's, so whichever press was made last decides for all
+    // of them. An entry is keyed by the profile and the story (scope:story_hash) and lives while one of its presses
+    // waits: once every one is answered, each copy shows what the server holds, and the next press starts from that.
+    function PressStore() {
+        this.entries = {};
+        this.sequence = 0;
+    }
+
+    PressStore.prototype = {
+        // relevance_press.js: a press goes out. held tells what the server holds now, read only when no other press
+        // of the story waits.
+        send: function (key, press, held) {
+            var entry = this.entries[key];
+            if (!entry) {
+                entry = this.entries[key] = { key: key, confirmed: held(), confirmed_sequence: 0, pending: null, waiting: 0 };
+            }
+            this.sequence += 1;
+            press.sequence = this.sequence;
+            entry.pending = press;
+            entry.waiting += 1;
+            return entry;
+        },
+
+        // relevance_press.js: the server saved a press, and now holds held. An answer to a press made before the one
+        // last confirmed changes nothing. Returns whether the press is still the story's latest, whose answer says
+        // what happened.
+        saved: function (entry, press, held) {
+            if (press.sequence > entry.confirmed_sequence) {
+                entry.confirmed = held;
+                entry.confirmed_sequence = press.sequence;
+            }
+            return this.answered(entry, press);
+        },
+
+        // relevance_press.js: a press was refused or got no answer. When it was the story's latest, every copy goes
+        // back to what the server last confirmed, however many presses were made since: returns that value. Otherwise
+        // a later press decides, and it returns null.
+        failed: function (entry, press) {
+            return this.answered(entry, press) ? entry.confirmed.value : null;
+        },
+
+        answered: function (entry, press) {
+            var latest = entry.pending === press;
+            if (latest) entry.pending = null;
+            entry.waiting -= 1;
+            if (entry.waiting <= 0 && this.entries[entry.key] === entry) delete this.entries[entry.key];
+            return latest;
+        },
+
+        // relevance_press.js: the value every copy of the story shows: the latest press while it waits, or what the
+        // server confirmed.
+        shown: function (entry) {
+            return entry.pending ? entry.pending.after : entry.confirmed.value;
+        }
+    };
 
     // relevance_press.js: a moved list's stories that are loaded take their new group and place (relevance_tier and
     // relevance_rank) in every list that holds them. The pressed story never moves. Returns how many moved and what
@@ -238,7 +301,8 @@
         failed_toast: failed_toast,
         press_request: press_request,
         undo_press: undo_press,
-        value_after_failure: value_after_failure,
+        held_after_saved: held_after_saved,
+        PressStore: PressStore,
         apply_moved: apply_moved,
         restore_moved: restore_moved
     };

@@ -4393,17 +4393,40 @@
             });
         },
 
+        // reader.js: the store of presses still being made, which the story rows and "What relevance has learned"
+        // (reader_relevance.js) share (common/relevance_press.js PressStore).
+        relevance_press_store: function () {
+            if (!this.relevance_press_entries) this.relevance_press_entries = new NEWSBLUR.relevance_press.PressStore();
+            return this.relevance_press_entries;
+        },
+
+        // reader.js: a story row's press is kept in the profile that ranks the story's site for the person: the team's
+        // for a team site, their own otherwise, as the dialog keys its presses (relevance_learned.js
+        // shows_on_loaded_story).
+        relevance_press_key: function (story_hash) {
+            var feed_id = parseInt(story_hash.split(':')[0], 10);
+            return (this.model.is_team_site(feed_id) ? 'team' : 'personal') + ':' + story_hash;
+        },
+
         // reader.js: a press shows at once, and its request goes on the presses' own queue
         // (assetmodel.js save_relevance_press). The answer to the last press of a story decides: a saved one says so in
-        // the toast, with Undo, and a refused or failed one puts the story back as it was and says why. An answer to a
-        // press of a story pressed again since is left to that later press.
+        // the toast, with Undo, and a refused or failed one puts the story back to what the server last confirmed,
+        // however many presses were made on it since, and says why. An answer to a press of a story pressed again
+        // since is left to that later press.
         send_relevance_press: function (press) {
             var rules = NEWSBLUR.relevance_press;
-            this.relevance_presses = this.relevance_presses || {};
-            this.relevance_presses[press.story_hash] = press;
+            var store = this.relevance_press_store();
+            var story = NEWSBLUR.assets.stories.get_by_story_hash(press.story_hash);
+            var entry = store.send(this.relevance_press_key(press.story_hash), press, function () {
+                return { value: story ? story.get('relevance_vote') || 0 : press.before };
+            });
             this.show_relevance_vote(press.story_hash, press.after);
+            this.relevance_press_drawn(entry);
             NEWSBLUR.assets.save_relevance_press(rules.press_request(press), _.bind(function (answer) {
-                if (this.relevance_presses[press.story_hash] !== press) return;
+                var viewer = { user_id: NEWSBLUR.Globals.user_id, username: NEWSBLUR.Globals.username };
+                var latest = store.saved(entry, press, rules.held_after_saved(entry.confirmed, press, answer, viewer, new Date()));
+                this.relevance_press_drawn(entry);
+                if (!latest) return;
                 var applied = null;
                 if (press.undo) {
                     rules.restore_moved(press.moved_back);
@@ -4416,11 +4439,19 @@
                     press: press, answer: answer, applied: applied
                 });
             }, this), _.bind(function (response) {
-                var value = rules.value_after_failure(press, this.relevance_presses[press.story_hash]);
+                var value = store.failed(entry, press);
                 if (value === null) return;
                 this.show_relevance_vote(press.story_hash, value);
+                this.relevance_press_drawn(entry);
                 this.show_relevance_toast(rules.failed_toast(response), { press: press });
             }, this));
+        },
+
+        // reader.js: "What relevance has learned", when it is open over the list, shows a press made on a story's row
+        // on its own rows of the story too (reader_relevance.js press_shown).
+        relevance_press_drawn: function (entry) {
+            var dialog = NEWSBLUR.relevance_dialog;
+            if (dialog && !dialog.closed && dialog.press_shown) dialog.press_shown(entry);
         },
 
         // reader.js: Undo, from the toast after a press, sends the value the story had before it, and the stories it
