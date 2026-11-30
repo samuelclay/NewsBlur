@@ -206,6 +206,12 @@
      "PUBLISH",
      "solo-archive",
      "feed:feed:far-archive"
+    ],
+    [
+     "db0",
+     "PUBLISH",
+     "solo-archive",
+     "story:invalidate:feed:near-archive:6a60c7,990000004:9cda93"
     ]
    ],
    [
@@ -1832,6 +1838,12 @@
      "PUBLISH",
      "solo-archive",
      "feed:feed:far-archive"
+    ],
+    [
+     "db0",
+     "PUBLISH",
+     "solo-archive",
+     "story:invalidate:feed:far-archive:9f610b"
     ]
    ],
    [
@@ -2052,6 +2064,12 @@
      "PUBLISH",
      "solo-pro",
      "feed:feed:far-pro"
+    ],
+    [
+     "db0",
+     "PUBLISH",
+     "solo-pro",
+     "story:invalidate:feed:near-pro:39058c,990000006:7b5a1c"
     ]
    ],
    [
@@ -3680,6 +3698,12 @@
      "PUBLISH",
      "solo-pro",
      "feed:feed:far-pro"
+    ],
+    [
+     "db0",
+     "PUBLISH",
+     "solo-pro",
+     "story:invalidate:feed:far-pro:6ca2a8"
     ]
    ],
    [
@@ -3876,6 +3900,12 @@
      "PUBLISH",
      "solo-free",
      "feed:feed:near-free"
+    ],
+    [
+     "db0",
+     "PUBLISH",
+     "solo-free",
+     "story:invalidate:feed:near-free:e2eb86,990000008:8285bf"
     ]
    ],
    [
@@ -5295,6 +5325,12 @@
      "PUBLISH",
      "solo-free",
      "feed:feed:far-free"
+    ],
+    [
+     "db0",
+     "PUBLISH",
+     "solo-free",
+     "story:invalidate:feed:far-free:3ee445"
     ]
    ],
    [
@@ -5491,6 +5527,12 @@
      "PUBLISH",
      "solo-premium",
      "feed:feed:far-premium"
+    ],
+    [
+     "db0",
+     "PUBLISH",
+     "solo-premium",
+     "story:invalidate:feed:near-premium:98afc6,990000010:1920be"
     ]
    ],
    [
@@ -6910,6 +6952,12 @@
      "PUBLISH",
      "solo-premium",
      "feed:feed:far-premium"
+    ],
+    [
+     "db0",
+     "PUBLISH",
+     "solo-premium",
+     "story:invalidate:feed:far-premium:c7113f"
     ]
    ],
    [

@@ -1247,6 +1247,65 @@ import XCTest
         }
     }
 
+    func test_manualFooterKeepsTheDisplayedArticleWhenTheSelectedStoryChanges() throws {
+        let defaults = UserDefaults.standard
+        let saved = defaults.object(forKey: "default_mark_read_filter")
+        defer { defaults.set(saved, forKey: "default_mark_read_filter") }
+        defaults.set("manually", forKey: "default_mark_read_filter")
+
+        let fixture = makePresentationFixture()
+        let retained = fixture.stories[0]
+        let browsed = fixture.stories[1]
+        let collection = NextButtonReadingStories()
+        collection.appDelegate = fixture.app
+        collection.activeFeedStories = [browsed]
+        fixture.app.storiesCollection = collection
+        fixture.app.recentlyReadStories = ["item-0": true]
+        fixture.app.unreadStoryHashes = ["item-0": true]
+        fixture.app.testFeed = RetapPaintedStoryFeed()
+        let page = StoryDetailViewController()
+        page.appDelegate = fixture.app
+        page.loadViewIfNeeded()
+        page.activeStory = retained.mutableCopy() as? NSMutableDictionary
+        page.activeStoryId = "item-0"
+        fixture.pages.currentPage = page
+        page.refreshSideOptions()
+        fixture.pages.setValue(true, forKey: "retainsDuoSourceArticle")
+        fixture.app.activeStory = browsed as? [AnyHashable: Any]
+
+        let url = try XCTUnwrap(URL(string: "http://ios.newsblur.com/read"))
+        let action = StoryReadyAction(url: url, mainFrame: true)
+        for status in [0, 1] {
+            page.webView(page.webView, decidePolicyFor: unsafeBitCast(action, to: WKNavigationAction.self)) {
+                XCTAssertEqual($0, .cancel)
+            }
+            XCTAssertEqual(page.activeStory["story_hash"] as? String, "item-0")
+            XCTAssertEqual(page.activeStory["read_status"] as? Int, status)
+            XCTAssertEqual(collection.isStoryUnread(page.activeStory as? [AnyHashable: Any]), status == 0)
+            XCTAssertEqual(fixture.app.activeStory as NSDictionary, browsed)
+        }
+    }
+
+    func test_manualUnreadSurvivesEncodingTheOpenReaderForRestoration() {
+        let defaults = UserDefaults.standard
+        let saved = defaults.object(forKey: "default_mark_read_filter")
+        defer { defaults.set(saved, forKey: "default_mark_read_filter") }
+        defaults.set("manually", forKey: "default_mark_read_filter")
+
+        let fixture = makePresentationFixture()
+        let collection = NextButtonReadingStories()
+        collection.appDelegate = fixture.app
+        collection.activeFeedStories = fixture.stories
+        fixture.app.storiesCollection = collection
+        fixture.app.testFeed = NextButtonReadingFeed()
+        XCTAssertFalse(collection.isStoryUnread(fixture.app.activeStory))
+        collection.toggleStoryUnread()
+        XCTAssertTrue(collection.isStoryUnread(fixture.app.activeStory))
+
+        fixture.pages.encodeRestorableState(with: NSKeyedArchiver(requiringSecureCoding: false))
+        XCTAssertTrue(collection.isStoryUnread(fixture.app.activeStory))
+    }
+
     #if targetEnvironment(macCatalyst)
     func test_macExplicitSelectionsUpdateVisibleReadStateBeforeArticleReadiness() throws {
         let defaults = UserDefaults.standard
@@ -3681,6 +3740,7 @@ private final class StoryScrollStoreAppDelegate: NewsBlurAppDelegate {
 
 private final class NextButtonReadingStories: StoriesCollection {
     var syncedHashes: [String] = []
+    override func syncStory(asUnread story: [AnyHashable: Any]!) {}
     override func syncStory(asRead story: [AnyHashable: Any]!) {
         // StoryDetailLoadingTests.swift intercepts only server transport; local read state and counts use StoriesCollection.m.
         if let hash = story["story_hash"] as? String { syncedHashes.append(hash) }

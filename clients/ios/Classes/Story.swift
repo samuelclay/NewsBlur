@@ -318,7 +318,7 @@ import SwiftUI
         }
         
         isRead = !storiesCollection .isStoryUnread(dictionary)
-        isReadAvailable = storiesCollection.activeFolder != "saved_stories"
+        isReadAvailable = storiesCollection.canMarkStoriesRead
     }
 
     var contentHTML: String {

@@ -573,11 +573,7 @@ NEWSBLUR.Views.MobileStoryPager = Backbone.View.extend({
 
     toggle_unread: function () {
         if (!this.story) return;
-        if (this.story.get('read_status')) {
-            NEWSBLUR.assets.stories.mark_unread(this.story);
-        } else {
-            NEWSBLUR.assets.stories.mark_read(this.story, { skip_delay: true });
-        }
+        this.story.toggle_read_status();
         this.update_chrome();
     },
 

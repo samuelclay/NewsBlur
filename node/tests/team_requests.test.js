@@ -136,7 +136,8 @@ function reader_page() {
 }
 
 // team_requests.test.js: a story list holding these stories, as models/stories.js holds them, with a story
-// message from the server setting its read state as stories.js mark_read_pubsub and mark_unread_pubsub do.
+// message from the server setting its read state as stories.js mark_read_pubsub and mark_unread_pubsub do, and as
+// reader.js apply_story_read_status then sets it for every copy of the story, a briefing's among them.
 function story_list(stories) {
     const models = stories.map(attributes => ({
         attributes,
@@ -154,6 +155,8 @@ function story_list(stories) {
         any: fn => models.some(fn),
         mark_read_pubsub(hash) { if (by_hash(hash)) by_hash(hash).set('read_status', 1); },
         mark_unread_pubsub(hash) { if (by_hash(hash)) by_hash(hash).set('read_status', 0); },
+        set_story_read_status(hash, read_status) { if (by_hash(hash)) by_hash(hash).set('read_status', read_status); },
+        sync_briefing_read_status() {},
         state: () => Object.fromEntries(models.map(story => [story.get('story_hash'), story.get('read_status')])),
     };
 }

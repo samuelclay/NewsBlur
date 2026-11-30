@@ -14,7 +14,8 @@ import redis
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import connection
-from django.test import TestCase
+from django.test import RequestFactory, TestCase
+from django.urls import resolve, reverse
 
 from apps.archive_extension.models import MArchivedStory
 from apps.profile.models import Profile
@@ -33,7 +34,9 @@ from utils import json_functions as json
 # team (Test_MarkingCostOnNoTeam). The Premium Archive and Pro recordings of the first twelve requests were written on
 # the commit before marking went through the owner's account; the two requests with reading times, for those plans,
 # once relevance added its one lookup to them, and every free and Premium recording on the commit before relevance
-# took in reading times. Written by running that test with RECORD_MARKING_COMMANDS=1.
+# took in reading times. Written by running that test with RECORD_MARKING_COMMANDS=1. The story:invalidate a read of
+# stories sends every account once its marks are in (apps/reader/views.py mark_story_hashes_as_read) was added by
+# hand to the two requests that read stories, so the rest stays as recorded before.
 RECORDED_COMMANDS = os.path.join(os.path.dirname(__file__), "test_marking_commands.json")
 
 # apps/team/test_marking.py: a subscription's save, the SET list of columns it writes and what it saves.
@@ -595,6 +598,82 @@ class Test_MarkingTeamStories(MarkingMixin, TestCase):
         self.assertTrue(marked["errors"])
         self.assertNotIn("team_undo_id", marked)
         self.assertEqual({channel for channel, _ in self.messages}, {"rosa"})
+
+
+class Test_MarkingReadBack(MarkingMixin, TestCase):
+    """A client unsure of a story's read state, after a read or an unread that crossed a message about it, asks the
+    server for it as the view that listed it reads it (apps/reader/views.py story_read_status). A team story's read
+    state is the team's, so a teammate is answered with the team's, and every teammate told of a read is told when
+    asking again will see it."""
+
+    CONTEXTS = ("explicit", "feed", "single_feed")
+
+    def read_back(self, user, story, context):
+        answer = self.reader_get(user, "story_read_status", story_hash=story.story_hash, read_context=context)
+        return answer["read_status"]
+
+    def test_a_teammate_reads_back_a_team_story_as_the_team_has_it_and_a_story_of_their_own_as_they_do(self):
+        own = self.site("own")
+        self.follow(self.rosa, own)
+        fair, column = self.story(self.harbor, "Harbor fair"), self.story(own, "Own column")
+        # apps/team/test_marking.py: the team marked the site read up to two days ago.
+        UserSubscription.objects.filter(user=self.owner, feed=self.harbor).update(
+            mark_read_date=datetime.datetime.now() - self.days(2)
+        )
+
+        def read_backs(user, story):
+            return {context: self.read_back(user, story, context) for context in self.CONTEXTS}
+
+        unread, read = dict.fromkeys(self.CONTEXTS, 0), dict.fromkeys(self.CONTEXTS, 1)
+        self.assertEqual(read_backs(self.rosa, fair), unread)
+        self.mark_read(self.tomas, fair)
+        self.assertEqual(read_backs(self.rosa, fair), read)
+        self.reader_post(self.tomas, "mark_story_hash_as_unread", story_hash=fair.story_hash)
+        self.assertEqual(read_backs(self.rosa, fair), unread)
+
+        # apps/team/test_marking.py: rosa's own site is hers, which the owner doesn't read.
+        self.mark_read(self.rosa, column)
+        self.assertEqual(read_backs(self.rosa, column), read)
+        self.assertEqual(self.read_back(self.owner, column, "explicit"), 0)
+
+    def test_everyone_told_of_a_read_is_told_when_asking_again_sees_it_and_only_of_what_they_read(self):
+        own = self.site("own")
+        self.follow(self.tomas, own)
+        fair, column = self.story(self.harbor, "Harbor fair"), self.story(own, "Own column")
+        # apps/team/test_marking.py: the team's unread stories of harbor are cached, with nothing waiting to recount
+        # them, so a read back before the read's subscription is flagged would still find Harbor fair unread.
+        UserSubscription.objects.filter(user=self.owner, feed=self.harbor).update(
+            needs_unread_recalc=False, mark_read_date=datetime.datetime.now() - self.days(2)
+        )
+        self.r.zadd(
+            "zU:%s:%s" % (self.owner.pk, self.harbor.pk),
+            {fair.story_hash: time.mktime(fair.story_date.timetuple())},
+        )
+
+        def rosas_read_back():
+            url = reverse("story-read-status")
+            request = RequestFactory().get(
+                url, {"story_hash": fair.story_hash, "read_context": "single_feed"}
+            )
+            request.user = User.objects.get(pk=self.rosa.pk)
+            return json.decode(resolve(url).func(request).content)["read_status"]
+
+        self.assertEqual(rosas_read_back(), 0)
+        read_back_when_told = []
+
+        def publish(channel, message):
+            self.messages.append((channel, message))
+            if channel == "rosa" and message.startswith("story:invalidate:"):
+                read_back_when_told.append(rosas_read_back())
+
+        with patch.object(redis.Redis, "publish", side_effect=publish):
+            self.mark_read(self.tomas, fair, column)
+
+        self.assertEqual(read_back_when_told, [1])
+        self.assertEqual(
+            self.told("story:invalidate:%s,%s" % (fair.story_hash, column.story_hash)), {"tomas"}
+        )
+        self.assertEqual(self.told("story:invalidate:%s" % fair.story_hash), {"owner", "marta", "rosa"})
 
 
 class Test_MarkingTeamSitesInBulk(MarkingMixin, TestCase):

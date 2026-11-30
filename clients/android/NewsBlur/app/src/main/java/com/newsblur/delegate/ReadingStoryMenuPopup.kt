@@ -22,6 +22,7 @@ import com.newsblur.R
 import com.newsblur.databinding.PopupReadingMenuBinding
 import com.newsblur.databinding.ViewMainMenuRowBinding
 import com.newsblur.preference.PrefsRepo
+import com.newsblur.util.FeedSet
 import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.PopoverEntranceAnimation
 import com.newsblur.util.PopupMenuTextScaler
@@ -39,7 +40,7 @@ class ReadingStoryMenuPopup(
         fun onMenuItemSelected(itemId: Int): Boolean
     }
 
-    fun show(anchor: View): PopupWindow {
+    fun show(anchor: View, feedSet: FeedSet, isRead: Boolean): PopupWindow {
         val binding = PopupReadingMenuBinding.inflate(LayoutInflater.from(context))
         val popupWindow =
             PopupWindow(
@@ -61,8 +62,12 @@ class ReadingStoryMenuPopup(
         binding.dividerFont.setBackgroundColor(dividerColor)
         binding.dividerToggles.setBackgroundColor(dividerColor)
 
-        configureActionRows(binding, controller.buildMenuModel(), popupWindow, dividerColor, textColor, accessoryColor)
-        configureFontRow(binding, controller.buildMenuModel(), popupWindow, textColor, accessoryColor)
+        val menu = controller.buildMenuModel()
+        val canMarkRead = feedSet.canMarkStoryRead()
+        menu.findItem(R.id.menu_mark_story_as_read).isVisible = canMarkRead && !isRead
+        menu.findItem(R.id.menu_reading_markunread).isVisible = canMarkRead && isRead
+        configureActionRows(binding, menu, popupWindow, dividerColor, textColor, accessoryColor)
+        configureFontRow(binding, menu, popupWindow, textColor, accessoryColor)
         configureToggles(binding, popupWindow, palette, anchor)
         PopupMenuTextScaler.apply(binding.root, prefsRepo.getReadingTextSize())
 
@@ -115,6 +120,7 @@ class ReadingStoryMenuPopup(
             maybeAddActionRow(menu, R.id.menu_reading_listen, R.drawable.ic_listen)?.let(::add)
             maybeAddActionRow(menu, R.id.menu_reading_up_next, R.drawable.ic_add)?.let(::add)
             maybeAddActionRow(menu, R.id.menu_reading_save, R.drawable.ic_saved)?.let(::add)
+            maybeAddActionRow(menu, R.id.menu_mark_story_as_read, R.drawable.ic_read_check)?.let(::add)
             maybeAddActionRow(menu, R.id.menu_reading_markunread, R.drawable.ic_indicator_unread)?.let(::add)
             maybeAddActionRow(menu, R.id.menu_send_story, R.drawable.ic_send_to)?.let(::add)
             maybeAddActionRow(menu, R.id.menu_send_story_full, R.drawable.ic_send_to)?.let(::add)

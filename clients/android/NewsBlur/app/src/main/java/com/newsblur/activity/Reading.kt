@@ -167,11 +167,11 @@ internal fun createReadingConfigChangeRestore(
     pagerStory: Story?,
     fallbackStoryHash: String?,
     scrollPosRel: Float?,
-    recentlyMarkedReadStory: Story? = null,
+    recentlyMarkedStory: Story? = null,
 ): ReadingConfigChangeRestore? {
     val story = visibleStory?.let { visible ->
-        recentlyMarkedReadStory?.takeIf { it.storyHash == visible.storyHash } ?: visible
-    } ?: recentlyMarkedReadStory ?: pagerStory
+        recentlyMarkedStory?.takeIf { it.storyHash == visible.storyHash } ?: visible
+    } ?: recentlyMarkedStory ?: pagerStory
     return createReadingConfigChangeRestore(
         storyHash = story?.storyHash ?: fallbackStoryHash,
         scrollPosRel = scrollPosRel,
@@ -287,7 +287,7 @@ abstract class Reading :
     private var restoredStoryScrollPosRel = 0f
     private var pendingConfigChangeRestore: ReadingConfigChangeRestore? = null
     private var restoredCurrentStory: Story? = null
-    private var recentlyMarkedReadStory: Story? = null
+    private var recentlyMarkedStory: Story? = null
 
     // mark story as read behavior
     private var markStoryReadJob: Job? = null
@@ -693,16 +693,16 @@ abstract class Reading :
             pagerStory = pagerStory,
             fallbackStoryHash = storyHash,
             scrollPosRel = readingFragment?.prepareForConfigurationChange(),
-            recentlyMarkedReadStory = recentlyMarkedReadStory,
+            recentlyMarkedStory = recentlyMarkedStory,
         )
     }
 
     private fun currentReadingStory(): Story? {
         val visibleStory = preparedVisibleStory ?: activeReadingStory()
-        // Reading.kt keeps a manual read's updated state only for the article that is actually still visible.
+        // Reading.kt keeps the latest read state only for the article that is actually still visible.
         return visibleStory?.let { visible ->
-            recentlyMarkedReadStory?.takeIf { it.storyHash == visible.storyHash } ?: visible
-        } ?: recentlyMarkedReadStory ?: pagerReadingStory()
+            recentlyMarkedStory?.takeIf { it.storyHash == visible.storyHash } ?: visible
+        } ?: recentlyMarkedStory ?: pagerReadingStory()
     }
 
     private fun activeReadingStory(): Story? = readingAdapter?.getActiveStory()
@@ -932,7 +932,7 @@ abstract class Reading :
 
         // Reading.kt can see the current story fall outside the active unread batch after mark-read.
         // Keep that one story recoverable without inflating every fragment.
-        val storyToMerge = restoredCurrentStory ?: recentlyMarkedReadStory
+        val storyToMerge = restoredCurrentStory ?: recentlyMarkedStory
         val targetStoryHash = storyHash ?: storyToMerge?.storyHash
         val stories =
             mergeRestoredStoryIntoStories(
@@ -964,7 +964,7 @@ abstract class Reading :
         logReaderRestore(
             "setStoryData load=${batch.loadId} raw=${batch.stories.size} merged=${stories.size} " +
                 "target=$storyHash targetInRaw=${storyHash?.let { target -> batch.stories.any { it.storyHash == target } }} " +
-                "restored=${storyDebug(restoredCurrentStory)} recent=${storyDebug(recentlyMarkedReadStory)} " +
+                "restored=${storyDebug(restoredCurrentStory)} recent=${storyDebug(recentlyMarkedStory)} " +
                 "active=${storyDebug(activeStory)} " +
                 "pager=${storyDebug(pagerStory)} pagerIndex=${pager?.currentStoryPosition ?: -1} " +
                 "first=[${storiesDebug(stories)}]",
@@ -2111,17 +2111,26 @@ abstract class Reading :
 
     fun markStoryAsRead(story: Story) {
         logReaderRestore("markStoryAsRead story=${storyDebug(story)} loadNext=${prefsRepo.loadNextOnMarkRead()}")
-        if (pendingDwellStory?.storyHash == story.storyHash || currentReadingStory()?.storyHash == story.storyHash) {
-            recentlyMarkedReadStory = story.copyForBundle().apply { read = true }
-            cancelStoryDwell(clearStory = true)
-        }
+        rememberStoryReadState(story, true)
         val readTimesJson = readTimeTracker.drainReadTimesForMarkedStory(story.storyHash)
         feedUtils.syncStoryAsRead(story, this, readTimesJson)
     }
 
+    fun markStoryUnread(story: Story) {
+        rememberStoryReadState(story, false)
+        feedUtils.markStoryUnread(story, this)
+    }
+
+    private fun rememberStoryReadState(story: Story, isRead: Boolean) {
+        if (pendingDwellStory?.storyHash != story.storyHash && currentReadingStory()?.storyHash != story.storyHash) return
+        recentlyMarkedStory = story.copyForBundle().apply { read = isRead }
+        if (restoredCurrentStory?.storyHash == story.storyHash) restoredCurrentStory = recentlyMarkedStory
+        cancelStoryDwell(clearStory = true)
+    }
+
     private fun clearCurrentStoryPins() {
         restoredCurrentStory = null
-        recentlyMarkedReadStory = null
+        recentlyMarkedStory = null
     }
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {

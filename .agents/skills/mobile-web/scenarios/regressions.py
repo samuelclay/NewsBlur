@@ -28,6 +28,70 @@ ROW_LOOKS = """(el) => {
 STORY_ROW = "#story_titles .NB-story-title-container:nth-child(5) .NB-story-title"
 
 
+def check_manual_story_action(ctx):
+    page = ctx.page
+    story = page.locator(".NB-mobile-story-page-current .NB-feed-story").first
+    actions = story.locator(".NB-feed-story-sideoptions")
+    first_action = actions.locator(":scope > .NB-sideoption:visible").first
+    read = ctx.evaluate("gettext('Mark as read')")
+    unread = ctx.evaluate("gettext('Mark as unread')")
+    preference = ctx.evaluate("NEWSBLUR.Preferences.read_story_delay")
+    feed_id = story.evaluate("el => el.nb_story_detail_view.model.get('story_feed_id')")
+    set_source = "(el, id) => { el.nb_story_detail_view.model.set('story_feed_id', id, {silent: true}); }"
+    read_status = "el => !!el.nb_story_detail_view.model.get('read_status')"
+
+    def set_mode(delay):
+        page.evaluate(
+            """delay => {
+                NEWSBLUR.Preferences.read_story_delay = delay;
+                NEWSBLUR.reader.add_body_classes();
+            }""",
+            delay,
+        )
+
+    # regressions.py exercises the same story twice in both modes, without marking it on the dev account.
+    mark_url = "**/reader/mark_story_hash*"
+    page.route(mark_url, lambda route: route.fulfill(json={"code": 1, "story_hashes": []}))
+    try:
+        for delay in [-2, -1]:
+            set_mode(delay)
+            # A saved story can remain in the reader after its source feed is gone.
+            if delay == -1:
+                story.evaluate(set_source, -1)
+            initial = story.evaluate(read_status)
+            for before in [initial, not initial]:
+                label = unread if before else read
+                if not ctx.check(
+                    f"manual mode {delay} offers {label} first", first_action.inner_text().strip() == label
+                ):
+                    return
+                with page.expect_response(mark_url):
+                    first_action.tap()
+                ctx.check(
+                    f"{label} changes the story once in mode {delay}", story.evaluate(read_status) != before
+                )
+        ctx.check(
+            "toggling a story without its source feed completes without errors",
+            not ctx.errors,
+            ctx.errors[:3],
+        )
+        for key in ["Enter", "Space"]:
+            before = story.evaluate(read_status)
+            with page.expect_response(mark_url):
+                first_action.press(key)
+            ctx.check(f"{key} activates the focused read button", story.evaluate(read_status) != before)
+        set_mode(0)
+        ctx.check(
+            "the automatic reader hides the article read action",
+            not actions.get_by_role("button", name=read, exact=True).count()
+            and not actions.get_by_role("button", name=unread, exact=True).count(),
+        )
+    finally:
+        story.evaluate(set_source, feed_id)
+        set_mode(preference)
+        page.unroute(mark_url)
+
+
 def check_regressions(ctx, feed_id):
     """Expects to start on the feeds screen."""
     # The header back button once animated as an edge swipe, sliding the feeds screen in from the
@@ -44,6 +108,7 @@ def check_regressions(ctx, feed_id):
     ctx.open_feed(feed_id)
     ctx.set_layout("grid")
     ctx.tap_story(1)
+    check_manual_story_action(ctx)
     before = ctx.evaluate(STORY_LISTENERS)
     for _ in range(3):
         ctx.page.locator(".NB-mobile-story-view-option[data-view='text']").tap()

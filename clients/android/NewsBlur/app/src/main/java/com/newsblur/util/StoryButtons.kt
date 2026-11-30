@@ -22,18 +22,16 @@ enum class StoryButton(
 }
 
 object StoryButtonLayout {
-    /** Five buttons can't fit one phone-width row, so StoryButtons.kt splits them three over two. */
+    /** StoryButtons.kt keeps up to four actions on one row, then wraps after the third. */
     private const val SPLIT_COUNT = 5
     private const val FIRST_ROW_WHEN_SPLIT = 3
 
-    fun <T> rows(visible: List<T>): List<List<T>> =
-        when {
-            visible.isEmpty() -> emptyList()
-            visible.size >= SPLIT_COUNT ->
-                listOf(
-                    visible.take(FIRST_ROW_WHEN_SPLIT),
-                    visible.drop(FIRST_ROW_WHEN_SPLIT),
-                )
-            else -> listOf(visible)
+    fun <T> rows(visible: List<T>, readButton: T, behavior: MarkStoryReadBehavior, feedSet: FeedSet): List<List<T>> {
+        val buttons = if (behavior == MarkStoryReadBehavior.MANUALLY && feedSet.canMarkStoryRead()) listOf(readButton) + visible else visible
+        return when {
+            buttons.isEmpty() -> emptyList()
+            buttons.size >= SPLIT_COUNT -> buttons.chunked(FIRST_ROW_WHEN_SPLIT)
+            else -> listOf(buttons)
         }
+    }
 }
