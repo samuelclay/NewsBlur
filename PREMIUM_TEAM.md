@@ -1067,7 +1067,7 @@ Core:
   - [ ] S9. Interests learned from presses, editable
   - [ ] S10. AI matching on the band the local score cannot place, with credits
   - [x] S11. Why, the learned screen's data, edit and reset
-  - [ ] S12. Rescoring when training changes, and measuring before launch
+  - [x] S12. Rescoring when training changes, and measuring before launch
   - [x] W1. The order control and the screen for accounts without the plan
   - [x] W2. Group headers, collapse, paging, mark read on scroll, first run states
   - [x] W3. More and Less on rows, in the open story and in the menu, with Undo and moving rows
