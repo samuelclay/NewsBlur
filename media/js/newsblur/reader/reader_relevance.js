@@ -473,7 +473,7 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
 
     // reader_relevance.js: what the profile shown has learned from, or that it has nothing to go on yet, under the
     // Team and Yours switch on every tab (relevance_learned.js header). On the team's it holds the team's totals,
-    // which What you taught used to say too: one sentence from one answer, the profile's.
+    // the one place that says them: one sentence from one answer, the profile's.
     make_header: function () {
         var profile = this.profile(this.scope);
         if (!profile.loaded) {
