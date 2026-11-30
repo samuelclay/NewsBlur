@@ -4,8 +4,9 @@ those whose last collection never finished; rebuilding what a profile has learne
 refresh_profile) when a press or a collection asked for it (apps/relevance/refresh.py) and every night for the
 profiles used lately; scoring a fetch's new stories for the profiles that rank their site
 (apps/relevance/fetched.py); for a list opened in relevance order, ranking the stories its opening couldn't and
-starting what relevance needs on a person's sites (apps/relevance/order.py); and scoring again what a change to
-training forgot, telling the open lists it reaches (apps/relevance/rescoring.py)."""
+starting what relevance needs on a person's sites (apps/relevance/order.py); scoring again what a change to
+training forgot, telling the open lists it reaches (apps/relevance/rescoring.py); and finishing what a team's hand over
+left of carrying its relevance to the new owner's account (apps/relevance/handover.py)."""
 
 import datetime
 
@@ -19,6 +20,7 @@ from apps.relevance.fetched import (
     score_fetched_stories,
     start_relevance,
 )
+from apps.relevance.handover import carry_left_over
 from apps.relevance.models import (
     COLLECTING_PROFILES_KEY,
     WAITING_PROFILES_KEY,
@@ -185,3 +187,13 @@ def RescoreTrainedProfile(account_id, scope):
             )
         )
     return outcome
+
+
+# tasks.py: asked for by a hand over's final pass over the team's relevance when it left something, a collection still
+# holding the previous profile's lease, a profile not carried, or a store that failed, and by itself while it still
+# leaves something, each attempt later than the last (apps/relevance/handover.py CARRY_RETRY_SECONDS), never from a web
+# request, on the default queue with the other relevance tasks. It works from the ids alone, the move's row being gone,
+# and never raises: what it can't do it asks for again, and after its last attempt it reports what is left.
+@app.task(name="relevance-carry-team")
+def CarryTeamRelevance(team_id, from_user_id, to_user_id, attempt=1):
+    return carry_left_over(team_id, from_user_id, to_user_id, attempt)

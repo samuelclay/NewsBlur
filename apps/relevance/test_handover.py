@@ -13,6 +13,8 @@ from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.test import TestCase
+from pymongo.collection import Collection
+from pymongo.errors import AutoReconnect
 
 from apps.notifications.models import MUserFeedNotification
 from apps.profile.models import Profile
@@ -47,7 +49,8 @@ from apps.relevance.test_reset import ResetMixin
 from apps.rss_feeds.models import Feed, MStarredStoryCounts, MStory
 from apps.social.models import MActivity
 from apps.team import state_move
-from apps.team.models import TeamStateMove
+from apps.team.models import Team, TeamStateMove
+from apps.team.sites import team_moving
 from apps.team.state_move import run_state_move
 from apps.team.tasks import MoveTeamState
 from apps.team.tests import PLANS
@@ -76,7 +79,14 @@ class HandOverMixin(ResetMixin):
 
     def setUp(self):
         super().setUp()
+        from apps.relevance.tasks import CarryTeamRelevance
+
         self.addCleanup(self.delete_moved_documents)
+        # apps/relevance/test_handover.py: a hand over's carry of its own is recorded as it is asked for, never reaching
+        # a broker, and run in place by the tests that follow it (run_carries), and what a failed pass reports is
+        # recorded rather than sent.
+        self.carries = self.patch(CarryTeamRelevance, "apply_async")
+        self.reports = self.patch(handover, "capture_message")
         self.accounts_key = "%s:%s" % (RELEVANCE_ACCOUNTS_KEY, FIRST_HANDOVER_ID)
         self.patch(models, "RELEVANCE_ACCOUNTS_KEY", new=self.accounts_key)
         self.addCleanup(self.relevance_redis.delete, self.accounts_key)
@@ -149,6 +159,24 @@ class HandOverMixin(ResetMixin):
             flipped_date=datetime.datetime.now() - datetime.timedelta(hours=2)
         )
         self.assertTrue(self.committed(run_state_move, self.team.pk))
+
+    def run_carries(self, most=20):
+        """Each carry of its own asked for, run in place in the order asked, those it asks for in turn included.
+        Returns [(attempt, seconds it waited, how it ended)]."""
+        from apps.relevance.tasks import CarryTeamRelevance
+
+        ran = []
+        while len(ran) < len(self.carries.call_args_list):
+            self.assertLess(len(ran), most, "the carry asked for itself without end")
+            asked = self.carries.call_args_list[len(ran)].kwargs
+            ran.append(
+                (asked["kwargs"]["attempt"], asked["countdown"], CarryTeamRelevance(**asked["kwargs"]))
+            )
+        return ran
+
+    def reported(self):
+        """What failed passes reported, in order."""
+        return [call.args[0] for call in self.reports.call_args_list]
 
     def collect(self, key):
         """The hourly collection of one profile, run in place."""
@@ -660,16 +688,16 @@ class Test_RelevanceHandOverStopped(HandOverMixin, TestCase):
                 raise RuntimeError("the worker stopped between two pages")
             return move_each(*args)
 
-        restarts = 0
+        # apps/relevance/test_handover.py: a stop inside the team's relevance stops only its carry, never the move, which
+        # finishes in one run; the carry of its own goes on from where each stop left it, asking for itself again.
         with patch.object(handover, "_move_each", side_effect=stop_every_other_page):
-            while TeamStateMove.objects.filter(team=self.team).exists():
-                restarts += 1
-                self.assertLess(restarts, 50, "the move never finished")
-                try:
-                    self.committed(run_state_move, self.team.pk)
-                except RuntimeError:
-                    continue
-        self.assertGreater(restarts, 3)
+            self.assertTrue(self.committed(run_state_move, self.team.pk))
+            ran = self.run_carries()
+        self.assertFalse(TeamStateMove.objects.filter(team=self.team).exists())
+        self.assertGreater(len(ran), 3)
+        self.assertEqual(
+            [outcome for _, _, outcome in ran], [handover.STORE_FAILED] * (len(ran) - 1) + [handover.DONE]
+        )
 
         self.assertEqual(
             self.presses_on(self.new),
@@ -749,3 +777,195 @@ class Test_RelevanceHandOverCost(HandOverMixin, TestCase):
             ).count(),
             0,
         )
+
+
+class Test_RelevanceHandOverLeftOver(HandOverMixin, TestCase):
+    """What a hand over's final pass leaves, a carry of its own finishes (apps/relevance/handover.py carry_left_over),
+    while the move itself finishes without waiting on it."""
+
+    def test_a_collection_holding_the_previous_lease_through_the_final_pass_has_its_writes_carried_once_later(
+        self,
+    ):
+        add_relevance_account(self.owner.pk)
+        self.pressed(self.rosa, self.vote, 1)
+        self.patch(handover, "COLLECTION_WAIT_SECONDS", new=0.2)
+        self.hand_over_to_the_finish()
+        # apps/relevance/test_handover.py: reads a request under way at the flip noted on the previous account, which a
+        # collection is draining when the move's finish comes, and which it writes there after the final pass.
+        self.late_read(self.rosa, self.fair)
+        self.late_read(self.tomas, self.ferry)
+        write_reads, finished = relevance_signals._write_reads, []
+
+        def finish_while_writing(key, notes, reset=None):
+            if key == self.old and not finished:
+                finished.append(key)
+                self.finish()
+            return write_reads(key, notes, reset)
+
+        with patch.object(relevance_signals, "_write_reads", side_effect=finish_while_writing):
+            self.collect(self.old)
+
+        self.assertFalse(TeamStateMove.objects.filter(team=self.team).exists())
+        self.assertEqual(
+            set(self.learned(self.owner, self.team_scope)),
+            {("rosa", "Harbor fair", "read"), ("tomas", "Ferry delays", "read")},
+        )
+        self.assertEqual(self.run_carries(), [(1, handover.CARRY_RETRY_SECONDS[0], handover.DONE)])
+        self.assertEqual(
+            self.learned(self.marta, self.team_scope),
+            {("rosa", "Harbor fair", "read"): (40, False), ("tomas", "Ferry delays", "read"): (40, False)},
+        )
+        self.assertEqual(self.presses_on(self.new), {("Council vote", 1, "rosa")})
+        self.nothing_of_the_team_on_the_previous_account()
+        self.assertFalse(self.relevance_redis.sismember(COLLECTING_PROFILES_KEY, profile_member(*self.old)))
+        self.assertEqual(self.reported(), [])
+
+    def test_a_profile_a_press_keeps_making_again_moves_nothing_that_depends_on_it_until_it_is_carried_with_its_reset(
+        self,
+    ):
+        add_relevance_account(self.owner.pk)
+        self.assertEqual(self.reset(self.rosa, "team")["code"], 1)
+        reset_date = self.profile(self.owner, self.team_scope).reset_date
+        self.pressed(self.rosa, self.vote, 1)
+        self.read(self.tomas, (self.fair, 40))
+        self.collect(self.old)
+        # apps/relevance/test_handover.py: what a reset stopped half way leaves, a press from before its moment.
+        before = reset_date - datetime.timedelta(hours=1)
+        MRelevanceFeedback(
+            account_id=self.owner.pk,
+            scope=self.team_scope,
+            story_hash=self.hearing.story_hash,
+            story_feed_id=self.city.pk,
+            value=-1,
+            user_id=self.tomas.pk,
+            created_date=before,
+            updated_date=before,
+        ).save()
+        made = self.profile(self.owner, self.team_scope)
+        with patch.object(MoveTeamState, "delay"):
+            self.hand_over()
+        # apps/relevance/test_handover.py: a press on the new account makes its profile as the flip comes, and again
+        # each time the carry takes it away to put the team's in its place.
+        MRelevanceProfile.objects(account_id=self.marta.pk, scope=self.team_scope).update_one(
+            upsert=True, set_on_insert__created_date=datetime.datetime.utcnow()
+        )
+        delete_one = Collection.delete_one
+
+        def press_meanwhile(collection, *args, **kwargs):
+            deleted = delete_one(collection, *args, **kwargs)
+            if (
+                collection.name == "relevance_profile"
+                and not MRelevanceProfile.objects(account_id=self.marta.pk, scope=self.team_scope).first()
+            ):
+                MRelevanceProfile.objects(account_id=self.marta.pk, scope=self.team_scope).update_one(
+                    upsert=True, set_on_insert__created_date=datetime.datetime.utcnow()
+                )
+            return deleted
+
+        with patch.object(Collection, "delete_one", press_meanwhile):
+            self.assertTrue(self.committed(run_state_move, self.team.pk))
+
+        self.assertFalse(TeamStateMove.objects.filter(team=self.team).exists())
+        self.assertEqual(
+            (self.presses_on(self.new), set(self.learned(self.marta, self.team_scope))), (set(), set())
+        )
+        self.assertEqual(
+            self.presses_on(self.old), {("Council vote", 1, "rosa"), ("Budget hearing", -1, "tomas")}
+        )
+        self.assertEqual(self.profile(self.owner, self.team_scope).id, made.id)
+
+        self.assertEqual(self.run_carries(), [(1, handover.CARRY_RETRY_SECONDS[0], handover.DONE)])
+        moved = self.profile(self.marta, self.team_scope)
+        self.assertEqual((moved.id, moved.reset_date), (made.id, reset_date))
+        self.assertEqual(self.presses_on(self.new), {("Council vote", 1, "rosa")})
+        self.assertEqual(
+            self.learned(self.marta, self.team_scope), {("tomas", "Harbor fair", "read"): (40, False)}
+        )
+        self.nothing_of_the_team_on_the_previous_account()
+
+    def test_a_carry_that_fails_at_the_flip_and_the_finish_lets_the_move_finish_and_its_own_carry_completes_it(
+        self,
+    ):
+        add_relevance_account(self.owner.pk)
+        self.pressed(self.rosa, self.vote, 1)
+        self.pressed(self.tomas, self.ferry, -1)
+
+        with patch.object(handover, "_carry_presses", side_effect=AutoReconnect("the database is away")):
+            self.hand_over()
+
+        self.assertFalse(TeamStateMove.objects.filter(team=self.team).exists())
+        self.assertFalse(team_moving(Team.objects.get(pk=self.team.pk)))
+        made = self.post(self.marta, "folders/create", team_id=self.team.pk, title="Courts")
+        self.assertEqual(made["code"], 1, made)
+        reported = self.reported()
+        self.assertEqual(len(reported), 2)
+        for when, message in zip(("at the flip", "at the finish"), reported):
+            self.assertIn("Team %s's relevance carry" % self.team.pk, message)
+            self.assertIn("failed %s, at its presses: AutoReconnect" % when, message)
+            self.assertNotIn("Council vote", message)
+        self.assertEqual(
+            self.presses_on(self.old), {("Council vote", 1, "rosa"), ("Ferry delays", -1, "tomas")}
+        )
+
+        self.assertEqual(self.run_carries(), [(1, handover.CARRY_RETRY_SECONDS[0], handover.DONE)])
+        self.assertEqual(
+            self.presses_on(self.new), {("Council vote", 1, "rosa"), ("Ferry delays", -1, "tomas")}
+        )
+        self.nothing_of_the_team_on_the_previous_account()
+        self.assertEqual(self.reset(self.rosa, "team")["code"], 1)
+
+    def test_a_reset_made_before_a_carry_of_its_own_comes_stands_over_the_profile_it_carries(self):
+        add_relevance_account(self.owner.pk)
+        self.pressed(self.rosa, self.vote, 1)
+        with patch.object(handover, "_carry_profile", side_effect=AutoReconnect("the database is away")):
+            self.hand_over()
+        self.assertFalse(TeamStateMove.objects.filter(team=self.team).exists())
+        # apps/relevance/test_handover.py: once the move is done, before its carry of its own comes, rosa resets the
+        # team's relevance on the new account, and presses Harbor fair after it.
+        self.assertEqual(self.reset(self.rosa, "team")["code"], 1)
+        reset_date = self.profile(self.marta, self.team_scope).reset_date
+        self.pressed(self.rosa, self.fair, 1)
+
+        self.assertEqual(self.run_carries(), [(1, handover.CARRY_RETRY_SECONDS[0], handover.DONE)])
+
+        self.assertEqual(self.profile(self.marta, self.team_scope).reset_date, reset_date)
+        self.assertEqual(self.presses_on(self.new), {("Harbor fair", 1, "rosa")})
+        self.nothing_of_the_team_on_the_previous_account()
+
+    def test_a_carry_of_its_own_that_never_succeeds_stops_after_its_last_attempt_and_says_what_is_left(self):
+        add_relevance_account(self.owner.pk)
+        self.pressed(self.rosa, self.vote, 1)
+
+        with patch.object(handover, "_carry_presses", side_effect=AutoReconnect("the database is away")):
+            self.hand_over()
+            ran = self.run_carries()
+
+        self.assertEqual(
+            ran,
+            [
+                (attempt, seconds, handover.STORE_FAILED)
+                for attempt, seconds in enumerate(handover.CARRY_RETRY_SECONDS, start=1)
+            ],
+        )
+        reported = self.reported()
+        self.assertEqual(len(reported), 2 + len(handover.CARRY_RETRY_SECONDS) + 1)
+        self.assertIn(
+            "Team %s's relevance was not all carried from %s to %s after %s attempts"
+            % (self.team.pk, self.owner.pk, self.marta.pk, len(handover.CARRY_RETRY_SECONDS)),
+            reported[-1],
+        )
+        self.assertIn("1 presses", reported[-1])
+        self.assertEqual(self.presses_on(self.old), {("Council vote", 1, "rosa")})
+
+    def test_a_hand_over_whose_carry_leaves_nothing_asks_for_no_carry_of_its_own(self):
+        add_relevance_account(self.owner.pk)
+        self.pressed(self.rosa, self.vote, 1)
+        self.read(self.tomas, (self.fair, 40))
+        self.collect(self.old)
+
+        self.hand_over()
+
+        self.assertFalse(TeamStateMove.objects.filter(team=self.team).exists())
+        self.assertEqual((self.carries.call_count, self.reported()), (0, []))
+        self.assertEqual(self.presses_on(self.new), {("Council vote", 1, "rosa")})
+        self.nothing_of_the_team_on_the_previous_account()
