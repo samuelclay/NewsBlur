@@ -90,8 +90,14 @@ def folder_label(path):
     return " / ".join(path)[:FOLDER_LABEL_LIMIT] if path else TOP_LEVEL
 
 
-def gather_sites(user_id, view):
-    """A Site for each site in `view` (from derive.model_view) the user is subscribed to, in its order."""
+def gather_sites(user_id, view, describe=True):
+    """A Site for each site in `view` (from derive.model_view) the user is subscribed to, in its order.
+
+    With `describe` False, as for a revision, which shows the model only each site's title, hostname
+    and folders, the tagline, tags and newest stories are not read, so a Site has none of them and no
+    newest_story_time. dead_sites() is still right for such a Site, only slower, since it then reads
+    each candidate's latest story from MongoDB.
+    """
     labels = {folder["key"]: folder_label(folder["path"]) for folder in view["folders"]}
     labels[ROOT_KEY] = TOP_LEVEL
     feed_ids = list(view["sites"])
@@ -116,14 +122,16 @@ def gather_sites(user_id, view):
             "creation",
         )
     }
-    data = {
-        row["feed_id"]: row
-        for row in FeedData.objects.filter(feed_id__in=list(feeds)).values(
-            "feed_id", "feed_tagline", "popular_tags"
-        )
-    }
-    newest = _newest_stories(list(feeds))
-    titles = _story_titles([story_hash for stories in newest.values() for story_hash, _ in stories])
+    data, newest, titles = {}, {}, {}
+    if describe:
+        data = {
+            row["feed_id"]: row
+            for row in FeedData.objects.filter(feed_id__in=list(feeds)).values(
+                "feed_id", "feed_tagline", "popular_tags"
+            )
+        }
+        newest = _newest_stories(list(feeds))
+        titles = _story_titles([story_hash for stories in newest.values() for story_hash, _ in stories])
 
     sites = []
     for feed_id, placement in view["sites"].items():

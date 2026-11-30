@@ -89,22 +89,24 @@ SUGGEST_SCHEMA = {
     "additionalProperties": False,
 }
 
-# A revision answers with the whole design as it should be after the change, and with assignments only
-# for the sites the change moves.
+# A revision answers with the whole design as it should be after the change, with assignments only for
+# the sites the change moves, and with the ids of sites the proposal moves that should stay put instead.
+SITE_IDS = {"type": "array", "items": {"type": "integer"}}
 REVISE_SCHEMA = {
     "type": "object",
     "properties": {
         "targets": DESIGN_SCHEMA["properties"]["targets"],
         "assignments": ASSIGN_SCHEMA["properties"]["assignments"],
+        "stays": SITE_IDS,
     },
-    "required": ["targets", "assignments"],
+    "required": ["targets", "assignments", "stays"],
     "additionalProperties": False,
 }
-# A tidy proposal's folders stay as they are, so a revision of one answers with assignments alone.
+# A tidy proposal's folders stay as they are, so a revision of one answers with no design.
 REVISE_TIDY_SCHEMA = {
     "type": "object",
-    "properties": {"assignments": ASSIGN_SCHEMA["properties"]["assignments"]},
-    "required": ["assignments"],
+    "properties": {"assignments": ASSIGN_SCHEMA["properties"]["assignments"], "stays": SITE_IDS},
+    "required": ["assignments", "stays"],
     "additionalProperties": False,
 }
 
@@ -264,7 +266,7 @@ REVISE_SYSTEM = """You are revising a proposal to reorganize a NewsBlur reader's
 </request>
 
 Make the change the request asks for and nothing else. Keep every other folder, and every other site \
-where the proposal puts it.
+where the proposal puts it.{size}
 
 {layout}
 
@@ -280,15 +282,37 @@ which still hold wherever the request below doesn't say otherwise:
 
 """
 
-REVISE_LAYOUT = """The message lists the reader's current folders inside <folders>, one per line, each \
-with its key (such as "e3"), its path and the number of sites directly in it. Then the folders the \
-proposal designed inside <design>, one per line in the shape of your answer, each with the "path" it \
-will have. Then every site inside <sites>, one per line as [id, title, address, paths of the folders \
-it is in now, paths of the folders the proposal puts it in], where "(top level)" is outside every \
-folder. A site with no folders listed is filed somewhere you can't change, and some folders the reader \
-has set aside are not listed at all; those stay as they are."""
+REVISE_FOLDER_SIZE = """ The reader likes folders of no more than about {limit} sites, so keep to that in \
+any folder this change creates or fills. It is never a reason to change a folder the request doesn't \
+touch, and where the request asks for a bigger folder, the request wins."""
 
-REVISE_ANSWER = """Answer with "targets": every folder of the design as it should be after the change, \
+# The group of the revise call's sites that the proposal leaves in no folder the model can change.
+NO_OPEN_FOLDER = "(nowhere you can change)"
+
+# How the revise call's message lists the sites (revise_content).
+REVISE_SITES = (
+    """Then every site inside <sites>, grouped under the folders the proposal puts it in. Each group \
+starts with a line of "# " and the folder's path, where "(top level)" is outside every folder and \""""
+    + NO_OPEN_FOLDER
+    + """" holds the sites the proposal leaves in no folder you can change. Then come its sites, one \
+per line as its id, title and address, separated by tabs. A site in more than one folder is under each \
+of them. A site the proposal moves has a fourth column: the paths of the folders it is in now, as a \
+list, or [] when it is in none you can change."""
+)
+
+REVISE_LAYOUT = (
+    """The message lists the reader's current folders inside <folders>, one per line, each with its key \
+(such as "e3"), its path and the number of sites directly in it. Some folders the reader has set aside \
+are not listed at all; those stay as they are. Then the folders the proposal designed inside <design>, \
+one per line in the shape of your answer, each with the "path" it will have. """
+    + REVISE_SITES
+)
+
+REVISE_STAYS = """Then "stays": the ids of sites the proposal moves that should stay where they are now \
+instead. A site the change doesn't touch goes in neither list."""
+
+REVISE_ANSWER = (
+    """Answer with "targets": every folder of the design as it should be after the change, \
 including the ones you keep as they are, each under the "id" it has in <design>. For each one:
 - "id": its id, or your own new one, such as "t40", for a new folder.
 - "name": its name, in the language and capitalization style of the reader's current folder names. A \
@@ -302,19 +326,27 @@ folder. The top-level Newsletters folder is where newsletters arrive by email: i
 level under that name, though it can get subfolders.
 
 Then "assignments", one for each site whose folder should differ from the one the proposal puts it \
-in: "feed_id", "folder", the id of a target, and "reason", a few words on why, written in {language}. \
-Leave out every site the change does not move."""
+in: "feed_id", "folder", the id of a target, and "reason", a few words on why, written in {language}.
 
-REVISE_TIDY_LAYOUT = """The proposal files sites into the folders the reader already has, and they stay \
-as they are: a site can only move to another of them. The message lists those folders inside \
-<folders>, one per line, each with its key (such as "e3"), its path and the number of sites directly \
-in it. Then every site inside <sites>, one per line as [id, title, address, paths of the folders it is \
-in now, paths of the folders the proposal puts it in], where "(top level)" is outside every folder. A \
-site with no folders listed is filed somewhere you can't change."""
+"""
+    + REVISE_STAYS
+)
 
-REVISE_TIDY_ANSWER = """Answer with "assignments", one for each site whose folder should differ from the \
+REVISE_TIDY_LAYOUT = (
+    """The proposal files sites into the folders the reader already has, and they stay as they are: a \
+site can only move to another of them. The message lists those folders inside <folders>, one per line, \
+each with its key (such as "e3"), its path and the number of sites directly in it. """
+    + REVISE_SITES
+)
+
+REVISE_TIDY_ANSWER = (
+    """Answer with "assignments", one for each site whose folder should differ from the \
 one the proposal puts it in: "feed_id", "folder", the key of a folder from <folders>, and "reason", a \
-few words on why, written in {language}. Leave out every site the change does not move."""
+few words on why, written in {language}.
+
+"""
+    + REVISE_STAYS
+)
 
 
 def level_guidance(level, max_folder_sites):
@@ -393,14 +425,17 @@ def suggest_system(count, shown, instructions, language):
     return [{"type": "text", "text": text, "cache_control": {"type": "ephemeral"}}]
 
 
-def revise_system(tidy, request, instructions, language):
+def revise_system(tidy, request, instructions, language, max_folder_sites):
     """The revise call's system prompt, for the reader's `request`, with the `instructions` they gave
-    for the proposal kept as context that still holds."""
+    for the proposal kept as context that still holds. Unless the proposal is tidy, whose folders
+    stay as they are, or `max_folder_sites` is 0, no limit, the folder size goes with it, though only
+    for the folders the change creates or fills."""
     answer = REVISE_TIDY_ANSWER if tidy else REVISE_ANSWER
     text = REVISE_SYSTEM.format(
         about=ABOUT_NEWSBLUR,
         instructions=REVISE_INSTRUCTIONS.format(instructions=instructions) if instructions else "",
         request=request,
+        size=REVISE_FOLDER_SIZE.format(limit=max_folder_sites) if max_folder_sites and not tidy else "",
         layout=REVISE_TIDY_LAYOUT if tidy else REVISE_LAYOUT,
         site_text=SITE_TEXT_IS_DATA,
         answer=answer.format(language=language_name(language)),
@@ -408,17 +443,33 @@ def revise_system(tidy, request, instructions, language):
     return [{"type": "text", "text": text}]
 
 
-def revise_content(folders, design, site_lines):
+def revise_content(folders, design, site_groups):
     """The revise call's message: the open folders, the proposal's design (None for a tidy proposal,
-    which has none), and every site with where it is now and where the proposal puts it."""
+    which has none), and the sites as `site_groups`, a list of (the label of a folder the proposal
+    puts sites in, those sites' lines), each line [id, title, address] and, for a site the proposal
+    moves, the labels of its folders now.
+
+    Each site is a line of tab-separated columns, which costs far fewer tokens than JSON, and a
+    site's title and address are single lines of text with no tab in them (_text() in
+    apps/reorganize/sites.py)."""
     folder_lines = [
         _json({"key": folder["key"], "path": folder["path"], "sites": folder["sites"]}) for folder in folders
     ]
     parts = ["<folders>\n%s\n</folders>" % "\n".join(folder_lines)]
     if design is not None:
         parts.append("<design>\n%s\n</design>" % "\n".join(_json(entry) for entry in design))
-    parts.append("<sites>\n%s\n</sites>" % "\n".join(_json(line) for line in site_lines))
+    groups = [
+        # A folder name can hold a line break, which would end the heading early.
+        "# %s\n%s" % (" ".join(label.split()), "\n".join(_site_columns(line) for line in lines))
+        for label, lines in site_groups
+    ]
+    parts.append("<sites>\n%s\n</sites>" % "\n".join(groups))
     return "\n\n".join(parts)
+
+
+def _site_columns(line):
+    """One site of the revise call's message: [id, title, address, paths now if any] as columns."""
+    return "\t".join([str(line[0]), line[1], line[2]] + [_json(paths) for paths in line[3:]])
 
 
 def suggest_content(folders):

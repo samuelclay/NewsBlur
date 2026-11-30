@@ -241,6 +241,7 @@ def GenerateReorganizeProposal(proposal_id):
                 proposal_doc.locks,
                 instructions=proposal_doc.instructions,
                 language=proposal_doc.language or "en",
+                max_folder_sites=proposal_doc.folder_size(),
                 progress=run.progress,
                 deadline=deadline,
             )

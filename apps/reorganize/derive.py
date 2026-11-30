@@ -87,6 +87,21 @@ def build_proposal(folders, locks, targets, assignments, dead, allow_folder_chan
     return proposal
 
 
+def target_folders(folders, locks, targets):
+    """What build_proposal() makes of `targets` for `folders`, as ({target id: its folder key},
+    the proposal's "folders" map).
+
+    A target's key is that of the existing folder it carries on, or the "nN" key of the new folder
+    it creates, and a target build_proposal() could not use has none. The map holds every existing
+    folder's path now and each new folder's name and parent, as build_proposal() writes them, so
+    folder_identities() in apps/reorganize/decisions.py reads it as it reads a proposal's."""
+    paths = FolderTree.from_list(folders).folder_keys()
+    resolved = _resolve_targets(targets, paths, locks)
+    new_folders, _ = _folder_ops(resolved, paths)
+    keys = {target.id: target.key for target in resolved}
+    return keys, {**{key: {"path": path} for key, path in paths.items()}, **new_folders}
+
+
 def final_folders(folders, proposal, locks):
     """The open folders the user will have once `proposal` applies with every item as proposed.
 

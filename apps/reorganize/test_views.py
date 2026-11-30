@@ -11,6 +11,8 @@ import json
 import re
 from unittest.mock import Mock, patch
 
+import redis
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
 from pymongo.errors import ServerSelectionTimeoutError
@@ -18,7 +20,7 @@ from pymongo.errors import ServerSelectionTimeoutError
 from apps.monitor.models import MLLMCost
 from apps.profile.models import Profile
 from apps.reader.models import UserSubscription, UserSubscriptionFolders
-from apps.reorganize import generate, rollout, tasks, usage
+from apps.reorganize import generate, rollout, sites, tasks, usage
 from apps.reorganize.models import (
     MReorganizeLocks,
     MReorganizePromptDay,
@@ -35,7 +37,7 @@ from apps.reorganize.test_generate import (
     design_in,
     sites_in,
 )
-from apps.rss_feeds.models import Feed
+from apps.rss_feeds.models import Feed, MStory
 from apps.statistics.models import MStatistics
 
 # The dev server shares this Redis and MongoDB, so test sites take ids far above any local feed and
@@ -494,6 +496,7 @@ class Test_SuggestedSites(DiscoverIndexMixin, ViewsTestCase):
         for feed_id in (self.gadgets, self.phones, self.laptops):
             self.index_feed(feed_id, "Tech site", self.topic(TECH))
         self.suggested = self.next_feed_id
+        self.next_feed_id += 1
         Feed.objects.create(
             pk=self.suggested,
             feed_address="https://www.arstechnica.com/rss",
@@ -595,6 +598,72 @@ class Test_SuggestedSites(DiscoverIndexMixin, ViewsTestCase):
         self.assertEqual(merged["proposal"]["adds"], [])
         self.assertEqual(merged["proposal"]["dead"], original["proposal"]["dead"])
         self.assertIn((self.laptops, "e0", "n0"), moves_of(merged["proposal"]))
+
+    def test_a_suggestion_for_a_new_folder_follows_it_when_a_revision_renames_it(self):
+        # Every Tech site moves to the new Handsets folder, so the suggestion is for that folder.
+        self.assignments = [assign(feed_id, "t3") for feed_id in (self.gadgets, self.phones, self.laptops)]
+        self.post("propose", level="reorganize", find_sites="true")
+        self.run_queued()
+        original = self.status()["proposal"]
+        self.assertEqual(
+            [(entry["feed_id"], entry["to"]) for entry in original["proposal"]["adds"]],
+            [(self.suggested, "n0")],
+        )
+        self.model.revise = lambda content: answer(
+            {
+                "targets": [
+                    dict(entry, name="Mobile") if entry["id"] == "t3" else entry
+                    for entry in design_in(content)
+                ],
+                "assignments": [],
+            }
+        )
+
+        renamed = self.revise_ready(original["id"], "Call Handsets Mobile.")
+
+        self.assertEqual(renamed["proposal"]["folders"]["n0"]["name"], "Mobile")
+        self.assertEqual(
+            [(entry["feed_id"], entry["to"]) for entry in renamed["proposal"]["adds"]],
+            [(self.suggested, "n0")],
+        )
+
+    def test_a_suggestion_stays_with_its_folder_when_new_folders_number_differently_after_a_hand_edit(self):
+        # Handsets (n0) gets a site that brings no suggestions, and Cameras (n1) every Tech site, so the
+        # suggestion is for Cameras.
+        radio = self.add_site("Ham Radio")
+        self.set_tree([radio, {"Tech": [self.gadgets, self.phones, self.laptops]}, {"Sorted": [self.notes]}])
+        self.targets.append(target("t4", "Cameras"))
+        self.assignments = [assign(radio, "t3")] + [
+            assign(feed_id, "t4") for feed_id in (self.gadgets, self.phones, self.laptops)
+        ]
+        self.post("propose", level="reorganize", find_sites="true")
+        self.run_queued()
+        original = self.status()["proposal"]
+        self.assertEqual(
+            [(entry["feed_id"], entry["to"]) for entry in original["proposal"]["adds"]],
+            [(self.suggested, "n1")],
+        )
+        # The reader deletes Sorted by hand, so the Sorted target now makes a new folder, n0, and
+        # Handsets and Cameras become n1 and n2.
+        self.set_tree([radio, self.notes, {"Tech": [self.gadgets, self.phones, self.laptops]}])
+        self.model.revise = lambda content: answer(
+            {
+                "targets": [
+                    dict(entry, name="Mobile") if entry["id"] == "t3" else entry
+                    for entry in design_in(content)
+                ],
+                "assignments": [],
+            }
+        )
+
+        renamed = self.revise_ready(original["id"], "Call Handsets Mobile.")
+
+        folder_names = {key: entry.get("name") for key, entry in renamed["proposal"]["folders"].items()}
+        self.assertEqual((folder_names["n1"], folder_names["n2"]), ("Mobile", "Cameras"))
+        self.assertEqual(
+            [(entry["feed_id"], entry["to"]) for entry in renamed["proposal"]["adds"]],
+            [(self.suggested, "n2")],
+        )
 
     def test_a_suggested_site_that_can_no_longer_be_subscribed_to_is_not_described(self):
         proposal = self.post("propose", level="reorganize", find_sites="true")["proposal"]
@@ -724,6 +793,62 @@ class Test_Revise(ViewsTestCase):
             sorted(moves_of(again["proposal"])),
             sorted([(self.gadgets, "e0", "e1"), (self.notes, "e1", "n0")]),
         )
+
+    def test_a_revision_can_keep_a_site_where_it_is_now_instead_of_where_the_proposal_moves_it(self):
+        loose = self.add_site("Loose Site")
+        self.set_tree([loose, {"Tech": [self.gadgets, self.phones, self.laptops]}, {"Sorted": [self.notes]}])
+        self.assignments.append(assign(loose, "t1"))
+        original = self.propose_ready()
+        self.assertEqual(
+            sorted(moves_of(original["proposal"])),
+            sorted([(loose, "root", "e0"), (self.gadgets, "e0", "e1"), (self.phones, "e0", "n0")]),
+        )
+        # One site at the top level and one in a folder stay put, and the answer moves neither.
+        self.model.revise = lambda content: answer(
+            {"targets": design_in(content), "assignments": [], "stays": [loose, self.gadgets]}
+        )
+
+        revision = self.revise_ready(original["id"], "Leave the loose site and the gadget blog alone.")
+
+        self.assertEqual(moves_of(revision["proposal"]), [(self.phones, "e0", "n0")])
+
+    def test_a_dead_site_that_has_published_since_the_proposal_is_not_dead_in_the_revision(self):
+        # Field Notes has never had a story and its feed is years old, so the proposal finds it dead.
+        Feed.objects.filter(pk=self.notes).update(
+            creation=datetime.date(2020, 1, 1), last_story_date=datetime.datetime.utcnow()
+        )
+        self.post("propose", level="reorganize", find_dead="true")
+        self.run_queued()
+        original = self.status()["proposal"]
+        self.assertEqual([entry["feed_id"] for entry in original["proposal"]["dead"]], [self.notes])
+
+        # Saving a story also records it in the Redis the dev server shares.
+        story_hashes = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        self.addCleanup(story_hashes.delete, "F:%s" % self.notes, "zF:%s" % self.notes)
+        self.addCleanup(MStory.objects(story_feed_id=self.notes).delete)
+        MStory(
+            story_feed_id=self.notes,
+            story_date=datetime.datetime.utcnow() - datetime.timedelta(days=1),
+            story_title="Back again",
+            story_guid="field-notes-back-again",
+            story_permalink="https://example.com/field-notes/back-again",
+        ).save()
+        revision = self.revise_ready(original["id"], "Put the field notes with the handsets.")
+
+        self.assertEqual(revision["proposal"]["dead"], [])
+
+    def test_a_revision_reads_no_taglines_tags_or_headlines(self):
+        # The revise call shows each site's title, hostname and folders only, so a read of the rest
+        # fails the revision, which revise_ready() checks is ready.
+        original = self.propose_ready()
+        unread = AssertionError("read what a revision does not show")
+        feed_data = Mock()
+        feed_data.objects.filter.side_effect = unread
+
+        with patch.object(sites, "_newest_stories", side_effect=unread), patch.object(
+            sites, "_story_titles", side_effect=unread
+        ), patch.object(sites, "FeedData", feed_data):
+            self.revise_ready(original["id"], "Fewer folders.")
 
     def test_a_revision_of_a_revision_starts_from_every_change_so_far(self):
         original = self.propose_ready()
@@ -902,6 +1027,19 @@ class Test_FolderSize(ViewsTestCase):
             self.assertNotIn("50", design["system"])
             revision = self.revise_ready(proposal["id"], "Fewer folders.")
             self.assertEqual(revision["max_folder_sites"], int(size))
+            # The revise call is told the reader's size, and none at all for no limit.
+            revise = self.model.revise_calls()[-1]
+            self.assertNotIn("50", revise["system"])
+            self.assertEqual("120" in revise["system"], size == "120")
+
+    def test_a_tidy_revision_is_told_no_folder_size(self):
+        # A tidy proposal's folders stay as they are, so a size could only make the model split one.
+        self.assignments = [assign(self.gadgets, "e1")]
+        original = self.propose_ready(level="tidy")
+
+        self.revise_ready(original["id"], "Put the phone blog in Sorted.")
+
+        self.assertNotIn("50", self.model.revise_calls()[-1]["system"])
 
 
 class Test_RevisionLimits(ViewsTestCase):

@@ -45,7 +45,13 @@ from apps.ask_ai.providers import AnthropicProvider
 from apps.reader.models import UserSubscriptionFolders
 from apps.reorganize import prompts, suggest
 from apps.reorganize.decisions import folder_identities
-from apps.reorganize.derive import build_proposal, final_folders, model_view, with_adds
+from apps.reorganize.derive import (
+    build_proposal,
+    final_folders,
+    model_view,
+    target_folders,
+    with_adds,
+)
 from apps.reorganize.models import DEFAULT_FOLDER_SIZE
 from apps.reorganize.plan import (
     ROOT_KEY,
@@ -292,6 +298,7 @@ def revise_proposal(
     locks,
     instructions="",
     language="en",
+    max_folder_sites=DEFAULT_FOLDER_SIZE,
     progress=None,
     model_call=None,
     deadline=None,
@@ -300,14 +307,18 @@ def revise_proposal(
     """Make the change the reader's `request` asks for to a ready proposal and return the revision.
 
     `earlier_proposal` is that proposal at `level`, and `earlier_answer` the answer it was built from.
-    The `instructions` the reader gave for the proposal still hold, and the call is told so.
+    The `instructions` the reader gave for the proposal still hold, and the call is told so, and so
+    does `max_folder_sites`, for the folders the change creates or fills only.
     One call, sent with REVISE_EFFORT and bound by `deadline` as generate_proposal()'s calls are,
     answers with the design after the change, unless the level is "tidy", whose folders stay as they
-    are, and with the sites whose folder changes. Each of those overrides its site's earlier
-    assignment. An assignment, earlier or new, that names a folder the design no longer has is
-    dropped, so its site stays where it is. The earlier proposal's dead sites carry over as they were,
-    and so do its suggested sites for every folder still there (_carried_adds). The answer returned
-    holds every assignment, so a revision of the revision starts from all of it. Progress reports
+    are, with the sites whose folder changes, and with the sites the proposal moves that should stay
+    where they are now. Each of those overrides its site's earlier assignment, and a site that stays
+    loses its assignment. An assignment, earlier or new, that names a folder the design no longer has
+    is dropped, so its site stays where it is. The model sees each site's title, hostname and folders
+    only, so the sites are gathered without the rest. The earlier proposal's dead sites carry over as
+    they were, though only while the rule in apps/reorganize/sites.py still finds them dead, and so
+    do its suggested sites for every folder still there (_carried_adds). The answer returned holds
+    every assignment, so a revision of the revision starts from all of it. Progress reports
     REVISE_STEPS, one each.
 
     Returns as generate_proposal() does.
@@ -321,7 +332,7 @@ def revise_proposal(
 
     folders = _stored_folders(user)
     view = model_view(folders, locks)
-    sites = gather_sites(user.pk, view)
+    sites = gather_sites(user.pk, view, describe=False)
     if not sites:
         return {"code": NOTHING_TO_ORGANIZE}
     run = _Run(
@@ -329,17 +340,15 @@ def revise_proposal(
     )
     run.report(SITES_STEP)
 
-    proposed = _proposed_folders(folders, earlier_proposal, locks)
-    site_lines = [
-        [site.feed_id, site.title, site.address, site.folders, proposed.get(site.feed_id, [])]
-        for site in sites
-    ]
-    design = None if tidy else _design_lines(_earlier_targets(earlier_answer, view), view)
+    earlier_targets = [] if tidy else _earlier_targets(earlier_answer, view)
+    design = None if tidy else _design_lines(earlier_targets, view)
     [result] = run.call_all(
         [
             (
-                prompts.revise_system(tidy, request, instructions, language),
-                prompts.revise_content(view["folders"], design, site_lines),
+                prompts.revise_system(tidy, request, instructions, language, max_folder_sites),
+                prompts.revise_content(
+                    view["folders"], design, _site_groups(sites, folders, earlier_proposal, locks)
+                ),
                 prompts.REVISE_TIDY_SCHEMA if tidy else prompts.REVISE_SCHEMA,
                 REVISE_EFFORT,
             )
@@ -374,15 +383,28 @@ def revise_proposal(
             changes.setdefault(entry["feed_id"], entry)
     by_site = {entry["feed_id"]: entry for entry in _earlier_assignments(earlier_answer, view, tidy)}
     by_site.update(changes)
+    # A site without an assignment stays where it is now. "stays" is the only way to cancel one of
+    # the proposal's moves, since a site the answer leaves out keeps its earlier assignment, and an
+    # assignment to the top level is dropped.
+    stays = result["data"].get("stays")
+    for feed_id in stays if isinstance(stays, list) else []:
+        if is_feed_id(feed_id):
+            by_site.pop(feed_id, None)
     # build_proposal() would pass over one that names a folder the design no longer has, but the stored
     # answer must not keep it either, or a later revision that brings a folder back under that id would
     # move the site again.
     destination_ids = {destination["id"] for destination in destinations}
     assignments = [entry for entry in by_site.values() if entry["folder"] in destination_ids]
 
-    dead = [entry for entry in earlier_proposal.get("dead") or [] if isinstance(entry, dict)]
-    proposal = build_proposal(folders, locks, targets, assignments, dead, allow_folder_changes=not tidy)
-    proposal = _carried_adds(earlier_proposal, proposal, folders, locks)
+    proposal = build_proposal(
+        folders,
+        locks,
+        targets,
+        assignments,
+        _still_dead(earlier_proposal, sites),
+        allow_folder_changes=not tidy,
+    )
+    proposal = _carried_adds(earlier_proposal, proposal, folders, locks, earlier_targets, targets)
     run.report(PROPOSAL_STEP)
     return {
         "code": READY,
@@ -396,19 +418,50 @@ def revise_proposal(
     }
 
 
-def _proposed_folders(folders, proposal, locks):
-    """{feed id: the labels of the open folders `proposal` puts the site in}, with every item as
-    proposed, and TOP_LEVEL among them for a site it leaves at the top level. The plan engine works
-    out where each site ends up, so nothing here repeats its rules."""
+def _site_groups(sites, folders, proposal, locks):
+    """`sites` as prompts.revise_content() lists them: [(label, lines)], for TOP_LEVEL and each open
+    folder `proposal` puts sites in, with every item as proposed, in the order of the tree it leaves,
+    and last prompts.NO_OPEN_FOLDER for the sites it leaves in none of them. A line is [id, title,
+    address], and for a site whose folders it changes, the labels of its folders now as well. The plan
+    engine works out where each site ends up, so nothing here repeats its rules."""
     after = FolderTree.from_list(apply_plan(folders, proposal, {}, locks).folders)
-    placed = {}
-    for feed_id in after.feeds_in([]):
-        placed.setdefault(feed_id, []).append(TOP_LEVEL)
+    groups = {TOP_LEVEL: list(after.feeds_in([]))}
     for path in after.folder_keys().values():
         if lock_for(path, locks) is None:
-            for feed_id in after.feeds_in(path):
-                placed.setdefault(feed_id, []).append(folder_label(path))
-    return placed
+            groups.setdefault(folder_label(path), []).extend(after.feeds_in(path))
+    placed = {}
+    for label, feed_ids in groups.items():
+        for feed_id in feed_ids:
+            placed.setdefault(feed_id, []).append(label)
+    by_id = {site.feed_id: site for site in sites}
+    groups[prompts.NO_OPEN_FOLDER] = [site.feed_id for site in sites if site.feed_id not in placed]
+
+    site_groups = []
+    for label, feed_ids in groups.items():
+        lines = []
+        for feed_id in feed_ids:
+            site = by_id.get(feed_id)
+            if site is None:
+                continue
+            line = [site.feed_id, site.title, site.address]
+            if sorted(site.folders) != sorted(placed.get(feed_id, [])):
+                line.append(site.folders)
+            lines.append(line)
+        if lines:
+            site_groups.append((label, lines))
+    return site_groups
+
+
+def _still_dead(proposal, sites):
+    """The dead entries of `proposal` for those of `sites` the rule in apps/reorganize/sites.py still
+    finds dead, each as the proposal has it, so one that has published since, or been muted, drops
+    out. Only those sites are checked."""
+    entries = [entry for entry in proposal.get("dead") or [] if isinstance(entry, dict)]
+    carried_ids = {entry.get("feed_id") for entry in entries}
+    dead_ids = {
+        entry["feed_id"] for entry in dead_sites([site for site in sites if site.feed_id in carried_ids])
+    }
+    return [entry for entry in entries if entry.get("feed_id") in dead_ids]
 
 
 def _design_lines(targets, view):
@@ -453,14 +506,22 @@ def _earlier_assignments(answer, view, tidy):
     return earlier
 
 
-def _carried_adds(earlier_proposal, proposal, folders, locks):
+def _carried_adds(earlier_proposal, proposal, folders, locks, earlier_targets, targets):
     """`proposal` with each of the earlier proposal's suggested sites, for the same folder while the
     proposal still leaves the reader that folder.
 
-    Folders are matched by the identity folder_identities() in apps/reorganize/decisions.py gives
-    them, so a suggestion follows its folder through a rename or a move, and one whose folder is
-    removed or merged away is dropped. with_adds() in apps/reorganize/derive.py then drops any the
-    proposal cannot make.
+    A new folder the earlier proposal creates is the target in `earlier_targets` that creates it, so
+    while `targets`, the proposal's, keep that target id, the suggestion follows it whatever it is
+    now called. Every other folder is matched by the identity folder_identities() in
+    apps/reorganize/decisions.py gives it, so a suggestion follows its folder through a rename or a
+    move. One whose folder is removed or merged away is dropped, and with_adds() in
+    apps/reorganize/derive.py then drops any the proposal cannot make.
+
+    The earlier proposal numbered its new folders ("n0", "n1", ...) against the tree as it was then,
+    and derive.target_folders() numbers them against the tree as it is now. A folder the reader has
+    made or deleted since can shift that numbering, so a key is tied to a target only when what the
+    target makes of it now has the identity the earlier proposal gave that key, and otherwise the
+    suggestion is matched by identity like the rest.
     """
     earlier_adds = [entry for entry in earlier_proposal.get("adds") or [] if isinstance(entry, dict)]
     if not earlier_adds:
@@ -472,15 +533,26 @@ def _carried_adds(earlier_proposal, proposal, folders, locks):
         proposal, folders={**{key: {"path": path} for key, path in paths.items()}, **proposal["folders"]}
     )
     identity = folder_identities(known)
+    final_keys = [folder["key"] for folder in final_folders(folders, proposal, locks)["folders"]]
     keys = {}
-    for folder in final_folders(folders, proposal, locks)["folders"]:
-        folder_identity = identity(folder["key"])
+    for key in final_keys:
+        folder_identity = identity(key)
         if folder_identity is not None:
-            keys[folder_identity] = folder["key"]
+            keys[folder_identity] = key
+    earlier_keys, earlier_folders_now = target_folders(folders, locks, earlier_targets)
+    identity_now = folder_identities({"folders": earlier_folders_now})
+    created_by = {
+        key: target_id
+        for target_id, key in earlier_keys.items()
+        if key not in paths and identity_now(key) is not None and identity_now(key) == earlier_identity(key)
+    }
+    keys_by_target, _ = target_folders(folders, locks, targets)
 
     picks = []
     for entry in earlier_adds:
-        key = keys.get(earlier_identity(entry.get("to")))
+        key = keys_by_target.get(created_by.get(entry.get("to")))
+        if key not in final_keys:
+            key = keys.get(earlier_identity(entry.get("to")))
         if key is not None:
             picks.append({"feed_id": entry.get("feed_id"), "to": key, "reason": entry.get("reason")})
     return with_adds(proposal, folders, locks, picks)

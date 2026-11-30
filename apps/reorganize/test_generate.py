@@ -138,9 +138,23 @@ def design_in(content):
 
 
 def sites_in(content):
-    """{feed id: (paths now, paths the proposal puts it in)} for each site a revise call's message shows."""
+    """{feed id: (paths now, paths the proposal puts it in)} for each site a revise call's message
+    shows, read from the folder headings it is listed under and, for a site the proposal moves, the
+    paths now its line adds."""
     block = content.split("<sites>\n", 1)[1].split("</sites>", 1)[0]
-    return {line[0]: (line[3], line[4]) for line in map(json.loads, block.splitlines()) if line}
+    placed, now, heading = {}, {}, None
+    for line in block.splitlines():
+        if line.startswith("# "):
+            heading = line[2:]
+            continue
+        columns = line.split("\t")
+        feed_id = int(columns[0])
+        placed.setdefault(feed_id, [])
+        if heading != prompts.NO_OPEN_FOLDER:
+            placed[feed_id].append(heading)
+        if len(columns) > 3:
+            now[feed_id] = json.loads(columns[3])
+    return {feed_id: (now.get(feed_id, paths), paths) for feed_id, paths in placed.items()}
 
 
 def folders_in(content):
