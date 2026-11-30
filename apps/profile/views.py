@@ -85,6 +85,7 @@ from apps.social.models import (
 from apps.team import play_billing
 from apps.team.models import Team, team_owner_id
 from apps.team.paypal_billing import refunded_sale_user, settled_by_team_sync
+from apps.team.saves import saved_stories
 from apps.team.sites import owned_team_site
 from apps.team.stripe_billing import TEAM_PLANS, team_purchase_refusal
 from apps.team.view_settings import team_view_settings
@@ -2209,6 +2210,9 @@ def delete_starred_stories(request):
         # person teaches (apps/relevance/signals.py note_saves_and_shares). An account without relevance is asked
         # nothing.
         note_saves_and_shares(request.user)
+        # views.py: a team's owner removes the team's saves among them, which their account holds
+        # (apps/team/saves.py). A Pro account shares the seat lookup the line above made.
+        saved_stories(request.user).account_saves_changed()
 
     MStarredStoryCounts.count_for_user(request.user.pk, total_only=True)
     starred_counts, starred_count = MStarredStoryCounts.user_counts(request.user.pk, include_total=True)

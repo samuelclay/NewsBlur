@@ -15,12 +15,23 @@ team leaves its team saves on the owner's account, where the owner keeps them an
 team's again if the site comes back. Nothing of the team's saves is kept on a teammate's account, so a teammate who
 leaves takes none with them.
 
+A save of the team's is that story's alone. The owner's account holds one save of a story guid, and two sites can carry
+stories with the same guid, so when the owner's account holds a save of a guid that is not the team's save of the
+story being saved, the owner's own from before or another site's story the team saved, a teammate's save of it is
+kept on their own account and the owner's is refused (apps/reader/views.py _mark_story_as_starred).
+
+A teammate's saved counts, the team's saves they see added to their own, are kept between requests (team_counts), so a
+feed list that comes after no change reads one cache entry where it would count the team's saves again.
+
 An account on no team, and the owner reading their own account, run exactly the queries they ran before."""
 
+import hashlib
 import random
+import secrets
 
 from django.conf import settings
 from django.contrib.auth.models import User
+from django.core.cache import cache
 from django.template.defaultfilters import slugify
 from django.utils.translation import gettext
 from mongoengine.queryset import NotUniqueError
@@ -36,6 +47,39 @@ from utils import log as logging
 SAVES_MEMO = "_saved_stories"
 # saves.py: how many highlights a save has, as an aggregation expression; a save from before highlights has none.
 HIGHLIGHT_COUNT = {"$size": {"$ifNull": ["$highlights", []]}}
+# saves.py: how long a teammate's count of the team's saves is kept (SavedStories.team_counts), and how long the
+# version of the team's saves it was counted at is kept (team_saves_changed). A version outlives every count made at
+# it, so a version that has lapsed is never taken for the one a kept count was made at.
+TEAM_COUNTS_SECONDS = 60 * 60 * 24
+SAVES_VERSION_SECONDS = 60 * 60 * 24 * 30
+# saves.py: raised whenever what a kept count holds changes shape or meaning, so no copy an older release kept is read.
+TEAM_COUNTS_FORMAT = 1
+
+
+def saves_version_key(team_id):
+    return "team:saves:version:%s" % team_id
+
+
+def team_counts_key(team_id, owner_id, folders_version, user_id, own_on_team):
+    """The key a teammate's count of the team's saves is kept under, naming what it was counted from: the team and its
+    owner, whose account holds the team's saves; the version of the team's folders, which settles the team sites the
+    person sees (apps/team/folders.py overlay_data is kept under the same version); the person; and own_on_team,
+    their own saves on those sites, settled by how many each of the sites holds."""
+    return "team:saves:counts:v%s:%s:%s:%s:%s:%s" % (
+        TEAM_COUNTS_FORMAT,
+        team_id,
+        owner_id,
+        folders_version or 0,
+        user_id,
+        own_on_team,
+    )
+
+
+def team_saves_changed(team_id):
+    """Retire every teammate's kept count of this team's saves after a change to them: one cache write, of a new
+    version of the team's saves. Made once the change is written, so a count made before it is never served after.
+    """
+    cache.set(saves_version_key(team_id), secrets.token_hex(8), SAVES_VERSION_SECONDS)
 
 
 def saved_stories(user):
@@ -166,11 +210,83 @@ class SavedStories:
     def counts(self, own_counts, own_total):
         """(starred_counts, starred_count) the person sees, from their own (MStarredStoryCounts.user_counts): for a
         teammate the team's saves on the team sites they see added to the total, each tag, each site and the
-        highlights, each of the team's saves counted once and never a story they saved on their own account as well.
-        One Mongo aggregation, with the own saves on team sites read once a request; nothing for anyone else.
+        highlights (team_counts); nothing for anyone else.
         """
         if not self.through_team:
             return own_counts, own_total
+        team = self.team_counts(own_counts)
+        if not team["total"]:
+            return own_counts, own_total
+
+        merged = {}
+        for count in own_counts:
+            merged[self._count_key(count)] = dict(count)
+
+        def add(key, amount, **entry):
+            if key in merged:
+                merged[key]["count"] += amount
+            else:
+                merged[key] = dict(
+                    {
+                        "tag": None,
+                        "is_highlights": None,
+                        "feed_address": None,
+                        "active": True,
+                        "feed_id": None,
+                    },
+                    count=amount,
+                    **entry,
+                )
+
+        add(("total",), team["total"], feed_address=self._feed_address(""))
+        for feed_id, count in team["feeds"].items():
+            add(("feed", feed_id), count, feed_id=feed_id)
+        for tag, count in team["tags"].items():
+            if tag:
+                add(("tag", tag), count, tag=tag, feed_address=self._feed_address(tag))
+        if team["highlights"]:
+            add(
+                ("highlights",),
+                team["highlights"],
+                is_highlights=True,
+                feed_address=self._feed_address("highlights"),
+            )
+        counts = sorted(merged.values(), key=lambda count: (count.get("tag", "") or "").lower())
+        return counts, (own_total or 0) + team["total"]
+
+    def team_counts(self, own_counts):
+        """The team's saves on the team sites the person sees, {"total", "feeds", "tags", "highlights"} with each of
+        those by site and by tag, each save counted once and never one of a story the person saved on their own account
+        as well. own_counts are the person's own (MStarredStoryCounts.user_counts), which their request reads anyway.
+
+        Kept in the cache under a key of what it was counted from (team_counts_key), the person's own saves on the
+        team sites among it as their own counts of those sites give them, and beside it the version of the team's
+        saves it was counted at, which every change to the team's saves replaces (team_saves_changed). Served while
+        that version is the version now: one cache read of both, made before anything is counted, so a change
+        written while counting retires what was counted. Counted again, with one Mongo query for the person's own
+        saves on the team sites and one aggregation, when anything changed or the kept count has lapsed."""
+        team_sites = self.accounts.team_feed_ids
+        own_on_team = sorted(
+            (count["feed_id"], count["count"]) for count in own_counts if count["feed_id"] in team_sites
+        )
+        key = team_counts_key(
+            self.team_id,
+            self.owner_id,
+            self.accounts.team.folders_version,
+            self.user_id,
+            hashlib.sha1(repr(own_on_team).encode("utf-8")).hexdigest()[:16] if own_on_team else "none",
+        )
+        version_key = saves_version_key(self.team_id)
+        kept = cache.get_many([version_key, key])
+        version = kept.get(version_key)
+        counted = kept.get(key)
+        if counted is not None and counted["version"] == version:
+            return counted["counts"]
+        team = self._count_team_saves()
+        cache.set(key, {"version": version, "counts": team}, TEAM_COUNTS_SECONDS)
+        return team
+
+    def _count_team_saves(self):
         team_sites = sorted(self.accounts.team_feed_ids)
         match = {"user_id": self.owner_id, "team_id": self.team_id, "story_feed_id": {"$in": team_sites}}
         own = self.own_hashes_on(team_sites)
@@ -201,50 +317,41 @@ class SavedStories:
                 ]
             )
         )[0]
-        team_total = facets["total"][0]["count"] if facets["total"] else 0
-        if not team_total:
-            return own_counts, own_total
+        return {
+            "total": facets["total"][0]["count"] if facets["total"] else 0,
+            "feeds": {feed["_id"]: feed["count"] for feed in facets["feeds"]},
+            "tags": {tag["_id"]: tag["count"] for tag in facets["tags"]},
+            "highlights": facets["highlights"][0]["count"] if facets["highlights"] else 0,
+        }
 
-        merged = {}
-        for count in own_counts:
-            merged[self._count_key(count)] = dict(count)
-
-        def add(key, amount, **entry):
-            if key in merged:
-                merged[key]["count"] += amount
-            else:
-                merged[key] = dict(
-                    {
-                        "tag": None,
-                        "is_highlights": None,
-                        "feed_address": None,
-                        "active": True,
-                        "feed_id": None,
-                    },
-                    count=amount,
-                    **entry,
+    def feed_count(self, starred_counts, tag_slug):
+        """The count among starred_counts (counts) whose feed address names this tag slug, a tag's or the
+        Highlights', as the MStarredStoryCounts row the saved stories feed reads (apps/reader/views.py
+        starred_stories_rss_feed_tag), or None when nothing the person sees has that address."""
+        for count in starred_counts:
+            address = count["feed_address"]
+            if (
+                (count["tag"] or count["is_highlights"])
+                and address
+                and address.rsplit("/", 1)[-1] == tag_slug
+            ):
+                return MStarredStoryCounts(
+                    user_id=self.user_id,
+                    tag=count["tag"],
+                    is_highlights=count["is_highlights"],
+                    slug=tag_slug,
+                    count=count["count"],
                 )
+        return None
 
-        add(("total",), team_total, feed_address=self._feed_address(""))
-        for feed in facets["feeds"]:
-            add(("feed", feed["_id"]), feed["count"], feed_id=feed["_id"])
-        for tag in facets["tags"]:
-            if tag["_id"]:
-                add(
-                    ("tag", tag["_id"]),
-                    tag["count"],
-                    tag=tag["_id"],
-                    feed_address=self._feed_address(tag["_id"]),
-                )
-        if facets["highlights"] and facets["highlights"][0]["count"]:
-            add(
-                ("highlights",),
-                facets["highlights"][0]["count"],
-                is_highlights=True,
-                feed_address=self._feed_address("highlights"),
-            )
-        counts = sorted(merged.values(), key=lambda count: (count.get("tag", "") or "").lower())
-        return counts, (own_total or 0) + team_total
+    def account_saves_changed(self):
+        """After saves on the person's own account were changed many at once, a tag renamed or removed or saved
+        stories removed (apps/reader/views.py rename_starred_tag, delete_starred_tag, apps/profile/views.py
+        delete_starred_stories): the team's owner holds the team's saves on their account, so the teammates' kept
+        counts are retired, one cache write. A teammate's own counts change with their own saves, and their kept
+        count with those (team_counts), so nothing is written for anyone else."""
+        if self.team_id and self.user_id == self.owner_id:
+            team_saves_changed(self.team_id)
 
     @staticmethod
     def _count_key(count):
@@ -268,36 +375,50 @@ class SavedStories:
     def save_to_team(self, story):
         """Where the person's save of this story goes: None for their own account, as every save has gone, or
         (the team's save of it, or None when there is none yet) when the save is the team's. A save is the team's on a
-        team site they see, unless they saved the story on their own account already, or the owner did before the
-        site joined the team: the owner's account holds one save of a story, and that one stays the owner's own, so a
-        teammate's save of it is kept on the teammate's own account instead."""
+        team site they see, unless they saved this story on their own account already, or the owner's account holds
+        a save of its guid that is not the team's save of this story: the owner's own from before the site joined the
+        team, or the team's save of another site's story with the same guid. The owner's account holds one save of a
+        guid, and that one stays what it is, so a teammate's save of the story is kept on the teammate's own account
+        instead.
+
+        The person's own save is looked up by the story's hash, its site and guid, so a save of theirs of another
+        site's story with the same guid leaves this one the team's. The owner's is looked up by guid, the one place
+        their account has for it, and is the team's save of this story only when it was saved for this team and
+        names this story's site (is_team_save_of)."""
         if not self.team_id or not self.accounts.is_team_site(story.story_feed_id):
             return None
         if (
             self.user_id != self.owner_id
-            and MStarredStory.objects(user_id=self.user_id, story_guid=story.story_guid).first()
+            and MStarredStory.objects(user_id=self.user_id, story_hash=story.story_hash).first()
         ):
             return None
         held = MStarredStory.objects(user_id=self.owner_id, story_guid=story.story_guid).first()
         if held is None:
             return (None,)
-        if held.team_id == self.team_id:
+        if self.is_team_save_of(held, story):
             return (held,)
         return None
+
+    def is_team_save_of(self, save, story):
+        """Whether a save on the owner's account is the team's save of this story: saved for this team, of this
+        story's site and guid."""
+        return save.team_id == self.team_id and save.story_hash == story.story_hash
 
     def save_for_team(self, request, story, story_values, user_tags, user_notes, highlights, team_save):
         """Save this story of a team site for the team, on the owner's account, as the person who asked
         (request.user): a new save names them, and one the team has already is updated with these tags, highlights
         and notes, which are the team's. Two teammates saving one story at the same moment end with one save, and both
-        are answered that it is saved. The owner's counts are kept as the owner's own saves keep them, and everyone who
-        sees the site is told it is saved. Returns (what apps/reader/views.py mark_story_as_starred answers for it,
-        whether this request made the team's save), the second for the view to tell relevance of a new save.
+        are answered that it is saved. The owner's counts are kept as the owner's own saves keep them, every teammate's
+        kept count of the team's saves is retired, and everyone who sees the site is told it is saved. Returns (what
+        apps/reader/views.py mark_story_as_starred answers for it, whether this request made the team's save), the
+        second for the view to tell relevance of a new save, or (None, False) when the owner's account turned out to
+        hold another save of the story's guid a moment ago, for the view to save it as save_to_team would have.
         """
         actor = request.user
         feed_id = story.story_feed_id
         created = False
         removed_user_tags = []
-        removed_highlights = []
+        highlights_before = []
         if team_save is None:
             params = dict(story_values, story_guid=story.story_guid, user_id=self.owner_id)
             params.update(team_id=self.team_id, saved_by=actor.pk)
@@ -306,14 +427,17 @@ class SavedStories:
                 team_save = MStarredStory.objects.create(**params)
                 created = True
             except NotUniqueError:
-                # saves.py: a teammate saved it a moment ago; this save updates theirs.
+                # saves.py: a teammate saved it a moment ago, and this save updates theirs. When what took the owner's
+                # one place for its guid is any other save, this save is not the team's (save_to_team).
                 team_save = MStarredStory.objects(user_id=self.owner_id, story_guid=story.story_guid).first()
-                if not team_save or team_save.team_id != self.team_id:
+                if not team_save:
                     return {
                         "code": -1,
                         "message": gettext("Could not save story."),
                         "story_hash": story.story_hash,
                     }, False
+                if not self.is_team_save_of(team_save, story):
+                    return None, False
         if created:
             RTrendingStory.record_quality_action(story.story_hash, actor.pk)
             MActivity.new_starred_story(
@@ -323,14 +447,12 @@ class SavedStories:
                 story_id=team_save.story_guid,
             )
             new_user_tags = user_tags
-            new_highlights = highlights
             changed_user_notes = bool(user_notes)
             MStarredStoryCounts.adjust_count(self.owner_id, feed_id=feed_id, amount=1)
         else:
             new_user_tags = list(set(user_tags) - set(team_save.user_tags or []))
             removed_user_tags = list(set(team_save.user_tags or []) - set(user_tags))
-            new_highlights = list(set(highlights) - set(team_save.highlights or []))
-            removed_highlights = list(set(team_save.highlights or []) - set(highlights))
+            highlights_before = team_save.highlights or []
             changed_user_notes = bool(user_notes != team_save.user_notes)
             team_save.user_tags = user_tags
             team_save.highlights = highlights
@@ -344,10 +466,7 @@ class SavedStories:
                     "story_hash": story.story_hash,
                 }, False
 
-        if len(highlights) == 1 and len(new_highlights) == 1:
-            MStarredStoryCounts.adjust_count(self.owner_id, highlights=True, amount=1)
-        elif len(highlights) == 0 and len(removed_highlights):
-            MStarredStoryCounts.adjust_count(self.owner_id, highlights=True, amount=-1)
+        MStarredStoryCounts.adjust_highlights_count(self.owner_id, highlights_before, highlights)
         for tag in new_user_tags:
             MStarredStoryCounts.adjust_count(self.owner_id, tag=tag, amount=1)
         for tag in removed_user_tags:
@@ -355,6 +474,7 @@ class SavedStories:
         if random.random() < 0.01:
             MStarredStoryCounts.schedule_count_tags_for_user(self.owner_id)
         MStarredStoryCounts.count_for_user(self.owner_id, total_only=True)
+        team_saves_changed(self.team_id)
 
         if not changed_user_notes:
             self.accounts.announce_state([feed_id], "story:starred:%s" % story.story_hash)
@@ -372,7 +492,8 @@ class SavedStories:
     def unsave_for_team(self, request, story_hash):
         """Unsave the team's save of this story of a team site the person sees, whoever on the team saved it, as an
         unsave of a person's own save goes: the save is kept under no account, the saver's activity and the owner's
-        counts lose it, and everyone who sees the site is told. Whether there was one."""
+        counts lose it, every teammate's kept count of the team's saves is retired, and everyone who sees the site is
+        told. Whether there was one."""
         if not self.team_id or not self.accounts.is_team_site(feed_id_of(story_hash)):
             return False
         team_save = MStarredStory.objects(
@@ -398,13 +519,16 @@ class SavedStories:
             MStarredStoryCounts.adjust_count(self.owner_id, tag=tag, amount=-1)
         MStarredStoryCounts.schedule_count_tags_for_user(self.owner_id)
         MStarredStoryCounts.count_for_user(self.owner_id, total_only=True)
+        team_saves_changed(self.team_id)
         self.accounts.announce_state([feed_id], "story:unstarred:%s" % story_hash)
         return True
 
     def team_story_hash(self, story_guid):
         """The story hash of the team's save of a story named by its guid, for an unsave that names the story that way,
-        or None. Whether the person sees its site is unsave_for_team's to ask. Nothing is read for an account on no
-        team."""
+        or None. The owner's account holds one save of a guid, so the guid names that one save, whichever site's story
+        it is; whether the person sees its site is unsave_for_team's to ask, of the save's own hash. The view asks only
+        once the person holds no save of that guid on their own account. Nothing is read for an account on no team.
+        """
         if not self.team_id or not self.accounts.team_feed_ids:
             return None
         team_save = (

@@ -2107,8 +2107,20 @@ def feed_address_account(user_id, secret_token):
 
 def starred_stories_rss_feed_tag(request, user_id, secret_token, tag_slug):
     user = feed_address_account(user_id, secret_token)
+    # views.py: a teammate's feeds list the saves they see when the feed is fetched, their own and the team's on the
+    # team sites they see, as their saved list does, and a tag's feed is the one at the address their counts give
+    # that tag, the team's tags among them (apps/team/saves.py). Every other account's list its own saves.
+    saves = saved_stories(user)
 
-    if tag_slug:
+    if saves.through_team:
+        starred_counts, starred_count = saves.counts(
+            *MStarredStoryCounts.user_counts(user.pk, include_total=True)
+        )
+        if tag_slug:
+            tag_counts = saves.feed_count(starred_counts, tag_slug)
+            if tag_counts is None:
+                raise Http404
+    elif tag_slug:
         try:
             tag_counts = MStarredStoryCounts.objects.get(user_id=user_id, slug=tag_slug)
         except MStarredStoryCounts.MultipleObjectsReturned:
@@ -2147,7 +2159,15 @@ def starred_stories_rss_feed_tag(request, user_id, secret_token, tag_slug):
     )
     rss = feedgenerator.Atom1Feed(**data)
 
-    if not tag_slug or not tag_counts.tag:
+    if saves.through_team:
+        if tag_slug and tag_counts.is_highlights:
+            filters = dict(highlights__exists=True, __raw__={"$where": "this.highlights.length > 0"})
+        elif tag_slug:
+            filters = dict(user_tags__contains=tag_counts.tag)
+        else:
+            filters = {}
+        starred_stories = saves.objects(distinct=True, **filters).order_by("-starred_date").limit(25)
+    elif not tag_slug or not tag_counts.tag:
         starred_stories = MStarredStory.objects(user_id=user.pk).order_by("-starred_date").limit(25)
     elif tag_counts.is_highlights:
         starred_stories = (
@@ -5920,22 +5940,24 @@ def _mark_story_as_starred(request):
         story_values = dict(
             starred_date=now, user_tags=user_tags, highlights=highlights, user_notes=user_notes, **story_db
         )
-        # views.py: a story of a team site the person sees is saved for the team (apps/team/saves.py).
+        # views.py: a story of a team site the person sees is saved for the team (apps/team/saves.py), unless the
+        # owner's account turns out to hold another save of its guid, when it is saved below as theirs.
         team_save = saves.save_to_team(story)
         if team_save:
             data, created = saves.save_for_team(
                 request, story, story_values, user_tags, user_notes, highlights, team_save[0]
             )
-            datas.append(data)
-            if created:
-                saved_hashes.append(story.story_hash)
-            continue
+            if data is not None:
+                datas.append(data)
+                if created:
+                    saved_hashes.append(story.story_hash)
+                continue
         params = dict(story_guid=story.story_guid, user_id=request.user.pk)
         starred_story = MStarredStory.objects(**params).limit(1)
         created = False
         changed_user_notes = False
         removed_user_tags = []
-        removed_highlights = []
+        highlights_before = []
         if not starred_story:
             params.update(story_values)
             if "story_latest_content_z" in params:
@@ -5961,15 +5983,31 @@ def _mark_story_as_starred(request):
                 story_id=starred_story.story_guid,
             )
             new_user_tags = user_tags
-            new_highlights = highlights
             changed_user_notes = bool(user_notes)
             MStarredStoryCounts.adjust_count(request.user.pk, feed_id=feed_id, amount=1)
         else:
             starred_story = starred_story[0]
+            # views.py: the account's one save of this guid is the save it keeps for a team of another site's story
+            # (apps/team/saves.py), which stays that story's, so this story can't be saved beside it.
+            if starred_story.team_id and starred_story.story_hash != story.story_hash:
+                logging.user(
+                    request,
+                    "~FCStarring ~FRfailed~FC: ~SB%s~SN, its guid is saved for the team"
+                    % story.story_title[:32],
+                )
+                datas.append(
+                    {
+                        "code": -1,
+                        "message": gettext(
+                            "Could not save story. Your team has saved a story from another site with the same id."
+                        ),
+                        "story_hash": story_hash,
+                    }
+                )
+                continue
             new_user_tags = list(set(user_tags) - set(starred_story.user_tags or []))
             removed_user_tags = list(set(starred_story.user_tags or []) - set(user_tags))
-            new_highlights = list(set(highlights) - set(starred_story.highlights or []))
-            removed_highlights = list(set(starred_story.highlights or []) - set(highlights))
+            highlights_before = starred_story.highlights or []
             changed_user_notes = bool(user_notes != starred_story.user_notes)
             starred_story.user_tags = user_tags
             starred_story.highlights = highlights
@@ -5988,10 +6026,7 @@ def _mark_story_as_starred(request):
                 )
                 continue
 
-        if len(highlights) == 1 and len(new_highlights) == 1:
-            MStarredStoryCounts.adjust_count(request.user.pk, highlights=True, amount=1)
-        elif len(highlights) == 0 and len(removed_highlights):
-            MStarredStoryCounts.adjust_count(request.user.pk, highlights=True, amount=-1)
+        MStarredStoryCounts.adjust_highlights_count(request.user.pk, highlights_before, highlights)
 
         for tag in new_user_tags:
             MStarredStoryCounts.adjust_count(request.user.pk, tag=tag, amount=1)
@@ -6191,6 +6226,8 @@ def rename_starred_tag(request):
 
     if starred_counts is None:
         return {"code": -1, "message": gettext("Failed to rename tag.")}
+    # views.py: a team's owner renames the tag on the team's saves too, which their account holds (apps/team/saves.py).
+    saved_stories(request.user).account_saves_changed()
 
     return {"code": 1, "starred_counts": starred_counts}
 
@@ -6210,6 +6247,9 @@ def delete_starred_tag(request):
 
     if starred_counts is None:
         return {"code": -1, "message": gettext("Failed to delete tag.")}
+    # views.py: a team's owner removes the tag from the team's saves too, which their account holds
+    # (apps/team/saves.py).
+    saved_stories(request.user).account_saves_changed()
 
     return {"code": 1, "starred_counts": starred_counts}
 

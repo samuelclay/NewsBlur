@@ -5573,6 +5573,16 @@ class MStarredStoryCounts(mongo.Document):
             story_count.delete()
 
     @classmethod
+    def adjust_highlights_count(cls, user_id, highlights_before, highlights):
+        """Keep the count of an account's saves that have highlights, the Highlights count, as one save's
+        highlights go from highlights_before ([] for a new save) to highlights: one more when a save with none
+        gains any, however many at once, one fewer when its last ones go, and no change while it keeps some, as
+        when one highlight is replaced by another. A person's own saves (apps/reader/views.py) and a team's
+        (apps/team/saves.py) are both counted this way."""
+        if bool(highlights) != bool(highlights_before):
+            cls.adjust_count(user_id, highlights=True, amount=1 if highlights else -1)
+
+    @classmethod
     def switch_feed(cls, original_feed_id, duplicate_feed_id):
         """Merge starred story counts from duplicate feed into original feed."""
         # Get all counts for the duplicate feed

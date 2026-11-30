@@ -4,16 +4,24 @@ unsaved for the team by anyone, and never seen by anyone who cannot see the site
 theirs, the owner's from before a site joined the team included."""
 
 import datetime
+import time
 from unittest.mock import patch
+from urllib.parse import urlparse
 
 from django.test import TestCase
 
-from apps.rss_feeds.models import MStarredStory
-from apps.team.models import TeamMember
+from apps.profile.models import Profile
+from apps.rss_feeds.models import MStarredStory, MStory
+from apps.team.models import TeamFolder, TeamMember
 from apps.team.saves import SavedStories
 from apps.team.sites import remove_team_site
 from apps.team.test_marking import MarkingMixin
-from apps.team.test_team_extras_cost import ExtrasIdsMixin
+from apps.team.test_team_extras_cost import (
+    FEED_ENTRY_TITLE,
+    ExtrasIdsMixin,
+    ExtrasRecordingMixin,
+)
+from utils import json_functions as json
 
 EVERYONE = {"owner", "marta", "rosa", "tomas"}
 
@@ -101,6 +109,45 @@ class TeamSavesMixin(ExtrasIdsMixin, MarkingMixin):
         """A story as the person's list of its site gives it."""
         stories = self.reader_get(user, "feed/%s" % feed.pk, read_filter="all")["stories"]
         return next(story for story in stories if story["story_title"] == title)
+
+    def story_with_guid(self, feed, title, guid):
+        """A story of a site with the guid given, as two sites can both carry one guid."""
+        story_date = datetime.datetime.now() - datetime.timedelta(days=1)
+        story = MStory(
+            story_feed_id=feed.pk,
+            story_date=story_date,
+            story_title=title,
+            story_content=title,
+            story_guid=guid,
+            story_permalink="https://%s.example/%s" % (feed.feed_title, title.replace(" ", "-")),
+        )
+        story.save()
+        self.r.zadd("zF:%s" % feed.pk, {story.story_hash: time.mktime(story_date.timetuple())})
+        return story
+
+    def held_by_hash(self, story):
+        """(account, team, saved by, tags, notes, highlights) of each save of this very story, its site and guid."""
+        return sorted(
+            (
+                save.user_id,
+                save.team_id,
+                save.saved_by,
+                sorted(save.user_tags or []),
+                save.user_notes,
+                save.highlights or [],
+            )
+            for save in MStarredStory.objects(story_hash=story.story_hash, user_id__ne=0)
+        )
+
+    def answer_counts(self, answer):
+        """(total, {tag: count}, {feed id: count}, highlights) of the saved counts a save or unsave answers with."""
+        starred_counts = answer["starred_counts"]
+        return (
+            answer.get("starred_count"),
+            {count["tag"]: count["count"] for count in starred_counts if count["tag"]},
+            {count["feed_id"]: count["count"] for count in starred_counts if count["feed_id"]},
+            sum(count["count"] for count in starred_counts if count["is_highlights"]),
+        )
 
 
 class Test_TeamSaves(TeamSavesMixin, TestCase):
@@ -308,3 +355,427 @@ class Test_TeamSavesAtOnce(TeamSavesMixin, TestCase):
 
         self.assertEqual(saved["starred_count"], 1)
         self.assertEqual(self.saves_held(fair), [(self.owner.pk, self.team.pk, self.tomas.pk, ["rosa"])])
+
+
+class Test_TeamSavesOfOneGuid(TeamSavesMixin, TestCase):
+    """Two sites can carry stories with the same guid, and the owner's account holds one save of a guid
+    (apps/team/saves.py). The team's save of a story is that story's: a save of another story is never read, changed
+    or answered with when a story with its guid is saved, and when it holds the owner's one place for the guid, a
+    teammate's save goes to their own account and the owner's is refused. harbor is seen by everyone, rival only by
+    marta and the owner."""
+
+    HIDDEN_SAVE_MARKS = ("rivals", "Call the desk", "Rival wire")
+
+    def setUp(self):
+        super().setUp()
+        self.shared = self.story_with_guid(self.harbor, "Harbor wire", "wire-1")
+        self.hidden = self.story_with_guid(self.rival, "Rival wire", "wire-1")
+
+    def save_hidden(self, user):
+        return self.save_story(
+            user, self.hidden, user_tags=["rivals"], user_notes="Call the desk", highlights=["wire"]
+        )
+
+    def assert_nothing_of_the_hidden_save(self, *answers):
+        for answer in answers:
+            text = json.encode(answer)
+            for mark in self.HIDDEN_SAVE_MARKS:
+                self.assertNotIn(mark, text)
+
+    def test_a_members_save_of_a_story_whose_guid_the_team_saved_on_a_site_they_cannot_see_is_their_own(self):
+        self.save_hidden(self.marta)
+        hidden_save = [(self.owner.pk, self.team.pk, self.marta.pk, ["rivals"], "Call the desk", ["wire"])]
+        self.assertEqual(self.held_by_hash(self.hidden), hidden_save)
+
+        saved = self.save_story(self.rosa, self.shared, user_tags=["port"])
+
+        self.assertEqual(self.held_by_hash(self.hidden), hidden_save)
+        self.assertEqual(self.held_by_hash(self.shared), [(self.rosa.pk, None, None, ["port"], None, [])])
+        self.assertEqual(self.answer_counts(saved), (1, {"port": 1}, {self.harbor.pk: 1}, 0))
+        story = self.payload_story(self.rosa, self.harbor, "Harbor wire")
+        listed = self.reader_get(self.rosa, "starred_stories")["stories"]
+        self.assertEqual(
+            (story.get("starred"), story.get("user_tags"), story.get("team_saved_by")), (True, ["port"], None)
+        )
+        self.assertEqual(
+            [(entry["story_title"], entry["user_tags"]) for entry in listed], [("Harbor wire", ["port"])]
+        )
+        self.assert_nothing_of_the_hidden_save(saved, story, listed, self.feed_list(self.rosa))
+
+        # apps/team/test_team_saves.py: the owner's one place for the guid holds the team's save of the hidden story,
+        # so the owner's own save of the shared story is refused and the team's save stays as it was.
+        refused = self.reader_post(
+            self.owner, "mark_story_hash_as_starred", story_hash=self.shared.story_hash, user_tags=["owner"]
+        )
+        self.assertEqual(refused["code"], -1)
+        self.assertEqual(self.held_by_hash(self.hidden), hidden_save)
+        self.assertFalse(self.payload_story(self.owner, self.harbor, "Harbor wire").get("starred"))
+
+        # apps/team/test_team_saves.py: an unsave by guid is of rosa's own save, and tomas, who holds none, reaches
+        # nothing of a site he cannot see.
+        self.reader_post(self.rosa, "mark_story_as_unstarred", story_id="wire-1")
+        self.reader_post(self.tomas, "mark_story_as_unstarred", story_id="wire-1")
+        self.assertEqual((self.held_by_hash(self.shared), self.held_by_hash(self.hidden)), ([], hidden_save))
+
+    def test_a_managers_save_of_a_hidden_story_whose_guid_the_team_saved_on_a_shared_site_is_their_own(self):
+        pier = self.site("pier")
+        self.own_folders(self.rosa, [pier.pk])
+        column = self.story_with_guid(pier, "Pier wire", "wire-1")
+        self.save_story(self.rosa, column, user_tags=["mine"])
+
+        self.save_story(self.rosa, self.shared, user_tags=["port"])
+        shared_save = [(self.owner.pk, self.team.pk, self.rosa.pk, ["port"], None, [])]
+        self.assertEqual(self.held_by_hash(self.shared), shared_save)
+        self.assertEqual(self.held_by_hash(column), [(self.rosa.pk, None, None, ["mine"], None, [])])
+
+        saved = self.save_hidden(self.marta)
+
+        self.assertEqual(self.held_by_hash(self.shared), shared_save)
+        self.assertEqual(
+            self.held_by_hash(self.hidden),
+            [(self.marta.pk, None, None, ["rivals"], "Call the desk", ["wire"])],
+        )
+        self.assertEqual(
+            self.answer_counts(saved),
+            (2, {"port": 1, "rivals": 1}, {self.harbor.pk: 1, self.rival.pk: 1}, 1),
+        )
+        story = self.payload_story(self.marta, self.rival, "Rival wire")
+        self.assertEqual(
+            (
+                story.get("starred"),
+                story.get("user_tags"),
+                story.get("user_notes"),
+                story.get("team_saved_by"),
+            ),
+            (True, ["rivals"], "Call the desk", None),
+        )
+        listed = self.reader_get(self.rosa, "starred_stories")["stories"]
+        self.assertEqual(sorted(self.titles(listed)), ["Harbor wire", "Pier wire"])
+        self.assert_nothing_of_the_hidden_save(
+            listed, self.feed_list(self.rosa), self.payload_story(self.rosa, self.harbor, "Harbor wire")
+        )
+
+    def test_a_members_save_meeting_another_storys_save_of_its_guid_at_that_moment_is_their_own(self):
+        save_to_team = SavedStories.save_to_team
+
+        def marta_saves_the_hidden_story_meanwhile(saves, story):
+            found = save_to_team(saves, story)
+            MStarredStory.objects.create(
+                user_id=self.owner.pk,
+                team_id=self.team.pk,
+                saved_by=self.marta.pk,
+                story_feed_id=self.hidden.story_feed_id,
+                story_guid=self.hidden.story_guid,
+                story_title=self.hidden.story_title,
+                story_date=self.hidden.story_date,
+                starred_date=datetime.datetime.now(),
+                user_tags=["rivals"],
+            )
+            return found
+
+        with patch.object(
+            SavedStories, "save_to_team", autospec=True, side_effect=marta_saves_the_hidden_story_meanwhile
+        ):
+            saved = self.save_story(self.rosa, self.shared, user_tags=["port"])
+
+        self.assertEqual(
+            self.held_by_hash(self.hidden),
+            [(self.owner.pk, self.team.pk, self.marta.pk, ["rivals"], None, [])],
+        )
+        self.assertEqual(self.held_by_hash(self.shared), [(self.rosa.pk, None, None, ["port"], None, [])])
+        self.assertEqual(self.answer_counts(saved), (1, {"port": 1}, {self.harbor.pk: 1}, 0))
+
+
+class Test_TeamSavedCountsKept(TeamSavesMixin, ExtrasRecordingMixin, TestCase):
+    """A teammate's saved counts, their own and the team's saves on the team sites they see, are kept between feed
+    lists (apps/team/saves.py team_counts): a feed list after no change reads no saved story, the next one after any
+    change to what the counts hold has it, and nobody is given the counts of what another teammate sees. rosa follows
+    pier herself; marta also sees rival; the owner saved forecast on their own weather."""
+
+    def setUp(self):
+        super().setUp()
+        self.pier = self.site("pier")
+        self.own_folders(self.rosa, [self.pier.pk])
+        self.column = self.story(self.pier, "Pier column")
+        self.fair = self.story(self.harbor, "Harbor fair")
+        self.notice = self.story(self.city, "City notice")
+        self.scoop = self.story(self.rival, "Rival scoop")
+        self.forecast = self.story(self.weather, "Forecast")
+        self.save_story(self.owner, self.forecast, user_tags=["desk"])
+        self.save_story(self.rosa, self.column, user_tags=["mine"])
+        self.save_story(self.tomas, self.fair, user_tags=["port"])
+        self.save_story(self.marta, self.scoop, user_tags=["rivals"])
+
+    def load(self, user, flat=False):
+        """The saved counts of a person's feed list (answer_counts), and the Mongo commands it sent to count the
+        team's saves: those that read the team's saves or the person's own on team sites. A feed list also counts the
+        saves of a person who has none of their own, as it always has."""
+        client = self.client_for(user)
+        _, _, mongo_commands, response = self.record_commands(
+            lambda: client.get("/reader/feeds", {"flat": "true" if flat else "false"})
+        )
+        self.assertEqual(response.status_code, 200)
+        read_saves = [
+            command
+            for command in mongo_commands
+            if '"starred_stories"' in command and ('"team_id"' in command or '"story_feed_id"' in command)
+        ]
+        return self.answer_counts(json.decode(response.content)), read_saves
+
+    def seen(self, total, tags, feeds, highlights=0):
+        return (total, tags, {feed.pk: count for feed, count in feeds.items()}, highlights)
+
+    def test_a_second_feed_list_reads_no_saved_story_and_each_teammate_gets_what_they_see(self):
+        rosas = self.seen(2, {"mine": 1, "port": 1}, {self.pier: 1, self.harbor: 1})
+        martas = self.seen(2, {"port": 1, "rivals": 1}, {self.harbor: 1, self.rival: 1})
+
+        counts, read_saves = self.load(self.rosa)
+        self.assertEqual((counts, len(read_saves)), (rosas, 2))
+        for flat in (False, True):
+            with self.subTest(flat=flat):
+                self.assertEqual(self.load(self.rosa, flat), (rosas, []))
+        self.assertEqual(self.load(self.marta)[0], martas)
+        self.assertEqual(self.load(self.marta), (martas, []))
+        self.assertEqual(self.load(self.rosa), (rosas, []))
+
+    def test_the_next_feed_list_after_any_change_to_what_a_teammate_sees_has_it(self):
+        competitors = TeamFolder.objects.get(team=self.team, title="Competitors")
+        owner_seat = TeamMember.objects.get(team=self.team, user=self.owner)
+
+        def next_feed_list(change, expected):
+            with self.subTest(change=change):
+                self.assertEqual(self.load(self.rosa)[0], expected)
+
+        self.assertEqual(
+            self.load(self.rosa)[0], self.seen(2, {"mine": 1, "port": 1}, {self.pier: 1, self.harbor: 1})
+        )
+
+        saved = self.reader_post(
+            self.tomas,
+            "mark_story_as_starred",
+            story_id=self.notice.story_guid,
+            feed_id=self.city.pk,
+            user_tags=["council"],
+        )
+        self.assertEqual(saved["code"], 1)
+        next_feed_list(
+            "a team save made by story id",
+            self.seen(3, {"mine": 1, "port": 1, "council": 1}, {self.pier: 1, self.harbor: 1, self.city: 1}),
+        )
+        self.save_story(self.tomas, self.notice, user_tags=["council", "budget"])
+        next_feed_list(
+            "a team save retagged",
+            self.seen(
+                3,
+                {"mine": 1, "port": 1, "council": 1, "budget": 1},
+                {self.pier: 1, self.harbor: 1, self.city: 1},
+            ),
+        )
+        self.save_story(self.tomas, self.fair, user_tags=["port"], highlights=["Harbor"])
+        next_feed_list(
+            "a team save gaining highlights",
+            self.seen(
+                3,
+                {"mine": 1, "port": 1, "council": 1, "budget": 1},
+                {self.pier: 1, self.harbor: 1, self.city: 1},
+                1,
+            ),
+        )
+        self.unsave_story(self.tomas, self.notice)
+        next_feed_list(
+            "a team save removed", self.seen(2, {"mine": 1, "port": 1}, {self.pier: 1, self.harbor: 1}, 1)
+        )
+        self.save_story(self.owner, self.fair, user_tags=["port", "owner"], highlights=["Harbor"])
+        next_feed_list(
+            "the owner's own edit of a team save",
+            self.seen(2, {"mine": 1, "port": 1, "owner": 1}, {self.pier: 1, self.harbor: 1}, 1),
+        )
+        renamed = self.client_for(self.owner).post(
+            "/reader/rename_starred_tag", {"old_tag_name": "port", "new_tag_name": "wharf"}
+        )
+        self.assertEqual(json.decode(renamed.content)["code"], 1)
+        next_feed_list(
+            "the owner renaming a tag the team's save has",
+            self.seen(2, {"mine": 1, "wharf": 1, "owner": 1}, {self.pier: 1, self.harbor: 1}, 1),
+        )
+        removed = self.client_for(self.owner).post("/reader/delete_starred_tag", {"tag_name": "owner"})
+        self.assertEqual(json.decode(removed.content)["code"], 1)
+        settled = self.seen(2, {"mine": 1, "wharf": 1}, {self.pier: 1, self.harbor: 1}, 1)
+        next_feed_list("the owner removing a tag from the team's save", settled)
+
+        with_rival = self.seen(
+            3, {"mine": 1, "wharf": 1, "rivals": 1}, {self.pier: 1, self.harbor: 1, self.rival: 1}, 1
+        )
+        self.add_sites(self.city_hall, self.rival)
+        next_feed_list("a site added to a team folder the person sees", with_rival)
+        self.assertIsNone(remove_team_site(owner_seat, self.city_hall, self.rival))
+        next_feed_list("a site taken out of a team folder the person sees", settled)
+        shared = self.team_post(
+            self.owner,
+            "folders/audience",
+            folder_id=competitors.pk,
+            audience="chosen",
+            user_ids=[self.marta.pk, self.rosa.pk],
+        )
+        self.assertEqual(shared["code"], 1)
+        next_feed_list("a team folder shared with the person", with_rival)
+        self.team_post(
+            self.owner,
+            "folders/audience",
+            folder_id=competitors.pk,
+            audience="chosen",
+            user_ids=[self.marta.pk],
+        )
+        next_feed_list("a team folder no longer shared with the person", settled)
+        self.assertIsNone(remove_team_site(owner_seat, None, self.harbor))
+        next_feed_list("a site leaving the team", self.seen(1, {"mine": 1}, {self.pier: 1}))
+        self.add_sites(self.root, self.harbor)
+        next_feed_list("the site joining the team again", settled)
+
+        # apps/team/test_team_saves.py: weather joins the team with the owner's own save of forecast from before,
+        # so rosa's save of it is her own.
+        self.add_sites(self.city_hall, self.weather)
+        self.save_story(self.rosa, self.forecast, user_tags=["weather"])
+        next_feed_list(
+            "the person's own save of a story on a team site",
+            self.seen(
+                3, {"mine": 1, "wharf": 1, "weather": 1}, {self.pier: 1, self.harbor: 1, self.weather: 1}, 1
+            ),
+        )
+        self.unsave_story(self.rosa, self.forecast)
+        next_feed_list("the person's own unsave of a story on a team site", settled)
+
+        # apps/team/test_team_saves.py: pier joins the team and the team saves rosa's column too, which she sees
+        # once, as her own, until her own saves go.
+        self.add_sites(self.city_hall, self.pier)
+        self.save_story(self.tomas, self.column, user_tags=["team"])
+        next_feed_list("a team save of a story the person saved themselves", settled)
+        deleted = self.client_for(self.rosa).post("/profile/delete_starred_stories")
+        self.assertEqual(json.decode(deleted.content)["code"], 1)
+        next_feed_list(
+            "the person's own saves removed, the team's staying",
+            self.seen(2, {"team": 1, "wharf": 1}, {self.pier: 1, self.harbor: 1}, 1),
+        )
+
+        self.leave(self.rosa)
+        next_feed_list("the person's seat ending", self.seen(0, {}, {}))
+
+
+class Test_SavedHighlightsCount(TeamSavesMixin, TestCase):
+    """The Highlights count is how many saved stories have highlights (apps/rss_feeds/models.py
+    MStarredStoryCounts.adjust_highlights_count), however many each has: a person's own, and the team's, which the
+    owner's account counts."""
+
+    COUNTED = [
+        ("saved with none", 0),
+        ("none to two at once", 1),
+        ("two to one", 1),
+        ("one replaced by another", 1),
+        ("one to none", 0),
+        ("a new save that arrives with two", 1),
+    ]
+
+    def highlights_counted(self, saver, site, highlights_count):
+        """The Highlights count after each of saver's saves of two stories of a site, as highlights_count reads it
+        from the save's answer."""
+        first, second = self.story(site, "Ferry fares"), self.story(site, "Gala night", days_ago=2)
+        counted = []
+        for name, highlights in (
+            ("saved with none", []),
+            ("none to two at once", ["Ferry", "fares"]),
+            ("two to one", ["Ferry"]),
+            ("one replaced by another", ["fares"]),
+            ("one to none", []),
+        ):
+            counted.append((name, highlights_count(self.save_story(saver, first, highlights=highlights))))
+        saved = self.save_story(saver, second, highlights=["Gala", "night"])
+        counted.append(("a new save that arrives with two", highlights_count(saved)))
+        return counted
+
+    def test_a_persons_highlights_count_follows_their_saves_gaining_and_losing_highlights(self):
+        site = self.site("solo-site")
+        self.own_folders(self.solo, [site.pk])
+        counted = self.highlights_counted(self.solo, site, lambda saved: self.answer_counts(saved)[3])
+        self.assertEqual(counted, self.COUNTED)
+
+    def test_the_teams_highlights_count_follows_its_saves_gaining_and_losing_highlights(self):
+        # apps/team/test_team_saves.py: the team's count is the owner's, which their own feed list gives them.
+        counted = self.highlights_counted(self.rosa, self.harbor, lambda saved: self.counts(self.owner)[3])
+        self.assertEqual(counted, self.COUNTED)
+
+
+class Test_TeamSavedStoriesFeeds(TeamSavesMixin, TestCase):
+    """A person's saved stories feeds are at addresses of their own, their id and their secret token, the ones their
+    saved counts give each tag. A teammate's list what they see when the feed is fetched, as their saved list does:
+    their own saves and the team's on the team sites they see, newest first (apps/reader/views.py
+    starred_stories_rss_feed_tag). harbor and city are seen by everyone, rival only by marta and the owner, and rosa
+    follows pier herself."""
+
+    def setUp(self):
+        super().setUp()
+        pier = self.site("pier")
+        self.own_folders(self.rosa, [pier.pk])
+        self.save_story(
+            self.tomas, self.story(self.harbor, "Harbor fair"), user_tags=["port"], highlights=["fair"]
+        )
+        self.save_story(self.marta, self.story(self.city, "City notice"), user_tags=["council"])
+        self.save_story(
+            self.marta,
+            self.story(self.rival, "Rival scoop"),
+            user_tags=["port", "rivals"],
+            highlights=["scoop"],
+        )
+        self.save_story(self.rosa, self.story(pier, "Pier column"), user_tags=["port", "mine"])
+
+    def addresses(self, user):
+        """{tag, "Highlights", or "" for all saved stories: (the feed address the person's counts give it, its
+        count)}."""
+        feed_list = self.feed_list(user)
+        return {
+            count["tag"]
+            or ("Highlights" if count["is_highlights"] else ""): (
+                urlparse(count["feed_address"]).path,
+                count["count"],
+            )
+            for count in feed_list["starred_counts"]
+            if not count["feed_id"]
+        }
+
+    def feed(self, path):
+        """The titles a saved stories feed lists, newest first, or the status it answers with when it lists none."""
+        response = self.client_for(None).get(path)
+        if response.status_code != 200:
+            return response.status_code
+        return FEED_ENTRY_TITLE.findall(response.content.decode())
+
+    def test_a_teammates_feeds_list_what_their_counts_say_of_the_saves_they_see(self):
+        token = Profile.objects.get(user=self.rosa).secret_token
+        addresses = self.addresses(self.rosa)
+        listed = {
+            "": ["Pier column", "City notice", "Harbor fair"],
+            "council": ["City notice"],
+            "port": ["Pier column", "Harbor fair"],
+            "mine": ["Pier column"],
+            "Highlights": ["Harbor fair"],
+        }
+        self.assertEqual(sorted(addresses), sorted(listed))
+        for name, titles in listed.items():
+            path, count = addresses[name]
+            with self.subTest(feed=name):
+                self.assertTrue(path.startswith("/reader/starred_rss/%s/%s/" % (self.rosa.pk, token)), path)
+                self.assertEqual((self.feed(path), count), (titles, len(titles)))
+
+        martas = self.addresses(self.marta)
+        self.assertEqual(self.feed(martas["port"][0]), ["Rival scoop", "Harbor fair"])
+        other_token = Profile.objects.get(user=self.marta).secret_token
+        self.assertEqual(self.feed(addresses["council"][0].replace(token, other_token)), 404)
+
+        self.leave(self.rosa)
+        self.assertEqual(
+            (
+                self.feed(addresses[""][0]),
+                self.feed(addresses["port"][0]),
+                self.feed(addresses["council"][0]),
+            ),
+            (["Pier column"], ["Pier column"], 404),
+        )

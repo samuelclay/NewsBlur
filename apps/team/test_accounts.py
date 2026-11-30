@@ -376,12 +376,14 @@ class Test_SiteAccountsCost(SiteAccountsMixin, TestCase):
     that lookup and one cache read in each, and one query for the owner's subscriptions wherever the request lists
     subscriptions, twice in refresh_feeds. The team's two sites are now in the teammate's feed lists, where each adds
     the one query every listed site makes for its similar sites (Feed.canonical). A teammate's feed list also reads how
-    the team opens its sites and folders (apps/team/view_settings.py), one query."""
+    the team opens its sites and folders (apps/team/view_settings.py), one query, and their count of the team's saves
+    kept from the last feed list with the version it was counted at (apps/team/saves.py team_counts), one read of two
+    keys, one command on the Redis cache, which this test's cache counts as a read of each."""
 
     COSTS = {
         "premium": {"feeds": (29, 13, 2), "flat": (29, 13, 2), "refresh": (6, 13, 2)},
         "pro": {"feeds": (32, 13, 2), "flat": (32, 13, 2), "refresh": (7, 13, 2)},
-        "teammate": {"feeds": (37, 13, 3), "flat": (36, 13, 3), "refresh": (9, 13, 3)},
+        "teammate": {"feeds": (37, 13, 5), "flat": (36, 13, 5), "refresh": (9, 13, 3)},
     }
 
     def measure(self, user, method, path, data):
