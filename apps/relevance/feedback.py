@@ -5,9 +5,18 @@ presses; and each story's press in the reader's story payloads.
 A press goes to the profile whose taste ranks the story's site for the person (apps/relevance/access.py
 relevance_profile_for), and only on a site they read: one they follow themselves, or a team site in a team folder they
 see. A press listed in one of their histories is switched or cleared in that history's profile, named by its scope,
-even once its site is ranked by another. It changes nothing else: no training, read state or save comes of it."""
+even once its site is ranked by another. It changes nothing else: no training, read state or save comes of it.
+
+A press outlives its story: what it kept of the story (title, link, author, date) lists it, and it is switched or
+cleared like any other. Cleared once its story is gone, what it kept is held for CLEARED_PRESS_SECONDS
+(apps/relevance/models.py cleared_presses_key), so pressing the story again in that time, the undo of the clear,
+makes the press again from it. A press so made is a press like any other: the profile's rebuild counts it as an
+example, with its embedding when the discovery index still holds one and without when not, and the scorer puts it on
+top of its story's tier whenever that story is asked for."""
 
 import datetime
+import json
+from types import SimpleNamespace
 
 from bson import ObjectId
 from bson.errors import InvalidId
@@ -22,8 +31,10 @@ from apps.relevance.models import (
     MRelevanceFeedback,
     MRelevanceProfile,
     add_relevance_account,
+    cleared_presses_key,
     is_team_scope,
     relevance_accounts_among,
+    relevance_redis,
 )
 from apps.rss_feeds.models import Feed, MStory
 from apps.team.accounts import feed_id_of, site_accounts
@@ -32,6 +43,9 @@ HISTORY_PAGE_SIZE = 20
 HISTORY_CURSOR_SALT = "relevance-history"
 # feedback.py: how long a page of the press list leads on to the next.
 HISTORY_CURSOR_SECONDS = 60 * 60
+# feedback.py: how long what a press kept of a story since gone is held after the press is cleared, for its undo: as
+# long as the list it was cleared from stays open.
+CLEARED_PRESS_SECONDS = HISTORY_CURSOR_SECONDS
 
 
 def _presses(key, story_hash):
@@ -61,33 +75,94 @@ def record_press(user, story_hash, value, key=None):
     if key != ranking:
         # feedback.py: the team ranks every site a teammate sees in a team folder, so a team's profile that doesn't
         # rank this site is one for a site they don't see. Their own profile, on a site the team ranks now, reaches
-        # only a press of theirs already there.
-        if is_team_scope(key.scope) or not presses.first():
+        # only a press of theirs already there, or one just cleared on a story since gone.
+        if is_team_scope(key.scope) or not _held(key, story_hash, presses):
             return "not_readable", key
     elif not can_press(user, key, feed_id):
         # feedback.py: a press of the person's own on a site they no longer follow stays theirs to switch or clear.
-        if key.scope != SCOPE_PERSONAL or not presses.first():
+        if key.scope != SCOPE_PERSONAL or not _held(key, story_hash, presses):
             return "not_readable", key
 
     if value == 0:
-        if presses.delete() or MStory.objects(story_hash=story_hash).only("id").first():
+        cleared = presses.modify(remove=True)
+        stored = MStory.objects(story_hash=story_hash).only("id").first()
+        if cleared and not stored:
+            _keep_cleared(key, cleared)
+        if cleared or stored:
             return None, key
         return "not_found", key
 
     story = MStory.objects(story_hash=story_hash).first()
     if not story:
-        # feedback.py: a story that has expired keeps its press, and what the press kept of it, to switch or clear.
+        # feedback.py: a story that has expired keeps its press, and what the press kept of it, to switch or clear,
+        # and a press cleared on it in the last CLEARED_PRESS_SECONDS is made again from what it kept.
         switched = presses.update_one(
             set__value=value, set__user_id=user.pk, set__updated_date=datetime.datetime.utcnow()
         )
         if not switched:
-            return "not_found", key
+            kept = _cleared_story(key, story_hash)
+            if not kept:
+                return "not_found", key
+            _start_profile(key)
+            _save_press(key, story_hash, value, user.pk, kept)
+            return None, key
         _start_profile(key)
         return None, key
 
     _start_profile(key)
     _save_press(key, story_hash, value, user.pk, story)
     return None, key
+
+
+def _held(key, story_hash, presses):
+    """Whether the profile holds a press on the story, or what one cleared on it since its story was gone kept."""
+    if presses.first():
+        return True
+    return bool(relevance_redis().hexists(cleared_presses_key(key.account_id, key.scope), story_hash))
+
+
+def _keep_cleared(key, press):
+    """Hold what a press cleared on a story since gone kept of it, for its undo (_cleared_story), with when it was
+    cleared, in one round trip that gives the profile's hash its lifetime again."""
+    kept = cleared_presses_key(key.account_id, key.scope)
+    pipeline = relevance_redis().pipeline(transaction=True)
+    pipeline.hset(
+        kept,
+        press.story_hash,
+        json.dumps(
+            {
+                "title": press.story_title,
+                "permalink": press.story_permalink,
+                "author": press.story_author,
+                "date": press.story_date.isoformat() if press.story_date else None,
+                "cleared": datetime.datetime.utcnow().isoformat(),
+            }
+        ),
+    )
+    pipeline.expire(kept, CLEARED_PRESS_SECONDS)
+    pipeline.execute()
+
+
+def _cleared_story(key, story_hash):
+    """What a press cleared on this story in the last CLEARED_PRESS_SECONDS kept of it, as _save_press reads a story,
+    taken from the hash so it makes one press again, or None."""
+    kept = cleared_presses_key(key.account_id, key.scope)
+    pipeline = relevance_redis().pipeline(transaction=True)
+    pipeline.hget(kept, story_hash)
+    pipeline.hdel(kept, story_hash)
+    held = pipeline.execute()[0]
+    if not held:
+        return None
+    held = json.loads(held)
+    cleared = datetime.datetime.fromisoformat(held["cleared"])
+    if datetime.datetime.utcnow() - cleared > datetime.timedelta(seconds=CLEARED_PRESS_SECONDS):
+        return None
+    return SimpleNamespace(
+        story_title=held["title"],
+        story_permalink=held["permalink"],
+        story_author_name=held["author"],
+        story_date=datetime.datetime.fromisoformat(held["date"]) if held["date"] else None,
+    )
 
 
 def _start_profile(key):
@@ -127,16 +202,21 @@ def _save_press(key, story_hash, value, user_id, story):
         _presses(key, story_hash).update_one(upsert=True, **update)
 
 
-def press_history(user, key, cursor=None, feed_ids=None):
+def press_history(user, key, cursor=None, feed_ids=None, mine=False):
     """A page of the presses under key, an (account, scope) profile, newest first, for this person: up to
-    HISTORY_PAGE_SIZE presses after the one cursor ends at, only those on feed_ids when given. Returns (reason, page),
-    reason None and page a dict of presses, the users who made them, their sites and the next page's cursor, or
-    reason "cursor_expired" for a cursor this person wasn't given for this list, or one over an hour old."""
+    HISTORY_PAGE_SIZE presses after the one cursor ends at, only those on feed_ids when given, and only the person's
+    own when mine. Each says whether its story is gone (story_gone), found for the page in one query. The first page
+    (no cursor) also counts the presses the list holds without mine and the person's own among them (press_counts).
+    Returns (reason, page), reason None and page a dict of presses, the users who made them, their sites and the next
+    page's cursor, or reason "cursor_expired" for a cursor this person wasn't given for this list, or one over an hour
+    old."""
     presses = MRelevanceFeedback.objects(account_id=key.account_id, scope=key.scope)
     if feed_ids is not None:
         presses = presses.filter(story_feed_id__in=sorted(feed_ids))
+    if mine:
+        presses = presses.filter(user_id=user.pk)
     if cursor:
-        boundary = _read_cursor(cursor, user, key)
+        boundary = _read_cursor(cursor, user, key, mine)
         if not boundary:
             return "cursor_expired", None
         date, press_id = boundary
@@ -151,6 +231,7 @@ def press_history(user, key, cursor=None, feed_ids=None):
                 "u": user.pk,
                 "a": key.account_id,
                 "s": key.scope,
+                "m": 1 if mine else 0,
                 "d": rows[-1].updated_date.isoformat(),
                 "i": str(rows[-1].pk),
             },
@@ -161,7 +242,15 @@ def press_history(user, key, cursor=None, feed_ids=None):
         feed.pk: {"id": feed.pk, "feed_title": feed.feed_title}
         for feed in Feed.objects.filter(pk__in={row.story_feed_id for row in rows}).only("pk", "feed_title")
     }
-    return None, {
+    stored = (
+        {
+            story.story_hash
+            for story in MStory.objects(story_hash__in=[row.story_hash for row in rows]).only("story_hash")
+        }
+        if rows
+        else set()
+    )
+    page = {
         "presses": [
             {
                 "story_hash": row.story_hash,
@@ -170,6 +259,7 @@ def press_history(user, key, cursor=None, feed_ids=None):
                 "story_permalink": row.story_permalink,
                 "story_author": row.story_author,
                 "story_date": _utc_string(row.story_date),
+                "story_gone": row.story_hash not in stored,
                 "value": row.value,
                 "user_id": row.user_id,
                 "username": usernames.get(row.user_id),
@@ -180,14 +270,45 @@ def press_history(user, key, cursor=None, feed_ids=None):
         "feeds": feeds,
         "next_cursor": next_cursor,
     }
+    if not cursor:
+        page.update(press_counts(user, key, feed_ids))
+    return None, page
 
 
-def _read_cursor(cursor, user, key):
-    """(date, press id) a press list cursor ends at, or None unless this person was given it for this profile within
-    the hour."""
+def press_counts(user, key, feed_ids=None):
+    """{"press_count": the presses under key, an (account, scope) profile, only those on feed_ids when given, as its
+    press list holds them, "own_press_count": the person's own among them}, in one aggregate whatever their number.
+    On a person's own profile every press is theirs, so the two are equal; on a team's, other people's presses are
+    counted only where the person's list shows them."""
+    match = {"account_id": key.account_id, "scope": key.scope}
+    if feed_ids is not None:
+        match["story_feed_id"] = {"$in": sorted(feed_ids)}
+    counted = list(
+        MRelevanceFeedback._get_collection().aggregate(
+            [
+                {"$match": match},
+                {
+                    "$group": {
+                        "_id": None,
+                        "presses": {"$sum": 1},
+                        "own": {"$sum": {"$cond": [{"$eq": ["$user_id", user.pk]}, 1, 0]}},
+                    }
+                },
+            ]
+        )
+    )
+    presses, own = (counted[0]["presses"], counted[0]["own"]) if counted else (0, 0)
+    return {"press_count": presses, "own_press_count": own}
+
+
+def _read_cursor(cursor, user, key, mine=False):
+    """(date, press id) a press list cursor ends at, or None unless this person was given it for this profile and
+    this list, every press or only their own (mine), within the hour."""
     try:
         boundary = signing.loads(cursor, salt=HISTORY_CURSOR_SALT, max_age=HISTORY_CURSOR_SECONDS)
         if (boundary["u"], boundary["a"], boundary["s"]) != (user.pk, key.account_id, key.scope):
+            return None
+        if boundary.get("m", 0) != (1 if mine else 0):
             return None
         return datetime.datetime.fromisoformat(boundary["d"]), ObjectId(boundary["i"])
     except (signing.BadSignature, InvalidId, KeyError, TypeError, ValueError):

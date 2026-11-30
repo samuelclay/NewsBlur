@@ -7,7 +7,11 @@ from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.relevance.access import RelevanceProfileKey, has_relevance
-from apps.relevance.contributions import contribution_list, set_contribution_excluded
+from apps.relevance.contributions import (
+    contribution_list,
+    set_contribution_excluded,
+    team_totals,
+)
 from apps.relevance.feedback import press_history, record_press
 from apps.relevance.models import (
     SCOPE_PERSONAL,
@@ -98,8 +102,10 @@ def save_feedback(request):
 @json.json_view
 def feedback_history(request):
     """The presses of the person's own profile (scope=personal) or their team's (scope=team), newest first, a page at
-    a time: cursor is the next_cursor of the page before. On the team's, only presses on the team sites in folders the
-    person sees."""
+    a time: cursor is the next_cursor of the page before, and mine=1 lists only the person's own. On the team's, only
+    presses on the team sites in folders the person sees. Each press says whether its story is gone (story_gone), and
+    the first page counts the list's presses and the person's own among them (press_count, own_press_count).
+    """
     user = get_user(request)
     if not has_relevance(user):
         return _failure("not_allowed")
@@ -108,7 +114,13 @@ def feedback_history(request):
         return _failure(reason)
 
     feed_ids = site_accounts(user).team_feed_ids if is_team_scope(key.scope) else None
-    reason, page = press_history(user, key, cursor=request.GET.get("cursor"), feed_ids=feed_ids)
+    reason, page = press_history(
+        user,
+        key,
+        cursor=request.GET.get("cursor"),
+        feed_ids=feed_ids,
+        mine=request.GET.get("mine") == "1",
+    )
     if reason:
         return _failure(reason)
     return dict(code=1, scope=public_scope(key.scope), **page)
@@ -121,8 +133,9 @@ def contributions(request):
     """The person's own contributions to their own profile (scope=personal) or their team's (scope=team): the stories
     they opened and read, with for how long, saved and shared, newest first, a page at a time: cursor is the
     next_cursor of the page before. Each says whether the person removed it. On the team's, team_total is how many
-    stories the whole team has taught it, on the first page only (no cursor): later pages leave it out, and a client
-    keeps the first page's number for the whole list."""
+    stories the whole team has taught it, and team_totals the stories it read or opened, its saves and shares, and
+    its presses, on the first page only (no cursor): later pages leave them out, and a client keeps the first page's
+    numbers for the whole list."""
     user = get_user(request)
     if not has_relevance(user):
         return _contribution_failure("not_allowed")
@@ -143,7 +156,8 @@ def remove_contribution(request):
     """story_hash, kind (open, read, save or share) and scope (personal or team) of one of the person's own
     contributions: removes it from what relevance learns, or with restore=1 puts it back. A save or share removed
     here stays saved or shared. A contribution that changed asks for a rebuild of its profile, which leaves it out
-    or counts it again from then on (apps/relevance/refresh.py)."""
+    or counts it again from then on (apps/relevance/refresh.py). On the team's profile the answer has the team's
+    totals after the change, team_total and team_totals, as the first page of contributions gives them."""
     user = get_user(request)
     if not has_relevance(user):
         return _contribution_failure("not_allowed")
@@ -162,10 +176,13 @@ def remove_contribution(request):
     if changed:
         # views.py: one Redis command, as for a press.
         request_refresh(key)
-    return {
+    answer = {
         "code": 1,
         "story_hash": story_hash,
         "kind": kind,
         "scope": public_scope(key.scope),
         "excluded": excluded,
     }
+    if is_team_scope(key.scope):
+        answer.update(team_totals(user, key))
+    return answer
