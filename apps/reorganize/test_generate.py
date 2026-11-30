@@ -144,13 +144,16 @@ def sites_in(content):
     block = content.split("<sites>\n", 1)[1].split("</sites>", 1)[0]
     placed, now, heading = {}, {}, None
     for line in block.splitlines():
+        if line == prompts.NO_OPEN_FOLDER_HEADING:
+            heading = None
+            continue
         if line.startswith("# "):
             heading = line[2:]
             continue
         columns = line.split("\t")
         feed_id = int(columns[0])
         placed.setdefault(feed_id, [])
-        if heading != prompts.NO_OPEN_FOLDER:
+        if heading is not None:
             placed[feed_id].append(heading)
         if len(columns) > 3:
             now[feed_id] = json.loads(columns[3])

@@ -286,17 +286,20 @@ REVISE_FOLDER_SIZE = """ The reader likes folders of no more than about {limit} 
 any folder this change creates or fills. It is never a reason to change a folder the request doesn't \
 touch, and where the request asks for a bigger folder, the request wins."""
 
-# The group of the revise call's sites that the proposal leaves in no folder the model can change.
 NO_OPEN_FOLDER = "(nowhere you can change)"
+# The heading of the revise call's sites that the proposal leaves in no folder the model can change.
+# A folder's heading is "# " and its path, so no folder's can read the same.
+NO_OPEN_FOLDER_HEADING = "## " + NO_OPEN_FOLDER
 
 # How the revise call's message lists the sites (revise_content).
 REVISE_SITES = (
     """Then every site inside <sites>, grouped under the folders the proposal puts it in. Each group \
-starts with a line of "# " and the folder's path, where "(top level)" is outside every folder and \""""
-    + NO_OPEN_FOLDER
-    + """" holds the sites the proposal leaves in no folder you can change. Then come its sites, one \
-per line as its id, title and address, separated by tabs. A site in more than one folder is under each \
-of them. A site the proposal moves has a fourth column: the paths of the folders it is in now, as a \
+starts with a line of "# " and the folder's path, where "(top level)" is outside every folder, and then \
+come its sites, one per line as its id, title and address, separated by tabs. A site in more than one \
+folder is under each of them. The sites the proposal leaves in no folder you can change come last, \
+under a line of \""""
+    + NO_OPEN_FOLDER_HEADING
+    + """". A site the proposal moves has a fourth column: the paths of the folders it is in now, as a \
 list, or [] when it is in none you can change."""
 )
 
@@ -449,8 +452,9 @@ def revise_system(tidy, request, instructions, language, max_folder_sites):
 def revise_content(folders, design, site_groups):
     """The revise call's message: the open folders, the proposal's design (None for a tidy proposal,
     which has none), and the sites as `site_groups`, a list of (the label of a folder the proposal
-    puts sites in, those sites' lines), each line [id, title, address] and, for a site the proposal
-    moves, the labels of its folders now.
+    puts sites in, or None for the sites it leaves in no folder the model can change, those sites'
+    lines), each line [id, title, address] and, for a site the proposal moves, the labels of its
+    folders now.
 
     Each site is a line of tab-separated columns, which costs far fewer tokens than JSON, and a
     site's title and address are single lines of text with no tab in them (_text() in
@@ -462,12 +466,20 @@ def revise_content(folders, design, site_groups):
     if design is not None:
         parts.append("<design>\n%s\n</design>" % "\n".join(_json(entry) for entry in design))
     groups = [
-        # A folder name can hold a line break, which would end the heading early.
-        "# %s\n%s" % (" ".join(label.split()), "\n".join(_site_columns(line) for line in lines))
+        "%s\n%s" % (_group_heading(label), "\n".join(_site_columns(line) for line in lines))
         for label, lines in site_groups
     ]
     parts.append("<sites>\n%s\n</sites>" % "\n".join(groups))
     return "\n\n".join(parts)
+
+
+def _group_heading(label):
+    """The line a group of the revise call's sites starts with: "# " and the folder's label, or
+    NO_OPEN_FOLDER_HEADING for None."""
+    if label is None:
+        return NO_OPEN_FOLDER_HEADING
+    # A folder name can hold a line break, which would end the heading early.
+    return "# " + " ".join(label.split())
 
 
 def _site_columns(line):

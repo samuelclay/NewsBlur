@@ -877,14 +877,20 @@ class Test_Revise(ViewsTestCase):
         self.assertEqual((entry["feed_id"], entry["cause"], entry["suggest"]), (self.notes, "quiet", "mute"))
         self.assertEqual(revision["decisions"]["dead"], {entry["id"]: "keep"})
 
-    def test_a_folder_named_like_the_group_of_unplaced_sites_keeps_its_sites_in_the_revise_call(self):
+    def test_a_folder_named_like_the_group_of_unplaced_sites_is_told_apart_from_it_in_the_revise_call(self):
+        # The Locked folder is kept as it is, so the loose site in it is in no folder the model can
+        # change.
+        loose = self.add_site("Loose Site")
         self.set_tree(
             [
                 {"Tech": [self.gadgets, self.phones, self.laptops]},
                 {generate.prompts.NO_OPEN_FOLDER: [self.notes]},
+                {"Locked": [loose]},
             ]
         )
-        # The design leaves that folder as it is, so the proposal keeps Field Notes there.
+        self.post("locks", keep='[["Locked"]]', skip="[]")
+        # The design leaves the folder named like the group as it is, so the proposal keeps Field Notes
+        # there.
         self.targets = [target("t1", "Tech", continues=["e0"]), target("t3", "Handsets")]
         self.assignments = [assign(self.phones, "t3")]
         original = self.propose_ready()
@@ -893,7 +899,8 @@ class Test_Revise(ViewsTestCase):
         self.revise_ready(original["id"], "Fewer folders.")
 
         [call] = self.model.calls[calls_before:]
-        self.assertIn(self.notes, sites_in(call["content"]))
+        shown = sites_in(call["content"])
+        self.assertEqual((shown[self.notes][1], shown[loose][1]), ([generate.prompts.NO_OPEN_FOLDER], []))
 
     def test_a_revision_reads_no_taglines_tags_or_headlines(self):
         # The revise call shows each site's title, hostname and folders only, so a read of the rest

@@ -421,7 +421,7 @@ def revise_proposal(
 def _site_groups(sites, folders, proposal, locks):
     """`sites` as prompts.revise_content() lists them: [(label, lines)], for TOP_LEVEL and each open
     folder `proposal` puts sites in, with every item as proposed, in the order of the tree it leaves,
-    and last prompts.NO_OPEN_FOLDER for the sites it leaves in none of them. A line is [id, title,
+    and last None for the sites it leaves in none of them. A line is [id, title,
     address], and for a site whose folders it changes, the labels of its folders now as well. The plan
     engine works out where each site ends up, so nothing here repeats its rules."""
     after = FolderTree.from_list(apply_plan(folders, proposal, {}, locks).folders)
@@ -434,11 +434,10 @@ def _site_groups(sites, folders, proposal, locks):
         for feed_id in feed_ids:
             placed.setdefault(feed_id, []).append(label)
     by_id = {site.feed_id: site for site in sites}
-    # Kept apart from `groups`, where a folder whose label is that same text would lose its sites.
     unplaced = [site.feed_id for site in sites if site.feed_id not in placed]
 
     site_groups = []
-    for label, feed_ids in list(groups.items()) + [(prompts.NO_OPEN_FOLDER, unplaced)]:
+    for label, feed_ids in list(groups.items()) + [(None, unplaced)]:
         lines = []
         for feed_id in feed_ids:
             site = by_id.get(feed_id)
