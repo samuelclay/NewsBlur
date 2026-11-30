@@ -241,6 +241,72 @@ class Test_RelevanceArrivals(OrderMixin, TestCase):
             for story in answer["stories"]
         }
 
+    def dated(self, feed, story):
+        """The story's date as the list's candidates carry it, a Unix time."""
+        return int(self.r.zscore("zF:%s" % feed.pk, story.story_hash))
+
+    def test_every_page_answers_the_date_of_the_newest_story_its_snapshot_holds_which_newer_arrivals_raise(
+        self,
+    ):
+        user, site = self.solo["archive"]
+        second = self.site("second")
+        self.own_folders(user, [{"Desk": [site.pk, second.pk]}])
+        self.unread(user)
+        self.train_title(user, site, "gala", 1)
+        # apps/relevance/test_order_arrivals.py: the top group holds only older stories, and the newest is lower.
+        stories = {
+            title: self.story(feed, title, days_ago=days)
+            for title, feed, days in (
+                ("Gala old", site, 3),
+                ("Gala older", site, 4),
+                ("Plain new", second, 0.5),
+            )
+        }
+        first = self.open_list(user, site, second, limit=1)
+        self.assertEqual(self.listed([first]), [("Gala old", 2)])
+        self.assertEqual(first["relevance_newest"], self.dated(second, stories["Plain new"]))
+
+        def next_page():
+            return self.open_list(
+                user,
+                site,
+                second,
+                limit=1,
+                relevance_snapshot=first["relevance_snapshot"],
+                relevance_cursor=first["relevance_cursor"],
+            )
+
+        newer = self.story(second, "Plain newer", days_ago=0.1)
+        arrived, _ = self.arrive(user, first["relevance_snapshot"], newer)
+        self.assertEqual(arrived["relevance_newest"], self.dated(second, newer))
+        self.assertEqual(next_page()["relevance_newest"], self.dated(second, newer))
+        self.arrive(user, first["relevance_snapshot"], self.story(site, "Plain late", days_ago=9))
+        self.assertEqual(next_page()["relevance_newest"], self.dated(second, newer))
+
+        # apps/relevance/test_order_arrivals.py: the same list by date answers no such key.
+        self.assertNotIn("relevance_newest", self.river(user, site, second, order="newest"))
+
+    def test_a_date_filtered_list_answers_the_newest_story_inside_its_dates(self):
+        user, site = self.solo["archive"]
+        self.unread(user)
+        self.train_title(user, site, "gala", 1)
+        stories = {
+            title: self.story(site, title, days_ago=days)
+            for title, days in (("Fresh plain", 0.5), ("Gala inside", 5), ("Plain inside", 4))
+        }
+        # apps/relevance/test_order_arrivals.py: from the start of the day a week back to the end of the day two days
+        # back, where the account is, which holds the stories four and five days old at any hour, and not the fresh one.
+        account_now = datetime.datetime.now(Profile.objects.get(user=user).timezone)
+        opened = self.open_list(
+            user,
+            site,
+            limit=1,
+            date_filter_start=(account_now - datetime.timedelta(days=7)).strftime("%Y-%m-%d"),
+            date_filter_end=(account_now - datetime.timedelta(days=2)).strftime("%Y-%m-%d"),
+        )
+        self.assertEqual(self.listed([opened]), [("Gala inside", 2)])
+        self.assertEqual(opened["relevance_newest"], self.dated(site, stories["Plain inside"]))
+
     def test_a_new_story_two_requests_bring_at_once_joins_once_in_one_place(self):
         user, site = self.solo["archive"]
         self.unread(user)
