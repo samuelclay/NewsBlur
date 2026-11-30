@@ -421,6 +421,12 @@ class Team(models.Model):
 
     def remove_member(self, actor_membership, member):
         """Returns a failure reason or None."""
+        # models.py: apps/team/state_move.py imports this module.
+        from apps.team.state_move import previous_owner_leaving
+
+        # models.py: a hand over's move stops carrying the sites the previous owner keeps once their seat may end,
+        # marked before the end commits (apps/team/state_move.py).
+        previous_owner_leaving(self.pk, member.user_id)
         with transaction.atomic():
             actor, member = self._locked_seats(actor_membership, member)
             if not actor:
@@ -706,6 +712,12 @@ class TeamMember(models.Model):
     def leave(self):
         """Returns a failure reason or None. The role is read again under the team row lock, so a transfer that
         makes this member the owner at the same moment can't leave the team without one."""
+        # models.py: apps/team/state_move.py imports this module.
+        from apps.team.state_move import previous_owner_leaving
+
+        # models.py: a hand over's move stops carrying the sites the previous owner keeps once their seat may end,
+        # marked before the end commits (apps/team/state_move.py).
+        previous_owner_leaving(self.team_id, self.user_id)
         with transaction.atomic():
             self.team.lock()
             seat = (
@@ -1348,6 +1360,10 @@ class TeamStateMove(models.Model):
     # models.py: whose accounts saved stories went to, the team's on stories the new owner had saved on their own, for
     # counting their saved stories again once the move is done.
     saver_ids = models.JSONField(default=list, blank=True)
+    # models.py: when the previous owner's seat ended during the move, by leaving, by removal or by the team's lapse,
+    # written in the transaction that ends it. From then on the sites they keep are theirs to read on their own account,
+    # and the move carries nothing more of them, whatever seat they hold later (apps/team/state_move.py CATCH_UP_SITE).
+    from_user_left_date = models.DateTimeField(null=True, blank=True)
     flipped_date = models.DateTimeField(null=True, blank=True)
     created_date = models.DateTimeField(default=datetime.datetime.now)
     progress_date = models.DateTimeField(default=datetime.datetime.now)

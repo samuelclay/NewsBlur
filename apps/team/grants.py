@@ -185,8 +185,12 @@ def deactivate_team(team, lapsed_at=None, taken_back=False):
     its own task once the lapse has committed. The team's sites are set aside until it comes back
     (apps/team/lifecycle.py team_lapsed)."""
     # grants.py: apps/team/tasks.py imports this module.
+    from apps.team.state_move import previous_owner_leaving
     from apps.team.tasks import EmailTeamPlanEnded
 
+    # grants.py: a hand over's move stops carrying the sites the previous owner keeps once a lapse may end their seat,
+    # marked before the lapse commits (apps/team/state_move.py).
+    previous_owner_leaving(team.pk)
     with transaction.atomic():
         team = team.lock()
         if team.status == Team.STATUS_INACTIVE:
