@@ -261,6 +261,12 @@ class MUserSearch(mongo.Document):
                 feed_ids.append(sub.feed.pk)
             except Feed.DoesNotExist:
                 continue
+        # models.py: a teammate searches the team sites they see as well, held on the team owner's account
+        # (apps/team/accounts.py), so those are indexed with their own. A site is indexed once for everyone
+        # (Feed.index_stories_for_search), so a team site the owner or anyone else had indexed costs nothing more.
+        from apps.team.accounts import site_accounts
+
+        feed_ids += sorted(site_accounts(user).team_feed_ids - set(feed_ids))
 
         feed_id_chunks = [c for c in chunks(feed_ids, 6)]
         logging.user(

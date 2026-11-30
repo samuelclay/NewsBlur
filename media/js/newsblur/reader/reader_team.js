@@ -552,6 +552,9 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         this.options.onOpen = _.bind(function () {
             this.resize_modal();
             this.focus_name_prompt();
+            // reader_team.js: a team that loaded before the dialog finished opening was drawn while hidden, where
+            // the tab strip has no size to bring the open tab into view in.
+            this.show_active_tab();
         }, this);
         this.make_modal();
         this.bind_events();
@@ -678,6 +681,8 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         this.restore_focus(focus);
         this.rendering = false;
         this.resize();
+        // reader_team.js: drawing the tabs again starts the phone's tab strip back at its start.
+        this.show_active_tab();
         if (this.loaded && this.team) this.after_render($new_tab);
     },
 
@@ -2222,6 +2227,10 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
 
     settle_folder_changes: function () {
         if (this.folder_changes_out) return;
+        if (this.coverage && this.coverage.after_changes) {
+            this.coverage.after_changes = false;
+            this.load_coverage();
+        }
         this.hold_feed_list(false);
         if (!this.folder_changes_overlapped) return;
         this.folder_changes_overlapped = false;
@@ -2745,21 +2754,21 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     },
 
     // reader_team.js: the key under the grid and the list, saying what a count means in each read mode the
-    // folders use.
+    // folders use, and for a mode whose folders show no reading, as personal and read receipts folders don't today,
+    // that only who is assigned shows (common/team_coverage.js legend).
     make_coverage_legend: function (columns) {
-        var modes = _.uniq(_.map(columns, function (folder) { return folder.read_mode || 'shared'; }));
         var texts = {
             shared: gettext('one unread count for the team, the same for everyone.'),
-            receipts: gettext('what nobody has read yet.'),
-            personal: gettext('only who is assigned.')
+            receipts: gettext('what nobody has read yet.')
         };
+        var assigned_only = gettext('only who is assigned.');
         var labels = { shared: gettext('Shared:'), receipts: gettext('Read receipts:'), personal: gettext('Personal:') };
-        return $.make('div', { className: 'NB-team-coverage-legend' }, _.map(modes, function (mode) {
+        return $.make('div', { className: 'NB-team-coverage-legend' }, _.map(NEWSBLUR.team_coverage.legend(columns), function (line) {
             return $.make('span', [
-                this.make_glyph(this.coverage_mode_glyph(mode)),
-                $.make('b', labels[mode] || labels.shared),
+                this.make_glyph(this.coverage_mode_glyph(line.mode)),
+                $.make('b', labels[line.mode] || labels.shared),
                 ' ',
-                texts[mode] || texts.shared
+                line.shows_reading ? (texts[line.mode] || texts.shared) : assigned_only
             ]);
         }, this));
     },
@@ -3155,8 +3164,9 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
 
     // reader_team.js: reads Coverage (apps/team/views.py coverage) and, when the dialog's folder listing is stale,
     // the listing too, which says who gets each folder, which sites sit in each and what an assignment answers with.
-    // A read made while one of the dialog's own folder changes went out is read again, since that change's answer
-    // is newer.
+    // An answer to a read sent while one of the dialog's own folder changes was out, or before one sent since, may be
+    // from before that change, so it is never drawn over what the change's answer drew: Coverage is read again once
+    // no change is out (reload_coverage_after_changes).
     load_coverage: function () {
         if (!this.team || this.closed) return;
         if (this.coverage.loading) {
@@ -3168,10 +3178,11 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         this.watch_coverage_counts();
         if ((this.folders.stale || !this.folders.listing) && !this.folders.loading) this.load_folders();
         var sent = this.folder_changes_sent || 0;
+        var changing = this.folder_changes_out || 0;
         this.model.fetch_team_coverage(this.team.id, _.bind(function (data) {
             this.coverage.loading = false;
-            if (this.coverage.again || sent != (this.folder_changes_sent || 0)) {
-                this.load_coverage();
+            if (this.coverage.again || changing || sent != (this.folder_changes_sent || 0)) {
+                this.reload_coverage_after_changes();
                 return;
             }
             if (!data || (_.isNumber(data.code) && data.code < 0) || !data.folders) {
@@ -3186,6 +3197,16 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             this.coverage.error = this.failure_message(data);
             this.render();
         }, this));
+    },
+
+    // reader_team.js: Coverage read again now, or, while one of the dialog's folder changes is out, once the last of
+    // them is in (settle_folder_changes), so the read can't be from before any of them.
+    reload_coverage_after_changes: function () {
+        if (this.folder_changes_out) {
+            this.coverage.after_changes = true;
+            return;
+        }
+        this.load_coverage();
     },
 
     // reader_team.js: a teammate read team stories (reader.js heard_team_reader), marked sites read in bulk, or
@@ -3837,6 +3858,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         this.folder_notice = null;
         NEWSBLUR.utils.hide_tip();
         this.switch_tab(name);
+        this.show_active_tab();
         if (name == 'activity' && this.activity.stale) this.load_activity(1);
         if (name == 'folders' && this.folders.stale) this.load_folders();
         // reader_team.js: Coverage is read again whenever it is shown, so what teammates read since it was last

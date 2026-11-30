@@ -11,7 +11,7 @@ from urllib.parse import urlparse
 from django.test import TestCase
 
 from apps.profile.models import Profile
-from apps.rss_feeds.models import MStarredStory, MStory
+from apps.rss_feeds.models import MStarredStory, MStarredStoryCounts, MStory
 from apps.team.models import TeamFolder, TeamMember
 from apps.team.saves import SavedStories
 from apps.team.sites import remove_team_site
@@ -659,6 +659,56 @@ class Test_TeamSavedCountsKept(TeamSavesMixin, ExtrasRecordingMixin, TestCase):
 
         self.leave(self.rosa)
         next_feed_list("the person's seat ending", self.seen(0, {}, {}))
+
+    def test_a_teammate_whose_own_save_on_a_team_site_goes_and_another_comes_has_each_save_counted_once(self):
+        # apps/team/test_team_saves.py: rosa saved Harbor tour on her own before harbor joined the team, and tomas
+        # saved it for the team since. The owner saved Harbor lights on their own before, so rosa's save of it will be
+        # her own.
+        tour = self.story(self.harbor, "Harbor tour", days_ago=3)
+        lights = self.story(self.harbor, "Harbor lights", days_ago=2)
+        self.own_save(self.rosa, tour, days_ago=3, user_tags=["tour"])
+        self.own_save(self.owner, lights, days_ago=3)
+        for user in (self.rosa, self.owner):
+            MStarredStoryCounts.count_for_user(user.pk)
+        self.save_story(self.tomas, tour, user_tags=["port"])
+        self.assertEqual(
+            self.load(self.rosa)[0],
+            self.seen(3, {"mine": 1, "tour": 1, "port": 1}, {self.pier: 1, self.harbor: 2}),
+        )
+
+        # Her saves from before two days ago go, which takes her own Harbor tour and leaves the team's.
+        deleted = self.client_for(self.rosa).post(
+            "/profile/delete_starred_stories", {"timestamp": int(time.time()) - 2 * 24 * 60 * 60}
+        )
+        self.assertEqual(json.decode(deleted.content)["stories_deleted"], 1)
+        self.save_story(self.rosa, lights)
+        self.assertEqual(self.held_by_hash(lights)[-1][:3], (self.rosa.pk, None, None))
+
+        self.assertEqual(
+            self.load(self.rosa)[0], self.seen(4, {"mine": 1, "port": 2}, {self.pier: 1, self.harbor: 3})
+        )
+
+    def test_a_teammates_own_unsave_on_a_team_site_has_their_next_feed_list_count_what_they_hold(self):
+        # apps/team/test_team_saves.py: rosa saved Harbor tour on her own before harbor joined the team, and the team
+        # saved Harbor lights.
+        tour = self.story(self.harbor, "Harbor tour", days_ago=3)
+        lights = self.story(self.harbor, "Harbor lights", days_ago=2)
+        self.own_save(self.rosa, tour, days_ago=3)
+        MStarredStoryCounts.count_for_user(self.rosa.pk)
+        self.save_story(self.tomas, lights, user_tags=["port"])
+        self.assertEqual(
+            self.load(self.rosa)[0], self.seen(4, {"mine": 1, "port": 2}, {self.pier: 1, self.harbor: 3})
+        )
+
+        self.unsave_story(self.rosa, tour)
+        # An own save of the team's Harbor lights made outside the save endpoints, as an IFTTT applet makes one, which
+        # counts her saves again.
+        self.own_save(self.rosa, lights, days_ago=0)
+        MStarredStoryCounts.count_for_user(self.rosa.pk)
+
+        self.assertEqual(
+            self.load(self.rosa)[0], self.seen(3, {"mine": 1, "port": 1}, {self.pier: 1, self.harbor: 2})
+        )
 
 
 class Test_SavedHighlightsCount(TeamSavesMixin, TestCase):

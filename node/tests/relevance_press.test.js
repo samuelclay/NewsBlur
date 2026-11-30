@@ -1,0 +1,295 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const vm = require('node:vm');
+
+const read = file => fs.readFileSync(path.join(__dirname, '../..', file), 'utf8');
+const plain = value => JSON.parse(JSON.stringify(value));
+
+// relevance_press.test.js: the rules run with gettext's English, as the page runs them with the language's.
+globalThis.gettext = text => text;
+globalThis.ngettext = (singular, plural, count) => (count == 1 ? singular : plural);
+globalThis.interpolate = (format, values) => format.replace(/%\((\w+)\)s/g, (match, name) => String(values[name]));
+
+const rules = require('../../media/js/newsblur/common/relevance_press.js');
+
+// relevance_press.test.js: NEWSBLUR.Globals as templates/base.html writes them for each plan.
+const FREE = { is_premium: false, is_archive: false, is_pro: false };
+const PREMIUM = { is_premium: true, is_archive: false, is_pro: false };
+const ARCHIVE = { is_premium: true, is_archive: true, is_pro: false };
+const PRO = { is_premium: true, is_archive: true, is_pro: true };
+// relevance_press.test.js: NEWSBLUR.reader as reader.js leaves it with a list open (active_feed and its flags).
+const reader = (active_feed, flags) => ({ active_feed, flags: flags || {} });
+
+test('only Premium Archive and up get the arrows, and only on the reader\'s own lists of a person\'s sites', () => {
+    const own_lists = [reader(627), reader('627'), reader('river:'), reader('river:infrequent'), reader('river:City Hall'),
+        reader('river:Harbor Dispatch', { river_view: true })];
+    for (const globals of [FREE, PREMIUM, undefined]) {
+        for (const list of own_lists) assert.equal(rules.list_gets_arrows(globals, list), false);
+        assert.equal(rules.row_gets_arrows(globals, reader(627), {}, '627:a1b2c3'), false);
+    }
+    for (const globals of [ARCHIVE, PRO]) {
+        for (const list of own_lists) assert.equal(rules.list_gets_arrows(globals, list), true, list.active_feed);
+    }
+
+    // Lists whose stories carry no relevance_vote (apps/reader/views.py serves them from elsewhere).
+    const other_lists = [
+        reader('starred', { starred_view: true }), reader('saved:Recipes', { starred_view: true }), reader('read'),
+        reader('river:global', { social_view: true }), reader('river:blurblogs', { social_view: true }),
+        reader('social:19:maya', { social_view: true }), reader('trending:well_read', { trending_view: true }),
+        reader('river:daily-briefing', { briefing_view: true }), reader('archive', { archive_view: true }),
+        reader('add-site', { add_site_view: true }), reader(310, { showing_feed_in_tryfeed_view: true }),
+        reader(627, { search: 'harbor' }), reader('river:', { searching: true, search: 'ferry' }), reader(null),
+    ];
+    for (const list of other_lists) assert.equal(rules.list_gets_arrows(PRO, list), false, String(list.active_feed));
+
+    // Rows drawn outside the open list: the dashboard's rivers and the stories of a cluster inside the open story.
+    assert.equal(rules.row_gets_arrows(ARCHIVE, reader(627), {}, '627:a1b2c3'), true);
+    assert.equal(rules.row_gets_arrows(ARCHIVE, reader(627), { on_dashboard: {}, override_layout: 'split' }, '627:a1b2c3'), false);
+    assert.equal(rules.row_gets_arrows(ARCHIVE, reader(627), { is_cluster_detail: true, override_layout: 'split' }, '627:a1b2c3'), false);
+    assert.equal(rules.row_gets_arrows(ARCHIVE, reader(627), {}, undefined), false);
+});
+
+test('each arrow says what pressing it does now, and on a team site that the press is the team\'s', () => {
+    const said = (current, on_team) => plain(rules.buttons(current, on_team).map(button =>
+        [button.kind, button.pressed, button.label, button.title, button.key, button.subtitle]));
+
+    assert.deepEqual(said(0, false), [
+        ['more', false, 'More like this', 'More like this', ']', null],
+        ['less', false, 'Less like this', 'Less like this', '[', null],
+    ]);
+    assert.deepEqual(said(1, false), [
+        ['more', true, 'Clear More like this', 'More like this', ']', 'Chosen. Choose it again to clear'],
+        ['less', false, 'Less like this', 'Less like this', '[', null],
+    ]);
+    assert.deepEqual(said(-1, true), [
+        ['more', false, 'More like this for the team', 'More like this for the team', ']', null],
+        ['less', true, 'Clear Less like this for the team', 'Less like this for the team', '[', 'Chosen. Choose it again to clear'],
+    ]);
+});
+
+test('the toast says what a press did, how many stories it moved when the server says, and offers to edit training on a story training hides', () => {
+    const press = (before, after) => ({ story_hash: '627:a1b2c3', before, after });
+    const toast = (before, after, answer, hidden) => {
+        const shown = rules.saved_toast(press(before, after), answer || { code: 1 }, hidden);
+        return [shown.text, shown.training && shown.training.text, shown.action, shown.seconds];
+    };
+
+    assert.deepEqual(toast(0, 1), ["Got it. We'll show more like this.", null, 'undo', 8]);
+    assert.deepEqual(toast(1, -1), ["Got it. We'll show less like this.", null, 'undo', 8]);
+    assert.deepEqual(toast(-1, 0), ['Cleared Less like this.', null, 'undo', 8]);
+
+    // A later part of the server answers with the stories a press moved; the pressed story itself is never one of
+    // them.
+    const moved = list => ({ code: 1, moved: list.map((story_hash, rank) => ({ story_hash, tier: 1, rank })) });
+    assert.equal(toast(0, 1, moved(['627:d4e5f6']))[0], 'Got it. 1 similar story moved up.');
+    assert.equal(toast(0, 1, moved(['627:d4e5f6', '627:a1b2c3', '109:778899']))[0], 'Got it. 2 similar stories moved up.');
+    assert.equal(toast(0, -1, moved(['627:d4e5f6', '109:778899', '109:aabbcc']))[0], 'Got it. 3 similar stories moved down.');
+    assert.equal(toast(1, 0, moved(['627:d4e5f6']))[0], 'Cleared. 1 story went back to its group.');
+
+    // More on a story the reader's training hides says so, with a way to the trainer; Less there has nothing to rescue.
+    assert.deepEqual(toast(0, 1, null, true).slice(0, 2), ["Got it. We'll show more like this.", 'Your training hides stories like this.']);
+    assert.equal(toast(0, -1, null, true)[1], null);
+
+    const undone = rules.saved_toast(Object.assign(press(1, 0), { undo: true }), { code: 1 }, true);
+    assert.deepEqual([undone.text, undone.training, undone.action], ['Undone.', null, null]);
+});
+
+test('a refused press says the server\'s own reason, and one with no answer offers Retry', () => {
+    // apps/relevance/views.py FAILURE_MESSAGES: every reason a press can be refused for.
+    const refusals = {
+        not_allowed: 'More like this and Less like this come with Premium Archive.',
+        invalid: "That story or choice wasn't understood.",
+        not_readable: "That story isn't on a site you read.",
+        not_found: 'That story is no longer available.',
+        invalid_scope: "Choose your own presses or your team's.",
+        no_team: "You aren't on a team.",
+    };
+    for (const [reason, message] of Object.entries(refusals)) {
+        const shown = rules.failed_toast({ code: -1, reason, message });
+        assert.deepEqual([shown.kind, shown.text, shown.action], ['failed', message, null], reason);
+    }
+    for (const response of [null, undefined, { code: -1 }]) {
+        const shown = rules.failed_toast(response);
+        assert.deepEqual([shown.text, shown.action, shown.action_title], ["Couldn't save. Try again.", 'retry', 'Retry']);
+    }
+});
+
+test('the stories a press moved take their new group in every list that holds them, the pressed one never, and Undo puts them back', () => {
+    const story = (story_hash, tier, rank) => {
+        const attributes = { story_hash, relevance_tier: tier, relevance_rank: rank };
+        return { get: name => attributes[name], set: changes => Object.assign(attributes, changes), attributes };
+    };
+    const list = stories => ({ get_by_story_hash: story_hash => stories.find(each => each.get('story_hash') == story_hash) });
+    const ferry = story('627:d4e5f6', 0, 4);
+    const ferry_on_dashboard = story('627:d4e5f6', 0, 4);
+    const pier = story('109:778899', -1, 9);
+    const pressed = story('627:a1b2c3', 0, 2);
+    const open_list = list([pressed, ferry, pier]);
+    const dashboard = list([ferry_on_dashboard]);
+
+    const answer = { code: 1, moved: [
+        { story_hash: '627:d4e5f6', tier: 1, rank: 1 },
+        { story_hash: '109:778899', tier: 0, rank: 3 },
+        { story_hash: '627:a1b2c3', tier: 2, rank: 0 },
+        { story_hash: '285:000111', tier: 1, rank: 2 },
+    ] };
+    const applied = rules.apply_moved([open_list, dashboard], answer, '627:a1b2c3');
+    assert.equal(applied.count, 3);
+    assert.deepEqual([ferry.attributes, ferry_on_dashboard.attributes, pier.attributes, pressed.attributes].map(each =>
+        [each.relevance_tier, each.relevance_rank]), [[1, 1], [1, 1], [0, 3], [0, 2]]);
+
+    rules.restore_moved(applied);
+    assert.deepEqual([ferry.attributes, ferry_on_dashboard.attributes, pier.attributes].map(each =>
+        [each.relevance_tier, each.relevance_rank]), [[0, 4], [0, 4], [-1, 9]]);
+
+    // Undo sends the value the story had before, and the stories the press moved, for the server to put back.
+    const undo = rules.undo_press({ story_hash: '627:a1b2c3', before: -1, after: 1 }, answer);
+    const request = rules.press_request(undo);
+    assert.deepEqual([request.story_hash, request.value], ['627:a1b2c3', -1]);
+    assert.deepEqual(JSON.parse(request.undo_moved).map(entry => entry.story_hash), ['627:d4e5f6', '109:778899', '285:000111']);
+    assert.equal('undo_moved' in rules.press_request(rules.undo_press({ story_hash: '627:a1b2c3', before: 0, after: 1 }, { code: 1 })), false);
+});
+
+// relevance_press.test.js: maya's reader with her own site Originally Reported (627) open, on the reader's own
+// models/stories.js, common/assetmodel.js and reader/reader.js, as node/tests/team_realtime.test.js loads them, with a
+// dashboard river holding its own copy of one story. Every request waits in requests until a test answers it, and
+// request groups are made the way assetmodel.js makes them ($.manageAjax.create), so a test sees which group a
+// request went to. The toast's drawing is left out: what it says is the reader's relevance_toast.
+function own_site_reader(globals, stories, dashboard_stories) {
+    const NEWSBLUR = {
+        Models: {}, Collections: {}, Views: {}, app: {},
+        Globals: Object.assign({ is_authenticated: true, user_id: 23 }, globals),
+        Preferences: { read_story_delay: -1, default_read_filter: 'all', default_order: 'newest', view_settings: {} },
+        log() {}, reader: { flags: { river_view: false, social_view: false }, active_feed: 627 },
+        utils: { compute_story_score: () => 0 },
+    };
+    const requests = [];
+    const groups = {};
+    const created = [];
+    const group = name => ({ add: request => requests.push(Object.assign(request, { group: name })) });
+    const jquery = {
+        extend: Object.assign, isFunction: fn => typeof fn === 'function', toJSON: JSON.stringify,
+        manageAjax: { create: (name, options) => { created.push([name, plain(options)]); return group(name); } },
+    };
+    const context = vm.createContext({
+        NEWSBLUR, clearTimeout() {}, setTimeout() {}, gettext, ngettext, interpolate,
+        $: jquery, jQuery: jquery, window: { addEventListener() {} },
+    });
+    for (const source of ['vendor/underscore-1.4.3.js', 'vendor/underscore.string.js', 'vendor/backbone-1.0.0.js',
+        'newsblur/common/classifier_filter_utils.js', 'newsblur/common/relevance_press.js',
+        'newsblur/models/stories.js', 'newsblur/common/assetmodel.js', 'newsblur/reader/reader.js']) {
+        vm.runInContext(read('media/js/' + source), context);
+    }
+    NEWSBLUR.Collections.Comments = context.Backbone.Collection;
+    for (const name of ['queue', 'queue_clear', 'rapid']) groups[name] = group(name);
+    const assets = Object.assign(Object.create(NEWSBLUR.AssetModel.prototype), {
+        stories: new NEWSBLUR.Collections.Stories(stories), queued_read_stories: {}, pending_unread_requests: {},
+        get_feed: () => undefined, get_friend_feeds: () => [], ajax: groups, team_sites: {},
+    });
+    NEWSBLUR.assets = assets;
+    const dashboard = new NEWSBLUR.Collections.Stories(dashboard_stories || []);
+    // relevance_press.test.js: a dashboard side (views/dashboard_rivers_view.js) lists its rivers' stories and takes
+    // read state as reader.js apply_story_read_status gives it.
+    NEWSBLUR.app.dashboard_rivers = { left: { story_lists: () => [dashboard], set_story_read_status() {} } };
+    const reader = Object.assign(Object.create(NEWSBLUR.Reader.prototype), NEWSBLUR.reader, { model: assets });
+    reader.draw_relevance_toast = () => {};
+    reader.hide_relevance_toast = () => { reader.relevance_toast = null; };
+    NEWSBLUR.reader = reader;
+    return {
+        assets, reader, dashboard, requests, created,
+        story: story_hash => assets.stories.get_by_story_hash(story_hash),
+        presses: () => requests.filter(request => request.url == '/relevance/feedback'),
+        unanswered: () => requests.filter(request => !request.answered),
+        answer(request, body) { request.answered = true; request.success(body); },
+        fail(request) { request.answered = true; request.error({ status: 500 }, 'error', 'Internal Server Error'); },
+        toast: () => reader.relevance_toast && reader.relevance_toast.toast,
+    };
+}
+
+const thrift_store = { id: 'thrift', story_hash: '627:a1b2c3', story_feed_id: 627, story_timestamp: '1796000000', read_status: 0 };
+const ferry = { id: 'ferry', story_hash: '627:d4e5f6', story_feed_id: 627, story_timestamp: '1795990000', read_status: 0 };
+
+test('one press switches to the other choice and a press of the current one clears it, each one request on the presses\' own queue, and the story is never selected or read', () => {
+    const page = own_site_reader(ARCHIVE, [{ ...thrift_store }, { ...ferry }]);
+    const story = page.story('627:a1b2c3');
+    const changes = [];
+    story.on('change', model => changes.push(Object.keys(model.changedAttributes()).join()));
+
+    assert.equal(page.reader.press_relevance('627:a1b2c3', 1), true);
+    assert.equal(story.get('relevance_vote'), 1);
+    page.answer(page.presses()[0], { code: 1, story_hash: '627:a1b2c3', value: 1, scope: 'personal' });
+    assert.equal(page.toast().text, "Got it. We'll show more like this.");
+
+    page.reader.press_relevance('627:a1b2c3', -1);
+    assert.equal(story.get('relevance_vote'), -1);
+    page.answer(page.presses()[1], { code: 1, value: -1 });
+    page.reader.press_relevance('627:a1b2c3', -1);
+    assert.equal(story.get('relevance_vote'), 0);
+    page.answer(page.presses()[2], { code: 1, value: 0 });
+    assert.equal(page.toast().text, 'Cleared Less like this.');
+
+    assert.deepEqual(page.presses().map(request => [request.group, request.data.story_hash, request.data.value]),
+        [['relevance', '627:a1b2c3', 1], ['relevance', '627:a1b2c3', -1], ['relevance', '627:a1b2c3', 0]]);
+    assert.deepEqual(page.created, [['relevance', { queue: true }]]);
+    assert.equal(page.requests.length, 3);
+    assert.deepEqual(changes, ['relevance_vote', 'relevance_vote', 'relevance_vote']);
+    assert.deepEqual([story.get('read_status'), story.get('selected'), page.story('627:d4e5f6').get('relevance_vote')], [0, undefined, undefined]);
+});
+
+test('a refused or failed press puts the story back exactly as it was and says why, and Retry sends it again', () => {
+    const page = own_site_reader(PRO, [{ ...thrift_store, relevance_vote: -1 }]);
+    const story = page.story('627:a1b2c3');
+
+    page.reader.press_relevance('627:a1b2c3', 1);
+    assert.equal(story.get('relevance_vote'), 1);
+    page.answer(page.presses()[0], { code: -1, reason: 'not_readable', message: "That story isn't on a site you read." });
+    assert.equal(story.get('relevance_vote'), -1);
+    assert.deepEqual([page.toast().text, page.toast().action], ["That story isn't on a site you read.", null]);
+
+    page.reader.press_relevance('627:a1b2c3', -1);
+    assert.equal(story.get('relevance_vote'), 0);
+    page.fail(page.presses()[1]);
+    assert.equal(story.get('relevance_vote'), -1);
+    assert.deepEqual([page.toast().text, page.toast().action], ["Couldn't save. Try again.", 'retry']);
+    page.reader.retry_relevance_press();
+    assert.deepEqual([story.get('relevance_vote'), page.presses()[2].data.value], [0, 0]);
+
+    // A press made again before the last one is answered decides, whatever becomes of the one before.
+    page.reader.press_relevance('627:a1b2c3', 1);
+    page.fail(page.presses()[2]);
+    assert.equal(story.get('relevance_vote'), 1);
+    page.answer(page.presses()[3], { code: 1, value: 1 });
+    assert.equal(story.get('relevance_vote'), 1);
+});
+
+test('Undo sends the earlier value back, and the stories the press moved, in the open list and a dashboard river alike, go back too', () => {
+    const page = own_site_reader(ARCHIVE, [{ ...thrift_store }, { ...ferry, relevance_tier: 0 }],
+        [{ ...thrift_store }, { ...ferry, relevance_tier: 0 }]);
+    const copies = story_hash => [page.story(story_hash), page.dashboard.get_by_story_hash(story_hash)];
+
+    page.reader.press_relevance('627:a1b2c3', 1);
+    assert.deepEqual(copies('627:a1b2c3').map(story => story.get('relevance_vote')), [1, 1]);
+    page.answer(page.presses()[0], { code: 1, value: 1, moved: [{ story_hash: '627:d4e5f6', tier: 1, rank: 0 }] });
+    assert.equal(page.toast().text, 'Got it. 1 similar story moved up.');
+    assert.deepEqual(copies('627:d4e5f6').map(story => story.get('relevance_tier')), [1, 1]);
+
+    page.reader.undo_relevance_press();
+    const undo = page.presses()[1];
+    assert.deepEqual([undo.group, undo.data.value, JSON.parse(undo.data.undo_moved)[0].story_hash], ['relevance', 0, '627:d4e5f6']);
+    assert.deepEqual(copies('627:a1b2c3').map(story => story.get('relevance_vote')), [0, 0]);
+    page.answer(undo, { code: 1, value: 0 });
+    assert.deepEqual(copies('627:d4e5f6').map(story => story.get('relevance_tier')), [0, 0]);
+    assert.deepEqual([page.toast().text, page.toast().action], ['Undone.', null]);
+});
+
+test('an account without the plan presses nothing, even with a story whose answer once carried a press, and sends nothing', () => {
+    for (const globals of [FREE, PREMIUM]) {
+        const page = own_site_reader(globals, [{ ...thrift_store, relevance_vote: 1 }]);
+        assert.equal(page.reader.press_relevance('627:a1b2c3', 1), false);
+        assert.equal(page.reader.press_relevance('627:a1b2c3', -1), false);
+        assert.deepEqual([page.requests.length, page.created.length, page.story('627:a1b2c3').get('relevance_vote')], [0, 0, 1]);
+        assert.equal(page.reader.relevance_toast, undefined);
+    }
+});

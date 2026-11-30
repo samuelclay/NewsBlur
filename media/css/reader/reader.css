@@ -33484,6 +33484,415 @@ body.NB-dark {
     border-bottom: 1px solid var(--nb-team-line);
 }
 
+/* ======================================= */
+/* = More like this and Less like this   = */
+/* ======================================= */
+
+/* reader.css: More like this and Less like this (common/relevance_press.js) on a story's row
+ * (views/story_title_view.js render_relevance_vote), in the open story (views/story_detail_view.js), in the row menu
+ * (reader.js make_relevance_menu_items) and the toast after a press (reader.js draw_relevance_toast), moved from the
+ * relevance prototype (media/prototypes/relevance/prototype.css). One accent says "you told us": the reader's link
+ * blue. Green and red stay the trainer's, so a press never looks like training. Light colors are written out;
+ * .NB-dark covers Dark and Gray, and .NB-sepia covers Warm. */
+body {
+    --nb-relevance-accent: #3D6DB5;
+    --nb-relevance-accent-text: #2F5C9F;
+    --nb-relevance-tint: rgba(61, 109, 181, 0.10);
+    --nb-relevance-tint-strong: rgba(61, 109, 181, 0.17);
+    --nb-relevance-muted: rgba(0, 0, 0, 0.5);
+    --nb-relevance-control: rgba(0, 0, 0, 0.05);
+    --nb-relevance-toast: #2B2E33;
+    --nb-relevance-toast-text: #F2F3F4;
+    --nb-relevance-toast-action: #9CC3EE;
+}
+
+body.NB-sepia {
+    --nb-relevance-accent: #2E5A99;
+    --nb-relevance-accent-text: #284F88;
+    --nb-relevance-tint: rgba(46, 90, 153, 0.10);
+    --nb-relevance-tint-strong: rgba(46, 90, 153, 0.17);
+    --nb-relevance-muted: var(--nb-sepia-600);
+    --nb-relevance-control: rgba(85, 68, 55, 0.07);
+    --nb-relevance-toast: #3C3226;
+    --nb-relevance-toast-text: #FAF5ED;
+    --nb-relevance-toast-action: #F5D1A2;
+}
+
+body.NB-dark {
+    --nb-relevance-accent: #8FBDE8;
+    --nb-relevance-accent-text: #B5D4F0;
+    --nb-relevance-tint: rgba(143, 189, 232, 0.12);
+    --nb-relevance-tint-strong: rgba(143, 189, 232, 0.2);
+    --nb-relevance-muted: var(--nb-dark-muted);
+    --nb-relevance-control: rgba(255, 255, 255, 0.07);
+    --nb-relevance-toast: #E9ECEF;
+    --nb-relevance-toast-text: #1E2226;
+    --nb-relevance-toast-action: #2F5C9F;
+}
+
+/* reader.css: glyphs drawn in the text color around them, so one file works in every theme. */
+.NB-relevance-icon {
+    display: inline-block;
+    flex: none;
+    width: 14px;
+    height: 14px;
+    background-color: currentColor;
+    -webkit-mask: var(--nb-relevance-glyph) center / contain no-repeat;
+    mask: var(--nb-relevance-glyph) center / contain no-repeat;
+    vertical-align: -2px;
+}
+
+.NB-relevance-icon-more { --nb-relevance-glyph: url('/media/img/icons/nouns/relevance-more.svg'); }
+.NB-relevance-icon-less { --nb-relevance-glyph: url('/media/img/icons/nouns/relevance-less.svg'); }
+.NB-relevance-icon-check { --nb-relevance-glyph: url('/media/img/icons/phosphor-fill/check-circle-fill.svg'); }
+.NB-relevance-icon-undo { --nb-relevance-glyph: url('/media/img/icons/phosphor-fill/arrow-counter-clockwise-fill.svg'); }
+.NB-relevance-icon-warning { --nb-relevance-glyph: url('/media/img/icons/phosphor-fill/warning-circle-fill.svg'); }
+
+/* reader.css: on a row, the two sit at the end of its date line, which keeps their room so showing them on hover
+ * never moves its text. The list layout's date is a 140 pixel box at the right of the row
+ * (.NB-story-title-list .story_date), and the two sit in its empty right half. A grid card's and a magazine row's
+ * date line is the last line of the row. */
+.NB-story-title.NB-relevance-row .NB-story-title-split-bottom,
+.NB-story-title.NB-relevance-row .NB-storytitles-magazine-bottom {
+    position: relative;
+    padding-right: 62px;
+}
+
+.NB-story-title.NB-relevance-row .NB-storytitles-grid-bottom {
+    padding-right: 62px;
+}
+
+.NB-relevance-vote {
+    position: absolute;
+    top: 50%;
+    right: -4px;
+    display: flex;
+    gap: 2px;
+    transform: translateY(-50%);
+}
+
+.NB-story-title.NB-relevance-row .NB-storytitles-grid-bottom .NB-relevance-vote {
+    right: 10px;
+}
+
+.NB-story-title-list.NB-relevance-row .NB-relevance-vote {
+    top: 7px;
+    right: 8px;
+    transform: none;
+    z-index: 1;
+}
+
+.NB-density-compact .NB-story-title-list.NB-relevance-row .NB-relevance-vote {
+    top: 1px;
+}
+
+/* reader.css: a narrow list gives the date a line of its own under the story (#story_titles.NB-extra-narrow-content
+ * .story_date), and the two move to that line's end, clear of the title. */
+#story_titles.NB-layout-list.NB-extra-narrow-content .NB-story-title-list.NB-relevance-row .NB-relevance-vote {
+    top: auto;
+    bottom: 3px;
+}
+
+#story_titles.NB-layout-list.NB-extra-narrow-content .NB-story-title-list.NB-relevance-row .story_date {
+    padding-right: 62px;
+}
+
+.NB-relevance-vote-button {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 22px;
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--nb-relevance-muted);
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.12s ease-out, background-color 0.12s ease-out, color 0.12s ease-out, transform 0.12s ease-out;
+}
+
+/* reader.css: the visible button is 26 by 22; its hit area is 32 by 32, and the two never overlap. */
+.NB-relevance-vote-button::before {
+    content: '';
+    position: absolute;
+    inset: -5px -1px;
+}
+
+.NB-relevance-vote-button .NB-relevance-icon {
+    width: 14px;
+    height: 14px;
+    vertical-align: 0;
+}
+
+/* reader.css: shown on keyboard focus too, but not kept showing by the focus a mouse press leaves on the button. */
+.NB-story-title:hover .NB-relevance-vote-button,
+.NB-story-title:has(.NB-relevance-vote-button:focus-visible) .NB-relevance-vote-button,
+.NB-relevance-vote-button.NB-active {
+    opacity: 1;
+}
+
+.NB-relevance-vote-button:hover {
+    background-color: var(--nb-relevance-control);
+    color: var(--nb-relevance-accent-text);
+}
+
+.NB-relevance-vote-button:active {
+    transform: scale(0.96);
+    background-color: var(--nb-relevance-tint-strong);
+}
+
+.NB-relevance-vote-button.NB-active {
+    background-color: var(--nb-relevance-tint);
+    color: var(--nb-relevance-accent);
+}
+
+.NB-relevance-vote-button:focus-visible {
+    outline: 2px solid var(--nb-relevance-accent);
+    outline-offset: 1px;
+    opacity: 1;
+}
+
+/* reader.css: a red story's row is faded by the reader (.NB-hidden-fade); a pressed button inside it stays
+ * legible. */
+.NB-story-negative .NB-relevance-vote-button.NB-active {
+    filter: saturate(1.2);
+}
+
+/* reader.css: a phone has no hover, and an arrow there could be pressed by a thumb meant for the row, so a row shows
+ * only its pressed arrow, as a mark that can't be pressed. The row menu and the open story press them. */
+body.NB-mobile .NB-relevance-vote-button:not(.NB-active) {
+    display: none;
+}
+
+body.NB-mobile .NB-relevance-vote-button.NB-active {
+    pointer-events: none;
+}
+
+/* reader.css: in the open story, More and Less are two sideoptions after Train, in the reader's sideoption style
+ * (title, then icon). A pressed one takes the accent. They are buttons, like Mark read (.NB-feed-story-toggle-read). */
+.NB-feed-story-relevance {
+    width: 100%;
+    border: 0;
+    padding: 0;
+    font-family: inherit;
+    line-height: inherit;
+}
+
+body .NB-feed-story-sideoptions .NB-sideoption.NB-feed-story-relevance.NB-active {
+    background-color: var(--nb-relevance-tint);
+}
+
+.NB-narrow-content .NB-feed-story-relevance {
+    width: auto;
+}
+
+.NB-feed-story-relevance .NB-sideoption-icon {
+    justify-content: center;
+    background: none !important;
+    color: #A6A8A2;
+}
+
+/* reader.css: the accent wins over each theme's sideoption colors (darkmode.css, sepiamode.css, graymode.css), which
+ * are written for every sideoption. */
+body .NB-feed-story-sideoptions .NB-feed-story-relevance:hover .NB-sideoption-icon,
+body .NB-feed-story-sideoptions .NB-feed-story-relevance:hover .NB-sideoption-title {
+    color: var(--nb-relevance-accent-text);
+}
+
+body .NB-feed-story-sideoptions .NB-feed-story-relevance.NB-active .NB-sideoption-title,
+body .NB-feed-story-sideoptions .NB-feed-story-relevance.NB-active .NB-sideoption-icon {
+    color: var(--nb-relevance-accent);
+    opacity: 1;
+}
+
+.NB-feed-story-relevance.NB-active .NB-sideoption-title {
+    font-weight: 600;
+}
+
+.NB-feed-story-relevance:focus-visible {
+    outline: 2px solid var(--nb-relevance-accent);
+    outline-offset: -2px;
+}
+
+/* reader.css: in the row menu, two items after Train with their keys at the right. */
+.NB-menu-manage .NB-menu-manage-story-relevance {
+    position: relative;
+}
+
+.NB-menu-manage .NB-menu-manage-story-relevance .NB-menu-manage-image {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #9A9C96;
+}
+
+.NB-menu-manage .NB-menu-manage-story-relevance.NB-active .NB-menu-manage-image,
+.NB-menu-manage .NB-menu-manage-story-relevance.NB-active .NB-menu-manage-title {
+    color: var(--nb-relevance-accent);
+}
+
+.NB-menu-manage .NB-menu-manage-story-relevance.NB-active .NB-menu-manage-title {
+    font-weight: 600;
+}
+
+.NB-relevance-menu-key {
+    position: absolute;
+    top: 7px;
+    right: 14px;
+    color: #A6A8A2;
+    font-size: 12px;
+    line-height: 16px;
+}
+
+body.NB-mobile .NB-relevance-menu-key {
+    display: none;
+}
+
+/* reader.css: the toast at the bottom of the story list, centered on it (reader.js draw_relevance_toast sets where),
+ * with Undo for 8 seconds. */
+.NB-relevance-toast {
+    position: fixed;
+    bottom: 14px;
+    left: 50%;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    box-sizing: border-box;
+    max-width: 396px;
+    padding: 9px 10px 9px 12px;
+    overflow: hidden;
+    border-radius: 9px;
+    background-color: var(--nb-relevance-toast);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22), 0 1px 3px rgba(0, 0, 0, 0.2);
+    color: var(--nb-relevance-toast-text);
+    font-size: 12px;
+    line-height: 16px;
+    transform: translateX(-50%);
+    -webkit-font-smoothing: antialiased;
+}
+
+.NB-relevance-toast-enter {
+    animation: NB-relevance-toast-in 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.NB-relevance-toast-leave {
+    opacity: 0;
+    transform: translate(-50%, 4px);
+    transition: opacity 0.15s ease-in, transform 0.15s ease-in;
+}
+
+@keyframes NB-relevance-toast-in {
+    from { opacity: 0; transform: translate(-50%, 8px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .NB-relevance-toast-enter {
+        animation: none;
+    }
+}
+
+.NB-relevance-toast-icon {
+    color: var(--nb-relevance-toast-action);
+}
+
+.NB-relevance-toast-failed .NB-relevance-toast-icon {
+    color: #F0A35E;
+}
+
+.NB-dark .NB-relevance-toast-failed .NB-relevance-toast-icon {
+    color: #B5600F;
+}
+
+.NB-relevance-toast-text {
+    width: max-content;
+    max-width: 300px;
+    text-wrap: pretty;
+}
+
+/* reader.css: More on a story training hides adds a second line with a way to edit the training. */
+.NB-relevance-toast-rescue {
+    display: block;
+    margin-top: 3px;
+    opacity: 0.85;
+}
+
+.NB-relevance-toast-link {
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--nb-relevance-toast-action);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+}
+
+.NB-relevance-toast-action {
+    flex: none;
+    margin: 0 0 0 4px;
+    padding: 3px 8px;
+    border: none;
+    border-radius: 5px;
+    background: none;
+    color: var(--nb-relevance-toast-action);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.NB-relevance-toast-action:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.NB-dark .NB-relevance-toast-action:hover {
+    background-color: rgba(0, 0, 0, 0.07);
+}
+
+.NB-relevance-toast-timer {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 2px;
+    width: 100%;
+    background-color: var(--nb-relevance-toast-action);
+    opacity: 0.5;
+    transform-origin: left;
+    animation: NB-relevance-toast-timer 8s linear forwards;
+}
+
+@keyframes NB-relevance-toast-timer {
+    from { transform: scaleX(1); }
+    to { transform: scaleX(0); }
+}
+
+/* reader.css: on a phone the toast sits above the bottom of the screen, clear of the thumb, as the team's notice
+ * does (.NB-team-markread-toast). */
+body.NB-mobile .NB-relevance-toast {
+    bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+    max-width: calc(100% - 24px);
+    padding: 12px 12px 12px 14px;
+    font-size: 14px;
+    line-height: 19px;
+}
+
+body.NB-mobile .NB-relevance-toast-text {
+    max-width: none;
+}
+
+body.NB-mobile .NB-relevance-toast-action {
+    padding: 6px 10px;
+    font-size: 14px;
+}
+
 .NB-modal-preferences .NB-preference-feedorder label img {
     vertical-align: middle;
     margin: -3px 6px 0 2px;
@@ -33885,6 +34294,13 @@ body.NB-dark {
 .NB-modal-preferences label[for=NB-preference-story-sideoption-listen] {
     background: transparent url("/media/embed/icons/nouns/listen.svg") no-repeat center left;
     background-size: 18px;
+    filter: hue-rotate(134deg) saturate(16);
+}
+
+/* reader.css: More and Less (reader_preferences.js), shown only to an account with relevance. */
+.NB-modal-preferences label[for=NB-preference-story-sideoption-relevance] {
+    background: transparent url("/media/embed/icons/nouns/relevance-more.svg") no-repeat center left;
+    background-size: 16px;
     filter: hue-rotate(134deg) saturate(16);
 }
 

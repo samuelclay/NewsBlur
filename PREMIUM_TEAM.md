@@ -1042,7 +1042,7 @@ Core:
   - [x] e. Site accounts, the feed list and counts
   - [x] f. Reading team sites: the river, unread hashes, a single feed, folder RSS, scoring with team training
   - [x] g. Marking read and unread, who read it, live updates to teammates, bulk reads with undo
-  - [ ] h. The other reading surfaces: briefing, Listen, search, IFTTT, archive assistant, blurblogs, clustering, trending
+  - [x] h. The other reading surfaces: briefing, Listen, search, IFTTT, archive assistant, blurblogs, clustering, trending
   - [x] i. Team wide training, mute, names, auto mark read and icons
   - [x] j. Team wide saved stories, notification settings and view settings
   - [x] k. Transfer, lapse and revival, leaving, account deletion

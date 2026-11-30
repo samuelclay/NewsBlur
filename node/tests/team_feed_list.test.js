@@ -428,3 +428,92 @@ test('the reader\'s folder settings offer no icon tab on a team folder, whose ic
     assert.equal(has_icon_tab(folder_settings_dialog({ folder_title: 'Research' }, folder(null))), true);
     assert.equal(has_icon_tab(folder_settings_dialog({ folder_title: 'Research' }, folder(research))), false);
 });
+
+// team_feed_list.test.js: common/assetmodel.js load_feeds on the Backbone and underscore the reader ships, for priya,
+// whose own view settings are the ones her page started with (templates/base.html). Each load is answered with the
+// feed list answer a test gives, as /reader/feeds would; any other request is kept in sent and never answered.
+function feed_list_loads(own_view_settings) {
+    const sent = [];
+    const NEWSBLUR = {
+        Models: {}, Collections: {}, Globals: { is_authenticated: true, user_id: 25 },
+        Preferences: { view_settings: own_view_settings, default_order: 'newest', story_layout: 'split' },
+        reader: { flags: {} },
+    };
+    const context = vm.createContext({ NEWSBLUR, gettext: text => text, window: {} });
+    for (const source of ['vendor/underscore-1.4.3.js', 'vendor/underscore.string.js', 'vendor/backbone-1.0.0.js',
+        'newsblur/common/assetmodel.js']) {
+        vm.runInContext(read('media/js/' + source), context);
+    }
+    const collection = () => ({ reset() {}, set() {} });
+    let answer = null;
+    const assets = Object.assign(Object.create(NEWSBLUR.AssetModel.prototype), {
+        flags: {}, favicons: {},
+        feeds: {
+            selected: () => null, any: () => false, trigger() {}, has_chosen_feeds: () => true,
+            fetch: options => options.success(null, answer),
+        },
+        folders: collection(), starred_feeds: collection(), social_feeds: collection(), user_profile: collection(),
+        searches_feeds: collection(), dashboard_rivers: collection(),
+        make_request: (url, data, callback) => sent.push({ url, callback }),
+    });
+    NEWSBLUR.assets = assets;
+    return {
+        sent,
+        assets,
+        preferences: NEWSBLUR.Preferences,
+        load(team_view_settings) {
+            answer = { folders: [], feeds: [] };
+            if (team_view_settings) answer.team_view_settings = team_view_settings;
+            assets.load_feeds();
+        },
+        opens: (place, kind) => assets.view_setting(place, kind),
+        places: () => Object.keys(NEWSBLUR.Preferences.view_settings).sort(),
+    };
+}
+
+test('a team place opens as the team set it until the team clears it or the person stops seeing it, then as the person set it, and the team\'s is never saved as theirs', () => {
+    const page = feed_list_loads({ 'river:Port and Shipping': { o: 'newest', l: 'list' }, 134: { r: 'all' }, 310: { o: 'oldest' } });
+
+    // apps/team/view_settings.py payload: each place the team set, with priya's own setting merged under the team's.
+    page.load({
+        'river:Port and Shipping': { o: 'oldest', l: 'list' },
+        'river:City Hall': { o: 'oldest' },
+        134: { r: 'all', l: 'grid' },
+    });
+    assert.deepEqual([page.opens('river:Port and Shipping', 'order'), page.opens('river:City Hall', 'order')], ['oldest', 'oldest']);
+    assert.equal(page.opens(134, 'layout'), 'grid');
+
+    // devon also sets Port and Shipping to the grid; the folder keeps what priya had set under it.
+    page.load({
+        'river:Port and Shipping': { o: 'oldest', l: 'grid' },
+        'river:City Hall': { o: 'oldest' },
+        134: { r: 'all', l: 'grid' },
+    });
+    assert.equal(page.opens('river:Port and Shipping', 'layout'), 'grid');
+
+    // The team clears Port and Shipping, and City Hall leaves the folders priya sees: neither is named any more.
+    page.load({ 134: { r: 'all', l: 'grid' } });
+    assert.deepEqual([page.opens('river:Port and Shipping', 'order'), page.opens('river:Port and Shipping', 'layout')], ['newest', 'list']);
+    assert.equal(page.opens('river:City Hall', 'order'), 'newest');
+    assert.equal(page.opens(134, 'layout'), 'grid');
+
+    // priya leaves the team, so the feed list carries no team settings at all.
+    page.load(null);
+    assert.deepEqual([page.opens(134, 'layout'), page.opens(134, 'read_filter'), page.opens(310, 'order')], ['split', 'all', 'oldest']);
+    assert.deepEqual(page.places(), ['134', '310', 'river:Port and Shipping']);
+    assert.deepEqual(page.sent, []);
+});
+
+test('clearing the person\'s own orders also clears the order kept under a team place, so it is not brought back later', () => {
+    const page = feed_list_loads({ 'river:Port and Shipping': { o: 'oldest', l: 'list' } });
+    page.load({ 'river:Port and Shipping': { o: 'newest', l: 'list' } });
+
+    // Preferences' reset of every site's order (apps/profile/views.py clear_view_setting) answers with what is left,
+    // the team's setting over it.
+    page.assets.clear_view_settings('order', () => {});
+    page.sent[0].callback({ code: 1, view_settings: { 'river:Port and Shipping': { o: 'newest', l: 'list' } } });
+    assert.equal(page.opens('river:Port and Shipping', 'order'), 'newest');
+
+    page.load(null);
+    assert.deepEqual([page.opens('river:Port and Shipping', 'order'), page.opens('river:Port and Shipping', 'layout')], ['newest', 'list']);
+});

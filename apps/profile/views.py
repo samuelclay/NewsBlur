@@ -75,7 +75,7 @@ from apps.reader.forms import LoginForm, SignupForm
 from apps.reader.models import RUserStory, UserSubscription, UserSubscriptionFolders
 from apps.relevance import forgetting
 from apps.relevance.signals import note_saves_and_shares
-from apps.rss_feeds.models import MStarredStory, MStarredStoryCounts
+from apps.rss_feeds.models import MStarredStoryCounts
 from apps.social.models import (
     MActivity,
     MSharedStory,
@@ -84,10 +84,10 @@ from apps.social.models import (
     MSocialSubscription,
 )
 from apps.team import play_billing
-from apps.team.lifecycle import account_deletion_refusal
+from apps.team.lifecycle import account_deletion_refusal, kept_account_refusal
 from apps.team.models import Team, team_owner_id
 from apps.team.paypal_billing import refunded_sale_user, settled_by_team_sync
-from apps.team.saves import saved_stories
+from apps.team.saves import own_saves, saved_stories
 from apps.team.sites import owned_team_site
 from apps.team.stripe_billing import TEAM_PLANS, team_purchase_refusal
 from apps.team.view_settings import team_view_settings
@@ -2129,11 +2129,14 @@ def delete_account(request):
         form = DeleteAccountForm(request.POST, user=request.user)
         if form.is_valid():
             logging.user(request.user, "~SK~BC~FRDeleting ~SB%s~SN's account." % request.user.username)
-            # views.py: the owner of a team others are on keeps their account (apps/team/lifecycle.py), and is told why.
+            # views.py: the owner of a team others are on keeps their account (apps/team/lifecycle.py), and is told why,
+            # also when a teammate joined or a hand over began between this check and the deletion.
             refusal = account_deletion_refusal(request.user)
             if refusal:
                 form.add_error(None, refusal["message"])
-            elif request.user.profile.delete_user(confirm=True) is not False:
+            elif request.user.profile.delete_user(confirm=True) is False:
+                form.add_error(None, kept_account_refusal(request.user)["message"])
+            else:
                 logout_user(request)
                 return HttpResponseRedirect(reverse("index"))
         else:
@@ -2208,7 +2211,8 @@ def delete_starred_stories(request):
         delete_date = datetime.datetime.fromtimestamp(int(timestamp))
     else:
         delete_date = datetime.datetime.now()
-    starred_stories = MStarredStory.objects.filter(user_id=request.user.pk, starred_date__lte=delete_date)
+    # views.py: the person's own saves, never the team's that their account keeps for it (apps/team/saves.py).
+    starred_stories = own_saves(request.user, starred_date__lte=delete_date)
     stories_deleted = starred_stories.count()
     starred_stories.delete()
     if stories_deleted:
@@ -2216,12 +2220,15 @@ def delete_starred_stories(request):
         # person teaches (apps/relevance/signals.py note_saves_and_shares). An account without relevance is asked
         # nothing.
         note_saves_and_shares(request.user)
-        # views.py: a team's owner removes the team's saves among them, which their account holds
-        # (apps/team/saves.py). A Pro account shares the seat lookup the line above made.
-        saved_stories(request.user).account_saves_changed()
+        # views.py: the person's own saves are gone, some of them of stories their team saved too, so the counts
+        # teammates keep of the team's saves are counted again (apps/team/saves.py own_saves_removed). A Pro account
+        # shares the seat lookup own_saves made.
+        saved_stories(request.user).own_saves_removed()
 
     MStarredStoryCounts.count_for_user(request.user.pk, total_only=True)
     starred_counts, starred_count = MStarredStoryCounts.user_counts(request.user.pk, include_total=True)
+    # views.py: a teammate's hold the team's saves on the team sites they see, which stay (apps/team/saves.py).
+    starred_counts, starred_count = saved_stories(request.user).counts(starred_counts, starred_count)
 
     logging.user(
         request.user,
@@ -2242,7 +2249,8 @@ def count_starred_stories(request):
         delete_date = datetime.datetime.fromtimestamp(int(timestamp))
     else:
         delete_date = datetime.datetime.now()
-    count = MStarredStory.objects.filter(user_id=request.user.pk, starred_date__lte=delete_date).count()
+    # views.py: what delete_starred_stories would delete, the person's own saves alone.
+    count = own_saves(request.user, starred_date__lte=delete_date).count()
     return dict(code=1, count=count)
 
 

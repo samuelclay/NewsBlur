@@ -12,7 +12,11 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         "click .NB-story-cluster-source": "select_cluster_story",
         "click .NB-story-title-cluster": "select_cluster_story",
         "mouseenter .NB-story-title": "mouseenter_manage_icon",
-        "mouseleave .NB-story-title": "mouseleave_manage_icon"
+        "mouseleave .NB-story-title": "mouseleave_manage_icon",
+        "click .NB-relevance-vote-button": "press_relevance",
+        "dblclick .NB-relevance-vote": "keep_relevance_press",
+        "mousedown .NB-relevance-vote": "hold_relevance_press",
+        "keydown .NB-relevance-vote-button": "relevance_button_keydown"
     },
 
     initialize: function () {
@@ -23,6 +27,10 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         this.model.bind('change:starred', this.toggle_starred, this);
         this.model.bind('change:intelligence', this.toggle_intelligence, this);
         this.model.bind('change:team_reads', this.render_team_read, this);
+        // story_title_view.js: only an account with relevance listens for presses (render_relevance_vote).
+        if (NEWSBLUR.relevance_press && NEWSBLUR.relevance_press.has_plan(NEWSBLUR.Globals)) {
+            this.model.bind('change:relevance_vote', this.render_relevance_vote, this);
+        }
         this.collection.bind('render:intelligence', this.render_intelligence, this);
         // story_title_view.js: an open story's cluster section (story_detail_view.js) draws stories the list
         // already shows, and their rows in the list stay the ones the reader and the new stories pill act on.
@@ -75,6 +83,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         }));
         this.$st = this.$(".NB-story-title");
         this.render_team_read();
+        this.render_relevance_vote();
         this.render_cluster_sources();
         this.render_cluster_detail_badge();
         this.toggle_classes();
@@ -141,6 +150,43 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         } else {
             $star.removeAttr('data-tip');
         }
+    },
+
+    // story_title_view.js: More like this and Less like this, two arrows at the end of the row's date line in every
+    // layout (common/relevance_press.js), shown on hover and keyboard focus, and a pressed one at rest. The line keeps
+    // their room, so nothing moves when they show (css/reader/reader.css "More like this and Less like this"). A row of
+    // an account without the plan, or of a list without them, gets nothing and its markup isn't asked anything. A
+    // press redraws the two in place, so the one pressed with the keyboard keeps the focus.
+    render_relevance_vote: function () {
+        var rules = NEWSBLUR.relevance_press;
+        if (!this.$st || !rules || !rules.row_gets_arrows(NEWSBLUR.Globals, NEWSBLUR.reader, this.options,
+            this.model.get('story_hash'))) return;
+        var current = this.model.get('relevance_vote') || 0;
+        var buttons = rules.buttons(current, NEWSBLUR.assets.is_team_site(this.model.get('story_feed_id')));
+        this.$st.addClass('NB-relevance-row').toggleClass('NB-relevance-voted', !!current);
+        var $vote = this.$st.find('.NB-relevance-vote');
+        if (!$vote.length) {
+            $vote = $.make('span', { className: 'NB-relevance-vote', role: 'group', 'aria-label': gettext('Relevance') },
+                _.map(buttons, function (button) {
+                    return $.make('button', {
+                        type: 'button',
+                        className: 'NB-relevance-vote-button NB-relevance-vote-' + button.kind,
+                        draggable: 'false',
+                        'data-value': button.value
+                    }, [
+                        $.make('span', { className: 'NB-relevance-icon NB-relevance-icon-' + button.kind, 'aria-hidden': 'true' })
+                    ]);
+                }));
+            this.$st.find('.NB-story-title-split-bottom, .NB-story-title-list-bottom, .NB-storytitles-grid-bottom, ' +
+                '.NB-storytitles-magazine-bottom').first().append($vote);
+        }
+        _.each(buttons, function (button) {
+            $vote.find('.NB-relevance-vote-' + button.kind).toggleClass('NB-active', button.pressed).attr({
+                'aria-pressed': button.pressed ? 'true' : 'false',
+                'aria-label': button.label,
+                'data-tip': button.label
+            });
+        });
     },
 
     apply_classifier_filter_highlight: function () {
@@ -763,6 +809,10 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
     select_story: function (e) {
         console.log(['select_story', e, this, this.options]);
         if (NEWSBLUR.hotkeys.shift) return;
+        if (this.holding_relevance_press) {
+            e.preventDefault();
+            return;
+        }
 
         e.preventDefault();
         e.stopPropagation();
@@ -1117,6 +1167,39 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             rightclick: e.which >= 2
         });
         return false;
+    },
+
+    // story_title_view.js: an arrow's press is only a press (NEWSBLUR.reader.press_relevance): the row is not opened,
+    // selected or read, and the link the row is drawn in is not followed.
+    press_relevance: function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        NEWSBLUR.utils.hide_tip();
+        NEWSBLUR.reader.press_relevance(this.model.get('story_hash'), parseInt($(e.currentTarget).attr('data-value'), 10));
+    },
+
+    // story_title_view.js: reader.js binds Enter and Space on the document, to open and page through stories; an arrow
+    // with the keyboard focus takes them as a button does, as the open story's Mark read button does
+    // (story_detail_view.js read_button_keydown).
+    relevance_button_keydown: function (e) {
+        if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
+    },
+
+    // story_title_view.js: a double click on the arrows doesn't open the story.
+    keep_relevance_press: function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+    },
+
+    // story_title_view.js: in a split row the arrows sit inside the row's link, which the browser drags. A press that
+    // starts on them starts no drag of it, and the click that follows still presses. One let go over the rest of the
+    // row is no click on the row either (select_story), so it selects nothing.
+    hold_relevance_press: function (e) {
+        e.preventDefault();
+        this.holding_relevance_press = true;
+        $(document).one('mouseup', _.bind(function () {
+            _.defer(_.bind(function () { this.holding_relevance_press = false; }, this));
+        }, this));
     },
 
     mouseenter_manage_icon: function () {

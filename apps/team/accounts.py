@@ -162,6 +162,12 @@ class SiteAccounts:
         """The feed ids of subscriptions(*filters, **lookups), without reading the rows. One query."""
         return list(self._own_rows(filters, None, False, lookups).values_list("feed_id", flat=True))
 
+    def owner_feed_ids(self, *filters, **lookups):
+        """The feed ids of the team owner's subscriptions, filtered as subscriptions() filters, to the team sites the
+        person reads through the owner's account, for a place that has read the person's own already: none, and no
+        query, for anyone else."""
+        return []
+
     def classifier_contexts(self, trained_feed_ids, feed_ids, feed_id=None, resolved_folders=None):
         """The training each story of these sites is scored with (ClassifierContexts). trained_feed_ids are those
         whose subscription is trained, feed_id the one site of a single site's view when its subscription is, and
@@ -187,6 +193,17 @@ class SiteAccounts:
     def site_count(self):
         """How many sites the person follows, muted ones included. One query."""
         return UserSubscription.objects.filter(user=self.user).count()
+
+    def site_titles(self, feed_ids=None, **lookups):
+        """{feed id: the name the person gave the site} of their sites among feed_ids, or of all of them, filtered by
+        field lookups as subscriptions() filters, for the sites that have one: for a team site they see, the name the
+        team gave it. One query, the one the story views have always made for the person's own names."""
+        if feed_ids is not None:
+            lookups["feed_id__in"] = feed_ids
+        rows = UserSubscription.objects.filter(user=self.user, **lookups)
+        return dict(
+            rows.exclude(user_title__isnull=True).exclude(user_title="").values_list("feed_id", "user_title")
+        )
 
     def split(self, items, by="read"):
         """{account user id: [items]}: feed ids or story hashes grouped by the account that serves each, by its read
@@ -376,10 +393,31 @@ class TeamAccounts(SiteAccounts):
             feed_id for feed_id in owner_feed_ids if feed_id in self.team_feed_ids
         ]
 
+    def owner_feed_ids(self, *filters, **lookups):
+        """One query, for a teammate who sees a team site."""
+        owners = self._owner_rows(filters, None, False, lookups) if self.through_owner else None
+        if owners is None:
+            return []
+        return [
+            feed_id for feed_id in owners.values_list("feed_id", flat=True) if feed_id in self.team_feed_ids
+        ]
+
     def site_count(self):
         if self.is_owner:
             return super().site_count()
         return len(self.subscribed_feed_ids())
+
+    def site_titles(self, feed_ids=None, **lookups):
+        """For a teammate, their own names for their own sites and the team's for the team sites they see, with one
+        more query for the owner's subscriptions; the owner's own names are the team's."""
+        if not self.through_owner:
+            return super().site_titles(feed_ids, **lookups)
+        if feed_ids is not None and not feed_ids:
+            return {}
+        rows = self.subscriptions(
+            feed_ids=feed_ids, only=("id", "user_id", "feed_id", "user_title"), **lookups
+        )
+        return {row.feed_id: row.user_title for row in rows if row.user_title}
 
     def classifier_contexts(self, trained_feed_ids, feed_ids, feed_id=None, resolved_folders=None):
         """The person's own training for their own sites, as SiteAccounts reads it, and for the team sites among

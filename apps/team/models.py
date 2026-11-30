@@ -1317,7 +1317,8 @@ class TeamStateMove(models.Model):
     transaction, so the move can't be lost to a crash after the commit, and goes through its phases a batch of sites at
     a time: copy, the new owner's account readied with the team's read state while teammates still read through the
     previous owner's (Team.state_user); flip, the one moment the team's subscriptions change account; settle, the
-    training, saved stories and settings moved and the reads made since carried over; finish, after a short wait, what
+    training, saved stories and settings moved and the reads and unreads written to the previous account since its
+    copy carried over; finish, after a short wait, what
     requests already under way wrote to the previous account carried over once more and the rest of it cleared. cursor
     is the last feed id the current phase has done, so a run that stops picks up after it, and progress_date when a
     batch last committed, which the hourly sweep reads to restart a move nothing has moved on."""

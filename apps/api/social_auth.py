@@ -21,7 +21,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from apps.profile.models import SocialIdentity
 from apps.reader.forms import SignupForm
-from apps.team.lifecycle import account_deletion_refusal
+from apps.team.lifecycle import account_deletion_refusal, kept_account_refusal
 from utils.ip_rate_tracker import client_address
 
 APPLE_KEYS = jwt.PyJWKClient("https://appleid.apple.com/auth/keys", timeout=10)
@@ -65,6 +65,14 @@ def consume(kind, token):
     value = cache.get(key)
     cache.delete(key)
     return value
+
+
+def give_back(kind, token, value):
+    """social_auth.py: a token consume took, usable again for a fresh TTL, for a step that used it and then did
+    nothing with it."""
+    key = "social:%s:%s" % (kind, token)
+    cache.set(key, value, TTL)
+    cache.delete(key + ":used")
 
 
 def rate_limited(request):
@@ -676,7 +684,13 @@ def delete_account(request):
     ):
         return failure("Account verification expired. Verify with Apple or Google again.", 403)
     # social_auth.py keeps provider verification separate from login, linking, and final deletion consent.
-    request.user.profile.delete_user(confirm=True)
+    if request.user.profile.delete_user(confirm=True) is False:
+        # social_auth.py: the account was kept, a teammate having joined or a hand over begun since the check above
+        # (apps/team/lifecycle.py). The verification is given back unused, with the Apple revocation prepared for it,
+        # which is not sent, so the person can try again without verifying again, and stays signed in.
+        give_back("delete-account", request.POST.get("delete_token", ""), proof)
+        refusal = kept_account_refusal(request.user)
+        return failure(refusal["message"], reason=refusal["reason"])
     result = dict(code=1)
     if "apple_revocation" in proof and not revoke_apple_token(proof["apple_revocation"]):
         result.update(
@@ -707,6 +721,9 @@ def delete_password_account(request):
     refusal = account_deletion_refusal(request.user)
     if refusal:
         return failure(refusal["message"], reason=refusal["reason"])
-    request.user.profile.delete_user(confirm=True)
+    if request.user.profile.delete_user(confirm=True) is False:
+        # social_auth.py: kept by a change since the check above (apps/team/lifecycle.py); still signed in.
+        refusal = kept_account_refusal(request.user)
+        return failure(refusal["message"], reason=refusal["reason"])
     logout(request)
     return JsonResponse(dict(code=1))

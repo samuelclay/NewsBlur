@@ -41,6 +41,7 @@ from apps.rss_feeds.models import MStarredStory, MStarredStoryCounts
 from apps.social.models import MActivity
 from apps.statistics.rtrending import RTrendingStory
 from apps.team.accounts import feed_id_of, site_accounts
+from apps.team.models import TeamStateMove
 from utils import log as logging
 
 # saves.py: where a User's request keeps its SavedStories (saved_stories).
@@ -264,7 +265,14 @@ class SavedStories:
         saves it was counted at, which every change to the team's saves replaces (team_saves_changed). Served while
         that version is the version now: one cache read of both, made before anything is counted, so a change
         written while counting retires what was counted. Counted again, with one Mongo query for the person's own
-        saves on the team sites and one aggregation, when anything changed or the kept count has lapsed."""
+        saves on the team sites and one aggregation, when anything changed or the kept count has lapsed.
+
+        The person's own saves going replace that version too (unsaves_done, own_saves_removed): their counts by site
+        name which of the team's saves the count leaves out only by how many, so one of their own saves on a site
+        going and another coming would leave the key as it was. A save of their own made on a team site is never of
+        a story the team has saved, since it is made there only when the owner's account holds the story's guid
+        otherwise (save_to_team) and the owner's account keeps one save of a guid, so their own saves coming change
+        nothing the count leaves out, and write nothing."""
         team_sites = self.accounts.team_feed_ids
         own_on_team = sorted(
             (count["feed_id"], count["count"]) for count in own_counts if count["feed_id"] in team_sites
@@ -345,12 +353,31 @@ class SavedStories:
         return None
 
     def account_saves_changed(self):
-        """After saves on the person's own account were changed many at once, a tag renamed or removed or saved
-        stories removed (apps/reader/views.py rename_starred_tag, delete_starred_tag, apps/profile/views.py
-        delete_starred_stories): the team's owner holds the team's saves on their account, so the teammates' kept
-        counts are retired, one cache write. A teammate's own counts change with their own saves, and their kept
-        count with those (team_counts), so nothing is written for anyone else."""
+        """After saves on the person's own account were changed many at once, a tag renamed or removed
+        (apps/reader/views.py rename_starred_tag, delete_starred_tag): the team's owner holds the team's saves on their
+        account, so the teammates' kept counts are retired, one cache write. Renaming or removing a tag changes no
+        teammate's own saves, only their tags, which their kept count doesn't hold (team_counts), so nothing is
+        written for anyone else."""
         if self.team_id and self.user_id == self.owner_id:
+            team_saves_changed(self.team_id)
+
+    def own_saves_removed(self):
+        """After saves on the person's own account were removed many at once (apps/profile/views.py
+        delete_starred_stories): the team's owner holds the team's saves on their account, and a teammate's kept count
+        leaves out the team's saves of stories they had saved themselves, so for either every teammate's kept count is
+        retired, one cache write (team_counts). Nothing is written for anyone else."""
+        if self.team_id and (self.user_id == self.owner_id or self.through_team):
+            team_saves_changed(self.team_id)
+
+    def unsaves_done(self, team_saves_unsaved, own_feed_ids):
+        """After an unsave request's saves are gone (apps/reader/views.py _mark_story_as_unstarred): every teammate's
+        kept count of the team's saves is retired, one cache write made once every save it unsaved is gone, when it
+        unsaved any of the team's saves, or any save of the person's own on a team site they see (team_counts).
+        own_feed_ids are the sites of the person's own saves it unsaved. Nothing is written for anyone else.
+        """
+        if team_saves_unsaved or (
+            self.through_team and any(self.accounts.is_team_site(feed_id) for feed_id in own_feed_ids)
+        ):
             team_saves_changed(self.team_id)
 
     @staticmethod
@@ -492,8 +519,8 @@ class SavedStories:
     def unsave_for_team(self, request, story_hash):
         """Unsave the team's save of this story of a team site the person sees, whoever on the team saved it, as an
         unsave of a person's own save goes: the save is kept under no account, the saver's activity and the owner's
-        counts lose it, every teammate's kept count of the team's saves is retired, and everyone who sees the site is
-        told. Whether there was one."""
+        counts lose it, and everyone who sees the site is told. Whether there was one, for the request to retire every
+        teammate's kept count of the team's saves once all it unsaves is gone (unsaves_done)."""
         if not self.team_id or not self.accounts.is_team_site(feed_id_of(story_hash)):
             return False
         team_save = MStarredStory.objects(
@@ -519,7 +546,6 @@ class SavedStories:
             MStarredStoryCounts.adjust_count(self.owner_id, tag=tag, amount=-1)
         MStarredStoryCounts.schedule_count_tags_for_user(self.owner_id)
         MStarredStoryCounts.count_for_user(self.owner_id, total_only=True)
-        team_saves_changed(self.team_id)
         self.accounts.announce_state([feed_id], "story:unstarred:%s" % story_hash)
         return True
 
@@ -556,3 +582,31 @@ class SavedStories:
             0,
         )
         return self.counts(starred_counts, own_total)[0]
+
+
+def own_saves(user, **filters):
+    """The saves a person deletes as their own in bulk (apps/profile/views.py delete_starred_stories), as
+    MStarredStory.objects(user_id=<the person>, **filters) finds them, less the saves of their team that their
+    account keeps for it (team_saves_kept_on). Only unsaving the team's save takes one of those away. An account on no
+    team runs exactly that query, a Premium Pro one after its seat lookup (apps/team/accounts.py site_accounts), which
+    the relevance hook of the same request shares (apps/relevance/signals.py note_saves_and_shares)."""
+    saves = MStarredStory.objects(user_id=user.pk, **filters)
+    team_id = team_saves_kept_on(user)
+    if team_id:
+        saves = saves.filter(team_id__ne=team_id)
+    return saves
+
+
+def team_saves_kept_on(user):
+    """The id of the team whose saves this account keeps for it, or None. A team's saves are kept on the account that
+    holds its sites: its owner's, and while a hand over moves the team's state to a new owner, the previous owner's
+    until the move has carried them across (apps/team/state_move.py), one query to ask for a teammate who holds none.
+    """
+    accounts = site_accounts(user)
+    if not accounts.team_id:
+        return None
+    if accounts.is_owner:
+        return accounts.team_id
+    if TeamStateMove.objects.filter(team_id=accounts.team_id, from_user_id=accounts.user_id).exists():
+        return accounts.team_id
+    return None

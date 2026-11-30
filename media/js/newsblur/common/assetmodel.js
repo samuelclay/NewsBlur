@@ -2200,6 +2200,14 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             if (data.view_settings) {
                 NEWSBLUR.Preferences.view_settings = data.view_settings;
             }
+            // assetmodel.js: the person's own settings kept under the team's (take_team_view_settings) lose the
+            // same kinds the server cleared (apps/profile/views.py clear_view_setting).
+            var cleared = { layout: ['l'], view: ['v'], order: ['o', 'r'] }[view_setting_type];
+            if (this.team_view_underneath && cleared) {
+                _.each(this.team_view_underneath, function (setting, key, underneath) {
+                    if (_.isObject(setting)) underneath[key] = _.omit(setting, cleared);
+                });
+            }
             callback(data);
         }, this);
 
@@ -3004,9 +3012,31 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
     // person's own setting with the team's laid over it, kind by kind, for each such place, keyed as the reader keys
     // view settings (a feed id, or river:<folder title>), and those replace the person's own here. An account on no
     // team gets no team_view_settings, and nothing changes.
+    //
+    // What a place held before the team's setting first covered it, the person's own setting as the page started
+    // with it (templates/base.html) or none, is kept aside in team_view_underneath. A later feed list that no longer
+    // names the place, because the team cleared its setting or the person no longer sees the place, puts that back,
+    // so their own applies again without a reload. This only changes what the page holds: nothing here is saved, and
+    // the person's own saved view settings never take the team's.
     take_team_view_settings: function (subscriptions) {
-        if (!subscriptions.team_view_settings) return;
-        _.extend(NEWSBLUR.Preferences.view_settings, subscriptions.team_view_settings);
+        if (!subscriptions.team_view_settings && !this.team_view_underneath) return;
+        var team_settings = subscriptions.team_view_settings || {};
+        var underneath = this.team_view_underneath || {};
+        var view_settings = NEWSBLUR.Preferences.view_settings;
+        _.each(_.keys(underneath), function (key) {
+            if (_.has(team_settings, key)) return;
+            if (_.isUndefined(underneath[key])) {
+                delete view_settings[key];
+            } else {
+                view_settings[key] = underneath[key];
+            }
+            delete underneath[key];
+        });
+        _.each(team_settings, function (setting, key) {
+            if (!_.has(underneath, key)) underneath[key] = _.clone(view_settings[key]);
+            view_settings[key] = setting;
+        });
+        this.team_view_underneath = _.isEmpty(underneath) ? null : underneath;
     },
 
     // assetmodel.js: a story list names the readers of its team stories who have left the team
@@ -3397,6 +3427,37 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             }
             callback && callback(response);
         }, this), error_callback);
+    },
+
+    // =============
+    // = Relevance =
+    // =============
+
+    // assetmodel.js: one More like this or Less like this press (apps/relevance/views.py save_feedback,
+    // common/relevance_press.js press_request). Presses have a queue of their own, made with the first one, so they go
+    // out one at a time in the order they were made, never wait behind the reader's read and unread writes and never
+    // hold them up. A press is not sent again here: resent after a later press of the same story, it would undo that
+    // one, so reader.js offers Retry instead. callback hears the server's answer; error_callback hears a refusal
+    // ({code: -1, reason, message}), or null when there is no answer to give.
+    save_relevance_press: function (data, callback, error_callback) {
+        if (!this.ajax['relevance']) this.ajax['relevance'] = $.manageAjax.create('relevance', { queue: true });
+        var settled = false;
+        var settle = function (answer) {
+            if (settled) return;
+            settled = true;
+            if (answer && _.isNumber(answer.code) && answer.code >= 0) {
+                callback(answer);
+            } else {
+                error_callback(answer && _.isNumber(answer.code) ? answer : null);
+            }
+        };
+        this.make_request('/relevance/feedback', data, settle, function (response) {
+            settle(response && _.isNumber(response.code) ? response : response && response.responseJSON);
+        }, {
+            ajax_group: 'relevance',
+            retry: false,
+            on_abandon: function () { settle(null); }
+        });
     },
 
     // ==========

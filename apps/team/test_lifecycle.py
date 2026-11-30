@@ -11,7 +11,9 @@ from django.contrib.auth.models import User
 from django.test import TestCase
 
 from apps.analyzer.models import MClassifierTitle
-from apps.profile.models import Profile
+from apps.api import social_auth
+from apps.profile import views as profile_views
+from apps.profile.models import Profile, SocialIdentity
 from apps.reader.models import RUserStory, UserSubscription
 from apps.rss_feeds.models import MFetchHistory, merge_feeds
 from apps.team import lifecycle
@@ -374,6 +376,99 @@ class Test_OwnerDeletingTheirAccount(LifecycleMixin, TestCase):
             set(UserSubscription.objects.filter(user=self.owner).values_list("feed_id", flat=True)),
             {self.city.pk, self.harbor.pk, self.rival.pk, self.weather.pk},
         )
+
+    def test_an_account_kept_by_a_teammate_joining_after_its_deletion_was_asked_for_is_reported_kept_every_way(
+        self,
+    ):
+        for user in (self.marta, self.rosa, self.tomas):
+            self.leave(user)
+        self.owner.set_password("harbor-pass")
+        self.owner.save()
+        client = self.client_for(self.owner)
+        rosas_seat = TeamMember.objects.filter(team=self.team, user=self.rosa)
+        asked = []
+
+        def rosa_joins_once_it_is_asked(user):
+            """The endpoint's own check finds nobody else on the team, and rosa joins just after it."""
+            refusal = lifecycle.account_deletion_refusal(user)
+            asked.append(refusal)
+            if len(asked) == 1:
+                rosas_seat.update(status=TeamMember.STATUS_ACTIVE)
+            return refusal
+
+        def deleting(path, endpoint_module, **data):
+            asked.clear()
+            rosas_seat.update(status=TeamMember.STATUS_REMOVED)
+            with patch.object(
+                endpoint_module, "account_deletion_refusal", side_effect=rosa_joins_once_it_is_asked
+            ):
+                response = client.post(path, data)
+            self.assertEqual(asked[0], None)
+            return response
+
+        web = deleting("/profile/delete_account", profile_views, password="harbor-pass", confirm="Delete")
+        self.assertEqual(web.status_code, 200)
+        self.assertIn("You own a team that other people are on", web.content.decode())
+
+        with_password = deleting(
+            "/api/social/delete_password_account", social_auth, password="harbor-pass", confirm="Delete"
+        )
+        self.assertEqual(json.decode(with_password.content).get("reason"), "owns_team_with_teammates")
+
+        identity = SocialIdentity.objects.create(
+            user=self.owner, provider="apple", subject="harbor-owner", email=self.owner.email
+        )
+        revocation = {
+            "client_id": "com.newsblur.NewsBlur",
+            "token": "refresh",
+            "token_type_hint": "refresh_token",
+        }
+        token = social_auth.remember(
+            "delete-account",
+            dict(
+                user_id=self.owner.pk,
+                session_key=client.session.session_key,
+                identity_id=identity.pk,
+                purpose="delete_account",
+                apple_revocation=revocation,
+            ),
+        )
+        with patch.object(social_auth, "revoke_apple_token", return_value=True) as revoke:
+            verified = deleting(
+                "/api/social/delete_account", social_auth, confirm="Delete", delete_token=token
+            )
+            self.assertEqual(json.decode(verified.content).get("reason"), "owns_team_with_teammates")
+            revoke.assert_not_called()
+            self.assertTrue(User.objects.filter(pk=self.owner.pk).exists())
+            self.assertEqual(int(client.session["_auth_user_id"]), self.owner.pk)
+
+            # The verification was not used up: once rosa has gone again, the same one deletes the account.
+            rosas_seat.update(status=TeamMember.STATUS_REMOVED)
+            with patch.object(Profile, "delete_user", return_value=None) as delete_user:
+                again = client.post(
+                    "/api/social/delete_account", {"confirm": "Delete", "delete_token": token}
+                )
+            self.assertEqual(json.decode(again.content), {"code": 1})
+            delete_user.assert_called_once_with(confirm=True)
+            revoke.assert_called_once_with(revocation)
+
+    def test_an_account_kept_with_nothing_in_the_way_any_more_is_reported_kept(self):
+        for user in (self.marta, self.rosa, self.tomas):
+            self.leave(user)
+        self.owner.set_password("harbor-pass")
+        self.owner.save()
+        client = self.client_for(self.owner)
+
+        with patch.object(Profile, "delete_user", return_value=False):
+            with_password = client.post(
+                "/api/social/delete_password_account", {"password": "harbor-pass", "confirm": "Delete"}
+            )
+            web = client.post("/profile/delete_account", {"password": "harbor-pass", "confirm": "Delete"})
+
+        answer = json.decode(with_password.content)
+        self.assertEqual((with_password.status_code, answer.get("reason")), (400, "account_kept"))
+        self.assertIn(answer["message"], web.content.decode())
+        self.assertEqual(int(client.session["_auth_user_id"]), self.owner.pk)
 
     def test_an_owner_alone_on_the_team_deletes_their_account_and_the_team_with_it(self):
         for user in (self.marta, self.rosa, self.tomas):

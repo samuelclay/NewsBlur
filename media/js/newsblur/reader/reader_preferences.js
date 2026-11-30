@@ -262,6 +262,13 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, NEWSBLUR.SettingsDialog, {
             email: gettext('Email'), save: gettext('Save'), train: gettext('Train'), share: gettext('Share'),
             related: gettext('Related'), ask_ai: gettext('Ask AI'), listen: gettext('Listen')
         };
+        // reader_preferences.js: More and Less sit after Train in the story (views/story_detail_view.js
+        // relevance_buttons), for an account with relevance only (common/relevance_press.js has_plan).
+        if (NEWSBLUR.relevance_press && NEWSBLUR.relevance_press.has_plan(NEWSBLUR.Globals)) {
+            sideoptions = _.object(_.flatten(_.map(sideoptions, function (label, key) {
+                return key == 'train' ? [[key, label], ['relevance', gettext('More and Less')]] : [[key, label]];
+            }), true));
+        }
 
         return this.make_tab('stories', [
             this.make_group(gettext('Reading'), [
@@ -916,6 +923,8 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, NEWSBLUR.SettingsDialog, {
             var sideoption_name = "show_sideoption_" + sideoption;
             $('input#NB-preference-story-sideoption-' + sideoption, $modal).prop('checked', NEWSBLUR.Preferences[sideoption_name]);
         });
+        // reader_preferences.js: on until it is turned off, so it needs no default in templates/base.html.
+        $('input#NB-preference-story-sideoption-relevance', $modal).prop('checked', NEWSBLUR.Preferences.show_sideoption_relevance !== false);
         $('input[name=highlights]', $modal).each(function () {
             if ($(this).val() == "" + NEWSBLUR.Preferences.highlights) {
                 $(this).prop('checked', true);

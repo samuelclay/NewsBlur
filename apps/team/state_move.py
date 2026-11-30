@@ -9,38 +9,47 @@ previous owner's account holding the state (Team.state_user) and writes a TeamSt
 of sites at a time (run_state_move):
 
 - copy: the new owner's account gets the team's read state of each site, a copy that replaces whatever it had for
-  the site, and whatever it kept of its own for a site that is the team's (training, AI prompts, a notification setting,
-  an icon, settings under the team's folders) goes, since the team's state wins for the team's sites. Teammates, the
-  new owner among them, keep reading and writing through the previous owner's account meanwhile.
-- flip: the read state is copied once more, then in one transaction under the team row lock the subscriptions change
-  account and Team.state_user is cleared, so from then on everyone reads and writes the new owner's account. A site the
-  new owner followed on their own keeps their subscription, which takes the team's columns, and stays in their folders.
-  A site the previous owner also files in folders of their own stays theirs as their own, with a copy of the team's.
-- settle: the reads made on the previous account since its copy are added to the new one, and the training, prompts,
-  notification settings, icons, folder settings and saved stories move. Where the new account already has one of
-  these for the same thing, it was made since the flip and is the newer, so it stays.
+  the site, and the move keeps a record of that copy (its snapshot, beside the read state in Redis). Whatever the new
+  account kept of its own for a site that is the team's (training, AI prompts, a notification setting, an icon,
+  settings under the team's folders) goes, since the team's state wins for the team's sites. Teammates, the new owner
+  among them, keep reading and writing through the previous owner's account meanwhile.
+- flip: in one transaction under the team row lock the subscriptions change account and Team.state_user is cleared,
+  so from then on everyone reads and writes the new owner's account. A site the new owner followed on their own keeps
+  their subscription, which takes the team's columns, and stays in their folders. A site the previous owner also files
+  in folders of their own stays theirs as their own, with a copy of the team's.
+- settle: what was written to the previous account's read state of each site since its copy, the reads and unreads
+  of requests that read the team there, is carried to the new one, and the training, prompts, notification settings,
+  icons, folder settings and saved stories move. Where the new account already has one of these for the same thing,
+  it was made since the flip and is the newer, so it stays.
 - finish: a short while after the flip, what requests already under way at the flip wrote to the previous account is
-  carried over once more, and the previous account's copy of the team's read state is cleared.
+  carried over once more, and the previous account's copy of the team's read state is cleared, with the snapshot.
+
+A story's read state is carried only when the previous account changed it since the copy and the new account has
+left it as the copy had it, so a read or an unread made on the new account since the flip always stands. Each site's
+snapshot is one more copy of its read stories and manual unreads, kept from its copy until the finish clears the site
+(SNAPSHOT_KEPT bounds it if a move is left).
 
 Every step finds what has already moved gone from where it was, or writes the same thing again, so a run that stops in
 any batch is picked up from the batch it was in, by its task's retry or the hourly sweep (finish_left_state_moves), and
 a move run again changes nothing. A run holds the team's move lock (a PostgreSQL advisory lock), so two never run at
 once, and nothing holds a row lock across Redis work or a long Mongo loop: the team row is locked only for the flip,
 which writes Postgres alone, and the accounts' classifier locks only for one site's training at a time, or for one
-batch's deletes of the new owner's own training.
+batch's deletes of the new owner's own training. Redis is sent one script a site, at most MOVE_BATCH_SIZE of them in
+one round trip, and saved stories are read SAVES_PAGE_SIZE at a time.
 
-Until the flip, changes to the team's folders and the previous owner leaving or being removed are refused, and until
-the move is done, a second hand over and deleting either owner's account, each with reason "team_moving"
-(apps/team/sites.py lock_folder_change, apps/team/models.py, apps/team/lifecycle.py account_deletion_refusal). A lapse
-goes ahead: the sites it sets aside are the previous account's, and the flip carries their records over
-(apps/team/lifecycle.py).
+Until the move is done, changes to the team's folders and their sites, a second hand over and deleting either owner's
+account are refused, and until the flip, the previous owner leaving or being removed, each with reason "team_moving"
+(apps/team/sites.py lock_folder_change, apps/team/models.py, apps/team/lifecycle.py account_deletion_refusal), so
+every phase works on the sites the team had when it was handed over. A lapse goes ahead: the sites it sets aside are
+the previous account's, and the flip carries their records over (apps/team/lifecycle.py).
 
 A team's view settings, read receipts and last reads, mutes' "who muted", undo records, activity, parked sites'
 records and path moves are kept by team, not by account, and stay where they are.
 
 A saved story the team saved, on a story the new owner had saved on their own, can't sit beside it: an account keeps
 one save of a story. The new owner's own save stays theirs, and the team's goes to the teammate who saved it, as their
-own save with their tags and notes, so neither is lost."""
+own save with their tags and notes, so neither is lost. When that teammate is the previous owner, it stays on their
+account as their own."""
 
 import datetime
 from contextlib import contextmanager
@@ -80,8 +89,17 @@ from apps.team.sites import RECOUNT_BATCH_SIZE, _own_folder_feed_ids
 from utils import log as logging
 
 # state_move.py: how many sites one batch of a move takes, so each batch's Redis and Mongo work and its bookkeeping
-# stay short however many sites the team has.
+# stay short however many sites the team has. It is also the most scripts one round trip to Redis carries.
 MOVE_BATCH_SIZE = 500
+# state_move.py: how many of the team's saved stories are read and moved at a time, so memory stays bounded however
+# many saves one site holds.
+SAVES_PAGE_SIZE = 200
+# state_move.py: how long a site's snapshot is kept at most. The finish deletes each one as it clears the site, so this
+# only bounds a move that was left behind.
+SNAPSHOT_KEPT = 7 * 24 * 60 * 60
+# state_move.py: the member every snapshot of read stories holds, no story's hash, so a snapshot of a site with no read
+# stories is still there to be told apart from none.
+SNAPSHOT_MARK = "-"
 # state_move.py: how long after the flip the finish waits, so requests under way at the flip, which still write to the
 # previous account, have ended.
 CATCH_UP_AFTER = datetime.timedelta(minutes=2)
@@ -110,83 +128,129 @@ COPIED_COLUMNS = (
 # state_move.py: Lua sends members of a set to a command this many at a time.
 LUA_BATCH = 5000
 
-# state_move.py: the destination site set becomes the source's, the destination account's set losing the members only
-# the destination site had and gaining the source's. KEYS: source site set, destination site set, destination account
-# set. ARGV: seconds the sets are kept.
-REPLACE_SET = """
+# state_move.py: one site's read state copied from the previous account to the new one before the flip, and the record
+# of the copy kept (the snapshot). The new account's site set becomes the previous account's, its account set losing
+# the members only its site set had and gaining the copied ones, and the same for the manual unreads, each with its
+# story's date. The snapshot holds what was copied, its read stories with SNAPSHOT_MARK. Both accounts' stored unread
+# story lists of the site go, to be listed again. KEYS: previous account's site read set, new account's site read set,
+# new account's read set, read snapshot, previous account's site manual unreads, new account's site manual unreads,
+# new account's manual unreads, manual unread snapshot, then both accounts' zU and zUP of the site. ARGV: seconds the
+# read sets are kept, seconds the snapshot is kept, SNAPSHOT_MARK.
+COPY_SITE = """
 local stale = redis.call('SDIFF', KEYS[2], KEYS[1])
 for i = 1, #stale, %(batch)s do
   redis.call('SREM', KEYS[3], unpack(stale, i, math.min(i + %(batch)s - 1, #stale)))
 end
-redis.call('DEL', KEYS[2])
+redis.call('DEL', KEYS[2], KEYS[4])
 local members = redis.call('SMEMBERS', KEYS[1])
 for i = 1, #members, %(batch)s do
   local last = math.min(i + %(batch)s - 1, #members)
   redis.call('SADD', KEYS[2], unpack(members, i, last))
   redis.call('SADD', KEYS[3], unpack(members, i, last))
+  redis.call('SADD', KEYS[4], unpack(members, i, last))
 end
 if #members > 0 then
   redis.call('EXPIRE', KEYS[2], ARGV[1])
   redis.call('EXPIRE', KEYS[3], ARGV[1])
 end
+redis.call('SADD', KEYS[4], ARGV[3])
+redis.call('EXPIRE', KEYS[4], ARGV[2])
+local stale_unreads = redis.call('ZRANGE', KEYS[6], 0, -1)
+for _, member in ipairs(stale_unreads) do
+  if not redis.call('ZSCORE', KEYS[5], member) then redis.call('ZREM', KEYS[7], member) end
+end
+redis.call('DEL', KEYS[6], KEYS[8])
+local entries = redis.call('ZRANGE', KEYS[5], 0, -1, 'WITHSCORES')
+for i = 1, #entries, 2 do
+  redis.call('ZADD', KEYS[6], entries[i + 1], entries[i])
+  redis.call('ZADD', KEYS[7], entries[i + 1], entries[i])
+  redis.call('ZADD', KEYS[8], entries[i + 1], entries[i])
+end
+if #entries > 0 then
+  redis.call('EXPIRE', KEYS[8], ARGV[2])
+end
+redis.call('DEL', KEYS[9], KEYS[10], KEYS[11], KEYS[12])
 return #members
 """ % {
     "batch": LUA_BATCH
 }
-# state_move.py: what the source site set has and the destination's lacks, added to the destination site set and the
-# destination account's set. The same KEYS and ARGV as REPLACE_SET.
-ADD_SET = """
-local added = redis.call('SDIFF', KEYS[1], KEYS[2])
-for i = 1, #added, %(batch)s do
-  local last = math.min(i + %(batch)s - 1, #added)
-  redis.call('SADD', KEYS[2], unpack(added, i, last))
-  redis.call('SADD', KEYS[3], unpack(added, i, last))
+# state_move.py: what was written to the previous account's read state of one site since its copy, carried to the new
+# account. A story is carried when the previous account has it otherwise than the snapshot does, read or not, manually
+# unread or not, and the new account has it as the snapshot does: a story the new account changed since the flip keeps
+# its change. A site with no snapshot is left as it is. With ARGV[3] the snapshot goes too, and with ARGV[4] the
+# previous account's read state of the site is cleared, its account sets losing what it held. Both accounts' stored
+# unread story lists of the site go. KEYS: those of COPY_SITE, then the previous account's read set and manual
+# unreads. ARGV: seconds the read sets are kept, SNAPSHOT_MARK, "1" to drop the snapshot, "1" to clear the previous
+# account's site. Returns how many stories were carried, or -1 for a site with no snapshot.
+CATCH_UP_SITE = """
+if redis.call('SISMEMBER', KEYS[4], ARGV[2]) == 0 then
+  return -1
 end
-if #added > 0 then
+local listed = {}
+local changed = {}
+local function note(member)
+  if member ~= ARGV[2] and not listed[member] then
+    listed[member] = true
+    changed[#changed + 1] = member
+  end
+end
+for _, member in ipairs(redis.call('SDIFF', KEYS[1], KEYS[4])) do note(member) end
+for _, member in ipairs(redis.call('SDIFF', KEYS[4], KEYS[1])) do note(member) end
+local previous_unreads = {}
+local entries = redis.call('ZRANGE', KEYS[5], 0, -1, 'WITHSCORES')
+for i = 1, #entries, 2 do
+  previous_unreads[entries[i]] = entries[i + 1]
+  if not redis.call('ZSCORE', KEYS[8], entries[i]) then note(entries[i]) end
+end
+for _, member in ipairs(redis.call('ZRANGE', KEYS[8], 0, -1)) do
+  if not previous_unreads[member] then note(member) end
+end
+local carried = 0
+for _, member in ipairs(changed) do
+  local was_read = redis.call('SISMEMBER', KEYS[4], member)
+  local was_unread = redis.call('ZSCORE', KEYS[8], member) ~= false
+  local is_read = redis.call('SISMEMBER', KEYS[2], member)
+  local is_unread = redis.call('ZSCORE', KEYS[6], member) ~= false
+  if is_read == was_read and is_unread == was_unread then
+    local read_since = redis.call('SISMEMBER', KEYS[1], member)
+    if read_since == 1 and is_read == 0 then
+      redis.call('SADD', KEYS[2], member)
+      redis.call('SADD', KEYS[3], member)
+    elseif read_since == 0 and is_read == 1 then
+      redis.call('SREM', KEYS[2], member)
+      redis.call('SREM', KEYS[3], member)
+    end
+    local score = previous_unreads[member]
+    if score and not is_unread then
+      redis.call('ZADD', KEYS[6], score, member)
+      redis.call('ZADD', KEYS[7], score, member)
+    elseif not score and is_unread then
+      redis.call('ZREM', KEYS[6], member)
+      redis.call('ZREM', KEYS[7], member)
+    end
+    carried = carried + 1
+  end
+end
+if carried > 0 then
   redis.call('EXPIRE', KEYS[2], ARGV[1])
   redis.call('EXPIRE', KEYS[3], ARGV[1])
 end
-return #added
-""" % {
-    "batch": LUA_BATCH
-}
-# state_move.py: the destination site's manual unreads become the source's, as REPLACE_SET does for a set, each with its
-# story's date. KEYS: source site, destination site and destination account sorted sets.
-REPLACE_SORTED_SET = """
-local stale = redis.call('ZRANGE', KEYS[2], 0, -1)
-for _, member in ipairs(stale) do
-  if not redis.call('ZSCORE', KEYS[1], member) then redis.call('ZREM', KEYS[3], member) end
+redis.call('DEL', KEYS[9], KEYS[10], KEYS[11], KEYS[12])
+if ARGV[4] == '1' then
+  local members = redis.call('SMEMBERS', KEYS[1])
+  for i = 1, #members, %(batch)s do
+    redis.call('SREM', KEYS[13], unpack(members, i, math.min(i + %(batch)s - 1, #members)))
+  end
+  local unreads = redis.call('ZRANGE', KEYS[5], 0, -1)
+  for i = 1, #unreads, %(batch)s do
+    redis.call('ZREM', KEYS[14], unpack(unreads, i, math.min(i + %(batch)s - 1, #unreads)))
+  end
+  redis.call('DEL', KEYS[1], KEYS[5])
 end
-redis.call('DEL', KEYS[2])
-local entries = redis.call('ZRANGE', KEYS[1], 0, -1, 'WITHSCORES')
-for i = 1, #entries, 2 do
-  redis.call('ZADD', KEYS[2], entries[i + 1], entries[i])
-  redis.call('ZADD', KEYS[3], entries[i + 1], entries[i])
+if ARGV[3] == '1' then
+  redis.call('DEL', KEYS[4], KEYS[8])
 end
-return #entries / 2
-"""
-# state_move.py: the source site's manual unreads added to the destination site's and account's. The same KEYS.
-ADD_SORTED_SET = """
-local entries = redis.call('ZRANGE', KEYS[1], 0, -1, 'WITHSCORES')
-for i = 1, #entries, 2 do
-  redis.call('ZADD', KEYS[2], entries[i + 1], entries[i])
-  redis.call('ZADD', KEYS[3], entries[i + 1], entries[i])
-end
-return #entries / 2
-"""
-# state_move.py: a site's read stories and manual unreads cleared from an account, its account wide sets losing them
-# too. KEYS: site set, account set, site sorted set, account sorted set.
-CLEAR_SITE = """
-local members = redis.call('SMEMBERS', KEYS[1])
-for i = 1, #members, %(batch)s do
-  redis.call('SREM', KEYS[2], unpack(members, i, math.min(i + %(batch)s - 1, #members)))
-end
-local entries = redis.call('ZRANGE', KEYS[3], 0, -1)
-for i = 1, #entries, %(batch)s do
-  redis.call('ZREM', KEYS[4], unpack(entries, i, math.min(i + %(batch)s - 1, #entries)))
-end
-redis.call('DEL', KEYS[1], KEYS[3])
-return #members
+return carried
 """ % {
     "batch": LUA_BATCH
 }
@@ -274,7 +338,6 @@ def run_state_move(team_id):
                 _drop_resting_site_state(move.to_user_id, sites)
                 _advance(move, sites, done, TeamStateMove.PHASE_FLIP)
             elif move.phase == TeamStateMove.PHASE_FLIP:
-                _copy_read_state(r, move, _all_sites(move))
                 _flip(move)
             elif move.phase == TeamStateMove.PHASE_SETTLE:
                 if move.cursor is None:
@@ -292,8 +355,7 @@ def run_state_move(team_id):
                 if move.cursor is None:
                     _move_folder_state(move)
                 sites, done = _next_sites(move)
-                _settle(r, move, sites)
-                _clear_previous_read_state(r, move, sites)
+                _settle(r, move, sites, finishing=True)
                 if done:
                     _finished(move)
                     return True
@@ -321,10 +383,6 @@ def _next_sites(move):
         sites = sites.filter(feed_id__gt=move.cursor)
     batch = list(sites.order_by("feed_id").values_list("feed_id", flat=True).distinct()[:MOVE_BATCH_SIZE])
     return batch, len(batch) < MOVE_BATCH_SIZE
-
-
-def _all_sites(move):
-    return list(TeamFeed.objects.filter(team_id=move.team_id).values_list("feed_id", flat=True).distinct())
 
 
 def _advance(move, sites, done, next_phase):
@@ -357,39 +415,80 @@ def _site_keys(user_id, feed_id):
     return "RS:%s:%s" % (user_id, feed_id), "uU:%s:%s" % (user_id, feed_id)
 
 
-def _copy_read_state(r, move, sites, adding=False):
-    """The previous account's read stories and manual unreads of these sites onto the new account's: a copy that
-    replaces what the new account had for them, or with adding, what the previous account has and the new one lacks
-    added to it. The new account's stored unread story lists of them are dropped, to be listed again."""
+def _snapshot_keys(team_id, feed_id):
+    """The keys of a site's snapshot while the team's state moves: the read stories, and the manual unreads, its copy
+    to the new account took (COPY_SITE)."""
+    return "tmR:%s:%s" % (team_id, feed_id), "tmU:%s:%s" % (team_id, feed_id)
+
+
+def _site_script_keys(move, feed_id):
+    """The KEYS COPY_SITE and CATCH_UP_SITE take for one site."""
+    old, new = move.from_user_id, move.to_user_id
+    old_read, old_unread = _site_keys(old, feed_id)
+    new_read, new_unread = _site_keys(new, feed_id)
+    snapshot_read, snapshot_unread = _snapshot_keys(move.team_id, feed_id)
+    return [
+        old_read,
+        new_read,
+        "RS:%s" % new,
+        snapshot_read,
+        old_unread,
+        new_unread,
+        "uU:%s" % new,
+        snapshot_unread,
+        "zU:%s:%s" % (old, feed_id),
+        "zUP:%s:%s" % (old, feed_id),
+        "zU:%s:%s" % (new, feed_id),
+        "zUP:%s:%s" % (new, feed_id),
+    ]
+
+
+def _site_pipeline(r):
+    """A pipeline that sends one batch's scripts in one round trip and is not a transaction: each site's script is
+    atomic on its own, and no site's read state depends on another's, so Redis is never held for a whole batch.
+    """
+    return r.pipeline(transaction=False)
+
+
+def _copy_read_state(r, move, sites):
+    """The previous account's read stories and manual unreads of these sites copied onto the new account's, replacing
+    what the new account had for them, each with a snapshot of what was copied (COPY_SITE), so what is written to the
+    previous account after its copy is carried later (_catch_up_read_state). One round trip for the batch."""
     if not sites:
         return
-    old, new = move.from_user_id, move.to_user_id
-    replace_set = r.register_script(ADD_SET if adding else REPLACE_SET)
-    replace_sorted_set = r.register_script(ADD_SORTED_SET if adding else REPLACE_SORTED_SET)
+    copy_site = r.register_script(COPY_SITE)
     expires = _expires(sites)
-    pipeline = r.pipeline()
+    pipeline = _site_pipeline(r)
     for feed_id in sites:
-        old_read, old_unread = _site_keys(old, feed_id)
-        new_read, new_unread = _site_keys(new, feed_id)
-        replace_set(keys=[old_read, new_read, "RS:%s" % new], args=[expires[feed_id]], client=pipeline)
-        replace_sorted_set(keys=[old_unread, new_unread, "uU:%s" % new], client=pipeline)
-        for user_id in (old, new):
-            pipeline.delete("zU:%s:%s" % (user_id, feed_id), "zUP:%s:%s" % (user_id, feed_id))
+        copy_site(
+            keys=_site_script_keys(move, feed_id),
+            args=[expires[feed_id], SNAPSHOT_KEPT, SNAPSHOT_MARK],
+            client=pipeline,
+        )
     pipeline.execute()
 
 
-def _clear_previous_read_state(r, move, sites):
-    """The previous account's read stories and manual unreads of these sites cleared, but for the sites it keeps as its
-    own (TeamStateMove.kept_feed_ids), whose read state is its own copy of the team's."""
+def _catch_up_read_state(r, move, sites, finishing=False):
+    """What was written to the previous account's read state of these sites since each was copied carried to the new
+    account, each story the new account has left as the copy had it (CATCH_UP_SITE). With finishing, each site's
+    snapshot goes, and the previous account's read state of the site is cleared, but for the sites it keeps as its own
+    (TeamStateMove.kept_feed_ids), whose read state is its own copy of the team's: a site is caught up, cleared and
+    its snapshot dropped in one script, so a finish batch run again finds nothing to carry. One round trip for the
+    batch."""
+    if not sites:
+        return
+    catch_up_site = r.register_script(CATCH_UP_SITE)
+    expires = _expires(sites)
     kept = set(move.kept_feed_ids)
-    clear_site = r.register_script(CLEAR_SITE)
-    pipeline = r.pipeline()
     old = move.from_user_id
+    pipeline = _site_pipeline(r)
     for feed_id in sites:
-        if feed_id in kept:
-            continue
-        read, unread = _site_keys(old, feed_id)
-        clear_site(keys=[read, "RS:%s" % old, unread, "uU:%s" % old], client=pipeline)
+        clear = finishing and feed_id not in kept
+        catch_up_site(
+            keys=_site_script_keys(move, feed_id) + ["RS:%s" % old, "uU:%s" % old],
+            args=[expires[feed_id], SNAPSHOT_MARK, "1" if finishing else "0", "1" if clear else "0"],
+            client=pipeline,
+        )
     pipeline.execute()
 
 
@@ -583,16 +682,18 @@ def _publish_to_seats(team_id):
         publish_reload([username for _, username, _ in team_seats(team)])
 
 
-def _settle(r, move, sites):
-    """One batch of sites settled on the new account: the reads made on the previous account since its copy added, and
-    the site training, AI prompts, training notifications, notification settings, icons and saved stories moved. A
-    site the previous owner keeps as their own gets copies and keeps its own. Training moves a site at a time, each
-    under both accounts' classifier locks, so a teammate's training waits on one site's documents at most. A
-    subscription counted again since the flip, before its site's training reached the new account, is counted again.
+def _settle(r, move, sites, finishing=False):
+    """One batch of sites settled on the new account: the reads and unreads written to the previous account since its
+    copy carried over, and the site training, AI prompts, training notifications, notification settings, icons and
+    saved stories moved. With finishing, the previous account's read state of each site is cleared after
+    (_catch_up_read_state). A site the previous owner keeps as their own gets copies and keeps its own. Training moves a
+    site at a time, each under both accounts' classifier locks, so a teammate's training waits on one site's documents
+    at most. A subscription counted again since the flip, before its site's training reached the new account, is
+    counted again.
     """
     if not sites:
         return
-    _copy_read_state(r, move, sites, adding=True)
+    _catch_up_read_state(r, move, sites, finishing=finishing)
     old, new = move.from_user_id, move.to_user_id
     kept = set(move.kept_feed_ids) & set(sites)
     by_site = {}
@@ -686,33 +787,84 @@ def _move_or_copy(model, document, user_id, keep):
 
 
 def _move_saves(move, sites):
-    """The team's saved stories of these sites moved to the new account, still the team's, with who saved them. A story
-    the new owner saved on their own keeps their save, and the team's goes to the teammate who saved it, as their own
-    save with their tags and notes, or under no account, as an unsave keeps it, when that account is gone or already
-    has its own. The counts teammates keep of the team's saves are counted again once any has moved
-    (apps/team/saves.py team_saves_changed)."""
-    old, new = move.from_user_id, move.to_user_id
-    saves = list(MStarredStory.objects(user_id=old, team_id=move.team_id, story_feed_id__in=sites))
-    for save in saves:
-        if not MStarredStory.objects(user_id=new, story_guid=save.story_guid).first():
-            save.user_id = new
-        else:
-            saver = save.saved_by if User.objects.filter(pk=save.saved_by or 0).exists() else None
-            if saver and not MStarredStory.objects(user_id=saver, story_guid=save.story_guid).first():
-                save.user_id = saver
-                if saver not in move.saver_ids:
-                    # state_move.py: kept before the save moves, so a run that stops after it still counts them.
-                    move.saver_ids = sorted(set(move.saver_ids) | {saver})
-                    TeamStateMove.objects.filter(pk=move.pk).update(saver_ids=move.saver_ids)
-            else:
-                save.user_id = 0
-            save.team_id = None
-        try:
-            save.save()
-        except NotUniqueError:
-            save.delete()
-    if saves:
+    """The team's saved stories of these sites moved to the new account, still the team's, with who saved them, a site
+    at a time and SAVES_PAGE_SIZE saves at a time, reading only what decides where each goes (_move_save). The
+    teammates' kept counts of the team's saves are counted again once any has moved (apps/team/saves.py
+    team_saves_changed). A save that has moved is no longer the team's on the previous account, so a run that stops
+    and starts the batch again finds only the saves still to move."""
+    team_saves = MStarredStory.objects(user_id=move.from_user_id, team_id=move.team_id).read_preference(
+        ReadPreference.PRIMARY
+    )
+    moved = False
+    for feed_id in sorted(team_saves.filter(story_feed_id__in=sites).distinct("story_feed_id")):
+        after = None
+        while True:
+            page = _team_saves_page(team_saves, feed_id, after)
+            for save in page:
+                _move_save(move, save)
+                moved = True
+            if len(page) < SAVES_PAGE_SIZE:
+                break
+            after = page[-1].story_hash
+    if moved:
         team_saves_changed(move.team_id)
+
+
+def _team_saves_page(team_saves, feed_id, after):
+    """The next SAVES_PAGE_SIZE of the team's saves of one site on the previous account, after the story hash after, in
+    story hash order: the account's (user_id, story_hash) index lists a site's saves together, its story hashes all
+    starting with the site's id, and an account holds one save of a story hash. Only the fields a move decides by.
+    """
+    return list(
+        team_saves.filter(
+            story_feed_id=feed_id,
+            story_hash__gt=after or "%s:" % feed_id,
+            story_hash__lt="%s;" % feed_id,
+        )
+        .only("id", "story_hash", "story_guid", "saved_by")
+        .order_by("story_hash")
+        .limit(SAVES_PAGE_SIZE)
+    )
+
+
+def _move_save(move, save):
+    """One team save moved where it goes: to the new account, still the team's, unless that account holds a save of
+    its story already, the new owner's own, which stays theirs. Then to the teammate who saved it, as their own save
+    with its tags, notes and highlights, which for the previous owner means it stays on their account as theirs. When
+    that account is gone or holds another save of the story, it is kept under no account, as an unsave keeps it. Each
+    change is one update of the save's account and team, made only while it is still the team's save on the previous
+    account, so its stored content is never read or written again and no save moves twice."""
+    old, new = move.from_user_id, move.to_user_id
+    for account_id, still_the_teams in _save_destinations(move, save):
+        held = MStarredStory.objects(user_id=account_id, story_guid=save.story_guid, id__ne=save.pk)
+        if held.only("id").first():
+            continue
+        if account_id not in (old, new) and account_id not in move.saver_ids:
+            # state_move.py: kept before the save moves, so a run that stops after it still counts them.
+            move.saver_ids = sorted(set(move.saver_ids) | {account_id})
+            TeamStateMove.objects.filter(pk=move.pk).update(saver_ids=move.saver_ids)
+        changes = {"set__user_id": account_id, "set__starred_updated": datetime.datetime.now()}
+        if not still_the_teams:
+            changes["unset__team_id"] = True
+        try:
+            MStarredStory.objects(pk=save.pk, user_id=old, team_id=move.team_id).update_one(**changes)
+            return
+        except NotUniqueError:
+            continue
+    try:
+        MStarredStory.objects(pk=save.pk, user_id=old, team_id=move.team_id).update_one(
+            set__user_id=0, unset__team_id=True, set__starred_updated=datetime.datetime.now()
+        )
+    except NotUniqueError:
+        MStarredStory.objects(pk=save.pk, user_id=old, team_id=move.team_id).delete()
+
+
+def _save_destinations(move, save):
+    """(account, whether the save stays the team's) of each place a team save can go, in order, the saver's account
+    looked up only once the new account turned out to be taken."""
+    yield move.to_user_id, True
+    if save.saved_by and User.objects.filter(pk=save.saved_by).exists():
+        yield save.saved_by, False
 
 
 def _finished(move):

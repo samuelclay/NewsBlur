@@ -196,6 +196,25 @@ test('a teammate\'s row lists their folders and sums what is still to read in th
     assert.equal(personal.find(item => item.person.username == 'priya').still_to_read, null);
 });
 
+test('the key under the grid names each read mode once, in the grid\'s order, and keys a mode as showing reading only when its folders do', () => {
+    const { NEWSBLUR } = coverage_context();
+    const rules = NEWSBLUR.team_coverage;
+    // apps/team/coverage.py coverage_shows: today only a shared folder shows its reading.
+    const coverage = coverage_answer(answer => {
+        Object.assign(answer.folders[2], { read_mode: 'receipts', shows_reading: false, unread: null });
+        Object.assign(answer.folders[4], { read_mode: 'personal', shows_reading: false, unread: null });
+        Object.assign(answer.folders[5], { read_mode: 'receipts', shows_reading: false, unread: null });
+    });
+    assert.deepEqual(plain(rules.legend(rules.columns(coverage, folder_listing()))), [
+        { mode: 'shared', shows_reading: true },
+        { mode: 'receipts', shows_reading: false },
+        { mode: 'personal', shows_reading: false },
+    ]);
+    // A grid of one mode keys that mode alone, and a read receipts folder that shows its reading is keyed so.
+    const receipts = coverage_answer(answer => answer.folders.forEach(folder => { folder.read_mode = 'receipts'; }));
+    assert.deepEqual(plain(rules.legend(rules.columns(receipts, folder_listing()))), [{ mode: 'receipts', shows_reading: true }]);
+});
+
 test('a reader who has left is named as the answer names them, and an account since deleted in plain words', () => {
     const { NEWSBLUR } = coverage_context();
     const rules = NEWSBLUR.team_coverage;
@@ -282,6 +301,41 @@ test('an assignment from Coverage sends the folder\'s whole list and draws Cover
     assert.deepEqual(sent[1].params, { team_id: 1, folder_id: 5, user_ids: [] });
     sent[1].answered(folder_listing());
     assert.deepEqual(plain([labor().assignees, labor().unassigned]), [[], true]);
+});
+
+test('a Coverage read sent while an assignment is out never draws the older assignees over the assignment\'s answer, and Coverage is read again once it is in', () => {
+    const { dialog, sent, coverage_reads, rules } = coverage_dialog();
+    const labor = () => rules.folder_by_id(dialog.coverage.data, 5);
+    const noor_on_labor = answer => {
+        answer.folders[4].assignees = [27];
+        answer.folders[4].unassigned = false;
+        answer.people[3].assigned = [5];
+    };
+
+    // maya puts noor on Labor, and a teammate's read makes Coverage read again (coverage_heard) while that is out.
+    // apps/team/views.py coverage reads the folders before the assignment is saved, so its answer has nobody on Labor.
+    dialog.coverage_assign(5, 27);
+    dialog.load_coverage();
+    sent[0].answered(folder_listing(result => { result.folders[4].assignees = [27]; }));
+    assert.deepEqual(plain(labor().assignees), [27]);
+    coverage_reads[0].success(coverage_answer());
+    assert.deepEqual(plain(labor().assignees), [27]);
+    assert.equal(coverage_reads.length, 2);
+    const fresh = coverage_answer(noor_on_labor);
+    coverage_reads[1].success(fresh);
+    assert.equal(dialog.coverage.data, fresh);
+
+    // An answer that comes while the change is still out waits for it, and Coverage is read once the change is in.
+    dialog.coverage_assign(5, 27);
+    dialog.load_coverage();
+    coverage_reads[2].success(coverage_answer(noor_on_labor));
+    assert.deepEqual(plain(dialog.shown('assignees:5', labor().assignees)), []);
+    assert.equal(coverage_reads.length, 3);
+    sent[1].answered(folder_listing());
+    assert.deepEqual(plain(labor().assignees), []);
+    assert.equal(coverage_reads.length, 4);
+    coverage_reads[3].success(coverage_answer());
+    assert.deepEqual(plain(labor().assignees), []);
 });
 
 test('a refused assignment shows the server\'s message beside the cell, puts the cell back, and a member presses nothing', () => {
