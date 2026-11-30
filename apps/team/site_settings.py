@@ -122,7 +122,7 @@ def switch_team_site(accounts, original_feed, feed, created_feed_id=None):
     with transaction.atomic():
         team, _, reason = lock_folder_change(accounts.seat)
         if reason:
-            return "not_allowed"
+            return reason if reason == "team_moving" else "not_allowed"
         # site_settings.py: a merge deletes the feed it folds into another, once everything on it has moved.
         if not Feed.objects.filter(pk=original_feed.pk).exists():
             return None

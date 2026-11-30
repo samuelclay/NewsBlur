@@ -32,7 +32,12 @@ from django.db.models import Subquery
 from apps.reader.folders import retitled_path, tree_feed_ids
 from apps.reader.models import MCustomFeedIcon, MFolderAutoMarkRead, UserSubscription
 from apps.rss_feeds.models import MStory
-from apps.team.folders import forget_seat, seat_and_overlay_data, team_site_map
+from apps.team.folders import (
+    OWNER_PROFILE_DEFERRED,
+    forget_seat,
+    seat_and_overlay_data,
+    team_site_map,
+)
 from apps.team.models import TeamFeed, TeamFolder, TeamMember, TeamSiteMute
 from apps.team.reads import read_time, reader_message, team_reads, write_team_reads
 
@@ -294,6 +299,11 @@ class TeamAccounts(SiteAccounts):
     team site of theirs: it is left out, nothing here writes it, and once the site is no team site of theirs it holds
     the site again with the state it kept.
 
+    While a hand over moves the team's state to the new owner's account (apps/team/state_move.py), the previous
+    owner's account holds it still (Team.state_user), and owner_id, owner and is_owner name that account: everyone,
+    the new owner among them, reads and writes the team's sites there until the move switches them over. The account
+    is read in one query then, and in none the rest of the time, when the seat's team names the owner.
+
     Each subscription carries the account it is read as, so a recount runs as that account: the person's own as the
     requesting User, and the owner's as the owner's User from the seat, one instance shared by all of them."""
 
@@ -302,8 +312,8 @@ class TeamAccounts(SiteAccounts):
         self.seat = seat
         self.team = seat.team
         self.team_id = self.team.pk
-        self.owner_id = self.team.owner_id
-        self.owner = self.team.owner
+        self.owner_id = self.team.state_holder_id
+        self.owner = self.team.owner if self.owner_id == self.team.owner_id else _state_holder(self.owner_id)
         self.is_owner = self.user_id == self.owner_id
         self.team_feed_ids = frozenset(tree_feed_ids(data["tree"]))
         self.shared_feed_ids = frozenset(
@@ -685,6 +695,16 @@ class TeamAccounts(SiteAccounts):
                 row.user = self.owner
                 through_owner.append(row)
         return through_owner
+
+
+def _state_holder(user_id):
+    """The account holding a team's state while a hand over moves it (Team.state_user), with its profile but for the
+    long columns a seat leaves unread too (apps/team/folders.py active_seat)."""
+    return (
+        User.objects.select_related("profile")
+        .defer(*("profile__%s" % field for field in OWNER_PROFILE_DEFERRED))
+        .get(pk=user_id)
+    )
 
 
 class ClassifierContexts:

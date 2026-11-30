@@ -667,6 +667,8 @@ def preview_move(member, move_request):
     team = Team.objects.get(pk=member.team_id)
     if team.status != Team.STATUS_ACTIVE or not team.owner_id:
         return folder_failure("team_inactive")
+    if team.state_user_id:
+        return folder_failure("team_moving")
     usf = UserSubscriptionFolders.objects.filter(user_id=member.user_id).first()
     personal_tree = json.decode(usf.folders) if usf else []
     plan = MovePlan(team, member.user, TeamFolderTree(team), personal_tree, move_request)
@@ -816,7 +818,7 @@ def _still_the_teams(move, feed_ids):
     _hand_over) and every change that takes a site out of the team's folders (apps/team/sites.py) take, so call it
     in the transaction that hands the sites over and neither can come between the check and the handover."""
     team = Team.objects.select_for_update().filter(pk=move.team_id).first()
-    if not team or team.owner_id != move.owner_id:
+    if not team or team.state_holder_id != move.owner_id:
         return []
     held = set(
         TeamFeed.objects.filter(team_id=team.pk, feed_id__in=feed_ids).values_list("feed_id", flat=True)

@@ -422,7 +422,7 @@ def undo_bulk_read(undo, membership, user):
         left = sorted(int(feed_id) for feed_id, put_back in undone_sites.items() if not put_back)
         details = {"undo_id": undo.pk, "kind": undo.kind, "sites": len(restored), "left": len(left)}
         if len(restored) == 1:
-            sub = UserSubscription.objects.filter(user_id=team.owner_id, feed_id=restored[0]).first()
+            sub = UserSubscription.objects.filter(user_id=team.state_holder_id, feed_id=restored[0]).first()
             if sub:
                 details["feed_title"] = sub.user_title or sub.feed.feed_title
         TeamActivity.log(team, user, "sites_read_undone", **details)
@@ -466,7 +466,7 @@ def _undo_site(undo, team_id, feed_id, now):
             return None
         still_the_teams = TeamFeed.objects.filter(team_id=team_id, feed_id=int(feed_id)).exists()
         undone_sites[feed_id] = still_the_teams and _put_back(
-            undo, team.owner_id, int(feed_id), undo.changes[feed_id], now
+            undo, team.state_holder_id, int(feed_id), undo.changes[feed_id], now
         )
         TeamReadUndo.objects.filter(pk=undo.pk).update(undone_sites=undone_sites)
     return None

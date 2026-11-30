@@ -41,6 +41,9 @@ FAILURE_MESSAGES = {
     "team_inactive": gettext_lazy(
         "This team's plan has ended, so its folders can't be changed until the team is paid for again."
     ),
+    "team_moving": gettext_lazy(
+        "The team is moving to its new owner's account, which takes a few minutes. Try again once it's done."
+    ),
     "invalid_folder_title": gettext_lazy("Give the folder a name of up to 255 characters, on one line."),
     "folder_title_dash": gettext_lazy("A folder's name can't contain \" - \". Try another name."),
     "folder_title_taken": gettext_lazy("There's already a folder with that name in the same place."),

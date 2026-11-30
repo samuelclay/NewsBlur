@@ -13,7 +13,7 @@ owned_team_site first."""
 import datetime
 
 from django.db import transaction
-from django.db.models import Exists, OuterRef
+from django.db.models import Exists, OuterRef, Q
 from django.utils.translation import gettext
 
 from apps.profile.models import Profile
@@ -132,11 +132,12 @@ def fit_sites_on_join(member, reactivate_muted):
 
 
 def owned_team_sites(user_id):
-    """The TeamFeed rows of the team this account owns, whether the team is active or has lapsed. A site in any of
-    them is held by the account's subscription for the team. For a list of sites, filter on feed_id__in. A lapse
-    puts the owner straight back on a plan of their own (apps/team/grants.py release_team_pro), which can be below
-    Premium Pro, so this asks who owns the team and never which plan they are on."""
-    return TeamFeed.objects.filter(team__owner_id=user_id)
+    """The TeamFeed rows of the team this account owns, whether the team is active or has lapsed, or whose state it
+    holds while a hand over moves it to the new owner's account (apps/team/state_move.py). A site in any of them is
+    held by the account's subscription for the team. For a list of sites, filter on feed_id__in. A lapse puts the
+    owner straight back on a plan of their own (apps/team/grants.py release_team_pro), which can be below Premium Pro,
+    so this asks who owns the team and never which plan they are on."""
+    return TeamFeed.objects.filter(Q(team__owner_id=user_id) | Q(team__state_user_id=user_id))
 
 
 def owned_team_site(user_id):
@@ -162,7 +163,9 @@ def lock_folder_change(member):
     """Lock the team row, the first lock every team change takes, and read the acting seat again under it, so a
     seat that ended or a role that changed since the caller looked can't change the team's folders. Call it inside
     the change's transaction. Returns (team, seat, None), or (None, None, failure reason) when the seat is no longer
-    the owner's or a manager's, or the team is not active."""
+    the owner's or a manager's, the team is not active, or a hand over is moving the team's state to the new owner's
+    account (apps/team/state_move.py), which takes a few minutes and is done before the team's folders change.
+    """
     team = Team.objects.select_for_update().filter(pk=member.team_id).first()
     seat = (
         TeamMember.objects.select_related("user")
@@ -173,6 +176,8 @@ def lock_folder_change(member):
         return None, None, "not_allowed"
     if team.status != Team.STATUS_ACTIVE or not team.owner_id:
         return None, None, "team_inactive"
+    if team.state_user_id:
+        return None, None, "team_moving"
     return team, seat, None
 
 

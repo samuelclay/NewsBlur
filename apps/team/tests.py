@@ -66,7 +66,7 @@ from apps.rss_feeds.tasks import ScheduleImmediateFetches, SchedulePremiumSetup
 from apps.social.models import MSocialProfile
 from apps.statistics.models import MStatistics
 from apps.statistics.rllm_costs import RLLMCosts
-from apps.team import play_billing, stripe_billing
+from apps.team import play_billing, state_move, stripe_billing
 from apps.team.billing import record_team_payment, start_comp_team
 from apps.team.grants import activate_team, deactivate_team, release_team_pro
 from apps.team.models import (
@@ -88,6 +88,7 @@ from apps.team.tasks import (
     EmailTeamWelcome,
     FinishTeamMove,
     MoveTeamFolderPaths,
+    MoveTeamState,
     RecountTeamSites,
     SendTeamInviteEmail,
     SettleHandOver,
@@ -148,8 +149,13 @@ class TeamClientMixin:
             FinishTeamMove,
             ClearTeamFromAccount,
             SettleTeamParking,
+            MoveTeamState,
         ):
             self.patch(task, "delay", side_effect=lambda task=task, **kwargs: task.apply(kwargs=kwargs).get())
+        # apps/team/tests.py: a hand over's move of the team's state runs through in place, its finish waiting for
+        # nothing (apps/team/state_move.py), so nothing of it is queued for later.
+        self.patch(state_move, "CATCH_UP_AFTER", new=datetime.timedelta(0))
+        self.patch(MoveTeamState, "apply_async")
         # apps/team/tests.py: settling an old owner's subscription asks its provider, so a test that hands over a team
         # whose provider it doesn't stand in for leaves it queued (settle_hand_overs).
         self.patch(SettleHandOver, "delay")

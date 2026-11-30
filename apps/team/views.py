@@ -96,6 +96,9 @@ FAILURE_MESSAGES = {
     "already_owns_team": gettext_lazy("You already have a team. Each account can own one team."),
     "removed_by_team": gettext_lazy("You were removed from this team. Ask a manager for a new invite."),
     "owner_cannot_leave": gettext_lazy("Transfer ownership to a teammate before you leave the team."),
+    "team_moving": gettext_lazy(
+        "The team is moving to its new owner's account, which takes a few minutes. Try again once it's done."
+    ),
     "team_inactive": gettext_lazy("This team's plan has ended, so it can't take new teammates right now."),
     "on_team": gettext_lazy("You can only be on one team at a time. Leave your current team first."),
     "team_billed_elsewhere": gettext_lazy(

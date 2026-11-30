@@ -179,7 +179,7 @@ def team_lapsed(team, member_ids):
     """The team, under its row lock, has just gone inactive (apps/team/grants.py deactivate_team), with member_ids
     holding seats. Their own subscriptions to the team's sites hold those sites again from their next request, counted
     afresh. The sites held for the team are set aside once the lapse commits (settle_parking)."""
-    teammate_ids = [user_id for user_id in member_ids if user_id != team.owner_id]
+    teammate_ids = [user_id for user_id in member_ids if user_id != team.state_holder_id]
     if teammate_ids:
         UserSubscription.objects.filter(user_id__in=teammate_ids, feed_id__in=team_feed_ids(team.pk)).update(
             needs_unread_recalc=True
@@ -242,9 +242,11 @@ def _recount(feed_ids):
 
 def _set_aside_batch(team):
     """One batch of a lapsed team's sites set aside: the subscriptions its owner holds for the team alone, active or
-    muted for a time, made muted for good and recorded with the timed mute they had. Returns (the feed ids set aside,
-    whether none are left)."""
-    holder_id = team.owner_id
+    muted for a time, made muted for good and recorded with the timed mute they had. While a hand over moves the
+    team's state, the previous owner's account holds them, and its subscriptions are set aside, which the move then
+    carries to the new owner's with their records (apps/team/state_move.py). Returns (the feed ids set aside, whether
+    none are left)."""
+    holder_id = team.state_holder_id
     if not holder_id:
         return [], True
     rows = list(
@@ -320,14 +322,25 @@ DELETION_REFUSALS = {
         "You own a team that other people are on. Hand the team to one of them, or remove everyone else from it, "
         "before you delete your account."
     ),
+    "team_moving": gettext_lazy(
+        "Your team is moving to its new owner's account, which takes a few minutes. Try again once it's done."
+    ),
 }
 
 
 def account_deletion_refusal(user):
     """Why this account can't be deleted now, as {"code": -1, "reason", "message"}, or None. The owner of a team that
     anyone else holds a seat on, active or lapsed, can't delete their account, since the team's sites, read state,
-    training and saved stories are kept on it (apps/team/sites.py). Every way of deleting an account asks first
+    training and saved stories are kept on it (apps/team/sites.py), and nor can either owner while a hand over moves
+    that state from one account to the other (apps/team/state_move.py). Every way of deleting an account asks first
     (apps/profile/models.py Profile.delete_user)."""
+    # lifecycle.py: apps/team/state_move.py imports apps.analyzer and apps.notifications, which load after the apps
+    # that import this module (apps/profile/views.py, apps/api/social_auth.py).
+    from apps.team.state_move import moving_team_refusal
+
+    reason = moving_team_refusal(user)
+    if reason:
+        return _deletion_refusal(reason)
     team = Team.objects.filter(owner=user).first()
     if not team:
         return None

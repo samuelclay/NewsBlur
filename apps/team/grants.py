@@ -200,9 +200,10 @@ def deactivate_team(team, lapsed_at=None, taken_back=False):
         team_lapsed(team, [member.user_id for member in members])
         plans = {}
         for grant in TeamProGrant.objects.filter(member__in=members).select_related("user"):
-            plans[grant.user_id] = release_team_pro(
-                grant.user, owner=grant.user_id == team.owner_id, taken_back=taken_back
-            )
+            # grants.py: an account holding the team's state while a hand over moves it (apps/team/state_move.py)
+            # keeps it as the owner's does, so its plan ends as an owner's: never by muting every site it holds.
+            holds_state = grant.user_id in (team.owner_id, team.state_user_id)
+            plans[grant.user_id] = release_team_pro(grant.user, owner=holds_state, taken_back=taken_back)
         for member in members:
             transaction.on_commit(
                 lambda user_id=member.user_id: EmailTeamPlanEnded.delay(

@@ -28,6 +28,7 @@ from apps.team.lifecycle import (
 )
 from apps.team.models import Team, TeamInvite, TeamProGrant, TeamReadUndo
 from apps.team.move_to_team import finish_left_moves, finish_team_move
+from apps.team.state_move import finish_left_state_moves, run_state_move
 from newsblur_web.celeryapp import app
 from utils import log as logging
 
@@ -242,6 +243,10 @@ def TeamProGrants():
     # last step lost their task (apps/team/lifecycle.py).
     finish_left_parking(now)
 
+    # tasks.py: a hand over's move of the team's state that no batch has moved on for some minutes lost its task
+    # (apps/team/state_move.py).
+    finish_left_state_moves(now)
+
 
 # tasks.py: queued once a seat's end commits (apps/team/lifecycle.py seat_ended). Clearing again what is already gone
 # finds nothing, so a retry repeats it.
@@ -266,6 +271,20 @@ def ClearTeamFromAccount(team_id, user_id, root_title):
 )
 def SettleTeamParking(team_id):
     settle_parking(team_id)
+
+
+# tasks.py: queued once a team's hand over commits (apps/team/state_move.py start_state_move), again for the move's
+# finish a short while after its flip, and by the hourly TeamProGrants for a move nothing has moved on. Each batch
+# commits on its own and can be done again, so a retry carries on from the batch that failed, and a run that finds
+# another running for the team leaves the move to it.
+@app.task(
+    name="team-move-state",
+    autoretry_for=(Exception,),
+    retry_backoff=60,
+    retry_kwargs={"max_retries": 5},
+)
+def MoveTeamState(team_id):
+    run_state_move(team_id)
 
 
 # tasks.py: queued once a rename or move of a team folder, or of the team, commits (apps/team/folders.py
@@ -314,11 +333,13 @@ def RecountTeamSites(feed_ids):
 @app.task(name="team-owner-seen")
 def TeamOwnerSeen(user_id):
     seat = active_seat(user_id)
-    if not seat or seat.team.owner_id == user_id:
+    # tasks.py: the account holding the team's sites, the previous owner's while a hand over moves them
+    # (apps/team/state_move.py).
+    owner_id = seat and seat.team.state_holder_id
+    if not seat or owner_id == user_id:
         return
     now = datetime.datetime.utcnow()
     hour_ago = now - datetime.timedelta(minutes=60)
-    owner_id = seat.team.owner_id
     if Profile.objects.filter(user_id=owner_id, last_seen_on__lt=hour_ago).update(last_seen_on=now):
         CleanupUser(user_id=owner_id)
 
