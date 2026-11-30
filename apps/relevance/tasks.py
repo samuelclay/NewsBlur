@@ -1,17 +1,33 @@
 """Relevance tasks: turning the reads waiting for each profile into signals and mirroring its people's saves and
 shares (apps/relevance/signals.py collect_signals), for the profiles that have reads, saves or shares waiting, and
-those whose last collection never finished."""
+those whose last collection never finished; and rebuilding what a profile has learned (apps/relevance/builder.py
+refresh_profile) when a press or a collection asked for it (apps/relevance/refresh.py) and every night for the
+profiles used lately."""
+
+import datetime
 
 from apps.relevance.access import RelevanceProfileKey
+from apps.relevance.builder import refresh_profile
 from apps.relevance.models import (
     COLLECTING_PROFILES_KEY,
     WAITING_PROFILES_KEY,
     is_stored_scope,
     relevance_redis,
 )
+from apps.relevance.refresh import (
+    USED_DAYS,
+    mark_profile_used,
+    profiles_used_since,
+    request_refresh,
+    take_due_refreshes,
+)
 from apps.relevance.signals import collect_signals
 from newsblur_web.celeryapp import app
 from utils import log as logging
+
+# tasks.py: what a collection counts that changes nothing a profile learns from: the notes it read, and those it
+# dropped for someone who doesn't read the site.
+NOT_LEARNED = {"notes", "dropped"}
 
 
 # tasks.py: hourly (newsblur_web/settings.py), which keeps every waiting list far below its cap of 2,000 reads and
@@ -33,9 +49,12 @@ def CollectRelevanceSignals():
         CollectProfileSignals.delay(account_id=int(account_id), scope=scope)
 
 
+# tasks.py: a collection that changed what the profile learns from counts as the profile's use by whoever
+# contributed, and asks for a rebuild.
 @app.task(name="relevance-collect-profile-signals")
 def CollectProfileSignals(account_id, scope):
-    changes = collect_signals(RelevanceProfileKey(account_id, scope))
+    key = RelevanceProfileKey(account_id, scope)
+    changes = collect_signals(key)
     if changes:
         logging.debug(
             " ---> ~FBRelevance signals for ~SB%s:%s~SN: %s"
@@ -45,3 +64,31 @@ def CollectProfileSignals(account_id, scope):
                 ", ".join("%s %s" % (count, name) for name, count in sorted(changes.items())),
             )
         )
+    if changes and set(changes) - NOT_LEARNED:
+        mark_profile_used(key)
+        request_refresh(key)
+
+
+# tasks.py: queued by RefreshRequestedProfiles and RefreshUsedProfiles, never from a web request. Two at once for one
+# profile share it through its lease: the second asks again for later.
+@app.task(name="relevance-refresh-profile")
+def RefreshRelevanceProfile(account_id, scope):
+    outcome = refresh_profile(RelevanceProfileKey(account_id, scope))
+    logging.debug(" ---> ~FBRelevance profile ~SB%s:%s~SN: %s" % (account_id, scope, outcome))
+
+
+# tasks.py: every minute, the rebuilds asked for by presses and collections that are due, each asked for once
+# however many times it was asked in its 30 seconds.
+@app.task(name="relevance-refresh-requested")
+def RefreshRequestedProfiles():
+    for key in take_due_refreshes():
+        RefreshRelevanceProfile.delay(account_id=key.account_id, scope=key.scope)
+
+
+# tasks.py: nightly, every profile used in the last 30 days, read from the profiles by when they were last used, so
+# their calibration and site habits follow the stories that arrive and the reading that goes on without a press.
+@app.task(name="relevance-refresh-used")
+def RefreshUsedProfiles():
+    since = datetime.datetime.utcnow() - datetime.timedelta(days=USED_DAYS)
+    for key in profiles_used_since(since):
+        RefreshRelevanceProfile.delay(account_id=key.account_id, scope=key.scope)

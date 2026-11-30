@@ -107,17 +107,17 @@ def team_story_count(key):
 def set_contribution_excluded(user, key, story_hash, kind, excluded):
     """Remove this person's own signal on a story under key from what relevance learns (excluded True), or put it
     back (False). An open and a read of one story are one contribution, the read once it was read for long enough,
-    so either kind names it. Returns whether the person has such a signal."""
+    so either kind names it. Returns (found, changed): whether the person has such a signal, and whether it was not
+    already so."""
     kinds = READING_KINDS if kind in READING_KINDS else (kind,)
-    return bool(
-        MRelevanceSignal.objects(
-            account_id=key.account_id,
-            scope=key.scope,
-            user_id=user.pk,
-            story_hash=story_hash,
-            kind__in=kinds,
-        ).update(set__excluded=excluded)
-    )
+    result = MRelevanceSignal.objects(
+        account_id=key.account_id,
+        scope=key.scope,
+        user_id=user.pk,
+        story_hash=story_hash,
+        kind__in=kinds,
+    ).update(set__excluded=excluded, full_result=True)
+    return bool(result.matched_count), bool(result.modified_count)
 
 
 def _read_cursor(cursor, user, key):

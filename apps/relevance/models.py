@@ -7,7 +7,8 @@ site's training is kept apart from the owner's global training, and each team's 
 account owns before or after it. Clients name a team's scope "team", meaning the person's current team, and never see
 its id (public_scope).
 
-MRelevanceProfile: one per profile, made by its first press. What relevance learns for the profile is kept on it.
+MRelevanceProfile: one per profile, made by its first press or its first use. What relevance learns for the profile is
+kept on it, rebuilt by apps/relevance/builder.py and read for scoring through apps/relevance/learned.py.
 MRelevanceFeedback: the More like this (1) or Less like this (-1) on a story under a profile, one per story, with who
 pressed it and enough of the story to list it and change it after the story itself expires. Clearing a press removes
 it, and a later press on the same story replaces it, whoever on the team makes it.
@@ -18,7 +19,9 @@ The accounts that use relevance (RLVa) are kept in Redis, so asking whether a st
 to show costs one Redis command and, for an account that never pressed anything, no query. So are the reads waiting
 to become signals: a list per profile (RLVe), the list a drain is working through (RLVd), the drain's lease (RLVl),
 the set of profiles with reads, saves or shares waiting (RLVw), and the set of profiles being collected (RLVc), all
-made and drained by apps/relevance/signals.py."""
+made and drained by apps/relevance/signals.py. So are the profiles waiting for a rebuild (RLVr) and the lease one
+rebuild of a profile holds (RLVb), apps/relevance/refresh.py and apps/relevance/builder.py. So are each profile's
+scores of a site's stories (RLV) and the set of sites it has scores for (RLVk), apps/relevance/scorer.py."""
 
 import re
 import time
@@ -55,16 +58,88 @@ WAITING_PROFILES_KEY = "RLVw"
 # from WAITING_PROFILES_KEY as it starts, so whatever is noted meanwhile lands in the waiting set again, and takes it
 # out only once its work is done, so a collection that never finishes leaves its profile for the next hourly run.
 COLLECTING_PROFILES_KEY = "RLVc"
+# models.py: the sorted set of profiles, "<account id>:<scope>", that asked for a rebuild, each scored with the Unix
+# time it is due (apps/relevance/refresh.py request_refresh).
+REFRESH_REQUESTS_KEY = "RLVr"
+
+# models.py: the kinds of example a profile learns from (MRelevanceExample.kind): a press, a signal's kind, or a story
+# its training marks.
+EXAMPLE_MORE = "more"
+EXAMPLE_LESS = "less"
+EXAMPLE_TRAINED = "trained"
+EXAMPLE_KINDS = (EXAMPLE_MORE, EXAMPLE_LESS, EXAMPLE_TRAINED) + SIGNAL_KINDS
+
+# models.py: where a profile's rebuilds stand (MRelevanceProfile.state). A profile never built has none.
+STATE_BUILDING = "building"
+STATE_BUILT = "built"
+STATE_FAILED = "failed"
+
+
+class MRelevanceExample(mongo.EmbeddedDocument):
+    """One story a profile learned from (apps/relevance/builder.py): the strongest thing its people did with it, or
+    the story's training when nobody did more."""
+
+    story_hash = mongo.StringField(required=True)
+    # models.py: 1 for a story like the ones wanted, -1 for one like the ones not wanted.
+    sign = mongo.IntField(required=True, choices=(1, -1))
+    # models.py: how much the example counts, from 0.15 for an open to 1.0 for a press.
+    weight = mongo.FloatField(required=True)
+    kind = mongo.StringField(required=True, choices=EXAMPLE_KINDS)
+    # models.py: when it was pressed or done, or for a trained story when the story was published.
+    date = mongo.DateTimeField()
+    # models.py: whether the story has an embedding. One without counts for its site and for no centroid.
+    has_vector = mongo.BooleanField(default=False)
+    # models.py: the place in positive_centroids (sign 1) or negative_centroids (sign -1) of the centroid the story
+    # belongs to, or None without a vector.
+    centroid = mongo.IntField()
+
+    meta = {"strict": False}
 
 
 class MRelevanceProfile(mongo.Document):
     account_id = mongo.IntField(required=True)
     scope = mongo.StringField(required=True, regex=STORED_SCOPE_PATTERN)
     created_date = mongo.DateTimeField()
+    # models.py: what the last rebuild that changed anything learned (apps/relevance/builder.py), written together in
+    # one update. The stories learned from, at most 200 positive and 100 negative.
+    examples = mongo.ListField(mongo.EmbeddedDocumentField(MRelevanceExample))
+    # models.py: up to 8 centroids of the positive examples' story embeddings, each 256 float32 little endian, packed
+    # one after another (apps/relevance/learned.py pack_vectors), and each one's weight, the sum of its examples'.
+    positive_centroids = mongo.BinaryField()
+    positive_weights = mongo.ListField(mongo.FloatField())
+    # models.py: up to 4 centroids of the negative examples, packed the same way, and their weights.
+    negative_centroids = mongo.BinaryField()
+    negative_weights = mongo.ListField(mongo.FloatField())
+    # models.py: the mean and spread of the raw similarity (apps/relevance/learned.py raw_similarity) over a sample of
+    # the profile's recent stories, and how many stories were in it: {"mean", "spread", "stories"}, or only
+    # {"stories"} when too few had an embedding to calibrate, or empty with no centroid to calibrate.
+    calibration = mongo.DictField()
+    # models.py: {feed id as a string: how far the profile's habits on the site lift or lower its stories}, between
+    # -0.5 and 0.5, sites at 0 left out.
+    affinity = mongo.DictField()
+    # models.py: goes up by one with every rebuild that changed what is learned. None before the first.
+    revision = mongo.IntField()
+    # models.py: a digest of what the last rebuild learned, which the same inputs always reproduce, so a rebuild that
+    # learns the same writes nothing and keeps the revision.
+    fingerprint = mongo.StringField()
+    # models.py: building, built or failed (STATE_*), since state_date. None before the first rebuild.
+    state = mongo.StringField(choices=(STATE_BUILDING, STATE_BUILT, STATE_FAILED))
+    state_date = mongo.DateTimeField()
+    # models.py: why the last rebuild failed, while state is failed.
+    failure = mongo.StringField()
+    # models.py: when a rebuild last finished, whether or not it changed anything.
+    built_date = mongo.DateTimeField()
+    # models.py: when the profile was last used: a press, a contribution, or a list opened in relevance order
+    # (apps/relevance/refresh.py mark_profile_used). The nightly rebuild takes the profiles used in the last 30 days.
+    used_date = mongo.DateTimeField()
 
     meta = {
         "collection": "relevance_profile",
-        "indexes": [{"fields": ["account_id", "scope"], "unique": True, "name": "account_scope"}],
+        "indexes": [
+            {"fields": ["account_id", "scope"], "unique": True, "name": "account_scope"},
+            # models.py: the profiles used lately, a page at a time (apps/relevance/refresh.py profiles_used_since).
+            {"fields": ["used_date", "id"], "name": "used_date"},
+        ],
         "allow_inheritance": False,
         "strict": False,
     }
@@ -203,21 +278,58 @@ def drain_lease_key(account_id, scope):
     return "RLVl:%s:%s" % (account_id, scope)
 
 
+def refresh_lease_key(account_id, scope):
+    """The lease one rebuild of a profile holds while it works, so no two rebuild it at once
+    (apps/relevance/builder.py refresh_profile)."""
+    return "RLVb:%s:%s" % (account_id, scope)
+
+
+def scores_key(account_id, scope, feed_id):
+    """The hash of a profile's scores of one site's stories, by story hash (apps/relevance/scorer.py)."""
+    return "RLV:%s:%s:%s" % (account_id, scope, feed_id)
+
+
+def scored_sites_key(account_id, scope):
+    """The set of the sites a profile has scores kept for (scores_key), so they can be found and forgotten without
+    searching the keyspace."""
+    return "RLVk:%s:%s" % (account_id, scope)
+
+
+def scored_sites_keys(r, account_id, scope):
+    """Every key holding a profile's scores, and the set that lists them, read with one command."""
+    return [scored_sites_key(account_id, scope)] + [
+        scores_key(account_id, scope, feed_id)
+        for feed_id in sorted(r.smembers(scored_sites_key(account_id, scope)))
+    ]
+
+
 def delete_team_reading(team_id, user_id):
     """Remove what a person taught a team by reading, saving and sharing on its sites, their signals in the team's
     scope on whichever account keeps it, once their seat ends (apps/team/models.py TeamMember.mark_removed). Their
     presses stay with the team, like their training on its sites, and their reads still waiting in the team's list are
     dropped by its next drain (apps/relevance/signals.py). A collection of the team's profile that chose its people
     before the seat ended may write theirs after this runs, so every collection also removes the signals of anyone
-    without a seat on the team before it lets the profile go. Returns how many signals were removed."""
-    return MRelevanceSignal.objects(scope=team_scope(team_id), user_id=user_id).delete()
+    without a seat on the team before it lets the profile go. When any signal went, each profile kept in the team's
+    scope asks for a rebuild (apps/relevance/refresh.py request_refresh), so it stops learning from them; a person who
+    taught the team nothing this way costs nothing more. Returns how many signals were removed."""
+    # models.py: apps/relevance/refresh.py imports this module.
+    from apps.relevance.refresh import request_refresh
+
+    scope = team_scope(team_id)
+    removed = MRelevanceSignal.objects(scope=scope, user_id=user_id).delete()
+    if removed:
+        for account_id in sorted(MRelevanceProfile.objects(scope=scope).distinct("account_id")):
+            request_refresh((account_id, scope))
+    return removed
 
 
 def delete_account_relevance(user_id):
     """Remove what relevance keeps for an account being deleted (apps/profile/models.py Profile.delete_user): its
     profiles and the presses and signals kept on it, its own and, for a team owner, the team's; the signals it gave on
     a team owner's account; its reads waiting to become signals in each of its profiles' lists, and those profiles'
-    places among the profiles waiting and being collected; and its place among the accounts that use relevance. The
+    places among the profiles waiting, being collected and waiting for a rebuild, their leases, and their kept scores
+    (scores_key), found through the set of sites each profile has scores for, one command a profile; and its place
+    among the accounts that use relevance. The
     presses it made on a team's sites stay with the team, like its training on them, with its user id, and its reads
     waiting in a team owner's list are dropped by that list's next drain, which keeps only teammates' reads. Returns
     (presses, signals) removed.
@@ -231,6 +343,10 @@ def delete_account_relevance(user_id):
         for member in r.sscan_iter(key, match=profile_member(user_id, "*"))
     ]
     scopes = {SCOPE_PERSONAL} | {member.split(":", 1)[1] for member in waiting}
+    scopes.update(
+        member.split(":", 1)[1]
+        for member, _ in r.zscan_iter(REFRESH_REQUESTS_KEY, match=profile_member(user_id, "*"))
+    )
     for document in (MRelevanceProfile, MRelevanceFeedback, MRelevanceSignal):
         scopes.update(document.objects(account_id=user_id).distinct("scope"))
 
@@ -241,10 +357,13 @@ def delete_account_relevance(user_id):
         *[
             key(user_id, scope)
             for scope in sorted(scopes)
-            for key in (waiting_reads_key, draining_reads_key, drain_lease_key)
-        ]
+            for key in (waiting_reads_key, draining_reads_key, drain_lease_key, refresh_lease_key)
+        ],
+        *[key for scope in sorted(scopes) for key in scored_sites_keys(r, user_id, scope)],
     )
+    members = [profile_member(user_id, scope) for scope in sorted(scopes)]
     for key in (WAITING_PROFILES_KEY, COLLECTING_PROFILES_KEY):
-        r.srem(key, *[profile_member(user_id, scope) for scope in sorted(scopes)])
+        r.srem(key, *members)
+    r.zrem(REFRESH_REQUESTS_KEY, *members)
     r.zrem(RELEVANCE_ACCOUNTS_KEY, user_id)
     return presses, signals

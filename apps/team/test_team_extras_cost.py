@@ -30,7 +30,6 @@ from apps.rss_feeds.models import MStarredStoryCounts
 from apps.rss_feeds.tasks import ScheduleCountTagsForUser
 from apps.social.models import MActivity
 from apps.statistics.rtrending import RTrendingStory
-from apps.team import test_folder_callers
 from apps.team.test_accounts import SEAT_QUERY
 from apps.team.test_folder_callers import FIRST_USER_ID
 from apps.team.test_reading import ReadingMixin
@@ -68,13 +67,10 @@ class ExtrasIdsMixin:
     Mongo documents removed after each test, and the shared trending statistics and Celery broker kept out of reach.
     """
 
+    first_ids = EXTRAS_FIRST_IDS
+
     def setUp(self):
-        first_ids = patch.object(test_folder_callers, "FIRST_IDS", EXTRAS_FIRST_IDS)
-        first_ids.start()
-        try:
-            super().setUp()
-        finally:
-            first_ids.stop()
+        super().setUp()
         self.addCleanup(self.delete_extras_state)
         # apps/team/test_team_extras_cost.py: what a save adds to the trending statistics goes to the dev server's
         # Redis, and recounting tags is a task for the dev broker; neither is what these tests measure.

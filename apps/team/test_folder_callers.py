@@ -41,11 +41,15 @@ class TeamFolderCallersMixin(TeamFoldersMixin):
     """apps/team/test_folder_callers.py: Harbor Dispatch with City Hall (city) and harbor directly in the team's top
     level folder, both followed by the owner, who also files weather in a folder of their own, Desk."""
 
+    # apps/team/test_folder_callers.py: the first account and site ids this class's tests get. A class may start
+    # higher, in a block of its own, and stays at or above FIRST_USER_ID and FIRST_FEED_ID.
+    first_ids = FIRST_IDS
+
     def setUp(self):
         # apps/team/test_folder_callers.py: a sequence keeps its place through a test's rollback, so it goes back
         # to where it was for the tests that follow.
         with connection.cursor() as cursor:
-            for table, first_id in FIRST_IDS:
+            for table, first_id in self.first_ids:
                 cursor.execute("SELECT pg_get_serial_sequence(%s, 'id')", [table])
                 sequence = cursor.fetchone()[0]
                 cursor.execute("SELECT last_value, is_called FROM %s" % sequence)

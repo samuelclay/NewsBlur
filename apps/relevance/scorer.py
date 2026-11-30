@@ -1,0 +1,443 @@
+"""The scorer: the tier of each story for a relevance profile, from Highly relevant (+2) to Not at all relevant (-2),
+with the score before the cuts and the reasons, and the cache that keeps them.
+
+score_stories(key, stories) decides each story by these rules, the strongest first:
+
+1. A press on the story itself (apps/relevance/models.py MRelevanceFeedback): More like this is Highly relevant and
+   Less like this Not at all relevant, whatever else the story is, so a story training hides that someone pressed
+   More on is Highly relevant, and Less beats a story level like.
+2. The story's own training (apps/relevance/training.py), read as the story views read it: liked on its title, author,
+   a tag, its text, its URL or by an AI filter's cached verdict is Highly relevant, and disliked or hidden Not at all
+   relevant, scored and returned like every other story. Training of a whole site sets no tier: it is one of the site
+   habits the site's affinity is learned from (apps/relevance/builder.py), so on its own it reaches Likely relevant at
+   most.
+3. Otherwise the score. Each part the profile can measure the story by is a value between -1 and 1 counted with its
+   weight, and the sum is divided by the weights of the parts present, held between -1 and 1, rounded to SCORE_PLACES
+   and cut into tiers (tier_for). The parts:
+   - similarity, tanh(z / SIMILARITY_SCALE) of the story's calibrated similarity z to what the profile learned
+     (apps/relevance/learned.py), when the profile has similarity and the story has an embedding;
+   - interests (interest_part), when the profile has interests the story matches;
+   - the site's affinity, once the profile has been built: its learned value, or 0 for a site with none.
+   A story with no part that carries anything, from a profile that learned nothing or with no embedding on a site
+   without an affinity, is Neutral with the reason REASON_NOTHING.
+
+The training is the profile's own: a person's own profile is scored with their own training, and a team's with the
+team's, kept on its owner's account (the owner's training on each team site and on the team folders that hold it, and
+none of anyone's global training), the training the story views score team sites with (apps/team/accounts.py
+classifier_contexts). The stories given must be on sites the profile ranks (apps/relevance/access.py
+relevance_profile_for), and any other is left out of the answer.
+
+Reasons are short codes, the one that decided the tier first and the rest by how much they counted:
+- V+, V-: More like this or Less like this was pressed on the story.
+- T+<kind>, T-<kind>: the story's own training likes or dislikes it, by its title, title_regex, author, author_regex,
+  tags, text, text_regex, url or url_regex (apps/relevance/training.py STORY_KINDS); H-<kind>: a Hide.
+- A+, A-: an AI filter's cached verdict, a Focus filter that matched or a hidden filter that matched.
+- S+<n>, S-<n>: similar to what the profile likes, nearest its positive centroid n, or to what it doesn't, nearest its
+  negative centroid n (the examples of each centroid are on the profile, apps/relevance/models.py
+  MRelevanceExample.centroid); S+ or S- alone when the profile has no centroid of that sign.
+- F+, F-: the site's affinity lifts or lowers it.
+- N: nothing to go on.
+
+The cache. Each profile keeps the scores of each site's stories in a hash, RLV:<account>:<scope>:<feed id>
+(apps/relevance/models.py scores_key), by story hash, each "tier|score|reasons|revision": the tier and score without
+any press, the reasons comma separated, and the profile's revision they were computed under. Presses are read fresh on
+every call and put on top, so a press, its switch and its clearing count at once and never leave a kept score behind.
+score_stories reads every site's kept scores in one round trip, computes only the stories with none, and keeps those
+in one more. A story kept under an older revision is still answered, marked stale, for the background work that
+rescores lists, rather than computed again in the caller's time. A story whose embedding isn't ready yet, on a site
+indexed for discovery, is scored without its similarity, marked pending and not kept, so the next ask scores it whole;
+a story on a site with no embeddings at all is scored on what there is and kept. A site's hash lives as long as its
+stories can stay unread for the profile's account (score_days), from its first score: it is never lengthened, so a
+busy site's hash holds at most one window of stories and then starts again. The set RLVk:<account>:<scope>
+(scored_sites_key) lists the sites a profile has scores for, kept SCORE_DAYS_CAP days from its last write, so a
+profile's scores are found and forgotten (forget_scores) without searching the keyspace.
+
+What one call costs, for an account without a team or scoped training (a team's adds its seat lookup and the team's
+folders): one SQL query for the account; one Mongo find of the profile's revision (and one of the profile the first
+time a process sees that revision); one Redis round trip reading the kept scores; one Mongo find of the presses. Only
+when a story has no kept score: one SQL query of the account's subscriptions to the sites, the training's own queries
+(six classifier finds when a site is trained, and for AI filters the story views' count, prompts and verdict reads),
+one SQL query of which sites are indexed and one Elasticsearch request for the missing embeddings when the profile
+has similarity, and one Redis round trip keeping the new scores. Nothing here asks a model anything."""
+
+import math
+from collections import defaultdict, namedtuple
+
+import numpy as np
+from django.conf import settings
+from django.contrib.auth.models import User
+
+from apps.analyzer.models import ClassifierContext
+from apps.reader.models import UserSubscription
+from apps.relevance import vectors
+from apps.relevance.access import has_relevance
+from apps.relevance.learned import learned_profile
+from apps.relevance.models import (
+    PRESS_LESS,
+    PRESS_MORE,
+    MRelevanceFeedback,
+    is_team_scope,
+    relevance_redis,
+    scored_sites_key,
+    scores_key,
+    team_id_of_scope,
+)
+from apps.relevance.training import AI_FILTER_KIND, UNTRAINED, story_training
+from apps.rss_feeds.models import Feed
+from apps.team.accounts import site_accounts
+
+HIGHLY_RELEVANT = 2
+LIKELY_RELEVANT = 1
+NEUTRAL = 0
+LESS_RELEVANT = -1
+NOT_RELEVANT = -2
+
+# scorer.py: a press on the story itself puts it in the top or the bottom tier, whatever its training or score says.
+PRESS_TIERS = {PRESS_MORE: HIGHLY_RELEVANT, PRESS_LESS: NOT_RELEVANT}
+# scorer.py: a story its own training likes is Highly relevant, and one its own training dislikes or hides Not at all
+# relevant, whatever its score.
+TRAINED_LIKE_TIER = HIGHLY_RELEVANT
+TRAINED_DISLIKE_TIER = NOT_RELEVANT
+
+# scorer.py: how much each part of the score counts when it is present: similarity to what the profile learned half,
+# the interests a story matches a little over a third, and its site's affinity the rest. A part that is absent leaves
+# its weight out, so the parts present always share the whole.
+SIMILARITY_WEIGHT = 0.5
+INTEREST_WEIGHT = 0.35
+AFFINITY_WEIGHT = 0.15
+# scorer.py: similarity's part is tanh(z / SIMILARITY_SCALE) of the calibrated similarity z, so a story two spreads
+# closer than the profile's typical story counts about 0.76, and the part never passes 1 either way.
+SIMILARITY_SCALE = 2.0
+
+# scorer.py: the cuts on the score. At or above HIGHLY_RELEVANT_CUT is Highly relevant, at or above
+# LIKELY_RELEVANT_CUT Likely relevant, above LESS_RELEVANT_CUT Neutral, above NOT_RELEVANT_CUT Less relevant, and
+# anything lower Not at all relevant: a score exactly on a cut goes to the tier further from Neutral, either way.
+HIGHLY_RELEVANT_CUT = 0.55
+LIKELY_RELEVANT_CUT = 0.2
+LESS_RELEVANT_CUT = -0.2
+NOT_RELEVANT_CUT = -0.55
+# scorer.py: the score is rounded to this many places before it is cut, so a kept score cuts the same as a fresh one.
+SCORE_PLACES = 4
+
+# scorer.py: the most days a site's scores are kept, however long its stories can stay unread.
+SCORE_DAYS_CAP = 30
+DAY_SECONDS = 24 * 60 * 60
+
+REASON_MORE = "V+"
+REASON_LESS = "V-"
+REASON_NOTHING = "N"
+
+# scorer.py: what score_stories answers for each story. tier is +2 to -2; score the score before the cuts, between -1
+# and 1, without presses or training; reasons the codes, the deciding one first; revision the profile's revision it
+# was computed under; stale whether that differs from the profile's revision now, which is one built since or a
+# profile made again; cached whether it came from the cache; pending whether it was scored without its embedding, which isn't ready yet, and so was not kept.
+StoryScore = namedtuple("StoryScore", ["tier", "score", "reasons", "revision", "stale", "cached", "pending"])
+
+
+def score_stories(key, stories):
+    """{story hash: StoryScore} of these stories for the profile key (apps/relevance/access.py RelevanceProfileKey),
+    as the module docstring lays out. stories are dicts as apps/rss_feeds/models.py Feed.format_stories makes them,
+    with story_content for text training. A story on a site the profile doesn't rank is left out, and so is every
+    story when the profile's account has no relevance, or a team's profile isn't its account's own team's."""
+    stories = {story["story_hash"]: story for story in stories if story.get("story_hash")}
+    if not stories:
+        return {}
+    account = User.objects.select_related("profile").filter(pk=key.account_id).first()
+    if not account or not has_relevance(account):
+        return {}
+    accounts = site_accounts(account)
+    stories = {
+        story_hash: story
+        for story_hash, story in stories.items()
+        if ranks_site(key, accounts, story["story_feed_id"])
+    }
+    if not stories:
+        return {}
+
+    learned = learned_profile(key)
+    scores, lifetimes = _kept_scores(key, stories)
+    scores = {
+        story_hash: entry._replace(stale=entry.revision != learned.revision)
+        for story_hash, entry in scores.items()
+    }
+    missing = [story for story_hash, story in stories.items() if story_hash not in scores]
+    if missing:
+        computed, days = _compute(key, account, accounts, learned, missing)
+        _keep(key, stories, computed, days, lifetimes)
+        scores.update(computed)
+    presses = _presses(key, sorted(stories))
+    return {story_hash: _with_press(entry, presses.get(story_hash)) for story_hash, entry in scores.items()}
+
+
+def ranks_site(key, accounts, feed_id):
+    """Whether the profile key ranks this site, for the account it is kept on (apps/team/accounts.py SiteAccounts):
+    a person's own profile every site but the team sites they see, and a team's the sites in its folders, while its
+    account owns that team."""
+    if is_team_scope(key.scope):
+        return (
+            accounts.team_id == team_id_of_scope(key.scope)
+            and accounts.is_owner
+            and accounts.is_team_site(feed_id)
+        )
+    return not accounts.is_team_site(feed_id)
+
+
+def tier_for(score):
+    """The tier a score falls in, by the cuts."""
+    if score >= HIGHLY_RELEVANT_CUT:
+        return HIGHLY_RELEVANT
+    if score >= LIKELY_RELEVANT_CUT:
+        return LIKELY_RELEVANT
+    if score > LESS_RELEVANT_CUT:
+        return NEUTRAL
+    if score > NOT_RELEVANT_CUT:
+        return LESS_RELEVANT
+    return NOT_RELEVANT
+
+
+def score_days(account, auto_mark_read_days=None):
+    """How many days a site's scores are kept for a profile kept on account: as long as the site's stories can stay
+    unread, the site's own auto mark read days when it has them, or else the account's unread window, at most
+    SCORE_DAYS_CAP. A folder's auto mark read setting only shortens how long its stories stay unread, so a site whose
+    folder has one keeps its scores a little past their use, within the cap."""
+    days = auto_mark_read_days or account.profile.days_of_unread or settings.DAYS_OF_UNREAD
+    return max(1, min(SCORE_DAYS_CAP, days))
+
+
+def interest_part(learned, story_hash):
+    """The interests part of a story's score, (value between -1 and 1, reason), from the profile's interests the
+    story matches, or None when the profile has no interests to match it with, which leaves the part and its weight
+    (INTEREST_WEIGHT) out. LearnedProfile carries no interests, so every story's score is its similarity and its
+    site's affinity."""
+    return None
+
+
+def forget_scores(key, feed_ids=None):
+    """Forget the profile key's kept scores of these sites, or of every site it has scores for when feed_ids is None,
+    so the next ask scores their stories again. One Redis round trip for named sites, two for all of them. Returns
+    how many sites' scores were kept."""
+    r = relevance_redis()
+    index = scored_sites_key(key.account_id, key.scope)
+    if feed_ids is None:
+        feed_ids = r.smembers(index)
+    feed_ids = sorted({int(feed_id) for feed_id in feed_ids})
+    if not feed_ids:
+        return 0
+    pipeline = r.pipeline(transaction=False)
+    pipeline.delete(*[scores_key(key.account_id, key.scope, feed_id) for feed_id in feed_ids])
+    pipeline.srem(index, *feed_ids)
+    return pipeline.execute()[0]
+
+
+def _by_site(stories):
+    """{feed id: [story hashes]} of {story hash: story}, each in order."""
+    by_site = defaultdict(list)
+    for story_hash in sorted(stories):
+        by_site[stories[story_hash]["story_feed_id"]].append(story_hash)
+    return dict(sorted(by_site.items()))
+
+
+def _kept_scores(key, stories):
+    """({story hash: StoryScore} of the scores kept for these stories, {feed id: the seconds its hash has left, -2
+    without one}), in one round trip."""
+    by_site = _by_site(stories)
+    pipeline = relevance_redis().pipeline(transaction=False)
+    for feed_id, story_hashes in by_site.items():
+        pipeline.hmget(scores_key(key.account_id, key.scope, feed_id), story_hashes)
+        pipeline.ttl(scores_key(key.account_id, key.scope, feed_id))
+    answers = iter(pipeline.execute())
+    kept, lifetimes = {}, {}
+    for feed_id, story_hashes in by_site.items():
+        values, lifetimes[feed_id] = next(answers), next(answers)
+        for story_hash, value in zip(story_hashes, values):
+            entry = _parsed(value)
+            if entry:
+                kept[story_hash] = entry
+    return kept, lifetimes
+
+
+def _kept_value(entry):
+    return "%d|%.*f|%s|%d" % (entry.tier, SCORE_PLACES, entry.score, ",".join(entry.reasons), entry.revision)
+
+
+def _parsed(value):
+    """The StoryScore a kept value holds, or None for none or one this version can't read."""
+    if value is None:
+        return None
+    try:
+        tier, score, reasons, revision = value.split("|")
+        return StoryScore(
+            tier=int(tier),
+            score=float(score),
+            reasons=tuple(reasons.split(",")) if reasons else (),
+            revision=int(revision),
+            stale=False,
+            cached=True,
+            pending=False,
+        )
+    except ValueError:
+        return None
+
+
+def _compute(key, account, accounts, learned, stories):
+    """({story hash: StoryScore} of these stories, computed now, {feed id: how many days its scores are kept})."""
+    feed_ids = sorted({story["story_feed_id"] for story in stories})
+    subscriptions = {
+        feed_id: (is_trained, auto_mark_read_days)
+        for feed_id, is_trained, auto_mark_read_days in UserSubscription.objects.filter(
+            user_id=account.pk, feed_id__in=feed_ids
+        ).values_list("feed_id", "is_trained", "auto_mark_read_days")
+    }
+    trained = [feed_id for feed_id in feed_ids if subscriptions.get(feed_id, (False, None))[0]]
+    if is_team_scope(key.scope):
+        # scorer.py: the team's training, on the owner's account, which the owner's counts of these sites are scored
+        # with, and no global training.
+        context = accounts.classifier_contexts(trained, feed_ids).team
+    else:
+        context = ClassifierContext(account, trained_feed_ids=trained)
+    training = story_training(context, stories, feed_ids)
+    found, waiting = _story_vectors(learned, stories)
+    similarities = _similarities(learned, found)
+
+    computed = {}
+    for story in stories:
+        story_hash = story["story_hash"]
+        computed[story_hash] = _decide(
+            learned,
+            story_hash,
+            story["story_feed_id"],
+            training.get(story_hash, UNTRAINED),
+            similarities.get(story_hash),
+            pending=story_hash in waiting,
+        )
+    days = {
+        feed_id: score_days(account, subscriptions.get(feed_id, (False, None))[1]) for feed_id in feed_ids
+    }
+    return computed, days
+
+
+def _story_vectors(learned, stories):
+    """({story hash: embedding}, {story hashes whose embedding isn't ready}) of these stories, asked only when the
+    profile has similarity and only for stories on sites indexed for discovery, the sites whose stories get
+    embeddings. A story there without one, or every story there while the index can't be read, waits for it.
+    """
+    if not learned.has_similarity:
+        return {}, set()
+    feed_ids = sorted({story["story_feed_id"] for story in stories})
+    indexed = set(Feed.objects.filter(pk__in=feed_ids, discover_indexed=True).values_list("pk", flat=True))
+    asked = sorted(story["story_hash"] for story in stories if story["story_feed_id"] in indexed)
+    if not asked:
+        return {}, set()
+    found = vectors.story_vectors(asked) or {}
+    return found, {story_hash for story_hash in asked if story_hash not in found}
+
+
+def _similarities(learned, found):
+    """{story hash: (similarity's part, its reason)} of the stories with embeddings in found."""
+    if not found:
+        return {}
+    story_hashes = sorted(found)
+    matrix = np.array([found[story_hash] for story_hash in story_hashes], dtype=np.float32)
+    calibrated = learned.similarity(matrix)
+    nearest_positive = (
+        np.argmax(matrix @ learned.positive.T, axis=1) if learned.positive is not None else None
+    )
+    nearest_negative = (
+        np.argmax(matrix @ learned.negative.T, axis=1) if learned.negative is not None else None
+    )
+    parts = {}
+    for row, story_hash in enumerate(story_hashes):
+        value = math.tanh(float(calibrated[row]) / SIMILARITY_SCALE)
+        reason = None
+        if value > 0:
+            reason = "S+" if nearest_positive is None else "S+%d" % nearest_positive[row]
+        elif value < 0:
+            reason = "S-" if nearest_negative is None else "S-%d" % nearest_negative[row]
+        parts[story_hash] = (value, reason)
+    return parts
+
+
+def _decide(learned, story_hash, feed_id, training, similarity, pending):
+    """A story's StoryScore from its own training (apps/relevance/training.py StoryTraining) and its similarity part
+    (_similarities), or None for no embedding, by the rules of the module docstring, without presses."""
+    parts = []
+    if similarity is not None:
+        parts.append((SIMILARITY_WEIGHT,) + similarity)
+    interest = interest_part(learned, story_hash)
+    if interest is not None:
+        parts.append((INTEREST_WEIGHT,) + interest)
+    if learned.revision:
+        affinity = learned.affinity.get(feed_id, 0.0)
+        parts.append((AFFINITY_WEIGHT, affinity, "F+" if affinity > 0 else "F-" if affinity < 0 else None))
+    weights = sum(weight for weight, _, _ in parts)
+    score = sum(weight * value for weight, value, _ in parts) / weights if weights else 0.0
+    # scorer.py: adding 0.0 turns a rounded -0.0 into 0.0.
+    score = round(max(-1.0, min(1.0, score)), SCORE_PLACES) + 0.0
+    signals = [
+        reason
+        for _, reason in sorted((-abs(weight * value), reason) for weight, value, reason in parts if reason)
+    ]
+
+    if training.score:
+        tier = TRAINED_LIKE_TIER if training.score > 0 else TRAINED_DISLIKE_TIER
+        reasons = _trained_reasons(training) + signals
+    else:
+        tier = tier_for(score)
+        reasons = signals or [REASON_NOTHING]
+    return StoryScore(
+        tier=tier,
+        score=score,
+        reasons=tuple(reasons),
+        revision=learned.revision,
+        stale=False,
+        cached=False,
+        pending=pending,
+    )
+
+
+def _trained_reasons(training):
+    sign = "+" if training.score > 0 else "-"
+    letter = "H" if training.score <= -2 else "T"
+    return ["A" + sign if kind == AI_FILTER_KIND else letter + sign + kind for kind in training.kinds]
+
+
+def _keep(key, stories, computed, days, lifetimes):
+    """Keep the computed scores that aren't pending, every site's in one round trip, giving a site's hash its
+    lifetime only when it has none yet, and listing the sites in the profile's set of sites with scores."""
+    by_site = defaultdict(dict)
+    for story_hash, entry in computed.items():
+        if not entry.pending:
+            by_site[stories[story_hash]["story_feed_id"]][story_hash] = _kept_value(entry)
+    if not by_site:
+        return
+    pipeline = relevance_redis().pipeline(transaction=False)
+    for feed_id, values in sorted(by_site.items()):
+        site_scores = scores_key(key.account_id, key.scope, feed_id)
+        pipeline.hset(site_scores, mapping=values)
+        if lifetimes.get(feed_id, -2) < 0:
+            pipeline.expire(site_scores, days[feed_id] * DAY_SECONDS)
+    index = scored_sites_key(key.account_id, key.scope)
+    pipeline.sadd(index, *sorted(by_site))
+    pipeline.expire(index, SCORE_DAYS_CAP * DAY_SECONDS)
+    pipeline.execute()
+
+
+def _presses(key, story_hashes):
+    """{story hash: 1 or -1} of the presses on these stories under the profile, in one find."""
+    return {
+        press.story_hash: press.value
+        for press in MRelevanceFeedback.objects(
+            account_id=key.account_id, scope=key.scope, story_hash__in=story_hashes
+        ).only("story_hash", "value")
+    }
+
+
+def _with_press(entry, value):
+    """A story's StoryScore with the press on it, if any, put on top."""
+    if value not in PRESS_TIERS:
+        return entry
+    reason = REASON_MORE if value == PRESS_MORE else REASON_LESS
+    return entry._replace(
+        tier=PRESS_TIERS[value],
+        reasons=(reason,) + tuple(other for other in entry.reasons if other != REASON_NOTHING),
+    )

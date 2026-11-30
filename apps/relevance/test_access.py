@@ -13,10 +13,11 @@ from pymongo.collection import Collection
 
 from apps.profile.models import Profile
 from apps.reader.models import UserSubscription
-from apps.relevance.access import relevance_profile_for
+from apps.relevance.access import RelevanceProfileKey, relevance_profile_for
 from apps.relevance.management.commands import relevance_measure
 from apps.relevance.models import (
     COLLECTING_PROFILES_KEY,
+    REFRESH_REQUESTS_KEY,
     RELEVANCE_ACCOUNTS_KEY,
     SCOPE_PERSONAL,
     WAITING_PROFILES_KEY,
@@ -24,8 +25,11 @@ from apps.relevance.models import (
     MRelevanceProfile,
     MRelevanceSignal,
     add_relevance_account,
+    profile_member,
+    refresh_lease_key,
     team_scope,
 )
+from apps.relevance.refresh import request_refresh
 from apps.statistics.rtrending import RTrendingStory
 from apps.team.test_folder_callers import FIRST_USER_ID
 from apps.team.test_reading import ReadingMixin
@@ -124,6 +128,14 @@ class RelevanceMixin(ReadingMixin):
             ]
             if test_profiles:
                 self.relevance_redis.srem(key, *test_profiles)
+        # apps/relevance/test_access.py: the rebuilds these tests' presses and collections asked for.
+        test_requests = [
+            member
+            for member in self.relevance_redis.zrange(REFRESH_REQUESTS_KEY, 0, -1)
+            if member.split(":")[0].isdigit() and int(member.split(":")[0]) >= FIRST_USER_ID
+        ]
+        if test_requests:
+            self.relevance_redis.zrem(REFRESH_REQUESTS_KEY, *test_requests)
 
     def using_relevance(self):
         return {
@@ -242,9 +254,25 @@ class Test_RelevanceCleanup(RelevanceMixin, TestCase):
         self.signal_document(self.owner, self.team_scope, self.marta, harbor_story)
         for account in (self.rosa, self.owner):
             add_relevance_account(account.pk)
+        rosas, teams = RelevanceProfileKey(self.rosa.pk, SCOPE_PERSONAL), RelevanceProfileKey(
+            self.owner.pk, self.team_scope
+        )
+        for key in (rosas, teams):
+            request_refresh(key)
+        self.relevance_redis.set(refresh_lease_key(*rosas), "held", ex=60)
 
         Profile.objects.get(user=self.rosa).delete_user(confirm=True, fast=True)
 
+        # apps/relevance/test_access.py: her rebuild request and lease go, and the team's request stays.
+        self.assertEqual(
+            {
+                member
+                for member in self.relevance_redis.zrange(REFRESH_REQUESTS_KEY, 0, -1)
+                if member.startswith(("%s:" % self.rosa.pk, "%s:" % self.owner.pk))
+            },
+            {profile_member(*teams)},
+        )
+        self.assertFalse(self.relevance_redis.exists(refresh_lease_key(*rosas)))
         self.assertEqual(MRelevanceProfile.objects(account_id=self.rosa.pk).count(), 0)
         self.assertEqual(MRelevanceFeedback.objects(account_id=self.rosa.pk).count(), 0)
         self.assertEqual(MRelevanceSignal.objects(user_id=self.rosa.pk).count(), 0)
