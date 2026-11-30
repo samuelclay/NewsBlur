@@ -1,9 +1,10 @@
 // relevance_press.js: More like this and Less like this, the presses that teach relevance which stories a person
 // wants more or less of (apps/relevance/feedback.py, POST /relevance/feedback). These rules decide who and which lists
 // get the arrows, what a press sends, what each button and menu item says, what the toast after a press says, what
-// Undo sends, what a failure puts back and what a list of stories a press moved does to the stories loaded. They are
-// kept free of the DOM so node/tests/relevance_press.test.js can check them. reader.js sends the presses and draws
-// the toast, views/story_title_view.js draws the arrows on a row and views/story_detail_view.js the two sideoptions.
+// Undo sends and what a failure puts back. They are kept free of the DOM so node/tests/relevance_press.test.js can
+// check them. reader.js sends the presses, places the stories a press moved (common/relevance_order.js move_places)
+// and draws the toast, views/story_title_view.js draws the arrows on a row and views/story_detail_view.js the two
+// sideoptions.
 //
 // A press is the account's own on a site of its own, and the team's on a team site, where any teammate's press
 // teaches the team (apps/relevance/access.py relevance_profile_for). An account without the plan (free and Premium)
@@ -77,8 +78,11 @@
 
     // relevance_press.js: what one of the two says, on a row, in the open story and in the row menu. label says what
     // pressing it does now: the name of its choice, or for the current choice that pressing clears it. On a team site
-    // the press is the team's, said the way the team's other controls say it.
-    function button(value, current, on_team) {
+    // the press is the team's, said the way the team's other controls say it, and the chosen one says who made it
+    // (voted_by, the story's relevance_voted_by): a teammate by username, the viewer (viewer_username) as "you". tip
+    // is what its tip and its name for a screen reader say, subtitle what the row menu says under it. A person's own
+    // site names no one.
+    function button(value, current, on_team, voted_by, viewer_username) {
         var pressed = current == value;
         var more = value > 0;
         var title;
@@ -92,6 +96,7 @@
             title = more ? gettext('More like this') : gettext('Less like this');
             if (pressed) label = more ? gettext('Clear More like this') : gettext('Clear Less like this');
         }
+        var said = pressed && on_team && voted_by ? said_by(more, voted_by == viewer_username ? null : voted_by) : null;
         return {
             value: value,
             pressed: pressed,
@@ -100,14 +105,48 @@
             short_title: more ? gettext('More') : gettext('Less'),
             title: title,
             label: label || title,
-            subtitle: pressed ? gettext('Chosen. Choose it again to clear') : null
+            tip: said ? said.tip : label || title,
+            subtitle: pressed ? (said ? said.subtitle : gettext('Chosen. Choose it again to clear')) : null
         };
     }
 
-    function buttons(current, on_team) {
-        return [button(MORE, current, on_team), button(LESS, current, on_team)];
+    // relevance_press.js: who chose a team story's More or Less: a teammate by username, or with none the viewer.
+    function said_by(more, username) {
+        if (!username) {
+            return {
+                tip: more ? gettext('You said More like this for the team. Choose it again to clear.') :
+                    gettext('You said Less like this for the team. Choose it again to clear.'),
+                subtitle: gettext('You chose it for the team. Choose it again to clear')
+            };
+        }
+        return {
+            tip: interpolate(more ? gettext('%(username)s said More like this for the team. Choose it again to clear.') :
+                gettext('%(username)s said Less like this for the team. Choose it again to clear.'), { username: username }, true),
+            subtitle: interpolate(gettext('%(username)s chose it for the team. Choose it again to clear'), { username: username }, true)
+        };
     }
 
+    function buttons(current, on_team, voted_by, viewer_username) {
+        return [button(MORE, current, on_team, voted_by, viewer_username), button(LESS, current, on_team, voted_by, viewer_username)];
+    }
+
+    // relevance_press.js: a press, switch or clear on a team story heard live (apps/relevance/moves.py
+    // announce_press, VOTE_MESSAGE): "relevance:vote:<story hash>:<value>:<user id>:<username>". The story hash holds
+    // a colon of its own, so it is the first two fields, and the username comes last so nothing in it breaks the
+    // reading. Returns {story_hash, value, user_id, username}, or null for any other message.
+    function vote_message(message) {
+        var prefix = 'relevance:vote:';
+        if (typeof message != 'string' || message.indexOf(prefix) !== 0) return null;
+        var parts = message.slice(prefix.length).split(':');
+        if (parts.length < 5 || !parts[0] || !parts[1]) return null;
+        var value = parseInt(parts[2], 10);
+        var user_id = parseInt(parts[3], 10);
+        if ([MORE, LESS, NONE].indexOf(value) < 0 || !isFinite(user_id)) return null;
+        return { story_hash: parts[0] + ':' + parts[1], value: value, user_id: user_id, username: parts.slice(4).join(':') };
+    }
+
+    // relevance_press.js: the stories a press, or its Undo, moved in the list it was made in (apps/relevance/moves.py:
+    // moved, each {story_hash, tier, rank}), the pressed story never.
     function moved_entries(answer, story_hash) {
         var moved = answer && answer.moved;
         if (!moved || !moved.length) return [];
@@ -119,9 +158,11 @@
     }
 
     // relevance_press.js: what the toast says once the server has a press. press is { story_hash, before, after },
-    // answer the server's, whose moved list a later part of the server adds (similar unread stories below the reader
-    // that the press moved to another group); until it does, the plain wording shows. hidden_by_training is whether
-    // the reader's training hides the story, where More adds a way to change that training.
+    // answer the server's, whose moved list names the similar unread stories below the reader that a press made in a
+    // list in relevance order moved to another group (apps/relevance/moves.py); with none, the plain wording shows. An
+    // Undo says it was undone, also when the server had nothing left to move back (undone false), since the earlier
+    // press is back either way. hidden_by_training is whether the reader's training hides the story, where More adds a
+    // way to change that training.
     function saved_toast(press, answer, hidden_by_training) {
         var count = moved_entries(answer, press.story_hash).length;
         var text;
@@ -170,11 +211,17 @@
     }
 
     // relevance_press.js: what a press sends (apps/relevance/views.py save_feedback): the story and the value it
-    // leaves the story with, and for an Undo the stories the press it undoes moved. A press made from a list of
-    // presses (reader/reader_relevance.js) names that list's profile, personal or team, so it changes the press
+    // leaves the story with, and for an Undo the stories the press it undoes moved. A press made on a list open in
+    // relevance order (reader.js press_relevance) names the list's snapshot and the story the reader is on, so the
+    // server moves similar stories below the reader in that list (apps/relevance/moves.py). A press made from a list
+    // of presses (reader/reader_relevance.js) names that list's profile, personal or team, so it changes the press
     // listed there.
     function press_request(press) {
         var request = { story_hash: press.story_hash, value: press.after };
+        if (press.snapshot) {
+            request.snapshot = press.snapshot;
+            if (press.after_story_hash) request.after_story_hash = press.after_story_hash;
+        }
         if (press.undo_moved) request.undo_moved = press.undo_moved;
         if (press.scope) request.scope = press.scope;
         return request;
@@ -182,12 +229,20 @@
 
     // relevance_press.js: Undo is a press of the value the story had before, which puts the server's press back as it
     // was. With a moved list it also sends that list back (JSON, as undo_moved), so the server can put those stories'
-    // scores back as they were.
+    // scores back as they were. One made in a list in relevance order says it is an Undo whatever moved, an empty
+    // list included, and names the list's snapshot, so the server puts back what it moved in that list and nowhere
+    // else (apps/relevance/moves.py, within a minute of the press).
     function undo_press(press, answer) {
         var undo = { story_hash: press.story_hash, before: press.after, after: press.before, undo: true };
         if (press.scope) undo.scope = press.scope;
         var moved = moved_entries(answer, press.story_hash);
-        if (moved.length) undo.undo_moved = JSON.stringify(moved);
+        if (press.snapshot) {
+            undo.snapshot = press.snapshot;
+            undo.list_state = press.list_state;
+            undo.undo_moved = JSON.stringify(moved);
+        } else if (moved.length) {
+            undo.undo_moved = JSON.stringify(moved);
+        }
         return undo;
     }
 
@@ -239,6 +294,13 @@
             return this.answered(entry, press);
         },
 
+        // relevance_press.js: a teammate's press heard live while a press made here waits (reader.js
+        // heard_relevance_vote): the server holds the teammate's press now, so a press here that fails puts every copy
+        // back to it. The press waiting here is still what every copy shows, and its answer what the server holds.
+        heard: function (entry, held) {
+            entry.confirmed = held;
+        },
+
         // relevance_press.js: a press was refused or got no answer. When it was the story's latest, every copy goes
         // back to what the server last confirmed, however many presses were made since: returns that value. Otherwise
         // a later press decides, and it returns null.
@@ -261,31 +323,6 @@
         }
     };
 
-    // relevance_press.js: a moved list's stories that are loaded take their new group and place (relevance_tier and
-    // relevance_rank) in every list that holds them. The pressed story never moves. Returns how many moved and what
-    // each loaded copy had, for Undo (restore_moved).
-    function apply_moved(lists, answer, story_hash) {
-        var moved = moved_entries(answer, story_hash);
-        var previous = [];
-        for (var i = 0; i < moved.length; i++) {
-            for (var l = 0; l < lists.length; l++) {
-                var story = lists[l] && lists[l].get_by_story_hash(moved[i].story_hash);
-                if (!story) continue;
-                previous.push({ story: story, tier: story.get('relevance_tier'), rank: story.get('relevance_rank') });
-                story.set({ relevance_tier: moved[i].tier, relevance_rank: moved[i].rank });
-            }
-        }
-        return { count: moved.length, previous: previous };
-    }
-
-    function restore_moved(applied) {
-        if (!applied) return;
-        for (var i = applied.previous.length - 1; i >= 0; i--) {
-            var entry = applied.previous[i];
-            entry.story.set({ relevance_tier: entry.tier, relevance_rank: entry.rank });
-        }
-    }
-
     return {
         MORE: MORE,
         LESS: LESS,
@@ -303,7 +340,7 @@
         undo_press: undo_press,
         held_after_saved: held_after_saved,
         PressStore: PressStore,
-        apply_moved: apply_moved,
-        restore_moved: restore_moved
+        moved_entries: moved_entries,
+        vote_message: vote_message
     };
 });

@@ -1070,7 +1070,7 @@ Core:
   - [ ] S12. Rescoring when training changes, and measuring before launch
   - [x] W1. The order control and the screen for accounts without the plan
   - [x] W2. Group headers, collapse, paging, mark read on scroll, first run states
-  - [ ] W3. More and Less on rows, in the open story and in the menu, with Undo and moving rows
+  - [x] W3. More and Less on rows, in the open story and in the menu, with Undo and moving rows
   - [x] W4. Why and "What relevance has learned"
   - [ ] T. Team relevance: the team's profile on the owner's account, mixed lists, who taught what, transfer
   - [ ] I1 to I3. iOS and macOS

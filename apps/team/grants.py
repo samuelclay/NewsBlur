@@ -188,15 +188,15 @@ def deactivate_team(team, lapsed_at=None, taken_back=False):
     from apps.team.state_move import previous_owner_leaving
     from apps.team.tasks import EmailTeamPlanEnded
 
-    # grants.py: a hand over's move stops carrying the sites the previous owner keeps once a lapse may end their seat,
-    # marked before the lapse commits (apps/team/state_move.py).
-    previous_owner_leaving(team.pk)
-    with transaction.atomic():
+    with previous_owner_leaving(team.pk) as mark_leaving, transaction.atomic():
         team = team.lock()
         if team.status == Team.STATUS_INACTIVE:
             return
         if lapsed_at and not Team.objects.filter(Team.lapsed(lapsed_at), pk=team.pk).exists():
             return
+        # grants.py: a hand over's move stops carrying the sites the previous owner keeps once the lapse ends their
+        # seat, marked now that nothing can keep the team, before the lapse commits (apps/team/state_move.py).
+        mark_leaving()
         team.status = Team.STATUS_INACTIVE
         team.save(update_fields=["status", "updated_date"])
         Team.bump_folders_version(team.pk)

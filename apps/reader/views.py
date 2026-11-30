@@ -3806,6 +3806,8 @@ def mark_story_hashes_as_read(request):
             # views.py: each site as a story hash names it, as RUserStory.mark_story_hashes_read gives the rest.
             bulk_feed_ids = [str(feed_id) for feed_id in bulk.mark_stories_read()]
             feed_ids += [feed_id for feed_id in bulk_feed_ids if feed_id not in feed_ids]
+            # views.py: and the person's blurblogs that shared one of its stories are recounted below, as always.
+            friend_ids += [friend_id for friend_id in bulk.friend_ids if friend_id not in friend_ids]
     else:
         # views.py: an account on no team marks its stories exactly as it always has.
         feed_ids, friend_ids = RUserStory.mark_story_hashes_read(

@@ -371,11 +371,6 @@ test('the groups\' counts follow reads, unreads, arrivals and a group marked rea
     assert.deepEqual(count(), [4, 0, 0]);
     page.assets.stories.get_by_story_hash('627:a1').set('read_status', 0);
     assert.deepEqual(count(), [5, 0, 0]);
-    // A story a press moved to another group (common/relevance_press.js apply_moved) counts in that group.
-    page.assets.stories.get_by_story_hash('627:a2').set({ relevance_tier: -2 });
-    assert.deepEqual(count(), [4, 1, 0]);
-    page.assets.stories.get_by_story_hash('627:a2').set({ relevance_tier: 2 });
-    assert.deepEqual(count(), [5, 0, 0]);
 
     // An arrival's answer carries the new totals.
     rules.take_arrivals(state, { code: 1, relevance_counts: { 2: 6, 1: 0, 0: 0, '-1': 0, '-2': 1 }, relevance_hidden: 1 });
@@ -921,4 +916,258 @@ test('a dashboard module in relevance order names every site of its folder, foll
     const dated = module_of('river:Competitors');
     page.answer(pages()[dated.first], { code: 1, stories: [story('41:e1', 0, 1)] });
     assert.deepEqual([pages().length - dated.first, dated.ended], [1, ['end']]);
+});
+
+// ==============================
+// = A press that moves stories =
+// ==============================
+
+// relevance_order.test.js: a press on the list open in relevance order, with the toast's drawing left out and the
+// story titles' row work (views/story_titles_view.js move_relevance_rows, light_relevance_rows) recorded.
+function press_page(stories, answer, options) {
+    const page = relevance_page(stories, answer, options);
+    const rows = [];
+    page.reader.draw_relevance_toast = () => {};
+    page.reader.hide_relevance_toast = () => { page.reader.relevance_toast = null; };
+    Object.assign(page.NEWSBLUR.app.story_titles, {
+        relevance_row_places: places => new Map(places.map(place => [place.story_hash, {}])),
+        move_relevance_rows: (moved, left, before, lit) => rows.push({ moved: hashes(moved), left: hashes(left), lit: plain(lit) }),
+        light_relevance_rows: lit => rows.push({ lit_inserted: hashes(lit) }),
+    });
+    page.rows = rows;
+    page.presses = () => page.requests.filter(request => request.url == '/relevance/feedback');
+    page.by_hash = () => page.requests.filter(request => request.url == '/reader/river_stories' && request.data.h);
+    page.toast = () => page.reader.relevance_toast && page.reader.relevance_toast.toast;
+    page.count = tier => rules.counts(page.state(), page.assets.stories.models).counts[tier];
+    return page;
+}
+
+// relevance_order.test.js: Port and Shipping, paged as far as 109:b2 in Neutral: two Highly relevant stories, two
+// Neutral ones, the cursor on the last of them.
+const PRESS_LIST = () => [placed('627:a1', 2, 1796000100), placed('627:a2', 2, 1796000090), placed('109:b1', 0, 1796000300),
+    placed('109:b2', 0, 1796000200)];
+const PRESS_COUNTS = { 2: 2, 1: 0, 0: 6, '-1': 1, '-2': 0 };
+
+test('a press in relevance order names the snapshot and the reader\'s story, and in date order neither', () => {
+    const page = press_page(PRESS_LIST(), { cursor: rank(0, 1796000200) + ':109:b2', relevance_counts: PRESS_COUNTS });
+    // No story open: the reader is on the pressed one.
+    page.reader.press_relevance('627:a2', 1);
+    assert.deepEqual(plain(page.presses()[0].data), { story_hash: '627:a2', value: 1, snapshot: 'b6339ee6eb', after_story_hash: '627:a2' });
+    // The open story is later in the list than the pressed one: the reader is on the open story.
+    page.reader.active_story = page.assets.stories.get_by_story_hash('109:b1');
+    page.reader.press_relevance('627:a1', -1);
+    assert.equal(page.presses()[1].data.after_story_hash, '109:b1');
+    // The open story is earlier: the reader is on the pressed one.
+    page.reader.active_story = page.assets.stories.get_by_story_hash('627:a1');
+    page.reader.press_relevance('109:b2', 1);
+    assert.equal(page.presses()[2].data.after_story_hash, '109:b2');
+
+    // The same list in Newest first sends the story and its value only.
+    const dated = reader_page(ARCHIVE, { 'river:Port and Shipping': { o: 'newest' } });
+    Object.assign(dated.reader, { active_folder: { feed_ids_in_folder: () => [627, 109] }, draw_relevance_toast() {} });
+    dated.load_page(1);
+    dated.answer(dated.river_pages()[0], { code: 1, stories: [story('627:a1', 0, 1)] });
+    dated.reader.press_relevance('627:a1', 1);
+    const sent = dated.requests.filter(request => request.url == '/relevance/feedback')[0];
+    assert.deepEqual(plain(sent.data), { story_hash: '627:a1', value: 1 });
+});
+
+test('a press places each story it moved against where paging has got to: a loaded one moves, one paging passed is fetched by hash and put in place, and the rest wait for paging, the counts the answer\'s', () => {
+    const page = press_page(PRESS_LIST(), { cursor: rank(0, 1796000200) + ':109:b2', relevance_counts: PRESS_COUNTS });
+    page.reader.press_relevance('627:a1', 1);
+    // apps/relevance/moves.py: moved below the reader, top first, with the snapshot's totals after the press.
+    page.answer(page.presses()[0], { code: 1, value: 1, moved_count: 3, moved: [
+        { story_hash: '109:b2', tier: 2, rank: rank(2, 1796000099) },
+        { story_hash: '109:n1', tier: 2, rank: rank(2, 1796000098) },
+        { story_hash: '109:n2', tier: 0, rank: rank(0, 1796000100) },
+    ], relevance_counts: { 2: 4, 1: 0, 0: 4, '-1': 1, '-2': 0 }, relevance_hidden: 0 });
+
+    // A loaded story above the cursor moves to its place, with the light; the pressed one stays.
+    assert.deepEqual(hashes(page.assets.stories.models), ['627:a1', '109:b2', '627:a2', '109:b1']);
+    assert.deepEqual(page.rows[0], { moved: ['109:b2'], left: [], lit: ['109:b2'] });
+    assert.deepEqual(plain(page.assets.stories.get_by_story_hash('109:b2').attributes).relevance_tier, 2);
+    // One paging has passed is asked for by hash with the snapshot, and put at the place its answer gives.
+    assert.deepEqual(plain(page.by_hash().map(request => [request.data.h, request.data.relevance_snapshot, request.data.order])),
+        [[['109:n1'], 'b6339ee6eb', 'relevance']]);
+    page.answer(page.by_hash()[0], { code: 1, stories: [placed('109:n1', 2, 1796000098, { relevance_rank: rank(2, 1796000098) })],
+        relevance_counts: { 2: 4, 1: 0, 0: 4, '-1': 1, '-2': 0 }, relevance_hidden: 0 });
+    assert.deepEqual(hashes(page.assets.stories.models), ['627:a1', '109:b2', '109:n1', '627:a2', '109:b1']);
+    assert.deepEqual(page.rows[1], { lit_inserted: ['109:n1'] });
+    // One below the cursor waits for the page that reaches it.
+    assert.equal(page.assets.stories.get_by_story_hash('109:n2'), undefined);
+
+    // The counts are the answer's, the moved story counted once, in its new group, and a read of it lowers that group.
+    assert.deepEqual([page.count(2), page.count(0)], [4, 4]);
+    page.assets.stories.get_by_story_hash('109:b2').set('read_status', 1);
+    assert.deepEqual([page.count(2), page.count(0)], [3, 4]);
+    assert.equal(page.toast().text, 'Got it. 3 similar stories moved up.');
+});
+
+test('a Less press takes a loaded story it moved below the cursor out of the list, and one moved into a collapsed group changes only the counts, a group paged on its own by its own cursor', () => {
+    const page = press_page(PRESS_LIST(), { cursor: rank(0, 1796000200) + ':109:b2', relevance_counts: PRESS_COUNTS },
+        { collapsed: '-1' });
+    // relevance_order.js group_params: Not at all relevant was opened again after the list paged past it, and is
+    // paged on its own, up to its own cursor.
+    page.state().chains[-2] = { cursor: rank(-2, 1795000000) + ':627:z1', done: false, loading: false };
+    page.reader.press_relevance('627:a1', -1);
+    page.answer(page.presses()[0], { code: 1, value: -1, moved_count: 3, moved: [
+        { story_hash: '627:a2', tier: -1, rank: rank(-1, 1796000090) },
+        { story_hash: '109:b1', tier: 0, rank: rank(0, 1796000150) },
+        { story_hash: '109:c1', tier: -2, rank: rank(-2, 1795500000) },
+    ], relevance_counts: { 2: 1, 1: 0, 0: 6, '-1': 2, '-2': 1 }, relevance_hidden: 0 });
+
+    // Into a collapsed group: it takes its new group, out of view, and no row slides or lights.
+    assert.equal(page.assets.stories.get_by_story_hash('627:a2').get('relevance_tier'), -1);
+    // Below the cursor: the row leaves, for the next page to bring it once.
+    assert.equal(page.assets.stories.get_by_story_hash('109:b1'), undefined);
+    assert.deepEqual(page.rows[0], { moved: ['627:a2'], left: ['109:b1'], lit: [] });
+    // Into the group paged on its own, above its own cursor though below the list's: fetched by hash.
+    assert.deepEqual(plain(page.by_hash().map(request => request.data.h)), [['109:c1']]);
+    assert.deepEqual([page.count(-1), page.count(0), page.toast().text], [2, 6, 'Got it. 3 similar stories moved down.']);
+});
+
+test('Undo places the stories from its own answer, and one the server could no longer honour leaves them where they are and still says the press was undone', () => {
+    const page = press_page(PRESS_LIST(), { cursor: rank(0, 1796000200) + ':109:b2', relevance_counts: PRESS_COUNTS });
+    page.reader.press_relevance('627:a1', 1);
+    page.answer(page.presses()[0], { code: 1, value: 1, moved: [{ story_hash: '109:b2', tier: 2, rank: rank(2, 1796000099) }],
+        relevance_counts: { 2: 3, 1: 0, 0: 5, '-1': 1, '-2': 0 }, relevance_hidden: 0 });
+    page.reader.undo_relevance_press();
+    const undo = page.presses()[1];
+    assert.deepEqual([undo.data.value, undo.data.snapshot, JSON.parse(undo.data.undo_moved).length], [0, 'b6339ee6eb', 1]);
+    // apps/relevance/moves.py: undone, with the stories moved back to their places and the counts.
+    page.answer(undo, { code: 1, value: 0, undone: true, moved: [{ story_hash: '109:b2', tier: 0, rank: rank(0, 1796000200) }],
+        relevance_counts: PRESS_COUNTS, relevance_hidden: 0 });
+    assert.deepEqual(hashes(page.assets.stories.models), ['627:a1', '627:a2', '109:b1', '109:b2']);
+    assert.deepEqual([page.count(2), page.count(0), page.toast().text], [2, 6, 'Undone.']);
+
+    // Pressed again, and the Undo comes too late for the server: the rows stay.
+    page.reader.press_relevance('627:a1', 1);
+    page.answer(page.presses()[2], { code: 1, value: 1, moved: [{ story_hash: '109:b2', tier: 2, rank: rank(2, 1796000099) }],
+        relevance_counts: { 2: 3, 1: 0, 0: 5, '-1': 1, '-2': 0 }, relevance_hidden: 0 });
+    page.reader.undo_relevance_press();
+    page.answer(page.presses()[3], { code: 1, value: 0, undone: false, moved: [] });
+    assert.deepEqual([hashes(page.assets.stories.models), page.toast().text],
+        [['627:a1', '109:b2', '627:a2', '109:b1'], 'Undone.']);
+});
+
+test('a press that fails moves nothing and puts the story back as the server last had it', () => {
+    const page = press_page(PRESS_LIST(), { cursor: rank(0, 1796000200) + ':109:b2', relevance_counts: PRESS_COUNTS });
+    page.reader.press_relevance('627:a1', 1);
+    page.requests.filter(request => request.url == '/relevance/feedback')[0].error({ status: 500 }, 'error', 'Internal Server Error');
+    assert.deepEqual([hashes(page.assets.stories.models), page.rows.length, page.by_hash().length, page.count(2),
+        page.assets.stories.get_by_story_hash('627:a1').get('relevance_vote'), page.toast().action],
+    [['627:a1', '627:a2', '109:b1', '109:b2'], 0, 0, 2, 0, 'retry']);
+});
+
+// relevance_order.test.js: an element that keeps its children in order, and a $ over such elements that does what
+// Backbone and the story views ask of jQuery here: make an element, append, put in place, take out and empty. Anything
+// else the views call on it (classes, attributes, events, scrolling) does nothing and returns the same $, and is(...)
+// says no, so nothing is measured.
+function element() {
+    const node = {
+        children: [], parentNode: null,
+        appendChild(child) { take_out(child); child.parentNode = node; node.children.push(child); return child; },
+        insertBefore(child, next) {
+            if (!next) return node.appendChild(child);
+            take_out(child);
+            child.parentNode = node;
+            node.children.splice(node.children.indexOf(next), 0, child);
+            return child;
+        },
+        removeChild(child) { node.children.splice(node.children.indexOf(child), 1); child.parentNode = null; return child; },
+        getBoundingClientRect: () => ({ top: 0, left: 0, width: 0, height: 0 }),
+    };
+    return node;
+}
+const take_out = node => node.parentNode && node.parentNode.removeChild(node);
+
+function dom(target) {
+    if (target && target.is_dom) return target;
+    if (typeof target == 'string' && target[0] == '<') return wrap([element()]);
+    if (target && target.appendChild) return wrap([target]);
+    if (Array.isArray(target)) return wrap(target);
+    return wrap([]);
+}
+
+function wrap(nodes) {
+    const children = items => [].concat(...items).flatMap(item => (item && item.is_dom ? item.nodes : [item]));
+    const methods = {
+        is_dom: true, nodes, length: nodes.length, 0: nodes[0],
+        append(...items) { if (nodes.length) children(items).forEach(child => nodes[0].appendChild(child)); return found; },
+        html(items) { found.empty(); return found.append(items || []); },
+        empty() { nodes.forEach(node => node.children.slice().forEach(take_out)); return found; },
+        remove() { nodes.forEach(take_out); return found; },
+        find: () => wrap([]),
+        is: () => false,
+    };
+    const found = new Proxy(methods, { get: (target, name) => (name in target || typeof name == 'symbol' ? target[name] : () => found) });
+    return found;
+}
+
+// relevance_order.test.js: the press page above drawn by the reader's own story titles and story pane in Feed view
+// (views/story_titles_view.js, story_title_view.js, story_list_view.js, story_detail_view.js) on elements as above.
+// The rows' and stories' drawing is left out: each draws an empty element. Motion is off.
+function drawn_press_page(stories, answer) {
+    const page = relevance_page(stories, answer, { view_settings: { 'river:Port and Shipping': { o: 'relevance', l: 'split' } } });
+    const { NEWSBLUR, context } = page;
+    page.reader.draw_relevance_toast = () => {};
+    const get_feed = page.assets.get_feed;
+    page.assets.get_feed = feed_id => { const feed = get_feed(feed_id); return feed && Object.assign(feed, { on() {}, off() {} }); };
+    NEWSBLUR.motion = { duration: () => 0, slide() {}, watch() {}, remove() {}, unwatch_parts() {}, depart() {} };
+    page.reader.$s = Object.assign(page.reader.$s, { $story_titles: dom(element()), $feed_scroll: dom(element()), $story_pane: dom(element()) });
+    const $ = Object.assign(function (target) { return dom(target); }, context.$, { make: () => wrap([element()]) });
+    context.$ = context.jQuery = context.Backbone.$ = $;
+    for (const source of ['views/story_title_view.js', 'views/story_detail_view.js', 'views/story_titles_view.js', 'views/story_list_view.js']) {
+        vm.runInContext(read('media/js/newsblur/' + source), context);
+    }
+    NEWSBLUR.Views.StoryTitleView.prototype.render = function () { this.$st = this.$el; return this; };
+    NEWSBLUR.Views.StoryDetailView.prototype.render = function () { return this; };
+    NEWSBLUR.Views.StoryDetailView.prototype.attach_handlers = function () {};
+    const collection = page.assets.stories;
+    const titles = new NEWSBLUR.Views.StoryTitlesView({ el: element(), collection, $story_titles: page.reader.$s.$story_titles });
+    const pane = new NEWSBLUR.Views.StoryListView({ el: element(), collection });
+    NEWSBLUR.app.story_titles = titles;
+    NEWSBLUR.app.story_list = pane;
+    // relevance_order.test.js: the first page came before the views, so they draw it as they draw a page.
+    titles.add({ added: collection.length });
+    pane.render();
+    // relevance_order.test.js: which story each drawn element is, in the order the titles and the pane hold them.
+    const order = view => view.el.children.map(child => [...view.stories].find(each => each.el === child).model.get('story_hash'));
+    return Object.assign(page, {
+        titles, pane,
+        rows: () => order(titles), shown: () => order(pane),
+        // relevance_order.test.js: the views the list calls when it asks its stories to draw their training again.
+        listening: () => (collection._events['render:intelligence'] || []).map(event => event.context),
+        presses: () => page.requests.filter(request => request.url == '/relevance/feedback'),
+    });
+}
+
+test('a story a press moves out of the list takes its row and its story in the pane with it, nothing holding or calling them after, and a page that brings it back gives it a row and a story of their own', () => {
+    const page = drawn_press_page(PRESS_LIST(), { cursor: rank(0, 1796000200) + ':109:b2', relevance_counts: PRESS_COUNTS });
+    const leaving = page.assets.stories.get_by_story_hash('109:b1');
+    const departed = [leaving.story_title_view, leaving.story_view];
+    assert.deepEqual([page.rows(), page.shown(), page.listening().length], [hashes(PRESS_LIST()), hashes(PRESS_LIST()), 8]);
+
+    // More on 627:a1 moves 109:b2 up, among the stories loaded, and 109:b1 below where paging has got to.
+    page.reader.press_relevance('627:a1', 1);
+    page.answer(page.presses()[0], { code: 1, value: 1, moved: [
+        { story_hash: '109:b2', tier: 2, rank: rank(2, 1796000099) },
+        { story_hash: '109:b1', tier: -1, rank: rank(-1, 1796000300) },
+    ], relevance_counts: { 2: 3, 1: 0, 0: 5, '-1': 2, '-2': 0 }, relevance_hidden: 0 });
+    assert.deepEqual([page.rows(), page.shown()], [['627:a1', '109:b2', '627:a2'], ['627:a1', '109:b2', '627:a2']]);
+    // Neither the list nor the story the row and the pane drew hold the views that left, and nothing calls them.
+    assert.deepEqual([page.listening().length, page.listening().filter(view => departed.includes(view)).length], [6, 0]);
+    assert.deepEqual(departed.map(view => Object.keys(leaving._events || {}).filter(name => leaving._events[name].some(event => event.context === view))), [[], []]);
+    assert.deepEqual(departed.map(view => [page.titles.stories.includes(view), page.pane.stories.includes(view), view.el.parentNode]), [[false, false, null], [false, false, null]]);
+
+    // The page that reaches its new place brings it back: a new story in the list, with a row and a story of its own
+    // that the list calls and that follow a press on it.
+    page.load_page(2);
+    page.answer(page.river_pages()[1], page_answer([placed('109:b1', -1, 1796000300)], rank(-1, 1796000300) + ':109:b1'));
+    const back = page.assets.stories.get_by_story_hash('109:b1');
+    assert.notEqual(back, leaving);
+    assert.deepEqual([page.rows(), page.shown()], [['627:a1', '109:b2', '627:a2', '109:b1'], ['627:a1', '109:b2', '627:a2', '109:b1']]);
+    const fresh = [back.story_title_view, back.story_view];
+    assert.deepEqual(fresh.map(view => !departed.includes(view) && page.listening().includes(view)), [true, true]);
+    assert.deepEqual(fresh.map(view => back._events['change:relevance_vote'].some(event => event.context === view)), [true, true]);
 });

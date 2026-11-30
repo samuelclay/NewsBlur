@@ -26,9 +26,11 @@ from apps.reader.models import (
 )
 from apps.rss_feeds.models import MStarredStory, MStarredStoryCounts
 from apps.social.models import MActivity
-from apps.team import state_move, test_folder_callers
+from apps.team import lifecycle, state_move, test_folder_callers
+from apps.team.grants import deactivate_team
 from apps.team.models import (
     Team,
+    TeamActivity,
     TeamMember,
     TeamParkedSite,
     TeamProGrant,
@@ -962,6 +964,304 @@ class Test_TeamStateMoveAfterTheFlip(TransferMixin, TestCase):
         self.assertEqual(self.read_set(self.marta, dock), set())
         self.assertEqual(self.read_set(self.owner, dock), {landing.story_hash})
         self.assertEqual(self.site_states(self.rosa, dock), {"Ferry landing": 0})
+
+    def change_on_their_own(self, user, feed):
+        """A like and a dislike, a notification setting, an icon and a name, each set by user for feed the way the
+        clients set them."""
+        trained = self.client_for(user).post(
+            "/classifier/save", {"feed_id": feed.pk, "like_title": "schedule", "dislike_title": "closure"}
+        )
+        self.assertEqual(trained.status_code, 200)
+        notified = self.client_for(user).post(
+            "/notifications/feed/", {"feed_id": feed.pk, "notification_types": ["email"]}
+        )
+        self.assertEqual(notified.status_code, 200)
+        iconed = self.reader_post(user, "save_feed_icon", feed_id=feed.pk, icon_type="emoji", icon_data="d")
+        self.assertEqual(iconed["code"], 1, iconed)
+        renamed = self.reader_post(user, "rename_feed", feed_id=feed.pk, feed_title="My Dock")
+        self.assertEqual(renamed["code"], 1, renamed)
+
+    def site_state(self, user, feed):
+        """(training, notification setting, icon, name) an account holds for a site."""
+        return (
+            self.titles_trained(user, feed),
+            [
+                (bool(notification.is_email), bool(notification.is_web))
+                for notification in MUserFeedNotification.objects(user_id=user.pk, feed_id=feed.pk)
+            ],
+            [icon.icon_data for icon in MCustomFeedIcon.objects(user_id=user.pk, feed_id=feed.pk)],
+            UserSubscription.objects.get(user=user, feed=feed).user_title,
+        )
+
+    def test_a_previous_owner_who_left_after_the_flip_keeps_their_own_training_and_settings_of_a_site_they_keep(
+        self,
+    ):
+        dock, _ = self.kept_dock()
+        # The team's training of dock, on the owner's account, which holds the team's sites.
+        self.title_rule(self.owner, dock, "ferry")
+        self.patch(state_move, "CATCH_UP_AFTER", new=datetime.timedelta(hours=1))
+        self.hand_over_and_flip()
+        # The previous owner leaves the team before the settle, and on their own copy of dock adds a like and a
+        # dislike, a notification setting, an icon and a name.
+        self.leave(self.owner)
+        self.change_on_their_own(self.owner, dock)
+        own = (
+            [(dock.pk, "closure", -1, ""), (dock.pk, "ferry", 1, ""), (dock.pk, "schedule", 1, "")],
+            [(True, False)],
+            ["d"],
+            "My Dock",
+        )
+        self.assertEqual(self.site_state(self.owner, dock), own)
+        TeamStateMove.objects.filter(team=self.team).update(
+            flipped_date=datetime.datetime.now() - datetime.timedelta(hours=2)
+        )
+
+        self.assertTrue(self.committed(run_state_move, self.team.pk))
+
+        # Nothing of dock is taken from their copy once their seat has ended, the team's own training of it included,
+        # which stays on their copy; the team keeps dock with what the flip copied.
+        self.assertEqual(self.site_state(self.marta, dock), ([], [], [], None))
+        self.assertEqual(self.site_state(self.owner, dock), own)
+
+    def test_a_lapse_after_the_flip_leaves_the_previous_owners_own_training_and_settings_of_a_site_they_keep_theirs(
+        self,
+    ):
+        dock, _ = self.kept_dock()
+        self.patch(state_move, "CATCH_UP_AFTER", new=datetime.timedelta(hours=1))
+        self.hand_over_and_flip()
+        # The team lapses before the settle, and the previous owner changes dock on their own copy; the team is paid
+        # for again, and the mark of their seat's end is lost, as when Redis has lost a key.
+        self.lapse(self.marta)
+        self.change_on_their_own(self.owner, dock)
+        own = self.site_state(self.owner, dock)
+        self.assertEqual(own[0], [(dock.pk, "closure", -1, ""), (dock.pk, "schedule", 1, "")])
+        self.pay(self.marta, self.now + self.days(30))
+        self.r.delete(state_move._left_key(self.team.pk))
+        TeamStateMove.objects.filter(team=self.team).update(
+            flipped_date=datetime.datetime.now() - datetime.timedelta(hours=2)
+        )
+
+        self.assertTrue(self.committed(run_state_move, self.team.pk))
+
+        self.assertEqual(self.site_state(self.marta, dock), ([], [], [], None))
+        self.assertEqual(self.site_state(self.owner, dock), own)
+
+    def test_a_site_the_previous_owner_keeps_has_its_training_copied_once_so_what_the_team_removes_stays_removed(
+        self,
+    ):
+        dock, _ = self.kept_dock()
+        self.title_rule(self.owner, dock, "ferry")
+        self.patch(state_move, "CATCH_UP_AFTER", new=datetime.timedelta(hours=1))
+        self.hand_over_and_flip()
+
+        self.assertFalse(self.committed(run_state_move, self.team.pk))
+
+        # The settle copied the team's training of dock, and a teammate removes it from the team after.
+        self.assertEqual(self.titles_trained(self.marta, dock), [(dock.pk, "ferry", 1, "")])
+        removed = self.client_for(self.tomas).post(
+            "/classifier/save", {"feed_id": dock.pk, "remove_like_title": "ferry"}
+        )
+        self.assertEqual(removed.status_code, 200)
+        self.assertEqual(self.titles_trained(self.marta, dock), [])
+        TeamStateMove.objects.filter(team=self.team).update(
+            flipped_date=datetime.datetime.now() - datetime.timedelta(hours=2)
+        )
+
+        self.assertTrue(self.committed(run_state_move, self.team.pk))
+
+        self.assertEqual(self.titles_trained(self.marta, dock), [])
+        self.assertEqual(self.titles_trained(self.owner, dock), [(dock.pk, "ferry", 1, "")])
+
+    def test_a_previous_owner_who_left_keeps_the_training_of_a_folder_of_their_own_titled_like_the_teams(
+        self,
+    ):
+        self.patch(state_move, "CATCH_UP_AFTER", new=datetime.timedelta(hours=1))
+        self.hand_over_and_flip()
+        self.assertFalse(self.committed(run_state_move, self.team.pk))
+        # The settle moved the team's folder training as it always does.
+        self.assertIn((0, "budget", 1, CITY_HALL), self.titles_trained(self.marta))
+        # The previous owner leaves, then makes a folder of their own with the title the team's top level folder had
+        # in their feed list, and trains it.
+        self.leave(self.owner)
+        self.own_folders(
+            self.owner, [{"Desk": [self.weather.pk, self.pier.pk]}, {"Harbor Dispatch": [self.weather.pk]}]
+        )
+        self.train_folder(self.owner, "Harbor Dispatch", "regatta")
+        TeamStateMove.objects.filter(team=self.team).update(
+            flipped_date=datetime.datetime.now() - datetime.timedelta(hours=2)
+        )
+
+        self.assertTrue(self.committed(run_state_move, self.team.pk))
+
+        self.assertNotIn("regatta", [title for _, title, _, _ in self.titles_trained(self.marta)])
+        self.assertIn((0, "regatta", 1, "Harbor Dispatch"), self.titles_trained(self.owner))
+
+    def test_a_departure_between_a_settle_batchs_reads_and_its_check_stops_it_copying_a_kept_sites_training(
+        self,
+    ):
+        dock, _ = self.kept_dock()
+        self.title_rule(self.owner, dock, "ferry")
+        self.patch(state_move, "CATCH_UP_AFTER", new=datetime.timedelta(hours=1))
+        self.hand_over_and_flip()
+        # The settle's batch has read dock's training when, before it looks for a departure, the previous owner leaves
+        # the team and trains dock on their own.
+        taken, departures = state_move._kept_sites_taken, []
+
+        def leaving_before_the_check(r, move, finishing):
+            if not finishing and not departures:
+                departures.append(move.from_user_left_date)
+                self.leave(self.owner)
+                trained = self.client_for(self.owner).post(
+                    "/classifier/save", {"feed_id": dock.pk, "like_title": "schedule"}
+                )
+                self.assertEqual(trained.status_code, 200)
+            return taken(r, move, finishing)
+
+        with patch.object(state_move, "_kept_sites_taken", side_effect=leaving_before_the_check):
+            self.assertFalse(self.committed(run_state_move, self.team.pk))
+        self.assertEqual(departures, [None])
+        TeamStateMove.objects.filter(team=self.team).update(
+            flipped_date=datetime.datetime.now() - datetime.timedelta(hours=2)
+        )
+        self.assertTrue(self.committed(run_state_move, self.team.pk))
+
+        # Nothing of dock is taken once the check finds the departure: neither what it read before, nor after.
+        self.assertEqual(self.titles_trained(self.marta, dock), [])
+        self.assertEqual(
+            self.titles_trained(self.owner, dock), [(dock.pk, "ferry", 1, ""), (dock.pk, "schedule", 1, "")]
+        )
+
+    def test_a_departure_just_after_a_settle_batch_checks_copies_what_it_read_before_and_nothing_written_after(
+        self,
+    ):
+        dock, _ = self.kept_dock()
+        self.title_rule(self.owner, dock, "ferry")
+        self.patch(state_move, "CATCH_UP_AFTER", new=datetime.timedelta(hours=1))
+        self.hand_over_and_flip()
+        # The settle's batch finds no departure, and before it copies, the previous owner leaves the team, turns the
+        # team's like of ferry on their copy of dock into a dislike and adds a like of their own.
+        taken, answers = state_move._kept_sites_taken, []
+
+        def leaving_after_the_check(r, move, finishing):
+            answer = taken(r, move, finishing)
+            if not finishing and not answers:
+                answers.append(answer)
+                self.leave(self.owner)
+                trained = self.client_for(self.owner).post(
+                    "/classifier/save",
+                    {"feed_id": dock.pk, "dislike_title": "ferry", "like_title": "schedule"},
+                )
+                self.assertEqual(trained.status_code, 200)
+            return answer
+
+        with patch.object(state_move, "_kept_sites_taken", side_effect=leaving_after_the_check):
+            self.assertFalse(self.committed(run_state_move, self.team.pk))
+        self.assertEqual(answers, [True])
+        TeamStateMove.objects.filter(team=self.team).update(
+            flipped_date=datetime.datetime.now() - datetime.timedelta(hours=2)
+        )
+        self.assertTrue(self.committed(run_state_move, self.team.pk))
+
+        # The team has dock's training as the batch read it, before the departure, and nothing written after it.
+        self.assertEqual(self.titles_trained(self.marta, dock), [(dock.pk, "ferry", 1, "")])
+        self.assertEqual(
+            self.titles_trained(self.owner, dock), [(dock.pk, "ferry", -1, ""), (dock.pk, "schedule", 1, "")]
+        )
+
+    def late_read_carried(self, dock, landing):
+        """A read of Ferry landing written late to the previous account's dock, then the rest of the move: the team
+        has it."""
+        RUserStory.mark_read(self.rosa.pk, dock.pk, landing.story_hash, read_user_id=self.owner.pk)
+        TeamStateMove.objects.filter(team=self.team).update(
+            flipped_date=datetime.datetime.now() - datetime.timedelta(hours=2)
+        )
+        self.assertTrue(self.committed(run_state_move, self.team.pk))
+        self.assertEqual(self.read_set(self.marta, dock), {landing.story_hash})
+
+    def test_a_refused_removal_or_lapse_of_the_previous_owner_leaves_no_mark_and_their_kept_sites_still_move(
+        self,
+    ):
+        dock, landing = self.kept_dock()
+        self.patch(state_move, "CATCH_UP_AFTER", new=datetime.timedelta(hours=1))
+        with patch.object(MoveTeamState, "delay"):
+            self.hand_over()
+        # marta, the owner now, may remove a manager, but not the previous owner while their account holds the team's
+        # state; and the team, a comp, has not lapsed.
+        refused = self.post(self.marta, "remove_member", team_id=self.team.pk, user_id=self.owner.pk)
+        self.assertEqual(refused.get("reason"), "team_moving")
+        deactivate_team(Team.objects.get(pk=self.team.pk), lapsed_at=datetime.datetime.now())
+        self.assertEqual(Team.objects.get(pk=self.team.pk).status, Team.STATUS_ACTIVE)
+        self.assertEqual(self.r.exists(state_move._left_key(self.team.pk)), 0)
+        with patch.object(state_move, "_move_folder_state", side_effect=RuntimeError("the worker stopped")):
+            with self.assertRaises(RuntimeError):
+                run_state_move(self.team.pk)
+
+        self.late_read_carried(dock, landing)
+
+    def test_a_refused_leave_of_the_previous_owner_leaves_no_mark_and_their_kept_sites_still_move(self):
+        dock, landing = self.kept_dock()
+        self.patch(state_move, "CATCH_UP_AFTER", new=datetime.timedelta(hours=1))
+        with patch.object(MoveTeamState, "delay"):
+            self.hand_over()
+        # The previous owner may not leave while their account holds the team's state.
+        refused = self.post(self.owner, "leave", team_id=self.team.pk)
+        self.assertEqual(refused.get("reason"), "team_moving")
+        self.assertEqual(self.r.exists(state_move._left_key(self.team.pk)), 0)
+        with patch.object(state_move, "_move_folder_state", side_effect=RuntimeError("the worker stopped")):
+            with self.assertRaises(RuntimeError):
+                run_state_move(self.team.pk)
+
+        self.late_read_carried(dock, landing)
+
+    def test_a_removal_of_the_previous_owner_is_marked_before_it_commits_and_one_that_rolls_back_is_not(self):
+        self.hand_over_and_flip()
+        # A removal whose activity can't be written ends nothing: its transaction rolls back.
+        seats = TeamMember.objects.filter(team=self.team)
+        with patch.object(TeamActivity, "log", side_effect=RuntimeError("the database went away")):
+            with self.assertRaises(RuntimeError):
+                Team.objects.get(pk=self.team.pk).remove_member(
+                    seats.get(user=self.marta), seats.get(user=self.owner)
+                )
+        self.assertEqual(self.r.exists(state_move._left_key(self.team.pk)), 0)
+        self.assertIsNone(TeamStateMove.objects.get(team=self.team).from_user_left_date)
+        self.assertTrue(
+            TeamMember.objects.filter(
+                team=self.team, user=self.owner, status=TeamMember.STATUS_ACTIVE
+            ).exists()
+        )
+
+        # One that goes through has its mark set by the time the seat ends, before the commit.
+        seat_ended, marked = lifecycle.seat_ended, []
+
+        def seeing_the_mark(member):
+            marked.append(self.r.exists(state_move._left_key(self.team.pk)))
+            seat_ended(member)
+
+        with patch.object(lifecycle, "seat_ended", side_effect=seeing_the_mark):
+            removed = self.post(self.marta, "remove_member", team_id=self.team.pk, user_id=self.owner.pk)
+        self.assertEqual(removed["code"], 1, removed)
+        self.assertEqual(marked, [1])
+        self.assertIsNotNone(TeamStateMove.objects.get(team=self.team).from_user_left_date)
+
+    def test_a_mark_with_no_departure_behind_it_is_waited_on_and_never_acted_on(self):
+        dock, landing = self.kept_dock()
+        self.title_rule(self.owner, dock, "ferry")
+        self.patch(state_move, "CATCH_UP_AFTER", new=datetime.timedelta(hours=1))
+        self.hand_over_and_flip()
+        # A mark is set, as by a seat's end whose process died before it committed.
+        self.r.set(state_move._left_key(self.team.pk), "lost", ex=state_move.LEAVING_MARK_KEPT)
+        waiting = self.patch(MoveTeamState, "apply_async")
+
+        self.assertFalse(self.committed(run_state_move, self.team.pk))
+
+        self.assertEqual(TeamStateMove.objects.get(team=self.team).phase, TeamStateMove.PHASE_SETTLE)
+        self.assertEqual(self.titles_trained(self.marta, dock), [])
+        self.assertEqual(waiting.call_args.kwargs["countdown"], state_move.DEPARTURE_WAIT)
+        # Once the mark has lapsed the move goes on as one nobody left.
+        self.r.delete(state_move._left_key(self.team.pk))
+        self.assertFalse(self.committed(run_state_move, self.team.pk))
+        self.assertEqual(self.titles_trained(self.marta, dock), [(dock.pk, "ferry", 1, "")])
+        self.late_read_carried(dock, landing)
 
     def test_a_previous_owner_leaving_while_a_catch_up_batch_is_under_way_is_seen_by_its_scripts(self):
         dock, landing = self.kept_dock()

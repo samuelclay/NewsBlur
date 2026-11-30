@@ -424,10 +424,7 @@ class Team(models.Model):
         # models.py: apps/team/state_move.py imports this module.
         from apps.team.state_move import previous_owner_leaving
 
-        # models.py: a hand over's move stops carrying the sites the previous owner keeps once their seat may end,
-        # marked before the end commits (apps/team/state_move.py).
-        previous_owner_leaving(self.pk, member.user_id)
-        with transaction.atomic():
+        with previous_owner_leaving(self.pk, member.user_id) as mark_leaving, transaction.atomic():
             actor, member = self._locked_seats(actor_membership, member)
             if not actor:
                 return "not_allowed"
@@ -439,6 +436,9 @@ class Team(models.Model):
             # (apps/team/state_move.py), so their seat stays until then.
             if Team.objects.filter(pk=self.pk, state_user_id=member.user_id).exists():
                 return "team_moving"
+            # models.py: a hand over's move stops carrying the sites the previous owner keeps once their seat ends,
+            # marked now that nothing can refuse the end, before it commits (apps/team/state_move.py).
+            mark_leaving()
             member.mark_removed(removed_by=actor.user, departure=TeamMember.DEPARTURE_REMOVED)
             TeamActivity.log(
                 self, actor.user, "member_removed", user_id=member.user_id, username=member.user.username
@@ -715,10 +715,7 @@ class TeamMember(models.Model):
         # models.py: apps/team/state_move.py imports this module.
         from apps.team.state_move import previous_owner_leaving
 
-        # models.py: a hand over's move stops carrying the sites the previous owner keeps once their seat may end,
-        # marked before the end commits (apps/team/state_move.py).
-        previous_owner_leaving(self.team_id, self.user_id)
-        with transaction.atomic():
+        with previous_owner_leaving(self.team_id, self.user_id) as mark_leaving, transaction.atomic():
             self.team.lock()
             seat = (
                 TeamMember.objects.filter(pk=self.pk, status=self.STATUS_ACTIVE)
@@ -731,6 +728,9 @@ class TeamMember(models.Model):
                 return "owner_cannot_leave"
             if seat.team.state_user_id == seat.user_id:
                 return "team_moving"
+            # models.py: a hand over's move stops carrying the sites the previous owner keeps once their seat ends,
+            # marked now that nothing can refuse the end, before it commits (apps/team/state_move.py).
+            mark_leaving()
             seat.mark_removed(removed_by=self.user, departure=self.DEPARTURE_LEFT)
             TeamActivity.log(seat.team, self.user, "member_left")
         return None

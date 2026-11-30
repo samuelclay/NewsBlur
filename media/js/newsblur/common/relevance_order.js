@@ -358,9 +358,11 @@
 
     // relevance_order.js: the unread count of each group and how many of the bottom group's unread stories training
     // hides. They start from the server's counts at the snapshot (relevance_counts, relevance_hidden), with any
-    // arrivals' totals, and follow what the reader does: a loaded story read since it loaded lowers its group's
-    // count, one marked unread raises it, and stories marked read from a group's menu before they loaded lower it.
-    // A count never goes below zero, nor below the unread stories loaded in its group.
+    // arrivals' totals and a press's (take_moves), and follow what the reader does: a loaded story read since it
+    // loaded lowers its group's count, one marked unread raises it, and stories marked read from a group's menu before
+    // they loaded lower it. A story a press moved counts in the group the server's totals hold it in, which take_moves
+    // keeps as where it loaded, so a move is never counted twice. A count never goes below zero, nor below the unread
+    // stories loaded in its group.
     function counts(state, stories) {
         var result = {};
         var loaded_unread = {};
@@ -373,15 +375,11 @@
             var hash = attr(stories[i], 'story_hash');
             var at = state.loaded[hash];
             if (!at) continue;
-            // relevance_order.js: a story a press moved to another group (common/relevance_press.js apply_moved)
-            // counts in the group it is in now.
-            var tier = story_tier(stories[i]);
             var now = attr(stories[i], 'read_status') ? 0 : 1;
             var then = at.unread ? 1 : 0;
-            result[at.tier] -= then;
-            result[tier] += now;
-            if (at.hidden) hidden += (tier == -2 ? now : 0) - (at.tier == -2 ? then : 0);
-            loaded_unread[tier] += now;
+            result[at.tier] += now - then;
+            if (at.hidden && at.tier == -2) hidden += now - then;
+            loaded_unread[at.tier] += now;
         }
         for (var marked in state.marked) {
             if (!state.marked.hasOwnProperty(marked)) continue;
@@ -392,6 +390,67 @@
             result[TIERS[u]] = Math.max(result[TIERS[u]], loaded_unread[TIERS[u]], 0);
         }
         return { counts: result, hidden: Math.max(hidden, 0) };
+    }
+
+    // relevance_order.js: where paging that reaches a story of this group has got to: the group's own chain when it is
+    // paged on its own (group_params), else the list's (loaded_edge). null once that paging has reached the end.
+    function paging_edge(state, tier) {
+        var chain = state.chains && state.chains[tier];
+        if (!chain) return loaded_edge(state);
+        return chain.done || !chain.cursor ? null : parseFloat(String(chain.cursor).split(':')[0]);
+    }
+
+    // relevance_order.js: where each story a press moved goes in the open list (reader.js place_relevance_moves), from
+    // the press's answer (apps/relevance/moves.py: moved, each {story_hash, tier, rank} with its new group and place
+    // in the snapshot). The pressed story is never among them. A new place is set against the paging that will reach
+    // it, its new group's own (paging_edge), and is_loaded tells whether the list holds the story:
+    //   move: loaded, and the new place is above where paging has got to: the row goes to its new place;
+    //   leave: loaded, and the new place is below it: the row leaves, and the page that reaches its new place
+    //   brings it, once;
+    //   fetch: not loaded, and the new place is above it: paging has passed it, so it is asked for by hash with the
+    //   snapshot, which answers that same place, and put there;
+    //   none: not loaded, and the new place is below it: paging reaches it;
+    //   collapsed: its new group is collapsed: only the counts change, and a loaded copy takes its new group, out of
+    //   view.
+    // The server places no story at or above the story the reader is on (apps/relevance/moves.py press_moves), and
+    // each one is placed as it says.
+    function move_places(state, moved, is_loaded) {
+        var places = [];
+        for (var i = 0; i < (moved || []).length; i++) {
+            var entry = moved[i];
+            if (!entry || !entry.story_hash || typeof entry.rank != 'number') continue;
+            var loaded = !!is_loaded(entry.story_hash);
+            var place;
+            if (state.collapsed && state.collapsed[entry.tier]) {
+                place = 'collapsed';
+            } else {
+                // relevance_order.js: the cursor's own story was loaded, so a place at its rank is among the loaded.
+                var edge = paging_edge(state, entry.tier);
+                var above = edge === null || entry.rank >= edge;
+                place = loaded ? (above ? 'move' : 'leave') : (above ? 'fetch' : 'none');
+            }
+            places.push({ story_hash: entry.story_hash, tier: entry.tier, rank: entry.rank, loaded: loaded, place: place });
+        }
+        return places;
+    }
+
+    // relevance_order.js: a press's answer, or its Undo's, carries the snapshot's totals after it (relevance_counts,
+    // relevance_hidden), which hold every story it moved in its new group. A loaded story it moved counts from then on
+    // in that group, so a read of it since still lowers the right count once; a row that left the list leaves its
+    // count to the totals until a page brings it again. places are move_places' answer.
+    function take_moves(state, answer, places) {
+        if (!answer) return;
+        if (answer.relevance_counts) state.counts = answer.relevance_counts;
+        if ('relevance_hidden' in answer) state.hidden = answer.relevance_hidden || 0;
+        for (var i = 0; i < (places || []).length; i++) {
+            var place = places[i];
+            var at = state.loaded[place.story_hash];
+            if (at) {
+                if (place.place == 'leave') delete state.loaded[place.story_hash];
+                else at.tier = place.tier;
+            }
+            if (state.marked[place.story_hash]) state.marked[place.story_hash].tier = place.tier;
+        }
     }
 
     // relevance_order.js: the groups to draw, top to bottom, each with its header's words and count. A group with no
@@ -744,6 +803,8 @@
         groups: groups,
         hidden_text: hidden_text,
         loaded_edge: loaded_edge,
+        move_places: move_places,
+        take_moves: take_moves,
         end_lines: end_lines,
         intro: intro,
         heard_ranked: heard_ranked,

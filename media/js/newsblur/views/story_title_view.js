@@ -30,7 +30,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         this.model.bind('change:team_reads', this.render_team_read, this);
         // story_title_view.js: only an account with relevance listens for presses (render_relevance_vote).
         if (NEWSBLUR.relevance_press && NEWSBLUR.relevance_press.has_plan(NEWSBLUR.Globals)) {
-            this.model.bind('change:relevance_vote', this.render_relevance_vote, this);
+            this.model.bind('change:relevance_vote change:relevance_voted_by', this.render_relevance_vote, this);
         }
         this.collection.bind('render:intelligence', this.render_intelligence, this);
         // story_title_view.js: an open story's cluster section (story_detail_view.js) draws stories the list
@@ -158,13 +158,15 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
     // layout (common/relevance_press.js), shown on hover and keyboard focus, and a pressed one at rest. The line keeps
     // their room, so nothing moves when they show (css/reader/reader.css "More like this and Less like this"). A row of
     // an account without the plan, or of a list without them, gets nothing and its markup isn't asked anything. A
-    // press redraws the two in place, so the one pressed with the keyboard keeps the focus.
+    // press redraws the two in place, so the one pressed with the keyboard keeps the focus. On a team story the
+    // chosen one's tip says who chose it.
     render_relevance_vote: function () {
         var rules = NEWSBLUR.relevance_press;
         if (!this.$st || !rules || !rules.row_gets_arrows(NEWSBLUR.Globals, NEWSBLUR.reader, this.options,
             this.model.get('story_hash'))) return;
         var current = this.model.get('relevance_vote') || 0;
-        var buttons = rules.buttons(current, NEWSBLUR.assets.is_team_site(this.model.get('story_feed_id')));
+        var buttons = rules.buttons(current, NEWSBLUR.assets.is_team_site(this.model.get('story_feed_id')),
+            this.model.get('relevance_voted_by'), NEWSBLUR.Globals.username);
         this.$st.addClass('NB-relevance-row').toggleClass('NB-relevance-voted', !!current);
         var $vote = this.$st.find('.NB-relevance-vote');
         if (!$vote.length) {
@@ -185,8 +187,8 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         _.each(buttons, function (button) {
             $vote.find('.NB-relevance-vote-' + button.kind).toggleClass('NB-active', button.pressed).attr({
                 'aria-pressed': button.pressed ? 'true' : 'false',
-                'aria-label': button.label,
-                'data-tip': button.label
+                'aria-label': button.tip,
+                'data-tip': button.tip
             });
         });
     },

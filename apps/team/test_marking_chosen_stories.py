@@ -8,7 +8,10 @@ Ways this can fail, listed before the code:
   can't see, so Undo marks it unread;
 - Undo leaves a story of the mark read, or puts back one a teammate read since, or marked unread and read again;
 - the mark's own record of who read each story makes Undo take every story as read since;
-- a manual unread of a Premium Archive owner the mark cleared doesn't come back;
+- a manual unread of a Premium Archive owner the mark cleared doesn't come back, one a teammate made the moment
+  before the mark cleared it included;
+- a story a friend shared stays unread under that friend's blurblog for the person who marked it, or is marked read
+  there for a teammate who didn't;
 - a second Undo puts anything back again, or someone who may not undo the team's other bulk marks undoes this one;
 - a mark of more stories than the cap keeps an undo of unbounded size, or fails;
 - an account on no team, or a request with no team story, pays more."""
@@ -16,7 +19,10 @@ Ways this can fail, listed before the code:
 import datetime
 import json as stdlib_json
 import os
+from unittest.mock import patch
 
+import redis
+from django.conf import settings
 from django.test import TestCase
 
 from apps.profile.models import Profile
@@ -332,6 +338,68 @@ class Test_UndoingChosenTeamStories(ChosenStoriesMixin, TestCase):
         self.assertEqual(
             self.site_states(self.tomas, self.harbor),
             {"Harbor memo": 0, "Harbor fair": 0, "Harbor dredging": 0},
+        )
+
+    def test_a_manual_unread_made_the_moment_before_the_mark_clears_it_comes_back_on_undo(self):
+        UserSubscription.objects.filter(user=self.owner, feed=self.harbor).update(
+            mark_read_date=self.days_ago(30)
+        )
+        memo = self.story(self.harbor, "Harbor memo", days_ago=40)
+        feed_read_key = "RS:%s:%s" % (self.owner.pk, self.harbor.pk)
+        execute = redis.client.Pipeline.execute
+        landed = []
+
+        def landing(pipeline, *args, **kwargs):
+            # The owner marks the memo unread the moment before the mark writes the site's read state.
+            writes = any(
+                command[0] in ("SADD", "EVALSHA") and feed_read_key in command
+                for command, _ in pipeline.command_stack
+            )
+            if writes and not landed:
+                landed.append(memo.story_hash)
+                RUserUnreadStory.mark_unread(self.owner.pk, memo.story_hash, memo.story_date)
+            return execute(pipeline, *args, **kwargs)
+
+        with patch.object(redis.client.Pipeline, "execute", landing):
+            marked = self.mark(self.tomas, memo, self.fair)
+
+        self.assertEqual(landed, [memo.story_hash])
+        self.assertEqual(self.manual_unreads(self.owner, self.harbor), [])
+        self.undo(self.rosa, marked["team_undo_id"])
+        self.assertEqual(self.manual_unreads(self.owner, self.harbor), [memo.story_hash])
+        self.assertEqual(self.site_states(self.tomas, self.harbor)["Harbor memo"], 0)
+
+    def test_a_friends_share_of_a_marked_team_story_is_read_on_the_markers_blurblog_alone(self):
+        # tomas and rosa both follow marta's blurblog, where she shared the fair.
+        social = redis.Redis(connection_pool=settings.REDIS_POOL)
+        for user in (self.tomas, self.rosa):
+            MSocialSubscription.objects.create(
+                user_id=user.pk, subscription_user_id=self.marta.pk, needs_unread_recalc=False
+            )
+            social.sadd("F:%s:F" % user.pk, self.marta.pk)
+        social.sadd("S:%s" % self.fair.story_hash, self.marta.pk)
+        blurblog_reads = "RS:%s:B:%s"
+
+        marked = self.mark(self.tomas, self.fair, self.dredging)
+
+        self.assertEqual(marked["friend_user_ids"], [self.marta.pk])
+        self.assertEqual(
+            self.r.smembers(blurblog_reads % (self.tomas.pk, self.marta.pk)), {self.fair.story_hash}
+        )
+        recounts = {
+            sub.user_id: sub.needs_unread_recalc
+            for sub in MSocialSubscription.objects(subscription_user_id=self.marta.pk)
+        }
+        self.assertEqual(recounts, {self.tomas.pk: True, self.rosa.pk: False})
+        self.assertEqual(self.told("social:%s" % self.marta.pk), {"tomas"})
+        for user in (self.rosa, self.owner):
+            self.assertFalse(self.r.exists(blurblog_reads % (user.pk, self.marta.pk)), user.username)
+
+        # The team's Undo puts back the team's read state and leaves tomas's own blurblog read state.
+        self.undo(self.rosa, marked["team_undo_id"])
+        self.assertEqual(self.site_states(self.tomas, self.harbor)["Harbor fair"], 0)
+        self.assertEqual(
+            self.r.smembers(blurblog_reads % (self.tomas.pk, self.marta.pk)), {self.fair.story_hash}
         )
 
     def test_a_members_activity_counts_only_the_stories_of_sites_they_see(self):

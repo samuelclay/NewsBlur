@@ -624,6 +624,69 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         if (!options.inserted) this.fill_out();
     },
 
+    // story_titles_view.js: where the rows of these stories are drawn now, before a press moves them (reader.js
+    // place_relevance_moves), for their slide. places are each {story_hash}.
+    relevance_row_places: function (places) {
+        var before = new Map();
+        _.each(places, function (place) {
+            var story = this.collection.get_by_story_hash(place.story_hash);
+            var view = story && story.story_title_view;
+            if (view && view.el.parentNode === this.el) before.set(view.el, view.el.getBoundingClientRect());
+        }, this);
+        return before;
+    },
+
+    // story_titles_view.js: after a press in relevance order, the rows it moved go to their new places in the list's
+    // order (stories.js move_by_rank), sliding there from where they were drawn (before, common/motion.js slide), and
+    // the ones named in lit take a short light; the rows of stories that left the list (stories.js remove_moved) go,
+    // torn down as clear() tears down every row, so nothing holds or calls them after. A story that comes back, by a
+    // page or by hash, is a new story in the list and gets a row of its own (add). The group headers are drawn again
+    // around them. With reduced motion the rows are simply in their new places.
+    move_relevance_rows: function (moved, left, before, lit) {
+        _.each(left, function (story) {
+            var view = story.story_title_view;
+            if (!view) return;
+            this.stories = _.without(this.stories, view);
+            view.destroy();
+        }, this);
+        var collection = this.collection;
+        var placing = _.sortBy(_.compact(_.map(moved, function (story) {
+            var view = story.story_title_view;
+            return view && view.el.parentNode === this.el ? view : null;
+        }, this)), function (view) { return -collection.indexOf(view.model); });
+        _.each(placing, function (view) {
+            // story_titles_view.js: before the next story whose row is in this list, as add places inserted rows.
+            var next_el = null;
+            for (var i = collection.indexOf(view.model) + 1; i < collection.length && !next_el; i++) {
+                var next_view = collection.at(i).story_title_view;
+                if (next_view && next_view !== view && next_view.el.parentNode === this.el) next_el = next_view.el;
+            }
+            if (next_el) {
+                this.el.insertBefore(view.el, next_el);
+            } else {
+                this.$el.append(view.el);
+            }
+        }, this);
+        this.stories = _.sortBy(this.stories, function (view) { return collection.indexOf(view.model); });
+        if (this.relevance_groups) this.draw_relevance();
+        if (before) NEWSBLUR.motion.slide(before);
+        this.light_relevance_rows(_.filter(moved, function (story) { return _.contains(lit || [], story.get('story_hash')); }));
+    },
+
+    // story_titles_view.js: rows a press moved, or brought in by hash at their new place, light once (css/reader/
+    // reader.css "Rows a press moved"), unless the reader's motion is off or reduced.
+    light_relevance_rows: function (stories) {
+        if (!NEWSBLUR.motion.duration(1)) return;
+        _.each(stories, function (story) {
+            var view = story.story_title_view;
+            if (!view || !view.$st) return;
+            view.$st.removeClass('NB-relevance-moved');
+            void view.$st[0].offsetWidth;
+            view.$st.addClass('NB-relevance-moved');
+            _.delay(function () { view.$st.removeClass('NB-relevance-moved'); }, 2600);
+        });
+    },
+
     depart: function () {
         // story_titles_view.js: reader.js reset_feed fades the rows out while they still have the river
         // class, selection and scroll they were drawn with, and the clear() that follows reuses that copy.
