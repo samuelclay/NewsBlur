@@ -198,8 +198,10 @@ class Test_SiteAccountsFeedList(SiteAccountsMixin, TestCase):
 
         self.leave(self.rosa)
 
+        # apps/team/test_accounts.py: leaving counts her copy afresh from her own reading (apps/team/lifecycle.py
+        # seat_ended), and city has no story she hasn't read.
         city = self.listed(self.feed_list(self.rosa))[self.city.pk]
-        self.assertEqual((city["feed_title"], city["nt"]), ("My City", 7))
+        self.assertEqual((city["feed_title"], city["nt"]), ("My City", 0))
 
     def test_a_removed_seat_or_a_lapsed_team_serves_nothing_of_the_owners_on_the_next_request(self):
         # apps/team/test_accounts.py: kofi and lena pay for Premium Pro on their own and keep it once their seat or

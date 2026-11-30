@@ -17,6 +17,7 @@ from apps.team.grants import (
     seat_grant_for_former_owner,
 )
 from apps.team.models import Team, TeamActivity, TeamMember, TeamProGrant
+from apps.team.state_move import start_state_move
 from apps.team.tasks import (
     EmailTeamNewOwner,
     EmailTeamWelcome,
@@ -177,7 +178,8 @@ def _hand_over(team, new_owner, paid_through, replaces_own_plan, former_billing,
     """Hands the locked team to new_owner, the teammate its owner asked to take it over, in one transaction. The old
     owner becomes a manager and keeps their seat, the new owner's grant becomes an owner's (_owner_grant_from_seat)
     and the old owner's a teammate's (seat_grant_for_former_owner), and no grant is released, so nobody's Premium Pro
-    or sites change on the way. A team that had lapsed comes back. Once it commits, the old owner's subscription for
+    or sites change on the way. The team's state moves to the new owner's account once this commits
+    (apps/team/state_move.py). A team that had lapsed comes back. Once it commits, the old owner's subscription for
     the team, former_billing, is settled (settle_former_owners_plan) and both of them are emailed. Returns the team, or
     None when either seat is gone and nothing was changed."""
     seats = TeamMember.objects.select_related("user").filter(team=team, status=TeamMember.STATUS_ACTIVE)
@@ -216,6 +218,9 @@ def _hand_over(team, new_owner, paid_through, replaces_own_plan, former_billing,
     TeamActivity.log(
         team, old_owner, "ownership_transferred", user_id=new_owner.pk, username=new_owner.username
     )
+    # billing.py: the team's sites, read state and training stay on the old owner's account until a task has moved them
+    # to the new owner's (apps/team/state_move.py), and everyone reads through it meanwhile.
+    start_state_move(team, old_owner, new_owner)
     _owner_grant_from_seat(team, new_owner, paid_through, replaces_own_plan)
     if reactivated:
         activate_team(team)

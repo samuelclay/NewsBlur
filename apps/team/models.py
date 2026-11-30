@@ -70,8 +70,9 @@ class Team(models.Model):
     slug = models.SlugField(max_length=120, unique=True)
     # models.py: the account that pays, and the user id everything the team shares falls under
     # (team_owner_id). An account owns at most one team. TeamMember holds the owner role too; create_team and
-    # the hand over (apps/team/billing.py) keep the two in step. Deleting the owner's account leaves the team for
-    # staff to reassign.
+    # the hand over (apps/team/billing.py) keep the two in step. The owner can't delete their account while anyone
+    # else holds a seat, and a team with nobody else on it is deleted with its owner's account
+    # (apps/team/lifecycle.py).
     owner = models.OneToOneField(
         User, related_name="owned_team", null=True, blank=True, on_delete=models.SET_NULL
     )
@@ -107,9 +108,19 @@ class Team(models.Model):
     # models.py: how many days without a read Coverage waits before it calls out a team folder with stories still to
     # read (apps/team/coverage.py), set by the owner or a manager. Empty means STALE_DAYS_DEFAULT.
     coverage_stale_days = models.PositiveSmallIntegerField(null=True, blank=True)
+    # models.py: the previous owner's account, which still holds the team's sites, read state and training while a hand
+    # over moves them to the new owner's (apps/team/state_move.py), so teammates keep reading through it until the
+    # move switches them over. Empty the rest of the time, when the owner's account holds them (state_holder_id).
+    state_user = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
 
     def __str__(self):
         return "%s (%s)" % (self.name, self.slug)
+
+    @property
+    def state_holder_id(self):
+        """The account that holds the team's sites, and with them its read state, training, saved stories and
+        settings: the owner's, or while a hand over moves them, the previous owner's (state_user)."""
+        return self.state_user_id or self.owner_id
 
     @classmethod
     def bump_folders_version(cls, team_id):
@@ -418,6 +429,10 @@ class Team(models.Model):
                 return "not_found"
             if not actor.can_remove(member):
                 return "not_allowed"
+            # models.py: the previous owner's account holds the team's state until a hand over has moved it
+            # (apps/team/state_move.py), so their seat stays until then.
+            if Team.objects.filter(pk=self.pk, state_user_id=member.user_id).exists():
+                return "team_moving"
             member.mark_removed(removed_by=actor.user, departure=TeamMember.DEPARTURE_REMOVED)
             TeamActivity.log(
                 self, actor.user, "member_removed", user_id=member.user_id, username=member.user.username
@@ -439,6 +454,10 @@ class Team(models.Model):
                 return "not_allowed"
             if not new_owner or new_owner.pk == owner.pk:
                 return "not_found"
+            # models.py: a hand over still moving the team's state to the last owner's account is finished first
+            # (apps/team/state_move.py).
+            if TeamStateMove.objects.filter(team_id=self.pk).exists():
+                return "team_moving"
             self.pending_owner = new_owner.user
             self.transfer_requested_date = datetime.datetime.now()
             self.save(update_fields=["pending_owner", "transfer_requested_date", "updated_date"])
@@ -653,10 +672,12 @@ class TeamMember(models.Model):
     def mark_removed(self, removed_by, departure):
         """Called under the team row lock (Team._locked_seats, leave). Team Pro ends with the seat, in the same
         transaction, and once that commits the person gets one email saying which plan they are on now. A
-        teammate of a lapsed team has no Pro left to end, and the lapse already emailed them."""
+        teammate of a lapsed team has no Pro left to end, and the lapse already emailed them. Nothing of the team stays
+        on the person's account (apps/team/lifecycle.py seat_ended)."""
         # models.py: apps/team/grants.py imports apps.profile, which imports this module.
         from apps.relevance.models import delete_team_reading
         from apps.team.grants import release_team_pro, send_seat_ended_email
+        from apps.team.lifecycle import seat_ended
 
         self.status = self.STATUS_REMOVED
         self.removed_by = removed_by
@@ -670,6 +691,7 @@ class TeamMember(models.Model):
         # models.py: the teammates' cached team folders list this person among the members, audiences and
         # assignees.
         Team.bump_folders_version(self.team_id)
+        seat_ended(self)
         # models.py: what the person taught the team's relevance by reading, saving and sharing goes with the seat once
         # its end commits, and their presses stay with the team, like their training (apps/relevance/models.py).
         team_id, user_id = self.team_id, self.user_id
@@ -695,6 +717,8 @@ class TeamMember(models.Model):
                 return "not_found"
             if seat.role == self.ROLE_OWNER:
                 return "owner_cannot_leave"
+            if seat.team.state_user_id == seat.user_id:
+                return "team_moving"
             seat.mark_removed(removed_by=self.user, departure=self.DEPARTURE_LEFT)
             TeamActivity.log(seat.team, self.user, "member_left")
         return None
@@ -1056,7 +1080,8 @@ class TeamFeed(models.Model):
         """merge_feeds (apps/rss_feeds/models.py) folds a duplicate feed into its original and then deletes it, which
         would take the team's site with it. Each team's site moves to the original instead, once per folder: a
         folder that already holds the original keeps that entry alone. Who muted the team's site stays named on the
-        original (TeamSiteMute), unless the team keeps a record for the original already. The team's owner's
+        original (TeamSiteMute), and a site a lapse set aside stays set aside on it (TeamParkedSite), unless the team
+        keeps such a record for the original already. The team's owner's
         subscription moves with the other subscriptions (UserSubscription.switch_feed). Each team is changed under
         its row lock, as every team folder write is, and its members' cached folders retired. With team_id only that
         team's site moves, as an exception fix that leaves its feed for another moves it
@@ -1081,11 +1106,14 @@ class TeamFeed(models.Model):
                     else:
                         team_feed.feed_id = original_feed_id
                         team_feed.save(update_fields=["feed"])
-                mutes = TeamSiteMute.objects.filter(team_id=team_id)
-                if mutes.filter(feed_id=original_feed_id).exists():
-                    mutes.filter(feed_id=duplicate_feed_id).delete()
-                else:
-                    mutes.filter(feed_id=duplicate_feed_id).update(feed_id=original_feed_id)
+                for records in (
+                    TeamSiteMute.objects.filter(team_id=team_id),
+                    TeamParkedSite.objects.filter(team_id=team_id),
+                ):
+                    if records.filter(feed_id=original_feed_id).exists():
+                        records.filter(feed_id=duplicate_feed_id).delete()
+                    else:
+                        records.filter(feed_id=duplicate_feed_id).update(feed_id=original_feed_id)
                 Team.bump_folders_version(team_id)
         if team_ids:
             logging.info(
@@ -1245,6 +1273,84 @@ class TeamViewSetting(models.Model):
 
     def __str__(self):
         return "%s on %s: %s" % (self.key, self.team_id, self.setting)
+
+
+class TeamParkedSite(models.Model):
+    """A team site a lapse set aside (apps/team/lifecycle.py): the subscription an account holds for the team alone,
+    filed in none of its own folders, muted while the team is inactive so it is neither fetched nor counted against
+    that account's own plan, and recorded here so the team's revival brings back exactly these. user is the account
+    whose subscription it is. mute_expires_at keeps a timed mute the team had on it when it lapsed, which the revival
+    puts back while it hasn't run out. A site the team had muted for good is never parked, so it stays muted.
+    """
+
+    team = models.ForeignKey(Team, related_name="+", on_delete=models.CASCADE)
+    user = models.ForeignKey(User, related_name="+", on_delete=models.CASCADE)
+    feed = models.ForeignKey("rss_feeds.Feed", related_name="+", on_delete=models.CASCADE)
+    mute_expires_at = models.DateTimeField(null=True, blank=True)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+
+    class Meta:
+        unique_together = ("team", "feed")
+
+    def __str__(self):
+        return "%s parked on %s for %s" % (self.feed_id, self.user_id, self.team_id)
+
+
+class TeamParking(models.Model):
+    """A team whose sites a lapse has still to set aside, or a revival to bring back (apps/team/lifecycle.py
+    settle_parking): which way is the team's status at each step. It is written in the lapse's or the revival's
+    transaction, under the team row lock, so the work can't be lost to a crash after the commit, and deleted once
+    there is nothing left to do. progress_date is when a step last committed, which the hourly sweep reads to restart
+    one whose task was lost (finish_left_parking)."""
+
+    team = models.OneToOneField(Team, related_name="+", on_delete=models.CASCADE)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+    progress_date = models.DateTimeField(default=datetime.datetime.now)
+
+    def __str__(self):
+        return "Parking for team %s" % self.team_id
+
+
+class TeamStateMove(models.Model):
+    """A team handed to a new owner whose sites, read state, training, saved stories and settings are moving from the
+    previous owner's account to the new owner's (apps/team/state_move.py). It is written in the hand over's
+    transaction, so the move can't be lost to a crash after the commit, and goes through its phases a batch of sites at
+    a time: copy, the new owner's account readied with the team's read state while teammates still read through the
+    previous owner's (Team.state_user); flip, the one moment the team's subscriptions change account; settle, the
+    training, saved stories and settings moved and the reads made since carried over; finish, after a short wait, what
+    requests already under way wrote to the previous account carried over once more and the rest of it cleared. cursor
+    is the last feed id the current phase has done, so a run that stops picks up after it, and progress_date when a
+    batch last committed, which the hourly sweep reads to restart a move nothing has moved on."""
+
+    PHASE_COPY = "copy"
+    PHASE_FLIP = "flip"
+    PHASE_SETTLE = "settle"
+    PHASE_FINISH = "finish"
+
+    team = models.OneToOneField(Team, related_name="+", on_delete=models.CASCADE)
+    from_user = models.ForeignKey(User, related_name="+", on_delete=models.CASCADE)
+    to_user = models.ForeignKey(User, related_name="+", on_delete=models.CASCADE)
+    phase = models.CharField(max_length=8, default=PHASE_COPY)
+    cursor = models.BigIntegerField(null=True, blank=True)
+    # models.py: written by the flip: the team's sites the previous owner also files in folders of their own, which
+    # they keep as their own with a copy of what the team had, and those the new owner already followed, whose
+    # previous subscription the flip deleted, for counting their followers again once the move is done.
+    kept_feed_ids = models.JSONField(default=list, blank=True)
+    dropped_feed_ids = models.JSONField(default=list, blank=True)
+    # models.py: whose accounts saved stories went to, the team's on stories the new owner had saved on their own, for
+    # counting their saved stories again once the move is done.
+    saver_ids = models.JSONField(default=list, blank=True)
+    flipped_date = models.DateTimeField(null=True, blank=True)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+    progress_date = models.DateTimeField(default=datetime.datetime.now)
+
+    def __str__(self):
+        return "State move of team %s from %s to %s (%s)" % (
+            self.team_id,
+            self.from_user_id,
+            self.to_user_id,
+            self.phase,
+        )
 
 
 class TeamProGrant(models.Model):

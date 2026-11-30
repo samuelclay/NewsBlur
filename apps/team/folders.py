@@ -688,7 +688,7 @@ def team_folder_listing(team, member):
     owner_rows = {
         feed_id: (active, user_title)
         for feed_id, active, user_title in UserSubscription.objects.filter(
-            user_id=team.owner_id, feed_id__in=list(placements)
+            user_id=team.state_holder_id, feed_id__in=list(placements)
         ).values_list("feed_id", "active", "user_title")
     }
     muted_feed_ids = [feed_id for feed_id, (active, _) in owner_rows.items() if not active]

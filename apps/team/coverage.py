@@ -90,7 +90,7 @@ def team_coverage(team, member, now=None):
     rows = {}
     if folder_ids:
         for feed_id, active, positive, neutral, negative, last_story_date in UserSubscription.objects.filter(
-            user_id=team.owner_id,
+            user_id=team.state_holder_id,
             feed_id__in=Subquery(TeamFeed.objects.filter(team_id=team.pk).values("feed_id")),
         ).values_list(
             "feed_id",

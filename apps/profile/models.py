@@ -807,6 +807,16 @@ class Profile(models.Model):
             print(" ---> You must pass confirm=True to delete this user.")
             return
 
+        # models.py: the owner of a team others are on keeps their account, which holds the team's sites, and a team
+        # nobody else is on goes with its owner's account (apps/team/lifecycle.py). Every way of deleting an account
+        # comes through here, so this holds for each.
+        from apps.team.lifecycle import account_deletion_refusal, end_team_with_owner
+
+        refusal = account_deletion_refusal(self.user) or end_team_with_owner(self.user)
+        if refusal:
+            logging.user(self.user, "~FRNot deleting user: %s" % refusal["reason"])
+            return False
+
         # Archive user data BEFORE deletion for analytics
         deleted_user = self.archive_deleted_user()
 

@@ -1,0 +1,555 @@
+"""A team handed to a teammate moves its state to the new owner's account (apps/team/state_move.py): every teammate
+sees the team as they did, now through the new owner's account, the previous and the new owner keep what is their own,
+reads, unreads, saves and training made during the move are all there after it, a move stopped in any batch ends the
+same once restarted, and what a running move can't allow is refused."""
+
+import datetime
+from unittest.mock import patch
+
+import redis
+from django.conf import settings
+from django.contrib.auth.models import User
+from django.test import TestCase
+
+from apps.analyzer.models import MClassifierPrompt, MClassifierTitle
+from apps.notifications.models import MUserFeedNotification
+from apps.profile.models import Profile
+from apps.profile.tasks import CleanupUser
+from apps.reader.models import (
+    MCustomFeedIcon,
+    MFolderAutoMarkRead,
+    RUserStory,
+    RUserUnreadStory,
+    UserSubscription,
+    UserSubscriptionFolders,
+)
+from apps.rss_feeds.models import MStarredStory, MStarredStoryCounts
+from apps.social.models import MActivity
+from apps.team import state_move, test_folder_callers
+from apps.team.models import (
+    Team,
+    TeamMember,
+    TeamParkedSite,
+    TeamProGrant,
+    TeamStateMove,
+    TeamViewSetting,
+)
+from apps.team.state_move import run_state_move
+from apps.team.tasks import MoveTeamState, TeamProGrants
+from apps.team.test_marking import MarkingMixin
+from apps.team.tests import PLANS
+from utils import json_functions as json
+
+# apps/team/test_state_move.py: the first ids these tests give accounts, sites and teams, a block no other test uses, so
+# the read state, prompt scores and team keys they write in the Redis the dev server shares are theirs alone.
+OWN_FIRST_IDS = (("auth_user", 921500), ("feeds", 992001500), ("team_team", 921500))
+CITY_HALL = "Harbor Dispatch - City Hall"
+
+
+class TransferMixin(MarkingMixin):
+    """apps/team/test_state_move.py: Harbor Dispatch as MarkingMixin has it: City Hall (city) and harbor that everyone
+    sees, rival in Competitors, which only marta, a manager, and the owner see, and the owner's own Desk (weather).
+    The team also has pier, which the owner files in Desk too. marta follows harbor on her own in her folder Mine,
+    beside garden, a site of hers alone, and the owner hands the team to her."""
+
+    first_ids = OWN_FIRST_IDS
+
+    def setUp(self):
+        super().setUp()
+        self.addCleanup(self.delete_moved_documents)
+        # apps/team/test_state_move.py: the move runs in place, with what each of its steps queues for after its own
+        # commit, and its finish waits for nothing.
+        self.patch(
+            MoveTeamState, "delay", side_effect=lambda team_id: self.committed(run_state_move, team_id)
+        )
+        self.patch(state_move, "CATCH_UP_AFTER", new=datetime.timedelta(0))
+        self.cache = redis.Redis(connection_pool=settings.REDIS_POOL)
+
+        self.pier, self.garden = self.site("pier"), self.site("garden")
+        self.add_sites(self.city_hall, self.pier)
+        self.own_folders(self.owner, [{"Desk": [self.weather.pk, self.pier.pk]}])
+        self.own_folders(self.marta, [{"Mine": [self.harbor.pk, self.garden.pk]}])
+        UserSubscription.objects.filter(user=self.marta, feed=self.harbor).update(user_title="My Harbor")
+        self.vote = self.story(self.city, "Council vote", days_ago=1)
+        self.hearing = self.story(self.city, "Budget hearing", days_ago=2)
+        self.fair = self.story(self.harbor, "Harbor fair", days_ago=1)
+        self.ferry = self.story(self.harbor, "Ferry delays", days_ago=3)
+        self.notice = self.story(self.harbor, "Harbor notice", days_ago=40)
+        self.scoop = self.story(self.rival, "Rival scoop", days_ago=1)
+        self.repairs = self.story(self.pier, "Pier repairs", days_ago=1)
+        self.storm = self.story(self.weather, "Storm watch", days_ago=0.5)
+        self.tips = self.story(self.garden, "Garden tips", days_ago=1)
+
+        # apps/team/test_state_move.py: what the team holds on the owner's account.
+        self.mark_read(self.rosa, self.vote, self.repairs)
+        RUserUnreadStory.mark_unread(self.owner.pk, self.notice.story_hash, self.notice.story_date)
+        self.title_rule(self.owner, self.city, "council")
+        self.train_folder(self.owner, CITY_HALL, "budget")
+        self.prompt = MClassifierPrompt.objects.create(
+            user_id=self.owner.pk, feed_id=self.harbor.pk, prompt="ferry news", classifier_type="focus"
+        )
+        self.prompt_scores = MClassifierPrompt._cache_key(self.owner.pk, str(self.prompt.pk), self.harbor.pk)
+        self.cache.hset(self.prompt_scores, mapping={self.ferry.story_hash: "1"})
+        MUserFeedNotification.objects.create(user_id=self.owner.pk, feed_id=self.city.pk, is_email=True)
+        MCustomFeedIcon.objects.create(
+            user_id=self.owner.pk, feed_id=self.harbor.pk, icon_type="emoji", icon_data="h"
+        )
+        MFolderAutoMarkRead.save_folder_setting(self.owner.pk, CITY_HALL, 4)
+        self.assertEqual(self.reader_post(self.marta, "set_feed_mute", feed_id=self.rival.pk)["code"], 1)
+        renamed = self.reader_post(
+            self.tomas, "rename_feed", feed_id=self.harbor.pk, feed_title="Harbor Desk"
+        )
+        self.assertEqual(renamed["code"], 1)
+        TeamViewSetting.objects.create(
+            team=self.team, key="feed:%s" % self.city.pk, setting='{"o": "oldest"}'
+        )
+        self.save_story(self.rosa, self.vote)
+        # apps/team/test_state_move.py: marta saved Harbor fair on her own before harbor was a team site, and tomas
+        # saved it for the team since.
+        self.save(self.marta, self.fair)
+        self.save_story(self.tomas, self.fair)
+
+        # apps/team/test_state_move.py: what each owner keeps of their own.
+        self.title_rule(self.owner, self.weather, "storm")
+        self.title_rule(self.marta, self.garden, "tips")
+        self.title_rule(self.marta, self.harbor, "fair", score=-1)
+        RUserStory.mark_read(self.marta.pk, self.harbor.pk, self.ferry.story_hash)
+        MUserFeedNotification.objects.create(user_id=self.marta.pk, feed_id=self.harbor.pk, is_web=True)
+
+    def delete_moved_documents(self):
+        user_ids = list(
+            User.objects.filter(pk__gte=test_folder_callers.FIRST_USER_ID).values_list("pk", flat=True)
+        )
+        for document in (MUserFeedNotification, MCustomFeedIcon, MStarredStoryCounts, MActivity):
+            document.objects(user_id__in=user_ids).delete()
+
+    def title_rule(self, user, feed, title, score=1):
+        """Training on a site, its subscription marked trained, as saving training marks it."""
+        MClassifierTitle.objects.create(
+            user_id=user.pk, feed_id=feed.pk, social_user_id=0, title=title, score=score
+        )
+        UserSubscription.objects.filter(user=user, feed=feed).update(
+            is_trained=True, needs_unread_recalc=True
+        )
+
+    def save_story(self, user, story):
+        saved = self.reader_post(user, "mark_story_hash_as_starred", story_hash=story.story_hash)
+        self.assertEqual(saved["code"], 1, saved)
+
+    def hand_over(self):
+        """The owner asks marta to take the team over, and she accepts, the team being a comp."""
+        asked = self.post(self.owner, "transfer_ownership", team_id=self.team.pk, user_id=self.marta.pk)
+        self.assertEqual(asked["code"], 1, asked)
+        accepted = self.post(self.marta, "accept_transfer", team_id=self.team.pk)
+        self.assertEqual(accepted["code"], 1, accepted)
+
+    def view(self, user):
+        """Everything of the team's sites a person's clients show: the feed list's folders, each site's title, counts,
+        mute, notification setting and icon, each story's read state and score, and the folder settings."""
+        listed = self.feed_list(user)
+        feeds = {
+            int(feed_id): (
+                feed["feed_title"],
+                feed["ps"],
+                feed["nt"],
+                feed["ng"],
+                feed["active"],
+                feed.get("notification_types"),
+            )
+            for feed_id, feed in listed["feeds"].items()
+        }
+        stories = {}
+        for feed_id in sorted(feeds):
+            for story in self.reader_get(user, "feed/%s" % feed_id, read_filter="all")["stories"]:
+                stories[story["story_title"]] = (story["read_status"], story["score"])
+        return {
+            "folders": listed["folders"],
+            "feeds": feeds,
+            "icons": listed["feed_icons"],
+            "folder_auto_mark_read": listed["folder_auto_mark_read"],
+            "stories": stories,
+        }
+
+    def saved(self, user):
+        return sorted(self.titles(self.reader_get(user, "starred_stories")["stories"]))
+
+    def own_folders_of(self, user):
+        return json.decode(UserSubscriptionFolders.objects.get(user=user).folders)
+
+    def held(self, user):
+        """The sites an account holds a subscription to."""
+        return set(UserSubscription.objects.filter(user=user).values_list("feed_id", flat=True))
+
+    def titles_trained(self, user, feed=None):
+        rules = MClassifierTitle.objects(user_id=user.pk)
+        if feed:
+            rules = rules.filter(feed_id=feed.pk)
+        return sorted((rule.feed_id, rule.title, rule.score, rule.folder_name) for rule in rules)
+
+    def assert_previous_owner_keeps_their_own(self):
+        self.assertEqual(self.titles_trained(self.owner), [(self.weather.pk, "storm", 1, "")])
+        self.assertEqual(self.held(self.owner), {self.weather.pk, self.pier.pk})
+
+    def assert_moved(self):
+        """Where everything of the team is once the move is done."""
+        owner, marta = self.owner, self.marta
+        self.assertFalse(TeamStateMove.objects.filter(team=self.team).exists())
+        self.assertIsNone(Team.objects.get(pk=self.team.pk).state_user_id)
+        self.assertEqual(
+            self.held(marta), {self.city.pk, self.harbor.pk, self.rival.pk, self.pier.pk, self.garden.pk}
+        )
+        self.assertEqual(self.held(owner), {self.weather.pk, self.pier.pk})
+        # Neither owner's own folders changed: marta's still files harbor, now the team's subscription.
+        self.assertEqual(self.own_folders_of(marta), [{"Mine": [self.harbor.pk, self.garden.pk]}])
+        self.assertEqual(self.own_folders_of(owner), [{"Desk": [self.weather.pk, self.pier.pk]}])
+        self.assertEqual(self.read_set(marta, self.city), {self.vote.story_hash})
+        self.assertEqual(self.read_set(owner, self.city), set())
+        # pier, which the previous owner files in Desk too, is theirs as well, with the team's read state as it was.
+        self.assertEqual(self.read_set(marta, self.pier), {self.repairs.story_hash})
+        self.assertEqual(self.read_set(owner, self.pier), {self.repairs.story_hash})
+        # The team's read state of harbor took the place of what marta had read of it on her own.
+        self.assertEqual(self.read_set(marta, self.harbor), set())
+        self.assertEqual(self.manual_unreads(marta, self.harbor), [self.notice.story_hash])
+        self.assertEqual(self.manual_unreads(owner, self.harbor), [])
+        self.assertEqual(
+            self.titles_trained(marta),
+            sorted(
+                [
+                    (self.city.pk, "council", 1, ""),
+                    (0, "budget", 1, CITY_HALL),
+                    (self.garden.pk, "tips", 1, ""),
+                ]
+            ),
+        )
+        self.assertEqual(self.titles_trained(owner), [(self.weather.pk, "storm", 1, "")])
+        self.assertEqual(MClassifierPrompt.objects(pk=self.prompt.pk).first().user_id, marta.pk)
+        moved_scores = MClassifierPrompt._cache_key(marta.pk, str(self.prompt.pk), self.harbor.pk)
+        self.assertEqual(
+            (self.cache.hgetall(moved_scores), self.cache.exists(self.prompt_scores)),
+            ({self.ferry.story_hash: "1"}, 0),
+        )
+        self.assertEqual(
+            sorted(
+                (n.user_id, n.feed_id, bool(n.is_email), bool(n.is_web))
+                for n in MUserFeedNotification.objects(user_id__in=[owner.pk, marta.pk])
+            ),
+            [(marta.pk, self.city.pk, True, False)],
+        )
+        self.assertEqual(
+            [
+                (icon.user_id, icon.feed_id)
+                for icon in MCustomFeedIcon.objects(user_id__in=[owner.pk, marta.pk])
+            ],
+            [(marta.pk, self.harbor.pk)],
+        )
+        self.assertEqual(
+            [
+                (setting.user_id, setting.folder_title)
+                for setting in MFolderAutoMarkRead.objects(user_id__in=[owner.pk, marta.pk])
+            ],
+            [(marta.pk, CITY_HALL)],
+        )
+        saves = sorted(
+            (save.story_title, save.user_id, save.team_id, save.saved_by)
+            for save in MStarredStory.objects(story_feed_id__in=[self.city.pk, self.harbor.pk], user_id__ne=0)
+        )
+        self.assertEqual(
+            saves,
+            sorted(
+                [
+                    ("Council vote", marta.pk, self.team.pk, self.rosa.pk),
+                    # The team's save of the story marta had saved on her own is tomas's own now.
+                    ("Harbor fair", self.tomas.pk, None, self.tomas.pk),
+                    ("Harbor fair", marta.pk, None, None),
+                ]
+            ),
+        )
+
+
+class Test_TeamStateMove(TransferMixin, TestCase):
+    maxDiff = None
+
+    def test_every_teammate_sees_the_team_as_before_from_the_new_owners_account(self):
+        before = {user.username: self.view(user) for user in (self.rosa, self.tomas, self.marta, self.owner)}
+        saved_before = {user.username: self.saved(user) for user in (self.rosa, self.marta, self.owner)}
+
+        self.hand_over()
+
+        self.assert_moved()
+        for user in (self.rosa, self.tomas, self.marta, self.owner):
+            with self.subTest(user=user.username):
+                self.assertEqual(self.view(user), before[user.username])
+        # marta's saved stories are as they were. Harbor fair, which she had saved on her own, is tomas's own save now,
+        # so the others on the team see the team's other save.
+        self.assertEqual(self.saved(self.marta), saved_before["marta"])
+        for user in (self.rosa, self.owner):
+            with self.subTest(user=user.username):
+                self.assertEqual(saved_before[user.username], ["Council vote", "Harbor fair"])
+                self.assertEqual(self.saved(user), ["Council vote"])
+        self.assertEqual(self.saved(self.tomas), ["Council vote", "Harbor fair"])
+        self.assertEqual(
+            sorted(
+                (count.feed_id, count.count)
+                for count in MStarredStoryCounts.objects(user_id=self.tomas.pk, feed_id__ne=None, tag=None)
+            ),
+            [(self.harbor.pk, 1)],
+        )
+        # Kept by team, where they were.
+        self.assertTrue(TeamViewSetting.objects.filter(team=self.team, key="feed:%s" % self.city.pk).exists())
+        self.assertEqual(
+            self.reader_get(self.rosa, "feed/%s" % self.city.pk, read_filter="all")["stories"][0][
+                "team_reads"
+            ][0][0],
+            self.rosa.pk,
+        )
+
+    def test_a_move_finished_and_run_again_changes_nothing(self):
+        self.hand_over()
+        # A read after the move, on the new owner's account.
+        self.mark_read(self.rosa, self.hearing)
+        before = self.view(self.rosa), self.held(self.owner), self.held(self.marta)
+
+        self.assertTrue(run_state_move(self.team.pk))
+        # A move left behind in its settle, as a task that ran late would find it.
+        TeamStateMove.objects.create(
+            team=self.team,
+            from_user=self.owner,
+            to_user=self.marta,
+            phase=TeamStateMove.PHASE_SETTLE,
+            kept_feed_ids=[self.pier.pk],
+            flipped_date=datetime.datetime.now() - datetime.timedelta(minutes=5),
+        )
+        self.assertTrue(self.committed(run_state_move, self.team.pk))
+
+        self.assertEqual((self.view(self.rosa), self.held(self.owner), self.held(self.marta)), before)
+        self.assertEqual(
+            self.read_set(self.marta, self.city), {self.vote.story_hash, self.hearing.story_hash}
+        )
+        self.assert_previous_owner_keeps_their_own()
+
+
+class Test_TeamStateMoveMidway(TransferMixin, TestCase):
+    maxDiff = None
+
+    def hand_over_and_copy(self):
+        """The hand over, and a move that copies every site in batches of two and stops before its flip."""
+        self.patch(state_move, "MOVE_BATCH_SIZE", new=2)
+        with patch.object(MoveTeamState, "delay"):
+            self.hand_over()
+        self.assertEqual(Team.objects.get(pk=self.team.pk).state_user_id, self.owner.pk)
+        with patch.object(state_move, "_flip", side_effect=RuntimeError("the worker stopped")):
+            with self.assertRaises(RuntimeError):
+                run_state_move(self.team.pk)
+        self.assertEqual(TeamStateMove.objects.get(team=self.team).phase, TeamStateMove.PHASE_FLIP)
+
+    def team_tabs(self, user):
+        """The team's folders as the team dialog's Folders and Coverage tabs show them, with their sites' titles and
+        mutes, and their unread counts and last reads."""
+        coverage = self.get(user, "coverage", team_id=self.team.pk)["folders"]
+        return self.get(user, "folders", team_id=self.team.pk)["folders"], coverage
+
+    def test_reads_unreads_saves_and_training_made_during_the_move_are_all_there_after_it(self):
+        before = self.view(self.rosa), self.team_tabs(self.rosa)
+        self.hand_over_and_copy()
+
+        # Nobody's team folders vanish, double or lose their counts while the move runs, and the previous owner's
+        # account, which holds them, files none of them in its own folders.
+        self.assertEqual((self.view(self.rosa), self.team_tabs(self.rosa)), before)
+        CleanupUser(self.owner.pk)
+        self.assertEqual(self.own_folders_of(self.owner), [{"Desk": [self.weather.pk, self.pier.pk]}])
+        self.mark_read(self.rosa, self.hearing)
+        unread = self.reader_post(self.tomas, "mark_story_hash_as_unread", story_hash=self.vote.story_hash)
+        self.assertEqual(unread["code"], 1)
+        self.save_story(self.rosa, self.hearing)
+        trained = self.client_for(self.marta).post(
+            "/classifier/save", {"feed_id": self.city.pk, "like_title": "hearing"}
+        )
+        self.assertEqual(trained.status_code, 200)
+
+        self.committed(run_state_move, self.team.pk)
+
+        self.assertFalse(TeamStateMove.objects.filter(team=self.team).exists())
+        self.assertEqual(self.read_set(self.marta, self.city), {self.hearing.story_hash})
+        self.assertEqual(
+            [title for _, title, _, _ in self.titles_trained(self.marta, self.city)], ["council", "hearing"]
+        )
+        self.assertEqual(
+            [
+                (save.user_id, save.team_id, save.saved_by)
+                for save in MStarredStory.objects(story_hash=self.hearing.story_hash, user_id__ne=0)
+            ],
+            [(self.marta.pk, self.team.pk, self.rosa.pk)],
+        )
+        self.assertEqual(
+            self.view(self.rosa)["stories"]["Council vote"][0], 0, "the unread made during the move was lost"
+        )
+        self.assertEqual(self.view(self.rosa)["stories"]["Budget hearing"][0], 1)
+        self.assertEqual(self.saved(self.rosa), ["Budget hearing", "Council vote"])
+
+    def test_what_requests_under_way_at_the_flip_write_to_the_previous_account_is_carried_over(self):
+        self.patch(state_move, "CATCH_UP_AFTER", new=datetime.timedelta(hours=1))
+        waiting = self.patch(MoveTeamState, "apply_async")
+        self.hand_over()
+        self.assertEqual(TeamStateMove.objects.get(team=self.team).phase, TeamStateMove.PHASE_FINISH)
+        self.assertGreater(waiting.call_args.kwargs["countdown"], 3500)
+
+        # A read, training and a save of requests that read the team before the flip, landing after it.
+        RUserStory.mark_read(self.rosa.pk, self.city.pk, self.hearing.story_hash, read_user_id=self.owner.pk)
+        MClassifierTitle.objects.create(
+            user_id=self.owner.pk, feed_id=self.city.pk, social_user_id=0, title="late", score=1
+        )
+        MStarredStory.objects.create(
+            user_id=self.owner.pk,
+            team_id=self.team.pk,
+            saved_by=self.rosa.pk,
+            story_feed_id=self.city.pk,
+            story_hash=self.hearing.story_hash,
+            story_guid=self.hearing.story_guid,
+            story_title=self.hearing.story_title,
+            story_date=self.hearing.story_date,
+            starred_date=datetime.datetime.now(),
+        )
+        TeamStateMove.objects.filter(team=self.team).update(
+            flipped_date=datetime.datetime.now() - datetime.timedelta(hours=2)
+        )
+        # rosa's feed list counts the team's saves as the new owner's account holds them so far, and keeps the count.
+        saved_so_far = self.reader_get(self.rosa, "feeds")["starred_count"]
+
+        self.assertTrue(self.committed(run_state_move, self.team.pk))
+
+        self.assertEqual(self.reader_get(self.rosa, "feeds")["starred_count"], saved_so_far + 1)
+        self.assertEqual(
+            self.read_set(self.marta, self.city), {self.vote.story_hash, self.hearing.story_hash}
+        )
+        self.assertEqual(self.read_set(self.owner, self.city), set())
+        self.assertEqual(
+            [title for _, title, _, _ in self.titles_trained(self.marta, self.city)], ["council", "late"]
+        )
+        self.assertEqual(self.saved(self.rosa), ["Budget hearing", "Council vote"])
+        self.assert_previous_owner_keeps_their_own()
+
+    def test_an_undo_during_the_move_puts_the_teams_site_back_on_the_account_that_holds_it(self):
+        before = self.sub(self.owner, self.harbor).mark_read_date
+        marked = self.reader_post(self.rosa, "mark_feed_as_read", feed_id=[self.harbor.pk])
+        self.assertNotEqual(self.sub(self.owner, self.harbor).mark_read_date, before)
+        self.hand_over_and_copy()
+
+        undone = self.post(self.tomas, "undo_mark_read", team_id=self.team.pk, undo_id=marked["team_undo_id"])
+        self.assertEqual(undone["restored_feed_ids"], [self.harbor.pk])
+        self.committed(run_state_move, self.team.pk)
+
+        self.assertEqual(self.sub(self.marta, self.harbor).mark_read_date, before)
+
+
+class Test_TeamStateMoveStopped(TransferMixin, TestCase):
+    maxDiff = None
+
+    def test_a_move_stopped_after_any_batch_or_inside_one_ends_as_one_that_never_stopped(self):
+        before = {user.username: self.view(user) for user in (self.rosa, self.marta, self.owner)}
+        self.patch(state_move, "MOVE_BATCH_SIZE", new=1)
+        with patch.object(MoveTeamState, "delay"):
+            self.hand_over()
+
+        advance, move_saves = state_move._advance, state_move._move_saves
+        stops = []
+
+        def stop_after_commit(*args):
+            advance(*args)
+            stops.append("commit")
+            if len(stops) % 2:
+                raise RuntimeError("the worker stopped after a batch committed")
+
+        def stop_inside(move, sites):
+            stops.append("inside")
+            if len(stops) % 3 == 0:
+                raise RuntimeError("the worker stopped inside a batch")
+            move_saves(move, sites)
+
+        restarts = 0
+        with patch.object(state_move, "_advance", side_effect=stop_after_commit), patch.object(
+            state_move, "_move_saves", side_effect=stop_inside
+        ):
+            while TeamStateMove.objects.filter(team=self.team).exists():
+                restarts += 1
+                self.assertLess(restarts, 200, "the move never finished")
+                try:
+                    self.committed(run_state_move, self.team.pk)
+                except RuntimeError:
+                    continue
+        self.assertGreater(restarts, 10)
+
+        self.assert_moved()
+        for user in (self.rosa, self.marta, self.owner):
+            with self.subTest(user=user.username):
+                self.assertEqual(self.view(user), before[user.username])
+
+    def test_an_hourly_sweep_restarts_a_move_that_has_not_moved_on(self):
+        with patch.object(MoveTeamState, "delay"):
+            self.hand_over()
+        TeamStateMove.objects.filter(team=self.team).update(
+            progress_date=datetime.datetime.now() - datetime.timedelta(minutes=11)
+        )
+
+        self.committed(TeamProGrants)
+
+        self.assert_moved()
+
+
+class Test_TeamStateMoveRefusals(TransferMixin, TestCase):
+    def test_what_a_running_move_cannot_allow_is_refused_until_it_is_done(self):
+        with patch.object(MoveTeamState, "delay"):
+            self.hand_over()
+
+        asked = self.post(self.marta, "transfer_ownership", team_id=self.team.pk, user_id=self.rosa.pk)
+        self.assertEqual(asked.get("reason"), "team_moving")
+        self.assertEqual(self.post(self.owner, "leave", team_id=self.team.pk).get("reason"), "team_moving")
+        removed = self.post(self.marta, "remove_member", team_id=self.team.pk, user_id=self.owner.pk)
+        self.assertEqual(removed.get("reason"), "team_moving")
+        self.assertIs(Profile.objects.get(user=self.owner).delete_user(confirm=True, fast=True), False)
+        self.assertIs(Profile.objects.get(user=self.marta).delete_user(confirm=True, fast=True), False)
+        made = self.post(self.marta, "folders/create", team_id=self.team.pk, title="Courts")
+        self.assertEqual(made.get("reason"), "team_moving")
+        self.assertEqual(
+            TeamMember.objects.get(team=self.team, user=self.owner).status, TeamMember.STATUS_ACTIVE
+        )
+
+        self.committed(run_state_move, self.team.pk)
+
+        self.assertEqual(self.post(self.owner, "leave", team_id=self.team.pk)["code"], 1)
+        asked = self.post(self.marta, "transfer_ownership", team_id=self.team.pk, user_id=self.rosa.pk)
+        self.assertEqual(asked["code"], 1, asked)
+
+    def test_a_lapse_during_the_move_sets_the_teams_sites_aside_and_a_revival_brings_them_back_to_the_new_owner(
+        self,
+    ):
+        with patch.object(MoveTeamState, "delay"):
+            self.hand_over()
+        # The previous owner has no plan of their own, and as the account holding the team's sites keeps Pro through
+        # a lapse, as an owner does, rather than going to free, which would mute every site it holds.
+        TeamProGrant.objects.filter(user=self.owner).update(
+            own_tier=TeamProGrant.TIER_FREE, own_trial_expire=None
+        )
+        self.lapse(self.marta)
+        self.assertEqual(self.plan_of(self.owner), "pro")
+        self.assertEqual(
+            {feed.pk for feed in (self.city, self.harbor)}
+            & {record.feed_id for record in TeamParkedSite.objects.filter(team=self.team, user=self.owner)},
+            {self.city.pk, self.harbor.pk},
+        )
+        self.assertTrue(UserSubscription.objects.get(user=self.owner, feed=self.weather).active)
+
+        self.committed(run_state_move, self.team.pk)
+
+        self.assertEqual(
+            set(TeamParkedSite.objects.filter(team=self.team).values_list("user_id", flat=True)),
+            {self.marta.pk},
+        )
+        self.pay(self.marta, self.now + self.days(30))
+        self.assertEqual(
+            {
+                feed.pk: UserSubscription.objects.get(user=self.marta, feed=feed).active
+                for feed in (self.city, self.harbor, self.pier)
+            },
+            {self.city.pk: True, self.harbor.pk: True, self.pier.pk: True},
+        )
+        self.assertFalse(TeamParkedSite.objects.filter(team=self.team).exists())
