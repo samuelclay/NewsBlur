@@ -24331,6 +24331,10 @@
        {
         "id": "custom.axisPlacement",
         "value": "right"
+       },
+       {
+        "id": "custom.spanNulls",
+        "value": false
        }
       ]
      }
@@ -24582,7 +24586,7 @@
        "type": "linear"
       },
       "showPoints": "never",
-      "spanNulls": true,
+      "spanNulls": false,
       "stacking": {
        "group": "A",
        "mode": "none"
@@ -24684,7 +24688,7 @@
        "type": "linear"
       },
       "showPoints": "never",
-      "spanNulls": true,
+      "spanNulls": false,
       "stacking": {
        "group": "A",
        "mode": "none"
@@ -24775,7 +24779,7 @@
        "type": "linear"
       },
       "showPoints": "never",
-      "spanNulls": true,
+      "spanNulls": false,
       "stacking": {
        "group": "A",
        "mode": "none"
@@ -26203,7 +26207,7 @@
        "type": "linear"
       },
       "showPoints": "never",
-      "spanNulls": true,
+      "spanNulls": false,
       "stacking": {
        "group": "A",
        "mode": "none"
