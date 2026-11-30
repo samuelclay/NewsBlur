@@ -4414,10 +4414,31 @@
             })));
         },
 
-        show_relevance_vote: function (story_hash, value) {
+        // reader.js: who made a team story's press shows beside it (common/relevance_press.js button): voted_by is the
+        // presser's username. A person's own site names no one.
+        show_relevance_vote: function (story_hash, value, voted_by) {
+            var on_team = this.model.is_team_site(parseInt(story_hash.split(':')[0], 10));
             _.each(this.relevance_story_lists(), function (stories) {
-                stories.set_relevance_vote(story_hash, value);
+                stories.set_relevance_vote(story_hash, value, on_team ? voted_by || null : undefined);
             });
+        },
+
+        // reader.js: a press, switch or clear on a team story heard live (relevance:vote, apps/relevance/moves.py
+        // announce_press), a teammate's or this person's from another tab or device: every loaded copy of the story
+        // shows it and who made it, and an open "What relevance has learned" shows it on its rows of the story
+        // (reader_relevance.js press_heard). This person's own press still waiting here for its answer decides on
+        // its own, so its message is let go. The list doesn't move; its next opening ranks with the press.
+        heard_relevance_vote: function (message) {
+            var rules = NEWSBLUR.relevance_press;
+            var heard = rules && rules.has_plan(NEWSBLUR.Globals) ? rules.vote_message(message) : null;
+            if (!heard) return;
+            var waiting = this.relevance_press_store().entries[this.relevance_press_key(heard.story_hash)];
+            if (heard.user_id == NEWSBLUR.Globals.user_id && waiting) return;
+            this.show_relevance_vote(heard.story_hash, heard.value, heard.username);
+            var dialog = NEWSBLUR.relevance_dialog;
+            if (dialog && !dialog.closed && dialog.press_heard) {
+                dialog.press_heard(_.extend({ date: new Date().toISOString() }, heard));
+            }
         },
 
         // reader.js: the store of presses still being made, which the story rows and "What relevance has learned"
@@ -4445,9 +4466,12 @@
             var store = this.relevance_press_store();
             var story = NEWSBLUR.assets.stories.get_by_story_hash(press.story_hash);
             var entry = store.send(this.relevance_press_key(press.story_hash), press, function () {
-                return { value: story ? story.get('relevance_vote') || 0 : press.before };
+                var held = { value: story ? story.get('relevance_vote') || 0 : press.before };
+                if (story && story.get('relevance_voted_by')) held.username = story.get('relevance_voted_by');
+                return held;
             });
-            this.show_relevance_vote(press.story_hash, press.after);
+            // reader.js: a press made here is this person's, a teammate's they switch or clear included.
+            this.show_relevance_vote(press.story_hash, press.after, NEWSBLUR.Globals.username);
             this.relevance_press_drawn(entry);
             NEWSBLUR.assets.save_relevance_press(rules.press_request(press), _.bind(function (answer) {
                 var viewer = { user_id: NEWSBLUR.Globals.user_id, username: NEWSBLUR.Globals.username };
@@ -4465,7 +4489,7 @@
             }, this), _.bind(function (response) {
                 var value = store.failed(entry, press);
                 if (value === null) return;
-                this.show_relevance_vote(press.story_hash, value);
+                this.show_relevance_vote(press.story_hash, value, entry.confirmed.username);
                 this.relevance_press_drawn(entry);
                 this.show_relevance_toast(rules.failed_toast(response), { press: press });
             }, this));
@@ -6872,20 +6896,22 @@
             return $manage_menu;
         },
 
-        // reader.js: More like this and Less like this in a story's menu, after Train, with their keys. They are how a
+        // reader.js: More like this and Less like this in a story's menu, after Train, with their keys, the chosen one
+        // saying under it who chose it on a team story. They are how a
         // phone, whose rows show no arrows to press, gets them (press_relevance). An account without the plan, or a list
         // that doesn't get the arrows, gets nothing here (common/relevance_press.js row_gets_arrows).
         make_relevance_menu_items: function (story) {
             var rules = NEWSBLUR.relevance_press;
             if (!rules || !rules.row_gets_arrows(NEWSBLUR.Globals, this, {}, story.get('story_hash'))) return [];
             var on_team = this.model.is_team_site(story.get('story_feed_id'));
-            return _.map(rules.buttons(story.get('relevance_vote') || 0, on_team), function (button) {
+            return _.map(rules.buttons(story.get('relevance_vote') || 0, on_team, story.get('relevance_voted_by'),
+                NEWSBLUR.Globals.username), function (button) {
                 return $.make('li', {
                     className: 'NB-menu-item NB-menu-manage-story-relevance NB-menu-manage-story-relevance-' + button.kind +
                         (button.pressed ? ' NB-active' : ''),
                     role: 'button',
                     'aria-pressed': button.pressed ? 'true' : 'false',
-                    'aria-label': button.label,
+                    'aria-label': button.tip,
                     'data-value': button.value
                 }, _.compact([
                     $.make('div', { className: 'NB-menu-manage-image' }, [
@@ -9152,6 +9178,8 @@
                     this.apply_story_read_status(story_hash, read_status);
                 } else if (_.string.startsWith(message, 'team:read:')) {
                     this.heard_team_reader(message);
+                } else if (_.string.startsWith(message, 'relevance:vote:')) {
+                    this.heard_relevance_vote(message);
                 } else if (_.string.startsWith(message, 'relevance:ranked:')) {
                     // reader.js: the background ranked the stories the open list's snapshot left in Neutral. The list
                     // offers Sort again rather than reordering itself (common/relevance_order.js heard_ranked).

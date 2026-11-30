@@ -539,11 +539,17 @@ NEWSBLUR.Collections.Stories = Backbone.Collection.extend({
     },
 
     // stories.js: this list's copy of a story takes a More like this (1) or Less like this (-1) press, or 0 for none
-    // (reader.js press_relevance), which redraws its row's arrows and its open story's More and Less. Its read state
-    // and whether it is selected stay as they are. A story this list hasn't loaded is left alone.
-    set_relevance_vote: function (story_hash, value) {
+    // (reader.js press_relevance), with who made it on a team story (relevance_voted_by, null for none; undefined
+    // leaves it alone, as on a person's own site), which redraws its row's arrows and its open story's More and Less.
+    // Its read state and whether it is selected stay as they are. A story this list hasn't loaded is left alone.
+    set_relevance_vote: function (story_hash, value, voted_by) {
         var story = this.get_by_story_hash(story_hash);
-        if (story) story.set('relevance_vote', value);
+        if (!story) return;
+        if (voted_by === undefined) {
+            story.set('relevance_vote', value);
+        } else {
+            story.set({ relevance_vote: value, relevance_voted_by: value && voted_by ? voted_by : null });
+        }
     },
 
     // stories.js: the open list's copy of a story the server says is read now (reader.js handle_realtime_update, which

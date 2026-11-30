@@ -314,6 +314,59 @@ test('two presses on a story that both fail leave every copy as the server last 
     assert.deepEqual(Object.keys(page.reader.relevance_press_store().entries), []);
 });
 
+test('a press heard live is read from its message, whose story hash holds a colon and whose username may, and the chosen arrow on a team story names who chose it', () => {
+    // apps/relevance/moves.py VOTE_MESSAGE: relevance:vote:<story hash>:<value>:<user id>:<username>.
+    assert.deepEqual(plain(rules.vote_message('relevance:vote:991007301:514d85:1:917302:rosa')),
+        { story_hash: '991007301:514d85', value: 1, user_id: 917302, username: 'rosa' });
+    assert.deepEqual(plain(rules.vote_message('relevance:vote:109:e51613:-1:24:dev:on')),
+        { story_hash: '109:e51613', value: -1, user_id: 24, username: 'dev:on' });
+    assert.equal(rules.vote_message('relevance:vote:109:e51613:0:24:devon').value, 0);
+    for (const other of ['relevance:ranked:b6339ee6eb', 'relevance:vote:109:e51613:2:24:devon', 'relevance:vote:109:e51613:1:devon',
+        'story:read:109:e51613', null]) {
+        assert.equal(rules.vote_message(other), null, String(other));
+    }
+
+    // apps/relevance/feedback.py attach_relevance_votes: relevance_voted_by on a team story, the viewer's own included.
+    const said = (current, voted_by, on_team) => plain(rules.buttons(current, on_team, voted_by, 'maya').map(button =>
+        [button.kind, button.tip, button.subtitle]));
+    assert.deepEqual(said(1, 'devon', true), [
+        ['more', 'devon said More like this for the team. Choose it again to clear.', 'devon chose it for the team. Choose it again to clear'],
+        ['less', 'Less like this for the team', null],
+    ]);
+    assert.deepEqual(said(-1, 'maya', true)[1],
+        ['less', 'You said Less like this for the team. Choose it again to clear.', 'You chose it for the team. Choose it again to clear']);
+    // A person's own site names no one.
+    assert.deepEqual(said(1, 'devon', false)[0], ['more', 'Clear More like this', 'Chosen. Choose it again to clear']);
+});
+
+test('a teammate\'s press heard live shows on every loaded copy with their name and a clear takes the name away, this person\'s own press still waiting is let go, and a press made here is theirs at once', () => {
+    const page = own_site_reader({ ...ARCHIVE, username: 'maya' }, [{ ...thrift_store }, { ...ferry }], [{ ...thrift_store }]);
+    // relevance_press.test.js: Originally Reported (627) is a team site here; maya is user 23.
+    page.assets.team_sites = { 627: { read_mode: 'shared' } };
+    const copies = () => [page.story('627:a1b2c3'), page.dashboard.get_by_story_hash('627:a1b2c3')].map(story =>
+        [story.get('relevance_vote'), story.get('relevance_voted_by')]);
+
+    page.reader.handle_realtime_update('maya', 'relevance:vote:627:a1b2c3:1:24:devon');
+    assert.deepEqual(copies(), [[1, 'devon'], [1, 'devon']]);
+    // The list doesn't move, and nothing is sent.
+    assert.equal(page.requests.length, 0);
+    page.reader.handle_realtime_update('maya', 'relevance:vote:627:a1b2c3:0:24:devon');
+    assert.deepEqual(copies(), [[0, null], [0, null]]);
+
+    // Switching a teammate's press makes it this person's at once; a failed switch gives the teammate's back.
+    page.reader.handle_realtime_update('maya', 'relevance:vote:627:a1b2c3:1:24:devon');
+    page.reader.press_relevance('627:a1b2c3', -1);
+    assert.deepEqual(copies(), [[-1, 'maya'], [-1, 'maya']]);
+    // This person's own presses, heard while one still waits here, are let go: here an earlier More of theirs.
+    page.reader.handle_realtime_update('maya', 'relevance:vote:627:a1b2c3:1:23:maya');
+    assert.deepEqual(copies(), [[-1, 'maya'], [-1, 'maya']]);
+    page.fail(page.presses()[0]);
+    assert.deepEqual(copies(), [[1, 'devon'], [1, 'devon']]);
+    // Once nothing waits, this person's press from another tab shows as theirs.
+    page.reader.handle_realtime_update('maya', 'relevance:vote:627:a1b2c3:-1:23:maya');
+    assert.deepEqual(copies(), [[-1, 'maya'], [-1, 'maya']]);
+});
+
 test('an account without the plan presses nothing, even with a story whose answer once carried a press, and sends nothing', () => {
     for (const globals of [FREE, PREMIUM]) {
         const page = own_site_reader(globals, [{ ...thrift_store, relevance_vote: 1 }]);

@@ -278,6 +278,29 @@ test('a press changed on the team\'s profile shows on a team site\'s loaded stor
         page.story('109:e51613').get('relevance_vote')], [0, -1, -1]);
 });
 
+test('a teammate\'s press, switch or clear heard live shows on the team\'s More and less rows with who made it, and a press of a story the tab doesn\'t list yet asks for its first page again', () => {
+    const page = learned_dialog({ ...PRO, username: 'maya' }, { team: true, stories: [{ ...ferry_cranes, relevance_vote: 1 }] });
+    const dialog = page.open({ scope: 'team' });
+    page.answer(page.sent('/relevance/history')[0], { code: 1, scope: 'team', next_cursor: null, feeds: {},
+        presses: [press('109:e51613', 1, MAYA, 'maya', 1)] });
+    const shown = () => {
+        const row = dialog.press_row('team', '109:e51613');
+        return [row.value, row.username, page.story('109:e51613').get('relevance_vote'), page.story('109:e51613').get('relevance_voted_by')];
+    };
+
+    // apps/relevance/moves.py announce_press: devon switches maya's More to Less, then clears it.
+    page.reader.handle_realtime_update('maya', 'relevance:vote:109:e51613:-1:24:devon');
+    assert.deepEqual(shown(), [-1, 'devon', -1, 'devon']);
+    assert.equal(rules.who_pressed(dialog.press_row('team', '109:e51613'), MAYA), 'Pressed by devon');
+    page.reader.handle_realtime_update('maya', 'relevance:vote:109:e51613:0:24:devon');
+    assert.deepEqual(shown(), [0, 'devon', 0, null]);
+    // A clear of a story the tab doesn't list changes nothing; a press of one asks for the tab's first page again.
+    page.reader.handle_realtime_update('maya', 'relevance:vote:109:aa11bb:0:25:priya');
+    assert.equal(page.sent('/relevance/history').length, 1);
+    page.reader.handle_realtime_update('maya', 'relevance:vote:109:aa11bb:1:25:priya');
+    assert.deepEqual(plain(page.sent('/relevance/history').map(request => request.data.scope)), ['team', 'team']);
+});
+
 test('a press made in the dialog and one made on the story\'s row are one story\'s presses: the later decides, and when both fail the story goes back to what the server last confirmed', () => {
     const page = learned_dialog(PRO, { team: true, stories: [{ ...ferry_cranes, relevance_vote: 1 }] });
     const dialog = page.open({ scope: 'team' });

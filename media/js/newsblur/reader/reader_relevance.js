@@ -916,7 +916,7 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
         _.defaults(entry.confirmed, this.rules.confirmed_press(row));
         if (entry.taken === undefined) entry.taken = row.taken || 0;
         this.draw_press(entry);
-        this.show_on_reader(press, press.after);
+        this.show_on_reader(press, press.after, NEWSBLUR.Globals.username);
         this.clear_note(key);
         this.render();
         this.model.save_relevance_press(press_rules.press_request(press), _.bind(function (answer) {
@@ -930,7 +930,7 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
             var value = store.failed(entry, press);
             if (value === null) return;
             this.draw_press(entry);
-            this.show_on_reader(press, value);
+            this.show_on_reader(press, value, entry.confirmed.username);
             this.show_note(key, press_rules.failed_toast(response), { press: press });
             this.render();
         }, this));
@@ -1007,13 +1007,36 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
     },
 
     // reader_relevance.js: the reader's loaded copies of the story show a press made here when its profile ranks
-    // the story's site for the person (relevance_learned.js shows_on_loaded_story).
-    show_on_reader: function (press, value) {
+    // the story's site for the person (relevance_learned.js shows_on_loaded_story), with who made it (username).
+    show_on_reader: function (press, value, username) {
         var reader = NEWSBLUR.reader;
         if (!reader || !reader.show_relevance_vote) return;
         var feed_id = parseInt(press.story_hash.split(':')[0], 10);
         if (!this.rules.shows_on_loaded_story(press.scope, this.model.is_team_site(feed_id))) return;
-        reader.show_relevance_vote(press.story_hash, value);
+        reader.show_relevance_vote(press.story_hash, value, username);
+    },
+
+    // reader_relevance.js: a press, switch or clear on a team story heard live (reader.js heard_relevance_vote)
+    // shows on the team's rows of the story at once: its value, and for a More or Less who made it and when. A More
+    // or Less of a story the team's More and less tab doesn't list yet comes in with that tab's first page, asked
+    // again; a clear of one it doesn't list changes nothing.
+    press_heard: function (heard) {
+        var scope = this.rules.TEAM;
+        var rows = this.press_rows(scope, heard.story_hash);
+        _.each(rows, function (row) {
+            row.value = heard.value;
+            if (!heard.value) return;
+            row.last_value = heard.value;
+            row.user_id = heard.user_id;
+            row.username = heard.username;
+            row.date = heard.date;
+        });
+        var history = this.lists[this.rules.list_key(this.rules.HISTORY, scope)];
+        if (!rows.length && heard.value && history && history.loaded && !history.loading) {
+            this.load_list(this.rules.HISTORY, false, scope);
+            return;
+        }
+        this.render();
     },
 
     // =================

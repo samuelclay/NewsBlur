@@ -78,8 +78,11 @@
 
     // relevance_press.js: what one of the two says, on a row, in the open story and in the row menu. label says what
     // pressing it does now: the name of its choice, or for the current choice that pressing clears it. On a team site
-    // the press is the team's, said the way the team's other controls say it.
-    function button(value, current, on_team) {
+    // the press is the team's, said the way the team's other controls say it, and the chosen one says who made it
+    // (voted_by, the story's relevance_voted_by): a teammate by username, the viewer (viewer_username) as "you". tip
+    // is what its tip and its name for a screen reader say, subtitle what the row menu says under it. A person's own
+    // site names no one.
+    function button(value, current, on_team, voted_by, viewer_username) {
         var pressed = current == value;
         var more = value > 0;
         var title;
@@ -93,6 +96,7 @@
             title = more ? gettext('More like this') : gettext('Less like this');
             if (pressed) label = more ? gettext('Clear More like this') : gettext('Clear Less like this');
         }
+        var said = pressed && on_team && voted_by ? said_by(more, voted_by == viewer_username ? null : voted_by) : null;
         return {
             value: value,
             pressed: pressed,
@@ -101,12 +105,44 @@
             short_title: more ? gettext('More') : gettext('Less'),
             title: title,
             label: label || title,
-            subtitle: pressed ? gettext('Chosen. Choose it again to clear') : null
+            tip: said ? said.tip : label || title,
+            subtitle: pressed ? (said ? said.subtitle : gettext('Chosen. Choose it again to clear')) : null
         };
     }
 
-    function buttons(current, on_team) {
-        return [button(MORE, current, on_team), button(LESS, current, on_team)];
+    // relevance_press.js: who chose a team story's More or Less: a teammate by username, or with none the viewer.
+    function said_by(more, username) {
+        if (!username) {
+            return {
+                tip: more ? gettext('You said More like this for the team. Choose it again to clear.') :
+                    gettext('You said Less like this for the team. Choose it again to clear.'),
+                subtitle: gettext('You chose it for the team. Choose it again to clear')
+            };
+        }
+        return {
+            tip: interpolate(more ? gettext('%(username)s said More like this for the team. Choose it again to clear.') :
+                gettext('%(username)s said Less like this for the team. Choose it again to clear.'), { username: username }, true),
+            subtitle: interpolate(gettext('%(username)s chose it for the team. Choose it again to clear'), { username: username }, true)
+        };
+    }
+
+    function buttons(current, on_team, voted_by, viewer_username) {
+        return [button(MORE, current, on_team, voted_by, viewer_username), button(LESS, current, on_team, voted_by, viewer_username)];
+    }
+
+    // relevance_press.js: a press, switch or clear on a team story heard live (apps/relevance/moves.py
+    // announce_press, VOTE_MESSAGE): "relevance:vote:<story hash>:<value>:<user id>:<username>". The story hash holds
+    // a colon of its own, so it is the first two fields, and the username comes last so nothing in it breaks the
+    // reading. Returns {story_hash, value, user_id, username}, or null for any other message.
+    function vote_message(message) {
+        var prefix = 'relevance:vote:';
+        if (typeof message != 'string' || message.indexOf(prefix) !== 0) return null;
+        var parts = message.slice(prefix.length).split(':');
+        if (parts.length < 5 || !parts[0] || !parts[1]) return null;
+        var value = parseInt(parts[2], 10);
+        var user_id = parseInt(parts[3], 10);
+        if ([MORE, LESS, NONE].indexOf(value) < 0 || !isFinite(user_id)) return null;
+        return { story_hash: parts[0] + ':' + parts[1], value: value, user_id: user_id, username: parts.slice(4).join(':') };
     }
 
     // relevance_press.js: the stories a press, or its Undo, moved in the list it was made in (apps/relevance/moves.py:
@@ -297,6 +333,7 @@
         undo_press: undo_press,
         held_after_saved: held_after_saved,
         PressStore: PressStore,
-        moved_entries: moved_entries
+        moved_entries: moved_entries,
+        vote_message: vote_message
     };
 });
