@@ -113,6 +113,13 @@ NEWSBLUR.PreferencesArt = (function () {
             return head(x, 25, gets ? 'aa' : 'al', 1.15) + (gets && chosen ? R(x - 9, 52, 18, 4, 'aa', 2) : '');
         }).join('') + (chosen ? '' : R(8, 52, 104, 4, 'aa', 2));
     };
+    // A team folder above five teammates, those who edit it in the accent color with a line up to it.
+    var folder_editors = function (editors) {
+        return page() + P('M42 6h14l4 5h18v19h-36z', 'ak') + _.map([16, 38, 60, 82, 104], function (x, i) {
+            var edits = !editors || _.contains(editors, i);
+            return (edits ? P('M' + x + ' 42L60 31', 'aline') : '') + head(x, 50, edits ? 'aa' : 'al', 1.05);
+        }).join('');
+    };
 
     var art = {
 
@@ -239,7 +246,11 @@ NEWSBLUR.PreferencesArt = (function () {
 
         // Who gets a team folder: the whole team, or the teammates picked for it.
         'team-gets-everyone': function () { return team_row(null); },
-        'team-gets-chosen': function () { return team_row([0, 2]); }
+        'team-gets-chosen': function () { return team_row([0, 2]); },
+
+        // Who edits the team's folders: everyone on the team, or the owner and managers.
+        'team-folders-everyone': function () { return folder_editors(null); },
+        'team-folders-managers': function () { return folder_editors([0, 1]); }
 
     };
 

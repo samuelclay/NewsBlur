@@ -108,6 +108,8 @@ test('every action the server logs reads as its own sentence with every name fil
         // apps/team/reads.py TeamBulkRead.finish: a bulk mark counts the sites it changed, and a mark of chosen
         // stories the stories it keeps to undo, and the teammates it reached.
         sites: 2, stories: 3, teammates: 3,
+        // apps/team/models.py Team.set_members_edit_folders: whether members may now edit the team's folders.
+        allowed: true,
     };
     const fallback = rules.activity_message({ action: 'not_an_action', actor: 'maya', details: {} }).message;
     for (const action of actions) {
@@ -115,6 +117,17 @@ test('every action the server logs reads as its own sentence with every name fil
         assert.notEqual(sentence.message, fallback, action + ' has no sentence of its own');
         assert.doesNotMatch(interpolate(sentence.message, sentence.values), /undefined|%\(/, action);
     }
+});
+
+test('letting members edit the team\'s folders, or stopping them, says which and who did it', () => {
+    const { rules, interpolate } = team_rules();
+    const text = (allowed, actor) => {
+        const sentence = rules.activity_message({ action: 'members_edit_folders_changed', actor: actor, details: { allowed: allowed } }, [], 'owner');
+        return interpolate(sentence.message, sentence.values);
+    };
+    // apps/team/models.py Team.set_members_edit_folders logs the choice made, by whoever made it.
+    assert.equal(text(true, 'maya'), 'maya let members edit the team\'s folders');
+    assert.equal(text(false, 'devon'), 'devon stopped members from editing the team\'s folders');
 });
 
 test('a mark of chosen stories names its one site or counts its stories and sites, as a member sees them, and its undo and Undo question read as a mark read', () => {

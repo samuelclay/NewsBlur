@@ -96,9 +96,9 @@
         return who == 'everyone' || contains(who, user_id);
     }
 
-    // What the viewer may do on Coverage. Every teammate sees all of it; only the owner and managers (can_edit)
-    // assign and change the days, and only they get the callout's actions. Anyone may open a folder's settings,
-    // which a member reads.
+    // What the viewer may do on Coverage. Every teammate sees all of it; only those who may edit the team's folders
+    // (can_edit: the owner and managers, and members while the team lets them) assign and change the days, and only
+    // they get the callout's actions. Anyone may open a folder's settings, which the others read.
     function controls(coverage) {
         var can_edit = !!(coverage && coverage.can_edit);
         return { assign: can_edit, days: can_edit, callout_actions: can_edit, open_settings: true };

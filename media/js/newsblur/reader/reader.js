@@ -1359,8 +1359,9 @@
             var self = this;
 
             this.$s.$feed_list.sortable({
-                // reader.js: the team's rows are arranged by its managers, so none of them starts a drag and the
-                // team's band takes no drop (views/folder_view.js render_team_folder).
+                // reader.js: the team's rows are arranged through the team's own folder changes (its menus and the
+                // team dialog), never by a drag, so none of them starts one and the team's band takes no drop
+                // (views/folder_view.js render_team_folder).
                 items: '.feed:not(.NB-team-root .feed),li.folder:not(.NB-team-folder)',
                 connectWith: 'ul.folder,.feed.NB-empty:not(.NB-team-root .feed)',
                 placeholder: 'NB-feeds-list-highlight',
@@ -7120,10 +7121,12 @@
                         item('NB-menu-manage-delete NB-menu-manage-folder-delete', gettext('Delete this folder')),
                         item('NB-menu-manage-delete-confirm NB-menu-manage-folder-delete-confirm', gettext('Really delete?'))
                     ];
+                // reader.js: a member's menu while the team keeps its folders to the owner and managers
+                // (apps/team/models.py Team.members_may_edit_folders), which says who changes them.
                 case 'managed':
                     return item('NB-team-menu-managed', gettext('Managed by your team'), type == 'folder' ?
-                        gettext('Only managers add sites, rename, move or delete') :
-                        gettext('Only managers move or remove team sites'), { team_icon: true });
+                        gettext('The owner and managers change this team\'s folders') :
+                        gettext('The owner and managers move and remove this team\'s sites'), { team_icon: true });
                 case 'exception':
                     return item('NB-menu-manage-feed-exception', gettext('Fix this misbehaving site'));
                 case 'reload':
@@ -7223,7 +7226,10 @@
         },
 
         // reader.js: one change to the team's folders from a feed list menu (assetmodel.js team_folder_action).
-        // The feed list reads the team's folders again once it is made; a refusal stays in the menu.
+        // The feed list reads the team's folders again once it is made; a refusal stays in the menu. A folder or site
+        // the server no longer finds for this person was deleted or stopped going to them a moment ago
+        // (apps/team/folders.py FolderReach), so the feed list reads the team's folders again then too, and the menu
+        // says the server's own calm words.
         team_menu_action: function (action, data, success, failure) {
             var self = this;
             this.flags['reloading_feeds'] = true;
@@ -7235,6 +7241,7 @@
                 self.flags['reloading_feeds'] = false;
                 if (failure) failure(response);
                 self.show_team_menu_error(response && response.message);
+                if (response && response.reason == 'not_found') NEWSBLUR.assets.load_feeds();
             });
         },
 

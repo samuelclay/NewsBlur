@@ -420,3 +420,30 @@ test('Coverage asks the server once and draws its rows from that answer alone: t
     assert.deepEqual(plain(dialog.coverage_folder_icon(courts)), { icon_type: 'emoji', icon_data: 'C' });
     assert.deepEqual([coverage_reads.length, folder_reads.length], [1, 0]);
 });
+
+test('a member\'s Coverage follows the team letting members edit its folders, heard while it shows, and a reload that changes nothing of it reads no Coverage', () => {
+    // priya, a member, opened the dialog on Coverage while the team kept its folders to the owner and managers.
+    const { context, dialog, coverage_reads, rules } = coverage_dialog({ role: 'member', listing: null });
+    const team_reads = [];
+    let timers = [];
+    context.setTimeout = callback => timers.push(callback);
+    context.clearTimeout = () => {};
+    const run_timers = () => { const due = timers; timers = []; due.forEach(callback => callback()); };
+    Object.assign(dialog.team, { members_edit_folders: false, can_change_members_edit_folders: false, can_edit_folders: false });
+    dialog.model.fetch_team = (success, failure) => team_reads.push({ success, failure });
+    assert.equal(rules.controls(dialog.coverage.data).assign, false);
+
+    // maya lets members edit the team's folders, and everyone is told to reload (reader.js reload:).
+    dialog.folders_changed();
+    team_reads[0].success({ team: Object.assign({}, dialog.team, { members_edit_folders: true, can_edit_folders: true }) });
+    run_timers();
+    assert.equal(coverage_reads.length, 1);
+    coverage_reads[0].success(coverage_answer(answer => { answer.stale_days_editors = [23, 24, 25, 27]; }));
+    assert.deepEqual(plain(rules.controls(dialog.coverage.data)), { assign: true, days: true, callout_actions: true, open_settings: true });
+
+    // A teammate's other folder change is heard the same way, and leaves Coverage to the folders read again.
+    dialog.folders_changed();
+    team_reads[1].success({ team: Object.assign({}, dialog.team) });
+    run_timers();
+    assert.equal(coverage_reads.length, 1);
+});
