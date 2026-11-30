@@ -113,8 +113,14 @@ def fit_sites_on_join(member, reactivate_muted):
     """A new teammate's sites, fitted into the team's room as they join (apps/team/grants.py grant_team_pro),
     under the team row lock that TeamInvite.accept and activate_team hold. Joining is never refused: the active
     sites that don't fit are muted, newest first, for the teammate to choose from in the feed chooser. An account
-    that wasn't premium also gets its muted sites back, oldest first, while the team has room."""
+    that wasn't premium also gets its muted sites back, oldest first, while the team has room. The subscriptions a
+    team's owner holds for the team alone come back with the team as its lapse set them aside
+    (apps/team/lifecycle.py), and those the team muted stay muted, so only the owner's own sites are fitted here.
+    """
     subscriptions = UserSubscription.objects.filter(user_id=member.user_id)
+    if member.role == TeamMember.ROLE_OWNER:
+        team_only = set(owned_team_sites(member.user_id).values_list("feed_id", flat=True))
+        subscriptions = subscriptions.exclude(feed_id__in=team_only - _own_folder_feed_ids(member.user_id))
     candidates = list(subscriptions.filter(active=True).order_by("pk").values_list("feed_id", flat=True))
     if reactivate_muted:
         candidates += list(

@@ -80,6 +80,7 @@ from apps.team.models import (
 )
 from apps.team.play_billing import play_account_id
 from apps.team.tasks import (
+    ClearTeamFromAccount,
     EmailTeamFormerOwner,
     EmailTeamNewOwner,
     EmailTeamPlanEnded,
@@ -91,6 +92,7 @@ from apps.team.tasks import (
     SendTeamInviteEmail,
     SettleHandOver,
     SettleOwnPlanOnJoin,
+    SettleTeamParking,
     StopRenewalsMadeBefore,
     TeamOwnerSeen,
     TeamProGrants,
@@ -144,6 +146,8 @@ class TeamClientMixin:
             MoveTeamFolderPaths,
             RecountTeamSites,
             FinishTeamMove,
+            ClearTeamFromAccount,
+            SettleTeamParking,
         ):
             self.patch(task, "delay", side_effect=lambda task=task, **kwargs: task.apply(kwargs=kwargs).get())
         # apps/team/tests.py: settling an old owner's subscription asks its provider, so a test that hands over a team

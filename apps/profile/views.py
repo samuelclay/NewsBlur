@@ -82,6 +82,7 @@ from apps.social.models import (
     MSocialSubscription,
 )
 from apps.team import play_billing
+from apps.team.lifecycle import account_deletion_refusal
 from apps.team.models import Team, team_owner_id
 from apps.team.paypal_billing import refunded_sale_user, settled_by_team_sync
 from apps.team.sites import owned_team_site
@@ -2125,9 +2126,13 @@ def delete_account(request):
         form = DeleteAccountForm(request.POST, user=request.user)
         if form.is_valid():
             logging.user(request.user, "~SK~BC~FRDeleting ~SB%s~SN's account." % request.user.username)
-            request.user.profile.delete_user(confirm=True)
-            logout_user(request)
-            return HttpResponseRedirect(reverse("index"))
+            # views.py: the owner of a team others are on keeps their account (apps/team/lifecycle.py), and is told why.
+            refusal = account_deletion_refusal(request.user)
+            if refusal:
+                form.add_error(None, refusal["message"])
+            elif request.user.profile.delete_user(confirm=True) is not False:
+                logout_user(request)
+                return HttpResponseRedirect(reverse("index"))
         else:
             logging.user(
                 request.user, "~BC~FRFailed attempt to delete ~SB%s~SN's account." % request.user.username

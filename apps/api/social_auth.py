@@ -21,6 +21,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from apps.profile.models import SocialIdentity
 from apps.reader.forms import SignupForm
+from apps.team.lifecycle import account_deletion_refusal
 from utils.ip_rate_tracker import client_address
 
 APPLE_KEYS = jwt.PyJWKClient("https://appleid.apple.com/auth/keys", timeout=10)
@@ -661,6 +662,11 @@ def delete_account(request):
         return failure("Please wait a minute before trying again.", 429)
     if request.POST.get("confirm") != "Delete":
         return failure("Confirm that you want to permanently delete your account.")
+    # social_auth.py: asked before the verification is used up, so the owner of a team others are on can try again
+    # once the team is handed on, without verifying again (apps/team/lifecycle.py).
+    refusal = account_deletion_refusal(request.user)
+    if refusal:
+        return failure(refusal["message"], reason=refusal["reason"])
     proof = consume("delete-account", request.POST.get("delete_token", ""))
     if (
         not proof
@@ -698,6 +704,9 @@ def delete_password_account(request):
     user = authenticate(username=request.user.username, password=password)
     if not user or user.pk != request.user.pk:
         return failure("Your password does not match.", 403)
+    refusal = account_deletion_refusal(request.user)
+    if refusal:
+        return failure(refusal["message"], reason=refusal["reason"])
     request.user.profile.delete_user(confirm=True)
     logout(request)
     return JsonResponse(dict(code=1))

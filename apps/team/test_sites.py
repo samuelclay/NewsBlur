@@ -2,6 +2,8 @@
 team folder in one way, the owner's subscription holds it while no folder of the owner's own places it, and the
 paths that file, delete or mute the owner's subscriptions leave it alone."""
 
+from unittest.mock import patch
+
 import redis
 from django.contrib.auth.models import User
 from django.db import connection
@@ -15,8 +17,10 @@ from apps.reader.models import UserSubscription, UserSubscriptionFolders
 from apps.rss_feeds.models import Feed, MFetchHistory, merge_feeds
 from apps.social.models import MActivity
 from apps.statistics.rtrending_subscriptions import RTrendingSubscription
+from apps.team.lifecycle import settle_parking
 from apps.team.models import TeamActivity, TeamFeed, TeamMember
 from apps.team.sites import add_team_site, remove_team_site
+from apps.team.tasks import SettleTeamParking
 from apps.team.test_folder_callers import TeamFolderCallersMixin
 from apps.team.tests import PLANS
 from utils import json_functions as json
@@ -278,7 +282,10 @@ class Test_TeamSitesOnTheOwnersAccount(TeamSitesMixin, TestCase):
         self.assertIn("Harbor Dispatch", response["message"])
 
     def test_the_sites_of_a_lapsed_team_stay_out_of_the_owners_folders_deletes_and_choices(self):
-        self.lapse(self.owner)
+        # apps/team/test_sites.py: before the lapse's task sets the team's sites aside (apps/team/lifecycle.py), so
+        # they are still active for the owner's own choice to leave out.
+        with patch.object(SettleTeamParking, "delay"):
+            self.lapse(self.owner)
         # apps/team/test_sites.py: a lapse returns an owner who pays for Archive on their own to it at once
         # (apps/team/grants.py release_team_pro).
         Profile.objects.filter(user=self.owner).update(**PLANS["archive"])
@@ -293,6 +300,12 @@ class Test_TeamSitesOnTheOwnersAccount(TeamSitesMixin, TestCase):
         self.assertEqual(
             add_team_site(self.seat(self.owner), self.city_hall, self.site("courts")), "team_inactive"
         )
+
+        # apps/team/test_sites.py: then set aside, muted and still in none of the owner's folders.
+        settle_parking(self.team.pk)
+        CleanupUser(owner.pk)
+        self.assertEqual(self.own_folders_of(owner), [])
+        self.assertEqual(self.subscribed(owner), {self.city.pk: False, self.harbor.pk: False})
 
     def test_collecting_orphans_files_none_of_the_teams_sites(self):
         loose = self.site("loose")

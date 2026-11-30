@@ -70,8 +70,9 @@ class Team(models.Model):
     slug = models.SlugField(max_length=120, unique=True)
     # models.py: the account that pays, and the user id everything the team shares falls under
     # (team_owner_id). An account owns at most one team. TeamMember holds the owner role too; create_team and
-    # the hand over (apps/team/billing.py) keep the two in step. Deleting the owner's account leaves the team for
-    # staff to reassign.
+    # the hand over (apps/team/billing.py) keep the two in step. The owner can't delete their account while anyone
+    # else holds a seat, and a team with nobody else on it is deleted with its owner's account
+    # (apps/team/lifecycle.py).
     owner = models.OneToOneField(
         User, related_name="owned_team", null=True, blank=True, on_delete=models.SET_NULL
     )
@@ -653,10 +654,12 @@ class TeamMember(models.Model):
     def mark_removed(self, removed_by, departure):
         """Called under the team row lock (Team._locked_seats, leave). Team Pro ends with the seat, in the same
         transaction, and once that commits the person gets one email saying which plan they are on now. A
-        teammate of a lapsed team has no Pro left to end, and the lapse already emailed them."""
+        teammate of a lapsed team has no Pro left to end, and the lapse already emailed them. Nothing of the team stays
+        on the person's account (apps/team/lifecycle.py seat_ended)."""
         # models.py: apps/team/grants.py imports apps.profile, which imports this module.
         from apps.relevance.models import delete_team_reading
         from apps.team.grants import release_team_pro, send_seat_ended_email
+        from apps.team.lifecycle import seat_ended
 
         self.status = self.STATUS_REMOVED
         self.removed_by = removed_by
@@ -670,6 +673,7 @@ class TeamMember(models.Model):
         # models.py: the teammates' cached team folders list this person among the members, audiences and
         # assignees.
         Team.bump_folders_version(self.team_id)
+        seat_ended(self)
         # models.py: what the person taught the team's relevance by reading, saving and sharing goes with the seat once
         # its end commits, and their presses stay with the team, like their training (apps/relevance/models.py).
         team_id, user_id = self.team_id, self.user_id
@@ -1056,7 +1060,8 @@ class TeamFeed(models.Model):
         """merge_feeds (apps/rss_feeds/models.py) folds a duplicate feed into its original and then deletes it, which
         would take the team's site with it. Each team's site moves to the original instead, once per folder: a
         folder that already holds the original keeps that entry alone. Who muted the team's site stays named on the
-        original (TeamSiteMute), unless the team keeps a record for the original already. The team's owner's
+        original (TeamSiteMute), and a site a lapse set aside stays set aside on it (TeamParkedSite), unless the team
+        keeps such a record for the original already. The team's owner's
         subscription moves with the other subscriptions (UserSubscription.switch_feed). Each team is changed under
         its row lock, as every team folder write is, and its members' cached folders retired. With team_id only that
         team's site moves, as an exception fix that leaves its feed for another moves it
@@ -1081,11 +1086,14 @@ class TeamFeed(models.Model):
                     else:
                         team_feed.feed_id = original_feed_id
                         team_feed.save(update_fields=["feed"])
-                mutes = TeamSiteMute.objects.filter(team_id=team_id)
-                if mutes.filter(feed_id=original_feed_id).exists():
-                    mutes.filter(feed_id=duplicate_feed_id).delete()
-                else:
-                    mutes.filter(feed_id=duplicate_feed_id).update(feed_id=original_feed_id)
+                for records in (
+                    TeamSiteMute.objects.filter(team_id=team_id),
+                    TeamParkedSite.objects.filter(team_id=team_id),
+                ):
+                    if records.filter(feed_id=original_feed_id).exists():
+                        records.filter(feed_id=duplicate_feed_id).delete()
+                    else:
+                        records.filter(feed_id=duplicate_feed_id).update(feed_id=original_feed_id)
                 Team.bump_folders_version(team_id)
         if team_ids:
             logging.info(
@@ -1245,6 +1253,42 @@ class TeamViewSetting(models.Model):
 
     def __str__(self):
         return "%s on %s: %s" % (self.key, self.team_id, self.setting)
+
+
+class TeamParkedSite(models.Model):
+    """A team site a lapse set aside (apps/team/lifecycle.py): the subscription an account holds for the team alone,
+    filed in none of its own folders, muted while the team is inactive so it is neither fetched nor counted against
+    that account's own plan, and recorded here so the team's revival brings back exactly these. user is the account
+    whose subscription it is. mute_expires_at keeps a timed mute the team had on it when it lapsed, which the revival
+    puts back while it hasn't run out. A site the team had muted for good is never parked, so it stays muted.
+    """
+
+    team = models.ForeignKey(Team, related_name="+", on_delete=models.CASCADE)
+    user = models.ForeignKey(User, related_name="+", on_delete=models.CASCADE)
+    feed = models.ForeignKey("rss_feeds.Feed", related_name="+", on_delete=models.CASCADE)
+    mute_expires_at = models.DateTimeField(null=True, blank=True)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+
+    class Meta:
+        unique_together = ("team", "feed")
+
+    def __str__(self):
+        return "%s parked on %s for %s" % (self.feed_id, self.user_id, self.team_id)
+
+
+class TeamParking(models.Model):
+    """A team whose sites a lapse has still to set aside, or a revival to bring back (apps/team/lifecycle.py
+    settle_parking): which way is the team's status at each step. It is written in the lapse's or the revival's
+    transaction, under the team row lock, so the work can't be lost to a crash after the commit, and deleted once
+    there is nothing left to do. progress_date is when a step last committed, which the hourly sweep reads to restart
+    one whose task was lost (finish_left_parking)."""
+
+    team = models.OneToOneField(Team, related_name="+", on_delete=models.CASCADE)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+    progress_date = models.DateTimeField(default=datetime.datetime.now)
+
+    def __str__(self):
+        return "Parking for team %s" % self.team_id
 
 
 class TeamProGrant(models.Model):

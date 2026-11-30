@@ -20,6 +20,7 @@ from apps.profile.models import MSentEmail, PaymentHistory, Profile
 from apps.profile.tasks import TIER_NAMES
 from apps.reader.models import UserSubscription
 from apps.rss_feeds.tasks import SchedulePremiumSetup
+from apps.team.lifecycle import team_lapsed, team_revived
 from apps.team.models import Team, TeamActivity, TeamMember, TeamProGrant, one_line
 from apps.team.sites import fit_sites_on_join
 from utils import log as logging
@@ -180,7 +181,8 @@ def deactivate_team(team, lapsed_at=None, taken_back=False):
     their own (release_team_pro), and each of them gets one email. Members, roles, invites and settings stay as they
     are. With lapsed_at, as from the hourly task, the team ends only if it has still lapsed at that moment once its
     row is locked (Team.lapsed), so a renewal committed after the task chose it keeps it. Each email goes out from
-    its own task once the lapse has committed."""
+    its own task once the lapse has committed. The team's sites are set aside until it comes back
+    (apps/team/lifecycle.py team_lapsed)."""
     # grants.py: apps/team/tasks.py imports this module.
     from apps.team.tasks import EmailTeamPlanEnded
 
@@ -195,6 +197,7 @@ def deactivate_team(team, lapsed_at=None, taken_back=False):
         Team.bump_folders_version(team.pk)
         TeamActivity.log(team, None, "team_deactivated")
         members = list(team.active_members())
+        team_lapsed(team, [member.user_id for member in members])
         plans = {}
         for grant in TeamProGrant.objects.filter(member__in=members).select_related("user"):
             plans[grant.user_id] = release_team_pro(
@@ -211,7 +214,8 @@ def deactivate_team(team, lapsed_at=None, taken_back=False):
 def activate_team(team):
     """Billing calls this when a payment for the team succeeds. The team is active again and every teammate
     gets Premium Pro back, with a fresh snapshot of their own plan. The owner's grant comes from the payment
-    (apps/team/billing.py)."""
+    (apps/team/billing.py). The sites its lapse set aside come back once this commits (apps/team/lifecycle.py
+    team_revived)."""
     with transaction.atomic():
         team = team.lock()
         if team.status == Team.STATUS_ACTIVE:
@@ -220,6 +224,7 @@ def activate_team(team):
         team.save(update_fields=["status", "updated_date"])
         Team.bump_folders_version(team.pk)
         TeamActivity.log(team, None, "team_activated")
+        team_revived(team)
         for member in team.active_members().exclude(role=TeamMember.ROLE_OWNER):
             grant_team_pro(member)
 

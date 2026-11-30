@@ -21,6 +21,11 @@ from apps.team.grants import (
     send_transfer_requested_email,
     settle_own_plan_on_join,
 )
+from apps.team.lifecycle import (
+    clear_team_from_account,
+    finish_left_parking,
+    settle_parking,
+)
 from apps.team.models import Team, TeamInvite, TeamProGrant, TeamReadUndo
 from apps.team.move_to_team import finish_left_moves, finish_team_move
 from newsblur_web.celeryapp import app
@@ -232,6 +237,35 @@ def TeamProGrants():
 
     # tasks.py: a bulk read of team sites can be undone for 7 days (apps/team/reads.py), and its record goes after.
     TeamReadUndo.objects.filter(expire_date__lte=now).delete()
+
+    # tasks.py: a lapse's or a revival's sites still waiting to be set aside or brought back some minutes after the
+    # last step lost their task (apps/team/lifecycle.py).
+    finish_left_parking(now)
+
+
+# tasks.py: queued once a seat's end commits (apps/team/lifecycle.py seat_ended). Clearing again what is already gone
+# finds nothing, so a retry repeats it.
+@app.task(
+    name="team-clear-seat",
+    autoretry_for=(Exception,),
+    retry_backoff=60,
+    retry_kwargs={"max_retries": 3},
+)
+def ClearTeamFromAccount(team_id, user_id, root_title):
+    clear_team_from_account(team_id, user_id, root_title)
+
+
+# tasks.py: queued once a lapse or a revival commits (apps/team/lifecycle.py), and by the hourly TeamProGrants for one
+# whose task was lost. Each batch commits on its own and reads the team's status again, so a retry carries on from the
+# batch that failed.
+@app.task(
+    name="team-settle-parking",
+    autoretry_for=(Exception,),
+    retry_backoff=60,
+    retry_kwargs={"max_retries": 3},
+)
+def SettleTeamParking(team_id):
+    settle_parking(team_id)
 
 
 # tasks.py: queued once a rename or move of a team folder, or of the team, commits (apps/team/folders.py
