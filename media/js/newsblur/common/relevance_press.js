@@ -170,10 +170,13 @@
     }
 
     // relevance_press.js: what a press sends (apps/relevance/views.py save_feedback): the story and the value it
-    // leaves the story with, and for an Undo the stories the press it undoes moved.
+    // leaves the story with, and for an Undo the stories the press it undoes moved. A press made from a list of
+    // presses (reader/reader_relevance.js) names that list's profile, personal or team, so it changes the press
+    // listed there.
     function press_request(press) {
         var request = { story_hash: press.story_hash, value: press.after };
         if (press.undo_moved) request.undo_moved = press.undo_moved;
+        if (press.scope) request.scope = press.scope;
         return request;
     }
 
@@ -182,6 +185,7 @@
     // scores back as they were.
     function undo_press(press, answer) {
         var undo = { story_hash: press.story_hash, before: press.after, after: press.before, undo: true };
+        if (press.scope) undo.scope = press.scope;
         var moved = moved_entries(answer, press.story_hash);
         if (moved.length) undo.undo_moved = JSON.stringify(moved);
         return undo;

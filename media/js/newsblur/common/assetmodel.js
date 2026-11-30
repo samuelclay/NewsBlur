@@ -3440,7 +3440,35 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
     // one, so reader.js offers Retry instead. callback hears the server's answer; error_callback hears a refusal
     // ({code: -1, reason, message}), or null when there is no answer to give.
     save_relevance_press: function (data, callback, error_callback) {
+        this.send_relevance_change('/relevance/feedback', data, callback, error_callback);
+    },
+
+    // assetmodel.js: removes one of the person's own contributions from what relevance learns, or with restore=1
+    // puts it back (apps/relevance/views.py remove_contribution, common/relevance_learned.js remove_request). On the
+    // presses' queue, so a Remove and its Undo reach the server in the order they were made.
+    remove_relevance_contribution: function (data, callback, error_callback) {
+        this.send_relevance_change('/relevance/remove_contribution', data, callback, error_callback);
+    },
+
+    send_relevance_change: function (url, data, callback, error_callback) {
         if (!this.ajax['relevance']) this.ajax['relevance'] = $.manageAjax.create('relevance', { queue: true });
+        this.relevance_request(url, data, callback, error_callback, { ajax_group: 'relevance', retry: false });
+    },
+
+    // assetmodel.js: a page of a profile's presses (apps/relevance/views.py feedback_history) or of the person's own
+    // contributions to it (contributions), for "What relevance has learned" (reader/reader_relevance.js). params is
+    // the profile, personal or team, and the cursor of the page before.
+    fetch_relevance_history: function (params, callback, error_callback) {
+        this.relevance_request('/relevance/history', params, callback, error_callback, { request_type: 'GET', ajax_group: 'rapid' });
+    },
+
+    fetch_relevance_contributions: function (params, callback, error_callback) {
+        this.relevance_request('/relevance/contributions', params, callback, error_callback, { request_type: 'GET', ajax_group: 'rapid' });
+    },
+
+    // assetmodel.js: every relevance request ends in exactly one of its two callbacks: callback hears the server's
+    // answer, and error_callback a refusal ({code: -1, reason, message}), or null when there is no answer to give.
+    relevance_request: function (url, data, callback, error_callback, options) {
         var settled = false;
         var settle = function (answer) {
             if (settled) return;
@@ -3451,13 +3479,9 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
                 error_callback(answer && _.isNumber(answer.code) ? answer : null);
             }
         };
-        this.make_request('/relevance/feedback', data, settle, function (response) {
+        this.make_request(url, data, settle, function (response) {
             settle(response && _.isNumber(response.code) ? response : response && response.responseJSON);
-        }, {
-            ajax_group: 'relevance',
-            retry: false,
-            on_abandon: function () { settle(null); }
-        });
+        }, _.extend({ on_abandon: function () { settle(null); } }, options));
     },
 
     // ==========

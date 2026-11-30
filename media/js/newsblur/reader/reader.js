@@ -5556,6 +5556,16 @@
             NEWSBLUR.team_dialog = new NEWSBLUR.ReaderTeam(options);
         },
 
+        // reader.js: "What relevance has learned" (reader_relevance.js), for an account with relevance
+        // (common/relevance_press.js has_plan). Without it nothing opens and nothing is asked, as the manage menus
+        // leave out what a plan doesn't include. options.tab (votes or taught) and options.scope (personal or team)
+        // choose where it opens. Returns whether it opened.
+        open_relevance_modal: function (options) {
+            if (!NEWSBLUR.relevance_press || !NEWSBLUR.relevance_press.has_plan(NEWSBLUR.Globals)) return false;
+            NEWSBLUR.relevance_dialog = new NEWSBLUR.ReaderRelevance(options);
+            return true;
+        },
+
         open_feedchooser_modal: function (options) {
             NEWSBLUR.feedchooser = new NEWSBLUR.ReaderFeedchooser(options);
         },
@@ -5895,6 +5905,13 @@
                         $.make('div', { className: 'NB-menu-manage-title' }, gettext('Intelligence Trainer')),
                         $.make('div', { className: 'NB-menu-manage-subtitle' }, gettext('Accurate filters are happy filters'))
                     ]),
+                    // reader.js: beside the trainer, since both are about what decides which stories come first.
+                    // templates/reader/manage_module.xhtml lists the same item for the dashboard.
+                    (NEWSBLUR.relevance_press && NEWSBLUR.relevance_press.has_plan(NEWSBLUR.Globals) && $.make('li', { className: 'NB-menu-item NB-menu-manage-relevance', role: "button" }, [
+                        $.make('div', { className: 'NB-menu-manage-image' }),
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Relevance')),
+                        $.make('div', { className: 'NB-menu-manage-subtitle' }, gettext('What relevance has learned'))
+                    ])),
                     (show_chooser && $.make('li', { className: 'NB-menu-item NB-menu-manage-feedchooser', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
                         $.make('div', { className: 'NB-menu-manage-title' }, NEWSBLUR.Globals.max_feed_limit ?
@@ -10865,6 +10882,14 @@
                 if (!$t.hasClass('NB-disabled')) {
                     $.modal.close(function () {
                         self.open_trainer_modal();
+                    });
+                }
+            });
+            $.targetIs(e, { tagSelector: '.NB-menu-manage-relevance' }, function ($t, $p) {
+                e.preventDefault();
+                if (!$t.hasClass('NB-disabled')) {
+                    $.modal.close(function () {
+                        self.open_relevance_modal();
                     });
                 }
             });
