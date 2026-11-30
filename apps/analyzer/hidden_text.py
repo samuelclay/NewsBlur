@@ -221,19 +221,20 @@ def _find_removals(soup, patterns, budget):
     ordered = [p for p in patterns if not p.is_regex] + [p for p in patterns if p.is_regex]
     for pattern in ordered:
         for index, (_, line_text) in enumerate(lines):
+            line_spans = spans_by_line[index]
+
+            # finditer matches lazily and can time out partway through a line, so each match
+            # is kept as soon as it's found.
+            def collect_spans(timeout):
+                for match in pattern.regex.finditer(line_text, timeout=timeout):
+                    if match.end() > match.start():
+                        line_spans.append((match.start(), match.end()))
+
             try:
-                # finditer matches lazily, so the spans are collected inside the timed call.
-                spans = budget.run(
-                    lambda timeout: [
-                        (m.start(), m.end())
-                        for m in pattern.regex.finditer(line_text, timeout=timeout)
-                        if m.end() > m.start()
-                    ]
-                )
+                budget.run(collect_spans)
             except TimeoutError:
                 _log_timeout()
                 break
-            spans_by_line[index].extend(spans)
 
     removals = []
     for (nodes, _), spans in zip(lines, spans_by_line):

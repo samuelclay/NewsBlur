@@ -8,6 +8,7 @@ import time
 import zlib
 from unittest.mock import patch
 
+import regex
 from bs4 import BeautifulSoup
 from django.contrib.auth.models import User
 from django.test import SimpleTestCase, TransactionTestCase
@@ -17,6 +18,7 @@ from django.utils import timezone
 
 from apps.analyzer.hidden_text import (
     STORY_TIME_BUDGET_SECONDS,
+    HiddenTextPattern,
     compile_hidden_text_pattern,
     remove_hidden_text,
 )
@@ -125,6 +127,23 @@ class Test_HiddenTextRemoval(SimpleTestCase):
         self.assertTrue(removed)
         self.assertNotIn("Sponsored", html)
         self.assertIn("x" * 5000, html)
+
+    def test_a_timeout_keeps_the_matches_already_found_on_its_line(self):
+        sponsored = regex.compile(r"Sponsored by Acme\.")
+
+        class TimesOutAfterOneMatch:
+            def finditer(self, text, timeout):
+                yield sponsored.search(text)
+                raise TimeoutError
+
+        html, removed = remove_hidden_text(
+            "<p>Sponsored by Acme. The rest of a long paragraph.</p>",
+            [HiddenTextPattern(TimesOutAfterOneMatch(), True)],
+        )
+
+        self.assertTrue(removed)
+        self.assertNotIn("Sponsored", html)
+        self.assertIn("The rest of a long paragraph.", html)
 
     def test_a_slow_parse_leaves_patterns_their_matching_time(self):
         def slow_soup(*args, **kwargs):
