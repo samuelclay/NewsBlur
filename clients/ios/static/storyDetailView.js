@@ -112,14 +112,6 @@ $('a.NB-show-profile').live('click', function () {
     return false;
 });
 
-$('.NB-read-button a').live('click', function () {
-    var offset = $(this).offset();
-    console.log(offset);
-    var url = $(this).attr('href') + "/" + offset.left + "/" + (offset.top - window.pageYOffset) + "/" + offset.width + "/" + offset.height;
-    window.location = url;
-    return false;
-});
-
 $('.NB-train-button a').live('click', function () {
     var offset = $(this).offset();
     console.log(offset);
@@ -867,7 +859,7 @@ function newsblurAnimateStoryEntrance(reduceMotion) {
     var pending = Array.prototype.filter.call(elements, function(element) {
         // storyDetailView.js preserves identity when native refreshSideOptions/refreshComments replaces innerHTML.
         var classes = (element.className || '').split(/\s+/);
-        var action = classes.find(function(name) { return /^NB-(train|share-share|save|ask-ai|listen)-button$/.test(name); });
+        var action = classes.find(function(name) { return /^NB-(read|train|share-share|save|ask-ai|listen)-button$/.test(name); });
         var scope = [];
         for (var parent = element.parentElement; parent; parent = parent.parentElement) {
             if (parent.id && scope[scope.length - 1] !== parent.id) scope.push(parent.id);

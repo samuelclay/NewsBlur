@@ -43,6 +43,8 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         "click .NB-feed-story-train": "open_story_trainer",
         "click .NB-feed-story-email": "open_email",
         "click .NB-sideoption-sharing": "click_sharing_service",
+        "click .NB-feed-story-toggle-read": "toggle_story_read",
+        "keydown .NB-feed-story-toggle-read": "read_button_keydown",
         "click .NB-feed-story-save": "toggle_starred",
         "click .NB-story-comments-label": "scroll_to_comments",
         "click .NB-story-content-expander": "expand_story",
@@ -135,6 +137,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             comments_without_quote: extracted.comments
         });
         this.$el.html(this.template(params));
+        this.$read_button = this.$('.NB-feed-story-toggle-read');
         // story_detail_view.js: Lets listen_follow_along.js find every rendered copy of a story.
         this.el.nb_story_detail_view = this;
 
@@ -497,6 +500,12 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             <div class="NB-feed-story-comments-container"></div>\
             <div class="NB-feed-story-sideoptions-container">\
                 <div class="NB-feed-story-sideoptions">\
+                    <% if (NEWSBLUR.Globals.is_authenticated && story.has_persisted_hash()) { %>\
+                        <button type="button" class="NB-sideoption NB-feed-story-toggle-read">\
+                            <span class="NB-sideoption-title"></span>\
+                            <span class="NB-sideoption-icon" aria-hidden="true"></span>\
+                        </button>\
+                    <% } %>\
                     <% if (show_sideoption_email) { %>\
                         <div class="NB-sideoption NB-feed-story-email" role="button">\
                             <div class="NB-sideoption-title"><%- gettext("Email") %></div>\
@@ -874,9 +883,14 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     },
 
     toggle_read_status: function () {
-        this.$el.toggleClass('read', !!this.model.get('read_status'));
+        var read = !!this.model.get('read_status');
+        this.$el.toggleClass('read', read);
+        if (this.$read_button) {
+            this.$read_button.toggleClass('NB-mark-unread', read).find('.NB-sideoption-title')
+                .text(read ? gettext('Mark as unread') : gettext('Mark as read'));
+        }
 
-        if (this.model.get('read_status') && NEWSBLUR.Globals.is_archive && NEWSBLUR.assets.preference('cluster_mark_read')) {
+        if (read && NEWSBLUR.Globals.is_archive && NEWSBLUR.assets.preference('cluster_mark_read')) {
             if (this._cluster_title_views) {
                 _.each(this._cluster_title_views, function (view) {
                     if (!view.model.get('read_status')) {
@@ -1082,6 +1096,17 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     // ===========
     // = Actions =
     // ===========
+
+    read_button_keydown: function (e) {
+        // reader.js binds Enter and Space on document. Let the focused button handle its native activation.
+        if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
+    },
+
+    toggle_story_read: function (e) {
+        // story_detail_view.js also marks article clicks read in the "When clicked" mode.
+        e.stopPropagation();
+        this.model.toggle_read_status();
+    },
 
     mark_read: function () {
         var delay = NEWSBLUR.assets.preference('read_story_delay');

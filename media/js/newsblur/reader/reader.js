@@ -756,6 +756,8 @@
                 .removeClass('NB-dashboard-columns-triple')
                 .toggleClass('NB-dashboard-columns-' + columns);
             this.$s.$body.toggleClass('NB-disable-social', this.model.preference('disable_social') === true || this.model.preference('disable_social') === 'true');
+            this.$s.$body.toggleClass('NB-pref-manual-read',
+                NEWSBLUR.Globals.is_authenticated && this.model.preference('read_story_delay') < 0);
             var sticky_story_sideoptions = this.model.preference('sticky_story_sideoptions');
             this.$s.$body.toggleClass('NB-pref-sticky-story-sideoptions',
                 sticky_story_sideoptions !== false &&
@@ -3710,7 +3712,7 @@
 
             if (options.dashboard_transfer) {
                 NEWSBLUR.assets.stories.reset(options.dashboard_transfer.map(function (story) {
-                    return story.toJSON();
+                    return _.extend(story.toJSON(), { loaded_read_context: NEWSBLUR.assets.story_read_context(story) });
                 }));
                 if (this.counts['select_story_in_feed'] || this.flags['select_story_in_feed']) {
                     this.select_story_in_feed();
@@ -7766,6 +7768,7 @@
             } else {
                 NEWSBLUR.log(['Real-time user update', username, message]);
                 if (this.flags.social_view) return;
+                var story_read_update = /^story:(read|unread):(.+)$/.exec(message);
                 if (_.string.startsWith(message, 'feed:')) {
                     feed_id = parseInt(message.replace('feed:', ''), 10);
                     var active_feed_ids = [];
@@ -7785,24 +7788,21 @@
                         NEWSBLUR.log(['Real-time user update for feed', username, feed_id]);
                         this.feed_unread_count(feed_id);
                     }
-                } else if (_.string.startsWith(message, 'story:read')) {
-                    NEWSBLUR.log(['Real-time user update for read story', username, message]);
-                    var story_hash = message.replace('story:read:', '');
-                    NEWSBLUR.assets.stories.mark_read_pubsub(story_hash);
-                    this.update_realtime_new_story_read_state(story_hash, true);
-                    if (NEWSBLUR.app.dashboard_rivers) {
-                        NEWSBLUR.app.dashboard_rivers['left'].mark_read_pubsub(story_hash);
-                        NEWSBLUR.app.dashboard_rivers['right'].mark_read_pubsub(story_hash);
+                } else if (story_read_update) {
+                    var story_hash = story_read_update[2];
+                    var read_status = story_read_update[1] === 'read' ? 1 : 0;
+                    var pending = NEWSBLUR.assets.pending_unread_requests[story_hash];
+                    if (pending) {
+                        if (pending.confirmed_read != null && pending.confirmed_read !== read_status) {
+                            pending.ambiguous = true;
+                        }
+                        pending.confirmed_read = read_status;
+                        pending.dirty = true;
+                        if (!pending.passive) read_status = 0;
                     }
-                } else if (_.string.startsWith(message, 'story:unread')) {
-                    NEWSBLUR.log(['Real-time user update for unread story', username, message]);
-                    var story_hash = message.replace('story:unread:', '');
-                    NEWSBLUR.assets.stories.mark_unread_pubsub(story_hash);
-                    this.update_realtime_new_story_read_state(story_hash, false);
-                    if (NEWSBLUR.app.dashboard_rivers) {
-                        NEWSBLUR.app.dashboard_rivers['left'].mark_unread_pubsub(story_hash);
-                        NEWSBLUR.app.dashboard_rivers['right'].mark_unread_pubsub(story_hash);
-                    }
+                    this.apply_story_read_status(story_hash, read_status);
+                } else if (_.string.startsWith(message, 'story:invalidate:')) {
+                    this.recheck_committed_story_reads(message.slice('story:invalidate:'.length).split(','));
                 } else if (_.string.startsWith(message, 'story:starred') ||
                     _.string.startsWith(message, 'story:unstarred')) {
                     this.update_starred_counts();
@@ -8127,6 +8127,90 @@
             if (!list || list.key != state.key) return indicator.hide();
             indicator.show(this.realtime_visible_new_story_count() + _.size(state.overflow) + _.size(state.refilling),
                 list.oldest_first);
+        },
+
+        queued_story_read_context: function () {
+            var source = String(this.realtime_new_stories.key).split('|');
+            if (/^\d+$/.test(source[0])) return source[2] === 'all' ? 'single_feed' : null;
+            return 'feed';
+        },
+
+        story_read_contexts: function (hashes, unread_only) {
+            var assets = NEWSBLUR.assets;
+            var wanted = Object.create(null), result = Object.create(null);
+            _.each(hashes, function (hash) { wanted[hash] = true; });
+            function consider(hash, read, context) {
+                if (!context || !wanted[hash] || (unread_only && read)) return;
+                if (!result[hash]) result[hash] = {};
+                if (!_.has(result[hash], context)) result[hash][context] = read ? 1 : 0;
+            }
+            function consider_collection(stories, fallback_context) {
+                stories.each(function (story) {
+                    var hash = story.get('story_hash');
+                    if (!wanted[hash]) return;
+                    consider(hash, story.get('read_status'), assets.story_read_context(story, fallback_context));
+                });
+            }
+            function consider_briefing_story(story) {
+                if (story) consider(story.story_hash, story.read_status, 'explicit');
+            }
+            consider_collection(assets.stories);
+            _.each(NEWSBLUR.app.dashboard_rivers, function (side) {
+                _.each(side.rivers, function (river) {
+                    consider_collection(river.options.dashboard_stories, 'feed');
+                });
+            });
+            _.each(assets.briefing_data && assets.briefing_data.briefings, function (briefing) {
+                consider_briefing_story(briefing.summary_story);
+                _.each(briefing.curated_stories, consider_briefing_story);
+            });
+            var queued = this.realtime_new_stories;
+            if (queued) {
+                var context = this.queued_story_read_context();
+                _.each(queued.buffered, function (story, hash) { consider(hash, story.read_status, context); });
+                _.each(queued.overflow, function (timestamp, hash) { consider(hash, queued.read_elsewhere[hash], context); });
+            }
+            return result;
+        },
+
+        recheck_committed_story_reads: function (hashes) {
+            if (!NEWSBLUR.Globals.is_authenticated) return;
+            var assets = NEWSBLUR.assets, pending = assets.pending_unread_requests;
+            var changed = _.reject(hashes, function (hash) {
+                if (!_.has(pending, hash)) return false;
+                pending[hash].dirty = true;
+                pending[hash].ambiguous = true;
+                return true;
+            });
+            if (!changed.length) return;
+            _.each(this.story_read_contexts(changed, true), function (contexts, hash) {
+                var request = { passive: true };
+                pending[hash] = request;
+                assets.verify_story_read_status(hash, request, function (statuses) {
+                    delete pending[hash];
+                    _.each(statuses, function (status, context) {
+                        if (status !== null) NEWSBLUR.reader.apply_story_read_status(hash, status, { read_context: context });
+                    });
+                    var feed = assets.get_feed(parseInt(hash, 10));
+                    if (feed && (statuses.feed != null || statuses.single_feed != null)) feed.force_update_counts();
+                }, _.keys(contexts));
+            });
+        },
+
+        apply_story_read_status: function (story_hash, read_status, options) {
+            var assets = NEWSBLUR.assets, stories = assets.stories;
+            var scoped = options && 'read_context' in options;
+            var context = scoped && options.read_context;
+            if (!scoped || context === 'explicit') stories.sync_briefing_read_status(story_hash, read_status);
+            stories.set_story_read_status(story_hash, read_status, options);
+            var queued = this.realtime_new_stories;
+            if (!scoped || (queued && context === this.queued_story_read_context() &&
+                (queued.buffered[story_hash] || queued.overflow[story_hash]))) {
+                this.update_realtime_new_story_read_state(story_hash, !!read_status);
+            }
+            _.each(NEWSBLUR.app.dashboard_rivers, function (side) {
+                side.set_story_read_status(story_hash, read_status, options);
+            });
         },
 
         update_realtime_new_story_read_state: function (story_hash, read) {

@@ -32,6 +32,7 @@ from apps.profile.middleware import SQLLogToConsoleMiddleware
 from apps.reader.models import UserSubscription
 from apps.rss_feeds.models import Feed, MStory
 from apps.search.models import SearchStory
+from apps.social.models import MSharedStory
 from apps.statistics.rtrending import RTrendingStory
 from utils import json_functions as json
 
@@ -1053,6 +1054,54 @@ class Test_RiverStories(TransactionTestCase):
 
         # Should not increase significantly with date filter
         self.assertLess(counts["total"], 30, "Single feed with date filter should be reasonable")
+
+    def test_search_and_old_date_ranges_use_all_story_read_status_in_feeds_and_blurblogs(self):
+        self.client.force_login(self.user)
+        self.user.profile.is_premium = True
+        self.user.profile.is_archive = True
+        self.user.profile.days_of_unread = 14
+        self.user.profile.save()
+        feed_id = self.test_feeds[0]
+        read_hash, unread_hash = self.test_story_hashes[:2]
+        expected_statuses = {read_hash: 1, unread_hash: 0}
+        for story in MStory.objects(story_hash__in=list(expected_statuses)):
+            share = MSharedStory.objects.create(
+                user_id=self.user.pk,
+                story_guid=story.story_guid,
+                story_feed_id=feed_id,
+                story_date=story.story_date,
+                story_title=story.story_title,
+            )
+            self.addCleanup(share.delete)
+        self.client.post(reverse("mark-story-hashes-as-read"), {"story_hash": read_hash})
+        query = f"Test Story {feed_id}-"
+        old_start = (self.user.profile.unread_cutoff - datetime.timedelta(days=1)).date().isoformat()
+
+        for url, context in (
+            (reverse("load-single-feed", args=[feed_id]), "single_feed"),
+            (reverse("load-social-stories", args=[self.user.pk]), f"social:{self.user.pk}"),
+        ):
+            for options, expected_context in (
+                ({"read_filter": "unread"}, None),
+                ({"read_filter": "starred"}, None),
+                ({"read_filter": "unread", "query": query}, context),
+                ({"read_filter": "starred", "query": query}, context),
+                ({"read_filter": "unread", "date_filter_start": old_start}, context),
+            ):
+                with self.subTest(url=url, options=options), patch.object(
+                    SearchStory, "query", return_value=list(expected_statuses)
+                ):
+                    data = json.decode(self.client.get(url, {**options, "limit": 100}).content)
+                    self.assertEqual(data["read_context"], expected_context)
+                    if expected_context:
+                        rows = {row["story_hash"]: row["read_status"] for row in data["stories"]}
+                        for story_hash, status in expected_statuses.items():
+                            self.assertEqual(rows[story_hash], status)
+                            lookup = self.client.get(
+                                reverse("story-read-status"),
+                                {"story_hash": story_hash, "read_context": expected_context},
+                            )
+                            self.assertEqual(json.decode(lookup.content)["read_status"], status)
 
     def train_author_regex(self, is_pro):
         """Like the "^Author 0$" author regex on the first test feed. Returns that feed's

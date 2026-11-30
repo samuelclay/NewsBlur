@@ -337,8 +337,8 @@ NEWSBLUR.Views.DashboardRiver = Backbone.View.extend({
             _.bind(this.post_load_stories, this), NEWSBLUR.app.taskbar_info.show_stories_error);
     },
 
-    check_read_stories: function (story, attr) {
-        // console.log(['story read', story, story.get('story_hash'), story.get('read_status'), attr]);
+    check_read_stories: function (story, read_status, options) {
+        if (options && 'read_context' in options) return;
         if (!_.contains(this.cache.story_hashes, story.get('story_hash'))) return;
         var dashboard_story = this.options.dashboard_stories.get_by_story_hash(story.get('story_hash'));
         if (!dashboard_story) {
@@ -346,7 +346,7 @@ NEWSBLUR.Views.DashboardRiver = Backbone.View.extend({
             return;
         }
 
-        dashboard_story.set('read_status', story.get('read_status'));
+        dashboard_story.set('read_status', read_status, options);
         // dashboard_story.set('selected', false);
     },
 
