@@ -325,6 +325,7 @@ DELETION_REFUSALS = {
     "team_moving": gettext_lazy(
         "Your team is moving to its new owner's account, which takes a few minutes. Try again once it's done."
     ),
+    "account_kept": gettext_lazy("Your account was not deleted. Please try again in a moment."),
 }
 
 
@@ -348,6 +349,14 @@ def account_deletion_refusal(user):
     if others.exists():
         return _deletion_refusal("owns_team_with_teammates")
     return None
+
+
+def kept_account_refusal(user):
+    """Why an account that Profile.delete_user just kept (it answered False) was kept, as account_deletion_refusal
+    answers it, for a way of deleting an account that asked first and found nothing in the way: a teammate joined or a
+    hand over began in between. When nothing is in the way any more either, the refusal says the account was not
+    deleted and to try again (reason "account_kept")."""
+    return account_deletion_refusal(user) or _deletion_refusal("account_kept")
 
 
 def _deletion_refusal(reason):

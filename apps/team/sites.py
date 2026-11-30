@@ -30,6 +30,7 @@ from apps.team.models import (
     TeamFolder,
     TeamMember,
     TeamSiteMute,
+    TeamStateMove,
     team_scope,
 )
 from utils import json_functions as json
@@ -159,12 +160,21 @@ def personal_site_reason(feed):
     return None
 
 
+def team_moving(team):
+    """Whether a hand over is still moving this team's state to the new owner's account (apps/team/state_move.py),
+    from the hand over until the move's record goes once it is done, the flip and its settling included: every phase
+    of the move works on the team's sites as they were handed over, so they don't change until it is done."""
+    return bool(team.state_user_id) or TeamStateMove.objects.filter(team_id=team.pk).exists()
+
+
 def lock_folder_change(member):
     """Lock the team row, the first lock every team change takes, and read the acting seat again under it, so a
     seat that ended or a role that changed since the caller looked can't change the team's folders. Call it inside
     the change's transaction. Returns (team, seat, None), or (None, None, failure reason) when the seat is no longer
     the owner's or a manager's, the team is not active, or a hand over is moving the team's state to the new owner's
-    account (apps/team/state_move.py), which takes a few minutes and is done before the team's folders change.
+    account (team_moving), which takes a few minutes and is done before the team's folders or their sites change. A
+    move starts and ends its phases without the team's folders changing, so a site added during it is never taken
+    for one the previous owner held for the team, and one taken out never ends halfway through being moved.
     """
     team = Team.objects.select_for_update().filter(pk=member.team_id).first()
     seat = (
@@ -176,7 +186,7 @@ def lock_folder_change(member):
         return None, None, "not_allowed"
     if team.status != Team.STATUS_ACTIVE or not team.owner_id:
         return None, None, "team_inactive"
-    if team.state_user_id:
+    if team_moving(team):
         return None, None, "team_moving"
     return team, seat, None
 

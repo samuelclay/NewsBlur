@@ -4,6 +4,7 @@ reads, unreads, saves and training made during the move are all there after it, 
 same once restarted, and what a running move can't allow is refused."""
 
 import datetime
+import hashlib
 from unittest.mock import patch
 
 import redis
@@ -34,6 +35,7 @@ from apps.team.models import (
     TeamStateMove,
     TeamViewSetting,
 )
+from apps.team.sites import add_team_site
 from apps.team.state_move import run_state_move
 from apps.team.tasks import MoveTeamState, TeamProGrants
 from apps.team.test_marking import MarkingMixin
@@ -553,3 +555,325 @@ class Test_TeamStateMoveRefusals(TransferMixin, TestCase):
             {self.city.pk: True, self.harbor.pk: True, self.pier.pk: True},
         )
         self.assertFalse(TeamParkedSite.objects.filter(team=self.team).exists())
+
+
+class Test_TeamStateMoveAfterTheFlip(TransferMixin, TestCase):
+    """What happens between the flip and the end of a move: the team's read state on the new owner's account is the
+    team's own from the flip on, the team's sites stay as they were handed over, and what was written late to the
+    previous account still arrives."""
+
+    maxDiff = None
+
+    def hand_over_and_flip(self):
+        """The hand over, and a move that flips and stops before it settles anything."""
+        with patch.object(MoveTeamState, "delay"):
+            self.hand_over()
+        with patch.object(state_move, "_move_folder_state", side_effect=RuntimeError("the worker stopped")):
+            with self.assertRaises(RuntimeError):
+                run_state_move(self.team.pk)
+        move = TeamStateMove.objects.get(team=self.team)
+        self.assertEqual((move.phase, move.cursor), (TeamStateMove.PHASE_SETTLE, None))
+        self.assertIsNone(Team.objects.get(pk=self.team.pk).state_user_id)
+
+    def snapshots_left(self):
+        return sum(
+            self.r.exists(*state_move._snapshot_keys(self.team.pk, feed.pk))
+            for feed in (self.city, self.harbor, self.rival, self.pier)
+        )
+
+    def test_changes_made_since_the_flip_stand_and_what_was_written_late_to_the_previous_account_arrives(
+        self,
+    ):
+        # Ferry delays and Harbor history are read by the team when its read state is copied, and each is marked
+        # unread late on the previous account.
+        history = self.story(self.harbor, "Harbor history", days_ago=40)
+        self.mark_read(self.rosa, self.ferry, history)
+        self.patch(state_move, "CATCH_UP_AFTER", new=datetime.timedelta(hours=1))
+        self.hand_over_and_flip()
+
+        # On the new owner's account: the manual unread Harbor notice read, Council vote, read, marked unread, and
+        # Harbor history, read, marked unread too, which the new owner's 30 days of unread stories make a manual unread.
+        Profile.objects.filter(user=self.marta).update(days_of_unread=30)
+        self.mark_read(self.rosa, self.notice)
+        for story in (self.vote, history):
+            unread = self.reader_post(self.tomas, "mark_story_hash_as_unread", story_hash=story.story_hash)
+            self.assertEqual(unread["code"], 1)
+        self.assertEqual(self.manual_unreads(self.marta, self.harbor), [history.story_hash])
+        # What requests that read the team on the previous account before the flip write to it after: a read, and an
+        # unread of a story the new account changed since.
+        RUserStory.mark_read(self.rosa.pk, self.city.pk, self.hearing.story_hash, read_user_id=self.owner.pk)
+        RUserStory.mark_unread(self.rosa.pk, self.harbor.pk, history.story_hash, read_user_id=self.owner.pk)
+
+        # The settle runs twice: the worker stops once before its place is kept.
+        advance, stops = state_move._advance, []
+
+        def stop_once_settled(move, sites, done, next_phase):
+            if move.phase == TeamStateMove.PHASE_SETTLE and not stops:
+                stops.append(move.phase)
+                raise RuntimeError("the worker stopped before the settle's place was kept")
+            advance(move, sites, done, next_phase)
+
+        with patch.object(state_move, "_advance", side_effect=stop_once_settled):
+            with self.assertRaises(RuntimeError):
+                run_state_move(self.team.pk)
+            self.assertFalse(self.committed(run_state_move, self.team.pk))
+        self.assertEqual(TeamStateMove.objects.get(team=self.team).phase, TeamStateMove.PHASE_FINISH)
+
+        # An unread written late to the previous account, arriving after the settle.
+        RUserStory.mark_unread(
+            self.rosa.pk, self.harbor.pk, self.ferry.story_hash, read_user_id=self.owner.pk
+        )
+        TeamStateMove.objects.filter(team=self.team).update(
+            flipped_date=datetime.datetime.now() - datetime.timedelta(hours=2)
+        )
+        # The finish runs twice: the worker stops once before the move's record goes.
+        finished, finishes = state_move._finished, []
+
+        def stop_once_finished(move):
+            finishes.append(move.pk)
+            if len(finishes) == 1:
+                raise RuntimeError("the worker stopped before the move's record went")
+            finished(move)
+
+        with patch.object(state_move, "_finished", side_effect=stop_once_finished):
+            with self.assertRaises(RuntimeError):
+                run_state_move(self.team.pk)
+            self.assertTrue(self.committed(run_state_move, self.team.pk))
+
+        self.assertEqual(self.read_set(self.marta, self.city), {self.hearing.story_hash})
+        self.assertEqual(self.read_set(self.marta, self.harbor), {self.notice.story_hash})
+        self.assertEqual(self.manual_unreads(self.marta, self.harbor), [history.story_hash])
+        stories = self.view(self.rosa)["stories"]
+        self.assertEqual(
+            {
+                title: stories[title][0]
+                for title in (
+                    "Council vote",
+                    "Budget hearing",
+                    "Harbor notice",
+                    "Ferry delays",
+                    "Harbor history",
+                )
+            },
+            {
+                "Council vote": 0,
+                "Budget hearing": 1,
+                "Harbor notice": 1,
+                "Ferry delays": 0,
+                "Harbor history": 0,
+            },
+        )
+        self.assertEqual(
+            (self.read_set(self.owner, self.city), self.read_set(self.owner, self.harbor)), (set(), set())
+        )
+        self.assertEqual(self.snapshots_left(), 0)
+
+    def test_the_copy_before_the_switch_goes_a_batch_at_a_time_and_a_read_made_after_its_batch_arrives(self):
+        before = self.view(self.rosa)
+        self.patch(state_move, "MOVE_BATCH_SIZE", new=2)
+        copy_sha = hashlib.sha1(state_move.COPY_SITE.encode("utf-8")).hexdigest()
+        scripts_sent = []
+        execute = redis.client.Pipeline.execute
+
+        def counting(pipeline, *args, **kwargs):
+            shas = [command[1] for command, _ in pipeline.command_stack if command[0] == "EVALSHA"]
+            if shas:
+                scripts_sent.append((shas.count(copy_sha), len(shas)))
+            return execute(pipeline, *args, **kwargs)
+
+        self.patch(redis.client.Pipeline, "execute", new=counting)
+        advance, stops = state_move._advance, []
+
+        def stop_after_the_first_copy(move, sites, done, next_phase):
+            advance(move, sites, done, next_phase)
+            if move.phase == TeamStateMove.PHASE_COPY and not stops:
+                stops.append(sites)
+                raise RuntimeError("the worker stopped between two batches")
+
+        with patch.object(MoveTeamState, "delay"):
+            self.hand_over()
+        with patch.object(state_move, "_advance", side_effect=stop_after_the_first_copy):
+            with self.assertRaises(RuntimeError):
+                run_state_move(self.team.pk)
+        self.assertEqual(stops, [[self.city.pk, self.harbor.pk]])
+        # Read on the previous account, which still holds the team, after City Hall's batch was copied.
+        self.mark_read(self.rosa, self.hearing)
+        self.assertIn(self.hearing.story_hash, self.read_set(self.owner, self.city))
+
+        self.assertTrue(self.committed(run_state_move, self.team.pk))
+
+        # Four sites copied in two round trips of two, and no round trip of the move carried more than a batch.
+        self.assertEqual([copies for copies, _ in scripts_sent if copies], [2, 2])
+        self.assertLessEqual(max(sent for _, sent in scripts_sent), 2)
+        self.assertFalse(TeamStateMove.objects.filter(team=self.team).exists())
+        self.assertEqual(
+            self.read_set(self.marta, self.city), {self.vote.story_hash, self.hearing.story_hash}
+        )
+        self.assertEqual(self.read_set(self.owner, self.city), set())
+        # As before, but for Budget hearing, read now, and so no longer counted unread on City Hall.
+        before["stories"]["Budget hearing"] = (1, before["stories"]["Budget hearing"][1])
+        title, positive, neutral, negative, active, notified = before["feeds"][self.city.pk]
+        before["feeds"][self.city.pk] = (title, positive - 1, neutral, negative, active, notified)
+        self.assertEqual(self.view(self.rosa), before)
+        self.assertEqual(self.snapshots_left(), 0)
+
+    def test_the_teams_sites_stay_as_handed_over_until_the_move_is_done_and_a_site_added_after_starts_afresh(
+        self,
+    ):
+        dock = self.site("dock")
+        self.own_folders(self.owner, [{"Desk": [self.weather.pk, self.pier.pk, dock.pk]}])
+        landing = self.story(dock, "Ferry landing", days_ago=1)
+        self.story(dock, "Dock hours", days_ago=2)
+        self.title_rule(self.owner, dock, "landing")
+        RUserStory.mark_read(self.owner.pk, dock.pk, landing.story_hash)
+        self.save(self.owner, landing)
+        own = (
+            self.titles_trained(self.owner, dock),
+            self.read_set(self.owner, dock),
+            [(save.user_id, save.team_id) for save in MStarredStory.objects(story_hash=landing.story_hash)],
+        )
+        self.hand_over_and_flip()
+
+        added = self.post(
+            self.owner, "folders/add_site", team_id=self.team.pk, folder_id=self.city_hall.pk, feed_id=dock.pk
+        )
+        removed = self.post(self.marta, "folders/remove_site", team_id=self.team.pk, feed_id=self.harbor.pk)
+        for answer in (added, removed):
+            self.assertEqual(answer.get("reason"), "team_moving")
+            self.assertIn("moving to its new owner's account", answer["message"])
+        self.committed(run_state_move, self.team.pk)
+        self.assertFalse(TeamStateMove.objects.filter(team=self.team).exists())
+        self.assertIsNone(
+            add_team_site(TeamMember.objects.get(team=self.team, user=self.owner), self.city_hall, dock)
+        )
+
+        self.assertEqual(
+            (
+                self.titles_trained(self.owner, dock),
+                self.read_set(self.owner, dock),
+                [
+                    (save.user_id, save.team_id)
+                    for save in MStarredStory.objects(story_hash=landing.story_hash)
+                ],
+            ),
+            own,
+        )
+        self.assertEqual(
+            self.own_folders_of(self.owner), [{"Desk": [self.weather.pk, self.pier.pk, dock.pk]}]
+        )
+        team_dock = self.sub(self.marta, dock)
+        self.assertEqual((team_dock.active, team_dock.needs_unread_recalc), (True, True))
+        self.assertEqual(
+            (self.read_set(self.marta, dock), self.titles_trained(self.marta, dock)), (set(), [])
+        )
+        self.assertEqual(self.site_states(self.rosa, dock), {"Ferry landing": 0, "Dock hours": 0})
+        self.assertIn(self.harbor.pk, self.held(self.marta))
+
+
+class Test_TeamStateMoveSaves(TransferMixin, TestCase):
+    maxDiff = None
+
+    def counted_by_site(self, user):
+        """{feed id: count} of an account's saved story counts, and of its saves, which should be the same."""
+        counted = {
+            count.feed_id: count.count
+            for count in MStarredStoryCounts.objects(user_id=user.pk, feed_id__ne=None, tag=None)
+            if count.count
+        }
+        saved = {}
+        for save in MStarredStory.objects(user_id=user.pk):
+            saved[save.story_feed_id] = saved.get(save.story_feed_id, 0) + 1
+        return counted, saved
+
+    def test_a_team_save_the_previous_owner_made_of_a_story_the_new_owner_saved_stays_the_previous_owners(
+        self,
+    ):
+        self.save(self.marta, self.ferry)
+        saved = self.reader_post(
+            self.owner,
+            "mark_story_hash_as_starred",
+            story_hash=self.ferry.story_hash,
+            user_tags=["schedule"],
+            user_notes="Check the winter times",
+        )
+        self.assertEqual(saved["code"], 1, saved)
+        self.assertIn("Ferry delays", self.saved(self.rosa))
+
+        self.hand_over()
+
+        self.assertEqual(
+            sorted(
+                (save.user_id, save.team_id, save.saved_by, save.user_tags, save.user_notes)
+                for save in MStarredStory.objects(story_hash=self.ferry.story_hash, user_id__ne=0)
+            ),
+            sorted(
+                [
+                    (self.marta.pk, None, None, [], None),
+                    (self.owner.pk, None, self.owner.pk, ["schedule"], "Check the winter times"),
+                ]
+            ),
+        )
+        self.assertNotIn("Ferry delays", self.saved(self.rosa))
+        self.assertIn("Ferry delays", self.saved(self.owner))
+        for user in (self.owner, self.marta):
+            with self.subTest(user=user.username):
+                counted, saved = self.counted_by_site(user)
+                self.assertEqual(counted, saved)
+
+    def test_a_sites_team_saves_move_a_page_at_a_time_and_a_stop_between_pages_misses_none(self):
+        self.patch(state_move, "SAVES_PAGE_SIZE", new=2)
+        scoops = [
+            self.story(self.rival, "Rival scoop %s" % number, days_ago=number) for number in range(1, 6)
+        ]
+        for scoop in scoops:
+            saved = self.reader_post(self.marta, "mark_story_hash_as_starred", story_hash=scoop.story_hash)
+            self.assertEqual(saved["code"], 1, saved)
+        before = self.saved(self.marta)
+        reads, moved = [], []
+        page, move_save = state_move._team_saves_page, state_move._move_save
+
+        def reading(team_saves, feed_id, after):
+            found = page(team_saves, feed_id, after)
+            if feed_id == self.rival.pk:
+                reads.append(len(found))
+            return found
+
+        def stop_after_the_first_page(move, save):
+            move_save(move, save)
+            if save.story_hash.startswith("%s:" % self.rival.pk):
+                moved.append(save.story_hash)
+                if len(moved) == 2:
+                    raise RuntimeError("the worker stopped between two pages")
+
+        def rival_saves():
+            return sorted(
+                (save.story_title, save.user_id, save.team_id, save.saved_by)
+                for save in MStarredStory.objects(story_feed_id=self.rival.pk)
+            )
+
+        # The settle moves the saves, and the finish waits.
+        self.patch(state_move, "CATCH_UP_AFTER", new=datetime.timedelta(hours=1))
+        with patch.object(MoveTeamState, "delay"):
+            self.hand_over()
+        with patch.object(state_move, "_team_saves_page", side_effect=reading), patch.object(
+            state_move, "_move_save", side_effect=stop_after_the_first_page
+        ):
+            with self.assertRaises(RuntimeError):
+                run_state_move(self.team.pk)
+            self.assertFalse(self.committed(run_state_move, self.team.pk))
+
+        # The first page, then after the stop the three saves left in two pages, all within the settle; each save
+        # moved once.
+        self.assertEqual(TeamStateMove.objects.get(team=self.team).phase, TeamStateMove.PHASE_FINISH)
+        self.assertEqual(reads, [2, 2, 1])
+        self.assertEqual(sorted(moved), sorted(scoop.story_hash for scoop in scoops))
+        moved_saves = [(scoop.story_title, self.marta.pk, self.team.pk, self.marta.pk) for scoop in scoops]
+        self.assertEqual(rival_saves(), moved_saves)
+
+        TeamStateMove.objects.filter(team=self.team).update(
+            flipped_date=datetime.datetime.now() - datetime.timedelta(hours=2)
+        )
+        self.assertTrue(self.committed(run_state_move, self.team.pk))
+        self.assertEqual(rival_saves(), moved_saves)
+        self.assert_moved()
+        self.assertEqual(self.saved(self.marta), before)

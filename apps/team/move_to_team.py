@@ -63,7 +63,12 @@ from apps.team.models import (
     TeamMember,
     TeamMove,
 )
-from apps.team.sites import RECOUNT_BATCH_SIZE, lock_folder_change, personal_site_reason
+from apps.team.sites import (
+    RECOUNT_BATCH_SIZE,
+    lock_folder_change,
+    personal_site_reason,
+    team_moving,
+)
 from utils import json_functions as json
 from utils import log as logging
 from utils.folder_paths import InvalidFolderPath, resolve_folder_path
@@ -667,7 +672,7 @@ def preview_move(member, move_request):
     team = Team.objects.get(pk=member.team_id)
     if team.status != Team.STATUS_ACTIVE or not team.owner_id:
         return folder_failure("team_inactive")
-    if team.state_user_id:
+    if team_moving(team):
         return folder_failure("team_moving")
     usf = UserSubscriptionFolders.objects.filter(user_id=member.user_id).first()
     personal_tree = json.decode(usf.folders) if usf else []

@@ -6110,6 +6110,8 @@ def _mark_story_as_unstarred(request):
     datas = []
     unsaved_for_team = False
     unsaved_hashes = []
+    # views.py: the sites of the person's own saves this unsaves, for the team's kept counts (apps/team/saves.py).
+    unsaved_feed_ids = []
     for story_hash in story_hashes:
         # views.py: the team's save of a story of a team site is unsaved for the team, whoever saved it, and the
         # person's own save of it, from before the site joined the team, goes too (apps/team/saves.py).
@@ -6174,6 +6176,12 @@ def _mark_story_as_unstarred(request):
         r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
         r.publish(request.user.username, "story:unstarred:%s" % starred_story.story_hash)
         unsaved_hashes.append(starred_story.story_hash)
+        unsaved_feed_ids.append(feed_id)
+
+    # views.py: once every save it unsaves is gone, a teammate's kept counts of the team's saves are retired when this
+    # unsaved the team's save or one of the person's own on a team site (apps/team/saves.py unsaves_done). Nothing is
+    # written for an account on no team.
+    saves.unsaves_done(unsaved_for_team, unsaved_feed_ids)
 
     # views.py: an unsave, of the person's own save or of the team's whoever made it, stops teaching relevance at the
     # next hourly collection (apps/relevance/signals.py note_saves_and_shares). An account without relevance is asked

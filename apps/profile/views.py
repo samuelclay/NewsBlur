@@ -84,7 +84,7 @@ from apps.social.models import (
     MSocialSubscription,
 )
 from apps.team import play_billing
-from apps.team.lifecycle import account_deletion_refusal
+from apps.team.lifecycle import account_deletion_refusal, kept_account_refusal
 from apps.team.models import Team, team_owner_id
 from apps.team.paypal_billing import refunded_sale_user, settled_by_team_sync
 from apps.team.saves import saved_stories
@@ -2129,11 +2129,14 @@ def delete_account(request):
         form = DeleteAccountForm(request.POST, user=request.user)
         if form.is_valid():
             logging.user(request.user, "~SK~BC~FRDeleting ~SB%s~SN's account." % request.user.username)
-            # views.py: the owner of a team others are on keeps their account (apps/team/lifecycle.py), and is told why.
+            # views.py: the owner of a team others are on keeps their account (apps/team/lifecycle.py), and is told why,
+            # also when a teammate joined or a hand over began between this check and the deletion.
             refusal = account_deletion_refusal(request.user)
             if refusal:
                 form.add_error(None, refusal["message"])
-            elif request.user.profile.delete_user(confirm=True) is not False:
+            elif request.user.profile.delete_user(confirm=True) is False:
+                form.add_error(None, kept_account_refusal(request.user)["message"])
+            else:
                 logout_user(request)
                 return HttpResponseRedirect(reverse("index"))
         else:
@@ -2216,9 +2219,10 @@ def delete_starred_stories(request):
         # person teaches (apps/relevance/signals.py note_saves_and_shares). An account without relevance is asked
         # nothing.
         note_saves_and_shares(request.user)
-        # views.py: a team's owner removes the team's saves among them, which their account holds
-        # (apps/team/saves.py). A Pro account shares the seat lookup the line above made.
-        saved_stories(request.user).account_saves_changed()
+        # views.py: a team's owner removes the team's saves among them, which their account holds, and a teammate
+        # their own saves of stories the team may have saved too (apps/team/saves.py own_saves_removed). A Pro account
+        # shares the seat lookup the line above made.
+        saved_stories(request.user).own_saves_removed()
 
     MStarredStoryCounts.count_for_user(request.user.pk, total_only=True)
     starred_counts, starred_count = MStarredStoryCounts.user_counts(request.user.pk, include_total=True)
