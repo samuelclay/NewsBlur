@@ -120,8 +120,8 @@ def start_revision(user, proposal_doc, request):
     abuse (apps/reorganize/usage.py). Returns {"code": STARTED, "proposal": it}, or a refusal that
     starts nothing: {"code": NOT_FOUND, NOT_READY, ALREADY_APPLIED, REPLACED, EMPTY_REQUEST or
     usage.ALREADY_RUNNING, "next_date": None}, or {"code": usage.DAILY_REVISION_CAP, "next_date":
-    when the oldest revision counted stops counting}. A revision that cannot be queued is failed, and
-    the error raised.
+    when the oldest revision counted stops counting, "limit": usage.DAILY_REVISIONS}. A revision that
+    cannot be queued is failed, and the error raised.
     """
     request = (request or "").strip()[:INSTRUCTIONS_LIMIT]
     refusal = _revision_refusal(user, proposal_doc, request)
@@ -129,7 +129,7 @@ def start_revision(user, proposal_doc, request):
         return {"code": refusal, "next_date": None}
     verdict = usage.can_start(user, revision=True)
     if not verdict["allowed"]:
-        return {"code": verdict["code"], "next_date": verdict["next_date"]}
+        return {key: value for key, value in verdict.items() if key != "allowed"}
     return _start(
         user,
         level=proposal_doc.level,

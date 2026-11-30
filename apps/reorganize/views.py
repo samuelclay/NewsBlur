@@ -292,12 +292,14 @@ def suggested_feeds(user, proposal):
 def _started_response(user, started):
     """The response to a start. A refusal carries next_date, when its limit next lets one start or
     None, since limits shows that date only for first proposals and a revision has its own ceiling
-    (usage.DAILY_REVISIONS)."""
+    (usage.DAILY_REVISIONS). It carries "limit" too, the size of that ceiling for a "daily_revisions"
+    refusal, so the dialog keeps no copy of it, and None for any other refusal."""
     if started["code"] != tasks.STARTED:
         return {
             "code": -1,
             "reason": started["code"],
             "next_date": _iso(started.get("next_date")),
+            "limit": started.get("limit"),
             "limits": _limits(user),
         }
     return {"code": 1, "proposal": summary(user, started["proposal"]), "limits": _limits(user)}

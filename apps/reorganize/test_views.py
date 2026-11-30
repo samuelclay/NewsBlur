@@ -1156,8 +1156,8 @@ class Test_RevisionLimits(ViewsTestCase):
         with self.at(datetime.datetime(2026, 11, 11, 12, 30)):
             refused = self.post("revise", proposal_id=original["id"], request="Fewer folders.")
         self.assertEqual(
-            (refused["code"], refused["reason"], refused["next_date"]),
-            (-1, "daily_revisions", "2026-11-11T13:00:00Z"),
+            (refused["code"], refused["reason"], refused["next_date"], refused["limit"]),
+            (-1, "daily_revisions", "2026-11-11T13:00:00Z", usage.DAILY_REVISIONS),
         )
         self.assertEqual(self.queued, [])
 

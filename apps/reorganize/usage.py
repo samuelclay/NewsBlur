@@ -79,7 +79,8 @@ def can_start(user, revision=False):
     Returns {"allowed": True}, or {"allowed": False, "code": one of the refusals above,
     "next_date": when the limit next lets a run through, or None}. A run left working longer than
     STALE_AFTER is failed first, so it neither blocks a new run nor counts. A revision is refused
-    only while another run works or at DAILY_REVISIONS in the last 24 hours.
+    only while another run works or at DAILY_REVISIONS in the last 24 hours, and that refusal also
+    carries "limit", DAILY_REVISIONS, which the dialog's sentence names.
     """
     now = clock()
     _fail_stale_runs(user.pk, now)
@@ -88,7 +89,12 @@ def can_start(user, revision=False):
     if revision:
         day = _rolling_day(user.pk, now, DAILY_REVISIONS, revisions=True)
         if day["remaining"] == 0:
-            return {"allowed": False, "code": DAILY_REVISION_CAP, "next_date": day["next_date"]}
+            return {
+                "allowed": False,
+                "code": DAILY_REVISION_CAP,
+                "next_date": day["next_date"],
+                "limit": DAILY_REVISIONS,
+            }
         return {"allowed": True}
     window = _window(user, now)
     if window["remaining"] == 0:
