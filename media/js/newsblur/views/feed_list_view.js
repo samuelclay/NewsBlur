@@ -435,8 +435,14 @@ NEWSBLUR.Views.FeedList = Backbone.View.extend({
             NEWSBLUR.reader.open_referrals_modal({ tab: 'gift' });
         } else if (next == 'team') {
             // feed_list_view.js: where a team purchase ends up, and where the server sends one it refused, with
-            // the reason in team_purchase (apps/profile/views.py _team_purchase_refused).
-            NEWSBLUR.reader.open_team_modal({ team_purchase: $.getQueryString('team_purchase') });
+            // the reason in team_purchase (apps/profile/views.py _team_purchase_refused). team_tab opens a tab of
+            // the team dialog (reader_team.js tabs), and team_folder one team folder's settings in its Folders tab.
+            var team_folder = parseInt($.getQueryString('team_folder'), 10);
+            NEWSBLUR.reader.open_team_modal({
+                team_purchase: $.getQueryString('team_purchase'),
+                tab: team_folder ? 'folders' : $.getQueryString('team_tab') || undefined,
+                folder_id: team_folder || undefined
+            });
         }
 
         var gift_redeemed = $.getQueryString('gift_redeemed');

@@ -101,6 +101,18 @@ NEWSBLUR.PreferencesArt = (function () {
         return C(52, y, 5, 'ak') + B(62, y - 2, 26, 'al') + R(94, y - 6, 18, 12, button ? 'aa' : 'al', 6) +
             (button ? P('M103 ' + (y - 3) + 'v6M100 ' + y + 'h6', 'astroke') : '');
     };
+    // A small head and shoulders centered on x, the head at y, scaled by s.
+    var head = function (x, y, c, s) {
+        s = s || 1;
+        return C(x, y, 4.2 * s, c) + P('M' + (x - 7 * s) + ' ' + (y + 12 * s) + 'a' + (7 * s) + ' ' + (6.4 * s) + ' 0 0 1 ' + (14 * s) + ' 0z', c);
+    };
+    // Five teammates in a row, those in chosen standing on a bar that says they get the folder.
+    var team_row = function (chosen) {
+        return page() + _.map([16, 38, 60, 82, 104], function (x, i) {
+            var gets = !chosen || _.contains(chosen, i);
+            return head(x, 25, gets ? 'aa' : 'al', 1.15) + (gets && chosen ? R(x - 9, 52, 18, 4, 'aa', 2) : '');
+        }).join('') + (chosen ? '' : R(8, 52, 104, 4, 'aa', 2));
+    };
 
     var art = {
 
@@ -214,7 +226,11 @@ NEWSBLUR.PreferencesArt = (function () {
 
         // A manager looks after the teammates, adding and removing them. A member reads.
         'role-manager': function () { return page() + R(0, 0, 38, 76, 'as', 0) + person(19, 27, 'aa') + teammate(17, true) + teammate(38) + teammate(59); },
-        'role-member': function () { return page() + R(0, 0, 38, 76, 'as', 0) + person(19, 27, 'ak') + rows(42, 6, 76, 3, { h: 19, gap: 4, read: [1] }); }
+        'role-member': function () { return page() + R(0, 0, 38, 76, 'as', 0) + person(19, 27, 'ak') + rows(42, 6, 76, 3, { h: 19, gap: 4, read: [1] }); },
+
+        // Who gets a team folder: the whole team, or the teammates picked for it.
+        'team-gets-everyone': function () { return team_row(null); },
+        'team-gets-chosen': function () { return team_row([0, 2]); }
 
     };
 

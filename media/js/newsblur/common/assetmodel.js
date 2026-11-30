@@ -2842,6 +2842,35 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             callback, error_callback, { retry: false });
     },
 
+    // assetmodel.js: the team's folders as this person may see them, for the team dialog's Folders tab
+    // (apps/team/views.py folders): every folder for the owner and managers, the ones they get for a member.
+    fetch_team_folders: function (team_id, callback, error_callback) {
+        this.make_request('/team/folders', { team_id: team_id }, callback, error_callback, {
+            request_type: 'GET', ajax_group: 'rapid'
+        });
+    },
+
+    // assetmodel.js: an image picked for a team folder's icon, sent as a file the way the reader's own folder icon
+    // upload sends one (reader_feed_exception.js upload_icon_file). folder_id is left out for the team's top level
+    // folder (apps/team/views.py folder_icon).
+    upload_team_folder_icon: function (team_id, folder_id, file, callback, error_callback) {
+        var form = new FormData();
+        form.append('team_id', team_id);
+        if (folder_id) form.append('folder_id', folder_id);
+        form.append('photo', file);
+        $.ajax({
+            url: '/team/folders/icon',
+            type: 'POST',
+            data: form,
+            processData: false,
+            contentType: false,
+            success: callback,
+            error: function (xhr) {
+                if (error_callback) error_callback(xhr);
+            }
+        });
+    },
+
     // assetmodel.js: what Move to team would do to one of this person's own folders or sites, changing nothing
     // (apps/team/views.py move_to_team_preview). data is folder_path (JSON titles) or feed_id, and to_folder_id or
     // title with an optional parent_id.

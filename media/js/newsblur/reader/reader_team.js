@@ -23,6 +23,19 @@ NEWSBLUR.ReaderTeam = function (options) {
     this.contact = { open: false, sent: null };
     this.activity = { entries: [], page: 0, has_more: false, loading: false, error: null, stale: true };
     this.notice = this.options.team_purchase && NEWSBLUR.ReaderTeam.purchase_refusal_message(this.options.team_purchase);
+    // reader_team.js: the Folders tab. listing is the team's folders as the server last sent them
+    // (apps/team/folders.py team_folder_listing), folder_view the folder whose settings are open in the tab and
+    // where they were opened from, and pending what a control shows while its change is out.
+    this.folders = { listing: null, loading: false, again: false, error: null, stale: true };
+    this.folder_view = null;
+    if (_.isNumber(this.options.folder_id) && !_.isNaN(this.options.folder_id)) {
+        this.folder_view = { folder_id: this.options.folder_id, from: 'reader' };
+    }
+    this.pending = {};
+    this.site_panel = null;
+    this.icon_panel = null;
+    this.new_folder_open = false;
+    this.folder_notice = null;
     this.runner();
 };
 
@@ -394,6 +407,107 @@ _.extend(NEWSBLUR.ReaderTeam, {
             team_comped: gettext('This team\'s plan is free, so accept the request to take it over instead of buying it.')
         };
         return messages[reason] || null;
+    },
+
+    // reader_team.js: what the viewer can change on one of the team's folders, the way the server allows it
+    // (apps/team/views.py _manager_membership, apps/team/folder_edits.py). The owner and managers change every
+    // folder while the team is active; a member reads them. The top level folder takes the team's name, so it is
+    // never renamed, moved, deleted or given to only some teammates, but it takes an icon, assignees and sites.
+    folder_controls: function (listing, folder, team_status) {
+        var editable = !!(listing && listing.can_edit) && team_status == 'active';
+        var root = !folder || folder.parent_id === null;
+        return {
+            editable: editable,
+            root: root,
+            rename: editable && !root,
+            move: editable && !root,
+            delete: editable && !root,
+            audience: editable && !root,
+            icon: editable,
+            assignees: editable,
+            sites: editable
+        };
+    },
+
+    // reader_team.js: the folder a listing names by id, where null names the top level folder (a team with no
+    // folders yet lists it without an id).
+    listed_folder: function (listing, folder_id) {
+        if (!listing) return null;
+        return _.find(listing.folders, function (folder) {
+            return folder_id === null ? folder.parent_id === null : folder.id === folder_id;
+        }) || null;
+    },
+
+    // reader_team.js: a folder's id and the ids of every folder inside it, at any depth.
+    folder_subtree: function (listing, folder_id) {
+        var ids = [folder_id];
+        for (var i = 0; i < ids.length; i++) {
+            _.each(listing.folders, function (folder) {
+                if (folder.parent_id !== null && folder.parent_id === ids[i] && !_.contains(ids, folder.id)) ids.push(folder.id);
+            });
+        }
+        return ids;
+    },
+
+    // reader_team.js: who gets a folder once the folders above it narrow it (apps/team/folders.py
+    // TeamFolderTree.effective_audience): "everyone", or the user ids every folder on the way up shares it with.
+    // change, {folder_id, audience}, asks what it would be with one folder's own audience set to something else.
+    effective_audience: function (listing, folder_id, change) {
+        var audience = 'everyone';
+        var seen = [];
+        var folder = NEWSBLUR.ReaderTeam.listed_folder(listing, folder_id);
+        while (folder && !_.contains(seen, folder.id)) {
+            seen.push(folder.id);
+            var own = change && change.folder_id === folder.id ? change.audience : folder.audience;
+            if (own != 'everyone') audience = audience == 'everyone' ? own.slice() : _.intersection(audience, own);
+            folder = folder.parent_id === null ? null : NEWSBLUR.ReaderTeam.listed_folder(listing, folder.parent_id);
+        }
+        return audience;
+    },
+
+    sees: function (audience, user_id) {
+        return audience == 'everyone' || _.contains(audience, user_id);
+    },
+
+    // reader_team.js: the assignments a new audience for a folder would end, as {user_id, folder_id}, one for each
+    // teammate assigned to it or to a folder inside it who would no longer get that folder. The server drops those
+    // assignments when it saves the audience (apps/team/folder_edits.py set_folder_audience), so the dialog says so
+    // before it sends the change.
+    assignments_lost: function (listing, folder_id, audience) {
+        var rules = NEWSBLUR.ReaderTeam;
+        var change = { folder_id: folder_id, audience: audience };
+        return _.flatten(_.map(rules.folder_subtree(listing, folder_id), function (id) {
+            var folder = rules.listed_folder(listing, id);
+            var before = rules.effective_audience(listing, id);
+            var after = rules.effective_audience(listing, id, change);
+            return _.compact(_.map(folder.assignees, function (user_id) {
+                return rules.sees(before, user_id) && !rules.sees(after, user_id) ? { user_id: user_id, folder_id: id } : null;
+            }));
+        }), true);
+    },
+
+    // reader_team.js: what deleting a folder takes with it (apps/team/folder_edits.py delete_team_folder): the
+    // folders inside it, and its sites, apart from those another team folder also holds, which stay there.
+    delete_effects: function (listing, folder_id) {
+        var rules = NEWSBLUR.ReaderTeam;
+        var ids = rules.folder_subtree(listing, folder_id);
+        var leaving = [];
+        var staying = [];
+        var counted = [];
+        _.each(ids, function (id) {
+            _.each(rules.listed_folder(listing, id).sites, function (site) {
+                if (_.contains(counted, site.feed_id)) return;
+                counted.push(site.feed_id);
+                var elsewhere = _.find(site.also_in || [], function (other_id) { return !_.contains(ids, other_id); });
+                var other = !_.isUndefined(elsewhere) && rules.listed_folder(listing, elsewhere);
+                if (other) {
+                    staying.push({ feed_title: site.feed_title, folder_title: other.title });
+                } else {
+                    leaving.push(site.feed_title);
+                }
+            });
+        });
+        return { folders_inside: ids.length - 1, leaving: leaving.length, staying: staying };
     }
 
 });
@@ -419,6 +533,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     tabs: function () {
         return [
             { name: 'members', title: gettext('Members'), make: this.make_members_tab },
+            { name: 'folders', title: gettext('Folders'), make: this.make_folders_tab },
             { name: 'activity', title: gettext('Activity'), make: this.make_activity_tab, roles: ['owner', 'manager'] },
             { name: 'billing', title: gettext('Billing'), make: this.make_billing_tab }
         ];
@@ -454,6 +569,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             this.render();
             this.animate_sections($('.NB-tab.NB-active', this.$modal));
             this.focus_name_prompt();
+            if (this.team && this.active_tab == 'folders') this.load_folders();
         }, this), _.bind(function (data) {
             this.load_error = this.failure_message(data);
             this.render();
@@ -483,9 +599,14 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         NEWSBLUR.utils.hide_tip();
         var $body = $('.NB-team-body', this.$modal);
         var $old_tab = $('.NB-tab.NB-active', $body);
-        var scroll_top = $old_tab.scrollTop();
+        // reader_team.js: opening a folder's settings starts them at the top, and going back to the list returns
+        // to where it was left (scroll_to).
+        var scroll_top = _.isNumber(this.scroll_to) ? this.scroll_to : $old_tab.scrollTop();
+        this.scroll_to = null;
         var tab_height = $old_tab.length && !$old_tab.hasClass('NB-team-loading') ? $old_tab[0].style.height : '';
+        var focus = this.capture_focus();
         this.capture_drafts();
+        this.detach_icon_editor();
 
         var $strip = $('.NB-modal-tabs', this.$modal);
         $strip.children('.NB-modal-tab').remove();
@@ -519,14 +640,57 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         if (tab_height) $('.NB-tab', $body).css('height', tab_height);
         $new_tab.scrollTop(scroll_top);
         this.restore_drafts();
+        this.restore_focus(focus);
         this.rendering = false;
         this.resize();
+        if (this.loaded && this.team) this.after_render($new_tab);
     },
 
+    // reader_team.js: a field drawn with the value it saves (data-saved) holds a draft only while it says
+    // something else, so a change a teammate makes shows in a field nobody has touched, and one being typed in stays.
     capture_drafts: function () {
         $('[data-draft]', this.$modal).each(_.bind(function (i, field) {
-            this.drafts[$(field).attr('data-draft')] = $(field).val();
+            var $field = $(field);
+            var saved = $field.attr('data-saved');
+            if (!_.isUndefined(saved) && $field.val() == saved) {
+                delete this.drafts[$field.attr('data-draft')];
+            } else {
+                this.drafts[$field.attr('data-draft')] = $field.val();
+            }
         }, this));
+    },
+
+    // reader_team.js: the control that had the keyboard keeps it through a redraw, its caret where it was, so a
+    // change arriving from a teammate doesn't take the cursor out of a field. focus_after_render moves it instead.
+    capture_focus: function () {
+        var active = document.activeElement;
+        if (!active || !this.$modal || !$.contains(this.$modal[0], active)) return null;
+        var key = $(active).attr('data-focus');
+        if (!key) return null;
+        var focus = { key: key };
+        try {
+            focus.start = active.selectionStart;
+            focus.end = active.selectionEnd;
+        } catch (e) {
+            focus.start = null;
+        }
+        return focus;
+    },
+
+    restore_focus: function (focus) {
+        var key = this.focus_after_render || (focus && focus.key);
+        this.focus_after_render = null;
+        if (!key) return;
+        var $control = $('[data-focus="' + key + '"]', this.$modal).first();
+        if (!$control.length || $control.is(':disabled')) return;
+        $control[0].focus({ preventScroll: true });
+        if (focus && focus.key == key && _.isNumber(focus.start)) {
+            try {
+                $control[0].setSelectionRange(focus.start, focus.end);
+            } catch (e) {
+                // reader_team.js: a button or checkbox has no caret to put back.
+            }
+        }
     },
 
     restore_drafts: function () {
@@ -1034,6 +1198,1327 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         ]);
     },
 
+    // ================
+    // = Folders tab  =
+    // ================
+
+    // reader_team.js: the team's folders as a list, or one folder's settings under a breadcrumb back to it. A
+    // folder's settings open here, inside the dialog, never in a dialog of their own, so the way back is always one
+    // step (step_back).
+    make_folders_tab: function () {
+        var folders = this.folders;
+        if (!folders.listing) {
+            if (folders.error) {
+                return [this.make_notice('error', [
+                    $.make('div', { className: 'NB-team-notice-text' }).text(folders.error),
+                    $.make('div', { className: 'NB-team-notice-buttons' }, [
+                        this.make_button('NB-team-folders-retry', gettext('Try again'))
+                    ])
+                ])];
+            }
+            return [$.make('div', { className: 'NB-team-folders-loading' }, [
+                $.make('div', { className: 'NB-modal-loading NB-active' })
+            ])];
+        }
+        var folder = this.folder_view && this.listed_folder(this.folder_view.folder_id);
+        if (folder) return this.make_folder_settings(folder);
+        return this.make_folder_list();
+    },
+
+    listed_folder: function (folder_id) {
+        return NEWSBLUR.ReaderTeam.listed_folder(this.folders.listing, folder_id);
+    },
+
+    // reader_team.js: a folder's name in data- attributes and control keys. The top level folder of a team with
+    // no folders yet has no id.
+    folder_key: function (folder) {
+        return folder.id === null ? 'root' : String(folder.id);
+    },
+
+    // reader_team.js: the team endpoints take a folder's id, and take no id as the top level folder
+    // (apps/team/views.py _folder_id), as the feed list's menus send it (reader.js team_folder_param).
+    folder_params: function (folder, name) {
+        var params = {};
+        if (folder && folder.parent_id !== null) params[name] = folder.id;
+        return params;
+    },
+
+    // reader_team.js: what a control shows: the value its change is sending, while one is out, or the saved one.
+    shown: function (key, saved) {
+        return _.has(this.pending, key) ? this.pending[key] : saved;
+    },
+
+    listing_member: function (user_id) {
+        return _.find(this.folders.listing.members, function (member) { return member.user_id === user_id; }) || null;
+    },
+
+    member_names: function (user_ids) {
+        return _.compact(_.map(user_ids, function (user_id) {
+            var member = this.listing_member(user_id);
+            return member && member.username;
+        }, this));
+    },
+
+    // reader_team.js: names joined the way the reader's language joins them ("maya, devon and priya").
+    list_names: function (names) {
+        try {
+            return new Intl.ListFormat(document.documentElement.lang || 'en', { style: 'long', type: 'conjunction' }).format(names);
+        } catch (e) {
+            return names.join(', ');
+        }
+    },
+
+    manager_names: function () {
+        return _.pluck(_.filter(this.folders.listing.members, function (member) {
+            return member.role == 'owner' || member.role == 'manager';
+        }), 'username');
+    },
+
+    make_glyph: function (name) {
+        return $.make('span', { className: 'NB-team-icon NB-team-icon-' + name, 'aria-hidden': 'true' });
+    },
+
+    // reader_team.js: a teammate's face, the Members tab's avatar (make_avatar) at the size of a line of text.
+    make_face: function (member, small) {
+        var class_name = 'NB-team-face' + (small ? ' NB-team-face-small' : '');
+        if (member.photo_url) {
+            return $.make('img', { className: class_name + ' NB-team-face-photo', src: member.photo_url, alt: '' });
+        }
+        var hue = _.reduce((member.username || '').split(''), function (sum, letter) {
+            return (sum * 31 + letter.charCodeAt(0)) % 360;
+        }, 0);
+        return $.make('span', { className: class_name, style: '--nb-avatar-hue: ' + hue, 'aria-hidden': 'true' })
+            .text((member.username || '?').charAt(0).toUpperCase());
+    },
+
+    make_faces: function (user_ids, max, small) {
+        var members = _.compact(_.map(user_ids, this.listing_member, this));
+        var shown = members.slice(0, max);
+        return $.make('span', { className: 'NB-team-faces' }, _.compact(_.map(shown, function (member) {
+            return this.make_face(member, small);
+        }, this).concat([
+            members.length > max && $.make('span', { className: 'NB-team-faces-more' }, '+' + (members.length - max))
+        ])));
+    },
+
+    // reader_team.js: a folder's icon, the team's own when it has one (the payload apps/reader/views.py
+    // save_folder_icon takes, drawn as the feed list draws folder icons, jquery.newsblur.js make_folder_icon), the
+    // team glyph on the top level folder, or the plain folder glyph.
+    make_folder_icon: function (folder, icon) {
+        var $holder = $.make('span', { className: 'NB-team-folder-name-icon' });
+        if (icon && icon.icon_type == 'preset' && (!icon.icon_color || icon.icon_color == '#000000')) {
+            // reader_team.js: a preset with no color of its own takes the color around it, so it reads in
+            // every theme.
+            var url = $.make_folder_icon(icon);
+            return $holder.append($.make('span', {
+                className: 'NB-team-folder-custom-icon NB-team-folder-icon-colored NB-team-folder-icon-plain'
+            }).css({ '-webkit-mask-image': 'url(' + url + ')', 'mask-image': 'url(' + url + ')' }));
+        }
+        if (icon && icon.icon_type && icon.icon_type != 'none') {
+            var $icon = $.make_icon_element({
+                icon_url: $.make_folder_icon(icon),
+                icon_color: icon.icon_color,
+                image_class: 'NB-team-folder-custom-icon',
+                emoji_class: 'NB-team-folder-custom-icon NB-team-folder-emoji',
+                colored_class: 'NB-team-folder-custom-icon NB-team-folder-icon-colored'
+            });
+            if ($icon) return $holder.append($icon);
+        }
+        return $holder.append(this.make_glyph(folder.parent_id === null ? 'team' : 'folder'));
+    },
+
+    // reader_team.js: how often a site posts, from the stories a month the listing gives, in a week where it posts
+    // at least weekly.
+    site_frequency: function (site) {
+        var per_month = site.stories_per_month || 0;
+        if (!per_month) return null;
+        var per_week = Math.round(per_month * 12 / 52);
+        if (per_week >= 1) return interpolate(ngettext('%(count)s a week', '%(count)s a week', per_week), { count: per_week }, true);
+        return interpolate(ngettext('%(count)s a month', '%(count)s a month', per_month), { count: per_month }, true);
+    },
+
+    make_folders_inactive_notice: function () {
+        if (this.team.status == 'active' || !this.folders.listing.can_edit) return null;
+        return this.make_notice('warning', [$.make('div', { className: 'NB-team-notice-text' },
+            gettext('This team\'s plan has ended, so its folders can\'t be changed until the team is paid for again.'))]);
+    },
+
+    // reader_team.js: said once on the list when the folder whose settings were open is gone: a manager deleted it,
+    // or, for a member, it no longer goes to them.
+    make_folders_gone_notice: function () {
+        var notice = this.folder_notice;
+        if (!notice) return null;
+        var text = notice.can_edit ?
+            (notice.title ? gettext('%(folder)s was deleted.') : gettext('That folder was deleted.')) :
+            (notice.title ? gettext('%(folder)s is no longer one of your team folders.') : gettext('That folder is no longer one of your team folders.'));
+        return this.make_notice('accent NB-team-folders-gone', [
+            $.make('div', { className: 'NB-team-notice-text' }, this.make_sentence(text, { folder: notice.title || '' }, ['folder']))
+        ]);
+    },
+
+    // =================
+    // = Folders: list =
+    // =================
+
+    make_folder_list: function () {
+        var listing = this.folders.listing;
+        var controls = NEWSBLUR.ReaderTeam.folder_controls(listing, null, this.team.status);
+        var root = listing.folders[0];
+        var empty = listing.folders.length == 1 && !root.sites.length;
+        var managers = this.list_names(this.manager_names());
+        var intro = controls.editable ?
+            interpolate(gettext('Everyone a folder is shared with sees it under %(team)s, above their own folders. Its sites act as one account for the team. To bring in a folder you already follow, use Move to team on it in your feed list.'), { team: this.team.name }, true) :
+            interpolate(ngettext('%(managers)s looks after the team\'s folders. You can collapse them, change how you view them and train on top of them, and your own folders stay private.',
+                '%(managers)s look after the team\'s folders. You can collapse them, change how you view them and train on top of them, and your own folders stay private.',
+                this.manager_names().length), { managers: managers }, true);
+
+        var rows;
+        if (empty) {
+            rows = [this.make_folders_empty(controls)];
+        } else {
+            rows = [
+                $.make('div', { className: 'NB-team-list-intro' }, _.compact([
+                    $.make('div', { className: 'NB-team-list-intro-text', dir: 'auto' }).text(intro),
+                    controls.editable && !this.new_folder_open && this.make_new_folder_button()
+                ])),
+                this.new_folder_open && this.make_new_folder_form(),
+                $.make('div', { className: 'NB-team-folders-head', 'aria-hidden': 'true' }, [
+                    $.make('div', gettext('Folder')),
+                    $.make('div', gettext('Who gets it')),
+                    $.make('div', gettext('Assigned')),
+                    $.make('div', { className: 'NB-team-folders-head-sites' }, gettext('Sites')),
+                    $.make('div')
+                ])
+            ].concat(_.map(listing.folders, this.make_folder_row, this));
+        }
+        return [
+            this.make_folders_gone_notice(),
+            this.make_folders_inactive_notice(),
+            $.make('div', { className: 'NB-preference-group NB-team-folders-group' }, [
+                $.make('div', { className: 'NB-preference-group-title' }, gettext('Team folders')),
+                $.make('div', { className: 'NB-preference-group-rows NB-team-folders' }, _.compact(rows))
+            ])
+        ];
+    },
+
+    make_new_folder_button: function () {
+        return $.make('button', {
+            type: 'button',
+            className: 'NB-modal-submit-button NB-modal-submit-green NB-team-new-folder',
+            'data-focus': 'new-folder'
+        }, [this.make_glyph('plus'), gettext('New folder')]);
+    },
+
+    // reader_team.js: a new folder goes in the team's top level folder (apps/team/views.py create_folder), and its
+    // settings open once it is made.
+    make_new_folder_form: function () {
+        var busy = this.busy.new_folder;
+        return $.make('div', { className: 'NB-team-new-folder-form NB-team-appear' }, _.compact([
+            $.make('div', { className: 'NB-team-inline' }, [
+                $.make('input', {
+                    type: 'text',
+                    className: 'NB-team-input NB-team-new-folder-input',
+                    maxlength: 255,
+                    dir: 'auto',
+                    'data-draft': 'new_folder',
+                    'data-focus': 'new-folder-input',
+                    placeholder: gettext('Folder name'),
+                    'aria-label': gettext('New folder name'),
+                    disabled: !!busy
+                }),
+                this.make_button('NB-team-new-folder-create', busy ? gettext('Making...') : gettext('Make folder'), { color: 'green', disabled: busy }),
+                this.make_button('NB-team-new-folder-cancel', gettext('Cancel'), { disabled: busy })
+            ]),
+            this.make_error('new_folder')
+        ]));
+    },
+
+    // reader_team.js: what the tab says before the team has any folders, and the two ways to make the first one.
+    make_folders_empty: function (controls) {
+        var managers = this.manager_names();
+        return $.make('div', { className: 'NB-team-folders-empty' }, _.compact([
+            $.make('div', { className: 'NB-team-folders-empty-icon' }, [this.make_glyph('folder')]),
+            $.make('div', { className: 'NB-team-folders-empty-title' }, gettext('No team folders yet')),
+            $.make('div', { className: 'NB-team-folders-empty-text' }, controls.editable ?
+                this.make_sentence(gettext('A team folder shows up in the feed list of everyone it is shared with, under %(team)s and above their own folders. Its sites act as one account for the team: reads, saved stories, training and mutes are shared.'), { team: this.team.name }) :
+                this.make_sentence(ngettext('Nobody has made a team folder yet. %(managers)s can make them, and they show up in your feed list above your own folders.',
+                    'Nobody has made a team folder yet. %(managers)s can make them, and they show up in your feed list above your own folders.',
+                    managers.length), { managers: this.list_names(managers) }, ['managers'])),
+            controls.editable && (this.new_folder_open ? this.make_new_folder_form() :
+                $.make('div', { className: 'NB-team-folders-empty-buttons' }, [this.make_new_folder_button()])),
+            controls.editable && $.make('div', { className: 'NB-team-folders-empty-alt' },
+                gettext('Or bring in a folder you already follow: open its menu in your feed list and choose Move to team.'))
+        ]));
+    },
+
+    // reader_team.js: one folder a row, stepped in under the folder it is inside, with who gets it, who is assigned
+    // and how many sites it has in columns that line up down the list. A row opens the folder's settings.
+    make_folder_row: function (folder) {
+        var is_root = folder.parent_id === null;
+        var depth = is_root ? 0 : folder.path.length - 1;
+        var title = folder.title;
+        var audience = folder.effective_audience;
+        var gets = audience == 'everyone' ?
+            [$.make('span', { className: 'NB-team-folder-gets-text NB-team-folder-gets-everyone' }, gettext('Everyone'))] :
+            [this.make_faces(audience, 3, true), $.make('span', { className: 'NB-team-folder-gets-text' },
+                interpolate(ngettext('%(count)s teammate', '%(count)s teammates', audience.length), { count: audience.length }, true))];
+        // reader_team.js: a folder nobody keeps up with is marked; the top level folder mostly holds other folders,
+        // so it isn't.
+        var assigned = folder.assignees.length ?
+            [this.make_faces(folder.assignees, 3), this.make_text('NB-team-folder-gets-text', this.list_names(this.member_names(folder.assignees)))] :
+            is_root ? [$.make('span', { className: 'NB-team-folder-gets-text NB-team-folder-gets-everyone' }, gettext('No one'))] :
+            [$.make('span', { className: 'NB-team-folder-assigned-nobody' }, [
+                $.make('span', { className: 'NB-team-face NB-team-face-empty', 'aria-hidden': 'true' }),
+                gettext('No one')
+            ])];
+        var label = interpolate(gettext('%(folder)s settings'), { folder: title }, true);
+        return $.make('div', {
+            className: 'NB-team-folder-row' + (is_root ? ' NB-team-folder-root' : '') + (depth ? ' NB-team-folder-nested' : ''),
+            role: 'button',
+            tabindex: '0',
+            style: '--nb-team-depth: ' + depth,
+            'data-folder-key': this.folder_key(folder),
+            'data-focus': 'folder-row:' + this.folder_key(folder),
+            'aria-label': label
+        }, [
+            $.make('div', { className: 'NB-team-folder-name' }, [
+                this.make_folder_icon(folder, folder.icon),
+                $.make('div', { className: 'NB-team-folder-name-text' }, _.compact([
+                    this.make_text('NB-team-folder-name-title', title).attr('title', title),
+                    is_root && $.make('div', { className: 'NB-team-folder-name-sub' }, gettext('Top level folder'))
+                ]))
+            ]),
+            $.make('div', { className: 'NB-team-folder-gets' }, gets),
+            $.make('div', { className: 'NB-team-folder-assigned' }, assigned),
+            $.make('div', { className: 'NB-team-folder-sites' },
+                interpolate(ngettext('%(count)s site', '%(count)s sites', folder.sites.length), { count: folder.sites.length }, true)),
+            $.make('div', { className: 'NB-team-folder-open', 'aria-hidden': 'true' }, [this.make_glyph('caret')])
+        ]);
+    },
+
+    // ======================
+    // = Folders: settings  =
+    // ======================
+
+    make_folder_settings: function (folder) {
+        var controls = NEWSBLUR.ReaderTeam.folder_controls(this.folders.listing, folder, this.team.status);
+        return [
+            this.make_folder_crumbs(folder),
+            $.make('div', { className: 'NB-team-drill-body' }, _.compact([
+                !controls.editable && (this.make_folders_inactive_notice() || this.make_folder_managed_notice()),
+                this.make_folder_identity_group(folder, controls),
+                this.make_folder_audience_group(folder, controls),
+                this.make_folder_reading_group(folder),
+                this.make_folder_assignees_group(folder, controls),
+                this.make_folder_sites_group(folder, controls),
+                controls.delete && this.make_folder_delete_group(folder)
+            ]))
+        ];
+    },
+
+    // reader_team.js: the breadcrumb over a folder's settings, in the reader's own go back style (reader.css
+    // .NB-tryfeed-go-back). It stays at the top of the tab while the settings scroll under it. Its button goes back
+    // to the list; a way back to another tab can follow the folder's name.
+    make_folder_crumbs: function (folder) {
+        var parent = folder.parent_id !== null && this.listed_folder(folder.parent_id);
+        var where = folder.parent_id === null ?
+            gettext('The team\'s top level folder') :
+            interpolate(gettext('Team folder in %(parent)s'), { parent: parent ? parent.title : this.team.name }, true);
+        return $.make('div', { className: 'NB-team-crumbs' }, [
+            $.make('button', {
+                type: 'button',
+                className: 'NB-team-crumb-link NB-team-folders-back',
+                'data-focus': 'folders-back',
+                'aria-label': gettext('Back to all team folders')
+            }, [this.make_glyph('back'), gettext('Folders')]),
+            $.make('span', { className: 'NB-team-crumb-sep', 'aria-hidden': 'true' }, '›'),
+            $.make('span', { className: 'NB-team-crumb-current' }, [
+                this.make_folder_icon(folder, this.shown('folder_icon:' + this.folder_key(folder), folder.icon)),
+                this.make_text('NB-team-crumb-title', folder.title).attr('title', folder.title)
+            ]),
+            $.make('span', { className: 'NB-team-crumb-sub' }).text(where)
+        ]);
+    },
+
+    // reader_team.js: a member sees a folder's settings as they are, with who looks after them, and nothing to
+    // press that would be turned away.
+    make_folder_managed_notice: function () {
+        var managers = this.manager_names();
+        return this.make_notice('accent NB-team-folder-managed', [
+            $.make('div', { className: 'NB-team-notice-text' }, [
+                $.make('b', gettext('Managed by your team.')),
+                ' ',
+                this.make_sentence(ngettext('%(managers)s looks after this folder and can change it. You can still collapse it, change how you view it and train on top of it.',
+                    '%(managers)s look after this folder and can change it. You can still collapse it, change how you view it and train on top of it.',
+                    managers.length), { managers: this.list_names(managers) }, ['managers'])
+            ])
+        ]);
+    },
+
+    make_folder_identity_group: function (folder, controls) {
+        var key = this.folder_key(folder);
+        var parent = folder.parent_id !== null && this.listed_folder(folder.parent_id);
+        var rows = [];
+        if (controls.root) {
+            rows.push(this.make_row('NB-team-folder-root-row', gettext('Top level folder'), null,
+                $.make('div', { className: 'NB-team-text' }, this.make_sentence(gettext('It takes the team\'s name, %(team)s, and holds every team folder, so it isn\'t renamed, moved, deleted or shared with only some teammates. It takes an icon, sites and people assigned to it like any team folder.'), { team: this.team.name }, ['team']))));
+        } else if (controls.rename) {
+            rows.push(this.make_row('NB-team-folder-name-row', gettext('Name'), gettext('Press Enter to save. It changes for everyone.'), [
+                $.make('input', {
+                    type: 'text',
+                    className: 'NB-team-input NB-team-folder-title-input',
+                    maxlength: 255,
+                    dir: 'auto',
+                    value: folder.title,
+                    'data-saved': folder.title,
+                    'data-draft': 'folder_title:' + key,
+                    'data-focus': 'folder-title:' + key,
+                    'aria-label': gettext('Folder name')
+                }),
+                this.make_error('folder_title:' + key)
+            ]));
+        } else {
+            rows.push(this.make_row('NB-team-folder-name-row', gettext('Name'), null, this.make_value(
+                this.make_text('NB-team-folder-name-value', folder.title),
+                this.make_text('', interpolate(gettext('Inside %(parent)s'), { parent: parent ? parent.title : this.team.name }, true)))));
+        }
+        if (controls.icon) rows.push(this.make_folder_icon_row(folder));
+        if (controls.move) rows.push(this.make_folder_parent_row(folder));
+        return this.make_group(gettext('Folder'), rows);
+    },
+
+    // reader_team.js: the team's icon for the folder, picked with the icon picker the reader's own folder settings
+    // use (common/icon_picker.js), opened in place. Everyone who gets the folder sees it in their feed list.
+    make_folder_icon_row: function (folder) {
+        var key = 'folder_icon:' + this.folder_key(folder);
+        var icon = this.shown(key, folder.icon);
+        var has_icon = !!(icon && icon.icon_type && icon.icon_type != 'none');
+        var open = this.icon_panel == this.folder_key(folder);
+        var busy = this.busy[key];
+        return this.make_row('NB-team-folder-icon-row', gettext('Icon'), gettext('Everyone who gets the folder sees it in their feed list.'), _.compact([
+            $.make('div', { className: 'NB-team-icon-current' }, _.compact([
+                this.make_folder_icon(folder, icon),
+                $.make('span', { className: 'NB-team-icon-current-text' }, has_icon ? gettext('Its own icon') :
+                    folder.parent_id === null ? gettext('The team icon') : gettext('The plain folder icon')),
+                !open && this.make_button('NB-team-icon-change', gettext('Change icon'), { disabled: busy }).attr('data-focus', 'icon-change'),
+                has_icon && this.make_link_button('NB-team-icon-clear', gettext('Use the plain icon')).attr({ disabled: !!busy, 'data-focus': 'icon-clear' })
+            ])),
+            open && $.make('div', { className: 'NB-team-icon-panel NB-team-appear' + (busy ? ' NB-busy' : '') }, [
+                $.make('div', { className: 'NB-team-icon-editor-slot' }),
+                $.make('div', { className: 'NB-team-buttons' }, [
+                    this.make_button('NB-team-icon-done', gettext('Done')).attr('data-focus', 'icon-done')
+                ])
+            ]),
+            this.make_error(key)
+        ]));
+    },
+
+    // reader_team.js: the folder a folder sits in. It can't go into itself or a folder inside it
+    // (apps/team/folder_edits.py folder_into_itself), so those aren't offered.
+    make_folder_parent_row: function (folder) {
+        var key = 'folder_parent:' + folder.id;
+        var listing = this.folders.listing;
+        var inside = NEWSBLUR.ReaderTeam.folder_subtree(listing, folder.id);
+        var parent_id = this.shown(key, folder.parent_id);
+        var options = _.compact(_.map(listing.folders, function (other) {
+            if (_.contains(inside, other.id)) return null;
+            var depth = other.parent_id === null ? 0 : other.path.length;
+            var indent = new Array(depth + 1).join('   ');
+            return $.make('option', { value: other.id === null ? '' : other.id, selected: other.id === parent_id }).text(indent + other.title);
+        }));
+        return this.make_row('NB-team-folder-parent-row', gettext('Inside'), gettext('Where it sits among the team\'s folders.'), [
+            $.make('select', {
+                className: 'NB-team-folder-parent',
+                'aria-label': gettext('Inside'),
+                'data-focus': 'folder-parent:' + folder.id,
+                disabled: !!this.busy[key]
+            }, options),
+            this.make_error(key)
+        ]);
+    },
+
+    make_folder_audience_group: function (folder, controls) {
+        var key = 'audience:' + this.folder_key(folder);
+        var row;
+        if (controls.root) {
+            row = this.make_row('NB-team-folder-gets-row', gettext('Who gets it'), null, this.make_value(gettext('Everyone on the team'),
+                gettext('The top level folder goes to the whole team, and to everyone who joins later.')));
+        } else if (controls.audience) {
+            var audience = this.shown(key, folder.audience);
+            var $cards = this.make_field_cards([
+                { data: { 'data-gets': 'everyone' }, caption: gettext('The whole team'), art: 'team-gets-everyone', tip: gettext('Everyone on the team, and everyone who joins later') },
+                { data: { 'data-gets': 'chosen' }, caption: gettext('Chosen teammates'), art: 'team-gets-chosen', tip: gettext('Only the teammates picked here') }
+            ], 'NB-team-gets-cards' + (this.busy[key] ? ' NB-busy' : ''));
+            this.mark_cards($cards, 'data-gets', audience == 'everyone' ? 'everyone' : 'chosen');
+            // reader_team.js: a folder inside one shared with chosen teammates goes to those of them it is given
+            // to, never further (apps/team/folders.py TeamFolderTree.effective_audience).
+            var parent = this.listed_folder(folder.parent_id);
+            var narrowed = parent && parent.effective_audience != 'everyone';
+            row = this.make_row('NB-team-folder-gets-row', gettext('Who gets it'),
+                gettext('Teammates who get it see it in their feed list. Nobody else does. The owner sees every folder.'), _.compact([
+                    $cards,
+                    narrowed && $.make('div', { className: 'NB-team-text NB-team-folder-gets-note' }, this.make_sentence(
+                        gettext('It is inside %(folder)s, so only teammates who get %(folder)s can get it.'), { folder: parent.title }, ['folder'])),
+                    audience != 'everyone' && this.make_audience_chips(folder, audience),
+                    this.confirming == key && this.make_audience_confirm(folder),
+                    this.confirming != key && this.make_error(key)
+                ]));
+        } else {
+            var effective = folder.effective_audience;
+            row = this.make_row('NB-team-folder-gets-row', gettext('Who gets it'), null, effective == 'everyone' ?
+                this.make_value(gettext('Everyone on the team')) :
+                this.make_value($.make('span', { className: 'NB-team-people-value' }, [
+                    this.make_faces(effective, 10, true),
+                    this.make_text('', this.list_names(this.member_names(effective)))
+                ])));
+        }
+        return this.make_group(gettext('Who gets it'), [row]);
+    },
+
+    // reader_team.js: a chip a teammate when a folder goes to chosen teammates. The owner always gets it, and
+    // someone the folder it is inside leaves out can't get it either, so neither chip can be changed.
+    make_audience_chips: function (folder, audience) {
+        var parent_audience = folder.parent_id === null ? 'everyone' :
+            NEWSBLUR.ReaderTeam.effective_audience(this.folders.listing, folder.parent_id);
+        var parent = folder.parent_id !== null && this.listed_folder(folder.parent_id);
+        var busy = this.busy['audience:' + this.folder_key(folder)];
+        return $.make('div', { className: 'NB-pref-chips NB-team-person-chips NB-team-appear' }, _.map(this.folders.listing.members, function (member) {
+            var owner = member.role == 'owner';
+            var left_out = !owner && !NEWSBLUR.ReaderTeam.sees(parent_audience, member.user_id);
+            var why = owner ? gettext('Owner') : left_out && interpolate(gettext('Not in %(folder)s'), { folder: parent ? parent.title : '' }, true);
+            return this.make_person_chip('gets', folder, member, owner || (!left_out && _.contains(audience, member.user_id)), owner || left_out || busy, why);
+        }, this));
+    },
+
+    make_person_chip: function (kind, folder, member, checked, disabled, why) {
+        var id = 'NB-team-chip-' + kind + '-' + this.folder_key(folder) + '-' + member.user_id;
+        return $.make('div', { className: 'NB-pref-chip NB-team-person-chip' + (why ? ' NB-team-chip-locked' : '') }, [
+            $.make('input', {
+                type: 'checkbox',
+                id: id,
+                className: 'NB-team-chip-' + kind,
+                checked: !!checked,
+                disabled: !!disabled,
+                'data-user-id': member.user_id,
+                'data-focus': 'chip:' + kind + ':' + member.user_id
+            }),
+            $.make('label', { 'for': id }, _.compact([
+                this.make_face(member, true),
+                this.make_text('NB-team-chip-name', member.username),
+                why && this.make_text('NB-team-chip-why', why)
+            ]))
+        ]);
+    },
+
+    // reader_team.js: narrowing who gets a folder takes it from anyone it leaves out, and their assignments to it
+    // or to a folder inside it end with it (apps/team/folder_edits.py set_folder_audience). That is said, and
+    // agreed to, before the change is sent.
+    make_audience_confirm: function (folder) {
+        var change = this.audience_change;
+        if (!change || change.folder_id !== folder.id) return null;
+        var lost = change.lost;
+        var question;
+        if (lost.length == 1) {
+            var lost_folder = this.listed_folder(lost[0].folder_id);
+            var member = this.listing_member(lost[0].user_id);
+            question = this.make_sentence(lost[0].folder_id === folder.id ?
+                gettext('%(username)s is assigned to %(folder)s and wouldn\'t get it any more, so that assignment ends.') :
+                gettext('%(username)s is assigned to %(folder)s, inside this folder, and wouldn\'t get it any more, so that assignment ends.'),
+            { username: member ? member.username : '', folder: lost_folder ? lost_folder.title : '' }, ['username', 'folder']);
+        } else {
+            var usernames = this.member_names(_.uniq(_.pluck(lost, 'user_id')));
+            question = this.make_sentence(ngettext('%(count)s assignment ends, because %(usernames)s wouldn\'t get a folder they are assigned to any more.',
+                '%(count)s assignments end, because %(usernames)s wouldn\'t get folders they are assigned to any more.', lost.length),
+            { count: lost.length, usernames: this.list_names(usernames) }, ['usernames']);
+        }
+        return this.make_confirm(question, 'NB-team-audience-confirm', gettext('Save anyway'), 'audience:' + this.folder_key(folder));
+    },
+
+    // reader_team.js: what is one for the whole team on a site in a team folder (apps/team/site_settings.py,
+    // apps/team/reads.py). The read mode cards go above this row, in the same group, when folders can be other
+    // than shared.
+    make_folder_reading_group: function (folder) {
+        var muted = _.find(folder.sites, function (site) { return site.muted && site.muted_by; });
+        var items = [gettext('Reads'), gettext('Saved stories'), gettext('Training'), gettext('Mutes'),
+            gettext('Notifications'), gettext('Site names'), gettext('View settings')];
+        var example = muted ?
+            this.make_sentence(gettext('%(username)s muted %(site)s, so it is muted for all of you.'), {
+                username: muted.muted_by.username, site: muted.feed_title
+            }, ['username', 'site']) :
+            gettext('A story anyone reads here is read for all of you, and a site anyone renames is renamed for all of you.');
+        return this.make_group(gettext('Reading'), [
+            this.make_row('NB-team-folder-also-row', gettext('One for the team'),
+                gettext('Whoever does these on a site in this folder does them for everyone.'), [
+                    $.make('div', { className: 'NB-team-also-shared' }, _.map(items, function (item) {
+                        return $.make('span', { className: 'NB-team-also-item' }, item);
+                    })),
+                    $.make('div', { className: 'NB-team-also-example' }, [this.make_glyph('team'), $.make('span', example)])
+                ])
+        ]);
+    },
+
+    // reader_team.js: assignees come from the teammates who get the folder (apps/team/folder_edits.py
+    // assignee_cannot_see), and their faces show on it in the feed list.
+    make_folder_assignees_group: function (folder, controls) {
+        var key = 'assignees:' + this.folder_key(folder);
+        var row;
+        if (controls.assignees) {
+            var assignees = this.shown(key, folder.assignees);
+            var audience = folder.effective_audience;
+            var busy = this.busy[key];
+            var chips = _.filter(this.folders.listing.members, function (member) {
+                return NEWSBLUR.ReaderTeam.sees(audience, member.user_id);
+            });
+            row = this.make_row('NB-team-folder-assigned-row', gettext('Assigned to'),
+                gettext('Who keeps up with this folder. Their faces show on it in the feed list.'), [
+                    $.make('div', { className: 'NB-pref-chips NB-team-person-chips' + (busy ? ' NB-busy' : '') }, _.map(chips, function (member) {
+                        return this.make_person_chip('assign', folder, member, _.contains(assignees, member.user_id), busy);
+                    }, this)),
+                    this.make_error(key)
+                ]);
+        } else {
+            row = this.make_row('NB-team-folder-assigned-row', gettext('Assigned to'), null, folder.assignees.length ?
+                this.make_value($.make('span', { className: 'NB-team-people-value' }, [
+                    this.make_faces(folder.assignees, 10, true),
+                    this.make_text('', this.list_names(this.member_names(folder.assignees)))
+                ])) :
+                this.make_value(gettext('No one is assigned yet')));
+        }
+        return this.make_group(gettext('Assigned'), [row]);
+    },
+
+    make_folder_sites_group: function (folder, controls) {
+        var key = this.folder_key(folder);
+        var count = folder.sites.length;
+        var hint = controls.sites ?
+            interpolate(ngettext('%(count)s site. A site added here is followed for everyone who gets the folder.',
+                '%(count)s sites. A site added here is followed for everyone who gets the folder.', count), { count: count }, true) :
+            interpolate(ngettext('%(count)s site', '%(count)s sites', count), { count: count }, true);
+        var list = count ?
+            $.make('div', { className: 'NB-team-sites' }, _.flatten(_.map(folder.sites, function (site) {
+                return this.make_folder_site(folder, site, controls);
+            }, this))) :
+            $.make('div', { className: 'NB-team-text NB-team-muted NB-team-sites-empty' },
+                controls.sites ? gettext('No sites yet. Add the first one below.') : gettext('No sites yet.'));
+        var add_key = 'add_site:' + key;
+        var busy = this.busy[add_key];
+        return this.make_group(gettext('Sites'), [
+            this.make_row('NB-team-folder-sites-row', gettext('Sites'), hint, _.compact([
+                list,
+                controls.sites && $.make('div', { className: 'NB-team-site-add' }, [
+                    $.make('input', {
+                        type: 'text',
+                        className: 'NB-team-input NB-team-site-add-input',
+                        dir: 'auto',
+                        'data-draft': add_key,
+                        'data-focus': add_key,
+                        placeholder: gettext('Site address, or a name to search for'),
+                        'aria-label': gettext('Add a site'),
+                        disabled: !!busy
+                    }),
+                    this.make_button('NB-team-site-add-button', busy ? gettext('Adding...') : gettext('Add site'), { color: 'green', disabled: busy })
+                ]),
+                controls.sites && this.make_error(add_key)
+            ]))
+        ]);
+    },
+
+    // reader_team.js: one of a folder's sites, by the team's name for it, with whether it is muted for the team and
+    // by whom, and the other team folders it is in. Managers move it or take it out in place, under its row.
+    make_folder_site: function (folder, site, controls) {
+        var key = 'site:' + this.folder_key(folder) + ':' + site.feed_id;
+        var others = _.compact(_.map(site.also_in || [], this.listed_folder, this));
+        var frequency = this.site_frequency(site);
+        var muted_text = site.muted && (site.muted_by ?
+            interpolate(gettext('Muted for the team by %(username)s'), { username: site.muted_by.username }, true) :
+            gettext('Muted for the team'));
+        var $row = $.make('div', { className: 'NB-team-site', 'data-feed-id': site.feed_id }, _.compact([
+            $.favicon_el(site.feed_id, {
+                image_class: 'NB-team-site-favicon',
+                emoji_class: 'NB-team-site-favicon NB-feed-emoji',
+                colored_class: 'NB-team-site-favicon NB-feed-icon-colored'
+            }),
+            this.make_text('NB-team-site-title', site.feed_title).attr('title', site.feed_title),
+            muted_text && $.make('span', { className: 'NB-team-site-muted' }).text(muted_text),
+            others.length && $.make('span', { className: 'NB-team-site-also', 'data-tip': gettext('This site is in more than one team folder') }, [
+                this.make_glyph('team'),
+                $.make('span', { dir: 'auto' }).text(interpolate(gettext('Also in %(folder)s'), { folder: this.list_names(_.pluck(others, 'title')) }, true))
+            ]),
+            frequency && $.make('span', { className: 'NB-team-site-meta' }, frequency),
+            controls.sites && $.make('button', {
+                type: 'button',
+                className: 'NB-team-site-button NB-team-site-move',
+                'data-feed-id': site.feed_id,
+                'data-focus': 'site-move:' + site.feed_id,
+                'data-tip': gettext('Move to another team folder'),
+                'aria-label': interpolate(gettext('Move %(site)s to another team folder'), { site: site.feed_title }, true),
+                disabled: !!this.busy[key]
+            }, [this.make_glyph('move')]),
+            controls.sites && $.make('button', {
+                type: 'button',
+                className: 'NB-team-site-button NB-team-site-remove',
+                'data-feed-id': site.feed_id,
+                'data-focus': 'site-remove:' + site.feed_id,
+                'data-tip': interpolate(gettext('Remove from %(folder)s for everyone'), { folder: folder.title }, true),
+                'aria-label': interpolate(gettext('Remove %(site)s from %(folder)s for everyone'), { site: site.feed_title, folder: folder.title }, true),
+                disabled: !!this.busy[key]
+            }, [this.make_glyph('x')])
+        ]));
+        if (this.light_site === site.feed_id) $row.addClass('NB-team-site-new');
+        var panel = null;
+        if (this.confirming == 'remove:' + key) {
+            panel = this.make_site_remove_confirm(folder, site, others, key);
+        } else if (this.site_panel == key) {
+            panel = this.make_site_move_panel(folder, site, key);
+        }
+        return _.compact([
+            $row,
+            panel && $.make('div', { className: 'NB-team-site-panel NB-team-appear' }, [panel]),
+            !panel && this.errors[key] && $.make('div', { className: 'NB-team-site-panel' }, [this.make_error(key)])
+        ]);
+    },
+
+    make_site_remove_confirm: function (folder, site, others, key) {
+        var question = this.make_sentence(gettext('Remove %(site)s from %(folder)s for everyone?'), {
+            site: site.feed_title, folder: folder.title
+        }, ['site', 'folder']);
+        var detail = others.length ?
+            interpolate(gettext('It stays in %(others)s.'), { others: this.list_names(_.pluck(others, 'title')) }, true) :
+            gettext('It leaves the team\'s feed list. Anyone who also follows it in their own folders keeps it there.');
+        return this.make_confirm([
+            $.make('div', question),
+            this.make_text('NB-team-confirm-detail', detail)
+        ], 'NB-team-site-remove-confirm', gettext('Remove'), key, { 'data-feed-id': site.feed_id });
+    },
+
+    // reader_team.js: a site moves to one other team folder (apps/team/views.py move_site).
+    make_site_move_panel: function (folder, site, key) {
+        var options = _.compact(_.map(this.folders.listing.folders, function (other) {
+            if (other.id === folder.id) return null;
+            var depth = other.parent_id === null ? 0 : other.path.length;
+            var indent = new Array(depth + 1).join('   ');
+            return $.make('option', { value: other.id === null ? '' : other.id }).text(indent + other.title);
+        }));
+        var busy = this.busy[key];
+        return $.make('div', { className: 'NB-team-site-move-form' }, _.compact([
+            $.make('label', { className: 'NB-team-field-label', 'for': 'NB-team-site-move-' + site.feed_id, dir: 'auto' })
+                .text(interpolate(gettext('Move %(site)s to'), { site: site.feed_title }, true)),
+            $.make('div', { className: 'NB-team-inline' }, [
+                $.make('select', {
+                    id: 'NB-team-site-move-' + site.feed_id,
+                    className: 'NB-team-site-move-to',
+                    'data-focus': 'site-move-to:' + site.feed_id,
+                    disabled: !!busy
+                }, options),
+                this.make_button('NB-team-site-move-save', busy ? gettext('Moving...') : gettext('Move'), { color: 'green', disabled: busy }).attr('data-feed-id', site.feed_id),
+                this.make_button('NB-team-site-panel-cancel', gettext('Cancel'), { disabled: busy })
+            ]),
+            this.make_error(key)
+        ]));
+    },
+
+    // reader_team.js: deleting a folder takes the folders inside it and its sites with it, apart from sites another
+    // team folder also holds (apps/team/folder_edits.py delete_team_folder, apps/team/sites.py end_unplaced_sites).
+    make_folder_delete_group: function (folder) {
+        var key = 'folder_delete:' + folder.id;
+        var controls;
+        if (this.confirming == key) {
+            var effects = NEWSBLUR.ReaderTeam.delete_effects(this.folders.listing, folder.id);
+            var sentences = [effects.folders_inside ?
+                interpolate(ngettext('It leaves everyone\'s feed list, and so does the folder inside it.',
+                    'It leaves everyone\'s feed list, and so do the %(count)s folders inside it.', effects.folders_inside), { count: effects.folders_inside }, true) :
+                gettext('It leaves everyone\'s feed list.')];
+            if (effects.leaving) {
+                sentences.push(interpolate(ngettext('%(count)s site goes with it.', '%(count)s sites go with it.', effects.leaving), { count: effects.leaving }, true));
+            }
+            if (effects.staying.length == 1) {
+                sentences.push(interpolate(gettext('%(site)s stays in %(folder)s, where it is too.'), {
+                    site: effects.staying[0].feed_title, folder: effects.staying[0].folder_title
+                }, true));
+            } else if (effects.staying.length) {
+                sentences.push(interpolate(ngettext('%(count)s site stays, since another team folder has it too.',
+                    '%(count)s sites stay, since other team folders have them too.', effects.staying.length), { count: effects.staying.length }, true));
+            }
+            if (effects.leaving || effects.staying.length) {
+                sentences.push(gettext('Anyone who also follows one of these sites in their own folders keeps it there.'));
+            }
+            controls = this.make_confirm([
+                $.make('div', { className: 'NB-team-confirm-title' }, this.make_sentence(gettext('Delete %(folder)s for everyone?'), { folder: folder.title }, ['folder'])),
+                this.make_text('NB-team-confirm-detail', sentences.join(' '))
+            ], 'NB-team-folder-delete-confirm', gettext('Delete folder'), key);
+        } else {
+            controls = [
+                this.make_button('NB-team-folder-delete', gettext('Delete folder')).attr('data-focus', 'folder-delete'),
+                this.make_error(key)
+            ];
+        }
+        return this.make_group(gettext('Delete'), [
+            this.make_row('NB-team-folder-delete-row', gettext('Delete this folder'),
+                gettext('It leaves the feed list of everyone who gets it.'), controls)
+        ]);
+    },
+
+    // =====================
+    // = Folders: actions  =
+    // =====================
+
+    // reader_team.js: reads the team's folders. A read that was on its way while one of the dialog's own changes
+    // went out is dropped, since that change's answer is newer.
+    load_folders: function () {
+        if (!this.team) return;
+        if (this.folders.loading) {
+            this.folders.again = true;
+            return;
+        }
+        this.folders.loading = true;
+        this.folders.again = false;
+        var read = this.folder_changes_sent || 0;
+        this.model.fetch_team_folders(this.team.id, _.bind(function (data) {
+            this.folders.loading = false;
+            if (this.folders.again) {
+                this.load_folders();
+                return;
+            }
+            if (read != (this.folder_changes_sent || 0)) return;
+            this.folders.error = null;
+            this.apply_folder_listing(data);
+        }, this), _.bind(function (data) {
+            this.folders.loading = false;
+            if (this.folders.listing) return;
+            this.folders.error = this.failure_message(data);
+            this.render();
+        }, this));
+    },
+
+    listing_of: function (response) {
+        return {
+            team_id: response.team_id,
+            can_edit: response.can_edit,
+            members: response.members,
+            folders: response.folders
+        };
+    },
+
+    // reader_team.js: the folders as they are now, from the server. The dialog is drawn again only when they
+    // changed, and whatever is being typed stays (capture_drafts).
+    apply_folder_listing: function (response) {
+        var listing = this.listing_of(response);
+        var unchanged = !!this.folders.listing && JSON.stringify(this.folders.listing) == JSON.stringify(listing);
+        this.folders.listing = listing;
+        this.folders.stale = false;
+        var had_view = !!this.folder_view;
+        this.check_open_folder();
+        if (!unchanged || had_view != !!this.folder_view) this.render();
+    },
+
+    // reader_team.js: a folder whose settings are open and that is no longer listed was deleted, or, for a member,
+    // no longer goes to them. The tab goes back to the list and says so.
+    check_open_folder: function () {
+        var view = this.folder_view;
+        if (!view || !this.folders.listing) return;
+        var folder = this.listed_folder(view.folder_id);
+        if (folder) {
+            view.title = folder.title;
+            return;
+        }
+        this.close_folder_panels();
+        this.folder_view = null;
+        this.folder_notice = { title: view.title || null, can_edit: this.folders.listing.can_edit };
+        this.scroll_to = view.from == 'list' ? this.folder_list_scroll || 0 : 0;
+    },
+
+    // reader_team.js: a question or panel open in a folder's settings closes with them. The Members tab's own
+    // questions (leave, remove:<user_id>) are left as they are.
+    close_folder_panels: function () {
+        if (/^(audience|folder_delete|remove:site):/.test(this.confirming || '')) this.confirming = null;
+        this.audience_change = null;
+        this.site_panel = null;
+        this.set_icon_panel(null);
+    },
+
+    set_icon_panel: function (folder_key) {
+        if (this.icon_panel != folder_key && this.$icon_editor) {
+            this.$icon_editor.remove();
+            this.$icon_editor = null;
+        }
+        this.icon_panel = folder_key;
+    },
+
+    // reader_team.js: a folder's settings open in the Folders tab. from is where they were opened from, which
+    // stepping back returns to: "list" for the tab's own list, "reader" for the feed list's menus.
+    open_folder: function (folder_id, from, list_scroll) {
+        this.close_folder_panels();
+        this.new_folder_open = false;
+        this.folder_notice = null;
+        this.folder_view = { folder_id: folder_id, from: from || 'list' };
+        var folder = this.listed_folder(folder_id);
+        if (folder) this.folder_view.title = folder.title;
+        if (this.folder_view.from == 'list') this.folder_list_scroll = list_scroll || 0;
+        this.scroll_to = 0;
+        this.focus_after_render = 'folders-back';
+        this.render();
+    },
+
+    // reader_team.js: back to the list from a folder's settings, where the list was left, with the folder's row
+    // lit once. Opened from the reader, there was no list to leave, so the row is brought into view.
+    show_folder_list: function () {
+        var view = this.folder_view;
+        if (!view) return;
+        this.close_folder_panels();
+        this.folder_view = null;
+        this.light_folder = view.folder_id === null ? 'root' : String(view.folder_id);
+        this.scroll_to = view.from == 'list' ? this.folder_list_scroll || 0 : 0;
+        this.scroll_folder_into_view = view.from != 'list';
+        this.focus_after_render = 'folder-row:' + this.light_folder;
+        this.render();
+    },
+
+    // reader_team.js: Esc steps up one level: a question or a panel open in place, then a folder's settings, which
+    // go back to the list or, when opened from the reader, straight back to the reader, then the dialog itself.
+    step_back: function () {
+        if (this.confirming || this.audience_change) {
+            this.confirming = null;
+            this.audience_change = null;
+            this.render();
+            return;
+        }
+        if (this.site_panel || this.icon_panel || this.new_folder_open) {
+            this.site_panel = null;
+            this.set_icon_panel(null);
+            this.new_folder_open = false;
+            this.render();
+            return;
+        }
+        if (this.active_tab == 'folders' && this.folder_view) {
+            if (this.folder_view.from == 'reader') {
+                this.close();
+                return;
+            }
+            this.show_folder_list();
+            return;
+        }
+        this.close();
+    },
+
+    // reader_team.js: a teammate changed the team's folders (reader.js hears reload:feeds, which the server sends
+    // to everyone who sees a changed folder). The open tab reads them again; a tab not open reads them when shown.
+    folders_changed: function () {
+        if (this.closed || !this.team) return;
+        this.folders.stale = true;
+        if (this.active_tab != 'folders') return;
+        if (this.folder_changes_out) {
+            this.folder_changes_overlapped = true;
+            return;
+        }
+        this.load_folders();
+    },
+
+    // reader_team.js: sends one change to the team's folders (apps/team/urls.py folders/*) and draws the tab again
+    // from the folders the server answers with. key names the control, which shows its own refusal and stays
+    // disabled while its change is out; options.pending is what it shows meanwhile, and a refusal puts it back to
+    // the saved value. As with act, only the answer to the newest change is drawn, and the folders are read again
+    // once every change is in when two were out together. The feed list is told to read the team's folders again
+    // once all of them are in, and leaves reload:feeds to that until then.
+    folder_act: function (key, action, data, options) {
+        options = options || {};
+        if (this.busy[key]) return;
+        this.busy[key] = true;
+        delete this.errors[key];
+        if (_.has(options, 'pending')) this.pending[key] = options.pending;
+        this.set_status('saving', options.saving_message);
+        this.render();
+
+        var sent = this.folder_changes_sent = (this.folder_changes_sent || 0) + 1;
+        this.folder_changes_out = (this.folder_changes_out || 0) + 1;
+        if (this.folder_changes_out > 1) this.folder_changes_overlapped = true;
+        this.hold_feed_list(true);
+
+        var params = _.extend({ team_id: this.team.id }, data);
+        var answered = _.bind(function (response) {
+            delete this.busy[key];
+            delete this.pending[key];
+            this.folder_changes_out -= 1;
+            if (!response || (_.isNumber(response.code) && response.code < 0) || !response.folders) {
+                this.fail(key, response, options);
+                this.settle_folder_changes();
+                return;
+            }
+            if (sent == this.folder_changes_sent) this.folders.listing = this.listing_of(response);
+            this.folders.stale = false;
+            this.activity.stale = true;
+            this.feed_list_stale = true;
+            if (options.success) options.success.call(this, response);
+            this.check_open_folder();
+            this.set_status('saved', options.saved_message);
+            this.render();
+            this.settle_folder_changes();
+        }, this);
+        var refused = _.bind(function (response) {
+            delete this.busy[key];
+            delete this.pending[key];
+            this.folder_changes_out -= 1;
+            this.fail(key, response, options);
+            this.settle_folder_changes();
+        }, this);
+        if (options.request) {
+            options.request.call(this, params, answered, refused);
+        } else {
+            this.model.team_folder_action(action, params, answered, refused);
+        }
+    },
+
+    settle_folder_changes: function () {
+        if (this.folder_changes_out) return;
+        this.hold_feed_list(false);
+        if (!this.folder_changes_overlapped) return;
+        this.folder_changes_overlapped = false;
+        var read = this.folder_changes_sent;
+        this.model.fetch_team_folders(this.team.id, _.bind(function (data) {
+            if (read != this.folder_changes_sent) {
+                this.folder_changes_overlapped = true;
+                this.settle_folder_changes();
+                return;
+            }
+            this.apply_folder_listing(data);
+        }, this), function () {});
+    },
+
+    // reader_team.js: while the dialog's own folder changes are out, the feed list doesn't reload for the
+    // reload:feeds each one sends (reader.js), and it reads the team's folders once when the last is in.
+    hold_feed_list: function (holding) {
+        var reader = NEWSBLUR.reader;
+        if (!reader || !reader.flags) return;
+        reader.flags.reloading_feeds = holding;
+        if (!holding && this.feed_list_stale) {
+            this.feed_list_stale = false;
+            NEWSBLUR.assets.load_feeds();
+        }
+    },
+
+    create_folder: function () {
+        var title = $.trim($('.NB-team-new-folder-input', this.$modal).val() || '');
+        if (!title) {
+            this.errors.new_folder = gettext('Give the folder a name.');
+            this.set_status('error');
+            this.render();
+            return;
+        }
+        this.folder_act('new_folder', 'create', { title: title }, {
+            saved_message: gettext('Folder made'),
+            success: function (response) {
+                this.new_folder_open = false;
+                this.forget_draft('new_folder');
+                this.close_folder_panels();
+                this.folder_view = { folder_id: response.folder_id, from: 'list', title: title };
+                this.folder_list_scroll = $('.NB-tab.NB-active', this.$modal).scrollTop();
+                this.scroll_to = 0;
+                this.focus_after_render = 'folders-back';
+            }
+        });
+    },
+
+    rename_folder: function (folder, title) {
+        var key = 'folder_title:' + folder.id;
+        title = $.trim(title);
+        if (title == folder.title) {
+            delete this.errors[key];
+            return;
+        }
+        if (!title) {
+            this.errors[key] = gettext('Give the folder a name.');
+            this.set_status('error');
+            this.render();
+            return;
+        }
+        this.folder_act(key, 'rename', { folder_id: folder.id, title: title });
+    },
+
+    move_folder: function (folder, parent_id) {
+        if (parent_id === folder.parent_id) return;
+        var data = _.extend({ folder_id: folder.id }, this.folder_params(this.listed_folder(parent_id), 'parent_id'));
+        this.folder_act('folder_parent:' + folder.id, 'move', data, { pending: parent_id });
+    },
+
+    // reader_team.js: a new audience is sent at once unless it would take the folder from someone assigned to it,
+    // which is asked about first (make_audience_confirm).
+    request_audience: function (folder, audience) {
+        var lost = NEWSBLUR.ReaderTeam.assignments_lost(this.folders.listing, folder.id, audience);
+        if (lost.length) {
+            this.confirming = 'audience:' + this.folder_key(folder);
+            this.audience_change = { folder_id: folder.id, audience: audience, lost: lost };
+            this.render();
+            return;
+        }
+        this.save_audience(folder, audience);
+    },
+
+    save_audience: function (folder, audience) {
+        this.confirming = null;
+        this.audience_change = null;
+        this.folder_act('audience:' + this.folder_key(folder), 'audience', {
+            folder_id: folder.id,
+            audience: audience == 'everyone' ? 'everyone' : 'chosen',
+            user_ids: audience == 'everyone' ? [] : audience
+        }, { pending: audience });
+    },
+
+    // reader_team.js: picking chosen teammates starts from everyone who can get the folder now, so nobody loses it
+    // until a chip is cleared.
+    choose_audience: function (folder, gets) {
+        var key = 'audience:' + this.folder_key(folder);
+        var current = this.shown(key, folder.audience);
+        if (gets == 'everyone') {
+            if (current != 'everyone') this.request_audience(folder, 'everyone');
+            return;
+        }
+        if (current != 'everyone') return;
+        var parent_audience = folder.parent_id === null ? 'everyone' :
+            NEWSBLUR.ReaderTeam.effective_audience(this.folders.listing, folder.parent_id);
+        var user_ids = parent_audience == 'everyone' ? _.pluck(this.folders.listing.members, 'user_id') : parent_audience;
+        this.request_audience(folder, _.sortBy(user_ids, _.identity));
+    },
+
+    toggle_audience_person: function (folder, user_id) {
+        var key = 'audience:' + this.folder_key(folder);
+        var current = this.shown(key, folder.audience);
+        if (current == 'everyone' || this.busy[key]) return;
+        var audience = _.contains(current, user_id) ? _.without(current, user_id) : _.sortBy(current.concat([user_id]), _.identity);
+        this.request_audience(folder, audience);
+    },
+
+    toggle_assignee: function (folder, user_id) {
+        var key = 'assignees:' + this.folder_key(folder);
+        if (this.busy[key]) return;
+        var current = this.shown(key, folder.assignees);
+        var assignees = _.contains(current, user_id) ? _.without(current, user_id) : current.concat([user_id]);
+        this.folder_act(key, 'assignees', _.extend(this.folder_params(folder, 'folder_id'), { user_ids: assignees }), {
+            pending: assignees
+        });
+    },
+
+    save_folder_icon: function (folder, icon) {
+        var key = 'folder_icon:' + this.folder_key(folder);
+        this.folder_act(key, 'icon', _.extend(this.folder_params(folder, 'folder_id'), {
+            icon_type: icon ? icon.icon_type : 'none',
+            icon_data: icon ? icon.icon_data : '',
+            icon_color: icon && icon.icon_color ? icon.icon_color : '',
+            icon_set: icon && icon.icon_set ? icon.icon_set : 'lucide'
+        }), { pending: icon });
+    },
+
+    // reader_team.js: the icon picker's choices (common/icon_picker.js), applied the way the reader's own folder
+    // settings apply them (reader_feed_exception.js select_preset_icon, select_emoji_icon, select_icon_color).
+    pick_folder_icon: function (folder, choice) {
+        var current = this.shown('folder_icon:' + this.folder_key(folder), folder.icon) || {};
+        var color = current.icon_color || '#000000';
+        var icon;
+        if (choice.preset) {
+            icon = { icon_type: 'preset', icon_data: choice.preset, icon_set: choice.icon_set || 'lucide', icon_color: color };
+        } else if (choice.emoji) {
+            icon = { icon_type: 'emoji', icon_data: choice.emoji, icon_color: color };
+        } else if (choice.color) {
+            icon = current.icon_type && current.icon_type != 'none' ?
+                _.extend({}, current, { icon_color: choice.color }) :
+                { icon_type: 'preset', icon_data: 'folder-open', icon_set: 'lucide', icon_color: choice.color };
+        }
+        if (icon) this.save_folder_icon(folder, icon);
+    },
+
+    // reader_team.js: an image for the icon is checked and sent as the reader's own upload does it
+    // (reader_feed_exception.js handle_icon_upload), an SVG drawn into a PNG first.
+    upload_folder_icon: function (folder, file) {
+        var key = 'folder_icon:' + this.folder_key(folder);
+        if (!file) return;
+        if (!file.type.match(/^image\/(png|jpeg|gif|webp|svg\+xml)$/)) {
+            this.errors[key] = gettext('Please select a valid image file (PNG, JPG, GIF, SVG, or WebP)');
+            this.render();
+            return;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+            this.errors[key] = gettext('Image must be smaller than 5MB');
+            this.render();
+            return;
+        }
+        var send = _.bind(function (image) {
+            this.folder_act(key, 'icon', {}, {
+                request: function (params, answered, refused) {
+                    this.model.upload_team_folder_icon(this.team.id, folder.id, image, answered, refused);
+                }
+            });
+        }, this);
+        if (file.type != 'image/svg+xml') {
+            send(file);
+            return;
+        }
+        var reader = new FileReader();
+        reader.onload = _.bind(function (e) {
+            var img = new Image();
+            img.onload = function () {
+                var canvas = document.createElement('canvas');
+                canvas.width = 128;
+                canvas.height = 128;
+                var scale = Math.min(128 / img.width, 128 / img.height);
+                canvas.getContext('2d').drawImage(img, (128 - img.width * scale) / 2, (128 - img.height * scale) / 2, img.width * scale, img.height * scale);
+                canvas.toBlob(function (blob) {
+                    send(new File([blob], 'icon.png', { type: 'image/png' }));
+                }, 'image/png');
+            };
+            img.onerror = _.bind(function () {
+                this.errors[key] = gettext('Failed to load SVG image');
+                this.render();
+            }, this);
+            img.src = e.target.result;
+        }, this);
+        reader.readAsDataURL(file);
+    },
+
+    add_folder_site: function (folder, address) {
+        var key = 'add_site:' + this.folder_key(folder);
+        address = $.trim(address || '');
+        if (!address) {
+            this.errors[key] = gettext('Type a site\'s address, or a name to search for.');
+            this.set_status('error');
+            this.render();
+            return;
+        }
+        this.folder_act(key, 'add_site', _.extend(this.folder_params(folder, 'folder_id'), { url: address }), {
+            saving_message: gettext('Adding...'),
+            saved_message: gettext('Site added'),
+            success: function (response) {
+                this.forget_draft(key, address);
+                this.light_site = response.feed_id;
+            }
+        });
+    },
+
+    remove_folder_site: function (folder, feed_id) {
+        var key = 'site:' + this.folder_key(folder) + ':' + feed_id;
+        this.folder_act(key, 'remove_site', _.extend(this.folder_params(folder, 'folder_id'), { feed_id: feed_id }), {
+            saved_message: gettext('Site removed'),
+            success: function () { this.confirming = null; }
+        });
+    },
+
+    move_folder_site: function (folder, feed_id, to_folder_id) {
+        var key = 'site:' + this.folder_key(folder) + ':' + feed_id;
+        var to = this.listed_folder(to_folder_id);
+        var data = _.extend({ feed_id: feed_id }, this.folder_params(folder, 'from_folder_id'), this.folder_params(to, 'to_folder_id'));
+        this.folder_act(key, 'move_site', data, {
+            saved_message: gettext('Site moved'),
+            success: function () { this.site_panel = null; }
+        });
+    },
+
+    delete_folder: function (folder) {
+        this.folder_act('folder_delete:' + folder.id, 'delete', { folder_id: folder.id }, {
+            saved_message: gettext('Folder deleted'),
+            success: function () {
+                this.confirming = null;
+                var view = this.folder_view;
+                this.folder_view = null;
+                this.scroll_to = view && view.from == 'list' ? this.folder_list_scroll || 0 : 0;
+                this.focus_after_render = 'new-folder';
+            }
+        });
+    },
+
+    // reader_team.js: after each drawing, what the drawing can't do on its own: light the row going back lands on,
+    // bring it into view, put the icon picker back, and hook up the site search.
+    after_render: function ($tab) {
+        this.place_icon_editor();
+        this.setup_site_search();
+        if (this.active_tab != 'folders') return;
+        if (this.light_folder) {
+            var $row = $('.NB-team-folder-row[data-folder-key="' + this.light_folder + '"]', $tab);
+            if ($row.length) {
+                if (this.scroll_folder_into_view) {
+                    $tab.scrollTop(Math.max(0, $row.position().top + $tab.scrollTop() - $tab.height() / 3));
+                }
+                $row.addClass('NB-team-row-focus');
+            }
+            this.light_folder = null;
+            this.scroll_folder_into_view = false;
+        }
+        if (this.light_site) {
+            var $site = $('.NB-team-site-new', $tab);
+            if ($site.length && $site[0].scrollIntoView) $site[0].scrollIntoView({ block: 'nearest' });
+            $site.addClass('NB-team-row-focus');
+            this.light_site = null;
+        }
+    },
+
+    // reader_team.js: the icon picker is made once while it is open and carried through each redraw, so a search
+    // typed in it and where it was scrolled stay.
+    place_icon_editor: function () {
+        var $slot = $('.NB-team-icon-editor-slot', this.$modal);
+        var folder = this.folder_view && this.listed_folder(this.folder_view.folder_id);
+        if (!$slot.length || !folder) return;
+        if (!this.$icon_editor) {
+            this.$icon_editor = NEWSBLUR.IconPicker.make_icon_editor({ include_upload: true });
+            this.icon_editor_scroll = 0;
+        }
+        $slot.replaceWith(this.$icon_editor);
+        this.$icon_editor.scrollTop(this.icon_editor_scroll || 0);
+        var icon = this.shown('folder_icon:' + this.folder_key(folder), folder.icon) || {};
+        var $editor = this.$icon_editor;
+        $('.NB-folder-icon-preset, .NB-folder-icon-emoji-option, .NB-folder-icon-color', $editor).removeClass('NB-active');
+        if (icon.icon_type == 'preset') {
+            $(icon.icon_set == 'heroicons-solid' ?
+                '.NB-folder-icon-preset[data-icon="' + icon.icon_data + '"][data-icon-set="heroicons-solid"]' :
+                '.NB-folder-icon-preset[data-icon="' + icon.icon_data + '"]:not([data-icon-set])', $editor).addClass('NB-active');
+        } else if (icon.icon_type == 'emoji') {
+            $('.NB-folder-icon-emoji-option', $editor).filter(function () {
+                return $(this).data('emoji') === icon.icon_data;
+            }).addClass('NB-active');
+        }
+        var color = icon.icon_color || '#000000';
+        $('.NB-folder-icon-color[data-color="' + color + '"]', $editor).addClass('NB-active');
+        NEWSBLUR.IconPicker.update_icon_grid_colors($editor, color);
+        $editor.toggleClass('NB-busy', !!this.busy['folder_icon:' + this.folder_key(folder)]);
+    },
+
+    detach_icon_editor: function () {
+        if (!this.$icon_editor) return;
+        this.icon_editor_scroll = this.$icon_editor.scrollTop();
+        this.$icon_editor.detach();
+    },
+
+    // reader_team.js: the add site field suggests sites by name as the reader's own add site field does
+    // (reader_add_feed.js setup_autocomplete), and picking one adds it.
+    setup_site_search: function () {
+        var $input = $('.NB-team-site-add-input', this.$modal);
+        if (!$input.length || !$input.autocomplete) return;
+        var self = this;
+        $input.autocomplete({
+            minLength: 2,
+            delay: 250,
+            appendTo: $input.closest('.NB-team-site-add'),
+            position: { my: 'left top+4', at: 'left bottom', collision: 'flip' },
+            source: function (request, response) {
+                $.getJSON('/discover/autocomplete', { term: request.term })
+                    .done(function (data) { response((data || []).slice(0, 8)); })
+                    .fail(function () { response([]); });
+            },
+            select: function (e, ui) {
+                var folder = self.folder_view && self.listed_folder(self.folder_view.folder_id);
+                $input.val(ui.item.value);
+                if (folder) self.add_folder_site(folder, ui.item.value);
+                return false;
+            },
+            focus: function () { return false; }
+        }).data('ui-autocomplete')._renderItem = function (ul, item) {
+            return $.make('li', { className: 'NB-team-site-suggestion' }, [
+                $.make('a', [
+                    $.favicon_el(item.id, { image_class: 'NB-team-site-favicon' }),
+                    $.make('span', { className: 'NB-team-site-suggestion-text' }, [
+                        $.make('span', { className: 'NB-team-site-suggestion-title', dir: 'auto' }).text(item.label || item.value),
+                        $.make('span', { className: 'NB-team-site-suggestion-address', dir: 'ltr' }).text(item.value)
+                    ])
+                ])
+            ]).data('ui-autocomplete-item', item).appendTo(ul);
+        };
+    },
+
     // =================
     // = Activity tab  =
     // =================
@@ -1400,11 +2885,23 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     },
 
     switch_to_tab: function (name) {
+        // reader_team.js: the Folders tab, pressed while a folder's settings are open in it, goes back to its list.
+        if (name == 'folders' && this.active_tab == 'folders' && this.folder_view) {
+            this.show_folder_list();
+            return;
+        }
         this.active_tab = name;
+        this.folder_notice = null;
         NEWSBLUR.utils.hide_tip();
         this.switch_tab(name);
         if (name == 'activity' && this.activity.stale) this.load_activity(1);
+        if (name == 'folders' && this.folders.stale) this.load_folders();
         this.resize_modal();
+    },
+
+    // reader_team.js: the folder a control in a folder's settings belongs to.
+    open_folder_settings_target: function () {
+        return this.folder_view && this.listed_folder(this.folder_view.folder_id);
     },
 
     bind_events: function () {
@@ -1445,6 +2942,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         });
         on('.NB-team-confirm-cancel', function () {
             this.confirming = null;
+            this.audience_change = null;
             this.render();
         });
         on('.NB-team-leave', function () {
@@ -1489,6 +2987,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         });
         on('.NB-team-activity-next', function () { this.load_activity(this.activity.page + 1); });
         on('.NB-team-activity-retry', function () { this.load_activity(1); });
+        this.bind_folder_events(on);
 
         this.$modal.on('change', '.NB-team-hand-over-to', function () {
             self.hand_over_to = parseInt($(this).val(), 10);
@@ -1522,12 +3021,195 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         this.$modal.on('scroll', '.NB-tab', function () {
             NEWSBLUR.utils.hide_tip();
         });
+        // reader_team.js: Esc steps back one level (step_back) instead of closing the whole dialog. It is heard
+        // before simplemodal's own Esc (jquery.simplemodal-1.4.js), which would close it. A text field gets the key
+        // first: the dialog's fields put back what they hold on Esc.
+        this.escape_listener = function (e) {
+            if ((e.key != 'Escape' && e.keyCode != 27) || self.closed || !self.$modal || !$.contains(document, self.$modal[0])) return;
+            var target = e.target;
+            if ($.contains(self.$modal[0], target) && $(target).is('textarea, input:not([type=checkbox]):not([type=radio]):not([type=file])')) return;
+            e.preventDefault();
+            e.stopPropagation();
+            self.step_back();
+        };
+        document.addEventListener('keydown', this.escape_listener, true);
+    },
+
+    bind_folder_events: function (on) {
+        var self = this;
+        var folder = _.bind(this.open_folder_settings_target, this);
+
+        on('.NB-team-folders-retry', function () {
+            this.folders.error = null;
+            this.render();
+            this.load_folders();
+        });
+        on('.NB-team-folder-row', function ($row) { this.open_folder_row($row); });
+        on('.NB-team-folders-back', function () { this.show_folder_list(); });
+        on('.NB-team-new-folder', function () {
+            this.new_folder_open = true;
+            this.focus_after_render = 'new-folder-input';
+            this.render();
+        });
+        on('.NB-team-new-folder-create', function () { this.create_folder(); });
+        on('.NB-team-new-folder-cancel', function () { this.close_new_folder(); });
+        on('.NB-team-gets-cards .NB-pref-field-card', function ($card) {
+            if (folder()) this.choose_audience(folder(), $card.attr('data-gets'));
+        });
+        on('.NB-team-audience-confirm', function () {
+            if (folder() && this.audience_change) this.save_audience(folder(), this.audience_change.audience);
+        });
+        on('.NB-team-icon-change', function () {
+            if (!folder()) return;
+            this.set_icon_panel(this.folder_key(folder()));
+            this.render();
+            var $search = $('.NB-team-icon-panel .NB-folder-icon-search-input', this.$modal);
+            if ($search.length) $search[0].focus({ preventScroll: true });
+        });
+        on('.NB-team-icon-done', function () {
+            this.set_icon_panel(null);
+            this.focus_after_render = 'icon-change';
+            this.render();
+        });
+        on('.NB-team-icon-clear', function () {
+            if (folder()) this.save_folder_icon(folder(), null);
+        });
+        on('.NB-team-icon-panel .NB-folder-icon-preset', function ($icon) {
+            if (folder()) this.pick_folder_icon(folder(), { preset: $icon.attr('data-icon'), icon_set: $icon.attr('data-icon-set') });
+        });
+        on('.NB-team-icon-panel .NB-folder-icon-emoji-option', function ($emoji) {
+            if (folder()) this.pick_folder_icon(folder(), { emoji: $emoji.attr('data-emoji') });
+        });
+        on('.NB-team-icon-panel .NB-folder-icon-color', function ($color) {
+            if (folder()) this.pick_folder_icon(folder(), { color: $color.attr('data-color') });
+        });
+        on('.NB-team-icon-panel .NB-folder-icon-upload-button', function () {
+            $('.NB-team-icon-panel .NB-folder-icon-file-input', this.$modal).click();
+        });
+        on('.NB-team-site-add-button', function () {
+            if (folder()) this.add_folder_site(folder(), $('.NB-team-site-add-input', this.$modal).val());
+        });
+        on('.NB-team-site-move', function ($button) {
+            if (!folder()) return;
+            var feed_id = parseInt($button.attr('data-feed-id'), 10);
+            this.confirming = null;
+            this.site_panel = 'site:' + this.folder_key(folder()) + ':' + feed_id;
+            this.focus_after_render = 'site-move-to:' + feed_id;
+            this.render();
+        });
+        on('.NB-team-site-remove', function ($button) {
+            if (!folder()) return;
+            this.site_panel = null;
+            this.confirming = 'remove:site:' + this.folder_key(folder()) + ':' + $button.attr('data-feed-id');
+            this.render();
+            $('.NB-team-site-remove-confirm', this.$modal).focus();
+        });
+        on('.NB-team-site-remove-confirm', function ($button) {
+            if (folder()) this.remove_folder_site(folder(), parseInt($button.attr('data-feed-id'), 10));
+        });
+        on('.NB-team-site-move-save', function ($button) {
+            var to = $('.NB-team-site-move-to', this.$modal).val();
+            if (folder()) this.move_folder_site(folder(), parseInt($button.attr('data-feed-id'), 10), to === '' ? null : parseInt(to, 10));
+        });
+        on('.NB-team-site-panel-cancel', function () {
+            this.site_panel = null;
+            this.render();
+        });
+        on('.NB-team-folder-delete', function () {
+            if (!folder()) return;
+            this.confirming = 'folder_delete:' + folder().id;
+            this.render();
+            $('.NB-team-folder-delete-confirm', this.$modal).focus();
+        });
+        on('.NB-team-folder-delete-confirm', function () {
+            if (folder()) this.delete_folder(folder());
+        });
+
+        this.$modal.on('change', '.NB-team-folder-parent', function () {
+            var value = $(this).val();
+            if (folder()) self.move_folder(folder(), value === '' ? null : parseInt(value, 10));
+        });
+        this.$modal.on('change', '.NB-team-chip-gets', function () {
+            if (folder()) self.toggle_audience_person(folder(), parseInt($(this).attr('data-user-id'), 10));
+        });
+        this.$modal.on('change', '.NB-team-chip-assign', function () {
+            if (folder()) self.toggle_assignee(folder(), parseInt($(this).attr('data-user-id'), 10));
+        });
+        this.$modal.on('change', '.NB-team-icon-panel .NB-folder-icon-file-input', function () {
+            var file = this.files && this.files[0];
+            $(this).val('');
+            if (folder()) self.upload_folder_icon(folder(), file);
+        });
+        // reader_team.js: a folder row is a button: Enter or Space opens its settings.
+        this.$modal.on('keydown', '.NB-team-folder-row', function (e) {
+            if (e.which == 13 || e.which == 32) {
+                e.preventDefault();
+                self.open_folder_row($(this));
+            }
+        });
+        // reader_team.js: a folder's name is saved on Enter or when the field loses focus, and Escape puts the
+        // saved name back.
+        this.$modal.on('keydown', '.NB-team-folder-title-input', function (e) {
+            if (e.which == 13) {
+                e.preventDefault();
+                if (folder()) self.rename_folder(folder(), $(this).val());
+            } else if (e.which == 27) {
+                e.preventDefault();
+                e.stopPropagation();
+                $(this).val($(this).attr('data-saved'));
+                delete self.drafts[$(this).attr('data-draft')];
+                $(this).blur();
+            }
+        });
+        this.$modal.on('blur', '.NB-team-folder-title-input', function () {
+            if (!self.rendering && folder()) self.rename_folder(folder(), $(this).val());
+        });
+        this.$modal.on('keydown', '.NB-team-new-folder-input', function (e) {
+            if (e.which == 13) {
+                e.preventDefault();
+                self.create_folder();
+            } else if (e.which == 27) {
+                e.preventDefault();
+                e.stopPropagation();
+                self.close_new_folder();
+            }
+        });
+        // reader_team.js: Enter adds what was typed, unless the list of suggestions used the key to pick one.
+        // Escape clears the field, and leaves it once it is empty.
+        this.$modal.on('keydown', '.NB-team-site-add-input', function (e) {
+            if (e.which != 13 && e.which != 27) return;
+            e.stopPropagation();
+            if (e.isDefaultPrevented()) return;
+            e.preventDefault();
+            if (e.which == 13) {
+                if (folder()) self.add_folder_site(folder(), $(this).val());
+            } else if ($(this).val()) {
+                $(this).val('');
+                delete self.drafts[$(this).attr('data-draft')];
+            } else {
+                $(this).blur();
+            }
+        });
+    },
+
+    open_folder_row: function ($row) {
+        var key = $row.attr('data-folder-key');
+        this.open_folder(key == 'root' ? null : parseInt(key, 10), 'list', $('.NB-tab.NB-active', this.$modal).scrollTop());
+    },
+
+    close_new_folder: function () {
+        this.new_folder_open = false;
+        delete this.errors.new_folder;
+        this.forget_draft('new_folder');
+        this.focus_after_render = 'new-folder';
+        this.render();
     },
 
     // reader_team.js: common/modal.js calls this as the dialog closes, while its fields can still be read, so a
     // new team name typed a moment before closing is saved too.
     handle_modal_closed: function () {
         this.closed = true;
+        if (this.escape_listener) document.removeEventListener('keydown', this.escape_listener, true);
         if (this.team && NEWSBLUR.ReaderTeam.team_sections(this.team).rename && !this.team.name_needs_confirming) {
             this.save_name(false);
         }

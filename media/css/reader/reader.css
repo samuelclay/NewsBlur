@@ -29441,6 +29441,1010 @@ h5.NB-classifier-section-header {
     margin-top: 12px;
 }
 
+/* ============================== */
+/* = Team dialog: Folders tab   = */
+/* ============================== */
+
+/* reader.css: the team dialog's Folders tab and a folder's settings inside it (reader_team.js make_folders_tab).
+ * Light colors are written out; .NB-dark covers Dark and Gray, and .NB-sepia covers Warm. The team's colors are
+ * the --nb-team-* palette of the team feed list section below. --nb-team-ring is the color a face sits on, so
+ * faces in a stack stay apart. */
+.NB-modal-team {
+    --nb-team-ring: color-mix(in srgb, var(--nb-team-surface), #000000 3.5%);
+    --nb-team-flag-text: #8C5A0E;
+}
+
+.NB-sepia .NB-modal-team {
+    --nb-team-flag-text: #85520A;
+}
+
+.NB-dark .NB-modal-team {
+    --nb-team-ring: color-mix(in srgb, var(--nb-team-surface), #FFFFFF 4.5%);
+    --nb-team-flag-text: #EBC27A;
+}
+
+.NB-team-icon-caret { --nb-team-glyph: url('/media/img/icons/phosphor-fill/caret-right-fill.svg'); }
+.NB-team-icon-back { --nb-team-glyph: url('/media/img/icons/phosphor-fill/arrow-left-fill.svg'); }
+.NB-team-icon-plus { --nb-team-glyph: url('/media/img/icons/phosphor-fill/plus-circle-fill.svg'); }
+.NB-team-icon-x { --nb-team-glyph: url('/media/img/icons/phosphor-fill/x-circle-fill.svg'); }
+.NB-team-icon-move { --nb-team-glyph: url('/media/img/icons/phosphor-fill/arrow-bend-up-right-fill.svg'); }
+
+[dir=rtl] .NB-team-icon-caret,
+[dir=rtl] .NB-team-icon-back,
+[dir=rtl] .NB-team-icon-move {
+    transform: scaleX(-1);
+}
+
+.NB-modal-team .NB-team-folders-loading {
+    display: flex;
+    justify-content: center;
+    padding-top: 140px;
+}
+
+.NB-modal-team .NB-team-folders-loading .NB-modal-loading {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+}
+
+/* reader.css: the list, one folder a row, with who gets it, who is assigned and how many sites it has in columns
+ * that line up down the list. A folder inside another steps in under it. */
+.NB-modal-team .NB-preference-group-rows.NB-team-folders {
+    padding: 0;
+}
+
+.NB-team-folders-head,
+.NB-team-folder-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 150px 190px 64px 24px;
+    column-gap: 16px;
+    align-items: center;
+    padding: 0 12px 0 18px;
+}
+
+.NB-team-folders-head {
+    padding-top: 12px;
+    padding-bottom: 8px;
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.55;
+}
+
+.NB-team-folders-head-sites,
+.NB-team-folder-sites {
+    text-align: right;
+}
+
+.NB-team-folder-row {
+    position: relative;
+    min-height: 50px;
+    border-top: 1px solid var(--nb-team-line);
+    cursor: pointer;
+    transition: background-color 0.12s ease-out;
+}
+
+.NB-team-folder-row:last-child {
+    border-radius: 0 0 10px 10px;
+}
+
+.NB-team-folder-row:hover {
+    background-color: rgba(0, 0, 0, 0.025);
+}
+
+.NB-dark .NB-team-folder-row:hover {
+    background-color: rgba(255, 255, 255, 0.035);
+}
+
+.NB-team-folder-row:focus-visible,
+.NB-team-crumb-link:focus-visible {
+    outline: 2px solid rgba(92, 137, 201, 0.6);
+    outline-offset: -2px;
+}
+
+/* reader.css: the team's top level folder sits on the team's tint, as it does in the feed list. */
+.NB-team-folder-row.NB-team-folder-root {
+    background-color: var(--nb-team-tint);
+}
+
+.NB-team-folder-row.NB-team-folder-root:hover {
+    background-color: color-mix(in srgb, var(--nb-team-tint), var(--nb-team-accent) 8%);
+}
+
+.NB-team-folder-name {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 10px 0 10px calc(var(--nb-team-depth, 0) * 26px);
+}
+
+/* reader.css: a short elbow shows the folder a nested folder hangs from. */
+.NB-team-folder-row.NB-team-folder-nested .NB-team-folder-name::before {
+    content: "";
+    position: absolute;
+    top: -2px;
+    left: calc(var(--nb-team-depth, 1) * 26px - 18px);
+    width: 10px;
+    height: 23px;
+    border-bottom-left-radius: 5px;
+    box-shadow: inset 1.5px -1.5px 0 rgba(0, 0, 0, 0.16);
+}
+
+.NB-dark .NB-team-folder-row.NB-team-folder-nested .NB-team-folder-name::before {
+    box-shadow: inset 1.5px -1.5px 0 rgba(255, 255, 255, 0.2);
+}
+
+.NB-team-folder-row .NB-team-folder-name-icon,
+.NB-team-crumbs .NB-team-folder-name-icon {
+    width: 18px;
+    height: 18px;
+}
+
+.NB-team-folder-row .NB-team-folder-name-icon .NB-team-icon,
+.NB-team-crumbs .NB-team-folder-name-icon .NB-team-icon {
+    width: 18px;
+    height: 18px;
+}
+
+.NB-team-folder-name-text {
+    min-width: 0;
+}
+
+.NB-team-folder-name-title {
+    display: block;
+    overflow: hidden;
+    font-size: 14px;
+    line-height: 19px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.NB-team-folder-root .NB-team-folder-name-title {
+    font-weight: bold;
+}
+
+.NB-team-folder-name-sub {
+    margin-top: 1px;
+    font-size: 12px;
+    line-height: 16px;
+    opacity: 0.6;
+}
+
+.NB-team-folder-gets,
+.NB-team-folder-assigned {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.NB-team-folder-gets-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.NB-team-folder-gets-everyone {
+    opacity: 0.7;
+}
+
+.NB-team-folder-assigned-nobody {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--nb-team-flag-text);
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+/* reader.css: nobody assigned, drawn as an empty circle in the warning color where a face would be. */
+.NB-team-face.NB-team-face-empty,
+.NB-dark .NB-team-face.NB-team-face-empty {
+    background: none;
+    box-shadow: inset 0 0 0 1.5px currentColor;
+}
+
+.NB-team-folder-sites {
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    opacity: 0.65;
+}
+
+.NB-team-folder-open {
+    display: flex;
+    justify-content: center;
+    opacity: 0.35;
+    transition: opacity 0.12s ease-out, transform 0.12s ease-out;
+}
+
+.NB-team-folder-row:hover .NB-team-folder-open {
+    opacity: 0.8;
+    transform: translateX(2px);
+}
+
+.NB-team-folder-open .NB-team-icon {
+    width: 14px;
+    height: 14px;
+}
+
+/* reader.css: a folder row, or a site just added, lights once where going back or adding lands. */
+.NB-team-folder-row.NB-team-row-focus,
+.NB-team-site.NB-team-row-focus {
+    animation: NB-team-row-focus 2s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .NB-team-folder-row.NB-team-row-focus,
+    .NB-team-site.NB-team-row-focus {
+        animation: none;
+    }
+
+    .NB-team-appear {
+        animation: none;
+    }
+}
+
+/* reader.css: the line over the list that says what team folders are, with the button that makes one. */
+.NB-team-list-intro {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 12px 14px 18px;
+    font-size: 13px;
+    line-height: 18px;
+}
+
+.NB-team-list-intro-text {
+    opacity: 0.75;
+    text-wrap: pretty;
+}
+
+.NB-modal-team .NB-team-new-folder .NB-team-icon {
+    width: 14px;
+    height: 14px;
+    margin: -2px 6px 0 -2px;
+    vertical-align: middle;
+}
+
+.NB-team-new-folder-form {
+    padding: 0 12px 14px 18px;
+}
+
+.NB-modal-team .NB-team-new-folder-form .NB-team-input {
+    float: none;
+    box-sizing: border-box;
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 34px;
+    margin: 0;
+    padding: 0 10px;
+    border: 1px solid rgba(0, 0, 0, 0.22);
+    border-radius: 6px;
+    background-color: #FFFFFF;
+    color: inherit;
+    font-family: inherit;
+    font-size: 14px;
+}
+
+.NB-modal-team .NB-team-new-folder-form .NB-team-input:focus {
+    outline: none;
+    border-color: var(--nb-team-accent);
+    box-shadow: 0 0 0 3px var(--nb-team-tint);
+}
+
+.NB-sepia .NB-modal-team .NB-team-new-folder-form .NB-team-input {
+    background-color: var(--nb-sepia-0);
+}
+
+.NB-dark .NB-modal-team .NB-team-new-folder-form .NB-team-input {
+    border-color: var(--nb-dark-border);
+    background-color: var(--nb-dark-canvas);
+    color: var(--nb-dark-text);
+}
+
+/* reader.css: before a team has any folders, what they are and the two ways to make the first one. */
+.NB-team-folders-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 36px 24px 32px;
+    text-align: center;
+}
+
+.NB-team-folders-empty-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background-color: var(--nb-team-tint);
+    color: var(--nb-team-accent);
+}
+
+.NB-team-folders-empty-icon .NB-team-icon {
+    width: 22px;
+    height: 22px;
+}
+
+.NB-team-folders-empty-title {
+    margin-top: 14px;
+    font-size: 16px;
+    font-weight: bold;
+    line-height: 22px;
+}
+
+.NB-team-folders-empty-text {
+    max-width: 520px;
+    margin-top: 6px;
+    font-size: 13px;
+    line-height: 19px;
+    opacity: 0.8;
+    text-wrap: pretty;
+}
+
+.NB-team-folders-empty-buttons {
+    margin-top: 18px;
+}
+
+.NB-team-folders-empty .NB-team-new-folder-form {
+    width: 100%;
+    max-width: 480px;
+    margin-top: 18px;
+    padding: 0;
+    text-align: left;
+}
+
+.NB-team-folders-empty-alt {
+    max-width: 440px;
+    margin-top: 14px;
+    font-size: 12px;
+    line-height: 17px;
+    opacity: 0.6;
+    text-wrap: pretty;
+}
+
+/* reader.css: the breadcrumb over a folder's settings is the one the reader shows over a site opened from
+ * Discover (.NB-tryfeed-go-back): a button, the separator, then where you are. It stays at the top of the tab
+ * while a long folder scrolls under it. */
+.NB-team-crumbs {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    margin: 0 -12px 0 -2px;
+    padding: 14px 12px 12px 2px;
+    background-color: var(--nb-team-surface);
+    box-shadow: 0 1px 0 var(--nb-team-line);
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.NB-team-crumb-link {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 5px;
+    height: 28px;
+    margin: 0;
+    padding: 0 10px 0 7px;
+    border: none;
+    border-radius: 6px;
+    background-color: #F0F0F0;
+    color: #666666;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, transform 0.12s ease-out;
+}
+
+.NB-team-crumb-link::before {
+    content: "";
+    position: absolute;
+    inset: -6px -4px;
+}
+
+.NB-team-crumb-link:hover {
+    background-color: #E0E0E0;
+    color: #333333;
+}
+
+.NB-team-crumb-link:active {
+    transform: scale(0.96);
+}
+
+.NB-team-crumb-link .NB-team-icon {
+    width: 15px;
+    height: 15px;
+    opacity: 0.75;
+}
+
+.NB-sepia .NB-team-crumb-link {
+    background-color: var(--nb-sepia-150);
+    color: var(--nb-sepia-700);
+}
+
+.NB-sepia .NB-team-crumb-link:hover {
+    background-color: var(--nb-sepia-250);
+    color: var(--nb-sepia-900);
+}
+
+.NB-dark .NB-team-crumb-link {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: var(--nb-dark-muted);
+}
+
+.NB-dark .NB-team-crumb-link:hover {
+    background-color: rgba(255, 255, 255, 0.14);
+    color: var(--nb-dark-text);
+}
+
+.NB-team-crumb-sep {
+    flex: none;
+    font-size: 16px;
+    opacity: 0.4;
+}
+
+.NB-team-crumb-current {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+.NB-team-crumb-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.NB-team-crumb-sub {
+    overflow: hidden;
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 0.55;
+}
+
+.NB-team-drill-body > .NB-team-notice:first-child {
+    margin-top: 16px;
+}
+
+/* reader.css: a folder's icon, its own when it has one, or the team or folder glyph. A preset drawn without a
+ * color takes the color around it, so it reads in every theme. */
+.NB-team-folder-name-icon .NB-team-folder-custom-icon {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.NB-team-folder-name-icon .NB-team-folder-icon-colored {
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+}
+
+.NB-team-folder-name-icon .NB-team-folder-icon-plain {
+    background-color: currentColor;
+}
+
+.NB-team-folder-name-icon .NB-team-folder-emoji {
+    font-size: 14px;
+    line-height: 18px;
+    text-align: center;
+}
+
+.NB-team-icon-current {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    padding-top: 2px;
+}
+
+.NB-team-icon-current .NB-team-folder-name-icon,
+.NB-team-icon-current .NB-team-folder-name-icon .NB-team-icon {
+    width: 26px;
+    height: 26px;
+}
+
+.NB-team-icon-current .NB-team-folder-name-icon .NB-team-folder-emoji {
+    font-size: 21px;
+    line-height: 26px;
+}
+
+.NB-team-icon-current-text {
+    font-size: 13px;
+    opacity: 0.7;
+}
+
+.NB-team-icon-panel {
+    max-width: 520px;
+    margin-top: 12px;
+    padding: 4px 12px 12px;
+    border-radius: 10px;
+    background-color: var(--nb-team-surface);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
+}
+
+.NB-dark .NB-team-icon-panel {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+.NB-team-icon-panel .NB-folder-icon-editor {
+    min-height: 0;
+    max-height: 340px;
+    overflow-y: auto;
+}
+
+.NB-team-icon-panel .NB-folder-icon-editor.NB-busy {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+.NB-modal-team .NB-preference-group .NB-preference .NB-preference-options .NB-team-icon-panel .NB-folder-icon-file-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+
+/* reader.css: who gets a folder and who is assigned to it are option cards and chips of teammates, each chip with
+ * the teammate's face before their name. */
+.NB-modal-team .NB-pref-cards.NB-team-gets-cards {
+    grid-template-columns: repeat(2, 150px);
+    gap: 16px;
+}
+
+.NB-team-gets-cards.NB-busy,
+.NB-team-person-chips.NB-busy {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+.NB-team-person-chips {
+    margin-top: 14px;
+}
+
+.NB-team-folder-gets-note {
+    max-width: 520px;
+    margin-top: 12px;
+    padding-top: 0;
+    opacity: 0.8;
+}
+
+.NB-modal-team .NB-preference .NB-preference-options .NB-pref-chip.NB-team-person-chip label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 14px 6px 7px;
+}
+
+.NB-modal-team .NB-preference .NB-preference-options .NB-pref-chip.NB-team-chip-locked label {
+    cursor: default;
+}
+
+.NB-team-chip-why {
+    font-size: 11px;
+    opacity: 0.7;
+}
+
+.NB-team-people-value {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.NB-team-confirm .NB-team-confirm-title {
+    margin-bottom: 4px;
+    font-weight: bold;
+}
+
+.NB-team-confirm .NB-team-confirm-detail {
+    display: block;
+    margin-top: 4px;
+    text-wrap: pretty;
+}
+
+.NB-team-folder-gets-row .NB-team-confirm {
+    margin-top: 14px;
+}
+
+/* reader.css: what is one for the whole team on a site in a team folder, as a row of quiet labels with an
+ * example. */
+.NB-team-also-shared {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 4px 4px 0;
+}
+
+.NB-team-also-item {
+    padding: 4px 11px;
+    border-radius: 13px;
+    background-color: var(--nb-team-tint);
+    color: var(--nb-team-accent-text);
+    font-size: 12px;
+    font-weight: bold;
+    line-height: 16px;
+}
+
+.NB-team-also-example {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    max-width: 520px;
+    margin: 12px 4px 0;
+    font-size: 12px;
+    line-height: 17px;
+    opacity: 0.8;
+    text-wrap: pretty;
+}
+
+.NB-team-also-example .NB-team-icon {
+    width: 14px;
+    height: 14px;
+    margin-top: 1px;
+    color: var(--nb-team-accent);
+}
+
+/* reader.css: the sites in a team folder, a favicon and the team's name a row, with whether it is muted, the
+ * other team folders it is in and how often it posts. */
+.NB-team-sites {
+    max-width: 600px;
+    border-radius: 8px;
+    background-color: var(--nb-team-surface);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+
+.NB-dark .NB-team-sites {
+    background-color: var(--nb-dark-canvas);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+.NB-team-site {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    padding: 0 6px 0 12px;
+    border-bottom: 1px solid var(--nb-team-line);
+    font-size: 13px;
+    line-height: 18px;
+}
+
+.NB-team-sites > :last-child {
+    border-bottom: none;
+}
+
+.NB-team-site .NB-team-site-favicon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+}
+
+.NB-team-site .NB-team-site-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.NB-team-site-meta {
+    flex: none;
+    font-size: 12px;
+    opacity: 0.55;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.NB-team-site-also,
+.NB-team-site-muted {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 220px;
+    padding: 1px 8px;
+    border-radius: 9px;
+    font-size: 11px;
+    font-weight: bold;
+    line-height: 16px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.NB-team-site-also {
+    background-color: var(--nb-team-tint);
+    color: var(--nb-team-accent-text);
+}
+
+.NB-team-site-also span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.NB-team-site-muted {
+    background-color: rgba(0, 0, 0, 0.06);
+    opacity: 0.85;
+}
+
+.NB-sepia .NB-team-site-muted {
+    background-color: rgba(85, 68, 55, 0.08);
+}
+
+.NB-dark .NB-team-site-muted {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.NB-team-site-button {
+    position: relative;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    opacity: 0.35;
+    transition: opacity 0.12s ease-out, background-color 0.12s ease-out, transform 0.12s ease-out;
+}
+
+.NB-team-site-button::before {
+    content: "";
+    position: absolute;
+    inset: -6px -2px;
+}
+
+.NB-team-site-button:hover,
+.NB-team-site-button:focus-visible {
+    background-color: rgba(0, 0, 0, 0.05);
+    opacity: 0.85;
+}
+
+.NB-dark .NB-team-site-button:hover,
+.NB-dark .NB-team-site-button:focus-visible {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.NB-team-site-button:active:not(:disabled) {
+    transform: scale(0.96);
+}
+
+.NB-team-site-button:disabled {
+    cursor: default;
+    opacity: 0.2;
+}
+
+.NB-team-site-button .NB-team-icon {
+    width: 15px;
+    height: 15px;
+}
+
+.NB-team-site-panel {
+    padding: 10px 12px 12px;
+    border-bottom: 1px solid var(--nb-team-line);
+    background-color: rgba(0, 0, 0, 0.02);
+}
+
+.NB-dark .NB-team-site-panel {
+    background-color: rgba(255, 255, 255, 0.03);
+}
+
+.NB-team-site-panel .NB-team-error {
+    margin-top: 0;
+}
+
+.NB-team-site-move-form .NB-team-error {
+    margin-top: 8px;
+}
+
+.NB-modal-team .NB-preference .NB-preference-options .NB-team-site-move-form label.NB-team-field-label {
+    display: block;
+    float: none;
+    margin: 0 0 6px 2px;
+    padding: 0;
+    cursor: default;
+}
+
+.NB-modal-team .NB-preference-group .NB-preference .NB-preference-options .NB-team-site-move-form select {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    margin: 0;
+}
+
+.NB-team-site-add {
+    position: relative;
+    display: flex;
+    gap: 8px;
+    max-width: 600px;
+    margin-top: 10px;
+}
+
+.NB-modal-team .NB-preference .NB-preference-options .NB-team-site-add .NB-team-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+}
+
+.NB-team-sites-empty {
+    padding-top: 0;
+}
+
+/* reader.css: sites suggested by name as one is typed (reader_team.js setup_site_search), as the reader's own
+ * add site field suggests them. */
+.NB-team-site-add .ui-autocomplete {
+    position: absolute;
+    z-index: 10;
+    box-sizing: border-box;
+    max-width: 520px;
+    max-height: 300px;
+    margin: 0;
+    padding: 4px;
+    overflow-y: auto;
+    list-style: none;
+    border-radius: 8px;
+    background-color: var(--nb-team-surface);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16), 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+
+.NB-dark .NB-team-site-add .ui-autocomplete {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+.NB-team-site-suggestion a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 8px;
+    border: none;
+    border-radius: 6px;
+    color: inherit;
+    cursor: pointer;
+}
+
+.NB-team-site-suggestion a:hover,
+.NB-team-site-suggestion a.ui-state-focus,
+.NB-team-site-suggestion a.ui-state-active,
+.NB-team-site-suggestion.ui-state-focus a {
+    margin: 0;
+    border: none;
+    background: var(--nb-team-tint);
+    color: inherit;
+}
+
+.NB-team-site-suggestion .NB-team-site-favicon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+}
+
+.NB-team-site-suggestion-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.NB-team-site-suggestion-title,
+.NB-team-site-suggestion-address {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.NB-team-site-suggestion-title {
+    font-size: 13px;
+    line-height: 17px;
+}
+
+.NB-team-site-suggestion-address {
+    font-size: 11px;
+    line-height: 15px;
+    opacity: 0.6;
+}
+
+/* reader.css: what opens in place (a form, a panel, the chips) settles in from just above, once. */
+@keyframes NB-team-appear {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+}
+
+.NB-team-appear {
+    animation: NB-team-appear 0.18s cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* reader.css: at phone width a folder row keeps its name and caret on one line and puts who gets it, who is
+ * assigned and its sites on a line under them. */
+.NB-mobile .NB-team-folders-head {
+    display: none;
+}
+
+.NB-mobile .NB-team-folder-row {
+    grid-template-columns: minmax(0, 1fr) auto auto 20px;
+    grid-template-areas: "name name name open" "gets assigned sites open";
+    column-gap: 12px;
+    padding: 4px 10px 10px 14px;
+}
+
+.NB-mobile .NB-team-folder-name {
+    grid-area: name;
+    padding-bottom: 4px;
+}
+
+.NB-mobile .NB-team-folder-gets {
+    grid-area: gets;
+    padding-left: calc(var(--nb-team-depth, 0) * 26px + 28px);
+}
+
+.NB-mobile .NB-team-folder-assigned {
+    grid-area: assigned;
+}
+
+.NB-mobile .NB-team-folder-sites {
+    grid-area: sites;
+}
+
+.NB-mobile .NB-team-folder-open {
+    grid-area: open;
+}
+
+.NB-mobile .NB-team-list-intro {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 12px 14px;
+}
+
+.NB-mobile .NB-team-crumbs {
+    flex-wrap: wrap;
+    row-gap: 4px;
+}
+
+.NB-mobile .NB-team-crumb-sub {
+    flex-basis: 100%;
+}
+
+.NB-mobile .NB-team-site {
+    flex-wrap: wrap;
+    padding-top: 6px;
+    padding-bottom: 6px;
+}
+
+.NB-mobile .NB-team-site .NB-team-site-title {
+    flex-basis: calc(100% - 100px);
+}
+
 /* ==================== */
 /* = Team feed list   = */
 /* ==================== */

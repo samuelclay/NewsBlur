@@ -106,6 +106,7 @@ Decided on 2026-11-26:
 - [x] The owner cannot delete their account while the team has other members (2026-11-28)
 - [x] A team story that is marked unread again still lists who read it, as a history of who has seen it. A story also keeps when anyone last read it, so undoing a mark as read never unmarks one read again since (2026-11-29)
 - [x] On the web a private site or folder moves to the team from its menu, which opens the Move to team sheet. The team's band takes no drops and team rows do not drag in the first version (2026-11-29)
+- [x] A team folder's menu keeps the reader's own Folder settings beside Team folder settings, for its auto mark read, mark unread for the last days and RSS feed, with the icon tab left out, since a team folder's icon is set in the team dialog (2026-11-29)
 - [x] Sort by relevance is a third story order beside newest and oldest, for Premium Archive, Premium Pro, Premium Team and Premium Team Enterprise. It sorts a reader's own sites and folders into five groups, Highly relevant, Likely relevant, Neutral, Less relevant and Not at all relevant (+2 to -2), shown as collapsible groups in the story titles list, newest first inside each (2026-11-29)
 - [x] Relevance learns from what a reader already does: training, saves and shares, the stories they open and how long they read, and "More like this" and "Less like this" on any story (2026-11-29)
 - [x] On a team folder the ranking is the team's, taught by any teammate, and a person's private folders rank by their own taste. Any teammate can edit what the team's relevance has learned and clear any press, and each press shows who made it (2026-11-29)
@@ -1044,7 +1045,7 @@ Core:
   - [x] i. Team wide training, mute, names, auto mark read and icons
   - [ ] j. Team wide saved stories, notification settings and view settings
   - [ ] k. Transfer, lapse and revival, leaving, account deletion
-  - [ ] l. Team folders on the web: the tinted team section, locks and menus, the Folders tab with each folder's settings inside it, "Move to team"
+  - [x] l. Team folders on the web: the tinted team section, locks and menus, the Folders tab with each folder's settings inside it, "Move to team"
   - [ ] m. Read status on the web: banner, "Read by" pills and line, the mark as read confirmation and Undo
   - [ ] n. Coverage on the server and the web
   - [ ] o. Read receipts and personal modes on the server
