@@ -4575,6 +4575,9 @@ msgstr "การเข้าถึงเซิร์ฟเวอร์ MCP ต�
 msgid "Magazine"
 msgstr "นิตยสาร"
 
+msgid "Making your change"
+msgstr "กำลังทำการเปลี่ยนแปลงของคุณ"
+
 msgid "Manage Categories"
 msgstr "จัดการหมวดหมู่"
 
@@ -8132,11 +8135,6 @@ msgstr "ไม่พบข้อเสนอนี้"
 
 msgid "This proposal has already been applied."
 msgstr "ใช้ข้อเสนอนี้แล้ว"
-
-#, python-format
-msgid "This proposal has been revised %(count)s time, which is the most allowed. Propose again to start over."
-msgid_plural "This proposal has been revised %(count)s times, which is the most allowed. Propose again to start over."
-msgstr[0] "ข้อเสนอนี้ได้รับการแก้ไขแล้ว %(count)s ครั้ง ซึ่งเป็นจำนวนสูงสุดที่อนุญาต เสนออีกครั้งเพื่อเริ่มต้นใหม่"
 
 msgid "This proposal isn't ready to apply."
 msgstr "ข้อเสนอนี้ยังไม่พร้อมนำไปใช้"

@@ -4705,6 +4705,9 @@ msgstr "הגישה לשרת MCP דורשת Premium Archive או Premium Pro."
 msgid "Magazine"
 msgstr "מגזין"
 
+msgid "Making your change"
+msgstr "ביצוע השינוי"
+
 msgid "Manage Categories"
 msgstr "ניהול קטגוריות"
 
@@ -8293,12 +8296,6 @@ msgstr "לא ניתן למצוא את ההצעה הזו."
 
 msgid "This proposal has already been applied."
 msgstr "ההצעה הזו כבר הוחלה."
-
-#, python-format
-msgid "This proposal has been revised %(count)s time, which is the most allowed. Propose again to start over."
-msgid_plural "This proposal has been revised %(count)s times, which is the most allowed. Propose again to start over."
-msgstr[0] "ההצעה הזו נערכה %(count)s פעם, המספר המרבי המותר. הציעו שוב כדי להתחיל מחדש."
-msgstr[1] "ההצעה הזו נערכה %(count)s פעמים, המספר המרבי המותר. הציעו שוב כדי להתחיל מחדש."
 
 msgid "This proposal isn't ready to apply."
 msgstr "ההצעה הזו עדיין לא מוכנה להחלה."

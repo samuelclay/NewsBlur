@@ -4742,6 +4742,9 @@ msgstr "Akses server MCP memerlukan Premium Archive atau Premium Pro."
 msgid "Magazine"
 msgstr "Majalah"
 
+msgid "Making your change"
+msgstr "Menerapkan perubahan Anda"
+
 msgid "Manage Categories"
 msgstr "Kelola Kategori"
 
@@ -8379,16 +8382,6 @@ msgstr "Usulan ini tidak dapat ditemukan."
 
 msgid "This proposal has already been applied."
 msgstr "Usulan ini sudah diterapkan."
-
-#, python-format
-msgid "This proposal has been revised %(count)s time, which is the most allowed. Propose again to start over."
-msgid_plural "This proposal has been revised %(count)s times, which is the most allowed. Propose again to start over."
-msgstr[0] ""
-"Usulan ini telah direvisi sebanyak %(count)s kali, jumlah maksimum yang diizinkan. Ajukan usulan lagi untuk"
-" memulai dari awal."
-msgstr[1] ""
-"Usulan ini telah direvisi sebanyak %(count)s kali, jumlah maksimum yang diizinkan. Ajukan usulan lagi untuk"
-" memulai dari awal."
 
 msgid "This proposal isn't ready to apply."
 msgstr "Usulan ini belum siap diterapkan."

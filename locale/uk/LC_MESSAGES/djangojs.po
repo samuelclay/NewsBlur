@@ -4875,6 +4875,9 @@ msgstr "Для доступу до сервера MCP потрібен тари�
 msgid "Magazine"
 msgstr "Журнал"
 
+msgid "Making your change"
+msgstr "Внесення зміни"
+
 msgid "Manage Categories"
 msgstr "Керувати категоріями"
 
@@ -8552,19 +8555,6 @@ msgstr "Не вдалося знайти цю пропозицію."
 
 msgid "This proposal has already been applied."
 msgstr "Цю пропозицію вже застосовано."
-
-#, python-format
-msgid "This proposal has been revised %(count)s time, which is the most allowed. Propose again to start over."
-msgid_plural "This proposal has been revised %(count)s times, which is the most allowed. Propose again to start over."
-msgstr[0] ""
-"Цю пропозицію переглянуто %(count)s раз — це максимально дозволена кількість. Запропонуйте ще раз, щоб "
-"почати спочатку."
-msgstr[1] ""
-"Цю пропозицію переглянуто %(count)s рази — це максимально дозволена кількість. Запропонуйте ще раз, щоб "
-"почати спочатку."
-msgstr[2] ""
-"Цю пропозицію переглянуто %(count)s разів — це максимально дозволена кількість. Запропонуйте ще раз, щоб "
-"почати спочатку."
 
 msgid "This proposal isn't ready to apply."
 msgstr "Цю пропозицію ще не можна застосувати."

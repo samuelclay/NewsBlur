@@ -4723,6 +4723,9 @@ msgstr "MCP सर्वर तक पहुँच के लिए Premium Arch
 msgid "Magazine"
 msgstr "पत्रिका"
 
+msgid "Making your change"
+msgstr "आपका बदलाव किया जा रहा है"
+
 msgid "Manage Categories"
 msgstr "श्रेणियाँ प्रबंधित करें"
 
@@ -8343,16 +8346,6 @@ msgstr "यह प्रस्ताव नहीं मिला।"
 
 msgid "This proposal has already been applied."
 msgstr "यह प्रस्ताव पहले ही लागू किया जा चुका है।"
-
-#, python-format
-msgid "This proposal has been revised %(count)s time, which is the most allowed. Propose again to start over."
-msgid_plural "This proposal has been revised %(count)s times, which is the most allowed. Propose again to start over."
-msgstr[0] ""
-"इस प्रस्ताव में %(count)s बार संशोधन किया जा चुका है, जो अधिकतम अनुमत संख्या है। फिर से शुरू करने के लिए "
-"दोबारा प्रस्ताव दें।"
-msgstr[1] ""
-"इस प्रस्ताव में %(count)s बार संशोधन किया जा चुका है, जो अधिकतम अनुमत संख्या है। फिर से शुरू करने के लिए "
-"दोबारा प्रस्ताव दें।"
 
 msgid "This proposal isn't ready to apply."
 msgstr "यह प्रस्ताव लागू करने के लिए तैयार नहीं है।"

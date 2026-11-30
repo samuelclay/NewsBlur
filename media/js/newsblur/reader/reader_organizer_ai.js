@@ -85,6 +85,10 @@ _.extend(NEWSBLUR.ReaderOrganizerAI, {
     // picks new sites, which the progress screen needs to know where that step ends.
     SUGGEST_CALLS: 4,
 
+    // The progress reports a revision makes in apps/reorganize/generate.py: "sites", "revise" and
+    // "proposal". The progress screen uses it as the total until the first report brings the real one.
+    REVISION_STEPS: 3,
+
     // The skip reasons of apps/reorganize/plan.py and apply.py that the applied screen counts in a
     // line of its own for suggested sites (skipped_add_lines). A suggested site skipped for any other
     // reason is listed with the other changes that couldn't be made.
@@ -1839,7 +1843,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     fill_progress: function ($screen) {
         var progress = this.proposal.progress || {};
         var done = progress.done || 0;
-        var total = progress.total || 0;
+        // A revision's total is known before its first report (progress_steps).
+        var total = progress.total || (this.proposal.revises ? NEWSBLUR.ReaderOrganizerAI.REVISION_STEPS : 0);
         var fraction = total ? Math.min(1, done / total) : 0;
 
         $('.NB-organizer-ai-progress-track', $screen).attr({
@@ -1882,6 +1887,14 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 { count: Inflector.commas(site_count) }, true),
             finished_at: 1
         }];
+        // A revision is one change to the proposal it revises, reported as "sites", "revise" and
+        // "proposal", one report each (REVISION_STEPS). Its summary names that proposal in
+        // `revises`, so the short list shows from the first frame, before any report arrives.
+        if (proposal.revises) {
+            steps.push({ label: gettext('Making your change'), finished_at: 2 });
+            steps.push({ label: gettext('Putting the proposal together'), finished_at: NEWSBLUR.ReaderOrganizerAI.REVISION_STEPS });
+            return steps;
+        }
         if (proposal.level != 'tidy') {
             steps.push({ label: gettext('Sketching folders'), finished_at: 2 });
         }
@@ -3841,39 +3854,23 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         if (current) current.setAttribute('aria-current', 'location');
     },
 
-    // No running count while revisions remain. Once the proposal has had every revision the reader's
-    // plan allows, the box takes no more and says why (revision_limit_sentence).
+    // A proposal can be revised as many times as the reader likes, on every plan, so the box is only
+    // ever held back while a revision is being sent. It says why the last one was refused, if it
+    // was, and what the proposal on screen was revised to.
     fill_revise_box: function () {
         if (!this.$revise_notes) return;
         var proposal = this.proposal;
-        var used_up = (proposal.revisions_left || 0) <= 0;
         var notes = [];
-        // A revision the server refused for the limit is explained by the limit's own line.
-        if (this.revise_error && !(used_up && this.revise_error == 'revision_limit')) {
+        if (this.revise_error) {
             notes.push($.make('div', { className: 'NB-organizer-ai-error', role: 'alert' }).text(this.error_message(this.revise_error)));
-        }
-        if (used_up) {
-            notes.push($.make('p', { className: 'NB-organizer-ai-note' }).text(this.revision_limit_sentence()));
         }
         if (proposal.revision_request) {
             notes.push($.make('p', { className: 'NB-organizer-ai-note NB-organizer-ai-revise-last' },
                 this.sentence(gettext('Revised as you asked: “%(request)s”'), { request: proposal.revision_request })));
         }
         this.$revise_notes.empty().append(notes);
-        this.$revise_input.prop('disabled', used_up);
-        var disabled = this.revising || used_up;
-        this.$revise_button.prop('disabled', disabled).toggleClass('NB-disabled', disabled)
+        this.$revise_button.prop('disabled', this.revising).toggleClass('NB-disabled', this.revising)
             .text(this.revising ? gettext('Revising...') : gettext('Revise proposal'));
-    },
-
-    // Why a proposal takes no more revisions, with the most the reader's plan allows (revision_limit
-    // in summary() in apps/reorganize/views.py).
-    revision_limit_sentence: function () {
-        var count = this.proposal.revision_limit;
-        return interpolate(ngettext(
-            'This proposal has been revised %(count)s time, which is the most allowed. Propose again to start over.',
-            'This proposal has been revised %(count)s times, which is the most allowed. Propose again to start over.',
-            count), { count: Inflector.commas(count) }, true);
     },
 
     fill_review_apply: function (tally) {
@@ -5121,8 +5118,6 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             'not_found': gettext("This proposal couldn't be found."),
             'empty_request': gettext('Say what the AI should change, then try again.')
         };
-        // Only a proposal knows its revision limit, and there may be none when another code comes.
-        if (code == 'revision_limit' && this.proposal) return this.revision_limit_sentence();
         return messages[code] || gettext('Something went wrong. Please try again.');
     },
 

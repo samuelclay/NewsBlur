@@ -4531,6 +4531,9 @@ msgstr "MCPサーバーへのアクセスにはプレミアムアーカイブま
 msgid "Magazine"
 msgstr "マガジン"
 
+msgid "Making your change"
+msgstr "変更を適用中"
+
 msgid "Manage Categories"
 msgstr "カテゴリーを管理"
 
@@ -8052,11 +8055,6 @@ msgstr "この提案が見つかりませんでした。"
 
 msgid "This proposal has already been applied."
 msgstr "この提案はすでに適用されています。"
-
-#, python-format
-msgid "This proposal has been revised %(count)s time, which is the most allowed. Propose again to start over."
-msgid_plural "This proposal has been revised %(count)s times, which is the most allowed. Propose again to start over."
-msgstr[0] "この提案は許可された上限の%(count)s回まで修正されました。最初からやり直すには、もう一度提案してください。"
 
 msgid "This proposal isn't ready to apply."
 msgstr "この提案はまだ適用できる状態ではありません。"

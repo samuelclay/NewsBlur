@@ -4531,6 +4531,9 @@ msgstr "MCP 伺服器存取需要 Premium Archive 或 Premium Pro。"
 msgid "Magazine"
 msgstr "雜誌"
 
+msgid "Making your change"
+msgstr "正在套用變更"
+
 msgid "Manage Categories"
 msgstr "管理分類"
 
@@ -8050,11 +8053,6 @@ msgstr "找不到此提案。"
 
 msgid "This proposal has already been applied."
 msgstr "此提案已套用。"
-
-#, python-format
-msgid "This proposal has been revised %(count)s time, which is the most allowed. Propose again to start over."
-msgid_plural "This proposal has been revised %(count)s times, which is the most allowed. Propose again to start over."
-msgstr[0] "這項提案已修改 %(count)s 次，已達允許的上限。請重新提出提案以重新開始。"
 
 msgid "This proposal isn't ready to apply."
 msgstr "這項提案尚未準備好套用。"

@@ -4889,6 +4889,9 @@ msgstr "Dostęp do serwera MCP wymaga planu Premium Archive lub Premium Pro."
 msgid "Magazine"
 msgstr "Magazyn"
 
+msgid "Making your change"
+msgstr "Wprowadzanie zmiany"
+
 msgid "Manage Categories"
 msgstr "Zarządzaj kategoriami"
 
@@ -8580,19 +8583,6 @@ msgstr "Nie znaleziono tej propozycji."
 
 msgid "This proposal has already been applied."
 msgstr "Ta propozycja została już zastosowana."
-
-#, python-format
-msgid "This proposal has been revised %(count)s time, which is the most allowed. Propose again to start over."
-msgid_plural "This proposal has been revised %(count)s times, which is the most allowed. Propose again to start over."
-msgstr[0] ""
-"Ta propozycja została poprawiona %(count)s raz, co wyczerpuje dozwolony limit. Złóż propozycję ponownie, "
-"aby zacząć od nowa."
-msgstr[1] ""
-"Ta propozycja została poprawiona %(count)s razy, co wyczerpuje dozwolony limit. Złóż propozycję ponownie, "
-"aby zacząć od nowa."
-msgstr[2] ""
-"Ta propozycja została poprawiona %(count)s razy, co wyczerpuje dozwolony limit. Złóż propozycję ponownie, "
-"aby zacząć od nowa."
 
 msgid "This proposal isn't ready to apply."
 msgstr "Ta propozycja nie jest gotowa do zastosowania."

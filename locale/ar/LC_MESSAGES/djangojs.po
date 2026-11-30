@@ -5240,6 +5240,9 @@ msgstr "يتطلب الوصول إلى خادم MCP اشتراك Premium Archive
 msgid "Magazine"
 msgstr "مجلة"
 
+msgid "Making your change"
+msgstr "جارٍ تطبيق التغيير"
+
 msgid "Manage Categories"
 msgstr "إدارة الفئات"
 
@@ -9006,16 +9009,6 @@ msgstr "تعذّر العثور على هذا المقترح."
 
 msgid "This proposal has already been applied."
 msgstr "تم تطبيق هذا الاقتراح من قبل."
-
-#, python-format
-msgid "This proposal has been revised %(count)s time, which is the most allowed. Propose again to start over."
-msgid_plural "This proposal has been revised %(count)s times, which is the most allowed. Propose again to start over."
-msgstr[0] "وصل هذا المقترح إلى الحد الأقصى المسموح به من التعديلات (%(count)s). قدّم مقترحًا جديدًا للبدء من جديد."
-msgstr[1] "وصل هذا المقترح إلى الحد الأقصى المسموح به من التعديلات (%(count)s). قدّم مقترحًا جديدًا للبدء من جديد."
-msgstr[2] "وصل هذا المقترح إلى الحد الأقصى المسموح به من التعديلات (%(count)s). قدّم مقترحًا جديدًا للبدء من جديد."
-msgstr[3] "وصل هذا المقترح إلى الحد الأقصى المسموح به من التعديلات (%(count)s). قدّم مقترحًا جديدًا للبدء من جديد."
-msgstr[4] "وصل هذا المقترح إلى الحد الأقصى المسموح به من التعديلات (%(count)s). قدّم مقترحًا جديدًا للبدء من جديد."
-msgstr[5] "وصل هذا المقترح إلى الحد الأقصى المسموح به من التعديلات (%(count)s). قدّم مقترحًا جديدًا للبدء من جديد."
 
 msgid "This proposal isn't ready to apply."
 msgstr "هذا الاقتراح غير جاهز للتطبيق."

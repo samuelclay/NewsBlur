@@ -4596,6 +4596,9 @@ msgstr "Để truy cập máy chủ MCP, cần có Premium Archive hoặc Premiu
 msgid "Magazine"
 msgstr "Tạp chí"
 
+msgid "Making your change"
+msgstr "Đang áp dụng thay đổi"
+
 msgid "Manage Categories"
 msgstr "Quản lý danh mục"
 
@@ -8179,11 +8182,6 @@ msgstr "Không tìm thấy đề xuất này."
 
 msgid "This proposal has already been applied."
 msgstr "Đề xuất này đã được áp dụng."
-
-#, python-format
-msgid "This proposal has been revised %(count)s time, which is the most allowed. Propose again to start over."
-msgid_plural "This proposal has been revised %(count)s times, which is the most allowed. Propose again to start over."
-msgstr[0] "Đề xuất này đã được chỉnh sửa %(count)s lần, là số lần tối đa cho phép. Hãy đề xuất lại để bắt đầu từ đầu."
 
 msgid "This proposal isn't ready to apply."
 msgstr "Đề xuất này chưa sẵn sàng để áp dụng."

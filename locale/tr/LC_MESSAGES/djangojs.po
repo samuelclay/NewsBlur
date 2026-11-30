@@ -4609,6 +4609,9 @@ msgstr "MCP sunucusuna erişmek için Premium Archive veya Premium Pro gerekir."
 msgid "Magazine"
 msgstr "Dergi"
 
+msgid "Making your change"
+msgstr "Değişikliğiniz yapılıyor"
+
 msgid "Manage Categories"
 msgstr "Kategorileri yönet"
 
@@ -8201,11 +8204,6 @@ msgstr "Bu öneri bulunamadı."
 
 msgid "This proposal has already been applied."
 msgstr "Bu öneri zaten uygulandı."
-
-#, python-format
-msgid "This proposal has been revised %(count)s time, which is the most allowed. Propose again to start over."
-msgid_plural "This proposal has been revised %(count)s times, which is the most allowed. Propose again to start over."
-msgstr[0] "Bu öneri, izin verilen en yüksek sayı olan %(count)s kez revize edildi. Baştan başlamak için yeniden önerin."
 
 msgid "This proposal isn't ready to apply."
 msgstr "Bu öneri uygulanmaya hazır değil."

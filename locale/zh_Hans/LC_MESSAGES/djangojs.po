@@ -4531,6 +4531,9 @@ msgstr "访问 MCP 服务器需要高级归档版或高级专业版。"
 msgid "Magazine"
 msgstr "杂志"
 
+msgid "Making your change"
+msgstr "正在应用更改"
+
 msgid "Manage Categories"
 msgstr "管理分类"
 
@@ -8050,11 +8053,6 @@ msgstr "找不到此方案。"
 
 msgid "This proposal has already been applied."
 msgstr "此提案已应用。"
-
-#, python-format
-msgid "This proposal has been revised %(count)s time, which is the most allowed. Propose again to start over."
-msgid_plural "This proposal has been revised %(count)s times, which is the most allowed. Propose again to start over."
-msgstr[0] "此提案已修改 %(count)s 次，已达到允许的上限。请重新提出提案以重新开始。"
 
 msgid "This proposal isn't ready to apply."
 msgstr "此整理建议尚未准备好应用。"

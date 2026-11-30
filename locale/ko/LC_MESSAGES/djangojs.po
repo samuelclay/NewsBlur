@@ -4539,6 +4539,9 @@ msgstr "MCP 서버에 액세스하려면 프리미엄 아카이브 또는 프리
 msgid "Magazine"
 msgstr "매거진"
 
+msgid "Making your change"
+msgstr "변경 사항 적용 중"
+
 msgid "Manage Categories"
 msgstr "카테고리 관리"
 
@@ -8060,11 +8063,6 @@ msgstr "이 제안을 찾을 수 없습니다."
 
 msgid "This proposal has already been applied."
 msgstr "이 제안은 이미 적용되었습니다."
-
-#, python-format
-msgid "This proposal has been revised %(count)s time, which is the most allowed. Propose again to start over."
-msgid_plural "This proposal has been revised %(count)s times, which is the most allowed. Propose again to start over."
-msgstr[0] "이 제안은 허용된 최대 횟수인 %(count)s회 수정되었습니다. 다시 제안하려면 처음부터 시작하세요."
 
 msgid "This proposal isn't ready to apply."
 msgstr "이 제안은 적용할 준비가 되지 않았습니다."

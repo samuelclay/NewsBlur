@@ -34896,14 +34896,6 @@ h5.NB-classifier-section-header {
     font-size: 12px;
 }
 
-/* reader_organizer_ai.js fill_revise_box: a proposal that has had every revision it may takes no more,
-   and the line under the button says why. */
-.NB-modal-organizer .NB-organizer-ai-revise-input:disabled {
-    opacity: .55;
-    resize: none;
-    cursor: not-allowed;
-}
-
 .NB-modal-organizer .NB-organizer-ai-revise-button,
 .NB-modal-organizer .NB-organizer-ai-apply-button {
     display: block;

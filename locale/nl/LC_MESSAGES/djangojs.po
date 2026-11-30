@@ -4728,6 +4728,9 @@ msgstr "Toegang tot de MCP-server vereist Premium Archive of Premium Pro."
 msgid "Magazine"
 msgstr "Tijdschrift"
 
+msgid "Making your change"
+msgstr "Wijziging wordt doorgevoerd"
+
 msgid "Manage Categories"
 msgstr "Categorieën beheren"
 
@@ -8368,16 +8371,6 @@ msgstr "Dit voorstel is niet gevonden."
 
 msgid "This proposal has already been applied."
 msgstr "Dit voorstel is al toegepast."
-
-#, python-format
-msgid "This proposal has been revised %(count)s time, which is the most allowed. Propose again to start over."
-msgid_plural "This proposal has been revised %(count)s times, which is the most allowed. Propose again to start over."
-msgstr[0] ""
-"Dit voorstel is %(count)s keer aangepast, het maximaal toegestane aantal. Doe een nieuw voorstel om opnieuw"
-" te beginnen."
-msgstr[1] ""
-"Dit voorstel is %(count)s keer aangepast, het maximaal toegestane aantal. Doe een nieuw voorstel om opnieuw"
-" te beginnen."
 
 msgid "This proposal isn't ready to apply."
 msgstr "Dit voorstel kan nog niet worden toegepast."
