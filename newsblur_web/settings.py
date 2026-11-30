@@ -762,6 +762,19 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": datetime.timedelta(hours=1),
         "options": {"queue": "cron_queue"},
     },
+    # Queues the relevance profile rebuilds that presses and collections asked for, once they are due
+    # (apps/relevance/tasks.py).
+    "relevance-refresh-requested": {
+        "task": "relevance-refresh-requested",
+        "schedule": datetime.timedelta(minutes=1),
+        "options": {"queue": "cron_queue"},
+    },
+    # Rebuilds every relevance profile used in the last 30 days (apps/relevance/tasks.py).
+    "relevance-refresh-used": {
+        "task": "relevance-refresh-used",
+        "schedule": datetime.timedelta(hours=24),
+        "options": {"queue": "cron_queue"},
+    },
     # Feeds nobody fetches are never trimmed by a fetch (apps/rss_feeds/tasks.py TrimAbandonedFeeds).
     "trim-abandoned-feeds": {
         "task": "trim-abandoned-feeds",

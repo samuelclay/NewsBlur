@@ -1,0 +1,720 @@
+"""The profile builder: turns what a relevance profile has learned from into what the scorer reads
+(apps/relevance/learned.py), and writes it on the profile (apps/relevance/models.py MRelevanceProfile) in one update.
+
+refresh_profile(key) rebuilds one profile, under a lease of its own, always from a task (apps/relevance/tasks.py):
+
+1. It collects the profile's waiting reads, saves and shares first (apps/relevance/signals.py collect_signals). A
+   collection another task holds is not an error: the rebuild learns from what is already there.
+2. Examples, from the last EXAMPLE_DAYS days. A press is worth PRESS_WEIGHT, More as a positive and Less as a
+   negative, and beats everything else on its story. Otherwise a story counts as the strongest of what the profile's
+   people did with it (SIGNAL_WEIGHTS: a save or a share, a read of 30 seconds or more, an open of 3 seconds or more)
+   and what its training says of it (a story level like is a positive of TRAINED_LIKE_WEIGHT, a dislike or a Hide a
+   negative of TRAINED_DISLIKE_WEIGHT). A signal its person removed counts for nothing. Nothing passive is ever a
+   negative: a story scrolled past, marked read in bulk or never opened is no example at all. At most MAX_POSITIVES
+   and MAX_NEGATIVES are kept, the strongest, then the newest.
+3. Each example's story embedding (apps/relevance/vectors.py), asked for with the calibration sample in as few
+   requests as they fit. A story without one stays an example for its site and joins no centroid.
+4. Centroids: up to MAX_POSITIVE_CENTROIDS and MAX_NEGATIVE_CENTROIDS weighted centroids of the examples' embeddings,
+   by spherical k-means seeded with KMEANS_SEED, so the same examples always give the same centroids. One or two
+   examples are their own centroids, and none leave the side without any.
+5. Calibration: the mean and spread of the raw similarity over a sample of the profile's own recent stories, on its
+   sites that are indexed for discovery (_calibration_sample).
+6. Site affinity: for each of the profile's sites, from the last HABIT_DAYS days, how much more or less of it gets
+   read than of the profile's other sites, how many of its stories were read long, saved or shared, and the site's
+   own training as a nudge (_affinity), capped at AFFINITY_CAP either way.
+
+Whose reading, saves and training teach a profile: a person's own profile, theirs on their own sites; a team's, the
+team's on its sites, from each teammate who holds a seat now, with the team's training kept on its owner's account
+and none of the owner's global training. Presses stay with the profile whoever made them.
+
+The rebuild writes only when what it learned differs from what the profile holds (its fingerprint), and then raises
+the revision by one, in one update that also checks the revision it started from, so two rebuilds of the same inputs
+end as one revision. A failure anywhere, the search index or Mongo away, leaves the last profile written as it was and
+records the failure and when."""
+
+import contextlib
+import datetime
+import hashlib
+import json
+import math
+import time
+import zlib
+from collections import defaultdict, namedtuple
+from itertools import chain
+
+import numpy as np
+from django.contrib.auth.models import User
+from django.db import DatabaseError
+from pymongo.errors import PyMongoError
+from redis.exceptions import LockError, RedisError
+
+from apps.analyzer.models import ClassifierContext, MClassifierPrompt
+from apps.reader.models import UserSubscription
+from apps.relevance import vectors
+from apps.relevance.access import has_relevance
+from apps.relevance.learned import pack_vectors, raw_similarity, unpack_vectors
+from apps.relevance.models import (
+    EXAMPLE_LESS,
+    EXAMPLE_MORE,
+    EXAMPLE_TRAINED,
+    SIGNAL_DAYS,
+    SIGNAL_OPEN,
+    SIGNAL_READ,
+    SIGNAL_SAVE,
+    SIGNAL_SHARE,
+    STATE_BUILDING,
+    STATE_BUILT,
+    STATE_FAILED,
+    MRelevanceExample,
+    MRelevanceFeedback,
+    MRelevanceProfile,
+    MRelevanceSignal,
+    is_team_scope,
+    refresh_lease_key,
+    relevance_redis,
+    team_id_of_scope,
+)
+from apps.relevance.refresh import request_refresh
+from apps.relevance.signals import collect_signals
+from apps.rss_feeds.models import Feed, MStory
+from apps.team.accounts import feed_id_of, site_accounts
+from apps.team.folders import team_site_map
+from apps.team.models import TeamMember
+from utils import log as logging
+from utils.feed_functions import chunks
+
+EXAMPLE_DAYS = SIGNAL_DAYS
+HABIT_DAYS = 30
+
+PRESS_WEIGHT = 1.0
+SIGNAL_WEIGHTS = {SIGNAL_SAVE: 0.8, SIGNAL_SHARE: 0.8, SIGNAL_READ: 0.4, SIGNAL_OPEN: 0.15}
+TRAINED_LIKE_WEIGHT = 0.6
+TRAINED_DISLIKE_WEIGHT = 0.4
+MAX_POSITIVES = 200
+MAX_NEGATIVES = 100
+
+MAX_POSITIVE_CENTROIDS = 8
+MAX_NEGATIVE_CENTROIDS = 4
+KMEANS_SEED = 2611
+KMEANS_ROUNDS = 25
+
+# builder.py: the stories looked at for what the profile's training marks: the newest of the last EXAMPLE_DAYS days on
+# the sites its training covers, those trained site by site first, between TRAINING_MIN_PER_SITE and
+# TRAINING_MAX_PER_SITE a site and TRAINING_STORIES in all, so at most TRAINING_STORIES // TRAINING_MIN_PER_SITE sites.
+TRAINING_STORIES = 1000
+TRAINING_MIN_PER_SITE = 10
+TRAINING_MAX_PER_SITE = 100
+
+# builder.py: the newest stories of each site in the last HABIT_DAYS days that its read share is measured over, and
+# that the calibration sample is drawn from.
+HABIT_STORIES_PER_SITE = 50
+# builder.py: a site with fewer recent stories than this says nothing yet about how much of it gets read.
+READ_SHARE_MIN_STORIES = 5
+READ_SHARE_WEIGHT = 0.4
+ENGAGED_WEIGHT = 0.4
+# builder.py: how many long reads, saves and shares of a site's stories make its engagement about two thirds of full.
+ENGAGED_SCALE = 3.0
+SITE_TRAINING_NUDGE = 0.6
+# builder.py: the most a site's affinity lifts or lowers its stories. Below the design's cut for Highly relevant
+# (0.55), so a site on its own places a story in Likely relevant at most and Less relevant at least.
+AFFINITY_CAP = 0.5
+# builder.py: the most sites a profile keeps an affinity for, the strongest.
+AFFINITY_SITES = 2000
+
+CALIBRATION_STORIES = 400
+CALIBRATION_MIN_STORIES = 20
+MIN_SPREAD = 0.01
+
+# builder.py: how long a rebuild's lease lasts if the rebuild dies holding it.
+LEASE_SECONDS = 10 * 60
+# builder.py: how many Redis commands go in one round trip, outside a transaction.
+REDIS_BATCH = 500
+
+# builder.py: what refresh_profile answers.
+REBUILT = "rebuilt"
+UNCHANGED = "unchanged"
+BUSY = "busy"
+FAILED = "failed"
+SUPERSEDED = "superseded"
+NO_PROFILE = "no_profile"
+NOT_SERVED = "not_served"
+# builder.py: the failure recorded when the discovery index can't be read.
+SEARCH_UNAVAILABLE = "search_unavailable"
+
+Example = namedtuple("Example", ["story_hash", "sign", "weight", "kind", "date"])
+# builder.py: the sites a profile ranks and what teaches it about them. readers is {feed id: [the accounts whose read
+# state of the site is the profile's reading]}, people the user ids whose signals count, and context the training
+# that scores the sites' stories (apps/analyzer/models.py ClassifierContext), or None without sites.
+ProfileSites = namedtuple("ProfileSites", ["account", "feed_ids", "trained", "context", "readers", "people"])
+Learned = namedtuple(
+    "Learned",
+    [
+        "examples",
+        "positive",
+        "positive_weights",
+        "negative",
+        "negative_weights",
+        "calibration",
+        "affinity",
+        "fingerprint",
+    ],
+)
+
+ENGAGED_KINDS = (SIGNAL_READ, SIGNAL_SAVE, SIGNAL_SHARE)
+NO_DATE = datetime.datetime.min
+
+
+@contextlib.contextmanager
+def rebuild_lease(key):
+    """Yields whether this rebuild holds the profile's lease, which only one holds at a time, and gives it back
+    after."""
+    lease = relevance_redis().lock(refresh_lease_key(*key), timeout=LEASE_SECONDS)
+    held = lease.acquire(blocking=False)
+    try:
+        yield held
+    finally:
+        if held:
+            try:
+                lease.release()
+            except LockError:
+                # builder.py: the lease ran out first, and another rebuild may hold it by now.
+                pass
+
+
+def refresh_profile(key):
+    """Rebuild the profile key (apps/relevance/access.py RelevanceProfileKey), as the module docstring lays out.
+    Returns what happened: REBUILT with a new revision, UNCHANGED when it learned what the profile already holds,
+    BUSY when another rebuild holds the profile (this one asks again for later), FAILED when the search index or a
+    database was away (recorded on the profile, which keeps what it held), SUPERSEDED when another rebuild wrote the
+    profile while this one worked, NO_PROFILE for a profile never made, and NOT_SERVED for one whose account has no
+    relevance now or, for a team's, no longer owns that team."""
+    with rebuild_lease(key) as held:
+        if not held:
+            # builder.py: what this rebuild was asked for may have come after the running one read its inputs.
+            request_refresh(key)
+            return BUSY
+        profile = (
+            MRelevanceProfile.objects(account_id=key.account_id, scope=key.scope)
+            .only("id", "account_id", "scope", "revision", "fingerprint")
+            .first()
+        )
+        if not profile:
+            return NO_PROFILE
+        try:
+            sites = profile_sites(key)
+            if sites is None:
+                return NOT_SERVED
+            _set_state(profile, STATE_BUILDING)
+            collect_signals(key)
+            learned = learn(key, sites)
+        except (PyMongoError, RedisError, DatabaseError) as e:
+            _record_failure(profile, type(e).__name__)
+            return FAILED
+        except Exception:
+            _record_failure(profile, "error")
+            raise
+        if learned is None:
+            _record_failure(profile, SEARCH_UNAVAILABLE)
+            return FAILED
+        return _write(profile, learned)
+
+
+def _set_state(profile, state, **fields):
+    MRelevanceProfile.objects(id=profile.id).update_one(
+        set__state=state, set__state_date=datetime.datetime.utcnow(), **fields
+    )
+
+
+def _record_failure(profile, reason):
+    try:
+        _set_state(profile, STATE_FAILED, set__failure=reason)
+    except PyMongoError as e:
+        logging.debug(
+            " ***> ~FRRelevance profile %s failed (%s) and could not record it: %s" % (profile, reason, e)
+        )
+
+
+def _write(profile, learned):
+    now = datetime.datetime.utcnow()
+    if learned.fingerprint == profile.fingerprint:
+        _set_state(profile, STATE_BUILT, set__built_date=now, unset__failure=True)
+        return UNCHANGED
+    written = MRelevanceProfile.objects(id=profile.id, revision=profile.revision).update_one(
+        set__examples=learned.examples,
+        set__positive_centroids=pack_vectors(learned.positive),
+        set__positive_weights=list(learned.positive_weights),
+        set__negative_centroids=pack_vectors(learned.negative),
+        set__negative_weights=list(learned.negative_weights),
+        set__calibration=learned.calibration,
+        set__affinity=learned.affinity,
+        set__fingerprint=learned.fingerprint,
+        set__revision=(profile.revision or 0) + 1,
+        set__state=STATE_BUILT,
+        set__state_date=now,
+        set__built_date=now,
+        unset__failure=True,
+    )
+    return REBUILT if written else SUPERSEDED
+
+
+def profile_sites(key):
+    """The sites the profile key ranks and what teaches it about them (ProfileSites), or None when its account has no
+    relevance now or, for a team's profile, isn't that team's owner now. A person's own profile ranks the sites they
+    follow, leaving out the team sites they see. A team's ranks the sites in its folders, held on its owner's
+    account."""
+    account = User.objects.select_related("profile").filter(pk=key.account_id).first()
+    if not account or not has_relevance(account):
+        return None
+    accounts = site_accounts(account)
+    if not is_team_scope(key.scope):
+        rows = [
+            (feed_id, is_trained)
+            for feed_id, is_trained in UserSubscription.objects.filter(
+                user_id=account.pk, active=True
+            ).values_list("feed_id", "is_trained")
+            if not accounts.is_team_site(feed_id)
+        ]
+        feed_ids = sorted(feed_id for feed_id, _ in rows)
+        trained = sorted(feed_id for feed_id, is_trained in rows if is_trained)
+        return ProfileSites(
+            account=account,
+            feed_ids=feed_ids,
+            trained=trained,
+            context=ClassifierContext(account, trained_feed_ids=trained) if feed_ids else None,
+            readers={feed_id: [account.pk] for feed_id in feed_ids},
+            people={account.pk},
+        )
+
+    team_id = team_id_of_scope(key.scope)
+    if accounts.team_id != team_id or not accounts.is_owner:
+        return None
+    rows = list(
+        UserSubscription.objects.filter(
+            user_id=account.pk, feed_id__in=sorted(accounts.team_feed_ids), active=True
+        ).values_list("feed_id", "is_trained")
+    )
+    feed_ids = sorted(feed_id for feed_id, _ in rows)
+    trained = sorted(feed_id for feed_id, is_trained in rows if is_trained)
+    site_map = team_site_map(accounts.team)
+    readers = {}
+    for feed_id in feed_ids:
+        # builder.py: a site some teammates read in a shared folder is read on the owner's account for them, and
+        # anyone who sees it only in a folder of another mode reads it on their own.
+        sharing = set(site_map["readers"].get(feed_id, ()))
+        own = set(site_map["viewers"].get(feed_id, ())) - sharing
+        readers[feed_id] = sorted(({account.pk} if sharing else set()) | own)
+    return ProfileSites(
+        account=account,
+        feed_ids=feed_ids,
+        trained=trained,
+        context=accounts.classifier_contexts(trained, feed_ids).team if feed_ids else None,
+        readers=readers,
+        people=set(
+            TeamMember.objects.filter(team_id=team_id, status=TeamMember.STATUS_ACTIVE).values_list(
+                "user_id", flat=True
+            )
+        ),
+    )
+
+
+def learn(key, sites, now=None):
+    """What the profile key learns from its presses, signals, training and reading on sites (ProfileSites), as
+    Learned, or None when the discovery index can't be read."""
+    now = now or datetime.datetime.utcnow()
+    since = now - datetime.timedelta(days=EXAMPLE_DAYS)
+    habit_since = now - datetime.timedelta(days=HABIT_DAYS)
+
+    passive, engaged = _signals(key, sites.people, since, habit_since)
+    examples = _examples(_presses(key, since), passive, _trained_stories(sites, since))
+    recent, read = _recent_reading(sites, habit_since)
+    sample = _calibration_sample(sites, recent, examples) if examples else []
+
+    asked = [example.story_hash for example in examples] + sample
+    found = vectors.story_vectors(asked) if asked else {}
+    if found is None:
+        return None
+
+    stored = []
+    centroids = {}
+    for sign, limit in ((1, MAX_POSITIVE_CENTROIDS), (-1, MAX_NEGATIVE_CENTROIDS)):
+        members = sorted(
+            (example for example in examples if example.sign == sign and example.story_hash in found),
+            key=lambda example: example.story_hash,
+        )
+        centroids[sign] = _centroids(members, found, limit)
+    for example in examples:
+        stored.append(
+            MRelevanceExample(
+                story_hash=example.story_hash,
+                sign=example.sign,
+                weight=example.weight,
+                kind=example.kind,
+                date=example.date,
+                has_vector=example.story_hash in found,
+                centroid=centroids[example.sign][2].get(example.story_hash),
+            )
+        )
+    positive, positive_weights, _ = centroids[1]
+    negative, negative_weights, _ = centroids[-1]
+    calibration = _calibrate(
+        positive, negative, [found[story_hash] for story_hash in sample if story_hash in found]
+    )
+    affinity = _affinity(sites, recent, read, engaged)
+    return Learned(
+        examples=stored,
+        positive=positive,
+        positive_weights=positive_weights,
+        negative=negative,
+        negative_weights=negative_weights,
+        calibration=calibration,
+        affinity=affinity,
+        fingerprint=_fingerprint(
+            stored, positive, positive_weights, negative, negative_weights, calibration, affinity
+        ),
+    )
+
+
+def _presses(key, since):
+    return {
+        press.story_hash: Example(
+            press.story_hash,
+            press.value,
+            PRESS_WEIGHT,
+            EXAMPLE_MORE if press.value > 0 else EXAMPLE_LESS,
+            press.updated_date,
+        )
+        for press in MRelevanceFeedback.objects(
+            account_id=key.account_id, scope=key.scope, updated_date__gte=since
+        ).only("story_hash", "value", "updated_date")
+    }
+
+
+def _signals(key, people, since, habit_since):
+    """({story hash: the strongest Example of the profile's people's signals on it}, {feed id: {story hashes read
+    long, saved or shared since habit_since}}), leaving out removed signals and anyone not among people."""
+    strongest = {}
+    engaged = defaultdict(set)
+    for signal in MRelevanceSignal.objects(
+        account_id=key.account_id, scope=key.scope, date__gte=since, excluded__ne=True
+    ).only("story_hash", "kind", "user_id", "date"):
+        if signal.user_id not in people:
+            continue
+        example = Example(signal.story_hash, 1, SIGNAL_WEIGHTS[signal.kind], signal.kind, signal.date)
+        if _stronger(example, strongest.get(signal.story_hash)):
+            strongest[signal.story_hash] = example
+        if signal.kind in ENGAGED_KINDS and signal.date >= habit_since:
+            engaged[feed_id_of(signal.story_hash)].add(signal.story_hash)
+    return strongest, engaged
+
+
+def _stronger(example, other):
+    """Whether an example counts for more than another on the same story: the heavier, then a positive over a
+    negative, then the newer."""
+    if other is None:
+        return True
+    return (example.weight, example.sign, example.date or NO_DATE) > (
+        other.weight,
+        other.sign,
+        other.date or NO_DATE,
+    )
+
+
+def _examples(pressed, passive, trained):
+    """The profile's examples: each story's press, or else the stronger of its signals and its training, the
+    strongest and newest MAX_POSITIVES positive and MAX_NEGATIVES negative, positives first."""
+    merged = dict(passive)
+    for story_hash, example in trained.items():
+        if _stronger(example, merged.get(story_hash)):
+            merged[story_hash] = example
+    merged.update(pressed)
+
+    examples = []
+    for sign, limit in ((1, MAX_POSITIVES), (-1, MAX_NEGATIVES)):
+        examples.extend(
+            sorted(
+                (example for example in merged.values() if example.sign == sign),
+                key=lambda example: (example.weight, example.date or NO_DATE, example.story_hash),
+                reverse=True,
+            )[:limit]
+        )
+    return examples
+
+
+def _training_sites(sites):
+    """The profile's sites its story level training covers: those trained site by site first, then those its folder
+    and global training and AI filters cover, each in feed id order."""
+    context = sites.context
+    profile_sites = set(sites.feed_ids)
+    direct = set(sites.trained)
+    covered = set()
+    for classifier in chain(context.titles, context.authors, context.tags, context.texts, context.urls):
+        scope = getattr(classifier, "scope", "feed") or "feed"
+        if scope == "global":
+            covered |= profile_sites
+        elif scope == "folder":
+            covered |= set((context.folder_feed_ids or {}).get(classifier.folder_name, ()))
+    if context.user.profile.can_use_ai_classifiers:
+        prompts_by_feed = MClassifierPrompt.get_prompts_by_feed(
+            context.user.pk,
+            sites.feed_ids,
+            folder_feed_ids=context.folder_feed_ids,
+            include_global=not context.team,
+        )
+        for feed_id, prompts in prompts_by_feed.items():
+            (direct if any(prompt.feed_id for prompt in prompts) else covered).add(feed_id)
+    direct &= profile_sites
+    covered = (covered & profile_sites) - direct
+    return sorted(direct) + sorted(covered)
+
+
+def _trained_stories(sites, since):
+    """{story hash: Example} of the stories the profile's story level training marks, among the newest on the sites
+    it covers (TRAINING_STORIES and the limits beside it): a like as a positive, a dislike or a Hide as a negative.
+    Training on a whole site marks no story, and AI filters count with the verdicts they already have cached.
+    """
+    if sites.context is None:
+        return {}
+    training_sites = _training_sites(sites)[: TRAINING_STORIES // TRAINING_MIN_PER_SITE]
+    if not training_sites:
+        return {}
+    per_site = max(TRAINING_MIN_PER_SITE, min(TRAINING_MAX_PER_SITE, TRAINING_STORIES // len(training_sites)))
+    newest = _newest_story_hashes(training_sites, since, per_site)
+    story_hashes = [story_hash for feed_id in training_sites for story_hash in newest.get(feed_id, ())]
+    if not story_hashes:
+        return {}
+    context = sites.context
+    fields = [
+        "story_hash",
+        "story_feed_id",
+        "story_title",
+        "story_author_name",
+        "story_tags",
+        "story_permalink",
+    ]
+    fields.append("story_date")
+    if context.texts:
+        fields.extend(["story_content_z", "story_latest_content_z"])
+    stories = Feed.format_stories(MStory.objects(story_hash__in=story_hashes).only(*fields))
+    prompt_scores = _cached_prompt_scores(context, stories, training_sites)
+
+    trained = {}
+    for story in stories:
+        intelligence = context.intelligence(story, prompt_score=prompt_scores.get(story["story_hash"], 0))
+        # builder.py: the story's own training, without what the site's training gives every story of it.
+        score = UserSubscription.score_story(dict(intelligence, feed=0))
+        if score > 0:
+            trained[story["story_hash"]] = Example(
+                story["story_hash"], 1, TRAINED_LIKE_WEIGHT, EXAMPLE_TRAINED, story["story_date"]
+            )
+        elif score < 0:
+            trained[story["story_hash"]] = Example(
+                story["story_hash"], -1, TRAINED_DISLIKE_WEIGHT, EXAMPLE_TRAINED, story["story_date"]
+            )
+    return trained
+
+
+def _cached_prompt_scores(context, stories, feed_ids):
+    """{story hash: +1 or -1} of the AI filters' verdicts already cached for these stories, as the story views read
+    them. Nothing is asked of any model."""
+    # builder.py: the story views' own reader of cached verdicts, from a module of views, so it is imported only when
+    # a rebuild needs it.
+    from apps.reader.views import get_prompt_scores_or_queue
+
+    return get_prompt_scores_or_queue(
+        context.user,
+        stories,
+        feed_ids,
+        folder_feed_ids=context.folder_feed_ids,
+        include_global=not context.team,
+    )["scores"]
+
+
+def _newest_story_hashes(feed_ids, since, per_site):
+    """{feed id: the story hashes of up to per_site of its newest stories since since}, from each site's story index,
+    REDIS_BATCH sites a round trip."""
+    r = relevance_redis()
+    newest = {}
+    # builder.py: a site's story index is scored by each story's date as apps/rss_feeds/models.py MStory writes it.
+    lowest = time.mktime(since.timetuple())
+    for batch in chunks(list(feed_ids), REDIS_BATCH):
+        pipeline = r.pipeline(transaction=False)
+        for feed_id in batch:
+            pipeline.zrevrangebyscore("zF:%s" % feed_id, "+inf", lowest, start=0, num=per_site)
+        for feed_id, story_hashes in zip(batch, pipeline.execute()):
+            if story_hashes:
+                newest[feed_id] = story_hashes
+    return newest
+
+
+def _recent_reading(sites, habit_since):
+    """({feed id: its newest HABIT_STORIES_PER_SITE story hashes since habit_since}, {feed id: how many of them its
+    readers read}). A story counts as read when any account whose read state is the profile's reading of the site
+    holds it, a story opened or scrolled past alike."""
+    recent = _newest_story_hashes(sites.feed_ids, habit_since, HABIT_STORIES_PER_SITE)
+    asked = [(feed_id, user_id) for feed_id in sorted(recent) for user_id in sites.readers.get(feed_id, ())]
+    read_by_any = defaultdict(set)
+    r = relevance_redis()
+    for batch in chunks(asked, REDIS_BATCH):
+        pipeline = r.pipeline(transaction=False)
+        for feed_id, user_id in batch:
+            pipeline.smismember("RS:%s:%s" % (user_id, feed_id), recent[feed_id])
+        for (feed_id, _), flags in zip(batch, pipeline.execute()):
+            read_by_any[feed_id].update(
+                story_hash for story_hash, is_read in zip(recent[feed_id], flags) if is_read
+            )
+    return recent, {feed_id: len(read_by_any[feed_id]) for feed_id in recent}
+
+
+def _calibration_sample(sites, recent, examples):
+    """Up to CALIBRATION_STORIES of the profile's recent stories (_recent_reading) on its sites indexed for discovery,
+    which are the ones with embeddings, leaving out its examples: the same stories for the same inputs, spread over
+    the sites as their recent stories are, by the order of a checksum of each story hash."""
+    if not recent:
+        return []
+    indexed = Feed.objects.filter(pk__in=sorted(recent), discover_indexed=True).values_list("pk", flat=True)
+    examples = {example.story_hash for example in examples}
+    candidates = [
+        story_hash
+        for feed_id in sorted(indexed)
+        for story_hash in recent[feed_id]
+        if story_hash not in examples
+    ]
+    candidates.sort(key=lambda story_hash: (zlib.crc32(story_hash.encode()), story_hash))
+    return candidates[:CALIBRATION_STORIES]
+
+
+def _centroids(members, found, limit):
+    """(k x 256 float32 centroids or None, their weights, {story hash: its centroid}) of members, Examples of one
+    sign with embeddings in found, by weighted spherical k-means: k is the square root of how many there are, rounded
+    up, at most limit, so one or two examples are their own centroids. The heaviest centroid comes first."""
+    if not members:
+        return None, (), {}
+    points = np.array([found[member.story_hash] for member in members], dtype=np.float64)
+    weights = np.array([member.weight for member in members], dtype=np.float64)
+    count = min(limit, math.ceil(math.sqrt(len(members))))
+    centers, labels = weighted_kmeans(points, weights, count)
+
+    clusters = sorted(
+        (
+            (-float(weights[labels == cluster].sum()), min(np.flatnonzero(labels == cluster)), cluster)
+            for cluster in set(labels.tolist())
+        )
+    )
+    order = {cluster: place for place, (_, _, cluster) in enumerate(clusters)}
+    centroids = np.array([centers[cluster] for _, _, cluster in clusters], dtype=np.float32)
+    # builder.py: the centroids as the scorer will read them back, so the calibration describes what it scores with.
+    centroids = unpack_vectors(pack_vectors(centroids))
+    return (
+        centroids,
+        tuple(round(-weight, 4) for weight, _, _ in clusters),
+        {member.story_hash: order[int(label)] for member, label in zip(members, labels)},
+    )
+
+
+def weighted_kmeans(points, weights, count):
+    """(centers, labels): count clusters of unit vectors (rows of points) with weights, by spherical k-means, started
+    by weighted k-means++ from a generator seeded with KMEANS_SEED, so the same points in the same order always give
+    the same clusters. With count at least as many as the points, each point is its own center."""
+    if count >= len(points):
+        return points.copy(), np.arange(len(points))
+    rng = np.random.default_rng(KMEANS_SEED)
+    chosen = [int(np.argmax(weights))]
+    distance = np.clip(1 - points @ points[chosen[0]], 0, None)
+    while len(chosen) < count:
+        odds = weights * distance**2
+        if odds.sum() <= 0:
+            break
+        chosen.append(int(rng.choice(len(points), p=odds / odds.sum())))
+        distance = np.minimum(distance, np.clip(1 - points @ points[chosen[-1]], 0, None))
+    centers = points[chosen].copy()
+    labels = np.argmax(points @ centers.T, axis=1)
+    for _ in range(KMEANS_ROUNDS):
+        for cluster in range(len(centers)):
+            members = labels == cluster
+            if members.any():
+                center = (weights[members, None] * points[members]).sum(axis=0)
+                centers[cluster] = center / np.linalg.norm(center)
+        assigned = np.argmax(points @ centers.T, axis=1)
+        if np.array_equal(assigned, labels):
+            break
+        labels = assigned
+    return centers, labels
+
+
+def _calibrate(positive, negative, sample_vectors):
+    """The calibration (MRelevanceProfile.calibration) of these centroids over the sample's embeddings: empty with no
+    centroid, only how many stories there were when too few to calibrate with."""
+    if positive is None and negative is None:
+        return {}
+    stories = len(sample_vectors)
+    if stories < CALIBRATION_MIN_STORIES:
+        return {"stories": stories}
+    raw = raw_similarity(positive, negative, np.array(sample_vectors))
+    return {
+        "mean": round(float(raw.mean()), 4),
+        "spread": round(max(float(raw.std()), MIN_SPREAD), 4),
+        "stories": stories,
+    }
+
+
+def _affinity(sites, recent, read, engaged):
+    """{feed id as a string: affinity} for the profile's sites, without those at 0, at most AFFINITY_SITES, the
+    strongest. A site's affinity is AFFINITY_CAP times, held between -1 and 1:
+    - READ_SHARE_WEIGHT times twice how much more of its recent stories are read than of all the profile's sites
+      together, between -1 and 1, for a site with READ_SHARE_MIN_STORIES recent stories or more;
+    - ENGAGED_WEIGHT times how close its stories read long, saved or shared come to many (ENGAGED_SCALE);
+    - SITE_TRAINING_NUDGE for a site trained as liked, less it for one trained as disliked."""
+    measured = {
+        feed_id: len(story_hashes)
+        for feed_id, story_hashes in recent.items()
+        if len(story_hashes) >= READ_SHARE_MIN_STORIES
+    }
+    published = sum(measured.values())
+    baseline = sum(read[feed_id] for feed_id in measured) / published if published else 0
+    site_training = {}
+    if sites.context:
+        site_training = {
+            classifier.feed_id: classifier.score
+            for classifier in sites.context.feeds
+            if classifier.feed_id and not classifier.social_user_id
+        }
+
+    affinity = {}
+    for feed_id in sites.feed_ids:
+        read_part = 0.0
+        if feed_id in measured:
+            read_part = max(-1.0, min(1.0, 2 * (read[feed_id] / measured[feed_id] - baseline)))
+        engaged_part = 1 - math.exp(-len(engaged.get(feed_id, ())) / ENGAGED_SCALE)
+        training = site_training.get(feed_id, 0)
+        nudge = SITE_TRAINING_NUDGE if training > 0 else -SITE_TRAINING_NUDGE if training < 0 else 0.0
+        raw = READ_SHARE_WEIGHT * read_part + ENGAGED_WEIGHT * engaged_part + nudge
+        value = round(AFFINITY_CAP * max(-1.0, min(1.0, raw)), 3)
+        if value:
+            affinity[feed_id] = value
+    strongest = sorted(affinity.items(), key=lambda site: (-abs(site[1]), site[0]))[:AFFINITY_SITES]
+    return {str(feed_id): value for feed_id, value in sorted(strongest)}
+
+
+def _fingerprint(examples, positive, positive_weights, negative, negative_weights, calibration, affinity):
+    """A digest of everything a rebuild writes, the same for the same inputs."""
+    learned = {
+        "examples": [
+            [
+                example.story_hash,
+                example.sign,
+                example.weight,
+                example.kind,
+                example.date.isoformat() if example.date else None,
+                example.has_vector,
+                example.centroid,
+            ]
+            for example in examples
+        ],
+        "positive": hashlib.sha1(pack_vectors(positive) or b"").hexdigest(),
+        "positive_weights": list(positive_weights),
+        "negative": hashlib.sha1(pack_vectors(negative) or b"").hexdigest(),
+        "negative_weights": list(negative_weights),
+        "calibration": calibration,
+        "affinity": affinity,
+    }
+    return hashlib.sha1(json.dumps(learned, sort_keys=True).encode()).hexdigest()

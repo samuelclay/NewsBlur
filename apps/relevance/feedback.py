@@ -91,14 +91,15 @@ def record_press(user, story_hash, value, key=None):
 
 
 def _start_profile(key):
-    """Make the profile on its first press and count its account among those that use relevance."""
+    """Make the profile on its first press, count it as used now (apps/relevance/refresh.py mark_profile_used) in the
+    same write, and count its account among those that use relevance."""
+    now = datetime.datetime.utcnow()
+    profiles = MRelevanceProfile.objects(account_id=key.account_id, scope=key.scope)
     try:
-        MRelevanceProfile.objects(account_id=key.account_id, scope=key.scope).update_one(
-            upsert=True, set_on_insert__created_date=datetime.datetime.utcnow()
-        )
+        profiles.update_one(upsert=True, set__used_date=now, set_on_insert__created_date=now)
     except NotUniqueError:
-        # feedback.py: a press on the same profile made it a moment ago.
-        pass
+        # feedback.py: a press on the same profile made it a moment ago, so this one only marks it used.
+        profiles.update_one(set__used_date=now)
     add_relevance_account(key.account_id)
 
 

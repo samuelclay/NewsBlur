@@ -9,11 +9,16 @@ without the unread cache's own bookkeeping, so stories marked unread by hand bef
 times are kept for 8 days (apps/statistics/rtrending.py), so those cover the last 8 days of the account's last 1,000
 reads. On the team profile, saves, shares and read times are every active teammate's on the team's sites.
 
-    python manage.py relevance_measure <username>"""
+Then, for each profile, what it has learned (apps/relevance/builder.py): its revision and state, its examples by kind
+and sign and how many have an embedding, its centroids, its calibration, and the sites with the highest and lowest
+affinity. With --rebuild it first rebuilds each profile on the spot, making it if it doesn't exist yet, which is the
+only time it writes anything.
+
+    python manage.py relevance_measure <username> [--rebuild]"""
 
 import datetime
 import statistics
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 import elasticsearch
 import redis
@@ -22,8 +27,16 @@ from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand, CommandError
 
 from apps.reader.models import UnreadWindow
-from apps.relevance.models import SCOPE_PERSONAL, SCOPE_TEAM, SIGNAL_DAYS
-from apps.rss_feeds.models import MStarredStory
+from apps.relevance.access import RelevanceProfileKey
+from apps.relevance.builder import refresh_profile
+from apps.relevance.models import (
+    SCOPE_PERSONAL,
+    SCOPE_TEAM,
+    SIGNAL_DAYS,
+    MRelevanceProfile,
+    team_scope,
+)
+from apps.rss_feeds.models import Feed, MStarredStory
 from apps.search.models import DiscoverStory
 from apps.social.models import MSharedStory
 from apps.statistics.rtrending import RTrendingStory
@@ -228,12 +241,93 @@ def measure(user, top=10):
     }
 
 
+def profile_keys(user):
+    """[(scope as clients name it, RelevanceProfileKey)] of the profiles this account teaches: its own, and its
+    current team's, kept on the team owner's account."""
+    keys = [(SCOPE_PERSONAL, RelevanceProfileKey(user.pk, SCOPE_PERSONAL))]
+    accounts = site_accounts(user)
+    if accounts.team_id:
+        keys.append((SCOPE_TEAM, RelevanceProfileKey(accounts.owner_id, team_scope(accounts.team_id))))
+    return keys
+
+
+def learned(user, rebuild=False, top=10):
+    """{scope: what that profile of this account has learned} (describe_learned), each rebuilt first when rebuild is
+    true, which makes a profile that doesn't exist yet. Writes nothing otherwise."""
+    report = {}
+    for scope, key in profile_keys(user):
+        outcome = None
+        if rebuild:
+            MRelevanceProfile.objects(account_id=key.account_id, scope=key.scope).update_one(
+                upsert=True, set_on_insert__created_date=datetime.datetime.utcnow()
+            )
+            outcome = refresh_profile(key)
+        profile = MRelevanceProfile.objects(account_id=key.account_id, scope=key.scope).first()
+        report[scope] = describe_learned(profile, outcome, top)
+    return report
+
+
+def describe_learned(profile, outcome=None, top=10):
+    """What a profile holds, as a dict: whether it exists, the rebuild's outcome when one ran, its revision, state and
+    dates, its examples by sign and kind and how many have an embedding, each centroid's weight, its calibration, and
+    the top sites with the highest and the lowest affinity, by title."""
+    if not profile:
+        return {"exists": False, "outcome": outcome}
+    examples = profile.examples or []
+    affinity = sorted(
+        ((int(feed_id), value) for feed_id, value in (profile.affinity or {}).items()),
+        key=lambda site: (-site[1], site[0]),
+    )
+    highest = [site for site in affinity if site[1] > 0][:top]
+    lowest = [site for site in reversed(affinity) if site[1] < 0][:top]
+    titles = dict(
+        Feed.objects.filter(pk__in=[feed_id for feed_id, _ in highest + lowest]).values_list(
+            "pk", "feed_title"
+        )
+    )
+    return {
+        "exists": True,
+        "outcome": outcome,
+        "revision": profile.revision or 0,
+        "state": profile.state,
+        "state_date": profile.state_date,
+        "failure": profile.failure,
+        "built_date": profile.built_date,
+        "used_date": profile.used_date,
+        "positive": dict(Counter(example.kind for example in examples if example.sign > 0)),
+        "negative": dict(Counter(example.kind for example in examples if example.sign < 0)),
+        "with_vectors": sum(1 for example in examples if example.has_vector),
+        "examples": len(examples),
+        "positive_centroids": list(profile.positive_weights or []),
+        "negative_centroids": list(profile.negative_weights or []),
+        "calibration": dict(profile.calibration or {}),
+        "highest": [(titles.get(feed_id, str(feed_id)), value) for feed_id, value in highest],
+        "lowest": [(titles.get(feed_id, str(feed_id)), value) for feed_id, value in lowest],
+        "sites_with_affinity": len(affinity),
+    }
+
+
+def _when(date):
+    return date.strftime("%Y-%m-%d %H:%M UTC") if date else "never"
+
+
+def _kinds(counts):
+    return ", ".join("%s %s" % (count, kind) for kind, count in sorted(counts.items())) or "none"
+
+
 class Command(BaseCommand):
-    help = "Print what relevance would rank and learn from for one account. Reads only."
+    help = (
+        "Print what relevance would rank and learn from for one account, and what it has learned. Reads only."
+    )
 
     def add_arguments(self, parser):
         parser.add_argument("username")
         parser.add_argument("--top", type=int, default=10, help="How many sites to list by unread stories.")
+        parser.add_argument(
+            "--rebuild",
+            action="store_true",
+            help="Rebuild each of the account's relevance profiles first. The only option that writes.",
+        )
 
     def handle(self, *args, **options):
         try:
@@ -295,3 +389,55 @@ class Command(BaseCommand):
                     profile["reads_30s"],
                 )
             )
+
+        if not report["relevance"]:
+            return
+        for scope, held in learned(user, rebuild=options["rebuild"], top=options["top"]).items():
+            write("")
+            write("%s profile, what it has learned" % scope)
+            if held["outcome"]:
+                write("  rebuilt just now: %s" % held["outcome"])
+            if not held["exists"]:
+                write("  no profile yet")
+                continue
+            write(
+                "  revision %s, %s since %s, last built %s, last used %s%s"
+                % (
+                    held["revision"],
+                    held["state"] or "never built",
+                    _when(held["state_date"]),
+                    _when(held["built_date"]),
+                    _when(held["used_date"]),
+                    ", failed: %s" % held["failure"] if held["failure"] else "",
+                )
+            )
+            write(
+                "  examples: %s, %s with an embedding; positive: %s; negative: %s"
+                % (held["examples"], held["with_vectors"], _kinds(held["positive"]), _kinds(held["negative"]))
+            )
+            write(
+                "  centroids: %s positive (weights %s), %s negative (weights %s)"
+                % (
+                    len(held["positive_centroids"]),
+                    ", ".join("%.2f" % weight for weight in held["positive_centroids"]) or "none",
+                    len(held["negative_centroids"]),
+                    ", ".join("%.2f" % weight for weight in held["negative_centroids"]) or "none",
+                )
+            )
+            calibration = held["calibration"]
+            if calibration.get("mean") is not None:
+                write(
+                    "  calibration: mean %.4f, spread %.4f over %s stories"
+                    % (calibration["mean"], calibration["spread"], calibration["stories"])
+                )
+            elif "stories" in calibration:
+                write("  calibration: too few stories with an embedding (%s)" % calibration["stories"])
+            else:
+                write("  calibration: no centroid to calibrate")
+            write("  sites with an affinity: %s" % held["sites_with_affinity"])
+            for label, sites in (("highest", held["highest"]), ("lowest", held["lowest"])):
+                write("  %s affinity:" % label)
+                for title, value in sites:
+                    write("    %+.3f  %s" % (value, title))
+                if not sites:
+                    write("    none")
