@@ -34225,6 +34225,217 @@ a.NB-relevance-story-link:hover {
     font-size: 13px;
 }
 
+/* reader.css: the dialog's header (reader_relevance.js make_header): what the profile learned from, or that it has
+ * nothing to go on yet, with its counts, when it was reset and a status line while it rebuilds or after a rebuild
+ * failed. One Preferences group row, so every theme draws it as the rows under it. */
+.NB-modal-relevance .NB-preference-group.NB-relevance-summary {
+    margin-top: 14px;
+}
+
+.NB-modal-relevance .NB-preference-group .NB-preference.NB-relevance-summary-row {
+    display: block;
+}
+
+.NB-relevance-summary-meta {
+    margin-top: 6px;
+}
+
+.NB-relevance-summary-status {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 8px;
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.NB-relevance-summary-status.NB-relevance-summary-failed .NB-relevance-icon {
+    color: #C7782A;
+}
+
+.NB-relevance-summary-loading,
+.NB-relevance-summary-error {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 40px;
+    margin: 14px 0 0 4px;
+}
+
+.NB-relevance-summary-loading .NB-modal-loading {
+    width: 16px;
+    height: 16px;
+}
+
+/* reader.css: the Sites tab's rows, moved from the relevance prototype: a site's name and habits, and a bar as long as
+ * its pull, in the link blue when its habits rank it up and quiet when they rank it down. */
+.NB-modal-relevance .NB-preference-group .NB-preference.NB-relevance-site-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+}
+
+.NB-relevance-site-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.NB-relevance-site-meter {
+    position: relative;
+    width: 120px;
+    height: 6px;
+    border-radius: 3px;
+    background-color: var(--nb-relevance-control);
+}
+
+.NB-relevance-site-meter span {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    border-radius: 3px;
+    background-color: var(--nb-relevance-accent);
+    opacity: 0.8;
+}
+
+.NB-relevance-site-meter-down span {
+    background-color: var(--nb-relevance-header-text);
+    opacity: 0.45;
+}
+
+/* reader.css: Reset, at the bottom of the dialog under every tab, moved from the relevance prototype. It asks in place,
+ * with the word to type. */
+.NB-relevance-footer {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 -2px;
+    padding: 12px 6px 2px;
+    border-top: 1px solid var(--nb-relevance-line);
+    font-size: 12px;
+}
+
+.NB-relevance-reset {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+}
+
+.NB-relevance-footer-note {
+    color: var(--nb-relevance-muted);
+}
+
+.NB-relevance-footer-done {
+    color: inherit;
+}
+
+.NB-relevance-footer-confirm {
+    align-items: flex-start;
+}
+
+.NB-relevance-footer-confirm > .NB-relevance-icon {
+    margin-top: 2px;
+    color: #C7782A;
+}
+
+.NB-relevance-reset-ask {
+    flex: 1 1 auto;
+    min-width: 0;
+    line-height: 17px;
+}
+
+.NB-relevance-reset-question {
+    font-weight: 700;
+}
+
+.NB-relevance-reset-text {
+    margin-top: 2px;
+    text-wrap: pretty;
+}
+
+.NB-relevance-reset-field {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin-top: 8px;
+    color: var(--nb-relevance-muted);
+}
+
+.NB-relevance-reset-word {
+    box-sizing: border-box;
+    width: 140px;
+    height: 26px;
+    padding: 0 8px;
+    border: 1px solid rgba(0, 0, 0, 0.18);
+    border-radius: 5px;
+    background-color: transparent;
+    color: inherit;
+    font-family: inherit;
+    font-size: 13px;
+}
+
+.NB-dark .NB-relevance-reset-word {
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+.NB-relevance-reset-word:focus-visible {
+    outline: 2px solid var(--nb-relevance-accent);
+    outline-offset: 1px;
+}
+
+.NB-relevance-footer-confirm .NB-relevance-error {
+    margin-top: 6px;
+}
+
+.NB-relevance-reset-buttons {
+    display: flex;
+    flex: none;
+    gap: 8px;
+}
+
+.NB-modal-relevance .NB-relevance-reset-buttons .NB-modal-submit-button {
+    float: none;
+    margin: 0;
+    white-space: nowrap;
+}
+
+.NB-relevance-busy .NB-relevance-reset-buttons .NB-modal-submit-button {
+    opacity: 0.6;
+    cursor: progress;
+}
+
+/* reader.css: on a phone the bar shortens, and Reset's question, field and buttons stack. */
+.NB-mobile .NB-relevance-site-meter {
+    width: 72px;
+}
+
+.NB-mobile .NB-relevance-footer {
+    flex-wrap: wrap;
+    padding: 12px 4px 4px;
+}
+
+.NB-mobile .NB-relevance-footer-confirm .NB-relevance-reset-ask {
+    flex-basis: calc(100% - 30px);
+}
+
+.NB-mobile .NB-relevance-reset-buttons {
+    width: 100%;
+    justify-content: flex-end;
+}
+
+.NB-mobile .NB-relevance-reset-word {
+    width: 100%;
+    height: 36px;
+    font-size: 16px;
+}
+
+.NB-mobile .NB-modal-relevance .NB-relevance-reset-buttons .NB-modal-submit-button {
+    padding: 10px 16px;
+}
+
 /* ============================ */
 /* = Relevance order          = */
 /* ============================ */

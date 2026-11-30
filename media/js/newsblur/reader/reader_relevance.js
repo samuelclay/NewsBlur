@@ -2,10 +2,13 @@
 // up, common/relevance_press.js has_plan) reviews what it learns from them. It is made of the same pieces as
 // Preferences and the team dialog (common/settings_dialog.js): tabs, titled groups of rows and the pill that says a
 // change was saved. More and less lists every press on a profile, each switched or cleared in place; What you taught
-// lists the person's own presses, saves, shares and the stories they opened, each removable. Someone on a team
-// chooses between their own profile and the team's at the top. The rules are in common/relevance_learned.js. A press
-// goes out with the rules of common/relevance_press.js on the presses' own queue (assetmodel.js
-// save_relevance_press), as a press on a story's row does, and shows on the copies of its story loaded in the reader.
+// lists the person's own presses, saves, shares and the stories they opened, each removable; Sites lists, read only,
+// the sites its reading habits rank up or down. Someone on a team chooses between their own profile and the team's
+// at the top. Under that, on every tab, a header says what the profile has learned from, or that it has nothing to
+// go on yet, and at the bottom Reset forgets what it learned once the word is typed. The rules are in
+// common/relevance_learned.js. A press goes out with the rules of common/relevance_press.js on the presses' own queue
+// (assetmodel.js save_relevance_press), as a press on a story's row does, and shows on the copies of its story loaded
+// in the reader.
 
 NEWSBLUR.ReaderRelevance = function (options) {
     var defaults = {
@@ -26,8 +29,11 @@ NEWSBLUR.ReaderRelevance = function (options) {
     // contribution_states holds, per profile, each contribution changed in the dialog: what the server last confirmed
     // it holds, and the latest request still waiting, which is what the row shows until it is answered. A request that
     // fails puts the row back to what the server confirmed. notes are the lines a press or a change leaves under its
-    // row.
+    // row. profiles holds what the header knows of each profile, asked once a profile whichever tab is open, and
+    // resets each profile's Reset, asked in place at the bottom.
     this.lists = {};
+    this.profiles = {};
+    this.resets = {};
     this.contribution_states = {};
     this.taken_count = 0;
     this.notes = {};
@@ -49,13 +55,14 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
         this.render();
         this.bind_events();
         this.open_modal();
+        this.load_profile_once(this.scope);
         this.load_tab();
     },
 
     // reader_relevance.js: the tabs relevance_learned.js names, each with what draws it. A later tab adds its name
     // there and its drawing here.
     tabs: function () {
-        var makers = { votes: this.make_votes_tab, taught: this.make_taught_tab };
+        var makers = { votes: this.make_votes_tab, taught: this.make_taught_tab, sites: this.make_sites_tab };
         return _.map(this.rules.tabs(), function (tab) {
             return _.extend({ make: makers[tab.name] }, tab);
         });
@@ -104,8 +111,8 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
             }, tab.title));
         });
 
-        var $tab = this.make_tab(active.name, _.flatten([this.make_scope_switch(), active.make.call(this)]), true);
-        $body.empty().append($tab);
+        var $tab = this.make_tab(active.name, _.flatten([this.make_scope_switch(), this.make_header(), active.make.call(this)]), true);
+        $body.empty().append(_.compact([$tab, this.make_footer()]));
         if (tab_height) $tab.css('height', tab_height);
         $tab.scrollTop(scroll_top);
         this.restore_focus(focus);
@@ -136,6 +143,11 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
     restore_focus: function (focus) {
         if (!focus) return;
         var $control = focus.key ? $('[data-focus="' + focus.key + '"]', this.$modal).first() : $();
+        // reader_relevance.js: a control whose key names a group ("reset:confirm") gives the keyboard to the group's
+        // own control ("reset") once it is gone, as Reset's question closes back to its link.
+        if (!$control.length && focus.key && focus.key.indexOf(':') > 0) {
+            $control = $('[data-focus="' + focus.key.split(':')[0] + '"]', this.$modal).first();
+        }
         if (!$control.length || $control.is(':disabled')) {
             var $row = focus.row ? $('[data-row="' + focus.row + '"]', this.$modal).first() : $();
             var $controls = this.row_controls($row);
@@ -366,7 +378,6 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
         var html = [this.make_readonly_note(team ?
             gettext('Teammates see your presses by name. Your reading counts only in the team\'s total, and nobody sees it as yours. A save or share you remove here stays saved or shared.') :
             gettext('Everything you taught relevance on your own folders. Remove anything and it stops counting. A save or share you remove here stays saved or shared.'))];
-        if (team && list.loaded) html.push(this.make_team_total(list));
         var waiting = this.make_waiting([presses_list, list]);
         if (waiting) return html.concat([waiting]);
         html.push(this.make_restarted(list));
@@ -399,22 +410,6 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
         }, this);
         if (!sections.length) html.push(this.make_list_more(list, this.rules.CONTRIBUTIONS));
         return html;
-    },
-
-    // reader_relevance.js: on the team's side, what everyone on the team taught it, as three counts when the server
-    // gives them and as one number when it doesn't (relevance_learned.js team_sentence): nobody's reading is shown as
-    // theirs. It follows a removal and its Undo from the totals their answers carry.
-    make_team_total: function (list) {
-        var sentence = this.rules.team_sentence(list, this.language());
-        if (!sentence) return null;
-        return this.make_group(gettext('The team'), [
-            $.make('div', { className: 'NB-preference NB-relevance-totals' }, [
-                $.make('div', { className: 'NB-preference-label' }, [
-                    $.make('div', { className: 'NB-preference-title' }, sentence),
-                    $.make('div', { className: 'NB-preference-sublabel' }, gettext('On team folders only. Nobody\'s private reading is counted.'))
-                ])
-            ])
-        ]);
     },
 
     // reader_relevance.js: a removed press or contribution keeps its place, faded, saying it no longer teaches
@@ -471,6 +466,315 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
             'NB-relevance-remove');
     },
 
+    // ==============
+    // = The header =
+    // ==============
+
+    // reader_relevance.js: what the profile shown has learned from, or that it has nothing to go on yet, under the
+    // Team and Yours switch on every tab (relevance_learned.js header). On the team's it holds the team's totals,
+    // which What you taught used to say too: one sentence from one answer, the profile's.
+    make_header: function () {
+        var profile = this.profile(this.scope);
+        if (!profile.loaded) {
+            if (profile.error) {
+                return $.make('div', { className: 'NB-relevance-summary NB-relevance-summary-error', role: 'alert' }, _.compact([
+                    $.make('div', { className: 'NB-relevance-error', dir: 'auto' }).text(profile.error),
+                    profile.retry && this.make_button('NB-relevance-summary-retry', gettext('Try again')).attr('data-focus', 'header:retry')
+                ]));
+            }
+            return $.make('div', { className: 'NB-relevance-summary NB-relevance-summary-loading', role: 'status', 'aria-label': gettext('Loading...') }, [
+                $.make('div', { className: 'NB-modal-loading NB-active' })
+            ]);
+        }
+        var header = this.rules.header(profile, this.scope, this.language(), new Date());
+        return $.make('div', { className: 'NB-preference-group NB-relevance-summary' + (header.learned ? '' : ' NB-relevance-summary-nothing') }, [
+            $.make('div', { className: 'NB-preference-group-rows' }, [
+                $.make('div', { className: 'NB-preference NB-relevance-summary-row' }, [
+                    $.make('div', { className: 'NB-preference-label' }, _.compact([
+                        $.make('div', { className: 'NB-preference-title', dir: 'auto' }).text(header.title),
+                        header.text && $.make('div', { className: 'NB-preference-sublabel', dir: 'auto' }).text(header.text),
+                        header.people && $.make('div', { className: 'NB-preference-sublabel', dir: 'auto' }).text(header.people),
+                        header.meta.length && $.make('div', { className: 'NB-preference-sublabel NB-relevance-row-meta NB-relevance-summary-meta' },
+                            _.flatten(_.map(header.meta, function (part, i) {
+                                return _.compact([
+                                    i && $.make('span', { className: 'NB-relevance-row-dot', 'aria-hidden': 'true' }, '\u00b7'),
+                                    $.make('span', { dir: 'auto' }).text(part)
+                                ]);
+                            }))),
+                        header.status && $.make('div', { className: 'NB-relevance-summary-status NB-relevance-summary-' + header.status.kind, role: 'status' }, [
+                            header.status.kind == 'rebuilding' ?
+                                $.make('span', { className: 'NB-relevance-ranking-spinner', 'aria-hidden': 'true' }) :
+                                $.make('span', { className: 'NB-relevance-icon NB-relevance-icon-warning', 'aria-hidden': 'true' }),
+                            $.make('span', { dir: 'auto' }).text(header.status.text)
+                        ])
+                    ]))
+                ])
+            ])
+        ]);
+    },
+
+    // reader_relevance.js: what the header knows of a profile, made the first time it is asked for.
+    profile: function (scope) {
+        if (!this.profiles[scope]) this.profiles[scope] = this.rules.new_profile();
+        return this.profiles[scope];
+    },
+
+    // reader_relevance.js: the header of a profile is asked once, when the profile is first shown, whichever tab is
+    // open, and the tabs share it.
+    load_profile_once: function (scope) {
+        var profile = this.profile(scope);
+        if (!profile.loaded && !profile.loading && !profile.error) this.load_profile(scope);
+    },
+
+    // reader_relevance.js: asks a profile's header (apps/relevance/views.py profile), once as it is first shown, again
+    // after Try again, and again after a change that moves its counts. An answer that comes after a later request was
+    // made is set aside. A header that was drawn stays drawn while it is asked again.
+    load_profile: function (scope) {
+        var profile = this.rules.profile_started(this.profile(scope));
+        this.profiles[scope] = profile;
+        var sequence = profile.sequence;
+        this.render();
+        this.model.fetch_relevance_profile({ scope: scope }, _.bind(function (answer) {
+            if (this.profiles[scope].sequence !== sequence) return;
+            this.profiles[scope] = this.rules.profile_loaded(this.profiles[scope], answer);
+            this.render();
+        }, this), _.bind(function (response) {
+            if (this.profiles[scope].sequence !== sequence) return;
+            this.profiles[scope] = this.rules.profile_failed(this.profiles[scope], response);
+            this.render();
+        }, this));
+    },
+
+    // =============
+    // = Sites tab =
+    // =============
+
+    // reader_relevance.js: what the profile's reading habits rank up and down, read only (apps/relevance/habits.py),
+    // a page at a time as the other tabs page.
+    make_sites_tab: function () {
+        var list = this.list(this.rules.SITES);
+        var html = [this.make_readonly_note(this.rules.sites_note(this.scope))];
+        var waiting = this.make_waiting([list]);
+        if (waiting) return html.concat([waiting]);
+        html.push(this.make_restarted(list));
+        if (!list.rows.length && !list.has_more) return html.concat([this.make_empty(this.rules.empty_text('sites', this.scope))]);
+
+        var groups = this.rules.site_rows(list, _.bind(this.site_title, this), this.language());
+        var sections = _.compact([
+            groups.up.length && [gettext('Ranked up'), groups.up],
+            groups.down.length && [gettext('Ranked down'), groups.down]
+        ]);
+        _.each(sections, function (section, i) {
+            var rows = _.map(section[1], function (row) { return this.make_site_row(row); }, this);
+            if (i == sections.length - 1) rows.push(this.make_list_more(list, this.rules.SITES));
+            html.push(this.make_group(section[0], rows));
+        }, this);
+        if (!sections.length) html.push(this.make_list_more(list, this.rules.SITES));
+        return html;
+    },
+
+    // reader_relevance.js: a site's name in the reader's feed list, before the one the answer gives.
+    site_title: function (feed_id) {
+        var feed = this.model.get_feed(feed_id);
+        return feed ? NEWSBLUR.text_utils.decode_entities(feed.get('feed_title') || '') : '';
+    },
+
+    // reader_relevance.js: one site, its icon and name, the habits behind its place, and a bar as long as its pull,
+    // in the link blue when its habits rank it up. A site the person no longer follows says so.
+    make_site_row: function (row) {
+        var label = row.up ? gettext('Ranks its stories up') : gettext('Ranks its stories down');
+        return $.make('div', { className: 'NB-preference NB-relevance-site-row', 'data-row': this.scope + ':site:' + row.key }, [
+            $.make('div', { className: 'NB-preference-label' }, [
+                $.make('div', { className: 'NB-preference-title NB-relevance-vote-title' }, _.compact([
+                    $.favicon_el(row.feed_id, { image_class: 'feed_favicon' }),
+                    $.make('span', { className: 'NB-relevance-site-title', dir: 'auto' }).text(row.title)
+                ])),
+                $.make('div', { className: 'NB-preference-sublabel NB-relevance-row-meta' }, _.compact([
+                    row.facts && $.make('span', { dir: 'auto' }).text(row.facts),
+                    !this.model.get_feed(row.feed_id) && $.make('span', { className: 'NB-relevance-tag NB-relevance-tag-quiet NB-relevance-tag-gone' },
+                        gettext('No longer in your feeds'))
+                ]))
+            ]),
+            $.make('div', { className: 'NB-preference-options' }, [
+                $.make('div', {
+                    className: 'NB-relevance-site-meter NB-relevance-site-meter-' + (row.up ? 'up' : 'down'),
+                    role: 'img',
+                    'aria-label': label,
+                    title: label
+                }, [
+                    $.make('span').css('width', row.width + '%')
+                ])
+            ])
+        ]);
+    },
+
+    // =========
+    // = Reset =
+    // =========
+
+    reset_state: function (scope) {
+        if (!this.resets[scope]) this.resets[scope] = { asking: false, word: '', busy: false, error: null, done: null };
+        return this.resets[scope];
+    },
+
+    // reader_relevance.js: Reset, at the bottom of every tab for the profile shown, as the prototype has it. It asks in
+    // place what will be forgotten and what kept, with how many presses the header counted, and on the team's that
+    // the reset is everyone's and the team's Activity names who did it, and it needs the word typed. While the server
+    // answers, which can take a few seconds, it says so and can't be pressed again; the rest of the dialog stays
+    // usable. Anyone the server lets reset sees it, and a refusal says the server's reason. A profile that doesn't
+    // exist yet has nothing to reset.
+    make_footer: function () {
+        var profile = this.profile(this.scope);
+        if (profile.loaded && profile.answer && profile.answer.exists === false) return null;
+        var state = this.reset_state(this.scope);
+        var team = this.scope == this.rules.TEAM;
+        if (!state.asking) {
+            return $.make('div', { className: 'NB-relevance-footer' }, [
+                $.make('button', { type: 'button', className: 'NB-relevance-link NB-relevance-reset', 'data-focus': 'reset' }, [
+                    $.make('span', { className: 'NB-relevance-icon NB-relevance-icon-undo', 'aria-hidden': 'true' }),
+                    $.make('span', team ? gettext("Reset the team's relevance") : gettext('Reset relevance'))
+                ]),
+                state.done ? $.make('span', { className: 'NB-relevance-footer-note NB-relevance-footer-done', role: 'status', dir: 'auto' }).text(state.done) :
+                    $.make('span', { className: 'NB-relevance-footer-note' }, gettext('Resetting forgets presses and what relevance learned, never training.'))
+            ]);
+        }
+        var presses = profile.loaded && profile.answer && profile.answer.exists ?
+            Math.max(0, (profile.answer.presses || 0) + (profile.press_delta || 0)) : null;
+        var question = this.rules.reset_question(this.scope, presses, this.team_name || (profile.answer && profile.answer.team_name), this.language());
+        return $.make('div', { className: 'NB-relevance-footer NB-relevance-footer-confirm' + (state.busy ? ' NB-relevance-busy' : ''), role: 'group',
+            'aria-label': question.question }, [
+            $.make('span', { className: 'NB-relevance-icon NB-relevance-icon-warning', 'aria-hidden': 'true' }),
+            $.make('div', { className: 'NB-relevance-reset-ask' }, _.compact([
+                $.make('div', { className: 'NB-relevance-reset-question', dir: 'auto' }).text(question.question),
+                $.make('div', { className: 'NB-relevance-reset-text', dir: 'auto' }).text(_.compact([question.forgets, question.keeps, question.activity]).join(' ')),
+                $.make('label', { className: 'NB-relevance-reset-field' }, [
+                    $.make('span').text(this.rules.reset_prompt()),
+                    $.make('input', {
+                        type: 'text',
+                        className: 'NB-relevance-reset-word',
+                        value: state.word,
+                        readonly: state.busy,
+                        autocomplete: 'off',
+                        autocapitalize: 'off',
+                        spellcheck: 'false',
+                        dir: 'ltr',
+                        'data-focus': 'reset:word'
+                    })
+                ]),
+                state.error && $.make('div', { className: 'NB-relevance-error', role: 'alert', dir: 'auto' }).text(state.error)
+            ])),
+            $.make('div', { className: 'NB-relevance-reset-buttons' }, [
+                $.make('button', {
+                    type: 'button',
+                    className: 'NB-modal-submit-button NB-modal-submit-red NB-relevance-reset-confirm',
+                    'aria-disabled': state.busy ? 'true' : 'false',
+                    'aria-busy': state.busy ? 'true' : 'false',
+                    'data-focus': 'reset:confirm'
+                }, state.busy ? gettext('Resetting...') : gettext('Reset')),
+                $.make('button', {
+                    type: 'button',
+                    className: 'NB-modal-submit-button NB-modal-submit-grey NB-relevance-reset-cancel',
+                    'aria-disabled': state.busy ? 'true' : 'false',
+                    'data-focus': 'reset:cancel'
+                }, gettext('Cancel'))
+            ])
+        ]);
+    },
+
+    ask_reset: function () {
+        var state = this.reset_state(this.scope);
+        _.extend(state, { asking: true, word: '', error: null, done: null });
+        this.render();
+        this.fit_footer();
+        var $word = $('.NB-relevance-reset-word', this.$modal);
+        if ($word.length) $word[0].focus({ preventScroll: true });
+    },
+
+    cancel_reset: function () {
+        var state = this.reset_state(this.scope);
+        if (state.busy) return;
+        _.extend(state, { asking: false, word: '', error: null });
+        this.render();
+        this.fit_footer();
+    },
+
+    // reader_relevance.js: the open tab gives the footer the room its question takes, and takes it back after: it
+    // goes back to its own height and is shortened by however much the dialog then overflows its window, at once
+    // (settings_dialog.js resize_modal shortens it a few pixels a call).
+    fit_footer: function () {
+        if (this.closed || !this.$modal) return;
+        var $tab = $('.NB-tab.NB-active', this.$modal);
+        var $container = this.$modal.closest('.simplemodal-container');
+        if (!$tab.length || !$container.length) return;
+        $tab.css('height', '');
+        var over = this.$modal.height() - ($container.height() - 24);
+        if (over > 0) $tab.height(Math.max(120, $tab.height() - over));
+    },
+
+    // reader_relevance.js: Reset with the word as typed. A word that isn't the one, by the server's own rule
+    // (relevance_learned.js reset_matches), is said under the field and nothing is sent: the server would only refuse
+    // it, after a wait. Once the server has reset the profile, its header and every tab's lists are asked again
+    // (reset_profile_done).
+    confirm_reset: function () {
+        var scope = this.scope;
+        var state = this.reset_state(scope);
+        if (state.busy) return;
+        var $word = $('.NB-relevance-reset-word', this.$modal);
+        if ($word.length) state.word = $word.val();
+        if (!this.rules.reset_matches(state.word)) {
+            state.error = this.rules.reset_mistyped();
+            this.render();
+            this.fit_footer();
+            return;
+        }
+        _.extend(state, { busy: true, error: null });
+        this.render();
+        this.model.reset_relevance(this.rules.reset_request(scope, state.word), _.bind(function () {
+            _.extend(state, { busy: false, asking: false, word: '', error: null, done: this.rules.reset_done(scope) });
+            this.set_status('saved');
+            this.reset_profile_done(scope);
+        }, this), _.bind(function (response) {
+            _.extend(state, { busy: false, error: this.rules.reset_failed(response).text });
+            this.render();
+            this.fit_footer();
+        }, this));
+    },
+
+    // reader_relevance.js: a reset profile starts again from nothing: its lists are asked again from the top (each
+    // tab's once, when it is shown), with any page still on its way set aside, its header is asked again, and the
+    // reader's loaded stories ranked by it show no press. The lists behind the dialog that it ranked hear
+    // relevance:ranked on the socket and offer Sort again (common/relevance_order.js heard_ranked).
+    reset_profile_done: function (scope) {
+        _.each(this.rules.reset_lists(scope), function (key) {
+            var old = this.lists[key];
+            this.lists[key] = _.extend(this.rules.new_list(), { sequence: old ? old.sequence + 1 : 0 });
+        }, this);
+        _.each(_.keys(this.contribution_states), function (key) {
+            if (this.contribution_states[key].scope == scope) delete this.contribution_states[key];
+        }, this);
+        _.each(_.keys(this.notes), function (key) {
+            if (key.indexOf(scope + ':') === 0) this.clear_note(key);
+        }, this);
+        this.forget_loaded_presses(scope);
+        this.load_profile(scope);
+        if (scope == this.scope) this.load_tab();
+        this.render();
+        this.fit_footer();
+    },
+
+    forget_loaded_presses: function (scope) {
+        var reader = NEWSBLUR.reader;
+        if (!reader || !reader.relevance_story_lists || !reader.show_relevance_vote) return;
+        var hashes = [];
+        _.each(reader.relevance_story_lists(), function (stories) {
+            stories.each(function (story) {
+                if (!story.get('relevance_vote')) return;
+                if (this.rules.shows_on_loaded_story(scope, this.model.is_team_site(story.get('story_feed_id')))) hashes.push(story.get('story_hash'));
+            }, this);
+        }, this);
+        _.each(_.uniq(hashes), function (story_hash) { reader.show_relevance_vote(story_hash, 0); });
+    },
+
     // ===========
     // = Loading =
     // ===========
@@ -492,7 +796,8 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
         var list = this.rules.page_started(this.list(kind, scope), more);
         this.lists[key] = list;
         var sequence = list.sequence;
-        var fetch = kind == this.rules.CONTRIBUTIONS ? 'fetch_relevance_contributions' : 'fetch_relevance_history';
+        var fetch = kind == this.rules.CONTRIBUTIONS ? 'fetch_relevance_contributions' :
+            kind == this.rules.SITES ? 'fetch_relevance_sites' : 'fetch_relevance_history';
         this.render();
         this.model[fetch](this.rules.page_params(list, scope, more, kind), _.bind(function (answer) {
             if (this.lists[key].sequence !== sequence) return;
@@ -532,6 +837,7 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
         this.scope = scope;
         this.scroll_to = 0;
         this.render();
+        this.load_profile_once(scope);
         this.load_tab();
     },
 
@@ -631,8 +937,8 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
 
     // reader_relevance.js: a saved press is what the server holds now (relevance_press.js held_after_saved): a More
     // or Less on the team's profile is the person's own from then on, even where a teammate made the press before.
-    // The counts the lists keep move with it: the person's own presses (own_delta) and every press on the profile
-    // (press_delta, for the team's totals). Returns whether the press is still the story's latest.
+    // The counts move with it: the person's own presses the lists keep (own_delta) and every press on the profile,
+    // which the header counts (press_delta). Returns whether the press is still the story's latest.
     press_saved: function (entry, press, answer) {
         var viewer = { user_id: NEWSBLUR.Globals.user_id, username: NEWSBLUR.Globals.username };
         var before = entry.confirmed;
@@ -650,8 +956,8 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
             var list = this.lists[this.rules.list_key(kind, scope)];
             if (!list) return;
             list.own_delta = (list.own_delta || 0) + changes.own;
-            list.press_delta = (list.press_delta || 0) + changes.standing;
         }, this);
+        if (this.profiles[scope]) this.profiles[scope].press_delta = (this.profiles[scope].press_delta || 0) + changes.standing;
         return latest;
     },
 
@@ -718,8 +1024,8 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
     },
 
     // reader_relevance.js: Remove (restore false) or Undo (restore true) on one of the person's own contributions.
-    // The row changes at once. Every answer that saves tells the dialog whether the server now leaves it out, and
-    // on the team's profile brings the team's totals after the change. The latest change decides what the row says:
+    // The row changes at once. Every answer that saves tells the dialog whether the server now leaves it out, and the
+    // profile's header is asked again for its counts after the change. The latest change decides what the row says:
     // a refusal or a failure puts it back to what the server last confirmed, however many changes were made on the
     // row meanwhile, and says why under it.
     change_contribution: function (row_key, restore, scope) {
@@ -737,12 +1043,13 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
         this.render();
         this.model.remove_relevance_contribution(this.rules.remove_request(row, scope, restore), _.bind(function (answer) {
             state.confirmed = !!answer.excluded;
-            this.take_totals(scope, answer);
             if (state.pending === change) {
                 state.pending = null;
                 this.set_status('saved');
             }
             this.draw_contribution(state);
+            // reader_relevance.js: what the profile learned from changed, so its header is asked again.
+            this.load_profile(scope);
             this.render();
         }, this), _.bind(function (response) {
             if (state.pending !== change) return;
@@ -756,13 +1063,6 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
     draw_contribution: function (state) {
         var row = this.contribution_row(state.scope, state.row_key);
         if (row) row.excluded = state.pending ? !state.pending.restore : state.confirmed;
-    },
-
-    // reader_relevance.js: the team's total and totals a Remove or Undo answers with (apps/relevance/views.py
-    // remove_contribution), counted after the change, so the sentence in What you taught follows it.
-    take_totals: function (scope, answer) {
-        var key = this.rules.list_key(this.rules.CONTRIBUTIONS, scope);
-        if (this.lists[key]) this.lists[key] = this.rules.totals_answered(this.lists[key], answer);
     },
 
     // =========
@@ -829,6 +1129,20 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
         on('.NB-relevance-show-more', function ($button) { this.load_list($button.attr('data-list'), true, this.scope); });
         on('.NB-relevance-retry', function () { this.retry_tab(); });
         on('.NB-relevance-all-presses', function () { this.switch_to_tab('votes'); });
+        on('.NB-relevance-summary-retry', function () { this.load_profile(this.scope); });
+        on('.NB-relevance-reset', function () { this.ask_reset(); });
+        on('.NB-relevance-reset-cancel', function () { this.cancel_reset(); });
+        on('.NB-relevance-reset-confirm', function () { this.confirm_reset(); });
+        // reader_relevance.js: the word typed is kept as it is typed, without drawing the dialog again, and Enter in
+        // the field is Reset.
+        this.$modal.on('input', '.NB-relevance-reset-word', function () {
+            self.reset_state(self.scope).word = $(this).val();
+        });
+        this.$modal.on('keydown', '.NB-relevance-reset-word', function (e) {
+            if (e.which != 13) return;
+            e.preventDefault();
+            self.confirm_reset();
+        });
 
         // reader_relevance.js: tabs and the segments of a switch are not buttons, so they get the keys a button has.
         this.$modal.on('keydown', '.NB-modal-tab, .NB-relevance-segmented li', function (e) {

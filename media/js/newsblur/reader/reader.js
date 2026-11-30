@@ -5799,8 +5799,8 @@
 
         // reader.js: "What relevance has learned" (reader_relevance.js), for an account with relevance
         // (common/relevance_press.js has_plan). Without it nothing opens and nothing is asked, as the manage menus
-        // leave out what a plan doesn't include. options.tab (votes or taught) and options.scope (personal or team)
-        // choose where it opens. Returns whether it opened.
+        // leave out what a plan doesn't include. options.tab (votes, taught or sites) and options.scope (personal or
+        // team) choose where it opens. Returns whether it opened.
         open_relevance_modal: function (options) {
             if (!NEWSBLUR.relevance_press || !NEWSBLUR.relevance_press.has_plan(NEWSBLUR.Globals)) return false;
             NEWSBLUR.relevance_dialog = new NEWSBLUR.ReaderRelevance(options);
