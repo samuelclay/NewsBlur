@@ -193,7 +193,9 @@ def RescoreTrainedProfile(account_id, scope):
 # holding the previous profile's lease, a profile not carried, or a store that failed, and by itself while it still
 # leaves something, each attempt later than the last (apps/relevance/handover.py CARRY_RETRY_SECONDS), never from a web
 # request, on the default queue with the other relevance tasks. It works from the ids alone, the move's row being gone,
-# and never raises: what it can't do it asks for again, and after its last attempt it reports what is left.
+# and never raises: what it can't do it asks for again, and after its last attempt it reports what is left. written,
+# the accounts an earlier attempt may have written to, is empty for the first attempt, so a task asked for before it
+# was added runs as the first attempt does.
 @app.task(name="relevance-carry-team")
-def CarryTeamRelevance(team_id, from_user_id, to_user_id, attempt=1):
-    return carry_left_over(team_id, from_user_id, to_user_id, attempt)
+def CarryTeamRelevance(team_id, from_user_id, to_user_id, attempt=1, written=None):
+    return carry_left_over(team_id, from_user_id, to_user_id, attempt, written)

@@ -1008,10 +1008,9 @@ class Test_RelevanceHandOverLeftOver(HandOverMixin, TestCase):
         self.nothing_of_the_team_on_the_previous_account()
 
 
-class Test_RelevanceHandOverCarryMeets(HandOverMixin, TestCase):
-    """A hand over's carry of its own and what can happen around it once the move is done: a reset of the team's
-    relevance on the new account, and another hand over of the team (apps/relevance/handover.py carry_left_over).
-    """
+class CarryAroundMixin(HandOverMixin):
+    """apps/relevance/test_handover.py: a hand over that leaves the team's presses and a signal for a carry of its own,
+    and a second hand over of the team, from marta to rosa."""
 
     def leave_presses_behind(self):
         """The team's presses and a signal, and a hand over whose presses' carry fails at the flip and the finish, so
@@ -1059,6 +1058,12 @@ class Test_RelevanceHandOverCarryMeets(HandOverMixin, TestCase):
                     (set(), {}, None),
                 )
         self.assertEqual(MRelevanceFeedback.objects(scope=self.team_scope).count(), 2)
+
+
+class Test_RelevanceHandOverCarryMeets(CarryAroundMixin, TestCase):
+    """A hand over's carry of its own and what can happen around it once the move is done: a reset of the team's
+    relevance on the new account, and another hand over of the team (apps/relevance/handover.py carry_left_over).
+    """
 
     def test_a_reset_that_goes_ahead_while_a_carry_of_its_own_runs_stands_and_nothing_from_before_it_is_carried(
         self,
@@ -1234,4 +1239,182 @@ class Test_RelevanceHandOverCarryMeets(HandOverMixin, TestCase):
         self.assertEqual(resets[0]["code"], 1, resets[0])
         self.assertIsNotNone(self.profile(self.marta, self.team_scope).reset_date)
         self.assertEqual((self.presses_on(self.new), self.learned(self.marta, self.team_scope)), (set(), {}))
+        self.nothing_of_the_team_on_the_previous_account()
+
+
+class Test_RelevanceHandOverCarryAgain(CarryAroundMixin, TestCase):
+    """A carry of its own run again after a pass stopped part way: what that pass wrote is still carried on, and still
+    forgotten when a reset stands (apps/relevance/handover.py carry_left_over)."""
+
+    def test_a_carry_that_stops_after_writing_to_an_account_the_team_moved_on_from_carries_on_from_there(
+        self,
+    ):
+        self.leave_presses_behind()
+        # apps/relevance/test_handover.py: once the carry of its own has read that marta holds the team, and before it
+        # writes, marta hands the team to rosa and that move runs to its end; the carry then writes the presses to
+        # marta's account, and a store fails as it moves the signal.
+        finish_carry, carry_signals, handed = handover.finish_carry, handover._carry_signals, []
+
+        def hand_on_first(*args, **kwargs):
+            if not handed:
+                handed.append(True)
+                self.hand_over_from(self.marta, self.rosa)
+            return finish_carry(*args, **kwargs)
+
+        def fail_from_the_owner(move, reset_date):
+            if move.from_user_id == self.owner.pk:
+                raise AutoReconnect("the database is away")
+            return carry_signals(move, reset_date)
+
+        with patch.object(handover, "finish_carry", side_effect=hand_on_first), patch.object(
+            handover, "_carry_signals", side_effect=fail_from_the_owner
+        ):
+            stopped = self.run_carries(asked_by_now=True)
+        self.assertEqual(stopped, [(1, handover.CARRY_RETRY_SECONDS[0], handover.STORE_FAILED)])
+        self.assertEqual(
+            self.presses_on(self.new), {("Council vote", 1, "rosa"), ("Ferry delays", -1, "tomas")}
+        )
+
+        self.assertEqual(self.run_carries(), [(2, handover.CARRY_RETRY_SECONDS[1], handover.DONE)])
+        self.everything_on_rosa_and_nothing_on_the_two_before()
+
+    def test_a_carry_that_cannot_read_the_holder_after_writing_to_an_account_the_team_moved_on_from_carries_on(
+        self,
+    ):
+        self.leave_presses_behind()
+        # apps/relevance/test_handover.py: as above, marta hands the team to rosa before the carry of its own writes,
+        # the carry writes everything to marta's account, and its reading of who holds the team afterwards fails. The
+        # second hand over's own finish pass goes through finish_carry too, without own.
+        finish_carry, read_teams, handed, carried, failed = (
+            handover.finish_carry,
+            Team.objects.filter,
+            [],
+            [],
+            [],
+        )
+
+        def hand_on_first(*args, **kwargs):
+            if not handed:
+                handed.append(True)
+                self.hand_over_from(self.marta, self.rosa)
+            outcome = finish_carry(*args, **kwargs)
+            if kwargs.get("own"):
+                carried.append(outcome)
+            return outcome
+
+        def fail_after_the_carry(*args, **kwargs):
+            if carried and not failed:
+                failed.append(True)
+                raise AutoReconnect("the database is away")
+            return read_teams(*args, **kwargs)
+
+        with patch.object(handover, "finish_carry", side_effect=hand_on_first), patch.object(
+            Team.objects, "filter", side_effect=fail_after_the_carry
+        ):
+            stopped = self.run_carries(asked_by_now=True)
+        self.assertEqual(
+            (stopped, carried),
+            ([(1, handover.CARRY_RETRY_SECONDS[0], handover.STORE_FAILED)], [handover.DONE]),
+        )
+        self.assertEqual(
+            self.learned(self.marta, self.team_scope), {("tomas", "Harbor fair", "read"): (40, False)}
+        )
+
+        self.assertEqual(self.run_carries(), [(2, handover.CARRY_RETRY_SECONDS[1], handover.DONE)])
+        self.everything_on_rosa_and_nothing_on_the_two_before()
+
+    def test_a_carry_that_stops_between_writing_from_before_a_reset_and_forgetting_it_forgets_it_when_run_again(
+        self,
+    ):
+        add_relevance_account(self.owner.pk)
+        self.pressed(self.rosa, self.vote, 1)
+        self.read(self.tomas, (self.fair, 40))
+        self.collect(self.old)
+        self.relevance_redis.hset(
+            press_moves_key(*self.old), self.vote.story_hash, self.press_record(self.rosa, time.time())
+        )
+        self.hand_over_with_the_profile_left()
+        # apps/relevance/test_handover.py: the carry of its own moves the profile, rosa's reset goes ahead after
+        # waiting for the carry's lease, the carry moves the press, the signal and the record, all from before the
+        # reset, and a store fails as it starts forgetting them.
+        self.patch(relevance_reset, "RESET_LEASE_WAIT_SECONDS", new=0.2)
+        carry_presses, forget_before, resets, failed = (
+            handover._carry_presses,
+            handover._forget_before,
+            [],
+            [],
+        )
+
+        def reset_first(move, reset_date):
+            if not resets:
+                resets.append(self.reset(self.rosa, "team"))
+            return carry_presses(move, reset_date)
+
+        def fail_once(key, reset_date):
+            if not failed:
+                failed.append(key)
+                raise AutoReconnect("the database is away")
+            return forget_before(key, reset_date)
+
+        with patch.object(handover, "_carry_presses", side_effect=reset_first), patch.object(
+            handover, "_forget_before", side_effect=fail_once
+        ):
+            ran = self.run_carries()
+
+        self.assertEqual(resets[0]["code"], 1, resets[0])
+        self.assertEqual(
+            ran,
+            [
+                (1, handover.CARRY_RETRY_SECONDS[0], handover.STORE_FAILED),
+                (2, handover.CARRY_RETRY_SECONDS[1], handover.DONE),
+            ],
+        )
+        self.assertIsNotNone(self.profile(self.marta, self.team_scope).reset_date)
+        self.assertEqual(
+            (
+                self.presses_on(self.new),
+                self.learned(self.marta, self.team_scope),
+                self.relevance_redis.hexists(press_moves_key(*self.new), self.vote.story_hash),
+            ),
+            (set(), {}, False),
+        )
+        self.nothing_of_the_team_on_the_previous_account()
+
+    def test_a_press_record_written_again_while_the_carry_forgets_the_old_one_is_kept(self):
+        add_relevance_account(self.owner.pk)
+        self.pressed(self.rosa, self.vote, 1)
+        old_record = self.press_record(self.rosa, time.time())
+        self.relevance_redis.hset(press_moves_key(*self.old), self.vote.story_hash, old_record)
+        self.hand_over_with_the_profile_left()
+        # apps/relevance/test_handover.py: rosa's reset goes ahead while the carry of its own runs, so the carry
+        # forgets the record from before it it moved; between reading that record and forgetting it, rosa presses
+        # Council vote again, which writes its record anew.
+        self.patch(relevance_reset, "RESET_LEASE_WAIT_SECONDS", new=0.2)
+        carry_presses, from_before, resets, pressed_again = (
+            handover._carry_presses,
+            handover._from_before,
+            [],
+            [],
+        )
+
+        def reset_first(move, reset_date):
+            if not resets:
+                resets.append(self.reset(self.rosa, "team"))
+            return carry_presses(move, reset_date)
+
+        def press_again_once_read(name, entry, reset_date):
+            if name == "press_records" and entry == old_record and not pressed_again:
+                pressed_again.append(self.press_record(self.rosa, time.time() + 1))
+                self.relevance_redis.hset(press_moves_key(*self.new), self.vote.story_hash, pressed_again[0])
+            return from_before(name, entry, reset_date)
+
+        with patch.object(handover, "_carry_presses", side_effect=reset_first), patch.object(
+            handover, "_from_before", side_effect=press_again_once_read
+        ):
+            self.assertEqual(self.run_carries(), [(1, handover.CARRY_RETRY_SECONDS[0], handover.DONE)])
+
+        self.assertEqual(resets[0]["code"], 1, resets[0])
+        self.assertEqual(
+            self.relevance_redis.hget(press_moves_key(*self.new), self.vote.story_hash), pressed_again[0]
+        )
         self.nothing_of_the_team_on_the_previous_account()

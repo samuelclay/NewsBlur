@@ -2062,6 +2062,26 @@ class Test_TeamStateMoveOwnReading(OwnReadingMixin, TestCase):
             {(user, site) for user in ("owner", "rosa", "tomas") for site in ("port", "tides", "schools")},
         )
 
+    def test_a_mark_the_previous_account_takes_for_the_team_after_the_catch_up_before_the_flip_reaches_the_team(
+        self,
+    ):
+        catch_up, marked = state_move._catch_up_before_the_flip, []
+
+        def marking_after_the_catch_up(r, move):
+            catch_up(r, move)
+            # The previous owner, who still holds the team's sites, reads High tide for the team before the flip.
+            self.mark_read(self.owner, self.high)
+            marked.append(True)
+
+        with patch.object(state_move, "_catch_up_before_the_flip", side_effect=marking_after_the_catch_up):
+            self.hand_over()
+
+        self.assertEqual(marked, [True])
+        self.assertFalse(TeamStateMove.objects.filter(team=self.team).exists())
+        # The team's tides, which marta takes as it was, and the previous owner's own both have High tide read.
+        self.assertEqual(self.site_states(self.marta, self.tides), {"High tide": 1, "Low tide": 1})
+        self.assertEqual(self.site_states(self.owner, self.tides), {"High tide": 1, "Low tide": 1})
+
     def hand_over_and_flip(self):
         """The hand over, and a move that flips and stops before it settles anything."""
         with patch.object(MoveTeamState, "delay"):

@@ -197,6 +197,23 @@ if ARGV[5] == '1' then waiting = waiting + redis.call('SREM', KEYS[5], ARGV[3]) 
 if moved > 0 or waiting > 0 or ARGV[6] == '1' then redis.call('SADD', KEYS[4], ARGV[4]) end
 return {moved, waiting}
 """
+# handover.py: a page of Undo entries (cleared_presses_key, press_moves_key) a scan read, each moved or dropped in one
+# step only while it still holds what was read. KEYS: the hash they were read from, and the hash an entry moves to.
+# ARGV: for each entry its story hash, what was read of it, and "1" to move it, or "0" to drop it. An entry a press
+# wrote again since it was read stays where it is, for the next pass, and one the target holds for the same story
+# already stays there. Returns how many were taken out of the first hash.
+UNDO_PAGE_SCRIPT = """
+local taken = 0
+for i = 1, #ARGV, 3 do
+  if redis.call('HGET', KEYS[1], ARGV[i]) == ARGV[i + 1] then
+    if ARGV[i + 2] == '1' then
+      redis.call('HSETNX', KEYS[2], ARGV[i], ARGV[i + 1])
+    end
+    taken = taken + redis.call('HDEL', KEYS[1], ARGV[i])
+  end
+end
+return taken
+"""
 # handover.py: the previous owner's account taken out of the accounts that use relevance (KEYS[1], RLVa), unless it has
 # used relevance since ARGV[2], its last use as the finish read it, or its own profile (ARGV[3]) has reads, saves or
 # shares waiting or being collected (KEYS[2], KEYS[3]). ARGV[1] is the account. Returns 1 when it was taken out.
@@ -259,7 +276,7 @@ def team_relevance_finished(move):
     return outcome
 
 
-def carry_left_over(team_id, from_user_id, to_user_id, attempt):
+def carry_left_over(team_id, from_user_id, to_user_id, attempt, written=None):
     """A hand over's carry of its own (apps/relevance/tasks.py CarryTeamRelevance), attempt number attempt: the final
     pass again (finish_carry), from the ids alone, the move's row being gone. It carries to the account that holds the
     team's sites now, the new owner's, or another's when the team has been handed on since, so nothing is left on an
@@ -271,19 +288,28 @@ def carry_left_over(team_id, from_user_id, to_user_id, attempt):
     team_moving) it leaves everything and tries again later, MOVE_UNDER_WAY, since that move carries the team's scope
     from the account it starts from, and that account changes only as the move ends. After its last write it reads
     who holds the team again: when a hand over has moved the team on since it read the holder, what it wrote follows
-    the team, in a carry of its own from the account it wrote to on to the one holding the team now, HANDED_ON. So the
-    carry and any later hand over agree, and nothing stays on an account in the middle."""
+    the team, in a carry of its own on to the one holding the team now, HANDED_ON. So the carry and any later hand over
+    agree, and nothing stays on an account in the middle.
+
+    written lists the accounts an earlier attempt may have written the team's relevance to, in the order written: each
+    holder a pass was run toward, whether it ended, stopped on a store or met a hand over afterwards. Each attempt
+    carries from the previous account and from each of them to the holder now (_sources), so what a pass left on an
+    account the team has since moved on from is carried on, and asks again with the holder it carried to added to the
+    list. One account is added an attempt at most, and only one that held the team, so the list stays as short as the
+    attempts and the team's hand overs."""
+    written = [account for account in dict.fromkeys(written or ()) if account != from_user_id]
     when = "in its own carry, attempt %s" % attempt
+    asked = HandOver(team_id, from_user_id, to_user_id)
     try:
         team = Team.objects.filter(pk=team_id).first()
-        moving = bool(team) and team.state_holder_id != from_user_id and team_moving(team)
+        sources = _sources(from_user_id, written, team.state_holder_id) if team else []
+        moving = bool(sources) and team_moving(team)
     except Exception as error:
         # handover.py: the database away, reported and asked for again as any failed pass is.
-        handover = HandOver(team_id, from_user_id, to_user_id)
-        _report(handover, "team", error, when)
-        _ask_carry(handover, attempt + 1)
+        _report(asked, "team", error, when)
+        _ask_carry(asked, attempt + 1, written)
         return STORE_FAILED
-    if not team or team.state_holder_id == from_user_id:
+    if not sources:
         logging.info(
             " ---> Team %s's relevance needs no carry from %s any more: %s"
             % (team_id, from_user_id, "the team is gone" if not team else "the team is held there again")
@@ -294,29 +320,39 @@ def carry_left_over(team_id, from_user_id, to_user_id, attempt):
             " ---> Team %s's relevance carry from %s waits for the team's hand over under way"
             % (team_id, from_user_id)
         )
-        _ask_carry(HandOver(team_id, from_user_id, to_user_id), attempt + 1)
+        _ask_carry(asked, attempt + 1, written)
         return MOVE_UNDER_WAY
-    handover = HandOver(team_id, from_user_id, team.state_holder_id)
-    outcome = finish_carry(handover, when, own=True)
-    if outcome != DONE:
-        _ask_carry(handover, attempt + 1)
-        return outcome
+    holder_id = team.state_holder_id
+    # handover.py: from here on a pass may write to the holder, which every later attempt carries from too.
+    reached = list(dict.fromkeys(written + [holder_id]))
+    handover = HandOver(team_id, from_user_id, holder_id)
+    for source in sources:
+        outcome = finish_carry(HandOver(team_id, source, holder_id), when, own=True)
+        if outcome != DONE:
+            _ask_carry(handover, attempt + 1, reached)
+            return outcome
     try:
         holder = Team.objects.filter(pk=team_id).values_list("owner_id", "state_user_id").first()
     except Exception as error:
         # handover.py: the carry is done, and a run again finds what is left, if a hand over moved the team on since.
         _report(handover, "holder after the carry", error, when)
-        _ask_carry(handover, attempt + 1)
+        _ask_carry(handover, attempt + 1, reached)
         return STORE_FAILED
-    holder_id = (holder[1] or holder[0]) if holder else None
-    if holder_id and holder_id != handover.to_user_id:
+    holder_now = (holder[1] or holder[0]) if holder else None
+    if holder_now and holder_now != holder_id:
         logging.info(
             " ---> Team %s was handed on to %s while its relevance was carried to %s, which it follows"
-            % (team_id, holder_id, handover.to_user_id)
+            % (team_id, holder_now, holder_id)
         )
-        _ask_carry(HandOver(team_id, handover.to_user_id, holder_id), 1)
+        _ask_carry(HandOver(team_id, from_user_id, holder_now), 1, reached)
         return HANDED_ON
     return DONE
+
+
+def _sources(from_user_id, written, holder_id):
+    """The accounts a carry of its own carries from, the previous account first and then each one written to in the
+    order written, but for the account holding the team now, whose scope is the team's own."""
+    return [account for account in dict.fromkeys([from_user_id] + list(written)) if account != holder_id]
 
 
 def finish_carry(handover, when, own=False):
@@ -387,11 +423,12 @@ def _final_pass(r, handover, step, own=False):
     return DONE, done
 
 
-def _ask_carry(handover, attempt):
-    """Ask for a hand over's carry of its own, attempt number attempt, CARRY_RETRY_SECONDS later; past the last attempt,
-    give up visibly instead (_give_up). Asking that fails is reported. Returns whether it was asked for."""
+def _ask_carry(handover, attempt, written=()):
+    """Ask for a hand over's carry of its own, attempt number attempt, CARRY_RETRY_SECONDS later, with written, the
+    accounts a pass may have written the team's relevance to (carry_left_over); past the last attempt, give up visibly
+    instead (_give_up). Asking that fails is reported. Returns whether it was asked for."""
     if attempt > len(CARRY_RETRY_SECONDS):
-        _give_up(handover, attempt - 1)
+        _give_up(handover, attempt - 1, written)
         return False
     # handover.py: apps/relevance/tasks.py imports this module.
     from apps.relevance.tasks import CarryTeamRelevance
@@ -403,6 +440,7 @@ def _ask_carry(handover, attempt):
                 from_user_id=handover.from_user_id,
                 to_user_id=handover.to_user_id,
                 attempt=attempt,
+                written=list(written),
             ),
             countdown=CARRY_RETRY_SECONDS[attempt - 1],
         )
@@ -428,18 +466,22 @@ def _report(handover, step, error, when):
     capture_message(message, level="error")
 
 
-def _give_up(handover, attempts):
+def _give_up(handover, attempts, written=()):
     """The carry of its own stopping after its last attempt, logged and sent to Sentry with what is left of the team's
-    scope on the previous account, where it stays until a carry is asked for by hand (apps/relevance/tasks.py
-    CarryTeamRelevance)."""
+    scope on the previous account, and on each account it may have written to that does not hold the team, where it
+    stays until a carry is asked for by hand (apps/relevance/tasks.py CarryTeamRelevance)."""
+    left = "; ".join(
+        "on %s: %s" % (source, _left_on_previous_account(handover._replace(from_user_id=source)))
+        for source in _sources(handover.from_user_id, written, handover.to_user_id)
+    )
     message = (
-        "Team %s's relevance was not all carried from %s to %s after %s attempts of its own carry; left: %s"
+        "Team %s's relevance was not all carried from %s to %s after %s attempts of its own carry; left %s"
         % (
             handover.team_id,
             handover.from_user_id,
             handover.to_user_id,
             attempts,
-            _left_on_previous_account(handover),
+            left,
         )
     )
     logging.info(" ***> %s" % message)
@@ -491,10 +533,11 @@ def carry(r, move, step, final=False):
 
     With final the caller holds the previous profile's collection lease, so the list a drain left moves too and the
     previous profile leaves the profiles being collected, and the new profile's, so no reset replaces it but one that
-    went ahead after waiting, which the last step reads and follows (_reset_made_meanwhile); without it, at the flip,
-    while a reset of the team's relevance is refused (reset_refusal), the previous lease is taken for the waiting
-    reads' one script when no collection holds it, and the new profile joins the profiles waiting whatever moved.
-    Returns (Counter of what moved, whether the profile and everything after it were carried)."""
+    went ahead after waiting; and the last step forgets what the new account holds from before the reset that stands,
+    whatever this pass or an earlier one moved (_forget_before_standing_reset). Without it, at the flip, while a reset
+    of the team's relevance is refused (reset_refusal), the previous lease is taken for the waiting reads' one script
+    when no collection holds it, and the new profile joins the profiles waiting whatever moved. Returns (Counter of
+    what moved, whether the profile and everything after it were carried)."""
     carried = Counter()
     step.name = "waiting reads"
     if final:
@@ -519,18 +562,21 @@ def carry(r, move, step, final=False):
     step.name = "undo records"
     carried.update(_carry_undo(r, move, reset_date))
     if final:
-        step.name = "reset made meanwhile"
-        carried.update(_reset_made_meanwhile(r, move, reset_date))
+        step.name = "forgetting before the reset that stands"
+        carried.update(_forget_before_standing_reset(r, move))
     return +carried, True
 
 
-def _reset_made_meanwhile(r, move, reset_date):
-    """After a final pass's last write, the new account's profile read again: when a reset of it went ahead while the
-    pass held its lease, as a reset does once it has waited for a lease as long as it waits (apps/relevance/reset.py),
-    its reset is later than reset_date, the one the pass judged by, and what the pass moved from before it is forgotten
-    as the reset forgets it: presses and signals dated before it, cleared presses' entries cleared before it, and the
-    records of what presses moved made before it. A reset whose profile is replaced after this read forgets all of that
-    itself, since its forgetting comes after its replacing. Returns a Counter."""
+def _forget_before_standing_reset(r, move):
+    """The last step of every final pass, once its last write is made: the new account's profile read again, and when
+    a reset stands on it, what the new account holds of the team from before that reset is forgotten as the reset
+    forgets it: presses and signals dated before it, cleared presses' entries cleared before it, and the records of
+    what presses moved made before it. Whatever date the pass judged by, so it forgets what this pass moved before a
+    reset that went ahead after waiting for its lease (apps/relevance/reset.py), and what an earlier pass moved before
+    one and then stopped on a store before it could forget it: the step can run again, and finds nothing more to
+    forget once it has. A reset whose profile is replaced after this read forgets all of that itself, since its
+    forgetting comes after its replacing. When no reset stands on the new profile it costs the one find. Returns a
+    Counter."""
     new = _new_key(move)
     standing = (
         MRelevanceProfile.objects(account_id=new.account_id, scope=new.scope)
@@ -538,14 +584,13 @@ def _reset_made_meanwhile(r, move, reset_date):
         .as_pymongo()
         .first()
     )
-    later = (standing or {}).get("reset_date")
-    if not later or (reset_date and later <= reset_date):
+    reset_date = (standing or {}).get("reset_date")
+    if not reset_date:
         return Counter()
-    presses, signals = _forget_before(new, later)
-    cleared = _forget_cleared_presses(r, new, later)
-    records = _drop_records_before(r, press_moves_key(*new), later)
+    presses, signals = _forget_before(new, reset_date)
+    cleared = _forget_cleared_presses(r, new, reset_date)
+    records = _drop_records_before(r, press_moves_key(*new), reset_date)
     return Counter(
-        reset_met=1,
         presses_forgotten=presses,
         signals_forgotten=signals,
         cleared_presses_forgotten=cleared,
@@ -876,10 +921,13 @@ def _carry_undo(r, move, reset_date):
     time, an entry the new hash holds for the same story staying as it is, written since the flip. An entry from
     before reset_date, the reset of the profile that stands, goes instead, as that reset forgot it
     (apps/relevance/reset.py): a cleared press's entry cleared before it, or whose time is not one a clear writes, and a
-    record of what a press moved made before it, so no Undo puts back what the reset forgot. The new hash lives at least
-    as long as the previous one had left. Returns a Counter."""
+    record of what a press moved made before it, so no Undo puts back what the reset forgot. Each page moves or drops
+    its entries in one script, each only while it still holds what the scan read (UNDO_PAGE_SCRIPT), so an entry a
+    press wrote again meanwhile is left for the next pass rather than lost. The new hash lives at least as long as the
+    previous one had left. Returns a Counter."""
     old, new = _old_key(move), _new_key(move)
     counted = Counter()
+    page_script = r.register_script(UNDO_PAGE_SCRIPT)
     for key_of, name in ((cleared_presses_key, "cleared_presses"), (press_moves_key, "press_records")):
         previous, current = key_of(*old), key_of(*new)
         lifetime = r.pttl(previous)
@@ -890,15 +938,13 @@ def _carry_undo(r, move, reset_date):
         while True:
             cursor, entries = r.hscan(previous, cursor, count=HANDOVER_PAGE_SIZE)
             if entries:
-                pipeline = r.pipeline(transaction=False)
+                args = []
                 for story_hash, entry in entries.items():
-                    if reset_date and _from_before(name, entry, reset_date):
-                        counted["%s_forgotten" % name] += 1
-                        continue
-                    pipeline.hsetnx(current, story_hash, entry)
-                    moved += 1
-                pipeline.hdel(previous, *entries)
-                pipeline.execute()
+                    forgotten = bool(reset_date) and _from_before(name, entry, reset_date)
+                    counted["%s_forgotten" % name] += int(forgotten)
+                    moved += int(not forgotten)
+                    args.extend([story_hash, entry, "0" if forgotten else "1"])
+                page_script(keys=[previous, current], args=args)
             if not int(cursor):
                 break
         counted[name] += moved
@@ -932,18 +978,20 @@ def _from_before(name, entry, reset_date):
 
 def _drop_records_before(r, key, reset_date):
     """The records of what presses moved (press_moves_key) made before reset_date taken out of a profile's hash, HSCAN
-    a page at a time, as a reset made then would have taken them. Returns how many went."""
+    a page at a time, as a reset made then would have taken them, each in one script only while it still holds what
+    the scan read (UNDO_PAGE_SCRIPT), so a press that writes the record of its story again meanwhile keeps its new
+    record. Returns how many went."""
+    page_script = r.register_script(UNDO_PAGE_SCRIPT)
     dropped = 0
     cursor = 0
     while True:
         cursor, entries = r.hscan(key, cursor, count=HANDOVER_PAGE_SIZE)
-        before = [
-            story_hash
-            for story_hash, entry in entries.items()
-            if _from_before("press_records", entry, reset_date)
-        ]
-        if before:
-            dropped += r.hdel(key, *before)
+        args = []
+        for story_hash, entry in entries.items():
+            if _from_before("press_records", entry, reset_date):
+                args.extend([story_hash, entry, "0"])
+        if args:
+            dropped += page_script(keys=[key, key], args=args)
         if not int(cursor):
             return dropped
 
