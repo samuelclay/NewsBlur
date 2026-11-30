@@ -6,9 +6,11 @@ team changes them exactly as it did."""
 import datetime
 import json as stdlib_json
 import os
+import threading
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
+from django.db import IntegrityError, connection, transaction
 from django.test import TestCase, TransactionTestCase
 
 from apps.analyzer.models import (
@@ -30,6 +32,7 @@ from apps.reader.models import (
 from apps.rss_feeds import models as rss_feed_models
 from apps.rss_feeds import views as rss_feed_views
 from apps.rss_feeds.models import Feed, MFetchHistory, merge_feeds
+from apps.social.models import MSharedStory, MSocialProfile, MSocialSubscription
 from apps.team.accounts import TeamAccounts
 from apps.team.folder_edits import FAILURE_MESSAGES
 from apps.team.folder_requests import MANAGED_BY_TEAM
@@ -594,6 +597,70 @@ class Test_TeamTraining(TeamSettingsMixin, TestCase):
                     ],
                 )
 
+    def test_a_site_rule_a_member_trains_from_a_blurblog_is_their_own_and_scores_only_that_blurblog(self):
+        notice = self.story(self.harbor, "Harbor notice")
+        blogger = self.reader("blogger")
+        blurblog = "social:%s" % blogger.pk
+        # apps/team/test_team_settings.py: rosa follows the blurblog of blogger, who is on no team and shared a story
+        # of harbor, and the team keeps a rule of its own on harbor.
+        MSocialSubscription.objects(user_id=self.rosa.pk).delete()
+        MSocialSubscription.objects.create(user_id=self.rosa.pk, subscription_user_id=blogger.pk)
+        MSharedStory.objects.insert(
+            MSharedStory(
+                user_id=blogger.pk,
+                story_feed_id=self.harbor.pk,
+                story_guid=notice.story_guid,
+                story_hash=notice.story_hash,
+                story_title=notice.story_title,
+                story_date=notice.story_date,
+                shared_date=datetime.datetime.now(),
+            )
+        )
+        self.addCleanup(lambda: MSocialSubscription.objects(user_id__in=[self.rosa.pk, blogger.pk]).delete())
+        self.addCleanup(lambda: MSocialProfile.objects(user_id=blogger.pk).delete())
+        self.addCleanup(lambda: MSharedStory.objects(user_id=blogger.pk).delete())
+        MClassifierFeed.objects.create(
+            user_id=self.owner.pk, feed_id=self.harbor.pk, social_user_id=0, score=-1
+        )
+        teams_rule = [(self.harbor.pk, 0, -1)]
+
+        def site_rules(user):
+            """(site, blurblog, score) of each rule on a site this account keeps."""
+            return sorted(
+                (rule.feed_id, rule.social_user_id, rule.score)
+                for rule in MClassifierFeed.objects(user_id=user.pk)
+            )
+
+        def blurblog_site_scores():
+            response = self.client_for(self.rosa).get("/social/stories/%s/blogger" % blogger.pk)
+            self.assertEqual(response.status_code, 200)
+            return [story["intelligence"]["feed"] for story in json.decode(response.content)["stories"]]
+
+        def save(**opinion):
+            self.assertEqual(self.classifier_post(self.rosa, "save", feed_id=blurblog, **opinion)["code"], 0)
+
+        def save_all(**opinion):
+            self.save_all(self.rosa, {blurblog: {key: [value] for key, value in opinion.items()}})
+
+        for name, train in (("save", save), ("save_all", save_all)):
+            with self.subTest(endpoint=name):
+                self.messages.clear()
+
+                train(like_feed=self.harbor.pk)
+
+                self.assertEqual(site_rules(self.rosa), [(self.harbor.pk, blogger.pk, 1)])
+                self.assertEqual(site_rules(self.owner), teams_rule)
+                self.assertEqual({channel for channel, _ in self.messages}, {"rosa"})
+                self.assertEqual(blurblog_site_scores(), [1])
+                self.messages.clear()
+
+                train(remove_like_feed=self.harbor.pk)
+
+                self.assertEqual(site_rules(self.rosa), [])
+                self.assertEqual(site_rules(self.owner), teams_rule)
+                self.assertEqual({channel for channel, _ in self.messages}, {"rosa"})
+                self.assertEqual(blurblog_site_scores(), [0])
+
 
 class Test_TeamTrainingAtOnce(TeamSettingsMixin, TransactionTestCase):
     def test_two_teammates_training_a_team_site_at_once_both_keep_their_rules(self):
@@ -835,7 +902,10 @@ class Test_TeamSiteAccess(TeamSettingsMixin, TestCase):
         self.assertEqual(self.reader_get(self.rosa, "feeds_trainer", feed_id=self.rival.pk), [])
 
 
-class Test_TeamSiteExceptionFixes(TeamSettingsMixin, TestCase):
+class TeamSiteExceptionFixMixin(TeamSettingsMixin):
+    """apps/team/test_team_settings.py: exception fixes of team sites, whose fetch returns the feed as it is unless a
+    test changes something during it (fetching)."""
+
     NEW_ADDRESS = "https://harbor.example/new.xml"
 
     def setUp(self):
@@ -847,10 +917,10 @@ class Test_TeamSiteExceptionFixes(TeamSettingsMixin, TestCase):
         self.patch(Feed, "schedule_feed_fetch_immediately")
         self.patch(Feed, "update_all_statistics")
 
-    def fix_address(self, user):
+    def fix_address(self, user, feed=None):
         response = self.client_for(user).post(
             "/rss_feeds/exception_change_feed_address",
-            {"feed_id": self.harbor.pk, "feed_address": self.NEW_ADDRESS},
+            {"feed_id": (feed or self.harbor).pk, "feed_address": self.NEW_ADDRESS},
         )
         self.assertEqual(response.status_code, 200)
         return json.decode(response.content)
@@ -891,6 +961,8 @@ class Test_TeamSiteExceptionFixes(TeamSettingsMixin, TestCase):
     def owner_site_ids(self):
         return set(UserSubscription.objects.filter(user=self.owner).values_list("feed_id", flat=True))
 
+
+class Test_TeamSiteExceptionFixes(TeamSiteExceptionFixMixin, TestCase):
     def test_only_the_owner_and_managers_fix_a_team_site_and_the_teams_folders_follow_the_new_feed(self):
         self.reader_post(self.tomas, "set_feed_mute", feed_id=self.harbor.pk, mute="true")
         refused = self.fix_address(self.rosa)
@@ -980,6 +1052,23 @@ class Test_TeamSiteExceptionFixes(TeamSettingsMixin, TestCase):
         self.assertIn(str(held.pk), self.feed_list(self.tomas)["feeds"])
         self.assertEqual(self.told("reload:feeds"), EVERYONE)
 
+    def test_a_fix_onto_a_site_the_team_holds_tells_everyone_who_sees_either_site_to_reload(self):
+        # apps/team/test_team_settings.py: marta fixes rival, in Competitors, which only she sees beside the owner,
+        # onto a feed the team holds already in Ferries, which only rosa sees beside the owner.
+        held = Feed.objects.create(
+            feed_address=self.NEW_ADDRESS,
+            feed_link=self.rival.feed_link,
+            feed_title="rival too",
+            num_subscribers=20,
+        )
+        self.team_folder("Ferries", audience=[self.rosa], feeds=[held])
+        self.messages.clear()
+
+        fixed = self.fix_address(self.marta, self.rival)
+
+        self.assertEqual((fixed["code"], fixed.get("new_feed_id")), (1, held.pk))
+        self.assertEqual(self.told("reload:feeds"), {"owner", "marta", "rosa"})
+
     def test_a_manager_made_a_member_while_the_site_is_fetched_moves_nothing_and_leaves_no_new_feed(self):
         def demoted():
             TeamMember.objects.filter(team=self.team, user=self.marta).update(role=TeamMember.ROLE_MEMBER)
@@ -1028,3 +1117,62 @@ class Test_TeamSiteExceptionFixes(TeamSettingsMixin, TestCase):
                     json.decode(UserSubscriptionFolders.objects.get(user=self.owner).folders),
                     [{"Desk": [self.weather.pk, self.harbor.pk]}],
                 )
+
+
+class Test_TeamSiteExceptionFixFeedRemoval(TeamSiteExceptionFixMixin, TransactionTestCase):
+    def test_a_follow_of_the_feed_a_refused_fix_made_waits_for_its_removal_and_never_goes_with_it(self):
+        outsider = self.reader("outsider")
+        # apps/team/test_team_settings.py: marta's fix is refused, as she is made a member while it fetches, so the
+        # feed it made for the new address is removed again.
+        self.fetching(
+            lambda: TeamMember.objects.filter(team=self.team, user=self.marta).update(
+                role=TeamMember.ROLE_MEMBER
+            )
+        )
+        follows = []
+        followers = []
+
+        def follow(feed_id):
+            """outsider adds the feed in a request of their own, in one transaction as adding a site does
+            (apps/reader/models.py UserSubscription.add_subscription)."""
+            try:
+                with transaction.atomic():
+                    UserSubscription.objects.create(user=outsider, feed_id=feed_id, active=True)
+                follows.append("followed")
+            except IntegrityError:
+                follows.append("failed")
+            finally:
+                connection.close()
+
+        feeds_before = self.feed_ids()
+
+        def followed_once_its_followers_are_looked_for(execute, sql, params, many, context):
+            # apps/team/test_team_settings.py: the follow is sent just after the refused fix has looked for followers
+            # of the feed it made, so the look for a team holding it and the delete come while it is under way.
+            looked = execute(sql, params, many, context)
+            if (
+                not followers
+                and sql.endswith(
+                    'FROM "reader_usersubscription" WHERE "reader_usersubscription"."feed_id" = %s LIMIT 1'
+                )
+                and params[0] not in feeds_before
+            ):
+                follower = threading.Thread(target=follow, args=(params[0],))
+                follower.start()
+                follower.join(timeout=1)
+                followers.append((follower, follower.is_alive()))
+            return looked
+
+        with connection.execute_wrapper(followed_once_its_followers_are_looked_for):
+            refused = self.fix_address(self.marta)
+
+        [(follower, waited)] = followers
+        follower.join(timeout=10)
+        self.assertEqual((refused["code"], refused.get("message")), (-1, str(MANAGED_BY_TEAM)))
+        # apps/team/test_team_settings.py: outsider's follow, made while the feed was being removed, failed, rather
+        # than going through and then being deleted with the feed.
+        self.assertEqual(
+            (follows, UserSubscription.objects.filter(user=outsider).exists()), (["failed"], False)
+        )
+        self.assertTrue(waited, "the follow went ahead while the feed was being removed")
+        self.assertEqual(self.feed_ids(), feeds_before)

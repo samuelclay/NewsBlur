@@ -11,7 +11,7 @@ from django.db import transaction
 
 from apps.reader.models import UserSubscription
 from apps.rss_feeds.models import Feed
-from apps.team.folders import publish_reload
+from apps.team.folders import publish_reload, team_site_map
 from apps.team.models import Team, TeamActivity, TeamFeed, TeamSiteMute
 from apps.team.sites import TeamSites, lock_folder_change, personal_site_reason
 
@@ -117,7 +117,7 @@ def switch_team_site(accounts, original_feed, feed, created_feed_id=None):
     state, training and folders (UserSubscription.switch_feed), and each team folder that held original_feed holds
     feed, who muted it staying named (TeamFeed.switch_feed). A merge during the fetch that folded original_feed into
     feed has moved all of that already (apps/rss_feeds/models.py merge_feeds), so nothing more moves. Everyone who saw
-    the site is told to reload.
+    the site, or saw feed in another team folder, is told to reload.
     """
     with transaction.atomic():
         team, _, reason = lock_folder_change(accounts.seat)
@@ -148,8 +148,25 @@ def switch_team_site(accounts, original_feed, feed, created_feed_id=None):
                 reason = None
             if reason:
                 return reason
-        usernames = accounts.state_channels([original_feed.pk])
+        # site_settings.py: who sees either feed, read before anything moves, since the move takes original_feed out
+        # of its folders. A feed the team holds already is seen by its own viewers, who read the owner's subscription
+        # that original_feed's read state and training merge into, whether or not the fixer sees a folder holding it.
+        usernames = _viewer_usernames(team, accounts.user.username, [original_feed.pk, feed.pk])
         subscription.switch_feed(feed, original_feed)
         TeamFeed.switch_feed(feed.pk, original_feed.pk, team_id=team.pk)
     publish_reload(usernames)
     return None
+
+
+def _viewer_usernames(team, username, feed_ids):
+    """This username and everyone the team's site map (apps/team/folders.py team_site_map) lists as seeing any of
+    these sites in a team folder, whichever of the team's folders the person asking sees."""
+    site_map = team_site_map(team)
+    usernames = {username}
+    for feed_id in feed_ids:
+        usernames.update(
+            site_map["usernames"][user_id]
+            for user_id in site_map["viewers"].get(feed_id, ())
+            if user_id in site_map["usernames"]
+        )
+    return sorted(usernames)

@@ -18,6 +18,7 @@ import requests
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
+from django.db import transaction
 from django.db.models import ProtectedError
 from django.http import Http404, HttpResponse, HttpResponseForbidden, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, render
@@ -439,18 +440,24 @@ def _team_site_after_fix(accounts, user, original_feed, feed, created_feed_id=No
 def _remove_unfollowed_feed(feed_id):
     """Remove the feed with this id, made by a fix that was then refused, while nobody follows it and no team holds
     it, as an unfollowed feed is removed (apps/rss_feeds/management/commands/count_subscribers.py). A feed id of None
-    removes nothing."""
+    removes nothing.
+
+    Subscriptions and team sites go with the feed they point to when it is deleted, so the feed's row is locked before
+    either is looked for and stays locked until the delete commits. A follow committed first is seen and keeps the
+    feed. One made meanwhile commits only after the delete, since its foreign key check waits on that lock, and then
+    fails for want of the feed, so no follow is ever deleted with it."""
     if not feed_id:
         return
-    if UserSubscription.objects.filter(feed_id=feed_id).exists():
-        return
-    if TeamFeed.objects.filter(feed_id=feed_id).exists():
-        return
-    feed = Feed.objects.filter(pk=feed_id).first()
-    if not feed:
-        return
     try:
-        feed.delete()
+        with transaction.atomic():
+            feed = Feed.objects.select_for_update().filter(pk=feed_id).first()
+            if not feed:
+                return
+            if UserSubscription.objects.filter(feed_id=feed_id).exists():
+                return
+            if TeamFeed.objects.filter(feed_id=feed_id).exists():
+                return
+            feed.delete()
     except ProtectedError:
         # views.py: Feed.branch_from_feed is PROTECT, so a feed something was branched from meanwhile stays.
         logging.info(" ---> Kept refused fix's feed %s, which has branched feeds" % feed_id)

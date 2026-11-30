@@ -74,8 +74,9 @@ class TeamFolderCallersMixin(TeamFoldersMixin):
         for pool in WRITTEN_REDIS_POOLS:
             r = redis.Redis(connection_pool=getattr(settings, pool))
             # apps/team/test_folder_callers.py: every key naming one of these ids after a colon, an account's own
-            # read set (RS:<user id>) as much as a site's.
-            for key in r.scan_iter(match="*:9[09]000*", count=1000):
+            # read set (RS:<user id>) as much as a site's. Each of them is a 9 and five or more digits, from
+            # FIRST_USER_ID or FIRST_FEED_ID up, and a key goes only when one of its parts is exactly such an id.
+            for key in r.scan_iter(match="*:9[0-9][0-9][0-9][0-9][0-9]*", count=1000):
                 if ids & set(key.split(":")):
                     r.delete(key)
         # apps/team/test_folder_callers.py: a team's last read of each site (apps/team/reads.py) names sites only in

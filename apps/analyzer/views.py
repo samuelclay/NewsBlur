@@ -136,12 +136,13 @@ def save_classifier(request):
                 needs_unread_recalc=True
             )
 
-    def rule_user_id(use_scope):
-        """The account a rule is saved on: a rule on the site, the account that holds the site's training; a rule on
-        a folder, the folder's; a global rule, the person's own."""
+    def rule_user_id(use_scope, site_id):
+        """The account a rule is saved on: a rule on a folder, the folder's; a global rule, the person's own; a rule
+        on a site, the account _rule_user_id gives for site_id, the site it scores. Every rule a request sent from a
+        blurblog saves is the person's own, folder and global rules too, as trained_user_id stays theirs."""
         if use_scope:
             return trained_user_id if scope == "folder" else request.user.pk
-        return accounts.state_user_id(feed_id) if feed_id else request.user.pk
+        return _rule_user_id(accounts, social_user_id, site_id)
 
     # Tag and author collections have unique indexes on (user_id, feed_id, social_user_id,
     # value), and every global and folder classifier has feed_id 0, so one tag or author
@@ -149,8 +150,8 @@ def save_classifier(request):
     # the author index predates the current MClassifierAuthor model but still exists in
     # production Mongo. Report the conflict instead of dropping the save.
     scope_conflicts = []
-    # views.py: the sites other than the request's that its site rules name, such as the original site of a story
-    # trained from a blurblog.
+    # views.py: the sites other than the request's that its site rules name. A request sent from a blurblog names
+    # none: its rules are the person's own and score only in that blurblog (_rule_user_id).
     named_feed_ids = []
 
     def _save_classifier(ClassifierCls, content_type):
@@ -196,7 +197,7 @@ def save_classifier(request):
                             continue
 
                     classifier_dict = {
-                        "user_id": rule_user_id(use_scope),
+                        "user_id": rule_user_id(use_scope, feed_id),
                         "feed_id": 0 if use_scope else (feed_id or 0),
                         "social_user_id": social_user_id or 0,
                     }
@@ -214,10 +215,12 @@ def save_classifier(request):
                             classifier_dict["feed_id"] = post_content
                             # views.py: a rule on a site names the site it scores, and is saved on the account that
                             # holds that site's training for the person, whichever site the request was sent from:
-                            # the team owner's for a team site they see, their own for any other.
+                            # the team owner's for a team site they see, their own for any other. A rule sent from a
+                            # blurblog scores only in that blurblog, so it is the person's own and changes no site's
+                            # training (_rule_user_id).
                             named_feed_id = _site_id(post_content)
-                            classifier_dict["user_id"] = accounts.state_user_id(named_feed_id)
-                            if named_feed_id and named_feed_id != feed_id:
+                            classifier_dict["user_id"] = rule_user_id(use_scope, named_feed_id)
+                            if not social_user_id and named_feed_id and named_feed_id != feed_id:
                                 named_feed_ids.append(named_feed_id)
                     try:
                         save_classifier_score(ClassifierCls, classifier_dict, score)
@@ -256,7 +259,7 @@ def save_classifier(request):
                     continue
                 use_scope = scope != "feed"
                 MClassifierPrompt.set_training(
-                    user_id=rule_user_id(use_scope),
+                    user_id=rule_user_id(use_scope, feed_id),
                     feed_id=0 if use_scope else (feed_id or 0),
                     folder_id=scope_folder_name if scope == "folder" else "",
                     prompt=prompt_text,
@@ -392,6 +395,17 @@ def _site_id(value):
         return int(value)
     except (TypeError, ValueError):
         return None
+
+
+def _rule_user_id(accounts, social_user_id, site_id):
+    """The account a rule on a site is saved on, replaced on and removed from, by both training endpoints. A rule
+    trained from a blurblog carries its social_user_id and scores stories only in that blurblog, which is the person's
+    own subscription, so it is the person's own whatever site it names, as on an account on no team. Any other rule
+    is saved on the account that holds site_id's training for the person: the team owner's for a team site they see
+    (apps/team/accounts.py), their own for any other site and for a rule on no site."""
+    if social_user_id or not site_id:
+        return accounts.user_id
+    return accounts.state_user_id(site_id)
 
 
 def _mark_trained(accounts, feed_ids):
@@ -636,7 +650,7 @@ def save_all_classifiers(request):
                     usersub.save()
 
         # Process each classifier type
-        trained_user_id = accounts.state_user_id(feed_id) if feed_id else request.user.pk
+        trained_user_id = _rule_user_id(accounts, social_user_id, feed_id)
         for named_feed_id in _save_classifiers_for_feed(
             trained_user_id, feed_id, social_user_id, classifier_data, accounts
         ):
@@ -661,7 +675,8 @@ def _save_classifiers_for_feed(user_id, feed_id, social_user_id, classifier_data
     """
     Helper function to save classifiers for a single feed, on user_id, the account that holds the feed's training.
     A site rule naming any other site is saved on the account that holds that site's training for the person
-    (accounts, apps/team/accounts.py), as save_classifier saves it. Returns those other sites.
+    (accounts, apps/team/accounts.py), as save_classifier saves it. Returns those other sites. A blurblog's rules,
+    sent with its social_user_id, are all the person's own and name no other site (_rule_user_id).
     classifier_data is a dict like:
     {
         "like_author": ["author1"],
@@ -738,10 +753,15 @@ def _save_classifiers_for_feed(user_id, feed_id, social_user_id, classifier_data
                                 # Skip invalid feed IDs
                                 continue
                             classifier_dict["feed_id"] = named_feed_id
-                            if named_feed_id != feed_id:
-                                classifier_dict["user_id"] = accounts.state_user_id(named_feed_id)
-                                if named_feed_id not in named_feed_ids:
-                                    named_feed_ids.append(named_feed_id)
+                            classifier_dict["user_id"] = _rule_user_id(
+                                accounts, social_user_id, named_feed_id
+                            )
+                            if (
+                                not social_user_id
+                                and named_feed_id != feed_id
+                                and named_feed_id not in named_feed_ids
+                            ):
+                                named_feed_ids.append(named_feed_id)
 
                     try:
                         save_classifier_score(ClassifierCls, classifier_dict, score)
