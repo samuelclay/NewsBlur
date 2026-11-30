@@ -14,7 +14,7 @@ import numpy as np
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.management import call_command
-from django.db import connection
+from django.db import DatabaseError, connection
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from pymongo.collection import Collection
@@ -642,6 +642,45 @@ class Test_RelevanceRebuilds(BuilderMixin, TestCase):
             (STATE_FAILED, builder.SEARCH_UNAVAILABLE, 1),
         )
         self.assertEqual(set(self.examples(user)), {"Liked"})
+
+    def test_a_rebuild_that_read_the_profile_before_another_began_changes_nothing_whether_it_builds_or_fails(
+        self,
+    ):
+        user, site = self.solo["archive"]
+        self.pressed(user, self.embed(self.story(site, "Liked"), 1.0), 1)
+        key = self.key(user)
+        profile_sites = builder.profile_sites
+        newer = []
+
+        def stalled(then):
+            """profile_sites for a rebuild that has read the profile and stalls there, its lease running out while a
+            newer rebuild runs to its end, and then carries on (then is None) or fails (then is raised)."""
+
+            def sites(asked_key):
+                if newer:
+                    return profile_sites(asked_key)
+                newer.append(None)
+                self.relevance_redis.delete(refresh_lease_key(*key))
+                newer[0] = builder.refresh_profile(key)
+                if then:
+                    raise then
+                return profile_sites(asked_key)
+
+            return sites
+
+        for revision, then in ((1, None), (2, DatabaseError("reader_usersubscription is away"))):
+            with self.subTest(fails=bool(then)):
+                newer.clear()
+                self.pressed(
+                    user, self.embed(self.story(site, "Liked %s" % revision), 1.0, offset=revision), 1
+                )
+                with patch.object(builder, "profile_sites", side_effect=stalled(then)):
+                    self.assertEqual(builder.refresh_profile(key), builder.SUPERSEDED)
+                self.assertEqual(newer, [builder.REBUILT])
+                profile = self.profile(user)
+                self.assertEqual(
+                    (profile.state, profile.failure, profile.revision), (STATE_BUILT, None, revision)
+                )
 
     def test_a_rebuild_asked_for_while_another_runs_builds_nothing_and_waits_and_both_make_one_revision(self):
         user, site = self.solo["archive"]

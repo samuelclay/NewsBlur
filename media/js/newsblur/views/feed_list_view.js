@@ -445,6 +445,14 @@ NEWSBLUR.Views.FeedList = Backbone.View.extend({
                 tab: team_folder ? 'folders' : $.getQueryString('team_tab') || undefined,
                 folder_id: team_folder || undefined
             });
+        } else if (next == 'relevance') {
+            // feed_list_view.js: "What relevance has learned" (reader_relevance.js). relevance_tab opens a tab (votes or
+            // taught) and relevance_scope=team the team's profile, as team_tab opens a tab of the team dialog. An
+            // account without relevance opens nothing (reader.js open_relevance_modal).
+            NEWSBLUR.reader.open_relevance_modal({
+                tab: $.getQueryString('relevance_tab') || undefined,
+                scope: $.getQueryString('relevance_scope') || undefined
+            });
         } else if (next == NEWSBLUR.team_join.NEXT) {
             // feed_list_view.js: an invite link (apps/team/models.py TeamInvite.join_url) opens the join screen. A
             // visitor who isn't signed in is on the welcome page, which keeps the invite until they are

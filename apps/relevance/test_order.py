@@ -599,7 +599,10 @@ class Test_RelevanceOrderCost(OrderMixin, TestCase):
         execute, execute_command = redis.client.Pipeline.execute, redis.Redis.execute_command
 
         def named(arguments):
-            return (str(arguments[0]).upper(), str(arguments[1]) if len(arguments) > 1 else "")
+            command = str(arguments[0]).upper()
+            # apps/relevance/test_order.py: a script's keys come after the script and how many keys it takes.
+            key = 3 if command in ("EVAL", "EVALSHA") else 1
+            return (command, str(arguments[key]) if len(arguments) > key else "")
 
         def pipeline_execute(pipeline, *args, **kwargs):
             trip = [named(arguments) for arguments, _ in pipeline.command_stack]
@@ -702,17 +705,13 @@ class Test_RelevanceOrderCost(OrderMixin, TestCase):
         expected = {
             # apps/relevance/test_order.py: the profile's revision, the stories to score, the presses, the profile
             # marked used, then the page and its presses (apps/relevance/feedback.py attach_relevance_votes); the
-            # kept scores, the new scores kept, the snapshot written, and whether presses are used.
-            "none kept": (
-                13,
-                scored,
-                12,
-                [["HMGET", "HMGET"], ["HSET", "EXPIRE", "HSET", "EXPIRE", "SADD", "EXPIRE"]],
-            ),
-            "all kept": (12, scored[:1] + scored[2:], 6, [["HMGET", "HMGET"]]),
+            # score generations and the kept scores of each site, the new scores kept by the one script
+            # (apps/relevance/scorer.py), the snapshot written, and whether presses are used.
+            "none kept": (13, scored, 12, [["HMGET", "HMGET", "HMGET"], ["EVAL"]]),
+            "all kept": (12, scored[:1] + scored[2:], 6, [["HMGET", "HMGET", "HMGET"]]),
             # apps/relevance/test_order.py: the training on the second site forgot its scores, and only they are
             # scored again.
-            "after training": (13, scored, 12, [["HMGET", "HMGET"], ["HSET", "EXPIRE", "SADD", "EXPIRE"]]),
+            "after training": (13, scored, 12, [["HMGET", "HMGET", "HMGET"], ["EVAL"]]),
         }
         for step, (sql_count, calls, finds, trips) in expected.items():
             with self.subTest(step=step):

@@ -193,7 +193,7 @@ def refresh_profile(key):
     Returns what happened: REBUILT with a new revision, UNCHANGED when it learned what the profile already holds,
     BUSY when another rebuild holds the profile (this one asks again for later), FAILED when the search index or a
     database was away, its last write included (recorded on the profile, which keeps what it held), SUPERSEDED when
-    another rebuild wrote the profile or began after this one while it worked, so this one changed nothing,
+    another rebuild wrote the profile or began after this one read it, so this one changed nothing,
     NO_PROFILE for a profile never made, and NOT_SERVED for one whose account has no relevance now or, for a team's,
     no longer owns that team.
 
@@ -210,7 +210,7 @@ def refresh_profile(key):
             return BUSY
         profile = (
             MRelevanceProfile.objects(account_id=key.account_id, scope=key.scope)
-            .only("id", "account_id", "scope", "revision", "fingerprint")
+            .only("id", "account_id", "scope", "revision", "fingerprint", "attempt", "reset_date")
             .first()
         )
         if not profile:
@@ -220,9 +220,10 @@ def refresh_profile(key):
             sites = profile_sites(key)
             if sites is None:
                 return NOT_SERVED
-            attempt.begin()
+            if not attempt.begin():
+                return SUPERSEDED
             collect_signals(key)
-            learned = learn(key, sites)
+            learned = learn(key, sites, reset_date=profile.reset_date)
             if learned is None:
                 return attempt.failed(SEARCH_UNAVAILABLE)
             return attempt.write(learned)
@@ -251,7 +252,10 @@ def rebuild_state(profile, now=None):
 class Attempt:
     """One rebuild of a profile, known by its token. begin writes the building state with the token, which makes this
     the profile's current attempt, and every later write of the attempt (failed, write) changes the profile only while
-    the token is still the profile's, answering SUPERSEDED when another attempt has replaced it."""
+    the token is still the profile's, answering SUPERSEDED when another attempt has replaced it. Before it begins,
+    its writes (begin, and failed for a failure before it began) apply only while the profile still holds the token it
+    held when this attempt read it, so an attempt that stalled after reading the profile, while another began, changes
+    nothing."""
 
     def __init__(self, profile, token):
         self.profile = profile
@@ -259,16 +263,20 @@ class Attempt:
         self.began = False
 
     def begin(self):
-        MRelevanceProfile.objects(id=self.profile.id).update_one(
-            set__state=STATE_BUILDING, set__state_date=datetime.datetime.utcnow(), set__attempt=self.token
+        """Write the building state with this attempt's token, while the profile is still as this attempt read it.
+        Returns whether it began: not when another attempt has begun since."""
+        self.began = bool(
+            self._current().update_one(
+                set__state=STATE_BUILDING, set__state_date=datetime.datetime.utcnow(), set__attempt=self.token
+            )
         )
-        self.began = True
+        return self.began
 
     def _current(self, **filters):
-        """The profile, while this is its current attempt. An attempt that failed before it began, while it already
-        held the lease, becomes the current one as it records its failure."""
-        if self.began:
-            filters["attempt"] = self.token
+        """The profile, while this is its current attempt, or before this attempt began, while the profile holds the
+        token it held when this attempt read it. An attempt that failed before it began, while it already held the
+        lease, becomes the current one as it records its failure."""
+        filters["attempt"] = self.token if self.began else self.profile.attempt
         return MRelevanceProfile.objects(id=self.profile.id, **filters)
 
     def failed(self, reason):
@@ -377,9 +385,10 @@ def profile_sites(key):
     )
 
 
-def learn(key, sites, now=None):
+def learn(key, sites, now=None, reset_date=None):
     """What the profile key learns from its presses, signals, training and reading on sites (ProfileSites), as
-    Learned, or None when the discovery index can't be read."""
+    Learned, or None when the discovery index can't be read. reset_date is when someone last reset the profile
+    (apps/relevance/reset.py), after which alone its sites' habits are measured."""
     now = now or datetime.datetime.utcnow()
     since = now - datetime.timedelta(days=EXAMPLE_DAYS)
     habit_since = now - datetime.timedelta(days=HABIT_DAYS)
@@ -419,7 +428,12 @@ def learn(key, sites, now=None):
     calibration = _calibrate(
         positive, negative, [found[story_hash] for story_hash in sample if story_hash in found]
     )
-    affinity = _affinity(sites, recent, read, engaged)
+    habits_recent, habits_read = recent, read
+    if reset_date and reset_date > habit_since:
+        # builder.py: a profile someone reset learns its sites' habits only from the stories published since, while
+        # its calibration still takes the sites' recent stories. Its signals from before were forgotten with it.
+        habits_recent, habits_read = _recent_reading(sites, reset_date)
+    affinity = _affinity(sites, habits_recent, habits_read, engaged)
     return Learned(
         examples=stored,
         positive=positive,

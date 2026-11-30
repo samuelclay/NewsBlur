@@ -5,6 +5,7 @@ profile (apps/relevance/scorer.py SiteBatch), first use, and what the measuring 
 
 import datetime
 import io
+import re
 import time
 from collections import Counter
 from unittest.mock import patch
@@ -27,21 +28,30 @@ from apps.analyzer.models import (
     MClassifierTitle,
     MClassifierUrl,
 )
-from apps.reader.models import UserSubscription
-from apps.relevance import builder, fetched, scorer
+from apps.notifications.models import MUserFeedNotification
+from apps.reader.models import MCustomFeedIcon, UserSubscription
+from apps.relevance import builder, fetched, models, scorer
 from apps.relevance.access import relevance_profile_for
 from apps.relevance.fetched import start_relevance
-from apps.relevance.models import RELEVANCE_ACCOUNTS_KEY, MRelevanceProfile, scores_key
+from apps.relevance.models import MRelevanceProfile, scores_key
 from apps.relevance.scorer import forget_scores, score_stories
 from apps.relevance.test_access import MONGO_WRITES, REDIS_READS
 from apps.relevance.test_scorer import ScorerMixin
-from apps.rss_feeds.models import Feed, MStory
+from apps.rss_feeds.models import Feed, MStarredStoryCounts, MStory
 from apps.rss_feeds.tasks import IndexDiscoverStories
 from apps.search.models import MUserSearch
+from apps.social.models import MActivity
+from apps.team.models import Team
+from apps.team.state_move import run_state_move
+from apps.team.tasks import MoveTeamState
 
 # apps/relevance/test_fetched.py: these tests' own block of account and site ids.
 FIRST_FETCHED_USER_ID = 913000
 FIRST_FETCHED_FEED_ID = 991003000
+# apps/relevance/test_fetched.py: Test_RelevanceFetchedHandOver's own block of account, site and team ids.
+HAND_OVER_IDS = (("auth_user", 923000), ("feeds", 992003000), ("team_team", 923000))
+# apps/relevance/test_fetched.py: the two sides finding who a fetch scores starts from (FetchedMixin.found_from).
+RECENT, SUBSCRIBED = "recent", "subscribed"
 CLASSIFIER_COLLECTIONS = {
     document._get_collection_name()
     for document in (
@@ -60,6 +70,15 @@ def tables(queries):
     return [query["sql"].split('FROM "')[1].split('"')[0] for query in queries.captured_queries]
 
 
+def named_accounts(queries):
+    """The accounts each captured query of subscriptions names by id (user_id IN), sorted, query by query."""
+    return [
+        sorted(int(account_id) for account_id in named.split(","))
+        for query in queries.captured_queries
+        for named in re.findall(r'"reader_usersubscription"\."user_id" IN \(([^)]*)\)', query["sql"])
+    ]
+
+
 class FetchedMixin(ScorerMixin):
     """apps/relevance/test_fetched.py: the team and accounts of apps/relevance/test_access.py RelevanceMixin in an id
     block of their own, with sites counted as a fetch reads them and fetches whose queued tasks are kept off the dev
@@ -71,6 +90,19 @@ class FetchedMixin(ScorerMixin):
         super().setUp()
         self.fetched_sites = []
         self.addCleanup(self.delete_cluster_claims)
+        # apps/relevance/test_fetched.py: the accounts that use relevance are kept in a sorted set of these tests'
+        # own, so what finding who a fetch scores asks depends on these tests alone, whatever other runs sharing this
+        # Redis add to the real one or take from it.
+        self.accounts_key = "%s:%s" % (models.RELEVANCE_ACCOUNTS_KEY, FIRST_FETCHED_USER_ID)
+        self.patch(models, "RELEVANCE_ACCOUNTS_KEY", new=self.accounts_key)
+        self.addCleanup(self.relevance_redis.delete, self.accounts_key)
+
+    def found_from(self, feed, side):
+        """The site counted so that finding who a fetch of it scores starts from side (apps/relevance/fetched.py
+        _found_candidates): RECENT, the accounts that used relevance most recently, for a site counting at least as
+        many Premium Archive subscribers as accounts use relevance, or SUBSCRIBED, its own subscriptions, for one
+        counting fewer."""
+        Feed.objects.filter(pk=feed.pk).update(archive_subscribers=10**6 if side == RECENT else 0)
 
     def delete_cluster_claims(self):
         """The claim a fetch with new stories on an Archive site takes to cluster them (apps/rss_feeds/models.py
@@ -93,7 +125,7 @@ class FetchedMixin(ScorerMixin):
 
     def using(self, user, seconds_ago=0):
         """The account counted among those that use relevance, last seconds_ago seconds ago."""
-        self.relevance_redis.zadd(RELEVANCE_ACCOUNTS_KEY, {user.pk: time.time() - seconds_ago})
+        self.relevance_redis.zadd(models.RELEVANCE_ACCOUNTS_KEY, {user.pk: time.time() - seconds_ago})
 
     def entries(self, feed, *titles):
         """New stories as a fetch hands them to Feed.add_update_stories."""
@@ -217,7 +249,9 @@ class Test_RelevanceFetchHook(FetchedMixin, TestCase):
 
 
 class Test_RelevanceFetchedStories(FetchedMixin, TestCase):
-    def test_finding_who_to_score_costs_one_query_and_one_lookup_and_a_site_nobody_ranks_nothing_more(self):
+    def test_finding_who_to_score_costs_two_counts_one_query_and_one_lookup_and_a_site_nobody_ranks_nothing_more(
+        self,
+    ):
         free, premium = self.solo["free"][0], self.solo["premium"][0]
         archive = self.solo["archive"][0]
         never, never_either, muting = (self.person(name) for name in ("never", "never-either", "muting"))
@@ -246,51 +280,62 @@ class Test_RelevanceFetchedStories(FetchedMixin, TestCase):
                 "redis": [command[:2] for command in commands],
             }
 
-        def fetched_cost(feed):
-            story = self.story(feed, "New on %s" % feed.feed_title)
+        def fetched_cost(feed, title="New"):
+            story = self.story(feed, "%s on %s" % (title, feed.feed_title))
             return cost(lambda: self.score_fetched(feed, story))
 
-        nothing = {"sql": ["reader_usersubscription"], "mongo": []}
-        self.assertEqual(fetched_cost(plain), dict(nothing, redis=[]))
+        # apps/relevance/test_fetched.py: how many accounts use relevance, and the site's count of Premium Archive
+        # subscribers, which counts fewer, so its own subscriptions are read.
+        counted = ["ZCARD", self.accounts_key]
+        nothing = {"sql": ["feeds", "reader_usersubscription"], "mongo": []}
+        self.assertEqual(fetched_cost(plain), dict(nothing, redis=[counted]))
         # apps/relevance/test_fetched.py: one lookup for every Premium Archive subscriber together.
         with self.redis_commands() as commands:
-            self.assertEqual(fetched_cost(unused), dict(nothing, redis=[["ZMSCORE", "RLVa"]]))
+            self.assertEqual(
+                fetched_cost(unused), dict(nothing, redis=[counted, ["ZMSCORE", self.accounts_key]])
+            )
         self.assertEqual(
             [command for command in commands if command[0] == "ZMSCORE"],
-            [["ZMSCORE", "RLVa"] + sorted([str(never.pk), str(never_either.pk)])],
+            [["ZMSCORE", self.accounts_key] + sorted([str(never.pk), str(never_either.pk)])],
         )
         # apps/relevance/test_fetched.py: a muted subscription is never asked about, so the lookup names only the
         # account that follows the site unmuted.
         with self.redis_commands() as commands:
-            self.assertEqual(fetched_cost(muted), dict(nothing, redis=[["ZMSCORE", "RLVa"]]))
+            self.assertEqual(
+                fetched_cost(muted), dict(nothing, redis=[counted, ["ZMSCORE", self.accounts_key]])
+            )
         self.assertEqual(
-            [command for command in commands if command[0] == "ZMSCORE"], [["ZMSCORE", "RLVa", str(never.pk)]]
+            [command for command in commands if command[0] == "ZMSCORE"],
+            [["ZMSCORE", self.accounts_key, str(never.pk)]],
         )
 
         # apps/relevance/test_fetched.py: a site that is ranked costs the finding, one read of its new stories, and
         # one profile's scoring as the scorer costs it alone: for a team's site, one more query of the seats on teams
-        # holding it, and the team's profile scored once.
+        # holding it, and the team's profile scored once. A site counting at least as many Premium Archive
+        # subscribers as accounts use relevance is found from those accounts, the most recent first, instead.
         for feed, key, finding in (
-            (used, self.key(archive), ["reader_usersubscription"]),
+            (used, self.key(archive), ["feeds", "reader_usersubscription"]),
             (
                 self.harbor,
                 self.key(self.owner, self.team_scope),
-                ["reader_usersubscription", "team_teammember"],
+                ["feeds", "reader_usersubscription", "team_teammember"],
             ),
         ):
-            with self.subTest(site=feed.feed_title):
-                alone_stories = self.formatted(self.story(feed, "Alone"))
-                alone = cost(lambda: score_stories(key, alone_stories))
-                forget_scores(key)
-                self.assertEqual(
-                    fetched_cost(feed),
-                    {
-                        "sql": finding + alone["sql"],
-                        "mongo": ["stories.find"] + alone["mongo"],
-                        "redis": [["ZMSCORE", "RLVa"]] + alone["redis"],
-                    },
-                )
-                self.assertTrue(alone["redis"])
+            for side, lookup in ((SUBSCRIBED, "ZMSCORE"), (RECENT, "ZREVRANGE")):
+                with self.subTest(site=feed.feed_title, side=side):
+                    self.found_from(feed, side)
+                    alone_stories = self.formatted(self.story(feed, "Alone from %s" % side))
+                    alone = cost(lambda: score_stories(key, alone_stories))
+                    forget_scores(key)
+                    self.assertEqual(
+                        fetched_cost(feed, "New from %s" % side),
+                        {
+                            "sql": finding + alone["sql"],
+                            "mongo": ["stories.find"] + alone["mongo"],
+                            "redis": [counted, [lookup, self.accounts_key]] + alone["redis"],
+                        },
+                    )
+                    self.assertTrue(alone["redis"])
 
     def test_a_sites_new_stories_and_only_those_are_scored_once_for_each_profile_that_ranks_it(self):
         archive, pro = self.solo["archive"][0], self.solo["pro"][0]
@@ -351,6 +396,15 @@ class Test_RelevanceFetchedStories(FetchedMixin, TestCase):
         # apps/relevance/test_fetched.py: the team's site is scored once, for the team, beside the person with no
         # team who follows it, and never for a teammate's own profile.
         self.assertEqual(outcomes, {"commons": 2, "harbor": 2, "weather": 1, "hers": 1})
+        # apps/relevance/test_fetched.py: found from the accounts that used relevance most recently rather than from
+        # the site's subscriptions, each site's fetch finds the same profiles in the same order.
+        for feed in (commons, self.harbor, self.weather, self.hers):
+            with self.subTest(site=feed.feed_title):
+                self.found_from(feed, SUBSCRIBED)
+                subscribed = fetched.fetch_candidates(feed.pk)
+                self.found_from(feed, RECENT)
+                self.assertEqual(fetched.fetch_candidates(feed.pk), subscribed)
+                self.assertTrue([candidate for candidate in subscribed if candidate.reason == fetched.SCORED])
 
     def test_past_the_cap_the_profiles_used_longest_ago_are_left_for_their_lists(self):
         busy = self.site("busy")
@@ -358,16 +412,82 @@ class Test_RelevanceFetchedStories(FetchedMixin, TestCase):
         self.follows(busy, *people.values())
         for name, seconds_ago in (("oldest", 300), ("newest", 100), ("middle", 200)):
             self.using(people[name], seconds_ago)
+
+        for side in (SUBSCRIBED, RECENT):
+            with self.subTest(side=side):
+                self.found_from(busy, side)
+                story = self.story(busy, "Busy news from %s" % side)
+
+                with patch.object(fetched, "FETCH_PROFILES_CAP", 2):
+                    outcome = self.score_fetched(busy, story)
+
+                self.assertEqual(
+                    {
+                        name: "Busy news from %s" % side in self.kept_titles(self.key(user), busy)
+                        for name, user in people.items()
+                    },
+                    {"newest": True, "middle": True, "oldest": False},
+                )
+                self.assertEqual((outcome["profiles"], outcome["past_cap"]), (2, 1))
+
+        # apps/relevance/test_fetched.py: found from the accounts that used relevance most recently, one at a time,
+        # the finding stops once it has the cap, and never asks about the account that used it longest ago.
+        self.found_from(busy, RECENT)
+        story = self.story(busy, "Busy news, one at a time")
+        with patch.object(fetched, "FETCH_PROFILES_CAP", 2), patch.object(
+            fetched, "FETCH_FINDING_BATCH", 1
+        ), CaptureQueriesContext(connection) as queries, self.redis_commands() as commands:
+            outcome = self.score_fetched(busy, story)
+        self.assertEqual(named_accounts(queries), [[people["newest"].pk], [people["middle"].pk]])
+        self.assertEqual(
+            [command[:4] for command in commands if command[0] == "ZREVRANGE"],
+            [["ZREVRANGE", self.accounts_key, "0", "0"], ["ZREVRANGE", self.accounts_key, "1", "1"]],
+        )
+        self.assertEqual((outcome["profiles"], outcome["past_cap"]), (2, 0))
+        self.assertNotIn("Busy news, one at a time", self.kept_titles(self.key(people["oldest"]), busy))
+
+    def test_finding_who_to_score_asks_one_count_when_nobody_uses_relevance_and_then_only_about_those_who_do(
+        self,
+    ):
+        readers = [self.person("reader-%s" % number) for number in range(6)]
+        busy = self.site("busy")
+        self.follows(busy, *readers)
+        Feed.objects.filter(pk=busy.pk).update(archive_subscribers=len(readers))
         story = self.story(busy, "Busy news")
 
-        with patch.object(fetched, "FETCH_PROFILES_CAP", 2):
+        with CaptureQueriesContext(
+            connection
+        ) as queries, self.mongo_calls() as calls, self.redis_commands() as commands:
             outcome = self.score_fetched(busy, story)
 
         self.assertEqual(
-            {name: self.kept_titles(self.key(user), busy) for name, user in people.items()},
-            {"newest": {"Busy news"}, "middle": {"Busy news"}, "oldest": set()},
+            (tables(queries), calls, commands, outcome["profiles"]),
+            ([], [], [["ZCARD", self.accounts_key]], 0),
         )
-        self.assertEqual((outcome["profiles"], outcome["past_cap"]), (2, 1))
+
+        # apps/relevance/test_fetched.py: two of the site's six Premium Archive subscribers use relevance, so the site
+        # counts more and the accounts using it are asked about: the one query of its subscriptions names those two
+        # alone, however many follow the site.
+        self.using(readers[4], 100)
+        self.using(readers[1], 200)
+        later = self.story(busy, "Later news")
+        with CaptureQueriesContext(connection) as queries, self.redis_commands() as commands:
+            outcome = self.score_fetched(busy, later)
+
+        self.assertEqual(named_accounts(queries), [sorted([readers[1].pk, readers[4].pk])])
+        self.assertEqual(
+            [command[:2] for command in commands][:2],
+            [["ZCARD", self.accounts_key], ["ZREVRANGE", self.accounts_key]],
+        )
+        self.assertEqual(
+            [
+                number
+                for number, user in enumerate(readers)
+                if "Later news" in self.kept_titles(self.key(user), busy)
+            ],
+            [1, 4],
+        )
+        self.assertEqual(outcome["profiles"], 2)
 
     def test_a_profile_whose_scoring_fails_leaves_the_others_scored_and_running_out_of_time_stops_quietly(
         self,
@@ -536,7 +656,7 @@ class Test_RelevanceFirstUse(FetchedMixin, TestCase):
         # among those that use relevance.
         self.assertEqual(
             [
-                self.relevance_redis.zscore(RELEVANCE_ACCOUNTS_KEY, user.pk) is not None
+                self.relevance_redis.zscore(models.RELEVANCE_ACCOUNTS_KEY, user.pk) is not None
                 for user in (self.owner, rosa)
             ],
             [True, False],
@@ -590,4 +710,69 @@ class Test_RelevanceMeasureFetched(FetchedMixin, TestCase):
                 account_id__gte=FIRST_FETCHED_USER_ID, account_id__lt=FIRST_FETCHED_USER_ID + 1000
             ).count(),
             0,
+        )
+
+
+class Test_RelevanceFetchedHandOver(FetchedMixin, TestCase):
+    first_ids = HAND_OVER_IDS
+
+    def setUp(self):
+        super().setUp()
+        self.addCleanup(self.delete_moved_documents)
+
+    def delete_moved_documents(self):
+        """What a hand over's move of the team's state writes to Mongo for these tests' accounts
+        (apps/team/state_move.py)."""
+        user_ids = list(
+            User.objects.filter(pk__gte=HAND_OVER_IDS[0][1], pk__lt=HAND_OVER_IDS[0][1] + 1000).values_list(
+                "pk", flat=True
+            )
+        )
+        for document in (MUserFeedNotification, MCustomFeedIcon, MStarredStoryCounts, MActivity):
+            document.objects(user_id__in=user_ids).delete()
+
+    def test_a_team_site_is_scored_on_the_account_holding_the_teams_state_while_a_hand_over_moves_it(self):
+        held, handed = self.key(self.owner, self.team_scope), self.key(self.marta, self.team_scope)
+        # apps/relevance/test_fetched.py: marta follows harbor on her own too, a copy that rests while it is a team
+        # site of hers, and the owner hands her the team, whose move to her account is still to run.
+        self.own_folders(self.marta, [{"Mine": [self.harbor.pk]}])
+        with patch.object(MoveTeamState, "delay"):
+            asked = self.post(self.owner, "transfer_ownership", team_id=self.team.pk, user_id=self.marta.pk)
+            self.assertEqual(asked["code"], 1, asked)
+            accepted = self.post(self.marta, "accept_transfer", team_id=self.team.pk)
+            self.assertEqual(accepted["code"], 1, accepted)
+        self.assertEqual(
+            Team.objects.filter(pk=self.team.pk).values_list("owner_id", "state_user_id").get(),
+            (self.marta.pk, self.owner.pk),
+        )
+
+        self.using(self.owner)
+        self.using(self.marta)
+        moving = self.score_fetched(self.harbor, self.story(self.harbor, "Harbor while moving"))
+        self.assertEqual(
+            (
+                self.kept_titles(held, self.harbor),
+                self.kept_titles(handed, self.harbor),
+                self.kept_titles(self.key(self.owner), self.harbor),
+                self.kept_titles(self.key(self.marta), self.harbor),
+                moving["profiles"],
+            ),
+            ({"Harbor while moving"}, set(), set(), set(), 1),
+        )
+
+        # apps/relevance/test_fetched.py: once the move has switched the team's sites over, they are scored on the new
+        # owner's account.
+        self.committed(run_state_move, self.team.pk)
+        self.assertIsNone(Team.objects.get(pk=self.team.pk).state_user_id)
+        self.using(self.owner)
+        self.using(self.marta)
+        moved = self.score_fetched(self.harbor, self.story(self.harbor, "Harbor once moved"))
+        self.assertEqual(
+            (
+                self.kept_titles(held, self.harbor),
+                self.kept_titles(handed, self.harbor),
+                self.kept_titles(self.key(self.marta), self.harbor),
+                moved["profiles"],
+            ),
+            ({"Harbor while moving"}, {"Harbor once moved"}, set(), 1),
         )

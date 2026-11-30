@@ -1292,6 +1292,8 @@ class MClassifierPrompt(mongo.Document):
 
         # Final classifications keyed by story_hash
         classifications = {story["story_hash"]: 0 for story in stories}
+        # models.py: the stories matched by a verdict the model gave in this call, not one read from the cache.
+        matched_now = {}
 
         for feed_id, feed_stories in stories_by_feed.items():
             feed_prompts = prompts_by_feed.get(feed_id)
@@ -1299,29 +1301,43 @@ class MClassifierPrompt(mongo.Document):
                 continue
             ttl_seconds = cls._compute_feed_ttl(user_id, feed_id)
             for prompt in feed_prompts:
+                asked = set()
                 results = cls._run_classifier(
-                    prompt, feed_stories, user_id=user_id, feed_id=feed_id, ttl_seconds=ttl_seconds
+                    prompt,
+                    feed_stories,
+                    user_id=user_id,
+                    feed_id=feed_id,
+                    ttl_seconds=ttl_seconds,
+                    asked=asked,
                 )
                 cls._update_classifications(classifications, results, prompt.classifier_type)
+                cls._update_classifications(
+                    matched_now,
+                    {story_hash: results[story_hash] for story_hash in asked},
+                    prompt.classifier_type,
+                )
 
         # models.py: a verdict that matched can land after relevance kept a score of its story, scored when its
         # embedding was ready (apps/relevance/fetched.py), which this fetch's classifying may outlast. That kept score
-        # is forgotten, so the next ask scores the story with its verdict (apps/relevance/forgetting.py). An account
-        # without relevance asks nothing more.
+        # is forgotten, so the next ask scores the story with its verdict (apps/relevance/forgetting.py). Only a
+        # verdict the model gave in this call can be newer than a kept score: one read from the cache, as the
+        # notifications' call after the fetch's reads them, was there for the scoring to read, so a call whose
+        # verdicts all came from the cache forgets nothing and asks nothing more. Nor does an account without
+        # relevance.
         from apps.relevance.forgetting import forget_trained_scores
 
-        forget_trained_scores(
-            profile, stories=[story_hash for story_hash, verdict in classifications.items() if verdict]
-        )
+        forget_trained_scores(profile, stories=sorted(matched_now))
 
         return classifications
 
     @classmethod
-    def _run_classifier(cls, prompt, stories, user_id=None, feed_id=None, ttl_seconds=None):
+    def _run_classifier(cls, prompt, stories, user_id=None, feed_id=None, ttl_seconds=None, asked=None):
         """Route to text-only or vision classifier, with Redis caching.
 
         For each story, checks the cache first. Only uncached stories
         are sent to the LLM. New results are written back to cache.
+        asked, a set, gets the hashes of the stories whose verdict the
+        model gave in this call, as against those read from the cache.
         """
         prompt_id = str(prompt.id)
         story_hashes = [s["story_hash"] for s in stories]
@@ -1353,6 +1369,8 @@ class MClassifierPrompt(mongo.Document):
                 )
             else:
                 new_results = results
+                if asked is not None:
+                    asked.update(s["story_hash"] for s in uncached_stories)
                 # Write new results to cache keyed by story_hash
                 if user_id and feed_id and new_results:
                     cache_scores = {}

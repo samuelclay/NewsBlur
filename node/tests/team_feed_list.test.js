@@ -517,3 +517,17 @@ test('clearing the person\'s own orders also clears the order kept under a team 
     page.load(null);
     assert.deepEqual([page.opens('river:Port and Shipping', 'order'), page.opens('river:Port and Shipping', 'layout')], ['newest', 'list']);
 });
+
+test('a change to a place the team set is the team\'s, so once the team\'s setting goes the place opens as the person\'s own saved setting, as a reload would', () => {
+    const page = feed_list_loads({ 134: { r: 'all' } });
+    page.load({ 134: { r: 'all', l: 'grid' } });
+
+    // priya changes ZDNET's order. apps/profile/views.py set_view_setting saves a change to a team site into the team's
+    // setting (apps/team/view_settings.py save), never into her own view settings.
+    page.assets.view_setting(134, { order: 'oldest' });
+    assert.deepEqual([page.sent.length, page.sent[0].url, page.opens(134, 'order')], [1, '/profile/set_view_setting', 'oldest']);
+
+    // The team's setting goes (here, priya leaves the team): ZDNET opens as her own saved setting says.
+    page.load(null);
+    assert.deepEqual([page.opens(134, 'order'), page.opens(134, 'layout'), page.opens(134, 'read_filter')], ['newest', 'split', 'all']);
+});

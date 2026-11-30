@@ -14,8 +14,13 @@ from django.test.utils import CaptureQueriesContext
 
 from apps.analyzer.models import MClassifierPrompt
 from apps.profile.models import Profile
-from apps.relevance import forgetting
-from apps.relevance.models import add_relevance_account, scored_sites_key, scores_key
+from apps.relevance import forgetting, scorer
+from apps.relevance.models import (
+    add_relevance_account,
+    score_generations_key,
+    scored_sites_key,
+    scores_key,
+)
 from apps.relevance.scorer import HIGHLY_RELEVANT, NEUTRAL, NOT_RELEVANT
 from apps.relevance.test_scorer import ScorerMixin
 from apps.team.test_folder_callers import CITY_HALL
@@ -26,6 +31,8 @@ TRAINING_IDS = (("auth_user", 915100), ("feeds", 991005100))
 TEAM_IDS = (("auth_user", 915200), ("feeds", 991005200))
 VERDICT_IDS = (("auth_user", 915300), ("feeds", 991005300))
 COST_IDS = (("auth_user", 915400), ("feeds", 991005400))
+# apps/relevance/test_forgetting.py: how a recorded command names a new score generation (apps/relevance/scorer.py).
+GENERATION = "<generation>"
 
 
 class ForgettingMixin(ScorerMixin):
@@ -131,6 +138,55 @@ class Test_RelevanceTrainingForgets(ForgettingMixin, TestCase):
         )
         self.assertFalse(self.relevance_redis.exists(scored_sites_key(*key)))
         self.assertEqual(self.tiers(key, stories[0]), {"Storm on near": (HIGHLY_RELEVANT, ("T+title",))})
+
+    def test_a_scoring_that_read_training_before_it_changed_keeps_nothing_of_it_and_keeps_the_rest(self):
+        user, site = self.solo["archive"]
+        other, third = self.site("other"), self.site("third")
+        self.follow(user, other, third)
+        self.use_relevance(user)
+        key = self.key(user)
+        report = self.written(self.story(site, "Ferry report"), set__story_author_name="Ann Lee")
+        elsewhere, later = self.story(other, "Elsewhere"), self.story(third, "Later news")
+        self.train_on(user, site, like_author="Ann Lee")
+        compute = scorer._compute
+
+        def trained_meanwhile(**training):
+            """_compute, with training saved through the trainer once the scoring has read the training it computes
+            from, and before it keeps what it computed."""
+
+            def computing(*args):
+                computed = compute(*args)
+                self.train_on(user, **training)
+                return computed
+
+            return computing
+
+        # apps/relevance/test_forgetting.py: the author is hidden while a scoring of both sites computes from the like.
+        with patch.object(
+            scorer, "_compute", side_effect=trained_meanwhile(feed=site, super_dislike_author="Ann Lee")
+        ):
+            answered = self.tiers(key, report, elsewhere)
+
+        # apps/relevance/test_forgetting.py: it answers with what it computed, keeps nothing of the old tier, and
+        # keeps the other site's scores, whose training didn't change, as any scoring does.
+        self.assertEqual(
+            answered,
+            {"Ferry report": (HIGHLY_RELEVANT, ("T+author",)), "Elsewhere": (NEUTRAL, ("N",))},
+        )
+        self.assertIsNone(self.kept(key, site, report))
+        self.assertIsNotNone(self.kept(key, other, elsewhere))
+        self.assertEqual(self.tiers(key, report), {"Ferry report": (NOT_RELEVANT, ("H-author",))})
+        self.assertIsNotNone(self.kept(key, site, report))
+
+        # apps/relevance/test_forgetting.py: a rule for all sites, saved while a site with no score kept yet is
+        # scored, keeps nothing of that scoring either.
+        with patch.object(
+            scorer, "_compute", side_effect=trained_meanwhile(feed=site, scope="global", like_title="Later")
+        ):
+            self.assertEqual(self.tiers(key, later), {"Later news": (NEUTRAL, ("N",))})
+        self.assertIsNone(self.kept(key, third, later))
+        self.assertEqual(self.tiers(key, later), {"Later news": (HIGHLY_RELEVANT, ("T+title",))})
+        self.assertIsNotNone(self.kept(key, third, later))
 
 
 class Test_RelevanceTeamTrainingForgets(ForgettingMixin, TestCase):
@@ -255,6 +311,45 @@ class Test_RelevanceVerdictsForget(ForgettingMixin, TestCase):
             {"Pier closure": (NOT_RELEVANT, ("A-",)), "Pier party": (NEUTRAL, ("N",))},
         )
 
+    def test_a_call_whose_verdicts_all_come_from_the_cache_forgets_nothing_and_asks_nothing_of_relevance(
+        self,
+    ):
+        user, site = self.solo["archive"]
+        Profile.objects.filter(user=user).update(is_usage_billing=True)
+        MClassifierPrompt.objects.create(
+            user_id=user.pk, feed_id=site.pk, prompt="closures", classifier_type="hidden"
+        )
+        closure, other = self.story(site, "Pier closure"), self.story(site, "Pier party")
+        key = self.key(user)
+        # apps/relevance/test_forgetting.py: the fetch's classifying, then a scoring of its stories that read the
+        # verdicts it cached.
+        self.use_relevance(user)
+        with patch(
+            "apps.analyzer.models.classify_stories_with_ai",
+            return_value={closure.story_hash: -1, other.story_hash: 0},
+        ):
+            MClassifierPrompt.classify_stories(user.pk, self.formatted(closure, other), feed_ids=[site.pk])
+        self.assertEqual(
+            self.tiers(key, closure, other),
+            {"Pier closure": (NOT_RELEVANT, ("A-",)), "Pier party": (NEUTRAL, ("N",))},
+        )
+        kept = self.kept(key, site, closure)
+        self.assertIsNotNone(kept)
+
+        # apps/relevance/test_forgetting.py: the notifications' call over the same stories, whose verdicts all come
+        # from the cache.
+        self.use_relevance(user)
+        with patch(
+            "apps.analyzer.models.classify_stories_with_ai"
+        ) as model, self.redis_commands() as commands:
+            MClassifierPrompt.classify_stories(user.pk, self.formatted(closure, other), feed_ids=[site.pk])
+
+        model.assert_not_called()
+        self.assertEqual(self.kept(key, site, closure), kept)
+        self.assertEqual(
+            [command for command in commands if any(arg.startswith("RLV") for arg in command)], []
+        )
+
 
 class Test_RelevanceForgettingCost(ForgettingMixin, TestCase):
     first_ids = COST_IDS
@@ -274,7 +369,7 @@ class Test_RelevanceForgettingCost(ForgettingMixin, TestCase):
             asks.append(
                 (
                     [query["sql"].split('FROM "')[1].split('"')[0] for query in queries.captured_queries],
-                    commands,
+                    [self.generation_named(command) for command in commands],
                     calls,
                 )
             )
@@ -282,6 +377,13 @@ class Test_RelevanceForgettingCost(ForgettingMixin, TestCase):
 
         with patch.object(forgetting, "forget_trained_scores", side_effect=recording):
             yield asks
+
+    def generation_named(self, command):
+        """A Redis command, with each new score generation it writes, a token made for the forgetting, named
+        GENERATION."""
+        if command[0] != "HSET" or not command[1].startswith("RLVv:"):
+            return command
+        return command[:2] + [GENERATION if place % 2 else field for place, field in enumerate(command[2:])]
 
     def trainings(self, user, site):
         """What each of the trainer's requests that save, change or remove training asked to forget."""
@@ -339,15 +441,29 @@ class Test_RelevanceForgettingCost(ForgettingMixin, TestCase):
         self.scores(key, *[self.story(feed, "Kept") for feed in [site] + others])
         own_scores = scores_key(key.account_id, key.scope, site.pk)
         index = scored_sites_key(*key)
+        generations = score_generations_key(*key)
         using = ["ZMSCORE", "RLVa", str(user.pk)]
-        site_forgotten = ([], [using, ["DEL", own_scores], ["SREM", index, str(site.pk)]], [])
+        # apps/relevance/test_forgetting.py: each forgetting is led by its sites' new score generation, in the same
+        # round trip.
+        renewed = ["EXPIRE", generations, str(scorer.GENERATION_SECONDS)]
+        site_forgotten = (
+            [],
+            [
+                using,
+                ["HSET", generations, str(site.pk), GENERATION],
+                renewed,
+                ["DEL", own_scores],
+                ["SREM", index, str(site.pk)],
+            ],
+            [],
+        )
 
         asked = self.trainings(user, site)
         self.assertEqual(asked["site"], [site_forgotten])
         self.assertEqual(asked["prompt"], [site_forgotten])
         self.assertEqual(asked["bulk"], [site_forgotten])
         # apps/relevance/test_forgetting.py: removing every rule of a kind forgets every site the profile keeps scores
-        # of, two of them by now, with the same four commands however many there are. The request has no team
+        # of, two of them by now, with the same six commands however many there are. The request has no team
         # lookup at hand, so a Premium Pro account makes its seat lookup once it is known to use relevance.
         every = sorted(str(other.pk) for other in others)
         self.assertEqual(
@@ -357,6 +473,8 @@ class Test_RelevanceForgettingCost(ForgettingMixin, TestCase):
                     ["team_teammember"],
                     [
                         using,
+                        ["HSET", generations, scorer.EVERY_SITE, GENERATION],
+                        renewed,
                         ["SMEMBERS", index],
                         ["DEL"] + [scores_key(key.account_id, key.scope, feed_id) for feed_id in every],
                         ["SREM", index] + every,

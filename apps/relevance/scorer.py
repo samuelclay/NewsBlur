@@ -45,7 +45,12 @@ every call and put on top, so a press, its switch and its clearing count at once
 score_stories reads every site's kept scores in one round trip, computes only the stories with none, and keeps those
 in one more. A story kept under an older revision is still answered, marked stale, for the background work that
 rescores lists, rather than computed again in the caller's time. A change to the training a kept score was decided by
-forgets it (apps/relevance/forgetting.py), so the next ask computes it again. A story whose embedding isn't ready yet, on a site
+forgets it (apps/relevance/forgetting.py), so the next ask computes it again, and a scoring that read the training
+before the change keeps nothing it computed from it: each forgetting gives the sites it forgets, or every site, a new
+score generation (RLVv:<account>:<scope>, apps/relevance/models.py score_generations_key), which a scoring reads in
+the round trip that reads the kept scores, before any training, and its keep, one script atomic on the server, keeps
+a site's scores only while that site's generation and every site's are still the ones it read. What it computed is
+answered all the same. A story whose embedding isn't ready yet, on a site
 indexed for discovery, is scored without its similarity, marked pending and not kept, so the next ask scores it whole;
 a story on a site with no embeddings at all is scored on what there is and kept. A site's hash lives as long as its
 stories can stay unread for the profile's account (score_days), from its first score: it is never lengthened, so a
@@ -56,7 +61,8 @@ profile's scores are found and forgotten (forget_scores) without searching the k
 
 What one call costs, for an account without a team or scoped training (a team's adds its seat lookup and the team's
 folders): one SQL query for the account; one Mongo find of the profile's revision (and one of the profile the first
-time a process sees that revision); one Redis round trip reading the kept scores; one Mongo find of the presses. Only
+time a process sees that revision); one Redis round trip reading the kept scores and their sites' score generations;
+one Mongo find of the presses. Only
 when a story has no kept score: one SQL query of the account's subscriptions to the sites, the training's own queries
 (six classifier finds when a site is trained, and for AI filters the story views' count, prompts and verdict reads),
 one SQL query of which sites are indexed and one Elasticsearch request for the missing embeddings when the profile
@@ -72,6 +78,7 @@ embeddings with one request, in place of the finds and the request each profile 
 the same with it as without."""
 
 import math
+import uuid
 from collections import defaultdict, namedtuple
 
 import numpy as np
@@ -89,6 +96,7 @@ from apps.relevance.models import (
     MRelevanceFeedback,
     is_team_scope,
     relevance_redis,
+    score_generations_key,
     scored_sites_key,
     scores_key,
     team_id_of_scope,
@@ -139,6 +147,45 @@ SCORE_PLACES = 4
 # scorer.py: the most days a site's scores are kept, however long its stories can stay unread.
 SCORE_DAYS_CAP = 30
 DAY_SECONDS = 24 * 60 * 60
+
+# scorer.py: the field of a profile's score generations (apps/relevance/models.py score_generations_key) that
+# forgetting every site at once replaces. Every other field is a site's feed id.
+EVERY_SITE = "*"
+# scorer.py: how long a profile's score generations are kept after its last forgetting. Far longer than any scoring
+# takes from reading them to keeping what it computed (a fetch's scoring ends within 90 seconds, a list's within its
+# request), so a generation never ends under a scoring that read the one before it and keeps after it.
+GENERATION_SECONDS = DAY_SECONDS
+# scorer.py: keep a scoring's new scores (_keep). KEYS[1] is the profile's score generations, KEYS[2] its set of sites
+# with scores, and each later key a site's hash of scores. ARGV[1] is the set's lifetime, ARGV[2] the field of every
+# site's generation and ARGV[3] that generation as the scoring read it ("" for none); then for each site, in the order
+# of its key, its feed id, its generation as read, its hash's lifetime, how many scores, and each story hash and value.
+# Nothing is kept when every site's generation has changed, and a site's scores only while its own is the one read.
+# Returns the feed ids kept.
+KEEP_SCRIPT = """
+local kept = {}
+if (redis.call('HGET', KEYS[1], ARGV[2]) or '') ~= ARGV[3] then
+  return kept
+end
+local at = 4
+for site = 3, #KEYS do
+  local feed_id, generation, lifetime = ARGV[at], ARGV[at + 1], ARGV[at + 2]
+  local count = tonumber(ARGV[at + 3])
+  at = at + 4
+  if (redis.call('HGET', KEYS[1], feed_id) or '') == generation then
+    for place = at, at + 2 * count - 1, 2 do
+      redis.call('HSET', KEYS[site], ARGV[place], ARGV[place + 1])
+    end
+    redis.call('EXPIRE', KEYS[site], lifetime, 'NX')
+    kept[#kept + 1] = feed_id
+  end
+  at = at + 2 * count
+end
+if #kept > 0 then
+  redis.call('SADD', KEYS[2], unpack(kept))
+  redis.call('EXPIRE', KEYS[2], ARGV[1])
+end
+return kept
+"""
 
 REASON_MORE = "V+"
 REASON_LESS = "V-"
@@ -202,9 +249,10 @@ def _scored(
         return {}, []
 
     learned = learned_profile(key)
+    generations = {}
     scores = {
         story_hash: entry._replace(stale=entry.revision != learned.revision)
-        for story_hash, entry in _kept_scores(key, stories).items()
+        for story_hash, entry in _kept_scores(key, stories, generations).items()
     }
     missing = [story for story_hash, story in stories.items() if story_hash not in scores]
     left = []
@@ -227,7 +275,7 @@ def _scored(
     if missing:
         computed, days = _compute(key, account, accounts, learned, missing, batch, wait)
         if keep:
-            _keep(key, stories, computed, days)
+            _keep(key, stories, computed, days, generations)
         scores.update(computed)
     presses = _presses(key, sorted(stories))
     answer = {story_hash: _with_press(entry, presses.get(story_hash)) for story_hash, entry in scores.items()}
@@ -281,7 +329,11 @@ def forget_scores(key, feed_ids=None, story_hashes=None):
     """Forget the profile key's kept scores of these sites, or of every site it has scores for when feed_ids is None,
     so the next ask scores their stories again. One Redis round trip for named sites, two for all of them. Returns
     how many sites' scores were kept. With story_hashes, only those stories' scores are forgotten, each from its own
-    site's hash, in one round trip, and how many were kept is returned."""
+    site's hash, in one round trip, and how many were kept is returned.
+
+    Each forgetting first gives the sites it forgets, or every site, a new score generation in the same round trip
+    (_new_generation), so a scoring that read their training before the change and keeps after this keeps nothing.
+    """
     r = relevance_redis()
     if story_hashes is not None:
         by_site = defaultdict(list)
@@ -290,19 +342,38 @@ def forget_scores(key, feed_ids=None, story_hashes=None):
         if not by_site:
             return 0
         pipeline = r.pipeline(transaction=False)
+        _new_generation(pipeline, key, sorted(by_site))
         for feed_id, site_story_hashes in sorted(by_site.items()):
             pipeline.hdel(scores_key(key.account_id, key.scope, feed_id), *site_story_hashes)
-        return sum(pipeline.execute())
+        return sum(pipeline.execute()[2:])
     index = scored_sites_key(key.account_id, key.scope)
-    if feed_ids is None:
-        feed_ids = r.smembers(index)
+    every_site = feed_ids is None
+    if every_site:
+        # scorer.py: every site's generation goes first, so a scoring that keeps after the list of sites is read
+        # finds it changed, and one that kept before has its sites on the list.
+        pipeline = r.pipeline(transaction=False)
+        _new_generation(pipeline, key, [EVERY_SITE])
+        pipeline.smembers(index)
+        feed_ids = pipeline.execute()[2]
     feed_ids = sorted({int(feed_id) for feed_id in feed_ids})
     if not feed_ids:
         return 0
     pipeline = r.pipeline(transaction=False)
+    if not every_site:
+        _new_generation(pipeline, key, feed_ids)
     pipeline.delete(*[scores_key(key.account_id, key.scope, feed_id) for feed_id in feed_ids])
     pipeline.srem(index, *feed_ids)
-    return pipeline.execute()[0]
+    return pipeline.execute()[-2]
+
+
+def _new_generation(pipeline, key, fields):
+    """Into a pipeline, ahead of the forgetting it guards: a new score generation for these fields of the profile key's
+    score generations (sites' feed ids, or EVERY_SITE), which lives GENERATION_SECONDS from this forgetting. It goes
+    before what it forgets, so a scoring that keeps between the two finds its generation changed and keeps nothing,
+    and one that kept before it is forgotten."""
+    generations = score_generations_key(key.account_id, key.scope)
+    pipeline.hset(generations, mapping=dict.fromkeys(fields, uuid.uuid4().hex))
+    pipeline.expire(generations, GENERATION_SECONDS)
 
 
 class SiteBatch:
@@ -348,14 +419,23 @@ def _by_site(stories):
     return dict(sorted(by_site.items()))
 
 
-def _kept_scores(key, stories):
-    """{story hash: StoryScore} of the scores kept for these stories, in one round trip."""
+def _kept_scores(key, stories, generations=None):
+    """{story hash: StoryScore} of the scores kept for these stories, in one round trip. With generations, a dict, the
+    profile's score generations of these stories' sites and of every site are read first in the same round trip,
+    before anything is computed, and put in it, {feed id as a string or EVERY_SITE: token or None}, for _keep.
+    """
     by_site = _by_site(stories)
     pipeline = relevance_redis().pipeline(transaction=False)
+    fields = [EVERY_SITE] + [str(feed_id) for feed_id in by_site]
+    if generations is not None:
+        pipeline.hmget(score_generations_key(key.account_id, key.scope), fields)
     for feed_id, story_hashes in by_site.items():
         pipeline.hmget(scores_key(key.account_id, key.scope, feed_id), story_hashes)
+    answers = pipeline.execute()
+    if generations is not None:
+        generations.update(zip(fields, answers.pop(0)))
     kept = {}
-    for story_hashes, values in zip(by_site.values(), pipeline.execute()):
+    for story_hashes, values in zip(by_site.values(), answers):
         for story_hash, value in zip(story_hashes, values):
             entry = _parsed(value)
             if entry:
@@ -524,27 +604,30 @@ def _trained_reasons(training):
     return ["A" + sign if kind == AI_FILTER_KIND else letter + sign + kind for kind in training.kinds]
 
 
-def _keep(key, stories, computed, days):
+def _keep(key, stories, computed, days, generations):
     """Keep the computed scores that aren't pending, every site's in one round trip, and list the sites in the
-    profile's set of sites with scores. The round trip is one transaction, in which each site's hash is given its
-    lifetime only when it has none (EXPIRE NX, Redis 7), so a hash always has a lifetime once written, whether it was
-    there before or ended a moment ago and is made again, and a lifetime once set is never pushed out by later
-    writes."""
+    profile's set of sites with scores. The round trip is one script (KEEP_SCRIPT), atomic on the server, which keeps
+    a site's scores only while its score generation and every site's are still those the scoring read before it
+    computed them (generations, from _kept_scores), so a score computed from training that a forgetting has since
+    changed is never kept, and it is answered all the same, unkept, as a pending story's is. Each site's hash is given
+    its lifetime only when it has none (EXPIRE NX, Redis 7), so a hash always has a lifetime once written, whether it
+    was there before or ended a moment ago and is made again, and a lifetime once set is never pushed out by later
+    writes. Returns the feed ids whose scores were kept."""
     by_site = defaultdict(dict)
     for story_hash, entry in computed.items():
         if not entry.pending:
             by_site[stories[story_hash]["story_feed_id"]][story_hash] = _kept_value(entry)
     if not by_site:
-        return
-    pipeline = relevance_redis().pipeline(transaction=True)
+        return set()
+    keys = [score_generations_key(key.account_id, key.scope), scored_sites_key(key.account_id, key.scope)]
+    args = [SCORE_DAYS_CAP * DAY_SECONDS, EVERY_SITE, generations.get(EVERY_SITE) or ""]
     for feed_id, values in sorted(by_site.items()):
-        site_scores = scores_key(key.account_id, key.scope, feed_id)
-        pipeline.hset(site_scores, mapping=values)
-        pipeline.expire(site_scores, days[feed_id] * DAY_SECONDS, nx=True)
-    index = scored_sites_key(key.account_id, key.scope)
-    pipeline.sadd(index, *sorted(by_site))
-    pipeline.expire(index, SCORE_DAYS_CAP * DAY_SECONDS)
-    pipeline.execute()
+        keys.append(scores_key(key.account_id, key.scope, feed_id))
+        args.extend([feed_id, generations.get(str(feed_id)) or "", days[feed_id] * DAY_SECONDS, len(values)])
+        for story_hash, value in sorted(values.items()):
+            args.extend([story_hash, value])
+    kept = relevance_redis().eval(KEEP_SCRIPT, len(keys), *keys, *args)
+    return {int(feed_id) for feed_id in kept}
 
 
 def _presses(key, story_hashes):

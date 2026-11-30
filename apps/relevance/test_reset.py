@@ -243,6 +243,25 @@ class Test_RelevanceResetLearning(ResetMixin, TestCase):
             {"After": "more"},
         )
 
+    def test_after_a_reset_a_sites_habits_count_only_what_is_published_and_read_after(self):
+        user, site = self.solo["archive"]
+        quiet = self.site("quiet")
+        self.own_folders(user, [site.pk, quiet.pk])
+        read = [self.story(site, "Read %s" % number, days_ago=2) for number in range(6)]
+        for number in range(6):
+            self.story(quiet, "Quiet %s" % number, days_ago=2)
+        self.mark_read(user, *read[:5])
+        self.start(user)
+        self.assertEqual(self.rebuild(user), builder.REBUILT)
+        self.assertGreater(learned_profile(self.key(user)).affinity.get(site.pk, 0), 0)
+
+        self.assertEqual(self.reset(user, "personal")["code"], 1)
+        self.assertEqual(self.rebuild(user), builder.REBUILT)
+
+        # apps/relevance/test_reset.py: the stories read before the reset stay read, and teach the site's habits
+        # nothing.
+        self.assertEqual(dict(learned_profile(self.key(user)).affinity), {})
+
     def example_kinds(self, user):
         return {example.story_hash: example.kind for example in self.profile(user).examples}
 
