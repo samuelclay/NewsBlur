@@ -12,6 +12,7 @@ urlpatterns = [
     url(r"^revoke_join_link/?$", views.revoke_join_link, name="team-revoke-join-link"),
     url(r"^invite_preview/?$", views.invite_preview, name="team-invite-preview"),
     url(r"^accept_invite/?$", views.accept_invite, name="team-accept-invite"),
+    url(r"^join/(?P<token>[^/]+)/?$", views.join, name="team-join"),
     url(r"^change_role/?$", views.change_role, name="team-change-role"),
     url(r"^remove_member/?$", views.remove_member, name="team-remove-member"),
     url(r"^leave/?$", views.leave_team, name="team-leave"),

@@ -66,8 +66,8 @@ class Test_MarkFeedReadDirection(TestCase):
     def test_a_mark_with_an_empty_direction_reads_the_site_through_its_cutoff_as_one_with_no_direction_does(
         self,
     ):
-        # test_mark_feed_read.py: the web sends direction empty for a plain mark as read, with the time of the newest
-        # story it has loaded as the cutoff. Everything up to that story is read, and nothing after it.
+        # test_mark_feed_read.py: an empty direction is read as no direction. A mark as read with the time of the
+        # newest story loaded as its cutoff reads everything up to that story, and nothing after it.
         middle = self.stories[1]
         for sent in ({"direction": ""}, {}):
             with self.subTest(sent=sent):

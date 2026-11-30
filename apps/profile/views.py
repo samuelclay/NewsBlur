@@ -955,14 +955,24 @@ def render_payment_return(request, plan=None):
     (templates/reader/payment_return.xhtml). It polls profile_is_premium until the plan is on."""
     if plan not in PAYMENT_RETURN_PLANS:
         plan = None
+    switched = is_true(request.GET.get("switched"))
+    team_switch_date = None
+    if switched and plan in TEAM_PLANS:
+        # views.py: a switch down between the team plans happens once the month the team paid for ends.
+        team_switch_date = (
+            Team.objects.filter(owner=request.user, status=Team.STATUS_ACTIVE)
+            .values_list("paid_through", flat=True)
+            .first()
+        )
     return render(
         request,
         "reader/payment_return.xhtml",
         {
             "user_profile": request.user.profile,
             "plan": plan,
-            "switched": is_true(request.GET.get("switched")),
+            "switched": switched,
             "team_plan": plan in TEAM_PLANS,
+            "team_switch_date": team_switch_date,
             "sites": payment_return_sites(request.user),
         },
     )
@@ -1405,6 +1415,10 @@ def switch_stripe_subscription(request):
         return_params = {"plan": plan}
         # The account stays where it is when something other than this subscription holds its plan.
         if Profile.is_lower_plan(profile.paid_plan, previous_plan):
+            return_params["switched"] = 1
+        elif plan in TEAM_PLANS and Team.objects.filter(owner=request.user, pending_plan=plan).exists():
+            # views.py: a switch down between the team plans waits for the end of the month paid for
+            # (apps/team/stripe_billing.py), and the return page says when.
             return_params["switched"] = 1
         return HttpResponseRedirect("%s?%s" % (reverse("stripe-return"), urlencode(return_params)))
 

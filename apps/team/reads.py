@@ -9,9 +9,9 @@ TL:{team} holds {feed id: "<user id>:<when>"}, the last read of each site, for t
 the pipeline that writes the read state. Marking a story unread leaves its readers listed.
 
 A bulk read or unread of team sites (TeamBulkRead) changes the owner's subscriptions. A mark as read moves each
-site's read date forward only. What it changed is kept in a TeamReadUndo for TeamReadUndo.KEEP_DAYS, so the person
-who made it, the owner or a manager can put it back (undo_bulk_read), and each is a TeamActivity entry the Activity
-tab can offer Undo from. Every teammate who reads the sites is told, whether or not their app could ask first."""
+site's read date forward only. What it changed is kept in a TeamReadUndo for TeamReadUndo.KEEP_DAYS, so anyone on
+the team can put it back (undo_bulk_read), and each is a TeamActivity entry the Activity tab can offer Undo from.
+Every teammate who reads the sites is told, whether or not their app could ask first."""
 
 import datetime
 import time
@@ -19,6 +19,7 @@ import time
 import redis
 from django.conf import settings
 from django.db import transaction
+from django.db.models.expressions import RawSQL
 
 from apps.reader.models import RUserUnreadStory, UserSubscription
 from apps.rss_feeds.models import Feed, MStory
@@ -266,11 +267,9 @@ def publish_sites_changed(usernames_sites):
         ps.publish(username, message)
 
 
-def undo_refusal(undo, membership, now):
-    """Why this member can't undo this bulk change, or None. The person who made it, the owner and managers can,
-    until it is undone or KEEP_DAYS have passed."""
-    if undo.actor_id != membership.user_id and not membership.is_manager:
-        return "not_allowed"
+def undo_refusal(undo, now):
+    """Why this bulk change can't be undone, or None. Anyone holding a seat on the team can undo it, whoever made
+    it, until it is undone or KEEP_DAYS have passed."""
     if undo.undone_date:
         return "already_undone"
     if undo.expire_date <= now:
@@ -289,7 +288,7 @@ def undo_bulk_read(undo, membership, user):
     site marks the change undone, writes the activity entry and tells the team, so when two people press Undo at the
     same moment each site is put back once and one of them is told it was already undone."""
     now = datetime.datetime.now()
-    refusal = undo_refusal(undo, membership, now)
+    refusal = undo_refusal(undo, now)
     if refusal:
         return refusal, [], []
     team = membership.team
@@ -320,7 +319,11 @@ def undo_bulk_read(undo, membership, user):
             for user_id in site_map["readers"].get(feed_id, ()):
                 if user_id in site_map["usernames"]:
                     usernames_sites.setdefault(site_map["usernames"][user_id], []).append(feed_id)
-        usernames_sites.setdefault(user.username, list(restored))
+        # reads.py: whoever pressed Undo is told of the sites put back that they see, those whose read state isn't
+        # the team's for them included, and never of one in a folder they can't see.
+        seen = [feed_id for feed_id in restored if user.pk in site_map["viewers"].get(feed_id, ())]
+        if seen:
+            usernames_sites.setdefault(user.username, seen)
         publish_sites_changed(usernames_sites)
     return None, restored, left
 
@@ -409,3 +412,61 @@ def _put_back(undo, owner_id, feed_id, change, now):
         pipeline.zrem("uU:%s" % owner_id, story_hash)
     pipeline.execute()
     return True
+
+
+# reads.py: the activities of bulk changes and of their undoing, which are all a member's Activity tab lists
+# (apps/team/views.py activity).
+BULK_ACTIONS = UNDOABLE_ACTIONS + ("sites_read_undone",)
+# reads.py: of the feed ids a teammate sees, how many a bulk change changed, and how many its undo put back ("true")
+# or left as they were ("false"), counted by Postgres from the record's own keys, so nothing it changed is fetched.
+SEEN_CHANGED_SQL = (
+    'SELECT count(*) FROM unnest(%s::text[]) AS feed_id WHERE "team_teamreadundo"."changes" ? feed_id'
+)
+SEEN_UNDONE_SQL = (
+    "SELECT count(*) FROM unnest(%s::text[]) AS feed_id "
+    'WHERE ("team_teamreadundo"."undone_sites" ->> feed_id) = %s'
+)
+
+
+def sites_seen_by(membership):
+    """The team's sites a teammate sees in the team's folders and those they don't, as two sets of feed ids
+    (apps/team/folders.py team_site_map)."""
+    viewers = team_site_map(membership.team)["viewers"]
+    seen = {feed_id for feed_id, user_ids in viewers.items() if membership.user_id in user_ids}
+    return seen, set(viewers) - seen
+
+
+def bulk_changes_seen_by(membership):
+    """{undo id: (sites it changed, sites its undo put back, sites its undo left as they were)} for the team's bulk
+    changes still kept that changed a site this teammate sees, each counting only the sites they see. A change of
+    sites they can't see isn't listed, nor one that ran out and was deleted, since nothing else says which sites it
+    changed."""
+    seen = sorted(str(feed_id) for feed_id in sites_seen_by(membership)[0])
+    if not seen:
+        return {}
+    undos = (
+        TeamReadUndo.objects.filter(team_id=membership.team_id, changes__has_any_keys=seen)
+        .annotate(
+            seen_sites=RawSQL(SEEN_CHANGED_SQL, (seen,)),
+            seen_put_back=RawSQL(SEEN_UNDONE_SQL, (seen, "true")),
+            seen_left=RawSQL(SEEN_UNDONE_SQL, (seen, "false")),
+        )
+        .values_list("pk", "seen_sites", "seen_put_back", "seen_left")
+    )
+    return {pk: (sites, put_back, left) for pk, sites, put_back, left in undos}
+
+
+def as_seen_by_member(entry, seen_counts):
+    """An Activity entry of a bulk change (BULK_ACTIONS) as a teammate who sees only some of the team's sites reads
+    it, given the change's counts from bulk_changes_seen_by: it counts only the sites they see, and names its one
+    site only when that is one of them."""
+    sites, put_back, left = seen_counts
+    details = dict(entry["details"])
+    if entry["action"] == "sites_read_undone":
+        shown, details["left"] = put_back, left
+    else:
+        shown = sites
+    if shown != details.get("sites"):
+        details.pop("feed_title", None)
+    details["sites"] = shown
+    return dict(entry, details=details)

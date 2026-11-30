@@ -6,7 +6,7 @@ import smtplib
 import threading
 from decimal import Decimal
 from unittest.mock import MagicMock, patch
-from urllib.parse import urlencode
+from urllib.parse import parse_qs, urlencode, urlparse
 
 import dateutil.parser
 import paypalrestsdk
@@ -210,8 +210,7 @@ class TeamClientMixin:
     def invite_tokens_from_mail(self):
         """apps/team/tests.py: each invited address and the token its email's join button carries."""
         return {
-            message.to[0]: re.search(r"team_invite=([\w-]+)", message.body).group(1)
-            for message in mail.outbox
+            message.to[0]: re.search(r"/team/join/([\w-]+)", message.body).group(1) for message in mail.outbox
         }
 
     def while_held(self, hold, other_request, during=None):
@@ -461,7 +460,8 @@ class Test_TeamRoles(TeamClientMixin, TestCase):
         self.assert_refused(self.member, "remove_member", user_id=self.other_member.pk)
         self.assert_refused(self.member, "change_role", user_id=self.member.pk, role="manager")
         self.assert_refused(self.member, "transfer_ownership", user_id=self.member.pk)
-        self.assertEqual(self.get(self.member, "activity", team_id=self.team.pk)["reason"], "not_allowed")
+        # A member's Activity tab lists only bulk marks of sites they see, so none of the team's log of its people.
+        self.assertEqual(self.get(self.member, "activity", team_id=self.team.pk)["activities"], [])
 
         self.team.refresh_from_db()
         self.assertEqual(self.team.name, "Newsroom")
@@ -766,7 +766,7 @@ class Test_TeamLoad(TeamClientMixin, TestCase):
         for user in (owner, manager):
             loaded = self.get(user, "")["team"]
             self.assertEqual([invite["email"] for invite in loaded["invites"]], ["pending@example.com"])
-            self.assertIn("team_invite=", loaded["join_link"]["url"])
+            self.assertIn("/team/join/", loaded["join_link"]["url"])
         loaded = self.get(member, "")["team"]
         self.assertNotIn("invites", loaded)
         self.assertNotIn("join_link", loaded)
@@ -3804,6 +3804,26 @@ class Test_TeamStripeBilling(TeamProMixin, TestCase):
         self.stripe_event("customer.subscription.updated", self.stripe.subscription_event(subscription))
         self.assertEqual(self.owned_team(owner).status, Team.STATUS_ACTIVE)
 
+    def test_a_switch_down_between_the_team_plans_returns_to_a_page_that_says_when_it_happens(self):
+        owner, subscription = self.team_owner("teamowner", plan=Team.PLAN_TEAM_ENTERPRISE)
+        subscriber = self.reader("subscriber", "premium", premium_expire=self.now + self.days(200))
+        self.stripe.known_customer(subscriber)
+        self.stripe.subscribe(subscriber, "premium")
+
+        down = self.profile_post(owner, "switch_stripe_subscription", plan=Team.PLAN_TEAM)
+
+        location = urlparse(down["Location"])
+        self.assertEqual(location.path, reverse("stripe-return"))
+        self.assertEqual(parse_qs(location.query), {"plan": [Team.PLAN_TEAM], "switched": ["1"]})
+        page = self.client_for(owner).get(down["Location"]).content.decode("utf-8")
+        when = dateformat.format(self.paid_through(subscription), "F j, Y")
+        self.assertIn("Your team moves to Premium Team on %s" % when, page)
+        # Back up to the plan paid for, or up from a plan of one's own, happens at once.
+        for user, plan in ((owner, Team.PLAN_TEAM_ENTERPRISE), (subscriber, Team.PLAN_TEAM)):
+            with self.subTest(user=user.username):
+                switched = self.profile_post(user, "switch_stripe_subscription", plan=plan)
+                self.assertEqual(parse_qs(urlparse(switched["Location"]).query), {"plan": [plan]})
+
     def test_a_teammate_who_switches_their_own_plan_down_keeps_team_pro_until_the_seat_ends(self):
         member = self.reader("member", "pro", premium_expire=self.now + self.days(25))
         self.stripe.known_customer(member)
@@ -4835,6 +4855,26 @@ class Test_TeamPayPalBilling(TeamProMixin, TestCase):
         self.assertEqual(archive["status"], "SUSPENDED")
         self.assertEqual(self.owned_team(owner).pending_plan, Team.PLAN_TEAM)
         self.assertEqual(self.paypal.refunds, [])
+
+    def test_a_switch_down_between_the_team_plans_returns_to_a_page_that_says_it_waits(self):
+        owner, _ = self.team_owner("teamowner", plan=Team.PLAN_TEAM_ENTERPRISE)
+        up_owner, _ = self.team_owner("upowner")
+
+        self.profile_post(owner, "switch_paypal_subscription", plan=Team.PLAN_TEAM)
+        self.profile_post(owner, "switch_paypal_subscription", plan="archive")
+        self.profile_post(up_owner, "switch_paypal_subscription", plan=Team.PLAN_TEAM_ENTERPRISE)
+
+        returns = [
+            urlparse(request["application_context"]["return_url"]) for request, _ in self.paypal.created
+        ]
+        self.assertEqual(
+            [(address.path, parse_qs(address.query)) for address in returns],
+            [
+                (reverse("paypal-return"), {"plan": [Team.PLAN_TEAM], "switched": ["1"]}),
+                (reverse("paypal-archive-return"), {"plan": ["archive"]}),
+                (reverse("paypal-return"), {"plan": [Team.PLAN_TEAM_ENTERPRISE]}),
+            ],
+        )
 
     def test_a_switch_down_starts_the_lower_plan_once_paypal_collects_it_after_the_paid_month(self):
         # All three months ended an hour ago.
