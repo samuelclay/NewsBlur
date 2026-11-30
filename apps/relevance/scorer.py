@@ -160,7 +160,7 @@ def score_stories(key, stories, batch=None):
     return _scored(key, stories, batch=batch)[0]
 
 
-def score_list(key, stories, load, limit, account=None):
+def score_list(key, stories, load, limit, account=None, wait=vectors.REQUEST_WAIT_SECONDS, keep=True):
     """score_stories for a list opened in relevance order (apps/relevance/order.py), whose stories may be many more
     than a request can compute: ({story hash: StoryScore}, [story hashes left unscored]). stories are dicts holding
     only story_hash and story_feed_id, in the order their scores should be computed in. Every kept score is read, in
@@ -169,11 +169,21 @@ def score_list(key, stories, load, limit, account=None):
     them; a story load doesn't give, which is gone, is left out. The rest are answered Neutral with REASON_NOTHING and
     pending, since nothing scored them, and listed as left, for the background ranking. The presses on every story go
     on top, those left included. account is the User the profile is kept on when the caller holds it already, which
-    saves reading it again."""
-    return _scored(key, stories, load=load, limit=limit, account=account)
+    saves reading it again. wait is how long one embeddings request may wait, a person's wait unless the caller is a
+    task (apps/relevance/vectors.py), and keep false computes without keeping anything, for measuring."""
+    return _scored(key, stories, load=load, limit=limit, account=account, wait=wait, keep=keep)
 
 
-def _scored(key, stories, batch=None, load=None, limit=None, account=None):
+def _scored(
+    key,
+    stories,
+    batch=None,
+    load=None,
+    limit=None,
+    account=None,
+    wait=vectors.REQUEST_WAIT_SECONDS,
+    keep=True,
+):
     """score_stories, and with load score_list: (answer, left)."""
     stories = {story["story_hash"]: story for story in stories if story.get("story_hash")}
     if not stories:
@@ -215,8 +225,9 @@ def _scored(key, stories, batch=None, load=None, limit=None, account=None):
         )
         scores.update((story_hash, unscored) for story_hash in left)
     if missing:
-        computed, days = _compute(key, account, accounts, learned, missing, batch)
-        _keep(key, stories, computed, days)
+        computed, days = _compute(key, account, accounts, learned, missing, batch, wait)
+        if keep:
+            _keep(key, stories, computed, days)
         scores.update(computed)
     presses = _presses(key, sorted(stories))
     answer = {story_hash: _with_press(entry, presses.get(story_hash)) for story_hash, entry in scores.items()}
@@ -375,7 +386,7 @@ def _parsed(value):
         return None
 
 
-def _compute(key, account, accounts, learned, stories, batch=None):
+def _compute(key, account, accounts, learned, stories, batch=None, wait=vectors.REQUEST_WAIT_SECONDS):
     """({story hash: StoryScore} of these stories, computed now, {feed id: how many days its scores are kept})."""
     feed_ids = sorted({story["story_feed_id"] for story in stories})
     subscriptions = {
@@ -398,7 +409,7 @@ def _compute(key, account, accounts, learned, stories, batch=None):
     if preloaded is not None:
         with_site_classifiers(context, preloaded)
     training = story_training(context, stories, feed_ids)
-    found, waiting = _story_vectors(learned, stories, batch)
+    found, waiting = _story_vectors(learned, stories, batch, wait)
     similarities = _similarities(learned, found)
 
     computed = {}
@@ -418,18 +429,19 @@ def _compute(key, account, accounts, learned, stories, batch=None):
     return computed, days
 
 
-def _story_vectors(learned, stories, batch=None):
+def _story_vectors(learned, stories, batch=None, wait=vectors.REQUEST_WAIT_SECONDS):
     """({story hash: embedding}, {story hashes whose embedding isn't ready}) of these stories, asked only when the
     profile has similarity and only for stories on sites indexed for discovery, the sites whose stories get
     embeddings. A story there without one, or every story there while the index can't be read, waits for it. With a
     batch, from the batch's one ask for all its stories. Without one the caller may be a web request, so the index is
-    waited for only as long as a person can wait (apps/relevance/vectors.py REQUEST_WAIT_SECONDS).
+    waited for only as long as a person can wait (apps/relevance/vectors.py REQUEST_WAIT_SECONDS), unless a task says
+    it can wait longer (wait).
     """
     if not learned.has_similarity:
         return {}, set()
     if batch is not None:
         return batch.story_vectors(stories)
-    return _asked_vectors(stories, wait=vectors.REQUEST_WAIT_SECONDS)
+    return _asked_vectors(stories, wait=wait)
 
 
 def _asked_vectors(stories, wait):

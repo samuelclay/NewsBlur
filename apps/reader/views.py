@@ -1359,6 +1359,22 @@ def load_single_feed(request, feed_id):
     usersub = accounts.subscription(feed)
     # views.py: the account whose unread window this site is read with.
     window_profile = read_window_profile(user, usersub)
+    # views.py: order=relevance (apps/relevance/order.py) for an account with the plan, on a site it reads. Anyone
+    # else, a search, saved stories and a filter view are served the order they would be without it, Newest first.
+    relevance = relevance_list(
+        user,
+        order,
+        request.GET,
+        [feed.pk],
+        "feed",
+        ignored=bool(
+            not usersub
+            or query
+            or read_filter == "starred"
+            or (classifier_filter_type and classifier_filter_value)
+        ),
+    )
+    order = relevance.order
 
     if feed.is_newsletter and not usersub:
         # User must be subscribed to a newsletter in order to read it
@@ -1441,6 +1457,19 @@ def load_single_feed(request, feed_id):
             )
             stories = Feed.format_stories(mstories)
             has_more = len(stories) >= effective_limit
+        elif relevance.served:
+            _, _, mstories, has_more = relevance.page(
+                [usersub],
+                [usersub.feed_id],
+                read_filter,
+                date_filter_start_utc,
+                date_filter_end_utc,
+                limit,
+                accounts,
+                "feed_request",
+                read_states=False,
+            )
+            stories = Feed.format_stories(mstories)
         elif usersub and read_filter == "unread":
             stories = usersub.get_stories(
                 order=order,
@@ -1680,7 +1709,8 @@ def load_single_feed(request, feed_id):
         hidden_stories_removed = 0
         new_stories = []
         for story in stories:
-            if story["score"] >= 0:
+            # views.py: relevance order hides nothing; a story training hides is in its bottom tier.
+            if story["score"] >= 0 or relevance.served:
                 new_stories.append(story)
             else:
                 hidden_stories_removed += 1
@@ -1734,6 +1764,7 @@ def load_single_feed(request, feed_id):
         data["hidden_stories_removed"] = hidden_stories_removed
     if former_readers:
         data["team_former_readers"] = former_readers
+    relevance.respond(data)
     if dupe_feed_id:
         data["dupe_feed_id"] = dupe_feed_id
     if not usersub:
@@ -2630,7 +2661,8 @@ def load_river_stories__redis(request):
     )
     classifier_filter_source_story = (get_post.get("classifier_filter_source_story") or "").strip()
     # views.py: order=relevance (apps/relevance/order.py) for an account with the plan. Anyone else, a search, saved
-    # stories and a filter view are served the order they would be without it, Newest first for relevance.
+    # stories and a filter view are served the order they would be without it, Newest first for relevance. Stories
+    # asked for by hash with a snapshot are new arrivals in it.
     relevance = relevance_list(
         user,
         order,
@@ -2638,11 +2670,9 @@ def load_river_stories__redis(request):
         feed_ids,
         "river",
         ignored=bool(
-            story_hashes
-            or query
-            or read_filter == "starred"
-            or (classifier_filter_type and classifier_filter_value)
+            query or read_filter == "starred" or (classifier_filter_type and classifier_filter_value)
         ),
+        by_hash=bool(story_hashes),
     )
     order = relevance.order
     # Folder/global scopes are a Premium Archive feature (mirrors classifier

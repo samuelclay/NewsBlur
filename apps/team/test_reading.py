@@ -333,7 +333,7 @@ class Test_ReadingCostOnNoTeam(ReadingMixin, TestCase):
         for plan in ("free", "premium"):
             user, near, far = self.accounts[plan]
             for name, path, data in self.requests(user, near, far):
-                if path != "/reader/river_stories":
+                if path == "/reader/unread_story_hashes":
                     continue
                 with self.subTest(account=plan, request=name):
                     sql, commands = self.record(user, path, dict(data, order="relevance"))

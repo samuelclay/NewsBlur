@@ -2,10 +2,13 @@
 shares (apps/relevance/signals.py collect_signals), for the profiles that have reads, saves or shares waiting, and
 those whose last collection never finished; rebuilding what a profile has learned (apps/relevance/builder.py
 refresh_profile) when a press or a collection asked for it (apps/relevance/refresh.py) and every night for the
-profiles used lately; and scoring a fetch's new stories for the profiles that rank their site
-(apps/relevance/fetched.py)."""
+profiles used lately; scoring a fetch's new stories for the profiles that rank their site
+(apps/relevance/fetched.py); and, for a list opened in relevance order, ranking the stories its opening couldn't and
+starting what relevance needs on a person's sites (apps/relevance/order.py)."""
 
 import datetime
+
+from django.contrib.auth.models import User
 
 from apps.relevance.access import RelevanceProfileKey
 from apps.relevance.builder import refresh_profile
@@ -13,6 +16,7 @@ from apps.relevance.fetched import (
     FETCH_SCORING_SECONDS,
     FETCH_SCORING_SOFT_SECONDS,
     score_fetched_stories,
+    start_relevance,
 )
 from apps.relevance.models import (
     COLLECTING_PROFILES_KEY,
@@ -20,6 +24,7 @@ from apps.relevance.models import (
     is_stored_scope,
     relevance_redis,
 )
+from apps.relevance.order import RANKING_SECONDS, RANKING_SOFT_SECONDS, rank_list
 from apps.relevance.refresh import (
     USED_DAYS,
     mark_profile_used,
@@ -122,3 +127,30 @@ def ScoreFetchedStories(feed_id, story_hashes):
             )
         )
     return outcome
+
+
+# tasks.py: queued by a list opened in relevance order whose opening left stories it couldn't rank, at most one at a
+# time for a list (apps/relevance/order.py, its lease), on the default queue with the other relevance tasks. It tells
+# the list's newest snapshot when it is done.
+@app.task(
+    name="relevance-rank-list",
+    soft_time_limit=RANKING_SOFT_SECONDS,
+    time_limit=RANKING_SECONDS,
+)
+def RankRelevanceList(user_id, signature, snapshot, profiles):
+    scored = rank_list(user_id, signature, snapshot, profiles)
+    logging.debug(" ---> ~FBRelevance ranked ~SB%s~SN stories of a list of %s" % (scored, user_id))
+    return scored
+
+
+# tasks.py: queued by a person's first list opened in relevance order in a day, so the request that opens it only
+# makes the profiles it ranks with and counts them used, and the discovery indexing of their sites runs here.
+@app.task(name="relevance-start")
+def StartRelevance(user_id, account_id, scope):
+    user = User.objects.select_related("profile").filter(pk=user_id).first()
+    if not user:
+        return []
+    queued = start_relevance(user, RelevanceProfileKey(account_id, scope))
+    if queued:
+        logging.debug(" ---> ~FBRelevance queued ~SB%s~SN sites of %s for discovery" % (len(queued), user_id))
+    return queued

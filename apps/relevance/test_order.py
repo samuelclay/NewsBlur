@@ -43,6 +43,14 @@ class OrderMixin(ScorerMixin):
 
     first_ids = ORDER_IDS
 
+    def setUp(self):
+        super().setUp()
+        from apps.relevance.tasks import RankRelevanceList, StartRelevance
+
+        # apps/relevance/test_order.py: what an opening queues is recorded here and never reaches a broker.
+        self.rankings = self.patch(RankRelevanceList, "apply_async")
+        self.startings = self.patch(StartRelevance, "apply_async")
+
     def unread(self, *users):
         """Every subscription of these accounts counted as holding unread stories, as a recount leaves them."""
         UserSubscription.objects.filter(user__in=users).update(
@@ -688,7 +696,9 @@ class Test_RelevanceOrderCost(OrderMixin, TestCase):
             ("stories", "find"),
             ("relevance_feedback", "find"),
         ]
-        snapshot_write = ["ZADD", "EXPIRE", "HSET", "EXPIRE", "SADD", "EXPIRE", "ZADD"]
+        # apps/relevance/test_order.py: the order, its info, the person's snapshots, the ranking profiles' use, and
+        # whether this is the person's first opening of the day.
+        snapshot_write = ["ZADD", "EXPIRE", "HSET", "EXPIRE", "SADD", "EXPIRE", "ZADD", "SET"]
         expected = {
             # apps/relevance/test_order.py: the profile's revision, the stories to score, the presses, the profile
             # marked used, then the page and its presses (apps/relevance/feedback.py attach_relevance_votes); the
@@ -719,7 +729,14 @@ class Test_RelevanceOrderCost(OrderMixin, TestCase):
         self.assertEqual(classifier_finds(calls), 6)
         self.assertEqual(
             self.relevance_trips(trips),
-            [["HGETALL"] + ["ZREVRANGEBYSCORE"] * 6 + ["EXPIRE"] * 3, ["ZMSCORE"]],
+            [["HMGET"] + ["ZREVRANGEBYSCORE"] * 6 + ["EXPIRE"] * 3, ["ZMSCORE"]],
         )
+        # apps/relevance/test_order.py: the first opening of the day queued what relevance needs on each account's
+        # sites, once, and nothing waited for the background.
+        self.assertEqual(
+            sorted(call.kwargs["kwargs"]["user_id"] for call in self.startings.call_args_list),
+            sorted([small.pk, large.pk]),
+        )
+        self.assertFalse(self.rankings.called)
         # apps/relevance/test_order.py: no profile here has similarity, so nothing asks for embeddings.
         self.assertEqual(self.asked, [])
