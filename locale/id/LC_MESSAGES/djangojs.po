@@ -9573,11 +9573,20 @@ msgid_plural "You've made %(count)s proposals in the last day. The next one is a
 msgstr[0] "Anda telah membuat %(count)s usulan dalam sehari terakhir. Usulan berikutnya tersedia pada %(date)s."
 msgstr[1] "Anda telah membuat %(count)s usulan dalam sehari terakhir. Usulan berikutnya tersedia pada %(date)s."
 
+#, python-format
+msgid "You've made %(count)s revision in the last day."
+msgid_plural "You've made %(count)s revisions in the last day."
+msgstr[0] "Anda telah membuat %(count)s revisi dalam sehari terakhir."
+msgstr[1] "Anda telah membuat %(count)s revisi dalam sehari terakhir."
+
+#, python-format
+msgid "You've made %(count)s revision in the last day. The next one is available on %(date)s."
+msgid_plural "You've made %(count)s revisions in the last day. The next one is available on %(date)s."
+msgstr[0] "Anda telah membuat %(count)s revisi dalam sehari terakhir. Revisi berikutnya tersedia pada %(date)s."
+msgstr[1] "Anda telah membuat %(count)s revisi dalam sehari terakhir. Revisi berikutnya tersedia pada %(date)s."
+
 msgid "You've reached today's limit on proposals."
 msgstr "Anda telah mencapai batas usulan hari ini."
-
-msgid "You've reached today's limit on revisions. Try again tomorrow."
-msgstr "Anda telah mencapai batas revisi hari ini. Coba lagi besok."
 
 #, python-format
 msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrade your account to add more."

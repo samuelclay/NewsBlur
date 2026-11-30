@@ -9801,11 +9801,22 @@ msgstr[0] "W ciągu ostatniej doby zgłoszono %(count)s propozycję. Następna b
 msgstr[1] "W ciągu ostatniej doby zgłoszono %(count)s propozycje. Następna będzie dostępna %(date)s."
 msgstr[2] "W ciągu ostatniej doby zgłoszono %(count)s propozycji. Następna będzie dostępna %(date)s."
 
+#, python-format
+msgid "You've made %(count)s revision in the last day."
+msgid_plural "You've made %(count)s revisions in the last day."
+msgstr[0] "W ciągu ostatniej doby wprowadzono %(count)s poprawkę."
+msgstr[1] "W ciągu ostatniej doby wprowadzono %(count)s poprawki."
+msgstr[2] "W ciągu ostatniej doby wprowadzono %(count)s poprawek."
+
+#, python-format
+msgid "You've made %(count)s revision in the last day. The next one is available on %(date)s."
+msgid_plural "You've made %(count)s revisions in the last day. The next one is available on %(date)s."
+msgstr[0] "W ciągu ostatniej doby wprowadzono %(count)s poprawkę. Następna będzie dostępna %(date)s."
+msgstr[1] "W ciągu ostatniej doby wprowadzono %(count)s poprawki. Następna będzie dostępna %(date)s."
+msgstr[2] "W ciągu ostatniej doby wprowadzono %(count)s poprawek. Następna będzie dostępna %(date)s."
+
 msgid "You've reached today's limit on proposals."
 msgstr "Osiągnięto dzienny limit propozycji."
-
-msgid "You've reached today's limit on revisions. Try again tomorrow."
-msgstr "Osiągnięto dzienny limit poprawek. Spróbuj ponownie jutro."
 
 #, python-format
 msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrade your account to add more."

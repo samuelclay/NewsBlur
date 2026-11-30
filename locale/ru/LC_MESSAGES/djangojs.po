@@ -9781,11 +9781,22 @@ msgstr[0] "За последний день вы отправили %(count)s п
 msgstr[1] "За последний день вы отправили %(count)s предложения. Следующее будет доступно %(date)s."
 msgstr[2] "За последний день вы отправили %(count)s предложений. Следующее будет доступно %(date)s."
 
+#, python-format
+msgid "You've made %(count)s revision in the last day."
+msgid_plural "You've made %(count)s revisions in the last day."
+msgstr[0] "За последний день вы внесли %(count)s изменение."
+msgstr[1] "За последний день вы внесли %(count)s изменения."
+msgstr[2] "За последний день вы внесли %(count)s изменений."
+
+#, python-format
+msgid "You've made %(count)s revision in the last day. The next one is available on %(date)s."
+msgid_plural "You've made %(count)s revisions in the last day. The next one is available on %(date)s."
+msgstr[0] "За последний день вы внесли %(count)s изменение. Следующее будет доступно %(date)s."
+msgstr[1] "За последний день вы внесли %(count)s изменения. Следующее будет доступно %(date)s."
+msgstr[2] "За последний день вы внесли %(count)s изменений. Следующее будет доступно %(date)s."
+
 msgid "You've reached today's limit on proposals."
 msgstr "Вы достигли дневного лимита предложений."
-
-msgid "You've reached today's limit on revisions. Try again tomorrow."
-msgstr "Вы достигли дневного лимита правок. Попробуйте ещё раз завтра."
 
 #, python-format
 msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrade your account to add more."

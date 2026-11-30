@@ -9185,11 +9185,18 @@ msgid "You've made %(count)s proposal in the last day. The next one is available
 msgid_plural "You've made %(count)s proposals in the last day. The next one is available on %(date)s."
 msgstr[0] "你在过去一天内已提交 %(count)s 个提案。下一个提案可在 %(date)s 提交。"
 
+#, python-format
+msgid "You've made %(count)s revision in the last day."
+msgid_plural "You've made %(count)s revisions in the last day."
+msgstr[0] "你在过去一天内修改了 %(count)s 次。"
+
+#, python-format
+msgid "You've made %(count)s revision in the last day. The next one is available on %(date)s."
+msgid_plural "You've made %(count)s revisions in the last day. The next one is available on %(date)s."
+msgstr[0] "你在过去一天内已修改 %(count)s 次。下次修改可在 %(date)s 进行。"
+
 msgid "You've reached today's limit on proposals."
 msgstr "你已达到今天的提议上限。"
-
-msgid "You've reached today's limit on revisions. Try again tomorrow."
-msgstr "你已达到今天的修改次数上限。请明天再试。"
 
 #, python-format
 msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrade your account to add more."

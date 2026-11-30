@@ -9285,11 +9285,18 @@ msgid "You've made %(count)s proposal in the last day. The next one is available
 msgid_plural "You've made %(count)s proposals in the last day. The next one is available on %(date)s."
 msgstr[0] "คุณส่งข้อเสนอ %(count)s รายการในช่วง 1 วันที่ผ่านมา ข้อเสนอถัดไปส่งได้ในวันที่ %(date)s"
 
+#, python-format
+msgid "You've made %(count)s revision in the last day."
+msgid_plural "You've made %(count)s revisions in the last day."
+msgstr[0] "คุณแก้ไขไปแล้ว %(count)s ครั้งใน 1 วันที่ผ่านมา"
+
+#, python-format
+msgid "You've made %(count)s revision in the last day. The next one is available on %(date)s."
+msgid_plural "You've made %(count)s revisions in the last day. The next one is available on %(date)s."
+msgstr[0] "คุณแก้ไขไปแล้ว %(count)s ครั้งใน 1 วันที่ผ่านมา ครั้งถัดไปจะทำได้ในวันที่ %(date)s"
+
 msgid "You've reached today's limit on proposals."
 msgstr "คุณใช้ข้อเสนอครบจำนวนที่กำหนดสำหรับวันนี้แล้ว"
-
-msgid "You've reached today's limit on revisions. Try again tomorrow."
-msgstr "คุณใช้การแก้ไขครบจำนวนที่กำหนดสำหรับวันนี้แล้ว โปรดลองอีกครั้งพรุ่งนี้"
 
 #, python-format
 msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrade your account to add more."

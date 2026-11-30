@@ -9187,11 +9187,18 @@ msgid "You've made %(count)s proposal in the last day. The next one is available
 msgid_plural "You've made %(count)s proposals in the last day. The next one is available on %(date)s."
 msgstr[0] "過去1日間に%(count)s件の提案を作成しました。次の提案は%(date)sに利用できます。"
 
+#, python-format
+msgid "You've made %(count)s revision in the last day."
+msgid_plural "You've made %(count)s revisions in the last day."
+msgstr[0] "過去1日間に%(count)s回修正しました。"
+
+#, python-format
+msgid "You've made %(count)s revision in the last day. The next one is available on %(date)s."
+msgid_plural "You've made %(count)s revisions in the last day. The next one is available on %(date)s."
+msgstr[0] "過去1日間に%(count)s回修正しました。次回は%(date)sに利用できます。"
+
 msgid "You've reached today's limit on proposals."
 msgstr "本日の提案上限に達しました。"
-
-msgid "You've reached today's limit on revisions. Try again tomorrow."
-msgstr "本日の修正回数の上限に達しました。明日もう一度お試しください。"
 
 #, python-format
 msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrade your account to add more."

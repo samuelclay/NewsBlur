@@ -45,6 +45,7 @@ NEWSBLUR.ReaderOrganizerAI = function (organizer) {
     this.review_error = null;
     this.revise_text = '';
     this.revise_error = null;
+    this.revise_refusal = null;
     this.revising = false;
 
     // Applying and undoing: the confirm screen, the requests in flight, and the applied screen's state.
@@ -1086,7 +1087,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             // belongs beside the revise box.
             if (previous && previous.revises && previous.status == 'working' && proposal &&
                 proposal.id == previous.revises && proposal.status == 'ready') {
-                this.revise_error = this.error_code || 'run_failed';
+                this.set_revise_error(this.error_code || 'run_failed');
                 this.error_code = null;
             }
         }
@@ -3959,7 +3960,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         var proposal = this.proposal;
         var notes = [];
         if (this.revise_error) {
-            notes.push($.make('div', { className: 'NB-organizer-ai-error', role: 'alert' }).text(this.error_message(this.revise_error)));
+            notes.push($.make('div', { className: 'NB-organizer-ai-error', role: 'alert' }).text(this.revise_error_text()));
         }
         if (proposal.revision_request) {
             notes.push($.make('p', { className: 'NB-organizer-ai-note NB-organizer-ai-revise-last' },
@@ -4548,12 +4549,12 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         if (this.revising) return;
         var request = $.trim(this.revise_text);
         if (!request) {
-            this.revise_error = 'empty_request';
+            this.set_revise_error('empty_request');
             this.fill_revise_box();
             return;
         }
         this.revising = true;
-        this.revise_error = null;
+        this.set_revise_error(null);
         this.fill_revise_box();
         this.after_saves(_.bind(function () {
             this.model.reorganize_revise(this.proposal.id, request, _.bind(function (data) {
@@ -4567,13 +4568,42 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                     this.load_status();
                     return;
                 }
-                this.revise_error = (data && data.reason) || 'request_failed';
+                this.set_revise_error((data && data.reason) || 'request_failed', data);
                 this.fill_revise_box();
             }, this));
         }, this), _.bind(function () {
             this.revising = false;
             this.fill_revise_box();
         }, this));
+    },
+
+    // The revise box's error, by its code, with what the refusal said about it (`next_date` and
+    // `limit` from apps/reorganize/views.py) when it came in one, so revise_error_text can say when
+    // the next revision is possible. Clearing the code clears those too.
+    set_revise_error: function (code, refusal) {
+        this.revise_error = code;
+        this.revise_refusal = code && refusal ? _.pick(refusal, 'next_date', 'limit') : null;
+    },
+
+    // The revise box's error in words. The ceiling on revisions counts the last 24 hours, so its
+    // sentence names how many there have been and when the next one can be made, as propose_refusal
+    // does for proposals, without the date when the refusal had none.
+    revise_error_text: function () {
+        var refusal = this.revise_refusal || {};
+        if (this.revise_error == 'daily_revisions' && _.isNumber(refusal.limit)) {
+            var count = Inflector.commas(refusal.limit);
+            var next_date = refusal.next_date && this.format_date(refusal.next_date, true);
+            return next_date
+                ? interpolate(ngettext(
+                    "You've made %(count)s revision in the last day. The next one is available on %(date)s.",
+                    "You've made %(count)s revisions in the last day. The next one is available on %(date)s.",
+                    refusal.limit), { count: count, date: next_date }, true)
+                : interpolate(ngettext(
+                    "You've made %(count)s revision in the last day.",
+                    "You've made %(count)s revisions in the last day.",
+                    refusal.limit), { count: count }, true);
+        }
+        return this.error_message(this.revise_error);
     },
 
     open_upgrade: function () {
@@ -5205,9 +5235,6 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             'already_running': gettext('A proposal is already being made.'),
             'monthly_limit': gettext("You've had this month's proposal."),
             'daily_cap': gettext("You've reached today's limit on proposals."),
-            // Only the revise request refuses with this (apps/reorganize/views.py); the dialog shows
-            // nothing of that ceiling until it is reached.
-            'daily_revisions': gettext("You've reached today's limit on revisions. Try again tomorrow."),
             'unknown_level': gettext('Choose how much to change, then try again.'),
             'unknown_site_amount': gettext('Choose how many new sites to look for, then try again.'),
             'unknown_folder_size': gettext('Choose how many sites a folder can hold, then try again.'),
@@ -5333,7 +5360,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         $.targetIs(e, { tagSelector: '.NB-organizer-ai-revise-input' }, _.bind(function ($t) {
             this.revise_text = $t.val();
             if (this.revise_error == 'empty_request') {
-                this.revise_error = null;
+                this.set_revise_error(null);
                 this.fill_revise_box();
             }
         }, this));

@@ -9463,11 +9463,20 @@ msgid_plural "You've made %(count)s proposals in the last day. The next one is a
 msgstr[0] "הצעת %(count)s הצעה ביום האחרון. ההצעה הבאה תהיה זמינה ב־%(date)s."
 msgstr[1] "הצעת %(count)s הצעות ביום האחרון. ההצעה הבאה תהיה זמינה ב־%(date)s."
 
+#, python-format
+msgid "You've made %(count)s revision in the last day."
+msgid_plural "You've made %(count)s revisions in the last day."
+msgstr[0] "ביצעת %(count)s עריכה ביום האחרון."
+msgstr[1] "ביצעת %(count)s עריכות ביום האחרון."
+
+#, python-format
+msgid "You've made %(count)s revision in the last day. The next one is available on %(date)s."
+msgid_plural "You've made %(count)s revisions in the last day. The next one is available on %(date)s."
+msgstr[0] "ביצעת %(count)s עריכה ביום האחרון. העריכה הבאה תהיה זמינה ב־%(date)s."
+msgstr[1] "ביצעת %(count)s עריכות ביום האחרון. העריכה הבאה תהיה זמינה ב־%(date)s."
+
 msgid "You've reached today's limit on proposals."
 msgstr "הגעת למגבלת ההצעות להיום."
-
-msgid "You've reached today's limit on revisions. Try again tomorrow."
-msgstr "הגעת למגבלת העריכות להיום. נסו שוב מחר."
 
 #, python-format
 msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrade your account to add more."

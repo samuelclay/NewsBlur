@@ -9372,11 +9372,18 @@ msgid "You've made %(count)s proposal in the last day. The next one is available
 msgid_plural "You've made %(count)s proposals in the last day. The next one is available on %(date)s."
 msgstr[0] "Son 24 saat içinde %(count)s öneri oluşturdunuz. Bir sonraki öneri %(date)s tarihinde kullanılabilir."
 
+#, python-format
+msgid "You've made %(count)s revision in the last day."
+msgid_plural "You've made %(count)s revisions in the last day."
+msgstr[0] "Son bir günde %(count)s düzenleme yaptınız."
+
+#, python-format
+msgid "You've made %(count)s revision in the last day. The next one is available on %(date)s."
+msgid_plural "You've made %(count)s revisions in the last day. The next one is available on %(date)s."
+msgstr[0] "Son 24 saat içinde %(count)s düzenleme yaptınız. Bir sonraki düzenleme %(date)s tarihinde kullanılabilir."
+
 msgid "You've reached today's limit on proposals."
 msgstr "Bugünkü öneri sınırına ulaştınız."
-
-msgid "You've reached today's limit on revisions. Try again tomorrow."
-msgstr "Bugünkü düzenleme sınırına ulaştınız. Yarın tekrar deneyin."
 
 #, python-format
 msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrade your account to add more."

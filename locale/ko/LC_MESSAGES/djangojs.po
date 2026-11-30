@@ -9197,11 +9197,18 @@ msgid "You've made %(count)s proposal in the last day. The next one is available
 msgid_plural "You've made %(count)s proposals in the last day. The next one is available on %(date)s."
 msgstr[0] "지난 하루 동안 제안을 %(count)s개 작성했습니다. 다음 제안은 %(date)s에 작성할 수 있습니다."
 
+#, python-format
+msgid "You've made %(count)s revision in the last day."
+msgid_plural "You've made %(count)s revisions in the last day."
+msgstr[0] "지난 하루 동안 %(count)s회 수정했습니다."
+
+#, python-format
+msgid "You've made %(count)s revision in the last day. The next one is available on %(date)s."
+msgid_plural "You've made %(count)s revisions in the last day. The next one is available on %(date)s."
+msgstr[0] "지난 하루 동안 %(count)s회 수정했습니다. 다음 수정은 %(date)s에 가능합니다."
+
 msgid "You've reached today's limit on proposals."
 msgstr "오늘 제안 한도에 도달했습니다."
-
-msgid "You've reached today's limit on revisions. Try again tomorrow."
-msgstr "오늘 수정 횟수 한도에 도달했습니다. 내일 다시 시도하세요."
 
 #, python-format
 msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrade your account to add more."

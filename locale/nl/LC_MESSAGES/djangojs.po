@@ -9563,11 +9563,20 @@ msgid_plural "You've made %(count)s proposals in the last day. The next one is a
 msgstr[0] "Je hebt de afgelopen dag %(count)s voorstel gedaan. Het volgende is beschikbaar op %(date)s."
 msgstr[1] "Je hebt de afgelopen dag %(count)s voorstellen gedaan. Het volgende is beschikbaar op %(date)s."
 
+#, python-format
+msgid "You've made %(count)s revision in the last day."
+msgid_plural "You've made %(count)s revisions in the last day."
+msgstr[0] "Je hebt de afgelopen dag %(count)s revisie gemaakt."
+msgstr[1] "Je hebt de afgelopen dag %(count)s revisies gemaakt."
+
+#, python-format
+msgid "You've made %(count)s revision in the last day. The next one is available on %(date)s."
+msgid_plural "You've made %(count)s revisions in the last day. The next one is available on %(date)s."
+msgstr[0] "Je hebt de afgelopen dag %(count)s revisie gemaakt. De volgende is beschikbaar op %(date)s."
+msgstr[1] "Je hebt de afgelopen dag %(count)s revisies gemaakt. De volgende is beschikbaar op %(date)s."
+
 msgid "You've reached today's limit on proposals."
 msgstr "Je hebt de limiet voor voorstellen van vandaag bereikt."
-
-msgid "You've reached today's limit on revisions. Try again tomorrow."
-msgstr "Je hebt de limiet voor aanpassingen van vandaag bereikt. Probeer het morgen opnieuw."
 
 #, python-format
 msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrade your account to add more."

@@ -10274,11 +10274,28 @@ msgstr[3] "قدمت %(count)s مقترحات خلال اليوم الماضي. �
 msgstr[4] "قدمت %(count)s مقترحًا خلال اليوم الماضي. يمكنك تقديم المقترح التالي في %(date)s."
 msgstr[5] "قدمت %(count)s مقترحًا خلال اليوم الماضي. يمكنك تقديم المقترح التالي في %(date)s."
 
+#, python-format
+msgid "You've made %(count)s revision in the last day."
+msgid_plural "You've made %(count)s revisions in the last day."
+msgstr[0] "أجريت %(count)s تعديلًا خلال اليوم الماضي."
+msgstr[1] "أجريت %(count)s تعديلًا خلال اليوم الماضي."
+msgstr[2] "أجريت %(count)s تعديلين خلال اليوم الماضي."
+msgstr[3] "أجريت %(count)s تعديلات خلال اليوم الماضي."
+msgstr[4] "أجريت %(count)s تعديلًا خلال اليوم الماضي."
+msgstr[5] "أجريت %(count)s تعديلًا خلال اليوم الماضي."
+
+#, python-format
+msgid "You've made %(count)s revision in the last day. The next one is available on %(date)s."
+msgid_plural "You've made %(count)s revisions in the last day. The next one is available on %(date)s."
+msgstr[0] "أجريت %(count)s تعديلًا خلال اليوم الماضي. يمكنك إجراء التعديل التالي في %(date)s."
+msgstr[1] "أجريت %(count)s تعديلًا خلال اليوم الماضي. يمكنك إجراء التعديل التالي في %(date)s."
+msgstr[2] "أجريت %(count)s تعديلين خلال اليوم الماضي. يمكنك إجراء التعديل التالي في %(date)s."
+msgstr[3] "أجريت %(count)s تعديلات خلال اليوم الماضي. يمكنك إجراء التعديل التالي في %(date)s."
+msgstr[4] "أجريت %(count)s تعديلًا خلال اليوم الماضي. يمكنك إجراء التعديل التالي في %(date)s."
+msgstr[5] "أجريت %(count)s تعديلًا خلال اليوم الماضي. يمكنك إجراء التعديل التالي في %(date)s."
+
 msgid "You've reached today's limit on proposals."
 msgstr "بلغت الحد اليومي للمقترحات."
-
-msgid "You've reached today's limit on revisions. Try again tomorrow."
-msgstr "بلغت الحد اليومي للتعديلات. حاول مرة أخرى غدًا."
 
 #, python-format
 msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrade your account to add more."

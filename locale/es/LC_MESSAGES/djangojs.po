@@ -9596,11 +9596,20 @@ msgid_plural "You've made %(count)s proposals in the last day. The next one is a
 msgstr[0] "Has hecho %(count)s propuesta en el último día. La siguiente estará disponible el %(date)s."
 msgstr[1] "Has hecho %(count)s propuestas en el último día. La siguiente estará disponible el %(date)s."
 
+#, python-format
+msgid "You've made %(count)s revision in the last day."
+msgid_plural "You've made %(count)s revisions in the last day."
+msgstr[0] "Has hecho %(count)s revisión en el último día."
+msgstr[1] "Has hecho %(count)s revisiones en el último día."
+
+#, python-format
+msgid "You've made %(count)s revision in the last day. The next one is available on %(date)s."
+msgid_plural "You've made %(count)s revisions in the last day. The next one is available on %(date)s."
+msgstr[0] "Has hecho %(count)s revisión en el último día. La siguiente estará disponible el %(date)s."
+msgstr[1] "Has hecho %(count)s revisiones en el último día. La siguiente estará disponible el %(date)s."
+
 msgid "You've reached today's limit on proposals."
 msgstr "Has alcanzado el límite de propuestas de hoy."
-
-msgid "You've reached today's limit on revisions. Try again tomorrow."
-msgstr "Has alcanzado el límite de revisiones de hoy. Inténtalo de nuevo mañana."
 
 #, python-format
 msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrade your account to add more."
