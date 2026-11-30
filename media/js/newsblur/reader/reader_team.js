@@ -183,6 +183,17 @@ _.extend(NEWSBLUR.ReaderTeam, {
                     gettext('%(actor)s changed the icon of %(folder)s');
                 values = { actor: actor, folder: folder_name(details.folder_path) };
                 break;
+            case 'folder_read_mode_changed':
+                // reader_team.js: apps/team/folder_edits.py set_folder_read_mode logs the mode the folder took.
+                if (details.read_mode == 'receipts') {
+                    message = gettext('%(actor)s switched %(folder)s to read receipts');
+                } else if (details.read_mode == 'personal') {
+                    message = gettext('%(actor)s switched %(folder)s to personal read status');
+                } else {
+                    message = gettext('%(actor)s switched %(folder)s to shared read status');
+                }
+                values = { actor: actor, folder: folder_name(details.folder_path) };
+                break;
             case 'site_added':
                 message = gettext('%(actor)s added %(site)s to %(folder)s');
                 values = { actor: actor, site: site, folder: folder_name(details.folder_path) };
