@@ -447,7 +447,7 @@ function profile_answer(scope, fields) {
     }, scope == 'team' ? { team_name: 'Harbor Dispatch' } : {}, fields);
 }
 
-test('the header on the team\'s profile says the team\'s three totals, asks again after a removal and its Undo to follow them, and counts the dialog\'s own presses, and What you taught counts the person\'s own presses before the list is whole', () => {
+test('the header on the team\'s profile says the team\'s three totals, asks again after a removal and its Undo to follow them, and counts the dialog\'s own presses, those saved while it is asked again too, and What you taught counts the person\'s own presses before the list is whole', () => {
     const page = learned_dialog(PRO, { team: true });
     const dialog = page.open({ tab: 'taught', scope: 'team' });
     page.answer(page.sent('/relevance/profile')[0], profile_answer('team'));
@@ -480,6 +480,23 @@ test('the header on the team\'s profile says the team\'s three totals, asks agai
     page.answer(page.sent('/relevance/feedback')[1], { code: 1, value: 1 });
     assert.deepEqual([sentence(), yours().count], ['Learned from 412 stories the team read, 38 saves and shares, and 21 presses.', 7]);
     assert.equal(page.sent('/relevance/profile').length, 3);
+
+    // A press saved while the header is asked again still counts once the answer comes, since the server built the
+    // answer before it; one saved before it was asked is in the answer and isn't counted twice.
+    dialog.remove_press('109:a', false);
+    page.answer(page.sent('/relevance/feedback')[2], { code: 1, value: 0 });
+    dialog.change_contribution('109:e51613:read', false, 'team');
+    page.answer(page.sent('/relevance/remove_contribution')[2], { code: 1, excluded: true });
+    assert.equal(page.sent('/relevance/profile').length, 4);
+    dialog.remove_press('109:b', false);
+    page.answer(page.sent('/relevance/feedback')[3], { code: 1, value: 0 });
+    page.answer(page.sent('/relevance/profile')[3], profile_answer('team', { totals: { stories_read: 411, saves_and_shares: 38, presses: 20, people: 5 } }));
+    assert.equal(sentence(), 'Learned from 411 stories the team read, 38 saves and shares, and 19 presses.');
+    // The next answer holds both and is counted as it says.
+    dialog.change_contribution('109:e51613:read', true, 'team');
+    page.answer(page.sent('/relevance/remove_contribution')[3], { code: 1, excluded: false });
+    page.answer(page.sent('/relevance/profile')[4], profile_answer('team', { totals: { stories_read: 412, saves_and_shares: 38, presses: 19, people: 5 } }));
+    assert.equal(sentence(), 'Learned from 412 stories the team read, 38 saves and shares, and 19 presses.');
 
     assert.equal(rules.learned_from_sentence(1, 1, 1, true, 'en'), 'Learned from 1 story the team read, 1 save or share, and 1 press.');
     assert.equal(rules.learned_from_sentence(1240, 0, 2, false, 'en'), 'Learned from 1,240 stories you read, 0 saves and shares, and 2 presses.');

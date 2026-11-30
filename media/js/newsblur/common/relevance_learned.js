@@ -499,17 +499,23 @@
 
     // relevance_learned.js: what the dialog's header knows of a profile (GET /relevance/profile, apps/relevance/
     // summary.py profile_summary): asked once a profile when it is first shown, whichever tab is open, and again after
-    // a change that moves its counts. press_delta is how the dialog's own saved presses moved its presses since.
+    // a change that moves its counts. press_delta is how the dialog's own saved presses moved its presses since the
+    // answer it shows, and delta_asked what press_delta was when the header was last asked again.
     function new_profile() {
-        return { answer: null, loaded: false, loading: false, error: null, retry: false, sequence: 0, press_delta: 0 };
+        return { answer: null, loaded: false, loading: false, error: null, retry: false, sequence: 0, press_delta: 0,
+            delta_asked: 0 };
     }
 
     function profile_started(profile) {
-        return copy(profile, { loading: true, error: null, retry: false, sequence: profile.sequence + 1 });
+        return copy(profile, { loading: true, error: null, retry: false, sequence: profile.sequence + 1,
+            delta_asked: profile.press_delta || 0 });
     }
 
+    // relevance_learned.js: the answer holds the presses saved before it was asked, so only those the dialog saved
+    // while it was on its way still count on top of it.
     function profile_loaded(profile, answer) {
-        return copy(profile, { answer: answer, loaded: true, loading: false, error: null, retry: false, press_delta: 0 });
+        return copy(profile, { answer: answer, loaded: true, loading: false, error: null, retry: false,
+            press_delta: (profile.press_delta || 0) - (profile.delta_asked || 0), delta_asked: 0 });
     }
 
     // relevance_learned.js: a header that didn't come keeps what it said before, if it said anything, and otherwise

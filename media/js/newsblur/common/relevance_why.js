@@ -234,42 +234,42 @@
     }
 
     // relevance_why.js: the sentence over a reason's examples when they are all of one kind and, for presses, by one
-    // person, as native plurals of how many there are. Returns null for a kind not known here.
+    // person, as native plurals of how many there are. Each plural is an ngettext call with both messages written at
+    // the call, which is what the extractor reads (localization/manage.py). Returns null for a kind not known here.
     function source_heading(source, sign, count, team) {
-        var n = function (one, many) { return ngettext(one, many, count); };
         var message;
         if (source.kind == 'more' || source.kind == 'less') {
             var more = source.kind == 'more';
             if (source.who == 'you') {
-                message = more ? n('Similar to a story you said More like this on:', 'Similar to stories you said More like this on:') :
-                    n('Similar to a story you said Less like this on:', 'Similar to stories you said Less like this on:');
+                message = more ? ngettext('Similar to a story you said More like this on:', 'Similar to stories you said More like this on:', count) :
+                    ngettext('Similar to a story you said Less like this on:', 'Similar to stories you said Less like this on:', count);
             } else if (source.who == 'former') {
-                message = more ? n('A former teammate said More like this on a similar story:', 'A former teammate said More like this on similar stories:') :
-                    n('A former teammate said Less like this on a similar story:', 'A former teammate said Less like this on similar stories:');
+                message = more ? ngettext('A former teammate said More like this on a similar story:', 'A former teammate said More like this on similar stories:', count) :
+                    ngettext('A former teammate said Less like this on a similar story:', 'A former teammate said Less like this on similar stories:', count);
             } else {
-                message = more ? n('%(username)s said More like this on a similar story:', '%(username)s said More like this on similar stories:') :
-                    n('%(username)s said Less like this on a similar story:', '%(username)s said Less like this on similar stories:');
+                message = more ? ngettext('%(username)s said More like this on a similar story:', '%(username)s said More like this on similar stories:', count) :
+                    ngettext('%(username)s said Less like this on a similar story:', '%(username)s said Less like this on similar stories:', count);
                 return sentence(message, { username: { text: source.username, strong: true } });
             }
         } else if (source.kind == 'save') {
-            message = team ? n('Similar to a story the team saved:', 'Similar to stories the team saved:') :
-                n('Similar to a story you saved:', 'Similar to stories you saved:');
+            message = team ? ngettext('Similar to a story the team saved:', 'Similar to stories the team saved:', count) :
+                ngettext('Similar to a story you saved:', 'Similar to stories you saved:', count);
         } else if (source.kind == 'share') {
-            message = team ? n('Similar to a story the team shared:', 'Similar to stories the team shared:') :
-                n('Similar to a story you shared:', 'Similar to stories you shared:');
+            message = team ? ngettext('Similar to a story the team shared:', 'Similar to stories the team shared:', count) :
+                ngettext('Similar to a story you shared:', 'Similar to stories you shared:', count);
         } else if (source.kind == 'read') {
-            message = team ? n('Similar to a story the team read:', 'Similar to stories the team read:') :
-                n('Similar to a story you read:', 'Similar to stories you read:');
+            message = team ? ngettext('Similar to a story the team read:', 'Similar to stories the team read:', count) :
+                ngettext('Similar to a story you read:', 'Similar to stories you read:', count);
         } else if (source.kind == 'open') {
-            message = team ? n('Similar to a story the team opened:', 'Similar to stories the team opened:') :
-                n('Similar to a story you opened:', 'Similar to stories you opened:');
+            message = team ? ngettext('Similar to a story the team opened:', 'Similar to stories the team opened:', count) :
+                ngettext('Similar to a story you opened:', 'Similar to stories you opened:', count);
         } else if (source.kind == 'trained') {
             if (sign > 0) {
-                message = team ? n("Similar to a story the team's training likes:", "Similar to stories the team's training likes:") :
-                    n('Similar to a story your training likes:', 'Similar to stories your training likes:');
+                message = team ? ngettext("Similar to a story the team's training likes:", "Similar to stories the team's training likes:", count) :
+                    ngettext('Similar to a story your training likes:', 'Similar to stories your training likes:', count);
             } else {
-                message = team ? n("Similar to a story the team's training dislikes:", "Similar to stories the team's training dislikes:") :
-                    n('Similar to a story your training dislikes:', 'Similar to stories your training dislikes:');
+                message = team ? ngettext("Similar to a story the team's training dislikes:", "Similar to stories the team's training dislikes:", count) :
+                    ngettext('Similar to a story your training dislikes:', 'Similar to stories your training dislikes:', count);
             }
         } else {
             return null;
@@ -457,6 +457,19 @@
         };
     }
 
+    // relevance_why.js: which side of what it was opened from the note goes when it can't sit beside it, and how tall
+    // it may be there (views/relevance_why_popover.js place). Below when it fits below, above when it fits only above,
+    // and when it fits neither, the side with more room, where it is held to that room and scrolls inside. The rooms
+    // are the window's pixels between the row and the window's edge, less the gap and margin; a row partly out of
+    // the window has none on that side.
+    function note_fit(room_above, room_below, height) {
+        var above = Math.max(0, room_above || 0);
+        var below = Math.max(0, room_below || 0);
+        if (height <= below) return { side: 'below', max_height: below };
+        if (height <= above) return { side: 'above', max_height: above };
+        return below >= above ? { side: 'below', max_height: below } : { side: 'above', max_height: above };
+    }
+
     // relevance_why.js: what the popover says when the server refuses (apps/relevance/views.py LEARNED_MESSAGES and
     // FAILURE_MESSAGES: not_allowed, invalid, not_readable, not_found), which asking again would not change, or when
     // no answer came, which Try again asks again. The server's own message is said when it gives one; each reason has
@@ -486,6 +499,7 @@
         reason_lines: reason_lines,
         explained: explained,
         refusal: refusal,
+        note_fit: note_fit,
         site_facts: site_facts,
         written: written
     };

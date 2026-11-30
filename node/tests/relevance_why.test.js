@@ -169,6 +169,18 @@ test('the popover names the group, whose taste ranked the story and where the le
     assert.deepEqual(plain(rules.refusal(null)), { text: "Couldn't load why this story is here.", retry: true });
 });
 
+test('the note goes under its row when it fits there, over it when it fits only there, and otherwise to the side with more room, held to that room', () => {
+    // relevance_why.test.js: rooms above and below the row in pixels, and the note's height with nothing held back.
+    assert.deepEqual(plain(rules.note_fit(100, 500, 300)), { side: 'below', max_height: 500 });
+    assert.deepEqual(plain(rules.note_fit(500, 100, 300)), { side: 'above', max_height: 500 });
+    // A row in the middle of a short window: the note fits on neither side, so it goes where there is more room and
+    // scrolls inside it, its last reasons and link in the window.
+    assert.deepEqual(plain(rules.note_fit(260, 180, 400)), { side: 'above', max_height: 260 });
+    assert.deepEqual(plain(rules.note_fit(180, 260, 400)), { side: 'below', max_height: 260 });
+    // A row partly above the window's top has no room above it.
+    assert.deepEqual(plain(rules.note_fit(-40, 300, 500)), { side: 'below', max_height: 300 });
+});
+
 test('Why it\'s here is offered with the plan on a story of any list that takes relevance, in any order, and nowhere else', () => {
     const reader = (active_feed, flags) => ({ active_feed, flags: flags || {} });
     for (const globals of [ARCHIVE, PRO]) {

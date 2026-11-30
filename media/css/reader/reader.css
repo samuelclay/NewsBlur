@@ -35393,6 +35393,20 @@ body .NB-relevance-why-titles a.NB-relevance-why-story:hover {
     outline-offset: -2px;
 }
 
+/* reader.css: what is between the note's header and its link scrolls when the window has less room than the note
+ * (views/relevance_why_popover.js bound), edge to edge so the reasons keep their own padding. */
+.NB-relevance-why-body {
+    margin: 0 -16px;
+    padding: 0 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.NB-relevance-why-body:focus-visible {
+    outline: 2px solid var(--nb-relevance-accent);
+    outline-offset: -2px;
+}
+
 /* reader.css: on a phone the sheet's words are the phone's size, its close button a 44 pixel target, and its link
  * the sheet's last row. */
 body.NB-mobile .NB-relevance-why {
@@ -35405,6 +35419,12 @@ body.NB-mobile .NB-relevance-why-close {
     width: 44px;
     height: 44px;
     margin: -10px -12px -10px 0;
+}
+
+/* reader.css: the sheet scrolls (css/reader/mobile.css .popover-inner) and clips what reaches past its top, as the
+ * close button's 44 pixel target does, so its keyboard ring is drawn inside it. */
+body.NB-mobile .NB-relevance-why-close:focus-visible {
+    outline-offset: -10px;
 }
 
 body.NB-mobile .NB-relevance-why-title,
@@ -35420,6 +35440,13 @@ body.NB-mobile .NB-relevance-why-learned {
     margin: 0 -20px;
     padding: 14px 20px;
     font-size: 15px;
+}
+
+/* reader.css: on a phone the whole sheet scrolls (css/reader/mobile.css), so the note's middle doesn't. */
+body.NB-mobile .NB-relevance-why-body {
+    margin: 0 -20px;
+    padding: 0 20px;
+    overflow: visible;
 }
 
 .NB-modal-preferences .NB-preference-feedorder label img {
