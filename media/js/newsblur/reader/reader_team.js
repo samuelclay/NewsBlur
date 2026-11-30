@@ -380,6 +380,12 @@ _.extend(NEWSBLUR.ReaderTeam, {
                     gettext('%(actor)s changed when Coverage calls out folders nobody has read');
                 values = { actor: actor, days: details.days };
                 break;
+            // reader_team.js: a teammate reset what relevance learned for the team's folders
+            // (apps/relevance/reset.py, apps/team/relevance.py).
+            case 'relevance_reset':
+                message = gettext('%(actor)s reset what relevance had learned for the team');
+                values = { actor: actor };
+                break;
             default:
                 message = entry.actor ? gettext('%(actor)s changed the team') : gettext('The team was changed');
                 values = entry.actor ? { actor: actor } : {};
