@@ -1,3 +1,4 @@
+import datetime
 from unittest.mock import patch
 
 from django.test import TestCase
@@ -132,7 +133,10 @@ class Test_LLMCostPricing(TestCase):
 class Test_RedListenMonitor(TestCase):
     """The /monitor/redlisten Prometheus endpoint in apps/monitor/views/newsblur_redlisten.py."""
 
-    def test_exports_usage_spend_by_kind_and_the_month_end_projection(self):
+    # Mid-month, so a full day of today's pace is still ahead: on a month's last UTC day the
+    # projection rightly adds less than a day and the assertion below would fail.
+    @patch("utils.redlisten.utcnow", return_value=datetime.datetime(2026, 11, 15, 12))
+    def test_exports_usage_spend_by_kind_and_the_month_end_projection(self, mock_utcnow):
         from apps.rss_feeds.fake_redis import FakeRedis
         from utils.redlisten import RedListenBudget
 
