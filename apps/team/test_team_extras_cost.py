@@ -38,7 +38,9 @@ from utils import json_functions as json
 
 # apps/team/test_team_extras_cost.py: what each request ran, command by command, for an account on no team on the
 # commit before saved stories, notification settings and view settings of team sites became the team's
-# (Test_TeamExtrasCostOnNoTeam). Written by running that test with RECORD_TEAM_EXTRAS_COMMANDS=1 on that commit.
+# (Test_TeamExtrasCostOnNoTeam). Written by running that test with RECORD_TEAM_EXTRAS_COMMANDS=1 on that commit. A
+# command later work legitimately adds for every account is added by hand to the steps that make it, such as the
+# ZMSCORE RLVa that a new save and an unsave ask for relevance (apps/relevance/signals.py note_saves_and_shares).
 RECORDED_COMMANDS = os.path.join(os.path.dirname(__file__), "test_team_extras_commands.json")
 
 # apps/team/test_team_extras_cost.py: the first ids the tests of this part give accounts and sites, a block of their

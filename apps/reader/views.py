@@ -100,7 +100,7 @@ from apps.reader.models import (
 )
 from apps.recommendations.models import RecommendedFeed
 from apps.relevance.feedback import attach_relevance_votes
-from apps.relevance.signals import note_reads
+from apps.relevance.signals import note_reads, note_saves_and_shares
 from apps.rss_feeds.models import MFeedIcon, MSavedSearch, MStarredStoryCounts
 from apps.search.models import MUserSearch, SearchStory
 from apps.statistics.models import MAnalyticsLoader, MStatistics
@@ -5794,6 +5794,7 @@ def _mark_story_as_starred(request):
     story_hashes = request.POST.getlist("story_hash") or request.POST.getlist("story_hash[]")
     is_list = len(story_hashes) > 1
     datas = []
+    saved_hashes = []
     if not len(story_hashes):
         story, _ = MStory.find_story(story_feed_id=feed_id, story_id=story_id)
         if story:
@@ -5833,11 +5834,12 @@ def _mark_story_as_starred(request):
         # views.py: a story of a team site the person sees is saved for the team (apps/team/saves.py).
         team_save = saves.save_to_team(story)
         if team_save:
-            datas.append(
-                saves.save_for_team(
-                    request, story, story_values, user_tags, user_notes, highlights, team_save[0]
-                )
+            data, created = saves.save_for_team(
+                request, story, story_values, user_tags, user_notes, highlights, team_save[0]
             )
+            datas.append(data)
+            if created:
+                saved_hashes.append(story.story_hash)
             continue
         params = dict(story_guid=story.story_guid, user_id=request.user.pk)
         starred_story = MStarredStory.objects(**params).limit(1)
@@ -5861,6 +5863,7 @@ def _mark_story_as_starred(request):
                 continue
 
             created = True
+            saved_hashes.append(starred_story.story_hash)
             RTrendingStory.record_quality_action(story.story_hash, request.user.pk)
             MActivity.new_starred_story(
                 user_id=request.user.pk,
@@ -5939,6 +5942,11 @@ def _mark_story_as_starred(request):
             }
         )
 
+    # views.py: a new save, the person's own or one they made for the team, teaches relevance at the next hourly
+    # collection (apps/relevance/signals.py note_saves_and_shares). An account without relevance is asked nothing.
+    if saved_hashes:
+        note_saves_and_shares(request.user, saved_hashes)
+
     if len(datas) >= 2:
         return datas
     elif len(datas) == 1:
@@ -5977,11 +5985,14 @@ def _mark_story_as_unstarred(request):
 
     datas = []
     unsaved_for_team = False
+    unsaved_hashes = []
     for story_hash in story_hashes:
         # views.py: the team's save of a story of a team site is unsaved for the team, whoever saved it, and the
         # person's own save of it, from before the site joined the team, goes too (apps/team/saves.py).
         unsaved_team_save = saves.unsave_for_team(request, story_hash)
         unsaved_for_team = unsaved_for_team or unsaved_team_save
+        if unsaved_team_save:
+            unsaved_hashes.append(story_hash)
         starred_story = MStarredStory.objects(user_id=request.user.pk, story_hash=story_hash)
         if unsaved_team_save and not starred_story:
             continue
@@ -6038,6 +6049,13 @@ def _mark_story_as_unstarred(request):
 
         r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
         r.publish(request.user.username, "story:unstarred:%s" % starred_story.story_hash)
+        unsaved_hashes.append(starred_story.story_hash)
+
+    # views.py: an unsave, of the person's own save or of the team's whoever made it, stops teaching relevance at the
+    # next hourly collection (apps/relevance/signals.py note_saves_and_shares). An account without relevance is asked
+    # nothing.
+    if unsaved_hashes:
+        note_saves_and_shares(request.user, unsaved_hashes)
 
     if not story_hashes:
         datas.append(dict(code=-1, message=f"Failed to find {story_hashes}"))
