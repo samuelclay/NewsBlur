@@ -6,7 +6,6 @@ from unittest.mock import patch
 
 from django.test import TestCase
 
-from apps.team import test_folder_callers
 from apps.team.models import TeamActivity
 from apps.team.test_marking import MarkingMixin
 
@@ -19,10 +18,9 @@ class MemberUndoMixin(MarkingMixin):
     """apps/team/test_member_undo.py: Harbor Dispatch as MarkingMixin has it: city and harbor in folders everyone
     sees, rival in Competitors, which only marta, a manager, and the owner see. rosa and tomas are members."""
 
+    first_ids = OWN_FIRST_IDS
+
     def setUp(self):
-        own_ids = patch.object(test_folder_callers, "FIRST_IDS", OWN_FIRST_IDS)
-        own_ids.start()
-        self.addCleanup(own_ids.stop)
         super().setUp()
         self.stories = 0
         for feed in (self.city, self.harbor, self.rival):

@@ -44,6 +44,7 @@ from apps.analyzer.models import (
 )
 from apps.profile.models import Profile
 from apps.reader.models import UserSubscription
+from apps.relevance.signals import note_saves_and_shares
 from apps.rss_feeds.models import Feed, MStarredStory, MStory
 from apps.social.models import (
     MActivity,
@@ -93,6 +94,17 @@ def sanitize_for_xml(text):
     if not text:
         return ""
     return INVALID_XML_CHARS.sub("", text)
+
+
+def blurblog_unread_hashes(socialsub, stories, cutoff, read_filter="all"):
+    if not socialsub:
+        return set()
+    candidates = {story["story_hash"] for story in stories if story["story_date"] >= cutoff}
+    if candidates and read_filter == "all":
+        return candidates.intersection(
+            socialsub.get_stories(read_filter="unread", limit=500, cutoff_date=cutoff)
+        )
+    return candidates if read_filter == "unread" else set()
 
 
 @json.json_view
@@ -192,8 +204,10 @@ def load_social_stories(request, user_id, username=None):
             story.extract_image_urls()
         stories = Feed.format_stories(mstories)
 
+    story_read_filter = "all" if query else read_filter
+    read_context = f"social:{social_user_id}" if story_read_filter == "all" else None
     if not stories or False:  # False is to force a recount even if 0 stories
-        return dict(stories=[], message=message)
+        return dict(stories=[], message=message, read_context=read_context)
 
     stories, user_profiles = MSharedStory.stories_with_comments_and_profiles(stories, user.pk, check_all=True)
 
@@ -234,11 +248,9 @@ def load_social_stories(request, user_id, username=None):
         MClassifierUrl.objects(user_id=user.pk, feed_id__in=story_feed_ids)
     )
 
-    unread_story_hashes = []
-    if (read_filter == "all" or query) and socialsub:
-        unread_story_hashes = socialsub.get_stories(
-            read_filter="unread", limit=500, cutoff_date=user.profile.unread_cutoff
-        )
+    unread_story_hashes = blurblog_unread_hashes(
+        socialsub, stories, user.profile.unread_cutoff, story_read_filter
+    )
     story_hashes = [story["story_hash"] for story in stories]
 
     starred_stories = MStarredStory.objects(user_id=user.pk, story_hash__in=story_hashes).only(
@@ -272,13 +284,7 @@ def load_social_stories(request, user_id, username=None):
         story["short_parsed_date"] = format_story_link_date__short(shared_date, nowtz)
         story["long_parsed_date"] = format_story_link_date__long(shared_date, nowtz)
 
-        story["read_status"] = 1
-        if story["story_date"] < user.profile.unread_cutoff:
-            story["read_status"] = 1
-        elif (read_filter == "all" or query) and socialsub:
-            story["read_status"] = 1 if story["story_hash"] not in unread_story_hashes else 0
-        elif read_filter == "unread" and socialsub:
-            story["read_status"] = 0
+        story["read_status"] = int(story["story_hash"] not in unread_story_hashes)
 
         if story["story_hash"] in starred_stories:
             story["starred"] = True
@@ -349,6 +355,7 @@ def load_social_stories(request, user_id, username=None):
 
     return {
         "stories": stories,
+        "read_context": read_context,
         "user_profiles": user_profiles,
         "feeds": unsub_feeds,
         "classifiers": classifiers,
@@ -1031,6 +1038,9 @@ def mark_story_as_shared(request):
 
     if created_share:
         RTrendingStory.record_quality_action(story.story_hash, request.user.pk)
+        # views.py: a new share teaches relevance at the next hourly collection (apps/relevance/signals.py
+        # note_saves_and_shares). An account without relevance is asked nothing.
+        note_saves_and_shares(request.user, [shared_story.story_hash])
 
     if original_story_found:
         story.count_comments()
@@ -1124,6 +1134,9 @@ def mark_story_as_unshared(request):
         return json.json_response(request, {"code": -1, "message": gettext("Shared story not found.")})
 
     shared_story.unshare_story()
+    # views.py: an unshare stops teaching relevance at the next hourly collection (apps/relevance/signals.py
+    # note_saves_and_shares). An account without relevance is asked nothing.
+    note_saves_and_shares(request.user, [shared_story.story_hash])
 
     if original_story_found:
         story.count_comments()

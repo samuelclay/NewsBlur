@@ -14,7 +14,7 @@ from apps.analyzer.models import MClassifierTitle
 from apps.profile.models import Profile
 from apps.reader.models import RUserStory, UserSubscription
 from apps.rss_feeds.models import MFetchHistory, merge_feeds
-from apps.team import lifecycle, test_folder_callers
+from apps.team import lifecycle
 from apps.team.models import Team, TeamMember, TeamParkedSite, TeamParking, TeamProGrant
 from apps.team.tasks import SettleTeamParking, TeamProGrants
 from apps.team.test_marking import MarkingMixin
@@ -31,10 +31,9 @@ class LifecycleMixin(MarkingMixin):
     sees, rival in Competitors, which only marta, a manager, and the owner see, and the owner's own Desk (weather).
     rosa and tomas are members."""
 
+    first_ids = OWN_FIRST_IDS
+
     def setUp(self):
-        own_ids = patch.object(test_folder_callers, "FIRST_IDS", OWN_FIRST_IDS)
-        own_ids.start()
-        self.addCleanup(own_ids.stop)
         super().setUp()
         # apps/team/test_lifecycle.py: the task runs in place with what each of its steps queues for after its own
         # commit, as a worker's commits would run it.

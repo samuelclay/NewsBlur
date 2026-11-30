@@ -53,6 +53,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext, gettext_lazy, ngettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import ensure_csrf_cookie
+from django.views.decorators.http import require_GET
 from mongoengine.queryset import NotUniqueError, OperationError
 from pymongo.errors import PyMongoError
 
@@ -100,7 +101,7 @@ from apps.reader.models import (
 )
 from apps.recommendations.models import RecommendedFeed
 from apps.relevance.feedback import attach_relevance_votes
-from apps.relevance.signals import note_reads
+from apps.relevance.signals import note_reads, note_saves_and_shares
 from apps.rss_feeds.models import MFeedIcon, MSavedSearch, MStarredStoryCounts
 from apps.search.models import MUserSearch, SearchStory
 from apps.statistics.models import MAnalyticsLoader, MStatistics
@@ -137,7 +138,7 @@ from apps.social.models import (
     MSocialServices,
     MSocialSubscription,
 )
-from apps.social.views import load_social_page
+from apps.social.views import blurblog_unread_hashes, load_social_page
 from utils import json_functions as json
 from utils import log as logging
 from utils.feed_functions import relative_timesince
@@ -1273,6 +1274,26 @@ def prompt_scores_by_context(contexts, stories, feed_ids):
     return prompt_data
 
 
+def read_window_profile(user, usersub):
+    """The profile whose unread window a site is read with for user: that of the account its subscription belongs
+    to, the team owner's for a teammate's team site (apps/team/accounts.py), or user's own."""
+    return usersub.user.profile if usersub and usersub.user_id != user.pk else user.profile
+
+
+def single_feed_unread_hashes(user, usersub):
+    # views.py: a team site's unread stories are the team owner's, read with the owner's unread window.
+    default_cutoff = read_window_profile(user, usersub).unread_cutoff
+    auto_cutoff = usersub.get_auto_mark_read_cutoff()
+    return UserSubscription.story_hashes(
+        user.pk,
+        read_filter="unread",
+        feed_ids=[usersub.feed_id],
+        usersubs=[usersub],
+        cutoff_date=max(auto_cutoff, default_cutoff) if auto_cutoff else default_cutoff,
+        metrics_source="feed_request",
+    )
+
+
 @never_cache
 @json.json_view
 def load_single_feed(request, feed_id):
@@ -1336,7 +1357,7 @@ def load_single_feed(request, feed_id):
     accounts = site_accounts(user)
     usersub = accounts.subscription(feed)
     # views.py: the account whose unread window this site is read with.
-    window_profile = usersub.user.profile if usersub and usersub.user_id != user.pk else user.profile
+    window_profile = read_window_profile(user, usersub)
 
     if feed.is_newsletter and not usersub:
         # User must be subscribed to a newsletter in order to read it
@@ -1467,25 +1488,11 @@ def load_single_feed(request, feed_id):
     classifiers = context.classifiers_for_feed(feed_id)
     checkpoint3 = time.time()
 
+    story_read_filter = "all" if query else read_filter
     unread_story_hashes = []
     if stories:
-        if (read_filter == "all" or query) and usersub:
-            # Calculate cutoff date for determining unread status
-            # This handles both query and non-query cases
-            default_cutoff = window_profile.unread_cutoff
-            auto_mark_read_cutoff = usersub.get_auto_mark_read_cutoff()
-            if auto_mark_read_cutoff:
-                unread_cutoff_date = max(auto_mark_read_cutoff, default_cutoff)
-            else:
-                unread_cutoff_date = default_cutoff
-            unread_story_hashes = UserSubscription.story_hashes(
-                user.pk,
-                read_filter="unread",
-                feed_ids=[usersub.feed_id],
-                usersubs=[usersub],
-                cutoff_date=unread_cutoff_date,
-                metrics_source="feed_request",
-            )
+        if story_read_filter == "all" and usersub:
+            unread_story_hashes = single_feed_unread_hashes(user, usersub)
         story_hashes = [story["story_hash"] for story in stories if story["story_hash"]]
         starred_stories = (
             saved_stories(user)
@@ -1547,9 +1554,9 @@ def load_single_feed(request, feed_id):
             story["read_status"] = 1
             if not window_profile.is_archive and story["story_date"] < window_profile.unread_cutoff:
                 story["read_status"] = 1
-            elif (read_filter == "all" or query) and usersub:
+            elif story_read_filter == "all":
                 story["read_status"] = 1 if story["story_hash"] not in unread_story_hashes else 0
-            elif read_filter == "unread" and usersub:
+            elif story_read_filter == "unread":
                 story["read_status"] = 0
             if story["story_hash"] in starred_stories:
                 story["starred"] = True
@@ -1707,6 +1714,7 @@ def load_single_feed(request, feed_id):
 
     data = dict(
         stories=stories,
+        read_context="single_feed" if story_read_filter == "all" else None,
         user_profiles=user_profiles,
         feed_tags=feed_tags,
         feed_authors=feed_authors,
@@ -3362,6 +3370,72 @@ def unread_story_hashes(request):
     return dict(unread_feed_story_hashes=story_hashes)
 
 
+@never_cache
+@ajax_login_required
+@require_GET
+@json.json_view
+def story_read_status(request):
+    """Read back the originating view's state. Single-feed and Blurblog contexts use the all-stories list.
+
+    A team site's read state is the team owner's (apps/team/accounts.py read_user_id), so a teammate's story of one is
+    read back where the team reads it, on the owner's read markers and subscription with the owner's unread window,
+    as the views that listed it read it. A blurblog's read state is the reader's own."""
+    story_hash = request.GET.get("story_hash", "")
+    if not MStory.RE_STORY_HASH.fullmatch(story_hash):
+        raise Http404
+    context = request.GET.get("read_context", "feed")
+    accounts = site_accounts(request.user)
+    if context == "explicit":
+        r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        read = r.sismember(f"RS:{accounts.read_user_id(story_hash)}", story_hash)
+    elif context == "feed":
+        read = not UserSubscription.unread_story_hashes_for_story_hashes(
+            request.user.pk, [story_hash], accounts=accounts
+        )
+    elif context == "single_feed":
+        feed_id, _ = MStory.split_story_hash(story_hash)
+        usersub = accounts.subscription(feed_id)
+        if not usersub:
+            read = True
+        else:
+            read = story_hash not in single_feed_unread_hashes(request.user, usersub)
+            window_profile = read_window_profile(request.user, usersub)
+            if not read and not window_profile.is_archive:
+                # views.py: load_single_feed always marks stories outside this account's unread window read.
+                read = (
+                    MStory.objects(story_hash=story_hash, story_date__lt=window_profile.unread_cutoff)
+                    .only("id")
+                    .first()
+                    is not None
+                )
+    elif re.fullmatch(r"social:[1-9][0-9]{0,9}", context):
+        social_user_id = int(context.split(":")[1])
+        try:
+            socialsub = MSocialSubscription.objects.get(
+                user_id=request.user.pk, subscription_user_id=social_user_id
+            )
+        except MSocialSubscription.DoesNotExist:
+            read = True
+        else:
+            profile = (
+                MSocialProfile.objects(user_id=social_user_id).only("private", "follower_user_ids").first()
+            )
+            if not profile or (profile.private and not profile.is_followed_by_user(request.user.pk)):
+                raise Http404
+            share = (
+                MSharedStory.objects(user_id=social_user_id, story_hash=story_hash).only("story_date").first()
+            )
+            if not share:
+                raise Http404
+            # rss_feeds/models.py supplies the current date for an undated share when formatting the story.
+            story_date = (share.story_date or datetime.datetime.now()).replace(tzinfo=None)
+            story = {"story_hash": story_hash, "story_date": story_date}
+            read = not blurblog_unread_hashes(socialsub, [story], request.user.profile.unread_cutoff)
+    else:
+        raise Http404
+    return dict(story_hash=story_hash, read_status=int(read))
+
+
 @ajax_login_required
 @json.json_view
 def mark_all_as_read(request):
@@ -3621,9 +3695,15 @@ def mark_story_hashes_as_read(request):
 
                     RClusteringUsage.record_mark_read(len(cluster_hashes))
 
-    feed_ids, friend_ids = RUserStory.mark_story_hashes_read(
-        request.user.pk, story_hashes, username=request.user.username, accounts=accounts
-    )
+    if accounts.team_id:
+        feed_ids, friend_ids = RUserStory.mark_story_hashes_read(
+            request.user.pk, story_hashes, username=request.user.username, accounts=accounts
+        )
+    else:
+        # views.py: an account on no team marks its stories exactly as it always has.
+        feed_ids, friend_ids = RUserStory.mark_story_hashes_read(
+            request.user.pk, story_hashes, username=request.user.username
+        )
 
     for read_user_id, read_hashes in accounts.split(story_hashes).items():
         read_profile = request.user.profile if read_user_id == request.user.pk else accounts.owner.profile
@@ -3658,6 +3738,15 @@ def mark_story_hashes_as_read(request):
                 r.publish(channel, "feed:%s" % feed_id)
 
     hash_count = len(story_hashes)
+    # views.py: A reader rechecking now sees the committed marks and rebuilds any affected unread cache. Everyone told
+    # a team story was read (read_channels) is told this of the stories they were told of, so a teammate's client
+    # rechecks too, where the team reads the story: on the owner's subscription, flagged above.
+    invalidated = {}
+    for story_hash in story_hashes:
+        for channel in accounts.read_channels([story_hash]):
+            invalidated.setdefault(channel, []).append(story_hash)
+    for channel, channel_hashes in invalidated.items():
+        r.publish(channel, "story:invalidate:" + ",".join(channel_hashes))
     logging.user(
         request,
         "~FYRead %s %s: %s %s"
@@ -5794,6 +5883,7 @@ def _mark_story_as_starred(request):
     story_hashes = request.POST.getlist("story_hash") or request.POST.getlist("story_hash[]")
     is_list = len(story_hashes) > 1
     datas = []
+    saved_hashes = []
     if not len(story_hashes):
         story, _ = MStory.find_story(story_feed_id=feed_id, story_id=story_id)
         if story:
@@ -5833,11 +5923,12 @@ def _mark_story_as_starred(request):
         # views.py: a story of a team site the person sees is saved for the team (apps/team/saves.py).
         team_save = saves.save_to_team(story)
         if team_save:
-            datas.append(
-                saves.save_for_team(
-                    request, story, story_values, user_tags, user_notes, highlights, team_save[0]
-                )
+            data, created = saves.save_for_team(
+                request, story, story_values, user_tags, user_notes, highlights, team_save[0]
             )
+            datas.append(data)
+            if created:
+                saved_hashes.append(story.story_hash)
             continue
         params = dict(story_guid=story.story_guid, user_id=request.user.pk)
         starred_story = MStarredStory.objects(**params).limit(1)
@@ -5861,6 +5952,7 @@ def _mark_story_as_starred(request):
                 continue
 
             created = True
+            saved_hashes.append(starred_story.story_hash)
             RTrendingStory.record_quality_action(story.story_hash, request.user.pk)
             MActivity.new_starred_story(
                 user_id=request.user.pk,
@@ -5939,6 +6031,11 @@ def _mark_story_as_starred(request):
             }
         )
 
+    # views.py: a new save, the person's own or one they made for the team, teaches relevance at the next hourly
+    # collection (apps/relevance/signals.py note_saves_and_shares). An account without relevance is asked nothing.
+    if saved_hashes:
+        note_saves_and_shares(request.user, saved_hashes)
+
     if len(datas) >= 2:
         return datas
     elif len(datas) == 1:
@@ -5977,11 +6074,14 @@ def _mark_story_as_unstarred(request):
 
     datas = []
     unsaved_for_team = False
+    unsaved_hashes = []
     for story_hash in story_hashes:
         # views.py: the team's save of a story of a team site is unsaved for the team, whoever saved it, and the
         # person's own save of it, from before the site joined the team, goes too (apps/team/saves.py).
         unsaved_team_save = saves.unsave_for_team(request, story_hash)
         unsaved_for_team = unsaved_for_team or unsaved_team_save
+        if unsaved_team_save:
+            unsaved_hashes.append(story_hash)
         starred_story = MStarredStory.objects(user_id=request.user.pk, story_hash=story_hash)
         if unsaved_team_save and not starred_story:
             continue
@@ -6038,6 +6138,13 @@ def _mark_story_as_unstarred(request):
 
         r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
         r.publish(request.user.username, "story:unstarred:%s" % starred_story.story_hash)
+        unsaved_hashes.append(starred_story.story_hash)
+
+    # views.py: an unsave, of the person's own save or of the team's whoever made it, stops teaching relevance at the
+    # next hourly collection (apps/relevance/signals.py note_saves_and_shares). An account without relevance is asked
+    # nothing.
+    if unsaved_hashes:
+        note_saves_and_shares(request.user, unsaved_hashes)
 
     if not story_hashes:
         datas.append(dict(code=-1, message=f"Failed to find {story_hashes}"))

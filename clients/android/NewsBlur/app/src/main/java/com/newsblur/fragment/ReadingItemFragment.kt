@@ -456,6 +456,7 @@ class ReadingItemFragment :
     ): View {
         binding = FragmentReadingitemBinding.inflate(inflater, container, false)
         readingItemActionsBinding = ReadingItemActionsBinding.bind(binding.root)
+        lastStoryButtonRows = null
         lastMetadataSnapshot = null
         nativeHeaderStoryHash = null
         lastClusterSnapshot = null
@@ -644,7 +645,7 @@ class ReadingItemFragment :
 
                     override fun onMenuItemSelected(itemId: Int): Boolean = onMenuItemClick(buildStoryContextMenu().findItem(itemId))
                 },
-        ).show(anchor)
+        ).show(anchor, fs!!, story!!.read)
     }
 
     private fun buildStoryContextMenu(): Menu {
@@ -662,13 +663,6 @@ class ReadingItemFragment :
             isVisible = !listenState.isStory(story!!.storyHash)
             setTitle(if (listenState.isQueued(story!!.storyHash)) R.string.listen_remove_from_up_next else R.string.listen_add_to_up_next)
         }
-        if (fs!!.isFilterSaved ||
-            fs!!.isAllSaved ||
-            fs!!.singleSavedTag != null
-        ) {
-            menu.findItem(R.id.menu_reading_markunread).isVisible = false
-        }
-
         if (KeyboardManager.hasHardwareKeyboard(requireContext())) {
             menu.findItem(R.id.menu_shortcuts).isVisible = true
         }
@@ -823,8 +817,10 @@ class ReadingItemFragment :
                 true
             }
 
-            R.id.menu_reading_markunread -> {
-                feedUtils.markStoryUnread(story!!, requireContext())
+            R.id.menu_mark_story_as_read, R.id.menu_reading_markunread -> {
+                // Reading.kt's dwell timer can mark the article read while this menu is open.
+                val markRead = item.itemId == R.id.menu_mark_story_as_read
+                if (story!!.read != markRead) switchMarkStoryReadState()
                 true
             }
 
@@ -886,7 +882,7 @@ class ReadingItemFragment :
         story?.let {
             val msg =
                 if (it.read) {
-                    feedUtils.markStoryUnread(it, requireContext())
+                    markStoryUnread(it)
                     getString(R.string.story_unread)
                 } else {
                     (activity as? Reading)?.markStoryAsRead(it) ?: feedUtils.markStoryAsRead(it, requireContext())
@@ -894,6 +890,10 @@ class ReadingItemFragment :
                 }
             if (notifyUser) UIUtils.showSnackBar(binding.root, msg)
         } ?: Log.e(this.javaClass.name, "Error switching null story read state.")
+    }
+
+    private fun markStoryUnread(story: Story) {
+        (activity as? Reading)?.markStoryUnread(story) ?: feedUtils.markStoryUnread(story, requireContext())
     }
 
     private fun targetFeedFolderName(): String =
@@ -914,8 +914,8 @@ class ReadingItemFragment :
     }
 
     /**
-     * Shows the story buttons left on in Settings (synced as show_sideoption prefs): one row, or three over two
-     * when all five are visible (StoryButtons.kt). Training needs a feed, so feedless stories never show Train.
+     * StoryButtons.kt places the manual read action before the actions enabled in Settings.
+     * Training needs a feed, so feedless stories never show Train.
      */
     private fun updateStoryButtons() {
         val currentStory = story ?: return
@@ -933,17 +933,19 @@ class ReadingItemFragment :
                 .filter { (button, _) ->
                     listenPreferences.isStoryButtonVisible(button) && (button != StoryButton.TRAIN || currentStory.feedId != "0")
                 }.map { it.second }
-        val rows = StoryButtonLayout.rows(visible)
+        val rows = StoryButtonLayout.rows(visible, actions.markReadStoryButton, markStoryReadBehavior, fs!!)
+        if (rows.firstOrNull()?.firstOrNull() === actions.markReadStoryButton) updateReadButton(currentStory.read)
         listenRowSize = rows.firstOrNull { actions.listenStoryButtonContainer in it }?.size ?: 0
         val signature = rows.map { row -> row.map { it.id } }
         if (signature == lastStoryButtonRows) return
         controlMotion?.invalidate()
         lastStoryButtonRows = signature
 
-        buttons.forEach { (_, view) -> (view.parent as? ViewGroup)?.removeView(view) }
         val gap = UIUtils.dp2px(requireContext(), 6)
         val height = UIUtils.dp2px(requireContext(), 38)
-        listOf(actions.storyActionButtonsRow, actions.storyActionButtonsRow2).forEachIndexed { rowIndex, row ->
+        val containers = listOf(actions.storyActionButtonsRow, actions.storyActionButtonsRow2)
+        containers.forEach { it.removeAllViews() }
+        containers.forEachIndexed { rowIndex, row ->
             val views = rows.getOrNull(rowIndex).orEmpty()
             views.forEachIndexed { index, view ->
                 val params =
@@ -957,6 +959,19 @@ class ReadingItemFragment :
         }
         // The Listen cell's width changed, so its label may now fit beside the Up Next button or not.
         applyListenButtonLook(listenButtonLook(listenManager.state.value))
+    }
+
+    private fun updateReadButton(isRead: Boolean) {
+        readingItemActionsBinding.markReadStoryButton.apply {
+            setText(if (isRead) R.string.gesture_markunread else R.string.gesture_markread)
+            setIconResource(if (isRead) R.drawable.ic_indicator_unread else R.drawable.ic_read_check)
+            setOnClickListener {
+                if (story?.read == isRead) {
+                    com.newsblur.view.ReaderMotion.pop(it)
+                    switchMarkStoryReadState()
+                }
+            }
+        }
     }
 
     private fun styleListenPreviewPill() {
@@ -1857,7 +1872,9 @@ class ReadingItemFragment :
                 .d(this, "prevented story list index offset shift")
             return
         }
+        val readChanged = this.story!!.read != story.read
         this.story = story
+        if (readChanged && view != null && readingItemActionsBinding.markReadStoryButton.parent != null) updateReadButton(story.read)
         // if (AppConstants.VERBOSE_LOG) com.newsblur.util.Log.d(this, "got fresh story");
     }
 
@@ -2038,7 +2055,7 @@ class ReadingItemFragment :
                 listOf(state, view.isEnabled, view.contentDescription?.toString())))
         }
         listOf(binding.readingFeedTitle, binding.readingItemTitle, binding.readingItemDate, binding.readingItemAuthors,
-            actions.trainStoryButton, actions.saveStoryButton, actions.shareStoryButton, actions.askAiStoryButton,
+            actions.markReadStoryButton, actions.trainStoryButton, actions.saveStoryButton, actions.shareStoryButton, actions.askAiStoryButton,
             binding.readingStoryClusterTitle, binding.readingStoryClusterMore,
         ).forEach { add(it) }
         add(actions.readingFriendCommentHeader, state = actions.readingFriendCommentTotal.text.toString())
@@ -2509,7 +2526,7 @@ class ReadingItemFragment :
                 when (action) {
                     "original" -> openBrowser()
                     "text" -> switchSelectedViewMode()
-                    "unread" -> story?.let { feedUtils.markStoryUnread(it, requireContext()) }
+                    "unread" -> story?.let(::markStoryUnread)
                     "save" -> story?.let { feedUtils.setStorySaved(it, true, requireContext(), emptyList(), emptyList()) }
                     "listen" -> listenToStory()
                 }

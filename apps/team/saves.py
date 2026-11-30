@@ -290,7 +290,8 @@ class SavedStories:
         (request.user): a new save names them, and one the team has already is updated with these tags, highlights
         and notes, which are the team's. Two teammates saving one story at the same moment end with one save, and both
         are answered that it is saved. The owner's counts are kept as the owner's own saves keep them, and everyone who
-        sees the site is told it is saved. Returns what apps/reader/views.py mark_story_as_starred answers for it.
+        sees the site is told it is saved. Returns (what apps/reader/views.py mark_story_as_starred answers for it,
+        whether this request made the team's save), the second for the view to tell relevance of a new save.
         """
         actor = request.user
         feed_id = story.story_feed_id
@@ -312,7 +313,7 @@ class SavedStories:
                         "code": -1,
                         "message": gettext("Could not save story."),
                         "story_hash": story.story_hash,
-                    }
+                    }, False
         if created:
             RTrendingStory.record_quality_action(story.story_hash, actor.pk)
             MActivity.new_starred_story(
@@ -341,7 +342,7 @@ class SavedStories:
                     "code": -1,
                     "message": gettext("Could not save story."),
                     "story_hash": story.story_hash,
-                }
+                }, False
 
         if len(highlights) == 1 and len(new_highlights) == 1:
             MStarredStoryCounts.adjust_count(self.owner_id, highlights=True, amount=1)
@@ -365,7 +366,8 @@ class SavedStories:
         starred_counts, starred_count = self.counts(
             *MStarredStoryCounts.user_counts(self.user_id, include_total=True)
         )
-        return {"code": 1, "message": "", "starred_count": starred_count, "starred_counts": starred_counts}
+        answer = {"code": 1, "message": "", "starred_count": starred_count, "starred_counts": starred_counts}
+        return answer, created
 
     def unsave_for_team(self, request, story_hash):
         """Unsave the team's save of this story of a team site the person sees, whoever on the team saved it, as an

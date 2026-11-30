@@ -389,7 +389,8 @@
             var listed = Array.isArray(entry);
             var time = listed ? Number(entry[1]) : NaN;
             unread[listed ? entry[0] : entry] = true;
-            if (!isNaN(time) && (edge === null || (oldest_first ? time > edge : time < edge))) edge = time;
+            var beyond_edge = oldest_first ? edge < time : edge > time;
+            if (!isNaN(time) && (edge === null || beyond_edge)) edge = time;
         });
         return {
             unread: unread,

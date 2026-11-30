@@ -90,6 +90,11 @@
         android:title="@string/menu_save_story"/>
 
     <item
+        android:id="@id/menu_mark_story_as_read"
+        app:showAsAction="never"
+        android:title="@string/menu_mark_story_as_read"/>
+
+    <item
         android:id="@+id/menu_reading_markunread"
         app:showAsAction="never"
         android:title="@string/menu_mark_unread"/>

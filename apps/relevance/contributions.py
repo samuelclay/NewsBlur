@@ -28,9 +28,10 @@ def contribution_list(user, key, cursor=None):
     """A page of this person's own signals under key, an (account, scope) profile, newest first: up to
     CONTRIBUTIONS_PAGE_SIZE after the one cursor ends at, each with its story's title, link and date from the story
     while it lasts and from what the signal kept after, and on the team's profile team_total, how many stories the
-    team has taught it. Returns (reason, page), reason None and page a dict of contributions, their sites, the next
-    page's cursor and the team's total, or reason "cursor_expired" for a cursor this person wasn't given for this
-    list, or one over an hour old."""
+    team has taught it, counted for the first page only (no cursor): it groups every signal on the profile, so later
+    pages leave it out and the list keeps the first page's number. Returns (reason, page), reason None and page a dict
+    of contributions, their sites, the next page's cursor and, on the first page of a team's, the team's total, or
+    reason "cursor_expired" for a cursor this person wasn't given for this list, or one over an hour old."""
     signals = MRelevanceSignal.objects(account_id=key.account_id, scope=key.scope, user_id=user.pk)
     if cursor:
         boundary = _read_cursor(cursor, user, key)
@@ -68,7 +69,7 @@ def contribution_list(user, key, cursor=None):
         },
         "next_cursor": next_cursor,
     }
-    if is_team_scope(key.scope):
+    if is_team_scope(key.scope) and not cursor:
         page["team_total"] = team_story_count(key)
     return None, page
 
@@ -106,17 +107,17 @@ def team_story_count(key):
 def set_contribution_excluded(user, key, story_hash, kind, excluded):
     """Remove this person's own signal on a story under key from what relevance learns (excluded True), or put it
     back (False). An open and a read of one story are one contribution, the read once it was read for long enough,
-    so either kind names it. Returns whether the person has such a signal."""
+    so either kind names it. Returns (found, changed): whether the person has such a signal, and whether it was not
+    already so."""
     kinds = READING_KINDS if kind in READING_KINDS else (kind,)
-    return bool(
-        MRelevanceSignal.objects(
-            account_id=key.account_id,
-            scope=key.scope,
-            user_id=user.pk,
-            story_hash=story_hash,
-            kind__in=kinds,
-        ).update(set__excluded=excluded)
-    )
+    result = MRelevanceSignal.objects(
+        account_id=key.account_id,
+        scope=key.scope,
+        user_id=user.pk,
+        story_hash=story_hash,
+        kind__in=kinds,
+    ).update(set__excluded=excluded, full_result=True)
+    return bool(result.matched_count), bool(result.modified_count)
 
 
 def _read_cursor(cursor, user, key):

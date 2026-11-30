@@ -30,7 +30,6 @@ from apps.rss_feeds.models import MStarredStoryCounts
 from apps.rss_feeds.tasks import ScheduleCountTagsForUser
 from apps.social.models import MActivity
 from apps.statistics.rtrending import RTrendingStory
-from apps.team import test_folder_callers
 from apps.team.test_accounts import SEAT_QUERY
 from apps.team.test_folder_callers import FIRST_USER_ID
 from apps.team.test_reading import ReadingMixin
@@ -38,7 +37,11 @@ from utils import json_functions as json
 
 # apps/team/test_team_extras_cost.py: what each request ran, command by command, for an account on no team on the
 # commit before saved stories, notification settings and view settings of team sites became the team's
-# (Test_TeamExtrasCostOnNoTeam). Written by running that test with RECORD_TEAM_EXTRAS_COMMANDS=1 on that commit.
+# (Test_TeamExtrasCostOnNoTeam). Written by running that test with RECORD_TEAM_EXTRAS_COMMANDS=1 on that commit. A
+# command later work legitimately adds for every account is added by hand to the steps that make it, such as the
+# ZMSCORE RLVa that a new save and an unsave ask for relevance (apps/relevance/signals.py note_saves_and_shares), and
+# so is a key every account's answer gains, such as the read_context of a single site's stories (apps/reader/views.py
+# load_single_feed).
 RECORDED_COMMANDS = os.path.join(os.path.dirname(__file__), "test_team_extras_commands.json")
 
 # apps/team/test_team_extras_cost.py: the first ids the tests of this part give accounts and sites, a block of their
@@ -64,18 +67,18 @@ class ExtrasIdsMixin:
     Mongo documents removed after each test, and the shared trending statistics and Celery broker kept out of reach.
     """
 
+    first_ids = EXTRAS_FIRST_IDS
+
     def setUp(self):
-        first_ids = patch.object(test_folder_callers, "FIRST_IDS", EXTRAS_FIRST_IDS)
-        first_ids.start()
-        try:
-            super().setUp()
-        finally:
-            first_ids.stop()
+        super().setUp()
         self.addCleanup(self.delete_extras_state)
         # apps/team/test_team_extras_cost.py: what a save adds to the trending statistics goes to the dev server's
         # Redis, and recounting tags is a task for the dev broker; neither is what these tests measure.
         self.patch(RTrendingStory, "record_quality_action")
         self.patch(ScheduleCountTagsForUser, "apply_async")
+        # apps/team/test_team_extras_cost.py: an Android push looks up the person's devices only once the Firebase
+        # key is set (apps/notifications/models.py send_android), so every machine runs these tests with one.
+        self.patch(settings, "FCM_SERVICE_ACCOUNT_INFO", new={"project_id": "newsblur-test"})
 
     def delete_extras_state(self):
         user_ids = list(User.objects.filter(pk__gte=FIRST_USER_ID).values_list("pk", flat=True))

@@ -29,6 +29,7 @@ from apps.analyzer.models import (
 )
 from apps.reader.folders import resolve_folders
 from apps.reader.models import RUserStory, UserSubscription
+from apps.relevance.signals import note_saves_and_shares
 from apps.rss_feeds.models import Feed, MStarredStory, MStarredStoryCounts, MStory
 from apps.rss_feeds.text_importer import TextImporter
 from apps.social.models import MSharedStory, MSocialServices, MSocialSubscription
@@ -766,6 +767,7 @@ def api_share_new_story(request):
         .limit(1)
         .first()
     )
+    created_share = False
     if not shared_story:
         title_max = MSharedStory._fields["story_title"].max_length
         story_db = {
@@ -782,6 +784,7 @@ def api_share_new_story(request):
         }
         try:
             shared_story = MSharedStory.objects.create(**story_db)
+            created_share = True
             socialsubs = MSocialSubscription.objects.filter(subscription_user_id=user.pk)
             for socialsub in socialsubs:
                 socialsub.needs_unread_recalc = True
@@ -819,6 +822,11 @@ def api_share_new_story(request):
         )
         accounts.record_reads([shared_story.story_hash])
         accounts.announce_reads([shared_story.story_hash])
+
+    if created_share:
+        # views.py: a new share teaches relevance at the next hourly collection (apps/relevance/signals.py
+        # note_saves_and_shares). An account without relevance is asked nothing.
+        note_saves_and_shares(user, [shared_story.story_hash])
 
     if shared_story:
         shared_story.publish_update_to_subscribers()
@@ -880,6 +888,9 @@ def api_save_new_story(request):
             % (story_db["story_title"][:50], original_feed and original_feed),
         )
         MStarredStoryCounts.count_for_user(user.pk)
+        # views.py: a new save teaches relevance at the next hourly collection (apps/relevance/signals.py
+        # note_saves_and_shares). An account without relevance is asked nothing.
+        note_saves_and_shares(user, [story.story_hash])
     except OperationError:
         logging.user(request, "~FCAlready starred by ~SBIFTTT~SN: ~SB%s" % (story_db["story_title"][:50]))
         pass

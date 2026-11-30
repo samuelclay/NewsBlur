@@ -52,10 +52,9 @@ class TransferMixin(MarkingMixin):
     The team also has pier, which the owner files in Desk too. marta follows harbor on her own in her folder Mine,
     beside garden, a site of hers alone, and the owner hands the team to her."""
 
+    first_ids = OWN_FIRST_IDS
+
     def setUp(self):
-        own_ids = patch.object(test_folder_callers, "FIRST_IDS", OWN_FIRST_IDS)
-        own_ids.start()
-        self.addCleanup(own_ids.stop)
         super().setUp()
         self.addCleanup(self.delete_moved_documents)
         # apps/team/test_state_move.py: the move runs in place, with what each of its steps queues for after its own

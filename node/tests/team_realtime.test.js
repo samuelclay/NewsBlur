@@ -18,7 +18,9 @@ function story_list(open_feed_id) {
             Models: {},
             Collections: {},
             Globals: { user_id: 23 },
-            reader: { active_feed: open_feed_id },
+            // team_realtime.test.js: stories.js asks the reader which of its views show a story before a read changes
+            // it (reader.js story_read_contexts), and these lists are its only view.
+            reader: { active_feed: open_feed_id, story_read_contexts: () => ({}) },
             assets: {
                 get_feed: feed_id => feeds[feed_id],
                 get_friend_feeds: () => [],
@@ -50,6 +52,8 @@ function story_list(open_feed_id) {
                 get: name => attributes[name],
                 set: (name, value) => { attributes[name] = value; },
                 score: () => score,
+                // team_realtime.test.js: the site whose count a read changes (stories.js story_read_counts).
+                feed: () => feeds[feed_id],
             };
             return attributes;
         },
@@ -104,3 +108,125 @@ test('a team story the viewer reads lists them among its readers at once, and a 
     stories.mark_read(stories.get_by_story_hash('7:b2'), { skip_delay: true });
     assert.equal(own_story.team_reads, undefined);
 });
+
+// team_realtime.test.js: devon's reader with Harbor (site 7), a team site, open by itself, on the reader's own
+// models/stories.js, common/assetmodel.js and reader/reader.js, as node/tests/briefing_story_read_status.test.js loads
+// them. Each request waits in requests until a test answers it, and the page's clock moves only when a test moves it.
+function team_site_reader(stories) {
+    const clock = { now: Date.UTC(2026, 10, 29, 18, 0, 0) };
+    class PageDate extends Date {
+        constructor(...args) { if (args.length) { super(...args); } else { super(clock.now); } }
+        static now() { return clock.now; }
+    }
+    const NEWSBLUR = {
+        Models: {}, Collections: {}, Views: {}, app: {},
+        Globals: { is_authenticated: true, user_id: 24 },
+        Preferences: { read_story_delay: -1, default_read_filter: 'all', default_order: 'newest', view_settings: {} },
+        log() {}, reader: { flags: { river_view: false, social_view: false }, active_feed: 7 },
+        utils: { compute_story_score: () => 0 },
+    };
+    const jquery = { extend: Object.assign, isFunction: fn => typeof fn === 'function', toJSON: JSON.stringify };
+    const context = vm.createContext({
+        NEWSBLUR, Date: PageDate, clearTimeout() {}, setTimeout() {}, gettext: text => text,
+        $: jquery, jQuery: jquery, window: { addEventListener() {} },
+    });
+    for (const source of ['vendor/underscore-1.4.3.js', 'vendor/underscore.string.js', 'vendor/backbone-1.0.0.js',
+        'newsblur/common/classifier_filter_utils.js', 'newsblur/common/team_read_status.js',
+        'newsblur/models/stories.js', 'newsblur/common/assetmodel.js', 'newsblur/reader/reader.js']) {
+        vm.runInContext(read('media/js/' + source), context);
+    }
+    NEWSBLUR.Collections.Comments = context.Backbone.Collection;
+    const requests = [];
+    const queue = { add: request => requests.push(request) };
+    const harbor = new context.Backbone.Model({ id: 7, nt: 3, ps: 0, ng: 0, num_subscribers: 5 });
+    harbor.force_update_counts = () => {};
+    const assets = Object.assign(Object.create(NEWSBLUR.AssetModel.prototype), {
+        stories: new NEWSBLUR.Collections.Stories(stories), queued_read_stories: {}, pending_unread_requests: {},
+        briefing_data: null, get_feed: id => (id == 7 ? harbor : undefined), get_friend_feeds: () => [],
+        ajax: { queue, queue_clear: queue, rapid: queue },
+        team_folders: [{ id: 1, path: ['Harbor Dispatch'], team_id: 1, role: 'manager' }],
+        team_sites: { 7: 'shared' },
+    });
+    NEWSBLUR.assets = assets;
+    const reader = Object.assign(Object.create(NEWSBLUR.Reader.prototype), NEWSBLUR.reader, { model: assets });
+    NEWSBLUR.reader = reader;
+    const story = assets.stories.at(0);
+    return {
+        assets, reader, story, harbor, clock, requests,
+        heard: message => reader.handle_realtime_update('maya', message),
+        to: url => requests.filter(request => request.url == url && !request.answered),
+        answer(request, body) { request.answered = true; request.success(body); },
+    };
+}
+
+const fair = { id: 'fair', story_hash: '7:a1', story_feed_id: 7, story_timestamp: '1796000000' };
+
+test('a teammate\'s read of a story this client is marking unread waits for that unread, which then shows what the server has', () => {
+    const page = team_site_reader([{ ...fair, read_status: 0, team_reads: [[26, 1795990000]] }]);
+    const { assets, story, harbor } = page;
+
+    // apps/reader/views.py mark_story_hashes_as_read: the article's Mark read marks it for the team, and devon is
+    // among its readers at once.
+    story.toggle_read_status();
+    assert.equal(story.get('read_status'), 1);
+    assert.deepEqual(story.get('team_reads').map(read => read[0]), [26, 24]);
+    assert.equal(harbor.get('nt'), 2);
+
+    story.toggle_read_status();
+    assert.equal(story.get('read_status'), 0);
+    assert.equal(harbor.get('nt'), 3);
+    const unread = page.to('/reader/mark_story_hash_as_unread')[0];
+    const shown = [];
+    story.on('change:read_status', (model, read_status) => shown.push(read_status));
+    harbor.on('change:nt', (model, count) => shown.push('nt ' + count));
+
+    // apps/team/accounts.py announce_readers: who read it says nothing of its read state, and leaves the unread alone.
+    page.heard('team:read:26:1796000100:7:a1');
+    page.heard('team:unread:26:1796000100:7:a1');
+    assert.equal(story.get('read_status'), 0);
+    assert.equal(assets.pending_unread_requests['7:a1'].confirmed_read, null);
+
+    // jordan reads it on the team site while devon's unread is on its way: the story stays unread and so does its count.
+    page.heard('story:read:7:a1');
+    page.heard('feed:7');
+    assert.deepEqual(shown, []);
+
+    // devon's unread is in. Which came last is the server's to say, where the team reads the story.
+    page.answer(unread, { code: 1 });
+    const [lookup] = page.to('/reader/story_read_status');
+    assert.equal(lookup.data.story_hash, '7:a1');
+    page.answer(lookup, { story_hash: '7:a1', read_status: 1 });
+    assert.equal(story.get('read_status'), 1);
+    assert.equal(harbor.get('nt'), 2);
+    assert.equal(assets.pending_unread_requests['7:a1'], undefined);
+});
+
+for (const [when, seconds] of [['a moment after', 1], ['long after, its first try having failed,', 12]]) {
+    test('a teammate\'s mark of the whole site heard ' + when + ' this client marked one of its stories unread leaves it to that unread', () => {
+        const page = team_site_reader([{ ...fair, read_status: 1 }]);
+        const { assets, story, clock } = page;
+
+        story.toggle_read_status();
+        const first_try = page.to('/reader/mark_story_hash_as_unread')[0];
+        clock.now += seconds * 1000;
+        if (seconds > 10) {
+            first_try.answered = true;
+            first_try.error({ status: 503 }, 'error', 'Service Unavailable');
+        }
+        const unread = page.to('/reader/mark_story_hash_as_unread')[0];
+
+        // apps/team/reads.py: maya marks Harbor read, and devon's list asks what is unread there now.
+        page.heard('feed:7');
+        page.answer(page.to('/reader/unread_story_hashes')[0], { unread_feed_story_hashes: { 7: [] } });
+        assert.equal(story.get('read_status'), 0);
+        assert.equal(assets.pending_unread_requests['7:a1'].confirmed_read, 1);
+
+        // Whether devon's unread or maya's mark came last is the server's to say.
+        page.answer(unread, { code: 1 });
+        const [lookup] = page.to('/reader/story_read_status');
+        const server = seconds > 10 ? 0 : 1;
+        page.answer(lookup, { story_hash: '7:a1', read_status: server });
+        assert.equal(story.get('read_status'), server);
+        assert.equal(assets.pending_unread_requests['7:a1'], undefined);
+    });
+}

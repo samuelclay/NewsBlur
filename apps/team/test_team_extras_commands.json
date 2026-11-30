@@ -213,6 +213,12 @@
      "PUBLISH",
      "solo-archive",
      "story:starred:feed:near-archive:c91468"
+    ],
+    [
+     "db1",
+     "ZMSCORE",
+     "RLVa",
+     "user:solo-archive"
     ]
    ],
    [
@@ -309,6 +315,12 @@
      "PUBLISH",
      "solo-archive",
      "story:starred:feed:near-archive:13a841"
+    ],
+    [
+     "db1",
+     "ZMSCORE",
+     "RLVa",
+     "user:solo-archive"
     ]
    ],
    [
@@ -1390,6 +1402,7 @@
     "has_more",
     "hidden_stories_removed",
     "message",
+    "read_context",
     "result",
     "stories",
     "updated",
@@ -1550,6 +1563,7 @@
     "has_more",
     "hidden_stories_removed",
     "message",
+    "read_context",
     "result",
     "stories",
     "updated",
@@ -1757,6 +1771,12 @@
      "PUBLISH",
      "solo-archive",
      "story:unstarred:feed:near-archive:c91468"
+    ],
+    [
+     "db1",
+     "ZMSCORE",
+     "RLVa",
+     "user:solo-archive"
     ]
    ],
    [
@@ -1803,6 +1823,12 @@
      "PUBLISH",
      "solo-archive",
      "story:unstarred:feed:near-archive:13a841"
+    ],
+    [
+     "db1",
+     "ZMSCORE",
+     "RLVa",
+     "user:solo-archive"
     ]
    ],
    [
@@ -2391,6 +2417,12 @@
      "PUBLISH",
      "solo-pro",
      "story:starred:feed:near-pro:ccbd37"
+    ],
+    [
+     "db1",
+     "ZMSCORE",
+     "RLVa",
+     "user:solo-pro"
     ]
    ],
    [
@@ -2487,6 +2519,12 @@
      "PUBLISH",
      "solo-pro",
      "story:starred:feed:near-pro:ef6179"
+    ],
+    [
+     "db1",
+     "ZMSCORE",
+     "RLVa",
+     "user:solo-pro"
     ]
    ],
    [
@@ -3579,6 +3617,7 @@
     "has_more",
     "hidden_stories_removed",
     "message",
+    "read_context",
     "result",
     "stories",
     "updated",
@@ -3741,6 +3780,7 @@
     "has_more",
     "hidden_stories_removed",
     "message",
+    "read_context",
     "result",
     "stories",
     "updated",
@@ -3952,6 +3992,12 @@
      "PUBLISH",
      "solo-pro",
      "story:unstarred:feed:near-pro:ccbd37"
+    ],
+    [
+     "db1",
+     "ZMSCORE",
+     "RLVa",
+     "user:solo-pro"
     ]
    ],
    [
@@ -3998,6 +4044,12 @@
      "PUBLISH",
      "solo-pro",
      "story:unstarred:feed:near-pro:ef6179"
+    ],
+    [
+     "db1",
+     "ZMSCORE",
+     "RLVa",
+     "user:solo-pro"
     ]
    ],
    [

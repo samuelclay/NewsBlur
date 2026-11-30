@@ -814,10 +814,10 @@ Built after shared mode. In these two modes each teammate keeps their own read s
 
 ### Transfer, lapse and leaving
 
-- [ ] On an ownership transfer the team's sites, read state, training, saved stories, notification settings, names and view settings move to the new owner's account in the background, in chunks. Teammates keep reading through the previous owner's account until the move is done, and reads made during it are carried over
-- [ ] When a team lapses, teammates lose access on their next request. The owner's team sites are set aside, neither fetched nor counted against the owner's own plan, and come back as they were when the team is paid for again
-- [ ] Leaving a team leaves nothing of the team on the leaver's account. Their own copy of a site that was also a team site is theirs again, with the state it had
-- [ ] The owner cannot delete their account while the team has other members
+- [x] On an ownership transfer the team's sites, read state, training, saved stories, notification settings, names and view settings move to the new owner's account in the background, in chunks. Teammates keep reading through the previous owner's account until the move is done, and reads made during it are carried over
+- [x] When a team lapses, teammates lose access on their next request. The owner's team sites are set aside, neither fetched nor counted against the owner's own plan, and come back as they were when the team is paid for again
+- [x] Leaving a team leaves nothing of the team on the leaver's account. Their own copy of a site that was also a team site is theirs again, with the state it had
+- [x] The owner cannot delete their account while the team has other members
 
 ### Premium Pro for teammates
 
@@ -1045,7 +1045,7 @@ Core:
   - [ ] h. The other reading surfaces: briefing, Listen, search, IFTTT, archive assistant, blurblogs, clustering, trending
   - [x] i. Team wide training, mute, names, auto mark read and icons
   - [x] j. Team wide saved stories, notification settings and view settings
-  - [ ] k. Transfer, lapse and revival, leaving, account deletion
+  - [x] k. Transfer, lapse and revival, leaving, account deletion
   - [x] l. Team folders on the web: the tinted team section, locks and menus, the Folders tab with each folder's settings inside it, "Move to team"
   - [x] m. Read status on the web: banner, "Read by" pills and line, the mark as read confirmation and Undo
   - [ ] n. Coverage on the server and the web
@@ -1057,8 +1057,8 @@ Core:
   - [x] S1. `apps/relevance`: profiles, presses and signals, and the gate that costs other accounts nothing
   - [x] S2. More and Less: the endpoint, the history, each story's press in story payloads
   - [x] S3. Learning from reading, saves and shares, and each person's removable contributions
-  - [ ] S4. The profile builder: examples, similarity on the stored story embeddings, site habits
-  - [ ] S5. The scorer and its cache: floors from presses and training, the five cuts, reasons
+  - [x] S4. The profile builder: examples, similarity on the stored story embeddings, site habits
+  - [x] S5. The scorer and its cache: floors from presses and training, the five cuts, reasons
   - [ ] S6. Scoring new stories as they are fetched, for accounts that use relevance
   - [ ] S7. The relevance river: tiers, stable paging by cursor, hidden stories in the bottom group, counts
   - [ ] S8. A press moving similar stories below the reader, with Undo

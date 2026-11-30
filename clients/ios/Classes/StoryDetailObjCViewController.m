@@ -36,6 +36,7 @@
 @property (nonatomic) NSUInteger storyScrollActivityGeneration;
 @property (nonatomic) NSUInteger scrollToTopGeneration;
 @property (nonatomic, copy) NSString *storyLoadHash;
+@property (nonatomic) BOOL storyAllowsReadChanges;
 @property (nonatomic, strong) WKNavigation *storyNavigation;
 @property (nonatomic) BOOL restoredStoryScrollPosition;
 @property (nonatomic) BOOL awaitingStoryScrollRestoration;
@@ -1818,7 +1819,15 @@
     return NBLocalization.isRightToLeft ? @" dir=\"auto\"" : @"";
 }
 
+- (BOOL)showsManualReadButton {
+    return self.storyAllowsReadChanges && self.activeStory[@"story_hash"] && appDelegate.feedDetailViewController.isMarkReadManually;
+}
+
 - (NSString *)getSideOptions {
+    // StoryDetailObjCViewController.m keeps the displayed article's eligibility while Duo browses another source.
+    if (!appDelegate.storyPagesViewController.retainsDuoSourceArticle) {
+        self.storyAllowsReadChanges = appDelegate.storiesCollection.canMarkStoriesRead;
+    }
     BOOL isSaved = [[self.activeStory objectForKey:@"starred"] boolValue];
     BOOL isShared = [[self.activeStory objectForKey:@"shared"] boolValue];
 
@@ -1837,6 +1846,17 @@
     };
 
     NSMutableArray<NSString *> *buttons = [NSMutableArray array];
+    if ([self showsManualReadButton]) {
+        BOOL unread = [appDelegate.storiesCollection isStoryUnread:self.activeStory];
+        [buttons addObject:[NSString stringWithFormat:@
+                            "  <div class='NB-share-button NB-read-button NB-button %@'>"
+                            "    <a href=\"http://ios.newsblur.com/read\"><div>"
+                            "      <span class=\"NB-sideoption-text\">%@</span>"
+                            "      <span class=\"NB-icon\"></span>"
+                            "    </div></a>"
+                            "  </div>", unread ? @"" : @"NB-button-active",
+                            label(unread ? [NBLocalization text:@"Mark Read"] : [NBLocalization text:@"Mark Unread"])]];
+    }
     if (showTrain) {
         [buttons addObject:[NSString stringWithFormat:@
                             "  <div class='NB-share-button NB-train-button NB-button'>"
@@ -1885,14 +1905,14 @@
         return @"";
     }
 
-    // storyDetailView.css wraps five buttons into rows of three and two on a portrait iPhone.
+    // storyDetailView.css wraps longer rows after three buttons on a portrait iPhone.
     NSString *sideOptions = [NSString stringWithFormat:@
                              "<div class='NB-sideoptions%@'>"
                              "<div class='NB-share-header'></div>"
                              "<div class='NB-share-wrapper'><div class='NB-share-inner-wrapper'>"
                              "%@"
                              "</div></div></div>",
-                             buttons.count == 5 ? @" NB-sideoptions-five" : @"",
+                             buttons.count >= 5 ? @" NB-sideoptions-wrap" : @"",
                              [buttons componentsJoinedByString:@""]];
 
     return sideOptions;
@@ -2870,16 +2890,23 @@
             decisionHandler(WKNavigationActionPolicyCancel);
             return;
         } else if ([action isEqualToString:@"read"]) {
-            if ([[activeStory objectForKey:@"read_status"] boolValue]) {
-                [appDelegate.storiesCollection markStoryUnread:activeStory];
-                [appDelegate.storiesCollection syncStoryAsUnread:activeStory];
-            } else {
-                [appDelegate.storiesCollection markStoryRead:activeStory];
-                [appDelegate.storiesCollection syncStoryAsRead:activeStory];
+            if (![self showsManualReadButton]) {
+                decisionHandler(WKNavigationActionPolicyCancel);
+                return;
             }
-            [self setActiveStoryAtIndex:-1];
-            [self refreshHeader];
-            [self refreshSideOptions];
+            NSMutableDictionary *story = self.activeStory;
+            BOOL wasUnread = [appDelegate.storiesCollection isStoryUnread:story];
+            [appDelegate.storiesCollection toggleStoryUnread:story];
+            // StoryPagesObjCViewController.m normally refreshes this snapshot. A retained or unlisted story may need its own update.
+            if (self.activeStory == story) {
+                if ([appDelegate.activeStory[@"story_hash"] isEqual:story[@"story_hash"]]) {
+                    self.activeStory = [appDelegate.activeStory mutableCopy];
+                } else {
+                    story[@"read_status"] = @(wasUnread);
+                }
+                [self refreshHeader];
+                [self refreshSideOptions];
+            }
             [appDelegate.feedDetailViewController reload];
             decisionHandler(WKNavigationActionPolicyCancel);
             return;

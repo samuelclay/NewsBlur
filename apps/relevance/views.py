@@ -17,6 +17,7 @@ from apps.relevance.models import (
     public_scope,
     team_scope,
 )
+from apps.relevance.refresh import request_refresh
 from apps.rss_feeds.models import MStory
 from apps.team.accounts import site_accounts
 from utils import json_functions as json
@@ -87,6 +88,8 @@ def save_feedback(request):
     reason, key = record_press(user, story_hash, value, key=key)
     if reason:
         return _failure(reason)
+    # views.py: one Redis command, and the rebuild runs in a task (apps/relevance/refresh.py).
+    request_refresh(key)
     return {"code": 1, "story_hash": story_hash, "value": value, "scope": public_scope(key.scope)}
 
 
@@ -118,7 +121,8 @@ def contributions(request):
     """The person's own contributions to their own profile (scope=personal) or their team's (scope=team): the stories
     they opened and read, with for how long, saved and shared, newest first, a page at a time: cursor is the
     next_cursor of the page before. Each says whether the person removed it. On the team's, team_total is how many
-    stories the whole team has taught it."""
+    stories the whole team has taught it, on the first page only (no cursor): later pages leave it out, and a client
+    keeps the first page's number for the whole list."""
     user = get_user(request)
     if not has_relevance(user):
         return _contribution_failure("not_allowed")
@@ -138,7 +142,8 @@ def contributions(request):
 def remove_contribution(request):
     """story_hash, kind (open, read, save or share) and scope (personal or team) of one of the person's own
     contributions: removes it from what relevance learns, or with restore=1 puts it back. A save or share removed
-    here stays saved or shared."""
+    here stays saved or shared. A contribution that changed asks for a rebuild of its profile, which leaves it out
+    or counts it again from then on (apps/relevance/refresh.py)."""
     user = get_user(request)
     if not has_relevance(user):
         return _contribution_failure("not_allowed")
@@ -151,8 +156,12 @@ def remove_contribution(request):
         return _contribution_failure(reason)
 
     excluded = request.POST.get("restore") != "1"
-    if not set_contribution_excluded(user, key, story_hash, kind, excluded):
+    found, changed = set_contribution_excluded(user, key, story_hash, kind, excluded)
+    if not found:
         return _contribution_failure("not_found")
+    if changed:
+        # views.py: one Redis command, as for a press.
+        request_refresh(key)
     return {
         "code": 1,
         "story_hash": story_hash,
