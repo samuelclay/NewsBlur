@@ -113,6 +113,19 @@ NEWSBLUR.PreferencesArt = (function () {
             return head(x, 25, gets ? 'aa' : 'al', 1.15) + (gets && chosen ? R(x - 9, 52, 18, 4, 'aa', 2) : '');
         }).join('') + (chosen ? '' : R(8, 52, 104, 4, 'aa', 2));
     };
+    // A team folder's read modes, as media/prototypes/team-core/prototype-art.js drew them. A face in a row of faces,
+    // cut out of the page so overlapping faces stay apart; a read mark; one story row in a narrow column, strong when
+    // unread; and a teammate's own column, their head over their own unread stories.
+    var read_face = function (x, y, c) { return C(x, y, 5, 'ap') + C(x, y, 4, c); };
+    var read_tick = function (x, y) { return C(x, y, 3.6, 'ag') + P('M' + (x - 1.7) + ' ' + y + 'l1.2 1.3l2.3-2.6', 'astroke'); };
+    var read_story = function (x, y, w, unread) {
+        return C(x + 3, y + 2, 2, unread ? 'aa' : 'al') + B(x + 8, y, w - 8, unread ? 'ab' : 'al');
+    };
+    var read_column = function (x, w, c, pattern) {
+        return R(x, 4, w, 68, 'as', 4) + head(x + w / 2, 13, c) + _.map(pattern, function (unread, i) {
+            return read_story(x + 5, 30 + i * 11, w - 10, unread);
+        }).join('');
+    };
     // A team folder above five teammates, those who edit it in the accent color with a line up to it.
     var folder_editors = function (editors) {
         return page() + P('M42 6h14l4 5h18v19h-36z', 'ak') + _.map([16, 38, 60, 82, 104], function (x, i) {
@@ -247,6 +260,25 @@ NEWSBLUR.PreferencesArt = (function () {
         // Who gets a team folder: the whole team, or the teammates picked for it.
         'team-gets-everyone': function () { return team_row(null); },
         'team-gets-chosen': function () { return team_row([0, 2]); },
+
+        // How a team folder is read. Shared: three teammates over one list, read once for all of them. Read receipts:
+        // one list, each story with the faces of the teammates who read it. Personal: three teammates, each with their
+        // own unread stories.
+        'team-read-shared': function () {
+            return page() + head(34, 10, 'aa') + head(60, 10, 'ag') + head(86, 10, 'ao') + R(12, 29, 96, 42, 'as', 4) +
+                read_tick(22, 38) + B(30, 36, 62, 'al') + read_tick(22, 50) + B(30, 48, 48, 'al') + C(22, 62, 2.2, 'aa') + B(30, 60, 56, 'ab');
+        },
+        'team-read-receipts': function () {
+            return page() + _.map([['aa', 'ag', 'ao'], ['ag'], ['aa', 'ag', 'ao', 'ar'], []], function (faces, i) {
+                var y = 7 + i * 17;
+                return B(10, y + 1, 52, 'ab') + B(10, y + 8, 38, 'al', 3) + _.map(faces, function (c, j) {
+                    return read_face(106 - j * 8, y + 5, c);
+                }).join('');
+            }).join('');
+        },
+        'team-read-personal': function () {
+            return page() + read_column(5, 34, 'aa', [1, 0, 1]) + read_column(43, 34, 'ag', [0, 0, 1]) + read_column(81, 34, 'ao', [1, 1, 0]);
+        },
 
         // Who edits the team's folders: everyone on the team, or the owner and managers.
         'team-folders-everyone': function () { return folder_editors(null); },

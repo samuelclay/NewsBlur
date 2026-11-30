@@ -543,3 +543,88 @@ test('who edits the team\'s folders, changed elsewhere, reaches the open dialog 
     manager.team_reads[0].success({ team: Object.assign({}, manager.dialog.team, { members_edit_folders: true }) });
     assert.equal(rules.members_edit_setting(manager.dialog.team, manager.dialog.pending_members_edit).allowed, true);
 });
+
+test('a read mode picked is asked about first and sent once agreed, shows at once, a second pick waits, a refusal puts the saved mode back, and a viewer who may not edit picks nothing', () => {
+    const fixture = dialog_fixture();
+    const { dialog, sent } = fixture;
+    const city_hall = () => fixture.folder(2);
+    const shown = () => dialog.shown('read_mode:2', city_hall().read_mode || 'shared');
+
+    // Picking Read receipts asks first, under the cards, and sends nothing.
+    dialog.choose_read_mode(city_hall(), 'receipts');
+    assert.deepEqual([sent.length, dialog.confirming, plain(dialog.read_mode_change)], [0, 'read_mode:2', { folder_id: 2, read_mode: 'receipts' }]);
+    // Agreed: apps/team/views.py folder_read_mode, with the folder's id; the card shows at once, and a pick waits.
+    dialog.save_read_mode(city_hall(), 'receipts');
+    assert.deepEqual(sent.map(request => [request.action, request.params]), [['read_mode', { team_id: 1, folder_id: 2, read_mode: 'receipts' }]]);
+    assert.equal(shown(), 'receipts');
+    dialog.choose_read_mode(city_hall(), 'personal');
+    assert.deepEqual([sent.length, dialog.confirming], [1, null]);
+    // Refused: the saved mode is back, with why under the cards.
+    sent[0].refused({ code: -1, reason: 'not_allowed', message: 'Only the team\'s owner and managers can change the team\'s folders.' });
+    assert.deepEqual([shown(), dialog.errors['read_mode:2']], ['shared', 'Only the team\'s owner and managers can change the team\'s folders.']);
+    // Asked and agreed again, the answer's listing draws it.
+    dialog.choose_read_mode(city_hall(), 'receipts');
+    dialog.save_read_mode(city_hall(), 'receipts');
+    sent[1].answered(Object.assign({ code: 1 }, listing(result => { result.folders[1].read_mode = 'receipts'; })));
+    assert.deepEqual([shown(), city_hall().read_mode, dialog.errors['read_mode:2']], ['receipts', 'receipts', undefined]);
+    // The mode a folder has asks nothing; the top level folder is sent without its id.
+    dialog.choose_read_mode(city_hall(), 'receipts');
+    assert.equal(dialog.confirming, null);
+    dialog.choose_read_mode(fixture.folder(1), 'personal');
+    dialog.save_read_mode(fixture.folder(1), 'personal');
+    assert.deepEqual(sent[2].params, { team_id: 1, read_mode: 'personal' });
+
+    // priya, while the team keeps its folders to the owner and managers, reads the mode and picks nothing.
+    const member = dialog_fixture({ role: 'member', user_id: 25, changes: result => { result.can_edit = false; } });
+    member.dialog.choose_read_mode(member.folder(2), 'receipts');
+    assert.deepEqual([member.sent.length, member.dialog.confirming], [0, null]);
+});
+
+test('the question before a read mode switch says what each of the six switches does, naming the folder and how many get it', () => {
+    const { rules, context } = dialog_fixture();
+    const say = (from, to, people) => {
+        const question = rules.read_mode_question(from, to, 'Courts', people || 5);
+        return context.interpolate(question.message, question.values);
+    };
+    // apps/team/read_rows.py: leaving shared, each starts from the team's read status and reads on their own.
+    assert.equal(say('shared', 'receipts'), 'Switch Courts to read receipts? The 5 teammates who get it each start from the team\'s read status and read on their own from then on, and see who has read each story.');
+    assert.equal(say('shared', 'personal'), 'Switch Courts to personal read status? The 5 teammates who get it each start from the team\'s read status and read on their own from then on, and nobody sees what anyone reads.');
+    // Returning to shared, a story any of them read is read for all of them; from personal nobody is named.
+    assert.equal(say('receipts', 'shared'), 'Switch Courts back to shared read status? Any story one of the 5 teammates who get it has read becomes read for all of them.');
+    assert.equal(say('personal', 'shared'), 'Switch Courts back to shared read status? Any story one of the 5 teammates who get it has read becomes read for all of them, with nobody named as its reader.');
+    // Between read receipts and personal, only what is shown changes.
+    assert.equal(say('receipts', 'personal'), 'Switch Courts to personal read status? The 5 teammates who get it keep their read status as it is. Only what is shown changes: nobody sees who has read each story any more.');
+    assert.equal(say('personal', 'receipts'), 'Switch Courts to read receipts? The 5 teammates who get it keep their read status as it is. Only what is shown changes: from now on everyone sees who has read each story.');
+    // A folder only one person gets says so.
+    assert.equal(say('personal', 'shared', 1), 'Switch Courts back to shared read status? What the one person who gets it has read becomes the team\'s read status, with nobody named as its reader.');
+    // How many get a folder: everyone on the team for the whole team, else its effective audience.
+    const current = listing();
+    assert.deepEqual([rules.folder_people(current, current.folders[1]), rules.folder_people(current, current.folders[3])], [3, 2]);
+});
+
+test('a folder\'s settings name its sites that some of its people read in a more shared mode because another listed folder holds them too, and how many get both', () => {
+    const { rules } = dialog_fixture();
+    const notes = (result, index) => plain(rules.more_shared_sites(result, result.folders[index]));
+
+    // City Hall on read receipts: Bayport Council is in Competitors too, shared, which only maya and devon of its three get.
+    const receipts = listing(result => { result.folders[1].read_mode = 'receipts'; });
+    assert.deepEqual(notes(receipts, 1), [
+        { feed_id: 412, feed_title: 'Bayport Council', folder_title: 'Competitors', mode: 'shared', count: 2, everyone: false },
+    ]);
+    // Competitors personal: everyone who gets it gets City Hall (shared) and Pricing (read receipts) too, and a site in
+    // both is read in the most shared, City Hall's.
+    const personal = listing(result => {
+        result.folders[2].read_mode = 'personal';
+        result.folders[3].read_mode = 'receipts';
+    });
+    assert.deepEqual(notes(personal, 2), [
+        { feed_id: 412, feed_title: 'Bayport Council', folder_title: 'City Hall', mode: 'shared', count: 2, everyone: true },
+        { feed_id: 9, feed_title: 'Tidewater Journal', folder_title: 'Pricing', mode: 'receipts', count: 2, everyone: true },
+    ]);
+    // A less shared folder beside it changes nothing, and a folder the listing doesn't hold isn't named.
+    assert.deepEqual(notes(listing(result => { result.folders[2].read_mode = 'personal'; }), 1), []);
+    assert.deepEqual(notes(listing(result => {
+        result.folders[1].read_mode = 'receipts';
+        result.folders = result.folders.slice(0, 2);
+    }), 1), []);
+});

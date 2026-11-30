@@ -319,13 +319,17 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.$('.NB-team-read-by').remove();
         this.drew_team_read_by = false;
         if (!team) return;
+        // story_detail_view.js: by the story's own site's read mode, as its row's pill (story_title_view.js).
+        var feed_id = this.model.get('story_feed_id');
+        var mode = (NEWSBLUR.assets.team_sites || {})[feed_id];
         var line = NEWSBLUR.team_read_status.read_by_line(this.model.get('team_reads'), team.members,
-            NEWSBLUR.Globals.user_id, Math.floor(Date.now() / 1000), NEWSBLUR.assets.team_former_readers);
+            NEWSBLUR.Globals.user_id, Math.floor(Date.now() / 1000), NEWSBLUR.assets.team_former_readers,
+            mode, (NEWSBLUR.assets.team_site_receivers || {})[feed_id]);
         if (!line.length) return;
 
         var $line = $.make('div', { className: 'NB-team-read-by' }, [
             $.make('span', { className: 'NB-team-read-by-label' }, [
-                $.make('span', { className: 'NB-team-icon NB-team-icon-shared', 'aria-hidden': 'true' }),
+                $.make('span', { className: 'NB-team-icon NB-team-icon-' + (mode == 'receipts' ? 'receipts' : 'shared'), 'aria-hidden': 'true' }),
                 gettext('Read by')
             ])
         ].concat(_.map(line, function (reader) {

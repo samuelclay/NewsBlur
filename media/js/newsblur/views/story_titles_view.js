@@ -220,23 +220,33 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
             var folder = reader.active_folder;
             var entry = folder && folder.team_folder && folder.team_folder();
             if (!entry) return null;
-            return { kind: 'folder', entry: entry, team: team };
+            // story_titles_view.js: a folder's river holds the stories of the folders inside it, so it is read as they
+            // all are (common/team_read_status.js folder_mode).
+            return { kind: 'folder', entry: entry, team: team, mode: NEWSBLUR.team_read_status.folder_mode(entry, assets.team_folders) };
         }
         var feed_id = reader.active_feed;
-        if (!feed_id || reader.flags.social_view || reader.flags.starred_view || !assets.is_team_site(feed_id)) return null;
+        if (!feed_id || reader.flags.social_view || reader.flags.starred_view) return null;
         var feed = assets.get_feed(feed_id);
         var root_title = assets.team_root_title();
         // story_titles_view.js: the team folder the site is in, by the feed list's folders that hold it.
-        var site_entry = _.compact(_.map((feed && feed.folders) || [], function (folder_collection) {
+        var placed_in = _.compact(_.map((feed && feed.folders) || [], function (folder_collection) {
             var path = _.compact(folder_collection.parent_folder_names()).reverse();
             return path[0] === root_title ? assets.team_folder_for_path(path) : null;
-        }))[0] || team;
+        }))[0];
+        // story_titles_view.js: a site read with the team has its most shared mode in team_sites; one in personal
+        // folders only is in none of the team's keys (apps/reader/views.py _team_folder_keys), so its folder says it.
+        var mode = assets.team_sites[feed_id] || (placed_in && placed_in.read_mode == 'personal' ? 'personal' : null);
+        if (!mode) return null;
+        var site_entry = placed_in || team;
+        var people = mode == 'shared' ? (assets.team_site_readers[feed_id] || []).length :
+            mode == 'receipts' ? ((assets.team_site_receivers || {})[feed_id] || []).length :
+            NEWSBLUR.team_read_status.audience_count(site_entry, team.members);
         return {
             kind: 'site',
             entry: site_entry,
             team: team,
-            mode: assets.team_sites[feed_id],
-            people: (assets.team_site_readers[feed_id] || []).length
+            mode: mode,
+            people: people
         };
     },
 

@@ -30699,6 +30699,33 @@ h5.NB-classifier-section-header {
     opacity: 0.8;
 }
 
+/* reader.css: a team folder's three read modes (reader_team.js make_folder_read_mode_group) sit in one row, a little
+ * smaller than the Preferences cards, and share the width on a phone. A site some read in a more shared mode because
+ * another folder holds it too is noted under them, with the team's glyph. */
+.NB-modal-team .NB-pref-cards.NB-team-read-mode-cards {
+    grid-template-columns: repeat(3, minmax(0, 128px));
+    gap: 14px;
+}
+
+.NB-team-read-mode-cards.NB-busy {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+.NB-team-read-mode-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    max-width: 560px;
+    margin-top: 12px;
+    padding-top: 0;
+}
+
+.NB-team-read-mode-note .NB-team-icon {
+    margin-top: 2px;
+    color: var(--nb-team-accent);
+}
+
 .NB-modal-team .NB-preference .NB-preference-options .NB-pref-chip.NB-team-person-chip label {
     display: flex;
     align-items: center;
@@ -32368,6 +32395,16 @@ body.NB-dark {
     font-weight: normal;
     letter-spacing: 0;
     opacity: 0.65;
+}
+
+/* reader.css: a team folder in read receipts or personal mode carries a small mark after its name
+ * (views/folder_view.js render_team_folder), in the team's blue, which each theme sets on body. */
+.NB-feedlist .NB-team-mode-mark {
+    width: 12px;
+    height: 12px;
+    margin-left: 5px;
+    color: var(--nb-team-accent);
+    vertical-align: -1px;
 }
 
 /* reader.css: a private copy of a team site, outside the band, carries the team's mark: a blue dot with the team
