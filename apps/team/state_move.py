@@ -46,8 +46,9 @@ Nobody's reading changes with it. The new owner's own read state of such a site,
 their account at the flip: the copy leaves it alone, and the flip ends its record and gives their subscription the
 team's title, mute, settings and training. The previous owner keeps the team's, which was their reading, as their own
 from the flip on, their subscription recorded as it (TeamReadRow). A site whose own read state the new owner has not
-started takes the team's as any other, carried up to the flip. After the flip no pass carries, copies or clears the
-read state of a site read this way. Both owners see every folder, so a site is read this way by both or by neither.
+started takes the team's as any other, carried until the flip's last step under the team row lock; a mark a request
+that read the team before the flip writes to the previous account after that is the previous owner's own. After the
+flip no pass carries, copies or clears the read state of a site read this way. Both owners see every folder, so a site is read this way by both or by neither.
 A site the new owner reads with the team while an own read state of theirs is still recorded, a return to shared under
 way, joins it to the team's at the copy, read by anyone being read, with the later read date (UNION_SITE). Everyone
 else's own read state stays as it is, and the move starts any of them not yet started on a site whose read state
@@ -56,9 +57,10 @@ becomes the new owner's, so theirs doesn't change either (_new_owner_reading).
 Every step finds what has already moved gone from where it was, or writes the same thing again, so a run that stops in
 any batch is picked up from the batch it was in, by its task's retry or the hourly sweep (finish_left_state_moves), and
 a move run again changes nothing. A run holds the team's move lock (a PostgreSQL advisory lock), so two never run at
-once, and nothing holds a row lock across Redis work or a long Mongo loop: the team row is locked only for the flip,
-which writes Postgres alone, and the accounts' classifier locks only for one site's training at a time, or for one
-batch's deletes of the new owner's own training. Redis is sent one script a site, at most MOVE_BATCH_SIZE of them in
+once, and nothing holds a row lock across a long Mongo loop: the team row is locked only for the flip, which writes
+Postgres and, for the sites the previous owner reads on their own from then on, one more catch up of their read state
+(_flip), and the accounts' classifier locks only for one site's training at a time, or for one batch's deletes of the
+new owner's own training. Redis is sent one script a site, at most MOVE_BATCH_SIZE of them in
 one round trip, and saved stories are read SAVES_PAGE_SIZE at a time.
 
 Until the move is done, changes to the team's folders and their sites, a second hand over and deleting either owner's
@@ -945,11 +947,13 @@ def _new_owner_reading(move, sites):
 
 
 def _catch_up_before_the_flip(r, move):
-    """What the previous account wrote since the copy, carried just before the flip for each site the previous owner
-    reads in a read receipts or personal folder and whose own read state the new owner hasn't started: from the flip on,
-    the previous account's read state of such a site is the previous owner's own and no pass carries it (CATCH_UP_SITE),
-    so the team's read state the new owner takes has what the previous owner read of it until now. A run that stops
-    before the flip does it again, which carries nothing more. MOVE_BATCH_SIZE sites a round trip."""
+    """What the previous account wrote since the copy, carried just before the flip, outside the team row lock, for
+    each site the previous owner reads in a read receipts or personal folder and whose own read state the new owner
+    hasn't started: from the flip on, the previous account's read state of such a site is the previous owner's own and
+    no pass carries it (CATCH_UP_SITE), so the team's read state the new owner takes must have what the previous
+    account took as the team's until then. The flip catches the same sites up once more as its last step, under the
+    lock (_flip), which then carries only what arrived since this. A run that stops before the flip does it again,
+    which carries nothing more."""
     team = Team.objects.filter(pk=move.team_id).first()
     if not team:
         return
@@ -963,9 +967,16 @@ def _catch_up_before_the_flip(r, move):
             team_id=team.pk, user_id=move.to_user_id, feed_id__in=sorted(read_alone)
         ).values_list("feed_id", flat=True)
     )
-    carried = sorted(read_alone - (recorded & _own_read_sites(tree, [move.to_user_id], recorded)))
-    for start in range(0, len(carried), MOVE_BATCH_SIZE):
-        _catch_up_read_state(r, move, carried[start : start + MOVE_BATCH_SIZE])
+    _catch_up_until_the_flip(
+        r, move, read_alone - (recorded & _own_read_sites(tree, [move.to_user_id], recorded))
+    )
+
+
+def _catch_up_until_the_flip(r, move, sites):
+    """These sites caught up as any site is before the flip (_catch_up_read_state), MOVE_BATCH_SIZE a round trip."""
+    sites = sorted(sites)
+    for start in range(0, len(sites), MOVE_BATCH_SIZE):
+        _catch_up_read_state(r, move, sites[start : start + MOVE_BATCH_SIZE])
 
 
 def _settle_read_rows(team_id):
@@ -1335,6 +1346,16 @@ def _flip(move, own_reading=False):
     on a read state of their own from now on: the subscription that held it for the team stays theirs with the read
     state it holds, recorded as their own, and the new owner gets a copy where they hold none. Once the flip commits,
     the teammates' own read states are settled as the new owner holds the team's sites (settle_read_rows_on_commit).
+
+    The flip's last step, under the lock and just before the commit that sends everyone's reads and marks to the new
+    owner's account, catches up once more each site the previous owner reads on their own from now on and whose own
+    read state the new owner hasn't started (_catch_up_until_the_flip), so what the previous account took as the
+    team's since the catch up before the flip (_catch_up_before_the_flip) reaches the team's read state on the new
+    account: one round trip for every MOVE_BATCH_SIZE such sites. The lock holds back no mark, which takes none, so a
+    mark that a request which read the team before the commit writes to the previous account after this step lands in
+    what is the previous owner's own read state by then. It is a mark of theirs, the only account that marks such a
+    site for the team, and no pass can tell it from what they read on their own after the flip, so it stays theirs,
+    and none carries it (CATCH_UP_SITE).
     """
     with transaction.atomic():
         team = Team.objects.select_for_update().filter(pk=move.team_id).first()
@@ -1352,9 +1373,9 @@ def _flip(move, own_reading=False):
             UserSubscription.objects.filter(user_id=new, feed_id__in=held).values_list("feed_id", flat=True)
         )
         kept = held & _own_folder_feed_ids(old)
-        own_new, joined_new, own_old = set(), set(), set()
+        own_new, joined_new, own_old, read_alone = set(), set(), set(), set()
         if own_reading:
-            own_new, joined_new, own_old = _owners_reading_at_the_flip(team, move, held)
+            own_new, joined_new, own_old, read_alone = _owners_reading_at_the_flip(team, move, held)
         keeping = kept | own_old
         both = sorted(held & followed)
         _take_columns(new, old, sorted(set(both) - own_new - joined_new), COPIED_COLUMNS)
@@ -1411,6 +1432,10 @@ def _flip(move, own_reading=False):
         )
         team_id = team.pk
         transaction.on_commit(lambda: _publish_to_seats(team_id))
+        if read_alone - own_new:
+            _catch_up_until_the_flip(
+                redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL), move, read_alone - own_new
+            )
 
 
 def _owners_reading_at_the_flip(team, move, held):
@@ -1418,8 +1443,8 @@ def _owners_reading_at_the_flip(team, move, held):
     the new owner keeps on their own, started (TeamReadRow), which becomes the team's as it stands; those whose own read
     state of theirs is still recorded though they read the site with the team, which joined the team's at the copy;
     those the previous owner reads in a read receipts or personal folder, as a teammate holding a seat on the active
-    team, on a read state of their own from now on). The folders in three queries, the records and the seat in two.
-    """
+    team, on a read state of their own from now on; those they read in such a folder, seat or not, which no pass after
+    the flip carries). The folders in three queries, the records and the seat in two."""
     new, old = move.to_user_id, move.from_user_id
     tree = TeamFolderTree(team)
     recorded = set(
@@ -1428,14 +1453,15 @@ def _owners_reading_at_the_flip(team, move, held):
         )
     )
     own_new = recorded & _own_read_sites(tree, [new], recorded) if recorded else set()
+    read_alone = _own_read_sites(tree, [old], held)
     own_old = set()
     if (
         team.status == Team.STATUS_ACTIVE
         and team.owner_id
         and TeamMember.objects.filter(team_id=team.pk, user_id=old, status=TeamMember.STATUS_ACTIVE).exists()
     ):
-        own_old = _own_read_sites(tree, [old], held)
-    return own_new, recorded - own_new, own_old
+        own_old = read_alone
+    return own_new, recorded - own_new, own_old, read_alone
 
 
 def _take_columns(new, old, feed_ids, columns, later=(), recount=False):
