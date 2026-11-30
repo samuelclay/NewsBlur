@@ -3547,6 +3547,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             if (rules.refusal(data)) return error_callback && error_callback(data);
             if (data.relevance_counts) state.counts = data.relevance_counts;
             if ('relevance_hidden' in data) state.hidden = data.relevance_hidden || 0;
+            rules.take_newest(state, data);
             callback(data);
         }, function (data) {
             if (rules.refusal(data)) state.refused = data.relevance_reason;

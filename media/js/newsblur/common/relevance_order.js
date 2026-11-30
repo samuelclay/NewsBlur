@@ -126,6 +126,9 @@
             older: false,
             unranked: 0,
             ranking: 0,
+            // relevance_order.js: the story date, in seconds, of the newest story the snapshot holds
+            // (relevance_newest), which a Mark as read of the whole list marks up to. Null until an answer says.
+            newest: null,
             // relevance_order.js: the person's collapsed groups for this list ({tier: true}), the paging of each group
             // opened again after the list paged past it ({tier: {cursor, done}}), what each loaded story was when it
             // loaded ({story hash: {tier, unread, hidden}}), and the stories marked read from a group's menu before
@@ -232,7 +235,20 @@
         if ('relevance_older' in data) state.older = !!data.relevance_older;
         if ('relevance_unranked' in data) state.unranked = data.relevance_unranked || 0;
         if ('relevance_ranking' in data) state.ranking = data.relevance_ranking || 0;
+        take_newest(state, data);
         return { served: served, done: state.done, refused: null };
+    }
+
+    // relevance_order.js: the newest story date a page's answer says the snapshot holds (relevance_newest, seconds).
+    // It only ever rises: the snapshot gains newer stories as they arrive and never a newer date by losing one.
+    function take_newest(state, data) {
+        if (data && typeof data.relevance_newest == 'number') raise_newest(state, data.relevance_newest);
+    }
+
+    function raise_newest(state, timestamp) {
+        var value = parseInt(timestamp, 10);
+        if (!isFinite(value)) return;
+        if (state.newest === null || state.newest === undefined || value > state.newest) state.newest = value;
     }
 
     // relevance_order.js: the group a rank or a cursor ("<rank>:<story hash>") sits in.
@@ -514,11 +530,17 @@
         return places;
     }
 
-    // relevance_order.js: an arrival's answer carries the list's counts with the arrivals in them.
+    // relevance_order.js: an arrival's answer carries the list's counts with the arrivals in them, and the newest
+    // story date the snapshot holds now. Each arrival given a place joined the snapshot, so its own date counts too.
     function take_arrivals(state, data) {
         if (!data || refusal(data)) return false;
         if (data.relevance_counts) state.counts = data.relevance_counts;
         if ('relevance_hidden' in data) state.hidden = data.relevance_hidden || 0;
+        take_newest(state, data);
+        var arrivals = data.stories || [];
+        for (var i = 0; i < arrivals.length; i++) {
+            if (typeof attr(arrivals[i], 'relevance_rank') == 'number') raise_newest(state, attr(arrivals[i], 'story_timestamp'));
+        }
         return true;
     }
 
@@ -654,6 +676,7 @@
         page_params: page_params,
         refusal: refusal,
         take_answer: take_answer,
+        take_newest: take_newest,
         tier_of: tier_of,
         compare_ranks: compare_ranks,
         tiers_param: tiers_param,

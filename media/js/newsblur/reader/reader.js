@@ -4101,17 +4101,7 @@
             var order = NEWSBLUR.assets.view_setting(this.active_feed, 'order');
             var stories_not_visible = true;
             var cutoff_timestamp = parseInt(NEWSBLUR.utils.days_back_to_timestamp(days_back) || 0, 10);
-            if (!days_back && this.model.stories.length &&
-                _.contains(feeds, this.model.stories.first().get('story_feed_id')) &&
-                order == 'newest') {
-                cutoff_timestamp = this.model.stories.first().get('story_timestamp');
-            } else if (!days_back && this.model.stories.relevance && this.model.stories.length) {
-                // reader.js: a list in relevance order isn't newest first, so its newest loaded story is found by
-                // date: marking it all read leaves stories that arrived since unread, as Newest first does.
-                cutoff_timestamp = this.model.stories.max(function (story) {
-                    return parseInt(story.get('story_timestamp'), 10);
-                }).get('story_timestamp');
-            }
+            if (!days_back) cutoff_timestamp = this.open_list_cutoff(feeds) || cutoff_timestamp;
 
             if ((order == 'newest' && direction == 'newer') || (order == 'oldest' && direction == 'older')) {
                 var stories = this.model.stories.select(function (story) {
@@ -4155,6 +4145,38 @@
                 return;
             }
             send();
+        },
+
+        // reader.js: what a mark of every story of these sites marks up to, from the open list: stories newer than
+        // what the list has shown arrived since and stay unread. Only when every site marked is one of the open
+        // list's own (open_list_sites): the list's own Mark as read, or a site or subfolder of it marked from the feed
+        // list. A mark of any other site from the feed list takes none, since the open list says nothing of what it
+        // showed there. In relevance order the newest story the list's snapshot holds (common/relevance_order.js
+        // take_newest), which no loaded page needs to hold, or none when the server gave none; Newest first its first
+        // story. 0 when the list gives none: the mark then goes up to now, as one from the feed list does.
+        open_list_cutoff: function (feeds) {
+            var sites = this.open_list_sites();
+            if (!sites || !feeds || !feeds.length) return 0;
+            var listed = {};
+            _.each(sites, function (feed_id) { listed[String(feed_id)] = true; });
+            if (!_.all(feeds, function (feed_id) { return listed[String(feed_id)]; })) return 0;
+            var stories = this.model.stories;
+            if (stories.relevance) return stories.relevance.newest || 0;
+            var order = NEWSBLUR.assets.view_setting(this.active_feed, 'order');
+            if (order == 'newest' && stories.length) return stories.first().get('story_timestamp');
+            return 0;
+        },
+
+        // reader.js: the sites whose stories the open list holds, as its requests name them: a site's own, a folder's
+        // with its subfolders', and for All Site Stories and Infrequent every site in the feed list, which the server
+        // narrows to the infrequent ones by the same option a mark sends. Null when the open list is of something
+        // else (saved, read, shared or trending stories) or nothing is open.
+        open_list_sites: function () {
+            var feed_id = String(this.active_feed || '');
+            if (/^\d+$/.test(feed_id)) return [this.active_feed];
+            if (!_.string.startsWith(feed_id, 'river:') || _.contains(['river:global', 'river:blurblogs'], feed_id)) return null;
+            if (!this.active_folder || typeof this.active_folder.feed_ids_in_folder !== 'function') return null;
+            return this.active_folder.feed_ids_in_folder();
         },
 
         // ====================

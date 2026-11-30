@@ -20,6 +20,7 @@ const FREE = { is_premium: false, is_archive: false, is_pro: false };
 const PREMIUM = { is_premium: true, is_archive: false, is_pro: false };
 const ARCHIVE = { is_premium: true, is_archive: true, is_pro: false };
 const PRO = { is_premium: true, is_archive: true, is_pro: true };
+const NOW_SECONDS = 1796100000;
 
 test('Relevance is offered on a person\'s own sites and folders, here and in a dashboard module, and nowhere else', () => {
     const offered = [[627], ['627'], ['river:'], ['river:infrequent'], ['river:Port and Shipping'],
@@ -68,7 +69,8 @@ function reader_page(globals, view_settings, preferences) {
         Preferences: Object.assign({ read_story_delay: -1, default_read_filter: 'unread', default_order: 'newest',
             view_settings: view_settings || {} }, preferences),
         log() {}, reader: { flags: { river_view: true, social_view: false }, active_feed: 'river:Port and Shipping' },
-        utils: { compute_story_score: () => 0 },
+        // relevance_order.test.js: reader/reader_utils.js days_back_to_timestamp, with now fixed at NOW_SECONDS.
+        utils: { compute_story_score: () => 0, days_back_to_timestamp: days => (days > 365 ? days : NOW_SECONDS - (days || 0) * 86400) },
     };
     const requests = [];
     const group = name => ({ add: request => requests.push(Object.assign(request, { group: name })), clear() {} });
@@ -610,4 +612,60 @@ test('a row training colors says what was trained in the trainer\'s colors, and 
     page.assets.fetch_dashboard_stories('river:Port and Shipping', [627, 109, 310], 2, dashboard, {}, () => {}, () => {});
     const second = page.requests.filter(request => request.url == '/reader/river_stories')[1];
     assert.deepEqual(plain([second.data.feeds, second.data.relevance_snapshot]), [[627, 109], 'b6339ee6eb']);
+});
+
+// =================
+// = Mark as read  =
+// =================
+
+const marks = page => plain(page.requests.filter(request => request.url == '/reader/mark_feed_as_read')
+    .map(request => [request.data.feed_id, request.data.cutoff_timestamp]));
+
+test('Mark as read on a list in relevance order marks up to the newest story its snapshot holds, which a later page raises and never lowers', () => {
+    // relevance_order.test.js: the first page holds the top group, days old; the snapshot's newest story sits in
+    // Neutral, which no page has loaded yet.
+    const page = relevance_page([placed('627:a1', 2, 1795600000), placed('109:b1', 2, 1795500000)],
+        { cursor: rank(2, 1795500000) + ':109:b1', relevance_newest: 1796000000 });
+    const folder = Object.assign(page.reader.active_folder, { get: () => 'Port and Shipping' });
+    page.reader.mark_folder_as_read(folder);
+    assert.deepEqual(marks(page), [[[627, 109], 1796000000]]);
+
+    // A later page that says the snapshot holds a newer story raises it; one that says an older date doesn't lower it.
+    page.load_page(2);
+    page.answer(page.river_pages()[1], page_answer([placed('627:c1', 0, 1796000500)], rank(0, 1796000500) + ':627:c1',
+        { relevance_newest: 1796000900 }));
+    page.load_page(3);
+    page.answer(page.river_pages()[2], page_answer([placed('109:d1', -2, 1795000000)], null, { relevance_newest: 1795000000 }));
+    page.reader.mark_folder_as_read(folder);
+    assert.equal(marks(page)[1][1], 1796000900);
+    // A new story given a place joined the snapshot, so its own date raises it too.
+    rules.take_arrivals(page.state(), { code: 1, stories: [placed('109:e1', 0, 1796001200), { story_hash: '109:e2', story_timestamp: '1796009999' }] });
+    assert.equal(page.state().newest, 1796001200);
+
+    // A snapshot whose answers never said marks up to now, as a mark from the feed list does.
+    const older = relevance_page([placed('627:a1', 2, 1795600000)], { cursor: null });
+    older.reader.mark_folder_as_read(Object.assign(older.reader.active_folder, { get: () => 'Port and Shipping' }));
+    assert.deepEqual(marks(older), [[[627, 109], NOW_SECONDS]]);
+});
+
+test('a mark of a site outside the open list goes up to now, not to the open list\'s cutoff, in relevance order and Newest first, and Newest first marks up to its first story', () => {
+    const page = relevance_page([placed('627:a1', 2, 1795600000)], { cursor: null, relevance_newest: 1796000000 });
+    page.NEWSBLUR.text_utils = { decode_entities: text => text };
+    // From the feed list while Port and Shipping is open: ZDNET (41) is in another folder, Originally Reported (627)
+    // is one of its sites.
+    page.reader.mark_feed_as_read(41);
+    page.reader.mark_feed_as_read(627);
+    assert.deepEqual(marks(page), [[[41], NOW_SECONDS], [[627], 1796000000]]);
+
+    const dated = reader_page(ARCHIVE, { 'river:Port and Shipping': { o: 'newest' } });
+    Object.assign(dated.reader, {
+        active_folder: { feed_ids_in_folder: () => [627, 109], get: () => 'Port and Shipping' },
+        team_mark_read_question: () => null,
+    });
+    dated.load_page(1);
+    dated.answer(dated.river_pages()[0], { code: 1, stories: [story('627:a1', 0, 1), story('109:b1', 0, 2)] });
+    dated.reader.mark_folder_as_read(dated.reader.active_folder);
+    // Competitors holds the first story's site and a site outside the open list.
+    dated.reader.mark_folder_as_read({ feed_ids_in_folder: () => [627, 41], get: () => 'Competitors' });
+    assert.deepEqual(marks(dated), [[[627, 109], '1795999999'], [[627, 41], NOW_SECONDS]]);
 });
