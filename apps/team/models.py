@@ -1210,14 +1210,17 @@ class TeamReadUndo(models.Model):
     KEEP_DAYS = 7
 
     # models.py: a site marked read to a date (mark_feed_as_read, mark_all_as_read), its stories newer than a date
-    # marked read one by one, or its last days marked unread (mark_stories_as_unread).
+    # marked read one by one, its last days marked unread (mark_stories_as_unread), or chosen stories of the sites
+    # marked read by their hashes as one bulk mark (mark_story_hashes_as_read with team_bulk).
     KIND_READ = "read"
     KIND_READ_NEWER = "read_newer"
     KIND_UNREAD_DAYS = "unread_days"
+    KIND_READ_STORIES = "read_stories"
     KIND_CHOICES = (
         (KIND_READ, "Marked read"),
         (KIND_READ_NEWER, "Newer stories marked read"),
         (KIND_UNREAD_DAYS, "Last days marked unread"),
+        (KIND_READ_STORIES, "Chosen stories marked read"),
     )
 
     team = models.ForeignKey(Team, related_name="+", on_delete=models.CASCADE)
@@ -1227,7 +1230,8 @@ class TeamReadUndo(models.Model):
     # "unreads": [[story_hash, score], ...], "read": [story_hash, ...], "unread": [story_hash, ...],
     # "added_unreads": [story_hash, ...]}}, dates in ISO format. "unreads" are the manual unreads of a Premium Archive
     # owner the change cleared, "read" and "unread" the story hashes it marked read or unread one by one, and
-    # "added_unreads" the manual unreads it added. A mark as read also keeps "last_read": {"by": user id, "at": Unix
+    # "added_unreads" the manual unreads it added. A mark of chosen stories keeps in "read" only the stories it turned
+    # from unread to read, and in "unreads" the manual unreads among them it cleared. A mark as read also keeps "last_read": {"by": user id, "at": Unix
     # time, "site": the team's last read of the site it replaced, "reader": the person's own}, the replaced values as
     # apps/team/reads.py replace_last_reads read them, or None.
     changes = models.JSONField(default=dict, blank=True)
