@@ -25,9 +25,9 @@ apps/relevance/builder.py. So are each profile's
 scores of a site's stories (RLV), the set of sites it has scores for (RLVk) and the generations each forgetting of
 those scores replaces (RLVv), apps/relevance/scorer.py. So are the order of each list a person opened in relevance
 order (RLVs), what it holds (RLVi), and the set of a person's snapshots (RLVn), apps/relevance/order.py, each living
-an hour from its last use, the lease of a list's background ranking (RLVg), the mark of a person's first opening
-in a day (RLVo), and the candidates an opening merges on the server and reads at once (RLVm). So is what a profile's
-presses on stories since gone kept of them when cleared, for an hour (RLVu), apps/relevance/feedback.py."""
+an hour from its last use, the lease of a list's background ranking (RLVg) and the mark of a person's first opening
+in a day (RLVo). So is what a profile's presses on stories since gone kept of them when cleared, for an hour (RLVu),
+apps/relevance/feedback.py."""
 
 import re
 import time
@@ -363,13 +363,6 @@ def snapshots_key(user_id):
     return "RLVn:%s" % user_id
 
 
-def candidates_key(user_id, snapshot):
-    """The sorted set an opening of a list in relevance order merges the list's candidates into on the server, each
-    story scored with its date, read and deleted at once by the request that made it (apps/relevance/order.py
-    list_candidates). It lives a minute at most, set with the merge."""
-    return "RLVm:%s:%s" % (user_id, snapshot)
-
-
 def ranking_lease_key(user_id, list_signature):
     """The lease one background ranking of a person's list holds (apps/relevance/order.py), so two openings of the
     list queue one ranking. It holds the newest snapshot of the list, which hears when the ranking is done."""
@@ -418,8 +411,7 @@ def delete_account_relevance(user_id):
     their score generations (score_generations_key), what their cleared presses kept (cleared_presses_key) and their
     kept scores
     (scores_key), found through the set of sites each profile has scores for, one command a profile; the snapshots of
-    the lists it opened in relevance order (snapshot_key, snapshot_info_key, and candidates_key, which its opening
-    deleted already unless it stopped short, and which then ends within a minute), found through its set of them, the
+    the lists it opened in relevance order (snapshot_key, snapshot_info_key), found through its set of them, the
     leases of their background rankings and the mark of its day's first opening; and its place among the accounts that
     use relevance. The
     presses it made on a team's sites stay with the team, like its training on them, with its user id, and its reads
@@ -466,11 +458,7 @@ def delete_account_relevance(user_id):
         ],
         *[key for scope in sorted(scopes) for key in scored_sites_keys(r, user_id, scope)],
         snapshots_key(user_id),
-        *[
-            key(user_id, snapshot)
-            for snapshot in snapshots
-            for key in (snapshot_key, snapshot_info_key, candidates_key)
-        ],
+        *[key(user_id, snapshot) for snapshot in snapshots for key in (snapshot_key, snapshot_info_key)],
         *[ranking_lease_key(user_id, signature) for signature in lists],
         opened_key(user_id),
     )
