@@ -79,6 +79,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         this.team_folders = null;
         this.team_sites = {};
         this.team_site_readers = {};
+        this.team_site_receivers = {};
         // assetmodel.js: the usernames of readers of team stories who have left the team, by user id as a string, as
         // story lists name them (take_team_former_readers).
         this.team_former_readers = {};
@@ -3035,12 +3036,14 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
     },
 
     // assetmodel.js: the team folders the feed list shows this person (apps/reader/views.py _team_folder_keys), the
-    // team sites among them with their read mode, and who shares each one's read state. An account on no team has
-    // none of them (common/team_feed_list.js).
+    // team sites among them with their read mode, who shares each shared one's read state, and whose reads of each
+    // read receipts one the team records, for its "3 of 5 read" (common/team_read_status.js). An account on no team
+    // has none of them (common/team_feed_list.js).
     set_team_folders: function (subscriptions) {
         this.team_folders = subscriptions.team_folders || null;
         this.team_sites = subscriptions.team_sites || {};
         this.team_site_readers = subscriptions.team_site_readers || {};
+        this.team_site_receivers = subscriptions.team_site_receivers || {};
     },
 
     // assetmodel.js: a team site's and a team folder's view settings (order, read filter, layout and the rest) are

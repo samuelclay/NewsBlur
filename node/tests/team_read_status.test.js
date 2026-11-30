@@ -50,6 +50,57 @@ test('a story row names who read it first, says how many more did, and says noth
     assert.equal(pill([[99, 1000], [24, 2000], [98, 3000]]).tip, 'Read by devon and 2 former teammates');
 });
 
+test('a row in a read receipts site counts who of those who get the site have read it, the viewer like anyone, a teammate heard reading it counts at once, and a personal site says nothing of anyone', () => {
+    // apps/reader/views.py _team_folder_keys: team_site_receivers, everyone whose reads of the site the team records.
+    const RECEIVERS = [23, 24, 25, 26, 27];
+    const pill = (team_reads, mode, receivers) => {
+        const found = rules.pill(team_reads, MEMBERS, MAYA, 'en', {}, mode, receivers || RECEIVERS);
+        return found && [found.text, found.tip];
+    };
+    const line = (team_reads, mode) => rules.read_by_line(team_reads, MEMBERS, MAYA, 1796000500, {}, mode, RECEIVERS)
+        .map(reader => reader.name);
+
+    // devon and maya read it; jordan did too, before Courts stopped going to him.
+    const reads = [[24, 1796000000], [23, 1796000100], [26, 1796000050]];
+    assert.deepEqual(pill(reads, 'receipts', [23, 24, 25, 27]), ['2 of 4 read', 'Read by devon and you']);
+    assert.deepEqual(pill(reads, 'receipts'), ['3 of 5 read', 'Read by devon, jordan, and you']);
+    assert.deepEqual(line(reads, 'receipts'), ['devon', 'jordan', 'you']);
+    // Nobody who gets it has read it: no pill.
+    assert.equal(pill([[99, 1796000000]], 'receipts'), null);
+    assert.equal(pill([], 'receipts'), null);
+
+    // reader.js heard_team_reader: noor reads it while the list is open, and the story is listed with one more reader.
+    assert.deepEqual(pill(rules.with_reader(reads, 27, 1796000400), 'receipts'), ['4 of 5 read', 'Read by devon, jordan, you, and noor']);
+
+    // A personal site shows nothing of anyone's reading, whatever a story carries, and a shared one names them.
+    assert.equal(pill(reads, 'personal'), null);
+    assert.deepEqual(line(reads, 'personal'), []);
+    assert.deepEqual(pill(reads, 'shared'), ['Read by devon and 2 others', 'Read by devon, jordan, and you']);
+});
+
+test('a team folder in read receipts or personal mode carries a mark saying its mode in the feed list, a shared one none, and a folder holding folders of other modes is read as mixed', () => {
+    assert.deepEqual(plain(rules.mode_mark('receipts')),
+        { icon: 'receipts', tip: 'Read receipts. You each keep your own read status and see who has read each story.' });
+    assert.deepEqual(plain(rules.mode_mark('personal')),
+        { icon: 'personal', tip: 'Personal read status. You each keep your own read status and nobody sees what you read.' });
+    assert.equal(rules.mode_mark('shared'), null);
+
+    // The feed list's team_folders, by flat path, each with its full path.
+    const folder = (path, read_mode) => ({ path: ['Harbor Dispatch'].concat(path), read_mode: read_mode });
+    const team_folders = {
+        'Harbor Dispatch': folder([], 'shared'), 'Harbor Dispatch - Courts': folder(['Courts'], 'receipts'),
+        'Harbor Dispatch - Courts - Appeals': folder(['Courts', 'Appeals'], 'personal'),
+        'Harbor Dispatch - Transit': folder(['Transit'], 'shared'), 'Harbor Dispatch - Schools': folder(['Schools'], 'personal'),
+    };
+    const mode = flat => rules.folder_mode(team_folders[flat], team_folders);
+    assert.equal(mode('Harbor Dispatch'), 'mixed');
+    assert.equal(mode('Harbor Dispatch - Courts'), 'own');
+    assert.equal(mode('Harbor Dispatch - Transit'), 'shared');
+    assert.equal(mode('Harbor Dispatch - Schools'), 'personal');
+    assert.equal(rules.banner({ kind: 'folder', entry: team_folders['Harbor Dispatch'], mode: 'mixed', team_name: 'Harbor Dispatch', members: MEMBERS }).sentences[0],
+        'Training, saved stories and settings here are the team\'s. Reads are shared in some of its folders, and you each keep your own in others.');
+});
+
 test('a reader who has left the team is named as the story list names them, and one it doesn\'t name is a former teammate', () => {
     // apps/reader/views.py team_former_readers: readers on the page who are no longer on the team, by user id as a
     // string. A deleted account has no entry.
@@ -114,8 +165,11 @@ test('the banner says whose folder it is, how many people share its reading, who
     assert.match(site.sentences[0], /read for both of you\.$/);
     // A team with no folders yet has a top level folder without an id, whose settings can't be opened.
     assert.equal(banner({ entry: Object.assign({}, CITY_HALL, { id: null, root: true }) }).settings, false);
-    // Read receipts and personal folders have no banner yet.
-    assert.equal(rules.banner({ kind: 'folder', entry: Object.assign({}, CITY_HALL, { read_mode: 'receipts' }), members: MEMBERS }), null);
+    // A read receipts or personal folder says each of them keeps their own read status, and what stays the team's.
+    assert.equal(banner({ entry: Object.assign({}, CITY_HALL, { read_mode: 'receipts' }) }).sentences[0],
+        'Training, saved stories and settings here are the team\'s. You each keep your own read status here, and see who has read each story.');
+    assert.equal(banner({ entry: Object.assign({}, CITY_HALL, { read_mode: 'personal' }) }).sentences[0],
+        'Training, saved stories and settings here are the team\'s. You each keep your own read status here, and nobody sees what you read.');
 });
 
 test('a mark as read asks first only when it reaches another teammate, counting each teammate once across its sites', () => {
@@ -144,6 +198,12 @@ test('a mark as read asks first only when it reaches another teammate, counting 
         'Mark City Hall read for you and the 4 teammates who read it? You can undo it for 7 days.');
     assert.equal(rules.mark_question([7, 84], readers, MAYA, 'All Site Stories').text,
         'Mark All Site Stories read? Team sites in it are read for the 4 teammates who read them too, and you can undo that for 7 days.');
+
+    // A read receipts or personal site (69, 103) is in no one's team_site_readers: marking it is the viewer's own, so
+    // nothing is asked of it alone, and beside a shared site only the shared one's readers are counted.
+    assert.equal(rules.mark_question([69], readers, MAYA), null);
+    assert.equal(rules.mark_question([69, 103], readers, MAYA, 'Courts'), null);
+    assert.equal(rules.mark_question([69, 103, 295], readers, MAYA, 'Harbor Dispatch').teammates, 2);
 
     // Nothing new is asked with no team site in it, when the viewer is the only one reading it, or on no team.
     assert.equal(rules.mark_question([7, 9], readers, MAYA), null);

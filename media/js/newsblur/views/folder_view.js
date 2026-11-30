@@ -307,6 +307,18 @@ NEWSBLUR.Views.Folder = Backbone.View.extend({
                     { count: members.length }, true)));
         }
 
+        // folder_view.js: a folder in read receipts or personal mode carries a small mark after its name, whose tip
+        // says the mode (common/team_read_status.js mode_mark). Shared, the default, carries none.
+        var mark = NEWSBLUR.team_read_status.mode_mark(team_folder.read_mode);
+        if (mark) {
+            $('.folder_title_text', $title).append($.make('span', {
+                className: 'NB-team-mode-mark NB-team-icon NB-team-icon-' + mark.icon,
+                role: 'img',
+                'aria-label': mark.tip,
+                'data-tip': mark.tip
+            }));
+        }
+
         var assignees = _.compact(_.map(team_folder.assignees || [], function (user_id) {
             return _.find(members, function (member) { return member.user_id == user_id; });
         }));

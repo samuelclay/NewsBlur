@@ -7002,11 +7002,14 @@
                 }, this) || feed.folders[0];
             }
             var path = collection ? _.compact(collection.parent_folder_names()).reverse() : [];
+            var team_folder = this.model.team_folder_for_path(path);
             return {
                 team: team,
-                folder: this.model.team_folder_for_path(path),
+                folder: team_folder,
                 folder_path: path,
-                team_site: this.model.is_team_site(feed.id),
+                // reader.js: a row placed in a team folder is the team's site there, a personal folder's included,
+                // whose sites are in none of the team's read keys (apps/reader/views.py _team_folder_keys).
+                team_site: this.model.is_team_site(feed.id) || !!team_folder,
                 exception: !!(feed.get('has_exception') && feed.get('exception_type') == 'feed'),
                 feed_view: feed_view
             };

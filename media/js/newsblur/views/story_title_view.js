@@ -109,8 +109,13 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         this.$st.find('.NB-team-read-line').removeClass('NB-team-read-line');
         var team = NEWSBLUR.assets.team_root && NEWSBLUR.assets.team_root();
         if (team) this.render_team_saved_by();
+        // story_title_view.js: each row is drawn by its own site's read mode, so a folder or river mixing modes gives
+        // every story its own site's pill ("Read by devon", "3 of 5 read", or none in a personal site).
+        var feed_id = this.model.get('story_feed_id');
+        var mode = team && (NEWSBLUR.assets.team_sites || {})[feed_id];
         var pill = team && NEWSBLUR.team_read_status.pill(this.model.get('team_reads'), team.members,
-            NEWSBLUR.Globals.user_id, document.documentElement.lang || 'en', NEWSBLUR.assets.team_former_readers);
+            NEWSBLUR.Globals.user_id, document.documentElement.lang || 'en', NEWSBLUR.assets.team_former_readers,
+            mode, (NEWSBLUR.assets.team_site_receivers || {})[feed_id]);
         if (!pill) return;
 
         var $read = $.make('span', { className: 'NB-team-read' }, [
@@ -118,7 +123,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             $.make('span', { className: 'NB-middot' }, '\u00B7'),
             ' ',
             $.make('span', { className: 'NB-team-read-pill', 'data-tip': pill.tip }, [
-                $.make('span', { className: 'NB-team-icon NB-team-icon-shared', 'aria-hidden': 'true' }),
+                $.make('span', { className: 'NB-team-icon NB-team-icon-' + (mode == 'receipts' ? 'receipts' : 'shared'), 'aria-hidden': 'true' }),
                 $.make('span', { className: 'NB-team-read-pill-text', dir: 'auto' }).text(pill.text)
             ]),
             ' '
