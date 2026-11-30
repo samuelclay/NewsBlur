@@ -41,6 +41,7 @@ GATE_IDS = (("auth_user", 914600), ("feeds", 991004600), ("team_team", 914600))
 LOST_IDS = (("auth_user", 924000), ("feeds", 992004000), ("team_team", 924000))
 TAKEN_OFF_IDS = (("auth_user", 924100), ("feeds", 992004100), ("team_team", 924100))
 CANDIDATE_IDS = (("auth_user", 924700), ("feeds", 992004700), ("team_team", 924700))
+LEARNING_IDS = (("auth_user", 924900), ("feeds", 992004900), ("team_team", 924900))
 
 
 class OrderMixin(ScorerMixin):
@@ -1107,3 +1108,25 @@ class Test_RelevanceCandidates(OrderMixin, TestCase):
         self.assertEqual(
             set(merges[0][3 : 3 + int(merges[0][2])]), {"zU:%s:%s" % (user.pk, site.pk) for site in sites}
         )
+
+
+class Test_RelevanceOrderLearning(OrderMixin, TestCase):
+    first_ids = LEARNING_IDS
+
+    def test_an_opening_that_read_the_profile_before_its_learning_changed_and_was_forgotten_keeps_nothing_of_it(
+        self,
+    ):
+        user, site = self.solo["archive"]
+        self.unread(user)
+        self.learned_affinity(user, site, 1, 0.5)
+        story = self.story(site, "Plain news", days_ago=1)
+        key = self.key(user)
+
+        with self.relearned_once_read(user, site) as relearned:
+            first = self.open_list(user, site)
+
+        # apps/relevance/test_order.py: ranked by the learning it read, and none of it kept.
+        self.assertEqual((relearned, self.listed([first])), ([user.pk], [("Plain news", 1)]))
+        self.assertIsNone(self.kept(key, site, story))
+        self.assertEqual(self.listed([self.open_list(user, site)]), [("Plain news", -1)])
+        self.assertEqual(self.kept(key, site, story).split("|")[::2], ["-1", "F-"])

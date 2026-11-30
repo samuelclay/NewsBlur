@@ -21,7 +21,13 @@ from apps.relevance.models import (
     scored_sites_key,
     scores_key,
 )
-from apps.relevance.scorer import HIGHLY_RELEVANT, NEUTRAL, NOT_RELEVANT
+from apps.relevance.scorer import (
+    HIGHLY_RELEVANT,
+    LESS_RELEVANT,
+    LIKELY_RELEVANT,
+    NEUTRAL,
+    NOT_RELEVANT,
+)
 from apps.relevance.test_scorer import ScorerMixin
 from apps.team.test_folder_callers import CITY_HALL
 from utils import json_functions as json
@@ -31,6 +37,7 @@ TRAINING_IDS = (("auth_user", 915100), ("feeds", 991005100))
 TEAM_IDS = (("auth_user", 915200), ("feeds", 991005200))
 VERDICT_IDS = (("auth_user", 915300), ("feeds", 991005300))
 COST_IDS = (("auth_user", 915400), ("feeds", 991005400))
+LEARNING_IDS = (("auth_user", 924800), ("feeds", 992004800))
 # apps/relevance/test_forgetting.py: how a recorded command names a new score generation (apps/relevance/scorer.py).
 GENERATION = "<generation>"
 
@@ -552,3 +559,24 @@ class Test_RelevanceForgettingCost(ForgettingMixin, TestCase):
                 MClassifierPrompt.classify_stories(user.pk, self.formatted(closure), feed_ids=[site.pk])
 
         self.assertEqual(asks, [([], [], [])])
+
+
+class Test_RelevanceLearningForgets(ForgettingMixin, TestCase):
+    first_ids = LEARNING_IDS
+
+    def test_a_scoring_that_read_the_profile_before_its_learning_changed_and_was_forgotten_keeps_nothing_of_it(
+        self,
+    ):
+        user, site = self.solo["archive"]
+        self.learned_affinity(user, site, 1, 0.5)
+        story = self.story(site, "Plain news")
+        key = self.key(user)
+
+        with self.relearned_once_read(user, site) as relearned:
+            answer = self.tiers(key, story)
+
+        # apps/relevance/test_forgetting.py: answered from the learning it read, and none of it kept.
+        self.assertEqual((relearned, answer), ([user.pk], {"Plain news": (LIKELY_RELEVANT, ("F+",))}))
+        self.assertIsNone(self.kept(key, site, story))
+        self.assertEqual(self.tiers(key, story), {"Plain news": (LESS_RELEVANT, ("F-",))})
+        self.assertEqual(self.kept(key, site, story).split("|")[::2], ["-1", "F-"])

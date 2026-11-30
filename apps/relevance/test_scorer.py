@@ -29,6 +29,7 @@ from apps.relevance.access import relevance_profile_for
 from apps.relevance.learned import learned_profile
 from apps.relevance.management.commands import relevance_measure
 from apps.relevance.models import (
+    SCOPE_PERSONAL,
     MRelevanceFeedback,
     MRelevanceProfile,
     scored_sites_key,
@@ -97,6 +98,32 @@ class ScorerMixin(BuilderMixin):
 
     def kept(self, key, feed, story):
         return self.relevance_redis.hget(scores_key(key.account_id, key.scope, feed.pk), story.story_hash)
+
+    def learned_affinity(self, user, feed, revision, affinity):
+        """The account's own profile as a build leaves it, at revision, having learned only the site's affinity."""
+        MRelevanceProfile.objects(account_id=user.pk, scope=SCOPE_PERSONAL).update_one(
+            upsert=True, set__revision=revision, set__affinity={str(feed.pk): affinity}
+        )
+
+    @contextlib.contextmanager
+    def relearned_once_read(self, user, feed):
+        """The scorer's reading of the account's learned profile, and right after it, before anything is kept, its
+        learning replaced (the site's affinity turned round, at a new revision) and every kept score of the profile
+        forgotten, as a change to what a profile learned forgets them. [the account's id] once it has happened.
+        """
+        read = scorer.learned_profile
+        relearned = []
+
+        def read_then_relearn(key):
+            learned = read(key)
+            if not relearned and key.account_id == user.pk:
+                relearned.append(user.pk)
+                self.learned_affinity(user, feed, learned.revision + 1, -learned.affinity[feed.pk])
+                scorer.forget_scores(key)
+            return learned
+
+        with patch.object(scorer, "learned_profile", side_effect=read_then_relearn):
+            yield relearned
 
     def written(self, story, **fields):
         MStory.objects(story_hash=story.story_hash).update(**fields)
