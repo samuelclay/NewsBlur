@@ -24274,7 +24274,7 @@
     "type": "prometheus",
     "uid": "U1-fPO3Mk"
    },
-   "description": "Runs started in the last 24 hours. Each level counts first proposals; revisions of every level are counted together. Dead site search, site suggestions and instructions are the options a run was started with.",
+   "description": "Runs started in the last 24 hours. Each level counts first proposals; revisions of every level are counted together. The options count first proposals only, since a revision copies the options of the proposal it revises: dead site search, site suggestions, instructions, and no folder size limit. Median folder size limit, on the right axis, is the middle of the limits the other first proposals chose, from 20 to 200 sites.",
    "fieldConfig": {
     "defaults": {
      "color": {
@@ -24321,7 +24321,20 @@
      },
      "unit": "short"
     },
-    "overrides": []
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Median folder size limit"
+      },
+      "properties": [
+       {
+        "id": "custom.axisPlacement",
+        "value": "right"
+       }
+      ]
+     }
+    ]
    },
    "gridPos": {
     "h": 8,
@@ -24399,9 +24412,31 @@
      "interval": "",
      "legendFormat": "With site suggestions",
      "refId": "E"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"runs_with\",option=\"no_folder_limit\"}",
+     "interval": "",
+     "legendFormat": "With no folder size limit",
+     "refId": "F"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"folder_size\",stat=\"median\"}",
+     "interval": "",
+     "legendFormat": "Median folder size limit",
+     "refId": "G"
     }
    ],
-   "title": "Runs by Level (24 hours)",
+   "title": "Runs by Level and Options (24 hours)",
    "type": "timeseries"
   },
   {
@@ -24522,7 +24557,7 @@
     "type": "prometheus",
     "uid": "U1-fPO3Mk"
    },
-   "description": "From start to ready or failed, for runs started in the last 24 hours. A run failed as stale has no finish time and is left out. The task stops a run after 15 minutes.",
+   "description": "From start to ready or failed, for runs started in the last 24 hours, by kind: a first proposal makes many model calls, a revision one small one. A run failed as stale has no finish time and is left out. The task stops a run after 15 minutes.",
    "fieldConfig": {
     "defaults": {
      "color": {
@@ -24601,7 +24636,7 @@
      "exemplar": true,
      "expr": "reorganize{metric=\"run_seconds\",outcome=\"ready\"}",
      "interval": "",
-     "legendFormat": "{{stat}}, ready",
+     "legendFormat": "{{kind}}, {{stat}}",
      "refId": "A"
     },
     {
@@ -24612,7 +24647,7 @@
      "exemplar": true,
      "expr": "reorganize{metric=\"run_seconds\",outcome=\"failed\"}",
      "interval": "",
-     "legendFormat": "{{stat}}, failed",
+     "legendFormat": "{{kind}}, {{stat}}, failed",
      "refId": "B"
     }
    ],
@@ -24624,7 +24659,7 @@
     "type": "prometheus",
     "uid": "U1-fPO3Mk"
    },
-   "description": "Average tokens of the runs started in the last 24 hours that made a proposal. Failed runs also spend tokens; AI Cost includes them.",
+   "description": "Average tokens per run of the runs started in the last 24 hours that made a proposal, by kind: a first proposal makes many model calls, a revision one small one. Failed runs also spend tokens; Reorganize with AI Cost includes them.",
    "fieldConfig": {
     "defaults": {
      "color": {
@@ -24675,7 +24710,7 @@
    },
    "gridPos": {
     "h": 8,
-    "w": 8,
+    "w": 6,
     "x": 0,
     "y": 926
    },
@@ -24703,7 +24738,7 @@
      "exemplar": true,
      "expr": "reorganize{metric=\"tokens\",stat=\"per_run\"}",
      "interval": "",
-     "legendFormat": "{{direction}}",
+     "legendFormat": "{{kind}}, {{direction}}",
      "refId": "A"
     }
    ],
@@ -24715,7 +24750,7 @@
     "type": "prometheus",
     "uid": "U1-fPO3Mk"
    },
-   "description": "Sites the model could see, over the runs started in the last 24 hours that made a proposal.",
+   "description": "Sites the model could see, over the runs started in the last 24 hours that made a proposal, by kind.",
    "fieldConfig": {
     "defaults": {
      "color": {
@@ -24766,8 +24801,8 @@
    },
    "gridPos": {
     "h": 8,
-    "w": 8,
-    "x": 8,
+    "w": 6,
+    "x": 12,
     "y": 926
    },
    "id": 413,
@@ -24794,7 +24829,7 @@
      "exemplar": true,
      "expr": "reorganize{metric=\"sites_per_run\"}",
      "interval": "",
-     "legendFormat": "{{stat}}",
+     "legendFormat": "{{kind}}, {{stat}}",
      "refId": "A"
     }
    ],
@@ -24871,8 +24906,8 @@
    },
    "gridPos": {
     "h": 8,
-    "w": 8,
-    "x": 16,
+    "w": 6,
+    "x": 18,
     "y": 926
    },
    "id": 414,
@@ -26137,6 +26172,122 @@
    ],
    "title": "Organize Prompt Totals",
    "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "What the runs started in the last 24 hours that made a proposal cost, in cents, by kind: per run on the left axis, and all of them together on the right. A first proposal makes many model calls, a revision one small one. Failed runs are left out here; Reorganize with AI Cost counts every call.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "drawStyle": "line",
+      "fillOpacity": 10,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": true,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "decimals": 2,
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "suffix:¢"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "^all .*"
+      },
+      "properties": [
+       {
+        "id": "custom.axisPlacement",
+        "value": "right"
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 6,
+    "x": 6,
+    "y": 926
+   },
+   "id": 426,
+   "options": {
+    "legend": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"cost_cents\",stat=\"per_run\"}",
+     "interval": "",
+     "legendFormat": "per {{kind}}",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"cost_cents\",stat=\"total\"}",
+     "interval": "",
+     "legendFormat": "all {{kind}}s",
+     "refId": "B"
+    }
+   ],
+   "title": "Run Cost by Kind (24 hours)",
+   "type": "timeseries"
   }
  ],
  "refresh": "5s",
