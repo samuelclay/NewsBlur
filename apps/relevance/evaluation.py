@@ -9,17 +9,27 @@ team's on the team sites they see), counted by what the person did with them in 
 - read_30s: read for 30 seconds or more;
 - saved, shared: saved or shared in that time;
 - more, less: pressed More like this or Less like this in that time, each placed without its own press;
-- unread: a sample of up to unread_sample of those days' stories the person has not read and did none of the above
-  with, the same stories for the same history (by a checksum of each story hash).
+- unread: a sample of up to unread_sample of those days' stories the person did none of the above with and that are
+  unread for them as the reader decides it (apps/reader/models.py UserSubscription.unread_story_hashes_for_story_hashes:
+  a site or folder marked read, the unread cutoff and auto mark read count, and a story marked unread by hand is
+  unread), drawn from each site's newest UNREAD_PER_SITE of those days, the same stories for the same history (by a
+  checksum of each story hash).
 Reading comes from the reads relevance collected for the person (apps/relevance/models.py MRelevanceSignal) and, for
 the last 8 days, the read times every account's reading keeps (apps/statistics/rtrending.py); saves and shares from
-the saved and shared stories themselves, so an account that never used relevance has them too.
+the saved and shared stories themselves, so an account that never used relevance has them too. A story the person did
+something with is looked up by its own hash, however many stories its site published, and counted when it was
+published in those days; only the unread sample keeps to each site's newest.
 
 No story is placed by what it taught. Each profile is learned as it would have been at the start of those days
 (apps/relevance/builder.py learn, until): from presses, reading, saves and shares before then and the stories
 published before then, so a story's own opening, saving or press never pulls it up or down, and a story the profile
 learned from anyway is left out. Training is today's, and decides its stories' groups as it does in a list. A press
-in those days nudges the other stories like its story, as pressing it in a list does, by the setting's thresholds.
+in those days nudges the other stories like its story, as pressing it in a list does, by the setting's thresholds,
+but only a story it could have nudged when it was made, and only where the story was then: each kind of story is
+placed as it stood at its own moment, when it was opened, read, saved, shared or pressed (its first such moment), with
+the presses made after the story was published and before that moment, since a press nudges only the stories already
+in a list and nothing after the moment could have placed it there; a story left unread is placed as it stood at the end
+of those days, through which it stayed unread, so every press made between its publishing and then counts.
 A site's read share is measured from the read state as it is now, so reading of its earlier stories in those days
 counts in it.
 
@@ -42,6 +52,7 @@ import numpy as np
 import redis
 from django.conf import settings
 
+from apps.reader.models import UserSubscription
 from apps.relevance import vectors
 from apps.relevance.access import RelevanceProfileKey, has_relevance
 from apps.relevance.builder import learn, profile_sites
@@ -114,9 +125,16 @@ CURRENT = Setting(
 SETTING_PARTS = {"cuts": 4, "weights": 3, "scale": 1, "nudge": 2}
 
 # evaluation.py: one measured story: its profile's place in the report, its site, its own training
-# (apps/relevance/training.py StoryTraining), its calibrated similarity or None, its embedding or None, and the kinds
-# it is counted under.
-Measured = namedtuple("Measured", ["profile", "feed_id", "training", "similarity", "vector", "kinds"])
+# (apps/relevance/training.py StoryTraining), its calibrated similarity or None, its embedding or None, when it was
+# published (a Unix time), and {kind: the Unix time of its moment} of the kinds it is counted under.
+Measured = namedtuple(
+    "Measured", ["profile", "feed_id", "training", "similarity", "vector", "published", "moments"]
+)
+# evaluation.py: a press made in the measured days, for the stories it nudges: its profile's place, its story, its
+# value, its story's embedding and when it was made (a Unix time).
+Pressed = namedtuple("Pressed", ["profile", "story_hash", "value", "vector", "made"])
+# evaluation.py: how many unread candidates one ask of the reader's unread decision takes, four Redis commands each.
+UNREAD_BATCH = 500
 
 
 def parse_setting(text):
@@ -173,13 +191,23 @@ def evaluate(user, days=EVALUATED_DAYS, alternatives=(), unread_sample=UNREAD_SA
         if learned is None:
             return "search_unavailable", None
         profile = _as_scored(learned)
-        history = _history(user, key, accounts, seen, since, until, unread_sample)
         learned_from = {example.story_hash for example in learned.examples}
-        story_kinds = {
-            story_hash: kinds for story_hash, kinds in history.items() if story_hash not in learned_from
+        engaged = {
+            story_hash: moments
+            for story_hash, moments in _engaged(user, key, seen, since, until).items()
+            if story_hash not in learned_from
         }
-        stories = _stories(sorted(story_kinds))
-        gone += len(story_kinds) - len(stories)
+        stories = _stories(sorted(engaged))
+        gone += len(engaged) - len(stories)
+        stories = [story for story in stories if _published_between(story, since, until)]
+        unread = _unread(user, accounts, seen, since, until, set(engaged) | learned_from, unread_sample)
+        unread_stories = _stories(unread)
+        gone += len(unread) - len(unread_stories)
+        moments = {
+            story_hash: engaged[story_hash] for story_hash in (story["story_hash"] for story in stories)
+        }
+        moments.update((story["story_hash"], {UNREAD: _unix(until)}) for story in unread_stories)
+        stories += unread_stories
         if not stories:
             continue
         training = story_training(
@@ -196,17 +224,19 @@ def evaluate(user, days=EVALUATED_DAYS, alternatives=(), unread_sample=UNREAD_SA
         learned_profiles.append(profile)
         for story in stories:
             story_hash = story["story_hash"]
+            story_moments = moments[story_hash]
             measured[story_hash] = Measured(
                 place,
                 story["story_feed_id"],
                 training.get(story_hash, UNTRAINED),
                 similarities.get(story_hash),
                 found.get(story_hash),
-                story_kinds[story_hash],
+                int(story["story_timestamp"]),
+                story_moments,
             )
             for value, kind in ((PRESS_MORE, MORE), (PRESS_LESS, LESS)):
-                if kind in story_kinds[story_hash] and story_hash in found:
-                    pressed.append((place, story_hash, value, found[story_hash]))
+                if kind in story_moments and story_hash in found:
+                    pressed.append(Pressed(place, story_hash, value, found[story_hash], story_moments[kind]))
 
     report = {
         "username": user.username,
@@ -214,7 +244,7 @@ def evaluate(user, days=EVALUATED_DAYS, alternatives=(), unread_sample=UNREAD_SA
         "since": since.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "until": until.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "profiles": profiles,
-        "stories": {kind: sum(1 for entry in measured.values() if kind in entry.kinds) for kind in KINDS},
+        "stories": {kind: sum(1 for entry in measured.values() if kind in entry.moments) for kind in KINDS},
         "gone": gone,
         "settings": [
             _measured_setting(setting, measured, pressed, learned_profiles)
@@ -292,20 +322,30 @@ def _described(key, seen, learned):
     }
 
 
-def _history(user, key, accounts, seen, since, until, unread_sample):
-    """{story hash: {kinds}} of the person's stories published between since and until on the sites seen, under the
-    profile key: what they opened, read, saved, shared and pressed in that time, and a sample of what they left
-    unread. Read only."""
-    kinds = defaultdict(set)
+def _unix(date):
+    """A UTC datetime as a Unix time."""
+    return date.replace(tzinfo=datetime.timezone.utc).timestamp()
+
+
+def _engaged(user, key, seen, since, until):
+    """{story hash: {kind: the Unix time of its first moment of that kind}} of what the person did between since and
+    until with stories of the sites seen, under the profile key: what they opened, read, saved, shared and pressed.
+    Read only."""
+    moments = defaultdict(dict)
+
+    def happened(story_hash, kind, when):
+        if story_hash and feed_id_of(story_hash) in seen:
+            moments[story_hash][kind] = min(moments[story_hash].get(kind, when), when)
+
     for press in MRelevanceFeedback.objects(
         account_id=key.account_id,
         scope=key.scope,
         user_id=user.pk,
         updated_date__gte=since,
         updated_date__lt=until,
-    ).only("story_hash", "value"):
-        kinds[press.story_hash].add(MORE if press.value == PRESS_MORE else LESS)
-    seconds = defaultdict(int)
+    ).only("story_hash", "value", "updated_date"):
+        happened(press.story_hash, MORE if press.value == PRESS_MORE else LESS, _unix(press.updated_date))
+    reads = []
     for signal in MRelevanceSignal.objects(
         account_id=key.account_id,
         scope=key.scope,
@@ -313,42 +353,108 @@ def _history(user, key, accounts, seen, since, until, unread_sample):
         date__gte=since,
         date__lt=until,
         excluded__ne=True,
-    ).only("story_hash", "kind", "seconds"):
+    ).only("story_hash", "kind", "seconds", "date"):
         if signal.kind in (SIGNAL_OPEN, SIGNAL_READ):
-            seconds[signal.story_hash] = max(seconds[signal.story_hash], signal.seconds or 0)
+            reads.append((signal.story_hash, signal.seconds or 0, _unix(signal.date)))
         elif signal.kind == SIGNAL_SAVE:
-            kinds[signal.story_hash].add(SAVED)
+            happened(signal.story_hash, SAVED, _unix(signal.date))
         elif signal.kind == SIGNAL_SHARE:
-            kinds[signal.story_hash].add(SHARED)
-    # evaluation.py: the read times kept for every account's last 8 days, read as the measuring command reads them.
-    from apps.relevance.management.commands.relevance_measure import read_times
-
-    for story_hash, read_seconds in read_times(user.pk).items():
-        seconds[story_hash] = max(seconds[story_hash], read_seconds)
-    for story_hash, read_seconds in seconds.items():
-        if read_seconds >= RTrendingStory.MIN_READ_TIME_SECONDS:
-            kinds[story_hash].add(OPENED)
-        if read_seconds >= RTrendingStory.GOOD_READ_TIME_SECONDS:
-            kinds[story_hash].add(READ_30S)
+            happened(signal.story_hash, SHARED, _unix(signal.date))
+    reads.extend(
+        (story_hash, seconds, day)
+        for story_hash, seconds, day in _recent_read_times(user.pk)
+        if _unix(since) <= day < _unix(until)
+    )
+    for story_hash, seconds, when in reads:
+        if seconds >= RTrendingStory.MIN_READ_TIME_SECONDS:
+            happened(story_hash, OPENED, when)
+        if seconds >= RTrendingStory.GOOD_READ_TIME_SECONDS:
+            happened(story_hash, READ_30S, when)
     for document, field, kind in (
         (MStarredStory, "starred_date", SAVED),
         (MSharedStory, "shared_date", SHARED),
     ):
         for saved in document.objects(
             user_id=user.pk, **{"%s__gte" % field: since, "%s__lt" % field: until}
-        ).only("story_hash"):
-            if saved.story_hash:
-                kinds[saved.story_hash].add(kind)
+        ).only("story_hash", field):
+            happened(saved.story_hash, kind, _unix(getattr(saved, field)))
+    return dict(moments)
 
+
+def _recent_read_times(user_id):
+    """[(story hash, seconds, the Unix time its day began)] of the read times kept for the person's last reads, each day
+    a story was read on (apps/statistics/rtrending.py keeps the longest read of a day for 8 days), read as the
+    measuring command reads them (relevance_measure.py read_times) but keeping the day: one ZMSCORE per day and shard
+    key, READ_TIME_BATCH a round trip outside a transaction. A read is dated by the beginning of its day, so it is never
+    placed after a press made later that day."""
+    # evaluation.py: the measuring command's own constants and key, imported here since the command imports this module.
+    from apps.relevance.management.commands.relevance_measure import (
+        READ_TIME_BATCH,
+        RECENT_READS,
+    )
+
+    story_hashes = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL).lrange(
+        "lRS:%s" % user_id, 0, RECENT_READS - 1
+    )
+    if not story_hashes:
+        return []
+    by_shard = defaultdict(list)
+    for story_hash in dict.fromkeys(story_hashes):
+        by_shard[RTrendingStory._story_shard(story_hash)].append(story_hash)
+    today = datetime.datetime.utcnow().date()
+    lookups = [
+        (day, "%s:%s:%s" % (RTrendingStory.USER_DURATION_PREFIX, day.strftime("%Y-%m-%d"), shard), hashes)
+        for day in (today - datetime.timedelta(days=back) for back in range(RTrendingStory.TTL_DAYS))
+        for shard, hashes in sorted(by_shard.items())
+    ]
+    stats = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
+    reads = []
+    for batch in chunks(lookups, READ_TIME_BATCH):
+        pipeline = stats.pipeline(transaction=False)
+        for _, key, hashes in batch:
+            pipeline.zmscore(
+                key, [RTrendingStory._story_user_member(story_hash, user_id) for story_hash in hashes]
+            )
+        for (day, _, hashes), scores in zip(batch, pipeline.execute()):
+            began = _unix(datetime.datetime(day.year, day.month, day.day))
+            reads.extend(
+                (story_hash, int(seconds), began) for story_hash, seconds in zip(hashes, scores) if seconds
+            )
+    return reads
+
+
+def _published_between(story, since, until):
+    """Whether a story (as Feed.format_stories makes it) was published between since and until."""
+    return _unix(since) <= int(story["story_timestamp"]) < _unix(until)
+
+
+def _unread(user, accounts, seen, since, until, left_out, unread_sample):
+    """Up to unread_sample story hashes of the sites seen, published between since and until, that are unread for the
+    person as the reader decides it and that are not left_out, the stories they did something with and those the
+    profile learned from: drawn from each site's newest UNREAD_PER_SITE of those days (one round trip of the sites'
+    story indexes), in the order of a checksum of each story hash, and asked of the reader's unread decision
+    (UserSubscription.unread_story_hashes_for_story_hashes, read only) UNREAD_BATCH at a time until the sample is full:
+    each ask is one query of the person, one find of their folders' auto mark read settings for Premium Archive, and
+    one Redis round trip of four commands a story."""
     published = _published(seen, since, until)
-    kinds = {
-        story_hash: story_kinds
-        for story_hash, story_kinds in kinds.items()
-        if feed_id_of(story_hash) in seen and story_hash in published
-    }
-    for story_hash in _unread(accounts, user, published, set(kinds), unread_sample):
-        kinds[story_hash] = {UNREAD}
-    return kinds
+    candidates = sorted(
+        (story_hash for story_hash in published if story_hash not in left_out),
+        key=lambda story_hash: (zlib.crc32(story_hash.encode("utf-8")), story_hash),
+    )
+    if not candidates:
+        return []
+    usersubs = accounts.subscriptions(feed_ids=sorted(seen))
+    unread = []
+    for batch in chunks(candidates, UNREAD_BATCH):
+        found = set(
+            UserSubscription.unread_story_hashes_for_story_hashes(
+                user.pk, batch, usersubs=usersubs, cutoff_date=user.profile.unread_cutoff, accounts=accounts
+            )
+        )
+        unread.extend(story_hash for story_hash in batch if story_hash in found)
+        if len(unread) >= unread_sample:
+            break
+    return unread[:unread_sample]
 
 
 def _published(seen, since, until):
@@ -367,32 +473,6 @@ def _published(seen, since, until):
         for feed_id, story_hashes in zip(feed_ids, pipeline.execute())
         for story_hash in story_hashes
     }
-
-
-def _unread(accounts, user, published, engaged, unread_sample):
-    """Up to unread_sample of the published stories the person did nothing with (engaged) and whose site's read set,
-    the one they read it with, doesn't hold, the same ones for the same history: in the order of a checksum of each
-    story hash. One round trip of read sets."""
-    candidates = sorted(
-        (story_hash for story_hash in published if story_hash not in engaged),
-        key=lambda story_hash: (zlib.crc32(story_hash.encode("utf-8")), story_hash),
-    )
-    by_site = defaultdict(list)
-    for story_hash in candidates:
-        by_site[published[story_hash]].append(story_hash)
-    if not by_site:
-        return []
-    pipeline = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL).pipeline(transaction=False)
-    sites = sorted(by_site)
-    for feed_id in sites:
-        pipeline.smismember("RS:%s:%s" % (accounts.read_user_id(feed_id), feed_id), by_site[feed_id])
-    read = {
-        story_hash
-        for feed_id, flags in zip(sites, pipeline.execute())
-        for story_hash, is_read in zip(by_site[feed_id], flags)
-        if is_read
-    }
-    return [story_hash for story_hash in candidates if story_hash not in read][:unread_sample]
 
 
 def _index_time(date):
@@ -419,18 +499,19 @@ def _calibrated(profile, found):
 
 
 def _measured_setting(setting, measured, pressed, profiles):
-    """What one setting does with the measured stories: each kind's stories by group, the score, and the stories
-    pressed Less that it puts in the top two groups and pressed More in the bottom two."""
+    """What one setting does with the measured stories: each kind's stories by group, each placed as it stood at its
+    moment of that kind, the score, and the stories pressed Less that it puts in the top two groups and pressed More
+    in the bottom two."""
     groups = {kind: Counter() for kind in KINDS}
     less_in_top, more_in_bottom = [], []
     for story_hash, entry in sorted(measured.items()):
-        tier = _tier(setting, story_hash, entry, pressed, profiles[entry.profile])
-        for kind in entry.kinds:
+        for kind, moment in entry.moments.items():
+            tier = _tier(setting, story_hash, entry, moment, pressed, profiles[entry.profile])
             groups[kind][tier] += 1
-        if LESS in entry.kinds and tier in TOP_GROUPS:
-            less_in_top.append(story_hash)
-        if MORE in entry.kinds and tier in BOTTOM_GROUPS:
-            more_in_bottom.append(story_hash)
+            if kind == LESS and tier in TOP_GROUPS:
+                less_in_top.append(story_hash)
+            if kind == MORE and tier in BOTTOM_GROUPS:
+                more_in_bottom.append(story_hash)
     opened_top, unread_top = _top_share(groups[OPENED]), _top_share(groups[UNREAD])
     return {
         "name": setting.name,
@@ -459,10 +540,10 @@ def _top_share(counted):
     return round(sum(counted[tier] for tier in TOP_GROUPS) / total, 4)
 
 
-def _tier(setting, story_hash, entry, pressed, profile):
-    """A story's group under a setting, decided as apps/relevance/scorer.py decides it, without a press of its own:
-    its own training first, then its score with the setting's weights, scale and cuts, nudged by the other stories'
-    presses like it within NUDGE_LIMIT."""
+def _tier(setting, story_hash, entry, moment, pressed, profile):
+    """A story's group under a setting at its moment, decided as apps/relevance/scorer.py decides it, without a press
+    of its own: its own training first, then its score with the setting's weights, scale and cuts, nudged within
+    NUDGE_LIMIT by the other stories' presses like it made after it was published and before moment."""
     if entry.training.score:
         return 2 if entry.training.score > 0 else -2
     # evaluation.py: no profile has interests yet (apps/relevance/scorer.py interest_part), so their weight is never
@@ -477,9 +558,13 @@ def _tier(setting, story_hash, entry, pressed, profile):
     score = round(max(-1.0, min(1.0, score)), SCORE_PLACES)
     nudged = 0.0
     if entry.vector is not None:
-        for place, pressed_hash, value, vector in pressed:
-            if place == entry.profile and pressed_hash != story_hash:
-                nudged += nudge_with(setting.nudge, _cosine(entry.vector, vector), value)
+        for press in pressed:
+            if (
+                press.profile == entry.profile
+                and press.story_hash != story_hash
+                and entry.published <= press.made < moment
+            ):
+                nudged += nudge_with(setting.nudge, _cosine(entry.vector, press.vector), press.value)
     nudged = max(-NUDGE_LIMIT, min(NUDGE_LIMIT, nudged))
     return tier_with(setting.cuts, round(score + nudged, SCORE_PLACES))
 
