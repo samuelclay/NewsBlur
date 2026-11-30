@@ -1197,6 +1197,26 @@ class TeamSiteMute(models.Model):
         return "%s muted on %s by %s" % (self.feed_id, self.team_id, self.muted_by_id)
 
 
+class TeamViewSetting(models.Model):
+    """How the team opens one of its sites or folders: the view settings (order, read filter, layout and the like)
+    a person keeps for their own sites and folders in Profile.view_settings, kept here once for the team
+    (apps/team/view_settings.py). key is "feed:<feed id>" for a team site and "folder:<team folder id>" for a team
+    folder, so a folder keeps its settings through a rename or a move. setting is the JSON a profile keeps for the
+    same place, {"o": "oldest", "l": "split", ...}, one letter per kind of setting."""
+
+    team = models.ForeignKey(Team, related_name="+", on_delete=models.CASCADE)
+    key = models.CharField(max_length=64)
+    setting = models.TextField(default="{}")
+    updated_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    updated_date = models.DateTimeField(default=datetime.datetime.now)
+
+    class Meta:
+        unique_together = ("team", "key")
+
+    def __str__(self):
+        return "%s on %s: %s" % (self.key, self.team_id, self.setting)
+
+
 class TeamProGrant(models.Model):
     """The Premium Pro a team gives one person on it, its owner included (apps/team/grants.py). Their Profile
     carries the real Pro flags while they hold it, so this row keeps the plan they have on their own to go back to

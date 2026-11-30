@@ -86,6 +86,7 @@ from apps.team.models import Team, team_owner_id
 from apps.team.paypal_billing import refunded_sale_user, settled_by_team_sync
 from apps.team.sites import owned_team_site
 from apps.team.stripe_billing import TEAM_PLANS, team_purchase_refusal
+from apps.team.view_settings import team_view_settings
 from utils import json_functions as json
 from utils import log as logging
 from utils.languages import normalize_language
@@ -338,8 +339,12 @@ def set_view_setting(request):
     feed_dashboard_count_setting = request.POST.get("feed_dashboard_count_setting")
     feed_stories_discover_setting = request.POST.get("feed_stories_discover_setting")
     view_settings = json.decode(request.user.profile.view_settings)
+    # views.py: a team site's or team folder's setting is the team's, kept for the team and changed by anyone who sees
+    # it (apps/team/view_settings.py), so only the kinds of setting asked for are set on it.
+    team_views = team_view_settings(request.user)
+    team_key = team_views.team_key(feed_id)
 
-    setting = view_settings.get(feed_id, {})
+    setting = {} if team_key else view_settings.get(feed_id, {})
     if isinstance(setting, str):
         setting = {"v": setting}
     if feed_view_setting:
@@ -355,16 +360,19 @@ def set_view_setting(request):
     if feed_stories_discover_setting:
         setting["s"] = feed_stories_discover_setting
 
-    view_settings[feed_id] = setting
-    request.user.profile.view_settings = json.encode(view_settings)
-    request.user.profile.save()
+    if team_key:
+        team_views.save(team_key, setting, request.user)
+    else:
+        view_settings[feed_id] = setting
+        request.user.profile.view_settings = json.encode(view_settings)
+        request.user.profile.save()
 
     logging.user(
         request,
         "~FMView settings: %s/%s/%s/%s"
         % (feed_view_setting, feed_order_setting, feed_read_filter_setting, feed_layout_setting),
     )
-    response = dict(code=code, view_settings=view_settings)
+    response = dict(code=code, view_settings=team_views.merged(view_settings))
     return response
 
 
@@ -396,7 +404,11 @@ def clear_view_setting(request):
     request.user.profile.save()
 
     logging.user(request, "~FMClearing view settings: %s (found %s)" % (view_setting_type, removed))
-    response = dict(code=code, view_settings=view_settings, removed=removed)
+    # views.py: only the person's own are cleared; the team's for its sites and folders stay
+    # (apps/team/view_settings.py).
+    response = dict(
+        code=code, view_settings=team_view_settings(request.user).merged(view_settings), removed=removed
+    )
     return response
 
 
@@ -406,6 +418,8 @@ def get_view_setting(request):
     code = 1
     feed_id = request.POST["feed_id"]
     view_settings = json.decode(request.user.profile.view_settings)
+    # views.py: a team site's or team folder's is the team's over the person's own (apps/team/view_settings.py).
+    view_settings = team_view_settings(request.user).merged(view_settings)
 
     response = dict(code=code, payload=view_settings.get(feed_id))
     return response

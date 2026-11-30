@@ -5090,6 +5090,10 @@ class MStarredStory(mongo.DynamicDocument):
     user_tags = mongo.ListField(mongo.StringField(max_length=128))
     highlights = mongo.ListField(mongo.StringField(max_length=16384))
     image_urls = mongo.ListField(mongo.StringField(max_length=1024))
+    # models.py: a story saved for a team (apps/team/saves.py) is kept on the team owner's account, user_id, with
+    # the team it was saved for and the teammate who saved it. A save without team_id is its account's own.
+    team_id = mongo.IntField()
+    saved_by = mongo.IntField()
 
     meta = {
         "collection": "starred_stories",
@@ -5135,9 +5139,12 @@ class MStarredStory(mongo.DynamicDocument):
         order="newest",
         date_filter_start=None,
         date_filter_end=None,
+        whose=None,
     ):
+        # models.py: whose, when given, is a Q naming the saves searched in place of user_id's own, a teammate's own
+        # and their team's (apps/team/saves.py SavedStories.whose).
         stories_db = cls.objects(
-            Q(user_id=user_id)
+            (Q(user_id=user_id) if whose is None else whose)
             & (
                 Q(story_title__icontains=query)
                 | Q(story_author_name__icontains=query)

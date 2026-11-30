@@ -313,6 +313,8 @@ class TeamAccounts(SiteAccounts):
         self.recorded_feed_ids = frozenset(data["site_modes"])
         # accounts.py: everyone on the team now, whom the feed list names (apps/team/folders.py overlay_data).
         self.member_ids = frozenset(member["user_id"] for member in data["members"])
+        # accounts.py: and their usernames, for naming who did something of the team's (apps/team/saves.py).
+        self.member_names = {member["user_id"]: member["username"] for member in data["members"]}
         self.through_owner = not self.is_owner and bool(self.team_feed_ids)
         self._site_map = None
         # accounts.py: the team folders the person sees, each by its titles below the team's top level folder,

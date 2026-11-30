@@ -78,7 +78,6 @@ from apps.analyzer.models import (
     load_scoped_classifiers,
     sort_classifiers_by_feed,
 )
-from apps.notifications.models import MUserFeedNotification
 from apps.profile.models import MCustomStyling, MDashboardRiver, MGiftCode, MRedeemedCode, MReferral, Profile
 from apps.reader.folders import ANY_PARENT, iter_tree_paths, move_folder_path, resolve_folders, tree_feed_ids
 from apps.reader.forms import FeatureForm, LoginForm, SignupForm
@@ -110,10 +109,13 @@ from apps.team.accounts import site_accounts
 from apps.team.folder_requests import TeamFolderRequest, is_top_level
 from apps.team.folders import team_folders_stamp, visible_team_site_ids
 from apps.team.models import TeamReadUndo, TeamSiteMute
+from apps.team.notifications import feed_notifications
 from apps.team.reads import TeamBulkRead
+from apps.team.saves import saved_stories
 from apps.team.site_settings import mute_team_site, rename_team_site, unmute_team_site, unmute_team_sites
 from apps.team.sites import TeamSites, owned_team_site
 from apps.team.training import TeamTraining
+from apps.team.view_settings import team_view_settings
 
 # from apps.search.models import SearchStarredStory
 try:
@@ -687,7 +689,8 @@ def load_feeds(request):
     # (apps/team/accounts.py).
     accounts = site_accounts(user)
     user_subs = accounts.subscriptions(select_feed=True)
-    notifications = MUserFeedNotification.feeds_for_user(user.pk)
+    # views.py: a team site's notification setting is the team's (apps/team/notifications.py).
+    notifications = feed_notifications(accounts)
 
     now = datetime.datetime.now()
     day_ago = now - datetime.timedelta(days=1)
@@ -720,6 +723,8 @@ def load_feeds(request):
     starred_counts, starred_count = MStarredStoryCounts.user_counts(user.pk, include_total=True)
     if not starred_count and len(starred_counts):
         starred_count = MStarredStory.objects(user_id=user.pk).count()
+    # views.py: a teammate's count holds the team's saves on the team sites they see (apps/team/saves.py).
+    starred_counts, starred_count = saved_stories(user).counts(starred_counts, starred_count)
 
     saved_searches = MSavedSearch.user_searches(user.pk)
 
@@ -777,6 +782,11 @@ def load_feeds(request):
         "share_ext_token": user.profile.secret_token,
     }
     data.update(_team_folder_keys(resolved_folders))
+    if resolved_folders.team:
+        # views.py: how the team opens its sites and folders, over the person's own (apps/team/view_settings.py).
+        data["team_view_settings"] = team_view_settings(user, resolved_folders).payload(
+            json.decode(user.profile.view_settings)
+        )
     return data
 
 
@@ -864,7 +874,8 @@ def load_feeds_flat(request):
     expired_mutes = Q(active=False, mute_expires_at__isnull=False, mute_expires_at__lte=now)
     active_or_expired = Q(active=True) | expired_mutes
     user_subs = accounts.subscriptions(active_or_expired, select_feed=True)
-    notifications = MUserFeedNotification.feeds_for_user(user.pk)
+    # views.py: a team site's notification setting is the team's (apps/team/notifications.py).
+    notifications = feed_notifications(accounts)
     # views.py: only the person's own sites come back on when none of theirs are active, whatever their team
     # follows. The team's rows are read again with their expired mutes, which are still muted here.
     if folders and not any(sub.user_id == user.pk for sub in user_subs):
@@ -923,6 +934,8 @@ def load_feeds_flat(request):
     starred_counts, starred_count = MStarredStoryCounts.user_counts(user.pk, include_total=True)
     if not starred_count and len(starred_counts):
         starred_count = MStarredStory.objects(user_id=user.pk).count()
+    # views.py: a teammate's count holds the team's saves on the team sites they see (apps/team/saves.py).
+    starred_counts, starred_count = saved_stories(user).counts(starred_counts, starred_count)
 
     categories = None
     if not user_subs:
@@ -1391,9 +1404,14 @@ def load_single_feed(request, feed_id):
             cutoff_date = default_cutoff
 
         if read_filter == "starred":
-            mstories = MStarredStory.objects(user_id=user.pk, story_feed_id=feed_id).order_by(
-                "%sstarred_date" % ("-" if order == "newest" else "")
-            )[offset : offset + effective_limit]
+            # views.py: on a team site, the team's saves beside the person's own (apps/team/saves.py).
+            mstories = (
+                saved_stories(user)
+                .objects(distinct=True, story_feed_id=feed_id)
+                .order_by("%sstarred_date" % ("-" if order == "newest" else ""))[
+                    offset : offset + effective_limit
+                ]
+            )
             stories = Feed.format_stories(mstories)
             has_more = len(stories) >= effective_limit
         elif usersub and read_filter == "unread":
@@ -1464,9 +1482,11 @@ def load_single_feed(request, feed_id):
                 metrics_source="feed_request",
             )
         story_hashes = [story["story_hash"] for story in stories if story["story_hash"]]
-        starred_stories = MStarredStory.objects(
-            user_id=user.pk, story_feed_id=feed.pk, story_hash__in=story_hashes
-        ).hint([("user_id", 1), ("story_hash", 1)])
+        starred_stories = (
+            saved_stories(user)
+            .objects(story_feed_id=feed.pk, story_hash__in=story_hashes)
+            .hint([("user_id", 1), ("story_hash", 1)])
+        )
         shared_story_hashes = MSharedStory.check_shared_story_hashes(user.pk, story_hashes)
         shared_stories = []
         if shared_story_hashes:
@@ -1475,13 +1495,14 @@ def load_single_feed(request, feed_id):
                 .hint([("story_hash", 1)])
                 .only("story_hash", "shared_date", "comments")
             )
-        starred_stories = dict([(story.story_hash, story) for story in starred_stories])
+        starred_stories = saved_stories(user).by_hash(starred_stories)
         shared_stories = dict(
             [
                 (story.story_hash, dict(shared_date=story.shared_date, comments=story.comments))
                 for story in shared_stories
             ]
         )
+        saved_stories(user).attach_saved_by(stories, saved_stories(user).saved_by(starred_stories.values()))
 
     checkpoint4 = time.time()
 
@@ -1851,6 +1872,8 @@ def load_starred_stories(request):
     order_by = "-" if order == "newest" else ""
     if page:
         offset = limit * (page - 1)
+    # views.py: a teammate's saved stories hold the team's saves on the team sites they see (apps/team/saves.py).
+    saves = saved_stories(user)
 
     # Normalize date filters from user timezone to UTC
     date_filter_start_utc, date_filter_end_utc, date_filter_end_start_utc = normalize_date_filters(
@@ -1875,14 +1898,15 @@ def load_starred_stories(request):
                 order=order,
                 date_filter_start=date_filter_start_utc,
                 date_filter_end=date_filter_end_utc,
+                whose=saves.whose(),
             )
         else:
             stories = []
             message = "You must be a premium subscriber to search."
     elif highlights:
         if user.profile.is_premium:
-            mstories_query = MStarredStory.objects(
-                user_id=user.pk, highlights__exists=True, __raw__={"$where": "this.highlights.length > 0"}
+            mstories_query = saves.objects(
+                distinct=True, highlights__exists=True, __raw__={"$where": "this.highlights.length > 0"}
             )
             if date_filter_start_utc:
                 mstories_query = mstories_query.filter(starred_date__gte=date_filter_start_utc)
@@ -1895,7 +1919,7 @@ def load_starred_stories(request):
             message = "You must be a premium subscriber to read through saved story highlights."
     elif tag:
         if user.profile.is_premium:
-            mstories_query = MStarredStory.objects(user_id=user.pk, user_tags__contains=tag)
+            mstories_query = saves.objects(distinct=True, user_tags__contains=tag)
             if date_filter_start_utc:
                 mstories_query = mstories_query.filter(starred_date__gte=date_filter_start_utc)
             if date_filter_end_utc:
@@ -1907,7 +1931,7 @@ def load_starred_stories(request):
             message = "You must be a premium subscriber to read saved stories by tag."
     elif story_hashes:
         limit = 100
-        mstories_query = MStarredStory.objects(user_id=user.pk, story_hash__in=story_hashes)
+        mstories_query = saves.objects(distinct=True, story_hash__in=story_hashes)
         if date_filter_start_utc:
             mstories_query = mstories_query.filter(starred_date__gte=date_filter_start_utc)
         if date_filter_end_utc:
@@ -1915,7 +1939,7 @@ def load_starred_stories(request):
         mstories = mstories_query.order_by("%sstarred_date" % order_by)[offset : offset + limit]
         stories = Feed.format_stories(mstories)
     else:
-        mstories_query = MStarredStory.objects(user_id=user.pk)
+        mstories_query = saves.objects(distinct=True)
         if date_filter_start_utc:
             mstories_query = mstories_query.filter(starred_date__gte=date_filter_start_utc)
         if date_filter_end_utc:
@@ -1924,6 +1948,7 @@ def load_starred_stories(request):
         stories = Feed.format_stories(mstories)
 
     stories, user_profiles = MSharedStory.stories_with_comments_and_profiles(stories, user.pk, check_all=True)
+    saves.attach_saved_by(stories, saves.saved_by_for(stories))
 
     # views.py: the team sites in team folders the person sees are theirs to read, through the team owner's
     # subscriptions and read state (apps/team/accounts.py).
@@ -2027,8 +2052,10 @@ def starred_story_hashes(request):
     user = get_user(request)
     include_timestamps = is_true(request.GET.get("include_timestamps", False))
 
+    # views.py: a teammate's hold the team's saves on the team sites they see (apps/team/saves.py).
     mstories = (
-        MStarredStory.objects(user_id=user.pk)
+        saved_stories(user)
+        .objects(distinct=True)
         .only("story_hash", "starred_date", "starred_updated")
         .order_by("-starred_date")
     )
@@ -2398,10 +2425,10 @@ def load_read_stories(request):
             for story in shared_stories
         ]
     )
-    starred_stories = MStarredStory.objects(user_id=user.pk, story_hash__in=story_hashes).hint(
-        [("user_id", 1), ("story_hash", 1)]
-    )
-    starred_stories = dict([(story.story_hash, story) for story in starred_stories])
+    saves = saved_stories(user)
+    starred_stories = saves.objects(story_hash__in=story_hashes).hint([("user_id", 1), ("story_hash", 1)])
+    starred_stories = saves.by_hash(starred_stories)
+    saves.attach_saved_by(stories, saves.saved_by(starred_stories.values()))
 
     nowtz = localtime_for_timezone(now, user.profile.timezone)
     for story in stories:
@@ -2760,8 +2787,9 @@ def load_river_stories__redis(request):
 
             if indexed_tag_story_hashes is not None:
                 story_hashes = include_indexed_tag_source_story(indexed_tag_story_hashes, feed_ids)
-                mstories = MStarredStory.objects(
-                    user_id=user.pk,
+                # views.py: on team sites, the team's saves beside the person's own (apps/team/saves.py).
+                mstories = saved_stories(user).objects(
+                    distinct=True,
                     story_feed_id__in=feed_ids,
                     story_hash__in=story_hashes,
                 )
@@ -2772,9 +2800,13 @@ def load_river_stories__redis(request):
                 mstories = mstories.order_by(story_date_order)
                 has_more = len(indexed_tag_story_hashes) >= limit
             else:
-                mstories = MStarredStory.objects(user_id=user.pk, story_feed_id__in=feed_ids).order_by(
-                    "%sstarred_date" % ("-" if order == "newest" else "")
-                )[offset : offset + effective_limit]
+                mstories = (
+                    saved_stories(user)
+                    .objects(distinct=True, story_feed_id__in=feed_ids)
+                    .order_by("%sstarred_date" % ("-" if order == "newest" else ""))[
+                        offset : offset + effective_limit
+                    ]
+                )
                 has_more = len(mstories) >= effective_limit
             stories = Feed.format_stories(mstories)
             unread_feed_story_hashes = None
@@ -2903,7 +2935,10 @@ def load_river_stories__redis(request):
             starred_stories = mstories
         else:
             story_hashes = [s["story_hash"] for s in stories]
-            starred_stories = MStarredStory.objects(user_id=user.pk, story_hash__in=story_hashes)
+            starred_stories = saved_stories(user).objects(story_hash__in=story_hashes)
+        # views.py: one save a story, the person's own ahead of the team's, and who on the team saved it.
+        starred_stories = saved_stories(user).by_hash(starred_stories).values()
+        team_saved_by = saved_stories(user).saved_by(starred_stories)
         starred_stories = dict(
             [
                 (
@@ -2920,6 +2955,8 @@ def load_river_stories__redis(request):
         )
     else:
         starred_stories = {}
+        team_saved_by = {}
+    saved_stories(user).attach_saved_by(stories, team_saved_by)
 
     # Intelligence classifiers for all feeds involved. views.py: the person's own for their sites, and for team sites
     # the team's, read on the team owner's account (apps/team/accounts.py classifier_contexts), the training their
@@ -5760,6 +5797,7 @@ def _mark_story_as_starred(request):
     if not len(story_hashes):
         return {"code": -1, "message": gettext("Could not find story to save.")}
 
+    saves = saved_stories(request.user)
     for story_hash in story_hashes:
         story, _ = MStory.find_story(story_hash=story_hash)
         if not story:
@@ -5780,11 +5818,22 @@ def _mark_story_as_starred(request):
         story_db.pop("user_tags", None)
         story_db.pop("highlights", None)
         story_db.pop("user_notes", None)
+        story_db.pop("team_id", None)
+        story_db.pop("saved_by", None)
 
         now = datetime.datetime.now()
         story_values = dict(
             starred_date=now, user_tags=user_tags, highlights=highlights, user_notes=user_notes, **story_db
         )
+        # views.py: a story of a team site the person sees is saved for the team (apps/team/saves.py).
+        team_save = saves.save_to_team(story)
+        if team_save:
+            datas.append(
+                saves.save_for_team(
+                    request, story, story_values, user_tags, user_notes, highlights, team_save[0]
+                )
+            )
+            continue
         params = dict(story_guid=story.story_guid, user_id=request.user.pk)
         starred_story = MStarredStory.objects(**params).limit(1)
         created = False
@@ -5858,6 +5907,7 @@ def _mark_story_as_starred(request):
         starred_counts, starred_count = MStarredStoryCounts.user_counts(request.user.pk, include_total=True)
         if not starred_count and len(starred_counts):
             starred_count = MStarredStory.objects(user_id=request.user.pk).count()
+        starred_counts, starred_count = saves.counts(starred_counts, starred_count)
 
         if not changed_user_notes:
             r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
@@ -5911,17 +5961,25 @@ def _mark_story_as_unstarred(request):
     story_hashes = request.POST.getlist("story_hash") or request.POST.getlist("story_hash[]")
     starred_counts = None
     starred_story = None
+    saves = saved_stories(request.user)
     if story_id:
         starred_story = MStarredStory.objects(user_id=request.user.pk, story_guid=story_id)
         if starred_story:
             starred_story = starred_story[0]
             story_hashes = [starred_story.story_hash]
         else:
-            story_hashes = [story_id]
+            story_hashes = [saves.team_story_hash(story_id) or story_id]
 
     datas = []
+    unsaved_for_team = False
     for story_hash in story_hashes:
+        # views.py: the team's save of a story of a team site is unsaved for the team, whoever saved it, and the
+        # person's own save of it, from before the site joined the team, goes too (apps/team/saves.py).
+        unsaved_team_save = saves.unsave_for_team(request, story_hash)
+        unsaved_for_team = unsaved_for_team or unsaved_team_save
         starred_story = MStarredStory.objects(user_id=request.user.pk, story_hash=story_hash)
+        if unsaved_team_save and not starred_story:
+            continue
         if not starred_story:
             logging.user(request, "~FCUnstarring ~FRfailed~FC: %s not found" % (story_hash))
             datas.append(
@@ -5978,6 +6036,8 @@ def _mark_story_as_unstarred(request):
 
     if not story_hashes:
         datas.append(dict(code=-1, message=f"Failed to find {story_hashes}"))
+    if unsaved_for_team or starred_counts is not None:
+        starred_counts = saves.unsaved_counts(starred_counts)
 
     return {"code": code, "starred_counts": starred_counts, "messages": datas}
 
@@ -5986,6 +6046,8 @@ def _mark_story_as_unstarred(request):
 @json.json_view
 def starred_counts(request):
     starred_counts, starred_count = MStarredStoryCounts.user_counts(request.user.pk, include_total=True)
+    # views.py: a teammate's hold the team's saves on the team sites they see (apps/team/saves.py).
+    starred_counts, starred_count = saved_stories(request.user).counts(starred_counts, starred_count)
     logging.user(
         request,
         "~FCRequesting starred counts: ~SB%s stories (%s tags)"

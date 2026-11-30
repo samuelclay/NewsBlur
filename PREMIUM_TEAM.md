@@ -799,9 +799,9 @@ A team is its owner's account, so a team site is the owner's `UserSubscription`,
 - [x] Training scoped to a team folder is saved under the owner's path for that folder, whatever title the trainer sees on the team's top level folder
 - [x] Nobody's global training applies to team sites: they are scored by their site training and their team folder training only
 - [x] A team site's name, mute, auto mark read setting and custom icon are the owner's row's, changed by any teammate who can see the site
-- [ ] A story saved on a team site is saved for the team, with who saved it. A teammate's Saved Stories shows their own saves and the team's on sites they can see. Only saves made after a site joined the team are the team's
-- [ ] A team site's notification setting is one for the team, and is delivered to every teammate who can see the site through their own devices and email
-- [ ] View settings for team sites and team folders are kept per team, in a team table, and merged over a person's own
+- [x] A story saved on a team site is saved for the team, with who saved it. A teammate's Saved Stories shows their own saves and the team's on sites they can see. Only saves made after a site joined the team are the team's
+- [x] A team site's notification setting is one for the team, and is delivered to every teammate who can see the site through their own devices and email
+- [x] View settings for team sites and team folders are kept per team, in a team table, and merged over a person's own
 
 ### Read receipts and personal modes
 
@@ -1044,7 +1044,7 @@ Core:
   - [x] g. Marking read and unread, who read it, live updates to teammates, bulk reads with undo
   - [ ] h. The other reading surfaces: briefing, Listen, search, IFTTT, archive assistant, blurblogs, clustering, trending
   - [x] i. Team wide training, mute, names, auto mark read and icons
-  - [ ] j. Team wide saved stories, notification settings and view settings
+  - [x] j. Team wide saved stories, notification settings and view settings
   - [ ] k. Transfer, lapse and revival, leaving, account deletion
   - [x] l. Team folders on the web: the tinted team section, locks and menus, the Folders tab with each folder's settings inside it, "Move to team"
   - [x] m. Read status on the web: banner, "Read by" pills and line, the mark as read confirmation and Undo
