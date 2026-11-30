@@ -67,7 +67,7 @@ import secrets
 from contextlib import contextmanager
 
 import redis
-from bson import ObjectId
+from bson import ObjectId, json_util
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import connection, transaction
@@ -126,23 +126,37 @@ DEPARTURE_WAIT = 10
 # state_move.py: what _departure answers while the mark of the previous owner's leaving is set with no record of it on
 # the move: a seat's end not decided yet, which the move waits on rather than acts on.
 DEPARTURE_DECIDING = "deciding"
-# state_move.py: the mark of the previous owner's leaving deleted only while it still holds the token the seat's end
-# that set it gave it, so an end that did not commit never takes away a later one's mark.
+# state_move.py: the mark of the previous owner's leaving, and the capture of the team's folder state taken with it,
+# each deleted only while it still holds the token the seat's end that set it gave it, so an end that did not commit
+# never takes away a later one's. KEYS: the mark, the capture. ARGV: the token, CAPTURE_TOKEN.
 DELETE_IF_SAME = """
+local deleted = 0
 if redis.call('GET', KEYS[1]) == ARGV[1] then
-  return redis.call('DEL', KEYS[1])
+  deleted = deleted + redis.call('DEL', KEYS[1])
 end
-return 0
+if redis.call('HGET', KEYS[2], ARGV[2]) == ARGV[1] then
+  deleted = deleted + redis.call('DEL', KEYS[2])
+end
+return deleted
 """
+# state_move.py: how many documents of the team's folder state the capture at the previous owner's departure writes to
+# Redis in one round trip, and about how many a folder pass after it moves under one hold of the classifier locks
+# (_capture_folder_state, _move_captured_folder_state).
+FOLDER_CAPTURE_PAGE_SIZE = 500
+# state_move.py: the field of a capture that holds the token of the mark set with it, never a document's, whose fields
+# are "<model>:<id>".
+CAPTURE_TOKEN = "token"
 # state_move.py: the member every snapshot of read stories holds, no story's hash, so a snapshot of a site with no read
 # stories is still there to be told apart from none.
 SNAPSHOT_MARK = "-"
 # state_move.py: how CATCH_UP_SITE caught a site up: against its snapshot, without one by adding what the previous
 # account holds of stories the new account holds neither way, or not at all, for a site the previous owner keeps that
-# has no snapshot.
+# has no snapshot. A site they keep is also left, its snapshot kept, while only the mark of their leaving is set, and
+# its batch is done again once the departure is decided (_settle).
 CAUGHT_UP_WITH_SNAPSHOT = 1
 CAUGHT_UP_WITHOUT_SNAPSHOT = 0
 LEFT_WITHOUT_SNAPSHOT = -1
+WAITING_ON_DEPARTURE = -2
 # state_move.py: how long after the flip the finish waits, so requests under way at the flip, which still write to the
 # previous account, have ended.
 CATCH_UP_AFTER = datetime.timedelta(minutes=2)
@@ -236,7 +250,9 @@ return #members
 # hold later, its snapshot going at the finish. The move knows it from its record (ARGV[7], from_user_left_date), and
 # from the mark set before the seat's end commits (KEYS[16], previous_owner_leaving), which this script reads with
 # everything it carries: a script that runs before the mark is set runs before the seat's end commits, so before any
-# reading of theirs on their own account, and one that runs after it sees it.
+# reading of theirs on their own account, and one that runs after it sees it. While only the mark is set, the seat's
+# end may yet roll back, so the site is left with its snapshot, at the finish too, and its batch is done again once the
+# departure is decided (_settle): one that commits leaves the site for good, one rolled back carries what it holds.
 #
 # Without a snapshot, which a move that still exists keeps (each pass and the hourly sweep keep it, _keep_snapshots),
 # so only a site the copy never took, such as a feed merged into a team site's during the move, or a key Redis lost: a
@@ -253,14 +269,19 @@ return #members
 # sets are kept, SNAPSHOT_MARK, "1" to drop the snapshot, "1" to clear the previous account's site, seconds the
 # snapshot is kept, "1" for a site the previous owner keeps, "1" once the move has recorded their seat's end. Returns
 # {how, stories carried}, how being 1 for a site caught up against its snapshot, 0 for one caught up without, -1 for
-# one left.
+# one left, -2 for one left with its snapshot while only the mark is set.
 CATCH_UP_SITE = """
 local has_snapshot = redis.call('SISMEMBER', KEYS[4], ARGV[2]) == 1
-if ARGV[6] == '1' and (ARGV[7] == '1' or redis.call('EXISTS', KEYS[16]) == 1 or not has_snapshot) then
-  if ARGV[3] == '1' then
-    redis.call('DEL', KEYS[4], KEYS[8], KEYS[13])
+if ARGV[6] == '1' then
+  if ARGV[7] == '1' or not has_snapshot then
+    if ARGV[3] == '1' then
+      redis.call('DEL', KEYS[4], KEYS[8], KEYS[13])
+    end
+    return {-1, 0}
   end
-  return {-1, 0}
+  if redis.call('EXISTS', KEYS[16]) == 1 then
+    return {-2, 0}
+  end
 end
 local carried = 0
 if has_snapshot then
@@ -451,33 +472,45 @@ def previous_owner_leaving(team_id, user_id=None):
     Team.remove_member), or every seat with user_id None (apps/team/grants.py deactivate_team). Yields mark(), which
     that transaction calls under the team row lock once every check that could refuse the end has passed, immediately
     before the seat ends: when a move of the team has that person as its previous owner, its mark of their leaving is
-    set (_left_key), which the catch up reads in the same script as everything it carries (CATCH_UP_SITE).
+    set (_left_key), which the catch up reads in the same script as everything it carries (CATCH_UP_SITE), and unless
+    the move has recorded a departure already, the team's folder state on the previous account is captured with it
+    (_capture_folder_state), which every folder pass after the departure moves from.
 
-    The mark is set before the seat's end commits, and the person reads the sites they keep on their own account only
-    once it has, so no catch up that misses the mark can carry their own reading. A refused end never sets it. An end
-    that is set and then does not commit, an exception leaving the block, has its mark taken away again, the move's
+    The mark and the capture are set before the seat's end commits, and the person reads the sites they keep and
+    changes their own folders on their own account only once it has, so no catch up that misses the mark can carry
+    their own reading, and no capture holds anything of their own. A refused end never sets them. An end that is set
+    and then does not commit, an exception leaving the block, has its mark and capture taken away again, the move's
     record of it (previous_owner_left) being rolled back with it. What nothing here sees, a process that dies before
-    the commit or a caller's own transaction rolled back after this block, leaves a mark with no record behind it,
-    which lapses after LEAVING_MARK_KEPT, and the move waits on it meanwhile rather than act on it
-    (_departure_deciding). One query, and Redis commands only during a move."""
+    the commit or a caller's own transaction rolled back after this block, leaves a mark and a capture with no record
+    behind them: the mark lapses after LEAVING_MARK_KEPT, and the move waits on it meanwhile rather than act on it
+    (_departure_deciding), and no folder pass acts on a capture while the move records no departure, the next
+    departure replacing it and the finish deleting it. One query, and only during a move Redis commands and the
+    capture."""
     r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
     marks = []
 
     def mark():
-        if _moves_left_by(team_id, user_id).exists():
-            token = secrets.token_hex(8)
-            r.set(_left_key(team_id), token, ex=LEAVING_MARK_KEPT)
-            marks.append(token)
+        move = _moves_left_by(team_id, user_id).first()
+        if not move:
+            return
+        token = secrets.token_hex(8)
+        r.set(_left_key(team_id), token, ex=LEAVING_MARK_KEPT)
+        marks.append(token)
+        if move.from_user_left_date is None:
+            _capture_folder_state(r, move, token)
 
     try:
         yield mark
     except BaseException:
         for token in marks:
             try:
-                r.register_script(DELETE_IF_SAME)(keys=[_left_key(team_id)], args=[token])
+                r.register_script(DELETE_IF_SAME)(
+                    keys=[_left_key(team_id), _captured_key(team_id)], args=[token, CAPTURE_TOKEN]
+                )
             except redis.RedisError as error:
                 # state_move.py: the error that rolled the seat's end back is the one to report. A mark left behind
-                # lapses after LEAVING_MARK_KEPT, and the move waits on it meanwhile (_departure_deciding).
+                # lapses after LEAVING_MARK_KEPT, and the move waits on it meanwhile (_departure_deciding); a capture
+                # left behind is never acted on (_move_folder_state).
                 logging.info(
                     " ---> Team %s's mark of a leaving that did not commit stays: %s" % (team_id, error)
                 )
@@ -580,7 +613,10 @@ def run_state_move(team_id):
                     MoveTeamState.apply_async(kwargs=dict(team_id=team_id), countdown=DEPARTURE_WAIT)
                     return False
                 sites, done = _next_sites(move)
-                _settle(r, move, sites, finishing=True)
+                if not _settle(r, move, sites, finishing=True):
+                    # state_move.py: as at the settle, the batch is done again once the departure is decided.
+                    MoveTeamState.apply_async(kwargs=dict(team_id=team_id), countdown=DEPARTURE_WAIT)
+                    return False
                 if done:
                     team_relevance_finished(move)
                     _move_left_saves(move)
@@ -692,14 +728,23 @@ def _left_key(team_id):
     return "tmL:%s" % team_id
 
 
+def _captured_key(team_id):
+    """The capture of the team's folder state on the previous account taken at its previous owner's departure, a hash
+    of "<model>:<id>" to each document's place and values, with the token of the mark set with it
+    (_capture_folder_state)."""
+    return "tmF:%s" % team_id
+
+
 def _keep_snapshots(team_id):
-    """Every site's snapshot of a move that still exists kept SNAPSHOT_KEPT from now, MOVE_BATCH_SIZE sites a round
-    trip in pipelines that are not transactions, with no lock held, for the hourly sweep to call on a move whose first
-    snapshots near their end (finish_left_state_moves): a move keeps what its catch up compares against for as long as
-    it lasts, and once it is gone what is left of a site it never finished lapses. The mark of the previous owner's
-    leaving keeps its own short lifetime: once their seat's end has committed, the move's record carries it.
+    """Every site's snapshot of a move that still exists, and the capture of its folder state, kept SNAPSHOT_KEPT from
+    now, MOVE_BATCH_SIZE sites a round trip in pipelines that are not transactions, with no lock held, for the hourly
+    sweep to call on a move whose first snapshots near their end (finish_left_state_moves): a move keeps what its catch
+    up compares against and what its folder pass moves from for as long as it lasts, and once it is gone what is left of
+    a site it never finished lapses. The mark of the previous owner's leaving keeps its own short lifetime: once their
+    seat's end has committed, the move's record carries it.
     """
     r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+    r.expire(_captured_key(team_id), SNAPSHOT_KEPT)
     after = None
     while True:
         sites = TeamFeed.objects.filter(team_id=team_id)
@@ -869,61 +914,195 @@ def _move_folder_state(move, r):
     the team's top level folder. Where the new account has one for the same place already, it was set since the flip
     and stays. A folder prompt's cached scores, kept by site, stay behind, and its stories are classified again.
 
-    Once the previous owner's seat has ended during the move, the previous account can hold, under those paths, a folder
-    of their own they made since under the same title, which stays theirs. So the team's folder state is what was
-    written there before their seat ended: each document's id carries when it was made, and only those made in a whole
-    second before the departure move, at the settle's pass and the finish's alike. The team keeps all its folder state
-    from before the flip, and loses only what a request under way at the flip wrote in the second of the departure or
-    after it. While the departure is not decided (DEPARTURE_DECIDING), nothing moves and the pass answers False, to be
-    run again once it is. It is looked at once everything is read, under both accounts' classifier locks, which any
-    training of the previous owner's own waits on. Returns whether the pass is done."""
+    While the previous owner holds their seat, what the previous account holds under those paths is the team's, and all
+    of it moves. It is looked at once everything is read, under both accounts' classifier locks, which a departure's
+    capture waits on (_capture_folder_state), so a departure that begins while the pass reads stops it before it moves
+    anything. Once their seat has ended during the move, the previous account can hold under those paths what they
+    made, renamed or changed there on their own since, which stays theirs, so from then on every pass moves the team's
+    folder state as the departure captured it, and looks at nothing else of the previous account
+    (_move_captured_folder_state). While the departure is not decided (DEPARTURE_DECIDING), nothing moves and the pass
+    answers False, to be run again once it is. Returns whether the pass is done."""
     team = Team.objects.filter(pk=move.team_id).first()
     if not team:
         return True
     old, new = move.from_user_id, move.to_user_id
-    old_root = _root_title(team.pk, old, team.name)
     new_root = _root_title(team.pk, new, team.name)
     moved_training = False
-    with _classifier_locks(old, new):
-        found = []
-        for model, field, lookup in _folder_documents():
-            for document in list(
-                model.objects(user_id=old, **lookup).read_preference(ReadPreference.PRIMARY)
-            ):
-                below = _team_path_of(getattr(document, field), old_root)
-                if below is not None:
-                    found.append((model, field, document, below))
-        departure = _departure(r, move)
-        if departure == DEPARTURE_DECIDING:
-            return False
-        if departure:
-            made_before = ObjectId.from_datetime(departure.astimezone(datetime.timezone.utc))
-            found = [entry for entry in found if entry[2].pk < made_before]
-        for model, field, document, below in found:
-            setattr(document, field, new_root + below)
-            if model in SCOPED_CLASSIFIER_CLASSES or model is MClassifierPrompt:
-                move_classifier(document, "user_id", new)
-                moved_training = moved_training or model is not MClassifierPrompt
-                continue
-            same_place = {"user_id": new, field: new_root + below}
-            if model is MUserClassifierNotification:
-                same_place.update(
-                    classifier_type=document.classifier_type, classifier_value=document.classifier_value
-                )
-            if model.objects(**same_place).first():
-                model.objects(pk=document.pk).delete()
-                continue
-            document.user_id = new
-            try:
-                document.save()
-            except NotUniqueError:
-                model.objects(pk=document.pk).delete()
+    departure = move.from_user_left_date
+    if not departure:
+        old_root = _root_title(team.pk, old, team.name)
+        with _classifier_locks(old, new):
+            found = []
+            for model, field, lookup in _folder_documents():
+                for document in list(
+                    model.objects(user_id=old, **lookup).read_preference(ReadPreference.PRIMARY)
+                ):
+                    below = _team_path_of(getattr(document, field), old_root)
+                    if below is not None:
+                        found.append((model, field, document, below))
+            departure = _departure(r, move)
+            if departure is None:
+                for model, field, document, below in found:
+                    moved = _move_folder_document(model, field, document, new, new_root + below)
+                    moved_training = moved_training or moved
+    if departure == DEPARTURE_DECIDING:
+        return False
+    if departure:
+        moved_training = _move_captured_folder_state(r, move, new_root)
     if moved_training:
         # state_move.py: folder training is read only for an account that has some (apps/analyzer/views.py).
         Profile.objects.filter(user_id=new, has_scoped_classifiers__in=[False, None]).update(
             has_scoped_classifiers=True
         )
     return True
+
+
+def _same_place(model, field, document, user_id):
+    """The lookup of what an account holds at the same place as a folder document: the same path, and for a training
+    notification the same rule."""
+    same_place = {"user_id": user_id, field: getattr(document, field)}
+    if model is MUserClassifierNotification:
+        same_place.update(
+            classifier_type=document.classifier_type, classifier_value=document.classifier_value
+        )
+    return same_place
+
+
+def _move_folder_document(model, field, document, user_id, path):
+    """One document of the team's folder state moved to path on the new account, or deleted where that account holds
+    one for the same place already, which was set since the flip and stays. Under both accounts' classifier locks.
+    Returns whether it is folder training."""
+    setattr(document, field, path)
+    if model in SCOPED_CLASSIFIER_CLASSES or model is MClassifierPrompt:
+        move_classifier(document, "user_id", user_id)
+        return model is not MClassifierPrompt
+    if model.objects(**_same_place(model, field, document, user_id)).first():
+        model.objects(pk=document.pk).delete()
+        return False
+    document.user_id = user_id
+    try:
+        document.save()
+    except NotUniqueError:
+        model.objects(pk=document.pk).delete()
+    return False
+
+
+def _give_captured(model, field, captured, user_id, path):
+    """A copy of a document of the team's folder state, with the values the departure captured, at path on the new
+    account, unless that account holds one for the same place already, which stays. Under both accounts' classifier
+    locks. Returns whether it is folder training."""
+    setattr(captured, field, path)
+    if model in SCOPED_CLASSIFIER_CLASSES or model is MClassifierPrompt:
+        _copy_document(captured, user_id, unique=lambda copy: matching_classifiers(model, copy))
+        return model is not MClassifierPrompt
+    if model.objects(**_same_place(model, field, captured, user_id)).first():
+        return False
+    data = _identity(captured)
+    data["user_id"] = user_id
+    try:
+        model(**data).save()
+    except NotUniqueError:
+        pass
+    return False
+
+
+def _stored(document):
+    """A document's stored values as a capture keeps them (_capture_folder_state)."""
+    return json_util.loads(json_util.dumps(document.to_mongo()))
+
+
+def _capture_folder_state(r, move, token):
+    """The team's folder state on the previous account as it is at its previous owner's departure, captured beside the
+    move for every folder pass after it (_move_captured_folder_state): each document under the paths of the team's
+    folders (_folder_documents), with its place below the team's top level folder and every value it has, and the
+    token of the mark set with it, replacing any capture a departure that never committed left.
+
+    It is taken under the team row lock, before the seat's end commits (previous_owner_leaving), so nothing the
+    previous owner does on their own comes before it, and under the previous account's classifier lock, which training
+    written there waits on, and which a folder pass holds while it reads and moves, so it holds everything the team
+    wrote there before the departure, nothing written after, and nothing a pass has moved. Read with the team's paths
+    in the query and written FOLDER_CAPTURE_PAGE_SIZE documents a round trip, kept SNAPSHOT_KEPT. A previous owner's
+    leaving or removal comes after the flip, whose settle moves the team's folder state at once, so the capture
+    usually holds only what requests under way at the flip wrote; it holds all of it at a lapse before the flip, or
+    when the settle has not run yet."""
+    team = Team.objects.filter(pk=move.team_id).first()
+    if not team:
+        return
+    old = move.from_user_id
+    root = _root_title(team.pk, old, team.name)
+    key = _captured_key(move.team_id)
+    pipeline = r.pipeline(transaction=False)
+    pipeline.delete(key)
+    pipeline.hset(key, CAPTURE_TOKEN, token)
+    pipeline.expire(key, SNAPSHOT_KEPT)
+    with classifier_write_lock(old):
+        for model, field, lookup in _folder_documents():
+            documents = model.objects(user_id=old, **{field + "__startswith": root}, **lookup)
+            for document in documents.read_preference(ReadPreference.PRIMARY):
+                below = _team_path_of(getattr(document, field), root)
+                if below is None:
+                    continue
+                pipeline.hset(
+                    key,
+                    "%s:%s" % (model.__name__, document.pk),
+                    json_util.dumps({"below": below, "document": document.to_mongo()}),
+                )
+                if len(pipeline) >= FOLDER_CAPTURE_PAGE_SIZE:
+                    pipeline.execute()
+        pipeline.execute()
+
+
+def _move_captured_folder_state(r, move, new_root):
+    """The team's folder state as its previous owner's departure captured it (_capture_folder_state) moved to the new
+    account's paths, about FOLDER_CAPTURE_PAGE_SIZE documents at a time, each page read in one query a model and moved
+    under both accounts' classifier locks. A document the previous account still holds as it was captured moves as the
+    folder pass moves one (_move_folder_document). One the previous owner has changed or removed since is theirs as
+    they left it, and the new account gets a copy of the captured one, with the team's values (_give_captured). Nothing
+    else of the previous account is looked at, so whatever they made, renamed or changed there on their own stays
+    theirs. Each page leaves the capture once moved, so a later pass moves only what is still to move, and what the team
+    removed from the new account since stays removed; a pass that stops inside a page does that page again, and finds
+    what it moved already on the new account, which stays. With no capture, which only a key Redis lost leaves, nothing
+    more moves, since nothing on the previous account can be told from the previous owner's own. Returns whether any
+    folder training moved."""
+    key = _captured_key(move.team_id)
+    if not r.exists(key):
+        logging.info(
+            " ---> Team %s's move found no capture of its folder state at its previous owner's departure, and moves"
+            " nothing more of it" % move.team_id
+        )
+        return False
+    old, new = move.from_user_id, move.to_user_id
+    places = {model.__name__: (model, field) for model, field, _ in _folder_documents()}
+    moved_training = False
+    cursor = 0
+    while True:
+        cursor, page = r.hscan(key, cursor, count=FOLDER_CAPTURE_PAGE_SIZE)
+        page.pop(CAPTURE_TOKEN, None)
+        by_model = {}
+        for name, value in sorted(page.items()):
+            model_name, _, document_id = name.partition(":")
+            by_model.setdefault(model_name, []).append((ObjectId(document_id), json_util.loads(value)))
+        if by_model:
+            with _classifier_locks(old, new):
+                for model_name, entries in sorted(by_model.items()):
+                    model, field = places[model_name]
+                    held = model.objects(pk__in=[pk for pk, _ in entries], user_id=old)
+                    held = {
+                        document.pk: document for document in held.read_preference(ReadPreference.PRIMARY)
+                    }
+                    for pk, captured in entries:
+                        path = new_root + captured["below"]
+                        document = held.get(pk)
+                        if document is not None and _stored(document) == captured["document"]:
+                            moved = _move_folder_document(model, field, document, new, path)
+                        else:
+                            moved = _give_captured(
+                                model, field, model._from_son(captured["document"]), new, path
+                            )
+                        moved_training = moved_training or moved
+            r.hdel(key, *page)
+        if cursor == 0:
+            return moved_training
 
 
 def _flip(move):
@@ -1013,12 +1192,14 @@ def _settle(r, move, sites, finishing=False):
     (_kept_sites_taken). Training moves a site at a time, each under both accounts' classifier locks, so a teammate's
     training waits on one site's documents at most. A subscription counted again since the flip, before its site's
     training reached the new account, is counted again. Returns whether the batch is settled: False, with nothing of
-    its training, settings or saves moved, when it holds a kept site and meets a departure not decided yet, to be done
-    again once it is.
+    its training, settings or saves moved, when it holds a kept site and meets a departure not decided yet, in its
+    scripts (WAITING_ON_DEPARTURE) or after them, to be done again once it is.
     """
     if not sites:
         return True
-    _catch_up_read_state(r, move, sites, finishing=finishing)
+    caught_up = _catch_up_read_state(r, move, sites, finishing=finishing)
+    if WAITING_ON_DEPARTURE in [how for how, _ in caught_up.values()]:
+        return False
     old, new = move.from_user_id, move.to_user_id
     kept = set(move.kept_feed_ids) & set(sites)
     by_site = {}
@@ -1279,7 +1460,9 @@ def _finished(move):
     dropped = move.dropped_feed_ids
     for start in range(0, len(dropped), RECOUNT_BATCH_SIZE):
         RecountTeamSites.delay(feed_ids=dropped[start : start + RECOUNT_BATCH_SIZE])
-    redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL).delete(_left_key(move.team_id))
+    redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL).delete(
+        _left_key(move.team_id), _captured_key(move.team_id)
+    )
     # state_move.py: last, so a run that stops before it does all of the above again, which counts the same.
     TeamStateMove.objects.filter(pk=move.pk).delete()
     _publish_to_seats(move.team_id)

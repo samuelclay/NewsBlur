@@ -224,14 +224,18 @@ def evaluate(user, days=EVALUATED_DAYS, alternatives=(), unread_sample=UNREAD_SA
         learned_profiles.append(profile)
         for story in stories:
             story_hash = story["story_hash"]
-            story_moments = moments[story_hash]
+            published = int(story["story_timestamp"])
+            # evaluation.py: nothing happens to a story before it is published, so each moment is at least its
+            # publishing; a read known only by its day (_recent_read_times) and published later that day is placed
+            # as of its publishing, where no press made in that day can be shown to have come before the read.
+            story_moments = {kind: max(when, published) for kind, when in moments[story_hash].items()}
             measured[story_hash] = Measured(
                 place,
                 story["story_feed_id"],
                 training.get(story_hash, UNTRAINED),
                 similarities.get(story_hash),
                 found.get(story_hash),
-                int(story["story_timestamp"]),
+                published,
                 story_moments,
             )
             for value, kind in ((PRESS_MORE, MORE), (PRESS_LESS, LESS)):
@@ -327,10 +331,16 @@ def _unix(date):
     return date.replace(tzinfo=datetime.timezone.utc).timestamp()
 
 
+def _day_began(date):
+    """The Unix time the UTC day of a date, or of a UTC datetime, began."""
+    return _unix(datetime.datetime(date.year, date.month, date.day))
+
+
 def _engaged(user, key, seen, since, until):
     """{story hash: {kind: the Unix time of its first moment of that kind}} of what the person did between since and
     until with stories of the sites seen, under the profile key: what they opened, read, saved, shared and pressed.
-    Read only."""
+    A read is timed by its signal, and by the beginning of its day (_recent_read_times) on a day no signal of that kind
+    times it; the first of these moments is the read's. Read only."""
     moments = defaultdict(dict)
 
     def happened(story_hash, kind, when):
@@ -345,7 +355,7 @@ def _engaged(user, key, seen, since, until):
         updated_date__lt=until,
     ).only("story_hash", "value", "updated_date"):
         happened(press.story_hash, MORE if press.value == PRESS_MORE else LESS, _unix(press.updated_date))
-    reads = []
+    timed = []
     for signal in MRelevanceSignal.objects(
         account_id=key.account_id,
         scope=key.scope,
@@ -355,21 +365,33 @@ def _engaged(user, key, seen, since, until):
         excluded__ne=True,
     ).only("story_hash", "kind", "seconds", "date"):
         if signal.kind in (SIGNAL_OPEN, SIGNAL_READ):
-            reads.append((signal.story_hash, signal.seconds or 0, _unix(signal.date)))
+            timed.append(
+                (signal.story_hash, signal.seconds or 0, _unix(signal.date), _day_began(signal.date))
+            )
         elif signal.kind == SIGNAL_SAVE:
             happened(signal.story_hash, SAVED, _unix(signal.date))
         elif signal.kind == SIGNAL_SHARE:
             happened(signal.story_hash, SHARED, _unix(signal.date))
-    reads.extend(
+    dated = [
         (story_hash, seconds, day)
         for story_hash, seconds, day in _recent_read_times(user.pk)
         if _unix(since) <= day < _unix(until)
-    )
-    for story_hash, seconds, when in reads:
-        if seconds >= RTrendingStory.MIN_READ_TIME_SECONDS:
-            happened(story_hash, OPENED, when)
-        if seconds >= RTrendingStory.GOOD_READ_TIME_SECONDS:
-            happened(story_hash, READ_30S, when)
+    ]
+    # evaluation.py: for each story and each kind of read, every moment known of it counts and the first is the
+    # read's: a signal's own time, and a day's record of the read, which knows only its day, on a day no signal of
+    # that kind times the story, since that signal places the day's read more exactly.
+    for kind, least in (
+        (OPENED, RTrendingStory.MIN_READ_TIME_SECONDS),
+        (READ_30S, RTrendingStory.GOOD_READ_TIME_SECONDS),
+    ):
+        timed_days = set()
+        for story_hash, seconds, when, day in timed:
+            if seconds >= least:
+                happened(story_hash, kind, when)
+                timed_days.add((story_hash, day))
+        for story_hash, seconds, day in dated:
+            if seconds >= least and (story_hash, day) not in timed_days:
+                happened(story_hash, kind, day)
     for document, field, kind in (
         (MStarredStory, "starred_date", SAVED),
         (MSharedStory, "shared_date", SHARED),
@@ -385,8 +407,9 @@ def _recent_read_times(user_id):
     """[(story hash, seconds, the Unix time its day began)] of the read times kept for the person's last reads, each day
     a story was read on (apps/statistics/rtrending.py keeps the longest read of a day for 8 days), read as the
     measuring command reads them (relevance_measure.py read_times) but keeping the day: one ZMSCORE per day and shard
-    key, READ_TIME_BATCH a round trip outside a transaction. A read is dated by the beginning of its day, so it is never
-    placed after a press made later that day."""
+    key, READ_TIME_BATCH a round trip outside a transaction. A read these records alone know of on a day is dated by the
+    beginning of that day, or by its story's publishing when that came later in the day (evaluate), the earliest
+    moment it can have happened, so it is never placed after a press made later that day."""
     # evaluation.py: the measuring command's own constants and key, imported here since the command imports this module.
     from apps.relevance.management.commands.relevance_measure import (
         READ_TIME_BATCH,
@@ -416,7 +439,7 @@ def _recent_read_times(user_id):
                 key, [RTrendingStory._story_user_member(story_hash, user_id) for story_hash in hashes]
             )
         for (day, _, hashes), scores in zip(batch, pipeline.execute()):
-            began = _unix(datetime.datetime(day.year, day.month, day.day))
+            began = _day_began(day)
             reads.extend(
                 (story_hash, int(seconds), began) for story_hash, seconds in zip(hashes, scores) if seconds
             )

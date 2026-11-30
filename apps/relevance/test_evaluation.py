@@ -7,6 +7,8 @@ import io
 import json
 from unittest.mock import patch
 
+import redis
+from django.conf import settings
 from django.core.management import call_command
 from django.test import TestCase
 
@@ -15,6 +17,7 @@ from apps.relevance import evaluation
 from apps.relevance.models import SCOPE_PERSONAL, MRelevanceSignal
 from apps.relevance.test_access import MONGO_WRITES, REDIS_READS
 from apps.relevance.test_scorer import ScorerMixin
+from apps.statistics.rtrending import RTrendingStory
 
 # apps/relevance/test_evaluation.py: this class's own block of account, site and team ids.
 MEASURE_IDS = (("auth_user", 918400), ("feeds", 991008400), ("team_team", 918400))
@@ -23,8 +26,8 @@ MEASURE_IDS = (("auth_user", 918400), ("feeds", 991008400), ("team_team", 918400
 class Test_RelevanceEvaluation(ScorerMixin, TestCase):
     first_ids = MEASURE_IDS
 
-    def reading(self, user, story, kind, seconds, hours_ago=0):
-        """What relevance collected of the person opening (open) or reading (read) a story, hours_ago."""
+    def reading(self, user, story, kind, seconds, hours_ago=0, at=None):
+        """What relevance collected of the person opening (open) or reading (read) a story, hours_ago or at a time."""
         MRelevanceSignal.objects.create(
             account_id=user.pk,
             scope=SCOPE_PERSONAL,
@@ -32,8 +35,49 @@ class Test_RelevanceEvaluation(ScorerMixin, TestCase):
             story_hash=story.story_hash,
             kind=kind,
             seconds=seconds,
-            date=datetime.datetime.utcnow() - datetime.timedelta(hours=hours_ago),
+            date=at or datetime.datetime.utcnow() - datetime.timedelta(hours=hours_ago),
         )
+
+    def read_on_the_day(self, user, story, day, seconds):
+        """The person's read of a story as every account's reading keeps it for 8 days (apps/statistics/rtrending.py):
+        the story among their last reads, and the day's longest read of it in seconds, with no time of day."""
+        stats = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
+        key = "%s:%s:%s" % (
+            RTrendingStory.USER_DURATION_PREFIX,
+            day.strftime("%Y-%m-%d"),
+            RTrendingStory._story_shard(story.story_hash),
+        )
+        member = RTrendingStory._story_user_member(story.story_hash, user.pk)
+        stats.zadd(key, {member: seconds})
+        self.addCleanup(stats.zrem, key, member)
+        self.relevance_redis.lpush("lRS:%s" % user.pk, story.story_hash)
+        self.addCleanup(self.relevance_redis.delete, "lRS:%s" % user.pk)
+
+    def opened_at_three(self, name, timed):
+        """A story published at noon two days ago, a More press at one on a story like it, and the story opened for
+        ten seconds at three, which the day's read times record and, when timed, a signal of relevance times too: the
+        command's report with the alternative that nudges the story all the way when the press counts for it. The
+        times of day are fixed; the day is two days ago, inside the 8 days the read times are kept."""
+        user, site = self.measured_account(name)
+        day = datetime.datetime.utcnow().date() - datetime.timedelta(days=2)
+        noon = datetime.datetime(day.year, day.month, day.day, 12)
+        pressed = self.written(self.story(site, "Plain pressed more", days_ago=2), set__story_date=noon)
+        opened = self.written(self.story(site, "Plain opened at three", days_ago=2), set__story_date=noon)
+        # apps/relevance/test_evaluation.py: as like the pressed story as the first test's unread story, a cosine of 0.6.
+        self.embed(pressed, 1.0, offset=10)
+        self.embed(opened, 1.0, 1.333, offset=10)
+        self.press_document(
+            user,
+            SCOPE_PERSONAL,
+            user,
+            pressed.story_hash,
+            value=1,
+            updated_date=noon + datetime.timedelta(hours=1),
+        )
+        self.read_on_the_day(user, opened, day, 10)
+        if timed:
+            self.reading(user, opened, "open", 10, at=noon + datetime.timedelta(hours=3))
+        return self.measured_json(user, "--alternative", "nudge=0.3,0.5")
 
     def measured_json(self, user, *options):
         return json.loads(self.measured(user, "--json", *options))
@@ -163,6 +207,54 @@ class Test_RelevanceEvaluation(ScorerMixin, TestCase):
         self.assertEqual(current["groups"]["opened"], {"2": 0, "1": 0, "0": 2, "-1": 0, "-2": 0})
         self.assertEqual(nudged["groups"]["opened"], {"2": 0, "1": 1, "0": 1, "-1": 0, "-2": 0})
         self.assertEqual(nudged["groups"]["more"], {"2": 0, "1": 0, "0": 1, "-1": 0, "-2": 0})
+
+    def test_a_read_timed_by_a_signal_is_placed_at_that_time_though_the_day_also_recorded_it(self):
+        report = self.opened_at_three("timed", timed=True)
+
+        self.assertEqual(report["stories"]["opened"], 1)
+        self.assertEqual(
+            report["settings"][1]["groups"]["opened"], {"2": 0, "1": 1, "0": 0, "-1": 0, "-2": 0}
+        )
+
+    def test_a_read_known_only_by_its_day_is_placed_at_its_story_publishing_later_that_day(self):
+        report = self.opened_at_three("dated", timed=False)
+
+        # apps/relevance/test_evaluation.py: the read is found by its day alone, and placed with no press of that day.
+        self.assertEqual(report["stories"]["opened"], 1)
+        self.assertEqual(
+            report["settings"][1]["groups"]["opened"], {"2": 0, "1": 0, "0": 1, "-1": 0, "-2": 0}
+        )
+
+    def test_a_read_recorded_on_a_day_before_its_signal_is_placed_on_that_day_before_a_press_between_them(
+        self,
+    ):
+        user, site = self.measured_account("earlier")
+        # apps/relevance/test_evaluation.py: published at noon five days ago; read four days ago, which only the day's
+        # read times record; a More press on a story like it three days ago at one; read again two days ago at three,
+        # which a signal times and the day's read times record too. Fixed times of day on days counted back from today.
+        today = datetime.datetime.combine(datetime.datetime.utcnow().date(), datetime.time())
+        published = today - datetime.timedelta(days=5) + datetime.timedelta(hours=12)
+        recorded = today - datetime.timedelta(days=4)
+        pressed_at = today - datetime.timedelta(days=3) + datetime.timedelta(hours=13)
+        signalled_at = today - datetime.timedelta(days=2) + datetime.timedelta(hours=15)
+        pressed = self.written(self.story(site, "Plain pressed more", days_ago=5), set__story_date=published)
+        opened = self.written(
+            self.story(site, "Plain opened on two days", days_ago=5), set__story_date=published
+        )
+        self.embed(pressed, 1.0, offset=10)
+        self.embed(opened, 1.0, 1.333, offset=10)
+        self.press_document(user, SCOPE_PERSONAL, user, pressed.story_hash, value=1, updated_date=pressed_at)
+        self.read_on_the_day(user, opened, recorded, 10)
+        self.read_on_the_day(user, opened, signalled_at, 10)
+        self.reading(user, opened, "open", 10, at=signalled_at)
+
+        report = self.measured_json(user, "--alternative", "nudge=0.3,0.5")
+
+        # apps/relevance/test_evaluation.py: the read is placed four days ago, before the press, which does not count.
+        self.assertEqual(report["stories"]["opened"], 1)
+        self.assertEqual(
+            report["settings"][1]["groups"]["opened"], {"2": 0, "1": 0, "0": 1, "-1": 0, "-2": 0}
+        )
 
     def test_a_story_engaged_with_on_a_busy_site_is_measured_and_only_the_unread_sample_keeps_to_the_newest(
         self,

@@ -88,6 +88,7 @@ Decided on 2026-11-26:
 - [x] Team sites act as one account. In a team folder a read, an unread, a mark as read and a mute by any teammate apply to everyone, and so do training, saved stories, notifications, site names and view settings (2026-11-28)
 - [x] It is built the way it reads: team sites are held on the owner's account, and a teammate reads them straight through it. Nothing of a team site is copied into a teammate's account (2026-11-28)
 - [x] Shared read status is the default for a team folder. A manager can switch a folder to read receipts or personal, where each teammate keeps their own read state and everything else stays the team's. Shared is built first (2026-11-28)
+- [x] When a folder goes from read receipts or personal back to shared, a story read by any teammate who gets the folder is read for the team, so nobody finds stories they already read unread again. From personal, nobody is named as the reader (2026-11-30)
 - [x] A teammate who joins later sees the team's read state as it is (2026-11-28)
 - [x] A manager fills team folders with "Move to team" on a private folder or site: it leaves their private list and becomes a team folder with the same sites. Newsletters and briefing feeds stay private (2026-11-28)
 - [x] Every teammate sees the coverage view in full: who is assigned to each folder, how much is unread, who last read it and when. Personal folders show assignees only. Only the owner and managers change assignments (2026-11-28)
@@ -812,7 +813,7 @@ Built after shared mode. In these two modes each teammate keeps their own read s
 
 - [ ] Switching a folder to read receipts or personal gives each teammate who can see it their own read state, starting from the team's so nobody wakes to thousands of unread stories
 - [ ] Their counts are scored with the team's training
-- [ ] Switching back to shared drops those rows, and everyone reads the team's state again
+- [ ] Switching back to shared first makes the team's state everything any teammate who gets the folder has read, with the latest of their mark read dates, then drops those rows, and everyone reads the team's state again
 - [ ] Those rows are never filed into a teammate's own folders and go when the teammate leaves
 
 ### Transfer, lapse and leaving

@@ -1279,6 +1279,201 @@ class Test_TeamStateMoveAfterTheFlip(TransferMixin, TestCase):
         self.assertNotIn("regatta", [title for title, _ in team_titles])
         self.assertIn((0, "regatta", 1, "Harbor Dispatch"), self.titles_trained(self.owner))
 
+    def folder_state(self, user):
+        """(folder training, folder auto mark read) an account holds."""
+        return (
+            sorted(
+                (rule.title, rule.score, rule.folder_name)
+                for rule in MClassifierTitle.objects(user_id=user.pk, scope="folder")
+            ),
+            sorted(
+                (setting.folder_title, setting.auto_mark_read_days)
+                for setting in MFolderAutoMarkRead.objects(user_id=user.pk)
+            ),
+        )
+
+    def test_a_previous_owner_who_left_and_renamed_a_folder_of_their_own_to_the_teams_title_keeps_its_training(
+        self,
+    ):
+        # The previous owner has long trained their own Desk.
+        self.train_folder(self.owner, "Desk", "lighthouse")
+        self.patch(state_move, "CATCH_UP_AFTER", new=datetime.timedelta(hours=1))
+        self.hand_over_and_flip()
+        self.assertFalse(self.committed(run_state_move, self.team.pk))
+        # After the settle, a request under way at the flip trains City Hall for the team on the previous account.
+        self.train_folder(self.owner, CITY_HALL, "ferry schedule")
+        # The previous owner leaves, and renames Desk to the title the team's top level folder had in their feed list.
+        self.leave(self.owner)
+        renamed = self.reader_post(
+            self.owner,
+            "rename_folder",
+            folder_to_rename="Desk",
+            new_folder_name="Harbor Dispatch",
+            in_folder="",
+        )
+        self.assertEqual(renamed["code"], 1, renamed)
+        self.assertIn(("lighthouse", 1, "Harbor Dispatch"), self.folder_state(self.owner)[0])
+        TeamStateMove.objects.filter(team=self.team).update(
+            flipped_date=datetime.datetime.now() - datetime.timedelta(hours=2)
+        )
+
+        self.assertTrue(self.committed(run_state_move, self.team.pk))
+
+        self.assertEqual(
+            self.folder_state(self.marta),
+            ([("budget", 1, CITY_HALL), ("ferry schedule", 1, CITY_HALL)], [(CITY_HALL, 4)]),
+        )
+        self.assertEqual(self.folder_state(self.owner), ([("lighthouse", 1, "Harbor Dispatch")], []))
+
+    def test_a_teams_folder_rule_made_in_the_second_of_the_previous_owners_departure_reaches_the_new_owner(
+        self,
+    ):
+        # A teammate trains City Hall for the team at the start of a second, the team is handed over, and the previous
+        # owner leaves before the settle, their departure recorded later in that same second.
+        second = datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0)
+        MClassifierTitle.objects.create(
+            id=ObjectId.from_datetime(second),
+            user_id=self.owner.pk,
+            feed_id=0,
+            social_user_id=0,
+            title="pilot boats",
+            score=1,
+            scope="folder",
+            folder_name=CITY_HALL,
+        )
+        self.hand_over_and_flip()
+        self.leave(self.owner)
+        departed = (second + datetime.timedelta(milliseconds=500)).astimezone().replace(tzinfo=None)
+        TeamStateMove.objects.filter(team=self.team).update(from_user_left_date=departed)
+
+        self.assertTrue(self.committed(run_state_move, self.team.pk))
+
+        self.assertEqual(
+            self.folder_state(self.marta),
+            ([("budget", 1, CITY_HALL), ("pilot boats", 1, CITY_HALL)], [(CITY_HALL, 4)]),
+        )
+        self.assertEqual(self.folder_state(self.owner), ([], []))
+
+    def test_a_previous_owner_who_left_and_trains_a_folder_of_their_own_like_the_teams_keeps_what_they_set(
+        self,
+    ):
+        self.train_folder(self.owner, CITY_HALL, "harbormaster")
+        self.hand_over_and_flip()
+        # Before the settle, the previous owner leaves, makes a folder of their own at the place City Hall had in their
+        # feed list, dislikes budget and stops liking harbormaster there, and has it marked read after 30 days.
+        self.leave(self.owner)
+        Profile.objects.filter(user=self.owner).update(is_archive=True)
+        self.own_folders(
+            self.owner,
+            [
+                {"Desk": [self.weather.pk, self.pier.pk]},
+                {"Harbor Dispatch": [{"City Hall": [self.weather.pk]}]},
+            ],
+        )
+        trained = self.client_for(self.owner).post(
+            "/classifier/save",
+            {
+                "feed_id": self.weather.pk,
+                "scope": "folder",
+                "folder_name": CITY_HALL,
+                "dislike_title": "budget",
+                "remove_like_title": "harbormaster",
+            },
+        )
+        self.assertEqual(trained.status_code, 200)
+        aged = self.reader_post(
+            self.owner, "save_folder_auto_mark_read", folder_title=CITY_HALL, auto_mark_read_days=30
+        )
+        self.assertEqual(aged["code"], 1, aged)
+
+        self.assertTrue(self.committed(run_state_move, self.team.pk))
+
+        # The team has City Hall as it taught it, and the previous owner their own folder as they set it.
+        self.assertEqual(
+            self.folder_state(self.marta),
+            ([("budget", 1, CITY_HALL), ("harbormaster", 1, CITY_HALL)], [(CITY_HALL, 4)]),
+        )
+        self.assertEqual(self.folder_state(self.owner), ([("budget", -1, CITY_HALL)], [(CITY_HALL, 30)]))
+
+    def test_a_removal_of_the_previous_owner_that_rolls_back_takes_its_capture_away_with_its_mark(self):
+        self.hand_over_and_flip()
+        # A removal whose activity can't be written, once the team's folder state is captured, ends nothing.
+        captured = []
+
+        def failing_log(*args, **kwargs):
+            captured.append(self.r.hlen(state_move._captured_key(self.team.pk)))
+            raise RuntimeError("the database went away")
+
+        seats = TeamMember.objects.filter(team=self.team)
+        with patch.object(TeamActivity, "log", side_effect=failing_log):
+            with self.assertRaises(RuntimeError):
+                Team.objects.get(pk=self.team.pk).remove_member(
+                    seats.get(user=self.marta), seats.get(user=self.owner)
+                )
+
+        # It had captured City Hall's training and setting with its token, and they went with the rollback.
+        self.assertEqual(captured, [3])
+        self.assertEqual(
+            self.r.exists(state_move._left_key(self.team.pk), state_move._captured_key(self.team.pk)), 0
+        )
+
+    def test_a_capture_with_no_departure_recorded_behind_it_is_never_acted_on(self):
+        self.hand_over_and_flip()
+        # A seat's end sets its mark and captures the team's folder state, and its process dies before it commits.
+        with state_move.previous_owner_leaving(self.team.pk, self.owner.pk) as mark_leaving:
+            mark_leaving()
+        self.assertEqual(self.r.hlen(state_move._captured_key(self.team.pk)), 3)
+        # Once the mark has lapsed, a request under way at the flip trains City Hall for the team on the previous
+        # account.
+        self.r.delete(state_move._left_key(self.team.pk))
+        self.train_folder(self.owner, CITY_HALL, "pilot boats")
+
+        self.assertTrue(self.committed(run_state_move, self.team.pk))
+
+        self.assertEqual(
+            self.folder_state(self.marta),
+            ([("budget", 1, CITY_HALL), ("pilot boats", 1, CITY_HALL)], [(CITY_HALL, 4)]),
+        )
+        self.assertEqual(self.folder_state(self.owner), ([], []))
+        self.assertEqual(self.r.exists(state_move._captured_key(self.team.pk)), 0)
+
+    def test_a_folder_pass_over_a_capture_that_stops_between_pages_moves_each_document_once(self):
+        self.patch(state_move, "FOLDER_CAPTURE_PAGE_SIZE", new=1)
+        for title in ("pilot boats", "harbormaster", "tide tables"):
+            self.train_folder(self.owner, CITY_HALL, title)
+        self.hand_over_and_flip()
+        self.leave(self.owner)
+        team_rules, team_settings = self.folder_state(self.owner)
+        # The settle's pass over the captured folder state stops as its second page begins.
+        locks, pages = state_move._classifier_locks, []
+
+        def stopping_on_the_second_page(*user_ids):
+            pages.append(user_ids)
+            if len(pages) == 2:
+                raise RuntimeError("the worker stopped")
+            return locks(*user_ids)
+
+        with patch.object(state_move, "_classifier_locks", side_effect=stopping_on_the_second_page):
+            with self.assertRaises(RuntimeError):
+                run_state_move(self.team.pk)
+        moved_rules, moved_settings = self.folder_state(self.marta)
+        self.assertTrue(moved_rules or moved_settings)
+        self.assertLess(len(moved_rules) + len(moved_settings), len(team_rules) + len(team_settings))
+        # The team removes what reached the new account, and the move goes on.
+        MClassifierTitle.objects(user_id=self.marta.pk, scope="folder").delete()
+        MFolderAutoMarkRead.objects(user_id=self.marta.pk).delete()
+
+        self.assertTrue(self.committed(run_state_move, self.team.pk))
+
+        self.assertEqual(
+            self.folder_state(self.marta),
+            (
+                sorted(set(team_rules) - set(moved_rules)),
+                sorted(set(team_settings) - set(moved_settings)),
+            ),
+        )
+        self.assertEqual(self.folder_state(self.owner), ([], []))
+
     def settle_meeting_a_departure_under_way(self, dock):
         """The settle's batch that holds dock meets the mark of a departure set after it began, and waits where it
         was, having copied nothing of dock."""
@@ -1413,6 +1608,64 @@ class Test_TeamStateMoveAfterTheFlip(TransferMixin, TestCase):
         self.assertEqual(self.read_set(self.owner, dock), {landing.story_hash})
         self.assertEqual(self.site_states(self.rosa, dock), {"Ferry landing": 0})
         self.assertEqual(self.r.exists(state_move._left_key(self.team.pk)), 0)
+
+    def finish_meeting_a_departure_under_way(self, dock, landing):
+        """The settle done and a read of Ferry landing written late to the previous account's dock, the finish's batch
+        that holds dock meets the mark of a departure set as its scripts go to Redis, and waits where it was, with
+        nothing of dock carried and its snapshot kept."""
+        self.patch(state_move, "CATCH_UP_AFTER", new=datetime.timedelta(hours=1))
+        self.hand_over_and_flip()
+        self.assertFalse(self.committed(run_state_move, self.team.pk))
+        RUserStory.mark_read(self.rosa.pk, dock.pk, landing.story_hash, read_user_id=self.owner.pk)
+        TeamStateMove.objects.filter(team=self.team).update(
+            flipped_date=datetime.datetime.now() - datetime.timedelta(hours=2)
+        )
+        site_pipeline, marked = state_move._site_pipeline, []
+
+        def a_departure_under_way(r):
+            pipeline = site_pipeline(r)
+            execute = pipeline.execute
+
+            def execute_once_marked(*args, **kwargs):
+                if not marked:
+                    marked.append(True)
+                    r.set(state_move._left_key(self.team.pk), "under way", ex=state_move.LEAVING_MARK_KEPT)
+                return execute(*args, **kwargs)
+
+            pipeline.execute = execute_once_marked
+            return pipeline
+
+        with patch.object(state_move, "_site_pipeline", side_effect=a_departure_under_way):
+            self.assertFalse(self.committed(run_state_move, self.team.pk))
+        move = TeamStateMove.objects.get(team=self.team)
+        self.assertEqual((marked, move.phase, move.cursor), ([True], TeamStateMove.PHASE_FINISH, None))
+        self.assertEqual(self.read_set(self.marta, dock), set())
+        self.assertEqual(self.r.exists(state_move._snapshot_keys(self.team.pk, dock.pk)[0]), 1)
+
+    def test_a_finish_batch_that_met_a_departure_which_rolled_back_carries_a_kept_sites_late_read_when_done_again(
+        self,
+    ):
+        dock, landing = self.kept_dock()
+        self.finish_meeting_a_departure_under_way(dock, landing)
+
+        # The departure rolls back, and its mark goes with it.
+        self.r.delete(state_move._left_key(self.team.pk))
+        self.assertTrue(self.committed(run_state_move, self.team.pk))
+
+        self.assertEqual(self.read_set(self.marta, dock), {landing.story_hash})
+        self.assertEqual(self.r.exists(*state_move._snapshot_keys(self.team.pk, dock.pk)), 0)
+
+    def test_a_finish_batch_that_met_a_departure_which_committed_leaves_the_kept_site_as_it_is(self):
+        dock, landing = self.kept_dock()
+        self.finish_meeting_a_departure_under_way(dock, landing)
+
+        # The departure commits.
+        self.leave(self.owner)
+        self.assertTrue(self.committed(run_state_move, self.team.pk))
+
+        self.assertEqual(self.read_set(self.marta, dock), set())
+        self.assertEqual(self.read_set(self.owner, dock), {landing.story_hash})
+        self.assertEqual(self.r.exists(*state_move._snapshot_keys(self.team.pk, dock.pk)), 0)
 
     def test_a_move_that_keeps_moving_for_days_has_its_first_snapshots_kept(self):
         self.hand_over_and_flip()
