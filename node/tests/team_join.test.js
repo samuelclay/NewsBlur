@@ -77,10 +77,17 @@ test('every answer to an invite preview has its own screen', () => {
 
     // Signed out: the team is named, and joining waits for an account.
     assert.equal(state(preview(), { signed_in: false }).kind, 'signed_out');
-    // On this team already, or on another one, which they have to leave first; an owner hands theirs over.
-    assert.deepEqual(state(preview(), { signed_in: true, team: { name: 'Harbor Dispatch', role: 'member' } }).kind, 'already_member');
-    const elsewhere = state(preview(), { signed_in: true, team: { name: 'Lantern Works', role: 'owner' } });
-    assert.deepEqual([elsewhere.kind, elsewhere.team_name, elsewhere.owner], ['on_other_team', 'Lantern Works', true]);
+    // A signed in viewer is told where they stand as accepting would judge it (apps/team/models.py
+    // TeamInvite.relation_of): on this team already, removed from it, or on another one, which they have to leave
+    // first, an owner handing theirs over.
+    const relation = (kind, extra) => state(preview({ relation: Object.assign({ kind: kind }, extra) }), { signed_in: true });
+    assert.equal(relation('none').kind, 'ready');
+    assert.deepEqual([relation('this_team', { role: 'manager' }).kind, relation('this_team', { role: 'manager' }).role], ['already_member', 'manager']);
+    assert.deepEqual(relation('removed'), { kind: 'refused', reason: 'removed_by_team', message: null });
+    const owns = relation('owns_team', { role: 'owner', team_name: 'Lantern Works', team_active: false });
+    assert.deepEqual([owns.kind, owns.team_name, owns.owner, owns.team_active], ['on_other_team', 'Lantern Works', true, false]);
+    const seat = relation('other_team', { role: 'member', team_name: 'Lantern Works', team_active: true });
+    assert.deepEqual([seat.kind, seat.team_name, seat.owner, seat.team_active], ['on_other_team', 'Lantern Works', false, true]);
 
     // Every refusal the server can give is a screen of its own, with the server's message.
     const reasons = server_refusals();
@@ -93,6 +100,35 @@ test('every answer to an invite preview has its own screen', () => {
     }
     // A request that never reached the server offers to try again.
     assert.deepEqual(state({ status: 502, responseText: '' }, { signed_in: true }), { kind: 'refused', reason: 'failed', message: null });
+});
+
+test('the join screen says where someone stands with the team for each relation, and a team whose plan ended still counts', () => {
+    const { join } = load();
+    const said = (kind, extra) => {
+        const state = join.preview_state(preview({ relation: Object.assign({ kind: kind }, extra) }), { signed_in: true });
+        return plain(join.standing_text(state));
+    };
+
+    assert.deepEqual(said('this_team', { role: 'owner' }), {
+        title: 'You\'re already on %(team)s', text: 'You own it, and its folders are at the top of your feed list.',
+    });
+    assert.equal(said('this_team', { role: 'member' }).text, 'You\'re a member of it, and its folders are at the top of your feed list.');
+    // An owner can't leave a team (apps/team/models.py TeamMember.leave), so they hand it over first.
+    assert.deepEqual(said('owns_team', { role: 'owner', team_name: 'Lantern Works', team_active: true }), {
+        title: 'You own %(team)s',
+        text: 'Each account can be on one team. To join this one, hand %(team)s to a teammate from its Members tab, leave it, then open this invite again.',
+    });
+    // apps/team/models.py TeamInvite.accept refuses a seat on a team whose plan ended as already_on_team too.
+    assert.equal(said('owns_team', { role: 'owner', team_name: 'Lantern Works', team_active: false }).title, 'You still own %(team)s');
+    assert.match(said('owns_team', { role: 'owner', team_name: 'Lantern Works', team_active: false }).text, /^Its plan has ended/);
+    assert.deepEqual(said('other_team', { role: 'member', team_name: 'Lantern Works', team_active: true }), {
+        title: 'You\'re on %(team)s',
+        text: 'Each account can be on one team. To join this one, leave %(team)s from its Members tab, then open this invite again.',
+    });
+    assert.equal(said('other_team', { role: 'manager', team_name: 'Lantern Works', team_active: false }).title, 'You\'re still on %(team)s');
+    // One who can join, or was removed, gets a screen of its own instead.
+    assert.equal(said('none'), null);
+    assert.equal(said('removed'), null);
 });
 
 test('every answer to joining has its own screen', () => {
@@ -127,14 +163,15 @@ test('an invite opened while signed out survives logging in or signing up and op
     const now = Date.now();
 
     // Signed out, on the welcome page: the screen opens for the visitor, and the invite is kept in the browser
-    // and in the login form's next.
+    // and in the login and signup forms' next.
     const welcome = load({ is_authenticated: false }, storage);
     welcome.Dialog.open_from_link('tok-123');
     assert.deepEqual(plain(welcome.opened), [{ token: 'tok-123', signed_in: false }]);
-    assert.equal(welcome.fields['.NB-welcome-header-formcard input[name=next]'], '/?next=team_join&team_invite=tok-123');
+    assert.equal(welcome.fields['.NB-formcard-login input[name=next], .NB-formcard-signup input[name=next]'], '/?next=team_join&team_invite=tok-123');
     assert.ok(storage.items[welcome.join.STORAGE_KEY]);
 
-    // Back in the reader after signing up, which comes back to / with no next: the screen opens with the invite.
+    // Back in the reader after Apple or Google sign in, which comes back to / with no next: the screen opens with
+    // the invite.
     const reader = load({ is_authenticated: true }, storage);
     reader.Dialog.open_saved();
     assert.deepEqual(plain(reader.opened), [{ token: 'tok-123', signed_in: true }]);

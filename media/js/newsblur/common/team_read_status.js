@@ -37,24 +37,30 @@
     }
 
     // The people who read a story, first reader first, each named as the reader names them: "you" for the viewer,
-    // their username as it is, or "a former teammate" for someone the server still lists who has since left the team,
-    // whose username the feed list no longer carries.
-    function readers(team_reads, members, viewer_id) {
+    // their username as it is, or, for someone the server still lists who has since left the team, the username the
+    // story list answer gives for them (former_names, team_former_readers in apps/reader/views.py load_single_feed and
+    // load_river_stories__redis, keyed by user id as a string), or "a former teammate" for one it doesn't name, such
+    // as a deleted account.
+    function readers(team_reads, members, viewer_id, former_names) {
         if (!Array.isArray(team_reads)) return [];
         var list = team_reads.map(function (read, index) {
             var user_id = read[0];
             var member = member_of(members, user_id);
+            var former_name = !member && former_names && former_names[String(user_id)];
             var name;
             if (user_id == viewer_id) {
                 name = gettext('you');
             } else if (member) {
                 name = member.username;
+            } else if (former_name) {
+                name = former_name;
             } else {
                 name = gettext('a former teammate');
             }
             return {
                 user_id: user_id, time: read[1], index: index, name: name, member: member,
-                viewer: user_id == viewer_id, former: !member && user_id != viewer_id
+                viewer: user_id == viewer_id, former: !member && user_id != viewer_id,
+                named: !!(member || former_name) || user_id == viewer_id
             };
         });
         list.sort(function (a, b) { return (a.time - b.time) || (a.index - b.index); });
@@ -64,9 +70,9 @@
     // A story row's pill, or null when there is nothing to say: team_reads absent (not a team story for this viewer)
     // or empty (nobody has read it). One reader is named; several show the first reader and how many more, short
     // enough for a narrow list, and the tip and the open story list them all. A story marked unread again keeps its
-    // pill: it says who has seen the story.
-    function pill(team_reads, members, viewer_id, language) {
-        var list = readers(team_reads, members, viewer_id);
+    // pill: it says who has seen the story. former_names names readers who have left the team (readers).
+    function pill(team_reads, members, viewer_id, language, former_names) {
+        var list = readers(team_reads, members, viewer_id, former_names);
         if (!list.length) return null;
         var first = list[0];
         var others = list.length - 1;
@@ -75,7 +81,7 @@
                 { name: first.name, count: others }, true) :
             interpolate(gettext('Read by %(name)s'), { name: first.name }, true);
 
-        var named = list.filter(function (reader) { return !reader.former; }).map(function (reader) { return reader.name; });
+        var named = list.filter(function (reader) { return reader.named; }).map(function (reader) { return reader.name; });
         var former = list.length - named.length;
         if (former > 1 || (former == 1 && named.length)) {
             named.push(interpolate(ngettext('%(count)s former teammate', '%(count)s former teammates', former),
@@ -108,8 +114,8 @@
     }
 
     // The open story's "Read by" line: every reader, first reader first, with when they read it.
-    function read_by_line(team_reads, members, viewer_id, now_seconds) {
-        return readers(team_reads, members, viewer_id).map(function (reader) {
+    function read_by_line(team_reads, members, viewer_id, now_seconds, former_names) {
+        return readers(team_reads, members, viewer_id, former_names).map(function (reader) {
             return _assign(reader, { when: relative_time(now_seconds - reader.time) });
         });
     }
@@ -239,25 +245,21 @@
             teammates), { count: teammates, days: UNDO_DAYS }, true);
     }
 
-    // Where Undo is once the notice has gone: the team's Activity tab, which only the owner and managers see
-    // (reader_team.js team_sections). A mark that runs as a task is only logged there if it changed a story, which
-    // the answer can't say yet (apps/team/reads.py keeps no record of a mark that changed nothing).
-    function later_text(has_button, sees_activity) {
+    // Where Undo is once the notice has gone: the team's Activity tab, where anyone on the team can undo any
+    // teammate's bulk mark for 7 days (apps/team/views.py undo_mark_read and activity). A mark that runs as a task is
+    // only logged there if it changed a story, which the answer can't say yet (apps/team/reads.py keeps no record of
+    // a mark that changed nothing).
+    function later_text(has_button) {
         if (has_button) {
-            return sees_activity ?
-                interpolate(gettext('Undo also stays in the team\'s Activity tab for %(days)s days.'), { days: UNDO_DAYS }, true) :
-                interpolate(gettext('Once this closes, the owner and managers can undo it from the team\'s Activity tab for %(days)s days.'), { days: UNDO_DAYS }, true);
+            return interpolate(gettext('Anyone on the team can undo it from the team\'s Activity tab for %(days)s days.'), { days: UNDO_DAYS }, true);
         }
-        return sees_activity ?
-            interpolate(gettext('If it changes any story, you can undo it from the team\'s Activity tab for %(days)s days.'), { days: UNDO_DAYS }, true) :
-            interpolate(gettext('If it changes any story, the owner and managers can undo it from the team\'s Activity tab for %(days)s days.'), { days: UNDO_DAYS }, true);
+        return interpolate(gettext('If it changes any story, anyone on the team can undo it from the team\'s Activity tab for %(days)s days.'), { days: UNDO_DAYS }, true);
     }
 
     // The notice after a bulk mark, or null for none. response is the server's answer (apps/reader/views.py
     // mark_feed_as_read, mark_all_as_read, mark_stories_as_unread), context what was marked:
     //   kind: "read" or "unread_days"; scope: "all" (a whole site or folder), "some" (by days, newer or older) or
-    //   "everything"; title: the site or folder; reach: the teammates it was asked about (mark_reach);
-    //   sees_activity: whether the viewer has the team's Activity tab
+    //   "everything"; title: the site or folder; reach: the teammates it was asked about (mark_reach)
     // An answer with team_undo_id gets Undo. One without it, from a mark by days that runs as a task, points to the
     // Activity tab, where its Undo is. A mark that reached no other teammate gets no notice, as it asked nothing.
     function mark_notice(response, context) {
@@ -271,7 +273,7 @@
                 undo_id: undo_id,
                 kind: context.kind || 'read',
                 text: done_text(context, teammates),
-                later: later_text(true, !!context.sees_activity)
+                later: later_text(true)
             };
         }
         if (response.async && context.reach) {
@@ -281,8 +283,8 @@
                 text: context.scope == 'everything' ?
                     gettext('Marking recent stories unread for the team') :
                     interpolate(gettext('Marking recent stories in %(title)s unread for the team'), { title: context.title }, true),
-                later: later_text(false, !!context.sees_activity),
-                activity_link: !!context.sees_activity
+                later: later_text(false),
+                activity_link: true
             };
         }
         return null;
@@ -417,6 +419,45 @@
         return !!story.read_status == !!read_status ? null : read_status;
     }
 
+    // Who read or unread team stories, from the message the server sends beside story:read and story:unread
+    // (apps/team/reads.py reader_message): "team:read:<user id>:<unix time>:<story hash>[,<story hash>...]", or
+    // "team:unread:..." the same way. A story hash holds a colon, so the hashes are everything after the time.
+    // Returns {kind: "read" or "unread", user_id, time, story_hashes}, or null for any other message.
+    function reader_message(message) {
+        var match = /^team:(read|unread):(\d+):(\d+):(.+)$/.exec(message || '');
+        if (!match) return null;
+        return {
+            kind: match[1],
+            user_id: parseInt(match[2], 10),
+            time: parseInt(match[3], 10),
+            story_hashes: match[4].split(',')
+        };
+    }
+
+    // A story's team_reads with one more reader, or null to leave it as it is: a story without team_reads is no team
+    // story here, and a reader already listed keeps their first read, as the server keeps it (apps/team/reads.py
+    // write_team_reads), so the viewer's own read, added at once when they read it, isn't listed twice when their own
+    // message arrives.
+    function with_reader(team_reads, user_id, time) {
+        if (!Array.isArray(team_reads)) return null;
+        for (var i = 0; i < team_reads.length; i++) {
+            if (team_reads[i][0] == user_id) return null;
+        }
+        return team_reads.concat([[user_id, time]]);
+    }
+
+    // Who saved a story for the team, where the story says it is saved (apps/team/saves.py, team_saved_by on story
+    // payloads: present only when the save shown is the team's), or null for a person's own save. label is the form
+    // that stands before the date the story was saved, in place of "Saved:".
+    function saved_by_text(team_saved_by, viewer_id, label) {
+        if (!team_saved_by || !team_saved_by.username) return null;
+        if (team_saved_by.user_id == viewer_id) {
+            return label ? gettext('Saved for the team by you:') : gettext('Saved for the team by you');
+        }
+        return interpolate(label ? gettext('Saved for the team by %(username)s:') : gettext('Saved for the team by %(username)s'),
+            { username: team_saved_by.username }, true);
+    }
+
     // Whether an Activity entry offers Undo: a bulk read or unread of team sites whose undo record still lasts, as
     // the server says with undoable (apps/team/views.py activity). Who may press it is the server's to decide.
     function activity_offers_undo(entry) {
@@ -445,6 +486,9 @@
         undo_result: undo_result,
         activity_offers_undo: activity_offers_undo,
         undo_entry: undo_entry,
+        reader_message: reader_message,
+        with_reader: with_reader,
+        saved_by_text: saved_by_text,
         heard_story_message: heard_story_message,
         feed_message_is_single_read: feed_message_is_single_read,
         bulk_change_sites: bulk_change_sites,

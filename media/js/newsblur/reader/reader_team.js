@@ -92,9 +92,11 @@ _.extend(NEWSBLUR.ReaderTeam, {
         };
     },
 
-    // reader_team.js: which parts of the dialog the viewer gets. Managers invite and read the activity log
-    // (apps/team/views.py invite, activity), only the owner invites managers, renames the team and hands it
-    // over, and an inactive team takes no invites (Team.invite_by_email).
+    // reader_team.js: which parts of the dialog the viewer gets. Managers invite (apps/team/views.py invite), only
+    // the owner invites managers, renames the team and hands it over, and an inactive team takes no invites
+    // (Team.invite_by_email). Everyone reads the activity log: the owner and managers all of it, and a member the
+    // bulk marks of sites they see, any of which they can undo for 7 days (apps/team/views.py activity,
+    // undo_mark_read).
     team_sections: function (team) {
         var is_owner = team.role == 'owner';
         var is_manager = is_owner || team.role == 'manager';
@@ -104,15 +106,17 @@ _.extend(NEWSBLUR.ReaderTeam, {
             invite_managers: is_owner,
             hand_over: is_owner,
             leave: !is_owner,
-            activity: is_manager,
+            activity: true,
+            full_activity: is_manager,
             more_seats: is_manager
         };
     },
 
     // reader_team.js: one entry of the activity log as a sentence (apps/team, TeamActivity.log). Returns the
     // translated message and the values for its placeholders, which reader_team.js sets in bold. Changes staff
-    // make are said to be NewsBlur staff's, whoever on staff made them.
-    activity_message: function (entry, members) {
+    // make are said to be NewsBlur staff's, whoever on staff made them. viewer_role is the reader's role on the team:
+    // a member's log counts only the sites they see (apps/team/reads.py as_seen_by_member).
+    activity_message: function (entry, members, viewer_role) {
         var details = entry.details || {};
         var actor = entry.actor || gettext('Someone');
         var named = function (user_id, username) {
@@ -340,6 +344,17 @@ _.extend(NEWSBLUR.ReaderTeam, {
                             '%(actor)s undid marking recent stories in %(count)s team sites as unread', details.sites) :
                         ngettext('%(actor)s undid marking %(count)s team site as read',
                             '%(actor)s undid marking %(count)s team sites as read', details.sites);
+                } else if (viewer_role == 'member' && details.left) {
+                    // reader_team.js: for a member, sites and left count only the sites they see, so an undo that
+                    // put back only sites they don't see says what it did to theirs: nothing, since each had changed
+                    // again since.
+                    message = undid_unread ?
+                        ngettext('%(actor)s undid marking recent stories unread, but the team site you see had changed again since, so it stayed as it was',
+                            '%(actor)s undid marking recent stories unread, but the %(count)s team sites you see had changed again since, so they stayed as they were', details.left) :
+                        ngettext('%(actor)s undid a mark as read, but the team site you see was read again since, so it stayed read',
+                            '%(actor)s undid a mark as read, but the %(count)s team sites you see were read again since, so they stayed read', details.left);
+                    values = { actor: actor, count: details.left };
+                    break;
                 } else {
                     message = gettext('%(actor)s tried to undo a change to what was read, but every site had changed again since');
                 }
@@ -542,7 +557,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         return [
             { name: 'members', title: gettext('Members'), make: this.make_members_tab },
             { name: 'folders', title: gettext('Folders'), make: this.make_folders_tab },
-            { name: 'activity', title: gettext('Activity'), make: this.make_activity_tab, roles: ['owner', 'manager'] },
+            { name: 'activity', title: gettext('Activity'), make: this.make_activity_tab },
             { name: 'billing', title: gettext('Billing'), make: this.make_billing_tab }
         ];
     },
@@ -1032,7 +1047,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         var role = this.pending_roles[member.user_id] || member.role;
         var $cards = this.make_field_cards([
             { data: { 'data-role': 'member', 'data-user-id': member.user_id }, caption: gettext('Member'), art: 'role-member', tip: gettext('Reads with the team') },
-            { data: { 'data-role': 'manager', 'data-user-id': member.user_id }, caption: gettext('Manager'), art: 'role-manager', tip: gettext('Invites and removes members and sees the activity log') }
+            { data: { 'data-role': 'manager', 'data-user-id': member.user_id }, caption: gettext('Manager'), art: 'role-manager', tip: gettext('Invites and removes members and sees the whole activity log') }
         ], 'NB-team-role-cards' + (this.busy['role:' + member.user_id] ? ' NB-busy' : ''));
         this.mark_cards($cards, 'data-role', role);
         return $cards;
@@ -1098,7 +1113,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     make_invite_role_cards: function () {
         var $cards = this.make_field_cards([
             { data: { 'data-invite-role': 'member' }, caption: gettext('Member'), art: 'role-member', tip: gettext('Reads with the team') },
-            { data: { 'data-invite-role': 'manager' }, caption: gettext('Manager'), art: 'role-manager', tip: gettext('Invites and removes members and sees the activity log') }
+            { data: { 'data-invite-role': 'manager' }, caption: gettext('Manager'), art: 'role-manager', tip: gettext('Invites and removes members and sees the whole activity log') }
         ], 'NB-team-role-cards NB-team-invite-role');
         this.mark_cards($cards, 'data-invite-role', this.invite_role);
         return $cards;
@@ -2540,8 +2555,12 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     // = Activity tab  =
     // =================
 
+    // reader_team.js: the owner and managers see the whole log. A member sees the bulk marks of the sites they see,
+    // from the last 7 days, each of which anyone on the team can undo (apps/team/views.py activity), with a line
+    // saying so, since nothing else is logged for them.
     make_activity_tab: function () {
         var activity = this.activity;
+        var full = NEWSBLUR.ReaderTeam.team_sections(this.team).full_activity;
         var rows;
         if (activity.error && !activity.entries.length) {
             rows = [$.make('div', { className: 'NB-team-activity-empty' }, [
@@ -2551,7 +2570,8 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         } else if (!activity.entries.length) {
             rows = [$.make('div', { className: 'NB-team-activity-empty' }, activity.loading || activity.stale ?
                 [$.make('div', { className: 'NB-modal-loading NB-active' })] :
-                gettext('Nothing has happened on the team yet.'))];
+                full ? gettext('Nothing has happened on the team yet.') :
+                    gettext('Nobody has marked the team\'s sites read or unread all at once in the last 7 days.'))];
         } else {
             rows = _.map(activity.entries, this.make_activity_entry, this);
             if (activity.has_more || activity.error) {
@@ -2561,11 +2581,17 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                 ])));
             }
         }
+        if (!full) {
+            rows.unshift($.make('div', { className: 'NB-team-list-intro NB-team-activity-intro' }, [
+                $.make('div', { className: 'NB-team-list-intro-text', dir: 'auto' },
+                    gettext('When a teammate marks the team\'s sites read or unread all at once, it shows here for 7 days, and anyone on the team can undo it.'))
+            ]));
+        }
         return [this.make_group(gettext('Activity'), rows)];
     },
 
     make_activity_entry: function (entry) {
-        var sentence = NEWSBLUR.ReaderTeam.activity_message(entry, this.team.members);
+        var sentence = NEWSBLUR.ReaderTeam.activity_message(entry, this.team.members, this.team.role);
         var date = NEWSBLUR.ReaderTeam.parse_date(entry.date);
         var undo_key = NEWSBLUR.team_read_status.undo_entry(entry) ? 'undo:' + entry.details.undo_id : null;
         var $error = undo_key && this.confirming != undo_key && this.make_error(undo_key);

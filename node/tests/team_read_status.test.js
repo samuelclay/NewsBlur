@@ -50,6 +50,27 @@ test('a story row names who read it first, says how many more did, and says noth
     assert.equal(pill([[99, 1000], [24, 2000], [98, 3000]]).tip, 'Read by devon and 2 former teammates');
 });
 
+test('a reader who has left the team is named as the story list names them, and one it doesn\'t name is a former teammate', () => {
+    // apps/reader/views.py team_former_readers: readers on the page who are no longer on the team, by user id as a
+    // string. A deleted account has no entry.
+    const former = { 99: 'tomas' };
+    assert.equal(rules.pill([[99, 1000]], MEMBERS, PRIYA, 'en', former).text, 'Read by tomas');
+    assert.equal(rules.pill([[99, 1000], [24, 2000], [98, 3000]], MEMBERS, PRIYA, 'en', former).tip,
+        'Read by tomas, devon, and 1 former teammate');
+    assert.deepEqual(rules.read_by_line([[98, 900], [99, 1000]], MEMBERS, PRIYA, 1000, former).map(reader => reader.name),
+        ['a former teammate', 'tomas']);
+    // Someone back on the team is named as a teammate, whatever an older page called them.
+    assert.equal(rules.pill([[24, 1000]], MEMBERS, PRIYA, 'en', { 24: 'devon_old' }).text, 'Read by devon');
+});
+
+test('a story saved for the team says who saved it, the viewer as you, and a person\'s own save says nothing', () => {
+    // apps/team/saves.py: team_saved_by is on a story only when the save shown is the team's.
+    assert.equal(rules.saved_by_text({ user_id: 25, username: 'priya' }, MAYA), 'Saved for the team by priya');
+    assert.equal(rules.saved_by_text({ user_id: 25, username: 'priya' }, PRIYA), 'Saved for the team by you');
+    assert.equal(rules.saved_by_text({ user_id: 25, username: 'priya' }, MAYA, true), 'Saved for the team by priya:');
+    assert.equal(rules.saved_by_text(undefined, MAYA), null);
+});
+
 test('the open story lists every reader first reader first, with how long ago each read it', () => {
     const now = 1000000;
     const line = rules.read_by_line([[24, now - 7200], [MAYA, now - 30], [27, now - 3 * 86400]], MEMBERS, MAYA, now);
@@ -135,27 +156,23 @@ test('a mark as read asks first only when it reaches another teammate, counting 
 
 test('the notice after a mark offers Undo when the server kept one, and points to the Activity tab when the mark ran as a task', () => {
     const marked = { code: 1, team_undo_id: 12, teammates: 4 };
-    const manager = rules.mark_notice(marked, { kind: 'read', scope: 'all', title: 'City Hall', sees_activity: true });
-    assert.deepEqual(plain(manager), {
+    // apps/team/views.py undo_mark_read: anyone on the team can undo any teammate's bulk mark for 7 days, from the
+    // team's Activity tab, which everyone on the team has.
+    assert.deepEqual(plain(rules.mark_notice(marked, { kind: 'read', scope: 'all', title: 'City Hall' })), {
         undo_id: 12, kind: 'read', text: 'Marked City Hall read for you and 4 teammates',
-        later: 'Undo also stays in the team\'s Activity tab for 7 days.',
+        later: 'Anyone on the team can undo it from the team\'s Activity tab for 7 days.',
     });
-    // A member has no Activity tab, so the notice says who can still undo it there.
-    assert.equal(rules.mark_notice(marked, { scope: 'some', title: 'City Hall' }).later,
-        'Once this closes, the owner and managers can undo it from the team\'s Activity tab for 7 days.');
     assert.equal(rules.mark_notice(marked, { scope: 'some', title: 'City Hall' }).text, 'Marked stories in City Hall read for you and 4 teammates');
     assert.equal(rules.mark_notice({ code: 1, team_undo_id: 3, teammates: 1 }, { scope: 'everything' }).text, 'Marked everything read for you and 1 teammate');
 
     // apps/reader/views.py mark_stories_as_unread: a folder or everything by days runs as a task and answers without
     // an undo id, so there is no Undo button that cannot work.
-    const task = rules.mark_notice({ code: 1, async: true }, { kind: 'unread_days', scope: 'all', title: 'City Hall', reach: 4, sees_activity: true });
+    const task = rules.mark_notice({ code: 1, async: true }, { kind: 'unread_days', scope: 'all', title: 'City Hall', reach: 4 });
     assert.equal(task.undo_id, null);
     assert.equal(task.text, 'Marking recent stories in City Hall unread for the team');
     // The task logs an undo only if it changes a story, which its answer can't say yet.
-    assert.equal(task.later, 'If it changes any story, you can undo it from the team\'s Activity tab for 7 days.');
+    assert.equal(task.later, 'If it changes any story, anyone on the team can undo it from the team\'s Activity tab for 7 days.');
     assert.equal(task.activity_link, true);
-    assert.equal(rules.mark_notice({ code: 1, async: true }, { kind: 'unread_days', scope: 'everything', reach: 4 }).later,
-        'If it changes any story, the owner and managers can undo it from the team\'s Activity tab for 7 days.');
 
     // No notice when no other teammate was reached, no team site changed, or the mark failed.
     assert.equal(rules.mark_notice({ code: 1, team_undo_id: 5, teammates: 0 }, {}), null);

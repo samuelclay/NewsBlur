@@ -151,6 +151,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.toggle_read_status();
         this.toggle_intelligence();
         this.render_team_read_by();
+        this.render_team_saved_by();
         this.generate_gradients();
         this.render_comments();
         this.render_cluster_stories();
@@ -285,7 +286,20 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.$('.NB-feed-story-header-feed').remove();
         this.$('.NB-feed-story-header').replaceWith($(this.story_header_template(params)));
         this.render_team_read_by();
+        this.render_team_saved_by();
         this.generate_gradients();
+    },
+
+    // story_detail_view.js: a story saved for the team says who saved it where it says it is saved, "Saved for the team
+    // by priya:" in place of "Saved:" (common/team_read_status.js saved_by_text). Only a team save carries
+    // team_saved_by, so a person's own save, and every story of an account on no team, is left as it was without
+    // asking the story's document anything.
+    render_team_saved_by: function () {
+        var team_saved_by = this.model.get('team_saved_by');
+        if (!team_saved_by) return;
+        var label = NEWSBLUR.team_read_status.saved_by_text(team_saved_by, NEWSBLUR.Globals.user_id, true);
+        if (!label) return;
+        this.$('.NB-feed-story-header-info .NB-feed-story-starred-date .NB-title').first().text(label + ' ');
     },
 
     // story_detail_view.js: on a team story, everyone on the team who has read it and when, first reader first
@@ -300,7 +314,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.drew_team_read_by = false;
         if (!team) return;
         var line = NEWSBLUR.team_read_status.read_by_line(this.model.get('team_reads'), team.members,
-            NEWSBLUR.Globals.user_id, Math.floor(Date.now() / 1000));
+            NEWSBLUR.Globals.user_id, Math.floor(Date.now() / 1000), NEWSBLUR.assets.team_former_readers);
         if (!line.length) return;
 
         var $line = $.make('div', { className: 'NB-team-read-by' }, [

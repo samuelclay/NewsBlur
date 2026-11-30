@@ -4156,19 +4156,12 @@
             return NEWSBLUR.team_read_status.mark_question(feed_ids, this.model.team_site_readers, NEWSBLUR.Globals.user_id, title);
         },
 
-        team_sees_activity: function () {
-            var team = this.model.team_root();
-            return !!(team && (team.role == 'owner' || team.role == 'manager'));
-        },
-
         // reader.js: the notice after a bulk mark that reached teammates, with Undo when the server kept an undo
         // record. It stays until it is closed or a newer mark replaces it, through opening other sites, since Undo
         // works for 7 days and a notice that went away on its own could take it before anyone saw it. The team's
-        // Activity tab keeps Undo after it closes.
+        // Activity tab, which everyone on the team has, keeps Undo after it closes.
         show_team_mark_notice: function (response, context) {
-            var notice = NEWSBLUR.team_read_status.mark_notice(response, _.extend({
-                sees_activity: this.team_sees_activity()
-            }, context));
+            var notice = NEWSBLUR.team_read_status.mark_notice(response, context);
             if (!notice) return;
             clearTimeout(this.team_mark_notice_timer);
             this.team_mark_notice = notice;
@@ -4286,6 +4279,23 @@
             var feed_ids = !this.flags.river_view ? [this.active_feed] :
                 (this.active_folder && this.active_folder.feed_ids_in_folder ? this.active_folder.feed_ids_in_folder() : []);
             return _.compact(_.map(feed_ids, function (feed_id) { return parseInt(feed_id, 10) || null; }));
+        },
+
+        // reader.js: a teammate read team stories, or this person did on another device (team:read, apps/team/reads.py
+        // reader_message, heard beside that read's story:read, which changes the read state). Each loaded copy of those
+        // stories lists the reader (common/team_read_status.js with_reader). Stories that aren't loaded are left
+        // alone. team:unread changes nothing: a story keeps who has read it.
+        heard_team_reader: function (message) {
+            var heard = NEWSBLUR.team_read_status.reader_message(message);
+            if (!heard) return;
+            var lists = [NEWSBLUR.assets.stories].concat(_.flatten(_.map(NEWSBLUR.app.dashboard_rivers || {}, function (side) {
+                return side.story_lists ? side.story_lists() : [];
+            })));
+            _.each(heard.story_hashes, function (story_hash) {
+                _.each(lists, function (stories) {
+                    stories.add_team_reader(story_hash, heard.user_id, heard.time);
+                });
+            });
         },
 
         // reader.js: a story of a site was just read or unread on its own (story:read, story:unread), so the feed: of
@@ -8565,6 +8575,8 @@
                         NEWSBLUR.assets.stories.mark_unread_pubsub(story_hash);
                     }
                     this.apply_story_read_status(story_hash, read_status);
+                } else if (_.string.startsWith(message, 'team:read:')) {
+                    this.heard_team_reader(message);
                 } else if (_.string.startsWith(message, 'story:invalidate:')) {
                     this.recheck_committed_story_reads(message.slice('story:invalidate:'.length).split(','));
                 } else if (_.string.startsWith(message, 'story:starred') ||

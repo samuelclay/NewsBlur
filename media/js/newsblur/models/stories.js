@@ -522,11 +522,20 @@ NEWSBLUR.Collections.Stories = Backbone.Collection.extend({
     // teammate's first read of a team story (apps/team/reads.py), and team_reads is only on stories whose reads it
     // keeps, so a story without it stays as it is.
     add_own_team_read: function (story) {
-        var team_reads = story.get('team_reads');
-        if (!_.isArray(team_reads)) return;
-        var viewer_id = NEWSBLUR.Globals.user_id;
-        if (_.any(team_reads, function (read) { return read[0] == viewer_id; })) return;
-        story.set('team_reads', team_reads.concat([[viewer_id, Math.floor(Date.now() / 1000)]]));
+        if (!_.isArray(story.get('team_reads'))) return;
+        var team_reads = NEWSBLUR.team_read_status.with_reader(story.get('team_reads'), NEWSBLUR.Globals.user_id,
+            Math.floor(Date.now() / 1000));
+        if (team_reads) story.set('team_reads', team_reads);
+    },
+
+    // stories.js: a teammate's read of a loaded team story, heard as it happens (reader.js handle_realtime_update,
+    // team:read), lists them among its readers, which redraws its row's pill and its open story's Read by line. A
+    // story this list hasn't loaded is left alone.
+    add_team_reader: function (story_hash, user_id, time) {
+        var story = this.get_by_story_hash(story_hash);
+        if (!story) return;
+        var team_reads = NEWSBLUR.team_read_status.with_reader(story.get('team_reads'), user_id, time);
+        if (team_reads) story.set('team_reads', team_reads);
     },
 
     // stories.js: the open list's copy of a story the server says is read now (reader.js handle_realtime_update, which

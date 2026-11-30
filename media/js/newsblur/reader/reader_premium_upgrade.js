@@ -432,10 +432,21 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
                 { get_in_touch: $.make('button', { type: 'button', className: 'NB-premium-teams-contact-open' }, gettext('Get in touch.'))[0] },
                 function (text) { return $.make('span').text(text)[0]; }
             )),
-            note && $.make('div', { className: 'NB-premium-teams-note' }, note.store == 'play' ?
-                gettext('You pay for your own plan through Google Play. Starting a team doesn\'t cancel it: it keeps renewing until you cancel it in Google Play, and you\'re back on it if the team ever ends.') :
-                gettext('Paying for your own plan in the App Store or Google Play? Starting a team doesn\'t cancel it: it keeps renewing until you cancel it there, and you\'re back on it if the team ever ends.'))
+            note && $.make('div', { className: 'NB-premium-teams-note' }, this.own_plan_note_text(note))
         ]));
+    },
+
+    // reader_premium_upgrade.js: what the note under the row says to someone whose own plan a store bills
+    // (common/team_plans.js own_plan_note).
+    own_plan_note_text: function (note) {
+        if (note.store == 'play') {
+            return note.renewing ?
+                gettext('You pay for your own plan through Google Play. Renewing your team doesn\'t cancel it: it keeps renewing until you cancel it in Google Play, and you\'re back on it if the team ends again.') :
+                gettext('You pay for your own plan through Google Play. Starting a team doesn\'t cancel it: it keeps renewing until you cancel it in Google Play, and you\'re back on it if the team ever ends.');
+        }
+        return note.renewing ?
+            gettext('You pay for your own plan through the App Store. Renewing your team doesn\'t cancel it: it keeps renewing until you cancel it in the App Store, and you\'re back on it if the team ends again.') :
+            gettext('You pay for your own plan through the App Store. Starting a team doesn\'t cancel it: it keeps renewing until you cancel it in the App Store, and you\'re back on it if the team ever ends.');
     },
 
     make_team_card: function (plan) {
@@ -443,7 +454,7 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
         var state = NEWSBLUR.team_plans.card(plan, this.team_view);
         return $.make('div', {
             className: 'NB-premium-tier NB-premium-tier-team NB-premium-tier-' + plan +
-                (_.contains(['current', 'teammate', 'take_over'], state.kind) ? ' NB-premium-tier-team-current' : ''),
+                (_.contains(['current', 'teammate', 'take_over', 'renew'], state.kind) ? ' NB-premium-tier-team-current' : ''),
             'data-plan': plan
         }, [
             $.make('div', { className: 'NB-premium-tier-header' }, [
@@ -480,18 +491,31 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
 
         if (this.team_confirm == plan) return this.make_team_confirm(state);
 
+        var start_labels = {
+            start: gettext('Start a team'),
+            take_over: gettext('Take over the team'),
+            renew: gettext('Renew your team'),
+            renew_on: interpolate(gettext('Renew your team on %(plan)s'), { plan: plan_name }, true)
+        };
+        var start_notes = {
+            take_over: interpolate(gettext('From then on you pay for the team, $%(price)s a month.'), { price: state.price }, true),
+            renew: gettext('Your team\'s plan has ended. Paying for it again brings your team straight back, with everyone on it.'),
+            renew_on: interpolate(gettext('Your team comes straight back, with everyone on it, on %(plan)s.'), { plan: plan_name }, true)
+        };
+
         switch (state.kind) {
             case 'start':
             case 'take_over':
+            case 'renew':
+            case 'renew_on':
                 return $.make('div', { className: 'NB-premium-tier-buttons' }, _.compact([
                     this.$creditcards.clone(),
                     $.make('button', {
                         type: 'button',
                         className: 'NB-premium-team-start NB-modal-submit-button NB-modal-submit-green'
-                    }, state.kind == 'take_over' ? gettext('Take over the team') : gettext('Start a team')),
+                    }, start_labels[state.kind]),
                     this.make_team_alternate(plan, state),
-                    state.kind == 'take_over' && $.make('div', { className: 'NB-premium-team-note' },
-                        interpolate(gettext('From then on you pay for the team, $%(price)s a month.'), { price: state.price }, true)),
+                    start_notes[state.kind] && $.make('div', { className: 'NB-premium-team-note' }, start_notes[state.kind]),
                     state.prorated && $.make('div', { className: 'NB-premium-prorate-message' }, gettext('Your subscription will be prorated'))
                 ]));
             case 'take_over_comped':

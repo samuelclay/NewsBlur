@@ -132,19 +132,39 @@ test('the callouts to the team plans are for a signed in account on no team, and
     assert.equal(plans.shows_callouts(plans.viewer({ is_authenticated: false })), false);
 });
 
-test('someone who pays for a plan of their own in a store is told starting a team doesn\'t cancel it', () => {
+test('someone who pays for a plan of their own in a store is told starting a team doesn\'t cancel it, naming that store', () => {
     const { plans } = load();
     const note = globals => plain(plans.own_plan_note(plans.viewer(Object.assign({ is_authenticated: true }, globals))));
 
-    assert.deepEqual(note({ is_premium: true, active_provider: 'google-play' }), { store: 'play' });
-    // apps/team/grants.py own_subscription: a store subscription leaves no active_provider, so either store.
-    assert.deepEqual(note({ is_premium: true, is_archive: true }), { store: null });
-    // Starting a team stops a Stripe or PayPal renewal itself (apps/team/stripe_billing.py sync_stripe_event).
+    // templates/base.html names the store that bills the account's own plan (apps/team/grants.py own_plan_store),
+    // only for an account on no team whose own plan a store bills.
+    assert.deepEqual(note({ is_premium: true, own_plan_store: 'app_store' }), { store: 'app_store', renewing: false });
+    assert.deepEqual(note({ is_premium: true, own_plan_store: 'play' }), { store: 'play', renewing: false });
+    // A gift, a lifetime plan, or a plan Stripe or PayPal bills has no store named, and gets no note.
+    assert.equal(note({ is_premium: true, is_archive: true }), null);
+    assert.equal(note({ is_premium: true, active_provider: 'google-play' }), null);
     assert.equal(note({ is_premium: true, active_provider: 'stripe', premium_renewal: true }), null);
-    assert.equal(note({ is_premium: true, active_provider: 'paypal', premium_renewal: true }), null);
-    assert.equal(note({ is_premium: true, is_premium_trial: true }), null);
     assert.equal(note({}), null);
-    assert.equal(note(accounts.priya), null);
+    assert.equal(note(Object.assign({}, accounts.priya, { own_plan_store: 'app_store' })), null);
+    // The owner of a team whose plan ended is renewing it, not starting one.
+    assert.deepEqual(note({ is_premium: true, own_plan_store: 'play', team_owned_inactive_plan: 'team' }), { store: 'play', renewing: true });
+});
+
+test('the owner of a team whose plan ended renews it from the row, on the plan it had or the other one, and nobody else does', () => {
+    const { plans } = load();
+    const cards = globals => plain(plans.TEAM_PLANS.map(plan => {
+        const card = plans.card(plan, plans.viewer(globals));
+        return [card.kind, plans.action_request(card.action)];
+    }));
+    const stripe = plan => ({ url: '/profile/switch_stripe_subscription', data: { plan: plan } });
+
+    // apps/team/billing.py record_team_payment: buying a team plan brings the lapsed team back on the plan bought.
+    const lapsed_owner = { is_authenticated: true, is_premium: true, is_pro: true, team_owned_inactive_plan: 'team_enterprise' };
+    assert.deepEqual(cards(lapsed_owner), [['renew_on', stripe('team')], ['renew', stripe('team_enterprise')]]);
+    assert.deepEqual(cards(Object.assign({}, lapsed_owner, { team_owned_inactive_plan: 'team' })),
+        [['renew', stripe('team')], ['renew_on', stripe('team_enterprise')]]);
+    // Everyone else on no team starts one.
+    assert.deepEqual(cards(accounts.casey), [['start', stripe('team')], ['start', stripe('team_enterprise')]]);
 });
 
 test('the request for more seats is checked with the server\'s own limits before it is sent', () => {

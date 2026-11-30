@@ -79,6 +79,9 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         this.team_folders = null;
         this.team_sites = {};
         this.team_site_readers = {};
+        // assetmodel.js: the usernames of readers of team stories who have left the team, by user id as a string, as
+        // story lists name them (take_team_former_readers).
+        this.team_former_readers = {};
         this.flags = {
             'favicons_fetching': false,
             'has_chosen_feeds': false
@@ -804,6 +807,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
 
             // assetmodel.js: before the folders, since models/folders.js sorts the team's folder first.
             self.set_team_folders(subscriptions);
+            self.take_team_view_settings(subscriptions);
             self.folders.reset(_.compact(subscriptions.folders), { parse: true });
             self.starred_count = subscriptions.starred_count;
             self.starred_feeds.reset(subscriptions.starred_counts, { parse: true });
@@ -849,6 +853,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             self.folder_auto_mark_read = subscriptions.folder_auto_mark_read || {};
             self.playback_state = subscriptions.playback_state || null;
             self.set_team_folders(subscriptions);
+            self.take_team_view_settings(subscriptions);
             self.flags['has_chosen_feeds'] = self.feeds.has_chosen_feeds();
             NEWSBLUR.reader.update_starred_count();
         };
@@ -1048,6 +1053,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
                 }, this));
                 this.user_profiles.add(profiles);
             }
+            this.take_team_former_readers(data);
 
             if (data.updated) {
                 var feed = this.get_feed(feed_id);
@@ -1305,6 +1311,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             if (data.user_profiles) {
                 self.add_user_profiles(data.user_profiles);
             }
+            self.take_team_former_readers(data);
             if (!NEWSBLUR.Globals.is_premium && NEWSBLUR.Globals.is_authenticated) {
                 data.stories = data.stories.splice(0, 3);
             }
@@ -2980,6 +2987,23 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         this.team_folders = subscriptions.team_folders || null;
         this.team_sites = subscriptions.team_sites || {};
         this.team_site_readers = subscriptions.team_site_readers || {};
+    },
+
+    // assetmodel.js: a team site's and a team folder's view settings (order, read filter, layout and the rest) are
+    // the team's, so a teammate's change shows for everyone once the feed list loads again, which the server asks
+    // every teammate who sees the place to do (apps/team/view_settings.py). The feed list answer carries the
+    // person's own setting with the team's laid over it, kind by kind, for each such place, keyed as the reader keys
+    // view settings (a feed id, or river:<folder title>), and those replace the person's own here. An account on no
+    // team gets no team_view_settings, and nothing changes.
+    take_team_view_settings: function (subscriptions) {
+        if (!subscriptions.team_view_settings) return;
+        _.extend(NEWSBLUR.Preferences.view_settings, subscriptions.team_view_settings);
+    },
+
+    // assetmodel.js: a story list names the readers of its team stories who have left the team
+    // (apps/reader/views.py team_former_readers), and only when some are, so an account on no team takes nothing.
+    take_team_former_readers: function (data) {
+        if (data.team_former_readers) _.extend(this.team_former_readers, data.team_former_readers);
     },
 
     team_root: function () {

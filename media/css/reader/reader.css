@@ -32346,6 +32346,11 @@ body.NB-dark {
     flex-basis: 100%;
 }
 
+/* reader.css: a member's Activity tab says what it lists, above the entries (reader_team.js make_activity_tab). */
+.NB-modal-team .NB-team-activity-intro {
+    border-bottom: 1px solid var(--nb-team-line);
+}
+
 .NB-modal-preferences .NB-preference-feedorder label img {
     vertical-align: middle;
     margin: -3px 6px 0 2px;

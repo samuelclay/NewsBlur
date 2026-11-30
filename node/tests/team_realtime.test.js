@@ -30,6 +30,7 @@ function story_list(open_feed_id) {
         },
     };
     vm.runInNewContext(read('media/js/vendor/underscore-1.4.3.js'), context);
+    vm.runInNewContext(read('media/js/newsblur/common/team_read_status.js'), context);
     vm.runInNewContext(read('media/js/newsblur/models/stories.js'), context);
     const stories = Object.create(context.NEWSBLUR.Collections.Stories);
     const by_hash = {};
@@ -230,3 +231,34 @@ for (const [when, seconds] of [['a moment after', 1], ['long after, its first tr
         assert.equal(assets.pending_unread_requests['7:a1'], undefined);
     });
 }
+
+test('a teammate\'s read heard as it happens names them once on each loaded copy of the story, and nothing else changes', () => {
+    const page = team_site_reader([
+        { ...fair, read_status: 0, team_reads: [[26, 1795990000]] },
+        { id: 'tide', story_hash: '7:b2', story_feed_id: 7, story_timestamp: '1796000050', read_status: 0, team_reads: [] },
+        { id: 'own', story_hash: '7:c3', story_feed_id: 7, story_timestamp: '1796000060', read_status: 0 },
+    ]);
+    const [first, second, own] = page.assets.stories.models;
+    const redrawn = [];
+    page.assets.stories.on('change:team_reads', story => redrawn.push(story.get('story_hash')));
+    const readers = story => (story.get('team_reads') || []).map(read => read[0]);
+    // apps/team/reads.py reader_message: one message per site, after story:read and before feed:.
+    page.heard('team:read:27:1796000300:7:a1,7:b2,7:zz');
+    assert.deepEqual([readers(first), readers(second)], [[26, 27], [27]]);
+    assert.deepEqual(JSON.parse(JSON.stringify(second.get('team_reads'))), [[27, 1796000300]]);
+    // A story that isn't a team story here, or isn't loaded, is left as it is.
+    assert.equal(own.get('team_reads'), undefined);
+    assert.deepEqual(redrawn, ['7:a1', '7:b2']);
+
+    // The same reader heard again, and devon's own read heard back after it listed him at once, list nobody twice.
+    page.heard('team:read:27:1796000400:7:a1');
+    second.toggle_read_status();
+    assert.deepEqual(readers(second), [27, 24]);
+    page.heard('team:read:24:1796000500:7:b2');
+    assert.deepEqual(readers(second), [27, 24]);
+    // A story marked unread keeps who read it, and neither message changes a story's read state.
+    page.heard('team:unread:27:1796000600:7:a1');
+    assert.deepEqual(readers(first), [26, 27]);
+    assert.deepEqual([first.get('read_status'), second.get('read_status')], [0, 1]);
+    assert.deepEqual(redrawn, ['7:a1', '7:b2', '7:b2']);
+});
