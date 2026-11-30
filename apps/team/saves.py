@@ -55,6 +55,15 @@ TEAM_COUNTS_SECONDS = 60 * 60 * 24
 SAVES_VERSION_SECONDS = 60 * 60 * 24 * 30
 # saves.py: raised whenever what a kept count holds changes shape or meaning, so no copy an older release kept is read.
 TEAM_COUNTS_FORMAT = 1
+# saves.py: what a save by address keeps of a team save of its story made a moment before its own
+# (SavedStories.save_for_team): all of it, as IFTTT leaves a story already saved, or its highlights, as the bookmarklet
+# replaces only tags and notes.
+KEEP_SAVE = "save"
+KEEP_HIGHLIGHTS = "highlights"
+# saves.py: how many of a site's newest stored stories a save by address reads to find the story whose permalink is
+# its address (stored_story_at). The stories are found by the site and date index, so the lookup reads no more than
+# these however many stories the site has kept, and a story older than them is saved by address as the person's own.
+ADDRESS_LOOKUP_STORIES = 500
 
 
 def saves_version_key(team_id):
@@ -431,7 +440,9 @@ class SavedStories:
         story's site and guid."""
         return save.team_id == self.team_id and save.story_hash == story.story_hash
 
-    def save_for_team(self, request, story, story_values, user_tags, user_notes, highlights, team_save):
+    def save_for_team(
+        self, request, story, story_values, user_tags, user_notes, highlights, team_save, keeps=None
+    ):
         """Save this story of a team site for the team, on the owner's account, as the person whose saved stories these
         are (accounts.user), who is the one asking even when a request names them by token (apps/api/views.py
         save_story): a new save names them, and one the team has already is updated with these tags, highlights and
@@ -442,10 +453,17 @@ class SavedStories:
         team's save), the second for the view to tell relevance of a new save, or (None, False, None) when the owner's
         account turned out to hold another save of the story's guid a moment ago, for the view to save it as
         save_to_team would have.
+
+        keeps is what a save by address keeps of a team save of the story that another request made between its look
+        and its insert (save_by_address): KEEP_SAVE leaves that save as it is, KEEP_HIGHLIGHTS replaces its tags and
+        notes and keeps its highlights, as each path treats a save the team has already. Everyone who sees the site
+        was told of that save by the request that made it, and isn't told again. With no keeps, the reader's save
+        updates that save with what it was sent.
         """
         actor = self.accounts.user
         feed_id = story.story_feed_id
         created = False
+        told_already = False
         removed_user_tags = []
         highlights_before = []
         if team_save is None:
@@ -471,6 +489,11 @@ class SavedStories:
                     )
                 if not self.is_team_save_of(team_save, story):
                     return None, False, None
+                if keeps == KEEP_SAVE:
+                    return {"code": 1, "message": ""}, False, team_save
+                if keeps == KEEP_HIGHLIGHTS:
+                    highlights = team_save.highlights or []
+                    told_already = True
         if created:
             RTrendingStory.record_quality_action(story.story_hash, actor.pk)
             MActivity.new_starred_story(
@@ -513,7 +536,7 @@ class SavedStories:
         MStarredStoryCounts.count_for_user(self.owner_id, total_only=True)
         team_saves_changed(self.team_id)
 
-        if not changed_user_notes:
+        if not changed_user_notes and not told_already:
             self.accounts.announce_state([feed_id], "story:starred:%s" % story.story_hash)
         logging.user(
             request,
@@ -633,12 +656,20 @@ def save_values(story, user_tags, highlights, user_notes):
 
 def stored_story_at(feed_id, address):
     """The site's stored story that an address names, for a save made by address (save_by_address): the story whose
-    guid is the address, found by its story hash, or else the newest whose permalink is the address. None when the
-    site holds neither."""
+    guid is the address, found by its story hash, or else the newest of the site's ADDRESS_LOOKUP_STORIES newest
+    stories whose permalink is the address. None when the site holds neither. A story hash keeps only part of its
+    guid's digest, so a story found by it is the one at the address only when its guid is the address."""
     story = MStory.objects(story_hash=MStory.feed_guid_hash_unsaved(feed_id, address)).first()
-    if story:
+    if story and story.story_guid == address:
         return story
-    return MStory.objects(story_feed_id=feed_id, story_permalink=address).first()
+    newest = (
+        MStory.objects(story_feed_id=feed_id)
+        .order_by("-story_date")
+        .only("story_hash", "story_permalink")
+        .limit(ADDRESS_LOOKUP_STORIES)
+    )
+    story_hash = next((story.story_hash for story in newest if story.story_permalink == address), None)
+    return story_hash and MStory.objects(story_hash=story_hash).first()
 
 
 def save_by_address(request, user, feed, address, user_tags, user_notes=None, updates=False):
@@ -653,11 +684,21 @@ def save_by_address(request, user, feed, address, user_tags, user_notes=None, up
     the team's save). A story the team has saved already is left as it is, or with updates its tags and notes are
     replaced and its highlights kept, as the bookmarklet updates a save of the person's own.
 
+    A save by address has always been kept under the address as its guid, so a person who holds a save of their own
+    under it saved this address before: the save stays theirs, and their path updates it or leaves it as it always has.
+    That is one lookup by the account and guid index, made only on a team site the person sees. It holds for the
+    owner's own save from before the team held the site too. A teammate who holds none saves the story for the team,
+    beside the owner's own, as the reader saves it. A team save is made under its story's guid, and one made under the
+    address is the team's save of the story whose guid is the address, which stored_story_at finds first, so a save by
+    that address reaches it.
+
     Which sites are team sites the person sees comes from their seat lookup (apps/team/accounts.py site_accounts):
     nothing is read for an account without Premium Pro, which everyone on a team holds (apps/team/grants.py), and a
     Premium Pro account pays its one seat lookup, which the relevance hook of the same request shares
     (apps/relevance/signals.py note_saves_and_shares)."""
     if not feed or not site_accounts(user).is_team_site(feed.pk):
+        return None
+    if MStarredStory.objects(user_id=user.pk, story_guid=address, team_id=None).only("id").first():
         return None
     story = stored_story_at(feed.pk, address)
     if not story:
@@ -678,6 +719,7 @@ def save_by_address(request, user, feed, address, user_tags, user_notes=None, up
         user_notes,
         highlights,
         team_save,
+        keeps=KEEP_HIGHLIGHTS if updates else KEEP_SAVE,
     )
     if answer is None:
         return None

@@ -932,7 +932,12 @@ def api_save_new_story(request):
         [tag.strip() for tag in user_tags.split(",") if tag.strip()],
     )
     if team_saved:
-        _, created, team_save = team_saved
+        answer, created, team_save = team_saved
+        if answer["code"] < 0:
+            logging.user(
+                request, "~FCStarring for the team by ~SBIFTTT~SN ~FRfailed~FC: ~SB%s" % story_url[:50]
+            )
+            return {"errors": [{"message": answer["message"]}]}
         if created:
             story = team_save
             note_saves_and_shares(user, [team_save.story_hash])
