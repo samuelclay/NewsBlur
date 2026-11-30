@@ -18,6 +18,7 @@ import requests
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
+from django.db.models import ProtectedError
 from django.http import Http404, HttpResponse, HttpResponseForbidden, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, render
 from django.utils.translation import gettext
@@ -34,6 +35,7 @@ from apps.statistics.rtrending_subscriptions import RTrendingSubscription
 from apps.team.accounts import forget_site_accounts, site_accounts
 from apps.team.folder_edits import folder_failure
 from apps.team.folder_requests import MANAGED_BY_TEAM
+from apps.team.models import TeamFeed
 from apps.team.site_settings import switch_team_site
 from utils import feedfinder_forman as feedfinder
 from utils import json_functions as json
@@ -411,27 +413,47 @@ def _fixed_site_classifiers(accounts, usersub):
 def _team_site_after_fix(accounts, user, original_feed, feed, created_feed_id=None):
     """(accounts, subscription, refusal) once an exception fix by the team's owner or a manager left the team site
     original_feed following feed: the team owner's subscription, moved onto feed with its read state and training
-    when the fix moved the site, and the team's folders with it (apps/team/site_settings.py switch_team_site). When
-    a merge during the fix has moved them already, or the team already holds feed, the subscription is the one feed
-    has now, as for any account. created_feed_id is the id of the feed this fix made for its new address or link
-    (find_or_create_feed_for_branch), or None. The accounts are read again whenever the team's folders may have
-    changed. refusal is the response refusing the fix, with nothing of the team's moved: a feed that has to stay in
-    its follower's own folders is refused with that reason's message, and a fixer who is no longer the owner or a
-    manager, or whose team no longer holds the site, as a member is refused (_team_site_refusal).
+    when the fix moved the site, and the team's folders with it (apps/team/site_settings.py switch_team_site), or as it
+    is when the fix left the site where it was. When a merge during the fix has moved them already, the subscription
+    is the one feed has now, as for any account. created_feed_id is the id of the feed this fix made for its new
+    address or link (find_or_create_feed_for_branch), or None.
+
+    The fixer can lose the site while it is fetched, so their seat and the site's place on the team are read again
+    under the team row lock before anything of the owner's is answered, whether or not the fix moved the site, and
+    the accounts are read afresh. refusal is the response refusing the fix, with nothing of the team's moved and the
+    feed the fix made removed again while nobody follows it (_remove_unfollowed_feed): a feed that has to stay in its
+    follower's own folders is refused with that reason's message, and a fixer who is no longer the owner or a manager,
+    or whose team no longer holds the site, as a member is refused (_team_site_refusal).
     """
-    if feed.pk == original_feed.pk:
-        usersub = accounts.subscription(original_feed)
-        if usersub:
-            return accounts, usersub, None
-    else:
-        reason = switch_team_site(accounts, original_feed, feed, created_feed_id)
+    reason = switch_team_site(accounts, original_feed, feed, created_feed_id)
+    if reason:
+        _remove_unfollowed_feed(created_feed_id)
         if reason == "not_allowed":
             return accounts, None, {"code": -1, "message": str(MANAGED_BY_TEAM)}
-        if reason:
-            return accounts, None, folder_failure(reason)
+        return accounts, None, folder_failure(reason)
     forget_site_accounts(user)
     accounts = site_accounts(user)
     return accounts, accounts.subscription(feed), None
+
+
+def _remove_unfollowed_feed(feed_id):
+    """Remove the feed with this id, made by a fix that was then refused, while nobody follows it and no team holds
+    it, as an unfollowed feed is removed (apps/rss_feeds/management/commands/count_subscribers.py). A feed id of None
+    removes nothing."""
+    if not feed_id:
+        return
+    if UserSubscription.objects.filter(feed_id=feed_id).exists():
+        return
+    if TeamFeed.objects.filter(feed_id=feed_id).exists():
+        return
+    feed = Feed.objects.filter(pk=feed_id).first()
+    if not feed:
+        return
+    try:
+        feed.delete()
+    except ProtectedError:
+        # views.py: Feed.branch_from_feed is PROTECT, so a feed something was branched from meanwhile stays.
+        logging.info(" ---> Kept refused fix's feed %s, which has branched feeds" % feed_id)
 
 
 def find_or_create_feed_for_branch(original_feed, feed_address, feed_link):

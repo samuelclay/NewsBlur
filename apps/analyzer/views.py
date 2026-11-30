@@ -149,6 +149,9 @@ def save_classifier(request):
     # the author index predates the current MClassifierAuthor model but still exists in
     # production Mongo. Report the conflict instead of dropping the save.
     scope_conflicts = []
+    # views.py: the sites other than the request's that its site rules name, such as the original site of a story
+    # trained from a blurblog.
+    named_feed_ids = []
 
     def _save_classifier(ClassifierCls, content_type):
         # Standard classifiers (non-regex)
@@ -209,11 +212,13 @@ def save_classifier(request):
                     elif content_type == "feed":
                         if not post_content.startswith("social:"):
                             classifier_dict["feed_id"] = post_content
-                            # views.py: a rule on a site names the site it scores. Only a rule on the site the
-                            # request names goes to the account holding that site's training; one naming any other
-                            # site is saved on the person's own account, as it is for every account.
-                            if post_content != str(feed_id):
-                                classifier_dict["user_id"] = request.user.pk
+                            # views.py: a rule on a site names the site it scores, and is saved on the account that
+                            # holds that site's training for the person, whichever site the request was sent from:
+                            # the team owner's for a team site they see, their own for any other.
+                            named_feed_id = _site_id(post_content)
+                            classifier_dict["user_id"] = accounts.state_user_id(named_feed_id)
+                            if named_feed_id and named_feed_id != feed_id:
+                                named_feed_ids.append(named_feed_id)
                     try:
                         save_classifier_score(ClassifierCls, classifier_dict, score)
                     except NotUniqueError:
@@ -226,6 +231,8 @@ def save_classifier(request):
     _save_classifier(MClassifierText, "text")
     _save_classifier(MClassifierUrl, "url")
     _save_classifier(MClassifierFeed, "feed")
+    named_feed_ids = list(dict.fromkeys(named_feed_ids))
+    _mark_trained(accounts, named_feed_ids)
 
     # Handle AI prompt classifiers (content and image)
     # Content prompts: like_prompt / dislike_prompt (include_images=False)
@@ -270,8 +277,9 @@ def save_classifier(request):
             request.user.profile.save()
 
     # views.py: everyone who sees a team site hears that its training, and so its counts, changed, each told only of
-    # the sites they see.
-    accounts.announce_sites(told_feed_ids, "feed:%s" % feed_id)
+    # the sites they see, the sites the request's site rules named among them.
+    changed_feed_ids = [site for site in [feed_id] + named_feed_ids if site] if named_feed_ids else [feed_id]
+    accounts.announce_sites(told_feed_ids + named_feed_ids, "feed:%s" % ",".join(map(str, changed_feed_ids)))
 
     story_id = post.get("story_id")
     has_positive_classifier = any(key.startswith("like_") and post.getlist(key) for key in post.keys())
@@ -376,6 +384,26 @@ def save_prompt_classifier(request):
         "prompt_classifiers": prompt_list,
         "cost_estimate": cost_estimate,
     }
+
+
+def _site_id(value):
+    """A site id a training request sends, as an int, or None for anything else."""
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _mark_trained(accounts, feed_ids):
+    """Mark trained and due a recount the subscriptions that hold these sites for the person, their own or a team
+    site's owner's row (apps/team/accounts.py), as a save marks the site it was sent for. A site rule naming another
+    site changes that site's scores."""
+    for feed_id in feed_ids:
+        usersub = accounts.subscription(feed_id)
+        if usersub and (not usersub.needs_unread_recalc or not usersub.is_trained):
+            usersub.needs_unread_recalc = True
+            usersub.is_trained = True
+            usersub.save(update_fields=["needs_unread_recalc", "is_trained"])
 
 
 def _prompt_user_id(accounts, prompt_id):
@@ -573,6 +601,7 @@ def save_all_classifiers(request):
     logging.user(request, "~FGBulk saving classifiers for ~SB%s~SN feeds" % len(classifiers_by_feed))
 
     feeds_updated = []
+    named_feed_ids = []
     # views.py: training on a team site is the team's, saved on the team owner's account (apps/team/accounts.py).
     accounts = site_accounts(request.user)
 
@@ -608,19 +637,31 @@ def save_all_classifiers(request):
 
         # Process each classifier type
         trained_user_id = accounts.state_user_id(feed_id) if feed_id else request.user.pk
-        _save_classifiers_for_feed(trained_user_id, feed_id, social_user_id, classifier_data, request.user.pk)
+        for named_feed_id in _save_classifiers_for_feed(
+            trained_user_id, feed_id, social_user_id, classifier_data, accounts
+        ):
+            if named_feed_id not in named_feed_ids:
+                named_feed_ids.append(named_feed_id)
         feeds_updated.append(feed_id_str)
 
+    # views.py: a site a rule named that the request sent no training for is marked and told of as save_classifier
+    # marks and tells of it.
+    keyed_feed_ids = {_site_id(feed_id_str) for feed_id_str in feeds_updated}
+    named_feed_ids = [site for site in named_feed_ids if site not in keyed_feed_ids]
+    _mark_trained(accounts, named_feed_ids)
+    told = feeds_updated + [str(site) for site in named_feed_ids]
+
     # Publish update notification, to everyone who sees a team site among them, each told only of the sites they see
-    accounts.announce_sites(feeds_updated, "feed:%s" % ",".join(map(str, feeds_updated)))
+    accounts.announce_sites(told, "feed:%s" % ",".join(map(str, told)))
 
     return {"code": 0, "message": "OK", "feeds_updated": feeds_updated}
 
 
-def _save_classifiers_for_feed(user_id, feed_id, social_user_id, classifier_data, own_user_id):
+def _save_classifiers_for_feed(user_id, feed_id, social_user_id, classifier_data, accounts):
     """
     Helper function to save classifiers for a single feed, on user_id, the account that holds the feed's training.
-    A site rule naming any other site is saved on own_user_id, the person's own account, as save_classifier saves it.
+    A site rule naming any other site is saved on the account that holds that site's training for the person
+    (accounts, apps/team/accounts.py), as save_classifier saves it. Returns those other sites.
     classifier_data is a dict like:
     {
         "like_author": ["author1"],
@@ -640,6 +681,7 @@ def _save_classifiers_for_feed(user_id, feed_id, social_user_id, classifier_data
 
     # Types that support regex matching
     regex_types = ("title", "text", "url", "author")
+    named_feed_ids = []
 
     # Same opinions as save_classifier, so super-dislikes from Manage Training's site pills save
     classifiers_config = {
@@ -691,13 +733,15 @@ def _save_classifiers_for_feed(user_id, feed_id, social_user_id, classifier_data
                             classifier_dict["is_regex"] = is_regex
                     elif content_type == "feed":
                         if not str(value).startswith("social:"):
-                            try:
-                                classifier_dict["feed_id"] = int(value)
-                            except (ValueError, TypeError):
+                            named_feed_id = _site_id(value)
+                            if named_feed_id is None:
                                 # Skip invalid feed IDs
                                 continue
-                            if classifier_dict["feed_id"] != feed_id:
-                                classifier_dict["user_id"] = own_user_id
+                            classifier_dict["feed_id"] = named_feed_id
+                            if named_feed_id != feed_id:
+                                classifier_dict["user_id"] = accounts.state_user_id(named_feed_id)
+                                if named_feed_id not in named_feed_ids:
+                                    named_feed_ids.append(named_feed_id)
 
                     try:
                         save_classifier_score(ClassifierCls, classifier_dict, score)
@@ -731,6 +775,8 @@ def _save_classifiers_for_feed(user_id, feed_id, social_user_id, classifier_data
                 include_images=include_images,
                 classifier_type=classifier_type,
             )
+
+    return named_feed_ids
 
 
 def popularity_query(request):

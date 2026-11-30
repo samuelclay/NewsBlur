@@ -570,6 +570,22 @@ class Test_MoveToTeamWhoIsTold(MoveToTeamMixin, TestCase):
         self.assertEqual(self.read("RS:%s:%s" % (self.marta.pk, tips.pk)), set(self.hashes(tips, "read")))
         self.assertEqual(self.reloaded(), set())
 
+    def test_the_preview_of_a_deeply_nested_folder_sent_as_a_post_is_the_preview_a_get_shows(self):
+        # apps/team/test_move_to_team.py: the web sends the preview as a POST once a long folder path makes its
+        # parameters run past 2,000 characters (media/js/newsblur/common/assetmodel.js make_request).
+        tips = self.site("tips")
+        path = ["Reporting", "Local", "Courts", "Appeals"]
+        self.own_folders(self.marta, [{"Reporting": [{"Local": [{"Courts": [{"Appeals": [tips.pk]}]}]}]}])
+        before = self.everything()
+
+        posted = self.post(
+            self.marta, "folders/move_to_team_preview", team_id=self.team.pk, folder_path=json.encode(path)
+        )
+
+        self.assertEqual(posted, self.preview(self.marta, folder_path=path))
+        self.assertEqual([site["feed_title"] for site in posted["sites"]], ["tips"])
+        self.assertEqual(self.everything(), before)
+
 
 class Test_MoveToTeamFinishing(MoveToTeamMixin, TestCase):
     def test_many_sites_finish_in_a_task_and_one_a_crash_left_behind_is_finished_by_the_hourly_task(self):

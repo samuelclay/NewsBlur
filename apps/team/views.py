@@ -868,17 +868,24 @@ def _move_request(params):
     return move_request, None
 
 
-@required_params(team_id=int, method="GET")
-@ajax_login_required
-@json.json_view
 def move_to_team_preview(request):
     """views.py: what moving one of the person's own folders or sites to the team would do, site by site and folder
     by folder, with nothing changed (apps/team/move_to_team.py MovePlan.preview). A move that would be refused still
-    shows its sites, with the refusal as its problem."""
-    membership, refusal = _manager_membership(request, request.GET)
+    shows its sites, with the refusal as its problem. The web asks with a GET, which it sends as a POST once its
+    parameters run past 2,000 characters (media/js/newsblur/common/assetmodel.js make_request), as the path of a
+    deeply nested folder can, so the parameters are read from whichever of the two the request is."""
+    method = "POST" if request.method == "POST" else "GET"
+    return required_params(team_id=int, method=method)(_move_to_team_preview)(request)
+
+
+@ajax_login_required
+@json.json_view
+def _move_to_team_preview(request):
+    params = request.POST if request.method == "POST" else request.GET
+    membership, refusal = _manager_membership(request, params)
     if refusal:
         return refusal
-    move_request, refusal = _move_request(request.GET)
+    move_request, refusal = _move_request(params)
     if refusal:
         return refusal
     return preview_move(membership, move_request)

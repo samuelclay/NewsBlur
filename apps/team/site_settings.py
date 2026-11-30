@@ -97,24 +97,27 @@ def rename_team_site(accounts, subscription, actor, title):
 
 def switch_team_site(accounts, original_feed, feed, created_feed_id=None):
     """The team's site original_feed is followed as feed from now on, after an exception fix by the owner or a manager
-    left it on feed (apps/rss_feeds/views.py). created_feed_id is the id of the feed the fix made for its new address
-    or link, a branch of the team's site, or None when it made none. Returns None once the team follows feed, or the
-    reason the fix is refused with nothing of the team's moved: not_allowed when the fixer is no longer the team's
-    owner or a manager or the team no longer holds the site, or what personal_site_reason (apps/team/sites.py) says of
-    feed.
+    left it on feed, or stays as it is when the fix left it on original_feed (apps/rss_feeds/views.py).
+    created_feed_id is the id of the feed the fix made for its new address or link, a branch of the team's site, or
+    None when it made none. Returns None once the team follows feed, or the reason the fix is refused with nothing of
+    the team's moved: not_allowed when the fixer is no longer the team's owner or a manager or the team no longer
+    holds the site, or what personal_site_reason (apps/team/sites.py) says of feed.
 
     feed is refused when it is a newsletter or a daily briefing, or a private branch the fix did not make: a branch
     made for another reader's subscription can carry an address of theirs. A branch the fix made from the team's site
     is the team's own. It is the one fix made only when it is the very feed the fetch left, so a made feed the fetch
-    folded into another feed leaves that other feed to be judged as any other. A feed the team already holds is
-    where the site already is, so nothing moves, as for anyone who already follows the feed a fix lands on.
+    folded into another feed leaves that other feed to be judged as any other. A feed the team already holds in
+    another folder is the team's already and isn't asked again: it takes original_feed's place in each folder, once
+    per folder, and the owner's subscription merges into the one they keep for it, as UserSubscription.switch_feed
+    merges any reader who follows both.
 
     The fix fetched the site over the network after the fixer's role and the site's place were read, so both are read
-    again under the team row lock, which a role change and a site leaving the team take (lock_folder_change). In the
-    same transaction the owner's subscription moves onto feed with its read state, training and folders
-    (UserSubscription.switch_feed), and each team folder that held original_feed holds feed, who muted it staying
-    named (TeamFeed.switch_feed). A merge during the fetch that folded original_feed into feed has moved all of that
-    already (apps/rss_feeds/models.py merge_feeds), so nothing more moves. Everyone who saw the site is told to reload.
+    again under the team row lock, which a role change and a site leaving the team take (lock_folder_change), whether
+    or not the fix moved the site. In the same transaction the owner's subscription moves onto feed with its read
+    state, training and folders (UserSubscription.switch_feed), and each team folder that held original_feed holds
+    feed, who muted it staying named (TeamFeed.switch_feed). A merge during the fetch that folded original_feed into
+    feed has moved all of that already (apps/rss_feeds/models.py merge_feeds), so nothing more moves. Everyone who saw
+    the site is told to reload.
     """
     with transaction.atomic():
         team, _, reason = lock_folder_change(accounts.seat)
@@ -130,7 +133,7 @@ def switch_team_site(accounts, original_feed, feed, created_feed_id=None):
         )
         if original_feed.pk not in held:
             return "not_allowed"
-        if feed.pk in held:
+        if feed.pk == original_feed.pk:
             return None
         # site_settings.py: the owner's row for the old feed itself, never the row a merge points to instead
         # (UserSubscriptionManager.get), which already follows feed and so is no row to move onto it.
@@ -139,11 +142,12 @@ def switch_team_site(accounts, original_feed, feed, created_feed_id=None):
         ).first()
         if not subscription:
             return None
-        reason = personal_site_reason(feed)
-        if reason == "private_branch" and feed.pk == created_feed_id:
-            reason = None
-        if reason:
-            return reason
+        if feed.pk not in held:
+            reason = personal_site_reason(feed)
+            if reason == "private_branch" and feed.pk == created_feed_id:
+                reason = None
+            if reason:
+                return reason
         usernames = accounts.state_channels([original_feed.pk])
         subscription.switch_feed(feed, original_feed)
         TeamFeed.switch_feed(feed.pk, original_feed.pk, team_id=team.pk)
