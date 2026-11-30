@@ -2338,6 +2338,9 @@ msgstr "Choisir le nombre de jours à remonter"
 msgid "Choose how many new sites to look for, then try again."
 msgstr "Choisissez le nombre de nouveaux sites à rechercher, puis réessayez."
 
+msgid "Choose how many sites a folder can hold, then try again."
+msgstr "Choisissez combien de sites un dossier peut contenir, puis réessayez."
+
 msgid "Choose how much to change, then try again."
 msgstr "Choisissez l’ampleur des modifications, puis réessayez."
 
@@ -3022,6 +3025,9 @@ msgstr "Ne pas afficher d’aperçu, afficher uniquement le titre de l’article
 msgid "Don't show a thumbnail"
 msgstr "Ne pas afficher de vignette"
 
+msgid "Don't split folders for their size"
+msgstr "Ne pas scinder les dossiers selon leur taille"
+
 msgid "Done"
 msgstr "Terminé"
 
@@ -3697,6 +3703,10 @@ msgstr "Paramètres du dossier"
 
 msgid "Folder settings"
 msgstr "Paramètres du dossier"
+
+msgctxt "the slider for how many sites a folder can hold before the AI splits it"
+msgid "Folder size"
+msgstr "Taille du dossier"
 
 msgid "Folder unread counts"
 msgstr "Nombre d’articles non lus dans les dossiers"
@@ -4500,6 +4510,9 @@ msgstr "Le garder ici"
 
 msgid "Keep others unread"
 msgstr "Garder les autres non lus"
+
+msgid "Keep personal blogs together. Split Tech into smaller folders."
+msgstr "Regrouper les blogs personnels. Répartir Tech dans des dossiers plus petits."
 
 msgid "Keep read status"
 msgstr "Conserver l’état de lecture"
@@ -7583,9 +7596,6 @@ msgstr[1] "Diviser « %(category)s » (%(count)s articles) en :"
 msgid "Split \"%(value_1)s\" into:"
 msgstr "Diviser « %(value_1)s » en :"
 
-msgid "Split Tech into smaller folders. No folder over 40 sites."
-msgstr "Répartir Tech dans des dossiers plus petits. Aucun dossier ne dépassera 40 sites."
-
 #, python-format
 msgid "Split complete: %(count)s story recategorized"
 msgid_plural "Split complete: %(count)s stories recategorized"
@@ -7594,6 +7604,12 @@ msgstr[1] "Scission terminée : %(count)s articles recatégorisés"
 
 msgid "Split failed to apply"
 msgstr "Échec de l’application de la scission"
+
+#, python-format
+msgid "Split folders over %(count)s site"
+msgid_plural "Split folders over %(count)s sites"
+msgstr[0] "Scinder les dossiers de plus de %(count)s site"
+msgstr[1] "Scinder les dossiers de plus de %(count)s sites"
 
 msgid "Split functionality coming soon"
 msgstr "La fonctionnalité de scission sera bientôt disponible"

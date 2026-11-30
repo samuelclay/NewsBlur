@@ -2456,6 +2456,9 @@ msgstr "Виберіть, на скільки днів назад"
 msgid "Choose how many new sites to look for, then try again."
 msgstr "Виберіть, скільки нових сайтів шукати, а потім спробуйте ще раз."
 
+msgid "Choose how many sites a folder can hold, then try again."
+msgstr "Виберіть, скільки сайтів може містити папка, і спробуйте ще раз."
+
 msgid "Choose how much to change, then try again."
 msgstr "Виберіть масштаб змін і спробуйте ще раз."
 
@@ -3133,6 +3136,9 @@ msgstr "Не показувати попередній перегляд, від�
 msgid "Don't show a thumbnail"
 msgstr "Не показувати мініатюру"
 
+msgid "Don't split folders for their size"
+msgstr "Не розділяти папки за розміром"
+
 msgid "Done"
 msgstr "Готово"
 
@@ -3807,6 +3813,10 @@ msgstr "Налаштування папки"
 
 msgid "Folder settings"
 msgstr "Налаштування папки"
+
+msgctxt "the slider for how many sites a folder can hold before the AI splits it"
+msgid "Folder size"
+msgstr "Розмір папки"
 
 msgid "Folder unread counts"
 msgstr "Кількість непрочитаних у папках"
@@ -4608,6 +4618,9 @@ msgstr "Залишити тут"
 
 msgid "Keep others unread"
 msgstr "Залишити інші непрочитаними"
+
+msgid "Keep personal blogs together. Split Tech into smaller folders."
+msgstr "Залишити особисті блоги разом. Розділити «Технології» на менші папки."
 
 msgid "Keep read status"
 msgstr "Зберегти статус прочитання"
@@ -7703,9 +7716,6 @@ msgstr[2] "Розділити «%(category)s» (%(count)s статей) на:"
 msgid "Split \"%(value_1)s\" into:"
 msgstr "Розділити «%(value_1)s» на:"
 
-msgid "Split Tech into smaller folders. No folder over 40 sites."
-msgstr "Розділити розділ «Технології» на менші папки. Не більше 40 сайтів у папці."
-
 #, python-format
 msgid "Split complete: %(count)s story recategorized"
 msgid_plural "Split complete: %(count)s stories recategorized"
@@ -7715,6 +7725,13 @@ msgstr[2] "Поділ завершено: змінено категорію дл
 
 msgid "Split failed to apply"
 msgstr "Не вдалося застосувати поділ"
+
+#, python-format
+msgid "Split folders over %(count)s site"
+msgid_plural "Split folders over %(count)s sites"
+msgstr[0] "Розділити папки, у яких понад %(count)s сайт"
+msgstr[1] "Розділити папки, у яких понад %(count)s сайти"
+msgstr[2] "Розділити папки, у яких понад %(count)s сайтів"
 
 msgid "Split functionality coming soon"
 msgstr "Функція розділення з’явиться незабаром"

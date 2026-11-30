@@ -2332,6 +2332,9 @@ msgstr "Pilih berapa hari ke belakang"
 msgid "Choose how many new sites to look for, then try again."
 msgstr "Pilih jumlah situs baru yang ingin dicari, lalu coba lagi."
 
+msgid "Choose how many sites a folder can hold, then try again."
+msgstr "Pilih jumlah situs yang dapat ditampung folder, lalu coba lagi."
+
 msgid "Choose how much to change, then try again."
 msgstr "Pilih seberapa banyak yang ingin diubah, lalu coba lagi."
 
@@ -3009,6 +3012,9 @@ msgstr "Jangan tampilkan pratinjau, hanya tampilkan judul artikel"
 msgid "Don't show a thumbnail"
 msgstr "Jangan tampilkan gambar mini"
 
+msgid "Don't split folders for their size"
+msgstr "Jangan pisahkan folder berdasarkan ukurannya"
+
 msgid "Done"
 msgstr "Selesai"
 
@@ -3683,6 +3689,10 @@ msgstr "Pengaturan Folder"
 
 msgid "Folder settings"
 msgstr "Pengaturan folder"
+
+msgctxt "the slider for how many sites a folder can hold before the AI splits it"
+msgid "Folder size"
+msgstr "Ukuran folder"
 
 msgid "Folder unread counts"
 msgstr "Jumlah artikel belum dibaca di folder"
@@ -4476,6 +4486,9 @@ msgstr "Tetap di sini"
 
 msgid "Keep others unread"
 msgstr "Biarkan yang lain tetap belum dibaca"
+
+msgid "Keep personal blogs together. Split Tech into smaller folders."
+msgstr "Gabungkan blog pribadi. Pisahkan Teknologi ke folder yang lebih kecil."
 
 msgid "Keep read status"
 msgstr "Pertahankan status telah dibaca"
@@ -7537,9 +7550,6 @@ msgstr[1] "Pisahkan \"%(category)s\" (%(count)s artikel) menjadi:"
 msgid "Split \"%(value_1)s\" into:"
 msgstr "Pisahkan \"%(value_1)s\" menjadi:"
 
-msgid "Split Tech into smaller folders. No folder over 40 sites."
-msgstr "Pisahkan Teknologi ke dalam folder-folder yang lebih kecil. Maksimal 40 situs per folder."
-
 #, python-format
 msgid "Split complete: %(count)s story recategorized"
 msgid_plural "Split complete: %(count)s stories recategorized"
@@ -7548,6 +7558,12 @@ msgstr[1] "Pemisahan selesai: %(count)s artikel dikategorikan ulang"
 
 msgid "Split failed to apply"
 msgstr "Gagal menerapkan pemisahan"
+
+#, python-format
+msgid "Split folders over %(count)s site"
+msgid_plural "Split folders over %(count)s sites"
+msgstr[0] "Pisahkan folder yang berisi lebih dari %(count)s situs"
+msgstr[1] "Pisahkan folder yang berisi lebih dari %(count)s situs"
 
 msgid "Split functionality coming soon"
 msgstr "Fungsi pisah akan segera hadir"

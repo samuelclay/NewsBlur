@@ -2642,6 +2642,23 @@ body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai :is(.
     min-height: 40px;
 }
 
+/* mobile.css: the folder size slider is as tall as the other touch targets, with a thumb a finger
+   can find. */
+body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-folder-size-input {
+    height: 40px;
+}
+
+body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-folder-size-input::-webkit-slider-thumb {
+    width: 26px;
+    height: 26px;
+    margin-top: -9px;
+}
+
+body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-folder-size-input::-moz-range-thumb {
+    width: 26px;
+    height: 26px;
+}
+
 /* mobile.css: the lock toggle is as wide as it is tall even with only its icon. */
 body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-lock-toggle {
     min-width: 40px;

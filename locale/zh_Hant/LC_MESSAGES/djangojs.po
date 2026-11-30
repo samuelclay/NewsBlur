@@ -2181,6 +2181,9 @@ msgstr "選擇往回查看的天數"
 msgid "Choose how many new sites to look for, then try again."
 msgstr "選擇要尋找多少個新網站，然後再試一次。"
 
+msgid "Choose how many sites a folder can hold, then try again."
+msgstr "請選擇資料夾可容納的網站數量，然後再試一次。"
+
 msgid "Choose how much to change, then try again."
 msgstr "選擇要變更的範圍，然後再試一次。"
 
@@ -2841,6 +2844,9 @@ msgstr "不要顯示預覽，只顯示文章標題"
 msgid "Don't show a thumbnail"
 msgstr "不要顯示縮圖"
 
+msgid "Don't split folders for their size"
+msgstr "不要依資料夾大小拆分"
+
 msgid "Done"
 msgstr "完成"
 
@@ -3495,6 +3501,10 @@ msgstr "資料夾設定"
 
 msgid "Folder settings"
 msgstr "資料夾設定"
+
+msgctxt "the slider for how many sites a folder can hold before the AI splits it"
+msgid "Folder size"
+msgstr "資料夾大小"
 
 msgid "Folder unread counts"
 msgstr "資料夾未讀數量"
@@ -4268,6 +4278,9 @@ msgstr "保留在此處"
 
 msgid "Keep others unread"
 msgstr "保留其他文章為未讀"
+
+msgid "Keep personal blogs together. Split Tech into smaller folders."
+msgstr "將個人部落格放在一起，並把科技拆分成較小的資料夾。"
 
 msgid "Keep read status"
 msgstr "保留已讀狀態"
@@ -7251,9 +7264,6 @@ msgstr[0] "將「%(category)s」（%(count)s 篇文章）拆分為："
 msgid "Split \"%(value_1)s\" into:"
 msgstr "將「%(value_1)s」拆分為："
 
-msgid "Split Tech into smaller folders. No folder over 40 sites."
-msgstr "將科技拆分成較小的資料夾，每個資料夾最多放 40 個網站。"
-
 #, python-format
 msgid "Split complete: %(count)s story recategorized"
 msgid_plural "Split complete: %(count)s stories recategorized"
@@ -7261,6 +7271,11 @@ msgstr[0] "分割完成：已重新分類 %(count)s 篇文章"
 
 msgid "Split failed to apply"
 msgstr "套用分割失敗"
+
+#, python-format
+msgid "Split folders over %(count)s site"
+msgid_plural "Split folders over %(count)s sites"
+msgstr[0] "拆分超過 %(count)s 個網站的資料夾"
 
 msgid "Split functionality coming soon"
 msgstr "分割功能即將推出"

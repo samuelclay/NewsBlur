@@ -2181,6 +2181,9 @@ msgstr "며칠 전까지 표시할지 선택"
 msgid "Choose how many new sites to look for, then try again."
 msgstr "찾을 새 사이트 수를 선택한 다음 다시 시도하세요."
 
+msgid "Choose how many sites a folder can hold, then try again."
+msgstr "폴더에 포함할 사이트 수를 선택한 후 다시 시도하세요."
+
 msgid "Choose how much to change, then try again."
 msgstr "변경 범위를 선택한 다음 다시 시도하세요."
 
@@ -2845,6 +2848,9 @@ msgstr "미리보기 없이 스토리 제목만 표시"
 msgid "Don't show a thumbnail"
 msgstr "미리보기 이미지를 표시하지 않음"
 
+msgid "Don't split folders for their size"
+msgstr "크기에 따라 폴더를 분할하지 않기"
+
 msgid "Done"
 msgstr "완료"
 
@@ -3501,6 +3507,10 @@ msgstr "폴더 설정"
 
 msgid "Folder settings"
 msgstr "폴더 설정"
+
+msgctxt "the slider for how many sites a folder can hold before the AI splits it"
+msgid "Folder size"
+msgstr "폴더 크기"
 
 msgid "Folder unread counts"
 msgstr "폴더별 읽지 않은 항목 수"
@@ -4276,6 +4286,9 @@ msgstr "여기에 유지"
 
 msgid "Keep others unread"
 msgstr "나머지는 읽지 않은 상태로 유지"
+
+msgid "Keep personal blogs together. Split Tech into smaller folders."
+msgstr "개인 블로그는 함께 모으고, 기술은 더 작은 폴더로 나눕니다."
 
 msgid "Keep read status"
 msgstr "읽음 상태 유지"
@@ -7259,9 +7272,6 @@ msgstr[0] "\"%(category)s\" (%(count)s개 스토리)을 다음으로 분할:"
 msgid "Split \"%(value_1)s\" into:"
 msgstr "\"%(value_1)s\"을(를) 다음과 같이 분할:"
 
-msgid "Split Tech into smaller folders. No folder over 40 sites."
-msgstr "기술을 더 작은 폴더로 나눕니다. 폴더당 사이트는 최대 40개입니다."
-
 #, python-format
 msgid "Split complete: %(count)s story recategorized"
 msgid_plural "Split complete: %(count)s stories recategorized"
@@ -7269,6 +7279,11 @@ msgstr[0] "분할 완료: 스토리 %(count)s개가 재분류되었습니다"
 
 msgid "Split failed to apply"
 msgstr "분할 적용 실패"
+
+#, python-format
+msgid "Split folders over %(count)s site"
+msgid_plural "Split folders over %(count)s sites"
+msgstr[0] "사이트가 %(count)s개를 넘는 폴더 분할"
 
 msgid "Split functionality coming soon"
 msgstr "분할 기능이 곧 제공됩니다"

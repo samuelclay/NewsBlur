@@ -1970,15 +1970,17 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         }, callback, error_callback);
     },
 
-    // `find_sites` asks for new sites that fit the reader's folders too, `site_amount` ("few", "some"
-    // or "many") of them for each folder.
-    reorganize_propose: function (level, find_dead, instructions, find_sites, site_amount, callback, error_callback) {
+    // `options.find_sites` asks for new sites that fit the reader's folders too, `options.site_amount`
+    // ("few", "some" or "many") of them for each folder. `options.max_folder_sites` is how many sites
+    // a folder may hold before the AI splits it, or 0 for no limit.
+    reorganize_propose: function (options, callback, error_callback) {
         this.make_request('/reorganize/propose', {
-            'level': level,
-            'find_dead': find_dead ? 'true' : 'false',
-            'find_sites': find_sites ? 'true' : 'false',
-            'site_amount': site_amount,
-            'instructions': instructions
+            'level': options.level,
+            'find_dead': options.find_dead ? 'true' : 'false',
+            'find_sites': options.find_sites ? 'true' : 'false',
+            'site_amount': options.site_amount,
+            'max_folder_sites': options.max_folder_sites,
+            'instructions': options.instructions
         }, callback, error_callback);
     },
 

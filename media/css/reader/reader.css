@@ -33086,6 +33086,104 @@ h5.NB-classifier-section-header {
     color: var(--nb-reorg-text-quiet);
 }
 
+/* How many sites a folder may hold (reader_organizer_ai.js make_folder_size), under the levels and
+   apart from them: NewsBlur's slider (the Preferences days of unread slider, .NB-daysofunread-slider),
+   an 8px rounded track with an 18px round thumb in the link blue, in the dialog's colors so every
+   theme follows. The sentence shares one grid cell with the two longest it can be, kept out of
+   sight, so the box is as tall as the longest in the reader's language and doesn't jump as the
+   slider moves. The native input runs right to left on a right-to-left page by itself. */
+.NB-modal-organizer .NB-organizer-ai-folder-size {
+    margin-top: 6px;
+    padding: 8px 4px 2px;
+    border-top: 1px solid;
+    border-top-color: var(--nb-reorg-divider);
+}
+
+.NB-modal-organizer .NB-organizer-ai-folder-size-words {
+    display: grid;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--nb-reorg-text);
+}
+
+.NB-modal-organizer .NB-organizer-ai-folder-size-words > * {
+    grid-area: 1 / 1;
+}
+
+.NB-modal-organizer .NB-organizer-ai-folder-size-room {
+    visibility: hidden;
+}
+
+.NB-modal-organizer .NB-organizer-ai-folder-size-words b {
+    font-variant-numeric: tabular-nums;
+    color: var(--nb-reorg-link);
+}
+
+.NB-modal-organizer .NB-organizer-ai-folder-size-input {
+    display: block;
+    width: 100%;
+    height: 22px;
+    margin: 2px 0 0;
+    padding: 0;
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
+    cursor: pointer;
+}
+
+.NB-modal-organizer .NB-organizer-ai-folder-size-input::-webkit-slider-runnable-track {
+    height: 8px;
+    border-radius: 4px;
+    background-color: var(--nb-reorg-track);
+}
+
+.NB-modal-organizer .NB-organizer-ai-folder-size-input::-moz-range-track {
+    height: 8px;
+    border-radius: 4px;
+    background-color: var(--nb-reorg-track);
+}
+
+.NB-modal-organizer .NB-organizer-ai-folder-size-input::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    margin-top: -5px;
+    border: 0;
+    border-radius: 50%;
+    background-color: var(--nb-reorg-link);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, .2);
+    transition: box-shadow .1s ease;
+}
+
+.NB-modal-organizer .NB-organizer-ai-folder-size-input::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border: 0;
+    border-radius: 50%;
+    background-color: var(--nb-reorg-link);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, .2);
+}
+
+.NB-modal-organizer .NB-organizer-ai-folder-size-input:hover::-webkit-slider-thumb {
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .3);
+}
+
+/* The keyboard ring goes round the thumb, the part that moves. */
+.NB-modal-organizer .NB-organizer-ai-folder-size-input:focus {
+    outline: none;
+}
+
+.NB-modal-organizer .NB-organizer-ai-folder-size-input:focus-visible::-webkit-slider-thumb {
+    outline: 2px solid var(--nb-reorg-link);
+    outline-offset: 2px;
+}
+
+.NB-modal-organizer .NB-organizer-ai-folder-size-input:focus-visible::-moz-range-thumb {
+    outline: 2px solid var(--nb-reorg-link);
+    outline-offset: 2px;
+}
+
 .NB-modal-organizer .NB-organizer-ai-check {
     display: flex;
     align-items: flex-start;

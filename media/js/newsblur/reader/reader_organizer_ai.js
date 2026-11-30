@@ -14,7 +14,14 @@ NEWSBLUR.ReaderOrganizerAI = function (organizer) {
     this.limits = null;
     this.locks = { keep: [], skip: [] };
     this.proposal = null;
-    this.form = { level: 'reorganize', find_dead: true, find_sites: true, site_amount: 'some', instructions: '' };
+    this.form = {
+        level: 'reorganize',
+        find_dead: true,
+        find_sites: true,
+        site_amount: 'some',
+        max_folder_sites: NEWSBLUR.ReaderOrganizerAI.FOLDER_SIZE.fallback,
+        instructions: ''
+    };
     this.screen = null;
     this.error_code = null;
     this.revisiting_setup = false;
@@ -84,6 +91,11 @@ _.extend(NEWSBLUR.ReaderOrganizerAI, {
     // SUGGEST_CALLS in apps/reorganize/generate.py: how many progress reports a run makes while it
     // picks new sites, which the progress screen needs to know where that step ends.
     SUGGEST_CALLS: 4,
+
+    // How many sites a folder may hold before the AI splits it (max_folder_sites in
+    // apps/reorganize/views.py propose): min to max in steps of step, or 0 for no limit, and fallback
+    // when the reader hasn't chosen. The setup slider's last stop, one step past max, means no limit.
+    FOLDER_SIZE: { min: 20, max: 200, step: 10, fallback: 50 },
 
     // The progress reports a revision makes in apps/reorganize/generate.py: "sites", "revise" and
     // "proposal". The progress screen uses it as the total until the first report brings the real one.
@@ -1063,7 +1075,13 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             this.confirming = false;
             this.asking_undo = false;
             this.showing_skipped = false;
-            if (proposal && proposal.status == 'failed') this.prefill_form(proposal);
+            if (proposal && proposal.status == 'failed') {
+                this.prefill_form(proposal);
+            } else if (!previous && proposal && _.has(proposal, 'max_folder_sites')) {
+                // How big a folder can get is a standing preference rather than a one-off choice, so
+                // the dialog opens on the size the reader's last proposal used.
+                this.form.max_folder_sites = this.folder_size_from(proposal);
+            }
             // A revision that fails leaves the proposal it revised as the current one, so its error
             // belongs beside the revise box.
             if (previous && previous.revises && previous.status == 'working' && proposal &&
@@ -1082,8 +1100,18 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             find_dead: !!proposal.find_dead,
             find_sites: proposal.find_sites !== false,
             site_amount: _.has(NEWSBLUR.ReaderOrganizerAI.SITES_PER_FOLDER, proposal.site_amount) ? proposal.site_amount : 'some',
+            max_folder_sites: this.folder_size_from(proposal),
             instructions: proposal.instructions || ''
         };
+    },
+
+    // The folder size a proposal was made with (max_folder_sites in its summary), as the setup slider
+    // can show it, or the fallback for one made before the option or with a value it can't show.
+    folder_size_from: function (proposal) {
+        var size = NEWSBLUR.ReaderOrganizerAI.FOLDER_SIZE;
+        var value = proposal && proposal.max_folder_sites;
+        var on_a_stop = _.isNumber(value) && value >= size.min && value <= size.max && (value - size.min) % size.step === 0;
+        return value === 0 || on_a_stop ? value : size.fallback;
     },
 
     current_screen: function () {
@@ -1393,10 +1421,13 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             ]),
             $.make('div', { className: 'NB-organizer-ai-setup-options' }, [
                 $.make('div', { className: 'NB-organizer-sidebar-title' }, gettext('How much to change')),
-                $.make('div', { className: 'NB-organizer-sidebar-container NB-organizer-ai-levels', role: 'radiogroup', 'aria-label': gettext('How much to change') }, [
-                    this.make_level('tidy', gettext('Tidy'), gettext('File sites into the folders you already have.')),
-                    this.make_level('reorganize', gettext('Reorganize'), gettext('Also add, rename, merge, nest and remove folders.')),
-                    this.make_level('fresh', gettext('Start fresh'), gettext('Propose a new set of folders. Locked folders still stay.'))
+                $.make('div', { className: 'NB-organizer-sidebar-container NB-organizer-ai-levels-box' }, [
+                    $.make('div', { className: 'NB-organizer-ai-levels', role: 'radiogroup', 'aria-label': gettext('How much to change') }, [
+                        this.make_level('tidy', gettext('Tidy'), gettext('File sites into the folders you already have.')),
+                        this.make_level('reorganize', gettext('Reorganize'), gettext('Also add, rename, merge, nest and remove folders.')),
+                        this.make_level('fresh', gettext('Start fresh'), gettext('Propose a new set of folders. Locked folders still stay.'))
+                    ]),
+                    this.$folder_size = this.make_folder_size()
                 ]),
                 $.make('div', { className: 'NB-organizer-sidebar-title' }, gettext('Also look for')),
                 $.make('div', { className: 'NB-organizer-sidebar-container' }, [
@@ -1429,7 +1460,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                         className: 'NB-input NB-organizer-ai-instructions',
                         dir: 'auto',
                         maxlength: NEWSBLUR.ReaderOrganizerAI.INSTRUCTIONS_LIMIT,
-                        placeholder: gettext('Split Tech into smaller folders. No folder over 40 sites.')
+                        placeholder: gettext('Keep personal blogs together. Split Tech into smaller folders.')
                     }).val(this.form.instructions)
                 ]),
                 this.$propose,
@@ -1495,6 +1526,65 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 $.make('span', { className: 'NB-organizer-ai-level-description' }, description)
             ])
         ]);
+    },
+
+    // How many sites a folder may hold before the AI splits it, under the levels it applies to
+    // (Reorganize and Start fresh; Tidy changes no folders): a native range input, so arrow keys,
+    // Page Up and Down, Home and End move it, from FOLDER_SIZE's min to its max in steps, then one
+    // last stop that means no limit. The sentence above it says the choice in words and is also its
+    // value for a screen reader (fill_folder_size).
+    make_folder_size: function () {
+        var size = NEWSBLUR.ReaderOrganizerAI.FOLDER_SIZE;
+        var $input = $.make('input', {
+            type: 'range',
+            className: 'NB-organizer-ai-folder-size-input',
+            min: size.min,
+            max: size.max + size.step,
+            step: size.step,
+            'aria-label': pgettext('the slider for how many sites a folder can hold before the AI splits it', 'Folder size')
+        });
+        // The sentence is the slider's value text (aria-valuetext), so screen readers hear it there
+        // once. Under it, out of sight, sit the longest two it can be, the largest size and no limit,
+        // so the box is as tall as the longer of them and doesn't change height as the slider moves.
+        var size_words = this.folder_size_words(size.max);
+        var $box = $.make('div', { className: 'NB-organizer-ai-folder-size' }, [
+            $.make('div', { className: 'NB-organizer-ai-folder-size-words', 'aria-hidden': 'true' }, [
+                $.make('span', { className: 'NB-organizer-ai-folder-size-text' }),
+                $.make('span', { className: 'NB-organizer-ai-folder-size-room' }, size_words.nodes),
+                $.make('span', { className: 'NB-organizer-ai-folder-size-room' }, this.folder_size_words(0).nodes)
+            ]),
+            $input
+        ]);
+        this.fill_folder_size($box);
+        return $box;
+    },
+
+    // The slider's place, words and fill, from the form. Hidden at Tidy.
+    fill_folder_size: function ($box) {
+        $box = $box || this.$folder_size;
+        if (!$box) return;
+        var size = NEWSBLUR.ReaderOrganizerAI.FOLDER_SIZE;
+        var sites = this.form.max_folder_sites;
+        var position = sites || size.max + size.step;
+        var words = this.folder_size_words(sites);
+        var $input = $box.find('.NB-organizer-ai-folder-size-input');
+        if (parseInt($input.val(), 10) !== position) $input.val(position);
+        $input.attr('aria-valuetext', words.text);
+        $box.find('.NB-organizer-ai-folder-size-text').empty().append(words.nodes);
+        $box.toggleClass('NB-hidden', this.form.level == 'tidy');
+    },
+
+    // A folder size in words, as plain text and as nodes with the count in bold, the way the value
+    // under NewsBlur's other sliders shows its number. 0 is no limit.
+    folder_size_words: function (sites) {
+        var message = sites
+            ? ngettext('Split folders over %(count)s site', 'Split folders over %(count)s sites', sites)
+            : gettext("Don't split folders for their size");
+        var count = Inflector.commas(sites);
+        return {
+            text: interpolate(message, { count: count }, true),
+            nodes: NEWSBLUR.utils.interpolate_nodes(message, { count: $.make('b').text(count) })
+        };
     },
 
     // The propose button's state and the lines under it: what is sent, the limits, and any error.
@@ -1585,7 +1675,14 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.update_setup_notes();
 
         var form = this.form;
-        this.model.reorganize_propose(form.level, form.find_dead, form.instructions, form.find_sites, form.site_amount, _.bind(function (data) {
+        this.model.reorganize_propose({
+            level: form.level,
+            find_dead: form.find_dead,
+            instructions: form.instructions,
+            find_sites: form.find_sites,
+            site_amount: form.site_amount,
+            max_folder_sites: form.max_folder_sites
+        }, _.bind(function (data) {
             this.proposing = false;
             this.update(data);
         }, this), _.bind(function (data) {
@@ -5110,6 +5207,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             'daily_cap': gettext("You've reached today's limit on proposals."),
             'unknown_level': gettext('Choose how much to change, then try again.'),
             'unknown_site_amount': gettext('Choose how many new sites to look for, then try again.'),
+            'unknown_folder_size': gettext('Choose how many sites a folder can hold, then try again.'),
             'invalid_locks': gettext("Your locked folders couldn't be saved. Please try again."),
             'locks_failed': gettext("Your locked folders couldn't be saved. Please try again."),
             'decisions_failed': gettext("Your last choice couldn't be saved, so this shows the choices that are saved. Please try again."),
@@ -5198,8 +5296,11 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     },
 
     handle_change: function (elem, e) {
+        // The folder size slider shows only for the levels that change folders, so the column changes height.
         $.targetIs(e, { tagSelector: '.NB-organizer-ai-level-input' }, _.bind(function ($t) {
             this.form.level = $t.val();
+            this.fill_folder_size();
+            this.organizer.resize();
         }, this));
 
         $.targetIs(e, { tagSelector: '.NB-organizer-ai-find-dead' }, _.bind(function ($t) {
@@ -5219,6 +5320,13 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             this.form.instructions = $t.val();
         }, this));
 
+        // The slider's last stop, one step past the largest size, means no limit (0).
+        $.targetIs(e, { tagSelector: '.NB-organizer-ai-folder-size-input' }, _.bind(function ($t) {
+            var position = parseInt($t.val(), 10);
+            this.form.max_folder_sites = position > NEWSBLUR.ReaderOrganizerAI.FOLDER_SIZE.max ? 0 : position;
+            this.fill_folder_size();
+        }, this));
+
         $.targetIs(e, { tagSelector: '.NB-organizer-ai-revise-input' }, _.bind(function ($t) {
             this.revise_text = $t.val();
             if (this.revise_error == 'empty_request') {
@@ -5230,9 +5338,12 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
 
     // Enter and Space press the focused button, like the lock toggle, by the browser's own means. The
     // reader's Enter and Space shortcuts (handle_keystrokes in reader.js) listen on the document and
-    // cancel that, and would open or scroll a story behind the dialog, so the keys stop here.
+    // cancel that, and would open or scroll a story behind the dialog, so the keys stop here. The
+    // same goes for the keys that move the folder size slider (arrows, Page Up and Down, Home, End),
+    // which the reader takes for moving between stories.
     handle_keydown: function (elem, e) {
         if ((e.which == 13 || e.which == 32) && $(e.target).is('button')) e.stopPropagation();
+        if (e.which >= 33 && e.which <= 40 && $(e.target).is('input[type="range"]')) e.stopPropagation();
     }
 
 };

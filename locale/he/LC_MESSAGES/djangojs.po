@@ -2316,6 +2316,9 @@ msgstr "בחרו כמה ימים אחורה"
 msgid "Choose how many new sites to look for, then try again."
 msgstr "בחרו כמה אתרים חדשים לחפש ונסו שוב."
 
+msgid "Choose how many sites a folder can hold, then try again."
+msgstr "בחרו כמה אתרים תיקייה יכולה להכיל, ואז נסו שוב."
+
 msgid "Choose how much to change, then try again."
 msgstr "בחרו כמה לשנות, ואז נסו שוב."
 
@@ -2988,6 +2991,9 @@ msgstr "אל תציג תצוגה מקדימה, הצג רק את כותרת הכ�
 msgid "Don't show a thumbnail"
 msgstr "אל תציג תמונה ממוזערת"
 
+msgid "Don't split folders for their size"
+msgstr "לא לפצל תיקיות לפי הגודל שלהן"
+
 msgid "Done"
 msgstr "בוצע"
 
@@ -3648,6 +3654,10 @@ msgstr "הגדרות תיקייה"
 
 msgid "Folder settings"
 msgstr "הגדרות תיקייה"
+
+msgctxt "the slider for how many sites a folder can hold before the AI splits it"
+msgid "Folder size"
+msgstr "גודל תיקייה"
 
 msgid "Folder unread counts"
 msgstr "מספר הכתבות שלא נקראו בתיקיות"
@@ -4439,6 +4449,9 @@ msgstr "להשאיר כאן"
 
 msgid "Keep others unread"
 msgstr "השאר אחרים כלא נקראו"
+
+msgid "Keep personal blogs together. Split Tech into smaller folders."
+msgstr "השאירו את הבלוגים האישיים יחד. פצלו את הטכנולוגיה לתיקיות קטנות יותר."
 
 msgid "Keep read status"
 msgstr "שמירת מצב הקריאה"
@@ -7474,9 +7487,6 @@ msgstr[1] "פיצול „%(category)s” (%(count)s כתבות) ל־:"
 msgid "Split \"%(value_1)s\" into:"
 msgstr "פיצול של \"%(value_1)s\" ל:"
 
-msgid "Split Tech into smaller folders. No folder over 40 sites."
-msgstr "פצלו את תחום הטכנולוגיה לתיקיות קטנות יותר. בכל תיקייה יהיו לכל היותר 40 אתרים."
-
 #, python-format
 msgid "Split complete: %(count)s story recategorized"
 msgid_plural "Split complete: %(count)s stories recategorized"
@@ -7485,6 +7495,12 @@ msgstr[1] "הפיצול הושלם: %(count)s כתבות סווגו מחדש"
 
 msgid "Split failed to apply"
 msgstr "החלת הפיצול נכשלה"
+
+#, python-format
+msgid "Split folders over %(count)s site"
+msgid_plural "Split folders over %(count)s sites"
+msgstr[0] "פיצול תיקיות שמכילות יותר מ־%(count)s אתר"
+msgstr[1] "פיצול תיקיות שמכילות יותר מ־%(count)s אתרים"
 
 msgid "Split functionality coming soon"
 msgstr "הפונקציונליות לפיצול תתווסף בקרוב"

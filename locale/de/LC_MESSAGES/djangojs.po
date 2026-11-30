@@ -2348,6 +2348,9 @@ msgstr "Wähle, wie viele Tage zurück"
 msgid "Choose how many new sites to look for, then try again."
 msgstr "Wähle aus, nach wie vielen neuen Websites gesucht werden soll, und versuche es erneut."
 
+msgid "Choose how many sites a folder can hold, then try again."
+msgstr "Wähle aus, wie viele Websites in einen Ordner passen, und versuche es dann erneut."
+
 msgid "Choose how much to change, then try again."
 msgstr "Wähle aus, wie viel geändert werden soll, und versuche es erneut."
 
@@ -3029,6 +3032,9 @@ msgstr "Keine Vorschau anzeigen, nur den Artikeltitel"
 msgid "Don't show a thumbnail"
 msgstr "Kein Vorschaubild anzeigen"
 
+msgid "Don't split folders for their size"
+msgstr "Ordnergröße nicht begrenzen"
+
 msgid "Done"
 msgstr "Fertig"
 
@@ -3702,6 +3708,10 @@ msgstr "Ordnereinstellungen"
 
 msgid "Folder settings"
 msgstr "Ordnereinstellungen"
+
+msgctxt "the slider for how many sites a folder can hold before the AI splits it"
+msgid "Folder size"
+msgstr "Ordnergröße"
 
 msgid "Folder unread counts"
 msgstr "Ungelesen-Zähler für Ordner"
@@ -4505,6 +4515,9 @@ msgstr "Hier behalten"
 
 msgid "Keep others unread"
 msgstr "Andere ungelesen lassen"
+
+msgid "Keep personal blogs together. Split Tech into smaller folders."
+msgstr "Fasse persönliche Blogs zusammen. Teile Technik in kleinere Ordner auf."
 
 msgid "Keep read status"
 msgstr "Gelesen-Status beibehalten"
@@ -7581,9 +7594,6 @@ msgstr[1] "„%(category)s“ (%(count)s Artikel) aufteilen in:"
 msgid "Split \"%(value_1)s\" into:"
 msgstr "„%(value_1)s“ aufteilen in:"
 
-msgid "Split Tech into smaller folders. No folder over 40 sites."
-msgstr "Teile Tech in kleinere Ordner auf. Kein Ordner soll mehr als 40 Websites enthalten."
-
 #, python-format
 msgid "Split complete: %(count)s story recategorized"
 msgid_plural "Split complete: %(count)s stories recategorized"
@@ -7592,6 +7602,12 @@ msgstr[1] "Aufteilung abgeschlossen: %(count)s Artikel neu kategorisiert"
 
 msgid "Split failed to apply"
 msgstr "Aufteilung konnte nicht angewendet werden"
+
+#, python-format
+msgid "Split folders over %(count)s site"
+msgid_plural "Split folders over %(count)s sites"
+msgstr[0] "Bis %(count)s Website pro Ordner"
+msgstr[1] "Bis %(count)s Websites pro Ordner"
 
 msgid "Split functionality coming soon"
 msgstr "Aufteilungsfunktion folgt in Kürze"

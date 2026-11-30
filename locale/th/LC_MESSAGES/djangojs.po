@@ -2199,6 +2199,9 @@ msgstr "เลือกจำนวนวันย้อนหลัง"
 msgid "Choose how many new sites to look for, then try again."
 msgstr "เลือกจำนวนเว็บไซต์ใหม่ที่ต้องการค้นหา แล้วลองอีกครั้ง"
 
+msgid "Choose how many sites a folder can hold, then try again."
+msgstr "เลือกจำนวนเว็บไซต์ที่โฟลเดอร์รองรับได้ แล้วลองอีกครั้ง"
+
 msgid "Choose how much to change, then try again."
 msgstr "เลือกปริมาณการเปลี่ยนแปลง แล้วลองอีกครั้ง"
 
@@ -2869,6 +2872,9 @@ msgstr "ไม่ต้องแสดงตัวอย่าง แสดง�
 msgid "Don't show a thumbnail"
 msgstr "ไม่ต้องแสดงภาพขนาดย่อ"
 
+msgid "Don't split folders for their size"
+msgstr "ไม่แบ่งโฟลเดอร์ตามขนาด"
+
 msgid "Done"
 msgstr "เสร็จสิ้น"
 
@@ -3529,6 +3535,10 @@ msgstr "การตั้งค่าโฟลเดอร์"
 
 msgid "Folder settings"
 msgstr "การตั้งค่าโฟลเดอร์"
+
+msgctxt "the slider for how many sites a folder can hold before the AI splits it"
+msgid "Folder size"
+msgstr "ขนาดโฟลเดอร์"
 
 msgid "Folder unread counts"
 msgstr "จำนวนบทความที่ยังไม่อ่านในโฟลเดอร์"
@@ -4310,6 +4320,9 @@ msgstr "เก็บไว้ที่นี่"
 
 msgid "Keep others unread"
 msgstr "คงสถานะยังไม่อ่านให้บทความอื่น"
+
+msgid "Keep personal blogs together. Split Tech into smaller folders."
+msgstr "รวมบล็อกส่วนตัวไว้ด้วยกัน แยกหมวดเทคโนโลยีเป็นโฟลเดอร์ย่อย"
 
 msgid "Keep read status"
 msgstr "เก็บสถานะการอ่านไว้"
@@ -7313,9 +7326,6 @@ msgstr[0] "แยก \"%(category)s\" (%(count)s เรื่อง) เป็�
 msgid "Split \"%(value_1)s\" into:"
 msgstr "แยก \"%(value_1)s\" เป็น:"
 
-msgid "Split Tech into smaller folders. No folder over 40 sites."
-msgstr "แยกเทคโนโลยีเป็นโฟลเดอร์ย่อย โดยแต่ละโฟลเดอร์มีเว็บไซต์ไม่เกิน 40 แห่ง"
-
 #, python-format
 msgid "Split complete: %(count)s story recategorized"
 msgid_plural "Split complete: %(count)s stories recategorized"
@@ -7323,6 +7333,11 @@ msgstr[0] "แยกเสร็จแล้ว: จัดหมวดหมู�
 
 msgid "Split failed to apply"
 msgstr "ใช้การแบ่งไม่สำเร็จ"
+
+#, python-format
+msgid "Split folders over %(count)s site"
+msgid_plural "Split folders over %(count)s sites"
+msgstr[0] "แบ่งโฟลเดอร์ที่มีเว็บไซต์เกิน %(count)s แห่ง"
 
 msgid "Split functionality coming soon"
 msgstr "ฟังก์ชันแยกส่วนจะพร้อมใช้งานเร็ว ๆ นี้"

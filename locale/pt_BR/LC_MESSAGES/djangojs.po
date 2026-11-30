@@ -2330,6 +2330,9 @@ msgstr "Escolha quantos dias voltar no tempo"
 msgid "Choose how many new sites to look for, then try again."
 msgstr "Escolha quantos sites novos procurar e tente novamente."
 
+msgid "Choose how many sites a folder can hold, then try again."
+msgstr "Escolha quantos sites uma pasta pode conter e tente novamente."
+
 msgid "Choose how much to change, then try again."
 msgstr "Escolha quanto alterar e tente novamente."
 
@@ -3005,6 +3008,9 @@ msgstr "Não mostrar uma prévia, apenas o título do artigo"
 msgid "Don't show a thumbnail"
 msgstr "Não mostrar miniatura"
 
+msgid "Don't split folders for their size"
+msgstr "Não dividir pastas por tamanho"
+
 msgid "Done"
 msgstr "Concluído"
 
@@ -3676,6 +3682,10 @@ msgstr "Configurações da pasta"
 
 msgid "Folder settings"
 msgstr "Configurações da pasta"
+
+msgctxt "the slider for how many sites a folder can hold before the AI splits it"
+msgid "Folder size"
+msgstr "Tamanho da pasta"
 
 msgid "Folder unread counts"
 msgstr "Contagem de não lidos nas pastas"
@@ -4469,6 +4479,9 @@ msgstr "Manter aqui"
 
 msgid "Keep others unread"
 msgstr "Manter os demais como não lidos"
+
+msgid "Keep personal blogs together. Split Tech into smaller folders."
+msgstr "Mantenha os blogs pessoais juntos. Divida Tecnologia em pastas menores."
 
 msgid "Keep read status"
 msgstr "Manter status de leitura"
@@ -7534,9 +7547,6 @@ msgstr[1] "Dividir \"%(category)s\" (%(count)s artigos) em:"
 msgid "Split \"%(value_1)s\" into:"
 msgstr "Dividir \"%(value_1)s\" em:"
 
-msgid "Split Tech into smaller folders. No folder over 40 sites."
-msgstr "Separe Tecnologia em pastas menores. Nenhuma pasta deve ter mais de 40 sites."
-
 #, python-format
 msgid "Split complete: %(count)s story recategorized"
 msgid_plural "Split complete: %(count)s stories recategorized"
@@ -7545,6 +7555,12 @@ msgstr[1] "Divisão concluída: %(count)s artigos recategorizados"
 
 msgid "Split failed to apply"
 msgstr "Não foi possível aplicar a divisão"
+
+#, python-format
+msgid "Split folders over %(count)s site"
+msgid_plural "Split folders over %(count)s sites"
+msgstr[0] "Dividir pastas com mais de %(count)s site"
+msgstr[1] "Dividir pastas com mais de %(count)s sites"
 
 msgid "Split functionality coming soon"
 msgstr "A funcionalidade de divisão estará disponível em breve"

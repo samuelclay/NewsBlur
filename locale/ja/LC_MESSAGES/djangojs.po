@@ -2181,6 +2181,9 @@ msgstr "何日前までさかのぼるか選択"
 msgid "Choose how many new sites to look for, then try again."
 msgstr "探す新しいサイトの数を選択して、もう一度お試しください。"
 
+msgid "Choose how many sites a folder can hold, then try again."
+msgstr "フォルダーに追加できるサイト数を選択して、もう一度お試しください。"
+
 msgid "Choose how much to change, then try again."
 msgstr "変更の程度を選んで、もう一度お試しください。"
 
@@ -2841,6 +2844,9 @@ msgstr "プレビューを表示せず、記事のタイトルだけを表示"
 msgid "Don't show a thumbnail"
 msgstr "サムネイルを表示しない"
 
+msgid "Don't split folders for their size"
+msgstr "サイズではフォルダーを分割しない"
+
 msgid "Done"
 msgstr "完了"
 
@@ -3495,6 +3501,10 @@ msgstr "フォルダー設定"
 
 msgid "Folder settings"
 msgstr "フォルダー設定"
+
+msgctxt "the slider for how many sites a folder can hold before the AI splits it"
+msgid "Folder size"
+msgstr "フォルダーのサイズ"
 
 msgid "Folder unread counts"
 msgstr "フォルダーの未読数"
@@ -4268,6 +4278,9 @@ msgstr "ここに残す"
 
 msgid "Keep others unread"
 msgstr "他の記事を未読のままにする"
+
+msgid "Keep personal blogs together. Split Tech into smaller folders."
+msgstr "個人ブログをまとめ、テクノロジーは小さなフォルダーに分ける。"
 
 msgid "Keep read status"
 msgstr "既読状態を維持"
@@ -7251,9 +7264,6 @@ msgstr[0] "「%(category)s」（%(count)s件の記事）を次の項目に分割
 msgid "Split \"%(value_1)s\" into:"
 msgstr "「%(value_1)s」を次のように分割："
 
-msgid "Split Tech into smaller folders. No folder over 40 sites."
-msgstr "テクノロジーを小さなフォルダーに分ける。各フォルダーのサイト数は40件以下。"
-
 #, python-format
 msgid "Split complete: %(count)s story recategorized"
 msgid_plural "Split complete: %(count)s stories recategorized"
@@ -7261,6 +7271,11 @@ msgstr[0] "分割完了：%(count)s件の記事を再分類しました"
 
 msgid "Split failed to apply"
 msgstr "分割を適用できませんでした"
+
+#, python-format
+msgid "Split folders over %(count)s site"
+msgid_plural "Split folders over %(count)s sites"
+msgstr[0] "%(count)sサイトを超えるフォルダーを分割"
 
 msgid "Split functionality coming soon"
 msgstr "分割機能は近日公開"

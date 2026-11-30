@@ -2201,6 +2201,9 @@ msgstr "Chọn số ngày muốn lùi về"
 msgid "Choose how many new sites to look for, then try again."
 msgstr "Chọn số lượng trang web mới cần tìm, rồi thử lại."
 
+msgid "Choose how many sites a folder can hold, then try again."
+msgstr "Chọn số lượng trang web mà một thư mục có thể chứa, rồi thử lại."
+
 msgid "Choose how much to change, then try again."
 msgstr "Chọn mức độ thay đổi, rồi thử lại."
 
@@ -2878,6 +2881,9 @@ msgstr "Không hiển thị bản xem trước, chỉ hiển thị tiêu đề b
 msgid "Don't show a thumbnail"
 msgstr "Không hiển thị ảnh thu nhỏ"
 
+msgid "Don't split folders for their size"
+msgstr "Không tách thư mục theo số lượng trang web"
+
 msgid "Done"
 msgstr "Xong"
 
@@ -3546,6 +3552,10 @@ msgstr "Cài đặt thư mục"
 
 msgid "Folder settings"
 msgstr "Cài đặt thư mục"
+
+msgctxt "the slider for how many sites a folder can hold before the AI splits it"
+msgid "Folder size"
+msgstr "Kích thước thư mục"
 
 msgid "Folder unread counts"
 msgstr "Số bài chưa đọc trong thư mục"
@@ -4331,6 +4341,9 @@ msgstr "Giữ lại ở đây"
 
 msgid "Keep others unread"
 msgstr "Giữ các bài khác ở trạng thái chưa đọc"
+
+msgid "Keep personal blogs together. Split Tech into smaller folders."
+msgstr "Gộp các blog cá nhân lại với nhau. Chia Công nghệ thành các thư mục nhỏ hơn."
 
 msgid "Keep read status"
 msgstr "Giữ nguyên trạng thái đã đọc"
@@ -7352,9 +7365,6 @@ msgstr[0] "Tách \"%(category)s\" (%(count)s bài viết) thành:"
 msgid "Split \"%(value_1)s\" into:"
 msgstr "Chia \"%(value_1)s\" thành:"
 
-msgid "Split Tech into smaller folders. No folder over 40 sites."
-msgstr "Tách Tech thành các thư mục nhỏ hơn. Không thư mục nào có quá 40 trang web."
-
 #, python-format
 msgid "Split complete: %(count)s story recategorized"
 msgid_plural "Split complete: %(count)s stories recategorized"
@@ -7362,6 +7372,11 @@ msgstr[0] "Đã tách xong: đã phân loại lại %(count)s bài viết"
 
 msgid "Split failed to apply"
 msgstr "Không thể áp dụng thao tác tách"
+
+#, python-format
+msgid "Split folders over %(count)s site"
+msgid_plural "Split folders over %(count)s sites"
+msgstr[0] "Tách thư mục có hơn %(count)s trang web"
 
 msgid "Split functionality coming soon"
 msgstr "Chức năng tách sẽ sớm ra mắt"

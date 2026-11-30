@@ -2324,6 +2324,9 @@ msgstr "कितने दिन पीछे तक चुनें"
 msgid "Choose how many new sites to look for, then try again."
 msgstr "तय करें कि कितनी नई साइटें खोजनी हैं, फिर दोबारा कोशिश करें।"
 
+msgid "Choose how many sites a folder can hold, then try again."
+msgstr "चुनें कि किसी फ़ोल्डर में कितनी साइटें हो सकती हैं, फिर दोबारा कोशिश करें।"
+
 msgid "Choose how much to change, then try again."
 msgstr "बदलाव की मात्रा चुनें, फिर दोबारा कोशिश करें।"
 
@@ -2998,6 +3001,9 @@ msgstr "पूर्वावलोकन न दिखाएँ, सिर्�
 msgid "Don't show a thumbnail"
 msgstr "थंबनेल न दिखाएँ"
 
+msgid "Don't split folders for their size"
+msgstr "फ़ोल्डरों को उनके आकार के आधार पर न बाँटें"
+
 msgid "Done"
 msgstr "हो गया"
 
@@ -3668,6 +3674,10 @@ msgstr "फ़ोल्डर सेटिंग"
 
 msgid "Folder settings"
 msgstr "फ़ोल्डर सेटिंग"
+
+msgctxt "the slider for how many sites a folder can hold before the AI splits it"
+msgid "Folder size"
+msgstr "फ़ोल्डर का आकार"
 
 msgid "Folder unread counts"
 msgstr "फ़ोल्डरों में अपठित लेखों की संख्या"
@@ -4457,6 +4467,9 @@ msgstr "इसे यहीं रखें"
 
 msgid "Keep others unread"
 msgstr "बाकी को अपठित रखें"
+
+msgid "Keep personal blogs together. Split Tech into smaller folders."
+msgstr "व्यक्तिगत ब्लॉग को एक साथ रखें। टेक को छोटे फ़ोल्डरों में बाँटें।"
 
 msgid "Keep read status"
 msgstr "पढ़े जाने की स्थिति बनाए रखें"
@@ -7508,9 +7521,6 @@ msgstr[1] "\"%(category)s\" (%(count)s लेख) को इनमें बा�
 msgid "Split \"%(value_1)s\" into:"
 msgstr "\"%(value_1)s\" को इसमें विभाजित करें:"
 
-msgid "Split Tech into smaller folders. No folder over 40 sites."
-msgstr "Tech को छोटे फ़ोल्डरों में बाँटें। किसी फ़ोल्डर में 40 से ज़्यादा साइटें न हों।"
-
 #, python-format
 msgid "Split complete: %(count)s story recategorized"
 msgid_plural "Split complete: %(count)s stories recategorized"
@@ -7519,6 +7529,12 @@ msgstr[1] "विभाजन पूरा: %(count)s लेखों की श
 
 msgid "Split failed to apply"
 msgstr "विभाजन लागू नहीं हो सका"
+
+#, python-format
+msgid "Split folders over %(count)s site"
+msgid_plural "Split folders over %(count)s sites"
+msgstr[0] "%(count)s साइट से अधिक वाले फ़ोल्डरों को बाँटें"
+msgstr[1] "%(count)s साइटों से अधिक वाले फ़ोल्डरों को बाँटें"
 
 msgid "Split functionality coming soon"
 msgstr "स्प्लिट सुविधा जल्द आ रही है"

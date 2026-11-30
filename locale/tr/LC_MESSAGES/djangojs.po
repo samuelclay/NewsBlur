@@ -2205,6 +2205,9 @@ msgstr "Kaç gün geriye gidileceğini seçin"
 msgid "Choose how many new sites to look for, then try again."
 msgstr "Aranacak yeni site sayısını seçin ve yeniden deneyin."
 
+msgid "Choose how many sites a folder can hold, then try again."
+msgstr "Bir klasörün kaç site içerebileceğini seçin ve tekrar deneyin."
+
 msgid "Choose how much to change, then try again."
 msgstr "Ne kadar değişiklik istediğinizi seçin, ardından yeniden deneyin."
 
@@ -2883,6 +2886,9 @@ msgstr "Önizlemeyi gösterme, yalnızca haber başlığını göster"
 msgid "Don't show a thumbnail"
 msgstr "Küçük resim gösterme"
 
+msgid "Don't split folders for their size"
+msgstr "Klasörleri boyutlarına göre bölme"
+
 msgid "Done"
 msgstr "Bitti"
 
@@ -3557,6 +3563,10 @@ msgstr "Klasör Ayarları"
 
 msgid "Folder settings"
 msgstr "Klasör ayarları"
+
+msgctxt "the slider for how many sites a folder can hold before the AI splits it"
+msgid "Folder size"
+msgstr "Klasör boyutu"
 
 msgid "Folder unread counts"
 msgstr "Klasörlerin okunmamış haber sayıları"
@@ -4344,6 +4354,9 @@ msgstr "Burada tut"
 
 msgid "Keep others unread"
 msgstr "Diğerlerini okunmamış bırak"
+
+msgid "Keep personal blogs together. Split Tech into smaller folders."
+msgstr "Kişisel blogları bir arada tutun. Teknoloji klasörünü daha küçük klasörlere ayırın."
 
 msgid "Keep read status"
 msgstr "Okunma durumunu koru"
@@ -7371,9 +7384,6 @@ msgstr[0] "\"%(category)s\" kategorisini (%(count)s haber) şunlara böl:"
 msgid "Split \"%(value_1)s\" into:"
 msgstr "\"%(value_1)s\" öğesini şunlara böl:"
 
-msgid "Split Tech into smaller folders. No folder over 40 sites."
-msgstr "Teknoloji'yi daha küçük klasörlere ayırın. Hiçbir klasörde 40'tan fazla site olmasın."
-
 #, python-format
 msgid "Split complete: %(count)s story recategorized"
 msgid_plural "Split complete: %(count)s stories recategorized"
@@ -7381,6 +7391,11 @@ msgstr[0] "Bölme tamamlandı: %(count)s haber yeniden kategorilendirildi"
 
 msgid "Split failed to apply"
 msgstr "Bölme uygulanamadı"
+
+#, python-format
+msgid "Split folders over %(count)s site"
+msgid_plural "Split folders over %(count)s sites"
+msgstr[0] "%(count)s siteyi aşan klasörleri böl"
 
 msgid "Split functionality coming soon"
 msgstr "Bölme işlevi yakında geliyor"

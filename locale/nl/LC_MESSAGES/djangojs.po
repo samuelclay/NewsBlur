@@ -2326,6 +2326,9 @@ msgstr "Kies hoeveel dagen terug"
 msgid "Choose how many new sites to look for, then try again."
 msgstr "Kies hoeveel nieuwe sites je wilt zoeken en probeer het opnieuw."
 
+msgid "Choose how many sites a folder can hold, then try again."
+msgstr "Kies hoeveel sites er in een map passen en probeer het opnieuw."
+
 msgid "Choose how much to change, then try again."
 msgstr "Kies hoeveel je wilt wijzigen en probeer het opnieuw."
 
@@ -3005,6 +3008,9 @@ msgstr "Geen voorbeeld weergeven, alleen de titel van het artikel"
 msgid "Don't show a thumbnail"
 msgstr "Geen miniatuur tonen"
 
+msgid "Don't split folders for their size"
+msgstr "Mappen niet splitsen op basis van hun grootte"
+
 msgid "Done"
 msgstr "Klaar"
 
@@ -3671,6 +3677,10 @@ msgstr "Mapinstellingen"
 
 msgid "Folder settings"
 msgstr "Mapinstellingen"
+
+msgctxt "the slider for how many sites a folder can hold before the AI splits it"
+msgid "Folder size"
+msgstr "Mapgrootte"
 
 msgid "Folder unread counts"
 msgstr "Ongelezen aantallen per map"
@@ -4462,6 +4472,9 @@ msgstr "Hier houden"
 
 msgid "Keep others unread"
 msgstr "Andere artikelen ongelezen laten"
+
+msgid "Keep personal blogs together. Split Tech into smaller folders."
+msgstr "Houd persoonlijke blogs bij elkaar. Verdeel Tech over kleinere mappen."
 
 msgid "Keep read status"
 msgstr "Leesstatus behouden"
@@ -7527,9 +7540,6 @@ msgstr[1] "Splits \"%(category)s\" (%(count)s artikelen) op in:"
 msgid "Split \"%(value_1)s\" into:"
 msgstr "Splits \"%(value_1)s\" op in:"
 
-msgid "Split Tech into smaller folders. No folder over 40 sites."
-msgstr "Splits Tech op in kleinere mappen. Geen map met meer dan 40 sites."
-
 #, python-format
 msgid "Split complete: %(count)s story recategorized"
 msgid_plural "Split complete: %(count)s stories recategorized"
@@ -7538,6 +7548,12 @@ msgstr[1] "Splitsen voltooid: %(count)s artikelen opnieuw gecategoriseerd"
 
 msgid "Split failed to apply"
 msgstr "Splitsing kon niet worden toegepast"
+
+#, python-format
+msgid "Split folders over %(count)s site"
+msgid_plural "Split folders over %(count)s sites"
+msgstr[0] "Mappen met meer dan %(count)s site splitsen"
+msgstr[1] "Mappen met meer dan %(count)s sites splitsen"
 
 msgid "Split functionality coming soon"
 msgstr "Splitsfunctionaliteit komt binnenkort"

@@ -2807,6 +2807,9 @@ msgstr "اختر عدد الأيام التي تريد الرجوع إليها"
 msgid "Choose how many new sites to look for, then try again."
 msgstr "اختر عدد المواقع الجديدة التي تريد البحث عنها، ثم حاول مرة أخرى."
 
+msgid "Choose how many sites a folder can hold, then try again."
+msgstr "اختر عدد المواقع التي يمكن أن يضمها المجلد، ثم حاول مرة أخرى."
+
 msgid "Choose how much to change, then try again."
 msgstr "اختر مقدار التغيير، ثم حاول مجددًا."
 
@@ -3487,6 +3490,9 @@ msgstr "لا تعرض معاينة، واعرض عنوان القصة فقط"
 msgid "Don't show a thumbnail"
 msgstr "لا تعرض صورة مصغّرة"
 
+msgid "Don't split folders for their size"
+msgstr "عدم تقسيم المجلدات حسب حجمها"
+
 msgid "Done"
 msgstr "تم"
 
@@ -4157,6 +4163,10 @@ msgstr "إعدادات المجلد"
 
 msgid "Folder settings"
 msgstr "إعدادات المجلد"
+
+msgctxt "the slider for how many sites a folder can hold before the AI splits it"
+msgid "Folder size"
+msgstr "حجم المجلد"
 
 msgid "Folder unread counts"
 msgstr "أعداد غير المقروء في المجلدات"
@@ -4970,6 +4980,9 @@ msgstr "الإبقاء عليه هنا"
 
 msgid "Keep others unread"
 msgstr "إبقاء القصص الأخرى غير مقروءة"
+
+msgid "Keep personal blogs together. Split Tech into smaller folders."
+msgstr "اجمع المدونات الشخصية معًا. قسّم مجلد التقنية إلى مجلدات أصغر."
 
 msgid "Keep read status"
 msgstr "الإبقاء على حالة القراءة"
@@ -8141,9 +8154,6 @@ msgstr[5] "قسّم «%(category)s» (عددها %(count)s قصة) إلى:"
 msgid "Split \"%(value_1)s\" into:"
 msgstr "قسّم \"%(value_1)s\" إلى:"
 
-msgid "Split Tech into smaller folders. No folder over 40 sites."
-msgstr "قسّم Tech إلى مجلدات أصغر. لا يتجاوز أي مجلد 40 موقعًا."
-
 #, python-format
 msgid "Split complete: %(count)s story recategorized"
 msgid_plural "Split complete: %(count)s stories recategorized"
@@ -8156,6 +8166,16 @@ msgstr[5] "اكتمل التقسيم: أُعيد تصنيف %(count)s قصة"
 
 msgid "Split failed to apply"
 msgstr "تعذّر تطبيق التقسيم"
+
+#, python-format
+msgid "Split folders over %(count)s site"
+msgid_plural "Split folders over %(count)s sites"
+msgstr[0] "قسّم المجلدات التي تضم أكثر من %(count)s موقعًا"
+msgstr[1] "قسّم المجلدات التي تضم أكثر من %(count)s موقع"
+msgstr[2] "قسّم المجلدات التي تضم أكثر من %(count)s موقعين"
+msgstr[3] "قسّم المجلدات التي تضم أكثر من %(count)s مواقع"
+msgstr[4] "قسّم المجلدات التي تضم أكثر من %(count)s موقعًا"
+msgstr[5] "قسّم المجلدات التي تضم أكثر من %(count)s موقع"
 
 msgid "Split functionality coming soon"
 msgstr "ميزة التقسيم قريبًا"

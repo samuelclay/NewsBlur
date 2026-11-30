@@ -2332,6 +2332,9 @@ msgstr "Scegli quanti giorni indietro"
 msgid "Choose how many new sites to look for, then try again."
 msgstr "Scegli quanti nuovi siti cercare, poi riprova."
 
+msgid "Choose how many sites a folder can hold, then try again."
+msgstr "Scegli quanti siti può contenere una cartella, poi riprova."
+
 msgid "Choose how much to change, then try again."
 msgstr "Scegli quanto modificare, poi riprova."
 
@@ -3011,6 +3014,9 @@ msgstr "Non mostrare un'anteprima, mostra solo il titolo dell'articolo"
 msgid "Don't show a thumbnail"
 msgstr "Non mostrare una miniatura"
 
+msgid "Don't split folders for their size"
+msgstr "Non dividere le cartelle in base alle dimensioni"
+
 msgid "Done"
 msgstr "Fatto"
 
@@ -3681,6 +3687,10 @@ msgstr "Impostazioni cartella"
 
 msgid "Folder settings"
 msgstr "Impostazioni cartella"
+
+msgctxt "the slider for how many sites a folder can hold before the AI splits it"
+msgid "Folder size"
+msgstr "Dimensione della cartella"
 
 msgid "Folder unread counts"
 msgstr "Conteggi di non letti delle cartelle"
@@ -4478,6 +4488,9 @@ msgstr "Tienilo qui"
 
 msgid "Keep others unread"
 msgstr "Mantieni non letti gli altri"
+
+msgid "Keep personal blogs together. Split Tech into smaller folders."
+msgstr "Tieni insieme i blog personali. Dividi Tecnologia in cartelle più piccole."
 
 msgid "Keep read status"
 msgstr "Mantieni lo stato di lettura"
@@ -7551,9 +7564,6 @@ msgstr[1] "Dividi \"%(category)s\" (%(count)s articoli) in:"
 msgid "Split \"%(value_1)s\" into:"
 msgstr "Dividi \"%(value_1)s\" in:"
 
-msgid "Split Tech into smaller folders. No folder over 40 sites."
-msgstr "Dividi Tech in cartelle più piccole. Nessuna cartella con più di 40 siti."
-
 #, python-format
 msgid "Split complete: %(count)s story recategorized"
 msgid_plural "Split complete: %(count)s stories recategorized"
@@ -7562,6 +7572,12 @@ msgstr[1] "Suddivisione completata: ricategorizzati %(count)s articoli"
 
 msgid "Split failed to apply"
 msgstr "Impossibile applicare la divisione"
+
+#, python-format
+msgid "Split folders over %(count)s site"
+msgid_plural "Split folders over %(count)s sites"
+msgstr[0] "Dividi le cartelle con più di %(count)s sito"
+msgstr[1] "Dividi le cartelle con più di %(count)s siti"
 
 msgid "Split functionality coming soon"
 msgstr "La funzionalità di divisione arriverà presto"
