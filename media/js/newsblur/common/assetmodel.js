@@ -3429,6 +3429,37 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         }, this), error_callback);
     },
 
+    // =============
+    // = Relevance =
+    // =============
+
+    // assetmodel.js: one More like this or Less like this press (apps/relevance/views.py save_feedback,
+    // common/relevance_press.js press_request). Presses have a queue of their own, made with the first one, so they go
+    // out one at a time in the order they were made, never wait behind the reader's read and unread writes and never
+    // hold them up. A press is not sent again here: resent after a later press of the same story, it would undo that
+    // one, so reader.js offers Retry instead. callback hears the server's answer; error_callback hears a refusal
+    // ({code: -1, reason, message}), or null when there is no answer to give.
+    save_relevance_press: function (data, callback, error_callback) {
+        if (!this.ajax['relevance']) this.ajax['relevance'] = $.manageAjax.create('relevance', { queue: true });
+        var settled = false;
+        var settle = function (answer) {
+            if (settled) return;
+            settled = true;
+            if (answer && _.isNumber(answer.code) && answer.code >= 0) {
+                callback(answer);
+            } else {
+                error_callback(answer && _.isNumber(answer.code) ? answer : null);
+            }
+        };
+        this.make_request('/relevance/feedback', data, settle, function (response) {
+            settle(response && _.isNumber(response.code) ? response : response && response.responseJSON);
+        }, {
+            ajax_group: 'relevance',
+            retry: false,
+            on_abandon: function () { settle(null); }
+        });
+    },
+
     // ==========
     // = Listen =
     // ==========

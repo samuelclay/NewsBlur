@@ -41,6 +41,8 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         "click .NB-pill-view-classifier": "open_classifier_filter_from_pill",
         "click .NB-feed-story-ai-classifier": "open_trainer_from_ai_pill",
         "click .NB-feed-story-train": "open_story_trainer",
+        "click .NB-feed-story-relevance": "press_relevance",
+        "keydown .NB-feed-story-relevance": "read_button_keydown",
         "click .NB-feed-story-email": "open_email",
         "click .NB-sideoption-sharing": "click_sharing_service",
         "click .NB-feed-story-toggle-read": "toggle_story_read",
@@ -77,6 +79,10 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.model.bind('change:starred', this.render_starred, this);
         this.model.bind('change:intelligence', this.render_header, this);
         this.model.bind('change:team_reads', this.render_team_read_by, this);
+        // story_detail_view.js: only an account with relevance listens for presses (render_relevance_sideoptions).
+        if (NEWSBLUR.relevance_press && NEWSBLUR.relevance_press.has_plan(NEWSBLUR.Globals)) {
+            this.model.bind('change:relevance_vote', this.render_relevance_sideoptions, this);
+        }
         this.model.bind('change:intelligence', this.toggle_intelligence, this);
         this.model.bind('change:shared', this.render_comments, this);
         this.model.bind('change:comments', this.render_comments, this);
@@ -337,6 +343,38 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.drew_team_read_by = true;
     },
 
+    // story_detail_view.js: More and Less, two sideoptions after Train (common/relevance_press.js), for a story of
+    // the reader's own lists, an account with the plan and show_sideoption_relevance on, as it is unless turned off
+    // in Preferences. Anything else gets none, and an account without the plan isn't asked its preference. The
+    // template reads them as obj.relevance_buttons, so a caller drawing it without them gets none.
+    relevance_buttons: function () {
+        var rules = NEWSBLUR.relevance_press;
+        if (!rules || !rules.row_gets_arrows(NEWSBLUR.Globals, NEWSBLUR.reader, {}, this.model.get('story_hash'))) return [];
+        if (NEWSBLUR.assets.preference('show_sideoption_relevance') === false) return [];
+        return rules.buttons(this.model.get('relevance_vote') || 0,
+            NEWSBLUR.assets.is_team_site(this.model.get('story_feed_id')));
+    },
+
+    // story_detail_view.js: a press of this story from anywhere redraws More and Less in place, so the one pressed
+    // with the keyboard keeps the focus.
+    render_relevance_sideoptions: function () {
+        _.each(this.relevance_buttons(), function (button) {
+            this.$('.NB-feed-story-relevance-' + button.kind).toggleClass('NB-active', button.pressed).attr({
+                'aria-pressed': button.pressed ? 'true' : 'false',
+                'aria-label': button.label,
+                'data-tip': button.label
+            });
+        }, this);
+    },
+
+    // story_detail_view.js: More or Less pressed in the open story (NEWSBLUR.reader.press_relevance).
+    press_relevance: function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        NEWSBLUR.utils.hide_tip();
+        NEWSBLUR.reader.press_relevance(this.model.get('story_hash'), parseInt($(e.currentTarget).attr('data-value'), 10));
+    },
+
     // story_detail_view.js: a site's name is decoded once and drawn as text, as story_header_template draws it
     // (common/text_utils.js).
     update_feed_title: function () {
@@ -373,6 +411,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             show_sideoption_related: NEWSBLUR.assets.preference("show_sideoption_related"),
             show_sideoption_ask_ai: NEWSBLUR.assets.preference("show_sideoption_ask_ai"),
             show_sideoption_listen: NEWSBLUR.assets.preference("show_sideoption_listen") !== false,
+            relevance_buttons: this.relevance_buttons(),
             listen_is_preview: !NEWSBLUR.Globals.is_archive && !NEWSBLUR.Globals.is_pro,
             listen_preview_seconds: this.listen_preview_seconds(),
             listen_state: this.listen_state(),
@@ -584,6 +623,12 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                             </div>\
                         </div>\
                     <% } %>\
+                    <% _.each(obj.relevance_buttons, function (button) { %>\
+                        <button type="button" class="NB-sideoption NB-feed-story-relevance NB-feed-story-relevance-<%= button.kind %> <% if (button.pressed) { %>NB-active<% } %>" data-value="<%= button.value %>" aria-pressed="<%= button.pressed %>" aria-label="<%- button.label %>" data-tip="<%- button.label %>">\
+                            <span class="NB-sideoption-title"><%- button.short_title %></span>\
+                            <span class="NB-sideoption-icon" aria-hidden="true"><span class="NB-relevance-icon NB-relevance-icon-<%= button.kind %>"></span></span>\
+                        </button>\
+                    <% }) %>\
                     <% if (show_sideoption_save) { %>\
                         <div class="NB-sideoption NB-feed-story-save" role="button">\
                             <div class="NB-sideoption-title"><%- story.get("starred") ? gettext("Saved") : gettext("Save") %></div>\

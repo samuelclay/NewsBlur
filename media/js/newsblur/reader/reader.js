@@ -4305,6 +4305,165 @@
             if (NEWSBLUR.team_dialog && NEWSBLUR.team_dialog.coverage_heard) NEWSBLUR.team_dialog.coverage_heard();
         },
 
+        // ==================================
+        // = More like this, Less like this =
+        // ==================================
+
+        // reader.js: More like this (1) or Less like this (-1) on a story of the open list, from its row's arrows
+        // (views/story_title_view.js), the open story's More and Less (views/story_detail_view.js), the row menu or the
+        // ] and [ keys (common/relevance_press.js). Pressing the other choice switches in one request, and pressing the
+        // current one clears it. Returns whether a press was made: an account without the plan, a list that doesn't
+        // get the arrows, or a story the open list doesn't hold makes none, and sends nothing.
+        press_relevance: function (story_hash, pressed) {
+            var rules = NEWSBLUR.relevance_press;
+            if (!rules || !rules.list_gets_arrows(NEWSBLUR.Globals, this)) return false;
+            var story = NEWSBLUR.assets.stories.get_by_story_hash(story_hash);
+            if (!story) return false;
+            var before = story.get('relevance_vote') || 0;
+            this.send_relevance_press({ story_hash: story_hash, before: before, after: rules.next_value(before, pressed) });
+            return true;
+        },
+
+        // reader.js: the open list and each dashboard river hold their own copy of a story, and every copy shows a
+        // press (stories.js set_relevance_vote).
+        relevance_story_lists: function () {
+            return [NEWSBLUR.assets.stories].concat(_.flatten(_.map(NEWSBLUR.app.dashboard_rivers || {}, function (side) {
+                return side.story_lists ? side.story_lists() : [];
+            })));
+        },
+
+        show_relevance_vote: function (story_hash, value) {
+            _.each(this.relevance_story_lists(), function (stories) {
+                stories.set_relevance_vote(story_hash, value);
+            });
+        },
+
+        // reader.js: a press shows at once, and its request goes on the presses' own queue
+        // (assetmodel.js save_relevance_press). The answer to the last press of a story decides: a saved one says so in
+        // the toast, with Undo, and a refused or failed one puts the story back as it was and says why. An answer to a
+        // press of a story pressed again since is left to that later press.
+        send_relevance_press: function (press) {
+            var rules = NEWSBLUR.relevance_press;
+            this.relevance_presses = this.relevance_presses || {};
+            this.relevance_presses[press.story_hash] = press;
+            this.show_relevance_vote(press.story_hash, press.after);
+            NEWSBLUR.assets.save_relevance_press(rules.press_request(press), _.bind(function (answer) {
+                if (this.relevance_presses[press.story_hash] !== press) return;
+                var applied = null;
+                if (press.undo) {
+                    rules.restore_moved(press.moved_back);
+                } else {
+                    applied = rules.apply_moved(this.relevance_story_lists(), answer, press.story_hash);
+                }
+                var story = NEWSBLUR.assets.stories.get_by_story_hash(press.story_hash);
+                var hidden_by_training = !!story && story.score() < 0;
+                this.show_relevance_toast(rules.saved_toast(press, answer, hidden_by_training), {
+                    press: press, answer: answer, applied: applied
+                });
+            }, this), _.bind(function (response) {
+                var value = rules.value_after_failure(press, this.relevance_presses[press.story_hash]);
+                if (value === null) return;
+                this.show_relevance_vote(press.story_hash, value);
+                this.show_relevance_toast(rules.failed_toast(response), { press: press });
+            }, this));
+        },
+
+        // reader.js: Undo, from the toast after a press, sends the value the story had before it, and the stories it
+        // moved go back to where they were once the server has it.
+        undo_relevance_press: function () {
+            var shown = this.relevance_toast;
+            if (!shown || !shown.press || shown.toast.action != 'undo') return;
+            var undo = NEWSBLUR.relevance_press.undo_press(shown.press, shown.answer);
+            undo.moved_back = shown.applied;
+            this.send_relevance_press(undo);
+        },
+
+        // reader.js: Retry, from the toast after a press that failed, sends that press again from where the story is
+        // now.
+        retry_relevance_press: function () {
+            var shown = this.relevance_toast;
+            if (!shown || !shown.press || shown.toast.action != 'retry') return;
+            var story = NEWSBLUR.assets.stories.get_by_story_hash(shown.press.story_hash);
+            var before = story ? (story.get('relevance_vote') || 0) : shown.press.before;
+            this.send_relevance_press(_.extend({}, shown.press, { before: before }));
+        },
+
+        // reader.js: the toast after a press, at the bottom of the story list and centered on it, or above the bottom
+        // of the screen on a phone. It says what happened, with Undo, Retry or Edit training, for as long as the
+        // toast's own seconds say, and the next press's toast takes its place.
+        show_relevance_toast: function (toast, context) {
+            clearTimeout(this.relevance_toast_timer);
+            this.relevance_toast = _.extend({ toast: toast }, context);
+            this.draw_relevance_toast();
+            this.relevance_toast_timer = setTimeout(_.bind(this.hide_relevance_toast, this), toast.seconds * 1000);
+        },
+
+        hide_relevance_toast: function () {
+            clearTimeout(this.relevance_toast_timer);
+            this.relevance_toast = null;
+            var $toast = $('.NB-relevance-toast');
+            if (!$toast.length) return;
+            $toast.addClass('NB-relevance-toast-leave');
+            _.delay(function () { $toast.remove(); }, 180);
+        },
+
+        draw_relevance_toast: function () {
+            $('.NB-relevance-toast').remove();
+            var shown = this.relevance_toast;
+            if (!shown) return;
+            var toast = shown.toast;
+            var icons = { saved: 'check', undone: 'undo', failed: 'warning' };
+            var $toast = $.make('div', {
+                className: 'NB-relevance-toast NB-relevance-toast-enter NB-relevance-toast-' + toast.kind,
+                role: 'status',
+                'aria-live': 'polite'
+            }, _.compact([
+                $.make('span', { className: 'NB-relevance-icon NB-relevance-toast-icon NB-relevance-icon-' + icons[toast.kind], 'aria-hidden': 'true' }),
+                $.make('span', { className: 'NB-relevance-toast-text', dir: 'auto' }, _.compact([
+                    $.make('span').text(toast.text),
+                    toast.training && $.make('span', { className: 'NB-relevance-toast-rescue' }, [
+                        $.make('span').text(toast.training.text),
+                        ' ',
+                        $.make('button', { type: 'button', className: 'NB-relevance-toast-link' }).text(toast.training.link)
+                    ])
+                ])),
+                toast.action && $.make('button', { type: 'button', className: 'NB-relevance-toast-action' }).text(toast.action_title),
+                toast.action == 'undo' && $.make('span', { className: 'NB-relevance-toast-timer', 'aria-hidden': 'true' })
+            ]));
+
+            $toast.on('click', '.NB-relevance-toast-action', _.bind(function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                if (toast.action == 'undo') this.undo_relevance_press();
+                if (toast.action == 'retry') this.retry_relevance_press();
+            }, this));
+            $toast.on('click', '.NB-relevance-toast-link', _.bind(function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                var story = NEWSBLUR.assets.stories.get_by_story_hash(shown.press.story_hash);
+                this.hide_relevance_toast();
+                if (story) this.open_story_trainer(story.id, story.get('story_feed_id'));
+            }, this));
+
+            // reader.js: centered on the story list wherever it is on the page, which differs by layout, or on the
+            // screen on a phone, above its bottom (css/reader/reader.css). Set here on the left in either direction of
+            // text, as the toast's own centering transform is (utils/rtl_css.py mirrors left and right, not
+            // transforms).
+            var $titles = this.$s.$story_titles;
+            var phone = $('body').hasClass('NB-mobile');
+            var position = { left: window.innerWidth / 2, right: 'auto' };
+            if (!phone && $titles && $titles.is(':visible')) {
+                var bounds = $titles[0].getBoundingClientRect();
+                position = {
+                    left: bounds.left + bounds.width / 2,
+                    right: 'auto',
+                    bottom: Math.max(14, window.innerHeight - bounds.bottom + 14),
+                    maxWidth: Math.min(396, bounds.width - 24)
+                };
+            }
+            $('body').append($toast.css(position));
+        },
+
         // reader.js: a story of a site was just read or unread on its own (story:read, story:unread), so the feed: of
         // the same request is that story's, not a whole site marked at once (follow_team_bulk_change,
         // common/team_read_status.js heard_story_message).
@@ -6331,7 +6490,7 @@
                         $.make('div', { className: 'NB-menu-manage-title' }, gettext('Train &amp; filter')),
                         $.make('div', { className: 'NB-menu-manage-subtitle' }, gettext('What you like and dislike'))
                     ])
-                ].concat(feed_submenu_items).concat([
+                ].concat(this.make_relevance_menu_items(story), feed_submenu_items).concat([
                     $.make('li', { className: 'NB-menu-separator' }),
                     (order == "newest" && $.make('li', { className: 'NB-menu-item NB-menu-manage-story-mark-read-newer NB-up', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
@@ -6358,6 +6517,32 @@
             }
 
             return $manage_menu;
+        },
+
+        // reader.js: More like this and Less like this in a story's menu, after Train, with their keys. They are how a
+        // phone, whose rows show no arrows to press, gets them (press_relevance). An account without the plan, or a list
+        // that doesn't get the arrows, gets nothing here (common/relevance_press.js row_gets_arrows).
+        make_relevance_menu_items: function (story) {
+            var rules = NEWSBLUR.relevance_press;
+            if (!rules || !rules.row_gets_arrows(NEWSBLUR.Globals, this, {}, story.get('story_hash'))) return [];
+            var on_team = this.model.is_team_site(story.get('story_feed_id'));
+            return _.map(rules.buttons(story.get('relevance_vote') || 0, on_team), function (button) {
+                return $.make('li', {
+                    className: 'NB-menu-item NB-menu-manage-story-relevance NB-menu-manage-story-relevance-' + button.kind +
+                        (button.pressed ? ' NB-active' : ''),
+                    role: 'button',
+                    'aria-pressed': button.pressed ? 'true' : 'false',
+                    'aria-label': button.label,
+                    'data-value': button.value
+                }, _.compact([
+                    $.make('div', { className: 'NB-menu-manage-image' }, [
+                        $.make('span', { className: 'NB-relevance-icon NB-relevance-icon-' + button.kind, 'aria-hidden': 'true' })
+                    ]),
+                    $.make('div', { className: 'NB-menu-manage-title' }).text(button.title),
+                    $.make('span', { className: 'NB-relevance-menu-key', 'aria-hidden': 'true' }).text(button.key),
+                    button.subtitle && $.make('div', { className: 'NB-menu-manage-subtitle' }).text(button.subtitle)
+                ]));
+            });
         },
 
         // ======================
@@ -10635,6 +10820,11 @@
                     self.open_story_trainer(story_id, feed_id);
                 }
             });
+            $.targetIs(e, { tagSelector: '.NB-menu-manage-story-relevance' }, function ($t, $p) {
+                e.preventDefault();
+                var story = NEWSBLUR.assets.get_story($t.closest('.NB-menu-manage').data('story_id'));
+                if (story) self.press_relevance(story.get('story_hash'), parseInt($t.attr('data-value'), 10));
+            });
             $.targetIs(e, { tagSelector: '.NB-menu-manage-feed-recommend' }, function ($t, $p) {
                 e.preventDefault();
                 var feed_id = $t.parents('.NB-menu-manage').data('feed_id');
@@ -11841,6 +12031,15 @@
                     var story = NEWSBLUR.assets.get_story(story_id);
                     story.toggle_starred();
                 }
+            });
+            // reader.js: ] says More like this and [ says Less like this about the selected story (press_relevance),
+            // which does nothing at all for an account without the plan. The hotkeys leave keys typed in a field alone
+            // (jquery.hotkeys.js).
+            $document.bind('keypress', ']', function (e) {
+                if (self.active_story && self.press_relevance(self.active_story.get('story_hash'), 1)) e.preventDefault();
+            });
+            $document.bind('keypress', '[', function (e) {
+                if (self.active_story && self.press_relevance(self.active_story.get('story_hash'), -1)) e.preventDefault();
             });
             $document.bind('keypress', '+', function (e) {
                 e.preventDefault();
