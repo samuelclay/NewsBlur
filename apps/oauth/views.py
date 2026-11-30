@@ -35,6 +35,7 @@ from apps.rss_feeds.text_importer import TextImporter
 from apps.social.models import MSharedStory, MSocialServices, MSocialSubscription
 from apps.social.tasks import SyncFacebookFriends, SyncTwitterFriends
 from apps.team.accounts import site_accounts
+from apps.team.saves import saved_stories
 from utils import json_functions as json
 from utils import log as logging
 from utils import urlnorm
@@ -246,7 +247,8 @@ def unfollow_twitter_account(request):
 @oauth_login_required
 def api_user_info(request):
     user = request.user
-    feed_count = UserSubscription.objects.filter(user=user).count()
+    # views.py: the person's sites and the team sites they see (apps/team/accounts.py).
+    feed_count = site_accounts(user).site_count()
 
     return json.json_response(
         request,
@@ -281,7 +283,12 @@ def api_feed_list(request, trigger_slug=None):
     titles = [dict(label=gettext(" - Folder: All Site Stories"), value="all")]
     feeds = {}
 
-    user_subs = UserSubscription.objects.select_related("feed").filter(user=user, active=True)
+    if resolved_folders.team:
+        # views.py: the team sites in the team folders the person sees, held on the team owner's account and named as
+        # the team names them (apps/team/accounts.py), with their own sites.
+        user_subs = site_accounts(user).subscriptions(active=True, select_feed=True)
+    else:
+        user_subs = UserSubscription.objects.select_related("feed").filter(user=user, active=True)
 
     for sub in user_subs:
         feeds[sub.feed_id] = sub.canonical()
@@ -327,6 +334,8 @@ def api_folder_list(request, trigger_slug=None):
 def api_saved_tag_list(request):
     user = request.user
     starred_counts, starred_count = MStarredStoryCounts.user_counts(user.pk, include_total=True)
+    # views.py: with the team's saves on the team sites the person sees, and their tags (apps/team/saves.py).
+    starred_counts, starred_count = saved_stories(user).counts(starred_counts, starred_count)
     tags = []
 
     for tag in starred_counts:
@@ -387,16 +396,27 @@ def api_unread_story(request, trigger_slug=None):
     fields = body.get("triggerFields")
     feed_or_folder = fields["feed_or_folder"]
     entries = []
+    # views.py: a team site the person sees is read through the team owner's subscription, with the team's read state
+    # and the team's training; a team site in a folder they cannot see is a site they do not follow
+    # (apps/team/accounts.py).
+    accounts = site_accounts(user)
 
     if isinstance(feed_or_folder, int) or feed_or_folder.isdigit():
         feed_id = int(feed_or_folder)
-        try:
-            usersub = UserSubscription.objects.get(user=user, feed_id=feed_id)
-        except UserSubscription.DoesNotExist:
-            return dict(data=[])
+        if accounts.through_owner and accounts.is_team_site(feed_id):
+            usersub = accounts.subscription(feed_id)
+            if not usersub:
+                return dict(data=[])
+        else:
+            try:
+                usersub = UserSubscription.objects.get(user=user, feed_id=feed_id)
+            except UserSubscription.DoesNotExist:
+                return dict(data=[])
         found_feed_ids = [feed_id]
         found_trained_feed_ids = [feed_id] if usersub.is_trained else []
-        stories = usersub.get_stories(order="newest", read_filter="unread", offset=0, limit=limit)
+        stories = usersub.get_stories(
+            order="newest", read_filter="unread", offset=0, limit=limit, accounts=accounts
+        )
     else:
         folder_title = feed_or_folder
         if folder_title == "Top Level":
@@ -409,7 +429,9 @@ def api_unread_story(request, trigger_slug=None):
                 # views.py: a folder with no sites, or one that is gone, has no stories. Without a list of sites
                 # subs_for_feeds reads every site, which only "all" asks for.
                 return dict(data=[])
-        usersubs = UserSubscription.subs_for_feeds(user.pk, feed_ids=feed_ids, read_filter="unread")
+        usersubs = UserSubscription.subs_for_feeds(
+            user.pk, feed_ids=feed_ids, read_filter="unread", accounts=accounts
+        )
         feed_ids = [sub.feed_id for sub in usersubs]
         params = {
             "user_id": user.pk,
@@ -420,6 +442,7 @@ def api_unread_story(request, trigger_slug=None):
             "read_filter": "unread",
             "usersubs": usersubs,
             "cutoff_date": user.profile.unread_cutoff,
+            "accounts": accounts,
         }
         story_hashes, unread_feed_story_hashes = UserSubscription.feed_stories(**params)
         mstories = MStory.objects(story_hash__in=story_hashes).order_by("-story_date")
@@ -428,6 +451,12 @@ def api_unread_story(request, trigger_slug=None):
         trained_feed_ids = [sub.feed_id for sub in usersubs if sub.is_trained]
         found_trained_feed_ids = list(set(trained_feed_ids) & set(found_feed_ids))
 
+    # views.py: the team's training scores the stories of team sites, never anyone's own (team_story_score).
+    team_sites = [feed_id for feed_id in found_feed_ids if accounts.is_team_site(feed_id)]
+    if team_sites:
+        team_trained = [feed_id for feed_id in found_trained_feed_ids if feed_id in team_sites]
+        team_training = accounts.classifier_contexts(team_trained, team_sites).team
+        found_trained_feed_ids = [feed_id for feed_id in found_trained_feed_ids if feed_id not in team_sites]
     if found_trained_feed_ids:
         classifier_feeds = list(MClassifierFeed.objects(user_id=user.pk, feed_id__in=found_trained_feed_ids))
         classifier_authors = list(
@@ -464,7 +493,16 @@ def api_unread_story(request, trigger_slug=None):
         if after and int(story["story_date"].strftime("%s")) < after:
             continue
         score = 0
-        if found_trained_feed_ids and story["story_feed_id"] in found_trained_feed_ids:
+        if story["story_feed_id"] in team_sites:
+            score = team_story_score(user, team_training, story)
+            # views.py: filtered as a site of the person's own is once it is trained: when the team's training
+            # touches the story or the team trained its site.
+            if score or story["story_feed_id"] in team_trained:
+                if score < 0:
+                    continue
+                if trigger_slug == "new-unread-focus-story" and score < 1:
+                    continue
+        elif found_trained_feed_ids and story["story_feed_id"] in found_trained_feed_ids:
             score = compute_story_score(
                 story,
                 classifier_titles=classifier_titles,
@@ -506,6 +544,21 @@ def api_unread_story(request, trigger_slug=None):
     return {"data": entries[:limit]}
 
 
+def team_story_score(user, team_training, story):
+    """A team site's story scored as api_unread_story scores a story of the person's own, with the team's training
+    in place of theirs (apps/analyzer/models.py ClassifierContext): its site's and its team folders'."""
+    return compute_story_score(
+        story,
+        classifier_titles=team_training.titles,
+        classifier_authors=team_training.authors,
+        classifier_tags=team_training.tags,
+        classifier_texts=team_training.texts if user.profile.premium_available_text_classifiers else [],
+        classifier_feeds=team_training.feeds,
+        classifier_urls=team_training.urls,
+        folder_feed_ids=team_training.folder_feed_ids,
+    )
+
+
 @oauth_login_required
 @json.json_view
 def api_saved_story(request):
@@ -521,10 +574,11 @@ def api_saved_story(request):
     if story_tag == "all":
         story_tag = ""
 
-    params = dict(user_id=user.pk)
+    params = dict()
     if story_tag:
         params.update(dict(user_tags__contains=story_tag))
-    mstories = MStarredStory.objects(**params).order_by("-starred_date")[:limit]
+    # views.py: the person's saves and the team's on the team sites they see, each story once (apps/team/saves.py).
+    mstories = saved_stories(user).objects(distinct=True, **params).order_by("-starred_date")[:limit]
     stories = Feed.format_stories(mstories)
 
     found_feed_ids = list(set([story["story_feed_id"] for story in stories]))
