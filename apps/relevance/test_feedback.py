@@ -25,7 +25,13 @@ from apps.relevance.feedback import (
     HISTORY_PAGE_SIZE,
     _save_press,
 )
-from apps.relevance.models import SCOPE_PERSONAL, MRelevanceFeedback, MRelevanceProfile
+from apps.relevance.models import (
+    SCOPE_PERSONAL,
+    MRelevanceFeedback,
+    MRelevanceProfile,
+    cleared_presses_key,
+    delete_account_relevance,
+)
 from apps.relevance.test_access import RelevanceMixin
 from apps.rss_feeds.models import MStarredStory, MStory
 from apps.team.tests import PLANS
@@ -330,7 +336,11 @@ class Test_RelevanceFeedback(FeedbackMixin, TestCase):
         self.assertEqual(listed(), [("Ferry delays", -1)])
         self.pressed(user, story.story_hash, 0)
         self.assertEqual(listed(), [])
-        response = self.press(user, story.story_hash, 1)
+        # apps/relevance/test_feedback.py: pressing it again, the undo of the clear, makes it again from what it kept.
+        self.pressed(user, story.story_hash, 1)
+        self.assertEqual(listed(), [("Ferry delays", 1)])
+        never = "%s:abcdef" % site.pk
+        response = self.press(user, never, 1)
         self.assertEqual((response["code"], response["reason"]), (-1, "not_found"))
 
         # apps/relevance/test_feedback.py: a press of their own stays theirs to change after they stop following.
@@ -459,3 +469,118 @@ class Test_RelevanceVoteCost(FeedbackMixin, TestCase):
             with self.subTest(plan="archive that left", list=name):
                 self.assertEqual(self.relevance_cost(archive, path, **data), ([], []))
                 self.assertEqual(self.site_votes(archive, site), {})
+
+
+# apps/relevance/test_feedback.py: the history's counts and gone stories, in an id block of their own.
+HISTORY_COUNTS_IDS = (("auth_user", 924300), ("feeds", 992004300), ("team_team", 924300))
+
+
+class Test_RelevanceHistoryCounts(FeedbackMixin, TestCase):
+    first_ids = HISTORY_COUNTS_IDS
+
+    def test_the_first_page_counts_the_lists_presses_and_the_persons_own_and_mine_lists_only_theirs(self):
+        user, site = self.solo["archive"]
+        for number in range(3):
+            self.press_document(user, SCOPE_PERSONAL, user, "%s:%06x" % (site.pk, number))
+        own = self.history(user, scope="personal")
+        self.assertEqual((own["press_count"], own["own_press_count"]), (3, 3))
+
+        now = datetime.datetime.utcnow()
+        # apps/relevance/test_feedback.py: the team's presses, rosa's interleaved with marta's on harbor, which
+        # everyone sees, and one of marta's on Competitors, which only marta and the owner see.
+        for number in range(HISTORY_PAGE_SIZE + 1):
+            self.press_document(
+                self.owner,
+                self.team_scope,
+                self.rosa,
+                "%s:a%05x" % (self.harbor.pk, number),
+                updated_date=now - datetime.timedelta(minutes=2 * number),
+            )
+            self.press_document(
+                self.owner,
+                self.team_scope,
+                self.marta,
+                "%s:b%05x" % (self.harbor.pk, number),
+                updated_date=now - datetime.timedelta(minutes=2 * number + 1),
+            )
+        self.press_document(self.owner, self.team_scope, self.marta, "%s:c00000" % self.rival.pk)
+        everyone = 2 * (HISTORY_PAGE_SIZE + 1)
+
+        for who, counts in (
+            (self.rosa, (everyone, HISTORY_PAGE_SIZE + 1)),
+            (self.marta, (everyone + 1, HISTORY_PAGE_SIZE + 2)),
+            (self.owner, (everyone + 1, 0)),
+            (self.tomas, (everyone, 0)),
+        ):
+            with self.subTest(user=who.username):
+                first = self.history(who, scope="team")
+                self.assertEqual((first["press_count"], first["own_press_count"]), counts)
+                self.assertNotIn("press_count", self.history(who, scope="team", cursor=first["next_cursor"]))
+
+        mine = [self.history(self.rosa, scope="team", mine="1")]
+        self.assertEqual(
+            (mine[0]["press_count"], mine[0]["own_press_count"]), (everyone, HISTORY_PAGE_SIZE + 1)
+        )
+        mine.append(self.history(self.rosa, scope="team", mine="1", cursor=mine[0]["next_cursor"]))
+        self.assertIsNone(mine[1]["next_cursor"])
+        listed = [press for page in mine for press in page["presses"]]
+        self.assertEqual(len(listed), HISTORY_PAGE_SIZE + 1)
+        self.assertEqual({press["username"] for press in listed}, {"rosa"})
+        # apps/relevance/test_feedback.py: a cursor of one list pages only that list.
+        every = self.history(self.rosa, scope="team")
+        for params in ({"cursor": mine[0]["next_cursor"]}, {"cursor": every["next_cursor"], "mine": "1"}):
+            with self.subTest(params=params):
+                response = self.history(self.rosa, scope="team", **params)
+                self.assertEqual((response["code"], response["reason"]), (-1, "cursor_expired"))
+
+        # apps/relevance/test_feedback.py: the counts cost one aggregate whatever their number.
+        with self.mongo_calls() as calls:
+            self.history(self.marta, scope="team")
+        self.assertEqual(calls.count(("relevance_feedback", "aggregate")), 1)
+
+    def test_a_press_says_when_its_story_is_gone_and_its_clear_can_be_undone_within_the_hour(self):
+        user, site = self.solo["archive"]
+        kept, gone = self.story(site, "Pier repairs"), self.story(site, "Ferry delays", 2)
+        self.pressed(user, kept, 1)
+        self.pressed(user, gone, -1)
+        MStory.objects(story_hash=gone.story_hash).delete()
+
+        def listed():
+            return {
+                press["story_title"]: (press["value"], press["story_gone"])
+                for press in self.history(user, scope="personal")["presses"]
+            }
+
+        self.assertEqual(listed(), {"Pier repairs": (1, False), "Ferry delays": (-1, True)})
+
+        def snapshot():
+            press = MRelevanceFeedback.objects.get(account_id=user.pk, story_hash=gone.story_hash)
+            return (press.story_title, press.story_permalink, press.story_author, press.story_date)
+
+        before = snapshot()
+        self.pressed(user, gone.story_hash, 0)
+        self.assertEqual(listed(), {"Pier repairs": (1, False)})
+        self.pressed(user, gone.story_hash, -1)
+        self.assertEqual(listed(), {"Pier repairs": (1, False), "Ferry delays": (-1, True)})
+        self.assertEqual(snapshot(), before)
+
+        # apps/relevance/test_feedback.py: the undo of a press on a site the person stopped following.
+        user.subscriptions.all().delete()
+        self.pressed(user, gone.story_hash, 0)
+        self.pressed(user, gone.story_hash, 1)
+        self.assertEqual(listed()["Ferry delays"], (1, True))
+
+        # apps/relevance/test_feedback.py: past the hour what the press kept is gone too.
+        self.pressed(user, gone.story_hash, 0)
+        with patch("apps.relevance.feedback.CLEARED_PRESS_SECONDS", 0):
+            response = self.press(user, gone.story_hash, 1)
+        self.assertEqual((response["code"], response["reason"]), (-1, "not_found"))
+        self.assertEqual(listed(), {"Pier repairs": (1, False)})
+
+        # apps/relevance/test_feedback.py: deleting the account forgets what its cleared presses kept.
+        MStory.objects(story_hash=kept.story_hash).delete()
+        self.pressed(user, kept, 0)
+        held = cleared_presses_key(user.pk, SCOPE_PERSONAL)
+        self.assertTrue(self.relevance_redis.hexists(held, kept.story_hash))
+        delete_account_relevance(user.pk)
+        self.assertFalse(self.relevance_redis.exists(held))

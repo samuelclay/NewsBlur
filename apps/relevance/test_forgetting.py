@@ -350,6 +350,60 @@ class Test_RelevanceVerdictsForget(ForgettingMixin, TestCase):
             [command for command in commands if any(arg.startswith("RLV") for arg in command)], []
         )
 
+    def test_a_verdict_kept_by_a_call_that_stopped_before_forgetting_is_forgotten_for_by_the_next_call(self):
+        user, site = self.solo["archive"]
+        Profile.objects.filter(user=user).update(is_usage_billing=True)
+        MClassifierPrompt.objects.create(
+            user_id=user.pk, feed_id=site.pk, prompt="closures", classifier_type="hidden"
+        )
+        closure, other = self.story(site, "Pier closure"), self.story(site, "Pier party")
+        key = self.key(user)
+        self.use_relevance(user)
+        self.assertEqual(
+            self.tiers(key, closure, other),
+            {"Pier closure": (NEUTRAL, ("N",)), "Pier party": (NEUTRAL, ("N",))},
+        )
+        kept_other = self.kept(key, site, other)
+
+        # apps/relevance/test_forgetting.py: the fetch's classifying keeps its verdicts and stops before the forgetting
+        # is done.
+        self.use_relevance()
+        with patch(
+            "apps.analyzer.models.classify_stories_with_ai",
+            return_value={closure.story_hash: -1, other.story_hash: 0},
+        ), patch.object(forgetting, "forget_trained_scores", side_effect=ConnectionError("stopped")):
+            with self.assertRaises(ConnectionError):
+                MClassifierPrompt.classify_stories(
+                    user.pk, self.formatted(closure, other), feed_ids=[site.pk]
+                )
+        self.assertIsNotNone(self.kept(key, site, closure))
+
+        # apps/relevance/test_forgetting.py: the next call over the same stories reads every verdict from the cache
+        # and finishes the forgetting the first began.
+        self.use_relevance()
+        with patch("apps.analyzer.models.classify_stories_with_ai") as model:
+            MClassifierPrompt.classify_stories(user.pk, self.formatted(closure, other), feed_ids=[site.pk])
+        model.assert_not_called()
+        self.assertIsNone(self.kept(key, site, closure))
+        self.assertEqual(self.kept(key, site, other), kept_other)
+        self.assertEqual(
+            self.tiers(key, closure, other),
+            {"Pier closure": (NOT_RELEVANT, ("A-",)), "Pier party": (NEUTRAL, ("N",))},
+        )
+
+        # apps/relevance/test_forgetting.py: and a later one forgets nothing and sends nothing to relevance.
+        self.use_relevance()
+        with patch(
+            "apps.analyzer.models.classify_stories_with_ai"
+        ) as model, self.redis_commands() as commands:
+            MClassifierPrompt.classify_stories(user.pk, self.formatted(closure, other), feed_ids=[site.pk])
+        model.assert_not_called()
+        self.assertIsNotNone(self.kept(key, site, closure))
+        self.assertEqual(
+            [command for command in commands if any(arg.startswith("RLV") for arg in command)], []
+        )
+        self.assertFalse([command for command in commands if command[0] == "HDEL"])
+
 
 class Test_RelevanceForgettingCost(ForgettingMixin, TestCase):
     first_ids = COST_IDS

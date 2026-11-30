@@ -446,6 +446,66 @@ class Test_RelevanceFetchedStories(FetchedMixin, TestCase):
         self.assertEqual((outcome["profiles"], outcome["past_cap"]), (2, 0))
         self.assertNotIn("Busy news, one at a time", self.kept_titles(self.key(people["oldest"]), busy))
 
+    def test_a_site_found_in_many_batches_counts_each_account_once_and_asks_and_finds_what_it_always_has(
+        self,
+    ):
+        archive = self.solo["archive"][0]
+        self.follows(self.harbor, archive, self.tomas, self.rosa, self.marta)
+        # apps/relevance/test_fetched.py: the newest first, three teammates who read harbor through the team's
+        # profile and so bring none, a person on no team, then the owner, whose profile is the team's.
+        order = (self.tomas, self.rosa, self.marta, archive, self.owner)
+        for place, user in enumerate(order):
+            self.using(user, 100 * (place + 1))
+        self.found_from(self.harbor, RECENT)
+        reads = Counter()
+        candidate = fetched._candidate
+
+        class Read(fetched.FetchCandidate):
+            """A FetchCandidate that counts each time the finding asks whether it has a profile."""
+
+            __slots__ = ()
+
+            @property
+            def key(self):
+                reads[self.user_id] += 1
+                return tuple.__getitem__(self, 1)
+
+        def counted(row, last_used, seats):
+            return Read(*candidate(row, last_used, seats))
+
+        with patch.object(fetched, "FETCH_FINDING_BATCH", 1), patch.object(
+            fetched, "_candidate", counted
+        ), CaptureQueriesContext(connection) as queries, self.redis_commands() as commands:
+            found = fetched.fetch_candidates(self.harbor.pk)
+        asked_of_each = dict(reads)
+
+        # apps/relevance/test_fetched.py: every account is counted as its own batch brings it, so each is asked
+        # about as often as any other, whichever batch found it.
+        self.assertEqual(set(asked_of_each), {user.pk for user in order})
+        self.assertEqual(len(set(asked_of_each.values())), 1)
+        self.assertEqual(
+            [(found_one.user_id, found_one.reason, tuple(found_one)[1]) for found_one in found],
+            [
+                (archive.pk, fetched.SCORED, self.key(archive)),
+                (self.owner.pk, fetched.SCORED, self.key(self.owner, self.team_scope)),
+                (self.tomas.pk, fetched.TEAM_SITE, None),
+                (self.rosa.pk, fetched.TEAM_SITE, None),
+                (self.marta.pk, fetched.TEAM_SITE, None),
+            ],
+        )
+        self.assertEqual(named_accounts(queries), [[user.pk] for user in order])
+        self.assertEqual(
+            tables(queries),
+            ["feeds"]
+            + ["reader_usersubscription", "team_teammember"] * 3
+            + ["reader_usersubscription"]
+            + ["reader_usersubscription", "team_teammember"],
+        )
+        self.assertEqual(
+            [command[2:4] for command in commands if command[0] == "ZREVRANGE"],
+            [[str(place), str(place)] for place in range(len(order) + 1)],
+        )
+
     def test_finding_who_to_score_asks_one_count_when_nobody_uses_relevance_and_then_only_about_those_who_do(
         self,
     ):
@@ -628,6 +688,53 @@ class Test_RelevanceFetchBatch(FetchedMixin, TestCase):
             ),
         )
         self.assertEqual((len(alone_asks), batch_asks), (3, [sorted(story.story_hash for story in new)]))
+
+    def test_a_training_change_made_while_a_batch_scores_keeps_nothing_computed_from_the_training_read_before_it(
+        self,
+    ):
+        first, second = self.solo["archive"][0], self.solo["pro"][0]
+        pier = self.site("pier")
+        self.follows(pier, first, second)
+        self.found_from(pier, RECENT)
+        for user in (first, second):
+            self.train_title(user, pier, "gala", 1)
+        # apps/relevance/test_fetched.py: the first is scored first, the second after it, in one batch.
+        self.using(first, 100)
+        self.using(second, 200)
+        story = self.story(pier, "Gala night")
+        read_training = scorer.site_classifiers
+        changed = []
+
+        def read_then_change(feed_id, account_ids):
+            """The batch's reading of the site's training, and right after it, before the second profile's turn,
+            the second account's like of gala turned into a dislike through the trainer."""
+            training = read_training(feed_id, account_ids)
+            if not changed:
+                changed.append(feed_id)
+                response = self.client_for(User.objects.get(pk=second.pk)).post(
+                    "/classifier/save", {"feed_id": pier.pk, "dislike_title": "gala"}
+                )
+                self.assertEqual(response.status_code, 200)
+            return training
+
+        with patch.object(
+            scorer, "site_classifiers", side_effect=read_then_change
+        ), self.redis_commands() as commands:
+            outcome = self.score_fetched(pier, story)
+
+        self.assertEqual((outcome["profiles"], changed), (2, [pier.pk]))
+        self.assertEqual(self.kept(self.key(first), pier, story).split("|")[::2], ["2", "T+title"])
+        self.assertIsNone(self.kept(self.key(second), pier, story))
+        self.assertEqual(
+            self.tiers(self.key(second), story), {"Gala night": (scorer.NOT_RELEVANT, ("T-title",))}
+        )
+        self.assertEqual(self.kept(self.key(second), pier, story).split("|")[::2], ["-2", "T-title"])
+        # apps/relevance/test_fetched.py: each profile's score generations are read once, both before the batch read
+        # anyone's training, and the site's training once for both.
+        self.assertEqual(
+            [command[1] for command in commands if command[0] == "HMGET" and command[1].startswith("RLVv:")],
+            [models.score_generations_key(user.pk, models.SCOPE_PERSONAL) for user in (first, second)],
+        )
 
 
 class Test_RelevanceFirstUse(FetchedMixin, TestCase):

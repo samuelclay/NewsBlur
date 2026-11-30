@@ -1007,6 +1007,10 @@ class MClassifierPrompt(mongo.Document):
 
     CACHE_KEY_PREFIX = "AIC"
     CACHE_TTL_DEFAULT = settings.DAYS_OF_UNREAD * 24 * 60 * 60  # 30 days in seconds
+    # models.py: the field beside a story's verdict in a prompt's cached verdicts that marks a matching verdict whose
+    # story's kept relevance scores are still to be forgotten (classify_stories), "forget:<story hash>". It is written
+    # with the verdict in one command and lives as long as the verdicts, until the forgetting is done.
+    UNFORGOTTEN_PREFIX = "forget:"
 
     @classmethod
     def set_training(cls, user_id, feed_id, prompt, include_images, classifier_type, folder_id=""):
@@ -1083,29 +1087,42 @@ class MClassifierPrompt(mongo.Document):
         return f"{cls.CACHE_KEY_PREFIX}:{user_id}:{prompt_id}:{feed_id}"
 
     @classmethod
-    def get_cached_scores(cls, user_id, prompt_id, feed_id, story_hashes):
+    def get_cached_scores(cls, user_id, prompt_id, feed_id, story_hashes, unforgotten=None):
         """Fetch cached classification scores from Redis.
 
         Returns dict of {story_hash: int_score} for cached stories only.
+
+        models.py: with unforgotten, a dict, the marks of matching verdicts whose stories' kept relevance scores are
+        still to be forgotten (UNFORGOTTEN_PREFIX) are read in the same command and added to it, {cache key: set of
+        story hashes}.
         """
         if not story_hashes:
             return {}
         try:
             r = redis.Redis(connection_pool=settings.REDIS_POOL)
             key = cls._cache_key(user_id, prompt_id, feed_id)
-            values = r.hmget(key, story_hashes)
+            fields = list(story_hashes)
+            if unforgotten is not None:
+                fields += [cls.UNFORGOTTEN_PREFIX + sh for sh in story_hashes]
+            values = r.hmget(key, fields)
             cached = {}
             for sh, val in zip(story_hashes, values):
                 if val is not None:
                     cached[sh] = int(val)
+            if unforgotten is not None:
+                marked = {sh for sh, val in zip(story_hashes, values[len(story_hashes) :]) if val is not None}
+                if marked:
+                    unforgotten.setdefault(key, set()).update(marked)
             return cached
         except redis.ConnectionError:
             logging.debug("~BR~FK~SBRedis unavailable for AI classifier cache read")
             return {}
 
     @classmethod
-    def set_cached_scores(cls, user_id, prompt_id, feed_id, scores, ttl_seconds=None):
-        """Write classification scores to Redis cache."""
+    def set_cached_scores(cls, user_id, prompt_id, feed_id, scores, ttl_seconds=None, unforgotten=()):
+        """Write classification scores to Redis cache. models.py: unforgotten are the story hashes among them whose
+        matching verdict leaves their kept relevance scores to forget, each marked beside its verdict in the same
+        command (UNFORGOTTEN_PREFIX)."""
         if not scores:
             return
         if ttl_seconds is None:
@@ -1114,6 +1131,7 @@ class MClassifierPrompt(mongo.Document):
             r = redis.Redis(connection_pool=settings.REDIS_POOL)
             key = cls._cache_key(user_id, prompt_id, feed_id)
             str_scores = {sh: str(score) for sh, score in scores.items()}
+            str_scores.update((cls.UNFORGOTTEN_PREFIX + sh, "1") for sh in unforgotten)
             r.hset(key, mapping=str_scores)
             r.expire(key, ttl_seconds)
         except redis.ConnectionError:
@@ -1294,6 +1312,12 @@ class MClassifierPrompt(mongo.Document):
         classifications = {story["story_hash"]: 0 for story in stories}
         # models.py: the stories matched by a verdict the model gave in this call, not one read from the cache.
         matched_now = {}
+        # models.py: for an account with relevance, {cache key: story hashes} whose kept relevance scores are still to
+        # be forgotten, marked in the verdicts' cache by this call or by an earlier one that stopped before forgetting
+        # them (_run_classifier). An account without relevance reads and writes no mark.
+        from apps.relevance.access import profile_has_relevance
+
+        unforgotten = {} if profile_has_relevance(profile) else None
 
         for feed_id, feed_stories in stories_by_feed.items():
             feed_prompts = prompts_by_feed.get(feed_id)
@@ -1309,6 +1333,7 @@ class MClassifierPrompt(mongo.Document):
                     feed_id=feed_id,
                     ttl_seconds=ttl_seconds,
                     asked=asked,
+                    unforgotten=unforgotten,
                 )
                 cls._update_classifications(classifications, results, prompt.classifier_type)
                 cls._update_classifications(
@@ -1323,21 +1348,46 @@ class MClassifierPrompt(mongo.Document):
         # verdict the model gave in this call can be newer than a kept score: one read from the cache, as the
         # notifications' call after the fetch's reads them, was there for the scoring to read, so a call whose
         # verdicts all came from the cache forgets nothing and asks nothing more. Nor does an account without
-        # relevance.
+        # relevance. A verdict kept by a call that stopped before forgetting is marked so in the cache, and the next
+        # call over its story forgets it; the marks go only once the forgetting is done.
         from apps.relevance.forgetting import forget_trained_scores
 
-        forget_trained_scores(profile, stories=sorted(matched_now))
+        marked = {story_hash for story_hashes in (unforgotten or {}).values() for story_hash in story_hashes}
+        forget_trained_scores(profile, stories=sorted(set(matched_now) | marked))
+        cls.clear_unforgotten(unforgotten)
 
         return classifications
 
     @classmethod
-    def _run_classifier(cls, prompt, stories, user_id=None, feed_id=None, ttl_seconds=None, asked=None):
+    def clear_unforgotten(cls, unforgotten):
+        """Take the marks of verdicts whose stories' kept relevance scores have now been forgotten out of the
+        verdicts' cache, {cache key: story hashes}, in one round trip, and none without marks. A mark left by a failure
+        here is forgotten for again by the next call over its story, which forgets nothing more than it did.
+        """
+        if not unforgotten:
+            return
+        try:
+            pipeline = redis.Redis(connection_pool=settings.REDIS_POOL).pipeline(transaction=False)
+            for key, story_hashes in sorted(unforgotten.items()):
+                pipeline.hdel(key, *[cls.UNFORGOTTEN_PREFIX + sh for sh in sorted(story_hashes)])
+            pipeline.execute()
+        except redis.ConnectionError:
+            logging.debug("~BR~FK~SBRedis unavailable for clearing AI classifier forgetting marks")
+
+    @classmethod
+    def _run_classifier(
+        cls, prompt, stories, user_id=None, feed_id=None, ttl_seconds=None, asked=None, unforgotten=None
+    ):
         """Route to text-only or vision classifier, with Redis caching.
 
         For each story, checks the cache first. Only uncached stories
         are sent to the LLM. New results are written back to cache.
         asked, a set, gets the hashes of the stories whose verdict the
         model gave in this call, as against those read from the cache.
+        models.py: unforgotten, a dict, gets {cache key: story hashes} of
+        the stories whose kept relevance scores are still to be forgotten:
+        those marked so in the cache, and those whose verdict the model gave
+        now and matches the prompt, marked as their verdicts are written.
         """
         prompt_id = str(prompt.id)
         story_hashes = [s["story_hash"] for s in stories]
@@ -1345,7 +1395,7 @@ class MClassifierPrompt(mongo.Document):
         # Check cache
         cached = {}
         if user_id and feed_id:
-            cached = cls.get_cached_scores(user_id, prompt_id, feed_id, story_hashes)
+            cached = cls.get_cached_scores(user_id, prompt_id, feed_id, story_hashes, unforgotten=unforgotten)
 
         # Find uncached stories
         uncached_stories = [s for s in stories if s["story_hash"] not in cached]
@@ -1377,7 +1427,19 @@ class MClassifierPrompt(mongo.Document):
                     for s in uncached_stories:
                         score = new_results.get(s["story_id"], 0)
                         cache_scores[s["story_hash"]] = score
-                    cls.set_cached_scores(user_id, prompt_id, feed_id, cache_scores, ttl_seconds)
+                    # models.py: a matching verdict marks its story's kept relevance scores as still to forget, in
+                    # the write that keeps the verdict, so a worker that stops before the forgetting leaves the mark
+                    # for the next call over these stories (classify_stories).
+                    marks = []
+                    if unforgotten is not None:
+                        marks = sorted(cls._update_classifications({}, cache_scores, prompt.classifier_type))
+                        if marks:
+                            unforgotten.setdefault(cls._cache_key(user_id, prompt_id, feed_id), set()).update(
+                                marks
+                            )
+                    cls.set_cached_scores(
+                        user_id, prompt_id, feed_id, cache_scores, ttl_seconds, unforgotten=marks
+                    )
 
         # Merge cached + new results, keyed by story_hash
         all_results = {}

@@ -300,6 +300,7 @@ class UserSubscription(models.Model):
         recount_folders=None,
         accounts=None,
         hidden_unread=False,
+        store_stories_seconds=60 * 60,
     ):
         """The story hashes of these subscriptions, read for user_id. Each subscription's read state (RS, zU, uU) is
         that of the account the subscription belongs to: for a teammate, the team owner's on a team site
@@ -309,7 +310,9 @@ class UserSubscription(models.Model):
         copy of the unread cache of a site the team reads, never the cache itself, which everyone reading the site
         shares, the owner's own requests included. Temporary keys are user_id's. hidden_unread keeps the sites whose
         unread stories training all hides, for a list that shows them (subs_for_feeds); usersubs given then carry
-        unread_count_negative."""
+        unread_count_negative. With store_stories_key the stories are merged into that key on the server instead,
+        scored with their dates, and it and the chunks merged on the way live store_stories_seconds, set with each
+        merge."""
         metrics_source = normalize_reader_metrics_source(metrics_source)
         metrics_read_filter = normalize_reader_metrics_read_filter(read_filter)
         story_hashes_start = time.time()
@@ -617,7 +620,10 @@ class UserSubscription(models.Model):
         chunk_count = 0
         chunk_size = 100  # Keep chunks small to reduce Redis blocking time per ZUNIONSTORE
         if len(unread_ranked_stories_keys) < chunk_size:
-            r.zunionstore(store_stories_key, unread_ranked_stories_keys)
+            pipeline = r.pipeline()
+            pipeline.zunionstore(store_stories_key, unread_ranked_stories_keys)
+            pipeline.expire(store_stories_key, store_stories_seconds)
+            pipeline.execute()
         else:
             pipeline = r.pipeline()
             for unread_ranked_stories_keys_group in chunks(unread_ranked_stories_keys, chunk_size):
@@ -626,13 +632,17 @@ class UserSubscription(models.Model):
                     unread_ranked_stories_keys_group,
                     aggregate="MAX",
                 )
+                pipeline.expire(f"{store_stories_key}-chunk{chunk_count}", store_stories_seconds)
                 chunk_count += 1
             pipeline.execute()
-            r.zunionstore(
+            pipeline = r.pipeline()
+            pipeline.zunionstore(
                 store_stories_key,
                 [f"{store_stories_key}-chunk{i}" for i in range(chunk_count)],
                 aggregate="MAX",
             )
+            pipeline.expire(store_stories_key, store_stories_seconds)
+            pipeline.execute()
             pipeline = r.pipeline()
             for i in range(chunk_count):
                 pipeline.delete(f"{store_stories_key}-chunk{i}")
