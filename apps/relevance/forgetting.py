@@ -24,7 +24,8 @@ account with relevance asks one ZMSCORE of RLVa, the accounts that use relevance
 reach its team's profile, the team owner, and stops there when none of them uses relevance. When one does, it forgets
 with at most two more round trips for each of the two profiles a change can reach, however many sites it covers: one
 SMEMBERS of the profile's sites for a change to every site, and one pipeline of a DEL of every site's hash and an SREM
-from that list, or of an HDEL per site for stories."""
+from that list, or of an HDEL per site for stories, each forgetting led by an HSET and an EXPIRE of the sites' new
+score generation (scorer.py), so a scoring that read the training before the change keeps nothing of it."""
 
 from django.contrib.auth.models import User
 

@@ -22,7 +22,8 @@ the set of profiles with reads, saves or shares waiting (RLVw), and the set of p
 made and drained by apps/relevance/signals.py. So are the profiles waiting for a rebuild (RLVr), those whose rebuild
 is being queued (RLVq), and the lease one rebuild of a profile holds (RLVb), apps/relevance/refresh.py and
 apps/relevance/builder.py. So are each profile's
-scores of a site's stories (RLV) and the set of sites it has scores for (RLVk), apps/relevance/scorer.py."""
+scores of a site's stories (RLV), the set of sites it has scores for (RLVk) and the generations each forgetting of
+those scores replaces (RLVg), apps/relevance/scorer.py."""
 
 import re
 import time
@@ -274,6 +275,23 @@ def relevance_account_uses(account_ids):
     return {account_id: score for account_id, score in zip(account_ids, scores) if score is not None}
 
 
+def relevance_account_count():
+    """How many accounts use relevance, in one ZCARD, which Redis answers from the count the sorted set keeps, so it
+    costs the same however many there are."""
+    return relevance_redis().zcard(RELEVANCE_ACCOUNTS_KEY)
+
+
+def recent_relevance_accounts(start, count):
+    """[(account id, the Unix time it last used relevance)] of up to count accounts that use relevance, from place
+    start in the order of their last use, the most recent first, in one ZREVRANGE."""
+    return [
+        (int(account_id), last_used)
+        for account_id, last_used in relevance_redis().zrevrange(
+            RELEVANCE_ACCOUNTS_KEY, start, start + count - 1, withscores=True
+        )
+    ]
+
+
 def profile_member(account_id, scope):
     """How a profile is named in the set of profiles with reads waiting."""
     return "%s:%s" % (account_id, scope)
@@ -311,6 +329,13 @@ def scored_sites_key(account_id, scope):
     return "RLVk:%s:%s" % (account_id, scope)
 
 
+def score_generations_key(account_id, scope):
+    """The hash of a profile's score generations (apps/relevance/scorer.py): for each site by feed id, and for every
+    site at once, a token each forgetting of those scores replaces, so a scoring that read the token before the
+    forgetting keeps nothing of what it computed."""
+    return "RLVg:%s:%s" % (account_id, scope)
+
+
 def scored_sites_keys(r, account_id, scope):
     """Every key holding a profile's scores, and the set that lists them, read with one command."""
     return [scored_sites_key(account_id, scope)] + [
@@ -344,7 +369,7 @@ def delete_account_relevance(user_id):
     profiles and the presses and signals kept on it, its own and, for a team owner, the team's; the signals it gave on
     a team owner's account; its reads waiting to become signals in each of its profiles' lists, and those profiles'
     places among the profiles waiting, being collected, waiting for a rebuild and having one queued, their leases,
-    and their kept scores
+    their score generations (score_generations_key) and their kept scores
     (scores_key), found through the set of sites each profile has scores for, one command a profile; and its place
     among the accounts that use relevance. The
     presses it made on a team's sites stay with the team, like its training on them, with its user id, and its reads
@@ -375,7 +400,13 @@ def delete_account_relevance(user_id):
         *[
             key(user_id, scope)
             for scope in sorted(scopes)
-            for key in (waiting_reads_key, draining_reads_key, drain_lease_key, refresh_lease_key)
+            for key in (
+                waiting_reads_key,
+                draining_reads_key,
+                drain_lease_key,
+                refresh_lease_key,
+                score_generations_key,
+            )
         ],
         *[key for scope in sorted(scopes) for key in scored_sites_keys(r, user_id, scope)],
     )

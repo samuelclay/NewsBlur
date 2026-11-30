@@ -569,16 +569,18 @@ class Test_RelevanceScoreCost(ScorerMixin, TestCase):
                 + ["%s.find" % collection for collection in classifiers]
             ),
         }
+        # apps/relevance/test_scorer.py: the read is the site's score generations and its kept scores, and the write
+        # the one script that keeps them while those generations stand.
         self.assertEqual(
             cost(pages[0]),
-            dict(computing, redis=[["HMGET"], ["HSET", "EXPIRE", "SADD", "EXPIRE"]], search=[30]),
+            dict(computing, redis=[["HMGET", "HMGET"], ["EVAL"]], search=[30]),
         )
         self.assertEqual(
             cost(pages[0]),
             {
                 "sql": ["auth_user"],
                 "mongo": ["relevance_feedback.find", "relevance_profile.find"],
-                "redis": [["HMGET"]],
+                "redis": [["HMGET", "HMGET"]],
                 "search": [],
             },
         )
@@ -587,7 +589,7 @@ class Test_RelevanceScoreCost(ScorerMixin, TestCase):
         # leaves as it is, in the same round trip.
         self.assertEqual(
             cost(pages[1]),
-            dict(computing, redis=[["HMGET"], ["HSET", "EXPIRE", "SADD", "EXPIRE"]], search=[15]),
+            dict(computing, redis=[["HMGET", "HMGET"], ["EVAL"]], search=[15]),
         )
 
         # apps/relevance/test_scorer.py: an account without relevance is answered with nothing, from its plan alone.
