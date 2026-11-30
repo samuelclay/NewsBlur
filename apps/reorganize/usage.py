@@ -12,10 +12,13 @@ run that failed before asking it anything (UNCOUNTED_ERRORS) counts toward nothi
 allowance is used only by a run that did not fail. Every date here is naive UTC, as the documents
 store them.
 
-A revision of a proposal costs one small model call, so it has no limit and counts toward nothing,
-whether it succeeds or fails: only the one run at a time applies to it. Each one is still kept as
-an MReorganizeProposal, which /monitor/reorganize (apps/monitor/views/newsblur_reorganize.py)
-reports apart from first proposals.
+A revision of a proposal costs one small model call, so it counts toward none of those limits,
+whether it succeeds or fails. Besides the one run at a time, revisions have only a ceiling of
+DAILY_REVISIONS in any 24 hours on every plan, against abuse, which no reader revising by hand
+reaches. Revisions are counted in the rolling day as runs are: every one that asked the model,
+failed or not, and none that failed before asking it anything. Each one is kept as an
+MReorganizeProposal, which /monitor/reorganize (apps/monitor/views/newsblur_reorganize.py) reports
+apart from first proposals.
 """
 
 import datetime
@@ -27,11 +30,13 @@ from pymongo import ReadPreference
 
 from apps.profile.models import Profile
 from apps.reader.models import UserSubscription
+from apps.reorganize.apply import NOT_FOUND
 from apps.reorganize.generate import NO_API_KEY, NOTHING_TO_ORGANIZE
 from apps.reorganize.models import FAILED, WORKING, MReorganizeProposal
 
 MONTHLY_RUNS = 1
 DAILY_RUNS = 10
+DAILY_REVISIONS = 50
 DAY = datetime.timedelta(hours=24)
 # The task's time limit in apps/reorganize/tasks.py ends every run well before this, so a run still
 # working after it was left behind by a worker that went away.
@@ -46,15 +51,17 @@ PLANS = (ARCHIVE_PLAN, OTHER_PLAN)
 ALREADY_RUNNING = "already_running"  # another run for this user is still working
 MONTHLY_LIMIT = "monthly_limit"  # an account without Premium Archive has had this month's run
 DAILY_CAP = "daily_cap"  # the account has made DAILY_RUNS runs in the last 24 hours
+DAILY_REVISION_CAP = "daily_revisions"  # the account has made DAILY_REVISIONS revisions in the last 24 hours
 
 # The error a stale run is failed with.
 STALLED = "stalled"
 # The error _start() in apps/reorganize/tasks.py fails a run with when the broker would not queue it.
 NOT_QUEUED = "not_queued"
 
-# The errors of runs that failed before anything asked the model: the ones generate_proposal() in
-# apps/reorganize/generate.py fails with before its first call, and a run never queued.
-UNCOUNTED_ERRORS = (NO_API_KEY, NOTHING_TO_ORGANIZE, NOT_QUEUED)
+# The errors of runs that failed before anything asked the model: the ones generate_proposal() and
+# revise_proposal() in apps/reorganize/generate.py fail with before their first call, a run never
+# queued, and a revision whose proposal was gone when its task began (apps/reorganize/tasks.py).
+UNCOUNTED_ERRORS = (NO_API_KEY, NOTHING_TO_ORGANIZE, NOT_QUEUED, NOT_FOUND)
 
 # The windows limits() reports.
 MONTH = "month"  # a calendar month in the user's time zone
@@ -71,13 +78,17 @@ def can_start(user, revision=False):
 
     Returns {"allowed": True}, or {"allowed": False, "code": one of the refusals above,
     "next_date": when the limit next lets a run through, or None}. A run left working longer than
-    STALE_AFTER is failed first, so it neither blocks a new run nor counts.
+    STALE_AFTER is failed first, so it neither blocks a new run nor counts. A revision is refused
+    only while another run works or at DAILY_REVISIONS in the last 24 hours.
     """
     now = clock()
     _fail_stale_runs(user.pk, now)
     if _is_running(user.pk):
         return {"allowed": False, "code": ALREADY_RUNNING, "next_date": None}
     if revision:
+        day = _rolling_day(user.pk, now, DAILY_REVISIONS, revisions=True)
+        if day["remaining"] == 0:
+            return {"allowed": False, "code": DAILY_REVISION_CAP, "next_date": day["next_date"]}
         return {"allowed": True}
     window = _window(user, now)
     if window["remaining"] == 0:
@@ -128,18 +139,27 @@ def _window(user, now):
 
 
 def _day_window(user_id, now):
-    dates = _run_dates(
-        user_id,
-        Q(status__ne=FAILED) | Q(error__nin=UNCOUNTED_ERRORS),
-        revises__exists=False,
-        created_date__gt=now - DAY,
-    )
-    next_date = dates[max(0, len(dates) - DAILY_RUNS)] + DAY if dates else None
     return {
         "period": ROLLING_DAY,
         "limit": DAILY_RUNS,
-        "remaining": max(0, DAILY_RUNS - len(dates)),
-        "next_date": next_date,
+        **_rolling_day(user_id, now, DAILY_RUNS, revisions=False),
+    }
+
+
+def _rolling_day(user_id, now, limit, revisions):
+    """{"remaining", "next_date"} for `limit` first runs, or revisions when `revisions` is true, in
+    the 24 hours up to `now`. One counts unless it failed before asking the model anything
+    (UNCOUNTED_ERRORS). next_date is when the one counted now that must stop counting for another to
+    start stops counting, or None if none counts."""
+    dates = _run_dates(
+        user_id,
+        Q(status__ne=FAILED) | Q(error__nin=UNCOUNTED_ERRORS),
+        revises__exists=revisions,
+        created_date__gt=now - DAY,
+    )
+    return {
+        "remaining": max(0, limit - len(dates)),
+        "next_date": dates[max(0, len(dates) - limit)] + DAY if dates else None,
     }
 
 

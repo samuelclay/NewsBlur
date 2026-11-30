@@ -115,11 +115,13 @@ def start_revision(user, proposal_doc, request):
     """Start revising `proposal_doc`, a ready proposal of `user`'s, as the user's `request` asks.
 
     The revision is a new working proposal with the same level, dead site search, new site search,
-    instructions and language, and the user's locks as they are now. Revisions have no limit and use
-    up none of the user's runs (apps/reorganize/usage.py). Returns {"code": STARTED, "proposal": it},
-    or a refusal that starts nothing: {"code": NOT_FOUND, NOT_READY, ALREADY_APPLIED, REPLACED,
-    EMPTY_REQUEST or usage.ALREADY_RUNNING, "next_date": None}. A revision that cannot be queued is
-    failed, and the error raised.
+    instructions and language, and the user's locks as they are now. Revisions use up none of the
+    user's runs, and their only limit is usage.DAILY_REVISIONS in any 24 hours, a ceiling against
+    abuse (apps/reorganize/usage.py). Returns {"code": STARTED, "proposal": it}, or a refusal that
+    starts nothing: {"code": NOT_FOUND, NOT_READY, ALREADY_APPLIED, REPLACED, EMPTY_REQUEST or
+    usage.ALREADY_RUNNING, "next_date": None}, or {"code": usage.DAILY_REVISION_CAP, "next_date":
+    when the oldest revision counted stops counting}. A revision that cannot be queued is failed, and
+    the error raised.
     """
     request = (request or "").strip()[:INSTRUCTIONS_LIMIT]
     refusal = _revision_refusal(user, proposal_doc, request)

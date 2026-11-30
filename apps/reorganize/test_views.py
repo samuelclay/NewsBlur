@@ -20,8 +20,9 @@ from pymongo.errors import ServerSelectionTimeoutError
 from apps.monitor.models import MLLMCost
 from apps.profile.models import Profile
 from apps.reader.models import UserSubscription, UserSubscriptionFolders
-from apps.reorganize import generate, rollout, sites, tasks, usage
+from apps.reorganize import apply, generate, rollout, sites, tasks, usage
 from apps.reorganize.models import (
+    FAILED,
     MReorganizeLocks,
     MReorganizePromptDay,
     MReorganizeProposal,
@@ -1124,6 +1125,62 @@ class Test_RevisionLimits(ViewsTestCase):
             self.assertEqual(self.status()["limits"], limits)
         with self.at(datetime.datetime(2026, 12, 2, 12, 0)):
             self.assertEqual(self.post("propose", level="reorganize")["code"], 1)
+
+    def add_revisions(self, revised, dates, error=generate.MODEL_FAILED):
+        """A revision of `revised` started at each of `dates` that has since failed with `error`."""
+        for created in dates:
+            MReorganizeProposal(
+                user_id=self.user.pk,
+                status=FAILED,
+                error=error,
+                level=revised["level"],
+                revises=revised["id"],
+                revision_request="Fewer folders.",
+                created_date=created,
+                updated_date=created,
+            ).save()
+
+    def test_revisions_stop_at_the_daily_ceiling_until_the_oldest_is_a_day_old(self):
+        with self.at(datetime.datetime(2026, 11, 10, 12, 0)):
+            original = self.propose_ready()
+        # The ceiling's worth of revisions that asked the model, a minute apart from 13:00, and two
+        # that failed before asking it anything, which count toward nothing.
+        first = datetime.datetime(2026, 11, 10, 13, 0)
+        self.add_revisions(
+            original, [first + datetime.timedelta(minutes=i) for i in range(usage.DAILY_REVISIONS)]
+        )
+        later = first + datetime.timedelta(hours=2)
+        self.add_revisions(original, [later], error=generate.NO_API_KEY)
+        self.add_revisions(original, [later], error=apply.NOT_FOUND)
+
+        with self.at(datetime.datetime(2026, 11, 11, 12, 30)):
+            refused = self.post("revise", proposal_id=original["id"], request="Fewer folders.")
+        self.assertEqual(
+            (refused["code"], refused["reason"], refused["next_date"]),
+            (-1, "daily_revisions", "2026-11-11T13:00:00Z"),
+        )
+        self.assertEqual(self.queued, [])
+
+        with self.at(datetime.datetime(2026, 11, 11, 13, 0, 30)):
+            started = self.post("revise", proposal_id=original["id"], request="Fewer folders.")
+        self.assertEqual(started["code"], 1, started)
+
+    def test_a_reader_at_the_revision_ceiling_can_still_start_a_proposal(self):
+        with self.at(datetime.datetime(2026, 11, 10, 12, 0)):
+            original = self.propose_ready()
+        first = datetime.datetime(2026, 11, 10, 13, 0)
+        self.add_revisions(
+            original, [first + datetime.timedelta(minutes=i) for i in range(usage.DAILY_REVISIONS)]
+        )
+
+        with self.at(datetime.datetime(2026, 11, 11, 11, 0)):
+            self.assertEqual(
+                self.post("revise", proposal_id=original["id"], request="Again.")["reason"], "daily_revisions"
+            )
+            self.assertEqual(self.status()["limits"]["remaining"], usage.DAILY_RUNS - 1)
+            started = self.post("propose", level="reorganize")
+
+        self.assertEqual(started["code"], 1, started)
 
     def test_a_reader_out_of_daily_runs_still_revises_and_revisions_use_none_of_them(self):
         with self.at(datetime.datetime(2026, 11, 10, 12, 0)), patch.object(usage, "DAILY_RUNS", 2):
