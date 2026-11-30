@@ -114,7 +114,7 @@ from apps.team.folders import team_folders_stamp, visible_team_site_ids
 from apps.team.models import TeamReadUndo, TeamSiteMute
 from apps.team.notifications import feed_notifications
 from apps.team.reads import TeamBulkRead
-from apps.team.saves import saved_stories
+from apps.team.saves import save_values, saved_stories
 from apps.team.site_settings import mute_team_site, rename_team_site, unmute_team_site, unmute_team_sites
 from apps.team.sites import TeamSites, owned_team_site
 from apps.team.training import TeamTraining
@@ -5989,27 +5989,12 @@ def _mark_story_as_starred(request):
 
         feed_id = story and story.story_feed_id
 
-        story_db = dict([(k, v) for k, v in list(story._data.items()) if k is not None and v is not None])
-        # Pop all existing user-specific fields because we don't want to reuse them from the found story
-        # in case MStory.find_story uses somebody else's saved/shared story (because the original is deleted)
-        story_db.pop("user_id", None)
-        story_db.pop("starred_date", None)
-        story_db.pop("id", None)
-        story_db.pop("user_tags", None)
-        story_db.pop("highlights", None)
-        story_db.pop("user_notes", None)
-        story_db.pop("team_id", None)
-        story_db.pop("saved_by", None)
-
-        now = datetime.datetime.now()
-        story_values = dict(
-            starred_date=now, user_tags=user_tags, highlights=highlights, user_notes=user_notes, **story_db
-        )
+        story_values = save_values(story, user_tags, highlights, user_notes)
         # views.py: a story of a team site the person sees is saved for the team (apps/team/saves.py), unless the
         # owner's account turns out to hold another save of its guid, when it is saved below as theirs.
         team_save = saves.save_to_team(story)
         if team_save:
-            data, created = saves.save_for_team(
+            data, created, _ = saves.save_for_team(
                 request, story, story_values, user_tags, user_notes, highlights, team_save[0]
             )
             if data is not None:

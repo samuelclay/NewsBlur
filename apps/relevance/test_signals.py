@@ -960,9 +960,16 @@ class Test_RelevanceSavesAndShares(SignalsMixin, TestCase):
                         self.assertEqual(commands, [lookup + [str(user.pk)]])
                         self.assertEqual([query for query in sql if '"team_teammember"' not in query], [])
                         # apps/relevance/test_signals.py: the bookmarklet's and IFTTT's shares already found the
-                        # person's sites to mark the story read, and removing every save already asked whether the
-                        # account keeps saves for a team, so noting shares that request's seat lookup.
-                        shares_lookup = ("bookmarklet share", "IFTTT share", "every save removed")
+                        # person's sites to mark the story read, the bookmarklet's and IFTTT's saves already found the
+                        # person's sites to know whether the save is the team's, and removing every save already asked
+                        # whether the account keeps saves for a team, so noting shares that request's seat lookup.
+                        shares_lookup = (
+                            "bookmarklet share",
+                            "IFTTT share",
+                            "bookmarklet save",
+                            "IFTTT save",
+                            "every save removed",
+                        )
                         seat_lookups = 1 if plan == "pro" and name not in shares_lookup else 0
                         self.assertEqual(len(sql), seat_lookups)
 

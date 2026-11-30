@@ -154,10 +154,11 @@ def note_saves_and_shares(user, story_hashes=None):
       relevance, and only when one does, one more (SADD RLVw). Never a query.
     - Premium Pro: the same, plus its one seat lookup, and for a teammate one cache read of the team folders they see,
       which finding the person's sites takes (apps/team/accounts.py site_accounts). A request that already found them
-      shares that lookup: a save and an unsave, which find them to know whose saved stories the person sees
-      (apps/team/saves.py saved_stories), and the bookmarklet's and IFTTT's shares, which find them to mark the story
-      read. So only a share, an unshare, the bookmarklet's and IFTTT's saves and a removal of all saves or shares make
-      the lookup here.
+      shares that lookup: a save, an unsave and a removal of all saves, which find them to know whose saved stories
+      the person sees (apps/team/saves.py saved_stories), the bookmarklet's and IFTTT's shares, which find them to
+      mark the story read, and the bookmarklet's and IFTTT's saves, which find them to know whether the save is the
+      team's (apps/team/saves.py save_by_address). So only a share, an unshare and a removal of all shares make the
+      lookup here.
     Returns whether any profile joined."""
     if not has_relevance(user):
         return False
