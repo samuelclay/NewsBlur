@@ -17,6 +17,7 @@ from apps.relevance import order
 from apps.relevance.models import (
     MRelevanceProfile,
     add_relevance_account,
+    candidates_key,
     delete_account_relevance,
     scores_key,
     snapshot_info_key,
@@ -24,8 +25,9 @@ from apps.relevance.models import (
     snapshots_key,
 )
 from apps.relevance.test_scorer import ScorerMixin
-from apps.rss_feeds.models import Feed
+from apps.rss_feeds.models import Feed, MStory
 from apps.search.models import MUserSearch
+from apps.team.models import Team, TeamFolderMember
 
 # apps/relevance/test_order.py: each class's own block of account, site and team ids.
 ORDER_IDS = (("auth_user", 914000), ("feeds", 991004000), ("team_team", 914000))
@@ -35,6 +37,8 @@ LIMIT_IDS = (("auth_user", 914300), ("feeds", 991004300), ("team_team", 914300))
 FILTER_IDS = (("auth_user", 914400), ("feeds", 991004400), ("team_team", 914400))
 COST_IDS = (("auth_user", 914500), ("feeds", 991004500), ("team_team", 914500))
 GATE_IDS = (("auth_user", 914600), ("feeds", 991004600), ("team_team", 914600))
+LOST_IDS = (("auth_user", 924000), ("feeds", 992004000), ("team_team", 924000))
+TAKEN_OFF_IDS = (("auth_user", 924100), ("feeds", 992004100), ("team_team", 924100))
 
 
 class OrderMixin(ScorerMixin):
@@ -437,6 +441,57 @@ class Test_RelevanceLimits(OrderMixin, TestCase):
         with patch.object(order, "CANDIDATES_CAP", 6):
             self.assertFalse(self.pages(self.user, self.site_, limit=10)[0]["relevance_older"])
 
+    @contextlib.contextmanager
+    def received(self, feeds):
+        """[story hashes] of these sites in every Redis reply read while the block runs, as they reach the request."""
+        feed_ids = {str(feed.pk) for feed in feeds}
+        hashes = []
+        parse_response = redis.Redis.parse_response
+
+        def collect(reply):
+            if isinstance(reply, (list, tuple)):
+                for item in reply:
+                    collect(item)
+            elif isinstance(reply, (str, bytes)):
+                text = reply.decode("utf-8", "replace") if isinstance(reply, bytes) else reply
+                if text.split(":")[0] in feed_ids and MStory.RE_STORY_HASH.match(text):
+                    hashes.append(text)
+
+        def parsing(client, connection_self, command_name, **options):
+            reply = parse_response(client, connection_self, command_name, **options)
+            collect(reply)
+            return reply
+
+        with patch.object(redis.Redis, "parse_response", parsing):
+            yield hashes
+
+    def test_an_opening_reads_its_newest_stories_up_to_the_cap_and_one_more_however_many_sites_it_has(self):
+        busy = [self.site("busy-%s" % number) for number in range(3)]
+        self.follow(self.user, *busy)
+        self.unread(self.user)
+        for count in range(6):
+            for number, site in enumerate(busy):
+                self.story(site, "Busy %s %s" % (number, count), days_ago=0.5 + count + number * 0.3)
+        sites = [self.site_] + busy
+
+        with patch.object(order, "CANDIDATES_CAP", 5), self.received(sites) as received:
+            capped = self.open_list(self.user, *sites, limit=10)
+        # apps/relevance/test_order.py: four sites of six stories each, and the request reads six of them, not a cap
+        # and one more from each site.
+        self.assertEqual(len(received), 6)
+        self.assertEqual(
+            self.listed([capped]),
+            [("Gala 0", 2), ("Busy 0 0", 0), ("Busy 1 0", 0), ("Busy 2 0", 0), ("Busy 0 1", 0)],
+        )
+        self.assertTrue(capped["relevance_older"])
+        self.assertFalse(list(self.r.scan_iter(match="RLVm:%s:*" % self.user.pk)))
+
+        with patch.object(order, "CANDIDATES_CAP", 24), self.received(sites) as received:
+            whole = self.pages(self.user, *sites, limit=30)
+        self.assertEqual(len(received), 24)
+        self.assertEqual(len(self.listed(whole)), 24)
+        self.assertFalse(whole[0]["relevance_older"])
+
 
 class Test_RelevanceFilters(OrderMixin, TestCase):
     first_ids = FILTER_IDS
@@ -581,7 +636,11 @@ class Test_RelevanceGate(OrderMixin, TestCase):
         keys = [snapshots_key(user.pk)] + [
             key(user.pk, snapshot) for snapshot in snapshots for key in (snapshot_key, snapshot_info_key)
         ]
-        self.assertEqual(self.r.exists(*keys), 5)
+        # apps/relevance/test_order.py: the candidates an opening merged and stopped short of deleting.
+        keys.append(candidates_key(user.pk, snapshots[0]))
+        self.r.zadd(keys[-1], {"%s:000000" % site.pk: 1})
+        self.r.expire(keys[-1], 60)
+        self.assertEqual(self.r.exists(*keys), 6)
 
         delete_account_relevance(user.pk)
 
@@ -702,6 +761,9 @@ class Test_RelevanceOrderCost(OrderMixin, TestCase):
         # apps/relevance/test_order.py: the order, its info, the person's snapshots, the ranking profiles' use, and
         # whether this is the person's first opening of the day.
         snapshot_write = ["ZADD", "EXPIRE", "HSET", "EXPIRE", "SADD", "EXPIRE", "ZADD", "SET"]
+        # apps/relevance/test_order.py: the list's candidates merged on the server with their lifetime, then the
+        # newest read and the merge deleted (apps/relevance/order.py list_candidates).
+        candidates = [["ZUNIONSTORE", "EXPIRE"], ["ZREVRANGEBYSCORE", "DEL"]]
         expected = {
             # apps/relevance/test_order.py: the profile's revision, the stories to score, the presses, the profile
             # marked used, then the page and its presses (apps/relevance/feedback.py attach_relevance_votes); the
@@ -719,7 +781,9 @@ class Test_RelevanceOrderCost(OrderMixin, TestCase):
                 self.assertEqual(len(sql), sql_count)
                 self.assertEqual(relevance_calls(step_calls), calls)
                 self.assertEqual(classifier_finds(step_calls), finds)
-                self.assertEqual(self.relevance_trips(step_trips), trips + [snapshot_write, ["ZMSCORE"]])
+                self.assertEqual(
+                    self.relevance_trips(step_trips), candidates + trips + [snapshot_write, ["ZMSCORE"]]
+                )
         # apps/relevance/test_order.py: a later page reads its snapshot in one round trip, scores nothing and marks
         # nothing used.
         _, sql, calls, trips = small_costs["later page"]
@@ -739,3 +803,185 @@ class Test_RelevanceOrderCost(OrderMixin, TestCase):
         self.assertFalse(self.rankings.called)
         # apps/relevance/test_order.py: no profile here has similarity, so nothing asks for embeddings.
         self.assertEqual(self.asked, [])
+
+
+class Test_RelevanceLostSites(OrderMixin, TestCase):
+    first_ids = LOST_IDS
+
+    def following(self, user, feeds, first, **params):
+        """The pages of a list after its first, following each page's cursor, as [answer]."""
+        answers = [first]
+        while answers[-1].get("relevance_cursor"):
+            self.assertLess(len(answers), 20)
+            answers.append(
+                self.open_list(
+                    user,
+                    *feeds,
+                    relevance_snapshot=first["relevance_snapshot"],
+                    relevance_cursor=answers[-1]["relevance_cursor"],
+                    **params,
+                )
+            )
+        return answers[1:]
+
+    def held(self, user, answer):
+        return {
+            self.story_titles.get(story_hash, story_hash)
+            for story_hash in self.r.zrange(snapshot_key(user.pk, answer["relevance_snapshot"]), 0, -1)
+        }
+
+    def test_a_later_page_serves_nothing_of_a_team_folder_the_member_lost_and_takes_it_off_with_its_counts(
+        self,
+    ):
+        self.unread(self.owner)
+        stories = {
+            title: self.story(feed, title, days_ago=days)
+            for title, feed, days in (
+                ("Harbor one", self.harbor, 1),
+                ("Rival one", self.rival, 1.5),
+                ("Rival two", self.rival, 2),
+                ("Harbor two", self.harbor, 2.5),
+            )
+        }
+        feeds = (self.harbor, self.rival)
+        first = self.open_list(self.marta, *feeds, limit=1)
+        self.assertEqual(self.listed([first]), [("Harbor one", 0)])
+        self.assertEqual(first["relevance_counts"]["0"], 4)
+
+        # apps/relevance/test_order.py: marta no longer sees Competitors.
+        TeamFolderMember.objects.filter(team_folder=self.competitors, user=self.marta).delete()
+        Team.bump_folders_version(self.team.pk)
+        rest = self.following(self.marta, feeds, first, limit=1)
+
+        self.assertEqual(self.listed(rest), [("Harbor two", 0)])
+        for answer in rest:
+            self.assertNotIn("Rival", str(answer))
+        # apps/relevance/test_order.py: the page that met them left both of Competitors' stories, and their counts.
+        self.assertEqual(rest[0]["stories"], [])
+        self.assertEqual(rest[0]["relevance_counts"]["0"], 2)
+        self.assertEqual(self.held(self.marta, first), {"Harbor one", "Harbor two"})
+
+        # apps/relevance/test_order.py: nor do they come back with a place when asked for by hash.
+        arrived = self.river(
+            self.marta,
+            h=[stories["Rival two"].story_hash, self.story(self.rival, "Rival new", days_ago=0.1).story_hash],
+            order="relevance",
+            relevance_snapshot=first["relevance_snapshot"],
+        )
+        self.assertFalse([story for story in arrived["stories"] if "relevance_tier" in story])
+        self.assertEqual(arrived["relevance_counts"]["0"], 2)
+
+    def test_a_later_page_serves_nothing_of_a_site_unfollowed_or_muted_and_keeps_one_whose_stories_were_read(
+        self,
+    ):
+        user, site = self.solo["archive"]
+        unfollowed, muted, read = (self.site(name) for name in ("unfollowed", "muted", "read"))
+        self.follow(user, unfollowed, muted, read)
+        self.unread(user)
+        stories = {
+            title: self.story(feed, title, days_ago=days)
+            for title, feed, days in (
+                ("Own one", site, 1),
+                ("Unfollowed one", unfollowed, 1.2),
+                ("Muted one", muted, 1.4),
+                ("Read one", read, 1.6),
+                ("Own two", site, 2),
+            )
+        }
+        feeds = (site, unfollowed, muted, read)
+        first = self.open_list(user, *feeds, limit=1)
+        self.assertEqual(first["relevance_counts"]["0"], 5)
+
+        UserSubscription.objects.filter(user=user, feed=unfollowed).delete()
+        UserSubscription.objects.filter(user=user, feed=muted).update(active=False)
+        # apps/relevance/test_order.py: every story of this site read since, so it holds no unread story now.
+        UserSubscription.objects.filter(user=user, feed=read).update(
+            unread_count_neutral=0,
+            unread_count_positive=0,
+            unread_count_negative=0,
+            needs_unread_recalc=False,
+        )
+        rest = self.following(user, feeds, first, limit=2)
+
+        self.assertEqual([title for title, _ in self.listed(rest)], ["Read one", "Own two"])
+        for answer in rest:
+            self.assertNotIn("Unfollowed", str(answer))
+            self.assertNotIn("Muted", str(answer))
+        self.assertEqual(rest[-1]["relevance_counts"]["0"], 3)
+        self.assertEqual(self.held(user, first), {"Own one", "Read one", "Own two"})
+
+
+class Test_RelevanceTakenOff(OrderMixin, TestCase):
+    first_ids = TAKEN_OFF_IDS
+
+    def test_a_story_gone_before_its_page_leaves_its_counts_once_whoever_meets_it(self):
+        user, site = self.solo["archive"]
+        self.unread(user)
+        self.train_title(user, site, "crime", -1)
+        stories = {
+            title: self.story(site, title, days_ago=days)
+            for title, days in (("Plain one", 1), ("Crime one", 2), ("Crime two", 3))
+        }
+        first = self.open_list(user, site, limit=1)
+        self.assertEqual(first["relevance_counts"], {"2": 0, "1": 0, "0": 1, "-1": 0, "-2": 2})
+        self.assertEqual(first["relevance_hidden"], 2)
+        stories["Crime one"].delete()
+
+        # apps/relevance/test_order.py: two requests for the next page at once, the second answered between the
+        # first's reading of the page and its change to the snapshot.
+        change = order.RelevanceList._change
+        meanwhile = []
+
+        def change_after_another(listing, taken_off, arrivals):
+            if not meanwhile:
+                meanwhile.append(None)
+                meanwhile[0] = self.open_list(user, site, limit=1, **cursor)
+            return change(listing, taken_off, arrivals)
+
+        cursor = dict(
+            relevance_snapshot=first["relevance_snapshot"], relevance_cursor=first["relevance_cursor"]
+        )
+        with patch.object(order.RelevanceList, "_change", change_after_another):
+            second = self.open_list(user, site, limit=1, **cursor)
+
+        for answer in (meanwhile[0], second):
+            self.assertEqual(answer["stories"], [])
+            self.assertEqual(answer["relevance_counts"], {"2": 0, "1": 0, "0": 1, "-1": 0, "-2": 1})
+            self.assertEqual(answer["relevance_hidden"], 1)
+        third = self.open_list(
+            user,
+            site,
+            limit=1,
+            relevance_snapshot=first["relevance_snapshot"],
+            relevance_cursor=second["relevance_cursor"],
+        )
+        self.assertEqual(self.listed([third]), [("Crime two", -2)])
+        self.assertEqual(third["relevance_counts"]["-2"], 1)
+
+    def test_a_story_read_when_its_list_opened_leaves_no_count_when_it_is_gone(self):
+        user, site = self.solo["archive"]
+        self.unread(user)
+        stories = {
+            title: self.story(site, title, days_ago=days)
+            for title, days in (("Fresh", 1), ("Read", 2), ("Unread", 3))
+        }
+        self.mark_read(user, stories["Read"])
+        first = self.open_list(user, site, limit=1, read_filter="all")
+        self.assertEqual(first["relevance_counts"]["0"], 2)
+        stories["Read"].delete()
+        stories["Unread"].delete()
+
+        rest = [first]
+        while rest[-1].get("relevance_cursor"):
+            rest.append(
+                self.open_list(
+                    user,
+                    site,
+                    limit=1,
+                    read_filter="all",
+                    relevance_snapshot=first["relevance_snapshot"],
+                    relevance_cursor=rest[-1]["relevance_cursor"],
+                )
+            )
+        self.assertEqual(self.listed(rest), [("Fresh", 0)])
+        self.assertEqual(rest[-1]["relevance_counts"]["0"], 1)

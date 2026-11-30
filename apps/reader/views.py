@@ -2960,6 +2960,7 @@ def load_river_stories__redis(request):
                     limit,
                     accounts,
                     "river_request",
+                    readable=cache_feed_ids,
                 )
             elif feed_ids:
                 params = {
@@ -3247,6 +3248,10 @@ def load_river_stories__redis(request):
         if hasattr(request, "start_time"):
             seconds = time.time() - request.start_time
             RStats.add("page_load", duration=seconds)
+
+    # views.py: new stories asked for by hash in a relevance order join it while they still hold their text, which the
+    # relevance scorer's text training reads, and only on sites the person reads now (apps/relevance/order.py).
+    relevance.arrive(stories, usersubs)
 
     if not include_story_content:
         # views.py drops content only now, after clustering has read it for member previews.
