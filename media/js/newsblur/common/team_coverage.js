@@ -374,6 +374,24 @@
         return out;
     }
 
+    // The lines of the key under the grid and the list: each read mode the drawn folders use, once, in the order they
+    // first appear, and whether the grid shows that mode's reading. A folder shows what is still to read and who read
+    // it last only when the server says so (shows_reading, apps/team/coverage.py coverage_shows), so a mode whose
+    // folders don't is keyed as showing only who is assigned.
+    function legend(columns) {
+        var lines = [];
+        var by_mode = {};
+        (columns || []).forEach(function (folder) {
+            var mode = folder.read_mode || 'shared';
+            if (!by_mode[mode]) {
+                by_mode[mode] = { mode: mode, shows_reading: false };
+                lines.push(by_mode[mode]);
+            }
+            if (folder.shows_reading) by_mode[mode].shows_reading = true;
+        });
+        return lines;
+    }
+
     // The layout the person last chose, kept in their own preferences (team_coverage_layout, team_coverage_list):
     // the grid unless they picked the list, and the list by folder unless they picked by person.
     function layout(preferences) {
@@ -414,6 +432,7 @@
         stale_choices: stale_choices,
         page_scroll: page_scroll,
         flagged_out_of_view: flagged_out_of_view,
+        legend: legend,
         layout: layout
     };
 });
