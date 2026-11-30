@@ -2808,6 +2808,15 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         }, callback, error_callback, { request_type: 'GET' });
     },
 
+    // assetmodel.js: the stories of these sites that are unread now, by site (apps/reader/views.py
+    // unread_story_hashes), for an open list following a whole team site marked or put back elsewhere
+    // (reader.js follow_team_bulk_change).
+    fetch_unread_story_hashes: function (feed_ids, callback) {
+        this.make_request('/reader/unread_story_hashes', { feed_id: feed_ids }, callback, null, {
+            request_type: 'GET', ajax_group: 'rapid'
+        });
+    },
+
     // assetmodel.js: the team folders the feed list shows this person (apps/reader/views.py _team_folder_keys), the
     // team sites among them with their read mode, and who shares each one's read state. An account on no team has
     // none of them (common/team_feed_list.js).

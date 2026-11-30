@@ -226,6 +226,12 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
 
         this.$el.replaceWith($feed);
         this.setElement($feed);
+        // feed_title_view.js: a feed bar drawn again keeps the notice after a team mark as read
+        // (reader.js draw_team_mark_notice).
+        if (this.options.type == 'story' && NEWSBLUR.reader && NEWSBLUR.reader.team_mark_notice &&
+            this.$el.closest('.NB-story-titles-header').length) {
+            NEWSBLUR.reader.draw_team_mark_notice();
+        }
         if (this.options.type == 'feed' && !this.options.feed_chooser && !this.options.organizer) {
             this.render_team_marks();
         }
@@ -500,7 +506,7 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
         }, this), 500);
 
         if (dblclick_pref == "open_and_read") {
-            NEWSBLUR.reader.mark_feed_as_read(this.model.id);
+            NEWSBLUR.reader.mark_feed_as_read(this.model.id, null, null, { anchor: this.$el });
         }
 
         if (this.model.get('feed_link')) {
@@ -533,7 +539,7 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
 
         var self = this;
         var $container = this.$('.NB-feedbar-mark-feed-read-container');
-        if ($container.length && NEWSBLUR.reader.should_confirm_mark_read('feed')) {
+        if ($container.length && NEWSBLUR.reader.should_confirm_mark_read('feed', [this.model.id])) {
             NEWSBLUR.reader.show_mark_read_confirm($container, function () {
                 NEWSBLUR.reader.mark_feed_as_read(self.model.id, days);
                 $container.fadeOut(400);
@@ -541,8 +547,13 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
             return false;
         }
 
-        NEWSBLUR.reader.mark_feed_as_read(this.model.id, days);
-        $container.fadeOut(400);
+        // feed_title_view.js: a mark that reaches teammates asks in these controls first
+        // (reader.js mark_feeds_as_read), so they fade once it is sent. A feed list row has none and asks beside itself.
+        NEWSBLUR.reader.mark_feed_as_read(this.model.id, days, null, {
+            $container: $container.length ? $container : null,
+            anchor: $container.length ? null : this.$el,
+            on_sent: function () { $container.fadeOut(400); }
+        });
         if (e) {
             return false;
         }

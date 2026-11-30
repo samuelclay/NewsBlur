@@ -1,0 +1,394 @@
+// team_read_status.js: what the reader says about the reading of team sites (apps/team). On a site in a shared team
+// folder, a read, an unread and a mark as read by any teammate are everyone's (apps/team/reads.py). These rules decide
+// a story row's "Read by" pill and the open story's "Read by" line from the story's team_reads, the sentence at the top
+// of a team folder's stories, whether a mark as read asks first and what it says, and what the notice after it and its
+// Undo say. They are kept free of the DOM so node/tests/team_read_status.test.js can check them, and each takes a mode
+// or a kind, so read receipts and personal folders can be added beside shared ones. An account on no team has no
+// team_reads and no team_site_readers, and every rule here then says nothing.
+(function (root, factory) {
+    var api = factory();
+
+    root.NEWSBLUR = root.NEWSBLUR || {};
+    root.NEWSBLUR.team_read_status = api;
+
+    if (typeof module !== 'undefined' && module.exports) {
+        module.exports = api;
+    }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+    // team_read_status.js: a bulk read or unread of team sites can be undone for this many days (apps/team/models.py
+    // TeamReadUndo), from the notice after it and from the team's Activity tab.
+    var UNDO_DAYS = 7;
+    var UNDOABLE_ACTIONS = ['sites_marked_read', 'sites_marked_unread'];
+
+    // team_read_status.js: names joined the way the reader's language joins a list ("maya and devon"), as
+    // views/folder_view.js list_names joins them.
+    function list_names(names, language) {
+        if (typeof Intl !== 'undefined' && Intl.ListFormat) {
+            return new Intl.ListFormat(language || 'en', { type: 'conjunction' }).format(names);
+        }
+        return names.join(', ');
+    }
+
+    function member_of(members, user_id) {
+        for (var i = 0; i < (members || []).length; i++) {
+            if (members[i].user_id == user_id) return members[i];
+        }
+        return null;
+    }
+
+    // The people who read a story, first reader first, each named as the reader names them: "you" for the viewer,
+    // their username as it is, or "a former teammate" for someone the server still lists who has since left the team,
+    // whose username the feed list no longer carries.
+    function readers(team_reads, members, viewer_id) {
+        if (!Array.isArray(team_reads)) return [];
+        var list = team_reads.map(function (read, index) {
+            var user_id = read[0];
+            var member = member_of(members, user_id);
+            var name;
+            if (user_id == viewer_id) {
+                name = gettext('you');
+            } else if (member) {
+                name = member.username;
+            } else {
+                name = gettext('a former teammate');
+            }
+            return {
+                user_id: user_id, time: read[1], index: index, name: name, member: member,
+                viewer: user_id == viewer_id, former: !member && user_id != viewer_id
+            };
+        });
+        list.sort(function (a, b) { return (a.time - b.time) || (a.index - b.index); });
+        return list;
+    }
+
+    // A story row's pill, or null when there is nothing to say: team_reads absent (not a team story for this viewer)
+    // or empty (nobody has read it). One reader is named; several show the first reader and how many more, short
+    // enough for a narrow list, and the tip and the open story list them all. A story marked unread again keeps its
+    // pill: it says who has seen the story.
+    function pill(team_reads, members, viewer_id, language) {
+        var list = readers(team_reads, members, viewer_id);
+        if (!list.length) return null;
+        var first = list[0];
+        var others = list.length - 1;
+        var text = others ?
+            interpolate(ngettext('Read by %(name)s and %(count)s other', 'Read by %(name)s and %(count)s others', others),
+                { name: first.name, count: others }, true) :
+            interpolate(gettext('Read by %(name)s'), { name: first.name }, true);
+
+        var named = list.filter(function (reader) { return !reader.former; }).map(function (reader) { return reader.name; });
+        var former = list.length - named.length;
+        if (former > 1 || (former == 1 && named.length)) {
+            named.push(interpolate(ngettext('%(count)s former teammate', '%(count)s former teammates', former),
+                { count: former }, true));
+        } else if (former == 1) {
+            named.push(gettext('a former teammate'));
+        }
+        return {
+            text: text,
+            tip: interpolate(gettext('Read by %(names)s'), { names: list_names(named, language) }, true),
+            readers: list
+        };
+    }
+
+    // How long ago, in the words the feed list uses for a site's last story (models/feeds.js
+    // relative_last_story_date), with "just now" for the first minute.
+    function relative_time(seconds_ago) {
+        seconds_ago = Math.max(0, seconds_ago || 0);
+        if (seconds_ago < 60) return gettext('just now');
+        if (seconds_ago < 60 * 60) {
+            var minutes = Math.floor(seconds_ago / 60);
+            return interpolate(ngettext('%(count)s minute ago', '%(count)s minutes ago', minutes), { count: minutes }, true);
+        }
+        if (seconds_ago < 24 * 60 * 60) {
+            var hours = Math.floor(seconds_ago / 60 / 60);
+            return interpolate(ngettext('%(count)s hour ago', '%(count)s hours ago', hours), { count: hours }, true);
+        }
+        var days = Math.floor(seconds_ago / 60 / 60 / 24);
+        return interpolate(ngettext('%(count)s day ago', '%(count)s days ago', days), { count: days }, true);
+    }
+
+    // The open story's "Read by" line: every reader, first reader first, with when they read it.
+    function read_by_line(team_reads, members, viewer_id, now_seconds) {
+        return readers(team_reads, members, viewer_id).map(function (reader) {
+            return _assign(reader, { when: relative_time(now_seconds - reader.time) });
+        });
+    }
+
+    function _assign(target, extra) {
+        var copy = {};
+        Object.keys(target).forEach(function (key) { copy[key] = target[key]; });
+        Object.keys(extra).forEach(function (key) { copy[key] = extra[key]; });
+        return copy;
+    }
+
+    // How many people a team folder goes to: its effective audience (apps/team/folders.py overlay_data), everyone on
+    // the team when it is "everyone".
+    function audience_count(entry, members) {
+        if (!entry) return 0;
+        return entry.audience == 'everyone' || !Array.isArray(entry.audience) ? (members || []).length : entry.audience.length;
+    }
+
+    // The sentence that says how reading is shared, for people sharing the read state: everyone a folder goes to, or
+    // everyone who reads a site with the team. A later part adds read receipts and personal modes here.
+    function read_sentence(mode, people) {
+        if (mode != 'shared') return null;
+        if (people <= 1) {
+            return gettext('Reads, training and saved stories here are the team\'s. You\'re the only one reading here for now, and a teammate who gets it later sees what you\'ve read.');
+        }
+        if (people == 2) {
+            return gettext('Reads, training and saved stories here are the team\'s, so a story either of you reads is read for both of you.');
+        }
+        return interpolate(ngettext(
+            'Reads, training and saved stories here are the team\'s, so a story read by any of you is read for all %(count)s of you.',
+            'Reads, training and saved stories here are the team\'s, so a story read by any of you is read for all %(count)s of you.',
+            people), { count: people }, true);
+    }
+
+    // The banner at the top of a team folder's or a team site's stories, or null when there is none to show.
+    //   kind: "folder" or "site"
+    //   entry: the team folder entry (a site's: the team folder it is in), with root, read_mode, audience, assignees
+    //   mode: the read mode, the folder's or the site's most shared one
+    //   people: for a site, everyone who reads it with the team (team_site_readers); a folder counts its audience
+    //   team_name, folder_title, members, viewer_id, can_edit, language
+    // sentences is a list, so a later part can add a clause about notifications after the one about reading.
+    function banner(options) {
+        var entry = options.entry;
+        if (!entry) return null;
+        var people = options.kind == 'site' ? options.people : audience_count(entry, options.members);
+        var sentence = read_sentence(options.mode || entry.read_mode, people);
+        if (!sentence) return null;
+
+        var title;
+        if (options.kind == 'site') {
+            title = entry.root ?
+                interpolate(gettext('Team site of %(team)s.'), { team: options.team_name }, true) :
+                interpolate(gettext('Team site of %(team)s, in %(folder)s.'), { team: options.team_name, folder: options.folder_title }, true);
+        } else {
+            title = entry.root ?
+                interpolate(gettext('The team folders of %(team)s.'), { team: options.team_name }, true) :
+                interpolate(gettext('Team folder of %(team)s.'), { team: options.team_name }, true);
+        }
+
+        var assignees = (entry.assignees || []).map(function (user_id) {
+            if (user_id == options.viewer_id) return gettext('you');
+            var member = member_of(options.members, user_id);
+            return member && member.username;
+        }).filter(function (name) { return !!name; });
+
+        return {
+            title: title,
+            sentences: [sentence],
+            assigned: assignees.length ?
+                interpolate(gettext('Assigned to %(names)s.'), { names: list_names(assignees, options.language) }, true) : null,
+            assignee_ids: (entry.assignees || []).slice(),
+            settings: !!options.can_edit && entry.id !== null && entry.id !== undefined
+        };
+    }
+
+    // How many teammates a bulk mark as read of these sites reaches: everyone who reads any of them with the team
+    // (team_site_readers, apps/reader/views.py _team_folder_keys), counted once across the sites, never the viewer.
+    function mark_reach(feed_ids, site_readers, viewer_id) {
+        var seen = {};
+        var count = 0;
+        (feed_ids || []).forEach(function (feed_id) {
+            ((site_readers || {})[feed_id] || []).forEach(function (user_id) {
+                if (user_id == viewer_id || seen[user_id]) return;
+                seen[user_id] = true;
+                count += 1;
+            });
+        });
+        return count;
+    }
+
+    // What a bulk mark as read asks first, or null when it asks nothing new: no team site among these sites, or
+    // nobody but the viewer reads them. A mark that also takes private sites says the team part is the team sites'.
+    // title names the site or folder when the whole of it is marked; a mark of some of its stories (by days, newer or
+    // older) is "these stories".
+    function mark_question(feed_ids, site_readers, viewer_id, title) {
+        var teammates = mark_reach(feed_ids, site_readers, viewer_id);
+        if (!teammates) return null;
+        var mixed = (feed_ids || []).some(function (feed_id) { return !(site_readers || {})[feed_id]; });
+        var text;
+        if (title) {
+            text = mixed ?
+                ngettext('Mark %(title)s read? Team sites in it are read for the %(count)s teammate who reads them too, and you can undo that for %(days)s days.',
+                    'Mark %(title)s read? Team sites in it are read for the %(count)s teammates who read them too, and you can undo that for %(days)s days.', teammates) :
+                ngettext('Mark %(title)s read for you and the %(count)s teammate who reads it? You can undo it for %(days)s days.',
+                    'Mark %(title)s read for you and the %(count)s teammates who read it? You can undo it for %(days)s days.', teammates);
+        } else {
+            text = mixed ?
+                ngettext('Mark these stories read? Team sites among them are read for the %(count)s teammate who reads them too, and you can undo that for %(days)s days.',
+                    'Mark these stories read? Team sites among them are read for the %(count)s teammates who read them too, and you can undo that for %(days)s days.', teammates) :
+                ngettext('Mark these stories read for you and the %(count)s teammate who reads them? You can undo it for %(days)s days.',
+                    'Mark these stories read for you and the %(count)s teammates who read them? You can undo it for %(days)s days.', teammates);
+        }
+        return {
+            teammates: teammates,
+            mixed: mixed,
+            text: interpolate(text, { title: title, count: teammates, days: UNDO_DAYS }, true)
+        };
+    }
+
+    // The line the "Mark everything read" dialog shows above its button (reader_mark_read.js), or null.
+    function everything_note(site_readers, viewer_id) {
+        var teammates = mark_reach(Object.keys(site_readers || {}), site_readers, viewer_id);
+        if (!teammates) return null;
+        return interpolate(ngettext(
+            'Team sites are marked read for the %(count)s teammate who reads them too. You can undo that for %(days)s days.',
+            'Team sites are marked read for the %(count)s teammates who read them too. You can undo that for %(days)s days.',
+            teammates), { count: teammates, days: UNDO_DAYS }, true);
+    }
+
+    // Where Undo is once the notice has gone: the team's Activity tab, which only the owner and managers see
+    // (reader_team.js team_sections). A mark that runs as a task is only logged there if it changed a story, which
+    // the answer can't say yet (apps/team/reads.py keeps no record of a mark that changed nothing).
+    function later_text(has_button, sees_activity) {
+        if (has_button) {
+            return sees_activity ?
+                interpolate(gettext('Undo also stays in the team\'s Activity tab for %(days)s days.'), { days: UNDO_DAYS }, true) :
+                interpolate(gettext('Once this closes, the owner and managers can undo it from the team\'s Activity tab for %(days)s days.'), { days: UNDO_DAYS }, true);
+        }
+        return sees_activity ?
+            interpolate(gettext('If it changes any story, you can undo it from the team\'s Activity tab for %(days)s days.'), { days: UNDO_DAYS }, true) :
+            interpolate(gettext('If it changes any story, the owner and managers can undo it from the team\'s Activity tab for %(days)s days.'), { days: UNDO_DAYS }, true);
+    }
+
+    // The notice after a bulk mark, or null for none. response is the server's answer (apps/reader/views.py
+    // mark_feed_as_read, mark_all_as_read, mark_stories_as_unread), context what was marked:
+    //   kind: "read" or "unread_days"; scope: "all" (a whole site or folder), "some" (by days, newer or older) or
+    //   "everything"; title: the site or folder; reach: the teammates it was asked about (mark_reach);
+    //   sees_activity: whether the viewer has the team's Activity tab
+    // An answer with team_undo_id gets Undo. One without it, from a mark by days that runs as a task, points to the
+    // Activity tab, where its Undo is. A mark that reached no other teammate gets no notice, as it asked nothing.
+    function mark_notice(response, context) {
+        if (!response || response.code < 0) return null;
+        context = context || {};
+        var undo_id = response.team_undo_id;
+        if (undo_id) {
+            var teammates = response.teammates || 0;
+            if (!teammates) return null;
+            return {
+                undo_id: undo_id,
+                kind: context.kind || 'read',
+                text: done_text(context, teammates),
+                later: later_text(true, !!context.sees_activity)
+            };
+        }
+        if (response.async && context.reach) {
+            return {
+                undo_id: null,
+                kind: context.kind || 'read',
+                text: context.scope == 'everything' ?
+                    gettext('Marking recent stories unread for the team') :
+                    interpolate(gettext('Marking recent stories in %(title)s unread for the team'), { title: context.title }, true),
+                later: later_text(false, !!context.sees_activity),
+                activity_link: !!context.sees_activity
+            };
+        }
+        return null;
+    }
+
+    function done_text(context, teammates) {
+        var values = { title: context.title, count: teammates };
+        if (context.kind == 'unread_days') {
+            return interpolate(ngettext('Marked recent stories in %(title)s unread for you and %(count)s teammate',
+                'Marked recent stories in %(title)s unread for you and %(count)s teammates', teammates), values, true);
+        }
+        if (context.scope == 'everything') {
+            return interpolate(ngettext('Marked everything read for you and %(count)s teammate',
+                'Marked everything read for you and %(count)s teammates', teammates), values, true);
+        }
+        if (context.scope == 'some') {
+            return interpolate(ngettext('Marked stories in %(title)s read for you and %(count)s teammate',
+                'Marked stories in %(title)s read for you and %(count)s teammates', teammates), values, true);
+        }
+        return interpolate(ngettext('Marked %(title)s read for you and %(count)s teammate',
+            'Marked %(title)s read for you and %(count)s teammates', teammates), values, true);
+    }
+
+    // What the notice says after Undo was pressed (POST /team/undo_mark_read, apps/team/views.py undo_mark_read). A
+    // refusal shows the server's own message for its reason; an answer that never came offers Undo again.
+    function undo_result(response, kind) {
+        if (!response || typeof response.code != 'number') {
+            return { ok: false, retry: true, text: gettext('That didn\'t go through. Check your connection and try again.') };
+        }
+        if (response.code < 0) {
+            return { ok: false, retry: false, reason: response.reason, text: response.message || gettext('That couldn\'t be undone.') };
+        }
+        var restored = (response.restored_feed_ids || []).length;
+        var unchanged = (response.unchanged_feed_ids || []).length;
+        if (!restored && unchanged) {
+            return { ok: true, text: gettext('Nothing was undone: someone read those sites again since.') };
+        }
+        if (unchanged) {
+            return { ok: true, text: interpolate(ngettext('Undone, except on %(count)s site someone read again since.',
+                'Undone, except on %(count)s sites someone read again since.', unchanged), { count: unchanged }, true) };
+        }
+        return {
+            ok: true,
+            text: kind == 'unread_days' ?
+                gettext('Undone. Those stories are read again for everyone.') :
+                gettext('Undone. Those stories are unread again for everyone.')
+        };
+    }
+
+    // team_read_status.js: how long after a story of a site is read or unread on its own (story:read, story:unread)
+    // the site's feed: is taken as that story's, and how long a story this client changed keeps what it did.
+    var STORY_MESSAGE_MS = 3000;
+    var LOCAL_CHANGE_MS = 10000;
+
+    // The sites an open list follows after feed:, refresh: or reload:feeds (null feed_ids, every open site): team
+    // sites it shows that were changed as a whole, by a teammate's mark as read, mark unread by days or undo, or on
+    // another device. A feed: just after one of the site's own story messages is that story's. Sites of one's own
+    // are never followed, so an account on no team asks nothing new.
+    function bulk_change_sites(feed_ids, open_feed_ids, team_sites, story_messages, now) {
+        var open = (open_feed_ids || []).map(function (feed_id) { return parseInt(feed_id, 10); });
+        var seen = {};
+        return (feed_ids || open).map(function (feed_id) { return parseInt(feed_id, 10); }).filter(function (feed_id) {
+            if (seen[feed_id] || open.indexOf(feed_id) == -1 || !(team_sites || {})[feed_id]) return false;
+            seen[feed_id] = true;
+            var heard = (story_messages || {})[feed_id];
+            return !(heard && now - heard < STORY_MESSAGE_MS);
+        });
+    }
+
+    // The read state a loaded story of a followed site takes from the server's unread stories (unread: {story_hash:
+    // true}), or null to leave it: as it is already, or changed by this client a moment ago and maybe still on its way.
+    function followed_read_status(story, unread, now) {
+        if (story.local_read_change_at && now - story.local_read_change_at < LOCAL_CHANGE_MS) return null;
+        var read_status = unread[story.story_hash] ? 0 : 1;
+        return !!story.read_status == !!read_status ? null : read_status;
+    }
+
+    // Whether an Activity entry offers Undo: a bulk read or unread of team sites whose undo record still lasts, as
+    // the server says with undoable (apps/team/views.py activity). Who may press it is the server's to decide.
+    function activity_offers_undo(entry) {
+        return !!(undo_entry(entry) && entry.undoable === true);
+    }
+
+    // Whether an Activity entry is a bulk read or unread itself, the entry Undo and its refusal belong to, rather than
+    // the entry saying it was undone, which names the same undo record (apps/team/reads.py sites_read_undone).
+    function undo_entry(entry) {
+        return !!(entry && UNDOABLE_ACTIONS.indexOf(entry.action) != -1 && entry.details && entry.details.undo_id);
+    }
+
+    return {
+        UNDO_DAYS: UNDO_DAYS,
+        list_names: list_names,
+        readers: readers,
+        pill: pill,
+        relative_time: relative_time,
+        read_by_line: read_by_line,
+        audience_count: audience_count,
+        banner: banner,
+        mark_reach: mark_reach,
+        mark_question: mark_question,
+        everything_note: everything_note,
+        mark_notice: mark_notice,
+        undo_result: undo_result,
+        activity_offers_undo: activity_offers_undo,
+        undo_entry: undo_entry,
+        bulk_change_sites: bulk_change_sites,
+        followed_read_status: followed_read_status
+    };
+});

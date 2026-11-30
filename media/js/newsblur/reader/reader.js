@@ -3868,10 +3868,13 @@
             }
         },
 
-        should_confirm_mark_read: function (type) {
+        should_confirm_mark_read: function (type, feed_ids) {
             // views/mobile_layout_view.js mark_list_read: a choice from the phone's mark read
             // menu is already confirmed.
             if (this.flags['mark_read_confirmed']) return false;
+            // reader.js: a mark that reaches teammates asks its own question in mark_feeds_as_read
+            // (team_mark_read_question), whatever this preference says, so it is asked once.
+            if (feed_ids && this.team_mark_read_question(feed_ids)) return false;
             var pref = NEWSBLUR.assets.preference('mark_read_river_confirm');
             // Backward compat with old boolean values
             if (pref === true) pref = 'folders_only';
@@ -3908,6 +3911,17 @@
             }
 
             if (!$container || !$container.length) {
+                // reader.js: a mark that reaches teammates is never sent unasked. With no feed bar to ask in, as
+                // from the feed list's menu, it asks beside the row it was started from
+                // (views/team_mark_read_popover.js).
+                if (options.team) {
+                    NEWSBLUR.TeamMarkReadPopover.create({
+                        anchor: options.anchor || this.$s.$feed_list,
+                        message: message,
+                        on_confirm: callback
+                    });
+                    return;
+                }
                 callback();
                 return;
             }
@@ -3918,8 +3932,11 @@
             var $buttons = $container.children();
             $buttons.hide();
 
-            var $confirm = $.make('div', { className: 'NB-feedbar-mark-feed-read-confirm' }, [
-                $.make('span', { className: 'NB-confirm-text' }, message),
+            var $confirm = $.make('div', { className: 'NB-feedbar-mark-feed-read-confirm' + (options.team ? ' NB-team-markread-confirm' : '') }, [
+                $.make('span', { className: 'NB-confirm-text' }, options.team ? [
+                    $.make('span', { className: 'NB-team-icon NB-team-icon-team', 'aria-hidden': 'true' }),
+                    $.make('span').text(message)
+                ] : message),
                 $.make('span', { className: 'NB-confirm-yes', role: 'button' }, [
                     gettext('Yes'),
                     $.make('span', { className: 'NB-confirm-shortcut' }, '\u21A9')
@@ -3932,6 +3949,8 @@
 
             $container.append($confirm);
             $confirm.css('display', 'flex');
+            // reader.js: the team's question is longer, so the feed bar's other controls step aside while it asks.
+            if (options.team) $container.closest('.NB-story-titles-header').addClass('NB-team-markread-asking');
 
             this._mark_read_confirm_active = true;
 
@@ -3940,6 +3959,7 @@
                 $(document).off('keydown.mark_read_confirm');
                 $confirm.remove();
                 $buttons.show();
+                $('.NB-story-titles-header').removeClass('NB-team-markread-asking');
                 self._mark_read_confirm_active = false;
             };
 
@@ -3976,6 +3996,7 @@
                     $confirm.siblings().show();
                     $confirm.remove();
                 }
+                $('.NB-story-titles-header').removeClass('NB-team-markread-asking');
                 this._mark_read_confirm_active = false;
             }
         },
@@ -3988,9 +4009,11 @@
 
             var is_folder = this.flags.river_view && !this.flags.social_view;
             var type = is_folder ? 'folder' : 'feed';
+            var feed_ids = !is_folder ? [this.active_feed] :
+                (this.active_folder && this.active_folder.feed_ids_in_folder ? this.active_folder.feed_ids_in_folder() : []);
+            var $container = $('.NB-feedbar-mark-feed-read-container:visible').first();
 
-            if (this.should_confirm_mark_read(type)) {
-                var $container = $('.NB-feedbar-mark-feed-read-container:visible').first();
+            if (this.should_confirm_mark_read(type, feed_ids)) {
                 this.show_mark_read_confirm($container, function () {
                     if (is_folder) {
                         self.mark_folder_as_read();
@@ -3999,29 +4022,40 @@
                     }
                 });
             } else if (is_folder) {
-                this.mark_folder_as_read();
+                this.mark_folder_as_read(null, null, null, { $container: $container });
             } else {
-                this.mark_feed_as_read();
+                this.mark_feed_as_read(null, null, null, { $container: $container });
             }
         },
 
-        mark_feed_as_read: function (feed_id, days_back, direction) {
+        // reader.js: ask_options are where a mark that reaches teammates asks first (mark_feeds_as_read): $container
+        // is the feed bar's mark read controls it was started from, anchor the feed list row when it was started from
+        // the feed list, and on_sent runs once the mark is sent, after the question when there is one.
+        mark_feed_as_read: function (feed_id, days_back, direction, ask_options) {
             feed_id = feed_id || this.active_feed;
+            ask_options = ask_options || {};
+            var feed = this.model.get_feed(feed_id);
 
-            this.mark_feeds_as_read([feed_id], days_back, direction);
-
-            if (!direction && NEWSBLUR.assets.preference('markread_nextfeed') == 'nextfeed' &&
-                NEWSBLUR.reader.active_feed == feed_id) {
-                this.show_next_feed(1);
-            }
+            this.mark_feeds_as_read([feed_id], days_back, direction, _.extend({}, ask_options, {
+                title: ask_options.title || (feed && NEWSBLUR.text_utils.decode_entities(feed.get('feed_title'))),
+                on_sent: _.bind(function () {
+                    if (ask_options.on_sent) ask_options.on_sent();
+                    if (!direction && NEWSBLUR.assets.preference('markread_nextfeed') == 'nextfeed' &&
+                        NEWSBLUR.reader.active_feed == feed_id) {
+                        this.show_next_feed(1);
+                    }
+                }, this)
+            }));
         },
 
-        mark_folder_as_read: function (folder, days_back, direction) {
+        mark_folder_as_read: function (folder, days_back, direction, ask_options) {
             var self = this;
             var folder = folder || this.active_folder;
             var feeds = folder.feed_ids_in_folder({ unreads_only: true });
+            ask_options = ask_options || {};
 
-            if (direction) {
+            // reader.js: a mark that reaches teammates asks its own question, so this one is left to it.
+            if (direction && !this.team_mark_read_question(feeds)) {
                 var order = NEWSBLUR.assets.view_setting(this.active_feed, 'order');
                 if ((direction == "newer" && order == "oldest") || (direction == "older" && order == "newest")) {
                     var unread_counts = folder.unread_counts && folder.unread_counts() || folder.folders.unread_counts();
@@ -4036,15 +4070,20 @@
                 }
             }
 
-            this.mark_feeds_as_read(feeds, days_back, direction);
-
-            if (!direction && NEWSBLUR.assets.preference('markread_nextfeed') == 'nextfeed' &&
-                NEWSBLUR.reader.active_folder == folder) {
-                this.show_next_feed(1);
-            }
+            this.mark_feeds_as_read(feeds, days_back, direction, _.extend({}, ask_options, {
+                title: ask_options.title || folder.get('folder_title') || this.feed_title(),
+                on_sent: _.bind(function () {
+                    if (ask_options.on_sent) ask_options.on_sent();
+                    if (!direction && NEWSBLUR.assets.preference('markread_nextfeed') == 'nextfeed' &&
+                        NEWSBLUR.reader.active_folder == folder) {
+                        this.show_next_feed(1);
+                    }
+                }, this)
+            }));
         },
 
-        mark_feeds_as_read: function (feeds, days_back, direction) {
+        mark_feeds_as_read: function (feeds, days_back, direction, ask_options) {
+            ask_options = ask_options || {};
             var options = {};
             var order = NEWSBLUR.assets.view_setting(this.active_feed, 'order');
             var stories_not_visible = true;
@@ -4065,14 +4104,250 @@
 
             if (this.active_feed == 'river:infrequent') options.infrequent = NEWSBLUR.assets.preference('infrequent_stories_per_month');
 
-            this.model.mark_feed_as_read(feeds, cutoff_timestamp, direction, options,
-                _.bind(function () {
-                    if (feeds.length == 1) {
-                        this.feed_unread_count(feeds[0]);
-                    } else if (!this.socket || !this.socket || !this.socket.connected) {
-                        this.force_feeds_refresh(null, false, feeds);
-                    }
-                }, this));
+            var question = this.team_mark_read_question(feeds, days_back || direction ? null : ask_options.title);
+            var send = _.bind(function () {
+                this.model.mark_feed_as_read(feeds, cutoff_timestamp, direction, options,
+                    _.bind(function (data) {
+                        if (feeds.length == 1) {
+                            this.feed_unread_count(feeds[0]);
+                        } else if (!this.socket || !this.socket || !this.socket.connected) {
+                            this.force_feeds_refresh(null, false, feeds);
+                        }
+                        if (question) {
+                            this.show_team_mark_notice(data, {
+                                kind: 'read',
+                                scope: days_back || direction ? 'some' : 'all',
+                                title: ask_options.title,
+                                reach: question.teammates
+                            });
+                        }
+                    }, this));
+                if (ask_options.on_sent) ask_options.on_sent();
+            }, this);
+
+            // reader.js: a mark that reaches teammates asks first, saying how many, even when the reader's own
+            // question is turned off, since it marks their stories too (common/team_read_status.js mark_question).
+            if (question) {
+                this.show_mark_read_confirm(ask_options.$container, send, {
+                    message: question.text,
+                    team: true,
+                    anchor: ask_options.anchor
+                });
+                return;
+            }
+            send();
+        },
+
+        // ====================
+        // = Team read status =
+        // ====================
+
+        // reader.js: the open list's feed bar mark read controls, where its marks ask first.
+        feedbar_mark_read_container: function () {
+            return $('.NB-feedbar-mark-feed-read-container:visible').first();
+        },
+
+        // reader.js: what a bulk mark as read of these sites asks first, or null when it reaches no other teammate
+        // (common/team_read_status.js). An account on no team has no team_site_readers, so it is always null.
+        team_mark_read_question: function (feed_ids, title) {
+            if (!this.model.team_folders) return null;
+            return NEWSBLUR.team_read_status.mark_question(feed_ids, this.model.team_site_readers, NEWSBLUR.Globals.user_id, title);
+        },
+
+        team_sees_activity: function () {
+            var team = this.model.team_root();
+            return !!(team && (team.role == 'owner' || team.role == 'manager'));
+        },
+
+        // reader.js: the notice after a bulk mark that reached teammates, with Undo when the server kept an undo
+        // record. It stays until it is closed or a newer mark replaces it, through opening other sites, since Undo
+        // works for 7 days and a notice that went away on its own could take it before anyone saw it. The team's
+        // Activity tab keeps Undo after it closes.
+        show_team_mark_notice: function (response, context) {
+            var notice = NEWSBLUR.team_read_status.mark_notice(response, _.extend({
+                sees_activity: this.team_sees_activity()
+            }, context));
+            if (!notice) return;
+            clearTimeout(this.team_mark_notice_timer);
+            this.team_mark_notice = notice;
+            this.draw_team_mark_notice();
+        },
+
+        dismiss_team_mark_notice: function () {
+            clearTimeout(this.team_mark_notice_timer);
+            this.team_mark_notice = null;
+            this.draw_team_mark_notice();
+        },
+
+        // reader.js: draws the notice where the feed bar's mark read controls are (views/story_titles_header_view.js
+        // and views/feed_title_view.js call this after every feed bar they draw), or along the bottom of a phone's
+        // screen, which has no feed bar.
+        draw_team_mark_notice: function () {
+            $('.NB-team-markread-notice').remove();
+            $('.NB-story-titles-header').removeClass('NB-team-markread-noticed');
+            var notice = this.team_mark_notice;
+            if (!notice) return;
+
+            var phone = !!(NEWSBLUR.app.mobile && NEWSBLUR.app.mobile.is_active());
+            var $header = $('.right-pane .NB-story-titles-header').first();
+            if (!phone && !$header.length) return;
+
+            var state = notice.result ? (notice.result.ok ? 'undone' : 'refused') : 'marked';
+            var icons = { marked: 'check', undone: 'undo', refused: 'x' };
+            var $pill = $.make('span', { className: 'NB-team-markread-done NB-team-markread-' + state }, _.compact([
+                $.make('span', { className: 'NB-team-icon NB-team-icon-' + icons[state], 'aria-hidden': 'true' }),
+                $.make('span', { className: 'NB-team-markread-text', dir: 'auto' }).text(notice.result ? notice.result.text : notice.text),
+                state == 'marked' && notice.undo_id && $.make('button', {
+                    type: 'button', className: 'NB-team-markread-undo', disabled: !!notice.undoing
+                }, [
+                    $.make('span', { className: 'NB-team-icon NB-team-icon-undo', 'aria-hidden': 'true' }),
+                    notice.undoing ? gettext('Undoing...') : gettext('Undo')
+                ]),
+                state == 'refused' && notice.result.retry && $.make('button', { type: 'button', className: 'NB-team-markread-undo' }, [
+                    $.make('span', { className: 'NB-team-icon NB-team-icon-undo', 'aria-hidden': 'true' }),
+                    gettext('Try again')
+                ]),
+                $.make('button', { type: 'button', className: 'NB-team-markread-dismiss', title: gettext('Close'), 'aria-label': gettext('Close') }, [
+                    $.make('span', { className: 'NB-team-icon NB-team-icon-close', 'aria-hidden': 'true' })
+                ])
+            ]));
+            var $later = state == 'marked' && $.make('div', { className: 'NB-team-markread-later' }, _.compact([
+                $.make('span').text(notice.later),
+                notice.activity_link && $.make('button', { type: 'button', className: 'NB-team-markread-activity' }, gettext('Open Activity'))
+            ]));
+            var $notice = $.make('div', {
+                className: 'NB-team-markread-notice' + (phone ? ' NB-team-markread-toast' : ''),
+                role: 'status'
+            }, _.compact([$pill, $later]));
+
+            $notice.on('click', '.NB-team-markread-undo', _.bind(function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                this.undo_team_mark_read();
+            }, this));
+            $notice.on('click', '.NB-team-markread-dismiss', _.bind(function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                this.dismiss_team_mark_notice();
+            }, this));
+            $notice.on('click', '.NB-team-markread-activity', _.bind(function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                this.open_team_modal({ tab: 'activity' });
+            }, this));
+
+            if (phone) {
+                $('body').append($notice);
+                return;
+            }
+            // reader.js: in the feed bar's row of controls, in place of its mark read controls, which come back when
+            // the notice closes. A list without them, such as Saved Stories, has it at the row's end.
+            var $mark_read = $header.find('.NB-feedbar-mark-feed-read-container').first();
+            $header.addClass('NB-team-markread-noticed');
+            if ($mark_read.length) {
+                $mark_read.before($notice);
+            } else {
+                $header.children().first().prepend($notice);
+            }
+        },
+
+        // reader.js: Undo from the notice (apps/team/views.py undo_mark_read). Then the counts and the open list are
+        // read again, and the notice says what happened, or the server's reason it couldn't.
+        undo_team_mark_read: function () {
+            var notice = this.team_mark_notice;
+            var team = this.model.team_root();
+            if (!notice || !notice.undo_id || notice.undoing || !team) return;
+            notice.undoing = true;
+            notice.result = null;
+            this.draw_team_mark_notice();
+
+            var answered = _.bind(function (response) {
+                if (this.team_mark_notice !== notice) return;
+                notice.undoing = false;
+                notice.result = NEWSBLUR.team_read_status.undo_result(response, notice.kind);
+                this.draw_team_mark_notice();
+                if (notice.result.ok) {
+                    this.after_team_undo(response);
+                    // reader.js: the result needs no answer, so it goes once it has been read.
+                    this.team_mark_notice_timer = _.delay(_.bind(function () {
+                        if (this.team_mark_notice === notice) this.dismiss_team_mark_notice();
+                    }, this), 8000);
+                }
+            }, this);
+            // reader.js: a refusal comes to the error callback as the server's answer (assetmodel.js make_request), a
+            // failed request as the request.
+            this.model.team_action('undo_mark_read', { team_id: team.team_id, undo_id: notice.undo_id }, answered, function (response) {
+                answered(response && _.isNumber(response.code) ? response : response && response.responseJSON);
+            });
+        },
+
+        // reader.js: the open list's sites, the ones its stories come from.
+        open_list_feed_ids: function () {
+            var feed_ids = !this.flags.river_view ? [this.active_feed] :
+                (this.active_folder && this.active_folder.feed_ids_in_folder ? this.active_folder.feed_ids_in_folder() : []);
+            return _.compact(_.map(feed_ids, function (feed_id) { return parseInt(feed_id, 10) || null; }));
+        },
+
+        // reader.js: a story of a site was just read or unread on its own (story:read, story:unread), so the feed:
+        // that follows it is that story's, not a whole site marked at once (follow_team_bulk_change).
+        note_team_story_message: function (story_hash) {
+            if (!NEWSBLUR.assets.team_folders) return;
+            this.team_story_messages = this.team_story_messages || {};
+            this.team_story_messages[parseInt(story_hash.split(':')[0], 10)] = Date.now();
+        },
+
+        // reader.js: a team site in the open list was marked read, marked unread by days or put back by an undo, by a
+        // teammate or on another device (apps/team/reads.py tells every reader feed:, refresh: or reload:feeds, with
+        // no message per story). Its loaded stories take the read state the server has now, so the list follows the
+        // counts. A story read or unread here in the last moments keeps what this client did, as its own mark may
+        // still be on its way. Sites of one's own are left as they are, so an account on no team asks nothing new.
+        follow_team_bulk_change: function (feed_ids, options) {
+            options = options || {};
+            var assets = NEWSBLUR.assets;
+            if (!assets.team_folders) return;
+            var changed = NEWSBLUR.team_read_status.bulk_change_sites(feed_ids, this.open_list_feed_ids(),
+                assets.team_sites, this.team_story_messages, Date.now());
+            if (!changed.length) return;
+            if (options.recount) _.each(changed, function (feed_id) { this.feed_unread_count(feed_id); }, this);
+            assets.fetch_unread_story_hashes(changed, _.bind(function (data) {
+                var unread = {};
+                _.each((data && data.unread_feed_story_hashes) || {}, function (story_hashes) {
+                    _.each(story_hashes, function (story_hash) {
+                        unread[_.isArray(story_hash) ? story_hash[0] : story_hash] = true;
+                    });
+                });
+                var answered = Date.now();
+                assets.stories.each(function (story) {
+                    if (!_.contains(changed, parseInt(story.get('story_feed_id'), 10))) return;
+                    var read_status = NEWSBLUR.team_read_status.followed_read_status({
+                        story_hash: story.get('story_hash'),
+                        read_status: story.get('read_status'),
+                        local_read_change_at: story.local_read_change_at
+                    }, unread, answered);
+                    if (read_status !== null) story.set('read_status', read_status);
+                });
+            }, this));
+        },
+
+        // reader.js: after an undo, from the notice or the team's Activity tab, the sites put back are counted again,
+        // and an open list holding any of them shows its stories as they are now: the stories it has loaded take the
+        // server's read state where they are (follow_team_bulk_change), and a list holding none of them, opened after
+        // the mark, is read again once the sites are counted, since the server lists a site's unread stories only
+        // once its count is right.
+        after_team_undo: function (response) {
+            var restored = _.map((response && response.restored_feed_ids) || [], function (feed_id) {
+                return parseInt(feed_id, 10);
+            });
+            if (!restored.length) return;
+            var open = _.intersection(this.open_list_feed_ids(), restored).length > 0;
+            var loaded = this.model.stories.any(function (story) {
+                return _.contains(restored, parseInt(story.get('story_feed_id'), 10));
+            });
+            this.model.refresh_feeds(_.bind(function (data) {
+                this.post_feed_refresh(data);
+                if (open && !loaded) this.reload_feed();
+            }, this), false, restored);
+            if (open && loaded) this.follow_team_bulk_change(restored);
         },
 
         open_story_trainer: function (story_id, feed_id, options) {
@@ -8215,10 +8490,16 @@
                         !_.contains(active_feed_ids, feed_id)) {
                         NEWSBLUR.log(['Real-time user update for feed', username, feed_id]);
                         this.feed_unread_count(feed_id);
+                        this.follow_team_bulk_change([feed_id]);
+                    } else {
+                        // reader.js: the open list's own counts follow its story messages, except after a whole
+                        // team site was marked or put back (follow_team_bulk_change), which recounts it.
+                        this.follow_team_bulk_change([feed_id], { recount: true });
                     }
                 } else if (_.string.startsWith(message, 'story:read')) {
                     NEWSBLUR.log(['Real-time user update for read story', username, message]);
                     var story_hash = message.replace('story:read:', '');
+                    this.note_team_story_message(story_hash);
                     NEWSBLUR.assets.stories.mark_read_pubsub(story_hash);
                     this.update_realtime_new_story_read_state(story_hash, true);
                     if (NEWSBLUR.app.dashboard_rivers) {
@@ -8228,6 +8509,7 @@
                 } else if (_.string.startsWith(message, 'story:unread')) {
                     NEWSBLUR.log(['Real-time user update for unread story', username, message]);
                     var story_hash = message.replace('story:unread:', '');
+                    this.note_team_story_message(story_hash);
                     NEWSBLUR.assets.stories.mark_unread_pubsub(story_hash);
                     this.update_realtime_new_story_read_state(story_hash, false);
                     if (NEWSBLUR.app.dashboard_rivers) {
@@ -8263,7 +8545,9 @@
                 } else if (_.string.startsWith(message, "refresh:")) {
                     var feeds = message.replace('refresh:', '').split(",");
                     this.force_feeds_refresh(null, false, feeds);
+                    this.follow_team_bulk_change(feeds);
                 } else if (_.string.startsWith(message, "reload:")) {
+                    this.follow_team_bulk_change(null);
                     if (!NEWSBLUR.reader.flags['reloading_feeds']) {
                         console.log(["Reloading feeds due to server reload", NEWSBLUR.reader.flags['reloading_feeds']]);
                         if (NEWSBLUR.reader.flags['waiting_for_mark_unread']) {
@@ -10188,10 +10472,11 @@
                     var story = NEWSBLUR.assets.get_story(story_id);
                     var timestamp = story.get('story_timestamp');
 
+                    var ask_options = { $container: self.feedbar_mark_read_container() };
                     if (self.flags.river_view && !self.flags.social_view) {
-                        self.mark_folder_as_read(self.active_folder, timestamp, 'newer');
+                        self.mark_folder_as_read(self.active_folder, timestamp, 'newer', ask_options);
                     } else {
-                        self.mark_feed_as_read(self.active_feed, timestamp, 'newer');
+                        self.mark_feed_as_read(self.active_feed, timestamp, 'newer', ask_options);
                     }
                 }
             });
@@ -10202,10 +10487,11 @@
                     var story = NEWSBLUR.assets.get_story(story_id);
                     var timestamp = story.get('story_timestamp');
 
+                    var ask_options = { $container: self.feedbar_mark_read_container() };
                     if (self.flags.river_view && !self.flags.social_view) {
-                        self.mark_folder_as_read(self.active_folder, timestamp, 'older');
+                        self.mark_folder_as_read(self.active_folder, timestamp, 'older', ask_options);
                     } else {
-                        self.mark_feed_as_read(self.active_feed, timestamp, 'older');
+                        self.mark_feed_as_read(self.active_feed, timestamp, 'older', ask_options);
                     }
                 }
             });
@@ -10451,17 +10737,19 @@
                 e.preventDefault();
                 e.stopPropagation();
             });
+            // reader.js: a mark from the feed list that reaches teammates asks beside the row it came from.
             $.targetIs(e, { tagSelector: '.NB-menu-manage-feed-mark-read' }, function ($t, $p) {
                 e.preventDefault();
-                var feed_id = $t.parents('.NB-menu-manage').data('feed_id');
-                self.mark_feed_as_read(feed_id);
+                var $menu = $t.parents('.NB-menu-manage');
+                var feed_id = $menu.data('feed_id');
+                self.mark_feed_as_read(feed_id, null, null, { anchor: $menu.data('$feed') });
             });
             $.targetIs(e, { tagSelector: '.NB-menu-manage-folder-mark-read' }, function ($t, $p) {
                 e.preventDefault();
                 var $folder = $t.parents('.NB-menu-manage').data('$folder');
                 var folder_view = NEWSBLUR.assets.folders.get_view($folder) ||
                     self.active_folder.folder_view;
-                self.mark_folder_as_read(folder_view.model);
+                self.mark_folder_as_read(folder_view.model, null, null, { anchor: $folder });
             });
             $.targetIs(e, { tagSelector: '.NB-menu-manage-folder-subscribe' }, function ($t, $p) {
                 e.preventDefault();
@@ -11330,10 +11618,11 @@
                 var order = NEWSBLUR.assets.view_setting(self.active_feed, 'order');
                 if (order == 'oldest') direction = 'older';
 
+                var ask_options = { $container: self.feedbar_mark_read_container() };
                 if (self.flags.river_view && !self.flags.social_view) {
-                    self.mark_folder_as_read(self.active_folder, timestamp, direction);
+                    self.mark_folder_as_read(self.active_folder, timestamp, direction, ask_options);
                 } else {
-                    self.mark_feed_as_read(self.active_feed, timestamp, direction);
+                    self.mark_feed_as_read(self.active_feed, timestamp, direction, ask_options);
                 }
             });
             $document.bind('keydown', 'shift+b', function (e) {
@@ -11345,10 +11634,11 @@
                 var order = NEWSBLUR.assets.view_setting(self.active_feed, 'order');
                 if (order == 'oldest') direction = 'newer';
 
+                var ask_options = { $container: self.feedbar_mark_read_container() };
                 if (self.flags.river_view && !self.flags.social_view) {
-                    self.mark_folder_as_read(self.active_folder, timestamp, direction);
+                    self.mark_folder_as_read(self.active_folder, timestamp, direction, ask_options);
                 } else {
-                    self.mark_feed_as_read(self.active_feed, timestamp, direction);
+                    self.mark_feed_as_read(self.active_feed, timestamp, direction, ask_options);
                 }
             });
             $document.bind('keydown', 'm', function (e) {
@@ -11404,6 +11694,14 @@
                     }
                 });
                 if (recording_cancelled) return;
+
+                // reader.js: Esc closes the top thing first: the feed bar's mark read question answers it
+                // itself (show_mark_read_confirm), and the notice after a team mark as read closes.
+                if (self._mark_read_confirm_active) return;
+                if (self.team_mark_notice && !_.keys($.modal.impl.d).length && !NEWSBLUR.ReaderPopover.is_open()) {
+                    self.dismiss_team_mark_notice();
+                    return;
+                }
 
                 if (!_.keys($.modal.impl.d).length &&
                     !NEWSBLUR.ReaderPopover.is_open() &&

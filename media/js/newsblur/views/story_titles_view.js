@@ -41,6 +41,10 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         "click .NB-classifier-filter-empty-widen": function (e) {
             e.preventDefault();
             this.widen_classifier_filter();
+        },
+        "click .NB-team-folder-banner-settings .NB-team-link": function (e) {
+            e.preventDefault();
+            NEWSBLUR.reader.open_team_folder_settings(parseInt($(e.currentTarget).attr('data-folder-id'), 10));
         }
     },
 
@@ -112,6 +116,7 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         this.$el.html($stories);
         NEWSBLUR.motion.watch(this, stories, this.$story_titles[0], NEWSBLUR.reader.active_feed, { animate_on_scroll: false });
         this.render_explainer();
+        this.render_team_banner();
         // console.log(['Rendered story titles', this.$el, $stories]);
         this.end_loading();
         this.fill_out();
@@ -148,6 +153,98 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         ]);
 
         this.$el.prepend($explainer);
+    },
+
+    // story_titles_view.js: the team folder or team site whose stories are open, as the banner needs it
+    // (common/team_read_status.js banner), or null. A list that mixes team and private sites, such as All Site
+    // Stories or a folder of one's own holding a team site, has none: its team stories carry their own pills.
+    team_banner_place: function () {
+        var assets = NEWSBLUR.assets;
+        if (!assets.team_folders) return null;
+        var reader = NEWSBLUR.reader;
+        var team = assets.team_root();
+        if (!team) return null;
+        if (reader.flags.river_view) {
+            var folder = reader.active_folder;
+            var entry = folder && folder.team_folder && folder.team_folder();
+            if (!entry) return null;
+            return { kind: 'folder', entry: entry, team: team };
+        }
+        var feed_id = reader.active_feed;
+        if (!feed_id || reader.flags.social_view || reader.flags.starred_view || !assets.is_team_site(feed_id)) return null;
+        var feed = assets.get_feed(feed_id);
+        var root_title = assets.team_root_title();
+        // story_titles_view.js: the team folder the site is in, by the feed list's folders that hold it.
+        var site_entry = _.compact(_.map((feed && feed.folders) || [], function (folder_collection) {
+            var path = _.compact(folder_collection.parent_folder_names()).reverse();
+            return path[0] === root_title ? assets.team_folder_for_path(path) : null;
+        }))[0] || team;
+        return {
+            kind: 'site',
+            entry: site_entry,
+            team: team,
+            mode: assets.team_sites[feed_id],
+            people: (assets.team_site_readers[feed_id] || []).length
+        };
+    },
+
+    // story_titles_view.js: the banner above a team folder's or a team site's stories: whose it is, that a story read
+    // by any of them is read for all of them, who is assigned, and for the owner and managers the folder's settings.
+    // It scrolls away with the stories, like the explainer above the curated rivers.
+    render_team_banner: function () {
+        if (this.options.on_dashboard || this.options.on_discover_feed ||
+            this.options.on_discover_story || this.options.on_trending_feed ||
+            this.options.in_trending_view || this.options.in_popover ||
+            this.options.in_add_site_view) {
+            return;
+        }
+        var place = this.team_banner_place();
+        if (!place) return;
+        var entry = place.entry;
+        var team = place.team;
+        var banner = NEWSBLUR.team_read_status.banner({
+            kind: place.kind,
+            entry: entry,
+            mode: place.mode,
+            people: place.people,
+            team_name: team.team_name,
+            folder_title: entry.path && entry.path[entry.path.length - 1],
+            members: team.members,
+            viewer_id: NEWSBLUR.Globals.user_id,
+            can_edit: team.can_edit,
+            language: document.documentElement.lang || 'en'
+        });
+        if (!banner) return;
+
+        var assignees = _.compact(_.map(banner.assignee_ids, function (user_id) {
+            return _.find(team.members || [], function (member) { return member.user_id == user_id; });
+        }));
+        var $detail = (banner.assigned || banner.settings) && $.make('div', { className: 'NB-team-folder-banner-assigned' }, _.compact([
+            banner.assigned && assignees.length && $.make('span', { className: 'NB-team-faces' }, _.map(assignees.slice(0, 3), function (member) {
+                return NEWSBLUR.Views.Folder.make_face(member, 'small');
+            })),
+            banner.assigned && $.make('span', { className: 'NB-team-folder-banner-assignees', dir: 'auto' }).text(banner.assigned),
+            banner.settings && $.make('span', { className: 'NB-team-folder-banner-settings' }, [
+                $.make('button', { type: 'button', className: 'NB-team-link', 'data-folder-id': entry.id }, [
+                    $.make('span', { className: 'NB-team-icon NB-team-icon-gear', 'aria-hidden': 'true' }),
+                    gettext('Folder settings')
+                ])
+            ])
+        ]));
+        var $banner = $.make('div', { className: 'NB-team-folder-banner' }, [
+            $.make('div', { className: 'NB-team-folder-banner-icon' }, [
+                $.make('span', { className: 'NB-team-icon NB-team-icon-team', 'aria-hidden': 'true' })
+            ]),
+            $.make('div', { className: 'NB-team-folder-banner-text' }, _.compact([
+                $.make('div', { className: 'NB-team-folder-banner-sentence' }, [
+                    $.make('span', { className: 'NB-team-folder-banner-title', dir: 'auto' }).text(banner.title),
+                    ' ',
+                    $.make('span', { className: 'NB-team-folder-banner-detail' }).text(banner.sentences.join(' '))
+                ]),
+                $detail
+            ]))
+        ]);
+        this.$el.prepend($banner);
     },
 
     render_briefing: function (options) {

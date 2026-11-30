@@ -570,6 +570,9 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             this.animate_sections($('.NB-tab.NB-active', this.$modal));
             this.focus_name_prompt();
             if (this.team && this.active_tab == 'folders') this.load_folders();
+            // reader_team.js: opened on the Activity tab, as the notice after a team mark as read opens it
+            // (reader.js draw_team_mark_notice).
+            if (this.team && this.active_tab == 'activity' && this.activity.stale) this.load_activity(1);
         }, this), _.bind(function (data) {
             this.load_error = this.failure_message(data);
             this.render();
@@ -2556,12 +2559,56 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     make_activity_entry: function (entry) {
         var sentence = NEWSBLUR.ReaderTeam.activity_message(entry, this.team.members);
         var date = NEWSBLUR.ReaderTeam.parse_date(entry.date);
-        return $.make('div', { className: 'NB-team-activity-entry' }, [
+        var undo_key = NEWSBLUR.team_read_status.undo_entry(entry) ? 'undo:' + entry.details.undo_id : null;
+        var $error = undo_key && this.confirming != undo_key && this.make_error(undo_key);
+        var wraps = undo_key && (this.confirming == undo_key || $error);
+        return $.make('div', { className: 'NB-team-activity-entry' + (wraps ? ' NB-team-activity-wraps' : '') }, _.compact([
             $.make('div', { className: 'NB-team-activity-text' },
                 this.make_sentence(sentence.message, sentence.values,
                     ['actor', 'username', 'email', 'name', 'old_name', 'folder', 'old_folder', 'parent', 'site', 'title', 'usernames'])),
-            $.make('time', { className: 'NB-team-activity-date', datetime: date ? date.toISOString() : '' }).text(this.format_moment(date))
+            this.confirming != undo_key && this.make_activity_undo(entry, undo_key),
+            $.make('time', { className: 'NB-team-activity-date', datetime: date ? date.toISOString() : '' }).text(this.format_moment(date)),
+            this.confirming == undo_key && this.make_activity_undo(entry, undo_key),
+            $error
+        ]));
+    },
+
+    // reader_team.js: a bulk read or unread of team sites the server still keeps an undo record for (apps/team/views.py
+    // activity undoable) offers Undo, asked in place as the Members tab asks before removing a teammate. The server
+    // decides who may undo it and says why not.
+    make_activity_undo: function (entry, undo_key) {
+        if (!NEWSBLUR.team_read_status.activity_offers_undo(entry)) return null;
+        var undo_id = entry.details.undo_id;
+        if (this.confirming == undo_key) {
+            var question = entry.action == 'sites_marked_unread' ?
+                gettext('Undo this? Those stories are read again for everyone.') :
+                gettext('Undo this? Those stories are unread again for everyone, except any read since.');
+            return $.make('div', { className: 'NB-team-activity-undo NB-team-activity-undo-asking' }, [
+                this.make_confirm(question, 'NB-team-undo-confirm', gettext('Undo'), undo_key, { 'data-undo-id': undo_id })
+            ]);
+        }
+        return $.make('div', { className: 'NB-team-activity-undo' }, [
+            this.make_button('NB-team-undo', gettext('Undo'), { disabled: this.busy[undo_key] }).attr('data-undo-id', undo_id)
         ]);
+    },
+
+    // reader_team.js: Undo from the Activity tab (apps/team/views.py undo_mark_read). The log is read again either
+    // way, so the entry stops offering Undo and the entry saying it was undone appears; a refusal shows the server's
+    // message under the entry.
+    undo_mark_read: function (undo_id) {
+        var key = 'undo:' + undo_id;
+        this.act(key, 'undo_mark_read', { undo_id: undo_id }, {
+            saved_message: gettext('Undone'),
+            success: function (response) {
+                this.confirming = null;
+                if (NEWSBLUR.reader && NEWSBLUR.reader.after_team_undo) NEWSBLUR.reader.after_team_undo(response);
+                this.load_activity(1);
+            },
+            failure: function () {
+                this.confirming = null;
+                this.load_activity(1);
+            }
+        });
     },
 
     load_activity: function (page) {
@@ -2990,6 +3037,14 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         on('.NB-team-manage-paypal', function ($button) {
             $button.prop('disabled', true).text(gettext('Opening PayPal...'));
             $.redirectPost('/profile/switch_paypal_subscription', { plan: 'change_paypal' });
+        });
+        on('.NB-team-undo', function ($button) {
+            this.confirming = 'undo:' + $button.attr('data-undo-id');
+            this.render();
+            $('.NB-team-undo-confirm', this.$modal).focus();
+        });
+        on('.NB-team-undo-confirm', function ($button) {
+            this.undo_mark_read(parseInt($button.attr('data-undo-id'), 10));
         });
         on('.NB-team-activity-next', function () { this.load_activity(this.activity.page + 1); });
         on('.NB-team-activity-retry', function () { this.load_activity(1); });

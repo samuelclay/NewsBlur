@@ -22,6 +22,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         this.model.bind('change:selected', this.toggle_selected, this);
         this.model.bind('change:starred', this.toggle_starred, this);
         this.model.bind('change:intelligence', this.toggle_intelligence, this);
+        this.model.bind('change:team_reads', this.render_team_read, this);
         this.collection.bind('render:intelligence', this.render_intelligence, this);
         // story_title_view.js: an open story's cluster section (story_detail_view.js) draws stories the list
         // already shows, and their rows in the list stay the ones the reader and the new stories pill act on.
@@ -73,6 +74,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             pane_anchor: this.options.pane_anchor || (this.options.override_layout ? "west" : NEWSBLUR.assets.preference('story_pane_anchor'))
         }));
         this.$st = this.$(".NB-story-title");
+        this.render_team_read();
         this.render_cluster_sources();
         this.render_cluster_detail_badge();
         this.toggle_classes();
@@ -85,6 +87,47 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         if (_.contains(['split'], story_layout) && this.show_image_preview() && NEWSBLUR.assets.preference('feed_view_single_story')) this.watch_grid_image();
 
         return this;
+    },
+
+    // story_title_view.js: who on the team has read a team story, as a pill after its author
+    // (common/team_read_status.js pill). A story without team_reads, such as every story of an account on no team,
+    // gets no pill and nothing else, so its row is exactly as it was. Names are drawn as text.
+    render_team_read: function () {
+        if (!this.$st) return;
+        this.$st.find('.NB-team-read').remove();
+        this.$st.find('.NB-team-read-line').removeClass('NB-team-read-line');
+        var team = NEWSBLUR.assets.team_root && NEWSBLUR.assets.team_root();
+        var pill = team && NEWSBLUR.team_read_status.pill(this.model.get('team_reads'), team.members,
+            NEWSBLUR.Globals.user_id, document.documentElement.lang || 'en');
+        if (!pill) return;
+
+        var $read = $.make('span', { className: 'NB-team-read' }, [
+            ' ',
+            $.make('span', { className: 'NB-middot' }, '\u00B7'),
+            ' ',
+            $.make('span', { className: 'NB-team-read-pill', 'data-tip': pill.tip }, [
+                $.make('span', { className: 'NB-team-icon NB-team-icon-shared', 'aria-hidden': 'true' }),
+                $.make('span', { className: 'NB-team-read-pill-text', dir: 'auto' }).text(pill.text)
+            ]),
+            ' '
+        ]);
+        var $line = this.$st.find('.NB-story-title-split-bottom, .NB-storytitles-grid-bottom, .NB-storytitles-magazine-bottom').first();
+        if ($line.length) {
+            // story_title_view.js: right after the date, so the line stays one line and a long author is the part
+            // that gives way.
+            var $date = $line.children('.story_date').first();
+            $line.addClass('NB-team-read-line');
+            if ($date.length) {
+                $date.after($read);
+            } else {
+                $line.append($read);
+            }
+        } else {
+            // story_title_view.js: a list row puts its date apart, so the pill follows the author in its title line.
+            var $after = this.$st.find('a.story_title .NB-storytitles-author').first();
+            if (!$after.length) $after = this.$st.find('a.story_title .NB-storytitles-title').first();
+            $after.after($read);
+        }
     },
 
     apply_classifier_filter_highlight: function () {

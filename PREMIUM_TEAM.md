@@ -1046,7 +1046,7 @@ Core:
   - [ ] j. Team wide saved stories, notification settings and view settings
   - [ ] k. Transfer, lapse and revival, leaving, account deletion
   - [x] l. Team folders on the web: the tinted team section, locks and menus, the Folders tab with each folder's settings inside it, "Move to team"
-  - [ ] m. Read status on the web: banner, "Read by" pills and line, the mark as read confirmation and Undo
+  - [x] m. Read status on the web: banner, "Read by" pills and line, the mark as read confirmation and Undo
   - [ ] n. Coverage on the server and the web
   - [ ] o. Read receipts and personal modes on the server
   - [ ] p. The read mode cards and receipt counts on the web

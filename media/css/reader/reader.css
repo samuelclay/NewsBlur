@@ -31119,6 +31119,565 @@ body.NB-mobile .NB-feedlist li.folder:not(.NB-folder-collapsed) > .folder_title 
     font-size: 16px;
 }
 
+/* ======================= */
+/* = Team read status    = */
+/* ======================= */
+
+/* reader.css: how the reader shows that a team site's reading is shared (common/team_read_status.js): the banner above
+ * a team folder's stories (views/story_titles_view.js render_team_banner), "Read by" on story rows
+ * (views/story_title_view.js render_team_read) and in the open story (views/story_detail_view.js render_team_read_by),
+ * the question before a mark as read that reaches teammates (reader.js show_mark_read_confirm,
+ * views/team_mark_read_popover.js) and the notice with Undo after it (reader.js draw_team_mark_notice). Light colors
+ * are written out; .NB-dark covers Dark and Gray, and .NB-sepia covers Warm, with the --nb-team-* palette of the team
+ * feed list section above. */
+body {
+    --nb-team-muted: rgba(0, 0, 0, 0.55);
+}
+
+body.NB-sepia {
+    --nb-team-muted: var(--nb-sepia-600);
+}
+
+body.NB-dark {
+    --nb-team-muted: var(--nb-dark-muted);
+}
+
+.NB-team-icon-shared { --nb-team-glyph: url('/media/img/icons/remix-fill/check-double-fill.svg'); }
+.NB-team-icon-undo { --nb-team-glyph: url('/media/img/icons/phosphor-fill/arrow-counter-clockwise-fill.svg'); }
+.NB-team-icon-gear { --nb-team-glyph: url('/media/img/icons/phosphor-fill/gear-six-fill.svg'); }
+.NB-team-icon-close { --nb-team-glyph: url('/media/img/icons/remix-fill/close-large-fill.svg'); }
+
+/* reader.css: the line at the top of a team folder's stories saying it is the team's, how its reading is shared, and
+ * who is assigned. It scrolls away with the stories. */
+.NB-team-folder-banner {
+    --nb-team-ring: color-mix(in srgb, var(--nb-team-surface), var(--nb-team-accent) 8%);
+    position: relative;
+    display: flex;
+    gap: 10px;
+    padding: 11px 14px 12px 14px;
+    background-color: color-mix(in srgb, var(--nb-team-surface), var(--nb-team-accent) 8%);
+    box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--nb-team-surface), var(--nb-team-accent) 22%);
+    color: inherit;
+    font-size: 12px;
+    line-height: 18px;
+}
+
+.NB-layout-grid .NB-team-folder-banner {
+    grid-column-start: 1;
+    grid-column-end: -1;
+}
+
+.NB-team-folder-banner-icon {
+    position: relative;
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin-top: 1px;
+    color: var(--nb-team-accent);
+}
+
+.NB-team-folder-banner-icon .NB-team-icon {
+    width: 18px;
+    height: 18px;
+}
+
+.NB-team-folder-banner-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    text-wrap: pretty;
+}
+
+.NB-team-folder-banner-title {
+    font-weight: bold;
+}
+
+.NB-team-folder-banner-detail {
+    color: var(--nb-team-muted);
+}
+
+.NB-team-folder-banner-assigned {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.NB-team-folder-banner-assignees {
+    min-width: 0;
+}
+
+.NB-team-folder-banner-settings {
+    flex: none;
+    margin-left: auto;
+    padding-left: 12px;
+}
+
+/* reader.css: a link styled like the team dialog's (.NB-team-link-button), with a hit area taller than its text. */
+.NB-team-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    padding: 1px 0;
+    border: none;
+    background: none;
+    color: var(--nb-team-accent-text);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: bold;
+    line-height: 16px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.NB-team-link::before {
+    content: "";
+    position: absolute;
+    inset: -10px -6px;
+}
+
+.NB-team-link:hover {
+    text-decoration: underline;
+}
+
+.NB-team-link .NB-team-icon {
+    width: 13px;
+    height: 13px;
+}
+
+/* reader.css: on a team story's row, who has read it. It sits in the row's date line and is no taller than that
+ * line, so a row with it is as tall as one without. */
+.NB-team-read-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin: -2px 0 -2px 2px;
+    padding: 1px 7px 1px 6px;
+    border-radius: 9px;
+    background-color: var(--nb-team-tint);
+    color: var(--nb-team-accent-text);
+    font-size: 11px;
+    font-weight: bold;
+    line-height: 13px;
+    letter-spacing: 0;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    vertical-align: 0;
+}
+
+.NB-team-read-pill .NB-team-icon {
+    width: 11px;
+    height: 11px;
+    vertical-align: 0;
+}
+
+.NB-story-title.read .NB-team-read-pill {
+    opacity: 0.75;
+}
+
+/* reader.css: the date line a pill joins stays one line, as tall as without it: the author after the pill is the
+ * part that gives way. */
+.NB-story-title .NB-team-read-line {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* reader.css: under an open story's date, who has read it and when. */
+.NB-team-read-by {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    margin: 10px 0 0;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background-color: var(--nb-team-tint);
+    --nb-team-ring: transparent;
+    color: #333333;
+    font-size: 12px;
+    line-height: 16px;
+    font-variant-numeric: tabular-nums;
+}
+
+.NB-team-read-by-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--nb-team-accent-text);
+    font-weight: bold;
+}
+
+.NB-team-read-by-person {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.NB-team-read-by-time {
+    color: var(--nb-team-muted);
+}
+
+.NB-sepia .NB-team-read-by {
+    color: var(--nb-sepia-900);
+}
+
+.NB-dark .NB-team-read-by {
+    color: var(--nb-dark-text);
+}
+
+/* reader.css: the feed bar's question (reader.js show_mark_read_confirm) when a mark as read reaches teammates: it
+ * says how many, in the team's blue, over up to two lines. */
+.NB-feedbar .NB-feedbar-mark-feed-read-confirm.NB-team-markread-confirm {
+    margin-top: -6px;
+}
+
+.NB-feedbar-mark-feed-read-confirm.NB-team-markread-confirm .NB-confirm-text {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 440px;
+    white-space: normal;
+    line-height: 13px;
+}
+
+.NB-team-markread-confirm .NB-confirm-text .NB-team-icon {
+    width: 14px;
+    height: 14px;
+    color: var(--nb-team-accent);
+}
+
+.NB-story-titles-header.NB-team-markread-asking .NB-feedbar-options-container,
+.NB-story-titles-header.NB-team-markread-asking .NB-feedbar-discover-container,
+.NB-story-titles-header.NB-team-markread-asking .NB-search-container,
+.NB-story-titles-header.NB-team-markread-asking .NB-story-title-indicator {
+    display: none;
+}
+
+/* reader.css: the same question beside a feed list row (views/team_mark_read_popover.js). */
+.NB-team-markread-popover-container .popover-content {
+    padding: 12px 14px;
+}
+
+.NB-team-markread-popover-container .arrow {
+    display: none;
+}
+
+.NB-team-markread-ask .NB-confirm-text {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 12px;
+    line-height: 17px;
+}
+
+.NB-team-markread-ask .NB-confirm-text .NB-team-icon {
+    margin-top: 2px;
+}
+
+.NB-team-markread-ask-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+.NB-team-markread-ask-buttons button {
+    padding: 0 10px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: bold;
+    line-height: 22px;
+    cursor: pointer;
+}
+
+.NB-team-markread-ask-buttons .NB-confirm-yes {
+    background-color: #8EC43C;
+    color: white;
+}
+
+.NB-team-markread-ask-buttons .NB-confirm-yes:hover {
+    background-color: #7DB333;
+}
+
+.NB-team-markread-ask-buttons .NB-confirm-no {
+    border-color: rgba(0, 0, 0, .08);
+    background-color: #E8E8E8;
+    color: #666666;
+}
+
+.NB-team-markread-ask-buttons .NB-confirm-no:hover {
+    background-color: #DCDCDC;
+}
+
+.NB-team-markread-ask-buttons .NB-confirm-shortcut {
+    margin-left: 4px;
+    opacity: 0.5;
+    font-weight: normal;
+    font-size: 9px;
+}
+
+.NB-dark .NB-team-markread-ask-buttons .NB-confirm-no {
+    border-color: rgba(255, 255, 255, .08);
+    background-color: var(--nb-dark-raised);
+    color: var(--nb-dark-text);
+}
+
+/* reader.css: the line the Mark Everything Read dialog shows above its button (reader_mark_read.js). */
+.NB-team-markread-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 12px 0 0;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background-color: var(--nb-team-tint);
+    color: var(--nb-team-accent-text);
+    font-size: 12px;
+    line-height: 17px;
+}
+
+.NB-team-markread-note .NB-team-icon {
+    margin-top: 1px;
+}
+
+/* reader.css: the notice after a mark as read that reached teammates, where the feed bar's mark read controls are,
+ * with the way back. It stays through opening other lists until it is closed (reader.js draw_team_mark_notice). */
+.NB-story-titles-header.NB-team-markread-noticed .NB-feedbar-mark-feed-read-container {
+    display: none !important;
+}
+
+.NB-team-markread-notice {
+    position: relative;
+    z-index: 2;
+    float: right;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 1px;
+    margin: -7px 0 -9px 16px;
+    font-size: 12px;
+    line-height: normal;
+    font-weight: normal;
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+.NB-team-markread-done {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 20px;
+    padding: 0 2px 0 9px;
+    border-radius: 10px;
+    background-color: rgba(52, 145, 46, 0.12);
+    color: #2B7326;
+    font-size: 12px;
+    font-weight: bold;
+    line-height: 20px;
+    white-space: nowrap;
+}
+
+.NB-team-markread-done .NB-team-icon {
+    width: 13px;
+    height: 13px;
+}
+
+.NB-team-markread-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.NB-team-markread-undo {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 18px;
+    padding: 0 9px;
+    border: none;
+    border-radius: 9px;
+    background-color: #FFFFFF;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12);
+    color: #2B7326;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: transform 0.14s ease-out;
+}
+
+.NB-team-markread-undo:active {
+    transform: scale(0.96);
+}
+
+.NB-team-markread-undo[disabled] {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.NB-team-markread-undo .NB-team-icon {
+    width: 11px;
+    height: 11px;
+}
+
+.NB-team-markread-dismiss {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    color: inherit;
+    opacity: 0.7;
+    cursor: pointer;
+}
+
+.NB-team-markread-dismiss::before {
+    content: "";
+    position: absolute;
+    inset: -4px;
+}
+
+.NB-team-markread-dismiss:hover {
+    opacity: 1;
+    background-color: rgba(0, 0, 0, 0.06);
+}
+
+.NB-team-markread-dismiss .NB-team-icon {
+    width: 10px;
+    height: 10px;
+}
+
+.NB-team-markread-done.NB-team-markread-undone {
+    background-color: var(--nb-team-tint);
+    color: var(--nb-team-accent-text);
+}
+
+.NB-team-markread-done.NB-team-markread-refused {
+    background-color: rgba(198, 40, 40, 0.1);
+    color: #A02020;
+}
+
+.NB-team-markread-later {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding-right: 6px;
+    color: var(--nb-team-muted);
+    font-size: 10px;
+    line-height: 11px;
+    white-space: nowrap;
+}
+
+.NB-team-markread-activity {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--nb-team-accent-text);
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.NB-team-markread-activity:hover {
+    text-decoration: underline;
+}
+
+.NB-dark .NB-team-markread-done {
+    background-color: rgba(109, 179, 122, 0.18);
+    color: #9AD8A8;
+}
+
+.NB-dark .NB-team-markread-undo {
+    background-color: var(--nb-dark-raised);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
+    color: #9AD8A8;
+}
+
+.NB-dark .NB-team-markread-done.NB-team-markread-undone {
+    background-color: var(--nb-team-tint);
+    color: var(--nb-team-accent-text);
+}
+
+.NB-dark .NB-team-markread-done.NB-team-markread-refused {
+    background-color: rgba(239, 118, 118, 0.16);
+    color: #F2A7A7;
+}
+
+.NB-dark .NB-team-markread-dismiss:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.NB-sepia .NB-team-markread-undo {
+    background-color: var(--nb-sepia-0);
+}
+
+/* reader.css: on a phone, which has no feed bar, the notice rides along the bottom of the screen. */
+.NB-team-markread-notice.NB-team-markread-toast {
+    position: fixed;
+    top: auto;
+    right: 12px;
+    bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+    left: 12px;
+    z-index: 1000;
+    align-items: stretch;
+    gap: 4px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background-color: var(--nb-team-surface);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18), 0 0 0 1px var(--nb-team-line);
+    transform: none;
+}
+
+.NB-team-markread-toast .NB-team-markread-done {
+    height: auto;
+    min-height: 26px;
+    padding: 3px 3px 3px 10px;
+    white-space: normal;
+    line-height: 16px;
+}
+
+.NB-team-markread-toast .NB-team-markread-text {
+    flex: 1 1 auto;
+}
+
+.NB-team-markread-toast .NB-team-markread-later {
+    padding: 0 4px;
+    white-space: normal;
+}
+
+/* reader.css: Undo on a team mark as read in the team dialog's Activity tab, asked in place (reader_team.js
+ * make_activity_undo). */
+.NB-modal-team .NB-team-activity-entry.NB-team-activity-wraps {
+    flex-wrap: wrap;
+    row-gap: 8px;
+}
+
+.NB-modal-team .NB-team-activity-undo {
+    flex: none;
+    align-self: center;
+}
+
+.NB-modal-team .NB-team-activity-undo .NB-modal-submit-button.NB-team-undo {
+    min-height: 0;
+    padding: 2px 12px;
+    font-size: 12px;
+    line-height: 18px;
+}
+
+.NB-modal-team .NB-team-activity-undo.NB-team-activity-undo-asking,
+.NB-modal-team .NB-team-activity-entry > .NB-team-error {
+    flex-basis: 100%;
+}
+
 .NB-modal-preferences .NB-preference-feedorder label img {
     vertical-align: middle;
     margin: -3px 6px 0 2px;

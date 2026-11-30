@@ -1,0 +1,228 @@
+const assert = require('node:assert/strict');
+const test = require('node:test');
+
+// team_read_status.test.js: the rules run with gettext's English, as the page runs them with the language's.
+globalThis.gettext = text => text;
+globalThis.ngettext = (singular, plural, count) => (count == 1 ? singular : plural);
+globalThis.interpolate = (format, values) => format.replace(/%\((\w+)\)s/g, (match, name) => String(values[name]));
+
+const rules = require('../../media/js/newsblur/common/team_read_status.js');
+
+const plain = value => JSON.parse(JSON.stringify(value));
+
+// team_read_status.test.js: Harbor Dispatch as the feed list's team_folders describe it
+// (apps/reader/views.py _team_folder_keys): maya owns it, devon manages, priya, jordan and noor are members.
+const MEMBERS = [
+    { user_id: 23, username: 'maya' }, { user_id: 24, username: 'devon' }, { user_id: 25, username: 'priya' },
+    { user_id: 26, username: 'jordan' }, { user_id: 27, username: 'noor' },
+];
+const MAYA = 23;
+const PRIYA = 25;
+const CITY_HALL = { id: 2, path: ['Harbor Dispatch', 'City Hall'], read_mode: 'shared', audience: 'everyone', assignees: [23, 24] };
+
+test('a story row names who read it first, says how many more did, and says nothing when nobody has or it is no team story', () => {
+    const pill = (team_reads, viewer_id) => rules.pill(team_reads, MEMBERS, viewer_id || PRIYA, 'en');
+
+    // apps/team/reads.py: team_reads is absent on a story that is not a team story for this viewer, and [] on one
+    // nobody has read.
+    assert.equal(pill(undefined), null);
+    assert.equal(pill(null), null);
+    assert.equal(pill([]), null);
+
+    assert.equal(pill([[24, 1000]]).text, 'Read by devon');
+    // A story marked unread again keeps its readers; the pill is about who has seen it, not its read state.
+    const three = pill([[26, 3000], [24, 1000], [27, 2000]]);
+    assert.equal(three.text, 'Read by devon and 2 others');
+    assert.equal(three.tip, 'Read by devon, noor, and jordan');
+    assert.equal(pill([[24, 1000], [26, 2000]]).text, 'Read by devon and 1 other');
+
+    // The viewer is "you", wherever they are in the order.
+    assert.equal(pill([[PRIYA, 1000]]).text, 'Read by you');
+    assert.equal(pill([[24, 1000], [PRIYA, 2000]]).tip, 'Read by devon and you');
+
+    // Someone who has left the team is still listed while the server lists them, without a name the feed list no
+    // longer carries.
+    assert.equal(pill([[99, 1000]]).text, 'Read by a former teammate');
+    assert.equal(pill([[99, 1000], [24, 2000]]).text, 'Read by a former teammate and 1 other');
+    assert.equal(pill([[99, 1000], [24, 2000], [98, 3000]]).tip, 'Read by devon and 2 former teammates');
+});
+
+test('the open story lists every reader first reader first, with how long ago each read it', () => {
+    const now = 1000000;
+    const line = rules.read_by_line([[24, now - 7200], [MAYA, now - 30], [27, now - 3 * 86400]], MEMBERS, MAYA, now);
+    assert.deepEqual(line.map(reader => [reader.name, reader.when]), [
+        ['noor', '3 days ago'], ['devon', '2 hours ago'], ['you', 'just now'],
+    ]);
+    assert.deepEqual(rules.read_by_line(undefined, MEMBERS, MAYA, now), []);
+});
+
+test('the banner says whose folder it is, how many people share its reading, who is assigned, and offers settings only to who can change them', () => {
+    const banner = options => plain(rules.banner(Object.assign({
+        kind: 'folder', entry: CITY_HALL, team_name: 'Harbor Dispatch', members: MEMBERS, viewer_id: MAYA, can_edit: true,
+    }, options)));
+
+    assert.deepEqual(banner({}), {
+        title: 'Team folder of Harbor Dispatch.',
+        sentences: ['Reads, training and saved stories here are the team\'s, so a story read by any of you is read for all 5 of you.'],
+        assigned: 'Assigned to you and devon.',
+        assignee_ids: [23, 24],
+        settings: true,
+    });
+    // A member gets no link to settings they can't change.
+    const member = banner({ viewer_id: PRIYA, can_edit: false });
+    assert.equal(member.settings, false);
+    assert.equal(member.assigned, 'Assigned to maya and devon.');
+
+    // Nobody assigned: nothing about it.
+    assert.equal(banner({ entry: Object.assign({}, CITY_HALL, { assignees: [] }) }).assigned, null);
+
+    // A folder chosen for some teammates counts those it goes to; a team of two and the owner alone read differently.
+    const chosen = audience => banner({ entry: Object.assign({}, CITY_HALL, { audience: audience }) }).sentences[0];
+    assert.match(chosen([23, 24, 26]), /read for all 3 of you\.$/);
+    assert.equal(chosen([23, 24]), 'Reads, training and saved stories here are the team\'s, so a story either of you reads is read for both of you.');
+    assert.equal(banner({ members: MEMBERS.slice(0, 1) }).sentences[0], 'Reads, training and saved stories here are the team\'s. You\'re the only one reading here for now, and a teammate who gets it later sees what you\'ve read.');
+
+    // The top level folder and a site name themselves; a site counts everyone who reads it with the team.
+    assert.equal(banner({ entry: Object.assign({}, CITY_HALL, { id: 1, root: true, path: ['Harbor Dispatch'] }) }).title,
+        'The team folders of Harbor Dispatch.');
+    const site = banner({ kind: 'site', people: 2, folder_title: 'City Hall', mode: 'shared' });
+    assert.equal(site.title, 'Team site of Harbor Dispatch, in City Hall.');
+    assert.match(site.sentences[0], /read for both of you\.$/);
+    // A team with no folders yet has a top level folder without an id, whose settings can't be opened.
+    assert.equal(banner({ entry: Object.assign({}, CITY_HALL, { id: null, root: true }) }).settings, false);
+    // Read receipts and personal folders have no banner yet.
+    assert.equal(rules.banner({ kind: 'folder', entry: Object.assign({}, CITY_HALL, { read_mode: 'receipts' }), members: MEMBERS }), null);
+});
+
+test('a mark as read asks first only when it reaches another teammate, counting each teammate once across its sites', () => {
+    // apps/reader/views.py _team_folder_keys: everyone who reads each shared team site with the team, the viewer and
+    // the owner included.
+    const readers = { 84: [23, 24, 25, 26, 27], 113: [23, 24, 25, 26, 27], 295: [23, 24, 26], 500: [23] };
+
+    const site = rules.mark_question([84], readers, MAYA);
+    assert.equal(site.teammates, 4);
+    assert.equal(site.mixed, false);
+    assert.equal(site.text, 'Mark these stories read for you and the 4 teammates who read them? You can undo it for 7 days.');
+
+    // The same teammates reading two of the sites count once; a site only some read adds nobody new.
+    assert.equal(rules.mark_question([84, 113, 295], readers, MAYA).teammates, 4);
+    assert.equal(rules.mark_question([295], readers, PRIYA).teammates, 3);
+    assert.equal(rules.mark_question([295], readers, 24).text,
+        'Mark these stories read for you and the 2 teammates who read them? You can undo it for 7 days.');
+
+    // Private sites in the same mark are marked as always, and the question says the team part is the team sites'.
+    const mixed = rules.mark_question([7, 84, '9'], readers, MAYA);
+    assert.equal(mixed.mixed, true);
+    assert.equal(mixed.text, 'Mark these stories read? Team sites among them are read for the 4 teammates who read them too, and you can undo that for 7 days.');
+
+    // A whole site or folder is named; a mark of some of its stories is "these stories".
+    assert.equal(rules.mark_question([84], readers, MAYA, 'City Hall').text,
+        'Mark City Hall read for you and the 4 teammates who read it? You can undo it for 7 days.');
+    assert.equal(rules.mark_question([7, 84], readers, MAYA, 'All Site Stories').text,
+        'Mark All Site Stories read? Team sites in it are read for the 4 teammates who read them too, and you can undo that for 7 days.');
+
+    // Nothing new is asked with no team site in it, when the viewer is the only one reading it, or on no team.
+    assert.equal(rules.mark_question([7, 9], readers, MAYA), null);
+    assert.equal(rules.mark_question([500], readers, MAYA), null);
+    assert.equal(rules.mark_question([84], {}, MAYA), null);
+    assert.equal(rules.everything_note({}, MAYA), null);
+    assert.equal(rules.everything_note(readers, PRIYA),
+        'Team sites are marked read for the 4 teammates who read them too. You can undo that for 7 days.');
+});
+
+test('the notice after a mark offers Undo when the server kept one, and points to the Activity tab when the mark ran as a task', () => {
+    const marked = { code: 1, team_undo_id: 12, teammates: 4 };
+    const manager = rules.mark_notice(marked, { kind: 'read', scope: 'all', title: 'City Hall', sees_activity: true });
+    assert.deepEqual(plain(manager), {
+        undo_id: 12, kind: 'read', text: 'Marked City Hall read for you and 4 teammates',
+        later: 'Undo also stays in the team\'s Activity tab for 7 days.',
+    });
+    // A member has no Activity tab, so the notice says who can still undo it there.
+    assert.equal(rules.mark_notice(marked, { scope: 'some', title: 'City Hall' }).later,
+        'Once this closes, the owner and managers can undo it from the team\'s Activity tab for 7 days.');
+    assert.equal(rules.mark_notice(marked, { scope: 'some', title: 'City Hall' }).text, 'Marked stories in City Hall read for you and 4 teammates');
+    assert.equal(rules.mark_notice({ code: 1, team_undo_id: 3, teammates: 1 }, { scope: 'everything' }).text, 'Marked everything read for you and 1 teammate');
+
+    // apps/reader/views.py mark_stories_as_unread: a folder or everything by days runs as a task and answers without
+    // an undo id, so there is no Undo button that cannot work.
+    const task = rules.mark_notice({ code: 1, async: true }, { kind: 'unread_days', scope: 'all', title: 'City Hall', reach: 4, sees_activity: true });
+    assert.equal(task.undo_id, null);
+    assert.equal(task.text, 'Marking recent stories in City Hall unread for the team');
+    // The task logs an undo only if it changes a story, which its answer can't say yet.
+    assert.equal(task.later, 'If it changes any story, you can undo it from the team\'s Activity tab for 7 days.');
+    assert.equal(task.activity_link, true);
+    assert.equal(rules.mark_notice({ code: 1, async: true }, { kind: 'unread_days', scope: 'everything', reach: 4 }).later,
+        'If it changes any story, the owner and managers can undo it from the team\'s Activity tab for 7 days.');
+
+    // No notice when no other teammate was reached, no team site changed, or the mark failed.
+    assert.equal(rules.mark_notice({ code: 1, team_undo_id: 5, teammates: 0 }, {}), null);
+    assert.equal(rules.mark_notice({ code: 1 }, { reach: 4 }), null);
+    assert.equal(rules.mark_notice({ code: 1, async: true }, { reach: 0 }), null);
+    assert.equal(rules.mark_notice({ code: -1, team_undo_id: 5, teammates: 2 }, {}), null);
+});
+
+test('Undo says what it put back, shows the server\'s own message for each refusal, and offers itself again when no answer came', () => {
+    // apps/team/views.py FAILURE_MESSAGES: each reason undo_mark_read refuses with comes with its own message.
+    const refusals = {
+        not_found: 'That team or teammate wasn\'t found.',
+        undo_not_found: 'That change wasn\'t found.',
+        not_allowed: 'Your role on this team can\'t do that.',
+        already_undone: 'That change was already undone.',
+        undo_expired: 'That change is more than 7 days old, so it can\'t be undone.',
+    };
+    for (const [reason, message] of Object.entries(refusals)) {
+        assert.deepEqual(plain(rules.undo_result({ code: -1, reason: reason, message: message }, 'read')),
+            { ok: false, retry: false, reason: reason, text: message }, reason);
+    }
+
+    assert.deepEqual(plain(rules.undo_result(undefined, 'read')),
+        { ok: false, retry: true, text: 'That didn\'t go through. Check your connection and try again.' });
+    assert.equal(rules.undo_result({ code: 1, restored_feed_ids: [84, 113], unchanged_feed_ids: [] }, 'read').text,
+        'Undone. Those stories are unread again for everyone.');
+    assert.equal(rules.undo_result({ code: 1, restored_feed_ids: [84], unchanged_feed_ids: [] }, 'unread_days').text,
+        'Undone. Those stories are read again for everyone.');
+    assert.equal(rules.undo_result({ code: 1, restored_feed_ids: [84], unchanged_feed_ids: [113] }, 'read').text,
+        'Undone, except on 1 site someone read again since.');
+    assert.equal(rules.undo_result({ code: 1, restored_feed_ids: [], unchanged_feed_ids: [113] }, 'read').text,
+        'Nothing was undone: someone read those sites again since.');
+});
+
+test('only an Activity entry for a bulk read or unread the server still keeps an undo record for offers Undo', () => {
+    const entry = (action, undoable, details) => ({ action: action, undoable: undoable, details: details || { undo_id: 7 } });
+    assert.equal(rules.activity_offers_undo(entry('sites_marked_read', true)), true);
+    assert.equal(rules.activity_offers_undo(entry('sites_marked_unread', true)), true);
+    // apps/team/views.py activity: undoable is false once undone or expired, and absent on every other entry.
+    assert.equal(rules.activity_offers_undo(entry('sites_marked_read', false)), false);
+    assert.equal(rules.activity_offers_undo(entry('sites_read_undone', true)), false);
+    assert.equal(rules.activity_offers_undo(entry('folder_renamed', undefined)), false);
+    assert.equal(rules.activity_offers_undo(entry('sites_marked_read', true, {})), false);
+
+    // A refusal belongs to the entry Undo was pressed on, not to the entry saying the same record was undone.
+    assert.equal(rules.undo_entry(entry('sites_marked_read', false)), true);
+    assert.equal(rules.undo_entry(entry('sites_read_undone', undefined)), false);
+});
+
+test('an open list follows a team site marked or put back as a whole elsewhere, but not a story read on its own, a site of one\'s own, or a story this client just changed', () => {
+    // apps/reader/views.py _team_folder_keys team_sites: the team sites this person sees, with their read mode.
+    const team_sites = { 84: 'shared', 113: 'shared', 459: 'shared' };
+    const now = 1000000;
+
+    // A teammate marked City Hall's sites read: the team sites the list shows follow, from refresh: or reload:feeds.
+    assert.deepEqual(rules.bulk_change_sites(['84', '113', '7'], [84, 113, 7, 459], team_sites, {}, now), [84, 113]);
+    assert.deepEqual(rules.bulk_change_sites(null, [84, 7, 459], team_sites, {}, now), [84, 459]);
+    // A feed: right after one of the site's own stories was read is that story's, already followed story by story.
+    assert.deepEqual(rules.bulk_change_sites([84], [84], team_sites, { 84: now - 500 }, now), []);
+    assert.deepEqual(rules.bulk_change_sites([84], [84], team_sites, { 84: now - 5000 }, now), [84]);
+    // Sites the list doesn't show, and sites of one's own, are never followed: no request on no team.
+    assert.deepEqual(rules.bulk_change_sites([113], [84], team_sites, {}, now), []);
+    assert.deepEqual(rules.bulk_change_sites([7], [7], {}, {}, now), []);
+
+    // Each loaded story takes the server's state: read when no longer unread, unread again after an undo.
+    const unread = { '84:a': true };
+    assert.equal(rules.followed_read_status({ story_hash: '84:b', read_status: 0 }, unread, now), 1);
+    assert.equal(rules.followed_read_status({ story_hash: '84:a', read_status: 1 }, unread, now), 0);
+    assert.equal(rules.followed_read_status({ story_hash: '84:a', read_status: 0 }, unread, now), null);
+    // A story read here a moment ago keeps what this client did, as its mark may still be on its way.
+    assert.equal(rules.followed_read_status({ story_hash: '84:a', read_status: 1, local_read_change_at: now - 2000 }, unread, now), null);
+    assert.equal(rules.followed_read_status({ story_hash: '84:a', read_status: 1, local_read_change_at: now - 20000 }, unread, now), 0);
+});

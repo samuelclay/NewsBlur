@@ -74,6 +74,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.model.bind('change:selected', this.toggle_selected, this);
         this.model.bind('change:starred', this.render_starred, this);
         this.model.bind('change:intelligence', this.render_header, this);
+        this.model.bind('change:team_reads', this.render_team_read_by, this);
         this.model.bind('change:intelligence', this.toggle_intelligence, this);
         this.model.bind('change:shared', this.render_comments, this);
         this.model.bind('change:comments', this.render_comments, this);
@@ -146,6 +147,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.toggle_classes();
         this.toggle_read_status();
         this.toggle_intelligence();
+        this.render_team_read_by();
         this.generate_gradients();
         this.render_comments();
         this.render_cluster_stories();
@@ -279,7 +281,38 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         var params = this.get_render_params();
         this.$('.NB-feed-story-header-feed').remove();
         this.$('.NB-feed-story-header').replaceWith($(this.story_header_template(params)));
+        this.render_team_read_by();
         this.generate_gradients();
+    },
+
+    // story_detail_view.js: on a team story, everyone on the team who has read it and when, first reader first
+    // (common/team_read_status.js read_by_line), under the date line. A story marked unread again keeps it. A story
+    // without team_reads, such as every story of an account on no team, gets nothing. Names are drawn as text.
+    render_team_read_by: function () {
+        this.$('.NB-team-read-by').remove();
+        var team = NEWSBLUR.assets.team_root && NEWSBLUR.assets.team_root();
+        if (!team) return;
+        var line = NEWSBLUR.team_read_status.read_by_line(this.model.get('team_reads'), team.members,
+            NEWSBLUR.Globals.user_id, Math.floor(Date.now() / 1000));
+        if (!line.length) return;
+
+        var $line = $.make('div', { className: 'NB-team-read-by' }, [
+            $.make('span', { className: 'NB-team-read-by-label' }, [
+                $.make('span', { className: 'NB-team-icon NB-team-icon-shared', 'aria-hidden': 'true' }),
+                gettext('Read by')
+            ])
+        ].concat(_.map(line, function (reader) {
+            return $.make('span', { className: 'NB-team-read-by-person' + (reader.former ? ' NB-team-read-by-former' : '') }, _.compact([
+                reader.member && NEWSBLUR.Views.Folder.make_face(reader.member, 'small'),
+                $.make('span', { className: 'NB-team-read-by-who' }, NEWSBLUR.utils.interpolate_nodes(gettext('%(name)s, %(when)s'), {
+                    name: $.make('span', { className: 'NB-team-read-by-name', dir: 'auto' }).text(reader.name)[0],
+                    when: $.make('span', { className: 'NB-team-read-by-time' }).text(reader.when)[0]
+                }))
+            ]));
+        })));
+        var $after = this.$('.NB-feed-story-header-info .NB-feed-story-starred-date').first();
+        if (!$after.length) $after = this.$('.NB-feed-story-header-info .NB-feed-story-date-line').first();
+        $after.after($line);
     },
 
     // story_detail_view.js: a site's name is decoded once and drawn as text, as story_header_template draws it

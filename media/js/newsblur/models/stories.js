@@ -464,11 +464,15 @@ NEWSBLUR.Collections.Stories = Backbone.Collection.extend({
                 if (!feed) {
                     feed = NEWSBLUR.assets.get_feed(story.get('story_feed_id'));
                 }
+                // stories.js: when this client last changed the story's read state itself, so a list following a
+                // teammate's change of the whole site (reader.js follow_team_bulk_change) leaves it as this client set it.
+                story.local_read_change_at = Date.now();
                 NEWSBLUR.assets.mark_story_hash_as_read(story, null, _.bind(function () {
                     this.store_failed_marked_read_story(story);
                 }, this));
 
                 this.update_read_count(story, { previously_read: previously_read });
+                this.add_own_team_read(story);
             }
         }, this);
 
@@ -501,6 +505,17 @@ NEWSBLUR.Collections.Stories = Backbone.Collection.extend({
         return inserted;
     },
 
+    // stories.js: a team story the viewer reads lists them among its readers at once. The server keeps each
+    // teammate's first read of a team story (apps/team/reads.py), and team_reads is only on stories whose reads it
+    // keeps, so a story without it stays as it is.
+    add_own_team_read: function (story) {
+        var team_reads = story.get('team_reads');
+        if (!_.isArray(team_reads)) return;
+        var viewer_id = NEWSBLUR.Globals.user_id;
+        if (_.any(team_reads, function (read) { return read[0] == viewer_id; })) return;
+        story.set('team_reads', team_reads.concat([[viewer_id, Math.floor(Date.now() / 1000)]]));
+    },
+
     mark_read_pubsub: function (story_hash) {
         var story = this.get_by_story_hash(story_hash);
         if (!story) return;
@@ -516,7 +531,12 @@ NEWSBLUR.Collections.Stories = Backbone.Collection.extend({
     mark_unread_pubsub: function (story_hash) {
         var story = this.get_by_story_hash(story_hash);
         if (!story) return;
+        // stories.js: a story marked unread elsewhere, by a teammate on a team site or on another device, raises the
+        // count of the site that is open, as a read lowers it (mark_read_pubsub). One already unread here, such as
+        // one this client marked unread itself (mark_unread), was counted then.
+        var previously_unread = !story.get('read_status');
         story.set('read_status', 0);
+        if (!previously_unread) this.update_read_count(story, { unread: true });
         this.sync_briefing_read_status(story_hash, 0);
     },
 
@@ -539,6 +559,7 @@ NEWSBLUR.Collections.Stories = Backbone.Collection.extend({
 
     mark_unread: function (story, options) {
         options = options || {};
+        story.local_read_change_at = Date.now();
 
         NEWSBLUR.assets.mark_story_as_unread(story.id, story.get('story_feed_id'), _.bind(function (read) {
             this.update_read_count(story, { unread: true });

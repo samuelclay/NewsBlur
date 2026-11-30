@@ -1945,10 +1945,23 @@ _.extend(NEWSBLUR.ReaderFeedException.prototype, {
         var max_days = this.get_max_unread_days();
         var feed_id = this.feed ? this.feed.id : null;
         var folder = this.folder ? this.folder_title : null;
+        // reader_feed_exception.js: a team folder is named by its path of titles, the way the server's flat folders name
+        // it (apps/reader/folders.py flatten_folders), since it always sits inside the team's top level folder.
+        if (this.folder && this.team_folder && this.team_folder.path) {
+            folder = this.team_folder.path.join(NEWSBLUR.team_feed_list.PATH_SEPARATOR);
+        }
 
         if (days > max_days) return;
 
         $button.text(gettext('Marking as unread...')).addClass('NB-disabled').attr('disabled', true);
+
+        // reader_feed_exception.js: on team sites this marks the team's stories unread (apps/reader/views.py
+        // mark_stories_as_unread), so the notice after it offers Undo, or for a folder, which runs as a task, says
+        // where its Undo is (reader.js show_team_mark_notice).
+        var feed_ids = this.feed ? [this.feed.id] :
+            (this.folder && this.folder.feed_ids_in_folder ? this.folder.feed_ids_in_folder() : []);
+        var team_question = NEWSBLUR.reader.team_mark_read_question(feed_ids);
+        var title = this.feed ? NEWSBLUR.text_utils.decode_entities(this.feed.get('feed_title')) : this.folder_title;
 
         NEWSBLUR.assets.mark_stories_as_unread(days, feed_id, folder, _.bind(function (data) {
             if (data.code === -1) {
@@ -1956,6 +1969,11 @@ _.extend(NEWSBLUR.ReaderFeedException.prototype, {
                 return;
             }
             $.modal.close();
+            if (team_question) {
+                NEWSBLUR.reader.show_team_mark_notice(data, {
+                    kind: 'unread_days', scope: 'all', title: title, reach: team_question.teammates
+                });
+            }
             if (data.async) {
                 // Celery task dispatched (folder case). Show progress bar and wait for pubsub.
                 NEWSBLUR.reader.flags['pause_feed_refreshing'] = true;
