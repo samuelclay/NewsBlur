@@ -20,6 +20,7 @@ from apps.team.folders import (
     team_seats,
 )
 from apps.team.models import Team, TeamActivity, TeamFeed, TeamFolder, TeamFolderMember
+from apps.team.search_indexing import index_search_on_commit
 from apps.team.sites import (
     TeamSites,
     end_unplaced_sites,
@@ -248,6 +249,8 @@ def move_team_folder(member, folder_id, parent_id):
             unassigned_user_ids=unassigned,
         )
         team_folder_path_changed(team, old_path, new_path)
+        # folder_edits.py: moved under a folder more people see, its sites are seen by more people too.
+        index_search_on_commit(team.pk)
     return None
 
 
@@ -341,6 +344,8 @@ def set_folder_audience(member, folder_id, audience, user_ids=()):
             unassigned_user_ids=unassigned,
         )
         reload_on_commit(seat_viewers(team, audience_before, tree.effective_audience(folder.pk)).values())
+        # folder_edits.py: shared with more people, its sites are seen by more people too.
+        index_search_on_commit(team.pk)
     return None
 
 

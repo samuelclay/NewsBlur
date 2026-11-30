@@ -28,6 +28,7 @@ from apps.team.lifecycle import (
 )
 from apps.team.models import Team, TeamInvite, TeamProGrant, TeamReadUndo
 from apps.team.move_to_team import finish_left_moves, finish_team_move
+from apps.team.search_indexing import index_team_sites
 from apps.team.state_move import finish_left_state_moves, run_state_move
 from newsblur_web.celeryapp import app
 from utils import log as logging
@@ -322,6 +323,20 @@ def FinishTeamPathMoves():
 def RecountTeamSites(feed_ids):
     for feed in Feed.objects.filter(pk__in=feed_ids):
         feed.count_subscribers()
+
+
+# tasks.py: queued once a change that adds sites to the team, or lets someone see more of them, commits
+# (apps/team/search_indexing.py index_search_on_commit). It queues the indexing of the team's sites that someone who
+# sees them searches and nobody has indexed, a few sites to a task on the search indexer's queue, so a change of a
+# team of thousands of sites queues one task from its request. Asking again is harmless, so a retry repeats it all.
+@app.task(
+    name="team-index-sites-for-search",
+    autoretry_for=(Exception,),
+    retry_backoff=60,
+    retry_kwargs={"max_retries": 3},
+)
+def IndexTeamSitesForSearch(team_id):
+    index_team_sites(team_id)
 
 
 # tasks.py: queued when someone with Premium Pro comes back after an hour away (apps/profile/middleware.py

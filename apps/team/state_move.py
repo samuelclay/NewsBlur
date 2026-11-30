@@ -85,6 +85,7 @@ from apps.team.models import (
 )
 from apps.team.move_to_team import SITE_TRAINING_CLASSES, _classifier_locks
 from apps.team.saves import team_saves_changed
+from apps.team.search_indexing import index_search_on_commit
 from apps.team.sites import RECOUNT_BATCH_SIZE, _own_folder_feed_ids
 from utils import log as logging
 
@@ -288,6 +289,8 @@ def start_state_move(team, from_user, to_user):
     Team.bump_folders_version(team.pk)
     team_id = team.pk
     transaction.on_commit(lambda: MoveTeamState.delay(team_id=team_id))
+    # state_move.py: the new owner sees every folder from now on, those that weren't shared with them included.
+    index_search_on_commit(team_id)
 
 
 def moving_team_refusal(user):

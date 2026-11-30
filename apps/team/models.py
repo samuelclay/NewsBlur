@@ -805,6 +805,7 @@ class TeamInvite(models.Model):
         # imports this module.
         from apps.team.folders import stored_root_title
         from apps.team.grants import grant_team_pro, own_subscription
+        from apps.team.search_indexing import index_search_on_commit
         from apps.team.tasks import SettleOwnPlanOnJoin
 
         try:
@@ -852,6 +853,9 @@ class TeamInvite(models.Model):
                 TeamActivity.log(team, user, "member_joined", role=invite.role, via=invite.kind, **rejoin)
                 # models.py: granted in the seat's own transaction, so a seat never commits without its Pro.
                 grant = grant_team_pro(member)
+                # models.py: the team's sites the joiner sees now are indexed for search when someone who sees them,
+                # the joiner included, searches and nobody has indexed them.
+                index_search_on_commit(team.pk)
                 # models.py: the plan the joiner pays for on their own is settled once the seat commits, and only
                 # on a join. A lapsed team coming back (apps/team/grants.py activate_team) leaves it alone. Stripe
                 # and PayPal are asked only from the task, never during the join request.
@@ -1085,10 +1089,12 @@ class TeamFeed(models.Model):
         subscription moves with the other subscriptions (UserSubscription.switch_feed). Each team is changed under
         its row lock, as every team folder write is, and its members' cached folders retired. With team_id only that
         team's site moves, as an exception fix that leaves its feed for another moves it
-        (apps/team/site_settings.py switch_team_site).
+        (apps/team/site_settings.py switch_team_site). Once each team's change commits, the feed its site follows now
+        is indexed for the searches of the teammates who see it if nobody has indexed it (apps/team/search_indexing.py).
         """
         # models.py: this module loads no other app's modules, so that apps/profile/models.py and the rest can import it.
         from apps.rss_feeds.models import renew_merge_feeds_locks
+        from apps.team.search_indexing import index_search_on_commit
 
         team_feeds = cls.objects.filter(feed_id=duplicate_feed_id)
         if team_id is not None:
@@ -1115,6 +1121,7 @@ class TeamFeed(models.Model):
                     else:
                         records.filter(feed_id=duplicate_feed_id).update(feed_id=original_feed_id)
                 Team.bump_folders_version(team_id)
+                index_search_on_commit(team_id)
         if team_ids:
             logging.info(
                 " ---> Switched the team sites of %s teams from feed %s to %s"

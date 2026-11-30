@@ -22,6 +22,7 @@ from apps.reader.models import UserSubscription
 from apps.rss_feeds.tasks import SchedulePremiumSetup
 from apps.team.lifecycle import team_lapsed, team_revived
 from apps.team.models import Team, TeamActivity, TeamMember, TeamProGrant, one_line
+from apps.team.search_indexing import index_search_on_commit
 from apps.team.sites import fit_sites_on_join
 from utils import log as logging
 from utils.languages import account_translation
@@ -228,6 +229,9 @@ def activate_team(team):
         team_revived(team)
         for member in team.active_members().exclude(role=TeamMember.ROLE_OWNER):
             grant_team_pro(member)
+        # grants.py: a teammate may have searched for the first time while the team was off, so its sites are
+        # indexed for search again where someone who sees them searches and nobody has indexed them.
+        index_search_on_commit(team.pk)
 
 
 def own_subscription(user):

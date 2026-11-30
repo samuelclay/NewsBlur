@@ -52,7 +52,6 @@ from apps.reader.models import (
     UserSubscriptionFolders,
 )
 from apps.rss_feeds.models import Feed
-from apps.search.models import MUserSearch
 from apps.team.folder_edits import FAILURE_MESSAGES, clean_folder_title, folder_failure
 from apps.team.folders import TeamFolderTree, publish_reload, seat_viewers, sees
 from apps.team.models import (
@@ -63,6 +62,7 @@ from apps.team.models import (
     TeamMember,
     TeamMove,
 )
+from apps.team.search_indexing import index_search_on_commit
 from apps.team.sites import (
     RECOUNT_BATCH_SIZE,
     lock_folder_change,
@@ -645,8 +645,8 @@ class MovePlan:
                 usernames=usernames,
             ).pk
         inline = len(taken) + len(merged) <= INLINE_HANDOVER_SITES
-        owner_id = self.owner_id
-        transaction.on_commit(lambda: _moved(move_id, owner_id, taken, merged, usernames, inline))
+        transaction.on_commit(lambda: _moved(move_id, taken, merged, usernames, inline))
+        index_search_on_commit(team.pk)
         return {
             "folder_id": destination.team_folder_id,
             "moved_feed_ids": [site.feed.pk for site in moving],
@@ -699,10 +699,11 @@ def move_to_team(member, move_request):
         return plan.carry_out(usf), None
 
 
-def _moved(move_id, owner_id, taken, merged, usernames, inline):
+def _moved(move_id, taken, merged, usernames, inline):
     """After a Move to team commits: what is left to move moves, here for a few sites and in a task for more,
-    everyone whose feed list changed is told to reload, the sites the mover no longer follows are recounted off the
-    web worker, and the owner's search covers the sites that became theirs."""
+    everyone whose feed list changed is told to reload, and the sites the mover no longer follows are recounted off
+    the web worker. The moved sites are indexed for the searches of the teammates who see them as the team's other
+    sites are (apps/team/search_indexing.py)."""
     # move_to_team.py: apps/team/tasks.py imports apps/team/grants.py, which imports apps/team/sites.py.
     from apps.team.tasks import FinishTeamMove, RecountTeamSites
 
@@ -725,8 +726,6 @@ def _moved(move_id, owner_id, taken, merged, usernames, inline):
         FinishTeamMove.delay(move_id=move_id)
     for start in range(0, len(merged), RECOUNT_BATCH_SIZE):
         RecountTeamSites.delay(feed_ids=merged[start : start + RECOUNT_BATCH_SIZE])
-    if taken:
-        MUserSearch.schedule_index_feeds_for_search(taken, owner_id)
 
 
 def finish_team_move(move_id, reload=True):

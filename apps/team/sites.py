@@ -20,7 +20,6 @@ from apps.profile.models import Profile
 from apps.reader.folders import tree_feed_ids
 from apps.reader.models import UserSubscription, UserSubscriptionFolders
 from apps.rss_feeds.models import Feed
-from apps.search.models import MUserSearch
 from apps.statistics.rtrending_subscriptions import RTrendingSubscription
 from apps.team.folders import folder_viewers, publish_reload, reload_on_commit
 from apps.team.models import (
@@ -33,6 +32,7 @@ from apps.team.models import (
     TeamStateMove,
     team_scope,
 )
+from apps.team.search_indexing import index_search_on_commit
 from utils import json_functions as json
 from utils.languages import localized_number
 
@@ -258,21 +258,19 @@ def add_team_site(member, team_folder, feed):
             folder_id=team_folder.pk,
             folder_path=path,
         )
-        owner_id = team.owner_id
         usernames = list(viewers.values())
-        transaction.on_commit(
-            lambda: _site_added(feed, owner_id, created, started, allow_skip_resync, usernames)
-        )
+        transaction.on_commit(lambda: _site_added(feed, created, started, allow_skip_resync, usernames))
+        index_search_on_commit(team.pk)
     return None
 
 
-def _site_added(feed, owner_id, subscription_created, subscription_started, allow_skip_resync, usernames):
+def _site_added(feed, subscription_created, subscription_started, allow_skip_resync, usernames):
     """After the commit of a site joining a team folder: everyone who sees the folder is told to reload first, since
     the site is the team's whatever the slow work after it does. Then the rest of UserSubscription.add_subscription,
     for the owner's subscription to a new team site: fetched if stale, counted as trending, set up for premium
-    subscribers, recounted, its archive fetched and its stories indexed for the owner's searches. The owner's folders
-    and profile activity are what a team site skips. An owner who already followed the site has had all of it done.
-    """
+    subscribers, recounted and its archive fetched. The owner's folders and profile activity are what a team site
+    skips. An owner who already followed the site has had all of it done. Its stories are indexed for the searches of
+    the teammates who see it as the team's other sites are (apps/team/search_indexing.py)."""
     publish_reload(usernames)
     if not subscription_started:
         return
@@ -289,7 +287,6 @@ def _site_added(feed, owner_id, subscription_created, subscription_started, allo
     feed.count_subscribers()
     if feed.archive_count:
         feed.schedule_fetch_archive_feed()
-    MUserSearch.schedule_index_feeds_for_search(feed.pk, owner_id)
 
 
 def remove_team_site(member, team_folder, feed):
@@ -364,6 +361,8 @@ def move_team_site(member, from_folder, to_folder, feed):
             folder_path=to_path,
         )
         reload_on_commit(list(from_viewers.values()) + list(to_viewers.values()))
+        # sites.py: those who see the folder it went to and not the one it left see it now.
+        index_search_on_commit(team.pk)
     return None
 
 
