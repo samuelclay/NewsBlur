@@ -69,6 +69,32 @@ put_back(KEYS[2], ARGV[4], ARGV[5], ARGV[6])
 return 1
 """
 
+# reads.py: marks chosen stories of one site read on the owner's account in one step (TeamBulkRead.mark_stories_read).
+# Each story (ARGV[3] on) joins the site's read set (KEYS[1]) and the account's (KEYS[2]), and for a Premium Archive
+# owner (ARGV[2] is "1") leaves the site's manual unreads (KEYS[3]) and the account's (KEYS[4]). For each story it
+# answers whether it joined the site's read set, its date among the site's stories (KEYS[5]), and the score of the
+# site's manual unread it took out, "" for none or a date it doesn't have, read and taken out together so nothing comes
+# or goes in between. Both read sets then expire after ARGV[1] seconds, as a read of each story sets them.
+MARK_STORIES_READ = """
+local marked = {}
+for index = 3, #ARGV do
+    local story_hash = ARGV[index]
+    marked[#marked + 1] = redis.call('SADD', KEYS[1], story_hash)
+    redis.call('SADD', KEYS[2], story_hash)
+    marked[#marked + 1] = redis.call('ZSCORE', KEYS[5], story_hash) or ''
+    local unread_date = ''
+    if ARGV[2] == '1' then
+        unread_date = redis.call('ZSCORE', KEYS[3], story_hash) or ''
+        redis.call('ZREM', KEYS[3], story_hash)
+        redis.call('ZREM', KEYS[4], story_hash)
+    end
+    marked[#marked + 1] = unread_date
+end
+redis.call('EXPIRE', KEYS[1], ARGV[1])
+redis.call('EXPIRE', KEYS[2], ARGV[1])
+return marked
+"""
+
 
 def receipts_key(team_id, story_hash):
     return "TR:%s:%s" % (team_id, story_hash)
@@ -234,11 +260,13 @@ class TeamBulkRead:
         self.changes = {}
         self.titles = {}
         # reads.py: a mark of chosen stories (chosen_stories): the team stories mark_stories_read marks, the owner's
-        # subscription to each of their sites, the rest of the stories, and why it keeps no undo, if it keeps none.
+        # subscription to each of their sites, the rest of the stories, why it keeps no undo, if it keeps none, and
+        # the friends whose blurblogs shared a story it marked.
         self.stories = []
         self.subs = {}
         self.others = []
         self.refusal = None
+        self.friend_ids = []
 
     @classmethod
     def unread_days(cls, accounts, days):
@@ -272,55 +300,62 @@ class TeamBulkRead:
 
     def mark_stories_read(self):
         """The team stories of a mark of chosen stories (chosen_stories) marked read on the owner's account as one bulk
-        read: in one round trip after one that reads where each stood, each site's read sets gain them and a Premium
-        Archive owner's manual unreads of them are cleared, and then everyone who reads the site is told of each. A
-        bulk read is nobody's reading of each story, as a mark of a whole site is, so it records no reader of any and
-        adds none to anyone's "Read stories" list; finish() makes it the person's last read of each site it changed.
+        read: each site's stories in one step (MARK_STORIES_READ), which adds them to the site's read sets, takes out
+        a Premium Archive owner's manual unreads of them and answers what it took out, and then everyone who reads the
+        site is told of each. A bulk read is nobody's reading of each story, as a mark of a whole site is, so it
+        records no reader of any and adds none to anyone's "Read stories" list; finish() makes it the person's last
+        read of each site it changed. A story a friend of the person shared is read under that friend's blurblog for
+        the person, on their own account, as apps/reader/models.py RUserStory.mark_story_hashes_read reads it, and
+        friend_ids names those friends for the view to recount the person's subscriptions to their blurblogs.
 
         Kept to undo, site by site, are the stories it turned from unread to read: one it added to the site's read set
         that is no older than where the owner's unread stories of the site start (apps/reader/models.py
         UnreadWindow.read_date, the start UserSubscription.story_hashes reads unread stories from), and one whose
-        manual unread it cleared, with that unread. A story read before, in the read set, older than that start or no
-        longer among the site's stories, isn't. The feed ids of the sites marked."""
+        manual unread it took out, with the score it took out. A story read before, in the read set, older than that
+        start or no longer among the site's stories, isn't. Four round trips, however many stories and sites: the
+        friends' shares, the check that the step's script is loaded (and its load, once for each Redis server), the
+        read state, and the messages. The feed ids of the sites marked."""
         if not self.stories:
             return []
-        owner_id = self.accounts.owner_id
+        user_id, owner_id = self.accounts.user_id, self.accounts.owner_id
         by_site = {}
         for story_hash in self.stories:
             by_site.setdefault(_feed_id(story_hash), []).append(story_hash)
 
+        social = redis.Redis(connection_pool=settings.REDIS_POOL).pipeline(transaction=False)
+        for story_hash in self.stories:
+            social.sinter("S:%s" % story_hash, "F:%s:F" % user_id)
+        friend_reads = {}
+        for story_hash, friend_ids in zip(self.stories, social.execute()):
+            for friend_id in friend_ids:
+                friend_reads.setdefault(int(friend_id), []).append(story_hash)
+
         r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
         pipeline = r.pipeline()
-        for feed_id, story_hashes in by_site.items():
-            archive = UnreadWindow.of(self.subs[feed_id].user).is_archive
-            for story_hash in story_hashes:
-                pipeline.zscore("zF:%s" % feed_id, story_hash)
-                if archive:
-                    pipeline.zscore("uU:%s:%s" % (owner_id, feed_id), story_hash)
-        stood = iter(pipeline.execute())
-
-        # reads.py: each story's date and manual unread as they stood, and where in the pipeline the answers are to
-        # whether this mark added it to the site's read set and cleared its manual unread.
-        places = {}
-        pipeline = r.pipeline()
+        mark = pipeline.register_script(MARK_STORIES_READ)
+        expiries = {}
         for feed_id, story_hashes in by_site.items():
             sub = self.subs[feed_id]
-            archive = UnreadWindow.of(sub.user).is_archive
-            all_read_key, feed_read_key = "RS:%s" % owner_id, "RS:%s:%s" % (owner_id, feed_id)
-            for story_hash in story_hashes:
-                story_date, unread_date = next(stood), next(stood) if archive else None
-                added, cleared = len(pipeline), None
-                pipeline.sadd(feed_read_key, story_hash)
-                pipeline.sadd(all_read_key, story_hash)
-                if archive:
-                    cleared = len(pipeline)
-                    pipeline.zrem("uU:%s:%s" % (owner_id, feed_id), story_hash)
-                    pipeline.zrem("uU:%s" % owner_id, story_hash)
-                places.setdefault(feed_id, []).append((story_hash, story_date, unread_date, added, cleared))
-            expiry = sub.feed.days_of_story_hashes * 24 * 60 * 60
-            pipeline.expire(all_read_key, expiry)
-            pipeline.expire(feed_read_key, expiry)
-        results = pipeline.execute()
+            expiries[feed_id] = sub.feed.days_of_story_hashes * 24 * 60 * 60
+            mark(
+                keys=[
+                    "RS:%s:%s" % (owner_id, feed_id),
+                    "RS:%s" % owner_id,
+                    "uU:%s:%s" % (owner_id, feed_id),
+                    "uU:%s" % owner_id,
+                    "zF:%s" % feed_id,
+                ],
+                args=[expiries[feed_id], "1" if UnreadWindow.of(sub.user).is_archive else "0", *story_hashes],
+                client=pipeline,
+            )
+        for friend_id, story_hashes in friend_reads.items():
+            friend_read_key = "RS:%s:B:%s" % (user_id, friend_id)
+            pipeline.sadd(friend_read_key, *story_hashes)
+            pipeline.expire(
+                friend_read_key, max(expiries[_feed_id(story_hash)] for story_hash in story_hashes)
+            )
+        marked_sites = pipeline.execute()[: len(by_site)]
+        self.friend_ids = sorted(friend_reads)
 
         ps = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL).pipeline(transaction=False)
         for feed_id, story_hashes in by_site.items():
@@ -329,17 +364,17 @@ class TeamBulkRead:
                     ps.publish(channel, "story:read:%s" % story_hash)
         ps.execute()
 
-        for feed_id, stories in places.items():
+        for (feed_id, story_hashes), marked in zip(by_site.items(), marked_sites):
             sub = self.subs[feed_id]
             unread_from = UnreadWindow.of(sub.user).read_date(sub)
             read, unreads = [], []
-            for story_hash, story_date, unread_date, added, cleared in stories:
-                was_unread = results[added] and story_date is not None and story_date >= unread_from
-                cleared_unread = cleared is not None and results[cleared]
-                if was_unread or cleared_unread:
+            for index, story_hash in enumerate(story_hashes):
+                added, story_date, unread_date = marked[index * 3 : index * 3 + 3]
+                if unread_date:
                     read.append(story_hash)
-                if cleared_unread and unread_date is not None:
-                    unreads.append([story_hash, unread_date])
+                    unreads.append([story_hash, float(unread_date)])
+                elif added and story_date and float(story_date) >= unread_from:
+                    read.append(story_hash)
             if read:
                 self.record(sub, self.dates(sub), read=read, unreads=unreads)
         return list(by_site)
