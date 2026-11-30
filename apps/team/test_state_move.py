@@ -1474,6 +1474,36 @@ class Test_TeamStateMoveAfterTheFlip(TransferMixin, TestCase):
         )
         self.assertEqual(self.folder_state(self.owner), ([], []))
 
+    def test_a_folder_pass_that_stops_once_a_page_of_training_has_moved_still_has_that_training_read(self):
+        self.patch(state_move, "FOLDER_CAPTURE_PAGE_SIZE", new=1)
+        # Besides City Hall's training and setting, the team has its top level folder marked read after 7 days, so the
+        # capture at the previous owner's departure is several pages, one of them training.
+        MFolderAutoMarkRead.save_folder_setting(self.owner.pk, "Harbor Dispatch", 7)
+        self.hand_over_and_flip()
+        self.leave(self.owner)
+        self.assertFalse(Profile.objects.get(user=self.marta).has_scoped_classifiers)
+        # The settle's pass over the capture stops just after the page holding the training leaves it.
+        captured_key, hdel = state_move._captured_key(self.team.pk), redis.Redis.hdel
+
+        def stopping_once_training_has_left(client, name, *keys):
+            removed = hdel(client, name, *keys)
+            if name == captured_key and any(key.startswith("MClassifierTitle:") for key in keys):
+                raise RuntimeError("the worker stopped")
+            return removed
+
+        with patch.object(redis.Redis, "hdel", new=stopping_once_training_has_left):
+            with self.assertRaises(RuntimeError):
+                run_state_move(self.team.pk)
+        self.assertIn(("budget", 1, CITY_HALL), self.folder_state(self.marta)[0])
+        self.assertFalse(Profile.objects.get(user=self.marta).has_scoped_classifiers)
+
+        self.assertTrue(self.committed(run_state_move, self.team.pk))
+
+        # A teammate reading City Hall has Budget hearing scored by the team's folder rule, the new account being
+        # marked as holding folder training.
+        self.assertEqual(self.view(self.rosa)["stories"]["Budget hearing"][1], 1)
+        self.assertTrue(Profile.objects.get(user=self.marta).has_scoped_classifiers)
+
     def settle_meeting_a_departure_under_way(self, dock):
         """The settle's batch that holds dock meets the mark of a departure set after it began, and waits where it
         was, having copied nothing of dock."""

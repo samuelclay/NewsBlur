@@ -921,7 +921,9 @@ def _move_folder_state(move, r):
     made, renamed or changed there on their own since, which stays theirs, so from then on every pass moves the team's
     folder state as the departure captured it, and looks at nothing else of the previous account
     (_move_captured_folder_state). While the departure is not decided (DEPARTURE_DECIDING), nothing moves and the pass
-    answers False, to be run again once it is. Returns whether the pass is done."""
+    answers False, to be run again once it is. A pass that is done leaves the new account marked as holding folder
+    training whenever it holds some, the training an earlier pass moved before it stopped included. Returns whether the
+    pass is done."""
     team = Team.objects.filter(pk=move.team_id).first()
     if not team:
         return True
@@ -949,12 +951,25 @@ def _move_folder_state(move, r):
         return False
     if departure:
         moved_training = _move_captured_folder_state(r, move, new_root)
-    if moved_training:
+    if moved_training or _folder_training_unmarked(new):
         # state_move.py: folder training is read only for an account that has some (apps/analyzer/views.py).
         Profile.objects.filter(user_id=new, has_scoped_classifiers__in=[False, None]).update(
             has_scoped_classifiers=True
         )
     return True
+
+
+def _folder_training_unmarked(user_id):
+    """Whether the account holds folder training but is not marked as holding some, as when a folder pass stopped once
+    training had moved and before it marked the account: the training it moved has left the previous account, or the
+    capture, so the pass run again does not move it, and finds it here instead. One query once the account is marked,
+    and one a model of folder training until then."""
+    if not Profile.objects.filter(user_id=user_id, has_scoped_classifiers__in=[False, None]).exists():
+        return False
+    return any(
+        model.objects(user_id=user_id, scope="folder").only("id").first() is not None
+        for model in SCOPED_CLASSIFIER_CLASSES
+    )
 
 
 def _same_place(model, field, document, user_id):
