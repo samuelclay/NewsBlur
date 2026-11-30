@@ -48,7 +48,7 @@ from apps.team.folders import (
     team_site_map,
 )
 from apps.team.models import TeamFeed, TeamFolder, TeamMember, TeamReadRow, TeamSiteMute
-from apps.team.read_rows import lay_over, start_read_rows
+from apps.team.read_rows import lay_over, start_own_read_states
 from apps.team.reads import read_time, reader_message, team_reads, write_team_reads
 
 # accounts.py: a team folder a request names (TeamAccounts.team_folder): reader, its flat path in the person's feed
@@ -175,7 +175,8 @@ class SiteAccounts:
     def ensure_read_rows(self, items):
         """Start the person's own read state of each team site among these feed ids, Feeds or story hashes that they
         keep their own read state of and whose own read state hasn't started, as a copy of the team's
-        (apps/team/read_rows.py start_read_rows), before a mark changes it. Nothing for anything else."""
+        (apps/team/read_rows.py start_own_read_states), before a mark changes it. Nothing for anything else.
+        """
 
     def dirty_read_rows(self, feed_ids):
         """Mark for a recount every teammate's own read state of these team sites, after a change to the team's
@@ -531,7 +532,10 @@ class TeamAccounts(SiteAccounts):
         return self.subscription(feed)
 
     def ensure_read_rows(self, items):
-        """One query to see which have started, and the starting of those that haven't."""
+        """One query to see which have started, and the starting of those that haven't under the team row lock with the
+        team's folders and people read again (apps/team/read_rows.py start_own_read_states). A site the person turns
+        out to keep no read state of their own of any more, since a change committed after this request read their
+        seat, is read for the rest of the request as it is read now (_read_as_now)."""
         sites = {feed_id_of(item) for item in items} & self.own_read_feed_ids
         sites -= self._started_read_sites
         if not sites:
@@ -543,8 +547,23 @@ class TeamAccounts(SiteAccounts):
         )
         missing = sorted(sites - started)
         if missing:
-            start_read_rows(self.team, self.owner_id, [(self.user_id, feed_id) for feed_id in missing])
+            refused = start_own_read_states(self.team, self.user_id, missing)
+            if refused:
+                self._read_as_now(refused)
+                sites -= set(refused)
         self._started_read_sites.update(sites)
+
+    def _read_as_now(self, modes):
+        """These sites, {feed_id: the mode the person reads it in now, or None when they get it in no team folder}, read
+        for the rest of the request as they are read now: with the team for one shared for them now, a mark of it going
+        to the team's read state, and as none of the team's for one they don't get, a mark of it going to their own
+        subscription, as a mark of any site does, and to no record or teammate of the team's."""
+        shared = {feed_id for feed_id, mode in modes.items() if mode == TeamFolder.MODE_SHARED}
+        gone = {feed_id for feed_id, mode in modes.items() if mode is None}
+        self.own_read_feed_ids = self.own_read_feed_ids - set(modes)
+        self.shared_feed_ids = self.shared_feed_ids | shared
+        self.recorded_feed_ids = (self.recorded_feed_ids | shared) - gone
+        self.team_feed_ids = self.team_feed_ids - gone
 
     def dirty_read_rows(self, feed_ids):
         """Everyone who sees a site in a team folder but not in a shared one keeps their own read state of it, the

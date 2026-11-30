@@ -123,6 +123,15 @@ class TeamOverlay:
             if entry["icon"]:
                 self.icons[flat_path] = entry["icon"]
 
+    def every_site_mode(self):
+        """{feed_id: "shared", "receipts" or "personal"} of every team site this member sees: the most shared mode of
+        the folders holding it that they see, personal for a site only personal folders hold, which site_modes leaves
+        out. Read from the overlay, asking nothing."""
+        return {
+            feed_id: self.site_modes.get(feed_id, TeamFolder.MODE_PERSONAL)
+            for feed_id in sorted(self.feed_ids)
+        }
+
 
 def team_overlay(user, personal_tree, profile=None):
     """The TeamOverlay of a User or a user id, or None when they hold no seat on an active team. Everyone on an

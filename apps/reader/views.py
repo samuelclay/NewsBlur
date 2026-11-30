@@ -831,7 +831,9 @@ def _team_folder_keys(resolved_folders):
     team's, through folders this person can't see too, so a client can say how many teammates a mark as read
     reaches, and for each in a read receipts folder everyone whose reads of it the team records, so a story list can
     say how many of them read a story, "3 of 5 read" (apps/team/folders.py TeamOverlay). A site in a personal folder
-    alone is in none of them. An account on no team gets none of them."""
+    alone is in none of them. team_site_modes names every team site this person sees in any mode, a site in personal
+    folders alone among them, with its mode, for whatever asks whether a site is the team's for its training, mutes,
+    settings and relevance. An account on no team gets none of them."""
     if not resolved_folders.team:
         return {}
     return {
@@ -839,6 +841,7 @@ def _team_folder_keys(resolved_folders):
         "team_sites": resolved_folders.team.site_modes,
         "team_site_readers": resolved_folders.team.site_readers,
         "team_site_receivers": resolved_folders.team.site_receivers,
+        "team_site_modes": resolved_folders.team.every_site_mode(),
     }
 
 

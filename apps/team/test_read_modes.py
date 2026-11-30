@@ -22,7 +22,17 @@ Ways this can fail, listed before the code:
   the assignee who left it unread;
 - Coverage shows anything of anyone's reading in a personal folder, or a shared folder above one counts the owner's own
   reading there among the team's numbers;
-- Coverage costs more for a team without read receipts folders, or more than one query for any number of them."""
+- Coverage costs more for a team without read receipts folders, or more than one query for any number of them;
+- a mark started from a seat read before a change took the site away records a read state, makes a subscription or
+  marks the team's read state;
+- a return to shared loses a mark of the whole site that reached someone's own read state after the first join, moves
+  the team's read date back past a mark made while it joins, or ends a read state joined seconds before its catch up;
+- a page of sites the holding account doesn't follow fails the task and is tried again;
+- a start copies a large read set in one step, records a read state before its copy is whole, or loses where a stopped
+  copy got to;
+- an ended read state leaves the team's reads in the person's read sets, or Read stories lists reads that were never
+  theirs;
+- the feed lists name no mode for a site a person gets only in personal folders."""
 
 import datetime
 import time
@@ -37,12 +47,14 @@ from apps.analyzer.models import MClassifierTitle
 from apps.feed_import.models import OPMLExporter
 from apps.reader.models import RUserStory, UserSubscription, UserSubscriptionFolders
 from apps.team import read_rows, reads
-from apps.team.accounts import site_accounts
+from apps.team.accounts import TeamAccounts, site_accounts
+from apps.team.folder_edits import set_folder_audience
 from apps.team.grants import activate_team, deactivate_team
 from apps.team.models import (
     Team,
     TeamActivity,
     TeamFolder,
+    TeamMember,
     TeamReadRow,
     TeamReadRowSettling,
     TeamReadUndo,
@@ -347,6 +359,25 @@ class Test_TeamReadModes(ReadModesMixin, TestCase):
             with self.subTest(user=user.username):
                 self.assertTrue(self.sub(user, self.port).needs_unread_recalc)
         self.assertEqual(self.feed_list(self.tomas)["feeds"][str(self.port.pk)]["nt"], 2)
+
+    def test_the_feed_lists_name_every_team_site_a_person_gets_with_its_mode_a_personal_one_among_them(self):
+        self.switch_modes()
+        everyone_sees = {
+            self.city: SHARED,
+            self.harbor: SHARED,
+            self.port: RECEIPTS,
+            self.schools: PERSONAL,
+            # test_read_modes.py: dock is in City Hall, shared, as well as in Personal.
+            self.dock: SHARED,
+        }
+
+        for listed in self.both_feed_lists(self.rosa):
+            with self.subTest(flat="flat_folders" in listed):
+                self.assertEqual(
+                    listed["team_site_modes"], {str(site.pk): mode for site, mode in everyone_sees.items()}
+                )
+                self.assertNotIn(str(self.schools.pk), listed["team_sites"])
+        self.assertNotIn("team_site_modes", self.feed_list(self.reader("casey")))
 
 
 class Test_TeamFolderReadMode(ReadModesMixin, TestCase):
@@ -679,16 +710,23 @@ class Test_TeamReadModesReturningToShared(ReadModesMixin, TestCase):
             {(user, "port") for user in ("marta", "rosa", "tomas")},
         )
         self.reader_post(self.owner, "mark_story_hash_as_unread", story_hash=self.opens.story_hash)
-        # test_read_modes.py: a request that was running when the folder became shared marks rosa's own.
+        # test_read_modes.py: requests that were running when the folder became shared mark rosa's own: one story,
+        # and the whole site up to a day and a quarter ago, which reads Port tides by its date.
         RUserStory.mark_read(self.rosa.pk, self.port.pk, self.news.story_hash, read_user_id=self.rosa.pk)
+        self.story(self.port, "Port tides", days_ago=1.3)
+        self.sub(self.rosa, self.port).mark_feed_read(
+            cutoff_date=datetime.datetime.now() - datetime.timedelta(days=1.25), force=True
+        )
+        rosa_date = self.sub(self.rosa, self.port).mark_read_date
 
         settle_read_rows(self.team.pk, catching_up=True)
 
         # test_read_modes.py: Port closes is read too, which rosa read on her own copy before it was a team site.
         self.assertEqual(
             self.site_states(self.tomas, self.port),
-            {"Port news": 1, "Port opens": 0, "Port closes": 1, "Port fees": 1},
+            {"Port news": 1, "Port opens": 0, "Port closes": 1, "Port fees": 1, "Port tides": 1},
         )
+        self.assertEqual(self.sub(self.owner, self.port).mark_read_date, rosa_date)
         self.assertFalse({pair for pair in self.own_reads() if pair[1] == "port"})
         self.assertFalse(self.r.exists(read_rows.returned_key(self.team.pk, self.rosa.pk, self.port.pk)))
 
@@ -723,6 +761,198 @@ class Test_TeamReadModesReturningToShared(ReadModesMixin, TestCase):
 
     def patch_stopping(self, side_effect):
         return patch.object(read_rows, "_return_page", side_effect=side_effect)
+
+    def test_the_teams_read_date_only_moves_forward_past_a_mark_of_the_site_made_while_the_return_joins(self):
+        cutoff = int((datetime.datetime.now() - datetime.timedelta(days=1.5)).timestamp())
+        self.reader_post(self.marta, "mark_feed_as_read", feed_id=[self.port.pk], cutoff_timestamp=cutoff)
+        read_dates = read_rows._read_dates
+
+        def with_rosa_marking_the_site_read(returning):
+            dates = read_dates(returning)
+            # test_read_modes.py: the site is shared for rosa now, so her mark of all of it is the team's.
+            self.reader_post(self.rosa, "mark_feed_as_read", feed_id=[self.port.pk])
+            return dates
+
+        with patch.object(read_rows, "_read_dates", side_effect=with_rosa_marking_the_site_read):
+            self.set_mode(self.owner, self.receipts, SHARED)
+
+        self.assertEqual(
+            self.site_states(self.tomas, self.port),
+            {"Port news": 1, "Port opens": 1, "Port closes": 1, "Port fees": 1},
+        )
+
+    def test_a_catch_up_ends_only_the_read_states_whose_join_has_had_the_whole_interval(self):
+        self.patch(read_rows, "RETURN_CATCH_UP", new=datetime.timedelta(minutes=2))
+        queued = self.patch(SettleTeamReadRows, "apply_async")
+        clock = self.patch(read_rows, "time")
+        clock.time.return_value = 1000
+        self.set_mode(self.owner, self.receipts, SHARED)
+        # test_read_modes.py: Personal returns to shared just before port's catch up is due.
+        clock.time.return_value = 1110
+        self.set_mode(self.owner, self.personal, SHARED)
+
+        clock.time.return_value = 1125
+        settle_read_rows(self.team.pk, catching_up=True)
+
+        self.assertEqual({site for _, site in self.own_reads()}, {"schools", "memo"})
+        # test_read_modes.py: a request that was running when Personal became shared marks tomas's own.
+        RUserStory.mark_read(
+            self.tomas.pk, self.schools.pk, self.lunch.story_hash, read_user_id=self.tomas.pk
+        )
+        clock.time.return_value = 1235
+        settle_read_rows(self.team.pk, catching_up=True)
+
+        self.assertEqual(self.own_reads(), {("marta", "memo")})
+        self.assertEqual(self.site_states(self.owner, self.schools)["School lunch"], 1)
+        # test_read_modes.py: each run asks for the next when the earliest join left waiting has had the interval.
+        self.assertEqual([call.kwargs["countdown"] for call in queued.call_args_list], [120, 10, 105])
+
+
+class Test_TeamReadModesStartedByAMark(ReadModesMixin, TestCase):
+    """apps/team/test_read_modes.py: a mark that starts the person's own read state (apps/team/accounts.py
+    ensure_read_rows) when the task hasn't started it yet."""
+
+    def test_a_mark_made_after_a_change_took_the_folder_away_starts_nothing_and_marks_nothing_of_the_teams(
+        self,
+    ):
+        self.patch(SettleTeamReadRows, "delay")
+        self.set_mode(self.owner, self.receipts, RECEIPTS)
+        self.assertEqual(self.own_reads(), set())
+        ensure_read_rows = TeamAccounts.ensure_read_rows
+        owner_seat = TeamMember.objects.get(team=self.team, user=self.owner)
+
+        def after_the_folder_is_taken_away(accounts, items):
+            # test_read_modes.py: the change commits after tomas's request read his seat and before his mark.
+            self.assertIsNone(
+                set_folder_audience(
+                    owner_seat, self.receipts.pk, TeamFolder.AUDIENCE_CHOSEN, [self.marta.pk, self.rosa.pk]
+                )
+            )
+            return ensure_read_rows(accounts, items)
+
+        with patch.object(
+            TeamAccounts, "ensure_read_rows", autospec=True, side_effect=after_the_folder_is_taken_away
+        ):
+            marked = self.reader_post(
+                self.tomas, "mark_story_hashes_as_read", story_hash=[self.opens.story_hash]
+            )
+
+        self.assertEqual(marked["code"], 1)
+        self.assertFalse(TeamReadRow.objects.filter(user=self.tomas).exists())
+        self.assertFalse(UserSubscription.objects.filter(user=self.tomas, feed=self.port).exists())
+        self.assertNotIn(self.opens.story_hash, self.read_set(self.owner, self.port))
+        self.assertIsNone(self.r.hget(reads.receipts_key(self.team.pk, self.opens.story_hash), self.tomas.pk))
+
+
+class Test_TeamReadModesStartingInSteps(ReadModesMixin, TestCase):
+    """apps/team/test_read_modes.py: starting own read states a few stories at a time (apps/team/read_rows.py
+    START_STEP), with the team's read state of port holding a thousand stories more than the story index does.
+    """
+
+    def setUp(self):
+        super().setUp()
+        self.patch(read_rows, "COPY_STEP", new=50)
+        self.team_reads = {"%s:%06x" % (self.port.pk, number) for number in range(1000)} | {
+            self.fees.story_hash
+        }
+        for key in ("RS:%s:%s" % (self.owner.pk, self.port.pk), "RS:%s" % self.owner.pk):
+            self.r.sadd(key, *self.team_reads)
+
+    def test_a_page_of_sites_the_holding_account_has_no_subscription_to_starts_nothing_and_is_done_with(self):
+        UserSubscription.objects.filter(user=self.owner, feed=self.port).delete()
+
+        self.set_mode(self.owner, self.receipts, RECEIPTS)
+
+        self.assertEqual(self.own_reads(), set())
+        self.assertFalse(TeamReadRowSettling.objects.filter(team=self.team).exists())
+
+    def test_a_copy_stopped_part_way_is_recorded_only_once_whole_and_a_mark_meanwhile_finishes_it(self):
+        run_steps = read_rows._run_steps
+        steps = {"taken": 0}
+
+        def stopping_after_one_step_each(r, pairs, run_step, step_done):
+            def counted(pair, answer):
+                steps["taken"] += 1
+                if steps["taken"] > len(pairs):
+                    raise RuntimeError("the worker stopped")
+                return step_done(pair, answer)
+
+            return run_steps(r, pairs, run_step, counted)
+
+        # test_read_modes.py: the task and each of its retries stop after a step or two of each copy.
+        with patch.object(read_rows, "_run_steps", side_effect=stopping_after_one_step_each):
+            with self.assertRaises(RuntimeError):
+                self.set_mode(self.owner, self.receipts, RECEIPTS)
+
+        # test_read_modes.py: a few steps copied part of the team's read stories into each, and nothing is recorded.
+        self.assertEqual(self.own_reads(), set())
+        self.assertTrue(0 < len(self.read_set(self.marta, self.port)) < len(self.team_reads))
+
+        self.mark_read(self.tomas, self.opens)
+
+        self.assertEqual(self.own_reads(), {("tomas", "port")})
+        self.assertEqual(self.read_set(self.tomas, self.port), self.team_reads | {self.opens.story_hash})
+        self.assertEqual(
+            self.site_states(self.tomas, self.port), {"Port opens": 1, "Port closes": 0, "Port fees": 1}
+        )
+        TeamReadRowSettling.objects.filter(team=self.team).update(
+            progress_date=datetime.datetime.now()
+            - read_rows.READ_ROWS_LEFT_AFTER
+            - datetime.timedelta(minutes=1)
+        )
+        finish_left_read_rows()
+        self.assertEqual(self.own_reads(), {(user, "port") for user in ("marta", "rosa", "tomas")})
+        self.assertEqual(self.read_set(self.marta, self.port), self.team_reads)
+
+        # test_read_modes.py: and a return to shared joins everyone's back into the team's a few at a time too.
+        self.set_mode(self.owner, self.receipts, SHARED)
+        self.assertEqual(self.own_reads(), set())
+        self.assertEqual(
+            self.read_set(self.owner, self.port),
+            self.team_reads | {self.opens.story_hash, self.closes.story_hash},
+        )
+
+
+class Test_TeamReadModesEnded(ReadModesMixin, TestCase):
+    """apps/team/test_read_modes.py: what an own read state that ended leaves in a person's Redis."""
+
+    def test_an_ended_read_state_leaves_none_of_the_teams_reads_and_read_stories_lists_only_the_persons_own(
+        self,
+    ):
+        self.switch_modes()
+        self.mark_read(self.tomas, self.opens)
+        self.mark_read(self.rosa, self.opens)
+        # test_read_modes.py: Read stories lists what each read, never the team's reads their read state started with,
+        # though the read status of a story reads those.
+        for user in (self.tomas, self.rosa):
+            with self.subTest(user=user.username):
+                self.assertEqual(
+                    self.titles(self.reader_get(user, "read_stories")["stories"]), ["Port opens"]
+                )
+        self.assertIn(self.fees.story_hash, self.read_set(self.tomas))
+
+        self.team_post(
+            self.owner,
+            "folders/audience",
+            folder_id=self.receipts.pk,
+            audience=TeamFolder.AUDIENCE_CHOSEN,
+            user_ids=[self.marta.pk],
+        )
+
+        self.assertEqual({pair for pair in self.own_reads() if pair[1] == "port"}, {("marta", "port")})
+        self.assertEqual(self.read_set(self.tomas, self.port), set())
+        self.assertFalse({self.fees.story_hash, self.opens.story_hash} & self.read_set(self.tomas))
+        self.assertEqual(self.titles(self.reader_get(self.tomas, "read_stories")["stories"]), ["Port opens"])
+        # test_read_modes.py: a copy of port tomas follows on his own later starts with nothing read.
+        self.own_folders(self.tomas, [{"Later": [self.port.pk]}])
+        UserSubscription.objects.filter(user=self.tomas, feed=self.port).update(needs_unread_recalc=True)
+        self.assertEqual(
+            self.site_states(self.tomas, self.port), {"Port opens": 0, "Port closes": 0, "Port fees": 0}
+        )
+        # test_read_modes.py: rosa's own folders place port, so it stays hers with everything it holds.
+        self.assertEqual(
+            self.site_states(self.rosa, self.port), {"Port opens": 1, "Port closes": 1, "Port fees": 1}
+        )
 
 
 class Test_TeamReadModesCoverage(ReadModesMixin, TestCase):
