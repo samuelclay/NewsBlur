@@ -566,3 +566,27 @@ def _with_press(entry, value):
         tier=PRESS_TIERS[value],
         reasons=(reason,) + tuple(other for other in entry.reasons if other != REASON_NOTHING),
     )
+
+
+def score_parts(learned, story, training, vector=None, pending=False, press=None):
+    """(StoryScore, parts) of one story decided now from what the caller read for it, by the rules score_stories
+    decides by, reading and keeping no score, so apps/relevance/why.py can say what decides a story's tier without
+    changing anything: learned is the profile's LearnedProfile, story a dict as Feed.format_stories makes it, training
+    its own training (apps/relevance/training.py StoryTraining), vector its embedding or None, pending whether that
+    embedding isn't ready yet, and press the press on it, 1, -1 or None. parts are [(weight, value, reason)] of each
+    part of the score that is present, as _decide counts them, a part with nothing to say having no reason."""
+    story_hash = story["story_hash"]
+    similarity = None
+    if vector is not None and learned.has_similarity:
+        similarity = _similarities(learned, {story_hash: vector}).get(story_hash)
+    entry = _decide(learned, story_hash, story["story_feed_id"], training, similarity, pending)
+    parts = []
+    if similarity is not None:
+        parts.append((SIMILARITY_WEIGHT,) + similarity)
+    interest = interest_part(learned, story_hash)
+    if interest is not None:
+        parts.append((INTEREST_WEIGHT,) + interest)
+    if learned.revision:
+        affinity = learned.affinity.get(story["story_feed_id"], 0.0)
+        parts.append((AFFINITY_WEIGHT, affinity, "F+" if affinity > 0 else "F-" if affinity < 0 else None))
+    return _with_press(entry, press), parts

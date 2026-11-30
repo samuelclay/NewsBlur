@@ -26,7 +26,11 @@ while it ran is gone once it finishes.
 A profile waits for its collection in RLVw, put there by a read as it is noted and by a save or share added or removed
 (note_saves_and_shares). A collection moves it to the set of profiles being collected (RLVc) as it starts and takes
 it out only once its drain, mirror and cleanup are done, so a note made meanwhile puts the profile back among those
-waiting, and a collection that fails or never finishes leaves it for the next hourly run."""
+waiting, and a collection that fails or never finishes leaves it for the next hourly run.
+
+A profile someone reset (apps/relevance/reset.py) learns only from what is done after its reset_date: a collection
+mirrors only saves and shares made after it, and ends by removing any signal dated before it, which only a collection
+running while the reset ran can have written. That costs two more finds a collection, of the profile's reset_date."""
 
 import contextlib
 import datetime
@@ -53,6 +57,7 @@ from apps.relevance.models import (
     SIGNAL_SAVE,
     SIGNAL_SHARE,
     WAITING_PROFILES_KEY,
+    MRelevanceProfile,
     MRelevanceSignal,
     drain_lease_key,
     draining_reads_key,
@@ -237,6 +242,7 @@ def _collect(key, drain, mirror):
             if mirror:
                 changes.update(_mirror(key))
             changes.update(_remove_former_teammates(key))
+            changes.update(_remove_before_reset(key))
         except Exception:
             # signals.py: the next hourly run collects it again, and every step can be gone through twice.
             _end_collecting(r, member, waiting=True)
@@ -255,6 +261,27 @@ def _end_collecting(r, member, waiting):
     if waiting:
         pipeline.sadd(WAITING_PROFILES_KEY, member)
     pipeline.execute()
+
+
+def _reset_date(key):
+    """When the profile was last reset (apps/relevance/models.py MRelevanceProfile.reset_date), or None."""
+    profile = (
+        MRelevanceProfile.objects(account_id=key.account_id, scope=key.scope)
+        .only("reset_date")
+        .as_pymongo()
+        .first()
+    )
+    return (profile or {}).get("reset_date")
+
+
+def _remove_before_reset(key):
+    """Remove the profile's signals dated before its reset, which only a collection running while the reset ran
+    can have written, so the profile learns nothing from before it."""
+    reset = _reset_date(key)
+    if not reset:
+        return Counter()
+    removed = MRelevanceSignal.objects(account_id=key.account_id, scope=key.scope, date__lt=reset).delete()
+    return Counter(before_reset_removed=removed)
 
 
 def _drain(key):
@@ -458,6 +485,10 @@ def _team_saves(key, since):
 def _mirror(key):
     changes = Counter()
     since = datetime.datetime.now() - datetime.timedelta(days=SIGNAL_DAYS)
+    # signals.py: a save or share made before the profile's reset teaches nothing, while it lasts or after.
+    reset = _reset_date(key)
+    if reset and reset > since:
+        since = reset
     team_saves = _team_saves(key, since)
     for user in _people(key):
         # signals.py: an account that left the plan keeps what it taught, untouched, as it keeps its presses.

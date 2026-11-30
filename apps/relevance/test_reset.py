@@ -1,0 +1,297 @@
+"""Resetting relevance (apps/relevance/reset.py, POST /relevance/reset): a profile forgets exactly what it learned, its
+presses, signals, waiting reads, learned data, kept scores and open lists, and nothing of the other profile, of
+training, saves or read state; it learns only from what is done after; any teammate may reset the team's, which the
+team's Activity records; and nothing is reset without the typed word."""
+
+import datetime
+import time
+
+import redis
+from django.conf import settings
+from django.test import TestCase
+
+from apps.analyzer.models import MClassifierTitle
+from apps.reader.models import UserSubscription
+from apps.relevance import builder
+from apps.relevance.access import RelevanceProfileKey
+from apps.relevance.learned import learned_profile
+from apps.relevance.models import (
+    RELEVANCE_ACCOUNTS_KEY,
+    SCOPE_PERSONAL,
+    WAITING_PROFILES_KEY,
+    MRelevanceFeedback,
+    MRelevanceProfile,
+    MRelevanceSignal,
+    add_relevance_account,
+    profile_member,
+    scored_sites_key,
+    snapshot_info_key,
+    snapshot_key,
+    waiting_reads_key,
+)
+from apps.relevance.scorer import score_stories
+from apps.relevance.signals import collect_signals
+from apps.relevance.test_why import WhyMixin
+from apps.rss_feeds.models import MStarredStory
+from apps.team.models import TeamActivity
+
+# apps/relevance/test_reset.py: each class's own block of account, site and team ids.
+RESET_IDS = (("auth_user", 916960), ("feeds", 991006960), ("team_team", 916960))
+LEARNING_IDS = (("auth_user", 916970), ("feeds", 991006970), ("team_team", 916970))
+TEAM_RESET_IDS = (("auth_user", 916980), ("feeds", 991006980), ("team_team", 916980))
+
+
+class ResetMixin(WhyMixin):
+    def reset(self, user, scope, confirm="reset"):
+        return self.relevance(user, "reset", scope=scope, confirm=confirm)
+
+    def open_list(self, user, *feeds):
+        """The snapshot of a list opened in relevance order."""
+        UserSubscription.objects.filter(user=user).update(unread_count_neutral=1, needs_unread_recalc=True)
+        answer = self.river(user, *feeds, order="relevance")
+        self.assertEqual(answer["order"], "relevance", answer)
+        return answer["relevance_snapshot"]
+
+    def listening(self, *users):
+        listener = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL).pubsub()
+        listener.subscribe(*[user.username for user in users])
+        self.addCleanup(listener.close)
+        return listener
+
+    def told(self, listener, snapshots):
+        """{(username, message)} of what the listener hears about these snapshots within a few seconds."""
+        heard = set()
+        deadline = time.time() + 5
+        while time.time() < deadline and len(heard) < len(snapshots):
+            message = listener.get_message(timeout=0.5)
+            if not message or message["type"] != "message":
+                continue
+            data, channel = message["data"], message["channel"]
+            data = data.decode("utf-8") if isinstance(data, bytes) else data
+            channel = channel.decode("utf-8") if isinstance(channel, bytes) else channel
+            if data.split(":")[-1] in snapshots:
+                heard.add((channel, data))
+        return heard
+
+    def held(self, user, snapshot):
+        return bool(
+            self.relevance_redis.exists(snapshot_key(user.pk, snapshot), snapshot_info_key(user.pk, snapshot))
+        )
+
+    def profile_state(self, key):
+        """What a profile keeps: its presses and signals by story title, whether reads wait for it, whether it has kept
+        scores, and what it learned (its revision and examples)."""
+        learned = learned_profile(key)
+        profile = MRelevanceProfile.objects(account_id=key.account_id, scope=key.scope).first()
+        return {
+            "presses": sorted(
+                self.story_titles[press.story_hash]
+                for press in MRelevanceFeedback.objects(account_id=key.account_id, scope=key.scope)
+            ),
+            "signals": sorted(
+                (self.story_titles[signal.story_hash], signal.kind)
+                for signal in MRelevanceSignal.objects(account_id=key.account_id, scope=key.scope)
+            ),
+            "waiting": bool(self.relevance_redis.exists(waiting_reads_key(*key))),
+            "scores": bool(self.relevance_redis.exists(scored_sites_key(*key))),
+            "revision": learned.revision,
+            "examples": len(profile.examples) if profile else None,
+        }
+
+
+class Test_RelevanceReset(ResetMixin, TestCase):
+    first_ids = RESET_IDS
+
+    def test_a_reset_forgets_its_own_profile_alone_and_leaves_training_saves_and_read_state(self):
+        own = self.key(self.owner)
+        team = RelevanceProfileKey(self.owner.pk, self.team_scope)
+        storm, saved, waiting, read = (
+            self.story(self.weather, title) for title in ("Storm", "Saved", "Wait", "Read")
+        )
+        regatta, notes = self.story(self.harbor, "Regatta"), self.story(self.harbor, "Notes")
+        self.train_title(self.owner, self.weather, "storm", 1)
+        self.pressed(self.owner, storm, 1)
+        self.pressed(self.rosa, regatta, 1)
+        self.save(self.owner, saved)
+        self.signal_document(self.owner, SCOPE_PERSONAL, self.owner, read.story_hash, kind="read")
+        self.signal_document(self.owner, self.team_scope, self.rosa, notes.story_hash, kind="read")
+        self.mark_read(self.owner, read)
+        for key in (own, team):
+            self.assertEqual(builder.refresh_profile(key), builder.REBUILT)
+        for person, story in ((self.owner, waiting), (self.rosa, regatta)):
+            # apps/relevance/test_reset.py: other test runs on this machine empty the set of accounts using relevance.
+            add_relevance_account(self.owner.pk)
+            self.read(person, (story, 40))
+        score_stories(own, self.formatted(storm, saved))
+        score_stories(team, self.formatted(regatta, notes))
+        lists = {
+            "owner own": (self.owner, self.open_list(self.owner, self.weather)),
+            "owner team": (self.owner, self.open_list(self.owner, self.harbor)),
+            "rosa team": (self.rosa, self.open_list(self.rosa, self.harbor)),
+        }
+        before = {"own": self.profile_state(own), "team": self.profile_state(team)}
+        self.assertEqual(
+            before["own"],
+            {
+                "presses": ["Storm"],
+                "signals": [("Read", "read"), ("Saved", "save")],
+                "waiting": True,
+                "scores": True,
+                "revision": 1,
+                "examples": 3,
+            },
+        )
+        listener = self.listening(self.owner, self.rosa)
+
+        # apps/relevance/test_reset.py: without the typed word nothing is forgotten.
+        for confirm in ("", "yes"):
+            refused = self.reset(self.owner, "personal", confirm=confirm)
+            self.assertEqual((refused["code"], refused["reason"]), (-1, "not_confirmed"))
+        self.assertEqual(self.profile_state(own), before["own"])
+
+        with self.redis_commands() as commands:
+            answer = self.reset(self.owner, "personal", confirm=" Reset ")
+        self.assertEqual((answer["code"], answer["scope"]), (1, "personal"))
+
+        self.assertEqual(
+            self.profile_state(own),
+            {"presses": [], "signals": [], "waiting": False, "scores": False, "revision": 0, "examples": 0},
+        )
+        self.assertEqual(self.profile_state(team), before["team"])
+        self.assertTrue(
+            MRelevanceProfile.objects.get(account_id=self.owner.pk, scope=SCOPE_PERSONAL).reset_date
+        )
+        self.assertEqual(
+            {name: self.held(user, snapshot) for name, (user, snapshot) in lists.items()},
+            {"owner own": False, "owner team": True, "rosa team": True},
+        )
+        self.assertEqual(
+            self.told(listener, {snapshot for _, snapshot in lists.values()}),
+            {(self.owner.username, "relevance:ranked:%s" % lists["owner own"][1])},
+        )
+        # apps/relevance/test_reset.py: training, saves and read state stay, and the account still uses relevance
+        # (read from the reset's own commands, since other test runs on this machine share the set of accounts).
+        self.assertTrue(MClassifierTitle.objects(user_id=self.owner.pk, title="storm"))
+        self.assertTrue(MStarredStory.objects(user_id=self.owner.pk, story_hash=saved.story_hash))
+        self.assertEqual(
+            self.read_states(self.river(self.owner, self.weather, read_filter="all")["stories"])["Read"], 1
+        )
+        self.assertIn(
+            [RELEVANCE_ACCOUNTS_KEY, str(self.owner.pk)],
+            [command[1:2] + command[3:4] for command in commands if command[0] == "ZADD"],
+        )
+
+
+class Test_RelevanceResetLearning(ResetMixin, TestCase):
+    first_ids = LEARNING_IDS
+
+    def test_after_a_reset_what_was_saved_before_teaches_nothing_and_what_is_done_after_does(self):
+        user, site = self.solo["archive"]
+        key = self.key(user)
+        self.indexed(site)
+        self.recent_stories(site, 24, axis=0)
+        saved, read, pressed, noted, after = (
+            self.embed(self.story(site, title), 1.0, offset=offset)
+            for title, offset in (
+                ("Saved", 40),
+                ("Read", 60),
+                ("Pressed", 80),
+                ("Noted", 100),
+                ("After", 120),
+            )
+        )
+        self.save(user, saved)
+        self.signal_document(user, SCOPE_PERSONAL, user, read.story_hash, kind="read")
+        self.press_document(user, SCOPE_PERSONAL, user, pressed.story_hash, 1)
+        self.start(user)
+        self.assertEqual(self.rebuild(user), builder.REBUILT)
+        self.assertEqual(
+            {self.story_titles[hash_]: kind for hash_, kind in self.example_kinds(user).items()},
+            {"Saved": "save", "Read": "read", "Pressed": "more"},
+        )
+        # apps/relevance/test_reset.py: this process holds what the profile learned, as a server would.
+        self.assertIsNotNone(learned_profile(key).positive)
+
+        self.assertEqual(self.reset(user, "personal")["code"], 1)
+        reset_date = MRelevanceProfile.objects.get(account_id=user.pk, scope=SCOPE_PERSONAL).reset_date
+        # apps/relevance/test_reset.py: what a collection running while the reset ran could write after it: a read it
+        # had already taken, and a read still noted from before.
+        straggler = self.signal_document(user, SCOPE_PERSONAL, user, read.story_hash, kind="read")
+        straggler.update(set__date=reset_date - datetime.timedelta(minutes=1))
+        before = int(time.time()) - 600
+        self.relevance_redis.lpush(
+            waiting_reads_key(user.pk, SCOPE_PERSONAL), "%s|40|%s|%s" % (noted.story_hash, user.pk, before)
+        )
+        self.relevance_redis.sadd(WAITING_PROFILES_KEY, profile_member(user.pk, SCOPE_PERSONAL))
+
+        changes = collect_signals(key)
+
+        # apps/relevance/test_reset.py: the story saved before the reset is still saved and teaches nothing, and what
+        # was read before it is gone once the collection ends.
+        self.assertTrue(MStarredStory.objects(user_id=user.pk, story_hash=saved.story_hash))
+        self.assertNotIn("saves_added", changes)
+        self.assertEqual(MRelevanceSignal.objects(account_id=user.pk).count(), 0)
+        self.assertEqual(self.rebuild(user), builder.REBUILT)
+        self.assertEqual(self.example_kinds(user), {})
+        self.assertIsNone(learned_profile(key).positive)
+
+        # apps/relevance/test_reset.py: what is done after the reset teaches as always.
+        self.pressed(user, after, 1)
+        self.assertEqual(self.rebuild(user), builder.REBUILT)
+        self.assertEqual(
+            {self.story_titles[hash_]: kind for hash_, kind in self.example_kinds(user).items()},
+            {"After": "more"},
+        )
+
+    def example_kinds(self, user):
+        return {example.story_hash: example.kind for example in self.profile(user).examples}
+
+
+class Test_RelevanceTeamReset(ResetMixin, TestCase):
+    first_ids = TEAM_RESET_IDS
+
+    def test_any_teammate_resets_the_teams_relevance_and_the_activity_names_them(self):
+        own = self.key(self.owner)
+        harbor, rival, weather = (
+            self.story(self.harbor, "Harbor news"),
+            self.story(self.rival, "Rival news"),
+            self.story(self.weather, "Storm"),
+        )
+        self.pressed(self.rosa, harbor, 1)
+        self.pressed(self.marta, rival, -1)
+        self.pressed(self.owner, weather, 1)
+        self.signal_document(self.owner, self.team_scope, self.rosa, harbor.story_hash, kind="read")
+        lists = {
+            "rosa team": (self.rosa, self.open_list(self.rosa, self.harbor)),
+            "rosa own": (self.rosa, self.open_list(self.rosa, self.hers)),
+            "marta rival": (self.marta, self.open_list(self.marta, self.rival)),
+            "owner own": (self.owner, self.open_list(self.owner, self.weather)),
+        }
+        listener = self.listening(self.rosa, self.marta, self.owner)
+        # apps/relevance/test_reset.py: someone on no team has no team's relevance to reset.
+        solo = self.solo["archive"][0]
+        self.assertEqual(self.reset(solo, "team")["reason"], "no_team")
+
+        # apps/relevance/test_reset.py: tomas, a member who doesn't see Competitors, resets the whole team's.
+        self.assertEqual(self.reset(self.tomas, "team")["code"], 1)
+
+        self.assertEqual(
+            MRelevanceFeedback.objects(account_id=self.owner.pk, scope=self.team_scope).count(), 0
+        )
+        self.assertEqual(MRelevanceSignal.objects(account_id=self.owner.pk, scope=self.team_scope).count(), 0)
+        self.assertEqual(self.profile_state(own)["presses"], ["Storm"])
+        activity = TeamActivity.objects.filter(team=self.team).latest("pk")
+        self.assertEqual(
+            (activity.action, activity.actor_id, activity.details), ("relevance_reset", self.tomas.pk, {})
+        )
+        self.assertEqual(
+            {name: self.held(user, snapshot) for name, (user, snapshot) in lists.items()},
+            {"rosa team": False, "rosa own": True, "marta rival": False, "owner own": True},
+        )
+        self.assertEqual(
+            self.told(listener, {snapshot for _, snapshot in lists.values()}),
+            {
+                (self.rosa.username, "relevance:ranked:%s" % lists["rosa team"][1]),
+                (self.marta.username, "relevance:ranked:%s" % lists["marta rival"][1]),
+            },
+        )

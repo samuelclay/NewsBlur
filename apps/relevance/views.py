@@ -1,7 +1,9 @@
 """Relevance views: More like this and Less like this on a story, and the list of a profile's presses
 (apps/relevance/feedback.py); each person's own contributions, what they read, saved and shared, and removing one
-from what relevance learns (apps/relevance/contributions.py). Each refuses an account without relevance before it
-asks anything else."""
+from what relevance learns (apps/relevance/contributions.py); why a story is in its tier (apps/relevance/why.py), what
+a profile learned about its sites (apps/relevance/habits.py), what the learned dialog says of a profile
+(apps/relevance/summary.py), and resetting a profile (apps/relevance/reset.py). Each refuses an account without
+relevance before it asks anything else."""
 
 from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_GET, require_POST
@@ -9,6 +11,7 @@ from django.views.decorators.http import require_GET, require_POST
 from apps.relevance.access import RelevanceProfileKey, has_relevance
 from apps.relevance.contributions import contribution_list, set_contribution_excluded
 from apps.relevance.feedback import press_history, record_press
+from apps.relevance.habits import sites_page
 from apps.relevance.models import (
     SCOPE_PERSONAL,
     SCOPES,
@@ -18,6 +21,9 @@ from apps.relevance.models import (
     team_scope,
 )
 from apps.relevance.refresh import request_refresh
+from apps.relevance.reset import confirmed, reset_profile
+from apps.relevance.summary import profile_summary
+from apps.relevance.why import explain
 from apps.rss_feeds.models import MStory
 from apps.team.accounts import site_accounts
 from utils import json_functions as json
@@ -40,15 +46,26 @@ CONTRIBUTION_MESSAGES = {
     "invalid_scope": gettext_lazy("Choose what you taught yourself or what you taught your team."),
     "not_found": gettext_lazy("That contribution is no longer there."),
 }
+# views.py: the same reasons where they name what relevance learned, why a story is where it is, or a reset.
+LEARNED_MESSAGES = {
+    "not_allowed": gettext_lazy("Relevance comes with Premium Archive."),
+    "invalid": gettext_lazy("That story wasn't understood."),
+    "invalid_scope": gettext_lazy("Choose your own relevance or your team's."),
+    "not_confirmed": gettext_lazy('Type "reset" to reset relevance.'),
+}
 PRESS_VALUES = {"1": 1, "-1": -1, "0": 0}
 
 
 def _failure(reason, messages=FAILURE_MESSAGES):
-    return {"code": -1, "reason": reason, "message": str(messages.get(reason, FAILURE_MESSAGES[reason]))}
+    return {"code": -1, "reason": reason, "message": str(messages.get(reason) or FAILURE_MESSAGES[reason])}
 
 
 def _contribution_failure(reason):
     return _failure(reason, CONTRIBUTION_MESSAGES)
+
+
+def _learned_failure(reason):
+    return _failure(reason, LEARNED_MESSAGES)
 
 
 def _scope_profile(user, scope):
@@ -169,3 +186,95 @@ def remove_contribution(request):
         "scope": public_scope(key.scope),
         "excluded": excluded,
     }
+
+
+def why_answer(user, story_hash):
+    """What GET /relevance/why answers this person for this story hash, shared with the measuring command."""
+    if not has_relevance(user):
+        return _learned_failure("not_allowed")
+    if not MStory.RE_STORY_HASH.fullmatch(story_hash):
+        return _learned_failure("invalid")
+    reason, answer = explain(user, story_hash)
+    if reason:
+        return _learned_failure(reason)
+    return dict(code=1, **answer)
+
+
+def sites_answer(user, scope, cursor=None):
+    """What GET /relevance/sites answers this person for this scope and cursor, shared with the measuring command."""
+    if not has_relevance(user):
+        return _learned_failure("not_allowed")
+    reason, key = _scope_profile(user, scope)
+    if reason:
+        return _learned_failure(reason)
+    reason, page = sites_page(user, key, site_accounts(user), cursor=cursor)
+    if reason:
+        return _learned_failure(reason)
+    return dict(code=1, scope=public_scope(key.scope), **page)
+
+
+def profile_answer(user, scope):
+    """What GET /relevance/profile answers this person for this scope, shared with the measuring command."""
+    if not has_relevance(user):
+        return _learned_failure("not_allowed")
+    reason, key = _scope_profile(user, scope)
+    if reason:
+        return _learned_failure(reason)
+    accounts = site_accounts(user)
+    answer = profile_summary(user, key, accounts)
+    if is_team_scope(key.scope):
+        answer["team_name"] = accounts.team.name
+    return dict(code=1, scope=public_scope(key.scope), **answer)
+
+
+@ajax_login_required
+@require_GET
+@json.json_view
+def why(request):
+    """story_hash: why that story is in its tier for the person, scored now with the profile that ranks its site for
+    them, as data (apps/relevance/why.py explain): its tier, score, the profile that ranked it (ranked_by), its
+    reasons and the sites to draw. Only for a site the person reads. Keeps and changes no score."""
+    return why_answer(get_user(request), request.GET.get("story_hash", ""))
+
+
+@ajax_login_required
+@require_GET
+@json.json_view
+def sites(request):
+    """What the person's own profile (scope=personal) or their team's (scope=team) learned about its sites from their
+    habits there, read only, strongest first, a page at a time: cursor is the next_cursor of the page before
+    (apps/relevance/habits.py sites_page). On the team's, only team sites in folders the person sees, as the team's
+    totals."""
+    return sites_answer(
+        get_user(request), request.GET.get("scope", SCOPE_PERSONAL), cursor=request.GET.get("cursor")
+    )
+
+
+@ajax_login_required
+@require_GET
+@json.json_view
+def profile(request):
+    """What the learned dialog says of the person's own profile (scope=personal) or their team's (scope=team): whether
+    it has learned anything, where its rebuilds stand, and how many presses, examples and sites it has, with the
+    totals it learned from (apps/relevance/summary.py profile_summary). On the team's, team_name too."""
+    return profile_answer(get_user(request), request.GET.get("scope", SCOPE_PERSONAL))
+
+
+@ajax_login_required
+@require_POST
+@json.json_view
+def reset(request):
+    """scope, personal or team, and confirm, the word "reset" typed by the person: forget what that profile learned
+    and start it again from nothing (apps/relevance/reset.py), leaving training, saves, shares, read state and the
+    other profile as they are. Any teammate with a seat may reset the team's, which the team's Activity records.
+    """
+    user = get_user(request)
+    if not has_relevance(user):
+        return _learned_failure("not_allowed")
+    reason, key = _scope_profile(user, request.POST.get("scope", SCOPE_PERSONAL))
+    if reason:
+        return _learned_failure(reason)
+    if not confirmed(request.POST.get("confirm")):
+        return _learned_failure("not_confirmed")
+    reset_profile(user, key, site_accounts(user))
+    return {"code": 1, "scope": public_scope(key.scope)}

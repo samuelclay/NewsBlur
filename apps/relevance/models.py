@@ -145,6 +145,11 @@ class MRelevanceProfile(mongo.Document):
     # models.py: when the profile was last used: a press, a contribution, or a list opened in relevance order
     # (apps/relevance/refresh.py mark_profile_used). The nightly rebuild takes the profiles used in the last 30 days.
     used_date = mongo.DateTimeField()
+    # models.py: when someone last reset the profile (apps/relevance/reset.py), which made it again from nothing. It
+    # learns only from what is done after: its collections mirror only saves and shares made after it and remove any
+    # signal dated before it (apps/relevance/signals.py). None for a profile never reset. Optional, like every field
+    # here.
+    reset_date = mongo.DateTimeField()
 
     meta = {
         "collection": "relevance_profile",

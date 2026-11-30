@@ -25,13 +25,21 @@ that folder, site or All Site Stories (apps/relevance/order.py) page by page: ea
 and reasons, with the list's counts. It ranks as opening the list does, keeping no score it computes, marking no
 profile used and queuing nothing, so all it writes is the list's snapshot, which lives an hour.
 
+With --why <story hash> it prints, instead, what Why answers the account for that story (apps/relevance/why.py):
+its tier, score and reasons, scored now, keeping nothing. With --sites it prints what the learned dialog's header
+(apps/relevance/summary.py) and every page of its Sites tab (apps/relevance/habits.py) answer the account, for its own
+profile and its team's. Both print the endpoints' own answers and write nothing.
+
 Without --rebuild, --score or --order it writes nothing.
 
     python manage.py relevance_measure <username> [--rebuild] [--score <feed id>]
     python manage.py relevance_measure <username> --order <folder, feed id or everything> [--pages 3] [--limit 12]
+    python manage.py relevance_measure <username> --why <story hash>
+    python manage.py relevance_measure <username> --sites
     python manage.py relevance_measure --fetched <feed id>"""
 
 import datetime
+import json
 import statistics
 from collections import Counter, defaultdict
 
@@ -64,6 +72,7 @@ from apps.relevance.scorer import (
     NOT_RELEVANT,
     score_stories,
 )
+from apps.relevance.views import profile_answer, sites_answer, why_answer
 from apps.rss_feeds.models import Feed, MStarredStory, MStory
 from apps.search.models import DiscoverStory
 from apps.social.models import MSharedStory
@@ -81,6 +90,8 @@ EMBEDDING_BATCH = 500
 READ_TIME_BATCH = 200
 # relevance_measure.py: how many of a site's newest unread stories --score scores.
 SCORE_STORIES = 500
+# relevance_measure.py: the most pages of the Sites tab --sites prints for a profile.
+SITES_PAGES = 100
 TIER_NAMES = {
     HIGHLY_RELEVANT: "Highly relevant",
     LIKELY_RELEVANT: "Likely relevant",
@@ -519,6 +530,15 @@ def fetch_report(feed_id):
     }
 
 
+def sites_pages(user, scope):
+    """Every page of what GET /relevance/sites answers the account for a scope, following each page's cursor, at most
+    SITES_PAGES of them."""
+    answers = [sites_answer(user, scope)]
+    while answers[-1].get("next_cursor") and len(answers) < SITES_PAGES:
+        answers.append(sites_answer(user, scope, cursor=answers[-1]["next_cursor"]))
+    return answers
+
+
 def _when(date):
     return date.strftime("%Y-%m-%d %H:%M UTC") if date else "never"
 
@@ -562,6 +582,18 @@ class Command(BaseCommand):
             "--read-filter", default="unread", choices=("unread", "all"), help="The list --order ranks."
         )
         parser.add_argument(
+            "--why",
+            metavar="STORY_HASH",
+            help="Print what Why answers the account for this story: its tier, score and reasons, scored now. "
+            "Writes nothing.",
+        )
+        parser.add_argument(
+            "--sites",
+            action="store_true",
+            help="Print what the learned dialog's header and Sites tab answer the account, for its own profile and "
+            "its team's. Writes nothing.",
+        )
+        parser.add_argument(
             "--fetched",
             type=int,
             metavar="FEED_ID",
@@ -582,6 +614,16 @@ class Command(BaseCommand):
             raise CommandError("No account is named %s." % options["username"])
         if options["order"]:
             self.write_order(user, options)
+            return
+        if options["why"]:
+            self.write_answer(why_answer(user, options["why"]))
+            return
+        if options["sites"]:
+            for scope, _ in profile_keys(user):
+                self.stdout.write("%s profile" % scope)
+                self.write_answer(profile_answer(user, scope))
+                for answer in sites_pages(user, scope):
+                    self.write_answer(answer)
             return
         report = measure(user, top=options["top"])
         write = self.stdout.write
@@ -693,6 +735,9 @@ class Command(BaseCommand):
 
         if options["score"] is not None:
             self.write_scores(user, options["score"])
+
+    def write_answer(self, answer):
+        self.stdout.write(json.dumps(answer, indent=2, sort_keys=True, default=str))
 
     def write_scores(self, user, feed_id):
         write = self.stdout.write
