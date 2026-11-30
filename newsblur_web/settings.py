@@ -487,6 +487,7 @@ INSTALLED_APPS = (
     "apps.mcp",
     "apps.archive_assistant",
     "apps.team",
+    "apps.relevance",
     "apps.monitor",
     "utils",  # missing models so no migrations
     "vendor",

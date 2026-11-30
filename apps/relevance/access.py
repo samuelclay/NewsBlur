@@ -1,0 +1,37 @@
+"""Who may use relevance, and whose taste ranks each site for them.
+
+Relevance comes with Premium Archive and up: Premium Archive, Archive Extra, Premium Pro and both team plans, whose
+seats all carry Premium Pro. For any other account has_relevance is the only question asked, from the profile the
+request has already read, and every caller stops there, so a free or Premium account makes no query and no Redis
+command for relevance anywhere.
+
+The taste that ranks a site is a profile, (account, scope). A site in a team folder the person sees is ranked by the
+team's taste, kept on the team owner's account in the team scope, so every teammate who sees it teaches the same
+ranking and reads it. Any other site is the person's own, ranked by their own taste in the personal scope. That is
+the rule for which account serves each site (apps/team/accounts.py site_accounts), which an account on no team
+answers without a query."""
+
+from collections import namedtuple
+
+from apps.relevance.models import SCOPE_PERSONAL, SCOPE_TEAM
+from apps.team.accounts import feed_id_of, site_accounts
+
+# access.py: whose taste ranks a site, the account it is kept on and its scope.
+RelevanceProfileKey = namedtuple("RelevanceProfileKey", ["account_id", "scope"])
+
+
+def has_relevance(user):
+    """Whether this account may use relevance: Premium Archive and up."""
+    return user.profile.is_archive
+
+
+def relevance_profile_for(user, feed_id):
+    """The profile whose taste ranks this site, a feed id or a story hash, for this person (RelevanceProfileKey), or
+    None for an account without relevance: the team owner's account in the team scope for a team site in a folder
+    they see, and their own account in the personal scope for any other site."""
+    if not has_relevance(user):
+        return None
+    accounts = site_accounts(user)
+    if accounts.is_team_site(feed_id_of(feed_id)):
+        return RelevanceProfileKey(accounts.owner_id, SCOPE_TEAM)
+    return RelevanceProfileKey(user.pk, SCOPE_PERSONAL)

@@ -880,6 +880,13 @@ class Profile(models.Model):
         logging.user(self.user, "Deleting %s starred stories." % starred_stories.count())
         starred_stories.delete()
 
+        from apps.relevance.models import delete_account_relevance
+
+        presses, signals = delete_account_relevance(self.user.pk)
+        logging.user(
+            self.user, "Deleting %s relevance presses and %s relevance signals." % (presses, signals)
+        )
+
         paypal_ids = PaypalIds.objects.filter(user=self.user)
         logging.user(self.user, "Deleting %s PayPal IDs." % paypal_ids.count())
         paypal_ids.delete()
