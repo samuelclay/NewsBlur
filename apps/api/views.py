@@ -596,9 +596,9 @@ def save_story(request, token=None):
     if team_saved:
         answer, created, team_save = team_saved
         if created:
+            # views.py: the team's saves are logged by their story, never by the address or tags the person sent.
             logging.user(
-                profile.user,
-                "~BM~FCStarring story from site for the team: ~SB%s: %s" % (story_url, user_tags),
+                profile.user, "~BM~FCStarring story from site for the team: ~SB%s" % team_save.story_hash
             )
             message = "Saving story from site: %s: %s" % (story_url, user_tags)
             note_saves_and_shares(profile.user, [team_save.story_hash])

@@ -934,15 +934,18 @@ def api_save_new_story(request):
     if team_saved:
         answer, created, team_save = team_saved
         if answer["code"] < 0:
+            # views.py: the team's saves are logged by their site, never by the address the person sent.
             logging.user(
-                request, "~FCStarring for the team by ~SBIFTTT~SN ~FRfailed~FC: ~SB%s" % story_url[:50]
+                request, "~FCStarring for the team by ~SBIFTTT~SN ~FRfailed~FC: site ~SB%s" % original_feed.pk
             )
             return {"errors": [{"message": answer["message"]}]}
         if created:
             story = team_save
             note_saves_and_shares(user, [team_save.story_hash])
         else:
-            logging.user(request, "~FCAlready starred for the team by ~SBIFTTT~SN: ~SB%s" % story_url[:50])
+            logging.user(
+                request, "~FCAlready starred for the team by ~SBIFTTT~SN: ~SB%s" % team_save.story_hash
+            )
         return {"data": [{"id": story and story.id, "url": story and story.story_permalink}]}
     try:
         story_db = {
