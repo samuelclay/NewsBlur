@@ -16,6 +16,7 @@ from apps.relevance.contributions import (
 )
 from apps.relevance.feedback import press_history, record_press
 from apps.relevance.habits import sites_page
+from apps.relevance.handover import reset_refusal
 from apps.relevance.models import (
     SCOPE_PERSONAL,
     SCOPES,
@@ -57,6 +58,9 @@ LEARNED_MESSAGES = {
     "invalid": gettext_lazy("That story wasn't understood."),
     "invalid_scope": gettext_lazy("Choose your own relevance or your team's."),
     "not_confirmed": gettext_lazy('Type "reset" to reset relevance.'),
+    "team_moving": gettext_lazy(
+        "The team is moving to its new owner's account, which takes a few minutes. Try again once it's done."
+    ),
 }
 PRESS_VALUES = {"1": 1, "-1": -1, "0": 0}
 
@@ -308,7 +312,8 @@ def profile(request):
 def reset(request):
     """scope, personal or team, and confirm, the word "reset" typed by the person: forget what that profile learned
     and start it again from nothing (apps/relevance/reset.py), leaving training, saves, shares, read state and the
-    other profile as they are. Any teammate with a seat may reset the team's, which the team's Activity records.
+    other profile as they are. Any teammate with a seat may reset the team's, which the team's Activity records, except
+    while a hand over moves the team's state to its new owner's account (apps/relevance/handover.py reset_refusal).
     """
     user = get_user(request)
     if not has_relevance(user):
@@ -318,5 +323,8 @@ def reset(request):
         return _learned_failure(reason)
     if not confirmed(request.POST.get("confirm")):
         return _learned_failure("not_confirmed")
+    reason = reset_refusal(key, site_accounts(user))
+    if reason:
+        return _learned_failure(reason)
     reset_profile(user, key, site_accounts(user))
     return {"code": 1, "scope": public_scope(key.scope)}

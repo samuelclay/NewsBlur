@@ -888,7 +888,8 @@ class Test_RelevanceFetchedHandOver(FetchedMixin, TestCase):
         )
 
         # apps/relevance/test_fetched.py: once the move has switched the team's sites over, they are scored on the new
-        # owner's account.
+        # owner's account, and the scores kept on the previous owner's are forgotten with the rest of the team's
+        # relevance there (apps/relevance/handover.py).
         self.committed(run_state_move, self.team.pk)
         self.assertIsNone(Team.objects.get(pk=self.team.pk).state_user_id)
         self.using(self.owner)
@@ -901,5 +902,5 @@ class Test_RelevanceFetchedHandOver(FetchedMixin, TestCase):
                 self.kept_titles(self.key(self.marta), self.harbor),
                 moved["profiles"],
             ),
-            ({"Harbor while moving"}, {"Harbor once moved"}, set(), 1),
+            (set(), {"Harbor once moved"}, set(), 1),
         )
