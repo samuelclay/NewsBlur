@@ -28,7 +28,9 @@ How. Each profile is scored once for all the new stories with score_stories, so 
 order its account last used relevance, most recent first, and at most FETCH_PROFILES_CAP of them a fetch: the rest
 are left for their lists, which score what has no score when they open, and those are the profiles least likely to
 open one soon. The profiles share a SiteBatch, so the site's training is read for all of them with six finds and the
-stories' embeddings with one request. A story whose embedding still isn't there, because making it failed, is scored
+stories' embeddings with one request, and every profile's score generations are read before that training, with the
+first profile's kept scores, so a training change made while the batch runs keeps nothing computed from the training
+read before it (apps/relevance/scorer.py). A story whose embedding still isn't there, because making it failed, is scored
 without it and not kept (pending), so its list scores it when it opens; nothing waits or tries again, since the task
 runs only after the embeddings task has finished.
 
@@ -127,10 +129,15 @@ def _found_candidates(feed_id):
     subscribers = Feed.objects.filter(pk=feed_id).values_list("archive_subscribers", flat=True).first() or 0
     batches = _recently_used(feed_id) if using <= subscribers else _subscribed_and_using(feed_id)
     candidates = []
+    # fetched.py: the profiles found so far, each batch adding its own, so a site whose batches bring many accounts
+    # without a profile (teammates reading a team site through the team's) never counts the whole list again.
+    profiles = 0
     for batch in batches:
         seats = _team_seats(feed_id, [row.user_id for row, _ in batch if row.user__profile__is_pro])
-        candidates.extend(_candidate(row, last_used, seats) for row, last_used in batch)
-        if sum(1 for candidate in candidates if candidate.key) >= FETCH_PROFILES_CAP:
+        found = [_candidate(row, last_used, seats) for row, last_used in batch]
+        candidates.extend(found)
+        profiles += sum(1 for candidate in found if candidate.key)
+        if profiles >= FETCH_PROFILES_CAP:
             break
     return _in_order(candidates)
 
@@ -273,7 +280,10 @@ def score_fetched_stories(feed_id, story_hashes):
         return outcome
     outcome["stories"] = len(stories)
     batch = SiteBatch(
-        feed_id, stories, [candidate.key.account_id for candidate in chosen if candidate.trained]
+        feed_id,
+        stories,
+        [candidate.key.account_id for candidate in chosen if candidate.trained],
+        keys=[candidate.key for candidate in chosen],
     )
     for place, candidate in enumerate(chosen):
         try:
