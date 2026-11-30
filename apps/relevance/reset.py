@@ -28,33 +28,41 @@ the moment, is forgotten, and one made at the moment or after is kept. Each stor
   while the delete runs carries its new date and stays;
 - the reads waiting, by the second each was noted in, in one script over both lists, so a read noted after the script
   waits in the list as before, and one noted before it stays when it was noted at the moment or after;
-- what cleared presses kept, by order: the hash is deleted once the profile is replaced, and a press cleared after
-  that, the person's own doing since the reset, keeps its Undo;
+- what cleared presses kept, by when each was cleared, in one script over the hash, so a press cleared at the moment
+  or after, the person's own doing since the reset, keeps its Undo, whether it was cleared before the script or
+  after; an entry whose time can't be read is forgotten, since nothing shows it came after;
 - kept scores by order: forget_scores gives every site a new score generation before it forgets them, so a scoring
   that read the generations before it keeps nothing it computed;
 - open lists by order: those the person or teammates hold when the reset reads them, once the profile is replaced.
 
 Learning only from then on. The replaced document carries reset_date, which collections honour
-(apps/relevance/signals.py): they mirror only saves and shares made at or after it, and remove any signal dated before
-it. The builder learns only from presses and signals dated at or after it, and measures sites' habits from it
-(apps/relevance/builder.py measured_since), even from a press or signal from before that is still there. So a save
-made before the reset and still saved teaches nothing again, and what is read, saved, shared and pressed afterwards
-teaches as always. The profile's training stays, so it keeps teaching, as it does every profile.
+(apps/relevance/signals.py): they drop reads noted before it, mirror only saves and shares made at or after it, and
+treat a signal dated before it as gone, removing it ahead of the read, save or share that takes its place rather than
+keeping it as the longer read, whether they run before the reset's own delete or after it. The builder learns only
+from presses and signals dated at or after it, and measures sites' habits from it (apps/relevance/builder.py
+measured_since), even from a press or signal from before that is still there. So a save made before the reset and
+still saved teaches nothing again, and what is read, saved, shared and pressed afterwards teaches as always. The
+profile's training stays, so it keeps teaching, as it does every profile.
 
 Rebuilds. The reset takes the rebuild lease the builder takes (apps/relevance/builder.py rebuild_lease), waiting at
 most RESET_LEASE_WAIT_SECONDS for a rebuild under way to finish, and holds it only while it replaces the profile, one
 write. When a rebuild still holds it after that wait, the reset goes ahead: that rebuild read the profile before the
 reset, and each of its writes applies only while the profile holds the token it read or began with, which the
 replacement changed, so it publishes nothing; refusing would turn a slow rebuild into a reset the person can't make.
-Nothing after the replacement needs the lease, since no rebuild after it learns from before reset_date. A reset
+Nothing after the replacement needs the lease, since no rebuild after it learns from before reset_date. It takes the
+collections' lease the same way (apps/relevance/signals.py profile_lease), so a collection either ended before the
+moment, and so drained only reads noted before it, or begins after the replacement and reads reset_date once it holds
+the lease. A collection still holding it after the wait read the profile before the reset, and only a read noted in
+the moments it still runs, shorter than one from before on the same story, can go with that older one. A reset
 stopped half way, its replacement made, teaches nothing of what it left, and asking again finishes it: every step
 forgets only what is dated before its own moment, so it can run again. Two resets asked at once leave the later
 moment on the profile: the replacement is made only while the profile holds no later reset.
 
-What it costs: the plan check, the confirmation, the lease (one SET, and while a rebuild holds it one more a tenth of
-a second, for at most RESET_LEASE_WAIT_SECONDS, then one script giving it back), the wait for the moment, one
-replacement of the profile, one delete of its presses and one of its signals, one Redis script forgetting its waiting
-reads, one DEL of what its cleared presses kept, two round trips forgetting its scores, three for the open lists
+What it costs: the plan check, the confirmation, the two leases (one SET each, and while a rebuild or a collection
+holds one, one more a tenth of a second, for at most RESET_LEASE_WAIT_SECONDS each, then one script each giving it
+back), the wait for the moment, one replacement of the profile, one delete of its presses and one of its signals, one
+Redis script forgetting its waiting reads, one forgetting what its cleared presses kept, which reads the hash whole
+(a profile's clears of the last hour), two round trips forgetting its scores, three for the open lists
 (their snapshots, what each holds, and deleting those it ranks), one publishing to those lists' people, one counting
 the account among those using relevance, and for a team's one insert into the Activity, whatever the profile's
 size."""
@@ -83,14 +91,16 @@ from apps.relevance.models import (
     waiting_reads_key,
 )
 from apps.relevance.scorer import forget_scores
+from apps.relevance.signals import profile_lease
 from apps.team.folders import team_site_map
 from apps.team.relevance import log_relevance_reset
 
 # reset.py: the word a person types to confirm a reset, in any case, as deleting an account asks for "delete"
 # (apps/profile/forms.py DeleteAccountForm).
 CONFIRMATION = "reset"
-# reset.py: how long a reset waits for a rebuild under way to let the rebuild lease go. A rebuild usually takes a
-# second or two; one waiting on a slow search index takes longer, and the reset goes ahead without it.
+# reset.py: how long a reset waits for a rebuild, and then for a collection, under way to let its lease go. A rebuild
+# usually takes a second or two and a collection less; one waiting on a slow search index or database takes longer,
+# and the reset goes ahead without it.
 RESET_LEASE_WAIT_SECONDS = 5
 
 # reset.py: drops, from each list named in KEYS, the reads noted before ARGV[1], a Unix time, keeping the others in
@@ -121,6 +131,27 @@ for _, key in ipairs(KEYS) do
 end
 return dropped
 """
+# reset.py: drops, from the hash of what a profile's cleared presses kept (KEYS[1], apps/relevance/models.py
+# cleared_presses_key), the entries cleared before ARGV[1], the reset's moment as a UTC time in ISO form, keeping the
+# others and the hash's lifetime. An entry is JSON whose "cleared" is the UTC time it was cleared in ISO form
+# (apps/relevance/feedback.py _keep_cleared), and two such times compare as their text does. An entry whose time
+# can't be read is dropped. Returns how many were dropped.
+FORGET_CLEARED_SCRIPT = """
+local entries = redis.call('HGETALL', KEYS[1])
+local dropped = {}
+for i = 1, #entries, 2 do
+    local read, entry = pcall(cjson.decode, entries[i + 1])
+    local cleared = read and type(entry) == 'table' and entry['cleared']
+    if type(cleared) ~= 'string' or not string.match(cleared, '^%d%d%d%d%-%d%d%-%d%dT%d%d:%d%d:%d%d')
+            or cleared < ARGV[1] then
+        dropped[#dropped + 1] = entries[i]
+    end
+end
+for start = 1, #dropped, 500 do
+    redis.call('HDEL', KEYS[1], unpack(dropped, start, math.min(start + 499, #dropped)))
+end
+return #dropped
+"""
 
 
 def confirmed(typed):
@@ -132,13 +163,13 @@ def reset_profile(user, key, accounts):
     """Reset the profile key for this person, whose SiteAccounts accounts are, as the module docstring lays it out.
     Returns {"presses", "signals", "reads", "sites", "lists"}: how many presses, signals and waiting reads were
     forgotten, how many sites had kept scores, and how many open lists were told to sort again."""
-    with rebuild_lease(key, wait=RESET_LEASE_WAIT_SECONDS):
+    with rebuild_lease(key, wait=RESET_LEASE_WAIT_SECONDS), profile_lease(key, wait=RESET_LEASE_WAIT_SECONDS):
         moment = _moment()
         reset_date = datetime.datetime.utcfromtimestamp(moment)
         _replace_profile(key, reset_date)
     r = relevance_redis()
     reads = _forget_waiting_reads(r, key, moment)
-    r.delete(cleared_presses_key(*key))
+    _forget_cleared_presses(r, key, reset_date)
     sites = forget_scores(key)
     lists = _forget_lists(r, user, key, accounts)
     presses, signals = _forget_before(key, reset_date)
@@ -149,11 +180,14 @@ def reset_profile(user, key, accounts):
 
 
 def _moment():
-    """The reset's moment as a Unix time: the start of the next whole second, once it has begun."""
+    """The reset's moment as a Unix time: the start of the next whole second, once it has begun. The clock is read
+    once a turn, and only what is left of the wait, when anything is, is slept."""
     moment = int(time.time()) + 1
-    while time.time() < moment:
-        time.sleep(moment - time.time())
-    return moment
+    while True:
+        left = moment - time.time()
+        if left <= 0:
+            return moment
+        time.sleep(left)
 
 
 def _replace_profile(key, reset_date):
@@ -187,6 +221,13 @@ def _forget_waiting_reads(r, key, moment):
     waiting list and the list a collection is working through, in one script, so a read noted after is kept. Returns
     how many were dropped."""
     return r.eval(FORGET_WAITING_SCRIPT, 2, waiting_reads_key(*key), draining_reads_key(*key), moment)
+
+
+def _forget_cleared_presses(r, key, reset_date):
+    """Drop what the profile's presses cleared before reset_date kept for their Undo, in one script, so a press
+    cleared at the moment or after, before the script or after it, can still be pressed again. Returns how many were
+    dropped."""
+    return r.eval(FORGET_CLEARED_SCRIPT, 1, cleared_presses_key(*key), reset_date.isoformat())
 
 
 def _forget_before(key, reset_date):

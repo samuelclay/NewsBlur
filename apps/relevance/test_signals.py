@@ -542,12 +542,12 @@ class Test_RelevanceCollecting(SignalsMixin, TestCase):
         # so does a save made once the mirror has read the person's saves.
         original_mirror = signals._mirror
 
-        def mirror_while_reading(mirrored_key):
+        def mirror_while_reading(mirrored_key, reset):
             self.read(user, (tide, 31))
-            return original_mirror(mirrored_key)
+            return original_mirror(mirrored_key, reset)
 
-        def mirror_then_save(mirrored_key):
-            changes = original_mirror(mirrored_key)
+        def mirror_then_save(mirrored_key, reset):
+            changes = original_mirror(mirrored_key, reset)
             self.starred(user, tide)
             return changes
 
@@ -566,7 +566,7 @@ class Test_RelevanceCollecting(SignalsMixin, TestCase):
         MStarredStory.objects(user_id=user.pk, story_hash=harbor.story_hash).delete()
         self.read(user, (tide, 33))
 
-        def stop_for_good(mirrored_key):
+        def stop_for_good(mirrored_key, reset):
             raise SystemExit()
 
         with patch.object(signals, "_mirror", stop_for_good), self.assertRaises(SystemExit):
