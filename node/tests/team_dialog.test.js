@@ -105,6 +105,9 @@ test('every action the server logs reads as its own sentence with every name fil
         // apps/team/folder_edits.py and apps/team/sites.py log a team folder by its titles below the team's top level folder.
         feed_title: 'Bayport Ledger', folder_path: ['City Hall', 'Budget'], old_path: ['Courts'], from_path: [],
         audience: 'chosen', user_ids: [1, 5], usernames: ['maya', 'casey'], icon_type: 'emoji', days: 14, old_days: 7,
+        // apps/team/reads.py TeamBulkRead.finish: a bulk mark counts the sites it changed, and a mark of chosen
+        // stories the stories it keeps to undo, and the teammates it reached.
+        sites: 2, stories: 3, teammates: 3,
     };
     const fallback = rules.activity_message({ action: 'not_an_action', actor: 'maya', details: {} }).message;
     for (const action of actions) {
@@ -112,6 +115,38 @@ test('every action the server logs reads as its own sentence with every name fil
         assert.notEqual(sentence.message, fallback, action + ' has no sentence of its own');
         assert.doesNotMatch(interpolate(sentence.message, sentence.values), /undefined|%\(/, action);
     }
+});
+
+test('a mark of chosen stories names its one site or counts its stories and sites, as a member sees them, and its undo and Undo question read as a mark read', () => {
+    const { rules, interpolate } = team_rules();
+    const text = (action, details, role) => {
+        const sentence = rules.activity_message({ action: action, actor: 'devon', details: details }, [], role || 'owner');
+        return interpolate(sentence.message, sentence.values);
+    };
+    // apps/team/reads.py TeamBulkRead.finish: feed_title only when the mark changed one site.
+    assert.equal(text('stories_marked_read', { undo_id: 50, kind: 'read_stories', sites: 1, stories: 3, teammates: 3, feed_title: 'Bayport Ledger' }),
+        'devon marked 3 stories in Bayport Ledger as read');
+    assert.equal(text('stories_marked_read', { undo_id: 50, kind: 'read_stories', sites: 1, stories: 1, teammates: 3, feed_title: 'Bayport Ledger' }),
+        'devon marked 1 story in Bayport Ledger as read');
+    assert.equal(text('stories_marked_read', { undo_id: 51, kind: 'read_stories', sites: 4, stories: 120, teammates: 3 }),
+        'devon marked 120 stories in 4 team sites as read');
+    // apps/team/reads.py as_seen_by_member: a member sees the counts of the sites they see, and no title when the
+    // mark changed more sites than the one they see.
+    assert.equal(text('stories_marked_read', { undo_id: 51, kind: 'read_stories', sites: 1, stories: 2, teammates: 3 }, 'member'),
+        'devon marked 2 stories in 1 team site as read');
+
+    // Its undo says it put back stories, not whole sites.
+    assert.equal(text('sites_read_undone', { undo_id: 50, kind: 'read_stories', sites: 1, left: 0, feed_title: 'Bayport Ledger' }),
+        'devon undid marking stories in Bayport Ledger as read');
+    assert.equal(text('sites_read_undone', { undo_id: 51, kind: 'read_stories', sites: 2, left: 0 }),
+        'devon undid marking stories in 2 team sites as read');
+    assert.equal(text('sites_read_undone', { undo_id: 40, kind: 'read', sites: 2, left: 0 }), 'devon undid marking 2 team sites as read');
+
+    // reader_team.js make_activity_undo: Undo on it asks as for any mark read.
+    assert.equal(rules.activity_undo_question({ action: 'stories_marked_read', details: { undo_id: 51 } }),
+        'Undo this? Those stories are unread again for everyone, except any read since.');
+    assert.equal(rules.activity_undo_question({ action: 'sites_marked_unread', details: { undo_id: 52 } }),
+        'Undo this? Those stories are read again for everyone.');
 });
 
 test('an action the dialog has no sentence for, or by an account since deleted, still reads sensibly', () => {

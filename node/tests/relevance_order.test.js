@@ -86,7 +86,7 @@ function reader_page(globals, view_settings, preferences) {
     });
     for (const source of ['vendor/underscore-1.4.3.js', 'vendor/underscore.string.js', 'vendor/backbone-1.0.0.js',
         'newsblur/common/classifier_filter_utils.js', 'newsblur/common/relevance_order.js',
-        'newsblur/common/relevance_press.js', 'newsblur/models/stories.js', 'newsblur/common/assetmodel.js',
+        'newsblur/common/relevance_press.js', 'newsblur/common/team_read_status.js', 'newsblur/models/stories.js', 'newsblur/common/assetmodel.js',
         'newsblur/reader/reader.js']) {
         vm.runInContext(read('media/js/' + source), context);
     }
@@ -537,12 +537,15 @@ test('a group\'s Mark as read marks its loaded unread stories and those paging h
         placed('627:u2', 2, 1796000070), placed('627:u3', 2, 1796000060, { read_status: 1 })], null));
 
     // The team's question comes first, and nothing is marked until it is answered.
-    assert.equal(asked[0][0], 'Mark the 3 unread stories in Highly relevant read for you and the teammates who read them?');
+    assert.equal(asked[0][0], 'Mark the 3 unread stories in Highly relevant read for you and the teammates who read them? You can undo it for 7 days.');
     assert.equal(page.requests.filter(request => request.url == '/reader/mark_story_hashes_as_read').length, 0);
     asked[0][1]();
     const marked = page.requests.filter(request => request.url == '/reader/mark_story_hashes_as_read')[0];
     assert.deepEqual(plain(marked.data.story_hash), ['627:a1', '627:u1', '627:u2']);
     assert.equal(rules.counts(page.state(), page.assets.stories.models).counts[2], 1);
+    // apps/reader/views.py mark_story_hashes_as_read: an answer without the team's undo (none of its team stories
+    // turned read) keeps the notice's own Undo.
+    page.answer(marked, { code: 1, story_hashes: ['627:a1', '627:u1', '627:u2'], feed_ids: ['627'], friend_user_ids: [] });
     assert.equal(page.reader.team_mark_notice.text, 'Marked 3 stories read for you and your teammates');
 
     page.reader.undo_team_mark_read();
@@ -550,6 +553,66 @@ test('a group\'s Mark as read marks its loaded unread stories and those paging h
     assert.deepEqual(plain(undone.data.story_hash), ['627:a1', '627:u1', '627:u2']);
     assert.deepEqual([rules.counts(page.state(), page.assets.stories.models).counts[2],
         page.assets.stories.get_by_story_hash('627:a1').get('read_status')], [4, 0]);
+});
+
+test('a group\'s Mark as read is one mark for the team whose Undo the team keeps, says when it held too many stories to keep, and on no team marks as it always did', () => {
+    // relevance_order.test.js: the group's three unread stories, two loaded and one paging hasn't reached, marked from
+    // its menu, the question (when the list asks one) answered yes, and the mark answered as apps/reader/views.py
+    // mark_story_hashes_as_read does.
+    const HASHES = ['627:a1', '109:b1', '627:u1'];
+    const mark = (answer, team_question) => {
+        const page = relevance_page([placed('627:a1', 2, 1796000100), placed('109:b1', 2, 1796000090)],
+            { cursor: null, relevance_counts: { 2: 3, 1: 0, 0: 0, '-1': 0, '-2': 0 } }, { team_question });
+        const asked = [];
+        page.reader.show_mark_read_confirm = (container, send, options) => { asked.push(options.message); send(); };
+        page.reader.feedbar_mark_read_container = () => null;
+        page.reader.draw_team_mark_notice = () => {};
+        page.assets.team_root = () => ({ team_id: 9 });
+        page.reader.mark_relevance_group_read(2);
+        page.answer(page.river_pages().filter(request => request.data.relevance_tiers == '2')[0], page_answer([
+            placed('627:a1', 2, 1796000100), placed('109:b1', 2, 1796000090), placed('627:u1', 2, 1796000080)], null));
+        const sent = url => page.requests.filter(request => request.url == url);
+        const marked = sent('/reader/mark_story_hashes_as_read')[0];
+        page.answer(marked, Object.assign({ code: 1, story_hashes: HASHES, feed_ids: ['627', '109'], friend_user_ids: [] }, answer));
+        return { page, marked, asked, sent, notice: page.reader.team_mark_notice, unread: () => rules.counts(page.state(), page.assets.stories.models).counts[2] };
+    };
+    const team = feed_ids => ({ teammates: 4, feed_ids });
+
+    // apps/team/reads.py TeamBulkRead: the server kept the team's undo of the mark, so the notice is the team's, as
+    // after a site's mark, and its Undo goes through the team.
+    const kept = mark({ team_undo_id: 41, teammates: 4 }, team);
+    assert.deepEqual([kept.marked.data.team_bulk, kept.unread()], [1, 0]);
+    assert.deepEqual(plain(kept.notice), { undo_id: 41, kind: 'read_stories', text: 'Marked 3 stories read for you and 4 teammates',
+        later: 'Anyone on the team can undo it from the team\'s Activity tab for 7 days.' });
+    kept.page.reader.undo_team_mark_read();
+    assert.deepEqual(plain(kept.sent('/team/undo_mark_read').map(request => request.data)), [{ team_id: 9, undo_id: 41 }]);
+    assert.equal(kept.sent('/reader/mark_story_hash_as_unread').length, 0);
+    // The team put the stories back (apps/team/views.py undo_mark_read), and the list asks which of its sites' stories
+    // are unread now: the loaded ones show it, and the one the group marked before it loaded counts in the group again.
+    Object.assign(kept.page.assets, { team_folders: [{}], team_sites: { 627: 'shared', 109: 'shared' }, refresh_feeds() {} });
+    kept.page.answer(kept.sent('/team/undo_mark_read')[0], { code: 1, restored_feed_ids: [627, 109], unchanged_feed_ids: [] });
+    kept.page.answer(kept.sent('/reader/unread_story_hashes')[0], { code: 1, unread_feed_story_hashes: {
+        627: [['627:a1', 1796000100], ['627:u1', 1796000080]], 109: [['109:b1', 1796000090]] } });
+    assert.deepEqual([kept.page.assets.stories.get_by_story_hash('627:a1').get('read_status'), kept.unread()], [0, 3]);
+
+    // More team stories than one undo keeps: the stories are marked, the notice says Activity can't undo it, and its
+    // own Undo marks them unread again.
+    const capped = mark({ team_undo_reason: 'too_many_stories', team_undo_limit: 2000 }, team);
+    assert.deepEqual([capped.notice.text, capped.notice.later], ['Marked 3 stories read for you and your teammates',
+        'A mark of more than 2000 stories can\'t be undone from the team\'s Activity tab.']);
+    capped.page.reader.undo_team_mark_read();
+    assert.deepEqual(plain(capped.sent('/reader/mark_story_hash_as_unread').map(request => request.data.story_hash)), [HASHES]);
+    assert.deepEqual([capped.sent('/team/undo_mark_read').length, capped.unread()], [0, 3]);
+
+    // A list that also holds sites of the person's own says the team's undo is of the team's stories.
+    const mixed = mark({ team_undo_id: 42, teammates: 2 }, feed_ids => ({ teammates: 2, feed_ids, mixed: true }));
+    assert.equal(mixed.asked[0], 'Mark the 3 unread stories in Highly relevant read? Team stories among them are read for the teammates who read them too, and you can undo that for 7 days.');
+
+    // An account on no team sends team_bulk too, which the server reads only for an account on a team, gets no team
+    // keys back, and marks as it always did: no question, no notice, the stories read.
+    const own = mark({}, undefined);
+    assert.equal(own.marked.data.team_bulk, 1);
+    assert.deepEqual([own.asked.length, !!own.notice, own.page.assets.stories.get_by_story_hash('627:a1').get('read_status')], [0, false, 1]);
 });
 
 test('the list\'s states say what is happening in their own words, and Sort again comes only for the open snapshot', () => {

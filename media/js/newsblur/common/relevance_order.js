@@ -622,16 +622,37 @@
         for (var i = 0; i < unloaded.length; i++) delete state.marked[unloaded[i].story_hash];
     }
 
-    // relevance_order.js: the question a group's Mark as read asks on a list with team sites, before it marks the
-    // group read for the teammates who read those sites too (reader.js mark_relevance_group_read), and the notice
-    // after it. Undo marks the same stories unread again, while the notice is open.
-    function group_mark_question(count, label) {
-        return interpolate(ngettext(
-            'Mark the %(count)s unread story in %(group)s read for you and the teammates who read it?',
-            'Mark the %(count)s unread stories in %(group)s read for you and the teammates who read them?', count),
-        { count: commas(count), group: label }, true);
+    // relevance_order.js: stories a group's menu marked read before they loaded that the server lists unread again,
+    // as after the team's Undo of the mark (reader.js follow_team_bulk_change), count in their group again. A story
+    // read again since stays counted as read. answers maps a site to what its unread stories are
+    // (common/team_read_status.js unread_answer). Returns how many came back.
+    function unmark_unread(state, answers) {
+        var count = 0;
+        for (var hash in state.marked) {
+            if (!Object.prototype.hasOwnProperty.call(state.marked, hash)) continue;
+            var answer = answers[parseInt(hash, 10)];
+            if (!answer || !answer.unread[hash]) continue;
+            delete state.marked[hash];
+            count += 1;
+        }
+        return count;
     }
 
+    // relevance_order.js: the question a group's Mark as read asks on a list with team sites, before it marks the
+    // group read for the teammates who read those sites too (reader.js mark_relevance_group_read). The team keeps its
+    // undo for days (apps/team/reads.py TeamBulkRead), of the team's stories only, so a list that also holds sites of
+    // the person's own (mixed, common/team_read_status.js mark_question) says the undo is of those.
+    function group_mark_question(count, label, mixed, days) {
+        var message = mixed ?
+            ngettext('Mark the %(count)s unread story in %(group)s read? Team stories among them are read for the teammates who read them too, and you can undo that for %(days)s days.',
+                'Mark the %(count)s unread stories in %(group)s read? Team stories among them are read for the teammates who read them too, and you can undo that for %(days)s days.', count) :
+            ngettext('Mark the %(count)s unread story in %(group)s read for you and the teammates who read it? You can undo it for %(days)s days.',
+                'Mark the %(count)s unread stories in %(group)s read for you and the teammates who read them? You can undo it for %(days)s days.', count);
+        return interpolate(message, { count: commas(count), group: label, days: days }, true);
+    }
+
+    // relevance_order.js: the notice after a group's Mark as read when the team kept no undo of it (reader.js
+    // group_mark_notice), whose Undo marks the same stories unread again while the notice is open.
     function group_mark_notice(count) {
         return interpolate(ngettext('Marked %(count)s story read for you and your teammates',
             'Marked %(count)s stories read for you and your teammates', count),
@@ -733,6 +754,7 @@
         group_marks: group_marks,
         note_marked: note_marked,
         unmark: unmark,
+        unmark_unread: unmark_unread,
         group_mark_question: group_mark_question,
         group_mark_notice: group_mark_notice,
         trained_pill: trained_pill

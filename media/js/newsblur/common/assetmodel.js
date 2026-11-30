@@ -3512,10 +3512,16 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
     },
 
     // assetmodel.js: stories a group's menu marks read, or Undo marks unread again (reader.js
-    // mark_relevance_group_stories), through the endpoints the reader uses for a list of story hashes.
-    mark_relevance_stories: function (story_hashes, read) {
+    // mark_relevance_group_stories), through the endpoints the reader uses for a list of story hashes. A read is sent
+    // as one bulk mark for the team (team_bulk), whose answer carries the team's undo (team_undo_id and teammates, or
+    // team_undo_reason) when it changed team stories; it is sent for every account, since the server reads it only
+    // for one on a team and answers no team keys otherwise (apps/reader/views.py mark_story_hashes_as_read). callback
+    // gets the answer, or null when none came.
+    mark_relevance_stories: function (story_hashes, read, callback) {
+        var answered = function (data) { if (callback) callback(data && data.code >= 0 ? data : null); };
         this.make_request(read ? '/reader/mark_story_hashes_as_read' : '/reader/mark_story_hash_as_unread',
-            { story_hash: story_hashes }, null, null);
+            read ? { story_hash: story_hashes, team_bulk: 1 } : { story_hash: story_hashes },
+            answered, function () { answered(null); });
     },
 
     // assetmodel.js: the person's collapsed groups for a place, the "t" view setting (common/relevance_order.js

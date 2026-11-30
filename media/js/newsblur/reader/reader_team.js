@@ -339,18 +339,45 @@ _.extend(NEWSBLUR.ReaderTeam, {
                         '%(actor)s marked recent stories in %(count)s team sites as unread', details.sites);
                 values = { actor: actor, site: site, count: details.sites };
                 break;
+            // reader_team.js: a mark of chosen team stories, as a group of a list in relevance order marks them
+            // (apps/team/reads.py TeamBulkRead.mark_stories_read). It names its site when it changed one and otherwise
+            // counts the sites; for a member both counts are of the sites they see.
+            case 'stories_marked_read':
+                if (details.feed_title) {
+                    message = ngettext('%(actor)s marked %(count)s story in %(site)s as read',
+                        '%(actor)s marked %(count)s stories in %(site)s as read', details.stories);
+                    values = { actor: actor, site: site, count: details.stories };
+                } else if (details.sites) {
+                    message = gettext('%(actor)s marked %(stories)s in %(sites)s as read');
+                    values = {
+                        actor: actor,
+                        stories: interpolate(ngettext('%(count)s story', '%(count)s stories', details.stories),
+                            { count: details.stories }, true),
+                        sites: interpolate(ngettext('%(count)s team site', '%(count)s team sites', details.sites),
+                            { count: details.sites }, true)
+                    };
+                } else {
+                    message = gettext('%(actor)s marked chosen team stories as read');
+                    values = { actor: actor };
+                }
+                break;
             case 'sites_read_undone':
                 var undid_unread = details.kind == 'unread_days';
+                var undid_stories = details.kind == 'read_stories';
                 if (details.feed_title) {
                     message = undid_unread ?
                         gettext('%(actor)s undid marking recent stories in %(site)s as unread') :
-                        gettext('%(actor)s undid marking %(site)s as read');
+                        undid_stories ? gettext('%(actor)s undid marking stories in %(site)s as read') :
+                            gettext('%(actor)s undid marking %(site)s as read');
                 } else if (details.sites) {
                     message = undid_unread ?
                         ngettext('%(actor)s undid marking recent stories in %(count)s team site as unread',
                             '%(actor)s undid marking recent stories in %(count)s team sites as unread', details.sites) :
-                        ngettext('%(actor)s undid marking %(count)s team site as read',
-                            '%(actor)s undid marking %(count)s team sites as read', details.sites);
+                        undid_stories ?
+                            ngettext('%(actor)s undid marking stories in %(count)s team site as read',
+                                '%(actor)s undid marking stories in %(count)s team sites as read', details.sites) :
+                            ngettext('%(actor)s undid marking %(count)s team site as read',
+                                '%(actor)s undid marking %(count)s team sites as read', details.sites);
                 } else if (viewer_role == 'member' && details.left) {
                     // reader_team.js: for a member, sites and left count only the sites they see, so an undo that
                     // put back only sites they don't see says what it did to theirs: nothing, since each had changed
@@ -391,6 +418,14 @@ _.extend(NEWSBLUR.ReaderTeam, {
                 values = entry.actor ? { actor: actor } : {};
         }
         return { message: message, values: values };
+    },
+
+    // reader_team.js: what the Activity tab asks before it undoes a bulk mark (make_activity_undo): a mark unread
+    // comes back read, and a mark read of sites or of chosen stories comes back unread, but for what was read since.
+    activity_undo_question: function (entry) {
+        return entry.action == 'sites_marked_unread' ?
+            gettext('Undo this? Those stories are read again for everyone.') :
+            gettext('Undo this? Those stories are unread again for everyone, except any read since.');
     },
 
     // reader_team.js: what the Billing tab shows. The owner sees who bills the team and can change the plan
@@ -3471,7 +3506,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         if (!full) {
             rows.unshift($.make('div', { className: 'NB-team-list-intro NB-team-activity-intro' }, [
                 $.make('div', { className: 'NB-team-list-intro-text', dir: 'auto' },
-                    gettext('When a teammate marks the team\'s sites read or unread all at once, it shows here for 7 days, and anyone on the team can undo it.'))
+                    gettext('When a teammate marks the team\'s sites read or unread all at once, or a group of the team\'s stories read, it shows here for 7 days, and anyone on the team can undo it.'))
             ]));
         }
         return [this.make_group(gettext('Activity'), rows)];
@@ -3501,9 +3536,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         if (!NEWSBLUR.team_read_status.activity_offers_undo(entry)) return null;
         var undo_id = entry.details.undo_id;
         if (this.confirming == undo_key) {
-            var question = entry.action == 'sites_marked_unread' ?
-                gettext('Undo this? Those stories are read again for everyone.') :
-                gettext('Undo this? Those stories are unread again for everyone, except any read since.');
+            var question = NEWSBLUR.ReaderTeam.activity_undo_question(entry);
             return $.make('div', { className: 'NB-team-activity-undo NB-team-activity-undo-asking' }, [
                 this.make_confirm(question, 'NB-team-undo-confirm', gettext('Undo'), undo_key, { 'data-undo-id': undo_id })
             ]);

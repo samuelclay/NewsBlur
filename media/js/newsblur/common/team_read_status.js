@@ -18,7 +18,9 @@
     // team_read_status.js: a bulk read or unread of team sites can be undone for this many days (apps/team/models.py
     // TeamReadUndo), from the notice after it and from the team's Activity tab.
     var UNDO_DAYS = 7;
-    var UNDOABLE_ACTIONS = ['sites_marked_read', 'sites_marked_unread'];
+    // team_read_status.js: the Activity entries of a bulk mark that Undo can take back (apps/team/reads.py
+    // UNDOABLE_ACTIONS): whole sites read or unread, and chosen stories read, as a group of a list in relevance order.
+    var UNDOABLE_ACTIONS = ['sites_marked_read', 'sites_marked_unread', 'stories_marked_read'];
 
     // team_read_status.js: names joined the way the reader's language joins a list ("maya and devon"), as
     // views/folder_view.js list_names joins them.
@@ -257,9 +259,11 @@
     }
 
     // The notice after a bulk mark, or null for none. response is the server's answer (apps/reader/views.py
-    // mark_feed_as_read, mark_all_as_read, mark_stories_as_unread), context what was marked:
-    //   kind: "read" or "unread_days"; scope: "all" (a whole site or folder), "some" (by days, newer or older) or
-    //   "everything"; title: the site or folder; reach: the teammates it was asked about (mark_reach)
+    // mark_feed_as_read, mark_all_as_read, mark_stories_as_unread, and mark_story_hashes_as_read with team_bulk),
+    // context what was marked:
+    //   kind: "read", "unread_days" or "read_stories" (chosen stories, as a group of a list in relevance order marks);
+    //   scope: "all" (a whole site or folder), "some" (by days, newer or older) or "everything"; title: the site or
+    //   folder; stories: how many chosen stories; reach: the teammates it was asked about (mark_reach)
     // An answer with team_undo_id gets Undo. One without it, from a mark by days that runs as a task, points to the
     // Activity tab, where its Undo is. A mark that reached no other teammate gets no notice, as it asked nothing.
     function mark_notice(response, context) {
@@ -292,6 +296,13 @@
 
     function done_text(context, teammates) {
         var values = { title: context.title, count: teammates };
+        if (context.kind == 'read_stories') {
+            return interpolate(gettext('Marked %(stories)s read for you and %(teammates)s'), {
+                stories: interpolate(ngettext('%(count)s story', '%(count)s stories', context.stories || 0),
+                    { count: context.stories || 0 }, true),
+                teammates: interpolate(ngettext('%(count)s teammate', '%(count)s teammates', teammates), { count: teammates }, true)
+            }, true);
+        }
         if (context.kind == 'unread_days') {
             return interpolate(ngettext('Marked recent stories in %(title)s unread for you and %(count)s teammate',
                 'Marked recent stories in %(title)s unread for you and %(count)s teammates', teammates), values, true);
@@ -306,6 +317,16 @@
         }
         return interpolate(ngettext('Marked %(title)s read for you and %(count)s teammate',
             'Marked %(title)s read for you and %(count)s teammates', teammates), values, true);
+    }
+
+    // The line under the notice of a mark of chosen stories the server kept no team undo for, because it held more team
+    // stories than one undo keeps (apps/team/reads.py CHOSEN_STORIES_LIMIT: team_undo_reason "too_many_stories" and
+    // team_undo_limit), or null. The notice's own Undo still marks them unread again while it is open.
+    function undo_limit_text(response) {
+        if (!response || response.team_undo_reason != 'too_many_stories') return null;
+        var limit = response.team_undo_limit || 0;
+        return interpolate(ngettext('A mark of more than %(count)s story can\'t be undone from the team\'s Activity tab.',
+            'A mark of more than %(count)s stories can\'t be undone from the team\'s Activity tab.', limit), { count: limit }, true);
     }
 
     // What the notice says after Undo was pressed (POST /team/undo_mark_read, apps/team/views.py undo_mark_read). A
@@ -458,8 +479,9 @@
             { username: team_saved_by.username }, true);
     }
 
-    // Whether an Activity entry offers Undo: a bulk read or unread of team sites whose undo record still lasts, as
-    // the server says with undoable (apps/team/views.py activity). Who may press it is the server's to decide.
+    // Whether an Activity entry offers Undo: a bulk read or unread of team sites, or a mark of chosen team stories
+    // (UNDOABLE_ACTIONS), whose undo record still lasts, as the server says with undoable (apps/team/views.py
+    // activity). Who may press it is the server's to decide.
     function activity_offers_undo(entry) {
         return !!(undo_entry(entry) && entry.undoable === true);
     }
@@ -483,6 +505,7 @@
         mark_question: mark_question,
         everything_note: everything_note,
         mark_notice: mark_notice,
+        undo_limit_text: undo_limit_text,
         undo_result: undo_result,
         activity_offers_undo: activity_offers_undo,
         undo_entry: undo_entry,

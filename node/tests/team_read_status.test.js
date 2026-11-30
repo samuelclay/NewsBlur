@@ -164,6 +164,21 @@ test('the notice after a mark offers Undo when the server kept one, and points t
     });
     assert.equal(rules.mark_notice(marked, { scope: 'some', title: 'City Hall' }).text, 'Marked stories in City Hall read for you and 4 teammates');
     assert.equal(rules.mark_notice({ code: 1, team_undo_id: 3, teammates: 1 }, { scope: 'everything' }).text, 'Marked everything read for you and 1 teammate');
+    // apps/reader/views.py mark_story_hashes_as_read with team_bulk: chosen stories, as a group of a list in relevance
+    // order marks them, counted in native plurals, the stories and the teammates each.
+    assert.deepEqual(plain(rules.mark_notice({ code: 1, team_undo_id: 41, teammates: 3 }, { kind: 'read_stories', stories: 120, reach: 3 })), {
+        undo_id: 41, kind: 'read_stories', text: 'Marked 120 stories read for you and 3 teammates',
+        later: 'Anyone on the team can undo it from the team\'s Activity tab for 7 days.',
+    });
+    assert.equal(rules.mark_notice({ code: 1, team_undo_id: 42, teammates: 1 }, { kind: 'read_stories', stories: 1 }).text,
+        'Marked 1 story read for you and 1 teammate');
+    assert.equal(rules.undo_result({ code: 1, restored_feed_ids: [84], unchanged_feed_ids: [] }, 'read_stories').text,
+        'Undone. Those stories are unread again for everyone.');
+    // apps/team/reads.py CHOSEN_STORIES_LIMIT: a mark of more team stories than one undo keeps is made with no undo.
+    assert.equal(rules.undo_limit_text({ code: 1, team_undo_reason: 'too_many_stories', team_undo_limit: 2000 }),
+        'A mark of more than 2000 stories can\'t be undone from the team\'s Activity tab.');
+    assert.equal(rules.undo_limit_text({ code: 1, team_undo_id: 41, teammates: 3 }), null);
+    assert.equal(rules.undo_limit_text(null), null);
 
     // apps/reader/views.py mark_stories_as_unread: a folder or everything by days runs as a task and answers without
     // an undo id, so there is no Undo button that cannot work.
@@ -211,7 +226,9 @@ test('only an Activity entry for a bulk read or unread the server still keeps an
     const entry = (action, undoable, details) => ({ action: action, undoable: undoable, details: details || { undo_id: 7 } });
     assert.equal(rules.activity_offers_undo(entry('sites_marked_read', true)), true);
     assert.equal(rules.activity_offers_undo(entry('sites_marked_unread', true)), true);
+    assert.equal(rules.activity_offers_undo(entry('stories_marked_read', true)), true);
     // apps/team/views.py activity: undoable is false once undone or expired, and absent on every other entry.
+    assert.equal(rules.activity_offers_undo(entry('stories_marked_read', false)), false);
     assert.equal(rules.activity_offers_undo(entry('sites_marked_read', false)), false);
     assert.equal(rules.activity_offers_undo(entry('sites_read_undone', true)), false);
     assert.equal(rules.activity_offers_undo(entry('folder_renamed', undefined)), false);

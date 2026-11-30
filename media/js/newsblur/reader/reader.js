@@ -4300,8 +4300,8 @@
         // read again, and the notice says what happened, or the server's reason it couldn't.
         undo_team_mark_read: function () {
             var notice = this.team_mark_notice;
-            // reader.js: a group of a list in relevance order marked read from its menu is put back by marking the
-            // same stories unread (mark_relevance_group_stories).
+            // reader.js: a group of a list in relevance order marked read from its menu that the team kept no undo of
+            // is put back by marking the same stories unread (group_mark_notice).
             if (notice && notice.undo_relevance && !notice.result) {
                 notice.undo_relevance();
                 notice.result = { ok: true, text: gettext('Undone. Those stories are unread again.') };
@@ -4615,6 +4615,13 @@
                     }, answer, answered);
                     if (read_status !== null) story.set('read_status', reader.heard_story_read_status(story_hash, read_status));
                 });
+                // reader.js: in relevance order, stories a group's Mark as read marked before they loaded and the
+                // server lists unread again, after an Undo from the notice or the team's Activity tab, count in their
+                // group again (common/relevance_order.js unmark_unread).
+                var state = this.relevance_state();
+                if (state && NEWSBLUR.relevance_order.unmark_unread(state, answers) && NEWSBLUR.app.story_titles) {
+                    NEWSBLUR.app.story_titles.draw_relevance();
+                }
             }, this));
         },
 
@@ -4695,7 +4702,7 @@
         // reader.js: a group's menu marks the group read (common/relevance_order.js group_marks): its unread stories
         // loaded in the list, and those of the list's snapshot paging hasn't reached, read from the snapshot through
         // the group's own paging without their content. On a list with team sites it asks the team's question first,
-        // and its notice offers Undo, which marks the same stories unread again.
+        // and its notice offers Undo (group_mark_notice).
         mark_relevance_group_read: function (tier) {
             var rules = NEWSBLUR.relevance_order;
             var state = this.relevance_state();
@@ -4743,30 +4750,43 @@
             var question = this.team_mark_read_question(feed_ids);
             var send = _.bind(function () {
                 this.set_relevance_group_read(state, marks, fetched_by_hash, 1);
-                this.model.mark_relevance_stories(marks.hashes, true);
-                if (question) {
-                    clearTimeout(this.team_mark_notice_timer);
-                    this.team_mark_notice = {
-                        undo_id: null,
-                        kind: 'read',
-                        text: rules.group_mark_notice(marks.hashes.length),
-                        later: null,
-                        undo_relevance: _.bind(function () {
-                            this.set_relevance_group_read(state, marks, fetched_by_hash, 0);
-                            this.model.mark_relevance_stories(marks.hashes, false);
-                        }, this)
-                    };
-                    this.draw_team_mark_notice();
-                }
+                this.model.mark_relevance_stories(marks.hashes, true, _.bind(function (data) {
+                    if (question) this.group_mark_notice(data, question, state, marks, fetched_by_hash);
+                }, this));
             }, this);
             if (question) {
                 this.show_mark_read_confirm(this.feedbar_mark_read_container(), send, {
-                    message: rules.group_mark_question(marks.hashes.length, rules.tier_label(tier)),
+                    message: rules.group_mark_question(marks.hashes.length, rules.tier_label(tier), question.mixed,
+                        NEWSBLUR.team_read_status.UNDO_DAYS),
                     team: true
                 });
                 return;
             }
             send();
+        },
+
+        // reader.js: the notice after a group's Mark as read on a list with team sites, once the server answers. When
+        // the team kept its undo of the mark (team_undo_id, apps/team/reads.py TeamBulkRead) it is the team's notice,
+        // as after a site's or a folder's mark: its Undo goes through the team (undo_team_mark_read) and stays in the
+        // team's Activity tab for 7 days. Otherwise (the mark held more team stories than one undo keeps, which the
+        // notice says, or no answer came) its Undo marks the same stories unread again while the notice is open.
+        group_mark_notice: function (data, question, state, marks, fetched_by_hash) {
+            if (data && data.team_undo_id) {
+                this.show_team_mark_notice(data, { kind: 'read_stories', stories: marks.hashes.length, reach: question.teammates });
+                return;
+            }
+            clearTimeout(this.team_mark_notice_timer);
+            this.team_mark_notice = {
+                undo_id: null,
+                kind: 'read',
+                text: NEWSBLUR.relevance_order.group_mark_notice(marks.hashes.length),
+                later: NEWSBLUR.team_read_status.undo_limit_text(data),
+                undo_relevance: _.bind(function () {
+                    this.set_relevance_group_read(state, marks, fetched_by_hash, 0);
+                    this.model.mark_relevance_stories(marks.hashes, false);
+                }, this)
+            };
+            this.draw_team_mark_notice();
         },
 
         // reader.js: the stories a group's menu marked, read (1) or unread again (0): loaded ones in the list, with
