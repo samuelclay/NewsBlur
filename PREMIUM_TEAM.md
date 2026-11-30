@@ -1063,7 +1063,7 @@ Core:
   - [x] S5. The scorer and its cache: floors from presses and training, the five cuts, reasons
   - [x] S6. Scoring new stories as they are fetched, for accounts that use relevance
   - [x] S7. The relevance river: tiers, stable paging by cursor, hidden stories in the bottom group, counts
-  - [ ] S8. A press moving similar stories below the reader, with Undo
+  - [x] S8. A press moving similar stories below the reader, with Undo
   - [ ] S9. Interests learned from presses, editable
   - [ ] S10. AI matching on the band the local score cannot place, with credits
   - [x] S11. Why, the learned screen's data, edit and reset
