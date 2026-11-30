@@ -9767,6 +9767,9 @@ msgstr[2] "За останню добу ви надіслали %(count)s про
 msgid "You've reached today's limit on proposals."
 msgstr "Ви досягли сьогоднішнього ліміту пропозицій."
 
+msgid "You've reached today's limit on revisions. Try again tomorrow."
+msgstr "Ви досягли сьогоднішнього ліміту змін. Спробуйте ще раз завтра."
+
 #, python-format
 msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrade your account to add more."
 msgstr "Ви досягли ліміту сайтів (%(value_1)s). Вимкніть деякі сайти або перейдіть на вищий план, щоб додати більше."

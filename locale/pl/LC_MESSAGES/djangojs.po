@@ -9804,6 +9804,9 @@ msgstr[2] "W ciągu ostatniej doby zgłoszono %(count)s propozycji. Następna b�
 msgid "You've reached today's limit on proposals."
 msgstr "Osiągnięto dzienny limit propozycji."
 
+msgid "You've reached today's limit on revisions. Try again tomorrow."
+msgstr "Osiągnięto dzienny limit poprawek. Spróbuj ponownie jutro."
+
 #, python-format
 msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrade your account to add more."
 msgstr "Osiągnięto limit %(value_1)s witryn. Wycisz niektóre witryny lub zmień plan, aby dodać kolejne."

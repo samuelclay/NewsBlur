@@ -5205,6 +5205,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             'already_running': gettext('A proposal is already being made.'),
             'monthly_limit': gettext("You've had this month's proposal."),
             'daily_cap': gettext("You've reached today's limit on proposals."),
+            // Only the revise request refuses with this (apps/reorganize/views.py); the dialog shows
+            // nothing of that ceiling until it is reached.
+            'daily_revisions': gettext("You've reached today's limit on revisions. Try again tomorrow."),
             'unknown_level': gettext('Choose how much to change, then try again.'),
             'unknown_site_amount': gettext('Choose how many new sites to look for, then try again.'),
             'unknown_folder_size': gettext('Choose how many sites a folder can hold, then try again.'),

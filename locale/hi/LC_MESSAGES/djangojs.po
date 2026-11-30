@@ -9534,6 +9534,9 @@ msgstr[1] "आपने पिछले दिन %(count)s प्रस्त�
 msgid "You've reached today's limit on proposals."
 msgstr "आप आज के लिए प्रस्तावों की सीमा तक पहुँच गए हैं।"
 
+msgid "You've reached today's limit on revisions. Try again tomorrow."
+msgstr "आप आज के लिए संशोधनों की सीमा तक पहुँच गए हैं। कल फिर कोशिश करें।"
+
 #, python-format
 msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrade your account to add more."
 msgstr ""

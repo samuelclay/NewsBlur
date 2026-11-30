@@ -9188,6 +9188,9 @@ msgstr[0] "你在過去一天內已提出 %(count)s 項提案。下一項提案�
 msgid "You've reached today's limit on proposals."
 msgstr "你已達到今天的提案上限。"
 
+msgid "You've reached today's limit on revisions. Try again tomorrow."
+msgstr "你已達到今天的修改上限。請明天再試。"
+
 #, python-format
 msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrade your account to add more."
 msgstr "你已達到 %(value_1)s 個網站的上限。請將部分網站設為靜音，或升級帳戶以新增更多網站。"

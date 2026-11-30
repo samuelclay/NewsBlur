@@ -9784,6 +9784,9 @@ msgstr[2] "За последний день вы отправили %(count)s п
 msgid "You've reached today's limit on proposals."
 msgstr "Вы достигли дневного лимита предложений."
 
+msgid "You've reached today's limit on revisions. Try again tomorrow."
+msgstr "Вы достигли дневного лимита правок. Попробуйте ещё раз завтра."
+
 #, python-format
 msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrade your account to add more."
 msgstr ""

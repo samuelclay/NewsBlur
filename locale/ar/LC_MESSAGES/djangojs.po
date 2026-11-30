@@ -10277,6 +10277,9 @@ msgstr[5] "قدمت %(count)s مقترحًا خلال اليوم الماضي. �
 msgid "You've reached today's limit on proposals."
 msgstr "بلغت الحد اليومي للمقترحات."
 
+msgid "You've reached today's limit on revisions. Try again tomorrow."
+msgstr "بلغت الحد اليومي للتعديلات. حاول مرة أخرى غدًا."
+
 #, python-format
 msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrade your account to add more."
 msgstr "بلغت الحد الأقصى وهو %(value_1)s موقعًا. اكتم بعض المواقع أو رقِّ حسابك لإضافة المزيد."

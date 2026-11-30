@@ -9200,6 +9200,9 @@ msgstr[0] "지난 하루 동안 제안을 %(count)s개 작성했습니다. 다�
 msgid "You've reached today's limit on proposals."
 msgstr "오늘 제안 한도에 도달했습니다."
 
+msgid "You've reached today's limit on revisions. Try again tomorrow."
+msgstr "오늘 수정 횟수 한도에 도달했습니다. 내일 다시 시도하세요."
+
 #, python-format
 msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrade your account to add more."
 msgstr "사이트 한도 %(value_1)s개에 도달했습니다. 사이트를 음소거하거나 계정을 업그레이드하면 더 추가할 수 있습니다."

@@ -9576,6 +9576,9 @@ msgstr[1] "Anda telah membuat %(count)s usulan dalam sehari terakhir. Usulan ber
 msgid "You've reached today's limit on proposals."
 msgstr "Anda telah mencapai batas usulan hari ini."
 
+msgid "You've reached today's limit on revisions. Try again tomorrow."
+msgstr "Anda telah mencapai batas revisi hari ini. Coba lagi besok."
+
 #, python-format
 msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrade your account to add more."
 msgstr ""

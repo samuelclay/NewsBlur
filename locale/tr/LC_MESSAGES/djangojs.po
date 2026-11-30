@@ -9375,6 +9375,9 @@ msgstr[0] "Son 24 saat içinde %(count)s öneri oluşturdunuz. Bir sonraki öner
 msgid "You've reached today's limit on proposals."
 msgstr "Bugünkü öneri sınırına ulaştınız."
 
+msgid "You've reached today's limit on revisions. Try again tomorrow."
+msgstr "Bugünkü düzenleme sınırına ulaştınız. Yarın tekrar deneyin."
+
 #, python-format
 msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrade your account to add more."
 msgstr ""

@@ -9190,6 +9190,9 @@ msgstr[0] "過去1日間に%(count)s件の提案を作成しました。次の�
 msgid "You've reached today's limit on proposals."
 msgstr "本日の提案上限に達しました。"
 
+msgid "You've reached today's limit on revisions. Try again tomorrow."
+msgstr "本日の修正回数の上限に達しました。明日もう一度お試しください。"
+
 #, python-format
 msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrade your account to add more."
 msgstr "サイト数の上限%(value_1)s件に達しました。サイトをミュートするか、アカウントをアップグレードして追加してください。"

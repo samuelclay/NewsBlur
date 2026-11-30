@@ -9288,6 +9288,9 @@ msgstr[0] "คุณส่งข้อเสนอ %(count)s รายการ�
 msgid "You've reached today's limit on proposals."
 msgstr "คุณใช้ข้อเสนอครบจำนวนที่กำหนดสำหรับวันนี้แล้ว"
 
+msgid "You've reached today's limit on revisions. Try again tomorrow."
+msgstr "คุณใช้การแก้ไขครบจำนวนที่กำหนดสำหรับวันนี้แล้ว โปรดลองอีกครั้งพรุ่งนี้"
+
 #, python-format
 msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrade your account to add more."
 msgstr "คุณใช้เว็บไซต์ครบจำนวนจำกัดแล้ว (%(value_1)s) ปิดเสียงบางเว็บไซต์หรืออัปเกรดบัญชีเพื่อเพิ่มเว็บไซต์"

@@ -9353,6 +9353,9 @@ msgstr[0] "Bạn đã tạo %(count)s đề xuất trong ngày qua. Đề xuất
 msgid "You've reached today's limit on proposals."
 msgstr "Bạn đã đạt giới hạn đề xuất hôm nay."
 
+msgid "You've reached today's limit on revisions. Try again tomorrow."
+msgstr "Bạn đã đạt giới hạn chỉnh sửa hôm nay. Hãy thử lại vào ngày mai."
+
 #, python-format
 msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrade your account to add more."
 msgstr ""

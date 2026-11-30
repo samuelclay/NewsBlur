@@ -9566,6 +9566,9 @@ msgstr[1] "Je hebt de afgelopen dag %(count)s voorstellen gedaan. Het volgende i
 msgid "You've reached today's limit on proposals."
 msgstr "Je hebt de limiet voor voorstellen van vandaag bereikt."
 
+msgid "You've reached today's limit on revisions. Try again tomorrow."
+msgstr "Je hebt de limiet voor aanpassingen van vandaag bereikt. Probeer het morgen opnieuw."
+
 #, python-format
 msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrade your account to add more."
 msgstr ""

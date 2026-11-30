@@ -9466,6 +9466,9 @@ msgstr[1] "הצעת %(count)s הצעות ביום האחרון. ההצעה הב�
 msgid "You've reached today's limit on proposals."
 msgstr "הגעת למגבלת ההצעות להיום."
 
+msgid "You've reached today's limit on revisions. Try again tomorrow."
+msgstr "הגעת למגבלת העריכות להיום. נסו שוב מחר."
+
 #, python-format
 msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrade your account to add more."
 msgstr "הגעת למגבלה של %(value_1)s אתרים. השתק כמה אתרים או שדרג את החשבון כדי להוסיף עוד."

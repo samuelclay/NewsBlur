@@ -9572,6 +9572,9 @@ msgstr[1] "Você fez %(count)s propostas no último dia. A próxima estará disp
 msgid "You've reached today's limit on proposals."
 msgstr "Você atingiu o limite de propostas de hoje."
 
+msgid "You've reached today's limit on revisions. Try again tomorrow."
+msgstr "Você atingiu o limite de revisões de hoje. Tente novamente amanhã."
+
 #, python-format
 msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrade your account to add more."
 msgstr ""
