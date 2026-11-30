@@ -101,6 +101,7 @@ from apps.reader.models import (
 )
 from apps.recommendations.models import RecommendedFeed
 from apps.relevance.feedback import attach_relevance_votes
+from apps.relevance.order import relevance_list
 from apps.relevance.signals import note_reads, note_saves_and_shares
 from apps.rss_feeds.models import MFeedIcon, MSavedSearch, MStarredStoryCounts
 from apps.search.models import MUserSearch, SearchStory
@@ -1358,6 +1359,22 @@ def load_single_feed(request, feed_id):
     usersub = accounts.subscription(feed)
     # views.py: the account whose unread window this site is read with.
     window_profile = read_window_profile(user, usersub)
+    # views.py: order=relevance (apps/relevance/order.py) for an account with the plan, on a site it reads. Anyone
+    # else, a search, saved stories and a filter view are served the order they would be without it, Newest first.
+    relevance = relevance_list(
+        user,
+        order,
+        request.GET,
+        [feed.pk],
+        "feed",
+        ignored=bool(
+            not usersub
+            or query
+            or read_filter == "starred"
+            or (classifier_filter_type and classifier_filter_value)
+        ),
+    )
+    order = relevance.order
 
     if feed.is_newsletter and not usersub:
         # User must be subscribed to a newsletter in order to read it
@@ -1440,6 +1457,19 @@ def load_single_feed(request, feed_id):
             )
             stories = Feed.format_stories(mstories)
             has_more = len(stories) >= effective_limit
+        elif relevance.served:
+            _, _, mstories, has_more = relevance.page(
+                [usersub],
+                [usersub.feed_id],
+                read_filter,
+                date_filter_start_utc,
+                date_filter_end_utc,
+                limit,
+                accounts,
+                "feed_request",
+                read_states=False,
+            )
+            stories = Feed.format_stories(mstories)
         elif usersub and read_filter == "unread":
             stories = usersub.get_stories(
                 order=order,
@@ -1679,7 +1709,8 @@ def load_single_feed(request, feed_id):
         hidden_stories_removed = 0
         new_stories = []
         for story in stories:
-            if story["score"] >= 0:
+            # views.py: relevance order hides nothing; a story training hides is in its bottom tier.
+            if story["score"] >= 0 or relevance.served:
                 new_stories.append(story)
             else:
                 hidden_stories_removed += 1
@@ -1733,6 +1764,7 @@ def load_single_feed(request, feed_id):
         data["hidden_stories_removed"] = hidden_stories_removed
     if former_readers:
         data["team_former_readers"] = former_readers
+    relevance.respond(data)
     if dupe_feed_id:
         data["dupe_feed_id"] = dupe_feed_id
     if not usersub:
@@ -2628,6 +2660,21 @@ def load_river_stories__redis(request):
         get_post.get("classifier_filter_scope"),
     )
     classifier_filter_source_story = (get_post.get("classifier_filter_source_story") or "").strip()
+    # views.py: order=relevance (apps/relevance/order.py) for an account with the plan. Anyone else, a search, saved
+    # stories and a filter view are served the order they would be without it, Newest first for relevance. Stories
+    # asked for by hash with a snapshot are new arrivals in it.
+    relevance = relevance_list(
+        user,
+        order,
+        get_post,
+        feed_ids,
+        "river",
+        ignored=bool(
+            query or read_filter == "starred" or (classifier_filter_type and classifier_filter_value)
+        ),
+        by_hash=bool(story_hashes),
+    )
+    order = relevance.order
     # Folder/global scopes are a Premium Archive feature (mirrors classifier
     # scoping in apps/analyzer/models.py). Silently coerce anyone else.
     if classifier_filter_scope != "feed" and not (user.is_authenticated and user.profile.is_archive):
@@ -2693,6 +2740,7 @@ def load_river_stories__redis(request):
                 data["feeds"] = []
             if not include_hidden:
                 data["hidden_stories_removed"] = 0
+            relevance.respond(data)
             return data
         limit = min(limit, 3)
         log_free_river_access("limited", effective_limit=limit)
@@ -2853,7 +2901,11 @@ def load_river_stories__redis(request):
             else:
                 cache_feed_ids = []
             usersubs = UserSubscription.subs_for_feeds(
-                user.pk, feed_ids=feed_ids, read_filter=read_filter, accounts=accounts
+                user.pk,
+                feed_ids=feed_ids,
+                read_filter=read_filter,
+                accounts=accounts,
+                hidden_unread=relevance.served,
             )
             feed_ids = [sub.feed_id for sub in usersubs]
             if not cache_feed_ids:
@@ -2898,6 +2950,17 @@ def load_river_stories__redis(request):
                 if date_filter_end_utc:
                     mstories = mstories.filter(story_date__lt=date_filter_end_utc)
                 mstories = mstories.order_by(story_date_order)
+            elif relevance.served:
+                story_hashes, unread_feed_story_hashes, mstories, has_more = relevance.page(
+                    usersubs,
+                    feed_ids,
+                    read_filter,
+                    date_filter_start_utc,
+                    date_filter_end_utc,
+                    limit,
+                    accounts,
+                    "river_request",
+                )
             elif feed_ids:
                 params = {
                     "user_id": user.pk,
@@ -3063,7 +3126,8 @@ def load_river_stories__redis(request):
         hidden_stories_removed = 0
         new_stories = []
         for story in stories:
-            if story["score"] >= 0:
+            # views.py: relevance order hides nothing; a story training hides is in its bottom tier.
+            if story["score"] >= 0 or relevance.served:
                 new_stories.append(story)
             else:
                 hidden_stories_removed += 1
@@ -3208,6 +3272,7 @@ def load_river_stories__redis(request):
         data["hidden_stories_removed"] = hidden_stories_removed
     if former_readers:
         data["team_former_readers"] = former_readers
+    relevance.respond(data)
 
     # Cache result briefly for any waiting duplicate Android requests
     if deduper:

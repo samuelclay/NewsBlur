@@ -325,6 +325,25 @@ class Test_ReadingCostOnNoTeam(ReadingMixin, TestCase):
                 )
                 self.assertEqual(sorted(commands), sorted(before["pro"][name][1]))
 
+    def test_an_account_without_relevance_asking_for_it_reads_newest_first_with_the_same_commands(self):
+        """order=relevance from a free or Premium account is served Newest first (apps/relevance/order.py), with
+        exactly the SQL queries and Redis commands of the recording made without it, and says so."""
+        with open(RECORDED_COMMANDS) as recording:
+            before = stdlib_json.load(recording)
+        for plan in ("free", "premium"):
+            user, near, far = self.accounts[plan]
+            for name, path, data in self.requests(user, near, far):
+                if path == "/reader/unread_story_hashes":
+                    continue
+                with self.subTest(account=plan, request=name):
+                    sql, commands = self.record(user, path, dict(data, order="relevance"))
+                    self.assertEqual(
+                        self.unordered_in_lists(sql), self.unordered_in_lists(before[plan][name][0])
+                    )
+                    self.assertEqual(sorted(commands), sorted(before[plan][name][1]))
+                    answer = stdlib_json.loads(self.recorded_response.content)
+                    self.assertEqual(answer["order"], "newest")
+
 
 class Test_ReadingTeamSites(ReadingMixin, TestCase):
     def test_a_teammate_opens_a_team_site_only_the_owner_follows_and_reads_it_as_the_team_has(self):

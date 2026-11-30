@@ -381,7 +381,7 @@ class Test_RelevanceForgettingCost(ForgettingMixin, TestCase):
     def generation_named(self, command):
         """A Redis command, with each new score generation it writes, a token made for the forgetting, named
         GENERATION."""
-        if command[0] != "HSET" or not command[1].startswith("RLVg:"):
+        if command[0] != "HSET" or not command[1].startswith("RLVv:"):
             return command
         return command[:2] + [GENERATION if place % 2 else field for place, field in enumerate(command[2:])]
 

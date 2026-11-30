@@ -293,3 +293,65 @@ test('an account without the plan presses nothing, even with a story whose answe
         assert.equal(page.reader.relevance_toast, undefined);
     }
 });
+
+// relevance_press.test.js: a story row (views/story_title_view.js) on the underscore the reader ships, without a page.
+// Each element is a plain object that knows whether it sits inside the row's arrows (.NB-relevance-vote). A mouseup
+// the page hears is played by mouseup(); one let go outside the window is never played. The row's selection is what
+// select_story sets on the story.
+function story_row() {
+    const document = { mouseup: [] };
+    const element = (inside_arrows) => ({ inside_arrows });
+    const jquery = target => {
+        if (target === document) return { one: (type, handler) => document[type].push(handler) };
+        if (target && typeof target == 'object' && 'inside_arrows' in target) return { closest: selector => ({ length: selector == '.NB-relevance-vote' && target.inside_arrows ? 1 : 0 }) };
+        return { length: 0 };
+    };
+    const context = {
+        NEWSBLUR: { Views: {}, reader: { active_feed: 627 }, hotkeys: {}, assets: { view_setting: () => 'split' } },
+        Backbone: { View: { extend: methods => methods } },
+        $: jquery, document, console: { log() {} }, gettext, ngettext, interpolate,
+    };
+    vm.runInNewContext(read('media/js/vendor/underscore-1.4.3.js'), context);
+    context._.defer = fn => fn();
+    vm.runInNewContext(read('media/js/newsblur/views/story_title_view.js'), context);
+    const selected = [];
+    const row = Object.assign(Object.create(context.NEWSBLUR.Views.StoryTitleView), {
+        options: {},
+        model: { get: () => false, set: (name, value) => selected.push([name, value]) },
+        opens_mobile_story_page: () => false,
+    });
+    const event = (target, which) => ({ target, which: which || 1, preventDefault() {}, stopPropagation() {} });
+    return {
+        row, selected,
+        arrow: element(true), title: element(false),
+        // relevance_press.test.js: a mousedown is heard by every handler of the elements it is inside, the arrows'
+        // first, as jQuery's delegated events run from the innermost match out.
+        mousedown(target) {
+            if (target.inside_arrows) row.hold_relevance_press(event(target));
+            row.start_row_press(event(target));
+        },
+        mouseup() { document.mouseup.splice(0).forEach(handler => handler()); },
+        click(target) { row.select_story(event(target)); },
+    };
+}
+
+test('a press that began on an arrow selects nothing, and one let go outside the window never holds back the row\'s next click', () => {
+    const page = story_row();
+
+    // A press on an arrow let go over the rest of the row is no click on the row. Its mouseup lets the hold go only
+    // after the click (story_title_view.js defers it), so it is played after the click here.
+    page.mousedown(page.arrow);
+    page.click(page.title);
+    assert.deepEqual(page.selected, []);
+    page.mouseup();
+    page.mousedown(page.title);
+    page.click(page.title);
+    assert.deepEqual(page.selected, [['selected', true]]);
+
+    // A press on an arrow let go outside the window: the page never hears its mouseup. The next plain click on the
+    // row selects the story.
+    page.mousedown(page.arrow);
+    page.mousedown(page.title);
+    page.click(page.title);
+    assert.deepEqual(page.selected, [['selected', true], ['selected', true]]);
+});

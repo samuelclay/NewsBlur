@@ -33893,6 +33893,338 @@ body.NB-mobile .NB-relevance-toast-action {
     font-size: 14px;
 }
 
+/* ================================= */
+/* = What relevance has learned    = */
+/* ================================= */
+
+/* reader.css: the learned dialog (reader_relevance.js) carries .NB-modal-preferences, so its tabs, groups, rows and
+ * pill are the Preferences ones in every theme. These rules are moved from the relevance prototype
+ * (media/prototypes/relevance/prototype.css), and take their colors from the relevance tokens above. */
+.NB-relevance-icon-sort { --nb-relevance-glyph: url('/media/img/icons/nouns/relevance.svg'); }
+.NB-relevance-icon-info { --nb-relevance-glyph: url('/media/img/icons/phosphor-fill/info-fill.svg'); }
+
+.NB-modal-relevance .NB-modal-title .NB-icon,
+.NB-menu-manage .NB-menu-manage-relevance .NB-menu-manage-image {
+    background: #DD8B2F;
+    filter: none;
+    -webkit-mask: url('/media/img/icons/nouns/relevance.svg') center / 26px no-repeat;
+    mask: url('/media/img/icons/nouns/relevance.svg') center / 26px no-repeat;
+}
+
+.NB-menu-manage .NB-menu-manage-relevance .NB-menu-manage-image {
+    -webkit-mask-size: 16px;
+    mask-size: 16px;
+}
+
+.NB-relevance-scope {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 16px 0 0 4px;
+}
+
+.NB-relevance-scope-note {
+    color: var(--nb-relevance-muted);
+    font-size: 12px;
+}
+
+.NB-modal-relevance .NB-relevance-segmented.segmented-control {
+    display: inline-flex;
+    flex: none;
+    float: none;
+    width: auto;
+    margin: 0;
+}
+
+.NB-modal-relevance .NB-relevance-segmented.segmented-control li {
+    flex: none;
+    width: auto;
+    justify-content: center;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    font-size: 12px;
+    line-height: 16px;
+    white-space: nowrap;
+}
+
+.NB-modal-relevance .NB-relevance-segmented.segmented-control li .NB-relevance-icon,
+.NB-modal-relevance .NB-relevance-segmented.segmented-control li .NB-team-icon {
+    width: 11px;
+    height: 11px;
+    vertical-align: 0;
+}
+
+.NB-relevance-segmented.segmented-control li:focus-visible {
+    outline: 2px solid var(--nb-relevance-accent);
+    outline-offset: 1px;
+}
+
+/* reader.css: a chosen More or Less in a list of presses has the pressed look of the arrows on a row, the reader's
+ * link blue, over every theme's segmented control. */
+body .NB-modal-relevance .NB-relevance-press-choice.segmented-control li.NB-active {
+    background-color: var(--nb-relevance-tint);
+    color: var(--nb-relevance-accent);
+    font-weight: 600;
+    text-shadow: none;
+}
+
+body .NB-modal-relevance .NB-relevance-press-choice.segmented-control:hover li.NB-active {
+    background-color: var(--nb-relevance-tint-strong);
+}
+
+.NB-modal-relevance .NB-preference-group .NB-preference.NB-relevance-vote-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+}
+
+.NB-modal-relevance .NB-preference-group .NB-preference.NB-relevance-totals {
+    display: block;
+}
+
+.NB-relevance-row-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    justify-content: flex-end;
+}
+
+.NB-relevance-tag {
+    display: inline-block;
+    padding: 0 6px;
+    border-radius: 3px;
+    background-color: var(--nb-relevance-tint);
+    color: var(--nb-relevance-accent-text);
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 16px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.NB-relevance-tag-quiet {
+    background-color: var(--nb-relevance-control);
+    color: var(--nb-relevance-muted);
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.NB-relevance-vote-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    color: var(--nb-relevance-accent);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.NB-relevance-vote-tag .NB-relevance-icon {
+    width: 11px;
+    height: 11px;
+}
+
+.NB-relevance-vote-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.NB-relevance-vote-title .feed_favicon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 3px;
+}
+
+/* reader.css: a long title takes two lines at most, so every row keeps its controls beside it. */
+.NB-relevance-story-link {
+    display: -webkit-box;
+    min-width: 0;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+/* reader.css: a story's title reads as a title in every theme, as darkmode.css colors every link. */
+body .NB-modal-relevance a.NB-relevance-story-link {
+    color: inherit;
+}
+
+a.NB-relevance-story-link:hover {
+    text-decoration: underline;
+}
+
+.NB-relevance-row-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 6px;
+}
+
+.NB-relevance-vote-cleared .NB-relevance-vote-title,
+.NB-relevance-vote-cleared .NB-relevance-row-meta {
+    opacity: 0.55;
+}
+
+.NB-relevance-link {
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--nb-relevance-accent-text);
+    font: inherit;
+    cursor: pointer;
+    text-align: left;
+}
+
+.NB-relevance-link:hover {
+    text-decoration: underline;
+}
+
+.NB-relevance-link:focus-visible {
+    outline: 2px solid var(--nb-relevance-accent);
+    outline-offset: 2px;
+    border-radius: 2px;
+}
+
+.NB-relevance-clear {
+    min-width: 54px;
+    font-size: 12px;
+    text-align: center;
+}
+
+.NB-relevance-clear:disabled {
+    color: var(--nb-relevance-muted);
+    cursor: default;
+    text-decoration: none;
+}
+
+.NB-modal-relevance .NB-preference-group .NB-preference.NB-relevance-more-rows {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 18px;
+    font-size: 12px;
+}
+
+.NB-modal-relevance .NB-preference-group .NB-preference.NB-relevance-more-rows .NB-relevance-link {
+    align-self: flex-start;
+}
+
+.NB-modal-relevance .NB-preference-group .NB-preference.NB-relevance-none {
+    align-items: flex-start;
+    color: var(--nb-relevance-muted);
+}
+
+.NB-relevance-readonly {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 16px 0 0 4px;
+    color: var(--nb-relevance-muted);
+    font-size: 12px;
+    line-height: 17px;
+}
+
+.NB-relevance-readonly .NB-relevance-icon {
+    margin-top: 1px;
+}
+
+/* reader.css: what a press or a removal just did, under its row, with Undo or Retry. */
+.NB-relevance-row-note,
+.NB-relevance-removed-text {
+    margin-top: 5px;
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.NB-relevance-row-note .NB-relevance-link {
+    margin-inline-start: 6px;
+    font-weight: 600;
+}
+
+.NB-relevance-row-note-failed {
+    color: #B23B2E;
+}
+
+.NB-dark .NB-relevance-row-note-failed {
+    color: #F0978C;
+}
+
+.NB-relevance-removed-text {
+    color: var(--nb-relevance-muted);
+}
+
+/* reader.css: a tab with nothing in it yet, still loading, or that didn't load. */
+.NB-relevance-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    margin: 48px auto 0;
+    max-width: 460px;
+    font-size: 13px;
+    line-height: 19px;
+    text-align: center;
+    text-wrap: pretty;
+}
+
+.NB-relevance-empty-text {
+    color: var(--nb-relevance-muted);
+}
+
+.NB-relevance-empty .NB-modal-loading {
+    width: 16px;
+    height: 16px;
+}
+
+.NB-relevance-error {
+    color: #B23B2E;
+    font-size: 12px;
+}
+
+.NB-dark .NB-relevance-error {
+    color: #F0978C;
+}
+
+.NB-modal-relevance .NB-modal-submit-button {
+    float: none;
+    margin: 0;
+}
+
+/* reader.css: on a phone a row's controls go under its story, and the Team and Yours switch over its note. */
+.NB-mobile .NB-modal-relevance .NB-preference-group .NB-preference.NB-relevance-vote-row {
+    display: block;
+}
+
+.NB-mobile .NB-modal-relevance .NB-relevance-row-controls {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+}
+
+.NB-mobile .NB-modal-relevance .NB-relevance-segmented.segmented-control li {
+    padding: 7px 12px;
+    font-size: 13px;
+}
+
+.NB-mobile .NB-relevance-scope {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.NB-mobile .NB-modal-relevance .NB-relevance-clear {
+    padding: 7px 4px;
+    font-size: 13px;
+}
+
 .NB-modal-preferences .NB-preference-feedorder label img {
     vertical-align: middle;
     margin: -3px 6px 0 2px;

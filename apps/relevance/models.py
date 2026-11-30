@@ -23,7 +23,10 @@ made and drained by apps/relevance/signals.py. So are the profiles waiting for a
 is being queued (RLVq), and the lease one rebuild of a profile holds (RLVb), apps/relevance/refresh.py and
 apps/relevance/builder.py. So are each profile's
 scores of a site's stories (RLV), the set of sites it has scores for (RLVk) and the generations each forgetting of
-those scores replaces (RLVg), apps/relevance/scorer.py."""
+those scores replaces (RLVv), apps/relevance/scorer.py. So are the order of each list a person opened in relevance
+order (RLVs), what it holds (RLVi), and the set of a person's snapshots (RLVn), apps/relevance/order.py, each living
+an hour from its last use, the lease of a list's background ranking (RLVg) and the mark of a person's first opening
+in a day (RLVo)."""
 
 import re
 import time
@@ -333,7 +336,35 @@ def score_generations_key(account_id, scope):
     """The hash of a profile's score generations (apps/relevance/scorer.py): for each site by feed id, and for every
     site at once, a token each forgetting of those scores replaces, so a scoring that read the token before the
     forgetting keeps nothing of what it computed."""
-    return "RLVg:%s:%s" % (account_id, scope)
+    return "RLVv:%s:%s" % (account_id, scope)
+
+
+def snapshot_key(user_id, snapshot):
+    """The sorted set holding the order of one opening of a list in relevance order, each story scored with its rank
+    (apps/relevance/order.py)."""
+    return "RLVs:%s:%s" % (user_id, snapshot)
+
+
+def snapshot_info_key(user_id, snapshot):
+    """The hash of what one snapshot's list holds: the list it was made for, its counts and what is left to rank."""
+    return "RLVi:%s:%s" % (user_id, snapshot)
+
+
+def snapshots_key(user_id):
+    """The set of a person's snapshots, so they can be found and forgotten without searching the keyspace."""
+    return "RLVn:%s" % user_id
+
+
+def ranking_lease_key(user_id, list_signature):
+    """The lease one background ranking of a person's list holds (apps/relevance/order.py), so two openings of the
+    list queue one ranking. It holds the newest snapshot of the list, which hears when the ranking is done."""
+    return "RLVg:%s:%s" % (user_id, list_signature)
+
+
+def opened_key(user_id):
+    """Set by a person's first list opened in relevance order in a day, which queues what relevance needs on their
+    sites (apps/relevance/fetched.py start_relevance)."""
+    return "RLVo:%s" % user_id
 
 
 def scored_sites_keys(r, account_id, scope):
@@ -370,8 +401,10 @@ def delete_account_relevance(user_id):
     a team owner's account; its reads waiting to become signals in each of its profiles' lists, and those profiles'
     places among the profiles waiting, being collected, waiting for a rebuild and having one queued, their leases,
     their score generations (score_generations_key) and their kept scores
-    (scores_key), found through the set of sites each profile has scores for, one command a profile; and its place
-    among the accounts that use relevance. The
+    (scores_key), found through the set of sites each profile has scores for, one command a profile; the snapshots of
+    the lists it opened in relevance order (snapshot_key, snapshot_info_key), found through its set of them, the
+    leases of their background rankings and the mark of its day's first opening; and its place among the accounts that
+    use relevance. The
     presses it made on a team's sites stay with the team, like its training on them, with its user id, and its reads
     waiting in a team owner's list are dropped by that list's next drain, which keeps only teammates' reads. Returns
     (presses, signals) removed.
@@ -396,6 +429,11 @@ def delete_account_relevance(user_id):
     MRelevanceProfile.objects(account_id=user_id).delete()
     presses = MRelevanceFeedback.objects(account_id=user_id).delete()
     signals = MRelevanceSignal.objects(Q(account_id=user_id) | Q(user_id=user_id)).delete()
+    snapshots = sorted(r.smembers(snapshots_key(user_id)))
+    pipeline = r.pipeline(transaction=False)
+    for snapshot in snapshots:
+        pipeline.hget(snapshot_info_key(user_id, snapshot), "list")
+    lists = sorted({signature for signature in pipeline.execute() if signature}) if snapshots else []
     r.delete(
         *[
             key(user_id, scope)
@@ -409,6 +447,10 @@ def delete_account_relevance(user_id):
             )
         ],
         *[key for scope in sorted(scopes) for key in scored_sites_keys(r, user_id, scope)],
+        snapshots_key(user_id),
+        *[key(user_id, snapshot) for snapshot in snapshots for key in (snapshot_key, snapshot_info_key)],
+        *[ranking_lease_key(user_id, signature) for signature in lists],
+        opened_key(user_id),
     )
     members = [profile_member(user_id, scope) for scope in sorted(scopes)]
     for key in (WAITING_PROFILES_KEY, COLLECTING_PROFILES_KEY):

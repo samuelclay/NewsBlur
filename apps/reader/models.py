@@ -226,21 +226,32 @@ class UserSubscription(models.Model):
                         self.delete()
 
     @classmethod
-    def subs_for_feeds(cls, user_id, feed_ids=None, read_filter="unread", accounts=None):
+    def subs_for_feeds(cls, user_id, feed_ids=None, read_filter="unread", accounts=None, hidden_unread=False):
         """The active subscriptions to these sites, or to all of the account's sites, that may hold unread stories
         when read_filter is "unread". accounts is the request's apps/team/accounts.py SiteAccounts: for a teammate,
         the team sites among them are the team owner's subscriptions, carrying the owner's User, as a list. Anyone
-        else gets the one query this has always made."""
+        else gets the one query this has always made. hidden_unread counts the unread stories training hides as
+        unread stories too, for a list that shows them (apps/relevance/order.py), and reads that count with the rest.
+        """
+        if hidden_unread and read_filter == "unread":
+            unread = (
+                Q(unread_count_neutral__gt=0)
+                | Q(unread_count_positive__gt=0)
+                | Q(unread_count_negative__gt=0)
+            )
+            only = SUBS_FOR_FEEDS_FIELDS + ("unread_count_negative",)
+        else:
+            unread = Q(unread_count_neutral__gt=0) | Q(unread_count_positive__gt=0)
+            only = SUBS_FOR_FEEDS_FIELDS
         if accounts is not None and accounts.through_owner:
-            filters = (
-                [Q(unread_count_neutral__gt=0) | Q(unread_count_positive__gt=0)]
-                if read_filter == "unread"
-                else []
-            )
-            return accounts.subscriptions(
-                *filters, feed_ids=feed_ids, only=SUBS_FOR_FEEDS_FIELDS, active=True
-            )
+            filters = [unread] if read_filter == "unread" else []
+            return accounts.subscriptions(*filters, feed_ids=feed_ids, only=only, active=True)
         usersubs = cls.objects
+        if hidden_unread:
+            if read_filter == "unread":
+                usersubs = usersubs.filter(unread)
+            usersubs = usersubs.filter(user=user_id, active=True).only(*only)
+            return usersubs.filter(feed__in=feed_ids) if feed_ids else usersubs
         if read_filter == "unread":
             usersubs = usersubs.filter(Q(unread_count_neutral__gt=0) | Q(unread_count_positive__gt=0))
         if not feed_ids:
@@ -288,6 +299,7 @@ class UserSubscription(models.Model):
         metrics_source="other",
         recount_folders=None,
         accounts=None,
+        hidden_unread=False,
     ):
         """The story hashes of these subscriptions, read for user_id. Each subscription's read state (RS, zU, uU) is
         that of the account the subscription belongs to: for a teammate, the team owner's on a team site
@@ -295,7 +307,9 @@ class UserSubscription(models.Model):
         usersubs aren't given, and to tell the team owner's team sites). Such a subscription reads with its own
         account's unread window and folder auto mark read settings whatever cutoff_date says. A date filter trims a
         copy of the unread cache of a site the team reads, never the cache itself, which everyone reading the site
-        shares, the owner's own requests included. Temporary keys are user_id's."""
+        shares, the owner's own requests included. Temporary keys are user_id's. hidden_unread keeps the sites whose
+        unread stories training all hides, for a list that shows them (subs_for_feeds); usersubs given then carry
+        unread_count_negative."""
         metrics_source = normalize_reader_metrics_source(metrics_source)
         metrics_read_filter = normalize_reader_metrics_read_filter(read_filter)
         story_hashes_start = time.time()
@@ -310,7 +324,11 @@ class UserSubscription(models.Model):
 
         if not usersubs:
             usersubs = cls.subs_for_feeds(
-                user_id, feed_ids=feed_ids, read_filter=read_filter, accounts=accounts
+                user_id,
+                feed_ids=feed_ids,
+                read_filter=read_filter,
+                accounts=accounts,
+                hidden_unread=hidden_unread,
             )
             if not usersubs:
                 usersubs = cls.subs_for_feeds(
@@ -323,7 +341,10 @@ class UserSubscription(models.Model):
             usersubs = [
                 sub
                 for sub in usersubs
-                if sub.needs_unread_recalc or sub.unread_count_neutral > 0 or sub.unread_count_positive > 0
+                if sub.needs_unread_recalc
+                or sub.unread_count_neutral > 0
+                or sub.unread_count_positive > 0
+                or (hidden_unread and sub.unread_count_negative > 0)
             ]
             feed_ids = [sub.feed_id for sub in usersubs]
             if not feed_ids:

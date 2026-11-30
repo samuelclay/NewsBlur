@@ -16,6 +16,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         "click .NB-relevance-vote-button": "press_relevance",
         "dblclick .NB-relevance-vote": "keep_relevance_press",
         "mousedown .NB-relevance-vote": "hold_relevance_press",
+        "mousedown .NB-story-title": "start_row_press",
         "keydown .NB-relevance-vote-button": "relevance_button_keydown"
     },
 
@@ -1200,6 +1201,15 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         $(document).one('mouseup', _.bind(function () {
             _.defer(_.bind(function () { this.holding_relevance_press = false; }, this));
         }, this));
+    },
+
+    // story_title_view.js: a press anywhere else on the row is a plain press, whose click selects the story. The hold
+    // belongs only to the press that began on the arrows, so every other press lets it go here, including after a
+    // press on the arrows let go outside the window, whose mouseup the page never hears. Rows without the arrows
+    // never hold, and do nothing here.
+    start_row_press: function (e) {
+        if (!this.holding_relevance_press) return;
+        if (!$(e.target).closest('.NB-relevance-vote').length) this.holding_relevance_press = false;
     },
 
     mouseenter_manage_icon: function () {

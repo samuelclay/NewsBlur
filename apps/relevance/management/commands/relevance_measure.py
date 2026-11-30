@@ -20,9 +20,15 @@ cache. Scoring keeps what it computes in the cache, as the reader will.
 With --fetched <feed id>, and no account needed, it prints whether a fetch of that site's new stories scores them,
 and for each subscriber to the site whether their profile is scored and why or why not (apps/relevance/fetched.py).
 
-Without --rebuild or --score it writes nothing.
+With --order <folder, feed id or "everything"> it prints, instead of all of that, the account's relevance order of
+that folder, site or All Site Stories (apps/relevance/order.py) page by page: each story's tier, rank, date, title
+and reasons, with the list's counts. It ranks as opening the list does, keeping no score it computes, marking no
+profile used and queuing nothing, so all it writes is the list's snapshot, which lives an hour.
+
+Without --rebuild, --score or --order it writes nothing.
 
     python manage.py relevance_measure <username> [--rebuild] [--score <feed id>]
+    python manage.py relevance_measure <username> --order <folder, feed id or everything> [--pages 3] [--limit 12]
     python manage.py relevance_measure --fetched <feed id>"""
 
 import datetime
@@ -34,9 +40,11 @@ import redis
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand, CommandError
+from django.http import QueryDict
 
-from apps.reader.models import UnreadWindow
-from apps.relevance import fetched
+from apps.reader.folders import resolve_folders
+from apps.reader.models import UnreadWindow, UserSubscription
+from apps.relevance import fetched, order
 from apps.relevance.access import RelevanceProfileKey, relevance_profile_for
 from apps.relevance.builder import rebuild_state, refresh_profile
 from apps.relevance.learned import learned_profile
@@ -389,6 +397,73 @@ def score_site(user, feed_id, limit=SCORE_STORIES):
     }
 
 
+def relevance_order(user, target, read_filter="unread", limit=12, pages=3):
+    """The account's relevance order of a folder (by its path in the feed list or its own title), a site (by its feed
+    id) or "everything", as a dict, or None when the account reads no such list: the list, its counts, and its first
+    pages, each a list of (tier, rank, date, title, reasons). Made as opening the list in the river makes it
+    (apps/relevance/order.py), with measuring on, so it writes only the snapshot."""
+    accounts = site_accounts(user)
+    if target.isdigit():
+        kind, feed_ids = "feed", [int(target)]
+    elif target == "everything":
+        kind, feed_ids = "river", sorted(accounts.subscribed_feed_ids(active=True))
+    else:
+        folders = resolve_folders(user).flatten_folders()
+        named = [
+            path for path in folders if path.strip() and (path == target or path.split(" - ")[-1] == target)
+        ]
+        if not named:
+            return None
+        kind, feed_ids = "river", sorted(folders[named[0]])
+    usersubs = UserSubscription.subs_for_feeds(
+        user.pk, feed_ids=feed_ids, read_filter=read_filter, accounts=accounts, hidden_unread=True
+    )
+    if not usersubs:
+        return None
+    params = QueryDict(mutable=True)
+    params["read_filter"] = read_filter
+    listing = order.relevance_list(user, order.RELEVANCE, params, feed_ids, kind, measuring=True)
+    if not listing.served:
+        return {"served": False, "sites": len(usersubs)}
+    report = {"served": True, "sites": len(usersubs), "pages": []}
+    reasons = {}
+    cursor = None
+    for number in range(pages):
+        if number:
+            params["relevance_snapshot"] = report["snapshot"]
+            params["relevance_cursor"] = cursor
+            listing = order.relevance_list(user, order.RELEVANCE, params, feed_ids, kind, measuring=True)
+        _, _, mstories, has_more = listing.page(
+            usersubs, feed_ids, read_filter, None, None, limit, accounts, "other", read_states=False
+        )
+        reasons.update((story_hash, entry.reasons) for story_hash, entry in listing.scores.items())
+        if not number:
+            report.update(
+                snapshot=listing.snapshot,
+                counts={tier: int(listing.info.get("c%d" % tier) or 0) for tier in order.TIERS},
+                hidden=int(listing.info.get("hidden") or 0),
+                unranked=int(listing.info.get("unranked") or 0),
+                older=listing.info.get("older") == "1",
+            )
+        ranks = dict(listing.page_entries)
+        report["pages"].append(
+            [
+                (
+                    order.tier_of(ranks[story.story_hash]),
+                    ranks[story.story_hash],
+                    story.story_date,
+                    story.story_title,
+                    reasons.get(story.story_hash, ()),
+                )
+                for story in mstories
+            ]
+        )
+        cursor = listing.next_cursor
+        if not has_more:
+            break
+    return report
+
+
 def fetch_report(feed_id):
     """What a fetch of this site's new stories would score, as a dict, read only: the site, whether a fetch queues
     scoring at all (apps/rss_feeds/models.py Feed.add_update_stories links it to the embeddings of sites indexed for
@@ -474,6 +549,19 @@ class Command(BaseCommand):
             "Keeps the scores in the cache.",
         )
         parser.add_argument(
+            "--order",
+            metavar="FOLDER_OR_FEED_ID",
+            help='Print the account\'s relevance order of this folder, site or "everything", page by page. Writes '
+            "only the list's snapshot.",
+        )
+        parser.add_argument("--pages", type=int, default=3, help="How many pages --order prints.")
+        parser.add_argument(
+            "--limit", type=int, default=12, help="How many stories a page --order prints holds."
+        )
+        parser.add_argument(
+            "--read-filter", default="unread", choices=("unread", "all"), help="The list --order ranks."
+        )
+        parser.add_argument(
             "--fetched",
             type=int,
             metavar="FEED_ID",
@@ -492,6 +580,9 @@ class Command(BaseCommand):
             user = User.objects.get(username=options["username"])
         except User.DoesNotExist:
             raise CommandError("No account is named %s." % options["username"])
+        if options["order"]:
+            self.write_order(user, options)
+            return
         report = measure(user, top=options["top"])
         write = self.stdout.write
         write(
@@ -631,6 +722,42 @@ class Command(BaseCommand):
         )
         for tier, reasons, title in scored["stories"]:
             write("    %+d  %-24s %s" % (tier, ",".join(reasons), title))
+
+    def write_order(self, user, options):
+        write = self.stdout.write
+        report = relevance_order(
+            user,
+            options["order"],
+            read_filter=options["read_filter"],
+            limit=options["limit"],
+            pages=options["pages"],
+        )
+        if report is None:
+            write("%s reads no list named %s" % (user.username, options["order"]))
+            return
+        if not report["served"]:
+            write(
+                "%s (%s) has no relevance: the list is in Newest first"
+                % (user.username, plan_name(user.profile))
+            )
+            return
+        write(
+            "%s: relevance order of %s, %s sites, %s, snapshot %s"
+            % (user.username, options["order"], report["sites"], options["read_filter"], report["snapshot"])
+        )
+        write(
+            "  "
+            + ", ".join("%s %s" % (name, report["counts"][tier]) for tier, name in TIER_NAMES.items())
+            + "; %s hidden by training; unranked %s; older left out: %s"
+            % (report["hidden"], report["unranked"], "yes" if report["older"] else "no")
+        )
+        for number, stories in enumerate(report["pages"], start=1):
+            write("  page %s" % number)
+            for tier, rank, date, title, reasons in stories:
+                write(
+                    "    %+d  %s  %s  %-24s %s"
+                    % (tier, rank, date.strftime("%Y-%m-%d %H:%M"), ",".join(reasons), title)
+                )
 
     def write_fetched(self, feed_id):
         write = self.stdout.write
