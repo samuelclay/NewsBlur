@@ -4426,14 +4426,25 @@
         // reader.js: a press, switch or clear on a team story heard live (relevance:vote, apps/relevance/moves.py
         // announce_press), a teammate's or this person's from another tab or device: every loaded copy of the story
         // shows it and who made it, and an open "What relevance has learned" shows it on its rows of the story
-        // (reader_relevance.js press_heard). This person's own press still waiting here for its answer decides on
-        // its own, so its message is let go. The list doesn't move; its next opening ranks with the press.
+        // (reader_relevance.js press_heard). The list doesn't move; its next opening ranks with the press.
+        // While a press of this person's own still waits here for its answer, that press is what every copy shows
+        // until it is answered. Their own message is that press or one made before it, and is let go. A teammate's is
+        // what the server holds now (relevance_press.js PressStore heard), which the copies go back to if the press
+        // waiting here fails; the dialog's rows say who made it.
         heard_relevance_vote: function (message) {
             var rules = NEWSBLUR.relevance_press;
             var heard = rules && rules.has_plan(NEWSBLUR.Globals) ? rules.vote_message(message) : null;
             if (!heard) return;
-            var waiting = this.relevance_press_store().entries[this.relevance_press_key(heard.story_hash)];
-            if (heard.user_id == NEWSBLUR.Globals.user_id && waiting) return;
+            var store = this.relevance_press_store();
+            var waiting = store.entries[this.relevance_press_key(heard.story_hash)];
+            if (waiting) {
+                if (heard.user_id == NEWSBLUR.Globals.user_id) return;
+                // reader.js: held as the server holds a press it saved: a More or Less is the teammate's, made now, and
+                // a clear keeps who pressed before.
+                store.heard(waiting, rules.held_after_saved(waiting.confirmed, { after: heard.value }, heard, heard, new Date()));
+                this.relevance_press_drawn(waiting);
+                return;
+            }
             this.show_relevance_vote(heard.story_hash, heard.value, heard.username);
             var dialog = NEWSBLUR.relevance_dialog;
             if (dialog && !dialog.closed && dialog.press_heard) {
@@ -4478,6 +4489,9 @@
                 var latest = store.saved(entry, press, rules.held_after_saved(entry.confirmed, press, answer, viewer, new Date()));
                 this.relevance_press_drawn(entry);
                 if (!latest) return;
+                // reader.js: every copy shows what the server holds now, this person's press, the copies loaded while
+                // it waited too.
+                this.show_relevance_vote(press.story_hash, entry.confirmed.value, entry.confirmed.username);
                 // reader.js: a press made in a list in relevance order moved similar stories in that list, and its
                 // Undo moved them back; an Undo the server could no longer honour (undone false) moved nothing.
                 if (press.list_state) this.place_relevance_moves(press.list_state, answer, press.story_hash);
@@ -4537,6 +4551,9 @@
             } else if (titles) {
                 titles.draw_relevance();
             }
+            // reader.js: the story pane's feed view holds the same stories in the same order (views/story_list_view.js).
+            var pane = NEWSBLUR.app.story_list;
+            if (pane && pane.move_relevance_stories) pane.move_relevance_stories(moved, left);
             var fetching = _.pluck(_.where(places, { place: 'fetch' }), 'story_hash');
             if (fetching.length) this.fetch_relevance_moves(state, fetching);
         },

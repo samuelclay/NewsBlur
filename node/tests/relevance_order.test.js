@@ -1058,3 +1058,116 @@ test('a press that fails moves nothing and puts the story back as the server las
         page.assets.stories.get_by_story_hash('627:a1').get('relevance_vote'), page.toast().action],
     [['627:a1', '627:a2', '109:b1', '109:b2'], 0, 0, 2, 0, 'retry']);
 });
+
+// relevance_order.test.js: an element that keeps its children in order, and a $ over such elements that does what
+// Backbone and the story views ask of jQuery here: make an element, append, put in place, take out and empty. Anything
+// else the views call on it (classes, attributes, events, scrolling) does nothing and returns the same $, and is(...)
+// says no, so nothing is measured.
+function element() {
+    const node = {
+        children: [], parentNode: null,
+        appendChild(child) { take_out(child); child.parentNode = node; node.children.push(child); return child; },
+        insertBefore(child, next) {
+            if (!next) return node.appendChild(child);
+            take_out(child);
+            child.parentNode = node;
+            node.children.splice(node.children.indexOf(next), 0, child);
+            return child;
+        },
+        removeChild(child) { node.children.splice(node.children.indexOf(child), 1); child.parentNode = null; return child; },
+        getBoundingClientRect: () => ({ top: 0, left: 0, width: 0, height: 0 }),
+    };
+    return node;
+}
+const take_out = node => node.parentNode && node.parentNode.removeChild(node);
+
+function dom(target) {
+    if (target && target.is_dom) return target;
+    if (typeof target == 'string' && target[0] == '<') return wrap([element()]);
+    if (target && target.appendChild) return wrap([target]);
+    if (Array.isArray(target)) return wrap(target);
+    return wrap([]);
+}
+
+function wrap(nodes) {
+    const children = items => [].concat(...items).flatMap(item => (item && item.is_dom ? item.nodes : [item]));
+    const methods = {
+        is_dom: true, nodes, length: nodes.length, 0: nodes[0],
+        append(...items) { if (nodes.length) children(items).forEach(child => nodes[0].appendChild(child)); return found; },
+        html(items) { found.empty(); return found.append(items || []); },
+        empty() { nodes.forEach(node => node.children.slice().forEach(take_out)); return found; },
+        remove() { nodes.forEach(take_out); return found; },
+        find: () => wrap([]),
+        is: () => false,
+    };
+    const found = new Proxy(methods, { get: (target, name) => (name in target || typeof name == 'symbol' ? target[name] : () => found) });
+    return found;
+}
+
+// relevance_order.test.js: the press page above drawn by the reader's own story titles and story pane in Feed view
+// (views/story_titles_view.js, story_title_view.js, story_list_view.js, story_detail_view.js) on elements as above.
+// The rows' and stories' drawing is left out: each draws an empty element. Motion is off.
+function drawn_press_page(stories, answer) {
+    const page = relevance_page(stories, answer, { view_settings: { 'river:Port and Shipping': { o: 'relevance', l: 'split' } } });
+    const { NEWSBLUR, context } = page;
+    page.reader.draw_relevance_toast = () => {};
+    const get_feed = page.assets.get_feed;
+    page.assets.get_feed = feed_id => { const feed = get_feed(feed_id); return feed && Object.assign(feed, { on() {}, off() {} }); };
+    NEWSBLUR.motion = { duration: () => 0, slide() {}, watch() {}, remove() {}, unwatch_parts() {}, depart() {} };
+    page.reader.$s = Object.assign(page.reader.$s, { $story_titles: dom(element()), $feed_scroll: dom(element()), $story_pane: dom(element()) });
+    const $ = Object.assign(function (target) { return dom(target); }, context.$, { make: () => wrap([element()]) });
+    context.$ = context.jQuery = context.Backbone.$ = $;
+    for (const source of ['views/story_title_view.js', 'views/story_detail_view.js', 'views/story_titles_view.js', 'views/story_list_view.js']) {
+        vm.runInContext(read('media/js/newsblur/' + source), context);
+    }
+    NEWSBLUR.Views.StoryTitleView.prototype.render = function () { this.$st = this.$el; return this; };
+    NEWSBLUR.Views.StoryDetailView.prototype.render = function () { return this; };
+    NEWSBLUR.Views.StoryDetailView.prototype.attach_handlers = function () {};
+    const collection = page.assets.stories;
+    const titles = new NEWSBLUR.Views.StoryTitlesView({ el: element(), collection, $story_titles: page.reader.$s.$story_titles });
+    const pane = new NEWSBLUR.Views.StoryListView({ el: element(), collection });
+    NEWSBLUR.app.story_titles = titles;
+    NEWSBLUR.app.story_list = pane;
+    // relevance_order.test.js: the first page came before the views, so they draw it as they draw a page.
+    titles.add({ added: collection.length });
+    pane.render();
+    // relevance_order.test.js: which story each drawn element is, in the order the titles and the pane hold them.
+    const order = view => view.el.children.map(child => [...view.stories].find(each => each.el === child).model.get('story_hash'));
+    return Object.assign(page, {
+        titles, pane,
+        rows: () => order(titles), shown: () => order(pane),
+        // relevance_order.test.js: the views the list calls when it asks its stories to draw their training again.
+        listening: () => (collection._events['render:intelligence'] || []).map(event => event.context),
+        presses: () => page.requests.filter(request => request.url == '/relevance/feedback'),
+    });
+}
+
+test('a story a press moves out of the list takes its row and its story in the pane with it, nothing holding or calling them after, and a page that brings it back gives it a row and a story of their own', () => {
+    const page = drawn_press_page(PRESS_LIST(), { cursor: rank(0, 1796000200) + ':109:b2', relevance_counts: PRESS_COUNTS });
+    const leaving = page.assets.stories.get_by_story_hash('109:b1');
+    const departed = [leaving.story_title_view, leaving.story_view];
+    assert.deepEqual([page.rows(), page.shown(), page.listening().length], [hashes(PRESS_LIST()), hashes(PRESS_LIST()), 8]);
+
+    // More on 627:a1 moves 109:b2 up, among the stories loaded, and 109:b1 below where paging has got to.
+    page.reader.press_relevance('627:a1', 1);
+    page.answer(page.presses()[0], { code: 1, value: 1, moved: [
+        { story_hash: '109:b2', tier: 2, rank: rank(2, 1796000099) },
+        { story_hash: '109:b1', tier: -1, rank: rank(-1, 1796000300) },
+    ], relevance_counts: { 2: 3, 1: 0, 0: 5, '-1': 2, '-2': 0 }, relevance_hidden: 0 });
+    assert.deepEqual([page.rows(), page.shown()], [['627:a1', '109:b2', '627:a2'], ['627:a1', '109:b2', '627:a2']]);
+    // Neither the list nor the story the row and the pane drew hold the views that left, and nothing calls them.
+    assert.deepEqual([page.listening().length, page.listening().filter(view => departed.includes(view)).length], [6, 0]);
+    assert.deepEqual(departed.map(view => Object.keys(leaving._events || {}).filter(name => leaving._events[name].some(event => event.context === view))), [[], []]);
+    assert.deepEqual(departed.map(view => [page.titles.stories.includes(view), page.pane.stories.includes(view), view.el.parentNode]), [[false, false, null], [false, false, null]]);
+
+    // The page that reaches its new place brings it back: a new story in the list, with a row and a story of its own
+    // that the list calls and that follow a press on it.
+    page.load_page(2);
+    page.answer(page.river_pages()[1], page_answer([placed('109:b1', -1, 1796000300)], rank(-1, 1796000300) + ':109:b1'));
+    const back = page.assets.stories.get_by_story_hash('109:b1');
+    assert.notEqual(back, leaving);
+    assert.deepEqual([page.rows(), page.shown()], [['627:a1', '109:b2', '627:a2', '109:b1'], ['627:a1', '109:b2', '627:a2', '109:b1']]);
+    const fresh = [back.story_title_view, back.story_view];
+    assert.deepEqual(fresh.map(view => !departed.includes(view) && page.listening().includes(view)), [true, true]);
+    assert.deepEqual(fresh.map(view => back._events['change:relevance_vote'].some(event => event.context === view)), [true, true]);
+});

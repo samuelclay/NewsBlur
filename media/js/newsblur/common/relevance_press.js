@@ -294,6 +294,13 @@
             return this.answered(entry, press);
         },
 
+        // relevance_press.js: a teammate's press heard live while a press made here waits (reader.js
+        // heard_relevance_vote): the server holds the teammate's press now, so a press here that fails puts every copy
+        // back to it. The press waiting here is still what every copy shows, and its answer what the server holds.
+        heard: function (entry, held) {
+            entry.confirmed = held;
+        },
+
         // relevance_press.js: a press was refused or got no answer. When it was the story's latest, every copy goes
         // back to what the server last confirmed, however many presses were made since: returns that value. Otherwise
         // a later press decides, and it returns null.

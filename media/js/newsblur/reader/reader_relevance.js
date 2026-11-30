@@ -922,6 +922,8 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
         this.model.save_relevance_press(press_rules.press_request(press), _.bind(function (answer) {
             if (this.press_saved(entry, press, answer)) {
                 this.set_status('saved');
+                // reader_relevance.js: the reader's copies show what the server holds now, the person's press.
+                this.show_on_reader(press, entry.confirmed.value, entry.confirmed.username);
                 if (press.from == 'votes') this.show_note(key, press_rules.saved_toast(press, answer, false), { press: press, answer: answer });
             }
             this.draw_press(entry);

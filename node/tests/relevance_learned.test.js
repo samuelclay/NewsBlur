@@ -299,6 +299,27 @@ test('a teammate\'s press, switch or clear heard live shows on the team\'s More 
     assert.equal(page.sent('/relevance/history').length, 1);
     page.reader.handle_realtime_update('maya', 'relevance:vote:109:aa11bb:1:25:priya');
     assert.deepEqual(plain(page.sent('/relevance/history').map(request => request.data.scope)), ['team', 'team']);
+
+    // devon's press heard while one of maya's waits, made here: the row and the loaded story go on showing hers, the
+    // row naming devon as the presser the server holds meanwhile. Saved, it is hers on the row and on every loaded
+    // copy, a dashboard's drawn while it waited too.
+    const dashboard = new page.NEWSBLUR.Collections.Stories([]);
+    page.NEWSBLUR.app.dashboard_rivers = { left: { story_lists: () => [dashboard] } };
+    const everywhere = () => shown().concat([dashboard.get_by_story_hash('109:e51613').get('relevance_vote'),
+        dashboard.get_by_story_hash('109:e51613').get('relevance_voted_by')]);
+    dialog.press_from_list('109:e51613', 1);
+    page.reader.handle_realtime_update('maya', 'relevance:vote:109:e51613:-1:24:devon');
+    assert.deepEqual(shown(), [1, 'devon', 1, 'maya']);
+    dashboard.reset([{ ...ferry_cranes, relevance_vote: -1, relevance_voted_by: 'devon' }]);
+    page.answer(page.sent('/relevance/feedback')[0], { code: 1, story_hash: '109:e51613', value: 1, scope: 'team' });
+    assert.deepEqual(everywhere(), [1, 'maya', 1, 'maya', 1, 'maya']);
+    assert.equal(rules.who_pressed(dialog.press_row('team', '109:e51613'), MAYA), 'Pressed by you');
+    // Made on the story's row and failed: the row and every copy go back to devon's press, which the server holds.
+    page.reader.press_relevance('109:e51613', -1);
+    page.reader.handle_realtime_update('maya', 'relevance:vote:109:e51613:1:24:devon');
+    assert.deepEqual(everywhere(), [-1, 'devon', -1, 'maya', -1, 'maya']);
+    page.fail(page.sent('/relevance/feedback')[1]);
+    assert.deepEqual(everywhere(), [1, 'devon', 1, 'devon', 1, 'devon']);
 });
 
 test('a press made in the dialog and one made on the story\'s row are one story\'s presses: the later decides, and when both fail the story goes back to what the server last confirmed', () => {

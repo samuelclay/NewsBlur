@@ -638,14 +638,16 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
 
     // story_titles_view.js: after a press in relevance order, the rows it moved go to their new places in the list's
     // order (stories.js move_by_rank), sliding there from where they were drawn (before, common/motion.js slide), and
-    // the ones named in lit take a short light; the rows of stories that left the list (stories.js remove_moved) go.
-    // The group headers are drawn again around them. With reduced motion the rows are simply in their new places.
+    // the ones named in lit take a short light; the rows of stories that left the list (stories.js remove_moved) go,
+    // torn down as clear() tears down every row, so nothing holds or calls them after. A story that comes back, by a
+    // page or by hash, is a new story in the list and gets a row of its own (add). The group headers are drawn again
+    // around them. With reduced motion the rows are simply in their new places.
     move_relevance_rows: function (moved, left, before, lit) {
         _.each(left, function (story) {
             var view = story.story_title_view;
             if (!view) return;
             this.stories = _.without(this.stories, view);
-            view.remove();
+            view.destroy();
         }, this);
         var collection = this.collection;
         var placing = _.sortBy(_.compact(_.map(moved, function (story) {

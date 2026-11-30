@@ -365,6 +365,25 @@ test('a teammate\'s press heard live shows on every loaded copy with their name 
     // Once nothing waits, this person's press from another tab shows as theirs.
     page.reader.handle_realtime_update('maya', 'relevance:vote:627:a1b2c3:-1:23:maya');
     assert.deepEqual(copies(), [[-1, 'maya'], [-1, 'maya']]);
+
+    // A teammate's press heard while one of this person's waits: every copy goes on showing hers until it is answered.
+    // Saved, it is hers with her as its presser on every copy, the dashboard's drawn again while it waited too, and
+    // the open story's More says she chose it.
+    page.reader.active_story = page.story('627:a1b2c3');
+    const open_more = () => rules.buttons(page.reader.active_story.get('relevance_vote'), true,
+        page.reader.active_story.get('relevance_voted_by'), 'maya')[0].tip;
+    page.reader.press_relevance('627:a1b2c3', 1);
+    page.reader.handle_realtime_update('maya', 'relevance:vote:627:a1b2c3:-1:24:devon');
+    assert.deepEqual(copies(), [[1, 'maya'], [1, 'maya']]);
+    page.dashboard.reset([{ ...thrift_store, relevance_vote: -1, relevance_voted_by: 'devon' }]);
+    page.answer(page.presses()[1], { code: 1, value: 1 });
+    assert.deepEqual([copies(), open_more()], [[[1, 'maya'], [1, 'maya']], 'You said More like this for the team. Choose it again to clear.']);
+    // Failed, every copy goes back to the teammate's press, the one the server holds, with their name.
+    page.reader.press_relevance('627:a1b2c3', -1);
+    page.reader.handle_realtime_update('maya', 'relevance:vote:627:a1b2c3:1:24:devon');
+    assert.deepEqual(copies(), [[-1, 'maya'], [-1, 'maya']]);
+    page.fail(page.presses()[2]);
+    assert.deepEqual([copies(), open_more()], [[[1, 'devon'], [1, 'devon']], 'devon said More like this for the team. Choose it again to clear.']);
 });
 
 test('an account without the plan presses nothing, even with a story whose answer once carried a press, and sends nothing', () => {
