@@ -3,15 +3,15 @@
     "13991": {
       "title": "Android App. Marking read manually stopped working several updates ago",
       "url": "https://forum.newsblur.com/t/android-app-marking-read-manually-stopped-working-several-updates-ago/13991",
-      "status": "pr-open",
+      "status": "merged",
       "tier": 2,
-      "handled_at": "2026-11-29T22:44:53Z",
+      "handled_at": "2026-11-30T04:24:47Z",
       "last_posted_at": "2026-11-29T14:21:35.188Z",
       "pr": "https://github.com/samuelclay/NewsBlur/pull/2245",
       "branch": "forum-13991-manual-read",
       "worktree": ".worktree/forum-13991-manual-read",
-      "note": "Android 15.0 removed the standalone read button. Sam requested a two-way action first in the manual article footer on Android, iOS and web, wherever the client supports changing read state. PR #2245 implements it and fixes the Android gear menu. Verified on an Android emulator, iPhone simulator and desktop/mobile web, including both web manual modes, Android rotation, iOS restoration and fast read-state changes. The Mac Catalyst build passed. Sam chose to keep the web conflict fixes with the button. The single-feed and Blurblog loaders report their actual search and date-filter rules; desktop and phone clients retain them through dashboard pagination and navigation. PR is ready with green checks and all automated review threads resolved. Needs merge, make deploy_static and native releases. The forum reply is a draft.",
-      "reply": "That button disappeared in Android 15.0. I’ve got a fix in review that puts Mark read first below the article, next to Train and Save, when marking is set to manual. Tap it and it changes to Mark unread. In 17.2, you can press and hold the story title in the list and choose Mark as read.",
+      "note": "Android 15.0 removed the standalone read button. Sam requested a two-way action first in the manual article footer on Android, iOS and web, wherever the client supports changing read state. PR #2245 implements it and fixes the Android gear menu. Verified on an Android emulator, iPhone simulator and desktop/mobile web, including both web manual modes, Android rotation, iOS restoration and fast read-state changes. The Mac Catalyst build passed. Sam chose to keep the web conflict fixes with the button. The single-feed and Blurblog loaders report their actual search and date-filter rules; desktop and phone clients retain them through dashboard pagination and navigation. PR #2245 merged into main at e87569e17c after all 10 applicable checks passed and all 27 review threads were resolved. Sam deferred deployment. Web deployment and Android and iOS releases are pending. The forum reply is a draft.",
+      "reply": "That button disappeared in Android 15.0. I’ve merged a fix for the next Android release that puts Mark read first below the article, next to Train and Save, when marking is set to manual. Tap it and it changes to Mark unread. In 17.2, you can press and hold the story title in the list and choose Mark as read.",
       "question": null
     },
     "13990": {
