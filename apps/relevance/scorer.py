@@ -44,11 +44,13 @@ any press, the reasons comma separated, and the profile's revision they were com
 every call and put on top, so a press, its switch and its clearing count at once and never leave a kept score behind.
 score_stories reads every site's kept scores in one round trip, computes only the stories with none, and keeps those
 in one more. A story kept under an older revision is still answered, marked stale, for the background work that
-rescores lists, rather than computed again in the caller's time. A story whose embedding isn't ready yet, on a site
+rescores lists, rather than computed again in the caller's time. A change to the training a kept score was decided by
+forgets it (apps/relevance/forgetting.py), so the next ask computes it again. A story whose embedding isn't ready yet, on a site
 indexed for discovery, is scored without its similarity, marked pending and not kept, so the next ask scores it whole;
 a story on a site with no embeddings at all is scored on what there is and kept. A site's hash lives as long as its
 stories can stay unread for the profile's account (score_days), from its first score: it is never lengthened, so a
-busy site's hash holds at most one window of stories and then starts again. The set RLVk:<account>:<scope>
+busy site's hash holds at most one window of stories and then starts again, and every write gives it that lifetime
+when it has none, in the same transaction. The set RLVk:<account>:<scope>
 (scored_sites_key) lists the sites a profile has scores for, kept SCORE_DAYS_CAP days from its last write, so a
 profile's scores are found and forgotten (forget_scores) without searching the keyspace.
 
@@ -58,7 +60,8 @@ time a process sees that revision); one Redis round trip reading the kept scores
 when a story has no kept score: one SQL query of the account's subscriptions to the sites, the training's own queries
 (six classifier finds when a site is trained, and for AI filters the story views' count, prompts and verdict reads),
 one SQL query of which sites are indexed and one Elasticsearch request for the missing embeddings when the profile
-has similarity, and one Redis round trip keeping the new scores. Nothing here asks a model anything.
+has similarity, waited for at most apps/relevance/vectors.py REQUEST_WAIT_SECONDS, and one Redis round trip keeping
+the new scores. Nothing here asks a model anything.
 
 Many profiles scoring the same stories of one site, as a fetch's new stories are (apps/relevance/fetched.py), share a
 SiteBatch: the trained accounts' training on the site is read for all of them with six finds, and the stories'
@@ -95,7 +98,7 @@ from apps.relevance.training import (
     with_site_classifiers,
 )
 from apps.rss_feeds.models import Feed
-from apps.team.accounts import site_accounts
+from apps.team.accounts import feed_id_of, site_accounts
 
 HIGHLY_RELEVANT = 2
 LIKELY_RELEVANT = 1
@@ -167,15 +170,14 @@ def score_stories(key, stories, batch=None):
         return {}
 
     learned = learned_profile(key)
-    scores, lifetimes = _kept_scores(key, stories)
     scores = {
         story_hash: entry._replace(stale=entry.revision != learned.revision)
-        for story_hash, entry in scores.items()
+        for story_hash, entry in _kept_scores(key, stories).items()
     }
     missing = [story for story_hash, story in stories.items() if story_hash not in scores]
     if missing:
         computed, days = _compute(key, account, accounts, learned, missing, batch)
-        _keep(key, stories, computed, days, lifetimes)
+        _keep(key, stories, computed, days)
         scores.update(computed)
     presses = _presses(key, sorted(stories))
     return {story_hash: _with_press(entry, presses.get(story_hash)) for story_hash, entry in scores.items()}
@@ -224,11 +226,22 @@ def interest_part(learned, story_hash):
     return None
 
 
-def forget_scores(key, feed_ids=None):
+def forget_scores(key, feed_ids=None, story_hashes=None):
     """Forget the profile key's kept scores of these sites, or of every site it has scores for when feed_ids is None,
     so the next ask scores their stories again. One Redis round trip for named sites, two for all of them. Returns
-    how many sites' scores were kept."""
+    how many sites' scores were kept. With story_hashes, only those stories' scores are forgotten, each from its own
+    site's hash, in one round trip, and how many were kept is returned."""
     r = relevance_redis()
+    if story_hashes is not None:
+        by_site = defaultdict(list)
+        for story_hash in sorted(set(story_hashes)):
+            by_site[feed_id_of(story_hash)].append(story_hash)
+        if not by_site:
+            return 0
+        pipeline = r.pipeline(transaction=False)
+        for feed_id, site_story_hashes in sorted(by_site.items()):
+            pipeline.hdel(scores_key(key.account_id, key.scope, feed_id), *site_story_hashes)
+        return sum(pipeline.execute())
     index = scored_sites_key(key.account_id, key.scope)
     if feed_ids is None:
         feed_ids = r.smembers(index)
@@ -264,9 +277,10 @@ class SiteBatch:
         return self._classifiers[account_id]
 
     def story_vectors(self, stories):
-        """_story_vectors of these stories, from one ask for every story of the batch."""
+        """_story_vectors of these stories, from one ask for every story of the batch, which runs in a task and so
+        waits as a task does."""
         if self._vectors is None:
-            self._vectors = _asked_vectors(self.stories)
+            self._vectors = _asked_vectors(self.stories, wait=vectors.TASK_WAIT_SECONDS)
         found, waiting = self._vectors
         story_hashes = {story["story_hash"] for story in stories}
         return (
@@ -284,22 +298,18 @@ def _by_site(stories):
 
 
 def _kept_scores(key, stories):
-    """({story hash: StoryScore} of the scores kept for these stories, {feed id: the seconds its hash has left, -2
-    without one}), in one round trip."""
+    """{story hash: StoryScore} of the scores kept for these stories, in one round trip."""
     by_site = _by_site(stories)
     pipeline = relevance_redis().pipeline(transaction=False)
     for feed_id, story_hashes in by_site.items():
         pipeline.hmget(scores_key(key.account_id, key.scope, feed_id), story_hashes)
-        pipeline.ttl(scores_key(key.account_id, key.scope, feed_id))
-    answers = iter(pipeline.execute())
-    kept, lifetimes = {}, {}
-    for feed_id, story_hashes in by_site.items():
-        values, lifetimes[feed_id] = next(answers), next(answers)
+    kept = {}
+    for story_hashes, values in zip(by_site.values(), pipeline.execute()):
         for story_hash, value in zip(story_hashes, values):
             entry = _parsed(value)
             if entry:
                 kept[story_hash] = entry
-    return kept, lifetimes
+    return kept
 
 
 def _kept_value(entry):
@@ -372,23 +382,24 @@ def _story_vectors(learned, stories, batch=None):
     """({story hash: embedding}, {story hashes whose embedding isn't ready}) of these stories, asked only when the
     profile has similarity and only for stories on sites indexed for discovery, the sites whose stories get
     embeddings. A story there without one, or every story there while the index can't be read, waits for it. With a
-    batch, from the batch's one ask for all its stories.
+    batch, from the batch's one ask for all its stories. Without one the caller may be a web request, so the index is
+    waited for only as long as a person can wait (apps/relevance/vectors.py REQUEST_WAIT_SECONDS).
     """
     if not learned.has_similarity:
         return {}, set()
     if batch is not None:
         return batch.story_vectors(stories)
-    return _asked_vectors(stories)
+    return _asked_vectors(stories, wait=vectors.REQUEST_WAIT_SECONDS)
 
 
-def _asked_vectors(stories):
-    """_story_vectors of these stories, asked now."""
+def _asked_vectors(stories, wait):
+    """_story_vectors of these stories, asked now, each request waiting at most wait seconds."""
     feed_ids = sorted({story["story_feed_id"] for story in stories})
     indexed = set(Feed.objects.filter(pk__in=feed_ids, discover_indexed=True).values_list("pk", flat=True))
     asked = sorted(story["story_hash"] for story in stories if story["story_feed_id"] in indexed)
     if not asked:
         return {}, set()
-    found = vectors.story_vectors(asked) or {}
+    found = vectors.story_vectors(asked, wait=wait) or {}
     return found, {story_hash for story_hash in asked if story_hash not in found}
 
 
@@ -461,21 +472,23 @@ def _trained_reasons(training):
     return ["A" + sign if kind == AI_FILTER_KIND else letter + sign + kind for kind in training.kinds]
 
 
-def _keep(key, stories, computed, days, lifetimes):
-    """Keep the computed scores that aren't pending, every site's in one round trip, giving a site's hash its
-    lifetime only when it has none yet, and listing the sites in the profile's set of sites with scores."""
+def _keep(key, stories, computed, days):
+    """Keep the computed scores that aren't pending, every site's in one round trip, and list the sites in the
+    profile's set of sites with scores. The round trip is one transaction, in which each site's hash is given its
+    lifetime only when it has none (EXPIRE NX, Redis 7), so a hash always has a lifetime once written, whether it was
+    there before or ended a moment ago and is made again, and a lifetime once set is never pushed out by later
+    writes."""
     by_site = defaultdict(dict)
     for story_hash, entry in computed.items():
         if not entry.pending:
             by_site[stories[story_hash]["story_feed_id"]][story_hash] = _kept_value(entry)
     if not by_site:
         return
-    pipeline = relevance_redis().pipeline(transaction=False)
+    pipeline = relevance_redis().pipeline(transaction=True)
     for feed_id, values in sorted(by_site.items()):
         site_scores = scores_key(key.account_id, key.scope, feed_id)
         pipeline.hset(site_scores, mapping=values)
-        if lifetimes.get(feed_id, -2) < 0:
-            pipeline.expire(site_scores, days[feed_id] * DAY_SECONDS)
+        pipeline.expire(site_scores, days[feed_id] * DAY_SECONDS, nx=True)
     index = scored_sites_key(key.account_id, key.scope)
     pipeline.sadd(index, *sorted(by_site))
     pipeline.expire(index, SCORE_DAYS_CAP * DAY_SECONDS)

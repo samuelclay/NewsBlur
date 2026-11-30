@@ -24,8 +24,8 @@ from apps.relevance.refresh import (
     USED_DAYS,
     mark_profile_used,
     profiles_used_since,
+    queue_due_refreshes,
     request_refresh,
-    take_due_refreshes,
 )
 from apps.relevance.signals import collect_signals
 from newsblur_web.celeryapp import app
@@ -84,11 +84,11 @@ def RefreshRelevanceProfile(account_id, scope):
 
 
 # tasks.py: every minute, the rebuilds asked for by presses and collections that are due, each asked for once
-# however many times it was asked in its 30 seconds.
+# however many times it was asked in its 30 seconds. A request leaves only once its rebuild is queued, and one that
+# couldn't be queued waits, with those after it, for the next minute (apps/relevance/refresh.py).
 @app.task(name="relevance-refresh-requested")
 def RefreshRequestedProfiles():
-    for key in take_due_refreshes():
-        RefreshRelevanceProfile.delay(account_id=key.account_id, scope=key.scope)
+    queue_due_refreshes(lambda key: RefreshRelevanceProfile.delay(account_id=key.account_id, scope=key.scope))
 
 
 # tasks.py: nightly, every profile used in the last 30 days, read from the profiles by when they were last used, so

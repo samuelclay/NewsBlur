@@ -38,7 +38,7 @@ from django.core.management.base import BaseCommand, CommandError
 from apps.reader.models import UnreadWindow
 from apps.relevance import fetched
 from apps.relevance.access import RelevanceProfileKey, relevance_profile_for
-from apps.relevance.builder import refresh_profile
+from apps.relevance.builder import rebuild_state, refresh_profile
 from apps.relevance.learned import learned_profile
 from apps.relevance.models import (
     SCOPE_PERSONAL,
@@ -323,13 +323,15 @@ def describe_learned(profile, outcome=None, top=10):
             "pk", "feed_title"
         )
     )
+    # relevance_measure.py: a rebuild whose worker stopped is shown as failed (apps/relevance/builder.py).
+    state, failure = rebuild_state(profile)
     return {
         "exists": True,
         "outcome": outcome,
         "revision": profile.revision or 0,
-        "state": profile.state,
+        "state": state,
         "state_date": profile.state_date,
-        "failure": profile.failure,
+        "failure": failure,
         "built_date": profile.built_date,
         "used_date": profile.used_date,
         "positive": dict(Counter(example.kind for example in examples if example.sign > 0)),

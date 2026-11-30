@@ -19,8 +19,9 @@ The accounts that use relevance (RLVa) are kept in Redis, so asking whether a st
 to show costs one Redis command and, for an account that never pressed anything, no query. So are the reads waiting
 to become signals: a list per profile (RLVe), the list a drain is working through (RLVd), the drain's lease (RLVl),
 the set of profiles with reads, saves or shares waiting (RLVw), and the set of profiles being collected (RLVc), all
-made and drained by apps/relevance/signals.py. So are the profiles waiting for a rebuild (RLVr) and the lease one
-rebuild of a profile holds (RLVb), apps/relevance/refresh.py and apps/relevance/builder.py. So are each profile's
+made and drained by apps/relevance/signals.py. So are the profiles waiting for a rebuild (RLVr), those whose rebuild
+is being queued (RLVq), and the lease one rebuild of a profile holds (RLVb), apps/relevance/refresh.py and
+apps/relevance/builder.py. So are each profile's
 scores of a site's stories (RLV) and the set of sites it has scores for (RLVk), apps/relevance/scorer.py."""
 
 import re
@@ -61,6 +62,10 @@ COLLECTING_PROFILES_KEY = "RLVc"
 # models.py: the sorted set of profiles, "<account id>:<scope>", that asked for a rebuild, each scored with the Unix
 # time it is due (apps/relevance/refresh.py request_refresh).
 REFRESH_REQUESTS_KEY = "RLVr"
+# models.py: the sorted set of rebuild requests a run of the minute's task has taken from REFRESH_REQUESTS_KEY and is
+# queuing, each scored with the Unix time it was taken, so a request leaves for good only once its rebuild is queued
+# (apps/relevance/refresh.py queue_due_refreshes).
+QUEUING_REFRESHES_KEY = "RLVq"
 
 # models.py: the kinds of example a profile learns from (MRelevanceExample.kind): a press, a signal's kind, or a story
 # its training marks.
@@ -122,11 +127,16 @@ class MRelevanceProfile(mongo.Document):
     # models.py: a digest of what the last rebuild learned, which the same inputs always reproduce, so a rebuild that
     # learns the same writes nothing and keeps the revision.
     fingerprint = mongo.StringField()
-    # models.py: building, built or failed (STATE_*), since state_date. None before the first rebuild.
+    # models.py: building, built or failed (STATE_*), since state_date. None before the first rebuild. A building
+    # state older than a rebuild's lease is read as failed (apps/relevance/builder.py rebuild_state).
     state = mongo.StringField(choices=(STATE_BUILDING, STATE_BUILT, STATE_FAILED))
     state_date = mongo.DateTimeField()
     # models.py: why the last rebuild failed, while state is failed.
     failure = mongo.StringField()
+    # models.py: the token of the rebuild that began last, written with its building state. Each later write of that
+    # rebuild applies only while this is still its token, so a rebuild another has replaced changes nothing. None
+    # before the first rebuild.
+    attempt = mongo.StringField()
     # models.py: when a rebuild last finished, whether or not it changed anything.
     built_date = mongo.DateTimeField()
     # models.py: when the profile was last used: a press, a contribution, or a list opened in relevance order
@@ -333,7 +343,8 @@ def delete_account_relevance(user_id):
     """Remove what relevance keeps for an account being deleted (apps/profile/models.py Profile.delete_user): its
     profiles and the presses and signals kept on it, its own and, for a team owner, the team's; the signals it gave on
     a team owner's account; its reads waiting to become signals in each of its profiles' lists, and those profiles'
-    places among the profiles waiting, being collected and waiting for a rebuild, their leases, and their kept scores
+    places among the profiles waiting, being collected, waiting for a rebuild and having one queued, their leases,
+    and their kept scores
     (scores_key), found through the set of sites each profile has scores for, one command a profile; and its place
     among the accounts that use relevance. The
     presses it made on a team's sites stay with the team, like its training on them, with its user id, and its reads
@@ -351,7 +362,8 @@ def delete_account_relevance(user_id):
     scopes = {SCOPE_PERSONAL} | {member.split(":", 1)[1] for member in waiting}
     scopes.update(
         member.split(":", 1)[1]
-        for member, _ in r.zscan_iter(REFRESH_REQUESTS_KEY, match=profile_member(user_id, "*"))
+        for key in (REFRESH_REQUESTS_KEY, QUEUING_REFRESHES_KEY)
+        for member, _ in r.zscan_iter(key, match=profile_member(user_id, "*"))
     )
     for document in (MRelevanceProfile, MRelevanceFeedback, MRelevanceSignal):
         scopes.update(document.objects(account_id=user_id).distinct("scope"))
@@ -370,6 +382,7 @@ def delete_account_relevance(user_id):
     members = [profile_member(user_id, scope) for scope in sorted(scopes)]
     for key in (WAITING_PROFILES_KEY, COLLECTING_PROFILES_KEY):
         r.srem(key, *members)
-    r.zrem(REFRESH_REQUESTS_KEY, *members)
+    for key in (REFRESH_REQUESTS_KEY, QUEUING_REFRESHES_KEY):
+        r.zrem(key, *members)
     r.zrem(RELEVANCE_ACCOUNTS_KEY, user_id)
     return presses, signals

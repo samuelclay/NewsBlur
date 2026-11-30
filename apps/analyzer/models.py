@@ -1031,6 +1031,8 @@ class MClassifierPrompt(mongo.Document):
 
     @classmethod
     def delete_training_by_id(cls, user_id, prompt_id):
+        """Delete a prompt and every copy of the same rule. Returns the prompt as it was, so the caller knows what it
+        covered."""
         with classifier_write_lock(user_id):
             rule = cls.objects.read_preference(ReadPreference.PRIMARY).get(id=prompt_id, user_id=user_id)
             identity = dict(
@@ -1041,6 +1043,7 @@ class MClassifierPrompt(mongo.Document):
                 include_images=rule.include_images,
             )
             cls._delete_training_rules(matching_classifiers(cls, identity))
+        return rule
 
     @classmethod
     def _delete_training_rules(cls, rules):
@@ -1300,6 +1303,16 @@ class MClassifierPrompt(mongo.Document):
                     prompt, feed_stories, user_id=user_id, feed_id=feed_id, ttl_seconds=ttl_seconds
                 )
                 cls._update_classifications(classifications, results, prompt.classifier_type)
+
+        # models.py: a verdict that matched can land after relevance kept a score of its story, scored when its
+        # embedding was ready (apps/relevance/fetched.py), which this fetch's classifying may outlast. That kept score
+        # is forgotten, so the next ask scores the story with its verdict (apps/relevance/forgetting.py). An account
+        # without relevance asks nothing more.
+        from apps.relevance.forgetting import forget_trained_scores
+
+        forget_trained_scores(
+            profile, stories=[story_hash for story_hash, verdict in classifications.items() if verdict]
+        )
 
         return classifications
 

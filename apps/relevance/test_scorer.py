@@ -57,6 +57,9 @@ from apps.team.test_folder_callers import CITY_HALL, FIRST_USER_ID
 # apps/relevance/test_scorer.py: these tests' own block of account and site ids.
 FIRST_SCORER_USER_ID = 912000
 FIRST_SCORER_FEED_ID = 991002000
+# apps/relevance/test_scorer.py: Test_RelevanceSearchWaits's own block.
+FIRST_WAITS_USER_ID = 915000
+FIRST_WAITS_FEED_ID = 991005000
 # apps/relevance/test_scorer.py: the embedding reader the tests stand in for, to count its requests.
 REAL_STORY_VECTORS = vectors.story_vectors
 DAY = 24 * 60 * 60
@@ -74,9 +77,9 @@ class ScorerMixin(BuilderMixin):
             self.addCleanup(lambda document=document: document.objects(user_id__gte=FIRST_USER_ID).delete())
         self.asked = []
 
-    def stored_vectors(self, story_hashes):
+    def stored_vectors(self, story_hashes, wait):
         self.asked.append(sorted(story_hashes))
-        return super().stored_vectors(story_hashes)
+        return super().stored_vectors(story_hashes, wait)
 
     def formatted(self, *stories):
         return Feed.format_stories(MStory.objects(story_hash__in=[story.story_hash for story in stories]))
@@ -428,11 +431,27 @@ class Test_RelevanceScoreCache(ScorerMixin, TestCase):
         self.assertGreaterEqual(self.relevance_redis.ttl(scored_sites_key(*key)), SCORE_DAYS_CAP * DAY - 60)
 
         # apps/relevance/test_scorer.py: a later score joins the site's hash and leaves its lifetime as it was.
-        self.relevance_redis.expire(scores_key(key.account_id, key.scope, site.pk), 100)
+        site_scores = scores_key(key.account_id, key.scope, site.pk)
+        self.relevance_redis.expire(site_scores, 100)
         later = self.story(site, "Later")
         self.scores(key, later)
-        self.assertLessEqual(self.relevance_redis.ttl(scores_key(key.account_id, key.scope, site.pk)), 100)
+        self.assertLessEqual(self.relevance_redis.ttl(site_scores), 100)
         self.assertIsNotNone(self.kept(key, site, later))
+
+        # apps/relevance/test_scorer.py: a hash that ends after the scorer read the kept scores and before it writes
+        # the new ones is made again with the site's whole lifetime, never without one.
+        compute = scorer._compute
+
+        def ending_meanwhile(*args):
+            self.relevance_redis.delete(site_scores)
+            return compute(*args)
+
+        last = self.story(site, "Last")
+        with patch.object(scorer, "_compute", side_effect=ending_meanwhile):
+            self.scores(key, last)
+        self.assertIsNotNone(self.kept(key, site, last))
+        lifetime = self.relevance_redis.ttl(site_scores)
+        self.assertTrue(SCORE_DAYS_CAP * DAY - 60 <= lifetime <= SCORE_DAYS_CAP * DAY, lifetime)
 
     def test_the_owners_own_profile_and_the_teams_never_share_a_score_and_each_forgets_only_its_own(self):
         garden = self.story(self.weather, "Council garden")
@@ -512,7 +531,7 @@ class Test_RelevanceScoreCost(ScorerMixin, TestCase):
         embeddings = self.embeddings
 
         class Index:
-            def mget(self, body, index, _source_includes):
+            def mget(self, body, index, _source_includes, request_timeout):
                 requests.append(len(body["ids"]))
                 return {
                     "docs": [
@@ -552,20 +571,23 @@ class Test_RelevanceScoreCost(ScorerMixin, TestCase):
         }
         self.assertEqual(
             cost(pages[0]),
-            dict(computing, redis=[["HMGET", "TTL"], ["HSET", "EXPIRE", "SADD", "EXPIRE"]], search=[30]),
+            dict(computing, redis=[["HMGET"], ["HSET", "EXPIRE", "SADD", "EXPIRE"]], search=[30]),
         )
         self.assertEqual(
             cost(pages[0]),
             {
                 "sql": ["auth_user"],
                 "mongo": ["relevance_feedback.find", "relevance_profile.find"],
-                "redis": [["HMGET", "TTL"]],
+                "redis": [["HMGET"]],
                 "search": [],
             },
         )
         score_stories(key, self.formatted(*pages[1][:15]))
+        # apps/relevance/test_scorer.py: the site's hash already has its lifetime, which the write's EXPIRE NX
+        # leaves as it is, in the same round trip.
         self.assertEqual(
-            cost(pages[1]), dict(computing, redis=[["HMGET", "TTL"], ["HSET", "SADD", "EXPIRE"]], search=[15])
+            cost(pages[1]),
+            dict(computing, redis=[["HMGET"], ["HSET", "EXPIRE", "SADD", "EXPIRE"]], search=[15]),
         )
 
         # apps/relevance/test_scorer.py: an account without relevance is answered with nothing, from its plan alone.
@@ -574,6 +596,29 @@ class Test_RelevanceScoreCost(ScorerMixin, TestCase):
         with self.mongo_calls() as calls, self.redis_trips() as trips:
             self.assertEqual(score_stories(self.key(premium), stories), {})
         self.assertEqual((calls, trips), ([], []))
+
+
+class Test_RelevanceSearchWaits(ScorerMixin, TestCase):
+    first_ids = (("auth_user", FIRST_WAITS_USER_ID), ("feeds", FIRST_WAITS_FEED_ID))
+
+    def test_a_list_waits_for_the_index_as_long_as_a_person_can_and_a_rebuild_or_a_fetch_as_a_task_can(self):
+        user, site = self.solo["archive"]
+        waits = []
+        stored = self.stored_vectors
+
+        def recording(story_hashes, wait):
+            waits.append(wait)
+            return stored(story_hashes, wait)
+
+        vectors.story_vectors.side_effect = recording
+        key = self.similar_profile(user, site)
+        self.assertEqual(waits, [vectors.TASK_WAIT_SECONDS])
+
+        listed = self.formatted(self.embed(self.story(site, "Lighthouse tour"), 1.0, 0.2, offset=40))
+        fetched = self.formatted(self.embed(self.story(site, "Harbor museum"), 1.0, 0.2, offset=50))
+        score_stories(key, listed)
+        score_stories(key, fetched, batch=scorer.SiteBatch(site.pk, fetched, []))
+        self.assertEqual(waits[1:], [vectors.REQUEST_WAIT_SECONDS, vectors.TASK_WAIT_SECONDS])
 
 
 class Test_RelevanceMeasureScores(ScorerMixin, TestCase):

@@ -29,8 +29,9 @@ and none of the owner's global training. Presses stay with the profile whoever m
 
 The rebuild writes only when what it learned differs from what the profile holds (its fingerprint), and then raises
 the revision by one, in one update that also checks the revision it started from, so two rebuilds of the same inputs
-end as one revision. A failure anywhere, the search index or Mongo away, leaves the last profile written as it was and
-records the failure and when."""
+end as one revision. A failure anywhere, the search index or Mongo away, its last write included, leaves the last
+profile written as it was and records the failure and when. Only the rebuild that began last reports on the profile
+(Attempt): one that a newer rebuild has replaced while it worked changes nothing."""
 
 import contextlib
 import datetime
@@ -38,6 +39,7 @@ import hashlib
 import json
 import math
 import time
+import uuid
 import zlib
 from collections import defaultdict, namedtuple
 from itertools import chain
@@ -139,8 +141,12 @@ FAILED = "failed"
 SUPERSEDED = "superseded"
 NO_PROFILE = "no_profile"
 NOT_SERVED = "not_served"
-# builder.py: the failure recorded when the discovery index can't be read.
+# builder.py: the failures recorded: the discovery index couldn't be read; something unexpected was raised, which is
+# raised on for Sentry; and, as a reader takes it (rebuild_state), a rebuild whose worker stopped before it finished.
+# A database that was away is recorded by its error's class name.
 SEARCH_UNAVAILABLE = "search_unavailable"
+ERROR = "error"
+STOPPED = "stopped"
 
 Example = namedtuple("Example", ["story_hash", "sign", "weight", "kind", "date"])
 # builder.py: the sites a profile ranks and what teaches it about them. readers is {feed id: [the accounts whose read
@@ -186,9 +192,17 @@ def refresh_profile(key):
     """Rebuild the profile key (apps/relevance/access.py RelevanceProfileKey), as the module docstring lays out.
     Returns what happened: REBUILT with a new revision, UNCHANGED when it learned what the profile already holds,
     BUSY when another rebuild holds the profile (this one asks again for later), FAILED when the search index or a
-    database was away (recorded on the profile, which keeps what it held), SUPERSEDED when another rebuild wrote the
-    profile while this one worked, NO_PROFILE for a profile never made, and NOT_SERVED for one whose account has no
-    relevance now or, for a team's, no longer owns that team."""
+    database was away, its last write included (recorded on the profile, which keeps what it held), SUPERSEDED when
+    another rebuild wrote the profile or began after this one while it worked, so this one changed nothing,
+    NO_PROFILE for a profile never made, and NOT_SERVED for one whose account has no relevance now or, for a team's,
+    no longer owns that team.
+
+    Each rebuild is an attempt with a token of its own, written with its building state (MRelevanceProfile.attempt).
+    Every later write of its own, its failure or its result, applies only while the profile still holds that token,
+    so a rebuild whose lease ran out while it worked, and that a newer rebuild has since replaced, never reports on
+    the profile. A building state whose rebuild stopped without a word, its worker gone, is read as failed once it is
+    older than the lease (rebuild_state), and the first request after that rebuilds the profile, since the lease
+    went with it."""
     with rebuild_lease(key) as held:
         if not held:
             # builder.py: what this rebuild was asked for may have come after the running one read its inputs.
@@ -201,61 +215,106 @@ def refresh_profile(key):
         )
         if not profile:
             return NO_PROFILE
+        attempt = Attempt(profile, uuid.uuid4().hex)
         try:
             sites = profile_sites(key)
             if sites is None:
                 return NOT_SERVED
-            _set_state(profile, STATE_BUILDING)
+            attempt.begin()
             collect_signals(key)
             learned = learn(key, sites)
+            if learned is None:
+                return attempt.failed(SEARCH_UNAVAILABLE)
+            return attempt.write(learned)
         except (PyMongoError, RedisError, DatabaseError) as e:
-            _record_failure(profile, type(e).__name__)
-            return FAILED
+            return attempt.failed(type(e).__name__)
         except Exception:
-            _record_failure(profile, "error")
+            attempt.failed(ERROR)
             raise
-        if learned is None:
-            _record_failure(profile, SEARCH_UNAVAILABLE)
-            return FAILED
-        return _write(profile, learned)
 
 
-def _set_state(profile, state, **fields):
-    MRelevanceProfile.objects(id=profile.id).update_one(
-        set__state=state, set__state_date=datetime.datetime.utcnow(), **fields
-    )
+def rebuild_state(profile, now=None):
+    """(state, failure) of a profile's rebuilds as a reader should take them (the measuring command, and anything
+    that shows a profile): as written, except that a building state older than LEASE_SECONDS is a rebuild whose worker
+    stopped before it finished, read as failed with the reason STOPPED. Its lease has run out by then, so the next
+    rebuild asked for runs."""
+    now = now or datetime.datetime.utcnow()
+    if (
+        profile.state == STATE_BUILDING
+        and profile.state_date
+        and now - profile.state_date > datetime.timedelta(seconds=LEASE_SECONDS)
+    ):
+        return STATE_FAILED, STOPPED
+    return profile.state, profile.failure
 
 
-def _record_failure(profile, reason):
-    try:
-        _set_state(profile, STATE_FAILED, set__failure=reason)
-    except PyMongoError as e:
-        logging.debug(
-            " ***> ~FRRelevance profile %s failed (%s) and could not record it: %s" % (profile, reason, e)
+class Attempt:
+    """One rebuild of a profile, known by its token. begin writes the building state with the token, which makes this
+    the profile's current attempt, and every later write of the attempt (failed, write) changes the profile only while
+    the token is still the profile's, answering SUPERSEDED when another attempt has replaced it."""
+
+    def __init__(self, profile, token):
+        self.profile = profile
+        self.token = token
+        self.began = False
+
+    def begin(self):
+        MRelevanceProfile.objects(id=self.profile.id).update_one(
+            set__state=STATE_BUILDING, set__state_date=datetime.datetime.utcnow(), set__attempt=self.token
         )
+        self.began = True
 
+    def _current(self, **filters):
+        """The profile, while this is its current attempt. An attempt that failed before it began, while it already
+        held the lease, becomes the current one as it records its failure."""
+        if self.began:
+            filters["attempt"] = self.token
+        return MRelevanceProfile.objects(id=self.profile.id, **filters)
 
-def _write(profile, learned):
-    now = datetime.datetime.utcnow()
-    if learned.fingerprint == profile.fingerprint:
-        _set_state(profile, STATE_BUILT, set__built_date=now, unset__failure=True)
-        return UNCHANGED
-    written = MRelevanceProfile.objects(id=profile.id, revision=profile.revision).update_one(
-        set__examples=learned.examples,
-        set__positive_centroids=pack_vectors(learned.positive),
-        set__positive_weights=list(learned.positive_weights),
-        set__negative_centroids=pack_vectors(learned.negative),
-        set__negative_weights=list(learned.negative_weights),
-        set__calibration=learned.calibration,
-        set__affinity=learned.affinity,
-        set__fingerprint=learned.fingerprint,
-        set__revision=(profile.revision or 0) + 1,
-        set__state=STATE_BUILT,
-        set__state_date=now,
-        set__built_date=now,
-        unset__failure=True,
-    )
-    return REBUILT if written else SUPERSEDED
+    def failed(self, reason):
+        """Record a failure, keeping what the profile holds. FAILED, or SUPERSEDED when another attempt has replaced
+        this one, which then has the profile to report on."""
+        try:
+            recorded = self._current().update_one(
+                set__state=STATE_FAILED,
+                set__state_date=datetime.datetime.utcnow(),
+                set__failure=reason,
+                set__attempt=self.token,
+            )
+        except PyMongoError as e:
+            logging.debug(
+                " ***> ~FRRelevance profile %s failed (%s) and could not record it: %s"
+                % (self.profile, reason, e)
+            )
+            return FAILED
+        return FAILED if recorded else SUPERSEDED
+
+    def write(self, learned):
+        """Write what the rebuild learned, in one update that checks this is still the current attempt and that the
+        profile's revision is the one it began from. UNCHANGED when it learned what the profile holds, and only the
+        state is written."""
+        now = datetime.datetime.utcnow()
+        if learned.fingerprint == self.profile.fingerprint:
+            written = self._current().update_one(
+                set__state=STATE_BUILT, set__state_date=now, set__built_date=now, unset__failure=True
+            )
+            return UNCHANGED if written else SUPERSEDED
+        written = self._current(revision=self.profile.revision).update_one(
+            set__examples=learned.examples,
+            set__positive_centroids=pack_vectors(learned.positive),
+            set__positive_weights=list(learned.positive_weights),
+            set__negative_centroids=pack_vectors(learned.negative),
+            set__negative_weights=list(learned.negative_weights),
+            set__calibration=learned.calibration,
+            set__affinity=learned.affinity,
+            set__fingerprint=learned.fingerprint,
+            set__revision=(self.profile.revision or 0) + 1,
+            set__state=STATE_BUILT,
+            set__state_date=now,
+            set__built_date=now,
+            unset__failure=True,
+        )
+        return REBUILT if written else SUPERSEDED
 
 
 def profile_sites(key):
@@ -331,7 +390,7 @@ def learn(key, sites, now=None):
     sample = _calibration_sample(sites, recent, examples) if examples else []
 
     asked = [example.story_hash for example in examples] + sample
-    found = vectors.story_vectors(asked) if asked else {}
+    found = vectors.story_vectors(asked, wait=vectors.TASK_WAIT_SECONDS) if asked else {}
     if found is None:
         return None
 

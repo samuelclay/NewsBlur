@@ -29,6 +29,7 @@ from apps.analyzer.models import (
 from apps.profile.models import Profile
 from apps.reader.folders import resolve_folders
 from apps.reader.models import UserSubscription
+from apps.relevance import forgetting
 from apps.rss_feeds.models import Feed, MStory
 from apps.social.models import MSocialSubscription
 from apps.statistics.rtrending import RTrendingStory
@@ -95,6 +96,9 @@ def save_classifier(request):
     accounts = site_accounts(request.user)
     trained_user_id = request.user.pk
     told_feed_ids = [feed_id]
+    # views.py: a folder rule's sites, and the team folder it names when it is the team's.
+    folder_feed_ids = []
+    team_folder = None
 
     # Mark subscription as dirty, so unread counts can be recalculated
     usersub = None
@@ -153,6 +157,16 @@ def save_classifier(request):
     # views.py: the sites other than the request's that its site rules name. A request sent from a blurblog names
     # none: its rules are the person's own and score only in that blurblog (_rule_user_id).
     named_feed_ids = []
+    # views.py: the sites whose own rules the request changed, and whether it changed a folder or all sites rule, for
+    # the relevance scores kept from them (apps/relevance/forgetting.py).
+    trained_feed_ids = set()
+    scoped_changes = []
+
+    def _changed(use_scope, site_id):
+        if use_scope:
+            scoped_changes.append(scope)
+        elif site_id:
+            trained_feed_ids.add(site_id)
 
     def _save_classifier(ClassifierCls, content_type):
         # Standard classifiers (non-regex)
@@ -210,6 +224,7 @@ def save_classifier(request):
                         # Add is_regex for title, text, url, and author classifiers
                         if content_type in ("title", "text", "url", "author"):
                             classifier_dict["is_regex"] = is_regex
+                        _changed(use_scope, feed_id)
                     elif content_type == "feed":
                         if not post_content.startswith("social:"):
                             classifier_dict["feed_id"] = post_content
@@ -222,6 +237,7 @@ def save_classifier(request):
                             classifier_dict["user_id"] = rule_user_id(use_scope, named_feed_id)
                             if not social_user_id and named_feed_id and named_feed_id != feed_id:
                                 named_feed_ids.append(named_feed_id)
+                            _changed(use_scope, named_feed_id)
                     try:
                         save_classifier_score(ClassifierCls, classifier_dict, score)
                     except NotUniqueError:
@@ -266,6 +282,7 @@ def save_classifier(request):
                     include_images=include_images,
                     classifier_type=classifier_type,
                 )
+                _changed(use_scope, feed_id)
 
     # Prompt classifiers only apply to new stories going forward (no backlog classification)
 
@@ -278,6 +295,20 @@ def save_classifier(request):
         elif not request.user.profile.has_scoped_classifiers:
             request.user.profile.has_scoped_classifiers = True
             request.user.profile.save()
+
+    # views.py: the relevance scores kept from the training this request changed are forgotten, so the next ask
+    # scores those stories with it: a site's in the profile that ranks the site, a team folder's in the team's, and
+    # the person's own folder's or all sites' in their own (apps/relevance/forgetting.py). A rule trained from a
+    # blurblog scores only in that blurblog and forgets nothing.
+    if not social_user_id:
+        folder_changed = "folder" in scoped_changes
+        forgetting.forget_trained_scores(
+            request.user,
+            accounts,
+            sites=sorted(trained_feed_ids),
+            own=folder_feed_ids if folder_changed and not team_folder else ("global" in scoped_changes),
+            team=folder_feed_ids if folder_changed and team_folder else (),
+        )
 
     # views.py: everyone who sees a team site hears that its training, and so its counts, changed, each told only of
     # the sites they see, the sites the request's site rules named among them.
@@ -325,10 +356,23 @@ def save_prompt_classifier(request):
 
     if action == "delete" and prompt_id:
         try:
-            MClassifierPrompt.delete_training_by_id(_prompt_user_id(accounts, prompt_id), prompt_id)
+            deleted = MClassifierPrompt.delete_training_by_id(_prompt_user_id(accounts, prompt_id), prompt_id)
             logging.user(request, "~FGDeleted prompt classifier: ~SB%s" % prompt_id)
         except MClassifierPrompt.DoesNotExist:
             return {"code": -1, "message": gettext("Prompt classifier not found")}
+        # views.py: the relevance scores the prompt's verdicts decided are forgotten (apps/relevance/forgetting.py):
+        # its site's, or for a prompt on a folder or on all sites, every score of the profile it can score for,
+        # rather than read the folder's sites in this request: the person's own for their own prompt, and the team's
+        # for one kept on the owner's account, which for the owner is either.
+        if deleted.feed_id:
+            forgetting.forget_trained_scores(request.user, accounts, sites=[deleted.feed_id])
+        else:
+            forgetting.forget_trained_scores(
+                request.user,
+                accounts,
+                own=deleted.user_id == request.user.pk,
+                team=deleted.user_id == accounts.owner_id,
+            )
     elif action == "save" and prompt:
         if len(prompt) > 500:
             return {"code": -1, "message": gettext("Prompt too long (max 500 characters)")}
@@ -355,6 +399,13 @@ def save_prompt_classifier(request):
                     usersub.save(update_fields=["needs_unread_recalc"])
                 else:
                     usersub.save()
+
+        # views.py: the relevance scores kept from the prompt's verdicts on the site, or on all of the person's own
+        # sites for a prompt on none, are forgotten (apps/relevance/forgetting.py).
+        if feed_id:
+            forgetting.forget_trained_scores(request.user, accounts, sites=[feed_id])
+        else:
+            forgetting.forget_trained_scores(request.user, accounts, own=True)
 
         # Prompt classifiers only apply to new stories going forward (no backlog classification)
     else:
@@ -664,6 +715,13 @@ def save_all_classifiers(request):
     named_feed_ids = [site for site in named_feed_ids if site not in keyed_feed_ids]
     _mark_trained(accounts, named_feed_ids)
     told = feeds_updated + [str(site) for site in named_feed_ids]
+
+    # views.py: the relevance scores kept from each site's training are forgotten in the profile that ranks the site
+    # (apps/relevance/forgetting.py). A blurblog's rules, keyed "social:<user id>", score only in that blurblog and
+    # forget nothing.
+    forgetting.forget_trained_scores(
+        request.user, accounts, sites=sorted({site for site in keyed_feed_ids if site} | set(named_feed_ids))
+    )
 
     # Publish update notification, to everyone who sees a team site among them, each told only of the sites they see
     accounts.announce_sites(told, "feed:%s" % ",".join(map(str, told)))

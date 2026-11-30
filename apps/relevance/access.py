@@ -23,7 +23,12 @@ RelevanceProfileKey = namedtuple("RelevanceProfileKey", ["account_id", "scope"])
 
 def has_relevance(user):
     """Whether this account may use relevance: Premium Archive and up."""
-    return user.profile.is_archive
+    return profile_has_relevance(user.profile)
+
+
+def profile_has_relevance(profile):
+    """has_relevance from an account's Profile, for code that has read only the profile."""
+    return profile.is_archive
 
 
 def relevance_profile_for(user, feed_id):

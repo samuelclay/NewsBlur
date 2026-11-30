@@ -773,6 +773,7 @@ def finish_team_move(move_id, reload=True):
         trained = _trained_sites(owner_id, handed_over)
         if trained:
             UserSubscription.objects.filter(user_id=owner_id, feed_id__in=trained).update(is_trained=True)
+        _forget_moved_training_scores(mover_id, owner_id, handed_over)
 
     if move.folder_moves:
         seat = TeamMember.objects.filter(team_id=move.team_id, user_id=mover_id).order_by("-pk").first()
@@ -959,6 +960,25 @@ def _hand_over_training(mover_id, owner_id, feed_ids):
             notification.save()
         except NotUniqueError:
             MUserClassifierNotification.objects(pk=notification.pk).delete()
+
+
+def _forget_moved_training_scores(mover_id, owner_id, feed_ids):
+    """The mover's training on these sites is the team's now, kept on the owner's account, so the relevance scores
+    kept from training on them are forgotten (apps/relevance/forgetting.py): the team's, which a site the team already
+    held may have kept with the team's training before the mover's joined it, and the mover's own, which no longer
+    ranks them."""
+    # move_to_team.py: apps/relevance imports apps/team, so it is imported here.
+    from apps.profile.models import Profile
+    from apps.relevance.forgetting import forget_trained_scores
+
+    profiles = {
+        profile.user_id: profile
+        for profile in Profile.objects.select_related("user").filter(user_id__in=[mover_id, owner_id])
+    }
+    if owner_id in profiles:
+        forget_trained_scores(profiles[owner_id], sites=feed_ids)
+    if mover_id in profiles:
+        forget_trained_scores(profiles[mover_id], own=feed_ids)
 
 
 def _trained_sites(user_id, feed_ids):

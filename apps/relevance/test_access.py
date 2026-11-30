@@ -3,6 +3,7 @@ removes of it (apps/relevance/models.py delete_account_relevance), and the measu
 
 import contextlib
 import datetime
+import time
 from unittest.mock import patch
 
 import redis
@@ -17,6 +18,7 @@ from apps.relevance.access import RelevanceProfileKey, relevance_profile_for
 from apps.relevance.management.commands import relevance_measure
 from apps.relevance.models import (
     COLLECTING_PROFILES_KEY,
+    QUEUING_REFRESHES_KEY,
     REFRESH_REQUESTS_KEY,
     RELEVANCE_ACCOUNTS_KEY,
     SCOPE_PERSONAL,
@@ -128,14 +130,16 @@ class RelevanceMixin(ReadingMixin):
             ]
             if test_profiles:
                 self.relevance_redis.srem(key, *test_profiles)
-        # apps/relevance/test_access.py: the rebuilds these tests' presses and collections asked for.
-        test_requests = [
-            member
-            for member in self.relevance_redis.zrange(REFRESH_REQUESTS_KEY, 0, -1)
-            if member.split(":")[0].isdigit() and int(member.split(":")[0]) >= FIRST_USER_ID
-        ]
-        if test_requests:
-            self.relevance_redis.zrem(REFRESH_REQUESTS_KEY, *test_requests)
+        # apps/relevance/test_access.py: the rebuilds these tests' presses and collections asked for, waiting or being
+        # queued.
+        for key in (REFRESH_REQUESTS_KEY, QUEUING_REFRESHES_KEY):
+            test_requests = [
+                member
+                for member in self.relevance_redis.zrange(key, 0, -1)
+                if member.split(":")[0].isdigit() and int(member.split(":")[0]) >= FIRST_USER_ID
+            ]
+            if test_requests:
+                self.relevance_redis.zrem(key, *test_requests)
 
     def using_relevance(self):
         return {
@@ -260,18 +264,29 @@ class Test_RelevanceCleanup(RelevanceMixin, TestCase):
         for key in (rosas, teams):
             request_refresh(key)
         self.relevance_redis.set(refresh_lease_key(*rosas), "held", ex=60)
+        # apps/relevance/test_access.py: rebuilds of hers being queued, one under a scope nothing else names.
+        self.relevance_redis.zadd(
+            QUEUING_REFRESHES_KEY,
+            {
+                profile_member(*rosas): time.time(),
+                profile_member(self.rosa.pk, team_scope(self.team.pk + 1)): time.time(),
+            },
+        )
 
         Profile.objects.get(user=self.rosa).delete_user(confirm=True, fast=True)
 
-        # apps/relevance/test_access.py: her rebuild request and lease go, and the team's request stays.
-        self.assertEqual(
-            {
-                member
-                for member in self.relevance_redis.zrange(REFRESH_REQUESTS_KEY, 0, -1)
-                if member.startswith(("%s:" % self.rosa.pk, "%s:" % self.owner.pk))
-            },
-            {profile_member(*teams)},
-        )
+        # apps/relevance/test_access.py: her rebuild requests, waiting or being queued, and lease go, and the team's
+        # request stays.
+        for key, kept in ((REFRESH_REQUESTS_KEY, {profile_member(*teams)}), (QUEUING_REFRESHES_KEY, set())):
+            with self.subTest(key=key):
+                self.assertEqual(
+                    {
+                        member
+                        for member in self.relevance_redis.zrange(key, 0, -1)
+                        if member.startswith(("%s:" % self.rosa.pk, "%s:" % self.owner.pk))
+                    },
+                    kept,
+                )
         self.assertFalse(self.relevance_redis.exists(refresh_lease_key(*rosas)))
         self.assertEqual(MRelevanceProfile.objects(account_id=self.rosa.pk).count(), 0)
         self.assertEqual(MRelevanceFeedback.objects(account_id=self.rosa.pk).count(), 0)

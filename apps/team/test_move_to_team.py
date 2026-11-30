@@ -45,6 +45,13 @@ from apps.reader.models import (
     UserSubscription,
     UserSubscriptionFolders,
 )
+from apps.relevance.models import (
+    RELEVANCE_ACCOUNTS_KEY,
+    SCOPE_PERSONAL,
+    add_relevance_account,
+    scores_key,
+    team_scope,
+)
 from apps.rss_feeds.models import Feed
 from apps.team import move_to_team
 from apps.team.models import TeamFeed, TeamFolder, TeamMove
@@ -344,6 +351,52 @@ class Test_MoveToTeamByAManager(MoveToTeamMixin, TestCase):
         self.assertEqual(self.own_folders_of(self.owner), [{"Desk": [self.weather.pk, courts.pk]}])
         self.assertEqual(self.team_feed_ids(self.folder("Courts")), [courts.pk])
         self.assertEqual(Feed.objects.get(pk=courts.pk).num_subscribers, 1)
+
+
+class Test_MoveToTeamRelevance(MoveToTeamMixin, TestCase):
+    # apps/team/test_move_to_team.py: this class's own block of account and site ids.
+    first_ids = (("auth_user", 915500), ("feeds", 991005500))
+
+    def setUp(self):
+        super().setUp()
+        self.relevance = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        self.addCleanup(self.delete_relevance_accounts)
+
+    def delete_relevance_accounts(self):
+        members = [
+            member
+            for member in self.relevance.zrange(RELEVANCE_ACCOUNTS_KEY, 0, -1)
+            if int(member) >= FIRST_USER_ID
+        ]
+        if members:
+            self.relevance.zrem(RELEVANCE_ACCOUNTS_KEY, *members)
+
+    def test_the_training_a_move_hands_to_the_team_forgets_the_relevance_scores_kept_from_training_there(
+        self,
+    ):
+        courts, other = self.site("courts"), self.site("other")
+        self.own_folders(self.marta, [{"Legal": [courts.pk]}, other.pk])
+        MClassifierTitle.objects.create(
+            user_id=self.marta.pk, feed_id=courts.pk, social_user_id=0, title="appeal", score=1
+        )
+        for account in (self.owner, self.marta):
+            add_relevance_account(account.pk)
+        story = self.hashes(courts, "verdict")[0]
+        # apps/team/test_move_to_team.py: scores kept from training on the site by marta's own profile and by the
+        # team's, and one of a site that stays hers.
+        martas, teams = (
+            scores_key(self.marta.pk, SCOPE_PERSONAL, courts.pk),
+            scores_key(self.owner.pk, team_scope(self.team.pk), courts.pk),
+        )
+        stays = scores_key(self.marta.pk, SCOPE_PERSONAL, other.pk)
+        for key, value in ((martas, "2|0.0000|T+title|0"), (teams, "0|0.0000|N|0"), (stays, "0|0.0000|N|0")):
+            self.relevance.hset(key, story, value)
+
+        self.assertEqual(self.move(self.marta, folder_path=["Legal"], title="Courts")["code"], 1)
+
+        self.assertEqual(
+            [bool(self.relevance.exists(key)) for key in (martas, teams, stays)], [False, False, True]
+        )
 
 
 class Test_MoveToTeamWhatStays(MoveToTeamMixin, TestCase):
