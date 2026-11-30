@@ -99,6 +99,7 @@ from apps.reader.models import (
     UserSubscriptionFolders,
 )
 from apps.recommendations.models import RecommendedFeed
+from apps.relevance.feedback import attach_relevance_votes
 from apps.rss_feeds.models import MFeedIcon, MSavedSearch, MStarredStoryCounts
 from apps.search.models import MUserSearch, SearchStory
 from apps.statistics.models import MAnalyticsLoader, MStatistics
@@ -1546,6 +1547,9 @@ def load_single_feed(request, feed_id):
 
     # views.py: who on the team read each story of a team site and when (apps/team/reads.py), for a teammate.
     accounts.attach_team_reads(stories)
+    # views.py: the More like this or Less like this on each story, under the taste that ranks its site
+    # (apps/relevance/feedback.py), for an account with relevance.
+    attach_relevance_votes(user, stories)
 
     # Intelligence
     feed_tags = json.decode(feed.data.popular_tags) if feed.data.popular_tags else []
@@ -2993,6 +2997,9 @@ def load_river_stories__redis(request):
 
     # views.py: who on the team read each story of a team site and when (apps/team/reads.py), for a teammate.
     accounts.attach_team_reads(stories)
+    # views.py: the More like this or Less like this on each story, under the taste that ranks its site
+    # (apps/relevance/feedback.py), for an account with relevance.
+    attach_relevance_votes(user, stories)
 
     # Apply story clustering for authenticated users who have it enabled
     if request.user.is_authenticated:

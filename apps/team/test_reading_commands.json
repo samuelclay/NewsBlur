@@ -203,6 +203,12 @@
     ],
     [
      "db1",
+     "ZMSCORE",
+     "RLVa",
+     "user:solo-archive"
+    ],
+    [
+     "db1",
      "GET",
      "sCL:feed:near-archive:6a60c7"
     ],
@@ -410,6 +416,12 @@
      "EXPIRE",
      "zhU:user:solo-archive:feeds:2:2f87bd530cf3759d1cf6c2218ff97ad8e406dc5a",
      "3600"
+    ],
+    [
+     "db1",
+     "ZMSCORE",
+     "RLVa",
+     "user:solo-archive"
     ],
     [
      "db1",
@@ -588,6 +600,12 @@
     ],
     [
      "db1",
+     "ZMSCORE",
+     "RLVa",
+     "user:solo-archive"
+    ],
+    [
+     "db1",
      "GET",
      "sCL:feed:near-archive:6a60c7"
     ],
@@ -980,6 +998,12 @@
     ],
     [
      "db1",
+     "ZMSCORE",
+     "RLVa",
+     "user:solo-archive"
+    ],
+    [
+     "db1",
      "GET",
      "sCL:feed:near-archive:6a60c7"
     ],
@@ -1033,6 +1057,12 @@
      "SISMEMBER",
      "RS:user:solo-archive",
      "feed:near-archive:6a60c7"
+    ],
+    [
+     "db1",
+     "ZMSCORE",
+     "RLVa",
+     "user:solo-archive"
     ],
     [
      "db1",
@@ -1178,6 +1208,12 @@
      "user:solo-archive"
     ],
     [
+     "db1",
+     "ZMSCORE",
+     "RLVa",
+     "user:solo-archive"
+    ],
+    [
      "db3",
      "INCRBY",
      "PLT:<time>:s",
@@ -1299,6 +1335,12 @@
      "user:solo-archive"
     ],
     [
+     "db1",
+     "ZMSCORE",
+     "RLVa",
+     "user:solo-archive"
+    ],
+    [
      "db3",
      "INCRBY",
      "PLT:<time>:s",
@@ -1405,6 +1447,12 @@
      "db0",
      "SISMEMBER",
      "S:feed:far-archive:9f610b",
+     "user:solo-archive"
+    ],
+    [
+     "db1",
+     "ZMSCORE",
+     "RLVa",
      "user:solo-archive"
     ],
     [
@@ -1577,6 +1625,7 @@
    [
     "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") INNER JOIN \"auth_user\" ON (\"team_team\".\"owner_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_team\".\"owner_id\" IS NOT NULL AND \"team_team\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
     "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"feed_id\" IN (feed:near-pro, feed:far-pro) AND \"reader_usersubscription\".\"user_id\" = user:solo-pro)",
     "~FYSELECT * FROM \"reader_usersubscription\" WHERE ((\"reader_usersubscription\".\"unread_count_neutral\" > <n> OR \"reader_usersubscription\".\"unread_count_positive\" > <n>) AND \"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"feed_id\" IN (feed:near-pro, feed:far-pro) AND \"reader_usersubscription\".\"user_id\" = user:solo-pro)",
     "~FYSELECT * FROM \"feeds\" WHERE (\"feeds\".\"feed_address\"::text LIKE 'daily-briefing:%' AND \"feeds\".\"id\" IN (feed:far-pro, feed:near-pro)) ORDER BY \"feeds\".\"feed_title\" ASC",
@@ -1585,7 +1634,6 @@
     "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"reader_usersubscriptionfolders\" WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-pro ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
     "~FYSELECT * FROM \"reader_usersubscriptionfolders\" WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-pro ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
-    "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") INNER JOIN \"auth_user\" ON (\"team_team\".\"owner_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_team\".\"owner_id\" IS NOT NULL AND \"team_team\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
     "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
     "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"user_id\" = user:solo-pro)"
    ],
@@ -1778,6 +1826,12 @@
     ],
     [
      "db1",
+     "ZMSCORE",
+     "RLVa",
+     "user:solo-pro"
+    ],
+    [
+     "db1",
      "GET",
      "sCL:feed:near-pro:39058c"
     ],
@@ -1811,6 +1865,7 @@
    [
     "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") INNER JOIN \"auth_user\" ON (\"team_team\".\"owner_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_team\".\"owner_id\" IS NOT NULL AND \"team_team\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
     "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"feed_id\" IN (feed:near-pro, feed:far-pro) AND \"reader_usersubscription\".\"user_id\" = user:solo-pro)",
     "~FYSELECT * FROM \"reader_usersubscription\" WHERE ((\"reader_usersubscription\".\"unread_count_neutral\" > <n> OR \"reader_usersubscription\".\"unread_count_positive\" > <n>) AND \"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"feed_id\" IN (feed:near-pro, feed:far-pro) AND \"reader_usersubscription\".\"user_id\" = user:solo-pro)",
     "~FYSELECT * FROM \"feeds\" WHERE (\"feeds\".\"feed_address\"::text LIKE 'daily-briefing:%' AND \"feeds\".\"id\" IN (feed:far-pro, feed:near-pro)) ORDER BY \"feeds\".\"feed_title\" ASC",
@@ -1819,7 +1874,6 @@
     "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"reader_usersubscriptionfolders\" WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-pro ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
     "~FYSELECT * FROM \"reader_usersubscriptionfolders\" WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-pro ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
-    "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") INNER JOIN \"auth_user\" ON (\"team_team\".\"owner_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_team\".\"owner_id\" IS NOT NULL AND \"team_team\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
     "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
     "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"user_id\" = user:solo-pro)"
    ],
@@ -1990,6 +2044,12 @@
     ],
     [
      "db1",
+     "ZMSCORE",
+     "RLVa",
+     "user:solo-pro"
+    ],
+    [
+     "db1",
      "GET",
      "sCL:feed:far-pro:6ca2a8"
     ],
@@ -2028,6 +2088,7 @@
    [
     "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") INNER JOIN \"auth_user\" ON (\"team_team\".\"owner_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_team\".\"owner_id\" IS NOT NULL AND \"team_team\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
     "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"feed_id\" IN (feed:near-pro, feed:far-pro) AND \"reader_usersubscription\".\"user_id\" = user:solo-pro)",
     "~FYSELECT * FROM \"feeds\" WHERE (\"feeds\".\"feed_address\"::text LIKE 'daily-briefing:%' AND \"feeds\".\"id\" IN (feed:far-pro, feed:near-pro)) ORDER BY \"feeds\".\"feed_title\" ASC",
     "~FYSELECT * FROM \"feeds\" WHERE (\"feeds\".\"feed_address\"::text LIKE 'daily-briefing:%' AND \"feeds\".\"id\" IN (feed:far-pro, feed:near-pro)) ORDER BY \"feeds\".\"feed_title\" ASC",
@@ -2038,7 +2099,6 @@
     "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"reader_usersubscriptionfolders\" WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-pro ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
     "~FYSELECT * FROM \"reader_usersubscriptionfolders\" WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-pro ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
-    "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") INNER JOIN \"auth_user\" ON (\"team_team\".\"owner_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_team\".\"owner_id\" IS NOT NULL AND \"team_team\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
     "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
     "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"user_id\" = user:solo-pro)"
    ],
@@ -2167,6 +2227,12 @@
     ],
     [
      "db1",
+     "ZMSCORE",
+     "RLVa",
+     "user:solo-pro"
+    ],
+    [
+     "db1",
      "GET",
      "sCL:feed:near-pro:39058c"
     ],
@@ -2200,6 +2266,7 @@
    [
     "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") INNER JOIN \"auth_user\" ON (\"team_team\".\"owner_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_team\".\"owner_id\" IS NOT NULL AND \"team_team\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
     "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"feed_id\" IN (feed:near-pro, feed:far-pro) AND \"reader_usersubscription\".\"user_id\" = user:solo-pro)",
     "~FYSELECT * FROM \"reader_usersubscription\" WHERE ((\"reader_usersubscription\".\"unread_count_neutral\" > <n> OR \"reader_usersubscription\".\"unread_count_positive\" > <n>) AND \"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"feed_id\" IN (feed:near-pro, feed:far-pro) AND \"reader_usersubscription\".\"user_id\" = user:solo-pro)",
     "~FYSELECT * FROM \"feeds\" WHERE (\"feeds\".\"feed_address\"::text LIKE 'daily-briefing:%' AND \"feeds\".\"id\" IN (feed:far-pro, feed:near-pro)) ORDER BY \"feeds\".\"feed_title\" ASC",
@@ -2211,7 +2278,6 @@
     "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"reader_usersubscriptionfolders\" WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-pro ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
     "~FYSELECT * FROM \"reader_usersubscriptionfolders\" WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-pro ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
-    "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") INNER JOIN \"auth_user\" ON (\"team_team\".\"owner_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_team\".\"owner_id\" IS NOT NULL AND \"team_team\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
     "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
     "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"user_id\" = user:solo-pro)"
    ],
@@ -2558,6 +2624,12 @@
      "EXPIRE",
      "zhU:user:solo-pro:feeds:2:c8946b25c241e20c00be0d1b919c46ffc8e66c30",
      "3600"
+    ],
+    [
+     "db1",
+     "ZMSCORE",
+     "RLVa",
+     "user:solo-pro"
     ],
     [
      "db1",
@@ -2599,9 +2671,9 @@
    [
     "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") INNER JOIN \"auth_user\" ON (\"team_team\".\"owner_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_team\".\"owner_id\" IS NOT NULL AND \"team_team\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
     "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"feed_id\" IN (feed:near-pro) AND \"reader_usersubscription\".\"user_id\" = user:solo-pro)",
     "~FYSELECT * FROM \"reader_usersubscriptionfolders\" WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-pro ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
-    "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") INNER JOIN \"auth_user\" ON (\"team_team\".\"owner_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_team\".\"owner_id\" IS NOT NULL AND \"team_team\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
     "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
     "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"user_id\" = user:solo-pro)"
    ],
@@ -2616,6 +2688,12 @@
      "SISMEMBER",
      "RS:user:solo-pro",
      "feed:near-pro:39058c"
+    ],
+    [
+     "db1",
+     "ZMSCORE",
+     "RLVa",
+     "user:solo-pro"
     ],
     [
      "db1",
@@ -2653,6 +2731,7 @@
     "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:near-pro LIMIT <n>",
+    "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") INNER JOIN \"auth_user\" ON (\"team_team\".\"owner_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_team\".\"owner_id\" IS NOT NULL AND \"team_team\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
     "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:near-pro AND \"reader_usersubscription\".\"user_id\" = user:solo-pro) LIMIT <n>",
     "~FYSELECT * FROM \"reader_usersubscriptionfolders\" INNER JOIN \"auth_user\" ON (\"reader_usersubscriptionfolders\".\"user_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-pro ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
     "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
@@ -2663,7 +2742,6 @@
     "~FYSELECT * FROM \"reader_usersubscription\" WHERE ((\"reader_usersubscription\".\"unread_count_neutral\" > <n> OR \"reader_usersubscription\".\"unread_count_positive\" > <n>) AND \"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"feed_id\" IN (feed:near-pro) AND \"reader_usersubscription\".\"user_id\" = user:solo-pro)",
     "~FYSELECT * FROM \"reader_usersubscriptionfolders\" WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-pro ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
     "~FYSELECT * FROM \"reader_usersubscriptionfolders\" WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-pro ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
-    "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") INNER JOIN \"auth_user\" ON (\"team_team\".\"owner_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_team\".\"owner_id\" IS NOT NULL AND \"team_team\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
     "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
     "SAVEPOINT \"<savepoint>\"",
     "~FYSELECT * FROM \"rss_feeds_feeddata\" WHERE \"rss_feeds_feeddata\".\"feed_id\" = feed:near-pro LIMIT <n>",
@@ -2763,6 +2841,12 @@
      "user:solo-pro"
     ],
     [
+     "db1",
+     "ZMSCORE",
+     "RLVa",
+     "user:solo-pro"
+    ],
+    [
      "db3",
      "INCRBY",
      "PLT:<time>:s",
@@ -2798,12 +2882,12 @@
     "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:near-pro LIMIT <n>",
+    "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") INNER JOIN \"auth_user\" ON (\"team_team\".\"owner_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_team\".\"owner_id\" IS NOT NULL AND \"team_team\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
     "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:near-pro AND \"reader_usersubscription\".\"user_id\" = user:solo-pro) LIMIT <n>",
     "~FYSELECT * FROM \"reader_usersubscriptionfolders\" INNER JOIN \"auth_user\" ON (\"reader_usersubscriptionfolders\".\"user_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-pro ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
     "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"reader_usersubscriptionfolders\" WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-pro ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
-    "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") INNER JOIN \"auth_user\" ON (\"team_team\".\"owner_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_team\".\"owner_id\" IS NOT NULL AND \"team_team\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
     "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
     "SAVEPOINT \"<savepoint>\"",
     "~FYSELECT * FROM \"rss_feeds_feeddata\" WHERE \"rss_feeds_feeddata\".\"feed_id\" = feed:near-pro LIMIT <n>",
@@ -2886,6 +2970,12 @@
      "user:solo-pro"
     ],
     [
+     "db1",
+     "ZMSCORE",
+     "RLVa",
+     "user:solo-pro"
+    ],
+    [
      "db3",
      "INCRBY",
      "PLT:<time>:s",
@@ -2921,10 +3011,10 @@
     "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:far-pro LIMIT <n>",
+    "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") INNER JOIN \"auth_user\" ON (\"team_team\".\"owner_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_team\".\"owner_id\" IS NOT NULL AND \"team_team\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
     "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:far-pro AND \"reader_usersubscription\".\"user_id\" = user:solo-pro) LIMIT <n>",
     "~FYSELECT * FROM \"reader_usersubscriptionfolders\" INNER JOIN \"auth_user\" ON (\"reader_usersubscriptionfolders\".\"user_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-pro ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
     "~FYSELECT * FROM \"reader_usersubscriptionfolders\" WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-pro ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
-    "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") INNER JOIN \"auth_user\" ON (\"team_team\".\"owner_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_team\".\"owner_id\" IS NOT NULL AND \"team_team\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
     "~FYSELECT * FROM \"reader_usersubscriptionfolders\" INNER JOIN \"auth_user\" ON (\"reader_usersubscriptionfolders\".\"user_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-pro ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
     "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
@@ -2997,6 +3087,12 @@
      "user:solo-pro"
     ],
     [
+     "db1",
+     "ZMSCORE",
+     "RLVa",
+     "user:solo-pro"
+    ],
+    [
      "db3",
      "INCRBY",
      "PLT:<time>:s",
@@ -3031,6 +3127,7 @@
    [
     "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") INNER JOIN \"auth_user\" ON (\"team_team\".\"owner_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_team\".\"owner_id\" IS NOT NULL AND \"team_team\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
     "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"reader_usersubscription\" WHERE ((\"reader_usersubscription\".\"unread_count_neutral\" > <n> OR \"reader_usersubscription\".\"unread_count_positive\" > <n>) AND \"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"feed_id\" IN (feed:near-pro, feed:far-pro) AND \"reader_usersubscription\".\"user_id\" = user:solo-pro)",
@@ -3151,6 +3248,2654 @@
      "db1",
      "ZREVRANGEBYSCORE",
      "zU:user:solo-pro:feed:near-pro",
+     "<time>",
+     "<time>",
+     "LIMIT",
+     "0",
+     "500",
+     "WITHSCORES"
+    ]
+   ]
+  ]
+ },
+ "free": {
+  "river unread": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-free LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-free LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"feed_id\" IN (feed:near-free, feed:far-free) AND \"reader_usersubscription\".\"user_id\" = user:solo-free)",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE ((\"reader_usersubscription\".\"unread_count_neutral\" > <n> OR \"reader_usersubscription\".\"unread_count_positive\" > <n>) AND \"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"feed_id\" IN (feed:near-free, feed:far-free) AND \"reader_usersubscription\".\"user_id\" = user:solo-free)",
+    "~FYSELECT * FROM \"feeds\" WHERE (\"feeds\".\"feed_address\"::text LIKE 'daily-briefing:%' AND \"feeds\".\"id\" IN (feed:far-free, feed:near-free)) ORDER BY \"feeds\".\"feed_title\" ASC",
+    "~FYSELECT * FROM \"feeds\" WHERE (\"feeds\".\"feed_address\"::text LIKE 'daily-briefing:%' AND \"feeds\".\"id\" IN (feed:far-free, feed:near-free)) ORDER BY \"feeds\".\"feed_title\" ASC",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-free LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-free LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"user_id\" = user:solo-free)"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "zU:user:solo-free:feeds:2:4f3b6d9695b747102dffa1042e67cc6b10f4b6da"
+    ],
+    [
+     "db1",
+     "DEL",
+     "zU:user:solo-free:feeds:2:4f3b6d9695b747102dffa1042e67cc6b10f4b6da"
+    ],
+    [
+     "db1",
+     "DEL",
+     "zhU:user:solo-free:feeds:2:4f3b6d9695b747102dffa1042e67cc6b10f4b6da"
+    ],
+    [
+     "db1",
+     "ZCARD",
+     "zU:user:solo-free:feeds:2:4f3b6d9695b747102dffa1042e67cc6b10f4b6da"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "uU:user:solo-free:feed:far-free"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "zU:user:solo-free:feed:far-free"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "uU:user:solo-free:feed:near-free"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "zU:user:solo-free:feed:near-free"
+    ],
+    [
+     "db1",
+     "ZREVRANGE",
+     "uU:user:solo-free:feed:near-free",
+     "-1",
+     "-1",
+     "WITHSCORES"
+    ],
+    [
+     "db1",
+     "ZDIFFSTORE",
+     "zU:user:solo-free:feed:far-free",
+     "2",
+     "zF:feed:far-free",
+     "RS:user:solo-free:feed:far-free"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zU:user:solo-free:feed:far-free",
+     "3600"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-free:feed:far-free",
+     "0",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-free:feed:far-free",
+     "<time>",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREVRANGEBYSCORE",
+     "zU:user:solo-free:feed:far-free",
+     "<time>",
+     "<time>",
+     "LIMIT",
+     "0",
+     "25",
+     "WITHSCORES"
+    ],
+    [
+     "db1",
+     "ZDIFFSTORE",
+     "zU:user:solo-free:feed:near-free",
+     "2",
+     "zF:feed:near-free",
+     "RS:user:solo-free:feed:near-free"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zU:user:solo-free:feed:near-free",
+     "3600"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-free:feed:near-free",
+     "0",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-free:feed:near-free",
+     "<time>",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREVRANGEBYSCORE",
+     "zU:user:solo-free:feed:near-free",
+     "<time>",
+     "<time>",
+     "LIMIT",
+     "0",
+     "25",
+     "WITHSCORES"
+    ],
+    [
+     "db1",
+     "ZADD",
+     "zU:user:solo-free:feeds:2:4f3b6d9695b747102dffa1042e67cc6b10f4b6da",
+     "<time>",
+     "feed:near-free:e2eb86",
+     "<time>",
+     "feed:far-free:8285bf"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zU:user:solo-free:feeds:2:4f3b6d9695b747102dffa1042e67cc6b10f4b6da",
+     "3600"
+    ],
+    [
+     "db1",
+     "DEL",
+     "zhU:user:solo-free:feeds:2:4f3b6d9695b747102dffa1042e67cc6b10f4b6da"
+    ],
+    [
+     "db1",
+     "ZUNIONSTORE",
+     "zhU:user:solo-free:feeds:2:4f3b6d9695b747102dffa1042e67cc6b10f4b6da",
+     "1",
+     "zU:user:solo-free:feeds:2:4f3b6d9695b747102dffa1042e67cc6b10f4b6da"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zhU:user:solo-free:feeds:2:4f3b6d9695b747102dffa1042e67cc6b10f4b6da",
+     "3600"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zU:user:solo-free:feeds:2:4f3b6d9695b747102dffa1042e67cc6b10f4b6da",
+     "3600"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zhU:user:solo-free:feeds:2:4f3b6d9695b747102dffa1042e67cc6b10f4b6da",
+     "3600"
+    ],
+    [
+     "db1",
+     "GET",
+     "sCL:feed:near-free:e2eb86"
+    ],
+    [
+     "db1",
+     "GET",
+     "sCL:feed:far-free:8285bf"
+    ],
+    [
+     "db3",
+     "INCRBY",
+     "PLT:<time>:s",
+     "1"
+    ],
+    [
+     "db3",
+     "INCRBYFLOAT",
+     "PLT:<time>:a",
+     "<time>"
+    ],
+    [
+     "db3",
+     "EXPIREAT",
+     "PLT:<time>:a",
+     "<time>"
+    ],
+    [
+     "db3",
+     "EXPIREAT",
+     "PLT:<time>:s",
+     "<time>"
+    ]
+   ]
+  ],
+  "river unread page 2": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-free LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-free LIMIT <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ]
+   ]
+  ],
+  "river all": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-free LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-free LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"feed_id\" IN (feed:near-free, feed:far-free) AND \"reader_usersubscription\".\"user_id\" = user:solo-free)",
+    "~FYSELECT * FROM \"feeds\" WHERE (\"feeds\".\"feed_address\"::text LIKE 'daily-briefing:%' AND \"feeds\".\"id\" IN (feed:far-free, feed:near-free)) ORDER BY \"feeds\".\"feed_title\" ASC",
+    "~FYSELECT * FROM \"feeds\" WHERE (\"feeds\".\"feed_address\"::text LIKE 'daily-briefing:%' AND \"feeds\".\"id\" IN (feed:far-free, feed:near-free)) ORDER BY \"feeds\".\"feed_title\" ASC",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-free LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-free LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-free LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-free LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"user_id\" = user:solo-free)"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "zU:user:solo-free:feeds:2:4f3b6d9695b747102dffa1042e67cc6b10f4b6da"
+    ],
+    [
+     "db1",
+     "DEL",
+     "zU:user:solo-free:feeds:2:4f3b6d9695b747102dffa1042e67cc6b10f4b6da"
+    ],
+    [
+     "db1",
+     "DEL",
+     "zhU:user:solo-free:feeds:2:4f3b6d9695b747102dffa1042e67cc6b10f4b6da"
+    ],
+    [
+     "db1",
+     "ZCARD",
+     "zU:user:solo-free:feeds:2:4f3b6d9695b747102dffa1042e67cc6b10f4b6da"
+    ],
+    [
+     "db1",
+     "ZREVRANGEBYSCORE",
+     "zF:feed:far-free",
+     "<time>",
+     "0",
+     "LIMIT",
+     "0",
+     "25",
+     "WITHSCORES"
+    ],
+    [
+     "db1",
+     "ZREVRANGEBYSCORE",
+     "zF:feed:near-free",
+     "<time>",
+     "0",
+     "LIMIT",
+     "0",
+     "25",
+     "WITHSCORES"
+    ],
+    [
+     "db1",
+     "ZADD",
+     "zU:user:solo-free:feeds:2:4f3b6d9695b747102dffa1042e67cc6b10f4b6da",
+     "<time>",
+     "feed:near-free:e2eb86",
+     "<time>",
+     "feed:far-free:8285bf"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zU:user:solo-free:feeds:2:4f3b6d9695b747102dffa1042e67cc6b10f4b6da",
+     "3600"
+    ],
+    [
+     "db1",
+     "SISMEMBER",
+     "RS:user:solo-free",
+     "feed:near-free:e2eb86"
+    ],
+    [
+     "db1",
+     "SISMEMBER",
+     "RS:user:solo-free:feed:near-free",
+     "feed:near-free:e2eb86"
+    ],
+    [
+     "db1",
+     "ZSCORE",
+     "uU:user:solo-free:feed:near-free",
+     "feed:near-free:e2eb86"
+    ],
+    [
+     "db1",
+     "ZSCORE",
+     "zF:feed:near-free",
+     "feed:near-free:e2eb86"
+    ],
+    [
+     "db1",
+     "SISMEMBER",
+     "RS:user:solo-free",
+     "feed:far-free:8285bf"
+    ],
+    [
+     "db1",
+     "SISMEMBER",
+     "RS:user:solo-free:feed:far-free",
+     "feed:far-free:8285bf"
+    ],
+    [
+     "db1",
+     "ZSCORE",
+     "uU:user:solo-free:feed:far-free",
+     "feed:far-free:8285bf"
+    ],
+    [
+     "db1",
+     "ZSCORE",
+     "zF:feed:far-free",
+     "feed:far-free:8285bf"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zU:user:solo-free:feeds:2:4f3b6d9695b747102dffa1042e67cc6b10f4b6da",
+     "3600"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zhU:user:solo-free:feeds:2:4f3b6d9695b747102dffa1042e67cc6b10f4b6da",
+     "3600"
+    ],
+    [
+     "db1",
+     "GET",
+     "sCL:feed:near-free:e2eb86"
+    ],
+    [
+     "db1",
+     "GET",
+     "sCL:feed:far-free:8285bf"
+    ],
+    [
+     "db3",
+     "INCRBY",
+     "PLT:<time>:s",
+     "1"
+    ],
+    [
+     "db3",
+     "INCRBYFLOAT",
+     "PLT:<time>:a",
+     "<time>"
+    ],
+    [
+     "db3",
+     "EXPIREAT",
+     "PLT:<time>:a",
+     "<time>"
+    ],
+    [
+     "db3",
+     "EXPIREAT",
+     "PLT:<time>:s",
+     "<time>"
+    ]
+   ]
+  ],
+  "river unread since": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-free LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-free LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"feed_id\" IN (feed:near-free, feed:far-free) AND \"reader_usersubscription\".\"user_id\" = user:solo-free)",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE ((\"reader_usersubscription\".\"unread_count_neutral\" > <n> OR \"reader_usersubscription\".\"unread_count_positive\" > <n>) AND \"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"feed_id\" IN (feed:near-free, feed:far-free) AND \"reader_usersubscription\".\"user_id\" = user:solo-free)",
+    "~FYSELECT * FROM \"feeds\" WHERE (\"feeds\".\"feed_address\"::text LIKE 'daily-briefing:%' AND \"feeds\".\"id\" IN (feed:far-free, feed:near-free)) ORDER BY \"feeds\".\"feed_title\" ASC",
+    "~FYSELECT * FROM \"feeds\" WHERE (\"feeds\".\"feed_address\"::text LIKE 'daily-briefing:%' AND \"feeds\".\"id\" IN (feed:far-free, feed:near-free)) ORDER BY \"feeds\".\"feed_title\" ASC",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-free LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-free LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"user_id\" = user:solo-free)"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "zU:user:solo-free:feeds:2:4f3b6d9695b747102dffa1042e67cc6b10f4b6da"
+    ],
+    [
+     "db1",
+     "DEL",
+     "zU:user:solo-free:feeds:2:4f3b6d9695b747102dffa1042e67cc6b10f4b6da"
+    ],
+    [
+     "db1",
+     "DEL",
+     "zhU:user:solo-free:feeds:2:4f3b6d9695b747102dffa1042e67cc6b10f4b6da"
+    ],
+    [
+     "db1",
+     "ZCARD",
+     "zU:user:solo-free:feeds:2:4f3b6d9695b747102dffa1042e67cc6b10f4b6da"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "uU:user:solo-free:feed:far-free"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "zU:user:solo-free:feed:far-free"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "uU:user:solo-free:feed:near-free"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "zU:user:solo-free:feed:near-free"
+    ],
+    [
+     "db1",
+     "ZREVRANGE",
+     "uU:user:solo-free:feed:near-free",
+     "-1",
+     "-1",
+     "WITHSCORES"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-free:feed:far-free",
+     "0",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-free:feed:far-free",
+     "<time>",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREVRANGEBYSCORE",
+     "zU:user:solo-free:feed:far-free",
+     "<time>",
+     "<time>",
+     "LIMIT",
+     "0",
+     "25",
+     "WITHSCORES"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-free:feed:near-free",
+     "0",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-free:feed:near-free",
+     "<time>",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREVRANGEBYSCORE",
+     "zU:user:solo-free:feed:near-free",
+     "<time>",
+     "<time>",
+     "LIMIT",
+     "0",
+     "25",
+     "WITHSCORES"
+    ],
+    [
+     "db1",
+     "ZADD",
+     "zU:user:solo-free:feeds:2:4f3b6d9695b747102dffa1042e67cc6b10f4b6da",
+     "<time>",
+     "feed:near-free:e2eb86",
+     "<time>",
+     "feed:far-free:8285bf",
+     "<time>",
+     "feed:far-free:3ee445"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zU:user:solo-free:feeds:2:4f3b6d9695b747102dffa1042e67cc6b10f4b6da",
+     "3600"
+    ],
+    [
+     "db1",
+     "DEL",
+     "zhU:user:solo-free:feeds:2:4f3b6d9695b747102dffa1042e67cc6b10f4b6da"
+    ],
+    [
+     "db1",
+     "ZUNIONSTORE",
+     "zhU:user:solo-free:feeds:2:4f3b6d9695b747102dffa1042e67cc6b10f4b6da",
+     "1",
+     "zU:user:solo-free:feeds:2:4f3b6d9695b747102dffa1042e67cc6b10f4b6da"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zhU:user:solo-free:feeds:2:4f3b6d9695b747102dffa1042e67cc6b10f4b6da",
+     "3600"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zU:user:solo-free:feeds:2:4f3b6d9695b747102dffa1042e67cc6b10f4b6da",
+     "3600"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zhU:user:solo-free:feeds:2:4f3b6d9695b747102dffa1042e67cc6b10f4b6da",
+     "3600"
+    ],
+    [
+     "db1",
+     "GET",
+     "sCL:feed:near-free:e2eb86"
+    ],
+    [
+     "db1",
+     "GET",
+     "sCL:feed:far-free:8285bf"
+    ],
+    [
+     "db1",
+     "GET",
+     "sCL:feed:far-free:3ee445"
+    ],
+    [
+     "db3",
+     "INCRBY",
+     "PLT:<time>:s",
+     "1"
+    ],
+    [
+     "db3",
+     "INCRBYFLOAT",
+     "PLT:<time>:a",
+     "<time>"
+    ],
+    [
+     "db3",
+     "EXPIREAT",
+     "PLT:<time>:a",
+     "<time>"
+    ],
+    [
+     "db3",
+     "EXPIREAT",
+     "PLT:<time>:s",
+     "<time>"
+    ]
+   ]
+  ],
+  "river saved": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-free LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-free LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"feed_id\" IN (feed:near-free) AND \"reader_usersubscription\".\"user_id\" = user:solo-free)",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"user_id\" = user:solo-free)"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ],
+    [
+     "db1",
+     "SISMEMBER",
+     "RS:user:solo-free",
+     "feed:near-free:e2eb86"
+    ],
+    [
+     "db1",
+     "GET",
+     "sCL:feed:near-free:e2eb86"
+    ],
+    [
+     "db3",
+     "INCRBY",
+     "PLT:<time>:s",
+     "1"
+    ],
+    [
+     "db3",
+     "INCRBYFLOAT",
+     "PLT:<time>:a",
+     "<time>"
+    ],
+    [
+     "db3",
+     "EXPIREAT",
+     "PLT:<time>:a",
+     "<time>"
+    ],
+    [
+     "db3",
+     "EXPIREAT",
+     "PLT:<time>:s",
+     "<time>"
+    ]
+   ]
+  ],
+  "site unread": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-free LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-free LIMIT <n>",
+    "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:near-free LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:near-free AND \"reader_usersubscription\".\"user_id\" = user:solo-free) LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscriptionfolders\" INNER JOIN \"auth_user\" ON (\"reader_usersubscriptionfolders\".\"user_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-free ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-free LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-free LIMIT <n>",
+    "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:near-free LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-free LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-free LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE ((\"reader_usersubscription\".\"unread_count_neutral\" > <n> OR \"reader_usersubscription\".\"unread_count_positive\" > <n>) AND \"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"feed_id\" IN (feed:near-free) AND \"reader_usersubscription\".\"user_id\" = user:solo-free)",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FYSELECT * FROM \"rss_feeds_feeddata\" WHERE \"rss_feeds_feeddata\".\"feed_id\" = feed:near-free LIMIT <n>",
+    "~FYSELECT * FROM \"rss_feeds_feeddata\" WHERE \"rss_feeds_feeddata\".\"feed_id\" = feed:near-free LIMIT <n>",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FGINSERT INTO \"rss_feeds_feeddata\" (\"feed_id\", \"feed_tagline\", \"story_count_history\", \"feed_classifier_counts\", \"popular_tags\", \"popular_authors\") VALUES (feed:near-free, NULL, NULL, NULL, NULL, NULL) RETURNING \"rss_feeds_feeddata\".\"id\"",
+    "RELEASE SAVEPOINT \"<savepoint>\"",
+    "RELEASE SAVEPOINT \"<savepoint>\"",
+    "SAVEPOINT \"<savepoint>\"",
+    "RELEASE SAVEPOINT \"<savepoint>\"",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FY~SBUPDATE \"reader_usersubscription\" SET \"needs_unread_recalc\" = true, \"feed_opens\" = <n> WHERE \"reader_usersubscription\".\"id\" = <n>",
+    "RELEASE SAVEPOINT \"<savepoint>\"",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"user_id\" = user:solo-free)"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "uU:user:solo-free:feed:near-free"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "zU:user:solo-free:feed:near-free"
+    ],
+    [
+     "db1",
+     "ZREVRANGE",
+     "uU:user:solo-free:feed:near-free",
+     "-1",
+     "-1",
+     "WITHSCORES"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-free:feed:near-free",
+     "0",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-free:feed:near-free",
+     "<time>",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREVRANGEBYSCORE",
+     "zU:user:solo-free:feed:near-free",
+     "<time>",
+     "<time>",
+     "LIMIT",
+     "0",
+     "1",
+     "WITHSCORES"
+    ],
+    [
+     "db1",
+     "DEL",
+     "zUP:user:solo-free:feed:near-free"
+    ],
+    [
+     "db1",
+     "ZADD",
+     "zUP:user:solo-free:feed:near-free",
+     "<time>",
+     "feed:near-free:e2eb86"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zUP:user:solo-free:feed:near-free",
+     "3600"
+    ],
+    [
+     "db0",
+     "SISMEMBER",
+     "S:feed:near-free:e2eb86",
+     "user:solo-free"
+    ],
+    [
+     "db3",
+     "INCRBY",
+     "PLT:<time>:s",
+     "1"
+    ],
+    [
+     "db3",
+     "INCRBYFLOAT",
+     "PLT:<time>:a",
+     "<time>"
+    ],
+    [
+     "db3",
+     "EXPIREAT",
+     "PLT:<time>:a",
+     "<time>"
+    ],
+    [
+     "db3",
+     "EXPIREAT",
+     "PLT:<time>:s",
+     "<time>"
+    ],
+    [
+     "db1",
+     "GET",
+     "sCL:feed:near-free:e2eb86"
+    ]
+   ]
+  ],
+  "site unread page 2": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-free LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-free LIMIT <n>",
+    "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:near-free LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:near-free AND \"reader_usersubscription\".\"user_id\" = user:solo-free) LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscriptionfolders\" INNER JOIN \"auth_user\" ON (\"reader_usersubscriptionfolders\".\"user_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-free ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-free LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-free LIMIT <n>",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FYSELECT * FROM \"rss_feeds_feeddata\" WHERE \"rss_feeds_feeddata\".\"feed_id\" = feed:near-free LIMIT <n>",
+    "RELEASE SAVEPOINT \"<savepoint>\"",
+    "SAVEPOINT \"<savepoint>\"",
+    "RELEASE SAVEPOINT \"<savepoint>\"",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FY~SBUPDATE \"reader_usersubscription\" SET \"needs_unread_recalc\" = true, \"feed_opens\" = <n> WHERE \"reader_usersubscription\".\"id\" = <n>",
+    "RELEASE SAVEPOINT \"<savepoint>\"",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"user_id\" = user:solo-free)"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "zUP:user:solo-free:feed:near-free"
+    ],
+    [
+     "db1",
+     "ZCARD",
+     "zUP:user:solo-free:feed:near-free"
+    ],
+    [
+     "db1",
+     "ZRANGE",
+     "zUP:user:solo-free:feed:near-free",
+     "0",
+     "-1"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "zU:user:solo-free:feed:near-free"
+    ],
+    [
+     "db1",
+     "ZREVRANGE",
+     "zU:user:solo-free:feed:near-free",
+     "0",
+     "1",
+     "WITHSCORES"
+    ],
+    [
+     "db1",
+     "ZREVRANGE",
+     "zU:user:solo-free:feed:near-free",
+     "0",
+     "3",
+     "WITHSCORES"
+    ],
+    [
+     "db1",
+     "ZADD",
+     "zUP:user:solo-free:feed:near-free",
+     "<time>",
+     "feed:near-free:261cef"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zUP:user:solo-free:feed:near-free",
+     "3600"
+    ],
+    [
+     "db1",
+     "ZREVRANGE",
+     "zUP:user:solo-free:feed:near-free",
+     "1",
+     "1"
+    ],
+    [
+     "db0",
+     "SISMEMBER",
+     "S:feed:near-free:261cef",
+     "user:solo-free"
+    ],
+    [
+     "db3",
+     "INCRBY",
+     "PLT:<time>:s",
+     "1"
+    ],
+    [
+     "db3",
+     "INCRBYFLOAT",
+     "PLT:<time>:a",
+     "<time>"
+    ],
+    [
+     "db3",
+     "EXPIREAT",
+     "PLT:<time>:a",
+     "<time>"
+    ],
+    [
+     "db3",
+     "EXPIREAT",
+     "PLT:<time>:s",
+     "<time>"
+    ],
+    [
+     "db1",
+     "GET",
+     "sCL:feed:near-free:261cef"
+    ]
+   ]
+  ],
+  "site all": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-free LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-free LIMIT <n>",
+    "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:far-free LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:far-free AND \"reader_usersubscription\".\"user_id\" = user:solo-free) LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscriptionfolders\" INNER JOIN \"auth_user\" ON (\"reader_usersubscriptionfolders\".\"user_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-free ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscriptionfolders\" INNER JOIN \"auth_user\" ON (\"reader_usersubscriptionfolders\".\"user_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-free ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-free LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-free LIMIT <n>",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FYSELECT * FROM \"rss_feeds_feeddata\" WHERE \"rss_feeds_feeddata\".\"feed_id\" = feed:far-free LIMIT <n>",
+    "~FYSELECT * FROM \"rss_feeds_feeddata\" WHERE \"rss_feeds_feeddata\".\"feed_id\" = feed:far-free LIMIT <n>",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FGINSERT INTO \"rss_feeds_feeddata\" (\"feed_id\", \"feed_tagline\", \"story_count_history\", \"feed_classifier_counts\", \"popular_tags\", \"popular_authors\") VALUES (feed:far-free, NULL, NULL, NULL, NULL, NULL) RETURNING \"rss_feeds_feeddata\".\"id\"",
+    "RELEASE SAVEPOINT \"<savepoint>\"",
+    "RELEASE SAVEPOINT \"<savepoint>\"",
+    "SAVEPOINT \"<savepoint>\"",
+    "RELEASE SAVEPOINT \"<savepoint>\"",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FY~SBUPDATE \"reader_usersubscription\" SET \"needs_unread_recalc\" = true, \"feed_opens\" = <n> WHERE \"reader_usersubscription\".\"id\" = <n>",
+    "RELEASE SAVEPOINT \"<savepoint>\"",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"user_id\" = user:solo-free)"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "uU:user:solo-free:feed:far-free"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "zU:user:solo-free:feed:far-free"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-free:feed:far-free",
+     "0",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-free:feed:far-free",
+     "<time>",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREVRANGEBYSCORE",
+     "zU:user:solo-free:feed:far-free",
+     "<time>",
+     "<time>",
+     "LIMIT",
+     "0",
+     "500"
+    ],
+    [
+     "db0",
+     "SISMEMBER",
+     "S:feed:far-free:8285bf",
+     "user:solo-free"
+    ],
+    [
+     "db0",
+     "SISMEMBER",
+     "S:feed:far-free:3ee445",
+     "user:solo-free"
+    ],
+    [
+     "db3",
+     "INCRBY",
+     "PLT:<time>:s",
+     "1"
+    ],
+    [
+     "db3",
+     "INCRBYFLOAT",
+     "PLT:<time>:a",
+     "<time>"
+    ],
+    [
+     "db3",
+     "EXPIREAT",
+     "PLT:<time>:a",
+     "<time>"
+    ],
+    [
+     "db3",
+     "EXPIREAT",
+     "PLT:<time>:s",
+     "<time>"
+    ],
+    [
+     "db1",
+     "GET",
+     "sCL:feed:far-free:8285bf"
+    ],
+    [
+     "db1",
+     "GET",
+     "sCL:feed:far-free:3ee445"
+    ]
+   ]
+  ],
+  "offline sync": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-free LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-free LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-free LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-free LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE ((\"reader_usersubscription\".\"unread_count_neutral\" > <n> OR \"reader_usersubscription\".\"unread_count_positive\" > <n>) AND \"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"feed_id\" IN (feed:near-free, feed:far-free) AND \"reader_usersubscription\".\"user_id\" = user:solo-free)"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "uU:user:solo-free:feed:far-free"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "zU:user:solo-free:feed:far-free"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "uU:user:solo-free:feed:near-free"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "zU:user:solo-free:feed:near-free"
+    ],
+    [
+     "db1",
+     "ZREVRANGE",
+     "uU:user:solo-free:feed:near-free",
+     "-1",
+     "-1",
+     "WITHSCORES"
+    ],
+    [
+     "db1",
+     "ZDIFFSTORE",
+     "zU:user:solo-free:feed:far-free",
+     "2",
+     "zF:feed:far-free",
+     "RS:user:solo-free:feed:far-free"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zU:user:solo-free:feed:far-free",
+     "3600"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-free:feed:far-free",
+     "0",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-free:feed:far-free",
+     "<time>",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREVRANGEBYSCORE",
+     "zU:user:solo-free:feed:far-free",
+     "<time>",
+     "<time>",
+     "LIMIT",
+     "0",
+     "500",
+     "WITHSCORES"
+    ],
+    [
+     "db1",
+     "ZDIFFSTORE",
+     "zU:user:solo-free:feed:near-free",
+     "2",
+     "zF:feed:near-free",
+     "RS:user:solo-free:feed:near-free"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zU:user:solo-free:feed:near-free",
+     "3600"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-free:feed:near-free",
+     "0",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-free:feed:near-free",
+     "<time>",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREVRANGEBYSCORE",
+     "zU:user:solo-free:feed:near-free",
+     "<time>",
+     "<time>",
+     "LIMIT",
+     "0",
+     "500",
+     "WITHSCORES"
+    ]
+   ]
+  ]
+ },
+ "premium": {
+  "river unread": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-premium LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-premium LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"feed_id\" IN (feed:near-premium, feed:far-premium) AND \"reader_usersubscription\".\"user_id\" = user:solo-premium)",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE ((\"reader_usersubscription\".\"unread_count_neutral\" > <n> OR \"reader_usersubscription\".\"unread_count_positive\" > <n>) AND \"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"feed_id\" IN (feed:near-premium, feed:far-premium) AND \"reader_usersubscription\".\"user_id\" = user:solo-premium)",
+    "~FYSELECT * FROM \"feeds\" WHERE (\"feeds\".\"feed_address\"::text LIKE 'daily-briefing:%' AND \"feeds\".\"id\" IN (feed:far-premium, feed:near-premium)) ORDER BY \"feeds\".\"feed_title\" ASC",
+    "~FYSELECT * FROM \"feeds\" WHERE (\"feeds\".\"feed_address\"::text LIKE 'daily-briefing:%' AND \"feeds\".\"id\" IN (feed:far-premium, feed:near-premium)) ORDER BY \"feeds\".\"feed_title\" ASC",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-premium LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-premium LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"user_id\" = user:solo-premium)"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "zU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7"
+    ],
+    [
+     "db1",
+     "DEL",
+     "zU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7"
+    ],
+    [
+     "db1",
+     "DEL",
+     "zhU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7"
+    ],
+    [
+     "db1",
+     "ZCARD",
+     "zU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "uU:user:solo-premium:feed:far-premium"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "zU:user:solo-premium:feed:far-premium"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "uU:user:solo-premium:feed:near-premium"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "zU:user:solo-premium:feed:near-premium"
+    ],
+    [
+     "db1",
+     "ZREVRANGE",
+     "uU:user:solo-premium:feed:near-premium",
+     "-1",
+     "-1",
+     "WITHSCORES"
+    ],
+    [
+     "db1",
+     "ZDIFFSTORE",
+     "zU:user:solo-premium:feed:far-premium",
+     "2",
+     "zF:feed:far-premium",
+     "RS:user:solo-premium:feed:far-premium"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zU:user:solo-premium:feed:far-premium",
+     "3600"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-premium:feed:far-premium",
+     "0",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-premium:feed:far-premium",
+     "<time>",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREVRANGEBYSCORE",
+     "zU:user:solo-premium:feed:far-premium",
+     "<time>",
+     "<time>",
+     "LIMIT",
+     "0",
+     "25",
+     "WITHSCORES"
+    ],
+    [
+     "db1",
+     "ZDIFFSTORE",
+     "zU:user:solo-premium:feed:near-premium",
+     "2",
+     "zF:feed:near-premium",
+     "RS:user:solo-premium:feed:near-premium"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zU:user:solo-premium:feed:near-premium",
+     "3600"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-premium:feed:near-premium",
+     "0",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-premium:feed:near-premium",
+     "<time>",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREVRANGEBYSCORE",
+     "zU:user:solo-premium:feed:near-premium",
+     "<time>",
+     "<time>",
+     "LIMIT",
+     "0",
+     "25",
+     "WITHSCORES"
+    ],
+    [
+     "db1",
+     "ZADD",
+     "zU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7",
+     "<time>",
+     "feed:near-premium:98afc6",
+     "<time>",
+     "feed:far-premium:1920be"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7",
+     "3600"
+    ],
+    [
+     "db1",
+     "DEL",
+     "zhU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7"
+    ],
+    [
+     "db1",
+     "ZUNIONSTORE",
+     "zhU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7",
+     "1",
+     "zU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zhU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7",
+     "3600"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7",
+     "3600"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zhU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7",
+     "3600"
+    ],
+    [
+     "db1",
+     "GET",
+     "sCL:feed:near-premium:98afc6"
+    ],
+    [
+     "db1",
+     "GET",
+     "sCL:feed:far-premium:1920be"
+    ],
+    [
+     "db3",
+     "INCRBY",
+     "PLT:<time>:s",
+     "1"
+    ],
+    [
+     "db3",
+     "INCRBYFLOAT",
+     "PLT:<time>:a",
+     "<time>"
+    ],
+    [
+     "db3",
+     "EXPIREAT",
+     "PLT:<time>:a",
+     "<time>"
+    ],
+    [
+     "db3",
+     "EXPIREAT",
+     "PLT:<time>:s",
+     "<time>"
+    ]
+   ]
+  ],
+  "river unread page 2": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-premium LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-premium LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"feed_id\" IN (feed:near-premium, feed:far-premium) AND \"reader_usersubscription\".\"user_id\" = user:solo-premium)",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE ((\"reader_usersubscription\".\"unread_count_neutral\" > <n> OR \"reader_usersubscription\".\"unread_count_positive\" > <n>) AND \"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"feed_id\" IN (feed:near-premium, feed:far-premium) AND \"reader_usersubscription\".\"user_id\" = user:solo-premium)",
+    "~FYSELECT * FROM \"feeds\" WHERE (\"feeds\".\"feed_address\"::text LIKE 'daily-briefing:%' AND \"feeds\".\"id\" IN (feed:far-premium, feed:near-premium)) ORDER BY \"feeds\".\"feed_title\" ASC",
+    "~FYSELECT * FROM \"feeds\" WHERE (\"feeds\".\"feed_address\"::text LIKE 'daily-briefing:%' AND \"feeds\".\"id\" IN (feed:far-premium, feed:near-premium)) ORDER BY \"feeds\".\"feed_title\" ASC",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-premium LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-premium LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"user_id\" = user:solo-premium)"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "zU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7"
+    ],
+    [
+     "db1",
+     "ZREVRANGE",
+     "zU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7",
+     "2",
+     "4"
+    ],
+    [
+     "db1",
+     "ZCARD",
+     "zU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "uU:user:solo-premium:feed:far-premium"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "zU:user:solo-premium:feed:far-premium"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "uU:user:solo-premium:feed:near-premium"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "zU:user:solo-premium:feed:near-premium"
+    ],
+    [
+     "db1",
+     "ZREVRANGE",
+     "uU:user:solo-premium:feed:near-premium",
+     "-1",
+     "-1",
+     "WITHSCORES"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-premium:feed:far-premium",
+     "0",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-premium:feed:far-premium",
+     "<time>",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREVRANGEBYSCORE",
+     "zU:user:solo-premium:feed:far-premium",
+     "<time>",
+     "<time>",
+     "LIMIT",
+     "0",
+     "25",
+     "WITHSCORES"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-premium:feed:near-premium",
+     "0",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-premium:feed:near-premium",
+     "<time>",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREVRANGEBYSCORE",
+     "zU:user:solo-premium:feed:near-premium",
+     "<time>",
+     "<time>",
+     "LIMIT",
+     "0",
+     "25",
+     "WITHSCORES"
+    ],
+    [
+     "db1",
+     "ZMSCORE",
+     "zU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7",
+     "feed:near-premium:98afc6",
+     "feed:far-premium:1920be",
+     "feed:far-premium:c7113f",
+     "feed:near-premium:f43010"
+    ],
+    [
+     "db1",
+     "ZADD",
+     "zU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7",
+     "<time>",
+     "feed:far-premium:c7113f",
+     "<time>",
+     "feed:near-premium:f43010"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7",
+     "3600"
+    ],
+    [
+     "db1",
+     "DEL",
+     "zhU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7"
+    ],
+    [
+     "db1",
+     "ZUNIONSTORE",
+     "zhU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7",
+     "1",
+     "zU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zhU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7",
+     "3600"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7",
+     "3600"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zhU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7",
+     "3600"
+    ],
+    [
+     "db1",
+     "GET",
+     "sCL:feed:far-premium:c7113f"
+    ],
+    [
+     "db1",
+     "GET",
+     "sCL:feed:near-premium:f43010"
+    ],
+    [
+     "db3",
+     "INCRBY",
+     "PLT:<time>:s",
+     "1"
+    ],
+    [
+     "db3",
+     "INCRBYFLOAT",
+     "PLT:<time>:a",
+     "<time>"
+    ],
+    [
+     "db3",
+     "EXPIREAT",
+     "PLT:<time>:a",
+     "<time>"
+    ],
+    [
+     "db3",
+     "EXPIREAT",
+     "PLT:<time>:s",
+     "<time>"
+    ]
+   ]
+  ],
+  "river all": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-premium LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-premium LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"feed_id\" IN (feed:near-premium, feed:far-premium) AND \"reader_usersubscription\".\"user_id\" = user:solo-premium)",
+    "~FYSELECT * FROM \"feeds\" WHERE (\"feeds\".\"feed_address\"::text LIKE 'daily-briefing:%' AND \"feeds\".\"id\" IN (feed:far-premium, feed:near-premium)) ORDER BY \"feeds\".\"feed_title\" ASC",
+    "~FYSELECT * FROM \"feeds\" WHERE (\"feeds\".\"feed_address\"::text LIKE 'daily-briefing:%' AND \"feeds\".\"id\" IN (feed:far-premium, feed:near-premium)) ORDER BY \"feeds\".\"feed_title\" ASC",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-premium LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-premium LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-premium LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-premium LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"user_id\" = user:solo-premium)"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "zU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7"
+    ],
+    [
+     "db1",
+     "DEL",
+     "zU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7"
+    ],
+    [
+     "db1",
+     "DEL",
+     "zhU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7"
+    ],
+    [
+     "db1",
+     "ZCARD",
+     "zU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7"
+    ],
+    [
+     "db1",
+     "ZREVRANGEBYSCORE",
+     "zF:feed:far-premium",
+     "<time>",
+     "0",
+     "LIMIT",
+     "0",
+     "25",
+     "WITHSCORES"
+    ],
+    [
+     "db1",
+     "ZREVRANGEBYSCORE",
+     "zF:feed:near-premium",
+     "<time>",
+     "0",
+     "LIMIT",
+     "0",
+     "25",
+     "WITHSCORES"
+    ],
+    [
+     "db1",
+     "ZADD",
+     "zU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7",
+     "<time>",
+     "feed:near-premium:98afc6",
+     "<time>",
+     "feed:far-premium:1920be"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7",
+     "3600"
+    ],
+    [
+     "db1",
+     "SISMEMBER",
+     "RS:user:solo-premium",
+     "feed:near-premium:98afc6"
+    ],
+    [
+     "db1",
+     "SISMEMBER",
+     "RS:user:solo-premium:feed:near-premium",
+     "feed:near-premium:98afc6"
+    ],
+    [
+     "db1",
+     "ZSCORE",
+     "uU:user:solo-premium:feed:near-premium",
+     "feed:near-premium:98afc6"
+    ],
+    [
+     "db1",
+     "ZSCORE",
+     "zF:feed:near-premium",
+     "feed:near-premium:98afc6"
+    ],
+    [
+     "db1",
+     "SISMEMBER",
+     "RS:user:solo-premium",
+     "feed:far-premium:1920be"
+    ],
+    [
+     "db1",
+     "SISMEMBER",
+     "RS:user:solo-premium:feed:far-premium",
+     "feed:far-premium:1920be"
+    ],
+    [
+     "db1",
+     "ZSCORE",
+     "uU:user:solo-premium:feed:far-premium",
+     "feed:far-premium:1920be"
+    ],
+    [
+     "db1",
+     "ZSCORE",
+     "zF:feed:far-premium",
+     "feed:far-premium:1920be"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7",
+     "3600"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zhU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7",
+     "3600"
+    ],
+    [
+     "db1",
+     "GET",
+     "sCL:feed:near-premium:98afc6"
+    ],
+    [
+     "db1",
+     "GET",
+     "sCL:feed:far-premium:1920be"
+    ],
+    [
+     "db3",
+     "INCRBY",
+     "PLT:<time>:s",
+     "1"
+    ],
+    [
+     "db3",
+     "INCRBYFLOAT",
+     "PLT:<time>:a",
+     "<time>"
+    ],
+    [
+     "db3",
+     "EXPIREAT",
+     "PLT:<time>:a",
+     "<time>"
+    ],
+    [
+     "db3",
+     "EXPIREAT",
+     "PLT:<time>:s",
+     "<time>"
+    ]
+   ]
+  ],
+  "river unread since": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-premium LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-premium LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"feed_id\" IN (feed:near-premium, feed:far-premium) AND \"reader_usersubscription\".\"user_id\" = user:solo-premium)",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE ((\"reader_usersubscription\".\"unread_count_neutral\" > <n> OR \"reader_usersubscription\".\"unread_count_positive\" > <n>) AND \"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"feed_id\" IN (feed:near-premium, feed:far-premium) AND \"reader_usersubscription\".\"user_id\" = user:solo-premium)",
+    "~FYSELECT * FROM \"feeds\" WHERE (\"feeds\".\"feed_address\"::text LIKE 'daily-briefing:%' AND \"feeds\".\"id\" IN (feed:far-premium, feed:near-premium)) ORDER BY \"feeds\".\"feed_title\" ASC",
+    "~FYSELECT * FROM \"feeds\" WHERE (\"feeds\".\"feed_address\"::text LIKE 'daily-briefing:%' AND \"feeds\".\"id\" IN (feed:far-premium, feed:near-premium)) ORDER BY \"feeds\".\"feed_title\" ASC",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-premium LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-premium LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-premium LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-premium LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"user_id\" = user:solo-premium)"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "zU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7"
+    ],
+    [
+     "db1",
+     "DEL",
+     "zU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7"
+    ],
+    [
+     "db1",
+     "DEL",
+     "zhU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7"
+    ],
+    [
+     "db1",
+     "ZCARD",
+     "zU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "uU:user:solo-premium:feed:far-premium"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "zU:user:solo-premium:feed:far-premium"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "uU:user:solo-premium:feed:near-premium"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "zU:user:solo-premium:feed:near-premium"
+    ],
+    [
+     "db1",
+     "ZREVRANGE",
+     "uU:user:solo-premium:feed:near-premium",
+     "-1",
+     "-1",
+     "WITHSCORES"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-premium:feed:far-premium",
+     "0",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-premium:feed:far-premium",
+     "<time>",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREVRANGEBYSCORE",
+     "zU:user:solo-premium:feed:far-premium",
+     "<time>",
+     "<time>",
+     "LIMIT",
+     "0",
+     "25",
+     "WITHSCORES"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-premium:feed:near-premium",
+     "0",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-premium:feed:near-premium",
+     "<time>",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREVRANGEBYSCORE",
+     "zU:user:solo-premium:feed:near-premium",
+     "<time>",
+     "<time>",
+     "LIMIT",
+     "0",
+     "25",
+     "WITHSCORES"
+    ],
+    [
+     "db1",
+     "ZADD",
+     "zU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7",
+     "<time>",
+     "feed:near-premium:98afc6",
+     "<time>",
+     "feed:far-premium:1920be",
+     "<time>",
+     "feed:far-premium:c7113f",
+     "<time>",
+     "feed:near-premium:f43010"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7",
+     "3600"
+    ],
+    [
+     "db1",
+     "DEL",
+     "zhU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7"
+    ],
+    [
+     "db1",
+     "ZUNIONSTORE",
+     "zhU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7",
+     "1",
+     "zU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zhU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7",
+     "3600"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7",
+     "3600"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zhU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7",
+     "3600"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "zU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7"
+    ],
+    [
+     "db1",
+     "DEL",
+     "zU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7"
+    ],
+    [
+     "db1",
+     "DEL",
+     "zhU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7"
+    ],
+    [
+     "db1",
+     "ZCARD",
+     "zU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "uU:user:solo-premium:feed:far-premium"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "zU:user:solo-premium:feed:far-premium"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "uU:user:solo-premium:feed:near-premium"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "zU:user:solo-premium:feed:near-premium"
+    ],
+    [
+     "db1",
+     "ZREVRANGE",
+     "uU:user:solo-premium:feed:near-premium",
+     "-1",
+     "-1",
+     "WITHSCORES"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-premium:feed:far-premium",
+     "0",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-premium:feed:far-premium",
+     "<time>",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREVRANGEBYSCORE",
+     "zU:user:solo-premium:feed:far-premium",
+     "<time>",
+     "<time>",
+     "LIMIT",
+     "0",
+     "25",
+     "WITHSCORES"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-premium:feed:near-premium",
+     "0",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-premium:feed:near-premium",
+     "<time>",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREVRANGEBYSCORE",
+     "zU:user:solo-premium:feed:near-premium",
+     "<time>",
+     "<time>",
+     "LIMIT",
+     "0",
+     "25",
+     "WITHSCORES"
+    ],
+    [
+     "db1",
+     "ZADD",
+     "zU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7",
+     "<time>",
+     "feed:near-premium:98afc6",
+     "<time>",
+     "feed:far-premium:1920be",
+     "<time>",
+     "feed:far-premium:c7113f",
+     "<time>",
+     "feed:near-premium:f43010"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7",
+     "3600"
+    ],
+    [
+     "db1",
+     "DEL",
+     "zhU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7"
+    ],
+    [
+     "db1",
+     "ZUNIONSTORE",
+     "zhU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7",
+     "1",
+     "zU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zhU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7",
+     "3600"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7",
+     "3600"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zhU:user:solo-premium:feeds:2:b550c2a7e481ce76a3d4f8bb356f4e53a09f9cd7",
+     "3600"
+    ],
+    [
+     "db1",
+     "GET",
+     "sCL:feed:near-premium:98afc6"
+    ],
+    [
+     "db1",
+     "GET",
+     "sCL:feed:far-premium:1920be"
+    ],
+    [
+     "db1",
+     "GET",
+     "sCL:feed:far-premium:c7113f"
+    ],
+    [
+     "db1",
+     "GET",
+     "sCL:feed:near-premium:f43010"
+    ],
+    [
+     "db3",
+     "INCRBY",
+     "PLT:<time>:s",
+     "1"
+    ],
+    [
+     "db3",
+     "INCRBYFLOAT",
+     "PLT:<time>:a",
+     "<time>"
+    ],
+    [
+     "db3",
+     "EXPIREAT",
+     "PLT:<time>:a",
+     "<time>"
+    ],
+    [
+     "db3",
+     "EXPIREAT",
+     "PLT:<time>:s",
+     "<time>"
+    ]
+   ]
+  ],
+  "river saved": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-premium LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-premium LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"feed_id\" IN (feed:near-premium) AND \"reader_usersubscription\".\"user_id\" = user:solo-premium)",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"user_id\" = user:solo-premium)"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ],
+    [
+     "db1",
+     "SISMEMBER",
+     "RS:user:solo-premium",
+     "feed:near-premium:98afc6"
+    ],
+    [
+     "db1",
+     "GET",
+     "sCL:feed:near-premium:98afc6"
+    ],
+    [
+     "db3",
+     "INCRBY",
+     "PLT:<time>:s",
+     "1"
+    ],
+    [
+     "db3",
+     "INCRBYFLOAT",
+     "PLT:<time>:a",
+     "<time>"
+    ],
+    [
+     "db3",
+     "EXPIREAT",
+     "PLT:<time>:a",
+     "<time>"
+    ],
+    [
+     "db3",
+     "EXPIREAT",
+     "PLT:<time>:s",
+     "<time>"
+    ]
+   ]
+  ],
+  "site unread": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-premium LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-premium LIMIT <n>",
+    "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:near-premium LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:near-premium AND \"reader_usersubscription\".\"user_id\" = user:solo-premium) LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscriptionfolders\" INNER JOIN \"auth_user\" ON (\"reader_usersubscriptionfolders\".\"user_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-premium ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-premium LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-premium LIMIT <n>",
+    "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:near-premium LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-premium LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-premium LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE ((\"reader_usersubscription\".\"unread_count_neutral\" > <n> OR \"reader_usersubscription\".\"unread_count_positive\" > <n>) AND \"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"feed_id\" IN (feed:near-premium) AND \"reader_usersubscription\".\"user_id\" = user:solo-premium)",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FYSELECT * FROM \"rss_feeds_feeddata\" WHERE \"rss_feeds_feeddata\".\"feed_id\" = feed:near-premium LIMIT <n>",
+    "~FYSELECT * FROM \"rss_feeds_feeddata\" WHERE \"rss_feeds_feeddata\".\"feed_id\" = feed:near-premium LIMIT <n>",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FGINSERT INTO \"rss_feeds_feeddata\" (\"feed_id\", \"feed_tagline\", \"story_count_history\", \"feed_classifier_counts\", \"popular_tags\", \"popular_authors\") VALUES (feed:near-premium, NULL, NULL, NULL, NULL, NULL) RETURNING \"rss_feeds_feeddata\".\"id\"",
+    "RELEASE SAVEPOINT \"<savepoint>\"",
+    "RELEASE SAVEPOINT \"<savepoint>\"",
+    "SAVEPOINT \"<savepoint>\"",
+    "RELEASE SAVEPOINT \"<savepoint>\"",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FY~SBUPDATE \"reader_usersubscription\" SET \"needs_unread_recalc\" = true, \"feed_opens\" = <n> WHERE \"reader_usersubscription\".\"id\" = <n>",
+    "RELEASE SAVEPOINT \"<savepoint>\"",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"user_id\" = user:solo-premium)"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "uU:user:solo-premium:feed:near-premium"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "zU:user:solo-premium:feed:near-premium"
+    ],
+    [
+     "db1",
+     "ZREVRANGE",
+     "uU:user:solo-premium:feed:near-premium",
+     "-1",
+     "-1",
+     "WITHSCORES"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-premium:feed:near-premium",
+     "0",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-premium:feed:near-premium",
+     "<time>",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREVRANGEBYSCORE",
+     "zU:user:solo-premium:feed:near-premium",
+     "<time>",
+     "<time>",
+     "LIMIT",
+     "0",
+     "1",
+     "WITHSCORES"
+    ],
+    [
+     "db1",
+     "DEL",
+     "zUP:user:solo-premium:feed:near-premium"
+    ],
+    [
+     "db1",
+     "ZADD",
+     "zUP:user:solo-premium:feed:near-premium",
+     "<time>",
+     "feed:near-premium:98afc6"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zUP:user:solo-premium:feed:near-premium",
+     "3600"
+    ],
+    [
+     "db0",
+     "SISMEMBER",
+     "S:feed:near-premium:98afc6",
+     "user:solo-premium"
+    ],
+    [
+     "db3",
+     "INCRBY",
+     "PLT:<time>:s",
+     "1"
+    ],
+    [
+     "db3",
+     "INCRBYFLOAT",
+     "PLT:<time>:a",
+     "<time>"
+    ],
+    [
+     "db3",
+     "EXPIREAT",
+     "PLT:<time>:a",
+     "<time>"
+    ],
+    [
+     "db3",
+     "EXPIREAT",
+     "PLT:<time>:s",
+     "<time>"
+    ],
+    [
+     "db1",
+     "GET",
+     "sCL:feed:near-premium:98afc6"
+    ]
+   ]
+  ],
+  "site unread page 2": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-premium LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-premium LIMIT <n>",
+    "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:near-premium LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:near-premium AND \"reader_usersubscription\".\"user_id\" = user:solo-premium) LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscriptionfolders\" INNER JOIN \"auth_user\" ON (\"reader_usersubscriptionfolders\".\"user_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-premium ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-premium LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-premium LIMIT <n>",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FYSELECT * FROM \"rss_feeds_feeddata\" WHERE \"rss_feeds_feeddata\".\"feed_id\" = feed:near-premium LIMIT <n>",
+    "RELEASE SAVEPOINT \"<savepoint>\"",
+    "SAVEPOINT \"<savepoint>\"",
+    "RELEASE SAVEPOINT \"<savepoint>\"",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FY~SBUPDATE \"reader_usersubscription\" SET \"needs_unread_recalc\" = true, \"feed_opens\" = <n> WHERE \"reader_usersubscription\".\"id\" = <n>",
+    "RELEASE SAVEPOINT \"<savepoint>\"",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"user_id\" = user:solo-premium)"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "zUP:user:solo-premium:feed:near-premium"
+    ],
+    [
+     "db1",
+     "ZCARD",
+     "zUP:user:solo-premium:feed:near-premium"
+    ],
+    [
+     "db1",
+     "ZRANGE",
+     "zUP:user:solo-premium:feed:near-premium",
+     "0",
+     "-1"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "zU:user:solo-premium:feed:near-premium"
+    ],
+    [
+     "db1",
+     "ZREVRANGE",
+     "zU:user:solo-premium:feed:near-premium",
+     "0",
+     "1",
+     "WITHSCORES"
+    ],
+    [
+     "db1",
+     "ZREVRANGE",
+     "zU:user:solo-premium:feed:near-premium",
+     "0",
+     "3",
+     "WITHSCORES"
+    ],
+    [
+     "db1",
+     "ZADD",
+     "zUP:user:solo-premium:feed:near-premium",
+     "<time>",
+     "feed:near-premium:f43010"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zUP:user:solo-premium:feed:near-premium",
+     "3600"
+    ],
+    [
+     "db1",
+     "ZREVRANGE",
+     "zUP:user:solo-premium:feed:near-premium",
+     "1",
+     "1"
+    ],
+    [
+     "db0",
+     "SISMEMBER",
+     "S:feed:near-premium:f43010",
+     "user:solo-premium"
+    ],
+    [
+     "db3",
+     "INCRBY",
+     "PLT:<time>:s",
+     "1"
+    ],
+    [
+     "db3",
+     "INCRBYFLOAT",
+     "PLT:<time>:a",
+     "<time>"
+    ],
+    [
+     "db3",
+     "EXPIREAT",
+     "PLT:<time>:a",
+     "<time>"
+    ],
+    [
+     "db3",
+     "EXPIREAT",
+     "PLT:<time>:s",
+     "<time>"
+    ],
+    [
+     "db1",
+     "GET",
+     "sCL:feed:near-premium:f43010"
+    ]
+   ]
+  ],
+  "site all": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-premium LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-premium LIMIT <n>",
+    "~FYSELECT * FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:far-premium LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:far-premium AND \"reader_usersubscription\".\"user_id\" = user:solo-premium) LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscriptionfolders\" INNER JOIN \"auth_user\" ON (\"reader_usersubscriptionfolders\".\"user_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-premium ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscriptionfolders\" INNER JOIN \"auth_user\" ON (\"reader_usersubscriptionfolders\".\"user_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"reader_usersubscriptionfolders\".\"user_id\" = user:solo-premium ORDER BY \"reader_usersubscriptionfolders\".\"id\" ASC LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-premium LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-premium LIMIT <n>",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FYSELECT * FROM \"rss_feeds_feeddata\" WHERE \"rss_feeds_feeddata\".\"feed_id\" = feed:far-premium LIMIT <n>",
+    "~FYSELECT * FROM \"rss_feeds_feeddata\" WHERE \"rss_feeds_feeddata\".\"feed_id\" = feed:far-premium LIMIT <n>",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FGINSERT INTO \"rss_feeds_feeddata\" (\"feed_id\", \"feed_tagline\", \"story_count_history\", \"feed_classifier_counts\", \"popular_tags\", \"popular_authors\") VALUES (feed:far-premium, NULL, NULL, NULL, NULL, NULL) RETURNING \"rss_feeds_feeddata\".\"id\"",
+    "RELEASE SAVEPOINT \"<savepoint>\"",
+    "RELEASE SAVEPOINT \"<savepoint>\"",
+    "SAVEPOINT \"<savepoint>\"",
+    "RELEASE SAVEPOINT \"<savepoint>\"",
+    "SAVEPOINT \"<savepoint>\"",
+    "~FY~SBUPDATE \"reader_usersubscription\" SET \"needs_unread_recalc\" = true, \"feed_opens\" = <n> WHERE \"reader_usersubscription\".\"id\" = <n>",
+    "RELEASE SAVEPOINT \"<savepoint>\"",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"user_id\" = user:solo-premium)"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "uU:user:solo-premium:feed:far-premium"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "zU:user:solo-premium:feed:far-premium"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-premium:feed:far-premium",
+     "0",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-premium:feed:far-premium",
+     "<time>",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREVRANGEBYSCORE",
+     "zU:user:solo-premium:feed:far-premium",
+     "<time>",
+     "<time>",
+     "LIMIT",
+     "0",
+     "500"
+    ],
+    [
+     "db0",
+     "SISMEMBER",
+     "S:feed:far-premium:1920be",
+     "user:solo-premium"
+    ],
+    [
+     "db0",
+     "SISMEMBER",
+     "S:feed:far-premium:c7113f",
+     "user:solo-premium"
+    ],
+    [
+     "db3",
+     "INCRBY",
+     "PLT:<time>:s",
+     "1"
+    ],
+    [
+     "db3",
+     "INCRBYFLOAT",
+     "PLT:<time>:a",
+     "<time>"
+    ],
+    [
+     "db3",
+     "EXPIREAT",
+     "PLT:<time>:a",
+     "<time>"
+    ],
+    [
+     "db3",
+     "EXPIREAT",
+     "PLT:<time>:s",
+     "<time>"
+    ],
+    [
+     "db1",
+     "GET",
+     "sCL:feed:far-premium:1920be"
+    ],
+    [
+     "db1",
+     "GET",
+     "sCL:feed:far-premium:c7113f"
+    ]
+   ]
+  ],
+  "offline sync": [
+   [
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-premium LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-premium LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-premium LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-premium LIMIT <n>",
+    "~FYSELECT * FROM \"reader_usersubscription\" WHERE ((\"reader_usersubscription\".\"unread_count_neutral\" > <n> OR \"reader_usersubscription\".\"unread_count_positive\" > <n>) AND \"reader_usersubscription\".\"active\" AND \"reader_usersubscription\".\"feed_id\" IN (feed:near-premium, feed:far-premium) AND \"reader_usersubscription\".\"user_id\" = user:solo-premium)"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "uU:user:solo-premium:feed:far-premium"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "zU:user:solo-premium:feed:far-premium"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "uU:user:solo-premium:feed:near-premium"
+    ],
+    [
+     "db1",
+     "EXISTS",
+     "zU:user:solo-premium:feed:near-premium"
+    ],
+    [
+     "db1",
+     "ZREVRANGE",
+     "uU:user:solo-premium:feed:near-premium",
+     "-1",
+     "-1",
+     "WITHSCORES"
+    ],
+    [
+     "db1",
+     "ZDIFFSTORE",
+     "zU:user:solo-premium:feed:far-premium",
+     "2",
+     "zF:feed:far-premium",
+     "RS:user:solo-premium:feed:far-premium"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zU:user:solo-premium:feed:far-premium",
+     "3600"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-premium:feed:far-premium",
+     "0",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-premium:feed:far-premium",
+     "<time>",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREVRANGEBYSCORE",
+     "zU:user:solo-premium:feed:far-premium",
+     "<time>",
+     "<time>",
+     "LIMIT",
+     "0",
+     "500",
+     "WITHSCORES"
+    ],
+    [
+     "db1",
+     "ZDIFFSTORE",
+     "zU:user:solo-premium:feed:near-premium",
+     "2",
+     "zF:feed:near-premium",
+     "RS:user:solo-premium:feed:near-premium"
+    ],
+    [
+     "db1",
+     "EXPIRE",
+     "zU:user:solo-premium:feed:near-premium",
+     "3600"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-premium:feed:near-premium",
+     "0",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREMRANGEBYSCORE",
+     "zU:user:solo-premium:feed:near-premium",
+     "<time>",
+     "<time>"
+    ],
+    [
+     "db1",
+     "ZREVRANGEBYSCORE",
+     "zU:user:solo-premium:feed:near-premium",
      "<time>",
      "<time>",
      "LIMIT",

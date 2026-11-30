@@ -30,8 +30,10 @@ from apps.team.test_folder_callers import (
 from utils.ip_rate_tracker import IPRateTracker
 
 # apps/team/test_reading.py: what the river, a single site and the apps' offline sync ran, command by command, for an
-# account on no team on the commit before team sites were read through the owner's account
-# (Test_ReadingCostOnNoTeam). Written by running that test with RECORD_READING_COMMANDS=1 on that commit.
+# account on no team (Test_ReadingCostOnNoTeam). The Premium Archive and Pro recordings were written on the commit
+# before team sites were read through the owner's account, and written again when relevance added its one lookup to
+# their story lists; the free and Premium ones on the commit before relevance. Written by running that test with
+# RECORD_READING_COMMANDS=1.
 RECORDED_COMMANDS = os.path.join(os.path.dirname(__file__), "test_reading_commands.json")
 
 QUOTED_DATE = re.compile(r"'\d{4}-\d{2}-\d{2}[ T][0-9:.]+(?:[+-]\d{2}:?\d{2})?'")
@@ -178,10 +180,12 @@ class ReadingMixin(TeamFolderCallersMixin):
 
 class Test_ReadingCostOnNoTeam(ReadingMixin, TestCase):
     """The river, a single site and the apps' offline sync run for every account many times a minute, and almost
-    none is on a team. An account without Premium Pro runs exactly the SQL queries and Redis commands it ran on the
-    commit before team sites were read through the owner's account, with the same keys, and a Pro account on no team
-    the same with at most its one seat lookup on top. The account files two sites in its own folders, trains one site
-    and one folder, sets the folder's auto mark read, has read a story, kept an old one unread and saved one.
+    none is on a team. A free or Premium account runs exactly the SQL queries and Redis commands it ran before
+    relevance, and a Premium Archive account exactly those it ran before team sites were read through the owner's
+    account and the one lookup relevance adds to a story list (apps/relevance/feedback.py attach_relevance_votes),
+    with the same keys; a Pro account on no team the same as Premium Archive with at most its one seat lookup on top.
+    The account files two sites in its own folders, trains one site and one folder, sets the folder's auto mark read,
+    has read a story, kept an old one unread and saved one.
 
     The SQL queries are compared in order. The order of the account's sites comes from a query with no order, which
     Postgres can answer in either order from one run to the next, so the ids inside an IN list are compared as a set
@@ -196,7 +200,7 @@ class Test_ReadingCostOnNoTeam(ReadingMixin, TestCase):
     def setUp(self):
         super().setUp()
         self.accounts = {}
-        for plan in ("archive", "pro"):
+        for plan in ("archive", "pro", "free", "premium"):
             user = self.reader("solo-%s" % plan, plan, premium_expire=self.now + self.days(30))
             near, far = self.site("near-%s" % plan), self.site("far-%s" % plan)
             self.own_folders(user, [near.pk, {"Desk": [far.pk]}])
@@ -262,12 +266,13 @@ class Test_ReadingCostOnNoTeam(ReadingMixin, TestCase):
         with open(RECORDED_COMMANDS) as recording:
             before = stdlib_json.load(recording)
 
-        for name, (sql, commands) in recorded["archive"].items():
-            with self.subTest(account="archive", request=name):
-                self.assertEqual(
-                    self.unordered_in_lists(sql), self.unordered_in_lists(before["archive"][name][0])
-                )
-                self.assertEqual(sorted(commands), sorted(before["archive"][name][1]))
+        for plan in ("free", "premium", "archive"):
+            for name, (sql, commands) in recorded[plan].items():
+                with self.subTest(account=plan, request=name):
+                    self.assertEqual(
+                        self.unordered_in_lists(sql), self.unordered_in_lists(before[plan][name][0])
+                    )
+                    self.assertEqual(sorted(commands), sorted(before[plan][name][1]))
         for name, (sql, commands) in recorded["pro"].items():
             with self.subTest(account="pro", request=name):
                 seats = [query for query in sql if SEAT_QUERY in query]
@@ -709,7 +714,8 @@ class Test_ReadingCost(ReadingMixin, TestCase):
     unread story in each, and the requests read those too.
 
     An account without Premium Pro costs what it cost before team sites were read through the owner's account, and a
-    Pro account on no team that and its one seat lookup (Test_ReadingCostOnNoTeam). On top of what the same request
+    Pro account on no team that and its one seat lookup (Test_ReadingCostOnNoTeam), each story list with relevance's
+    one lookup on top, as every account here has Premium Archive or more. On top of what the same request
     costs for sites of their own, a teammate pays their own seat lookup and one cache read; one query for the owner's
     subscriptions wherever the request lists subscriptions, twice in an unread river; the owner's folder auto mark
     read settings and folders once a request, for the owner's unread window; and, once a team site's story is to be
@@ -718,22 +724,24 @@ class Test_ReadingCost(ReadingMixin, TestCase):
     each of its stories one more, for who on the team read it, all in one round trip (apps/team/reads.py).
     """
 
-    # apps/team/test_reading.py: (SQL queries, Redis commands, cache reads), seat lookups.
+    # apps/team/test_reading.py: (SQL queries, Redis commands, cache reads), seat lookups. Each story list of these
+    # accounts, all Premium Archive or more, counts the one lookup of whether their relevance profiles' accounts use
+    # relevance (apps/relevance/feedback.py attach_relevance_votes).
     COSTS = {
         "archive": {
-            "river": ((13, 49, 0), 0),
-            "own site": ((21, 17, 0), 0),
+            "river": ((13, 50, 0), 0),
+            "own site": ((21, 18, 0), 0),
             "offline sync": ((6, 13, 0), 0),
         },
         "pro": {
-            "river": ((15, 49, 0), 1),
-            "own site": ((23, 17, 0), 1),
+            "river": ((15, 50, 0), 1),
+            "own site": ((23, 18, 0), 1),
             "offline sync": ((7, 13, 0), 1),
         },
         "teammate": {
-            "river": ((22, 73, 2), 2),
-            "own site": ((22, 17, 1), 1),
-            "team site": ((24, 18, 2), 2),
+            "river": ((22, 74, 2), 2),
+            "own site": ((22, 18, 1), 1),
+            "team site": ((24, 19, 2), 2),
             "offline sync": ((9, 25, 1), 1),
         },
     }
