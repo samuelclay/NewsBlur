@@ -48,9 +48,9 @@ rescores lists, rather than computed again in the caller's time. A change to the
 forgets it (apps/relevance/forgetting.py), so the next ask computes it again, and a scoring that read the training
 before the change keeps nothing it computed from it: each forgetting gives the sites it forgets, or every site, a new
 score generation (RLVv:<account>:<scope>, apps/relevance/models.py score_generations_key), which a scoring reads in
-the round trip that reads the kept scores, before any training, and its keep, one script atomic on the server, keeps
-a site's scores only while that site's generation and every site's are still the ones it read. What it computed is
-answered all the same. A story whose embedding isn't ready yet, on a site
+the round trip that reads the kept scores, before the learned profile and any training, and its keep, one script
+atomic on the server, keeps a site's scores only while that site's generation and every site's are still the ones it
+read. What it computed is answered all the same. A story whose embedding isn't ready yet, on a site
 indexed for discovery, is scored without its similarity, marked pending and not kept, so the next ask scores it whole;
 a story on a site with no embeddings at all is scored on what there is and kept. A site's hash lives as long as its
 stories can stay unread for the profile's account (score_days), from its first score: it is never lengthened, so a
@@ -60,9 +60,9 @@ when it has none, in the same transaction. The set RLVk:<account>:<scope>
 profile's scores are found and forgotten (forget_scores) without searching the keyspace.
 
 What one call costs, for an account without a team or scoped training (a team's adds its seat lookup and the team's
-folders): one SQL query for the account; one Mongo find of the profile's revision (and one of the profile the first
-time a process sees that revision); one Redis round trip reading the kept scores and their sites' score generations;
-one Mongo find of the presses. Only
+folders): one SQL query for the account; one Redis round trip reading the kept scores and their sites' score
+generations; one Mongo find of the profile's revision (and one of the profile the first time a process sees that
+revision); one Mongo find of the presses. Only
 when a story has no kept score: one SQL query of the account's subscriptions to the sites, the training's own queries
 (six classifier finds when a site is trained, and for AI filters the story views' count, prompts and verdict reads),
 one SQL query of which sites are indexed and one Elasticsearch request for the missing embeddings when the profile
@@ -250,11 +250,14 @@ def _scored(
     if not stories:
         return {}, []
 
-    learned = learned_profile(key)
+    # scorer.py: the score generations, read with the kept scores, come before the learned profile, so scores
+    # computed from a profile read before a forgetting are never kept after it.
     generations = {}
+    kept = _kept_scores(key, stories, generations, batch=batch)
+    learned = learned_profile(key)
     scores = {
         story_hash: entry._replace(stale=entry.revision != learned.revision)
-        for story_hash, entry in _kept_scores(key, stories, generations, batch=batch).items()
+        for story_hash, entry in kept.items()
     }
     missing = [story for story_hash, story in stories.items() if story_hash not in scores]
     left = []
@@ -385,10 +388,10 @@ class SiteBatch:
     these stories.
 
     keys are the profiles the batch scores. Their score generations are read together, in the round trip that reads
-    the first one's kept scores (_kept_scores), so before the batch reads anyone's training, and each of them keeps
-    its scores only while its generations are still those (_keep). A training change made after the batch read the
-    training it scores with, however late in the batch that profile's turn comes, has changed its generation since,
-    and nothing computed from the training read before it is kept."""
+    the first one's kept scores (_kept_scores), so before the batch reads anyone's training or learned profile, and
+    each of them keeps its scores only while its generations are still those (_keep). A training change made after
+    the batch read the training it scores with, however late in the batch that profile's turn comes, has changed its
+    generation since, and nothing computed from the training read before it is kept."""
 
     def __init__(self, feed_id, stories, trained_account_ids, keys=()):
         self.feed_id = feed_id

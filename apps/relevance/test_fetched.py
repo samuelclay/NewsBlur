@@ -689,6 +689,26 @@ class Test_RelevanceFetchBatch(FetchedMixin, TestCase):
         )
         self.assertEqual((len(alone_asks), batch_asks), (3, [sorted(story.story_hash for story in new)]))
 
+    def test_a_batch_profile_read_before_its_learning_changed_and_was_forgotten_keeps_nothing_of_it(self):
+        first, second = self.solo["archive"][0], self.solo["pro"][0]
+        pier = self.site("pier")
+        self.follows(pier, first, second)
+        self.found_from(pier, RECENT)
+        for user in (first, second):
+            self.learned_affinity(user, pier, 1, 0.5)
+        # apps/relevance/test_fetched.py: the first is scored first, and its learning changes once its profile is read.
+        self.using(first, 100)
+        self.using(second, 200)
+        story = self.story(pier, "Pier news")
+
+        with self.relearned_once_read(first, pier) as relearned:
+            outcome = self.score_fetched(pier, story)
+
+        self.assertEqual((outcome["profiles"], relearned), (2, [first.pk]))
+        self.assertIsNone(self.kept(self.key(first), pier, story))
+        self.assertEqual(self.kept(self.key(second), pier, story).split("|")[::2], ["1", "F+"])
+        self.assertEqual(self.tiers(self.key(first), story), {"Pier news": (scorer.LESS_RELEVANT, ("F-",))})
+
     def test_a_training_change_made_while_a_batch_scores_keeps_nothing_computed_from_the_training_read_before_it(
         self,
     ):
