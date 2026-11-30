@@ -82,7 +82,9 @@ class TeamOverlay:
         self.team_name = team.name
         self.role = member.role
         self.root_title = root_title
-        self.can_edit = member.is_manager
+        # folders.py: asked on every request of the seat and the team it was read with, never cached, so a change of
+        # role or of the team's setting is answered by the next request (TeamMember.can_edit_folders).
+        self.can_edit = member.can_edit_folders()
         self.tree = data["tree"]
         self.site_modes = data["site_modes"]
         self.site_readers = data["site_readers"]
@@ -457,6 +459,61 @@ def sees(audience, user_id):
     return audience is None or user_id in audience
 
 
+class FolderReach:
+    """What a change to the team's folders by one seat may act on, asked under the team row lock once the seat may
+    change the folders at all (apps/team/sites.py lock_folder_change). The owner and managers manage every folder, so
+    their changes reach every one and read nothing for it. A member's changes reach only the folders they see in their
+    feed list, read once from the team's folders (tree, a TeamFolderTree the change may use for the rest of its work): a
+    folder they don't see is answered as one that isn't there, and anything a change would do to it is refused with
+    managed_by_team, which names nothing of it."""
+
+    def __init__(self, team, seat):
+        self.seat = seat
+        self.everything = seat.is_manager
+        self.tree = None if self.everything else TeamFolderTree(team)
+
+    def folder(self, folder_id):
+        """Whether the change may act on this folder."""
+        return self.everything or sees(self.tree.effective_audience(folder_id), self.seat.user_id)
+
+    def whole(self, folder_id):
+        """Whether it may also act on every folder inside this one, as a delete, a move or a change of who gets it
+        does: a member's can't take, move or narrow a folder they don't see along with one they do."""
+        return self.everything or all(self.folder(inner_id) for inner_id in self.tree.subtree(folder_id))
+
+    def site(self, feed_id):
+        """Whether a folder the change may act on holds this site."""
+        if self.everything:
+            return True
+        feeds_of = self.tree.feeds_of()
+        return any(
+            feed_id in feeds_of[folder_id] and self.folder(folder_id) for folder_id in self.tree.folders
+        )
+
+    def title_refusal(self, team, parent_id, title, folder_id=None):
+        """Why a folder titled title can't be in parent_id, folder_id being the folder that would take the title, or
+        None. Another folder there with the title without regard to case, the way utils/feed_functions.py
+        add_object_to_folder compares folder names, refuses it with folder_title_taken, or with managed_by_team for a
+        member who doesn't see that folder. For the owner and managers it is read with one query, under the team row
+        lock, so two of them giving one title at once can't both pass."""
+        if self.everything:
+            siblings = (
+                TeamFolder.objects.filter(team_id=team.pk, parent_id=parent_id)
+                .exclude(pk=folder_id)
+                .values_list("pk", "title")
+            )
+        else:
+            siblings = [
+                (sibling_id, self.tree.folders[sibling_id]["title"])
+                for sibling_id in self.tree.children[parent_id]
+                if sibling_id != folder_id
+            ]
+        for sibling_id, sibling_title in siblings:
+            if sibling_title.lower() == title.lower():
+                return "folder_title_taken" if self.folder(sibling_id) else "managed_by_team"
+        return None
+
+
 def team_seats(team):
     """(user_id, username, role) of everyone holding a seat on the team, in the order they joined."""
     return list(
@@ -650,7 +707,9 @@ def publish_reload(usernames):
 def team_folder_listing(team, member):
     """The team's folders for the Folders tab and the folder dialog (apps/team/views.py folders), as the seat member
     sees them. The owner and managers get every folder, those whose audience leaves them out included, since they
-    manage them, and can_edit. A member gets the folders they see in their feed list, and no can_edit.
+    manage them. A member gets the folders they see in their feed list. can_edit is whether they may change them
+    (TeamMember.can_edit_folders, asked of the team row given): always for the owner and managers, and for a member
+    while the team lets its members, who then change the folders listed to them.
 
     Each folder, the team's top level folder first and each before the folders inside it, has its id, its parent's
     (None for the top level folder, whose title is the team's name), its path below the top level folder, icon and
@@ -665,7 +724,7 @@ def team_folder_listing(team, member):
     seats = team_seats(team)
     seat_ids = {user_id for user_id, _, _ in seats}
     photos = profile_photos(list(seat_ids))
-    can_edit = member.is_manager
+    can_edit = member.can_edit_folders(team)
 
     def shown(audience):
         return "everyone" if audience is None else sorted(audience & seat_ids)
@@ -673,7 +732,7 @@ def team_folder_listing(team, member):
     folder_ids = [
         folder_id
         for folder_id in tree.walk()
-        if can_edit or sees(tree.effective_audience(folder_id), member.user_id)
+        if member.is_manager or sees(tree.effective_audience(folder_id), member.user_id)
     ]
     placements = defaultdict(list)
     sites_of = defaultdict(list)

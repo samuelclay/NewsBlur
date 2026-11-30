@@ -116,6 +116,8 @@ class MoveToTeamMixin(TeamFolderEditsMixin):
 
 class Test_MoveToTeamRoles(MoveToTeamMixin, TestCase):
     def test_a_member_a_lapsed_team_and_someone_on_no_team_move_nothing(self):
+        # apps/team/test_move_to_team.py: rosa is a member of a team that doesn't let its members change its folders.
+        self.stop_member_folder_edits()
         nieman = self.site("nieman")
         self.own_folders(self.rosa, [{"Reading": [nieman.pk]}])
         self.own_folders(self.marta, [{"Reading": [nieman.pk]}])

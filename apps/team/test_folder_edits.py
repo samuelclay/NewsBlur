@@ -91,6 +91,9 @@ class TeamFolderEditsMixin(TeamSitesMixin):
 
 class Test_TeamFolderEditRoles(TeamFolderEditsMixin, TestCase):
     def test_a_member_a_former_teammate_another_team_and_a_logged_out_visitor_change_nothing(self):
+        # apps/team/test_folder_edits.py: rosa is a member of a team that doesn't let its members change its folders
+        # (apps/team/test_member_folder_edits.py has a team that does).
+        self.stop_member_folder_edits()
         legal = self.team_folder("Legal", audience=[self.rosa])
         courts = self.site("courts")
         self.assertEqual(
@@ -613,7 +616,8 @@ class Test_TeamFolderListing(TeamFolderEditsMixin, TestCase):
         manager = self.listing(self.marta)
         member = self.listing(self.tomas)
 
-        self.assertEqual((manager["can_edit"], member["can_edit"]), (True, False))
+        # apps/team/test_folder_edits.py: a member whose team lets them change its folders lists only those they get.
+        self.assertEqual((manager["can_edit"], member["can_edit"]), (True, True))
         self.assertEqual([folder["path"] for folder in manager["folders"]], [[], ["City Hall"], ["Legal"]])
         self.assertEqual([folder["path"] for folder in member["folders"]], [[], ["City Hall"]])
         self.assertEqual(
@@ -750,6 +754,8 @@ class Test_TeamFoldersAtOnce(TeamFolderEditsMixin, TransactionTestCase):
         self.assertNotIn(self.city.pk, self.subscribed(self.owner))
 
     def test_a_manager_made_a_member_while_their_change_waits_is_refused(self):
+        self.stop_member_folder_edits()
+
         def demote():
             TeamMember.objects.filter(user=self.marta).update(role=TeamMember.ROLE_MEMBER)
 
@@ -761,6 +767,7 @@ class Test_TeamFoldersAtOnce(TeamFolderEditsMixin, TransactionTestCase):
         self.assertFalse(TeamFolder.objects.filter(title="Courts").exists())
 
     def test_a_manager_made_a_member_while_adding_to_a_new_teams_top_level_folder_makes_nothing(self):
+        self.stop_member_folder_edits()
         TeamFolder.objects.filter(team=self.team).delete()
         Team.bump_folders_version(self.team.pk)
         courts = self.site("courts")

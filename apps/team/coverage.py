@@ -34,7 +34,7 @@ from apps.team.models import (
 from apps.team.reads import coverage_reads
 
 # coverage.py: how many days without a read Coverage waits before calling out a folder with stories still to read,
-# unless the owner or a manager chose another number within the bounds (set_stale_days).
+# unless someone who may change the team's folders chose another number within the bounds (set_stale_days).
 STALE_DAYS_DEFAULT = 7
 STALE_DAYS_MIN = 1
 STALE_DAYS_MAX = 90
@@ -190,10 +190,11 @@ def team_coverage(team, member, now=None):
     return {
         "team_id": team.pk,
         "as_of": now,
-        "can_edit": member.is_manager,
+        # coverage.py: who may assign and set the days is who may change the team's folders.
+        "can_edit": member.can_edit_folders(team),
         "stale_days": days,
         "stale_days_editors": [
-            user_id for user_id, _, role in seats if role in (TeamMember.ROLE_OWNER, TeamMember.ROLE_MANAGER)
+            user_id for user_id, _, role in seats if TeamMember.role_edits_folders(role, team)
         ],
         "people": people,
         "folders": folders,
@@ -201,9 +202,10 @@ def team_coverage(team, member, now=None):
 
 
 def set_stale_days(member, days):
-    """The owner or a manager sets how many days Coverage waits before calling out a folder that goes unread, logged in
-    the team's activity. A failure reason, or None once it is set or was already that number. The seat is read again
-    under the team row lock, so someone made a member while their change waits is refused."""
+    """Someone who may change the team's folders (TeamMember.can_edit_folders) sets how many days Coverage waits before
+    calling out a folder that goes unread, logged in the team's activity. A failure reason, or None once it is set or
+    was already that number. The seat and the team are read again under the team row lock, so someone made a member,
+    or a member whose team stopped letting members change its folders, while their change waits is refused."""
     if not STALE_DAYS_MIN <= days <= STALE_DAYS_MAX:
         return "invalid_stale_days"
     with transaction.atomic():
@@ -215,7 +217,7 @@ def set_stale_days(member, days):
         )
         if not team or not seat:
             return "not_found"
-        if not seat.is_manager:
+        if not seat.can_edit_folders(team):
             return "not_allowed"
         old_days = stale_days(team)
         if days == old_days:

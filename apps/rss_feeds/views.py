@@ -391,9 +391,10 @@ def exception_retry(request):
 
 def _team_site_refusal(accounts, feed):
     """An exception fix can move a site onto another feed, and for a team site that changes which feed the whole team
-    follows, so only the team's owner and managers may make one (apps/team/site_settings.py switch_team_site). The
-    response refusing a member, or None."""
-    if accounts.is_team_site(feed.pk) and not accounts.seat.is_manager:
+    follows, so only someone who may change the team's folders may make one (apps/team/models.py
+    TeamMember.can_edit_folders, asked of the seat and the team read with it; apps/team/site_settings.py
+    switch_team_site). The response refusing anyone else, or None."""
+    if accounts.is_team_site(feed.pk) and not accounts.seat.can_edit_folders():
         return {"code": -1, "message": str(MANAGED_BY_TEAM)}
     return None
 
@@ -412,10 +413,10 @@ def _fixed_site_classifiers(accounts, usersub):
 
 
 def _team_site_after_fix(accounts, user, original_feed, feed, created_feed_id=None):
-    """(accounts, subscription, refusal) once an exception fix by the team's owner or a manager left the team site
-    original_feed following feed: the team owner's subscription, moved onto feed with its read state and training
-    when the fix moved the site, and the team's folders with it (apps/team/site_settings.py switch_team_site), or as it
-    is when the fix left the site where it was. When a merge during the fix has moved them already, the subscription
+    """(accounts, subscription, refusal) once an exception fix by someone who may change the team's folders left the
+    team site original_feed following feed: the team owner's subscription, moved onto feed with its read state and
+    training when the fix moved the site, and the team's folders with it (apps/team/site_settings.py switch_team_site),
+    or as it is when the fix left the site where it was. When a merge during the fix has moved them already, the subscription
     is the one feed has now, as for any account. created_feed_id is the id of the feed this fix made for its new
     address or link (find_or_create_feed_for_branch), or None.
 
@@ -423,8 +424,9 @@ def _team_site_after_fix(accounts, user, original_feed, feed, created_feed_id=No
     under the team row lock before anything of the owner's is answered, whether or not the fix moved the site, and
     the accounts are read afresh. refusal is the response refusing the fix, with nothing of the team's moved and the
     feed the fix made removed again while nobody follows it (_remove_unfollowed_feed): a feed that has to stay in its
-    follower's own folders is refused with that reason's message, and a fixer who is no longer the owner or a manager,
-    or whose team no longer holds the site, as a member is refused (_team_site_refusal).
+    follower's own folders is refused with that reason's message, and a fixer who may no longer change the team's
+    folders, or whose team no longer holds the site in a folder they reach (apps/team/folders.py FolderReach), as
+    anyone who may not is refused (_team_site_refusal).
     """
     reason = switch_team_site(accounts, original_feed, feed, created_feed_id)
     if reason:

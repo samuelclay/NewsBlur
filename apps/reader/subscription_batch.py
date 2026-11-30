@@ -143,7 +143,8 @@ def team_site_refusals(user, team_feed_ids, feeds, banned_urls=()):
 
 
 def add_feed_ids_to_team(team_request, team_folders, feed_ids, new_folder="", banned_urls=()):
-    """add_feed_ids for a folder of the team's, by its owner or a manager (apps/team/folder_requests.py): each site
+    """add_feed_ids for a folder of the team's, by someone who may change the team's folders
+    (apps/team/folder_requests.py, apps/team/models.py TeamMember.can_edit_folders): each site
     passes the checks a site added by id to a team folder passes (team_site_refusals), then goes into the team folder,
     or into its subfolder new_folder, for everyone who sees it (apps/team/sites.py add_team_site). The answer has
     add_feed_ids' shape, without folders."""

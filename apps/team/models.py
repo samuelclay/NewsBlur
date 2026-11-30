@@ -112,9 +112,19 @@ class Team(models.Model):
     # over moves them to the new owner's (apps/team/state_move.py), so teammates keep reading through it until the
     # move switches them over. Empty the rest of the time, when the owner's account holds them (state_holder_id).
     state_user = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    # models.py: whether the team's members may change its folders as its owner and managers do
+    # (TeamMember.can_edit_folders), which the owner and managers set (set_members_edit_folders). Empty on a team
+    # made before it existed and on a new team, both of which let them (members_may_edit_folders).
+    members_edit_folders = models.BooleanField(null=True, blank=True)
 
     def __str__(self):
         return "%s (%s)" % (self.name, self.slug)
+
+    @property
+    def members_may_edit_folders(self):
+        """Whether the team lets its members change its folders, as it does until its owner or a manager stops them
+        (members_edit_folders)."""
+        return self.members_edit_folders is not False
 
     @property
     def state_holder_id(self):
@@ -419,6 +429,33 @@ class Team(models.Model):
             )
         return None
 
+    def set_members_edit_folders(self, actor_membership, allowed):
+        """The owner or a manager lets the team's members change its folders as they do (allowed True), or stops them.
+        The actor's seat is read again under the team row lock, so someone made a member while the change waits is
+        refused. The change is written to the team's activity with who made it and to what, and once it commits
+        everyone on the team is told to reload their feed list, whose team folders say what each of them may change
+        (apps/team/folders.py TeamOverlay). Nothing that is cached of the team's folders holds what anyone may change,
+        so their next request is answered by the new setting. Returns a failure reason or None."""
+        # models.py: apps/team/folders.py imports apps.reader, which imports apps.profile, which imports this module.
+        from apps.team.folders import reload_on_commit, team_seats
+
+        with transaction.atomic():
+            team = self.lock()
+            actor = (
+                TeamMember.objects.select_related("user")
+                .filter(pk=actor_membership.pk, status=TeamMember.STATUS_ACTIVE)
+                .first()
+            )
+            if not actor or not actor.is_manager:
+                return "not_allowed"
+            if team.members_may_edit_folders != allowed:
+                team.members_edit_folders = allowed
+                team.save(update_fields=["members_edit_folders", "updated_date"])
+                TeamActivity.log(team, actor.user, "members_edit_folders_changed", allowed=allowed)
+                reload_on_commit(username for _, username, _ in team_seats(team))
+        self.members_edit_folders = allowed
+        return None
+
     def remove_member(self, actor_membership, member):
         """Returns a failure reason or None."""
         # models.py: apps/team/state_move.py imports this module.
@@ -566,6 +603,11 @@ class Team(models.Model):
             "role": membership.role,
             "members": [member.canonical(photos.get(member.user_id)) for member in members],
             "transfer": self.transfer_canonical(membership.user_id),
+            # models.py: whether the team's members may change its folders, whether this viewer may change that, and
+            # whether this viewer may change the folders now (TeamMember.can_edit_folders).
+            "members_edit_folders": self.members_may_edit_folders,
+            "can_change_members_edit_folders": membership.is_manager,
+            "can_edit_folders": membership.can_edit_folders(self),
         }
         if membership.role == TeamMember.ROLE_OWNER:
             data["billing"] = self.billing_canonical()
@@ -665,6 +707,26 @@ class TeamMember(models.Model):
     @property
     def is_manager(self):
         return self.role in (self.ROLE_OWNER, self.ROLE_MANAGER)
+
+    @classmethod
+    def role_edits_folders(cls, role, team):
+        """Whether someone holding a seat in this role on this team may change the team's folders: the owner and
+        managers always, and members while the team lets them (Team.members_edit_folders). can_edit_folders asks it of
+        one seat, and Coverage of each teammate (apps/team/coverage.py)."""
+        return role in (cls.ROLE_OWNER, cls.ROLE_MANAGER) or team.members_may_edit_folders
+
+    def can_edit_folders(self, team=None):
+        """The one question every change to the team's folders asks, and every answer that tells a client what its
+        viewer may change: whether this seat may make, rename, move and delete the team's folders, put sites in and out
+        of them and move them between them, Move to team, fix a team site's feed, choose who gets a folder and who is
+        assigned to it, give it an icon and set how many days Coverage waits. Nobody whose seat has ended may, and
+        otherwise role_edits_folders decides.
+
+        team is the seat's team as the caller has read it, such as the row a change locks (apps/team/sites.py
+        lock_folder_change, which also refuses every change while the team has lapsed or a hand over is moving it),
+        and the seat's own team otherwise. A member acts only on the folders they see in their feed list
+        (apps/team/folders.py FolderReach)."""
+        return self.status == self.STATUS_ACTIVE and self.role_edits_folders(self.role, team or self.team)
 
     def can_remove(self, member):
         """Owners remove managers and members, managers remove members. Nobody removes the owner or

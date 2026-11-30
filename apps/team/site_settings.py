@@ -1,7 +1,8 @@
 """What a teammate changes about a team site for the whole team. A team site is the team owner's subscription
 (apps/team/accounts.py), so its mute and its name are that subscription's, and any teammate who sees the site
-changes them there (apps/reader/views.py set_feed_mute, save_feed_chooser, rename_feed). The owner and managers can
-also move the team's site onto another feed with an exception fix (apps/rss_feeds/views.py). Each change saves only
+changes them there (apps/reader/views.py set_feed_mute, save_feed_chooser, rename_feed). Whoever may change the
+team's folders (apps/team/models.py TeamMember.can_edit_folders) can also move the team's site onto another feed with
+an exception fix (apps/rss_feeds/views.py). Each change saves only
 the columns it changes, since teammates read and mark the same subscription at the same moment, tells everyone who
 sees the site, and a mute, an unmute and a rename are written to the team's activity."""
 
@@ -11,7 +12,7 @@ from django.db import transaction
 
 from apps.reader.models import UserSubscription
 from apps.rss_feeds.models import Feed
-from apps.team.folders import publish_reload, team_site_map
+from apps.team.folders import FolderReach, publish_reload, team_site_map
 from apps.team.models import Team, TeamActivity, TeamFeed, TeamSiteMute
 from apps.team.sites import TeamSites, lock_folder_change, personal_site_reason
 
@@ -96,12 +97,13 @@ def rename_team_site(accounts, subscription, actor, title):
 
 
 def switch_team_site(accounts, original_feed, feed, created_feed_id=None):
-    """The team's site original_feed is followed as feed from now on, after an exception fix by the owner or a manager
-    left it on feed, or stays as it is when the fix left it on original_feed (apps/rss_feeds/views.py).
-    created_feed_id is the id of the feed the fix made for its new address or link, a branch of the team's site, or
-    None when it made none. Returns None once the team follows feed, or the reason the fix is refused with nothing of
-    the team's moved: not_allowed when the fixer is no longer the team's owner or a manager or the team no longer
-    holds the site, or what personal_site_reason (apps/team/sites.py) says of feed.
+    """The team's site original_feed is followed as feed from now on, after an exception fix by someone who may change
+    the team's folders left it on feed, or stays as it is when the fix left it on original_feed
+    (apps/rss_feeds/views.py). created_feed_id is the id of the feed the fix made for its new address or link, a branch
+    of the team's site, or None when it made none. Returns None once the team follows feed, or the reason the fix is
+    refused with nothing of the team's moved: not_allowed when the fixer may no longer change the team's folders or
+    the team no longer holds the site in a folder they reach, or what personal_site_reason (apps/team/sites.py) says of
+    feed.
 
     feed is refused when it is a newsletter or a daily briefing, or a private branch the fix did not make: a branch
     made for another reader's subscription can carry an address of theirs. A branch the fix made from the team's site
@@ -120,7 +122,7 @@ def switch_team_site(accounts, original_feed, feed, created_feed_id=None):
     the site, or saw feed in another team folder, is told to reload.
     """
     with transaction.atomic():
-        team, _, reason = lock_folder_change(accounts.seat)
+        team, seat, reason = lock_folder_change(accounts.seat)
         if reason:
             return reason if reason == "team_moving" else "not_allowed"
         # site_settings.py: a merge deletes the feed it folds into another, once everything on it has moved.
@@ -131,7 +133,10 @@ def switch_team_site(accounts, original_feed, feed, created_feed_id=None):
                 "feed_id", flat=True
             )
         )
-        if original_feed.pk not in held:
+        # site_settings.py: a member fixes a site in a team folder they see, read again under the lock as their seat
+        # is (apps/team/folders.py FolderReach). The fix then moves it in every team folder that holds it, since it
+        # is one site for the whole team.
+        if original_feed.pk not in held or not FolderReach(team, seat).site(original_feed.pk):
             return "not_allowed"
         if feed.pk == original_feed.pk:
             return None

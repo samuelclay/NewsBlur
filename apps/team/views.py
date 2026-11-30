@@ -40,7 +40,7 @@ from apps.team.folder_edits import (
     set_folder_audience,
     set_folder_icon,
 )
-from apps.team.folders import team_folder_listing
+from apps.team.folders import team_folder_listing, visible_team_site_ids
 from apps.team.grants import own_plan_on_join
 from apps.team.models import (
     Team,
@@ -75,7 +75,7 @@ from utils import json_functions as json
 from utils.folder_paths import InvalidFolderPath, validate_folder_path
 from utils.url_safety import UnsafeUrlError, validate_public_url
 from utils.user_functions import ajax_login_required, get_user
-from utils.view_functions import required_params
+from utils.view_functions import is_true, required_params
 
 # views.py: expected outcomes are answered with a reason and a message, never raised or sent to Sentry.
 FAILURE_MESSAGES = {
@@ -277,6 +277,26 @@ def rename_team(request):
         return _failure("invalid_name")
 
     membership.team.rename(user, name)
+    return _team_response(user, membership.team_id)
+
+
+@required_params("allowed", team_id=int)
+@ajax_login_required
+@json.json_view
+def members_edit_folders(request):
+    """views.py: the owner or a manager lets the team's members change its folders as they do, with allowed "true", or
+    stops them with "false" (Team.set_members_edit_folders), answered with the team as it is after, which carries the
+    setting. A member is refused before what they sent is read."""
+    user = get_user(request)
+    membership = _membership(user, request.POST["team_id"])
+    if not membership:
+        return _failure("not_found")
+    if not membership.is_manager:
+        return _failure("not_allowed")
+
+    reason = membership.team.set_members_edit_folders(membership, is_true(request.POST["allowed"]))
+    if reason:
+        return _failure(reason)
     return _team_response(user, membership.team_id)
 
 
@@ -629,13 +649,13 @@ def coverage(request):
 @ajax_login_required
 @json.json_view
 def coverage_stale_days(request):
-    """views.py: the owner or a manager sets how many days Coverage waits before calling out a folder nobody has read
-    (apps/team/coverage.py set_stale_days), answered with Coverage as it is after. A member is refused before what
-    they sent is read."""
+    """views.py: someone who may change the team's folders (TeamMember.can_edit_folders) sets how many days Coverage
+    waits before calling out a folder nobody has read (apps/team/coverage.py set_stale_days), answered with Coverage as
+    it is after. Anyone else is refused before what they sent is read."""
     membership = _membership(get_user(request), request.POST["team_id"])
     if not membership:
         return _failure("not_found")
-    if not membership.is_manager:
+    if not membership.can_edit_folders():
         return _failure("not_allowed")
     try:
         days = int(request.POST.get("days", ""))
@@ -654,9 +674,10 @@ def coverage_stale_days(request):
 # ================
 
 # views.py: the team's folders, for the team dialog's Folders tab and the folder dialog. Anyone holding a seat reads
-# the folders they see in their feed list, and the owner and managers read every folder and change them. Each change
-# answers with the folders as they are after it, as the other team endpoints answer with the team, so the dialog
-# redraws from that. A request that names no folder means the team's top level folder.
+# the folders they see in their feed list, and the owner and managers read every folder and change them. Members
+# change the folders they see while the team lets them (TeamMember.can_edit_folders). Each change answers with the
+# folders as they are after it, as the other team endpoints answer with the team, so the dialog redraws from that. A
+# request that names no folder means the team's top level folder.
 
 
 def _folders_response(membership, **extra):
@@ -683,15 +704,16 @@ def _user_ids(post):
     return [int(value) for value in values]
 
 
-def _manager_membership(request, params=None):
-    """views.py: (membership, None) for the owner or a manager of the team the request names, in params or else its
-    POST, or (None, the failure response). Each change reads the seat again under the team row lock
-    (apps/team/sites.py lock_folder_change); this answers a teammate before anything is looked up for them."""
+def _folder_editor_membership(request, params=None):
+    """views.py: (membership, None) for someone who may change the folders of the team the request names, in params or
+    else its POST (TeamMember.can_edit_folders, asked of the team read with the seat), or (None, the failure response).
+    Each change reads the seat and the team again under the team row lock (apps/team/sites.py lock_folder_change);
+    this answers a teammate who may not before anything is looked up for them."""
     params = request.POST if params is None else params
     membership = _membership(get_user(request), params["team_id"])
     if not membership:
         return None, _failure("not_found")
-    if not membership.is_manager:
+    if not membership.can_edit_folders():
         return None, folder_failure("not_allowed")
     return membership, None
 
@@ -740,7 +762,7 @@ def folders(request):
 @ajax_login_required
 @json.json_view
 def create_folder(request):
-    membership, refusal = _manager_membership(request)
+    membership, refusal = _folder_editor_membership(request)
     if refusal:
         return refusal
     folder, reason = create_team_folder(
@@ -755,7 +777,7 @@ def create_folder(request):
 @ajax_login_required
 @json.json_view
 def rename_folder(request):
-    membership, refusal = _manager_membership(request)
+    membership, refusal = _folder_editor_membership(request)
     if refusal:
         return refusal
     reason = rename_team_folder(membership, int(request.POST["folder_id"]), request.POST["title"])
@@ -768,7 +790,7 @@ def rename_folder(request):
 @ajax_login_required
 @json.json_view
 def move_folder(request):
-    membership, refusal = _manager_membership(request)
+    membership, refusal = _folder_editor_membership(request)
     if refusal:
         return refusal
     reason = move_team_folder(
@@ -783,7 +805,7 @@ def move_folder(request):
 @ajax_login_required
 @json.json_view
 def delete_folder(request):
-    membership, refusal = _manager_membership(request)
+    membership, refusal = _folder_editor_membership(request)
     if refusal:
         return refusal
     reason = delete_team_folder(membership, int(request.POST["folder_id"]))
@@ -797,7 +819,7 @@ def delete_folder(request):
 @json.json_view
 def folder_audience(request):
     """views.py: audience is "everyone", or "chosen" with the teammates in user_ids."""
-    membership, refusal = _manager_membership(request)
+    membership, refusal = _folder_editor_membership(request)
     if refusal:
         return refusal
     user_ids = _user_ids(request.POST)
@@ -816,7 +838,7 @@ def folder_audience(request):
 @json.json_view
 def folder_assignees(request):
     """views.py: the teammates in user_ids become the folder's assignees. Sending none leaves it unassigned."""
-    membership, refusal = _manager_membership(request)
+    membership, refusal = _folder_editor_membership(request)
     if refusal:
         return refusal
     user_ids = _user_ids(request.POST)
@@ -834,7 +856,7 @@ def folder_assignees(request):
 def folder_icon(request):
     """views.py: the payload a personal folder's icon takes (apps/reader/views.py save_folder_icon), or an image in
     photo, as apps/reader/views.py upload_folder_icon takes one."""
-    membership, refusal = _manager_membership(request)
+    membership, refusal = _folder_editor_membership(request)
     if refusal:
         return refusal
     photo = request.FILES.get("photo")
@@ -862,7 +884,7 @@ def folder_icon(request):
 def add_site(request):
     """views.py: a site, named by feed_id or by its address in url, joins a team folder for everyone who sees it
     (apps/team/sites.py add_team_site)."""
-    membership, refusal = _manager_membership(request)
+    membership, refusal = _folder_editor_membership(request)
     if refusal:
         return refusal
     feed, reason = _site_from(request.POST, membership.user)
@@ -874,6 +896,10 @@ def add_site(request):
         team_feed_ids = set(
             TeamFeed.objects.filter(team_id=membership.team_id, feed=feed).values_list("feed_id", flat=True)
         )
+        if not membership.is_manager:
+            # views.py: a member counts only the team sites they see, so a site in a folder they don't see is asked
+            # what any other site is, and its answer says nothing of that folder.
+            team_feed_ids &= visible_team_site_ids(get_user(request))
         if team_site_refusals(membership.user, team_feed_ids, {feed.pk: feed}, BANNED_URLS):
             return folder_failure("not_by_id")
     team_folder, reason = _team_folder(membership, _folder_id(request.POST.get("folder_id")))
@@ -889,7 +915,7 @@ def add_site(request):
 @ajax_login_required
 @json.json_view
 def remove_site(request):
-    membership, refusal = _manager_membership(request)
+    membership, refusal = _folder_editor_membership(request)
     if refusal:
         return refusal
     team_folder, reason = _team_folder(membership, _folder_id(request.POST.get("folder_id")))
@@ -907,7 +933,7 @@ def remove_site(request):
 @json.json_view
 def move_site(request):
     """views.py: a site moves from the team folder from_folder_id to to_folder_id."""
-    membership, refusal = _manager_membership(request)
+    membership, refusal = _folder_editor_membership(request)
     if refusal:
         return refusal
     from_folder, from_reason = _team_folder(membership, _folder_id(request.POST.get("from_folder_id")))
@@ -962,7 +988,7 @@ def move_to_team_preview(request):
 @json.json_view
 def _move_to_team_preview(request):
     params = request.POST if request.method == "POST" else request.GET
-    membership, refusal = _manager_membership(request, params)
+    membership, refusal = _folder_editor_membership(request, params)
     if refusal:
         return refusal
     move_request, refusal = _move_request(params)
@@ -979,7 +1005,7 @@ def move_to_team(request):
     (apps/team/move_to_team.py). It answers with the person's folders as the personal folder endpoints do, their own
     and the team's merged, which the feed list redraws from, and the team's folders as the Folders tab lists them.
     """
-    membership, refusal = _manager_membership(request)
+    membership, refusal = _folder_editor_membership(request)
     if refusal:
         return refusal
     move_request, refusal = _move_request(request.POST)
