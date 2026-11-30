@@ -19,8 +19,11 @@ from apps.relevance.management.commands import relevance_measure
 from apps.relevance.models import (
     COLLECTING_PROFILES_KEY,
     QUEUING_REFRESHES_KEY,
+    QUEUING_RESCORES_KEY,
     REFRESH_REQUESTS_KEY,
     RELEVANCE_ACCOUNTS_KEY,
+    REQUEST_KEYS,
+    RESCORE_REQUESTS_KEY,
     SCOPE_PERSONAL,
     WAITING_PROFILES_KEY,
     MRelevanceFeedback,
@@ -29,9 +32,11 @@ from apps.relevance.models import (
     add_relevance_account,
     profile_member,
     refresh_lease_key,
+    rescore_sites_key,
     team_scope,
 )
 from apps.relevance.refresh import request_refresh
+from apps.relevance.rescoring import ask_rescore
 from apps.statistics.rtrending import RTrendingStory
 from apps.team.test_folder_callers import FIRST_USER_ID
 from apps.team.test_reading import ReadingMixin
@@ -130,9 +135,9 @@ class RelevanceMixin(ReadingMixin):
             ]
             if test_profiles:
                 self.relevance_redis.srem(key, *test_profiles)
-        # apps/relevance/test_access.py: the rebuilds these tests' presses and collections asked for, waiting or being
-        # queued.
-        for key in (REFRESH_REQUESTS_KEY, QUEUING_REFRESHES_KEY):
+        # apps/relevance/test_access.py: the rebuilds these tests' presses and collections asked for, and the
+        # rescorings their training asked for, waiting or being queued.
+        for key in REQUEST_KEYS:
             test_requests = [
                 member
                 for member in self.relevance_redis.zrange(key, 0, -1)
@@ -263,21 +268,32 @@ class Test_RelevanceCleanup(RelevanceMixin, TestCase):
         )
         for key in (rosas, teams):
             request_refresh(key)
+            # apps/relevance/test_access.py: and a rescoring of each, as a change to training asks for one.
+            asking = self.relevance_redis.pipeline()
+            ask_rescore(key, [self.hers.pk])(asking)
+            asking.execute()
         self.relevance_redis.set(refresh_lease_key(*rosas), "held", ex=60)
-        # apps/relevance/test_access.py: rebuilds of hers being queued, one under a scope nothing else names.
-        self.relevance_redis.zadd(
-            QUEUING_REFRESHES_KEY,
-            {
-                profile_member(*rosas): time.time(),
-                profile_member(self.rosa.pk, team_scope(self.team.pk + 1)): time.time(),
-            },
-        )
+        # apps/relevance/test_access.py: rebuilds and rescorings of hers being queued, one under a scope nothing else
+        # names.
+        for queuing in (QUEUING_REFRESHES_KEY, QUEUING_RESCORES_KEY):
+            self.relevance_redis.zadd(
+                queuing,
+                {
+                    profile_member(*rosas): time.time(),
+                    profile_member(self.rosa.pk, team_scope(self.team.pk + 1)): time.time(),
+                },
+            )
 
         Profile.objects.get(user=self.rosa).delete_user(confirm=True, fast=True)
 
-        # apps/relevance/test_access.py: her rebuild requests, waiting or being queued, and lease go, and the team's
-        # request stays.
-        for key, kept in ((REFRESH_REQUESTS_KEY, {profile_member(*teams)}), (QUEUING_REFRESHES_KEY, set())):
+        # apps/relevance/test_access.py: her rebuild and rescoring requests, waiting or being queued, the sites waiting
+        # for her rescoring and her lease go, and the team's requests stay.
+        for key, kept in (
+            (REFRESH_REQUESTS_KEY, {profile_member(*teams)}),
+            (QUEUING_REFRESHES_KEY, set()),
+            (RESCORE_REQUESTS_KEY, {profile_member(*teams)}),
+            (QUEUING_RESCORES_KEY, set()),
+        ):
             with self.subTest(key=key):
                 self.assertEqual(
                     {
@@ -288,6 +304,8 @@ class Test_RelevanceCleanup(RelevanceMixin, TestCase):
                     kept,
                 )
         self.assertFalse(self.relevance_redis.exists(refresh_lease_key(*rosas)))
+        self.assertFalse(self.relevance_redis.exists(rescore_sites_key(*rosas)))
+        self.assertTrue(self.relevance_redis.exists(rescore_sites_key(*teams)))
         self.assertEqual(MRelevanceProfile.objects(account_id=self.rosa.pk).count(), 0)
         self.assertEqual(MRelevanceFeedback.objects(account_id=self.rosa.pk).count(), 0)
         self.assertEqual(MRelevanceSignal.objects(user_id=self.rosa.pk).count(), 0)

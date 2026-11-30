@@ -28,7 +28,9 @@ order (RLVs), what it holds (RLVi), and the set of a person's snapshots (RLVn), 
 an hour from its last use, the lease of a list's background ranking (RLVg) and the mark of a person's first opening
 in a day (RLVo). So is what a profile's presses on stories since gone kept of them when cleared, for an hour (RLVu),
 apps/relevance/feedback.py. So is the record of what each of a profile's presses made in a relevance list moved, and
-nudged in its kept scores, for an hour from its last press (RLVm), apps/relevance/moves.py."""
+nudged in its kept scores, for an hour from its last press (RLVm), apps/relevance/moves.py. So are the sites whose
+training changed since a profile's scores were last computed again for it (RLVp), the profiles waiting for that
+(RLVx) and those whose rescoring is being queued (RLVy), apps/relevance/rescoring.py."""
 
 import re
 import time
@@ -72,6 +74,14 @@ REFRESH_REQUESTS_KEY = "RLVr"
 # queuing, each scored with the Unix time it was taken, so a request leaves for good only once its rebuild is queued
 # (apps/relevance/refresh.py queue_due_refreshes).
 QUEUING_REFRESHES_KEY = "RLVq"
+# models.py: the sorted set of profiles, "<account id>:<scope>", whose training changed and whose kept scores of the
+# sites it covers wait to be computed again, each scored with the Unix time it is due (apps/relevance/rescoring.py
+# ask_rescore), and the sorted set of those a run of the minute's task has taken and is queuing, as
+# REFRESH_REQUESTS_KEY and QUEUING_REFRESHES_KEY are for rebuilds.
+RESCORE_REQUESTS_KEY = "RLVx"
+QUEUING_RESCORES_KEY = "RLVy"
+# models.py: every sorted set of profiles waiting for, or having queued, a rebuild or a rescoring.
+REQUEST_KEYS = (REFRESH_REQUESTS_KEY, QUEUING_REFRESHES_KEY, RESCORE_REQUESTS_KEY, QUEUING_RESCORES_KEY)
 
 # models.py: the kinds of example a profile learns from (MRelevanceExample.kind): a press, a signal's kind, or a story
 # its training marks.
@@ -362,6 +372,12 @@ def press_moves_key(account_id, scope):
     return "RLVm:%s:%s" % (account_id, scope)
 
 
+def rescore_sites_key(account_id, scope):
+    """The set of a profile's sites whose training changed since its kept scores of them were last computed again,
+    by feed id, or "*" for every site it ranks (apps/relevance/rescoring.py)."""
+    return "RLVp:%s:%s" % (account_id, scope)
+
+
 def snapshot_key(user_id, snapshot):
     """The sorted set holding the order of one opening of a list in relevance order, each story scored with its rank
     (apps/relevance/order.py)."""
@@ -431,9 +447,10 @@ def delete_account_relevance(user_id):
     """Remove what relevance keeps for an account being deleted (apps/profile/models.py Profile.delete_user): its
     profiles and the presses and signals kept on it, its own and, for a team owner, the team's; the signals it gave on
     a team owner's account; its reads waiting to become signals in each of its profiles' lists, and those profiles'
-    places among the profiles waiting, being collected, waiting for a rebuild and having one queued, their leases,
-    their score generations (score_generations_key), what their cleared presses kept (cleared_presses_key), what their
-    presses moved (press_moves_key) and their kept scores
+    places among the profiles waiting, being collected, waiting for a rebuild or a rescoring and having one queued,
+    their leases, their score generations (score_generations_key), what their cleared presses kept
+    (cleared_presses_key), what their presses moved (press_moves_key), the sites waiting to be scored again
+    (rescore_sites_key) and their kept scores
     (scores_key), found through the set of sites each profile has scores for, one command a profile; the snapshots of
     the lists it opened in relevance order (snapshot_key, snapshot_info_key), found through its set of them, the
     leases of their background rankings and the mark of its day's first opening; and its place among the accounts that
@@ -453,7 +470,7 @@ def delete_account_relevance(user_id):
     scopes = {SCOPE_PERSONAL} | {member.split(":", 1)[1] for member in waiting}
     scopes.update(
         member.split(":", 1)[1]
-        for key in (REFRESH_REQUESTS_KEY, QUEUING_REFRESHES_KEY)
+        for key in REQUEST_KEYS
         for member, _ in r.zscan_iter(key, match=profile_member(user_id, "*"))
     )
     for document in (MRelevanceProfile, MRelevanceFeedback, MRelevanceSignal):
@@ -479,6 +496,7 @@ def delete_account_relevance(user_id):
                 score_generations_key,
                 cleared_presses_key,
                 press_moves_key,
+                rescore_sites_key,
             )
         ],
         *[key for scope in sorted(scopes) for key in scored_sites_keys(r, user_id, scope)],
@@ -490,7 +508,7 @@ def delete_account_relevance(user_id):
     members = [profile_member(user_id, scope) for scope in sorted(scopes)]
     for key in (WAITING_PROFILES_KEY, COLLECTING_PROFILES_KEY):
         r.srem(key, *members)
-    for key in (REFRESH_REQUESTS_KEY, QUEUING_REFRESHES_KEY):
+    for key in REQUEST_KEYS:
         r.zrem(key, *members)
     r.zrem(RELEVANCE_ACCOUNTS_KEY, user_id)
     return presses, signals

@@ -769,6 +769,13 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": datetime.timedelta(minutes=1),
         "options": {"queue": "cron_queue"},
     },
+    # Queues the rescorings of relevance scores that changes to training asked for, once they are due
+    # (apps/relevance/tasks.py).
+    "relevance-rescore-requested": {
+        "task": "relevance-rescore-requested",
+        "schedule": datetime.timedelta(minutes=1),
+        "options": {"queue": "cron_queue"},
+    },
     # Rebuilds every relevance profile used in the last 30 days (apps/relevance/tasks.py).
     "relevance-refresh-used": {
         "task": "relevance-refresh-used",

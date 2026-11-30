@@ -3,8 +3,9 @@ shares (apps/relevance/signals.py collect_signals), for the profiles that have r
 those whose last collection never finished; rebuilding what a profile has learned (apps/relevance/builder.py
 refresh_profile) when a press or a collection asked for it (apps/relevance/refresh.py) and every night for the
 profiles used lately; scoring a fetch's new stories for the profiles that rank their site
-(apps/relevance/fetched.py); and, for a list opened in relevance order, ranking the stories its opening couldn't and
-starting what relevance needs on a person's sites (apps/relevance/order.py)."""
+(apps/relevance/fetched.py); for a list opened in relevance order, ranking the stories its opening couldn't and
+starting what relevance needs on a person's sites (apps/relevance/order.py); and scoring again what a change to
+training forgot, telling the open lists it reaches (apps/relevance/rescoring.py)."""
 
 import datetime
 
@@ -32,6 +33,7 @@ from apps.relevance.refresh import (
     queue_due_refreshes,
     request_refresh,
 )
+from apps.relevance.rescoring import queue_due_rescores, rescore_profile
 from apps.relevance.signals import collect_signals
 from newsblur_web.celeryapp import app
 from utils import log as logging
@@ -154,3 +156,32 @@ def StartRelevance(user_id, account_id, scope):
     if queued:
         logging.debug(" ---> ~FBRelevance queued ~SB%s~SN sites of %s for discovery" % (len(queued), user_id))
     return queued
+
+
+# tasks.py: every minute, the rescorings that changes to training asked for and that are due, each asked for once
+# however many changes came in its seconds of waiting. A request leaves only once its rescoring is queued, as a rebuild
+# request does (apps/relevance/rescoring.py).
+@app.task(name="relevance-rescore-requested")
+def RescoreRequestedProfiles():
+    queue_due_rescores(lambda key: RescoreTrainedProfile.delay(account_id=key.account_id, scope=key.scope))
+
+
+# tasks.py: queued by RescoreRequestedProfiles, never from a web request, on the default queue with the other relevance
+# tasks, with a list ranking's time limits since it scores as many stories as one.
+@app.task(
+    name="relevance-rescore-trained",
+    soft_time_limit=RANKING_SOFT_SECONDS,
+    time_limit=RANKING_SECONDS,
+)
+def RescoreTrainedProfile(account_id, scope):
+    outcome = rescore_profile(RelevanceProfileKey(account_id, scope))
+    if outcome["sites"]:
+        logging.debug(
+            " ---> ~FBRelevance rescored ~SB%s:%s~SN after its training changed: %s"
+            % (
+                account_id,
+                scope,
+                ", ".join("%s %s" % (count, name) for name, count in sorted(outcome.items())),
+            )
+        )
+    return outcome

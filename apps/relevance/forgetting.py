@@ -17,7 +17,15 @@ What each change forgets, by whose taste ranks the sites it covers (apps/relevan
   training for all sites scores a team's sites;
 - every rule an account holds, as when an account removes its training in bulk (everything): every score of its own
   profile and, when it owns its team, every score of the team's, whose training it holds.
+- an AI filter on a folder or on all sites that was deleted (folder_prompt): its folder's sites in the profile its
+  folder belongs to, the team's for a team folder and the person's own otherwise, or every score of the person's own
+  profile for one on all sites, the folder's sites read only once someone uses relevance.
 A rule trained from a blurblog scores only in that blurblog, which relevance doesn't rank, so it forgets nothing.
+
+Each change to training also asks for its forgotten sites' scores to be computed again in the background, and for
+the lists open in relevance order that it reaches to be told to sort again (apps/relevance/rescoring.py), in the
+round trip that forgets them. An AI filter's verdict on a story forgets that story's score only: the verdict comes
+with the story, which its lists score when they open or meet it as a new arrival.
 
 What it costs. A free or Premium account asks nothing, decided from the profile its request has already read. An
 account with relevance asks one ZMSCORE of RLVa, the accounts that use relevance, for itself and, when the change can
@@ -25,7 +33,9 @@ reach its team's profile, the team owner, and stops there when none of them uses
 with at most two more round trips for each of the two profiles a change can reach, however many sites it covers: one
 SMEMBERS of the profile's sites for a change to every site, and one pipeline of a DEL of every site's hash and an SREM
 from that list, or of an HDEL per site for stories, each forgetting led by an HSET and an EXPIRE of the sites' new
-score generation (scorer.py), so a scoring that read the training before the change keeps nothing of it."""
+score generation (scorer.py), so a scoring that read the training before the change keeps nothing of it, and, but for
+an AI filter's verdicts, followed by the three commands that ask for the rescoring (rescoring.py ask_rescore), in the
+same round trip."""
 
 from django.contrib.auth.models import User
 
@@ -34,7 +44,9 @@ from apps.relevance.models import SCOPE_PERSONAL, relevance_accounts_among, team
 from apps.team.accounts import feed_id_of, site_accounts
 
 
-def forget_trained_scores(person, accounts=None, sites=(), own=(), team=(), everything=False, stories=()):
+def forget_trained_scores(
+    person, accounts=None, sites=(), own=(), team=(), everything=False, stories=(), folder_prompt=None
+):
     """Forget the kept relevance scores a change to training can reach, as the module docstring lays out, once the
     change is saved, and return how many sites' scores, or for stories how many stories' scores, were kept.
 
@@ -43,8 +55,9 @@ def forget_trained_scores(person, accounts=None, sites=(), own=(), team=(), ever
     only once someone uses relevance. sites are the sites whose own training changed; own and team the sites of one
     of the person's own folders and of a team folder whose training changed, or True for every site of that profile;
     everything a change to every rule their account holds; stories the story hashes whose own training changed, an AI
-    filter's verdicts."""
-    if not (sites or own or team or everything or stories):
+    filter's verdicts; folder_prompt an AI filter on a folder or on all sites (apps/analyzer/models.py
+    MClassifierPrompt) that was deleted, whose folder's sites are read here once someone uses relevance."""
+    if not (sites or own or team or everything or stories or folder_prompt):
         return 0
     profile = person.profile if isinstance(person, User) else person
     if not profile_has_relevance(profile):
@@ -58,10 +71,13 @@ def forget_trained_scores(person, accounts=None, sites=(), own=(), team=(), ever
 
     # forgetting.py: imported here, so a request that trains reads the scorer's module only once someone uses
     # relevance.
+    from apps.relevance.rescoring import ask_rescore
     from apps.relevance.scorer import forget_scores
 
     if accounts is None:
         accounts = site_accounts(person if isinstance(person, User) else profile.user)
+    if folder_prompt is not None:
+        own, team = _prompt_folder_sites(accounts, folder_prompt, own, team)
     own_key = RelevanceProfileKey(profile.user_id, SCOPE_PERSONAL)
     team_key = None
     if accounts.team_id and accounts.owner_id:
@@ -92,10 +108,32 @@ def forget_trained_scores(person, accounts=None, sites=(), own=(), team=(), ever
         if key.account_id not in using:
             continue
         if key in every_site:
-            forgotten += forget_scores(key)
+            forgotten += forget_scores(key, also=ask_rescore(key))
             continue
         if key in named:
-            forgotten += forget_scores(key, sorted(named[key]))
+            forgotten += forget_scores(key, sorted(named[key]), also=ask_rescore(key, named[key]))
         if key in by_story:
             forgotten += forget_scores(key, story_hashes=sorted(by_story[key]))
     return forgotten
+
+
+def _prompt_folder_sites(accounts, prompt, own, team):
+    """(own, team) as forget_trained_scores takes them, with what a deleted AI filter on a folder or on all sites
+    covers added: on all sites, every site of the person's own profile, since nobody's filter for all sites scores a
+    team's sites; on one of the team's folders, kept on the owner's account (apps/team/accounts.py
+    holds_team_prompt), that folder's sites in the team's; on one of the person's own folders, its sites in their
+    own. A folder covers the sites filed directly in it (apps/analyzer/models.py load_folder_feed_ids)."""
+    if not prompt.folder_id:
+        return True, team
+    # forgetting.py: the person's folders with their team's, read only once someone uses relevance.
+    from apps.reader.folders import resolve_folders
+
+    resolved = resolve_folders(accounts.user)
+    if accounts.team_id and accounts.holds_team_prompt(prompt):
+        if team is True:
+            return own, team
+        path = accounts.sent_folder_name(prompt.folder_id, resolved)
+        return own, sorted(set(team or ()) | set(resolved.flatten_folders().get(path, ())))
+    if own is True:
+        return own, team
+    return sorted(set(own or ()) | set(resolved.flatten_folders().get(prompt.folder_id, ()))), team

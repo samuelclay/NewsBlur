@@ -14,9 +14,13 @@ from django.test.utils import CaptureQueriesContext
 
 from apps.analyzer.models import MClassifierPrompt
 from apps.profile.models import Profile
-from apps.relevance import forgetting, scorer
+from apps.relevance import forgetting
+from apps.relevance import rescoring as rescoring_module
+from apps.relevance import scorer
 from apps.relevance.models import (
+    RESCORE_REQUESTS_KEY,
     add_relevance_account,
+    rescore_sites_key,
     score_generations_key,
     scored_sites_key,
     scores_key,
@@ -40,6 +44,8 @@ COST_IDS = (("auth_user", 915400), ("feeds", 991005400))
 LEARNING_IDS = (("auth_user", 924800), ("feeds", 992004800))
 # apps/relevance/test_forgetting.py: how a recorded command names a new score generation (apps/relevance/scorer.py).
 GENERATION = "<generation>"
+# apps/relevance/test_forgetting.py: how a recorded command names when a rescoring is due (apps/relevance/rescoring.py).
+DUE = "<due>"
 
 
 class ForgettingMixin(ScorerMixin):
@@ -441,7 +447,9 @@ class Test_RelevanceForgettingCost(ForgettingMixin, TestCase):
 
     def generation_named(self, command):
         """A Redis command, with each new score generation it writes, a token made for the forgetting, named
-        GENERATION."""
+        GENERATION, and when the rescoring it asks for is due, a time, named DUE."""
+        if command[0] == "ZADD" and command[1] == RESCORE_REQUESTS_KEY:
+            return command[:3] + [DUE] + command[4:]
         if command[0] != "HSET" or not command[1].startswith("RLVv:"):
             return command
         return command[:2] + [GENERATION if place % 2 else field for place, field in enumerate(command[2:])]
@@ -507,6 +515,13 @@ class Test_RelevanceForgettingCost(ForgettingMixin, TestCase):
         # apps/relevance/test_forgetting.py: each forgetting is led by its sites' new score generation, in the same
         # round trip.
         renewed = ["EXPIRE", generations, str(scorer.GENERATION_SECONDS)]
+        # apps/relevance/test_forgetting.py: and followed by the request for its sites' rescoring, in the same round
+        # trip (apps/relevance/rescoring.py).
+        waiting = rescore_sites_key(*key)
+        rescoring = [
+            ["EXPIRE", waiting, str(rescoring_module.RESCORE_SITES_SECONDS)],
+            ["ZADD", RESCORE_REQUESTS_KEY, "b'NX'", DUE, "%s:personal" % user.pk],
+        ]
         site_forgotten = (
             [],
             [
@@ -515,7 +530,9 @@ class Test_RelevanceForgettingCost(ForgettingMixin, TestCase):
                 renewed,
                 ["DEL", own_scores],
                 ["SREM", index, str(site.pk)],
-            ],
+                ["SADD", waiting, str(site.pk)],
+            ]
+            + rescoring,
             [],
         )
 
@@ -524,7 +541,7 @@ class Test_RelevanceForgettingCost(ForgettingMixin, TestCase):
         self.assertEqual(asked["prompt"], [site_forgotten])
         self.assertEqual(asked["bulk"], [site_forgotten])
         # apps/relevance/test_forgetting.py: removing every rule of a kind forgets every site the profile keeps scores
-        # of, two of them by now, with the same six commands however many there are. The request has no team
+        # of, two of them by now, with the same nine commands however many there are. The request has no team
         # lookup at hand, so a Premium Pro account makes its seat lookup once it is known to use relevance.
         every = sorted(str(other.pk) for other in others)
         self.assertEqual(
@@ -537,6 +554,10 @@ class Test_RelevanceForgettingCost(ForgettingMixin, TestCase):
                         ["HSET", generations, scorer.EVERY_SITE, GENERATION],
                         renewed,
                         ["SMEMBERS", index],
+                        ["SADD", waiting, scorer.EVERY_SITE],
+                    ]
+                    + rescoring
+                    + [
                         ["DEL"] + [scores_key(key.account_id, key.scope, feed_id) for feed_id in every],
                         ["SREM", index] + every,
                     ],
