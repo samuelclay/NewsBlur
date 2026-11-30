@@ -44,6 +44,7 @@ from apps.analyzer.models import (
 )
 from apps.profile.models import Profile
 from apps.reader.models import UserSubscription
+from apps.relevance.signals import note_saves_and_shares
 from apps.rss_feeds.models import Feed, MStarredStory, MStory
 from apps.social.models import (
     MActivity,
@@ -1031,6 +1032,9 @@ def mark_story_as_shared(request):
 
     if created_share:
         RTrendingStory.record_quality_action(story.story_hash, request.user.pk)
+        # views.py: a new share teaches relevance at the next hourly collection (apps/relevance/signals.py
+        # note_saves_and_shares). An account without relevance is asked nothing.
+        note_saves_and_shares(request.user, [shared_story.story_hash])
 
     if original_story_found:
         story.count_comments()
@@ -1124,6 +1128,9 @@ def mark_story_as_unshared(request):
         return json.json_response(request, {"code": -1, "message": gettext("Shared story not found.")})
 
     shared_story.unshare_story()
+    # views.py: an unshare stops teaching relevance at the next hourly collection (apps/relevance/signals.py
+    # note_saves_and_shares). An account without relevance is asked nothing.
+    note_saves_and_shares(request.user, [shared_story.story_hash])
 
     if original_story_found:
         story.count_comments()

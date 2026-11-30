@@ -26,6 +26,7 @@ from apps.profile.models import Profile
 from apps.reader.folders import own_folder_leaf, own_top_level_title, team_root_title
 from apps.reader.forms import LoginForm, SignupForm
 from apps.reader.models import RUserStory, UserSubscription, UserSubscriptionFolders
+from apps.relevance.signals import note_saves_and_shares
 from apps.rss_feeds.models import Feed, MStarredStory, MStarredStoryCounts
 from apps.rss_feeds.text_importer import TextImporter
 from apps.social.models import MSharedStory, MSocialProfile, MSocialSubscription
@@ -439,6 +440,7 @@ def share_story(request, token=None):
         .limit(1)
         .first()
     )
+    created_share = not shared_story
     if not shared_story:
         story_db = {
             "story_guid": story_guid,
@@ -493,6 +495,11 @@ def share_story(request, token=None):
         )
         accounts.record_reads([shared_story.story_hash])
         accounts.announce_reads([shared_story.story_hash])
+
+    if created_share:
+        # views.py: a new share teaches relevance at the next hourly collection (apps/relevance/signals.py
+        # note_saves_and_shares). An account without relevance is asked nothing.
+        note_saves_and_shares(profile.user, [shared_story.story_hash])
 
     shared_story.publish_update_to_subscribers()
 
@@ -614,6 +621,9 @@ def save_story(request, token=None):
     if created:
         logging.user(profile.user, "~BM~FCStarring story from site: ~SB%s: %s" % (story_url, user_tags))
         message = "Saving story from site: %s: %s" % (story_url, user_tags)
+        # views.py: a new save teaches relevance at the next hourly collection (apps/relevance/signals.py
+        # note_saves_and_shares). An account without relevance is asked nothing.
+        note_saves_and_shares(profile.user, [starred_story.story_hash])
     elif starred_story:
         starred_story.story_content = content
         starred_story.story_title = title

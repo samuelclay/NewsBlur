@@ -118,7 +118,8 @@ def contributions(request):
     """The person's own contributions to their own profile (scope=personal) or their team's (scope=team): the stories
     they opened and read, with for how long, saved and shared, newest first, a page at a time: cursor is the
     next_cursor of the page before. Each says whether the person removed it. On the team's, team_total is how many
-    stories the whole team has taught it."""
+    stories the whole team has taught it, on the first page only (no cursor): later pages leave it out, and a client
+    keeps the first page's number for the whole list."""
     user = get_user(request)
     if not has_relevance(user):
         return _contribution_failure("not_allowed")

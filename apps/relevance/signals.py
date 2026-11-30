@@ -18,7 +18,13 @@ so a drain stopped half way leaves that list for the next one to finish. A drain
 person reads as it runs: one they follow, for their own profile, and for a team's, a site in a team folder they see
 while they hold a seat on it. Saves and shares of the last SIGNAL_DAYS days are mirrored as save and share signals and
 removed when the save or share goes. A signal its person removed stays removed (excluded) whatever is read, saved or
-mirrored again."""
+mirrored again. A collection of a team's profile ends by removing the signals of anyone who holds no seat on the team,
+so whatever it wrote for someone whose seat ended while it ran is gone once it finishes.
+
+A profile waits for its collection in RLVw, put there by a read as it is noted and by a save or share added or removed
+(note_saves_and_shares). A collection moves it to the set of profiles being collected (RLVc) as it starts and takes
+it out only once its drain, mirror and cleanup are done, so a note made meanwhile puts the profile back among those
+waiting, and a collection that fails or never finishes leaves it for the next hourly run."""
 
 import contextlib
 import datetime
@@ -31,8 +37,13 @@ from pymongo import DeleteOne, UpdateOne
 from redis.exceptions import LockError
 
 from apps.reader.models import UserSubscription
-from apps.relevance.access import has_relevance, relevance_profile_for
+from apps.relevance.access import (
+    RelevanceProfileKey,
+    has_relevance,
+    relevance_profile_for,
+)
 from apps.relevance.models import (
+    COLLECTING_PROFILES_KEY,
     SCOPE_PERSONAL,
     SIGNAL_DAYS,
     SIGNAL_OPEN,
@@ -43,16 +54,18 @@ from apps.relevance.models import (
     MRelevanceSignal,
     drain_lease_key,
     draining_reads_key,
+    is_team_scope,
     profile_member,
     relevance_accounts_among,
     relevance_redis,
     team_id_of_scope,
+    team_scope,
     waiting_reads_key,
 )
 from apps.rss_feeds.models import MStarredStory, MStory
 from apps.social.models import MSharedStory
 from apps.statistics.rtrending import RTrendingStory
-from apps.team.accounts import feed_id_of
+from apps.team.accounts import feed_id_of, site_accounts
 from apps.team.folders import team_site_map
 from apps.team.models import Team, TeamMember
 
@@ -123,6 +136,40 @@ def note_reads(user, read_times):
     return True
 
 
+def note_saves_and_shares(user, story_hashes=None):
+    """Put the profiles that a change in this person's saves or shares teaches among those waiting (RLVw), so the
+    next hourly collection mirrors it whether or not they read anything meanwhile: for story_hashes, the stories whose
+    save or share was added or removed, the profile that ranks each one's site for this person, and with no
+    story_hashes, after many went at once, each profile they teach, their own and their current team's. Only profiles
+    whose account uses relevance join. What it costs a request:
+    - free and Premium: nothing.
+    - Premium Archive that is not Pro: one Redis command (ZMSCORE RLVa), whether those profiles' accounts use
+      relevance, and only when one does, one more (SADD RLVw). Never a query.
+    - Premium Pro: the same, plus its one seat lookup, and for a teammate one cache read of the team folders they see,
+      which finding the person's sites takes (apps/team/accounts.py site_accounts). A request that already found them
+      shares that lookup, as the bookmarklet's and IFTTT's shares do.
+    Returns whether any profile joined."""
+    if not has_relevance(user):
+        return False
+    if story_hashes is None:
+        accounts = site_accounts(user)
+        profiles = {RelevanceProfileKey(user.pk, SCOPE_PERSONAL)}
+        if accounts.team_id:
+            profiles.add(RelevanceProfileKey(accounts.owner_id, team_scope(accounts.team_id)))
+    else:
+        profiles = {
+            relevance_profile_for(user, story_hash)
+            for story_hash in story_hashes
+            if story_hash and feed_id_of(story_hash) is not None
+        }
+    using = relevance_accounts_among(key.account_id for key in profiles)
+    members = sorted(profile_member(*key) for key in profiles if key.account_id in using)
+    if not members:
+        return False
+    relevance_redis().sadd(WAITING_PROFILES_KEY, *members)
+    return True
+
+
 @contextlib.contextmanager
 def profile_lease(key):
     """Yields whether this collection holds the profile's lease, which only one holds at a time, and gives it back
@@ -144,30 +191,65 @@ def collect_signals(key):
     """Turn the reads waiting for a profile into signals and mirror its people's saves and shares
     (drain_reads, mirror_saves_and_shares), as one collection. Returns a Counter of what changed, with only the
     counts above zero: notes read, reads dropped (from people no longer on the team), reads added and raised, saves
-    and shares added and removed, and empty when nothing did. None when another collection of the profile holds its
-    lease, which does the same work."""
-    with profile_lease(key) as held:
-        if not held:
-            return None
-        return +(_drain(key) + _mirror(key))
+    and shares added and removed, signals of people who left the team removed, and empty when nothing did. None when
+    another collection of the profile holds its lease, which does the same work. The profile stops waiting only once
+    all of it is done."""
+    return _collect(key, drain=True, mirror=True)
 
 
 def drain_reads(key):
     """Turn the reads waiting for a profile into signals. Returns a Counter of what changed, or None when another
-    collection of the profile holds its lease."""
-    with profile_lease(key) as held:
-        if not held:
-            return None
-        return +_drain(key)
+    collection of the profile holds its lease. A profile that was waiting still waits afterwards, for the mirror
+    this skipped."""
+    return _collect(key, drain=True, mirror=False)
 
 
 def mirror_saves_and_shares(key):
     """Mirror the saves and shares of a profile's people into signals. Returns a Counter of what changed, or None when
-    another collection of the profile holds its lease."""
+    another collection of the profile holds its lease. A profile with reads waiting still waits afterwards, for its
+    drain."""
+    return _collect(key, drain=False, mirror=True)
+
+
+def _collect(key, drain, mirror):
+    """The work of a collection under the profile's lease: what was asked of drain and mirror, then the removal of
+    signals of people who left the team, with the profile among those being collected while it runs."""
     with profile_lease(key) as held:
         if not held:
             return None
-        return +_mirror(key)
+        r = relevance_redis()
+        member = profile_member(*key)
+        # signals.py: one step, so the profile is always in one set or the other. A note made from here on puts it
+        # back among those waiting, whatever this collection has already read.
+        claim = r.pipeline()
+        claim.srem(WAITING_PROFILES_KEY, member)
+        claim.sadd(COLLECTING_PROFILES_KEY, member)
+        was_waiting = bool(claim.execute()[0])
+        try:
+            changes = Counter()
+            if drain:
+                changes.update(_drain(key))
+            if mirror:
+                changes.update(_mirror(key))
+            changes.update(_remove_former_teammates(key))
+        except Exception:
+            # signals.py: the next hourly run collects it again, and every step can be gone through twice.
+            _end_collecting(r, member, waiting=True)
+            raise
+        reads_left = r.exists(waiting_reads_key(*key), draining_reads_key(*key))
+        # signals.py: a profile keeps waiting for what this collection didn't do: reads it left, and a mirror it
+        # wasn't asked for.
+        _end_collecting(r, member, waiting=bool(reads_left) or (was_waiting and not mirror))
+        return +changes
+
+
+def _end_collecting(r, member, waiting):
+    """Take a profile out of those being collected, among those waiting again when waiting is true, in one step."""
+    pipeline = r.pipeline()
+    pipeline.srem(COLLECTING_PROFILES_KEY, member)
+    if waiting:
+        pipeline.sadd(WAITING_PROFILES_KEY, member)
+    pipeline.execute()
 
 
 def _drain(key):
@@ -183,14 +265,26 @@ def _drain(key):
                 break
         changes.update(_write_reads(key, r.lrange(draining, 0, -1)))
         r.delete(draining)
-
-    # signals.py: the profile leaves the set of profiles with reads waiting unless a read was noted since, which put
-    # it back or finds its list here.
-    member = profile_member(*key)
-    r.srem(WAITING_PROFILES_KEY, member)
-    if r.exists(waiting, draining):
-        r.sadd(WAITING_PROFILES_KEY, member)
     return changes
+
+
+def _remove_former_teammates(key):
+    """For a team's profile, remove every signal of anyone who holds no seat on the team now, as their seat's end did
+    (apps/relevance/models.py delete_team_reading). Run after a collection writes and before it lets the profile go,
+    so a seat that ends while the collection runs, after it chose whose reads and saves count, leaves nothing of that
+    person once the collection finishes, in whichever order the two ran. The seats are read from the database, which
+    the seat's end commits before its cleanup runs."""
+    if not is_team_scope(key.scope):
+        return Counter()
+    seated = sorted(
+        TeamMember.objects.filter(
+            team_id=team_id_of_scope(key.scope), status=TeamMember.STATUS_ACTIVE
+        ).values_list("user_id", flat=True)
+    )
+    removed = MRelevanceSignal.objects(
+        account_id=key.account_id, scope=key.scope, user_id__nin=seated
+    ).delete()
+    return Counter(departed_removed=removed)
 
 
 def _parse_note(note):

@@ -73,6 +73,7 @@ from apps.profile.models import (
 from apps.profile.tasks import TIER_NAMES, EmailStaffNotification
 from apps.reader.forms import LoginForm, SignupForm
 from apps.reader.models import RUserStory, UserSubscription, UserSubscriptionFolders
+from apps.relevance.signals import note_saves_and_shares
 from apps.rss_feeds.models import MStarredStory, MStarredStoryCounts
 from apps.social.models import (
     MActivity,
@@ -2175,6 +2176,11 @@ def delete_starred_stories(request):
     starred_stories = MStarredStory.objects.filter(user_id=request.user.pk, starred_date__lte=delete_date)
     stories_deleted = starred_stories.count()
     starred_stories.delete()
+    if stories_deleted:
+        # views.py: unsaved stories stop teaching relevance at the next hourly collection of every profile the
+        # person teaches (apps/relevance/signals.py note_saves_and_shares). An account without relevance is asked
+        # nothing.
+        note_saves_and_shares(request.user)
 
     MStarredStoryCounts.count_for_user(request.user.pk, total_only=True)
     starred_counts, starred_count = MStarredStoryCounts.user_counts(request.user.pk, include_total=True)
@@ -2235,8 +2241,14 @@ def delete_shared_stories(request):
         socialsub.save()
 
     # Delete each story (triggers cleanup: removes from Redis, removes activity)
+    unshared_hashes = []
     for story in shared_stories:
+        unshared_hashes.append(story.story_hash)
         story.delete()
+    # views.py: unshared stories stop teaching relevance at the next hourly collection (apps/relevance/signals.py
+    # note_saves_and_shares). An account without relevance is asked nothing.
+    if unshared_hashes:
+        note_saves_and_shares(request.user, unshared_hashes)
 
     # Update shared stories count in profile
     try:

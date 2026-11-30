@@ -17,7 +17,8 @@ how long, kept for 180 days. A contribution its person removes stays, marked exc
 The accounts that use relevance (RLVa) are kept in Redis, so asking whether a story list's accounts have anything
 to show costs one Redis command and, for an account that never pressed anything, no query. So are the reads waiting
 to become signals: a list per profile (RLVe), the list a drain is working through (RLVd), the drain's lease (RLVl),
-and the set of profiles with reads waiting (RLVw), all made and drained by apps/relevance/signals.py."""
+the set of profiles with reads, saves or shares waiting (RLVw), and the set of profiles being collected (RLVc), all
+made and drained by apps/relevance/signals.py."""
 
 import re
 import time
@@ -47,8 +48,13 @@ SIGNAL_DAYS = 180
 # models.py: the sorted set of accounts that use relevance, each scored with the Unix time it last did. A score
 # rather than plain membership, so accounts that stop using relevance can be dropped by how long ago that was.
 RELEVANCE_ACCOUNTS_KEY = "RLVa"
-# models.py: the set of profiles, "<account id>:<scope>", whose reads are waiting to become signals.
+# models.py: the set of profiles, "<account id>:<scope>", with something noted since their last collection began:
+# reads waiting to become signals, or a save or share added or removed.
 WAITING_PROFILES_KEY = "RLVw"
+# models.py: the set of profiles whose collection has begun and not yet finished. A collection moves its profile here
+# from WAITING_PROFILES_KEY as it starts, so whatever is noted meanwhile lands in the waiting set again, and takes it
+# out only once its work is done, so a collection that never finishes leaves its profile for the next hourly run.
+COLLECTING_PROFILES_KEY = "RLVc"
 
 
 class MRelevanceProfile(mongo.Document):
@@ -201,7 +207,9 @@ def delete_team_reading(team_id, user_id):
     """Remove what a person taught a team by reading, saving and sharing on its sites, their signals in the team's
     scope on whichever account keeps it, once their seat ends (apps/team/models.py TeamMember.mark_removed). Their
     presses stay with the team, like their training on its sites, and their reads still waiting in the team's list are
-    dropped by its next drain (apps/relevance/signals.py). Returns how many signals were removed."""
+    dropped by its next drain (apps/relevance/signals.py). A collection of the team's profile that chose its people
+    before the seat ended may write theirs after this runs, so every collection also removes the signals of anyone
+    without a seat on the team before it lets the profile go. Returns how many signals were removed."""
     return MRelevanceSignal.objects(scope=team_scope(team_id), user_id=user_id).delete()
 
 
@@ -209,15 +217,19 @@ def delete_account_relevance(user_id):
     """Remove what relevance keeps for an account being deleted (apps/profile/models.py Profile.delete_user): its
     profiles and the presses and signals kept on it, its own and, for a team owner, the team's; the signals it gave on
     a team owner's account; its reads waiting to become signals in each of its profiles' lists, and those profiles'
-    places among the profiles with reads waiting; and its place among the accounts that use relevance. The presses it
-    made on a team's sites stay with the team, like its training on them, with its user id, and its reads waiting in
-    a team owner's list are dropped by that list's next drain, which keeps only teammates' reads. Returns (presses,
-    signals) removed.
+    places among the profiles waiting and being collected; and its place among the accounts that use relevance. The
+    presses it made on a team's sites stay with the team, like its training on them, with its user id, and its reads
+    waiting in a team owner's list are dropped by that list's next drain, which keeps only teammates' reads. Returns
+    (presses, signals) removed.
     """
     r = relevance_redis()
     # models.py: every scope kept on the account, its own and each team's it kept, from its documents and from the
-    # profiles with reads waiting, which a list that was never drained has.
-    waiting = list(r.sscan_iter(WAITING_PROFILES_KEY, match=profile_member(user_id, "*")))
+    # profiles waiting or being collected, which a list that was never drained has.
+    waiting = [
+        member
+        for key in (WAITING_PROFILES_KEY, COLLECTING_PROFILES_KEY)
+        for member in r.sscan_iter(key, match=profile_member(user_id, "*"))
+    ]
     scopes = {SCOPE_PERSONAL} | {member.split(":", 1)[1] for member in waiting}
     for document in (MRelevanceProfile, MRelevanceFeedback, MRelevanceSignal):
         scopes.update(document.objects(account_id=user_id).distinct("scope"))
@@ -232,6 +244,7 @@ def delete_account_relevance(user_id):
             for key in (waiting_reads_key, draining_reads_key, drain_lease_key)
         ]
     )
-    r.srem(WAITING_PROFILES_KEY, *[profile_member(user_id, scope) for scope in sorted(scopes)])
+    for key in (WAITING_PROFILES_KEY, COLLECTING_PROFILES_KEY):
+        r.srem(key, *[profile_member(user_id, scope) for scope in sorted(scopes)])
     r.zrem(RELEVANCE_ACCOUNTS_KEY, user_id)
     return presses, signals

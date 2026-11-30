@@ -2,6 +2,7 @@
 taught it and removing from it (apps/relevance/contributions.py, apps/relevance/views.py), what leaving a team takes
 off the team's relevance, and what marking stories read costs for each kind of account."""
 
+import contextlib
 import datetime
 import json as stdlib_json
 import threading
@@ -16,6 +17,8 @@ from django.db import connection
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from django.utils import baseconv
+from pymongo.collection import Collection
+from pymongo.errors import AutoReconnect
 
 from apps.profile.models import Profile
 from apps.relevance import signals
@@ -25,6 +28,7 @@ from apps.relevance.contributions import (
     CONTRIBUTIONS_PAGE_SIZE,
 )
 from apps.relevance.models import (
+    COLLECTING_PROFILES_KEY,
     SCOPE_PERSONAL,
     WAITING_PROFILES_KEY,
     MRelevanceFeedback,
@@ -35,13 +39,16 @@ from apps.relevance.models import (
     team_scope,
     waiting_reads_key,
 )
-from apps.relevance.signals import collect_signals, drain_reads
+from apps.relevance.signals import collect_signals, drain_reads, mirror_saves_and_shares
 from apps.relevance.test_feedback import FeedbackMixin
-from apps.rss_feeds.models import MStarredStory, MStory
-from apps.social.models import MSharedStory
+from apps.rss_feeds.models import Feed, MStarredStory, MStarredStoryCounts, MStory
+from apps.social.models import MActivity, MSharedStory, MSocialProfile
+from apps.statistics.rtrending import RTrendingStory
+from apps.team.accounts import site_accounts
 from apps.team.models import Team, TeamFolder, TeamFolderMember, TeamMember
 from apps.team.sites import add_team_site
-from apps.team.test_folder_callers import FIRST_USER_ID
+from apps.team.test_folder_callers import FIRST_FEED_ID, FIRST_USER_ID
+from utils import json_functions as json
 
 
 class SignalsMixin(FeedbackMixin):
@@ -51,7 +58,10 @@ class SignalsMixin(FeedbackMixin):
     def setUp(self):
         super().setUp()
         self.addCleanup(self.delete_read_times)
+        self.addCleanup(self.delete_quality_actions)
         self.addCleanup(lambda: MSharedStory.objects(user_id__gte=FIRST_USER_ID).delete())
+        for document in (MActivity, MSocialProfile, MStarredStoryCounts):
+            self.addCleanup(document.objects(user_id__gte=FIRST_USER_ID).delete)
         self.story_titles = {}
 
     def story(self, feed, title, days_ago=1):
@@ -104,12 +114,15 @@ class SignalsMixin(FeedbackMixin):
     def waiting(self, account, scope):
         return self.relevance_redis.lrange(waiting_reads_key(getattr(account, "pk", account), scope), 0, -1)
 
-    def waiting_profiles(self):
+    def waiting_profiles(self, key=WAITING_PROFILES_KEY):
         return {
             member
-            for member in self.relevance_redis.smembers(WAITING_PROFILES_KEY)
+            for member in self.relevance_redis.smembers(key)
             if member.split(":")[0].isdigit() and int(member.split(":")[0]) >= FIRST_USER_ID
         }
+
+    def collecting_profiles(self):
+        return self.waiting_profiles(key=COLLECTING_PROFILES_KEY)
 
     def share(self, user, story):
         MSharedStory.objects.insert(
@@ -124,6 +137,38 @@ class SignalsMixin(FeedbackMixin):
                 shared_date=datetime.datetime.now(),
             )
         )
+
+    def starred(self, user, story, saved=True):
+        """A story saved, or unsaved, the way the clients do it."""
+        path = "mark_story_hash_as_starred" if saved else "mark_story_hash_as_unstarred"
+        response = self.reader_post(User.objects.get(pk=user.pk), path, story_hash=story.story_hash)
+        self.assertEqual(response["code"], 1, response)
+
+    def shared(self, user, story, shared=True):
+        """A story shared, or unshared, the way the clients do it."""
+        path = "share_story" if shared else "unshare_story"
+        response = self.client_for(User.objects.get(pk=user.pk)).post(
+            "/social/%s" % path, {"story_id": story.story_guid, "feed_id": story.story_feed_id}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(json.decode(response.content)["code"], 1)
+
+    def delete_quality_actions(self):
+        """Take these tests' saves and shares off the trending statistics the dev server shares (apps/statistics/
+        rtrending.py RTrendingStory.record_quality_action)."""
+        statistics = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
+        today = datetime.date.today()
+        for days in (0, 1):
+            day = (today - datetime.timedelta(days=days)).strftime("%Y-%m-%d")
+            for shard in range(RTrendingStory.USER_EVENT_SHARDS):
+                key = "%s:%s:%s" % (RTrendingStory.QUALITY_ACTION_PREFIX, day, shard)
+                members = [
+                    member
+                    for member in statistics.smembers(key)
+                    if member.split(":")[0].isdigit() and int(member.split(":")[0]) >= FIRST_FEED_ID
+                ]
+                if members:
+                    statistics.srem(key, *members)
 
     def contributions(self, user, **params):
         return self.relevance(user, "contributions", method="get", **params)
@@ -462,6 +507,107 @@ class Test_RelevanceCollecting(SignalsMixin, TestCase):
         self.assertEqual(self.learned(*key)[("solo-archive", "Ferry", "read")], (50, False))
         self.assertEqual(self.waiting_profiles(), set())
 
+    def test_a_profile_stops_waiting_only_once_its_whole_collection_is_done(self):
+        user, site = self.solo["archive"]
+        ferry, harbor, tide = self.story(site, "Ferry"), self.story(site, "Harbor"), self.story(site, "Tide")
+        add_relevance_account(user.pk)
+        key = RelevanceProfileKey(user.pk, SCOPE_PERSONAL)
+        member = "%s:personal" % user.pk
+        self.read(user, (ferry, 40))
+        self.save(user, harbor)
+
+        # apps/relevance/test_signals.py: the mirror fails, as it does while Mongo is away, after the drain wrote.
+        original_find = Collection.find
+
+        def find(collection, *args, **kwargs):
+            if collection.name == MStarredStory._get_collection_name():
+                raise AutoReconnect("Mongo is away")
+            return original_find(collection, *args, **kwargs)
+
+        with patch.object(Collection, "find", find), self.assertRaises(AutoReconnect):
+            self.collect()
+        self.assertEqual(self.learned(*key), {("solo-archive", "Ferry", "read"): (40, False)})
+        self.assertEqual((self.waiting_profiles(), self.collecting_profiles()), ({member}, set()))
+        self.collect()
+        self.assertEqual(
+            self.learned(*key),
+            {
+                ("solo-archive", "Ferry", "read"): (40, False),
+                ("solo-archive", "Harbor", "save"): (None, False),
+            },
+        )
+        self.assertEqual((self.waiting_profiles(), self.collecting_profiles()), (set(), set()))
+
+        # apps/relevance/test_signals.py: a read noted while the collection mirrors, after its drain, still waits, and
+        # so does a save made once the mirror has read the person's saves.
+        original_mirror = signals._mirror
+
+        def mirror_while_reading(mirrored_key):
+            self.read(user, (tide, 31))
+            return original_mirror(mirrored_key)
+
+        def mirror_then_save(mirrored_key):
+            changes = original_mirror(mirrored_key)
+            self.starred(user, tide)
+            return changes
+
+        for mirror, noted in ((mirror_while_reading, ("Tide", "read")), (mirror_then_save, ("Tide", "save"))):
+            with self.subTest(noted=noted):
+                self.read(user, (ferry, 45))
+                with patch.object(signals, "_mirror", mirror):
+                    self.collect()
+                self.assertEqual(self.waiting_profiles(), {member})
+                self.collect()
+                self.assertIn(("solo-archive",) + noted, self.learned(*key))
+                self.assertEqual(self.waiting_profiles(), set())
+
+        # apps/relevance/test_signals.py: a collection that stops for good once it has begun, as a worker that is
+        # killed does with nothing of its own run after, leaves its profile to the next hourly run.
+        MStarredStory.objects(user_id=user.pk, story_hash=harbor.story_hash).delete()
+        self.read(user, (tide, 33))
+
+        def stop_for_good(mirrored_key):
+            raise SystemExit()
+
+        with patch.object(signals, "_mirror", stop_for_good), self.assertRaises(SystemExit):
+            self.collect()
+        self.assertEqual((self.waiting_profiles(), self.collecting_profiles()), (set(), {member}))
+        self.collect()
+        self.assertEqual(
+            self.learned(*key),
+            {
+                ("solo-archive", "Ferry", "read"): (45, False),
+                ("solo-archive", "Tide", "read"): (33, False),
+                ("solo-archive", "Tide", "save"): (None, False),
+            },
+        )
+        self.assertEqual((self.waiting_profiles(), self.collecting_profiles()), (set(), set()))
+
+    def test_a_drain_or_a_mirror_alone_leaves_the_profile_waiting_for_what_it_did_not_do(self):
+        user, site = self.solo["archive"]
+        ferry, harbor = self.story(site, "Ferry"), self.story(site, "Harbor")
+        add_relevance_account(user.pk)
+        key = RelevanceProfileKey(user.pk, SCOPE_PERSONAL)
+        member = "%s:personal" % user.pk
+        self.save(user, harbor)
+        self.relevance_redis.sadd(WAITING_PROFILES_KEY, member)
+
+        # apps/relevance/test_signals.py: a profile waiting for its mirror keeps waiting through a drain alone.
+        self.assertFalse(drain_reads(key))
+        self.assertEqual(self.waiting_profiles(), {member})
+        self.assertEqual(mirror_saves_and_shares(key)["saves_added"], 1)
+        self.assertEqual(self.waiting_profiles(), set())
+
+        # apps/relevance/test_signals.py: one with reads waiting keeps waiting through a mirror alone, and a drain
+        # alone leaves it for the mirror it skipped.
+        self.read(user, (ferry, 40))
+        self.assertFalse(mirror_saves_and_shares(key))
+        self.assertEqual(self.waiting_profiles(), {member})
+        self.assertEqual(drain_reads(key)["reads_added"], 1)
+        self.assertEqual(self.waiting_profiles(), {member})
+        self.assertFalse(collect_signals(key))
+        self.assertEqual((self.waiting_profiles(), self.collecting_profiles()), (set(), set()))
+
 
 class Test_RelevanceSavesAndShares(SignalsMixin, TestCase):
     def test_saves_and_shares_of_the_last_180_days_become_signals_once_and_go_when_the_save_or_share_goes(
@@ -583,6 +729,250 @@ class Test_RelevanceSavesAndShares(SignalsMixin, TestCase):
         self.assertNotIn(("rosa", "Council vote", "share"), self.learned(*team))
         self.assertIn(("rosa", "Council vote", "share"), self.learned(*rosas))
         self.assertEqual(self.signal_count(), 5)
+
+    def test_a_save_or_share_alone_reaches_relevance_at_the_next_collection_and_so_does_its_removal(self):
+        fair, column = self.story(self.harbor, "Harbor fair"), self.story(self.hers, "Her column")
+        team = RelevanceProfileKey(self.owner.pk, self.team_scope)
+        add_relevance_account(self.owner.pk)
+
+        # apps/relevance/test_signals.py: rosa's own profile doesn't use relevance, so her save on her own site leaves
+        # nothing waiting, and her save on a team site waits for the team's collection.
+        self.starred(self.rosa, column)
+        self.assertEqual(self.waiting_profiles(), set())
+        steps = (
+            (lambda: self.starred(self.rosa, fair), {("rosa", "Harbor fair", "save")}),
+            (
+                lambda: self.shared(self.rosa, fair),
+                {("rosa", "Harbor fair", "save"), ("rosa", "Harbor fair", "share")},
+            ),
+            (lambda: self.starred(self.rosa, fair, saved=False), {("rosa", "Harbor fair", "share")}),
+            (lambda: self.shared(self.rosa, fair, shared=False), set()),
+        )
+        for number, (change, expected) in enumerate(steps):
+            with self.subTest(step=number):
+                change()
+                self.assertEqual(self.waiting_profiles(), {"%s:%s" % team})
+                self.collect()
+                self.assertEqual(set(self.learned(*team)), expected)
+                self.assertEqual((self.waiting_profiles(), self.collecting_profiles()), (set(), set()))
+        self.assertEqual(self.learned(self.rosa, SCOPE_PERSONAL), {})
+
+    def noting_cost(self, changes):
+        """[(request, SQL, Redis commands, Mongo calls)] that noting each change for relevance (apps/relevance/
+        signals.py note_saves_and_shares) costs within its request, for changes, (request, a callable that makes it)
+        pairs. Each request must note once. Everything else those requests run is the code they ran before, which
+        changed only to collect what they note."""
+        costs = []
+        with self.redis_commands() as commands, self.mongo_calls() as calls, CaptureQueriesContext(
+            connection
+        ) as queries:
+
+            def noting(*args, **kwargs):
+                start = (len(queries.captured_queries), len(commands), len(calls))
+                noted = signals.note_saves_and_shares(*args, **kwargs)
+                costs[-1].extend(
+                    [
+                        [query["sql"] for query in queries.captured_queries[start[0] :]],
+                        commands[start[1] :],
+                        calls[start[2] :],
+                    ]
+                )
+                return noted
+
+            with contextlib.ExitStack() as stack:
+                for views in ("reader", "social", "api", "oauth", "profile"):
+                    stack.enter_context(patch("apps.%s.views.note_saves_and_shares" % views, noting))
+                for name, change in changes:
+                    costs.append([name])
+                    change()
+        return [tuple(cost) for cost in costs]
+
+    def saving_and_sharing(self, user, story):
+        """A story saved, shared, unsaved and unshared the way the clients do it, as noting_cost takes them."""
+        return (
+            ("save", lambda: self.starred(user, story)),
+            ("share", lambda: self.shared(user, story)),
+            ("unsave", lambda: self.starred(user, story, saved=False)),
+            ("unshare", lambda: self.shared(user, story, shared=False)),
+        )
+
+    def test_noting_saves_and_shares_costs_nothing_without_relevance_and_one_lookup_with_it(self):
+        lookup = ["ZMSCORE", "RLVa"]
+        for plan in ("free", "premium", "archive", "pro"):
+            user, site = self.solo[plan]
+            with self.subTest(plan=plan):
+                costs = self.noting_cost(self.saving_and_sharing(user, self.story(site, "Ferry %s" % plan)))
+                self.assertEqual([cost[0] for cost in costs], ["save", "share", "unsave", "unshare"])
+                for name, sql, commands, calls in costs:
+                    with self.subTest(request=name):
+                        self.assertEqual(calls, [])
+                        if plan in ("free", "premium"):
+                            self.assertEqual((sql, commands), ([], []))
+                            continue
+                        self.assertEqual(commands, [lookup + [str(user.pk)]])
+                        # apps/relevance/test_signals.py: Premium Pro finds whether its sites are a team's with the
+                        # seat lookup site_accounts makes once a request (apps/team/folders.py active_seat).
+                        self.assertEqual([query for query in sql if '"team_teammember"' not in query], [])
+                        self.assertEqual(len(sql), 1 if plan == "pro" else 0)
+
+                add_relevance_account(user.pk)
+                costs = self.noting_cost(self.saving_and_sharing(user, self.story(site, "Harbor %s" % plan)))
+                expected = (
+                    []
+                    if plan in ("free", "premium")
+                    else [
+                        lookup + [str(user.pk)],
+                        ["SADD", WAITING_PROFILES_KEY, "%s:personal" % user.pk],
+                    ]
+                )
+                self.assertEqual({str(cost[2]) for cost in costs}, {str(expected)})
+                self.assertEqual({str(cost[3]) for cost in costs}, {"[]"})
+
+        # apps/relevance/test_signals.py: a teammate's save on a team site asks about the owner's account, the team's
+        # profile, and adds it once it uses relevance. Finding that the site is the team's takes the seat lookup and
+        # the read of the cached team folders they see that site_accounts makes once a request, cached here by an
+        # earlier request (apps/team/folders.py seat_and_overlay_data; these tests keep that cache in memory).
+        fair = self.story(self.harbor, "Harbor fair")
+        add_relevance_account(self.owner.pk)
+        site_accounts(User.objects.get(pk=self.rosa.pk))
+        team_member = "%s:%s" % (self.owner.pk, self.team_scope)
+        costs = self.noting_cost(self.saving_and_sharing(self.rosa, fair))
+        for name, sql, commands, calls in costs:
+            with self.subTest(teammate=name):
+                self.assertEqual(
+                    commands, [lookup + [str(self.owner.pk)], ["SADD", WAITING_PROFILES_KEY, team_member]]
+                )
+                self.assertEqual([query for query in sql if '"team_teammember"' not in query], [])
+                self.assertEqual((len(sql), calls), (1, []))
+
+        # apps/relevance/test_signals.py: removing every save at once asks about both of the teammate's profiles in
+        # the one lookup, and adds the one that uses relevance.
+        self.save(self.rosa, fair)
+        client = self.client_for(User.objects.get(pk=self.rosa.pk))
+        [(_, sql, commands, calls)] = self.noting_cost(
+            [("every save removed", lambda: client.post("/profile/delete_starred_stories"))]
+        )
+        self.assertEqual(
+            commands,
+            [
+                lookup + sorted([str(self.owner.pk), str(self.rosa.pk)]),
+                ["SADD", WAITING_PROFILES_KEY, team_member],
+            ],
+        )
+        self.assertEqual((len(sql), calls), (1, []))
+
+    def other_ways_of_saving_and_sharing(self, user, site):
+        """The bookmarklet's and IFTTT's saves and shares, and removing every share or save at once, as noting_cost
+        takes them, with no two shares of the site on one day kept at once."""
+        client = self.client_for(User.objects.get(pk=user.pk))
+        page = {"title": "Ferry", "content": "<p>On time</p>", "feed_id": site.pk}
+        ifttt = {"story_title": "Tide", "story_content": "<p>High</p>"}
+        return (
+            (
+                "bookmarklet save",
+                lambda: client.post("/api/save_story", dict(page, story_url="https://own.example/saved")),
+            ),
+            (
+                "bookmarklet share",
+                lambda: client.post("/api/share_story", dict(page, story_url="https://own.example/shared")),
+            ),
+            (
+                "IFTTT save",
+                lambda: self.ifttt(
+                    user,
+                    "actions/save-story",
+                    actionFields=dict(ifttt, story_url="https://own.example/saved-2"),
+                ),
+            ),
+            ("every share removed", lambda: client.post("/profile/delete_shared_stories")),
+            (
+                "IFTTT share",
+                lambda: self.ifttt(
+                    user,
+                    "actions/share-story",
+                    actionFields=dict(ifttt, story_url="https://own.example/shared-2"),
+                ),
+            ),
+            ("every save removed", lambda: client.post("/profile/delete_starred_stories")),
+        )
+
+    def test_noting_from_the_bookmarklet_ifttt_or_a_removal_of_all_costs_the_same_and_reuses_a_seat_lookup(
+        self,
+    ):
+        lookup = ["ZMSCORE", "RLVa"]
+        for plan in ("free", "premium", "archive", "pro"):
+            user, site = self.solo[plan]
+            with self.subTest(plan=plan), patch.object(Feed, "get_feed_from_url", return_value=site):
+                costs = self.noting_cost(self.other_ways_of_saving_and_sharing(user, site))
+                for name, sql, commands, calls in costs:
+                    with self.subTest(request=name):
+                        self.assertEqual(calls, [])
+                        if plan in ("free", "premium"):
+                            self.assertEqual((sql, commands), ([], []))
+                            continue
+                        self.assertEqual(commands, [lookup + [str(user.pk)]])
+                        self.assertEqual([query for query in sql if '"team_teammember"' not in query], [])
+                        # apps/relevance/test_signals.py: the bookmarklet's and IFTTT's shares already found the
+                        # person's sites to mark the story read, and noting shares that request's seat lookup.
+                        seat_lookups = (
+                            1 if plan == "pro" and name not in ("bookmarklet share", "IFTTT share") else 0
+                        )
+                        self.assertEqual(len(sql), seat_lookups)
+
+    def test_every_other_way_a_save_or_share_is_added_or_removed_puts_its_profile_waiting(self):
+        user, site = self.solo["archive"]
+        add_relevance_account(user.pk)
+        member = "%s:personal" % user.pk
+        self.patch(Feed, "get_feed_from_url", return_value=site)
+        client = self.client_for(User.objects.get(pk=user.pk))
+        page = {"title": "Ferry", "content": "<p>On time</p>", "feed_id": site.pk}
+        ifttt = {"story_title": "Tide", "story_content": "<p>High</p>"}
+
+        def kinds():
+            return sorted(signal.kind for signal in MRelevanceSignal.objects(account_id=user.pk))
+
+        for name, change, expected in (
+            (
+                "bookmarklet save",
+                lambda: client.post("/api/save_story", dict(page, story_url="https://own.example/saved")),
+                ["save"],
+            ),
+            (
+                "bookmarklet share",
+                lambda: client.post("/api/share_story", dict(page, story_url="https://own.example/shared")),
+                ["save", "share"],
+            ),
+            (
+                "IFTTT save",
+                lambda: self.ifttt(
+                    user,
+                    "actions/save-story",
+                    actionFields=dict(ifttt, story_url="https://own.example/ifttt-saved"),
+                ),
+                ["save", "save", "share"],
+            ),
+            (
+                "IFTTT share",
+                lambda: self.ifttt(
+                    user,
+                    "actions/share-story",
+                    actionFields=dict(ifttt, story_url="https://own.example/ifttt-shared"),
+                ),
+                ["save", "save", "share", "share"],
+            ),
+            (
+                "every save removed",
+                lambda: client.post("/profile/delete_starred_stories"),
+                ["share", "share"],
+            ),
+            ("every share removed", lambda: client.post("/profile/delete_shared_stories"), []),
+        ):
+            with self.subTest(path=name):
+                change()
+                self.assertEqual(self.waiting_profiles(), {member})
+                self.collect()
+                self.assertEqual(kinds(), expected)
+                self.assertEqual(self.waiting_profiles(), set())
 
 
 class Test_RelevanceContributions(SignalsMixin, TestCase):
@@ -752,7 +1142,9 @@ class Test_RelevanceContributions(SignalsMixin, TestCase):
             self.signal_document(
                 self.owner, SCOPE_PERSONAL, self.owner, "%s:%06x" % (self.weather.pk, number)
             )
-        rosas = self.contributions(self.rosa, scope="team")["next_cursor"]
+        rosas_first = self.contributions(self.rosa, scope="team")
+        self.assertEqual(rosas_first["team_total"], CONTRIBUTIONS_PAGE_SIZE + 1)
+        rosas = rosas_first["next_cursor"]
         owners = self.contributions(self.owner, scope="personal")["next_cursor"]
         for who, params in (
             (self.solo["pro"][0], {"scope": "personal", "cursor": first["next_cursor"]}),
@@ -763,7 +1155,13 @@ class Test_RelevanceContributions(SignalsMixin, TestCase):
             with self.subTest(user=who.username, params=params):
                 response = self.contributions(who, **params)
                 self.assertEqual((response["code"], response["reason"]), (-1, "cursor_expired"))
-        self.assertEqual(len(self.contributions(self.rosa, scope="team", cursor=rosas)["contributions"]), 1)
+        # apps/relevance/test_signals.py: the team's total comes with the first page alone, and a later page groups
+        # nothing to count it.
+        with self.mongo_calls() as calls:
+            rosas_next = self.contributions(self.rosa, scope="team", cursor=rosas)
+        self.assertEqual(len(rosas_next["contributions"]), 1)
+        self.assertNotIn("team_total", rosas_next)
+        self.assertNotIn(("relevance_signal", "aggregate"), calls)
 
         # apps/relevance/test_signals.py: a cursor given out more than an hour ago.
         stamped = baseconv.base62.encode(int(time.time()) - CONTRIBUTIONS_CURSOR_SECONDS - 60)
@@ -817,6 +1215,64 @@ class Test_RelevanceLeavingTeam(SignalsMixin, TestCase):
         self.assertEqual(response["code"], 1)
         self.assertEqual(self.learned(*team), {})
         self.assertEqual(MRelevanceFeedback.objects(user_id=self.rosa.pk).count(), 1)
+
+    def test_a_seat_that_ends_while_the_team_is_collected_leaves_nothing_of_its_person_once_the_collection_ends(
+        self,
+    ):
+        fair, council = self.story(self.harbor, "Harbor fair"), self.story(self.city, "Council vote")
+        scoop, notice = self.story(self.rival, "Rival scoop"), self.story(self.harbor, "Harbor notice")
+        team = RelevanceProfileKey(self.owner.pk, self.team_scope)
+        add_relevance_account(self.owner.pk)
+        self.read(self.rosa, (fair, 40))
+        self.read(self.marta, (scoop, 35))
+        self.read(self.owner, (council, 31))
+        self.share(self.tomas, fair)
+        self.pressed(self.rosa, fair, 1)
+        self.pressed(self.tomas, council, -1)
+        self.collect()
+        self.assertEqual(
+            set(self.learned(*team)),
+            {
+                ("rosa", "Harbor fair", "read"),
+                ("marta", "Rival scoop", "read"),
+                ("owner", "Council vote", "read"),
+                ("tomas", "Harbor fair", "share"),
+            },
+        )
+        # apps/relevance/test_signals.py: what the next collection has to write, a read of rosa's and a save of
+        # tomas's.
+        self.read(self.rosa, (council, 8))
+        self.save(self.tomas, notice)
+
+        # apps/relevance/test_signals.py: each seat ends, with its cleanup run after its commit, once the collection
+        # has chosen whose reads and saves count and just before it writes that person's: rosa's in the drain, tomas's
+        # in the mirror.
+        collection = type(MRelevanceSignal._get_collection())
+        original_bulk_write = collection.bulk_write
+        leaving = {self.rosa.pk: self.rosa, self.tomas.pk: self.tomas}
+
+        def leave_then_write(written_collection, operations, *args, **kwargs):
+            if written_collection.name == MRelevanceSignal._get_collection_name():
+                for operation in operations:
+                    user = leaving.pop(operation._filter.get("user_id"), None)
+                    if user:
+                        self.leave(user)
+            return original_bulk_write(written_collection, operations, *args, **kwargs)
+
+        with patch.object(collection, "bulk_write", leave_then_write):
+            self.collect()
+
+        self.assertEqual(leaving, {})
+        self.assertEqual(
+            self.learned(*team),
+            {
+                ("marta", "Rival scoop", "read"): (35, False),
+                ("owner", "Council vote", "read"): (31, False),
+            },
+        )
+        self.assertEqual(MRelevanceSignal.objects(user_id__in=[self.rosa.pk, self.tomas.pk]).count(), 0)
+        self.assertEqual(self.presses(fair), {(self.owner.pk, self.team_scope): (1, self.rosa.pk)})
+        self.assertEqual(self.presses(council), {(self.owner.pk, self.team_scope): (-1, self.tomas.pk)})
 
 
 class Test_RelevanceTeamProfiles(SignalsMixin, TestCase):

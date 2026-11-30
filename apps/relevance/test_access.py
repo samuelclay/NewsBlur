@@ -16,6 +16,7 @@ from apps.reader.models import UserSubscription
 from apps.relevance.access import relevance_profile_for
 from apps.relevance.management.commands import relevance_measure
 from apps.relevance.models import (
+    COLLECTING_PROFILES_KEY,
     RELEVANCE_ACCOUNTS_KEY,
     SCOPE_PERSONAL,
     WAITING_PROFILES_KEY,
@@ -113,15 +114,16 @@ class RelevanceMixin(ReadingMixin):
         ]
         if test_accounts:
             self.relevance_redis.zrem(RELEVANCE_ACCOUNTS_KEY, *test_accounts)
-        # apps/relevance/test_access.py: the profiles of these tests' accounts with reads waiting. Their lists go with
-        # every key naming a test account (apps/team/test_folder_callers.py delete_written_state).
-        test_profiles = [
-            member
-            for member in self.relevance_redis.smembers(WAITING_PROFILES_KEY)
-            if member.split(":")[0].isdigit() and int(member.split(":")[0]) >= FIRST_USER_ID
-        ]
-        if test_profiles:
-            self.relevance_redis.srem(WAITING_PROFILES_KEY, *test_profiles)
+        # apps/relevance/test_access.py: the profiles of these tests' accounts waiting or being collected. Their lists
+        # go with every key naming a test account (apps/team/test_folder_callers.py delete_written_state).
+        for key in (WAITING_PROFILES_KEY, COLLECTING_PROFILES_KEY):
+            test_profiles = [
+                member
+                for member in self.relevance_redis.smembers(key)
+                if member.split(":")[0].isdigit() and int(member.split(":")[0]) >= FIRST_USER_ID
+            ]
+            if test_profiles:
+                self.relevance_redis.srem(key, *test_profiles)
 
     def using_relevance(self):
         return {
