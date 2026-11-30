@@ -82,6 +82,7 @@ from apps.relevance.models import (
     profile_member,
     relevance_account_uses,
     relevance_redis,
+    rescore_claim_key,
     rescore_sites_key,
     score_generations_key,
     scored_sites_key,
@@ -233,17 +234,18 @@ def carry(r, move, finishing=False):
 
 def _forget_requests(r, move):
     """The previous profile's rebuild request and its rescoring, the sites a change to the team's training left waiting
-    to be scored again there and its place among the profiles waiting for a rescoring or being queued for one
-    (apps/relevance/rescoring.py), forgotten in one round trip. A rebuild or a rescoring of a team's profile on an
-    account that no longer holds the team serves nothing, and the rescoring is not lost: the finish forgets every score
-    kept for the team on either account, so the next opening or fetch scores each site again on the new account, with
-    the training the settle moved there. A rescoring a minute's run has already queued finds nothing waiting, and one
-    that took the profile before this finds the team no longer held. Returns whether a rescoring was waiting.
+    to be scored again there or claimed by a rescoring and its place among the profiles waiting for a rescoring or
+    being queued for one (apps/relevance/rescoring.py), forgotten in one round trip. A rebuild or a rescoring of a
+    team's profile on an account that no longer holds the team serves nothing, and the rescoring is not lost: the
+    finish forgets every score kept for the team on either account, so the next opening or fetch scores each site
+    again on the new account, with the training the settle moved there. A rescoring a minute's run has already queued
+    finds nothing waiting, and one that took the profile before this finds the team no longer held. Returns whether a
+    rescoring was waiting.
     """
     old = _old_key(move)
     pipeline = r.pipeline(transaction=False)
     pipeline.zrem(REFRESH_REQUESTS_KEY, profile_member(*old))
-    pipeline.delete(rescore_sites_key(*old))
+    pipeline.delete(rescore_sites_key(*old), rescore_claim_key(*old))
     pipeline.zrem(RESCORE_REQUESTS_KEY, profile_member(*old))
     pipeline.zrem(QUEUING_RESCORES_KEY, profile_member(*old))
     _, sites, waiting, queuing = pipeline.execute()

@@ -777,9 +777,13 @@ class Test_RelevanceOrderCost(OrderMixin, TestCase):
             ("stories", "find"),
             ("relevance_feedback", "find"),
         ]
-        # apps/relevance/test_order.py: the order, its info, the person's snapshots, the ranking profiles' use, and
-        # whether this is the person's first opening of the day.
-        snapshot_write = ["ZADD", "EXPIRE", "HSET", "EXPIRE", "SADD", "EXPIRE", "ZADD", "SET"]
+        # apps/relevance/test_order.py: the order, its info, the person's snapshots (one script keeping only those that
+        # live, apps/relevance/order.py KEEP_SNAPSHOTS_SCRIPT), the ranking profiles' use, and whether this is the
+        # person's first opening of the day.
+        snapshot_write = ["ZADD", "EXPIRE", "HSET", "EXPIRE", "EVAL", "EXPIRE", "ZADD", "SET"]
+        # apps/relevance/test_order.py: whether presses are used, and the page's stories marked served for the
+        # counters in the same round trip (apps/relevance/metrics.py SHOWN_SCRIPT).
+        presses_and_shown = ["ZMSCORE", "EVAL"]
         # apps/relevance/test_order.py: the list's newest stories merged by one read-only script over the sites' own
         # keys, in a round trip of its own, which names no key of relevance's (apps/relevance/order.py
         # list_candidates).
@@ -807,7 +811,9 @@ class Test_RelevanceOrderCost(OrderMixin, TestCase):
                 self.assertEqual(len(sql), sql_count)
                 self.assertEqual(relevance_calls(step_calls), calls)
                 self.assertEqual(classifier_finds(step_calls), finds)
-                self.assertEqual(self.relevance_trips(step_trips), trips + [snapshot_write, ["ZMSCORE"]])
+                self.assertEqual(
+                    self.relevance_trips(step_trips), trips + [snapshot_write, presses_and_shown]
+                )
                 self.assertEqual(merges(step_trips), merge)
         # apps/relevance/test_order.py: a later page reads its snapshot in one round trip, scores nothing and marks
         # nothing used.
@@ -817,7 +823,7 @@ class Test_RelevanceOrderCost(OrderMixin, TestCase):
         self.assertEqual(classifier_finds(calls), 6)
         self.assertEqual(
             self.relevance_trips(trips),
-            [["HMGET"] + ["ZREVRANGEBYSCORE"] * 6 + ["EXPIRE"] * 3, ["ZMSCORE"]],
+            [["HMGET"] + ["ZREVRANGEBYSCORE"] * 6 + ["EXPIRE"] * 3, presses_and_shown],
         )
         self.assertEqual(merges(trips), [])
         # apps/relevance/test_order.py: the first opening of the day queued what relevance needs on each account's

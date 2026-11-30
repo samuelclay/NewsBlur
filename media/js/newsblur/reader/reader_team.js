@@ -18,6 +18,8 @@ NEWSBLUR.ReaderTeam = function (options) {
     this.errors = {};
     this.drafts = {};
     this.pending_roles = {};
+    // reader_team.js: who edits the team's folders, as chosen while its save is out (set_members_edit_folders).
+    this.pending_members_edit = null;
     this.confirming = null;
     this.invite_role = 'member';
     this.contact = { open: false, sent: null };
@@ -413,6 +415,14 @@ _.extend(NEWSBLUR.ReaderTeam, {
                 message = gettext('%(actor)s reset what relevance had learned for the team');
                 values = { actor: actor };
                 break;
+            // reader_team.js: the owner or a manager let members edit the team's folders, or stopped them
+            // (apps/team/models.py Team.set_members_edit_folders).
+            case 'members_edit_folders_changed':
+                message = details.allowed ?
+                    gettext('%(actor)s let members edit the team\'s folders') :
+                    gettext('%(actor)s stopped members from editing the team\'s folders');
+                values = { actor: actor };
+                break;
             default:
                 message = entry.actor ? gettext('%(actor)s changed the team') : gettext('The team was changed');
                 values = entry.actor ? { actor: actor } : {};
@@ -481,9 +491,11 @@ _.extend(NEWSBLUR.ReaderTeam, {
     },
 
     // reader_team.js: what the viewer can change on one of the team's folders, the way the server allows it
-    // (apps/team/views.py _manager_membership, apps/team/folder_edits.py). The owner and managers change every
-    // folder while the team is active; a member reads them. The top level folder takes the team's name, so it is
-    // never renamed, moved, deleted or given to only some teammates, but it takes an icon, assignees and sites.
+    // (apps/team/views.py _folder_editor_membership, apps/team/folder_edits.py). Whoever the listing says may edit
+    // (can_edit: the owner and managers, and members while the team lets them, apps/team/models.py
+    // TeamMember.can_edit_folders) changes every folder they see while the team is active; anyone else reads them.
+    // The top level folder takes the team's name, so it is never renamed, moved, deleted or given to only some
+    // teammates, but it takes an icon, assignees and sites.
     folder_controls: function (listing, folder, team_status) {
         var editable = !!(listing && listing.can_edit) && team_status == 'active';
         var root = !folder || folder.parent_id === null;
@@ -498,6 +510,30 @@ _.extend(NEWSBLUR.ReaderTeam, {
             assignees: editable,
             sites: editable
         };
+    },
+
+    // reader_team.js: who edits the team's folders (apps/team/models.py Team.members_may_edit_folders): everyone on
+    // the team, or only the owner and managers. The owner and managers choose (can_change_members_edit_folders), and
+    // a member reads the choice. pending is a choice whose save is still out, shown meanwhile. A team payload
+    // without the setting shows nothing of it.
+    members_edit_setting: function (team, pending) {
+        if (!team || !_.has(team, 'members_edit_folders')) return null;
+        return {
+            allowed: _.isBoolean(pending) ? pending : team.members_edit_folders !== false,
+            can_change: !!team.can_change_members_edit_folders
+        };
+    },
+
+    // reader_team.js: whether a new audience for a folder takes it from the viewer when they are a member: leaving
+    // themselves out of it, or out of a folder it is inside, means they no longer reach it and can't give it back
+    // (apps/team/folders.py FolderReach). The owner gets every folder, and managers still list and change a folder
+    // they don't get. viewer is {user_id, role}.
+    leaves_viewer_out: function (listing, folder_id, audience, viewer) {
+        if (!viewer || viewer.role != 'member') return false;
+        var rules = NEWSBLUR.ReaderTeam;
+        var change = { folder_id: folder_id, audience: audience };
+        return rules.sees(rules.effective_audience(listing, folder_id), viewer.user_id) &&
+            !rules.sees(rules.effective_audience(listing, folder_id, change), viewer.user_id);
     },
 
     // reader_team.js: the folder a listing names by id, where null names the top level folder (a team with no
@@ -1475,11 +1511,43 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         return [
             this.make_folders_gone_notice(),
             this.make_folders_inactive_notice(),
+            this.make_members_edit_group(),
             $.make('div', { className: 'NB-preference-group NB-team-folders-group' }, [
                 $.make('div', { className: 'NB-preference-group-title' }, gettext('Team folders')),
                 $.make('div', { className: 'NB-preference-group-rows NB-team-folders' }, _.compact(rows))
             ])
         ];
+    },
+
+    // reader_team.js: who edits the team's folders, at the top of the Folders tab, since it decides what everyone can
+    // do there. The owner and managers choose with two cards, as a teammate's role is chosen on the Members tab, and
+    // a member reads the choice. Both say what members can do.
+    make_members_edit_group: function () {
+        var setting = NEWSBLUR.ReaderTeam.members_edit_setting(this.team, this.pending_members_edit);
+        if (!setting) return null;
+        var key = 'members_edit_folders';
+        var hint = null;
+        var controls;
+        if (setting.can_change) {
+            hint = setting.allowed ?
+                gettext('Members make, rename, move and delete folders, add, move and remove their sites, choose who gets a folder and assign teammates, as managers do.') :
+                gettext('Only the owner and managers change folders. Members read them, and can still collapse them, change how they view them and train on top of them.');
+            var $cards = this.make_field_cards([
+                { data: { 'data-members-edit': 'true' }, caption: gettext('Everyone on the team'), art: 'team-folders-everyone', tip: gettext('Members edit folders as managers do') },
+                { data: { 'data-members-edit': 'false' }, caption: gettext('The owner and managers'), art: 'team-folders-managers', tip: gettext('Members read the team\'s folders') }
+            ], 'NB-team-members-edit-cards' + (this.busy[key] ? ' NB-busy' : ''));
+            this.mark_cards($cards, 'data-members-edit', setting.allowed ? 'true' : 'false');
+            controls = [$cards, this.make_error(key)];
+        } else {
+            controls = setting.allowed ?
+                this.make_value(gettext('Everyone on the team'),
+                    gettext('You make, rename, move and delete folders, add, move and remove their sites, choose who gets a folder and assign teammates, as managers do. The owner and managers choose this.')) :
+                this.make_value(gettext('The owner and managers'),
+                    gettext('You read the team\'s folders. The owner and managers choose this.'));
+        }
+        return this.make_group(gettext('Editing folders'), [
+            this.make_row('NB-team-members-edit', gettext('Who edits the team\'s folders'), hint, controls)
+        ]);
     },
 
     make_new_folder_button: function () {
@@ -1800,8 +1868,22 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         var change = this.audience_change;
         if (!change || change.folder_id !== folder.id) return null;
         var lost = change.lost;
-        var question;
-        if (lost.length == 1) {
+        var question = null;
+        // reader_team.js: a member who leaves themselves out loses the folder at once, and only the owner or a manager
+        // can give it back (apps/team/folders.py FolderReach), which is said first. Their own assignments that end
+        // with it are said there too, and the sentence after names only teammates'.
+        var yours = null;
+        if (change.leaves_you) {
+            var others = _.reject(lost, function (each) { return each.user_id == NEWSBLUR.Globals.user_id; });
+            yours = this.make_sentence(others.length < lost.length ?
+                gettext('You won\'t get %(folder)s any more, and your assignment to it ends. Only the owner or a manager can give it back to you.') :
+                gettext('You won\'t get %(folder)s any more, and only the owner or a manager can give it back to you.'),
+            { folder: folder.title }, ['folder']);
+            lost = others;
+        }
+        if (!lost.length) {
+            question = null;
+        } else if (lost.length == 1) {
             var lost_folder = this.listed_folder(lost[0].folder_id);
             var member = this.listing_member(lost[0].user_id);
             question = this.make_sentence(lost[0].folder_id === folder.id ?
@@ -1814,7 +1896,8 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                 '%(count)s assignments end, because %(usernames)s wouldn\'t get folders they are assigned to any more.', lost.length),
             { count: lost.length, usernames: this.list_names(usernames) }, ['usernames']);
         }
-        return this.make_confirm(question, 'NB-team-audience-confirm', gettext('Save anyway'), 'audience:' + this.folder_key(folder));
+        return this.make_confirm(_.compact([yours, yours && question && ' ', question]), 'NB-team-audience-confirm',
+            gettext('Save anyway'), 'audience:' + this.folder_key(folder));
     },
 
     // reader_team.js: what is one for the whole team on a site in a team folder (apps/team/site_settings.py,
@@ -2108,6 +2191,12 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         }
         this.close_folder_panels();
         this.folder_view = null;
+        // reader_team.js: a refusal shown in its settings goes with the folder (keys name it second, as
+        // "audience:8" or "site:8:412").
+        var gone = view.folder_id === null ? 'root' : String(view.folder_id);
+        _.each(_.keys(this.errors), function (key) {
+            if (key.split(':')[1] === gone) delete this.errors[key];
+        }, this);
         this.folder_notice = { title: view.title || null, can_edit: this.folders.listing.can_edit };
         this.scroll_to = view.from == 'list' ? this.folder_list_scroll || 0 : 0;
     },
@@ -2201,6 +2290,12 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     // folders are read again once every change is in (settle_folder_changes), whichever tab is showing.
     folders_changed: function () {
         if (this.closed || !this.team) return;
+        // reader_team.js: reload:feeds also comes when the owner or a manager lets members edit the team's folders or
+        // stops them (apps/team/models.py Team.set_members_edit_folders), so the team is read again too, once any
+        // change of the dialog's own is in (settle_changes): the switch shows the new choice, and the Folders tab and
+        // Coverage follow what the viewer may now change (take_team).
+        this.changes_overlapped = true;
+        this.settle_changes();
         if (this.folder_changes_out) {
             this.folder_changes_overlapped = true;
             return;
@@ -2239,6 +2334,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             this.folder_changes_out -= 1;
             if (!response || (_.isNumber(response.code) && response.code < 0) || !response.folders) {
                 this.fail(key, response, options);
+                this.reread_after_not_found(response);
                 this.settle_folder_changes();
                 return;
             }
@@ -2257,6 +2353,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             delete this.pending[key];
             this.folder_changes_out -= 1;
             this.fail(key, response, options);
+            this.reread_after_not_found(response);
             this.settle_folder_changes();
         }, this);
         if (options.request) {
@@ -2264,6 +2361,18 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         } else {
             this.model.team_folder_action(action, params, answered, refused);
         }
+    },
+
+    // reader_team.js: a change to a folder the viewer no longer reaches, because a teammate deleted it or stopped
+    // giving it to them, is refused as not found, as a folder that never was (apps/team/folders.py FolderReach). The
+    // folders and the feed list are read again once every change is in, so a folder no longer theirs leaves both,
+    // and the tab says so calmly (check_open_folder); one still there keeps the server's own words under the
+    // control. "Managed by your team", for a change that would reach a folder they don't see, reads nothing again.
+    reread_after_not_found: function (response) {
+        if (!response || response.reason != 'not_found') return;
+        this.folders.stale = true;
+        this.folder_changes_overlapped = true;
+        this.feed_list_stale = true;
     },
 
     settle_folder_changes: function () {
@@ -2348,11 +2457,15 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
 
     // reader_team.js: a new audience is sent at once unless it would take the folder from someone assigned to it,
     // which is asked about first (make_audience_confirm).
+    // reader_team.js: a new audience is asked about first when it ends assignments, or when it leaves out the member
+    // making it, who would lose the folder at once (leaves_viewer_out).
     request_audience: function (folder, audience) {
         var lost = NEWSBLUR.ReaderTeam.assignments_lost(this.folders.listing, folder.id, audience);
-        if (lost.length) {
+        var viewer = { user_id: NEWSBLUR.Globals.user_id, role: this.team.role };
+        var leaves_you = NEWSBLUR.ReaderTeam.leaves_viewer_out(this.folders.listing, folder.id, audience, viewer);
+        if (lost.length || leaves_you) {
             this.confirming = 'audience:' + this.folder_key(folder);
-            this.audience_change = { folder_id: folder.id, audience: audience, lost: lost };
+            this.audience_change = { folder_id: folder.id, audience: audience, lost: lost, leaves_you: leaves_you };
             this.render();
             return;
         }
@@ -3750,9 +3863,19 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                 this.settle_changes();
                 return;
             }
-            this.team = data.team;
-            this.render();
+            this.take_team(data.team);
         }, this), function () {});
+    },
+
+    // reader_team.js: the team as the server reads it now. The folders are read again by folders_changed; when the
+    // viewer may now edit the team's folders and couldn't before, or the other way round, Coverage says so too, so
+    // it is read again when it shows, as it is whenever it is next shown (switch_to_tab). Whatever is typed stays
+    // (capture_drafts).
+    take_team: function (team) {
+        var before = this.team;
+        this.team = team;
+        if (before && team && before.can_edit_folders !== team.can_edit_folders) this.coverage_heard();
+        this.render();
     },
 
     // reader_team.js: render() reads every draft back out of its field, so a draft that was sent is let go at
@@ -3805,6 +3928,21 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         this.act(key, 'change_role', { user_id: user_id, role: role }, {
             success: function () { delete this.pending_roles[user_id]; },
             failure: function () { delete this.pending_roles[user_id]; }
+        });
+    },
+
+    // reader_team.js: the owner or a manager lets members edit the team's folders, or stops them
+    // (apps/team/views.py members_edit_folders). The card picked shows at once; a refusal or no answer puts the
+    // saved choice back with the reason under the cards, and picking again sends it again. The server tells every
+    // teammate to reload their feed list, whose menus then follow (reader.js reload:).
+    set_members_edit_folders: function (allowed) {
+        var setting = NEWSBLUR.ReaderTeam.members_edit_setting(this.team, this.pending_members_edit);
+        var key = 'members_edit_folders';
+        if (!setting || !setting.can_change || this.busy[key] || setting.allowed == allowed) return;
+        this.pending_members_edit = allowed;
+        this.act(key, 'members_edit_folders', { allowed: allowed }, {
+            success: function () { this.pending_members_edit = null; },
+            failure: function () { this.pending_members_edit = null; }
         });
     },
 
@@ -3941,6 +4079,9 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         on('.NB-team-save-name', function () { this.save_name(true); });
         on('.NB-team-role-cards:not(.NB-team-invite-role) .NB-pref-field-card', function ($card) {
             this.change_role(parseInt($card.attr('data-user-id'), 10), $card.attr('data-role'));
+        });
+        on('.NB-team-members-edit-cards .NB-pref-field-card', function ($card) {
+            this.set_members_edit_folders($card.attr('data-members-edit') == 'true');
         });
         on('.NB-team-invite-role .NB-pref-field-card', function ($card) {
             this.invite_role = $card.attr('data-invite-role');

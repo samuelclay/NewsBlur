@@ -38,6 +38,7 @@ from apps.relevance.models import (
     press_moves_key,
     profile_member,
     relevance_account_uses,
+    rescore_claim_key,
     rescore_sites_key,
     scored_sites_key,
     waiting_reads_key,
@@ -535,6 +536,12 @@ class Test_RelevanceHandOverRescoring(HandOverMixin, TestCase):
         waiting, member = rescore_sites_key(*self.old), profile_member(*self.old)
         self.relevance_redis.sadd(waiting, str(self.city.pk))
         self.relevance_redis.expire(waiting, 24 * 60 * 60)
+        # apps/relevance/test_handover.py: and a rescoring of the profile there holds a claim on a site of its own.
+        claim = rescore_claim_key(*self.old)
+        self.relevance_redis.hset(
+            claim, mapping={"run": "a run", "at": time.time(), "sites": str(self.city.pk)}
+        )
+        self.relevance_redis.expire(claim, 24 * 60 * 60)
         self.relevance_redis.zadd(RESCORE_REQUESTS_KEY, {member: time.time() + 30})
         self.relevance_redis.zadd(QUEUING_RESCORES_KEY, {member: time.time()})
 
@@ -544,7 +551,7 @@ class Test_RelevanceHandOverRescoring(HandOverMixin, TestCase):
             with self.assertRaises(RuntimeError):
                 run_state_move(self.team.pk)
         rescoring = (
-            self.relevance_redis.exists(waiting),
+            self.relevance_redis.exists(waiting, claim),
             self.relevance_redis.zscore(RESCORE_REQUESTS_KEY, member),
             self.relevance_redis.zscore(QUEUING_RESCORES_KEY, member),
         )
@@ -555,7 +562,7 @@ class Test_RelevanceHandOverRescoring(HandOverMixin, TestCase):
 
         self.assertEqual(
             (
-                self.relevance_redis.exists(waiting),
+                self.relevance_redis.exists(waiting, claim),
                 self.relevance_redis.zscore(RESCORE_REQUESTS_KEY, member),
                 self.relevance_redis.zscore(QUEUING_RESCORES_KEY, member),
             ),

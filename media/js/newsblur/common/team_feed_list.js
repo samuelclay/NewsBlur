@@ -50,7 +50,8 @@
     }
 
     // The menu a feed list row gets. kind is "folder" or "feed". place says where the row is:
-    //   team: the team's top level entry (it carries this person's role and can_edit), or nothing on no team
+    //   team: the team's top level entry (it carries this person's role and can_edit, which the server sets for the
+    //     owner and managers, and for members while the team lets them edit its folders), or nothing on no team
     //   folder: the team folder entry of a folder row, or of the folder a site row is placed in, or nothing
     //   team_site: whether a site row's site is a team site, wherever this row places it
     //   exception: whether a site row's site has a fetch problem to fix
@@ -100,7 +101,8 @@
     }
 
     // The folder order the reader saves for the person, from the tree it has drawn: everything but the team's
-    // folder, which is the team's and arranged by its managers (apps/reader/views.py save_feed_order).
+    // folder, which is the team's and arranged only through the team's own folder changes (apps/reader/views.py
+    // save_feed_order).
     function saved_order(folders, team_folders) {
         var team_root_title = root_title(team_folders);
         if (team_root_title === null) return folders;

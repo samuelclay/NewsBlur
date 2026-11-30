@@ -5,14 +5,17 @@ of those sites to sort again, once each; a burst of changes is one rescoring; an
 """
 
 import time
+from unittest.mock import patch
 
 from django.test import TestCase
+from pymongo.errors import AutoReconnect
 
 from apps.analyzer.models import MClassifierPrompt
 from apps.relevance import rescoring
 from apps.relevance.models import (
     RESCORE_REQUESTS_KEY,
     profile_member,
+    rescore_claim_key,
     rescore_sites_key,
 )
 from apps.relevance.scorer import EVERY_SITE
@@ -23,6 +26,7 @@ from apps.relevance.test_order import OrderMixin
 SOLO_IDS = (("auth_user", 918000), ("feeds", 991008000), ("team_team", 918000))
 TEAM_IDS = (("auth_user", 918100), ("feeds", 991008100), ("team_team", 918100))
 BURST_IDS = (("auth_user", 918200), ("feeds", 991008200), ("team_team", 918200))
+CLAIM_IDS = (("auth_user", 918500), ("feeds", 991008500), ("team_team", 918500))
 # apps/relevance/test_rescoring.py: the owner's flat path of the team folder only marta sees beside the owner.
 COMPETITORS = "Harbor Dispatch - Competitors"
 
@@ -32,20 +36,30 @@ class RescoringMixin(OrderMixin, ForgettingMixin):
     and training saved through the trainer's endpoints (apps/relevance/test_forgetting.py), with the minute's task and
     each rescoring it queues run in place."""
 
-    def due(self):
-        """The profiles of this class's accounts the minute's task queues once every waiting rescoring is due, in the
-        order it queues them. Requests other runs left in this shared Redis are taken too, and left unrun."""
+    def due(self, later=0):
+        """The profiles of this class's accounts the minute's task queues once every waiting rescoring is due, or
+        later seconds after that, in the order it queues them. Requests other runs left in this shared Redis are taken
+        too, and left unrun."""
         first = dict(self.first_ids)["auth_user"]
         queued = []
-        rescoring.queue_due_rescores(queued.append, now=time.time() + rescoring.RESCORE_DEBOUNCE_SECONDS + 1)
+        rescoring.queue_due_rescores(
+            queued.append, now=time.time() + rescoring.RESCORE_DEBOUNCE_SECONDS + 1 + later
+        )
         return [key for key in queued if first <= key.account_id < first + 100]
 
-    def rescored(self):
+    def rescored(self, later=0):
         """Every rescoring due, run in place: ({profile key: what it did}, {(username, message)} it told)."""
         with self.redis_commands() as commands:
-            outcomes = {key: rescoring.rescore_profile(key) for key in self.due()}
-        told = {(command[1], command[2]) for command in commands if command[0] == "PUBLISH"}
-        return outcomes, told
+            outcomes = {key: rescoring.rescore_profile(key) for key in self.due(later)}
+        return outcomes, self.told(commands)
+
+    def told(self, commands):
+        """{(username, message)} of the lists told to sort again by the PUBLISH commands among these."""
+        return {
+            (command[1], command[2])
+            for command in commands
+            if command[0] == "PUBLISH" and command[2].startswith("relevance:ranked:")
+        }
 
     def opened(self, user, *feeds):
         """The snapshot of a list of these sites, or of every site with none, opened in relevance order."""
@@ -278,3 +292,117 @@ class Test_RelevanceTrainingBurst(RescoringMixin, TestCase):
         self.assertEqual(told, self.ranked(lists, "everything", "near"))
         self.assertIsNone(self.relevance_redis.zscore(RESCORE_REQUESTS_KEY, member))
         self.assertEqual(self.due(), [])
+
+
+class Test_RelevanceRescoringClaims(RescoringMixin, TestCase):
+    first_ids = CLAIM_IDS
+
+    def setUp(self):
+        super().setUp()
+        self.user = self.reader("rescore-claims", "archive", premium_expire=self.now + self.days(30))
+        self.near, self.far, self.other = (self.site(name) for name in ("near", "far", "other"))
+        self.own_folders(self.user, [self.near.pk, self.far.pk, self.other.pk])
+        self.use_relevance(self.user)
+        self.key_ = self.key(self.user)
+        self.stories = {
+            feed: self.story(feed, "Storm on %s" % feed.feed_title) for feed in (self.near, self.far)
+        }
+        self.stories[self.other] = self.story(self.other, "Calm on other")
+        self.unread(self.user)
+        self.lists = {
+            "near": (self.user, self.opened(self.user, self.near)),
+            "far": (self.user, self.opened(self.user, self.far)),
+            "everything": (self.user, self.opened(self.user)),
+        }
+
+    def reasons(self):
+        return {
+            feed.feed_title: self.kept_reason(self.key_, feed, story) for feed, story in self.stories.items()
+        }
+
+    def scoring(self, meanwhile):
+        """score_list, with meanwhile() called the first time a rescoring scores, which may raise."""
+        score_list = rescoring.score_list
+        calls = []
+
+        def scoring_once(*args, **kwargs):
+            if not calls:
+                calls.append(1)
+                meanwhile()
+            return score_list(*args, **kwargs)
+
+        return patch.object(rescoring, "score_list", side_effect=scoring_once)
+
+    def test_a_rescoring_that_fails_gives_its_sites_back_and_the_next_scores_them_and_tells_the_lists_once(
+        self,
+    ):
+        self.train_on(self.user, self.near, like_title="Storm")
+
+        def failing():
+            raise AutoReconnect("the database is away")
+
+        with self.scoring(failing), self.redis_commands() as commands:
+            with self.assertRaises(AutoReconnect):
+                for key in self.due():
+                    rescoring.rescore_profile(key)
+        self.assertEqual(self.told(commands), set())
+        self.assertEqual(self.relevance_redis.smembers(rescore_sites_key(*self.key_)), {str(self.near.pk)})
+        self.assertFalse(self.relevance_redis.exists(rescore_claim_key(*self.key_)))
+
+        outcomes, told = self.rescored()
+        self.assertEqual(list(outcomes), [self.key_])
+        self.assertEqual(self.reasons(), {"near": "T+title", "far": "N", "other": "N"})
+        self.assertEqual(told, self.ranked(self.lists, "near", "everything"))
+        self.assertEqual(self.due(later=rescoring.RESCORE_CLAIM_STALE_SECONDS), [])
+
+    def test_a_change_made_while_a_rescoring_runs_is_scored_by_the_one_after_and_never_by_it(self):
+        self.train_on(self.user, self.near, like_title="Storm")
+
+        with self.scoring(lambda: self.train_on(self.user, self.far, like_title="Storm")):
+            outcomes, told = self.rescored()
+        self.assertEqual(outcomes[self.key_]["sites"], 1)
+        self.assertEqual(self.reasons(), {"near": "T+title", "far": None, "other": "N"})
+        self.assertEqual(told, self.ranked(self.lists, "near", "everything"))
+        # apps/relevance/test_rescoring.py: the change made meanwhile waits for the next run, due soon.
+        self.assertEqual(self.relevance_redis.smembers(rescore_sites_key(*self.key_)), {str(self.far.pk)})
+        self.assertLessEqual(
+            self.relevance_redis.zscore(RESCORE_REQUESTS_KEY, profile_member(*self.key_)),
+            time.time() + rescoring.RESCORE_DEBOUNCE_SECONDS,
+        )
+
+        outcomes, told = self.rescored()
+        self.assertEqual(outcomes[self.key_]["sites"], 1)
+        self.assertEqual(self.reasons(), {"near": "T+title", "far": "T+title", "other": "N"})
+        self.assertEqual(told, self.ranked(self.lists, "far", "everything"))
+
+    def test_a_claim_a_stopped_run_left_is_taken_over_once_old_with_the_changes_made_since(self):
+        self.train_on(self.user, self.near, like_title="Storm")
+
+        def stopped():
+            # apps/relevance/test_rescoring.py: a worker killed outright, which no except clause sees.
+            raise SystemExit("killed")
+
+        with self.scoring(stopped):
+            with self.assertRaises(SystemExit):
+                for key in self.due():
+                    rescoring.rescore_profile(key)
+        claim = rescore_claim_key(*self.key_)
+        self.assertEqual(self.relevance_redis.hget(claim, "sites"), str(self.near.pk))
+
+        # apps/relevance/test_rescoring.py: a change made after the run stopped, while its claim is young: the claim is
+        # still that run's, so nothing is scored, and the profile's rescoring stays asked for.
+        self.train_on(self.user, self.far, like_title="Storm")
+        self.assertEqual(self.due(), [])
+        outcome = rescoring.rescore_profile(self.key_)
+        self.assertEqual(
+            (outcome["claim"], self.reasons()), (rescoring.BUSY, {"near": None, "far": None, "other": "N"})
+        )
+
+        # apps/relevance/test_rescoring.py: once the claim is older than any run lasts, the rescoring it asked for comes
+        # due and takes it over with the change made since, each told once.
+        self.relevance_redis.hset(claim, "at", time.time() - rescoring.RESCORE_CLAIM_STALE_SECONDS - 1)
+        outcomes, told = self.rescored(later=rescoring.RESCORE_CLAIM_STALE_SECONDS)
+        self.assertEqual(outcomes[self.key_]["sites"], 2)
+        self.assertEqual(self.reasons(), {"near": "T+title", "far": "T+title", "other": "N"})
+        self.assertEqual(told, self.ranked(self.lists, "near", "far", "everything"))
+        self.assertFalse(self.relevance_redis.exists(claim))

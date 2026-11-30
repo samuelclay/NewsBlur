@@ -45,7 +45,7 @@ SHARED_TITLE = gettext_lazy(
     "Make the change in the team dialog."
 )
 TEAM_TITLE = gettext_lazy("Your team's folder is called %(title)s. Give this folder another name.")
-TEAM_ARRANGED = gettext_lazy("Team folders are arranged by your team's managers.")
+TEAM_ARRANGED = gettext_lazy("Team folders are arranged in your team's folder settings.")
 
 
 def refusal(message, **extra):

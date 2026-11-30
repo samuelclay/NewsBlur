@@ -1613,8 +1613,9 @@ def load_single_feed(request, feed_id):
     # the names of those readers who have left the team, whom the feed list no longer names.
     former_readers = accounts.attach_team_reads(stories)
     # views.py: the More like this or Less like this on each story, under the taste that ranks its site
-    # (apps/relevance/feedback.py), for an account with relevance.
-    attach_relevance_votes(user, stories)
+    # (apps/relevance/feedback.py), for an account with relevance, and in relevance order the page's stories marked
+    # served in their groups, in the same round trip (apps/relevance/order.py RelevanceList.shown_marks).
+    attach_relevance_votes(user, stories, also=relevance.shown_marks(stories))
 
     # Intelligence
     feed_tags = json.decode(feed.data.popular_tags) if feed.data.popular_tags else []
@@ -3138,8 +3139,9 @@ def load_river_stories__redis(request):
     # the names of those readers who have left the team, whom the feed list no longer names.
     former_readers = accounts.attach_team_reads(stories)
     # views.py: the More like this or Less like this on each story, under the taste that ranks its site
-    # (apps/relevance/feedback.py), for an account with relevance.
-    attach_relevance_votes(user, stories)
+    # (apps/relevance/feedback.py), for an account with relevance, and in relevance order the page's stories marked
+    # served in their groups, in the same round trip (apps/relevance/order.py RelevanceList.shown_marks).
+    attach_relevance_votes(user, stories, also=relevance.shown_marks(stories))
 
     # Apply story clustering for authenticated users who have it enabled
     if request.user.is_authenticated:

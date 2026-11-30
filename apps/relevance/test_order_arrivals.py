@@ -321,11 +321,11 @@ class Test_RelevanceArrivals(OrderMixin, TestCase):
         change = order.RelevanceList._change
         meanwhile = []
 
-        def change_after_another(listing, taken_off, arrivals):
+        def change_after_another(listing, taken_off, arrivals, *shown):
             if not meanwhile:
                 meanwhile.append(None)
                 meanwhile[0] = self.arrive(user, snapshot, new)
-            return change(listing, taken_off, arrivals)
+            return change(listing, taken_off, arrivals, *shown)
 
         with patch.object(order.RelevanceList, "_change", change_after_another):
             first = self.arrive(user, snapshot, new)

@@ -27,6 +27,7 @@ from mongoengine.queryset.visitor import Q
 
 from apps.relevance.access import has_relevance, relevance_profile_for
 from apps.relevance.models import (
+    RELEVANCE_ACCOUNTS_KEY,
     SCOPE_PERSONAL,
     MRelevanceFeedback,
     MRelevanceProfile,
@@ -337,13 +338,15 @@ def _utc_string(date):
     return date.isoformat() + "Z" if date else None
 
 
-def attach_relevance_votes(user, stories):
+def attach_relevance_votes(user, stories, also=None):
     """Give each story payload this person pressed More like this or Less like this on, under the profile that ranks
     its site for them, relevance_vote: 1 or -1, and on a team site relevance_voted_by, the username of who pressed it,
     the person's own included. An account without relevance is asked nothing. Any other pays one Redis command,
     whether the accounts of those profiles use relevance, and only when one does, one query for the presses on these
     stories, its own and its team's together. The pressers' names come from the team the request has already read,
-    with one query more only for a presser who has left it."""
+    with one query more only for a presser who has left it. also, a page of a list in relevance order's
+    (apps/relevance/order.py RelevanceList.shown_marks), adds its commands to that round trip and is answered with
+    what they returned."""
     if not stories or not has_relevance(user):
         return
     profiles = {
@@ -351,7 +354,16 @@ def attach_relevance_votes(user, stories):
         for story in stories
         if story.get("story_hash")
     }
-    using = relevance_accounts_among(key.account_id for key in profiles.values())
+    account_ids = sorted({key.account_id for key in profiles.values()})
+    if also is None or not account_ids:
+        using = relevance_accounts_among(account_ids)
+    else:
+        pipeline = relevance_redis().pipeline(transaction=False)
+        pipeline.zmscore(RELEVANCE_ACCOUNTS_KEY, account_ids)
+        answered = also(pipeline)
+        results = pipeline.execute()
+        answered(results)
+        using = {account_id for account_id, used in zip(account_ids, results[0]) if used is not None}
     if not using:
         return
     votes = {}

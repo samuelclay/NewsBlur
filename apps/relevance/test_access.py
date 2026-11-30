@@ -32,6 +32,7 @@ from apps.relevance.models import (
     add_relevance_account,
     profile_member,
     refresh_lease_key,
+    rescore_claim_key,
     rescore_sites_key,
     team_scope,
 )
@@ -272,6 +273,11 @@ class Test_RelevanceCleanup(RelevanceMixin, TestCase):
             asking = self.relevance_redis.pipeline()
             ask_rescore(key, [self.hers.pk])(asking)
             asking.execute()
+            # apps/relevance/test_access.py: and the sites a rescoring of each has claimed.
+            self.relevance_redis.hset(
+                rescore_claim_key(*key),
+                mapping={"run": "a run", "at": time.time(), "sites": str(self.hers.pk)},
+            )
         self.relevance_redis.set(refresh_lease_key(*rosas), "held", ex=60)
         # apps/relevance/test_access.py: rebuilds and rescorings of hers being queued, one under a scope nothing else
         # names.
@@ -304,8 +310,8 @@ class Test_RelevanceCleanup(RelevanceMixin, TestCase):
                     kept,
                 )
         self.assertFalse(self.relevance_redis.exists(refresh_lease_key(*rosas)))
-        self.assertFalse(self.relevance_redis.exists(rescore_sites_key(*rosas)))
-        self.assertTrue(self.relevance_redis.exists(rescore_sites_key(*teams)))
+        self.assertFalse(self.relevance_redis.exists(rescore_sites_key(*rosas), rescore_claim_key(*rosas)))
+        self.assertEqual(self.relevance_redis.exists(rescore_sites_key(*teams), rescore_claim_key(*teams)), 2)
         self.assertEqual(MRelevanceProfile.objects(account_id=self.rosa.pk).count(), 0)
         self.assertEqual(MRelevanceFeedback.objects(account_id=self.rosa.pk).count(), 0)
         self.assertEqual(MRelevanceSignal.objects(user_id=self.rosa.pk).count(), 0)

@@ -10,9 +10,10 @@ const rules = require('../../media/js/newsblur/common/team_feed_list.js');
 const cache = require('../../media/js/newsblur/common/feed_list_cache.js');
 
 // team_feed_list.test.js: the feed list's team keys as apps/reader/views.py _team_folder_keys sends them, for a
-// team named so its folder sorts last alphabetically, with one folder inside it.
-function team_folders(role) {
-    const can_edit = role != 'member';
+// team named so its folder sorts last alphabetically, with one folder inside it. can_edit is the server's answer
+// (apps/team/models.py TeamMember.can_edit_folders): the owner and managers, and members while the team lets them.
+function team_folders(role, members_edit) {
+    const can_edit = role != 'member' || !!members_edit;
     return {
         'Zebra Desk': {
             id: 1, path: ['Zebra Desk'], read_mode: 'shared', audience: 'everyone', assignees: [], can_edit: can_edit,
@@ -112,6 +113,18 @@ test('owners and managers get the team\'s edits on team rows and Move to team on
     // Only a manager is offered the fix for a team site's fetch problem (apps/rss_feeds/views.py).
     assert.equal(menu('manager', 'feed', team => Object.assign(team_site(team), { exception: true })).items[0], 'exception');
     assert.equal(menu('member', 'feed', team => Object.assign(team_site(team), { exception: true })).items[0], 'mark_read');
+
+    // A member of a team that lets members edit its folders gets every menu a manager gets, from the server's
+    // can_edit alone: the edits, Move to team and the fix.
+    const editing_member = (kind, extra) => {
+        const team = team_folders('member', true);
+        return plain(rules.menu(kind, Object.assign({ team: team['Zebra Desk'] }, extra && extra(team))));
+    };
+    assert.deepEqual(editing_member('folder', team_folder), menu('manager', 'folder', team_folder));
+    assert.deepEqual(editing_member('folder', root), menu('manager', 'folder', root));
+    assert.deepEqual(editing_member('feed', team_site), menu('manager', 'feed', team_site));
+    assert.deepEqual([editing_member('folder'), editing_member('feed')], [{ extra: ['move_to_team'] }, { extra: ['move_to_team'] }]);
+    assert.equal(editing_member('feed', team => Object.assign(team_site(team), { exception: true })).items[0], 'exception');
 });
 
 test('an account on no team gets the reader\'s own menus, with nothing added', () => {
