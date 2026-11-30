@@ -28,8 +28,10 @@ from apps.relevance.access import RelevanceProfileKey
 from apps.relevance.learned import NOTHING_LEARNED, learned_profile, unpack_vectors
 from apps.relevance.management.commands import relevance_measure
 from apps.relevance.models import (
+    QUEUING_REFRESHES_KEY,
     REFRESH_REQUESTS_KEY,
     SCOPE_PERSONAL,
+    STATE_BUILDING,
     STATE_BUILT,
     STATE_FAILED,
     MRelevanceFeedback,
@@ -38,6 +40,7 @@ from apps.relevance.models import (
     add_relevance_account,
     drain_lease_key,
     profile_member,
+    refresh_lease_key,
 )
 from apps.relevance.refresh import REFRESH_DEBOUNCE_SECONDS, request_refresh
 from apps.relevance.test_access import MONGO_WRITES, REDIS_READS
@@ -64,7 +67,7 @@ class BuilderMixin(SignalsMixin):
         self.search_away = False
         self.patch(vectors, "story_vectors", side_effect=self.stored_vectors)
 
-    def stored_vectors(self, story_hashes):
+    def stored_vectors(self, story_hashes, wait):
         if self.search_away:
             return None
         return {
@@ -540,6 +543,106 @@ class Test_RelevanceRebuilds(BuilderMixin, TestCase):
         self.assertEqual((rebuilt.state, rebuilt.failure, rebuilt.revision), (STATE_BUILT, None, 2))
         self.assertEqual(set(self.examples(user)), {"First", "Second"})
 
+    def test_a_rebuild_whose_last_write_fails_says_so_and_keeps_what_the_profile_held(self):
+        user, site = self.solo["archive"]
+        self.indexed(site)
+        self.recent_stories(site, 24, axis=0)
+        self.pressed(user, self.embed(self.story(site, "First"), 1.0, offset=40), 1)
+        key = self.key(user)
+        self.assertEqual(builder.refresh_profile(key), builder.REBUILT)
+        built = self.profile(user)
+        self.pressed(user, self.embed(self.story(site, "Second"), 1.0, offset=41), 1)
+        update_one = Collection.update_one
+
+        def last_write_away(collection, query, update, *args, **kwargs):
+            if collection.name == "relevance_profile" and "examples" in update.get("$set", {}):
+                raise AutoReconnect("relevance_profile is away")
+            return update_one(collection, query, update, *args, **kwargs)
+
+        with patch.object(Collection, "update_one", last_write_away):
+            self.assertEqual(builder.refresh_profile(key), builder.FAILED)
+
+        failed = self.profile(user)
+        self.assertEqual((failed.state, failed.failure), (STATE_FAILED, "AutoReconnect"))
+        self.assertEqual(
+            (failed.revision, failed.fingerprint, failed.positive_centroids, failed.calibration),
+            (built.revision, built.fingerprint, built.positive_centroids, built.calibration),
+        )
+        self.assertEqual(set(self.examples(user)), {"First"})
+
+        self.assertEqual(builder.refresh_profile(key), builder.REBUILT)
+        rebuilt = self.profile(user)
+        self.assertEqual((rebuilt.state, rebuilt.failure, rebuilt.revision), (STATE_BUILT, None, 2))
+        self.assertEqual(set(self.examples(user)), {"First", "Second"})
+
+    def test_a_rebuild_whose_worker_stopped_reads_as_failed_once_its_lease_is_over_and_the_next_one_runs(
+        self,
+    ):
+        user, site = self.solo["archive"]
+        self.pressed(user, self.embed(self.story(site, "Liked"), 1.0), 1)
+        key = self.key(user)
+        self.assertEqual(builder.refresh_profile(key), builder.REBUILT)
+
+        def stopped(seconds_ago):
+            """A rebuild began seconds_ago and its worker stopped, its lease gone with it."""
+            MRelevanceProfile.objects(account_id=user.pk, scope=SCOPE_PERSONAL).update_one(
+                set__state=STATE_BUILDING,
+                set__state_date=datetime.datetime.utcnow() - datetime.timedelta(seconds=seconds_ago),
+                set__attempt="a worker that stopped",
+            )
+            return relevance_measure.describe_learned(self.profile(user))
+
+        held = stopped(60)
+        self.assertEqual((held["state"], held["failure"]), (STATE_BUILDING, None))
+        held = stopped(builder.LEASE_SECONDS + 60)
+        self.assertEqual((held["state"], held["failure"]), (STATE_FAILED, builder.STOPPED))
+
+        self.pressed(user, self.embed(self.story(site, "Another"), 1.0, offset=1), 1)
+        self.assertEqual(builder.refresh_profile(key), builder.REBUILT)
+        rebuilt = self.profile(user)
+        self.assertEqual((rebuilt.state, rebuilt.failure, rebuilt.revision), (STATE_BUILT, None, 2))
+
+    def test_only_the_rebuild_that_began_last_reports_on_the_profile(self):
+        user, site = self.solo["archive"]
+        self.pressed(user, self.embed(self.story(site, "Liked"), 1.0), 1)
+        key = self.key(user)
+        began, newer = [], []
+
+        def newer_rebuild(newer_finds_index, older_finds_index):
+            """An index answer that, the first time, lets the older rebuild's lease run out while it waits and runs a
+            newer rebuild to its end, each finding the index there or away."""
+
+            def answer(story_hashes, wait):
+                if began:
+                    return self.stored_vectors(story_hashes, wait) if newer_finds_index else None
+                began.append(True)
+                self.relevance_redis.delete(refresh_lease_key(*key))
+                newer.append(builder.refresh_profile(key))
+                return self.stored_vectors(story_hashes, wait) if older_finds_index else None
+
+            return answer
+
+        # apps/relevance/test_builder.py: the older one fails after the newer one rebuilt the profile.
+        vectors.story_vectors.side_effect = newer_rebuild(newer_finds_index=True, older_finds_index=False)
+        self.assertEqual(builder.refresh_profile(key), builder.SUPERSEDED)
+        self.assertEqual(newer, [builder.REBUILT])
+        profile = self.profile(user)
+        self.assertEqual((profile.state, profile.failure, profile.revision), (STATE_BUILT, None, 1))
+
+        # apps/relevance/test_builder.py: the older one finishes after a newer one began, which found the index away.
+        self.pressed(user, self.embed(self.story(site, "Another"), 1.0, offset=1), 1)
+        began.clear()
+        newer.clear()
+        vectors.story_vectors.side_effect = newer_rebuild(newer_finds_index=False, older_finds_index=True)
+        self.assertEqual(builder.refresh_profile(key), builder.SUPERSEDED)
+        self.assertEqual(newer, [builder.FAILED])
+        profile = self.profile(user)
+        self.assertEqual(
+            (profile.state, profile.failure, profile.revision),
+            (STATE_FAILED, builder.SEARCH_UNAVAILABLE, 1),
+        )
+        self.assertEqual(set(self.examples(user)), {"Liked"})
+
     def test_a_rebuild_asked_for_while_another_runs_builds_nothing_and_waits_and_both_make_one_revision(self):
         user, site = self.solo["archive"]
         self.pressed(user, self.embed(self.story(site, "Liked"), 1.0), 1)
@@ -568,11 +671,11 @@ class Test_RelevanceRebuilds(BuilderMixin, TestCase):
         self.pressed(user, self.embed(self.story(site, "Liked"), 1.0), 1)
         key = self.key(user)
 
-        def written_meanwhile(story_hashes):
+        def written_meanwhile(story_hashes, wait):
             MRelevanceProfile.objects(account_id=user.pk, scope=SCOPE_PERSONAL).update_one(
                 set__revision=7, set__fingerprint="another rebuild"
             )
-            return self.stored_vectors(story_hashes)
+            return self.stored_vectors(story_hashes, wait)
 
         vectors.story_vectors.side_effect = written_meanwhile
         self.assertEqual(builder.refresh_profile(key), builder.SUPERSEDED)
@@ -704,6 +807,59 @@ class Test_RelevanceRefreshRequests(BuilderMixin, TestCase):
         )
         self.assertEqual(self.requested(), {})
         self.assertEqual(self.queue_due(now=due + 60), [])
+
+    def test_a_request_leaves_only_once_its_rebuild_is_queued_and_one_that_fails_waits_with_those_after_it(
+        self,
+    ):
+        from kombu.exceptions import OperationalError
+
+        from apps.relevance.tasks import (
+            RefreshRelevanceProfile,
+            RefreshRequestedProfiles,
+        )
+
+        first, second, third = (self.key(self.solo[plan][0]) for plan in ("archive", "pro", "premium"))
+        members = {key: profile_member(*key) for key in (first, second, third)}
+        now = time.time()
+        for place, key in enumerate((first, second, third)):
+            request_refresh(key, now=now - 100 + place)
+        queued, meanwhile = [], []
+
+        def queue(account_id, scope):
+            key = RelevanceProfileKey(account_id, scope)
+            if account_id < FIRST_USER_ID:
+                # apps/relevance/test_builder.py: the dev server's own requests share the set, and go back to it.
+                request_refresh(key)
+            elif key == second:
+                raise OperationalError("the broker is away")
+            else:
+                queued.append(key)
+            if key == first:
+                # apps/relevance/test_builder.py: another run at the same moment, and a press on the first profile.
+                meanwhile.append(self.queue_due())
+                request_refresh(first)
+
+        with patch.object(RefreshRelevanceProfile, "delay", side_effect=queue):
+            RefreshRequestedProfiles()
+
+        self.assertEqual((queued, meanwhile), ([first], [[]]))
+        requested = self.requested()
+        self.assertEqual(set(requested), set(members.values()))
+        self.assertLessEqual(max(requested[members[second]], requested[members[third]]), time.time())
+        # apps/relevance/test_builder.py: the press made while the run went on is a request of its own, due later.
+        self.assertGreater(requested[members[first]], now)
+        self.assertEqual(
+            [
+                member
+                for member in self.relevance_redis.zrange(QUEUING_REFRESHES_KEY, 0, -1)
+                if int(member.split(":")[0]) >= FIRST_USER_ID
+            ],
+            [],
+        )
+
+        # apps/relevance/test_builder.py: both went back due when the run took them, so in either order.
+        self.assertEqual(sorted(self.queue_due()), sorted([second, third]))
+        self.assertEqual(set(self.requested()), {members[first]})
 
     def test_a_press_costs_one_redis_command_more_and_nothing_else(self):
         user, site = self.solo["archive"]
@@ -851,14 +1007,16 @@ class Test_RelevanceVectors(TestCase):
                 }
 
         with patch.object(vectors, "discover_client", return_value=Index()):
-            found = vectors.story_vectors(story_hashes + story_hashes[:50])
+            found = vectors.story_vectors(story_hashes + story_hashes[:50], wait=7)
 
+        # apps/relevance/test_builder.py: each request waits as long as its caller said it may.
+        asked = {"_source_includes": ["content_vector"], "request_timeout": 7}
         self.assertEqual(
             requests,
             [
-                (["ids"], 500, DiscoverStory.index_name(), {"_source_includes": ["content_vector"]}),
-                (["ids"], 500, DiscoverStory.index_name(), {"_source_includes": ["content_vector"]}),
-                (["ids"], 100, DiscoverStory.index_name(), {"_source_includes": ["content_vector"]}),
+                (["ids"], 500, DiscoverStory.index_name(), asked),
+                (["ids"], 500, DiscoverStory.index_name(), asked),
+                (["ids"], 100, DiscoverStory.index_name(), asked),
             ],
         )
         self.assertEqual(set(found), {story_hash for story_hash in story_hashes if story_hash.endswith("0")})
@@ -866,12 +1024,59 @@ class Test_RelevanceVectors(TestCase):
         self.assertEqual((vector.dtype, vector.shape), (np.float32, (256,)))
         np.testing.assert_allclose(vector[:2], [0.6, 0.8], atol=1e-6)
 
-        class Away:
-            def mget(self, body, index, **params):
-                raise elasticsearch.exceptions.ConnectionError("N/A", "away", None)
+        for failure in (
+            elasticsearch.exceptions.ConnectionError("N/A", "away", None),
+            elasticsearch.exceptions.ConnectionTimeout("TIMEOUT", "waited out its time", None),
+        ):
 
-        with patch.object(vectors, "discover_client", return_value=Away()):
-            self.assertIsNone(vectors.story_vectors(story_hashes[:3]))
+            class Away:
+                def mget(self, body, index, **params):
+                    raise failure
+
+            with self.subTest(failure=type(failure).__name__), patch.object(
+                vectors, "discover_client", return_value=Away()
+            ):
+                self.assertIsNone(vectors.story_vectors(story_hashes[:3], wait=1))
+
+    def test_a_story_the_index_could_not_answer_for_makes_the_answer_unknown_and_a_missing_one_is_left_out(
+        self,
+    ):
+        found = {"_id": "991001000:000001", "found": True, "_source": {"content_vector": [1.0] + [0.0] * 255}}
+        missing = {"_id": "991001000:000002", "found": False}
+        # apps/relevance/test_builder.py: what an index answers for a document on a shard that is away.
+        unanswered = {
+            "_id": "991001000:000003",
+            "error": {"type": "no_shard_available_action_exception", "reason": "No shard available"},
+        }
+
+        def answered(*docs):
+            class Index:
+                def mget(self, body, index, **params):
+                    return {"docs": list(docs)}
+
+            with patch.object(vectors, "discover_client", return_value=Index()):
+                return vectors.story_vectors([doc["_id"] for doc in docs], wait=1)
+
+        self.assertEqual(set(answered(found, missing)), {"991001000:000001"})
+        self.assertIsNone(answered(found, unanswered))
+
+    def test_every_ask_in_a_process_shares_one_client_for_the_discovery_index(self):
+        made = []
+
+        class Index:
+            def __init__(self, *args, **kwargs):
+                made.append(self)
+
+            def mget(self, body, index, **params):
+                return {"docs": [{"_id": story_hash, "found": False} for story_hash in body["ids"]]}
+
+        with patch.object(vectors, "_client", None), patch.object(
+            vectors.elasticsearch, "Elasticsearch", Index
+        ):
+            self.assertEqual(vectors.story_vectors(["991001000:000001"], wait=1), {})
+            self.assertEqual(vectors.story_vectors(["991001000:000002"], wait=30), {})
+            self.assertIs(vectors.discover_client(), made[0])
+        self.assertEqual(len(made), 1)
 
 
 class Test_RelevanceMeasureLearned(BuilderMixin, TestCase):

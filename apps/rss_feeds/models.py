@@ -2300,10 +2300,13 @@ class Feed(models.Model):
         # (i.e., a user has used the Discover feature, triggering index_stories_for_discover).
         if discover_story_ids:
             if self.discover_indexed and self.archive_subscribers and self.archive_subscribers > 0:
+                from apps.relevance.tasks import ScoreFetchedStories
+
                 IndexDiscoverStories.apply_async(
                     kwargs=dict(story_ids=discover_story_ids),
                     queue="discover_indexer",
                     time_limit=settings.MAX_SECONDS_ARCHIVE_FETCH_SINGLE_FEED,
+                    link=ScoreFetchedStories.si(feed_id=self.pk, story_hashes=discover_story_ids),
                 )
             elif not self.discover_indexed:
                 logging.debug(f" ---> ~FBSkipping discover queue for {self}: not discover-indexed")

@@ -17,9 +17,13 @@ With --score <feed id> it then scores that site's newest unread stories for the 
 under the profile that ranks the site for them, and prints each one's tier and reasons and how many came from the
 cache. Scoring keeps what it computes in the cache, as the reader will.
 
+With --fetched <feed id>, and no account needed, it prints whether a fetch of that site's new stories scores them,
+and for each subscriber to the site whether their profile is scored and why or why not (apps/relevance/fetched.py).
+
 Without --rebuild or --score it writes nothing.
 
-    python manage.py relevance_measure <username> [--rebuild] [--score <feed id>]"""
+    python manage.py relevance_measure <username> [--rebuild] [--score <feed id>]
+    python manage.py relevance_measure --fetched <feed id>"""
 
 import datetime
 import statistics
@@ -32,8 +36,9 @@ from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand, CommandError
 
 from apps.reader.models import UnreadWindow
+from apps.relevance import fetched
 from apps.relevance.access import RelevanceProfileKey, relevance_profile_for
-from apps.relevance.builder import refresh_profile
+from apps.relevance.builder import rebuild_state, refresh_profile
 from apps.relevance.learned import learned_profile
 from apps.relevance.models import (
     SCOPE_PERSONAL,
@@ -56,7 +61,7 @@ from apps.search.models import DiscoverStory
 from apps.social.models import MSharedStory
 from apps.statistics.rtrending import RTrendingStory
 from apps.team.accounts import site_accounts
-from apps.team.models import TeamMember
+from apps.team.models import Team, TeamMember
 from utils.feed_functions import chunks
 
 # relevance_measure.py: how many reads of the account's recent reads list (lRS) are looked up for read times.
@@ -74,6 +79,15 @@ TIER_NAMES = {
     NEUTRAL: "Neutral",
     LESS_RELEVANT: "Less relevant",
     NOT_RELEVANT: "Not at all relevant",
+}
+# relevance_measure.py: what --fetched says of each subscriber, by why they are or aren't scored.
+FETCHED_REASONS = {
+    fetched.SCORED: "scored",
+    fetched.PAST_CAP: "not scored: past the %(cap)s profiles a fetch scores, so their list scores it when it opens",
+    fetched.NO_RELEVANCE: "not scored: %(plan)s has no relevance",
+    fetched.MUTED: "not scored: muted",
+    fetched.NOT_USED: "not scored: has never used relevance",
+    fetched.TEAM_SITE: "not scored: a site of the team %(team)s, which the team's profile ranks",
 }
 
 
@@ -309,13 +323,15 @@ def describe_learned(profile, outcome=None, top=10):
             "pk", "feed_title"
         )
     )
+    # relevance_measure.py: a rebuild whose worker stopped is shown as failed (apps/relevance/builder.py).
+    state, failure = rebuild_state(profile)
     return {
         "exists": True,
         "outcome": outcome,
         "revision": profile.revision or 0,
-        "state": profile.state,
+        "state": state,
         "state_date": profile.state_date,
-        "failure": profile.failure,
+        "failure": failure,
         "built_date": profile.built_date,
         "used_date": profile.used_date,
         "positive": dict(Counter(example.kind for example in examples if example.sign > 0)),
@@ -373,6 +389,61 @@ def score_site(user, feed_id, limit=SCORE_STORIES):
     }
 
 
+def fetch_report(feed_id):
+    """What a fetch of this site's new stories would score, as a dict, read only: the site, whether a fetch queues
+    scoring at all (apps/rss_feeds/models.py Feed.add_update_stories links it to the embeddings of sites indexed for
+    discovery with Premium Archive subscribers) and why not, and every subscriber with whether their profile is scored
+    and why (apps/relevance/fetched.py fetch_candidates). None for no such site."""
+    feed = Feed.objects.filter(pk=feed_id).first()
+    if not feed:
+        return None
+    if not feed.discover_indexed:
+        unqueued = "it isn't indexed for discovery"
+    elif not (feed.archive_subscribers or 0) > 0:
+        unqueued = "it counts no Premium Archive subscribers"
+    else:
+        unqueued = None
+    candidates = fetched.fetch_candidates(feed.pk, everyone=True)
+    users = {
+        user.pk: user
+        for user in User.objects.select_related("profile").filter(
+            pk__in=[candidate.user_id for candidate in candidates]
+        )
+    }
+    teams = dict(
+        Team.objects.filter(
+            pk__in={candidate.team_id for candidate in candidates if candidate.team_id}
+        ).values_list("pk", "name")
+    )
+    subscribers = []
+    for candidate in candidates:
+        user = users[candidate.user_id]
+        reason = FETCHED_REASONS[candidate.reason] % {
+            "cap": fetched.FETCH_PROFILES_CAP,
+            "plan": plan_name(user.profile),
+            "team": teams.get(candidate.team_id, candidate.team_id),
+        }
+        if candidate.key and candidate.team_id:
+            reason += ", under the team %s's profile, kept on its owner's account" % teams.get(
+                candidate.team_id
+            )
+        elif candidate.key:
+            reason += ", under their own profile"
+        if candidate.last_used:
+            reason += ", last used relevance %s" % _when(
+                datetime.datetime.utcfromtimestamp(candidate.last_used)
+            )
+        subscribers.append((user.username, reason))
+    return {
+        "feed_title": feed.feed_title,
+        "feed_id": feed.pk,
+        "unqueued": unqueued,
+        "scored": sum(1 for candidate in candidates if candidate.reason == fetched.SCORED),
+        "with_relevance": sum(1 for candidate in candidates if users[candidate.user_id].profile.is_archive),
+        "subscribers": subscribers,
+    }
+
+
 def _when(date):
     return date.strftime("%Y-%m-%d %H:%M UTC") if date else "never"
 
@@ -388,7 +459,7 @@ class Command(BaseCommand):
     )
 
     def add_arguments(self, parser):
-        parser.add_argument("username")
+        parser.add_argument("username", nargs="?")
         parser.add_argument("--top", type=int, default=10, help="How many sites to list by unread stories.")
         parser.add_argument(
             "--rebuild",
@@ -402,8 +473,21 @@ class Command(BaseCommand):
             help="Score this site's newest unread stories for the account and print each one's tier and reasons. "
             "Keeps the scores in the cache.",
         )
+        parser.add_argument(
+            "--fetched",
+            type=int,
+            metavar="FEED_ID",
+            help="Print which subscribers' profiles a fetch of this site's new stories scores, and why or why not. "
+            "Needs no account and writes nothing.",
+        )
 
     def handle(self, *args, **options):
+        if options["fetched"] is not None:
+            self.write_fetched(options["fetched"])
+            if not options["username"]:
+                return
+        if not options["username"]:
+            raise CommandError("Name an account, or a site with --fetched.")
         try:
             user = User.objects.get(username=options["username"])
         except User.DoesNotExist:
@@ -547,3 +631,28 @@ class Command(BaseCommand):
         )
         for tier, reasons, title in scored["stories"]:
             write("    %+d  %-24s %s" % (tier, ",".join(reasons), title))
+
+    def write_fetched(self, feed_id):
+        write = self.stdout.write
+        report = fetch_report(feed_id)
+        if report is None:
+            write("No site has the id %s" % feed_id)
+            return
+        write(
+            "%s (%s): %s subscribers, %s with Premium Archive or higher"
+            % (
+                report["feed_title"],
+                report["feed_id"],
+                len(report["subscribers"]),
+                report["with_relevance"],
+            )
+        )
+        if report["unqueued"]:
+            write(
+                "  a fetch of new stories scores nothing, since %s: the lists below score them when they open"
+                % report["unqueued"]
+            )
+        else:
+            write("  a fetch of new stories scores them for %s profiles" % report["scored"])
+        for username, reason in report["subscribers"]:
+            write("    %-20s %s" % (username, reason))

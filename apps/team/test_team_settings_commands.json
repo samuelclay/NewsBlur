@@ -20,6 +20,12 @@
      "<session>"
     ],
     [
+     "db1",
+     "ZMSCORE",
+     "RLVa",
+     "user:solo-archive"
+    ],
+    [
      "db0",
      "PUBLISH",
      "solo-archive",
@@ -51,6 +57,12 @@
      "db5",
      "GET",
      "<session>"
+    ],
+    [
+     "db1",
+     "ZMSCORE",
+     "RLVa",
+     "user:solo-archive"
     ],
     [
      "db0",
@@ -85,6 +97,12 @@
      "<session>"
     ],
     [
+     "db1",
+     "ZMSCORE",
+     "RLVa",
+     "user:solo-archive"
+    ],
+    [
      "db0",
      "PUBLISH",
      "solo-archive",
@@ -117,6 +135,12 @@
      "db5",
      "GET",
      "<session>"
+    ],
+    [
+     "db1",
+     "ZMSCORE",
+     "RLVa",
+     "user:solo-archive"
     ],
     [
      "db0",
@@ -569,6 +593,12 @@
      "<session>"
     ],
     [
+     "db1",
+     "ZMSCORE",
+     "RLVa",
+     "user:solo-pro"
+    ],
+    [
      "db0",
      "PUBLISH",
      "solo-pro",
@@ -603,6 +633,12 @@
      "<session>"
     ],
     [
+     "db1",
+     "ZMSCORE",
+     "RLVa",
+     "user:solo-pro"
+    ],
+    [
      "db0",
      "PUBLISH",
      "solo-pro",
@@ -633,6 +669,12 @@
      "db5",
      "GET",
      "<session>"
+    ],
+    [
+     "db1",
+     "ZMSCORE",
+     "RLVa",
+     "user:solo-pro"
     ],
     [
      "db0",
@@ -668,6 +710,12 @@
      "db5",
      "GET",
      "<session>"
+    ],
+    [
+     "db1",
+     "ZMSCORE",
+     "RLVa",
+     "user:solo-pro"
     ],
     [
      "db0",
