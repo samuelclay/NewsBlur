@@ -561,12 +561,14 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             });
         }
 
-        options = $.extend({
+        // assetmodel.js: the request names a direction only when the mark has one, 'older' or 'newer'. jQuery leaves
+        // an undefined value out of a request but sends a null as an empty one, and callers pass either for none.
+        var params = {
             feed_id: feed_ids,
-            cutoff_timestamp: cutoff_timestamp,
-            direction: direction
-        }, options);
-
+            cutoff_timestamp: cutoff_timestamp
+        };
+        if (direction) params.direction = direction;
+        options = $.extend(params, options);
 
         this.make_request('/reader/mark_feed_as_read', options, callback);
     },
@@ -1002,7 +1004,8 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
 
     check_authentication_lost: function (data) {
         if (!NEWSBLUR.Globals.is_authenticated) return false;
-        if (_.isUndefined(data.authenticated)) return false;
+        // assetmodel.js: an empty answer says nothing about the session, and its request still reaches its callback.
+        if (!data || _.isUndefined(data.authenticated)) return false;
         if (NEWSBLUR.Globals.is_authenticated != data.authenticated && data.authenticated === false) {
             return true;
         }
@@ -2801,6 +2804,34 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         this.make_request('/team/' + action, data, callback, error_callback, { retry: false });
     },
 
+    // assetmodel.js: Undo of a team's bulk mark as read or unread (apps/team/views.py undo_mark_read), from the notice
+    // after the mark (reader.js undo_team_mark_read) and from the Activity tab (reader_team.js undo_mark_read). Exactly
+    // one callback runs, once: callback with the server's answer when it put the sites back, or error_callback with
+    // its refusal, or with null once the request has failed for good, however it failed: an error status, a timeout,
+    // no connection, an answer that isn't the server's, a session the answer says is gone, or an abort. make_request
+    // calls neither callback for the last two, so the request's end settles them. It isn't retried, since the server
+    // claims an undo once, and it goes out at once rather than behind the reader's queued requests, so it never waits
+    // on them.
+    undo_team_mark_read: function (data, callback, error_callback) {
+        var settled = false;
+        var settle = function (response) {
+            if (settled) return;
+            settled = true;
+            if (response && _.isNumber(response.code) && response.code >= 0) {
+                callback(response);
+            } else {
+                error_callback(response && _.isNumber(response.code) ? response : null);
+            }
+        };
+        this.make_request('/team/undo_mark_read', data, settle, function (response) {
+            settle(response && _.isNumber(response.code) ? response : response && response.responseJSON);
+        }, {
+            retry: false,
+            ajax_group: 'rapid',
+            complete: function () { settle(null); }
+        });
+    },
+
     fetch_team_activity: function (team_id, page, callback, error_callback) {
         this.make_request('/team/activity', {
             team_id: team_id,
@@ -2824,11 +2855,16 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         });
     },
 
-    // assetmodel.js: the stories of these sites that are unread now, by site (apps/reader/views.py
-    // unread_story_hashes), for an open list following a whole team site marked or put back elsewhere
-    // (reader.js follow_team_bulk_change).
-    fetch_unread_story_hashes: function (feed_ids, callback) {
-        this.make_request('/reader/unread_story_hashes', { feed_id: feed_ids }, callback, null, {
+    // assetmodel.js: the stories of these sites that are unread now, by site, each with its timestamp, newest first
+    // or, for order 'oldest', oldest first (apps/reader/views.py unread_story_hashes), for an open list following a
+    // whole team site marked or put back elsewhere (reader.js follow_team_bulk_change). The timestamps say how far
+    // back a site's list reaches when it holds as many stories as the server lists.
+    fetch_unread_story_hashes: function (feed_ids, order, callback) {
+        this.make_request('/reader/unread_story_hashes', {
+            feed_id: feed_ids,
+            include_timestamps: true,
+            order: order
+        }, callback, null, {
             request_type: 'GET', ajax_group: 'rapid'
         });
     },

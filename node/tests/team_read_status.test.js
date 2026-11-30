@@ -1,5 +1,8 @@
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const test = require('node:test');
+const vm = require('node:vm');
 
 // team_read_status.test.js: the rules run with gettext's English, as the page runs them with the language's.
 globalThis.gettext = text => text;
@@ -208,21 +211,97 @@ test('an open list follows a team site marked or put back as a whole elsewhere, 
     const now = 1000000;
 
     // A teammate marked City Hall's sites read: the team sites the list shows follow, from refresh: or reload:feeds.
-    assert.deepEqual(rules.bulk_change_sites(['84', '113', '7'], [84, 113, 7, 459], team_sites, {}, now), [84, 113]);
-    assert.deepEqual(rules.bulk_change_sites(null, [84, 7, 459], team_sites, {}, now), [84, 459]);
+    assert.deepEqual(rules.bulk_change_sites(['84', '113', '7'], [84, 113, 7, 459], team_sites), [84, 113]);
+    assert.deepEqual(rules.bulk_change_sites(null, [84, 7, 459], team_sites), [84, 459]);
     // A feed: right after one of the site's own stories was read is that story's, already followed story by story.
-    assert.deepEqual(rules.bulk_change_sites([84], [84], team_sites, { 84: now - 500 }, now), []);
-    assert.deepEqual(rules.bulk_change_sites([84], [84], team_sites, { 84: now - 5000 }, now), [84]);
+    const messages = {};
+    rules.heard_story_message(messages, 84, now - 500);
+    assert.equal(rules.feed_message_is_single_read(messages, 84, now), true);
+    rules.heard_story_message(messages, 113, now - 5000);
+    assert.equal(rules.feed_message_is_single_read(messages, 113, now), false);
     // Sites the list doesn't show, and sites of one's own, are never followed: no request on no team.
-    assert.deepEqual(rules.bulk_change_sites([113], [84], team_sites, {}, now), []);
-    assert.deepEqual(rules.bulk_change_sites([7], [7], {}, {}, now), []);
+    assert.deepEqual(rules.bulk_change_sites([113], [84], team_sites), []);
+    assert.deepEqual(rules.bulk_change_sites([7], [7], {}), []);
 
     // Each loaded story takes the server's state: read when no longer unread, unread again after an undo.
-    const unread = { '84:a': true };
-    assert.equal(rules.followed_read_status({ story_hash: '84:b', read_status: 0 }, unread, now), 1);
-    assert.equal(rules.followed_read_status({ story_hash: '84:a', read_status: 1 }, unread, now), 0);
-    assert.equal(rules.followed_read_status({ story_hash: '84:a', read_status: 0 }, unread, now), null);
+    const answer = rules.unread_answer([['84:a', 900]], 'newest');
+    assert.equal(rules.followed_read_status({ story_hash: '84:b', story_timestamp: '800', read_status: 0 }, answer, now), 1);
+    assert.equal(rules.followed_read_status({ story_hash: '84:a', story_timestamp: '900', read_status: 1 }, answer, now), 0);
+    assert.equal(rules.followed_read_status({ story_hash: '84:a', story_timestamp: '900', read_status: 0 }, answer, now), null);
     // A story read here a moment ago keeps what this client did, as its mark may still be on its way.
-    assert.equal(rules.followed_read_status({ story_hash: '84:a', read_status: 1, local_read_change_at: now - 2000 }, unread, now), null);
-    assert.equal(rules.followed_read_status({ story_hash: '84:a', read_status: 1, local_read_change_at: now - 20000 }, unread, now), 0);
+    assert.equal(rules.followed_read_status({ story_hash: '84:a', read_status: 1, local_read_change_at: now - 2000 }, answer, now), null);
+    assert.equal(rules.followed_read_status({ story_hash: '84:a', read_status: 1, local_read_change_at: now - 20000 }, answer, now), 0);
+});
+
+// team_read_status.test.js: views/story_detail_view.js's Read by line on a page that records what the view asks of
+// its story's document, with the team the feed list has now (assets.team_root, null once the person is on no team).
+function read_by_view(team) {
+    const asked = [];
+    const lines = [];
+    const made = (tag, attributes, children) => {
+        const node = { tag, attributes, children, text() { return node; }, 0: {} };
+        return node;
+    };
+    const jquery = Object.assign(() => ({}), { make: made });
+    const context = {
+        $: jquery,
+        jQuery: jquery,
+        Backbone: { View: { extend: methods => methods } },
+        gettext: text => text,
+        ngettext: globalThis.ngettext,
+        interpolate: globalThis.interpolate,
+        NEWSBLUR: {
+            Views: { Folder: { make_face: () => ({}) } },
+            utils: { interpolate_nodes: () => [] },
+            Globals: { user_id: PRIYA },
+            assets: { team_root: () => team.now },
+            team_read_status: rules,
+        },
+    };
+    for (const file of ['vendor/underscore-1.4.3.js', 'newsblur/views/story_detail_view.js']) {
+        vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../media/js', file), 'utf8'), context);
+    }
+    const view = Object.create(context.NEWSBLUR.Views.StoryDetailView);
+    const story = { team_reads: [[24, 1000]] };
+    view.model = { get: name => story[name] };
+    view.$ = selector => {
+        asked.push(selector);
+        return {
+            length: 1,
+            remove() { lines.length = 0; },
+            first() { return { length: 1, after(line) { lines.push(line); } }; },
+        };
+    };
+    return { view, story, asked, lines };
+}
+
+test('the open story\'s Read by line goes when the person is no longer on the team, and a story of no team asks its document nothing', () => {
+    const team = { now: { team_id: 1, members: MEMBERS } };
+    const { view, story, asked, lines } = read_by_view(team);
+
+    // priya opens a team story devon read.
+    view.render_team_read_by();
+    assert.equal(lines.length, 1);
+
+    // Her seat ends while the story is open: the feed list has no team when the view next renders, and the line goes.
+    team.now = null;
+    view.render_team_read_by();
+    assert.equal(lines.length, 0);
+    // From then on the view, like one that never drew a line, asks its document nothing.
+    const asked_before = asked.length;
+    view.render_team_read_by();
+    assert.equal(asked.length, asked_before);
+
+    // On a team, a story nobody has read any more draws no line either.
+    team.now = { team_id: 1, members: MEMBERS };
+    view.render_team_read_by();
+    assert.equal(lines.length, 1);
+    story.team_reads = [];
+    view.render_team_read_by();
+    assert.equal(lines.length, 0);
+
+    // An account that was never on a team: the story's document is never asked.
+    const never = read_by_view({ now: null });
+    never.view.render_team_read_by();
+    assert.deepEqual(never.asked, []);
 });

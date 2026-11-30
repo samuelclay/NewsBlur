@@ -332,31 +332,87 @@
         };
     }
 
-    // team_read_status.js: how long after a story of a site is read or unread on its own (story:read, story:unread)
-    // the site's feed: is taken as that story's, and how long a story this client changed keeps what it did.
+    // team_read_status.js: how far apart the messages of one single read or unread can be heard (STORY_MESSAGE_MS),
+    // how long a story this client changed keeps what it did, and how many of a site's unread stories the server
+    // lists at most (apps/reader/models.py UserSubscription.story_hashes limit).
     var STORY_MESSAGE_MS = 3000;
     var LOCAL_CHANGE_MS = 10000;
+    var UNREAD_HASHES_PER_SITE = 500;
+
+    // A single read or unread of a team site's stories tells everyone who reads the site story:read or story:unread
+    // for each story and feed: for the site once, from one request: the story messages first and then feed: for a read
+    // (apps/reader/views.py mark_story_hashes_as_read), feed: first for an unread (mark_story_hash_as_unread). A bulk
+    // mark, mark unread by days or undo sends feed:, refresh: or reload:feeds and no story message (apps/team/reads.py
+    // publish_sites_changed). So a site's feed: is a single read's own only when the site's last message was a story
+    // message still waiting for its feed:, and a story:unread (unread true) heard just after a feed: belongs to that
+    // feed:'s request. messages keeps each site's last message: {feed_id: {kind: 'story', 'feed' or 'pair', at: ms}}.
+    function heard_story_message(messages, feed_id, now, unread) {
+        var last = messages[feed_id];
+        var joins_feed = !!(unread && last && last.kind != 'story' && now - last.at < STORY_MESSAGE_MS);
+        messages[feed_id] = { kind: joins_feed ? 'pair' : 'story', at: now };
+    }
+
+    // Whether a site's feed: is a single read's own, which the open list followed story by story already, rather than
+    // a change to the whole site. Each story message pairs with one feed: at most, so a bulk change heard right after
+    // a single read is followed, and one heard between a single read's story messages and its feed: takes that feed:'s
+    // place, and the single read's own feed:, heard after it, is followed instead.
+    function feed_message_is_single_read(messages, feed_id, now) {
+        var last = messages[feed_id];
+        var single = !!(last && last.kind == 'story' && now - last.at < STORY_MESSAGE_MS);
+        messages[feed_id] = { kind: single ? 'pair' : 'feed', at: now };
+        return single;
+    }
 
     // The sites an open list follows after feed:, refresh: or reload:feeds (null feed_ids, every open site): team
     // sites it shows that were changed as a whole, by a teammate's mark as read, mark unread by days or undo, or on
-    // another device. A feed: just after one of the site's own story messages is that story's. Sites of one's own
-    // are never followed, so an account on no team asks nothing new.
-    function bulk_change_sites(feed_ids, open_feed_ids, team_sites, story_messages, now) {
+    // another device. Sites of one's own are never followed, so an account on no team asks nothing new.
+    function bulk_change_sites(feed_ids, open_feed_ids, team_sites) {
         var open = (open_feed_ids || []).map(function (feed_id) { return parseInt(feed_id, 10); });
         var seen = {};
         return (feed_ids || open).map(function (feed_id) { return parseInt(feed_id, 10); }).filter(function (feed_id) {
             if (seen[feed_id] || open.indexOf(feed_id) == -1 || !(team_sites || {})[feed_id]) return false;
             seen[feed_id] = true;
-            var heard = (story_messages || {})[feed_id];
-            return !(heard && now - heard < STORY_MESSAGE_MS);
+            return true;
         });
     }
 
-    // The read state a loaded story of a followed site takes from the server's unread stories (unread: {story_hash:
-    // true}), or null to leave it: as it is already, or changed by this client a moment ago and maybe still on its way.
-    function followed_read_status(story, unread, now) {
+    // What the server's unread stories of one site say (apps/reader/views.py unread_story_hashes with
+    // include_timestamps: [[story_hash, timestamp], ...], newest first, or oldest first for order "oldest"). A list
+    // shorter than UNREAD_HASHES_PER_SITE holds every unread story. A full one holds only those up to its last story,
+    // its edge, so it says nothing about a story beyond the edge, unread or not. A site the answer leaves out has no
+    // unread stories (UserSubscription.subs_for_feeds lists only sites with some).
+    function unread_answer(story_hashes, order) {
+        var unread = {};
+        var oldest_first = order == 'oldest';
+        var edge = null;
+        (story_hashes || []).forEach(function (entry) {
+            var listed = Array.isArray(entry);
+            var time = listed ? Number(entry[1]) : NaN;
+            unread[listed ? entry[0] : entry] = true;
+            if (!isNaN(time) && (edge === null || (oldest_first ? time > edge : time < edge))) edge = time;
+        });
+        return {
+            unread: unread,
+            full: (story_hashes || []).length >= UNREAD_HASHES_PER_SITE,
+            edge: edge,
+            oldest_first: oldest_first
+        };
+    }
+
+    // The read state a loaded story of a followed site takes from its site's unread_answer, or null to leave it: as
+    // it is already, beyond what a full answer covers, or changed by this client a moment ago and maybe still on its
+    // way. A story the answer lists is unread; one it doesn't is read only where the answer speaks for it. A story
+    // with the edge's own time may have been cut off with others of that second, so only one strictly inside counts.
+    function followed_read_status(story, answer, now) {
         if (story.local_read_change_at && now - story.local_read_change_at < LOCAL_CHANGE_MS) return null;
-        var read_status = unread[story.story_hash] ? 0 : 1;
+        var read_status = 0;
+        if (!answer.unread[story.story_hash]) {
+            var time = parseInt(story.story_timestamp, 10);
+            var inside = answer.edge !== null && !isNaN(time) &&
+                (answer.oldest_first ? time < answer.edge : time > answer.edge);
+            if (answer.full && !inside) return null;
+            read_status = 1;
+        }
         return !!story.read_status == !!read_status ? null : read_status;
     }
 
@@ -388,7 +444,10 @@
         undo_result: undo_result,
         activity_offers_undo: activity_offers_undo,
         undo_entry: undo_entry,
+        heard_story_message: heard_story_message,
+        feed_message_is_single_read: feed_message_is_single_read,
         bulk_change_sites: bulk_change_sites,
+        unread_answer: unread_answer,
         followed_read_status: followed_read_status
     };
 });

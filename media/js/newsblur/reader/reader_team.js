@@ -2606,6 +2606,9 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     undo_mark_read: function (undo_id) {
         var key = 'undo:' + undo_id;
         this.act(key, 'undo_mark_read', { undo_id: undo_id }, {
+            // reader_team.js: sent through the Undo request, which ends in a failure whatever way it fails, so an
+            // answer that isn't the server's never reads as undone (assetmodel.js undo_team_mark_read).
+            send: _.bind(this.model.undo_team_mark_read, this.model),
             saved_message: gettext('Undone'),
             success: function (response) {
                 this.confirming = null;
@@ -2749,7 +2752,8 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     // reader_team.js: sends one change and draws the dialog again from the team the server answers with. key
     // names the control, which shows its own error and stays disabled while its change is out. Two controls can
     // have changes out at once, and their answers can come back in either order, so only the answer to the
-    // newest change is drawn, and once every change is in the team is read again (settle_changes).
+    // newest change is drawn, and once every change is in the team is read again (settle_changes). options.send
+    // sends a change through a request of its own in place of assetmodel.js team_action.
     act: function (key, action, data, options) {
         options = options || {};
         if (this.busy[key]) return;
@@ -2763,7 +2767,8 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         if (this.changes_out > 1) this.changes_overlapped = true;
 
         var params = _.extend(this.team ? { team_id: this.team.id } : {}, data);
-        this.model.team_action(action, params, _.bind(function (response) {
+        var send = options.send || _.bind(this.model.team_action, this.model, action);
+        send(params, _.bind(function (response) {
             delete this.busy[key];
             this.changes_out -= 1;
             if (response && _.isNumber(response.code) && response.code < 0) {

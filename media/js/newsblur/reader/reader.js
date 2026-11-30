@@ -4274,11 +4274,9 @@
                     }, this), 8000);
                 }
             }, this);
-            // reader.js: a refusal comes to the error callback as the server's answer (assetmodel.js make_request), a
-            // failed request as the request.
-            this.model.team_action('undo_mark_read', { team_id: team.team_id, undo_id: notice.undo_id }, answered, function (response) {
-                answered(response && _.isNumber(response.code) ? response : response && response.responseJSON);
-            });
+            // reader.js: a refusal comes as the server's answer and a request that failed in any way as null, which
+            // offers Undo again (assetmodel.js undo_team_mark_read, common/team_read_status.js undo_result).
+            this.model.undo_team_mark_read({ team_id: team.team_id, undo_id: notice.undo_id }, answered, answered);
         },
 
         // reader.js: the open list's sites, the ones its stories come from.
@@ -4288,42 +4286,55 @@
             return _.compact(_.map(feed_ids, function (feed_id) { return parseInt(feed_id, 10) || null; }));
         },
 
-        // reader.js: a story of a site was just read or unread on its own (story:read, story:unread), so the feed:
-        // that follows it is that story's, not a whole site marked at once (follow_team_bulk_change).
-        note_team_story_message: function (story_hash) {
+        // reader.js: a story of a site was just read or unread on its own (story:read, story:unread), so the feed: of
+        // the same request is that story's, not a whole site marked at once (follow_team_bulk_change,
+        // common/team_read_status.js heard_story_message).
+        note_team_story_message: function (story_hash, unread) {
             if (!NEWSBLUR.assets.team_folders) return;
-            this.team_story_messages = this.team_story_messages || {};
-            this.team_story_messages[parseInt(story_hash.split(':')[0], 10)] = Date.now();
+            this.team_site_messages = this.team_site_messages || {};
+            NEWSBLUR.team_read_status.heard_story_message(this.team_site_messages,
+                parseInt(story_hash.split(':')[0], 10), Date.now(), unread);
         },
 
         // reader.js: a team site in the open list was marked read, marked unread by days or put back by an undo, by a
         // teammate or on another device (apps/team/reads.py tells every reader feed:, refresh: or reload:feeds, with
         // no message per story). Its loaded stories take the read state the server has now, so the list follows the
-        // counts. A story read or unread here in the last moments keeps what this client did, as its own mark may
-        // still be on its way. Sites of one's own are left as they are, so an account on no team asks nothing new.
+        // counts. options.feed_message says feed_ids is one site's feed:, which a single read sends too, so it is
+        // followed only when it isn't a single read's own (common/team_read_status.js feed_message_is_single_read).
+        // The server is asked in the open list's order, so its answer covers the stories the list has loaded, and a
+        // story past what a full answer covers keeps its state (followed_read_status). A story read or unread here in
+        // the last moments keeps what this client did, as its own mark may still be on its way. Sites of one's own are
+        // left as they are, so an account on no team asks nothing new.
         follow_team_bulk_change: function (feed_ids, options) {
             options = options || {};
             var assets = NEWSBLUR.assets;
             if (!assets.team_folders) return;
+            if (options.feed_message) {
+                this.team_site_messages = this.team_site_messages || {};
+                if (NEWSBLUR.team_read_status.feed_message_is_single_read(this.team_site_messages,
+                    parseInt(feed_ids[0], 10), Date.now())) return;
+            }
             var changed = NEWSBLUR.team_read_status.bulk_change_sites(feed_ids, this.open_list_feed_ids(),
-                assets.team_sites, this.team_story_messages, Date.now());
+                assets.team_sites);
             if (!changed.length) return;
             if (options.recount) _.each(changed, function (feed_id) { this.feed_unread_count(feed_id); }, this);
-            assets.fetch_unread_story_hashes(changed, _.bind(function (data) {
-                var unread = {};
-                _.each((data && data.unread_feed_story_hashes) || {}, function (story_hashes) {
-                    _.each(story_hashes, function (story_hash) {
-                        unread[_.isArray(story_hash) ? story_hash[0] : story_hash] = true;
-                    });
+            var order = assets.view_setting(this.active_feed, 'order') == 'oldest' ? 'oldest' : 'newest';
+            assets.fetch_unread_story_hashes(changed, order, _.bind(function (data) {
+                var by_site = (data && data.unread_feed_story_hashes) || {};
+                var answers = {};
+                _.each(changed, function (feed_id) {
+                    answers[feed_id] = NEWSBLUR.team_read_status.unread_answer(by_site[feed_id], order);
                 });
                 var answered = Date.now();
                 assets.stories.each(function (story) {
-                    if (!_.contains(changed, parseInt(story.get('story_feed_id'), 10))) return;
+                    var answer = answers[parseInt(story.get('story_feed_id'), 10)];
+                    if (!answer) return;
                     var read_status = NEWSBLUR.team_read_status.followed_read_status({
                         story_hash: story.get('story_hash'),
+                        story_timestamp: story.get('story_timestamp'),
                         read_status: story.get('read_status'),
                         local_read_change_at: story.local_read_change_at
-                    }, unread, answered);
+                    }, answer, answered);
                     if (read_status !== null) story.set('read_status', read_status);
                 });
             }, this));
@@ -8524,11 +8535,11 @@
                         !_.contains(active_feed_ids, feed_id)) {
                         NEWSBLUR.log(['Real-time user update for feed', username, feed_id]);
                         this.feed_unread_count(feed_id);
-                        this.follow_team_bulk_change([feed_id]);
+                        this.follow_team_bulk_change([feed_id], { feed_message: true });
                     } else {
                         // reader.js: the open list's own counts follow its story messages, except after a whole
                         // team site was marked or put back (follow_team_bulk_change), which recounts it.
-                        this.follow_team_bulk_change([feed_id], { recount: true });
+                        this.follow_team_bulk_change([feed_id], { recount: true, feed_message: true });
                     }
                 } else if (_.string.startsWith(message, 'story:read')) {
                     NEWSBLUR.log(['Real-time user update for read story', username, message]);
@@ -8543,7 +8554,7 @@
                 } else if (_.string.startsWith(message, 'story:unread')) {
                     NEWSBLUR.log(['Real-time user update for unread story', username, message]);
                     var story_hash = message.replace('story:unread:', '');
-                    this.note_team_story_message(story_hash);
+                    this.note_team_story_message(story_hash, true);
                     NEWSBLUR.assets.stories.mark_unread_pubsub(story_hash);
                     this.update_realtime_new_story_read_state(story_hash, false);
                     if (NEWSBLUR.app.dashboard_rivers) {

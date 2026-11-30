@@ -52,6 +52,9 @@ jobs:
       - name: Test read status on team sites
         run: node --test node/tests/team_read_status.test.js
 
+      - name: Test what the team code sends and how it takes the answers
+        run: node --test node/tests/team_requests.test.js
+
       - name: Test the team plans in the upgrade dialog
         run: node --test node/tests/team_plans.test.js
 
