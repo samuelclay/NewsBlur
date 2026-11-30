@@ -12,10 +12,10 @@ run that failed before asking it anything (UNCOUNTED_ERRORS) counts toward nothi
 allowance is used only by a run that did not fail. Every date here is naive UTC, as the documents
 store them.
 
-A revision of a proposal is a run too. It counts toward the DAILY_RUNS cap, but never as an
-account's monthly run, so an account without Premium Archive can revise the proposal it has. A
-proposal can be revised REVISIONS_WITH_ARCHIVE times in a row with Premium Archive or Pro, and
-REVISIONS_WITHOUT_ARCHIVE times without.
+A revision of a proposal costs one small model call, so it has no limit and counts toward nothing,
+whether it succeeds or fails: only the one run at a time applies to it. Each one is still kept as
+an MReorganizeProposal, which /monitor/reorganize (apps/monitor/views/newsblur_reorganize.py)
+reports apart from first proposals.
 """
 
 import datetime
@@ -32,8 +32,6 @@ from apps.reorganize.models import FAILED, WORKING, MReorganizeProposal
 
 MONTHLY_RUNS = 1
 DAILY_RUNS = 10
-REVISIONS_WITH_ARCHIVE = 5
-REVISIONS_WITHOUT_ARCHIVE = 2
 DAY = datetime.timedelta(hours=24)
 # The task's time limit in apps/reorganize/tasks.py ends every run well before this, so a run still
 # working after it was left behind by a worker that went away.
@@ -79,8 +77,9 @@ def can_start(user, revision=False):
     _fail_stale_runs(user.pk, now)
     if _is_running(user.pk):
         return {"allowed": False, "code": ALREADY_RUNNING, "next_date": None}
-    # A revision never uses the monthly run, so only the 24 hours limit it.
-    window = _day_window(user.pk, now) if revision else _window(user, now)
+    if revision:
+        return {"allowed": True}
+    window = _window(user, now)
     if window["remaining"] == 0:
         code = MONTHLY_LIMIT if window["period"] == MONTH else DAILY_CAP
         return {"allowed": False, "code": code, "next_date": window["next_date"]}
@@ -130,7 +129,10 @@ def _window(user, now):
 
 def _day_window(user_id, now):
     dates = _run_dates(
-        user_id, Q(status__ne=FAILED) | Q(error__nin=UNCOUNTED_ERRORS), created_date__gt=now - DAY
+        user_id,
+        Q(status__ne=FAILED) | Q(error__nin=UNCOUNTED_ERRORS),
+        revises__exists=False,
+        created_date__gt=now - DAY,
     )
     next_date = dates[max(0, len(dates) - DAILY_RUNS)] + DAY if dates else None
     return {
@@ -152,11 +154,6 @@ def _month_window(user, now):
         "remaining": max(0, MONTHLY_RUNS - len(dates)),
         "next_date": end,
     }
-
-
-def revision_limit(user):
-    """How many revisions in a row a proposal of `user`'s may have."""
-    return REVISIONS_WITH_ARCHIVE if _has_archive(user) else REVISIONS_WITHOUT_ARCHIVE
 
 
 def _has_archive(user):

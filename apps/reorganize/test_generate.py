@@ -21,7 +21,7 @@ from django.test import TestCase, override_settings
 from apps.discover.models import PopularFeed
 from apps.monitor.models import MLLMCost
 from apps.reader.models import UserSubscription, UserSubscriptionFolders
-from apps.reorganize import generate, sites, suggest
+from apps.reorganize import generate, prompts, sites, suggest
 from apps.reorganize.generate import generate_proposal
 from apps.reorganize.plan import FolderTree, apply_plan
 from apps.reorganize.test_derive import assign, moves_of, target
@@ -62,26 +62,32 @@ class FakeModel:
     in the order they arrive, and an assign handler that answers by batch should tell the batch by
     its feed ids rather than by how many calls came before it."""
 
-    def __init__(self, design=None, assign=None, suggest=None):
+    def __init__(self, design=None, assign=None, suggest=None, revise=None):
         self.design = design or (lambda: answer({"targets": []}))
         self.assign = assign or (lambda feed_ids: answer({"assignments": []}))
         self.suggest = suggest or pick_every_candidate
+        # A revise call gets revise(content), and by default keeps the design it was shown and moves nothing.
+        self.revise = revise or (lambda content: answer({"targets": design_in(content), "assignments": []}))
         self.calls = []
 
     def __call__(self, system, content, schema, effort, timeout=None, retries=None):
-        designs = "targets" in schema["properties"]
+        revises = schema is prompts.REVISE_SCHEMA or schema is prompts.REVISE_TIDY_SCHEMA
+        designs = not revises and "targets" in schema["properties"]
         suggests = "folders" in schema["properties"]
         text = "\n".join(block["text"] for block in system) + "\n" + content
         self.calls.append(
             {
                 "designs": designs,
                 "suggests": suggests,
+                "revises": revises,
                 "text": text,
                 "content": content,
                 "timeout": timeout,
                 "retries": retries,
             }
         )
+        if revises:
+            return self.revise(content)
         if designs:
             return self.design()
         if suggests:
@@ -89,7 +95,14 @@ class FakeModel:
         return self.assign([digest["id"] for digest in digests_in(content)])
 
     def assign_calls(self):
-        return [call for call in self.calls if not call["designs"] and not call["suggests"]]
+        return [
+            call
+            for call in self.calls
+            if not call["designs"] and not call["suggests"] and not call["revises"]
+        ]
+
+    def revise_calls(self):
+        return [call for call in self.calls if call["revises"]]
 
     def suggest_calls(self):
         return [call for call in self.calls if call["suggests"]]
@@ -111,6 +124,20 @@ class FakeModel:
 
 def digests_in(content):
     return [json.loads(line) for line in content.splitlines() if line.startswith("{")]
+
+
+def design_in(content):
+    """The targets of the design a revise call's message shows, each as {"id", "name", "parent",
+    "continues", "path"}, or [] for a tidy proposal's, which shows none."""
+    if "<design>\n" not in content:
+        return []
+    return digests_in(content.split("<design>\n", 1)[1].split("</design>", 1)[0])
+
+
+def sites_in(content):
+    """{feed id: (paths now, paths the proposal puts it in)} for each site a revise call's message shows."""
+    block = content.split("<sites>\n", 1)[1].split("</sites>", 1)[0]
+    return {line[0]: (line[3], line[4]) for line in map(json.loads, block.splitlines()) if line}
 
 
 def folders_in(content):
@@ -1700,20 +1727,13 @@ class Test_SuggestedSites(SuggestTestCase):
         self.assertEqual({total for _, _, total in reports}, {dones[-1]})
         self.assertEqual(reports[-1][0], generate.PROPOSAL_STEP)
 
-    def test_a_revision_and_the_readers_instructions_reach_the_suggest_call(self):
+    def test_the_readers_instructions_reach_the_suggest_call(self):
         self.set_tree([{"Cooking": [self.pasta, self.soups, self.stews]}])
         self.add_candidate("Serious Eats", self.topic(COOKING))
         self.refresh()
         model = FakeModel()
 
-        self.generate(
-            "tidy",
-            model,
-            instructions="Only vegetarian sites",
-            find_sites=True,
-            revision={"answer": {}, "request": "No video channels"},
-        )
+        self.generate("tidy", model, instructions="Only vegetarian sites", find_sites=True)
 
         [call] = model.suggest_calls()
         self.assertIn("Only vegetarian sites", call["text"])
-        self.assertIn("No video channels", call["text"])

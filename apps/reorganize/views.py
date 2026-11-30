@@ -236,9 +236,6 @@ def summary(user, proposal_doc):
         "request_id": proposal_doc.request_id,
         "revises": str(proposal_doc.revises) if proposal_doc.revises else None,
         "revision_request": proposal_doc.revision_request or None,
-        "revisions_left": max(0, usage.revision_limit(user) - (proposal_doc.revisions or 0)),
-        # The dialog names the limit when it says why a proposal cannot be revised again.
-        "revision_limit": usage.revision_limit(user),
         "sites": (proposal_doc.stats or {}).get("sites"),
         "can_undo": can_undo,
         "undo_until": None,

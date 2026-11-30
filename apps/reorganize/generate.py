@@ -10,8 +10,11 @@ the time left, a call with too little left is not sent, and one still out at the
 waited for. derive.build_proposal() turns the answer, with the dead sites sites.py finds by rule,
 into a proposal for apps/reorganize/plan.py.
 
-A revision runs the same way, and every call is told what the reader asks to change. The design
-call also sees the targets it designed before and changes them only as far as the request needs.
+revise_proposal() makes the one change a reader asks for to a ready proposal, with a single call.
+The model sees the proposal's design and where the proposal puts every site, and answers with the
+design after the change and only the sites the change moves. Everything else carries over from the
+earlier proposal: its other assignments, its dead sites, and its suggested sites for every folder
+that is still there. A whole new proposal is always a fresh generate_proposal() run.
 
 When the reader asks for new sites, apps/reorganize/suggest.py then finds candidates for the folders
 the proposal leaves them, and suggest calls, SUGGEST_CALLS at most and through the same run, have
@@ -41,9 +44,17 @@ from pymongo.errors import PyMongoError
 from apps.ask_ai.providers import AnthropicProvider
 from apps.reader.models import UserSubscriptionFolders
 from apps.reorganize import prompts, suggest
+from apps.reorganize.decisions import folder_identities
 from apps.reorganize.derive import build_proposal, final_folders, model_view, with_adds
-from apps.reorganize.plan import ROOT_KEY, clean_folder_name, is_feed_id
-from apps.reorganize.sites import dead_sites, folder_label, gather_sites
+from apps.reorganize.plan import (
+    ROOT_KEY,
+    FolderTree,
+    apply_plan,
+    clean_folder_name,
+    is_feed_id,
+    lock_for,
+)
+from apps.reorganize.sites import TOP_LEVEL, dead_sites, folder_label, gather_sites
 from utils import log as logging
 from utils.llm_costs import LLMCostTracker
 from utils.llm_models import ANTHROPIC_MODEL
@@ -69,6 +80,7 @@ MAX_TOKENS = 32000
 DESIGN_EFFORT = "medium"
 ASSIGN_EFFORT = "low"
 SUGGEST_EFFORT = "low"
+REVISE_EFFORT = "medium"
 
 # Sites suggested per folder at each amount a reader can ask for (SITE_AMOUNTS in
 # apps/reorganize/models.py).
@@ -82,13 +94,15 @@ FOLDERS_PER_SUGGEST_CALL = 12
 # The progress steps generate_proposal() reports, in order. Each report says one more piece of
 # work is done: "sites" once, "design" once unless the level is "tidy", "assign" once per batch of
 # sites, and when the reader asks for new sites, "find_sites" once and "suggest" SUGGEST_CALLS
-# times, then "proposal" once.
+# times, then "proposal" once. revise_proposal() reports "sites", "revise" and "proposal", once each.
 SITES_STEP = "sites"
 DESIGN_STEP = "design"
 ASSIGN_STEP = "assign"
 FIND_SITES_STEP = "find_sites"
 SUGGEST_STEP = "suggest"
+REVISE_STEP = "revise"
 PROPOSAL_STEP = "proposal"
+REVISE_STEPS = (SITES_STEP, REVISE_STEP, PROPOSAL_STEP)
 
 # A refusal and a max_tokens stop both leave no usable answer.
 DECLINED_STOP_REASONS = ("refusal", "max_tokens")
@@ -137,7 +151,6 @@ def generate_proposal(
     language="en",
     progress=None,
     model_call=None,
-    revision=None,
     deadline=None,
     clock=time.monotonic,
     find_sites=False,
@@ -149,9 +162,8 @@ def generate_proposal(
     apps/reorganize/plan.py takes it. `progress(step, done, total)`, when given, is called as the work
     goes, with `done` rising to `total`, one step name of the *_STEP names above per report.
     `model_call(system, content, schema, effort, timeout, retries)` is call_model() unless a caller
-    passes its own. `revision`, for a revision of an earlier proposal, is {"answer": the earlier
-    run's answer, "request": what the reader asks to change}. With `find_sites` the proposal also
-    suggests up to SITES_PER_FOLDER[`site_amount`] new sites for each of its folders.
+    passes its own. With `find_sites` the proposal also suggests up to SITES_PER_FOLDER[`site_amount`]
+    new sites for each of its folders.
 
     `deadline`, when given, is the `clock()` reading by which every model call must be back. Each
     call is sent with a timeout and retries that fit the time left (call_limits), or not sent when
@@ -169,7 +181,6 @@ def generate_proposal(
         return {"code": NO_API_KEY}
     tidy = level == "tidy"
     instructions = (instructions or "").strip()[:INSTRUCTIONS_LIMIT]
-    request = ((revision or {}).get("request") or "").strip()[:INSTRUCTIONS_LIMIT] or None
 
     folders = _stored_folders(user)
     view = model_view(folders, locks)
@@ -196,15 +207,12 @@ def generate_proposal(
         ]
     else:
         shown = _even_sample(sites, DESIGN_SITE_LIMIT)
-        earlier_targets = _earlier_targets(revision.get("answer"), view) if revision else None
         # Made like an assign call, in a worker thread, so the wait for it ends at the deadline too.
         [result] = run.call_all(
             [
                 (
-                    prompts.design_system(level, instructions, language, request),
-                    prompts.design_content(
-                        view["folders"], [site.line() for site in shown], len(sites), earlier_targets
-                    ),
+                    prompts.design_system(level, instructions, language),
+                    prompts.design_content(view["folders"], [site.line() for site in shown], len(sites)),
                     prompts.DESIGN_SCHEMA,
                     DESIGN_EFFORT,
                 )
@@ -222,7 +230,7 @@ def generate_proposal(
 
     assignments, failures = [], []
     folder_names = _folder_names([(destination["id"], destination["path"]) for destination in destinations])
-    system = prompts.assign_system(tidy, destinations, instructions, language, request)
+    system = prompts.assign_system(tidy, destinations, instructions, language)
     requests = [
         (
             system,
@@ -248,7 +256,7 @@ def generate_proposal(
     suggested = {}
     if find_sites:
         proposal, suggested = _suggest_sites(
-            run, user, folders, locks, proposal, site_amount, instructions, language, request
+            run, user, folders, locks, proposal, site_amount, instructions, language
         )
     run.report(PROPOSAL_STEP)
     return {
@@ -269,6 +277,206 @@ def generate_proposal(
             **run.spent(),
         },
     }
+
+
+def revise_proposal(
+    user,
+    level,
+    earlier_proposal,
+    earlier_answer,
+    request,
+    locks,
+    language="en",
+    progress=None,
+    model_call=None,
+    deadline=None,
+    clock=time.monotonic,
+):
+    """Make the change the reader's `request` asks for to a ready proposal and return the revision.
+
+    `earlier_proposal` is that proposal at `level`, and `earlier_answer` the answer it was built from.
+    One call, sent with REVISE_EFFORT and bound by `deadline` as generate_proposal()'s calls are,
+    answers with the design after the change, unless the level is "tidy", whose folders stay as they
+    are, and with the sites whose folder changes. Each of those overrides its site's earlier
+    assignment. An assignment, earlier or new, that names a folder the design no longer has is
+    dropped, so its site stays where it is. The earlier proposal's dead sites carry over as they were,
+    and so do its suggested sites for every folder still there (_carried_adds). The answer returned
+    holds every assignment, so a revision of the revision starts from all of it. Progress reports
+    REVISE_STEPS, one each.
+
+    Returns as generate_proposal() does.
+    """
+    if not AnthropicProvider().is_configured():
+        return {"code": NO_API_KEY}
+    tidy = level == "tidy"
+    request = (request or "").strip()[:INSTRUCTIONS_LIMIT]
+    earlier_proposal = earlier_proposal if isinstance(earlier_proposal, dict) else {}
+
+    folders = _stored_folders(user)
+    view = model_view(folders, locks)
+    sites = gather_sites(user.pk, view)
+    if not sites:
+        return {"code": NOTHING_TO_ORGANIZE}
+    run = _Run(
+        user, model_call or call_model, progress, total=len(REVISE_STEPS), deadline=deadline, clock=clock
+    )
+    run.report(SITES_STEP)
+
+    proposed = _proposed_folders(folders, earlier_proposal, locks)
+    site_lines = [
+        [site.feed_id, site.title, site.address, site.folders, proposed.get(site.feed_id, [])]
+        for site in sites
+    ]
+    design = None if tidy else _design_lines(_earlier_targets(earlier_answer, view), view)
+    [result] = run.call_all(
+        [
+            (
+                prompts.revise_system(tidy, request, language),
+                prompts.revise_content(view["folders"], design, site_lines),
+                prompts.REVISE_TIDY_SCHEMA if tidy else prompts.REVISE_SCHEMA,
+                REVISE_EFFORT,
+            )
+        ],
+        REVISE_STEP,
+    )
+    if result is None:
+        # Not sent, or not back by the deadline: the revision fails as when the call fails.
+        return {"code": MODEL_FAILED}
+    targets = []
+    if not tidy:
+        failure, targets = _answer_entries(result, "targets")
+        if failure:
+            return {"code": failure}
+        targets = pin_newsletters(targets, view)
+    failure, entries = _answer_entries(result, "assignments")
+    if failure:
+        return {"code": failure}
+
+    if tidy:
+        destinations = [
+            {"id": folder["key"], "path": folder_label(folder["path"])} for folder in view["folders"]
+        ]
+    else:
+        destinations = _target_destinations(targets, view)
+    folder_names = _folder_names([(destination["id"], destination["path"]) for destination in destinations])
+    site_ids = {site.feed_id for site in sites}
+    changes = {}
+    for entry in entries:
+        entry = _with_folder_id(entry, folder_names)
+        if _files_into_a_folder(entry, site_ids):
+            changes.setdefault(entry["feed_id"], entry)
+    by_site = {entry["feed_id"]: entry for entry in _earlier_assignments(earlier_answer, view, tidy)}
+    by_site.update(changes)
+    # build_proposal() would pass over one that names a folder the design no longer has, but the stored
+    # answer must not keep it either, or a later revision that brings a folder back under that id would
+    # move the site again.
+    destination_ids = {destination["id"] for destination in destinations}
+    assignments = [entry for entry in by_site.values() if entry["folder"] in destination_ids]
+
+    dead = [entry for entry in earlier_proposal.get("dead") or [] if isinstance(entry, dict)]
+    proposal = build_proposal(folders, locks, targets, assignments, dead, allow_folder_changes=not tidy)
+    proposal = _carried_adds(earlier_proposal, proposal, folders, locks)
+    run.report(PROPOSAL_STEP)
+    return {
+        "code": READY,
+        "proposal": proposal,
+        "answer": {
+            "targets": targets,
+            "assignments": assignments,
+            "folders": {folder["key"]: folder["path"] for folder in view["folders"]},
+        },
+        "stats": {"sites": len(sites), **run.spent()},
+    }
+
+
+def _proposed_folders(folders, proposal, locks):
+    """{feed id: the labels of the open folders `proposal` puts the site in}, with every item as
+    proposed, and TOP_LEVEL among them for a site it leaves at the top level. The plan engine works
+    out where each site ends up, so nothing here repeats its rules."""
+    after = FolderTree.from_list(apply_plan(folders, proposal, {}, locks).folders)
+    placed = {}
+    for feed_id in after.feeds_in([]):
+        placed.setdefault(feed_id, []).append(TOP_LEVEL)
+    for path in after.folder_keys().values():
+        if lock_for(path, locks) is None:
+            for feed_id in after.feeds_in(path):
+                placed.setdefault(feed_id, []).append(folder_label(path))
+    return placed
+
+
+def _design_lines(targets, view):
+    """The design as the revise call shows it: each target an assign call could file into, with its
+    id, name, parent and continues keys, and the path it will have."""
+    paths = {destination["id"]: destination["path"] for destination in _target_destinations(targets, view)}
+    lines = []
+    for entry in targets:
+        if entry.get("id") in paths:
+            lines.append(
+                {
+                    "id": entry["id"],
+                    "name": entry.get("name"),
+                    "parent": entry.get("parent"),
+                    "continues": entry.get("continues") or [],
+                    "path": paths.pop(entry["id"]),
+                }
+            )
+    return lines
+
+
+def _earlier_assignments(answer, view, tidy):
+    """The assignments of an earlier run's `answer` that can still name a folder. A tidy answer names
+    folders by key, and the keys follow the tree's order, so each turns into the key the same folder
+    has now, and one whose folder is gone or locked drops out. Any other answer names its targets by
+    id, which a revision keeps."""
+    answer = answer if isinstance(answer, dict) else {}
+    earlier_paths = answer.get("folders") if isinstance(answer.get("folders"), dict) else {}
+    keys_now = {tuple(folder["path"]): folder["key"] for folder in view["folders"]}
+    assignments = answer.get("assignments") if isinstance(answer.get("assignments"), list) else []
+
+    earlier = []
+    for entry in assignments:
+        if not (isinstance(entry, dict) and is_feed_id(entry.get("feed_id"))):
+            continue
+        folder = entry.get("folder")
+        if tidy:
+            path = earlier_paths.get(folder) if isinstance(folder, str) else None
+            folder = keys_now.get(tuple(path)) if isinstance(path, list) else None
+        if isinstance(folder, str):
+            earlier.append(dict(entry, folder=folder))
+    return earlier
+
+
+def _carried_adds(earlier_proposal, proposal, folders, locks):
+    """`proposal` with each of the earlier proposal's suggested sites, for the same folder while the
+    proposal still leaves the reader that folder.
+
+    Folders are matched by the identity folder_identities() in apps/reorganize/decisions.py gives
+    them, so a suggestion follows its folder through a rename or a move, and one whose folder is
+    removed or merged away is dropped. with_adds() in apps/reorganize/derive.py then drops any the
+    proposal cannot make.
+    """
+    earlier_adds = [entry for entry in earlier_proposal.get("adds") or [] if isinstance(entry, dict)]
+    if not earlier_adds:
+        return proposal
+    earlier_identity = folder_identities(earlier_proposal)
+    # A folder the proposal leaves alone has no entry in it, and is known by its path now.
+    paths = FolderTree.from_list(folders).folder_keys()
+    known = dict(
+        proposal, folders={**{key: {"path": path} for key, path in paths.items()}, **proposal["folders"]}
+    )
+    identity = folder_identities(known)
+    keys = {}
+    for folder in final_folders(folders, proposal, locks)["folders"]:
+        folder_identity = identity(folder["key"])
+        if folder_identity is not None:
+            keys[folder_identity] = folder["key"]
+
+    picks = []
+    for entry in earlier_adds:
+        key = keys.get(earlier_identity(entry.get("to")))
+        if key is not None:
+            picks.append({"feed_id": entry.get("feed_id"), "to": key, "reason": entry.get("reason")})
+    return with_adds(proposal, folders, locks, picks)
 
 
 def pin_newsletters(targets, view):
@@ -314,7 +522,7 @@ def pin_newsletters(targets, view):
     return entries
 
 
-def _suggest_sites(run, user, folders, locks, proposal, amount, instructions, language, request):
+def _suggest_sites(run, user, folders, locks, proposal, amount, instructions, language):
     """`proposal` with the new sites the model picked for its folders, and what to add to the stats.
 
     The folders are the open ones the proposal leaves the reader with every item approved, so a
@@ -349,7 +557,7 @@ def _suggest_sites(run, user, folders, locks, proposal, amount, instructions, la
     if len(batches) < SUGGEST_CALLS:
         # The steps no call is needed for are done already.
         run.report(SUGGEST_STEP, SUGGEST_CALLS - len(batches))
-    system = prompts.suggest_system(count, suggest.FOLDER_SITES_SHOWN, instructions, language, request)
+    system = prompts.suggest_system(count, suggest.FOLDER_SITES_SHOWN, instructions, language)
     requests = [
         (
             system,

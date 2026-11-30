@@ -117,7 +117,7 @@ def _change_identities(proposal):
 
     An entry whose folders cannot be identified gets no identity and never matches.
     """
-    folder = _folder_identities(proposal)
+    folder = folder_identities(proposal)
     identities = {section: {} for section in SECTIONS}
 
     for entry in _entries(proposal, "moves"):
@@ -149,8 +149,10 @@ def _change_identities(proposal):
     return identities
 
 
-def _folder_identities(proposal):
-    """A function from a folder key of `proposal` to that folder's identity, or None if it has none."""
+def folder_identities(proposal):
+    """A function from a folder key of `proposal` to that folder's identity, or None if it has none.
+
+    A revision in apps/reorganize/generate.py also carries suggested sites to their folders by it."""
     folders = _as_dict(_as_dict(proposal).get("folders"))
 
     def identity(key, visiting=frozenset()):

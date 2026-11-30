@@ -185,7 +185,7 @@ def entries(prefix, count):
     return [{"id": "%s%d" % (prefix, index), "feed_id": 900 + index} for index in range(1, count + 1)]
 
 
-def run_stats(sites, batches, skipped_batches, input_tokens, output_tokens):
+def run_stats(sites, batches, skipped_batches, input_tokens, output_tokens, cost=0.0):
     """A run's stats as generate_proposal() in apps/reorganize/generate.py counts them."""
     return {
         "sites": sites,
@@ -193,6 +193,7 @@ def run_stats(sites, batches, skipped_batches, input_tokens, output_tokens):
         "skipped_batches": skipped_batches,
         "input_tokens": input_tokens,
         "output_tokens": output_tokens,
+        "cost": cost,
     }
 
 
@@ -235,7 +236,9 @@ class Test_ReorganizeMonitor(ReorganizeGauges, TestCase):
             created=ago(hours=3),
             finished=ago(hours=3) + datetime.timedelta(seconds=120),
             applied_date=ago(hours=2),
-            stats=run_stats(40, batches=2, skipped_batches=1, input_tokens=1000, output_tokens=200),
+            stats=run_stats(
+                40, batches=2, skipped_batches=1, input_tokens=1000, output_tokens=200, cost=0.05
+            ),
             proposal={
                 "folders": {},
                 "moves": entries("m", 5),
@@ -311,18 +314,20 @@ class Test_ReorganizeMonitor(ReorganizeGauges, TestCase):
             status=REPLACED,
             created=ago(hours=5),
             finished=ago(hours=5) + datetime.timedelta(seconds=30),
-            stats=run_stats(10, batches=1, skipped_batches=0, input_tokens=300, output_tokens=50),
+            stats=run_stats(10, batches=1, skipped_batches=0, input_tokens=300, output_tokens=50, cost=0.01),
         )
+        # A revision is one small call, with no batches, as revise_proposal() counts it.
         self.add_run(
             self.free,
             level="tidy",
             status=READY,
             revises=first.id,
             revisions=1,
+            find_dead=True,
             created=ago(hours=4),
-            finished=ago(hours=4) + datetime.timedelta(seconds=40),
+            finished=ago(hours=4) + datetime.timedelta(seconds=8),
             updated=ago(hours=1),
-            stats=run_stats(10, batches=1, skipped_batches=0, input_tokens=300, output_tokens=50),
+            stats={"sites": 10, "input_tokens": 120, "output_tokens": 30, "cost": 0.002},
         )
 
         # The Pro reader's fresh run failed after ten minutes, and they undid a proposal applied ten
@@ -424,21 +429,32 @@ class Test_ReorganizeMonitor(ReorganizeGauges, TestCase):
             for outcome in ("ready", "working", "stalled", "model_failed")
         }
         self.assertEqual(outcomes, {"ready": 3, "working": 1, "stalled": 1, "model_failed": 1})
+        # Only first proposals look for dead sites, though the revision copies the option.
         self.assertEqual(self.value(gauges, metric="runs_with", option="find_dead"), 2)
         self.assertEqual(self.value(gauges, metric="runs_with", option="find_sites"), 1)
         self.assertEqual(self.value(gauges, metric="runs_with", option="instructions"), 1)
         self.assertEqual(self.value(gauges, metric="skipped_batches"), 1)
 
-        # Run time ends when the run finished, not at the decision saved on the revision since. The
-        # stalled run has no finish, so it is left out rather than timed as nothing.
-        self.assertEqual(self.value(gauges, metric="run_seconds", outcome="ready", stat="median"), 40)
-        self.assertEqual(self.value(gauges, metric="run_seconds", outcome="ready", stat="max"), 120)
-        self.assertEqual(self.value(gauges, metric="run_seconds", outcome="failed", stat="median"), 600)
+        def by_kind(name, kind, **labels):
+            return self.value(gauges, metric=name, kind=kind, **labels)
 
-        # Tokens and sites are averaged over the three runs that made a proposal.
-        self.assertEqual(self.value(gauges, metric="tokens", direction="input", stat="total"), 1600)
-        self.assertEqual(self.value(gauges, metric="tokens", direction="input", stat="per_run"), 533.33)
-        self.assertEqual(self.value(gauges, metric="sites_per_run", stat="average"), 20)
+        # Run time ends when the run finished, not at the decision saved on the revision since. The
+        # stalled run has no finish, so it is left out rather than timed as nothing. A revision's
+        # few seconds are kept apart from the proposals' minutes.
+        self.assertEqual(by_kind("run_seconds", "proposal", outcome="ready", stat="median"), 75)
+        self.assertEqual(by_kind("run_seconds", "proposal", outcome="ready", stat="max"), 120)
+        self.assertEqual(by_kind("run_seconds", "revision", outcome="ready", stat="median"), 8)
+        self.assertEqual(by_kind("run_seconds", "proposal", outcome="failed", stat="median"), 600)
+
+        # Tokens, cost and sites are averaged over the runs of each kind that made a proposal.
+        self.assertEqual(by_kind("tokens", "proposal", direction="input", stat="total"), 1300)
+        self.assertEqual(by_kind("tokens", "proposal", direction="input", stat="per_run"), 650)
+        self.assertEqual(by_kind("tokens", "revision", direction="input", stat="per_run"), 120)
+        self.assertEqual(by_kind("cost_cents", "proposal", stat="total"), 6)
+        self.assertEqual(by_kind("cost_cents", "proposal", stat="per_run"), 3)
+        self.assertEqual(by_kind("cost_cents", "revision", stat="per_run"), 0.2)
+        self.assertEqual(by_kind("sites_per_run", "proposal", stat="average"), 25)
+        self.assertEqual(by_kind("sites_per_run", "revision", stat="average"), 10)
 
     def test_acceptance_over_proposals_applied_in_30_days(self):
         gauges = self.gauges()

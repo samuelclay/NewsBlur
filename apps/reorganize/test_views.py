@@ -25,13 +25,15 @@ from apps.reorganize.models import (
     MReorganizeProposal,
 )
 from apps.reorganize.tasks import GenerateReorganizeProposal
-from apps.reorganize.test_derive import assign, target
+from apps.reorganize.test_derive import assign, moves_of, target
 from apps.reorganize.test_generate import (
     TECH,
     DiscoverIndexMixin,
     FakeModel,
     answer,
     declined,
+    design_in,
+    sites_in,
 )
 from apps.rss_feeds.models import Feed
 from apps.statistics.models import MStatistics
@@ -71,12 +73,6 @@ def all_keys(value):
     return set()
 
 
-def earlier_design(call):
-    """{target id: entry} for the earlier design a revision's design call was sent."""
-    block = call["content"].split("<earlier_design>\n", 1)[1].split("\n</earlier_design>", 1)[0]
-    return {entry["id"]: entry for entry in map(json.loads, block.splitlines())}
-
-
 @override_settings(ANTHROPIC_API_KEY="sk-ant-test-" + "k" * 24)
 class ViewsTestCase(TestCase):
     def setUp(self):
@@ -100,10 +96,15 @@ class ViewsTestCase(TestCase):
             target("t3", "Handsets"),
         ]
         self.assignments = [assign(self.gadgets, "t2"), assign(self.phones, "t3")]
+        # A revision keeps the design it is shown and moves these sites.
+        self.revision_moves = []
         self.model = FakeModel(
             design=lambda: answer({"targets": self.targets}),
             assign=lambda feed_ids: answer(
                 {"assignments": [entry for entry in self.assignments if entry["feed_id"] in feed_ids]}
+            ),
+            revise=lambda content: answer(
+                {"targets": design_in(content), "assignments": self.revision_moves}
             ),
         )
         model_call = patch.object(generate, "call_model", self.model)
@@ -552,20 +553,48 @@ class Test_SuggestedSites(DiscoverIndexMixin, ViewsTestCase):
         self.assertEqual(applied["limits"]["sites_left"], sites_left - 1)
         self.assertEqual(self.tree()[0], {"Tech": [self.gadgets, self.phones, self.laptops, self.suggested]})
 
-    def test_a_revision_suggests_as_the_proposal_did_and_an_unknown_amount_is_refused(self):
+    def test_an_unknown_amount_is_refused(self):
         refused = self.post("propose", level="reorganize", find_sites="true", site_amount="lots")
+
         self.assertEqual((refused["code"], refused["reason"]), (-1, "unknown_site_amount"))
         self.assertEqual((self.queued, self.proposal_count()), ([], 0))
 
-        proposal = self.propose_ready()
-        self.assertEqual((proposal["find_sites"], proposal["site_amount"]), (False, "some"))
-        self.assertEqual(proposal["proposal"]["adds"], [])
-        self.stored(proposal).update(set__find_sites=True, set__site_amount="many")
+    def test_suggested_and_dead_sites_carry_into_revisions_until_their_folder_goes(self):
+        # Field Notes has never had a story and its feed is years old, so the proposal finds it dead.
+        Feed.objects.filter(pk=self.notes).update(
+            creation=datetime.date(2020, 1, 1), last_story_date=datetime.datetime.utcnow()
+        )
+        self.post("propose", level="reorganize", find_dead="true", find_sites="true")
+        self.run_queued()
+        original = self.status()["proposal"]
+        self.assertEqual(
+            [(entry["feed_id"], entry["to"]) for entry in original["proposal"]["adds"]],
+            [(self.suggested, "e0")],
+        )
+        self.assertEqual([entry["feed_id"] for entry in original["proposal"]["dead"]], [self.notes])
+        suggest_calls = len(self.model.suggest_calls())
+        self.revision_moves = [assign(self.laptops, "t3")]
 
-        revision = self.revise_ready(proposal["id"], "Suggest more")
+        kept = self.revise_ready(original["id"], "Put the laptop blog in a Handsets folder.")
 
-        self.assertEqual((revision["find_sites"], revision["site_amount"]), (True, "many"))
-        self.assertEqual([entry["feed_id"] for entry in revision["proposal"]["adds"]], [self.suggested])
+        self.assertEqual(
+            [(entry["feed_id"], entry["to"]) for entry in kept["proposal"]["adds"]], [(self.suggested, "e0")]
+        )
+        self.assertEqual(kept["proposal"]["dead"], original["proposal"]["dead"])
+        self.assertEqual(len(self.model.suggest_calls()), suggest_calls)
+
+        # Tech merges into Sorted, so the suggestion for it goes, and the dead site stays.
+        self.model.revise = lambda content: answer(
+            {
+                "targets": [target("t2", "Sorted", continues=["e1", "e0"]), target("t3", "Handsets")],
+                "assignments": [],
+            }
+        )
+        merged = self.revise_ready(kept["id"], "Merge Tech into Sorted.")
+
+        self.assertEqual(merged["proposal"]["adds"], [])
+        self.assertEqual(merged["proposal"]["dead"], original["proposal"]["dead"])
+        self.assertIn((self.laptops, "e0", "n0"), moves_of(merged["proposal"]))
 
     def test_a_suggested_site_that_can_no_longer_be_subscribed_to_is_not_described(self):
         proposal = self.post("propose", level="reorganize", find_sites="true")["proposal"]
@@ -615,6 +644,137 @@ class Test_Summary(ViewsTestCase):
 
 
 class Test_Revise(ViewsTestCase):
+    def test_a_one_site_request_moves_that_site_with_one_call_and_keeps_the_rest(self):
+        original = self.propose_ready()
+        calls_before = len(self.model.calls)
+        self.revision_moves = [assign(self.notes, "t3")]
+        steps = []
+        save_progress = tasks._Run.progress
+
+        def record_progress(run, step, done, total):
+            steps.append((step, done, total))
+            save_progress(run, step, done, total)
+
+        with patch.object(tasks._Run, "progress", record_progress):
+            revision = self.revise_ready(original["id"], "Put the field notes with the handsets.")
+
+        [call] = self.model.calls[calls_before:]
+        self.assertTrue(call["revises"])
+        self.assertEqual(steps, [("sites", 1, 3), ("revise", 2, 3), ("proposal", 3, 3)])
+        # The call is shown where each site is now and where the proposal puts it.
+        shown = sites_in(call["content"])
+        self.assertEqual(shown[self.gadgets], (["Tech"], ["Sorted"]))
+        self.assertEqual(shown[self.laptops], (["Tech"], ["Tech"]))
+
+        def ops(summary):
+            return [(entry["type"], entry["folder"]) for entry in summary["proposal"]["ops"]]
+
+        self.assertEqual(ops(revision), ops(original))
+        self.assertEqual(
+            sorted(moves_of(revision["proposal"])),
+            sorted(moves_of(original["proposal"]) + [(self.notes, "e1", "n0")]),
+        )
+
+    def test_a_request_that_merges_and_renames_folders_carries_their_sites(self):
+        original = self.propose_ready()
+        self.model.revise = lambda content: answer(
+            {
+                "targets": [target("t1", "Technology", continues=["e0", "e1"]), target("t3", "Handsets")],
+                # The gadget blog was bound for Sorted, which is going, and this answer names its folder
+                # by path.
+                "assignments": [assign(self.gadgets, "Technology")],
+            }
+        )
+
+        revision = self.revise_ready(original["id"], "Merge Sorted into Tech and call it Technology.")
+
+        self.assertEqual(self.post("apply", proposal_id=revision["id"])["code"], 1)
+        self.assertEqual(
+            self.tree(),
+            [{"Technology": [self.gadgets, self.laptops, self.notes]}, {"Handsets": [self.phones]}],
+        )
+
+    def test_a_site_whose_folder_the_revision_takes_away_stays_where_it_is(self):
+        original = self.propose_ready()
+        # The design drops Handsets, where the proposal filed the phone blog, and says nothing of it,
+        # and it sends the laptop blog to a folder there is no such thing as.
+        self.model.revise = lambda content: answer(
+            {
+                "targets": [entry for entry in design_in(content) if entry["id"] != "t3"],
+                "assignments": [assign(self.laptops, "t9")],
+            }
+        )
+
+        revision = self.revise_ready(original["id"], "No Handsets folder.")
+
+        self.assertEqual(revision["proposal"]["ops"], [])
+        self.assertEqual(moves_of(revision["proposal"]), [(self.gadgets, "e0", "e1")])
+
+        # A later revision that brings a folder back under the same id does not bring the phone blog
+        # with it.
+        self.model.revise = lambda content: answer(
+            {
+                "targets": design_in(content) + [target("t3", "Cameras")],
+                "assignments": [assign(self.notes, "t3")],
+            }
+        )
+        again = self.revise_ready(revision["id"], "A Cameras folder for the field notes.")
+
+        self.assertEqual(
+            sorted(moves_of(again["proposal"])),
+            sorted([(self.gadgets, "e0", "e1"), (self.notes, "e1", "n0")]),
+        )
+
+    def test_a_revision_of_a_revision_starts_from_every_change_so_far(self):
+        original = self.propose_ready()
+        self.revision_moves = [assign(self.laptops, "t3")]
+        first = self.revise_ready(original["id"], "Put the laptop blog with the handsets.")
+        self.revision_moves = [assign(self.notes, "t1")]
+
+        second = self.revise_ready(first["id"], "And the field notes in Tech.")
+
+        self.assertEqual(
+            sorted(moves_of(second["proposal"])),
+            sorted(
+                [
+                    (self.gadgets, "e0", "e1"),
+                    (self.phones, "e0", "n0"),
+                    (self.laptops, "e0", "n0"),
+                    (self.notes, "e1", "e0"),
+                ]
+            ),
+        )
+
+    def test_a_tidy_revision_only_moves_sites_among_the_folders_there_are(self):
+        self.assignments = [assign(self.gadgets, "e1")]
+        original = self.propose_ready(level="tidy")
+        self.revision_moves = [assign(self.phones, "Sorted")]
+
+        revision = self.revise_ready(original["id"], "Put the phone blog in Sorted too.")
+
+        self.assertEqual(revision["proposal"]["ops"], [])
+        self.assertEqual(
+            sorted(moves_of(revision["proposal"])),
+            sorted([(self.gadgets, "e0", "e1"), (self.phones, "e0", "e1")]),
+        )
+
+    def test_the_revise_call_is_shown_the_design_with_the_folders_keys_now(self):
+        original = self.propose_ready()
+        # A folder added since moves every key along, so Tech is e1 and Sorted is e2 now.
+        self.set_tree(
+            [{"Inbox": []}, {"Tech": [self.gadgets, self.phones, self.laptops]}, {"Sorted": [self.notes]}]
+        )
+        calls_before = len(self.model.calls)
+
+        self.revise_ready(original["id"], "Split News by country.")
+
+        [call] = self.model.calls[calls_before:]
+        self.assertIn("Split News by country.", call["text"])
+        self.assertEqual(
+            {entry["id"]: (entry["name"], entry["continues"]) for entry in design_in(call["content"])},
+            {"t1": ("Tech", ["e1"]), "t2": ("Sorted", ["e2"]), "t3": ("Handsets", [])},
+        )
+
     def test_a_finished_revision_replaces_the_proposal_and_carries_the_decisions_it_still_has(self):
         original = self.propose_ready()
         self.decide(
@@ -626,7 +786,7 @@ class Test_Revise(ViewsTestCase):
                 }
             },
         )
-        self.assignments = [assign(self.gadgets, "t2")]
+        self.revision_moves = [assign(self.phones, "t1")]
 
         started = self.post("revise", proposal_id=original["id"], request="Leave the phone blogs in Tech.")
 
@@ -649,7 +809,7 @@ class Test_Revise(ViewsTestCase):
         decisions = self.decide(
             original["id"], {"moves": {move_id(original, self.gadgets): {"arrive": False}}}
         )
-        self.model.design = lambda: declined()
+        self.model.revise = lambda content: declined()
 
         started = self.post("revise", proposal_id=original["id"], request="Fewer folders.")
         self.run_queued()
@@ -703,86 +863,39 @@ class Test_Revise(ViewsTestCase):
         self.assertEqual((self.proposal_count(), self.queued), (2, []))
         self.assertEqual(self.tree(), tree)
 
-    def test_the_earlier_design_and_the_request_reach_the_design_call(self):
-        original = self.propose_ready()
-        # A folder added since moves every key along, so Tech is e1 and Sorted is e2 now.
-        self.set_tree(
-            [{"Inbox": []}, {"Tech": [self.gadgets, self.phones, self.laptops]}, {"Sorted": [self.notes]}]
-        )
-        self.targets = [
-            target("t1", "Tech", continues=["e1"]),
-            target("t2", "Sorted", continues=["e2"]),
-            target("t3", "Handsets"),
-        ]
-        calls_before = len(self.model.calls)
-
-        self.revise_ready(original["id"], "Split News by country.")
-
-        design_calls = [call for call in self.model.calls[calls_before:] if call["designs"]]
-        self.assertEqual(len(design_calls), 1)
-        self.assertIn("Split News by country.", design_calls[0]["text"])
-        design = earlier_design(design_calls[0])
-        self.assertEqual(
-            {target_id: (entry["name"], entry["continues"]) for target_id, entry in design.items()},
-            {"t1": ("Tech", ["e1"]), "t2": ("Sorted", ["e2"]), "t3": ("Handsets", [])},
-        )
-
-    def test_the_request_reaches_every_assign_call_of_a_revision(self):
-        original = self.propose_ready(level="reorganize")
-        calls_before = len(self.model.calls)
-
-        self.revise_ready(original["id"], "Keep the gadget blog in Sorted.")
-
-        assign_calls = [call for call in self.model.calls[calls_before:] if not call["designs"]]
-        self.assertTrue(assign_calls)
-        for call in assign_calls:
-            self.assertIn("Keep the gadget blog in Sorted.", call["text"])
-
-    def test_a_tidy_revision_passes_the_request_to_the_assign_calls(self):
-        self.assignments = [assign(self.gadgets, "e1")]
-        original = self.propose_ready(level="tidy")
-        calls_before = len(self.model.calls)
-
-        self.revise_ready(original["id"], "Keep the gadget blog in Tech.")
-
-        revision_calls = self.model.calls[calls_before:]
-        self.assertTrue(revision_calls)
-        for call in revision_calls:
-            self.assertFalse(call["designs"])
-            self.assertIn("Keep the gadget blog in Tech.", call["text"])
-
 
 class Test_RevisionLimits(ViewsTestCase):
-    def test_without_archive_a_used_proposal_can_be_revised_twice_without_using_next_months(self):
+    def test_without_archive_a_reader_who_used_the_months_proposal_still_revises_and_uses_nothing(self):
         self.set_plan(self.user, archive=False)
         with self.at(datetime.datetime(2026, 11, 10, 12, 0)):
             original = self.propose_ready()
             self.assertEqual(self.post("propose", level="reorganize")["reason"], "monthly_limit")
-        with self.at(datetime.datetime(2026, 11, 20, 12, 0)):
-            first = self.revise_ready(original["id"], "Fewer folders.")
+            limits = self.status()["limits"]
+            revision = original
+            for request in ("Fewer folders.", "Now split Tech.", "One more.", "And one more."):
+                revision = self.revise_ready(revision["id"], request)
+            self.model.revise = lambda content: declined()
+            self.post("revise", proposal_id=revision["id"], request="Once more.")
+            self.run_queued()
+
+            self.assertEqual(self.status()["limits"], limits)
         with self.at(datetime.datetime(2026, 12, 2, 12, 0)):
-            second = self.revise_ready(first["id"], "Now split Tech.")
-            refused = self.post("revise", proposal_id=second["id"], request="One more.")
-            december = self.post("propose", level="reorganize")
+            self.assertEqual(self.post("propose", level="reorganize")["code"], 1)
 
-        self.assertEqual(
-            (original["revisions_left"], first["revisions_left"], second["revisions_left"]), (2, 1, 0)
-        )
-        self.assertEqual(second["revision_limit"], 2)
-        self.assertEqual((refused["code"], refused["reason"]), (-1, "revision_limit"))
-        self.assertEqual(december["code"], 1)
-
-    def test_with_archive_a_revision_counts_toward_the_24_hour_cap(self):
+    def test_a_reader_out_of_daily_runs_still_revises_and_revisions_use_none_of_them(self):
         with self.at(datetime.datetime(2026, 11, 10, 12, 0)), patch.object(usage, "DAILY_RUNS", 2):
             original = self.propose_ready()
-            self.assertEqual(self.status()["limits"]["remaining"], 1)
             revision = self.revise_ready(original["id"], "Fewer folders.")
+            revise = self.model.revise
+            self.model.revise = lambda content: declined()
+            self.post("revise", proposal_id=revision["id"], request="Fewer still.")
+            self.run_queued()
+            self.assertEqual(self.status()["limits"]["remaining"], 1)
+
+            self.model.revise = revise
+            second = self.propose_ready()
             self.assertEqual(self.status()["limits"]["remaining"], 0)
-
-            refused = self.post("revise", proposal_id=revision["id"], request="Fewer still.")
-
-        self.assertEqual((refused["code"], refused["reason"]), (-1, "daily_cap"))
-        self.assertEqual((revision["revisions_left"], revision["revision_limit"]), (4, 5))
+            self.revise_ready(second["id"], "Fewer folders.")
 
 
 class Test_OrganizePrompt(TestCase):

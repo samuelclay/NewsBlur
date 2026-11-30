@@ -5,9 +5,10 @@ holding the user's locks as they are then, and queues GenerateReorganizeProposal
 generate_proposal() from apps/reorganize/generate.py with those saved locks and stores the outcome
 on the proposal.
 
-start_revision() makes a ready proposal again as the user asks, the same way. Once the revision is
-ready it holds the decisions apps/reorganize/decisions.py carries over, and the proposal it revises
-is replaced. A revision that fails leaves that proposal as it was.
+start_revision() queues the same task to make the one change the user asks for to a ready proposal,
+which revise_proposal() in apps/reorganize/generate.py does with a single model call. Once the
+revision is ready it holds the decisions apps/reorganize/decisions.py carries over, and the proposal
+it revises is replaced. A revision that fails leaves that proposal as it was.
 
 Progress is saved on the proposal for clients that poll, and each event is published on the user's
 channel as "reorganize:" + JSON, which node/reorganize.coffee relays to the web client. The events
@@ -35,7 +36,7 @@ from apps.reorganize.apply import ALREADY_APPLIED, NOT_FOUND, NOT_READY
 from apps.reorganize.decisions import carry_decisions
 from apps.reorganize.generate import INSTRUCTIONS_LIMIT
 from apps.reorganize.generate import READY as GENERATED
-from apps.reorganize.generate import generate_proposal
+from apps.reorganize.generate import generate_proposal, revise_proposal
 from apps.reorganize.models import (
     DEFAULT_SITE_AMOUNT,
     FAILED,
@@ -55,7 +56,6 @@ STARTED = "started"
 UNKNOWN_LEVEL = "unknown_level"  # the level is not one of LEVELS in apps/reorganize/models.py
 UNKNOWN_SITE_AMOUNT = "unknown_site_amount"  # the amount is not one of SITE_AMOUNTS there
 EMPTY_REQUEST = "empty_request"  # a revision was asked for without saying what to change
-REVISION_LIMIT = "revision_limit"  # the proposal has had usage.revision_limit() revisions in a row
 # The error stored on a run that raised. One that could not be queued gets usage.NOT_QUEUED.
 RUN_FAILED = "run_failed"
 
@@ -104,10 +104,11 @@ def start_revision(user, proposal_doc, request):
     """Start revising `proposal_doc`, a ready proposal of `user`'s, as the user's `request` asks.
 
     The revision is a new working proposal with the same level, dead site search, new site search,
-    instructions and language, and the user's locks as they are now. Returns {"code": STARTED,
-    "proposal": it}, or a refusal that starts nothing: {"code": NOT_FOUND, NOT_READY,
-    ALREADY_APPLIED, REPLACED, REVISION_LIMIT, EMPTY_REQUEST or a refusal from usage.can_start(),
-    "next_date"}. A revision that cannot be queued is failed, and the error raised.
+    instructions and language, and the user's locks as they are now. Revisions have no limit and use
+    up none of the user's runs (apps/reorganize/usage.py). Returns {"code": STARTED, "proposal": it},
+    or a refusal that starts nothing: {"code": NOT_FOUND, NOT_READY, ALREADY_APPLIED, REPLACED,
+    EMPTY_REQUEST or usage.ALREADY_RUNNING, "next_date": None}. A revision that cannot be queued is
+    failed, and the error raised.
     """
     request = (request or "").strip()[:INSTRUCTIONS_LIMIT]
     refusal = _revision_refusal(user, proposal_doc, request)
@@ -147,8 +148,6 @@ def _revision_refusal(user, proposal_doc, request):
     refusal = ready_refusal(proposal_doc)
     if refusal:
         return refusal
-    if (proposal_doc.revisions or 0) >= usage.revision_limit(user):
-        return REVISION_LIMIT
     if not request:
         return EMPTY_REQUEST
     return None
@@ -200,28 +199,37 @@ def GenerateReorganizeProposal(proposal_id):
 
     user = User.objects.get(pk=proposal_doc.user_id)
     revised = _revised(proposal_doc)
-    revision = None
-    if proposal_doc.revises:
-        revision = {
-            "answer": revised.answer if revised else {},
-            "request": proposal_doc.revision_request,
-        }
     run = _Run(user, proposal_doc)
     run.publish("start")
+    if proposal_doc.revises and revised is None:
+        run.fail(NOT_FOUND)
+        return
     try:
-        outcome = generate_proposal(
-            user,
-            proposal_doc.level,
-            proposal_doc.find_dead,
-            proposal_doc.instructions,
-            proposal_doc.locks,
-            language=proposal_doc.language or "en",
-            progress=run.progress,
-            revision=revision,
-            deadline=deadline,
-            find_sites=bool(proposal_doc.find_sites),
-            site_amount=proposal_doc.site_amount or DEFAULT_SITE_AMOUNT,
-        )
+        if revised is not None:
+            outcome = revise_proposal(
+                user,
+                revised.level,
+                revised.proposal,
+                revised.answer,
+                proposal_doc.revision_request,
+                proposal_doc.locks,
+                language=proposal_doc.language or "en",
+                progress=run.progress,
+                deadline=deadline,
+            )
+        else:
+            outcome = generate_proposal(
+                user,
+                proposal_doc.level,
+                proposal_doc.find_dead,
+                proposal_doc.instructions,
+                proposal_doc.locks,
+                language=proposal_doc.language or "en",
+                progress=run.progress,
+                deadline=deadline,
+                find_sites=bool(proposal_doc.find_sites),
+                site_amount=proposal_doc.site_amount or DEFAULT_SITE_AMOUNT,
+            )
         if outcome["code"] == GENERATED:
             run.ready(outcome, revised)
         else:

@@ -3,9 +3,9 @@
 The design call decides the folders a user's sites should end up in. Each assign call files one
 batch of sites into those folders. Both answer as JSON matching a schema here, in the shapes
 build_proposal() in apps/reorganize/derive.py takes. Each suggest call picks, for a batch of
-folders, which of the sites apps/reorganize/suggest.py found are worth suggesting. Site text comes
-from the open web, so the messages carry it as data inside tags and the prompts say it is never
-instructions.
+folders, which of the sites apps/reorganize/suggest.py found are worth suggesting. A revise call
+makes the one change a reader asks for to a ready proposal. Site text comes from the open web, so
+the messages carry it as data inside tags and the prompts say it is never instructions.
 """
 
 import json
@@ -89,6 +89,25 @@ SUGGEST_SCHEMA = {
     "additionalProperties": False,
 }
 
+# A revision answers with the whole design as it should be after the change, and with assignments only
+# for the sites the change moves.
+REVISE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "targets": DESIGN_SCHEMA["properties"]["targets"],
+        "assignments": ASSIGN_SCHEMA["properties"]["assignments"],
+    },
+    "required": ["targets", "assignments"],
+    "additionalProperties": False,
+}
+# A tidy proposal's folders stay as they are, so a revision of one answers with assignments alone.
+REVISE_TIDY_SCHEMA = {
+    "type": "object",
+    "properties": {"assignments": ASSIGN_SCHEMA["properties"]["assignments"]},
+    "required": ["assignments"],
+    "additionalProperties": False,
+}
+
 ABOUT_NEWSBLUR = (
     "NewsBlur is a news reader. Each site is a feed the reader follows, and folders group those sites "
     "in the reader's sidebar so they can read one subject at a time. Good folders make every site easy "
@@ -128,7 +147,7 @@ DESIGN_SYSTEM = """You are designing the folders for a NewsBlur reader's sites. 
 This is the first of two steps. Here you decide which folders the reader should end up with. In the \
 second step every site is filed into one of your folders, so you don't place sites here.
 
-{level}{revision}
+{level}
 
 The message lists the reader's current folders, one per line, each with its key (such as "e3"), its \
 path and the number of sites directly in it. Then it lists the sites, one per line as \
@@ -194,20 +213,6 @@ CARRIES_ON = (
     "already in it. A site in a current folder that no folder carries on has to move. "
 )
 
-DESIGN_REVISION = """You designed folders for this reader before. The message lists that design \
-inside <earlier_design>, one target per line in the shape of your answer, with "continues" naming the \
-current folder keys. The reader has looked at it and asks for a change:
-<request>
-{request}
-</request>
-Change the earlier design only as far as the request needs, and keep every other target as it was."""
-
-ASSIGN_REVISION = """After seeing an earlier proposal for these sites, the reader asked for a change. \
-Follow it wherever it applies:
-<request>
-{request}
-</request>"""
-
 SUGGEST_SYSTEM = """You are choosing new sites to suggest to a NewsBlur reader, folder by folder. {about}
 
 {instructions}
@@ -236,29 +241,74 @@ Answer with "folders", one entry for each folder in the message: "folder", its i
 most {count} of its candidates, best first, each as "feed_id", the candidate's id, and "reason", a \
 few words on why it fits, written in {language}."""
 
-SUGGEST_REVISION = """After seeing an earlier proposal, the reader asked for a change. Follow it \
-wherever it applies to the sites you suggest:
+REVISE_SYSTEM = """You are revising a proposal to reorganize a NewsBlur reader's sites into folders. \
+{about}
+
+The proposal is ready, and the reader has looked at it and asks for a change:
 <request>
 {request}
-</request>"""
+</request>
+
+Make the change the request asks for and nothing else. Keep every other folder, and every other site \
+where the proposal puts it.
+
+{layout}
+
+{site_text}
+
+{answer}"""
+
+REVISE_LAYOUT = """The message lists the reader's current folders inside <folders>, one per line, each \
+with its key (such as "e3"), its path and the number of sites directly in it. Then the folders the \
+proposal designed inside <design>, one per line in the shape of your answer, each with the "path" it \
+will have. Then every site inside <sites>, one per line as [id, title, address, paths of the folders \
+it is in now, paths of the folders the proposal puts it in], where "(top level)" is outside every \
+folder. A site with no folders listed is filed somewhere you can't change, and some folders the reader \
+has set aside are not listed at all; those stay as they are."""
+
+REVISE_ANSWER = """Answer with "targets": every folder of the design as it should be after the change, \
+including the ones you keep as they are, each under the "id" it has in <design>. For each one:
+- "id": its id, or your own new one, such as "t40", for a new folder.
+- "name": its name, in the language and capitalization style of the reader's current folder names. A \
+name never contains " - ".
+- "parent": the id of the target it sits inside, or null for the top level.
+- "continues": the keys of the current folders it carries on, as in <design>. The first is the folder \
+itself, renamed or moved as you describe, and any others are merged into it.
+- "reason": a few words on why, written in {language}.
+A folder you leave out of "targets" is removed, so each site the proposal puts in it needs another \
+folder. The top-level Newsletters folder is where newsletters arrive by email: it stays at the top \
+level under that name, though it can get subfolders.
+
+Then "assignments", one for each site whose folder should differ from the one the proposal puts it \
+in: "feed_id", "folder", the id of a target, and "reason", a few words on why, written in {language}. \
+Leave out every site the change does not move."""
+
+REVISE_TIDY_LAYOUT = """The proposal files sites into the folders the reader already has, and they stay \
+as they are: a site can only move to another of them. The message lists those folders inside \
+<folders>, one per line, each with its key (such as "e3"), its path and the number of sites directly \
+in it. Then every site inside <sites>, one per line as [id, title, address, paths of the folders it is \
+in now, paths of the folders the proposal puts it in], where "(top level)" is outside every folder. A \
+site with no folders listed is filed somewhere you can't change."""
+
+REVISE_TIDY_ANSWER = """Answer with "assignments", one for each site whose folder should differ from the \
+one the proposal puts it in: "feed_id", "folder", the key of a folder from <folders>, and "reason", a \
+few words on why, written in {language}. Leave out every site the change does not move."""
 
 
-def design_system(level, instructions, language, request=None):
-    """The design call's system prompt. `request`, for a revision, is what the reader asks to change."""
+def design_system(level, instructions, language):
+    """The design call's system prompt."""
     text = DESIGN_SYSTEM.format(
         about=ABOUT_NEWSBLUR,
         instructions=_instructions(instructions),
         level=LEVEL_GUIDANCE.get(level, LEVEL_GUIDANCE["reorganize"]),
-        revision="\n\n" + DESIGN_REVISION.format(request=request) if request else "",
         site_text=SITE_TEXT_IS_DATA,
         language=language_name(language),
     )
     return [{"type": "text", "text": text}]
 
 
-def design_content(folders, site_lines, site_count, earlier_targets=None):
-    """The design call's message: the open folders, then the sites, a sample of them if there are many,
-    then for a revision the targets designed before."""
+def design_content(folders, site_lines, site_count):
+    """The design call's message: the open folders, then the sites, a sample of them if there are many."""
     folder_lines = [
         _json({"key": folder["key"], "path": folder["path"], "sites": folder["sites"]}) for folder in folders
     ]
@@ -269,27 +319,19 @@ def design_content(folders, site_lines, site_count, earlier_targets=None):
         )
     else:
         sample = ""
-    content = "<folders>\n%s\n</folders>\n\n%s<sites>\n%s\n</sites>" % (
+    return "<folders>\n%s\n</folders>\n\n%s<sites>\n%s\n</sites>" % (
         "\n".join(folder_lines),
         sample,
         "\n".join(_json(line) for line in site_lines),
     )
-    if earlier_targets is not None:
-        content += "\n\n<earlier_design>\n%s\n</earlier_design>" % "\n".join(
-            _json(entry) for entry in earlier_targets
-        )
-    return content
 
 
-def assign_system(tidy, destinations, instructions, language, request=None):
+def assign_system(tidy, destinations, instructions, language):
     """The assign calls' system prompt. It is the same for every batch, so later batches read it from
-    the cache. `request`, for a revision, is what the reader asks to change."""
-    instructions = _instructions(instructions)
-    if request:
-        instructions += "\n\n" + ASSIGN_REVISION.format(request=request)
+    the cache."""
     text = ASSIGN_SYSTEM.format(
         about=ABOUT_NEWSBLUR,
-        instructions=instructions,
+        instructions=_instructions(instructions),
         folders_intro=TIDY_FOLDERS_INTRO if tidy else TARGET_FOLDERS_INTRO,
         site_text=SITE_TEXT_IS_DATA,
         language=language_name(language),
@@ -303,22 +345,44 @@ def assign_content(digests):
     return "<sites>\n%s\n</sites>" % "\n".join(_json(digest) for digest in digests)
 
 
-def suggest_system(count, shown, instructions, language, request=None):
+def suggest_system(count, shown, instructions, language):
     """The suggest calls' system prompt, asking for at most `count` sites a folder with each folder
-    showing up to `shown` of its own sites. It is the same for every batch of folders. `request`,
-    for a revision, is what the reader asks to change."""
-    instructions = _instructions(instructions)
-    if request:
-        instructions += "\n\n" + SUGGEST_REVISION.format(request=request)
+    showing up to `shown` of its own sites. It is the same for every batch of folders."""
     text = SUGGEST_SYSTEM.format(
         about=ABOUT_NEWSBLUR,
-        instructions=instructions,
+        instructions=_instructions(instructions),
         shown=shown,
         site_text=SITE_TEXT_IS_DATA,
         count=count,
         language=language_name(language),
     )
     return [{"type": "text", "text": text, "cache_control": {"type": "ephemeral"}}]
+
+
+def revise_system(tidy, request, language):
+    """The revise call's system prompt, for the reader's `request`."""
+    answer = REVISE_TIDY_ANSWER if tidy else REVISE_ANSWER
+    text = REVISE_SYSTEM.format(
+        about=ABOUT_NEWSBLUR,
+        request=request,
+        layout=REVISE_TIDY_LAYOUT if tidy else REVISE_LAYOUT,
+        site_text=SITE_TEXT_IS_DATA,
+        answer=answer.format(language=language_name(language)),
+    )
+    return [{"type": "text", "text": text}]
+
+
+def revise_content(folders, design, site_lines):
+    """The revise call's message: the open folders, the proposal's design (None for a tidy proposal,
+    which has none), and every site with where it is now and where the proposal puts it."""
+    folder_lines = [
+        _json({"key": folder["key"], "path": folder["path"], "sites": folder["sites"]}) for folder in folders
+    ]
+    parts = ["<folders>\n%s\n</folders>" % "\n".join(folder_lines)]
+    if design is not None:
+        parts.append("<design>\n%s\n</design>" % "\n".join(_json(entry) for entry in design))
+    parts.append("<sites>\n%s\n</sites>" % "\n".join(_json(line) for line in site_lines))
+    return "\n\n".join(parts)
 
 
 def suggest_content(folders):

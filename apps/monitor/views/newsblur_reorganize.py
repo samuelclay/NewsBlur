@@ -5,8 +5,8 @@ apps/reorganize/models.py, one per run, so nothing is counted as it happens:
 
 - The funnel: distinct readers in the last 24 hours who asked for a proposal, got one, applied one
   and undid one, by plan, since applying needs Premium Archive or Pro (apps/reorganize/apply.py).
-- The runs started in the last 24 hours: by level, kind and outcome, with their batches, run time,
-  tokens and sites.
+- The runs started in the last 24 hours: by level, kind and outcome, with their batches, and by kind
+  (a first proposal or a revision) their run time, tokens, cost and sites.
 - What readers accept: over the proposals applied in the last 30 days, what became of the proposed
   site moves, folder changes, dead sites and suggested sites.
 - The growth prompt that invites readers in: its rollout's share of readers today, and its daily
@@ -25,7 +25,7 @@ from django.shortcuts import render
 from django.views import View
 
 from apps.reorganize import rollout, usage
-from apps.reorganize.apply import ALREADY_APPLIED, NOT_READY
+from apps.reorganize.apply import ALREADY_APPLIED, NOT_FOUND, NOT_READY
 from apps.reorganize.generate import (
     MODEL_DECLINED,
     MODEL_FAILED,
@@ -56,9 +56,9 @@ KINDS = ("proposal", "revision")
 STEPS = ("asked", "got", "applied", "undid")
 # Every error a failed run is stored with: generate_proposal()'s failures (apps/reorganize/generate.py),
 # a run that raised or could not be queued (apps/reorganize/tasks.py), one failed as stale
-# (apps/reorganize/usage.py), and a revision whose proposal stopped being ready while it worked
-# (_Run.ready() in apps/reorganize/tasks.py). Any other error counts as "other_error", so the outcome
-# label keeps a fixed set of values.
+# (apps/reorganize/usage.py), a revision whose proposal stopped being ready while it worked
+# (_Run.ready() in apps/reorganize/tasks.py), and one whose proposal was gone when it started. Any other
+# error counts as "other_error", so the outcome label keeps a fixed set of values.
 ERRORS = (
     NO_API_KEY,
     NOTHING_TO_ORGANIZE,
@@ -70,6 +70,7 @@ ERRORS = (
     REPLACED,
     NOT_READY,
     ALREADY_APPLIED,
+    NOT_FOUND,
 )
 # A run that made a proposal has the outcome "ready", even once it has been replaced or applied.
 OUTCOMES = ("working", "ready") + ERRORS + ("other_error",)
@@ -145,6 +146,7 @@ class Reorganize(View):
                             "skipped_batches": "$stats.skipped_batches",
                             "input_tokens": "$stats.input_tokens",
                             "output_tokens": "$stats.output_tokens",
+                            "cost": "$stats.cost",
                             # A run failed as stale has no finished_date, so its time is unknown.
                             "seconds": {
                                 "$divide": [{"$subtract": ["$finished_date", "$created_date"]}, 1000]
@@ -202,9 +204,17 @@ class Reorganize(View):
 
     def run_counts(self, metric, runs):
         """The runs started in the last 24 hours: how many of each level, kind and outcome, and for the
-        runs that made a proposal, their batches, tokens and sites. Run time covers every finished
-        run, by whether it made a proposal."""
-        kinds = Counter((run.get("level"), "revision" if run["revision"] else "proposal") for run in runs)
+        runs that made a proposal, their batches, tokens, cost and sites. Run time covers every
+        finished run, by whether it made a proposal.
+
+        A first proposal makes many model calls, and a revision one small call that edits a proposal
+        (apps/reorganize/generate.py), so tokens, cost, sites and run time are given by kind, which
+        keeps a run of revisions from pulling a proposal's per-run figures down. Only first proposals
+        search for dead and new sites or take the reader's instructions, and only they have batches,
+        so those count first proposals alone; a revision only copies the options of the proposal it
+        revises.
+        """
+        kinds = Counter((run.get("level"), self.kind(run)) for run in runs)
         for level in LEVELS:
             for kind in KINDS:
                 metric("runs", kinds[(level, kind)], level=level, kind=kind)
@@ -212,30 +222,47 @@ class Reorganize(View):
         outcomes = Counter(self.outcome(run) for run in runs)
         for outcome in OUTCOMES:
             metric("runs_by_outcome", outcomes[outcome], outcome=outcome)
-        metric("runs_with", sum(1 for run in runs if run["find_dead"]), option="find_dead")
-        metric("runs_with", sum(1 for run in runs if run["find_sites"]), option="find_sites")
-        metric("runs_with", sum(1 for run in runs if run["instructions"]), option="instructions")
+        proposals = [run for run in runs if self.kind(run) == "proposal"]
+        metric("runs_with", sum(1 for run in proposals if run["find_dead"]), option="find_dead")
+        metric("runs_with", sum(1 for run in proposals if run["find_sites"]), option="find_sites")
+        metric("runs_with", sum(1 for run in proposals if run["instructions"]), option="instructions")
 
         made = [run for run in runs if run.get("status") in MADE_STATUSES]
         metric("batches", sum(run.get("batches") or 0 for run in made))
         metric("skipped_batches", sum(run.get("skipped_batches") or 0 for run in made))
         metric("runs_with_skipped_batches", sum(1 for run in made if run.get("skipped_batches")))
-        for direction in ("input", "output"):
-            tokens = sum(run.get(f"{direction}_tokens") or 0 for run in made)
-            metric("tokens", tokens, direction=direction, stat="total")
-            if made:
-                metric("tokens", tokens / len(made), direction=direction, stat="per_run")
-        if made:
-            sites = [run.get("sites") or 0 for run in made]
-            metric("sites_per_run", sum(sites) / len(sites), stat="average")
-            metric("sites_per_run", max(sites), stat="max")
-
         failed = [run for run in runs if run.get("status") == FAILED]
-        for outcome, finished in (("ready", made), ("failed", failed)):
-            seconds = [run["seconds"] for run in finished if run.get("seconds") is not None]
-            if seconds:
-                metric("run_seconds", statistics.median(seconds), outcome=outcome, stat="median")
-                metric("run_seconds", max(seconds), outcome=outcome, stat="max")
+        for kind in KINDS:
+            made_of_kind = [run for run in made if self.kind(run) == kind]
+            for direction in ("input", "output"):
+                tokens = sum(run.get(f"{direction}_tokens") or 0 for run in made_of_kind)
+                metric("tokens", tokens, direction=direction, kind=kind, stat="total")
+                if made_of_kind:
+                    metric(
+                        "tokens", tokens / len(made_of_kind), direction=direction, kind=kind, stat="per_run"
+                    )
+            cost = sum(run.get("cost") or 0 for run in made_of_kind)
+            metric("cost_cents", cost * 100, kind=kind, stat="total")
+            if made_of_kind:
+                metric("cost_cents", cost * 100 / len(made_of_kind), kind=kind, stat="per_run")
+                sites = [run.get("sites") or 0 for run in made_of_kind]
+                metric("sites_per_run", sum(sites) / len(sites), kind=kind, stat="average")
+                metric("sites_per_run", max(sites), kind=kind, stat="max")
+
+            for outcome, finished in (("ready", made_of_kind), ("failed", failed)):
+                seconds = [
+                    run["seconds"]
+                    for run in finished
+                    if run.get("seconds") is not None and self.kind(run) == kind
+                ]
+                if seconds:
+                    metric(
+                        "run_seconds", statistics.median(seconds), outcome=outcome, kind=kind, stat="median"
+                    )
+                    metric("run_seconds", max(seconds), outcome=outcome, kind=kind, stat="max")
+
+    def kind(self, run):
+        return "revision" if run["revision"] else "proposal"
 
     def outcome(self, run):
         status = run.get("status")
