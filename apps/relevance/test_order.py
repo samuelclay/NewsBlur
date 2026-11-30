@@ -18,6 +18,7 @@ from apps.relevance import order
 from apps.relevance.models import (
     MRelevanceProfile,
     add_relevance_account,
+    date_copy_key,
     delete_account_relevance,
     scores_key,
     snapshot_info_key,
@@ -40,6 +41,7 @@ COST_IDS = (("auth_user", 914500), ("feeds", 991004500), ("team_team", 914500))
 GATE_IDS = (("auth_user", 914600), ("feeds", 991004600), ("team_team", 914600))
 LOST_IDS = (("auth_user", 924000), ("feeds", 992004000), ("team_team", 924000))
 TAKEN_OFF_IDS = (("auth_user", 924100), ("feeds", 992004100), ("team_team", 924100))
+DATED_IDS = (("auth_user", 924200), ("feeds", 992004200), ("team_team", 924200))
 CANDIDATE_IDS = (("auth_user", 924700), ("feeds", 992004700), ("team_team", 924700))
 LEARNING_IDS = (("auth_user", 924900), ("feeds", 992004900), ("team_team", 924900))
 
@@ -858,11 +860,11 @@ class Test_RelevanceLostSites(OrderMixin, TestCase):
         Team.bump_folders_version(self.team.pk)
         rest = self.following(self.marta, feeds, first, limit=1)
 
-        self.assertEqual(self.listed(rest), [("Harbor two", 0)])
+        # apps/relevance/test_order.py: the next page asked, whose first stories were both Competitors', serves
+        # harbor's next story in the same answer, and left both of Competitors' stories, and their counts.
+        self.assertEqual([self.listed([answer]) for answer in rest], [[("Harbor two", 0)]])
         for answer in rest:
             self.assertNotIn("Rival", str(answer))
-        # apps/relevance/test_order.py: the page that met them left both of Competitors' stories, and their counts.
-        self.assertEqual(rest[0]["stories"], [])
         self.assertEqual(rest[0]["relevance_counts"]["0"], 2)
         self.assertEqual(self.held(self.marta, first), {"Harbor one", "Harbor two"})
 
@@ -875,6 +877,91 @@ class Test_RelevanceLostSites(OrderMixin, TestCase):
         )
         self.assertFalse([story for story in arrived["stories"] if "relevance_tier" in story])
         self.assertEqual(arrived["relevance_counts"]["0"], 2)
+
+    def lose_competitors(self):
+        """marta no longer sees Competitors."""
+        TeamFolderMember.objects.filter(team_folder=self.competitors, user=self.marta).delete()
+        Team.bump_folders_version(self.team.pk)
+
+    def test_a_later_page_past_a_lost_folders_stories_at_the_top_of_a_group_serves_that_group_first(self):
+        self.unread(self.owner)
+        # apps/relevance/test_order.py: the team's training puts its regatta stories, harbor's and Competitors', in
+        # the top group, above harbor's plain story.
+        self.train_title(self.owner, self.harbor, "regatta", 1)
+        self.train_title(self.owner, self.rival, "regatta", 1)
+        for title, feed, days in (
+            ("Harbor plain", self.harbor, 0.5),
+            ("Regatta harbor one", self.harbor, 0.8),
+            ("Regatta rival one", self.rival, 1),
+            ("Regatta rival two", self.rival, 1.2),
+            ("Regatta harbor two", self.harbor, 1.4),
+        ):
+            self.story(feed, title, days_ago=days)
+        feeds = (self.harbor, self.rival)
+        first = self.open_list(self.marta, *feeds, limit=1)
+        self.assertEqual(self.listed([first]), [("Regatta harbor one", 2)])
+        self.lose_competitors()
+
+        rest = self.following(self.marta, feeds, first, limit=1)
+
+        # apps/relevance/test_order.py: the page read the top group only as far as Competitors' two stories, so it
+        # read on there, and served the top group's next story before the plain one, each once.
+        self.assertEqual(
+            [self.listed([answer]) for answer in rest], [[("Regatta harbor two", 2)], [("Harbor plain", 0)]]
+        )
+
+    def test_a_later_page_of_only_a_lost_folders_stories_ends_the_list_without_a_cursor(self):
+        self.unread(self.owner)
+        self.story(self.harbor, "Harbor one", days_ago=1)
+        for number in range(3):
+            self.story(self.rival, "Rival %s" % number, days_ago=1.5 + number / 10)
+        feeds = (self.harbor, self.rival)
+        first = self.open_list(self.marta, *feeds, limit=1)
+        self.assertEqual(self.listed([first]), [("Harbor one", 0)])
+        self.lose_competitors()
+
+        rest = self.following(self.marta, feeds, first, limit=1)
+
+        self.assertEqual(len(rest), 1)
+        self.assertEqual(rest[0]["stories"], [])
+        self.assertIsNone(rest[0]["relevance_cursor"])
+        self.assertEqual(rest[0]["relevance_counts"]["0"], 1)
+        self.assertEqual(self.held(self.marta, first), {"Harbor one"})
+
+    def test_a_later_page_reads_on_past_a_lost_folders_stories_in_at_most_its_further_reads(self):
+        self.unread(self.owner)
+        self.story(self.harbor, "Harbor one", days_ago=0.5)
+        # apps/relevance/test_order.py: as many of Competitors' stories as the page's first read and every further
+        # read take, two each at a limit of one, then harbor's next story.
+        lost = 2 * (order.FURTHER_READS + 1)
+        for number in range(lost):
+            self.story(self.rival, "Rival %02d" % number, days_ago=1 + number / 10)
+        self.story(self.harbor, "Harbor two", days_ago=3)
+        feeds = (self.harbor, self.rival)
+        first = self.open_list(self.marta, *feeds, limit=1)
+        self.assertEqual(first["relevance_counts"]["0"], lost + 2)
+        self.lose_competitors()
+
+        with self.redis_trips() as trips:
+            short = self.open_list(
+                self.marta,
+                *feeds,
+                limit=1,
+                relevance_snapshot=first["relevance_snapshot"],
+                relevance_cursor=first["relevance_cursor"],
+            )
+
+        self.assertEqual(len([trip for trip in trips if "ZREVRANGEBYSCORE" in trip]), order.FURTHER_READS + 1)
+        # apps/relevance/test_order.py: a short page, here empty, with a cursor past every story it read, all of
+        # them taken off with their counts.
+        self.assertEqual(short["stories"], [])
+        self.assertTrue(short["relevance_cursor"])
+        self.assertEqual(short["relevance_counts"]["0"], 2)
+        self.assertEqual(self.held(self.marta, first), {"Harbor one", "Harbor two"})
+        rest = self.following(
+            self.marta, feeds, dict(first, relevance_cursor=short["relevance_cursor"]), limit=1
+        )
+        self.assertEqual([self.listed([answer]) for answer in rest], [[("Harbor two", 0)]])
 
     def test_a_later_page_serves_nothing_of_a_site_unfollowed_or_muted_and_keeps_one_whose_stories_were_read(
         self,
@@ -990,6 +1077,50 @@ class Test_RelevanceTakenOff(OrderMixin, TestCase):
             )
         self.assertEqual(self.listed(rest), [("Fresh", 0)])
         self.assertEqual(rest[-1]["relevance_counts"]["0"], 1)
+
+
+class Test_RelevanceDatedOpenings(OrderMixin, TestCase):
+    first_ids = DATED_IDS
+
+    def test_an_opening_reads_only_its_own_dates_while_another_with_other_dates_opens_and_leaves_no_copy(
+        self,
+    ):
+        user, site = self.solo["archive"]
+        self.unread(user)
+        for title, days in (("Fresh", 1), ("Recent", 1.5), ("Old", 4.5), ("Older", 5)):
+            self.story(site, title, days_ago=days)
+        # apps/relevance/test_order.py: stories under two days old and over four and a half, so a filter from the
+        # start of the day two days back, and one to the end of the day four days back, where the account is, fall
+        # between them at any hour.
+        account_now = datetime.datetime.now(Profile.objects.get(user=user).timezone)
+        two_days_ago = (account_now - datetime.timedelta(days=2)).strftime("%Y-%m-%d")
+        four_days_ago = (account_now - datetime.timedelta(days=4)).strftime("%Y-%m-%d")
+
+        # apps/relevance/test_order.py: the second opening, with the other dates, made and read whole between the
+        # first's preparing of its sites' copies and its reading of them.
+        prepare = UserSubscription.story_hashes
+        meanwhile = []
+        prepared = []
+
+        def another_opening_between(*args, **kwargs):
+            hashes = prepare(*args, **kwargs)
+            if kwargs.get("prepared_keys") is not None and not meanwhile:
+                meanwhile.append(None)
+                prepared.extend((key, self.relevance_redis.ttl(key)) for key in kwargs["prepared_keys"])
+                meanwhile[0] = self.open_list(user, site, read_filter="all", date_filter_end=four_days_ago)
+            return hashes
+
+        with patch.object(UserSubscription, "story_hashes", side_effect=another_opening_between):
+            recent = self.open_list(user, site, read_filter="all", date_filter_start=two_days_ago)
+
+        self.assertEqual(self.listed([recent]), [("Fresh", 0), ("Recent", 0)])
+        self.assertEqual(self.listed(meanwhile), [("Old", 0), ("Older", 0)])
+        # apps/relevance/test_order.py: the first opening's copy was its own, made with a lifetime, and each
+        # opening deleted its copy as it read it.
+        own_copy = date_copy_key(user.pk, recent["relevance_snapshot"], site.pk)
+        self.assertEqual([key for key, _ in prepared], [own_copy])
+        self.assertGreater(prepared[0][1], 0)
+        self.assertEqual(list(self.relevance_redis.scan_iter(match="RLVf:%s:*" % user.pk)), [])
 
 
 class Test_RelevanceCandidates(OrderMixin, TestCase):

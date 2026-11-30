@@ -301,6 +301,7 @@ class UserSubscription(models.Model):
         accounts=None,
         hidden_unread=False,
         prepared_keys=None,
+        date_copy_key=None,
     ):
         """The story hashes of these subscriptions, read for user_id. Each subscription's read state (RS, zU, uU) is
         that of the account the subscription belongs to: for a teammate, the team owner's on a team site
@@ -312,7 +313,9 @@ class UserSubscription(models.Model):
         unread stories training all hides, for a list that shows them (subs_for_feeds); usersubs given then carry
         unread_count_negative. prepared_keys, a list, gets each site's key as it is prepared for reading (its unread
         cache, a date filtered copy or the site's own stories), and nothing is read, for a caller that reads them its
-        own way (apps/relevance/order.py list_candidates)."""
+        own way (apps/relevance/order.py list_candidates). date_copy_key, a function of a feed id, names each date
+        filtered copy for such a caller, which reads it in a later step, so no other request's copy takes its place,
+        and deletes it."""
         metrics_source = normalize_reader_metrics_source(metrics_source)
         metrics_read_filter = normalize_reader_metrics_read_filter(read_filter)
         story_hashes_start = time.time()
@@ -512,7 +515,9 @@ class UserSubscription(models.Model):
                     # Create temp key for date filtering when using persistent sorted_stories_key
                     # to avoid corrupting the shared feed data for all users.
                     if read_filter != "unread" or shared_unread:
-                        temp_ranked_stories_key = f"zT:{user_id}:{feed_id}"
+                        temp_ranked_stories_key = (
+                            date_copy_key(feed_id) if date_copy_key else f"zT:{user_id}:{feed_id}"
+                        )
                         pipeline.zunionstore(temp_ranked_stories_key, [ranked_stories_key])
                         pipeline.expire(temp_ranked_stories_key, 1 * 60 * 60)  # 1 hour
                         ranked_stories_key = temp_ranked_stories_key

@@ -13,7 +13,9 @@ the keys the river's own UserSubscription.story_hashes prepares for each site, n
 CANDIDATES_CAP, merged by a read-only script on the server that reads a few stories of a site at a time
 (list_candidates), so the server reads about CANDIDATES_CHUNK stories a site and the request gets the cap and one more,
 however many sites the list has. Sites whose unread stories training all hides are read too, since nothing is hidden
-here. When older stories were left out the answer says so (relevance_older), and they are still in Newest first.
+here. When older stories were left out the answer says so (relevance_older), and they are still in Newest first. The
+copies a date filter cuts of a site's stories are the opening's own, RLVf:<user id>:<snapshot id>:<feed id>, deleted in
+the transaction that merges them.
 
 Tiers. Each story's tier comes from the profile that ranks its site (apps/relevance/access.py relevance_profile_for):
 the person's own for their own sites, the team's, on the team owner's account in the team's scope, for a team site
@@ -36,7 +38,9 @@ lifetime again.
 What the person may read. Every later page is checked against the sites of the list the person reads now, as the
 story view resolved them for the request: a story of a site they no longer read (a team folder they no longer see, a
 seat that ended, a site unfollowed or muted) is not served, and is taken off the snapshot with its counts, as a story
-gone from the site's stories is.
+gone from the site's stories is. Such stories are left out before the page is cut, and when too few others are left
+for the page, the request reads on in the snapshot, in at most FURTHER_READS more round trips, so a page past a lost
+team folder still serves what follows it.
 
 Paging by cursor. Each page answers relevance_cursor, the rank and hash of its last story, and the next page reads
 the stories ranked below it, never by offset, so a story that arrives above the cursor neither shifts nor repeats
@@ -71,8 +75,9 @@ trip of kept scores and one find of presses; when scores are missing, the scorer
 SCORED_IN_REQUEST stories, one story find and one Elasticsearch request at most; one round trip writing the snapshot;
 one update a profile marking it used; a task queued when some stories wait for the background or it is the day's
 first opening; then the page formatted as the river formats it. A later page reads the snapshot in one round trip and formats the page, and scores nothing; it
-checks its stories against the subscriptions the view read for the request anyway, and takes stories off in one
-more round trip only when some are gone or of a site the person no longer reads."""
+checks its stories against the subscriptions the view read for the request anyway, reads on in at most FURTHER_READS
+more round trips only when stories it read were of a site the person no longer reads and too few others were left,
+and takes stories off in one more round trip only when some are gone or of a site the person no longer reads."""
 
 import datetime
 import hashlib
@@ -98,6 +103,7 @@ from apps.relevance.access import (
 )
 from apps.relevance.models import (
     RELEVANCE_ACCOUNTS_KEY,
+    date_copy_key,
     opened_key,
     ranking_lease_key,
     relevance_redis,
@@ -131,6 +137,9 @@ CANDIDATES_CAP = 2000
 SCORED_IN_REQUEST = 300
 # order.py: how long a snapshot lives from its last use.
 SNAPSHOT_SECONDS = 60 * 60
+# order.py: how many more round trips a later page reads the snapshot in, each below the last, when the stories it read
+# were of sites the person no longer reads and too few others were left for the page (RelevanceList._read_snapshot).
+FURTHER_READS = 4
 # order.py: how long a list's background ranking holds its lease, longer than the task may run (RANKING_SECONDS) and
 # wait for a worker, so two openings of a list queue one ranking.
 RANKING_LEASE_SECONDS = 5 * 60
@@ -409,15 +418,14 @@ class RelevanceList:
                 source,
             )
             page_entries, has_more = cut_page(entries, self.tiers, None, limit)
+            follows = page_entries[-1] if has_more else None
         else:
-            page_entries, has_more = self._read_snapshot(limit, readable)
+            page_entries, follows = self._read_snapshot(limit, readable)
             if self.refusal:
                 return [], [], [], False
-        self.next_cursor = "%d:%s" % (page_entries[-1][1], page_entries[-1][0]) if has_more else None
-        # order.py: a story of a site the person no longer reads is left out of the page, which may come out short,
-        # as one gone from the site's stories is, and the cursor still follows the page as it was read.
-        unreadable = set(self.unreadable)
-        self.page_entries = page_entries = [entry for entry in page_entries if entry[0] not in unreadable]
+            has_more = follows is not None
+        self.next_cursor = "%d:%s" % (follows[1], follows[0]) if has_more else None
+        self.page_entries = page_entries
         story_hashes = [story_hash for story_hash, _ in page_entries]
         mstories = self._page_stories(story_hashes, accounts)
         if self.refusal:
@@ -494,7 +502,14 @@ class RelevanceList:
         listed = set(feed_ids)
         usersubs = [sub for sub in usersubs if sub.feed_id in listed]
         candidates, older = list_candidates(
-            self.user, usersubs, read_filter, date_filter_start, date_filter_end, accounts, source
+            self.user,
+            usersubs,
+            read_filter,
+            date_filter_start,
+            date_filter_end,
+            accounts,
+            source,
+            self.snapshot,
         )
         if read_filter == "unread":
             unread = {story_hash for story_hash, _ in candidates}
@@ -595,54 +610,81 @@ class RelevanceList:
         return entries
 
     def _read_snapshot(self, limit, readable):
-        """(page entries, has_more) read from the named snapshot after the cursor, or ([], False) with refusal set
-        when it can't be read for this list. Every story read of a site not in readable, one the person no longer
-        reads, is noted in unreadable, which page leaves out and _page_stories takes off the snapshot."""
+        """(page entries, the entry the next page follows, or None at the end of the list) read from the named
+        snapshot after the cursor, or ([], None) with refusal set when it can't be read for this list. A story of a
+        site not in readable, one the person no longer reads, is left out before the page is cut, and noted in
+        unreadable, which _page_stories takes off the snapshot. When too few others are left for the page while the
+        snapshot holds more, it reads on below what it has read, in at most FURTHER_READS more round trips, and a page
+        still short then follows the last story it read."""
         if not SNAPSHOT_ID.match(self.snapshot):
             self.refusal = REASON_EXPIRED
-            return [], False
+            return [], None
         cursor = None
         if self.cursor_text:
             cursor = parse_cursor(self.cursor_text)
             if cursor is None:
                 self.refusal = REASON_CURSOR
-                return [], False
+                return [], None
         key = snapshot_key(self.user.pk, self.snapshot)
         info_key = snapshot_info_key(self.user.pk, self.snapshot)
-        pipeline = relevance_redis().pipeline(transaction=False)
-        pipeline.hmget(info_key, INFO_FIELDS)
-        for tier in self.tiers:
-            bottom = (tier + 2) * TIER_SPAN
-            if cursor and tier > tier_of(cursor.rank):
-                continue
-            if cursor and tier == tier_of(cursor.rank):
-                # order.py: every story sharing the cursor's rank, of which those ordered after it come next.
-                pipeline.zrevrangebyscore(key, cursor.rank, cursor.rank, withscores=True)
-                pipeline.zrevrangebyscore(
-                    key, "(%d" % cursor.rank, bottom, start=0, num=limit + 1, withscores=True
-                )
-            else:
-                pipeline.zrevrangebyscore(
-                    key, "(%d" % ((tier + 3) * TIER_SPAN), bottom, start=0, num=limit + 1, withscores=True
-                )
-        for kept in (key, info_key, snapshots_key(self.user.pk)):
-            pipeline.expire(kept, SNAPSHOT_SECONDS)
-        results = pipeline.execute()
-        self.info = dict(zip(INFO_FIELDS, results[0]))
-        if self.info.get("list") != self.signature:
-            self.refusal = REASON_EXPIRED
-            return [], False
-        entries = []
-        for rows in results[1 : len(results) - 3]:
-            entries.extend((story_hash, int(rank)) for story_hash, rank in rows)
-        # order.py: a site the person lost since the opening, a team folder they no longer see, a seat that ended, a
-        # site unfollowed or muted, serves nothing from the snapshot (page).
-        self.unreadable = sorted(
-            {story_hash for story_hash, _ in entries if feed_id_of(story_hash) not in readable}
-        )
-        return cut_page(
-            sorted(set(entries), key=lambda e: (e[1], e[0]), reverse=True), self.tiers, cursor, limit
-        )
+        page_entries = []
+        unreadable = set()
+        for further in range(FURTHER_READS + 1):
+            pipeline = relevance_redis().pipeline(transaction=False)
+            if not further:
+                pipeline.hmget(info_key, INFO_FIELDS)
+            reads, limited = [], []
+            for tier in self.tiers:
+                bottom = (tier + 2) * TIER_SPAN
+                top = "(%d" % ((tier + 3) * TIER_SPAN)
+                if cursor and tier > tier_of(cursor.rank):
+                    continue
+                if cursor and tier == tier_of(cursor.rank):
+                    # order.py: every story sharing the cursor's rank, of which those ordered after it come next.
+                    reads.append(len(pipeline))
+                    pipeline.zrevrangebyscore(key, cursor.rank, cursor.rank, withscores=True)
+                    top = "(%d" % cursor.rank
+                reads.append(len(pipeline))
+                limited.append(len(pipeline))
+                pipeline.zrevrangebyscore(key, top, bottom, start=0, num=limit + 1, withscores=True)
+            if not further:
+                for kept in (key, info_key, snapshots_key(self.user.pk)):
+                    pipeline.expire(kept, SNAPSHOT_SECONDS)
+            results = pipeline.execute()
+            if not further:
+                self.info = dict(zip(INFO_FIELDS, results[0]))
+                if self.info.get("list") != self.signature:
+                    self.refusal = REASON_EXPIRED
+                    return [], None
+            entries = {(story_hash, int(rank)) for index in reads for story_hash, rank in results[index]}
+            # order.py: a site the person lost since the opening, a team folder they no longer see, a seat that
+            # ended, a site unfollowed or muted, serves nothing from the snapshot.
+            unreadable.update(
+                story_hash for story_hash, _ in entries if feed_id_of(story_hash) not in readable
+            )
+            # order.py: a tier read to its limit may hold more below its last story, which then comes before every
+            # story read of a lower tier, so only the stories down to it are known to come next.
+            full = [results[index][-1] for index in limited if len(results[index]) == limit + 1]
+            last_read = (full[0][0], int(full[0][1])) if full else None
+            following, _ = cut_page(
+                sorted(entries, key=lambda entry: (entry[1], entry[0]), reverse=True),
+                self.tiers,
+                cursor,
+                len(entries),
+            )
+            page_entries.extend(
+                entry
+                for entry in following
+                if feed_id_of(entry[0]) in readable
+                and (last_read is None or (entry[1], entry[0]) >= (last_read[1], last_read[0]))
+            )
+            if len(page_entries) > limit or last_read is None:
+                break
+            cursor = Cursor(last_read[1], last_read[0])
+        self.unreadable = sorted(unreadable)
+        if len(page_entries) > limit:
+            return page_entries[:limit], page_entries[limit - 1]
+        return page_entries, last_read
 
     def _arrive(self, stories, readable):
         """Place new arrivals, stories (as the view formats them, with their text) asked for by hash with the
@@ -818,7 +860,9 @@ def cut_page(entries, tiers, cursor, limit):
     return following[:limit], len(following) > limit
 
 
-def list_candidates(user, usersubs, read_filter, date_filter_start, date_filter_end, accounts, source):
+def list_candidates(
+    user, usersubs, read_filter, date_filter_start, date_filter_end, accounts, source, snapshot
+):
     """([(story hash, timestamp)], older): the list's newest CANDIDATES_CAP unread stories, or all stories by the
     read filter, with the date filters applied, newest first, and whether older ones were left out. Each site's key
     is prepared as the river prepares it to read it (UserSubscription.story_hashes with prepared_keys: its unread
@@ -827,10 +871,18 @@ def list_candidates(user, usersubs, read_filter, date_filter_start, date_filter_
     reading CANDIDATES_CHUNK stories of a site at a time, and answers the newest CANDIDATES_CAP and one more with their
     dates. Nothing is merged or stored whole: the server reads about CANDIDATES_CHUNK stories a site and the cap, and
     the request gets the cap and one more. Stories of one date are ordered by story hash, the greatest first, every
-    time."""
+    time. The copies a date filter cuts are this opening's own, named by its snapshot (date_copy_key), so another
+    opening by the person, with other dates, never replaces one between its making and its reading, and they are
+    deleted in the transaction that reads them."""
     if not usersubs:
         return [], False
     prepared = []
+    copies = []
+
+    def copy_key(feed_id):
+        copies.append(date_copy_key(user.pk, snapshot, feed_id))
+        return copies[-1]
+
     UserSubscription.story_hashes(
         user.pk,
         feed_ids=[sub.feed_id for sub in usersubs],
@@ -844,15 +896,29 @@ def list_candidates(user, usersubs, read_filter, date_filter_start, date_filter_
         accounts=accounts,
         hidden_unread=True,
         prepared_keys=prepared,
+        date_copy_key=copy_key,
     )
     if not prepared:
         return [], False
     # order.py: the newest date story_hashes reads a site up to, a day ahead of now without a date filter, and any
     # with one, whose dates have cut each site's stories already.
     latest = "+inf" if date_filter_start or date_filter_end else int(time.time() + 24 * 60 * 60)
-    rows = relevance_redis().execute_command(
-        "EVAL_RO", NEWEST_SCRIPT, len(prepared), *prepared, latest, CANDIDATES_CHUNK, CANDIDATES_CAP + 1
+    newest_read = (
+        "EVAL_RO",
+        NEWEST_SCRIPT,
+        len(prepared),
+        *prepared,
+        latest,
+        CANDIDATES_CHUNK,
+        CANDIDATES_CAP + 1,
     )
+    if copies:
+        pipeline = relevance_redis().pipeline(transaction=True)
+        pipeline.execute_command(*newest_read)
+        pipeline.delete(*copies)
+        rows = pipeline.execute()[0]
+    else:
+        rows = relevance_redis().execute_command(*newest_read)
     newest = [
         (story_hash.decode("utf-8") if isinstance(story_hash, bytes) else story_hash, int(float(timestamp)))
         for story_hash, timestamp in zip(rows[::2], rows[1::2])

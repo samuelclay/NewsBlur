@@ -46,6 +46,15 @@ HISTORY_CURSOR_SECONDS = 60 * 60
 # feedback.py: how long what a press kept of a story since gone is held after the press is cleared, for its undo: as
 # long as the list it was cleared from stays open.
 CLEARED_PRESS_SECONDS = HISTORY_CURSOR_SECONDS
+# feedback.py: takes a story's entry out of what a profile's cleared presses kept (cleared_presses_key) only while it
+# is still the entry given, in one step on the server, so an entry a newer clear wrote stays. KEYS[1] is the hash,
+# ARGV[1] the story hash and ARGV[2] the entry. Returns how many were taken out.
+FORGET_CLEARED_SCRIPT = """
+if redis.call('HGET', KEYS[1], ARGV[1]) == ARGV[2] then
+  return redis.call('HDEL', KEYS[1], ARGV[1])
+end
+return 0
+"""
 
 
 def _presses(key, story_hash):
@@ -100,11 +109,13 @@ def record_press(user, story_hash, value, key=None):
             set__value=value, set__user_id=user.pk, set__updated_date=datetime.datetime.utcnow()
         )
         if not switched:
-            kept = _cleared_story(key, story_hash)
+            kept, entry = _cleared_story(key, story_hash)
             if not kept:
                 return "not_found", key
             _start_profile(key)
             _save_press(key, story_hash, value, user.pk, kept)
+            # feedback.py: what the press kept leaves only once the press is made again from it.
+            _forget_cleared(key, story_hash, entry)
             return None, key
         _start_profile(key)
         return None, key
@@ -144,24 +155,31 @@ def _keep_cleared(key, press):
 
 
 def _cleared_story(key, story_hash):
-    """What a press cleared on this story in the last CLEARED_PRESS_SECONDS kept of it, as _save_press reads a story,
-    taken from the hash so it makes one press again, or None."""
-    kept = cleared_presses_key(key.account_id, key.scope)
-    pipeline = relevance_redis().pipeline(transaction=True)
-    pipeline.hget(kept, story_hash)
-    pipeline.hdel(kept, story_hash)
-    held = pipeline.execute()[0]
-    if not held:
-        return None
-    held = json.loads(held)
+    """(story, entry): what a press cleared on this story in the last CLEARED_PRESS_SECONDS kept of it, as
+    _save_press reads a story, and the entry of the hash it was read from, which stays there until the press made
+    again from it is saved (_forget_cleared); or (None, None). An entry older than that is taken out."""
+    entry = relevance_redis().hget(cleared_presses_key(key.account_id, key.scope), story_hash)
+    if not entry:
+        return None, None
+    held = json.loads(entry)
     cleared = datetime.datetime.fromisoformat(held["cleared"])
     if datetime.datetime.utcnow() - cleared > datetime.timedelta(seconds=CLEARED_PRESS_SECONDS):
-        return None
-    return SimpleNamespace(
+        _forget_cleared(key, story_hash, entry)
+        return None, None
+    story = SimpleNamespace(
         story_title=held["title"],
         story_permalink=held["permalink"],
         story_author_name=held["author"],
         story_date=datetime.datetime.fromisoformat(held["date"]) if held["date"] else None,
+    )
+    return story, entry
+
+
+def _forget_cleared(key, story_hash, entry):
+    """Take the story's entry out of what the profile's cleared presses kept, only while it is still entry
+    (FORGET_CLEARED_SCRIPT), so an entry a newer clear wrote since it was read stays."""
+    relevance_redis().eval(
+        FORGET_CLEARED_SCRIPT, 1, cleared_presses_key(key.account_id, key.scope), story_hash, entry
     )
 
 

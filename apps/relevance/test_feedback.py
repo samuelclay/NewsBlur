@@ -15,10 +15,11 @@ from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from django.utils import baseconv
 from pymongo.collection import Collection
-from pymongo.errors import DuplicateKeyError
+from pymongo.errors import AutoReconnect, DuplicateKeyError
 
 from apps.analyzer.models import MClassifierTitle
 from apps.profile.models import Profile
+from apps.relevance import feedback
 from apps.relevance.access import RelevanceProfileKey
 from apps.relevance.feedback import (
     HISTORY_CURSOR_SECONDS,
@@ -584,3 +585,65 @@ class Test_RelevanceHistoryCounts(FeedbackMixin, TestCase):
         self.assertTrue(self.relevance_redis.hexists(held, kept.story_hash))
         delete_account_relevance(user.pk)
         self.assertFalse(self.relevance_redis.exists(held))
+
+    def cleared_on_a_gone_story(self, user, site):
+        """A press of the person's, cleared once its story was gone, and the hash holding what it kept."""
+        gone = self.story(site, "Ferry delays", 2)
+        self.pressed(user, gone, -1)
+        MStory.objects(story_hash=gone.story_hash).delete()
+        self.pressed(user, gone.story_hash, 0)
+        return gone.story_hash, cleared_presses_key(user.pk, SCOPE_PERSONAL)
+
+    def test_an_undo_whose_press_fails_to_save_keeps_what_the_press_kept_and_pressing_again_restores_it(self):
+        user, site = self.solo["archive"]
+        story_hash, held = self.cleared_on_a_gone_story(user, site)
+        entry = self.relevance_redis.hget(held, story_hash)
+        self.assertTrue(entry)
+        save = feedback._save_press
+        failed = []
+
+        def failing_once(*args):
+            if not failed:
+                failed.append(args)
+                raise AutoReconnect("the press was not saved")
+            return save(*args)
+
+        with patch.object(feedback, "_save_press", side_effect=failing_once):
+            with self.assertRaises(AutoReconnect):
+                self.press(user, story_hash, -1)
+            self.assertEqual(self.relevance_redis.hget(held, story_hash), entry)
+            self.pressed(user, story_hash, -1)
+
+        press = MRelevanceFeedback.objects.get(
+            account_id=user.pk, scope=SCOPE_PERSONAL, story_hash=story_hash
+        )
+        self.assertEqual((press.value, press.story_title), (-1, "Ferry delays"))
+        self.assertFalse(self.relevance_redis.hexists(held, story_hash))
+
+    def test_a_clear_made_while_an_undo_saves_its_press_keeps_the_newer_entry(self):
+        user, site = self.solo["archive"]
+        story_hash, held = self.cleared_on_a_gone_story(user, site)
+        first_entry = self.relevance_redis.hget(held, story_hash)
+        save = feedback._save_press
+        newer = []
+
+        def another_undo_and_clear_first(*args):
+            if not newer:
+                newer.append(None)
+                # apps/relevance/test_feedback.py: another undo of the clear, saved whole, and its press cleared
+                # again, after this undo read what the press kept and before it saves.
+                self.pressed(user, story_hash, 1)
+                self.pressed(user, story_hash, 0)
+                newer[0] = self.relevance_redis.hget(held, story_hash)
+            return save(*args)
+
+        with patch.object(feedback, "_save_press", side_effect=another_undo_and_clear_first):
+            self.pressed(user, story_hash, -1)
+
+        self.assertTrue(newer[0])
+        self.assertNotEqual(newer[0], first_entry)
+        self.assertEqual(self.relevance_redis.hget(held, story_hash), newer[0])
+        press = MRelevanceFeedback.objects.get(
+            account_id=user.pk, scope=SCOPE_PERSONAL, story_hash=story_hash
+        )
+        self.assertEqual(press.value, -1)

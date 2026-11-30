@@ -358,6 +358,15 @@ def snapshot_info_key(user_id, snapshot):
     return "RLVi:%s:%s" % (user_id, snapshot)
 
 
+def date_copy_key(user_id, snapshot, feed_id):
+    """One site's stories cut to a list's dates for one opening of it in relevance order: a copy of the site's
+    stories, or of an unread cache others read too, which a date filter cuts (apps/reader/models.py
+    UserSubscription.story_hashes). The opening alone reads it, and deletes it in the step that reads it
+    (apps/relevance/order.py list_candidates), so it outlives its request only when the request dies first, and then
+    only for the lifetime story_hashes gives it."""
+    return "RLVf:%s:%s:%s" % (user_id, snapshot, feed_id)
+
+
 def snapshots_key(user_id):
     """The set of a person's snapshots, so they can be found and forgotten without searching the keyspace."""
     return "RLVn:%s" % user_id
