@@ -322,11 +322,14 @@ NEWSBLUR.Views.DashboardRiver = Backbone.View.extend({
             return;
         }
 
+        // dashboard_river_view.js: the folder's unread counts end a module in date order. A module in relevance order
+        // also holds the stories training ranks at the bottom, which those counts leave out, so they never end it; its
+        // cursor does.
         var counts = NEWSBLUR.assets.folders.unread_counts();
         var unread_view = NEWSBLUR.assets.preference('unread_view');
         if (unread_view >= 1) {
             // console.log(['counts', counts['ps'], visible, this.page]);
-            if (counts['ps'] <= visible) {
+            if (!relevance && counts['ps'] <= visible) {
                 this.show_end_line();
                 return;
             }
@@ -335,7 +338,7 @@ NEWSBLUR.Views.DashboardRiver = Backbone.View.extend({
                 return;
             }
         } else {
-            if (counts['nt'] <= visible) {
+            if (!relevance && counts['nt'] <= visible) {
                 this.show_end_line();
                 return;
             }

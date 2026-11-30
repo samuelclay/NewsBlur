@@ -623,7 +623,7 @@ test('a row training colors says what was trained in the trainer\'s colors, and 
 const marks = page => plain(page.requests.filter(request => request.url == '/reader/mark_feed_as_read')
     .map(request => [request.data.feed_id, request.data.cutoff_timestamp]));
 
-test('Mark as read on a list in relevance order marks up to the newest story its snapshot holds, which a later page raises and never lowers', () => {
+test('Mark as read on a list in relevance order marks up to the newest story its snapshot holds, which a later page raises and never lowers, or the newest it loaded when the server never said', () => {
     // relevance_order.test.js: the first page holds the top group, days old; the snapshot's newest story sits in
     // Neutral, which no page has loaded yet.
     const page = relevance_page([placed('627:a1', 2, 1795600000), placed('109:b1', 2, 1795500000)],
@@ -644,10 +644,15 @@ test('Mark as read on a list in relevance order marks up to the newest story its
     rules.take_arrivals(page.state(), { code: 1, stories: [placed('109:e1', 0, 1796001200), { story_hash: '109:e2', story_timestamp: '1796009999' }] });
     assert.equal(page.state().newest, 1796001200);
 
-    // A snapshot whose answers never said marks up to now, as a mark from the feed list does.
-    const older = relevance_page([placed('627:a1', 2, 1795600000)], { cursor: null });
+    // A snapshot whose answers never said marks up to the newest story the list loaded, the Neutral one below the
+    // top group's older story here, so stories that arrived since stay unread. An empty one marks up to now, as a
+    // mark from the feed list does.
+    const older = relevance_page([placed('627:a1', 2, 1795600000), placed('109:b1', 0, 1795900000)], { cursor: null });
     older.reader.mark_folder_as_read(Object.assign(older.reader.active_folder, { get: () => 'Port and Shipping' }));
-    assert.deepEqual(marks(older), [[[627, 109], NOW_SECONDS]]);
+    assert.deepEqual(marks(older), [[[627, 109], 1795900000]]);
+    const empty = relevance_page([], { cursor: null });
+    empty.reader.mark_folder_as_read(Object.assign(empty.reader.active_folder, { get: () => 'Port and Shipping' }));
+    assert.deepEqual(marks(empty), [[[627, 109], NOW_SECONDS]]);
 });
 
 test('a mark of a site outside the open list goes up to now, not to the open list\'s cutoff, in relevance order and Newest first, and Newest first marks up to its first story', () => {
@@ -800,26 +805,31 @@ test('a folder in relevance order names every site of it on every page and new s
     assert.deepEqual(plain(dated_everything.river_pages()[0].data.feeds), [627, 109, 310]);
 });
 
-test('a dashboard module in relevance order names every site of its folder, follows a page that added nothing while its cursor leads on, and stops where the cursor ends', () => {
-    const page = reader_page(ARCHIVE, { 'river:Port and Shipping': { o: 'relevance', d: 5 } });
+test('a dashboard module in relevance order names every site of its folder, follows a page that added nothing while its cursor leads on, and stops where the cursor ends, whatever the folder\'s unread counts say', () => {
+    const page = reader_page(ARCHIVE, { 'river:Port and Shipping': { o: 'relevance', d: 5 }, 'river:Competitors': { o: 'newest', d: 5 } });
     const NEWSBLUR = page.NEWSBLUR;
     NEWSBLUR.Preferences.unread_view = 0;
     vm.runInContext(read('media/js/newsblur/views/dashboard_river_view.js'), page.context);
     NEWSBLUR.app.taskbar_info = { show_stories_error() {} };
     page.assets.get_folder = () => port_and_shipping;
     page.assets.folders = { unread_counts: () => ({ ps: 40, nt: 40, ng: 0 }) };
-    const dashboard = new NEWSBLUR.Collections.Stories([]);
-    dashboard.limit_visible_on_dashboard = () => {};
-    const ended = [];
-    const view = Object.assign(Object.create(NEWSBLUR.Views.DashboardRiver.prototype), {
-        options: { dashboard_stories: dashboard }, page: 1, cache: {},
-        model: { get: name => ({ river_id: 'river:Port and Shipping' })[name] },
-        story_titles: { end_loading() {}, show_loading() {}, check_premium_river() {} },
-        show_end_line() { ended.push('end'); }, complete_fill() { ended.push('complete'); },
-    });
     const pages = () => page.requests.filter(request => request.url == '/reader/river_stories');
-    // relevance_order.test.js: as dashboard_river_view.js load_stories asks for the module's first page.
-    page.assets.fetch_dashboard_stories('river:Port and Shipping', view.feeds(), 1, dashboard, {}, data => view.post_load_stories(data), () => {});
+    // relevance_order.test.js: a dashboard module of a river, its drawing left out, asking for its first page as
+    // dashboard_river_view.js load_stories does.
+    const module_of = river_id => {
+        const dashboard = new NEWSBLUR.Collections.Stories([]);
+        dashboard.limit_visible_on_dashboard = () => {};
+        const ended = [];
+        const view = Object.assign(Object.create(NEWSBLUR.Views.DashboardRiver.prototype), {
+            options: { dashboard_stories: dashboard }, page: 1, cache: {},
+            model: { get: name => ({ river_id })[name] },
+            story_titles: { end_loading() {}, show_loading() {}, check_premium_river() {} },
+            show_end_line() { ended.push('end'); }, complete_fill() { ended.push('complete'); },
+        });
+        page.assets.fetch_dashboard_stories(river_id, view.feeds(), 1, dashboard, {}, data => view.post_load_stories(data), () => {});
+        return { ended, first: pages().length - 1 };
+    };
+    const { ended } = module_of('river:Port and Shipping');
     assert.deepEqual(plain(pages()[0].data.feeds), [627, 109, 41]);
 
     page.answer(pages()[0], page_answer([placed('627:a1', 2, 1796000100), placed('109:b1', 0, 1796000050)], rank(0, 1796000050) + ':109:b1'));
@@ -831,4 +841,21 @@ test('a dashboard module in relevance order names every site of its folder, foll
         [3, rank(0, 1796000000) + ':109:b2', [627, 109, 41]],
     ]);
     assert.deepEqual([pages().length, ended], [3, ['end']]);
+
+    // The folder's counts leave nothing neutral or positive unread, yet its relevance order still holds the stories
+    // training ranks at the bottom: with its cursor leading on and room for another row, the module asks for its
+    // next page in either unread view. A module in date order ends at those counts, as it always has.
+    page.assets.folders = { unread_counts: () => ({ ps: 0, nt: 0, ng: 12 }) };
+    for (const unread_view of [0, 1]) {
+        NEWSBLUR.Preferences.unread_view = unread_view;
+        const low = module_of('river:Port and Shipping');
+        page.answer(pages()[low.first], page_answer([placed('41:d1', -2, 1795990000, RED)], rank(-2, 1795990000) + ':41:d1'));
+        const next = pages()[low.first + 1];
+        assert.deepEqual(plain([pages().length - low.first, next && [next.data.page, next.data.relevance_cursor], low.ended]),
+            [2, [2, rank(-2, 1795990000) + ':41:d1'], []], 'unread view ' + unread_view);
+    }
+    NEWSBLUR.Preferences.unread_view = 0;
+    const dated = module_of('river:Competitors');
+    page.answer(pages()[dated.first], { code: 1, stories: [story('41:e1', 0, 1)] });
+    assert.deepEqual([pages().length - dated.first, dated.ended], [1, ['end']]);
 });
