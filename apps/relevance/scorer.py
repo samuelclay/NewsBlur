@@ -63,6 +63,9 @@ one SQL query of which sites are indexed and one Elasticsearch request for the m
 has similarity, waited for at most apps/relevance/vectors.py REQUEST_WAIT_SECONDS, and one Redis round trip keeping
 the new scores. Nothing here asks a model anything.
 
+A list opened in relevance order (apps/relevance/order.py) asks score_list instead, which reads every kept score the
+same way and computes at most as many missing ones as the request can afford, leaving the rest Neutral for now.
+
 Many profiles scoring the same stories of one site, as a fetch's new stories are (apps/relevance/fetched.py), share a
 SiteBatch: the trained accounts' training on the site is read for all of them with six finds, and the stories'
 embeddings with one request, in place of the finds and the request each profile would make. score_stories answers
@@ -154,12 +157,31 @@ def score_stories(key, stories, batch=None):
     with story_content for text training. A story on a site the profile doesn't rank is left out, and so is every
     story when the profile's account has no relevance, or a team's profile isn't its account's own team's. batch is a
     SiteBatch of these stories that other profiles share, or None."""
+    return _scored(key, stories, batch=batch)[0]
+
+
+def score_list(key, stories, load, limit, account=None):
+    """score_stories for a list opened in relevance order (apps/relevance/order.py), whose stories may be many more
+    than a request can compute: ({story hash: StoryScore}, [story hashes left unscored]). stories are dicts holding
+    only story_hash and story_feed_id, in the order their scores should be computed in. Every kept score is read, in
+    the one round trip score_stories reads them in. Of the stories without one, the first limit are loaded,
+    load(story hashes) giving them as Feed.format_stories makes them, and computed and kept as score_stories computes
+    them; a story load doesn't give, which is gone, is left out. The rest are answered Neutral with REASON_NOTHING and
+    pending, since nothing scored them, and listed as left, for the background ranking. The presses on every story go
+    on top, those left included. account is the User the profile is kept on when the caller holds it already, which
+    saves reading it again."""
+    return _scored(key, stories, load=load, limit=limit, account=account)
+
+
+def _scored(key, stories, batch=None, load=None, limit=None, account=None):
+    """score_stories, and with load score_list: (answer, left)."""
     stories = {story["story_hash"]: story for story in stories if story.get("story_hash")}
     if not stories:
-        return {}
-    account = User.objects.select_related("profile").filter(pk=key.account_id).first()
+        return {}, []
+    if account is None or account.pk != key.account_id:
+        account = User.objects.select_related("profile").filter(pk=key.account_id).first()
     if not account or not has_relevance(account):
-        return {}
+        return {}, []
     accounts = site_accounts(account)
     stories = {
         story_hash: story
@@ -167,7 +189,7 @@ def score_stories(key, stories, batch=None):
         if ranks_site(key, accounts, story["story_feed_id"])
     }
     if not stories:
-        return {}
+        return {}, []
 
     learned = learned_profile(key)
     scores = {
@@ -175,12 +197,30 @@ def score_stories(key, stories, batch=None):
         for story_hash, entry in _kept_scores(key, stories).items()
     }
     missing = [story for story_hash, story in stories.items() if story_hash not in scores]
+    left = []
+    if load is not None and missing:
+        left = [story["story_hash"] for story in missing[limit:]]
+        asked = {story["story_hash"] for story in missing[:limit]}
+        missing = [story for story in load(sorted(asked)) if story["story_hash"] in asked] if asked else []
+        for story_hash in asked - {story["story_hash"] for story in missing}:
+            del stories[story_hash]
+        unscored = StoryScore(
+            tier=NEUTRAL,
+            score=0.0,
+            reasons=(REASON_NOTHING,),
+            revision=learned.revision,
+            stale=False,
+            cached=False,
+            pending=True,
+        )
+        scores.update((story_hash, unscored) for story_hash in left)
     if missing:
         computed, days = _compute(key, account, accounts, learned, missing, batch)
         _keep(key, stories, computed, days)
         scores.update(computed)
     presses = _presses(key, sorted(stories))
-    return {story_hash: _with_press(entry, presses.get(story_hash)) for story_hash, entry in scores.items()}
+    answer = {story_hash: _with_press(entry, presses.get(story_hash)) for story_hash, entry in scores.items()}
+    return answer, left
 
 
 def ranks_site(key, accounts, feed_id):

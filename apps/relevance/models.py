@@ -22,7 +22,9 @@ the set of profiles with reads, saves or shares waiting (RLVw), and the set of p
 made and drained by apps/relevance/signals.py. So are the profiles waiting for a rebuild (RLVr), those whose rebuild
 is being queued (RLVq), and the lease one rebuild of a profile holds (RLVb), apps/relevance/refresh.py and
 apps/relevance/builder.py. So are each profile's
-scores of a site's stories (RLV) and the set of sites it has scores for (RLVk), apps/relevance/scorer.py."""
+scores of a site's stories (RLV) and the set of sites it has scores for (RLVk), apps/relevance/scorer.py. So are the
+order of each list a person opened in relevance order (RLVs), what it holds (RLVi), and the set of a person's
+snapshots (RLVn), apps/relevance/order.py, each living an hour from its last use."""
 
 import re
 import time
@@ -311,6 +313,22 @@ def scored_sites_key(account_id, scope):
     return "RLVk:%s:%s" % (account_id, scope)
 
 
+def snapshot_key(user_id, snapshot):
+    """The sorted set holding the order of one opening of a list in relevance order, each story scored with its rank
+    (apps/relevance/order.py)."""
+    return "RLVs:%s:%s" % (user_id, snapshot)
+
+
+def snapshot_info_key(user_id, snapshot):
+    """The hash of what one snapshot's list holds: the list it was made for, its counts and what is left to rank."""
+    return "RLVi:%s:%s" % (user_id, snapshot)
+
+
+def snapshots_key(user_id):
+    """The set of a person's snapshots, so they can be found and forgotten without searching the keyspace."""
+    return "RLVn:%s" % user_id
+
+
 def scored_sites_keys(r, account_id, scope):
     """Every key holding a profile's scores, and the set that lists them, read with one command."""
     return [scored_sites_key(account_id, scope)] + [
@@ -345,8 +363,9 @@ def delete_account_relevance(user_id):
     a team owner's account; its reads waiting to become signals in each of its profiles' lists, and those profiles'
     places among the profiles waiting, being collected, waiting for a rebuild and having one queued, their leases,
     and their kept scores
-    (scores_key), found through the set of sites each profile has scores for, one command a profile; and its place
-    among the accounts that use relevance. The
+    (scores_key), found through the set of sites each profile has scores for, one command a profile; the snapshots of
+    the lists it opened in relevance order (snapshot_key, snapshot_info_key), found through its set of them; and its
+    place among the accounts that use relevance. The
     presses it made on a team's sites stay with the team, like its training on them, with its user id, and its reads
     waiting in a team owner's list are dropped by that list's next drain, which keeps only teammates' reads. Returns
     (presses, signals) removed.
@@ -371,6 +390,7 @@ def delete_account_relevance(user_id):
     MRelevanceProfile.objects(account_id=user_id).delete()
     presses = MRelevanceFeedback.objects(account_id=user_id).delete()
     signals = MRelevanceSignal.objects(Q(account_id=user_id) | Q(user_id=user_id)).delete()
+    snapshots = sorted(r.smembers(snapshots_key(user_id)))
     r.delete(
         *[
             key(user_id, scope)
@@ -378,6 +398,8 @@ def delete_account_relevance(user_id):
             for key in (waiting_reads_key, draining_reads_key, drain_lease_key, refresh_lease_key)
         ],
         *[key for scope in sorted(scopes) for key in scored_sites_keys(r, user_id, scope)],
+        snapshots_key(user_id),
+        *[key(user_id, snapshot) for snapshot in snapshots for key in (snapshot_key, snapshot_info_key)],
     )
     members = [profile_member(user_id, scope) for scope in sorted(scopes)]
     for key in (WAITING_PROFILES_KEY, COLLECTING_PROFILES_KEY):
