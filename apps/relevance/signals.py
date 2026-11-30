@@ -30,7 +30,8 @@ waiting, and a collection that fails or never finishes leaves it for the next ho
 
 A profile someone reset (apps/relevance/reset.py) learns only from what is done after its reset_date: a collection
 mirrors only saves and shares made after it, and ends by removing any signal dated before it, which only a collection
-running while the reset ran can have written. That costs two more finds a collection, of the profile's reset_date."""
+running while the reset ran, from reads noted before it, or a reset stopped half way can have left. That costs two
+more finds a collection, of the profile's reset_date."""
 
 import contextlib
 import datetime
@@ -275,8 +276,8 @@ def _reset_date(key):
 
 
 def _remove_before_reset(key):
-    """Remove the profile's signals dated before its reset, which only a collection running while the reset ran
-    can have written, so the profile learns nothing from before it."""
+    """Remove the profile's signals dated before its reset, which only a collection running while the reset ran, or a
+    reset stopped half way, can have left, so the profile keeps nothing from before it."""
     reset = _reset_date(key)
     if not reset:
         return Counter()

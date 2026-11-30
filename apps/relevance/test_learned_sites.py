@@ -38,6 +38,9 @@ class SitesMixin(WhyMixin):
     def summary(self, user, **params):
         return self.relevance(user, "profile", method="get", **params)
 
+    def reset(self, user, scope):
+        return self.relevance(user, "reset", scope=scope, confirm="reset")
+
     def facts(self, answer):
         """{site title: its habits} of a Sites page."""
         self.assertEqual(answer["code"], 1, answer)
@@ -134,6 +137,67 @@ class Test_RelevanceSites(SitesMixin, TestCase):
         self.assertEqual(self.sites(user, scope="team")["reason"], "no_team")
         self.assertEqual(self.sites(user, scope="everyone")["reason"], "invalid_scope")
 
+    def test_after_a_reset_a_sites_habits_are_the_reading_since_the_reset_its_affinity_was_learned_from(self):
+        user, site = self.solo["archive"]
+        self.train_site(user, site, 1)
+        self.mark_read(user, *[self.story(site, "Before %s" % number, days_ago=2) for number in range(6)])
+        self.start(user)
+        self.assertEqual(self.rebuild(user), builder.REBUILT)
+        self.assertEqual(self.reset(user, "personal")["code"], 1)
+        after = [self.story(site, "After %s" % number, days_ago=0) for number in range(5)]
+        self.mark_read(user, *after[:2])
+        self.assertEqual(self.rebuild(user), builder.REBUILT)
+
+        # apps/relevance/test_learned_sites.py: the stories read before the reset stay read, and neither the Sites tab
+        # nor Why counts them beside an affinity learned without them.
+        since_reset = dict(
+            affinity=learned_profile(self.key(user)).affinity[site.pk],
+            direction=1,
+            stories=5,
+            read=2,
+            measured=True,
+            long_reads=0,
+            saves=0,
+            shares=0,
+            trained=1,
+        )
+        self.assertEqual(self.facts(self.sites(user, scope="personal")), {site.feed_title: since_reset})
+        self.assertEqual(
+            self.reasons(self.why(user, after[4])),
+            [dict(kind="site", decided=True, feed_id=site.pk, **since_reset)],
+        )
+
+    def test_a_sites_cursor_given_before_a_reset_leads_nowhere_after_it_and_a_new_one_pages(self):
+        user, site = self.solo["archive"]
+        sites = [site, self.site("second"), self.site("third")]
+        self.own_folders(user, [each.pk for each in sites])
+        for each in sites:
+            self.train_site(user, each, 1)
+        self.start(user)
+        with patch.object(habits, "SITES_PAGE_SIZE", 2):
+            self.assertEqual(self.rebuild(user), builder.REBUILT)
+            before = self.sites(user, scope="personal")["next_cursor"]
+            self.assertTrue(before)
+            self.assertEqual(self.reset(user, "personal")["code"], 1)
+
+            # apps/relevance/test_learned_sites.py: the profile counts its revisions again from nothing, and the
+            # cursor is refused at each, the one it was given at among them.
+            for revision in (0, 1, 2):
+                if revision == 2:
+                    self.pressed(user, self.story(site, "Pressed"), 1)
+                if revision:
+                    self.assertEqual(self.rebuild(user), builder.REBUILT)
+                self.assertEqual(learned_profile(self.key(user)).revision, revision)
+                with self.subTest(revision=revision):
+                    refused = self.sites(user, scope="personal", cursor=before)
+                    self.assertEqual((refused["code"], refused["reason"]), (-1, "cursor_expired"))
+            first = self.sites(user, scope="personal")
+            second = self.sites(user, scope="personal", cursor=first["next_cursor"])
+        self.assertEqual(
+            [row["feed_id"] for row in first["sites"] + second["sites"]], [each.pk for each in sites]
+        )
+        self.assertIsNone(second["next_cursor"])
+
 
 class Test_RelevanceTeamSites(SitesMixin, TestCase):
     first_ids = TEAM_SITES_IDS
@@ -221,6 +285,39 @@ class Test_RelevanceTeamSites(SitesMixin, TestCase):
             for person in (self.owner, self.marta, self.rosa, self.tomas):
                 self.assertNotIn('"%s"' % person.username, written)
                 self.assertNotIn(str(person.pk), written)
+
+    def test_after_a_reset_the_teams_habits_on_a_site_are_its_reading_since_the_reset(self):
+        team = self.key(self.owner, self.team_scope)
+        self.train_site(self.owner, self.harbor, 1)
+        self.mark_read(
+            self.rosa, *[self.story(self.harbor, "Before %s" % number, days_ago=2) for number in range(6)]
+        )
+        self.start(self.owner, self.team_scope)
+        self.assertEqual(builder.refresh_profile(team), builder.REBUILT)
+        self.assertEqual(self.reset(self.rosa, "team")["code"], 1)
+        after = [self.story(self.harbor, "After %s" % number, days_ago=0) for number in range(5)]
+        self.mark_read(self.rosa, *after[:2])
+        self.assertEqual(builder.refresh_profile(team), builder.REBUILT)
+
+        # apps/relevance/test_learned_sites.py: the team's totals on harbor since the reset, for whoever asks.
+        since_reset = dict(
+            affinity=learned_profile(team).affinity[self.harbor.pk],
+            direction=1,
+            stories=5,
+            read=2,
+            measured=True,
+            long_reads=0,
+            saves=0,
+            shares=0,
+            trained=1,
+        )
+        for person in (self.rosa, self.marta):
+            with self.subTest(person=person.username):
+                self.assertEqual(self.facts(self.sites(person, scope="team")), {"harbor": since_reset})
+                self.assertEqual(
+                    self.reasons(self.why(person, after[4])),
+                    [dict(kind="site", decided=True, feed_id=self.harbor.pk, **since_reset)],
+                )
 
 
 class Test_RelevanceSitesCost(SitesMixin, TestCase):

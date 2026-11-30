@@ -68,13 +68,16 @@ class LearnedProfile(
             "negative_weights",
             "calibration",
             "affinity",
+            "reset_date",
         ],
+        defaults=(None,),
     )
 ):
     """A profile's learned data. revision is 0 for a profile never built, and goes up with every rebuild that changed
     anything. positive and negative are k x 256 float32 arrays of centroids, or None; their weights are tuples, one
     per centroid. calibration is a Calibration, or None when there is no centroid or too few stories to calibrate
-    with. affinity is {feed id: value between -0.5 and 0.5}, without the sites at 0."""
+    with. affinity is {feed id: value between -0.5 and 0.5}, without the sites at 0. reset_date is when someone last
+    reset the profile (apps/relevance/reset.py), from which alone it learned, or None."""
 
     @property
     def has_similarity(self):
@@ -99,17 +102,18 @@ _cache_lock = threading.Lock()
 def learned_profile(key):
     """What the profile key (apps/relevance/access.py RelevanceProfileKey) has learned, as a LearnedProfile, or
     NOTHING_LEARNED for a profile that doesn't exist or was never built. Asks Mongo for the profile's revision, and
-    for the rest only when this process doesn't already hold that revision of that very document, so a profile
-    deleted and made again is never answered from what its first document learned."""
+    for the rest only when this process doesn't already hold that revision of that very document since its last
+    reset, so a profile deleted and made again, or reset (which starts its revisions again), is never answered from
+    what it learned before."""
     current = (
         MRelevanceProfile.objects(account_id=key.account_id, scope=key.scope)
-        .only("id", "revision")
+        .only("id", "revision", "reset_date")
         .as_pymongo()
         .first()
     )
     if not current or not current.get("revision"):
         return NOTHING_LEARNED
-    version = (current["_id"], current["revision"])
+    version = (current["_id"], current["revision"], current.get("reset_date"))
     cache_key = (key.account_id, key.scope)
     with _cache_lock:
         cached = _cache.get(cache_key)
@@ -122,7 +126,7 @@ def learned_profile(key):
         return NOTHING_LEARNED
     learned = _unpacked(profile)
     with _cache_lock:
-        _cache[cache_key] = ((profile.id, profile.revision), learned)
+        _cache[cache_key] = ((profile.id, profile.revision, profile.reset_date), learned)
         _cache.move_to_end(cache_key)
         while len(_cache) > CACHE_PROFILES:
             _cache.popitem(last=False)
@@ -146,4 +150,5 @@ def _unpacked(profile):
         affinity=MappingProxyType(
             {int(feed_id): value for feed_id, value in (profile.affinity or {}).items()}
         ),
+        reset_date=profile.reset_date,
     )

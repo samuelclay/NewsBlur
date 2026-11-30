@@ -31,7 +31,8 @@ The rebuild writes only when what it learned differs from what the profile holds
 the revision by one, in one update that also checks the revision it started from, so two rebuilds of the same inputs
 end as one revision. A failure anywhere, the search index or Mongo away, its last write included, leaves the last
 profile written as it was and records the failure and when. Only the rebuild that began last reports on the profile
-(Attempt): one that a newer rebuild has replaced while it worked changes nothing."""
+(Attempt): one that a newer rebuild, or a reset, has replaced while it worked changes nothing. A profile someone reset
+(apps/relevance/reset.py) learns its presses, signals and sites' habits only from its reset on (measured_since)."""
 
 import contextlib
 import datetime
@@ -172,11 +173,12 @@ NO_DATE = datetime.datetime.min
 
 
 @contextlib.contextmanager
-def rebuild_lease(key):
+def rebuild_lease(key, wait=None):
     """Yields whether this rebuild holds the profile's lease, which only one holds at a time, and gives it back
-    after."""
+    after. With wait, it waits at most that many seconds for the rebuild holding it to let it go, as a reset does
+    (apps/relevance/reset.py)."""
     lease = relevance_redis().lock(refresh_lease_key(*key), timeout=LEASE_SECONDS)
-    held = lease.acquire(blocking=False)
+    held = lease.acquire(blocking=wait is not None, blocking_timeout=wait)
     try:
         yield held
     finally:
@@ -255,7 +257,8 @@ class Attempt:
     the token is still the profile's, answering SUPERSEDED when another attempt has replaced it. Before it begins,
     its writes (begin, and failed for a failure before it began) apply only while the profile still holds the token it
     held when this attempt read it, so an attempt that stalled after reading the profile, while another began, changes
-    nothing."""
+    nothing. A reset replaces the profile with a token of its own (apps/relevance/reset.py), so an attempt that read
+    the profile before the reset, begun or not, changes nothing either."""
 
     def __init__(self, profile, token):
         self.profile = profile
@@ -385,17 +388,31 @@ def profile_sites(key):
     )
 
 
+def measured_since(now, days, reset_date=None):
+    """When what a profile learns from over the last days days begins: that many days before now, or when someone
+    last reset the profile (reset_date, apps/relevance/reset.py) when that is later, since a profile reset learns
+    nothing of what came before. The builder measures presses, signals and a site's habits from it, and the Sites
+    tab and Why read a site's habits from the same moment (apps/relevance/habits.py site_facts)."""
+    since = now - datetime.timedelta(days=days)
+    return max(since, reset_date) if reset_date else since
+
+
 def learn(key, sites, now=None, reset_date=None):
     """What the profile key learns from its presses, signals, training and reading on sites (ProfileSites), as
     Learned, or None when the discovery index can't be read. reset_date is when someone last reset the profile
-    (apps/relevance/reset.py), after which alone its sites' habits are measured."""
+    (apps/relevance/reset.py): its presses, signals and sites' habits count only from then (measured_since), even a
+    press or signal from before that the reset has not deleted yet, while its training and its calibration sample
+    still take the sites' stories of the whole window."""
     now = now or datetime.datetime.utcnow()
-    since = now - datetime.timedelta(days=EXAMPLE_DAYS)
-    habit_since = now - datetime.timedelta(days=HABIT_DAYS)
+    since = measured_since(now, EXAMPLE_DAYS, reset_date)
+    habit_window = now - datetime.timedelta(days=HABIT_DAYS)
+    habit_since = measured_since(now, HABIT_DAYS, reset_date)
 
     passive, engaged = _signals(key, sites.people, since, habit_since)
-    examples = _examples(_presses(key, since), passive, _trained_stories(sites, since))
-    recent, read = _recent_reading(sites, habit_since)
+    examples = _examples(
+        _presses(key, since), passive, _trained_stories(sites, now - datetime.timedelta(days=EXAMPLE_DAYS))
+    )
+    recent, read = _recent_reading(sites, habit_window)
     sample = _calibration_sample(sites, recent, examples) if examples else []
 
     asked = [example.story_hash for example in examples] + sample
@@ -429,10 +446,10 @@ def learn(key, sites, now=None, reset_date=None):
         positive, negative, [found[story_hash] for story_hash in sample if story_hash in found]
     )
     habits_recent, habits_read = recent, read
-    if reset_date and reset_date > habit_since:
+    if habit_since > habit_window:
         # builder.py: a profile someone reset learns its sites' habits only from the stories published since, while
-        # its calibration still takes the sites' recent stories. Its signals from before were forgotten with it.
-        habits_recent, habits_read = _recent_reading(sites, reset_date)
+        # its calibration still takes the sites' recent stories.
+        habits_recent, habits_read = _recent_reading(sites, habit_since)
     affinity = _affinity(sites, habits_recent, habits_read, engaged)
     return Learned(
         examples=stored,

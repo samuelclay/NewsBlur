@@ -1,13 +1,15 @@
 """Reset relevance (POST /relevance/reset): forget what one profile learned and start it again from nothing, the
 person's own or their team's, which any teammate with a seat may reset, as any teammate may train.
 
-What a reset forgets, of that one profile:
-- every press on it (MRelevanceFeedback), whoever made it;
+What a reset forgets, of that one profile, everything recorded before its moment and nothing recorded after:
+- every press on it (MRelevanceFeedback), whoever made it, and what a cleared press kept of a story since gone so
+  that pressing it again within the hour restores it (RLVu, _cleared_presses_key), so no Undo brings one back;
 - every signal and contribution (MRelevanceSignal), those its people removed among them, and the reads still waiting
   to be collected (RLVe, and RLVd, the list a collection is working through);
-- what it learned: its document is made again from nothing, with a new id, so no process answers from what the old one
-  learned (apps/relevance/learned.py keys its cache by the document's id) and a rebuild that was working on the old one
-  changes nothing (apps/relevance/builder.py Attempt writes by that id);
+- what it learned: its document is replaced by one holding only when it was made, reset and used, and a new attempt
+  token, so no process answers from what it learned before (apps/relevance/learned.py keys its cache by the
+  document's reset as well as its revision) and a rebuild that was working on it changes nothing
+  (apps/relevance/builder.py Attempt writes only while the profile holds its token);
 - every score kept for it (apps/relevance/scorer.py forget_scores);
 - every open list it ranks (RLVs, RLVi), of the person, or for a team's of every teammate, each told
   relevance:ranked:<snapshot id> on its person's own channel, the message a background ranking ends with, so the list
@@ -16,24 +18,55 @@ It leaves the person's training, saved stories, shares and read state, and their
 team's, exactly as they are, and the account keeps using relevance (RLVa). A reset of the team's profile is recorded
 in the team's Activity with who did it (apps/team/relevance.py).
 
-Learning only from then on. The new document carries reset_date, which collections honour
-(apps/relevance/signals.py): they mirror only saves and shares made after it, and remove any signal dated before it,
-which only a collection running while the reset ran can have written. So a save made before the reset and still saved
-teaches nothing again, and what is read, saved, shared and pressed afterwards teaches as always. The profile's training
-stays, so it keeps teaching, as it does every profile.
+Its moment. A reset's moment is the start of a whole second, reset_date: it waits for the next second to begin, at
+most a second, before it replaces the profile. Presses are dated to the millisecond and reads waiting to the second,
+so whatever was recorded before that second is dated before it and whatever is recorded after it is dated at it or
+later, as far as the clocks of the servers recording them agree. A press made in the same second as the reset, before
+the moment, is forgotten, and one made at the moment or after is kept. Each store is forgotten up to that moment:
+- presses, by the date of their last press (a switch dates it again), and signals by the date of what they record,
+  each in one delete that Mongo checks on every document as it deletes it, so a press switched or a signal raised
+  while the delete runs carries its new date and stays;
+- the reads waiting, by the second each was noted in, in one script over both lists, so a read noted after the script
+  waits in the list as before, and one noted before it stays when it was noted at the moment or after;
+- what cleared presses kept, by order: the hash is deleted once the profile is replaced, and a press cleared after
+  that, the person's own doing since the reset, keeps its Undo;
+- kept scores by order: forget_scores gives every site a new score generation before it forgets them, so a scoring
+  that read the generations before it keeps nothing it computed;
+- open lists by order: those the person or teammates hold when the reset reads them, once the profile is replaced.
 
-What it costs: the plan check, the confirmation, one delete and one upsert of the profile, one delete of its presses and
-one of its signals, one Redis round trip deleting its waiting reads, two forgetting its scores, three for the open lists
-(their snapshots, what each holds, and deleting those it ranks), one publishing to those lists' people, one counting
-the account among those using relevance, and for a team's one insert into the Activity, whatever the profile's
-size."""
+Learning only from then on. The replaced document carries reset_date, which collections honour
+(apps/relevance/signals.py): they mirror only saves and shares made at or after it, and remove any signal dated before
+it. The builder learns only from presses and signals dated at or after it, and measures sites' habits from it
+(apps/relevance/builder.py measured_since), even from a press or signal from before that is still there. So a save
+made before the reset and still saved teaches nothing again, and what is read, saved, shared and pressed afterwards
+teaches as always. The profile's training stays, so it keeps teaching, as it does every profile.
+
+Rebuilds. The reset takes the rebuild lease the builder takes (apps/relevance/builder.py rebuild_lease), waiting at
+most RESET_LEASE_WAIT_SECONDS for a rebuild under way to finish, and holds it only while it replaces the profile, one
+write. When a rebuild still holds it after that wait, the reset goes ahead: that rebuild read the profile before the
+reset, and each of its writes applies only while the profile holds the token it read or began with, which the
+replacement changed, so it publishes nothing; refusing would turn a slow rebuild into a reset the person can't make.
+Nothing after the replacement needs the lease, since no rebuild after it learns from before reset_date. A reset
+stopped half way, its replacement made, teaches nothing of what it left, and asking again finishes it: every step
+forgets only what is dated before its own moment, so it can run again. Two resets asked at once leave the later
+moment on the profile: the replacement is made only while the profile holds no later reset.
+
+What it costs: the plan check, the confirmation, the lease (one SET, and while a rebuild holds it one more a tenth of
+a second, for at most RESET_LEASE_WAIT_SECONDS, then one script giving it back), the wait for the moment, one
+replacement of the profile, one delete of its presses and one of its signals, one Redis script forgetting its waiting
+reads, one DEL of what its cleared presses kept, two round trips forgetting its scores, three for the open lists (their snapshots, what each holds, and deleting
+those it ranks), one publishing to those lists' people, one counting the account among those using relevance, and
+for a team's one insert into the Activity, whatever the profile's size."""
 
 import datetime
+import time
+import uuid
 
 import redis
 from django.conf import settings
-from mongoengine.errors import NotUniqueError
+from pymongo.errors import DuplicateKeyError
 
+from apps.relevance.builder import rebuild_lease
 from apps.relevance.models import (
     MRelevanceFeedback,
     MRelevanceProfile,
@@ -54,6 +87,38 @@ from apps.team.relevance import log_relevance_reset
 # reset.py: the word a person types to confirm a reset, in any case, as deleting an account asks for "delete"
 # (apps/profile/forms.py DeleteAccountForm).
 CONFIRMATION = "reset"
+# reset.py: how long a reset waits for a rebuild under way to let the rebuild lease go. A rebuild usually takes a
+# second or two; one waiting on a slow search index takes longer, and the reset goes ahead without it.
+RESET_LEASE_WAIT_SECONDS = 5
+
+# reset.py: drops, from each list named in KEYS, the reads noted before ARGV[1], a Unix time, keeping the others in
+# their order and the list's lifetime. A note is "story hash|seconds|user id|Unix time" (apps/relevance/signals.py
+# note_reads), and one this code didn't write is dropped, as a drain drops it. Returns how many were dropped.
+FORGET_WAITING_SCRIPT = """
+local dropped = 0
+for _, key in ipairs(KEYS) do
+    local notes = redis.call('LRANGE', key, 0, -1)
+    local kept = {}
+    for _, note in ipairs(notes) do
+        local noted = tonumber(string.match(note, '|(%d+)$'))
+        if noted and noted >= tonumber(ARGV[1]) then
+            kept[#kept + 1] = note
+        end
+    end
+    if #kept < #notes then
+        local lifetime = redis.call('PTTL', key)
+        redis.call('DEL', key)
+        if #kept > 0 then
+            redis.call('RPUSH', key, unpack(kept))
+            if lifetime > 0 then
+                redis.call('PEXPIRE', key, lifetime)
+            end
+        end
+        dropped = dropped + #notes - #kept
+    end
+end
+return dropped
+"""
 
 
 def confirmed(typed):
@@ -63,33 +128,82 @@ def confirmed(typed):
 
 def reset_profile(user, key, accounts):
     """Reset the profile key for this person, whose SiteAccounts accounts are, as the module docstring lays it out.
-    Returns {"presses", "signals", "sites", "lists"}: how many presses and signals were forgotten, how many sites had
-    kept scores, and how many open lists were told to sort again."""
-    now = datetime.datetime.utcnow()
-    _make_again(key, now)
-    presses = MRelevanceFeedback.objects(account_id=key.account_id, scope=key.scope).delete()
-    signals = MRelevanceSignal.objects(account_id=key.account_id, scope=key.scope).delete()
+    Returns {"presses", "signals", "reads", "sites", "lists"}: how many presses, signals and waiting reads were
+    forgotten, how many sites had kept scores, and how many open lists were told to sort again."""
+    with rebuild_lease(key, wait=RESET_LEASE_WAIT_SECONDS):
+        moment = _moment()
+        reset_date = datetime.datetime.utcfromtimestamp(moment)
+        _replace_profile(key, reset_date)
     r = relevance_redis()
-    r.delete(waiting_reads_key(*key), draining_reads_key(*key))
+    reads = _forget_waiting_reads(r, key, moment)
+    r.delete(_cleared_presses_key(*key))
     sites = forget_scores(key)
     lists = _forget_lists(r, user, key, accounts)
+    presses, signals = _forget_before(key, reset_date)
     add_relevance_account(key.account_id)
     if is_team_scope(key.scope):
         log_relevance_reset(accounts.team, user)
-    return {"presses": presses, "signals": signals, "sites": sites, "lists": lists}
+    return {"presses": presses, "signals": signals, "reads": reads, "sites": sites, "lists": lists}
 
 
-def _make_again(key, now):
-    """Delete the profile's document and make it again, holding only when it was made, reset and used. Made first, so
-    a collection that starts while the rest is forgotten already sees the reset."""
-    MRelevanceProfile.objects(account_id=key.account_id, scope=key.scope).delete()
-    profiles = MRelevanceProfile.objects(account_id=key.account_id, scope=key.scope)
-    fields = dict(set__reset_date=now, set__used_date=now, set_on_insert__created_date=now)
-    try:
-        profiles.update_one(upsert=True, **fields)
-    except NotUniqueError:
-        # reset.py: a press made the profile again a moment ago, so this one only marks it reset.
-        profiles.update_one(**fields)
+def _moment():
+    """The reset's moment as a Unix time: the start of the next whole second, once it has begun."""
+    moment = int(time.time()) + 1
+    while time.time() < moment:
+        time.sleep(moment - time.time())
+    return moment
+
+
+def _replace_profile(key, reset_date):
+    """Replace the profile's document, in one write that keeps its id, with one holding only when it was made, reset
+    and used, reset_date, and a new attempt token, so a rebuild that read the profile before changes nothing
+    (apps/relevance/builder.py Attempt). A profile never made is made so. One that a later reset has replaced already
+    is left as it is. Returns whether this reset replaced it."""
+    profiles = MRelevanceProfile._get_collection()
+    replaced = {"account_id": key.account_id, "scope": key.scope, "reset_date": {"$not": {"$gt": reset_date}}}
+    made = {
+        "account_id": key.account_id,
+        "scope": key.scope,
+        "created_date": reset_date,
+        "reset_date": reset_date,
+        "used_date": reset_date,
+        "attempt": uuid.uuid4().hex,
+    }
+    for _ in range(2):
+        try:
+            profiles.replace_one(replaced, made, upsert=True)
+            return True
+        except DuplicateKeyError:
+            # reset.py: a press made the profile a moment ago, and the second try replaces it, or a later reset
+            # replaced it, and the second try finds it so again.
+            continue
+    return False
+
+
+def _cleared_presses_key(account_id, scope):
+    """The hash, by story hash, of what a cleared press kept of a story since gone, so that pressing it again within
+    the hour restores it. The twin of apps/relevance/models.py cleared_presses_key, which the press view writes it
+    through, and the same key exactly."""
+    return "RLVu:%s:%s" % (account_id, scope)
+
+
+def _forget_waiting_reads(r, key, moment):
+    """Drop the profile's reads waiting to be collected that were noted before the moment, a Unix time, from the
+    waiting list and the list a collection is working through, in one script, so a read noted after is kept. Returns
+    how many were dropped."""
+    return r.eval(FORGET_WAITING_SCRIPT, 2, waiting_reads_key(*key), draining_reads_key(*key), moment)
+
+
+def _forget_before(key, reset_date):
+    """Delete the profile's presses last made before reset_date and its signals dated before it, removed ones
+    among them, one delete each. (presses, signals) deleted."""
+    presses = MRelevanceFeedback.objects(
+        account_id=key.account_id, scope=key.scope, updated_date__lt=reset_date
+    ).delete()
+    signals = MRelevanceSignal.objects(
+        account_id=key.account_id, scope=key.scope, date__lt=reset_date
+    ).delete()
+    return presses, signals
 
 
 def _forget_lists(r, user, key, accounts):

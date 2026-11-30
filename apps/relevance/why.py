@@ -185,7 +185,7 @@ def explain(user, story_hash, wait=vectors.REQUEST_WAIT_SECONDS):
                 nearest = _nearest(examples, sign, code[2:], found, vector, same_revision) if examples else []
                 reasons.append({"kind": KIND_SIMILAR, "sign": sign, "examples": nearest, "decided": decided})
             elif code.startswith(("F+", "F-")):
-                facts = site_facts(key, accounts, [feed_id])[feed_id]
+                facts = site_facts(key, accounts, [feed_id], reset_date=learned.reset_date)[feed_id]
                 reasons.append(dict(kind=KIND_SITE, decided=decided, **facts_json(feed_id, value, facts)))
     _draw_examples(key, team, reasons, people, feed_ids)
     if pending and not press and not training.score:

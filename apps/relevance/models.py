@@ -139,7 +139,8 @@ class MRelevanceProfile(mongo.Document):
     failure = mongo.StringField()
     # models.py: the token of the rebuild that began last, written with its building state. Each later write of that
     # rebuild applies only while this is still its token, so a rebuild another has replaced changes nothing. None
-    # before the first rebuild.
+    # before the first rebuild. A reset writes a new one as it replaces the profile (apps/relevance/reset.py), so a
+    # rebuild under way then changes nothing either.
     attempt = mongo.StringField()
     # models.py: when a rebuild last finished, whether or not it changed anything.
     built_date = mongo.DateTimeField()
@@ -148,8 +149,9 @@ class MRelevanceProfile(mongo.Document):
     used_date = mongo.DateTimeField()
     # models.py: when someone last reset the profile (apps/relevance/reset.py), which made it again from nothing. It
     # learns only from what is done after: its collections mirror only saves and shares made after it and remove any
-    # signal dated before it (apps/relevance/signals.py). None for a profile never reset. Optional, like every field
-    # here.
+    # signal dated before it (apps/relevance/signals.py), and its rebuilds learn only from presses, signals and
+    # reading dated from it on (apps/relevance/builder.py measured_since). None for a profile never reset. Optional,
+    # like every field here.
     reset_date = mongo.DateTimeField()
 
     meta = {

@@ -3,7 +3,8 @@ the learned dialog (sites_page, GET /relevance/sites) and the site reason of Why
 
 A site's affinity is what the profile's last rebuild learned (apps/relevance/builder.py _affinity), between -0.5 and
 0.5, which lifts or lowers every story of the site. The facts beside it are read now, the way the builder reads them,
-from the last HABIT_DAYS days (site_facts):
+from the last HABIT_DAYS days, or from the profile's reset when that is later, the moment the builder measured from
+(apps/relevance/builder.py measured_since), so they are always the reading the affinity was learned from (site_facts):
 - stories: how many of the site's newest stories of those days were looked at, at most the builder's
   HABIT_STORIES_PER_SITE, and read: how many of those the profile's reading holds, opened or scrolled past alike.
   measured says whether there were enough of them (READ_SHARE_MIN_STORIES) for how much is read to count;
@@ -32,6 +33,7 @@ from apps.relevance.builder import (
     READ_SHARE_MIN_STORIES,
     ProfileSites,
     _recent_reading,
+    measured_since,
 )
 from apps.relevance.learned import learned_profile
 from apps.relevance.models import (
@@ -65,14 +67,15 @@ def ranks_for_person(key, accounts, feed_id):
     return accounts.is_team_site(feed_id) == is_team_scope(key.scope)
 
 
-def site_facts(key, accounts, feed_ids, now=None):
+def site_facts(key, accounts, feed_ids, reset_date=None, now=None):
     """{feed id: SiteFacts} of these sites under the profile key, for the person whose SiteAccounts accounts are, as
-    the module docstring lays them out. A site with no stories, reading or training lately gets NO_FACTS."""
+    the module docstring lays them out. reset_date is the profile's, as its LearnedProfile carries it: after a reset
+    the facts count from it, the moment the builder measured the affinity beside them from. A site with no stories,
+    reading or training lately gets NO_FACTS."""
     feed_ids = sorted(set(feed_ids))
     if not feed_ids:
         return {}
-    now = now or datetime.datetime.utcnow()
-    habit_since = now - datetime.timedelta(days=HABIT_DAYS)
+    habit_since = measured_since(now or datetime.datetime.utcnow(), HABIT_DAYS, reset_date)
     readers, people = _readers_and_people(key, accounts, feed_ids)
     recent, read = _recent_reading(
         ProfileSites(
@@ -163,7 +166,8 @@ def sites_page(user, key, accounts, cursor=None):
     strongest first either way (then by feed id), SITES_PAGE_SIZE a page after the one cursor ends at, each with its
     habits (facts_json), the sites to draw, and the next page's cursor. Returns (reason, page): reason None, or
     "cursor_expired" for a cursor this person wasn't given for this profile, one over an hour old, or one given before
-    the profile was rebuilt, which can reorder its sites."""
+    the profile was rebuilt or reset, either of which can reorder its sites. A reset starts the profile's revisions
+    again, so the cursor names the reset it was given under as well as the revision."""
     learned = learned_profile(key)
     ranked = sorted(
         (
@@ -173,13 +177,14 @@ def sites_page(user, key, accounts, cursor=None):
         ),
         key=lambda site: (-abs(site[1]), site[0]),
     )
+    learned_since = _reset_mark(learned.reset_date)
     offset = 0
     if cursor:
-        offset = _read_cursor(cursor, user, key, learned.revision)
+        offset = _read_cursor(cursor, user, key, learned.revision, learned_since)
         if offset is None:
             return "cursor_expired", None
     page = ranked[offset : offset + SITES_PAGE_SIZE]
-    facts = site_facts(key, accounts, [feed_id for feed_id, _ in page])
+    facts = site_facts(key, accounts, [feed_id for feed_id, _ in page], reset_date=learned.reset_date)
     next_cursor = None
     if offset + SITES_PAGE_SIZE < len(ranked):
         next_cursor = signing.dumps(
@@ -188,6 +193,7 @@ def sites_page(user, key, accounts, cursor=None):
                 "a": key.account_id,
                 "s": key.scope,
                 "r": learned.revision,
+                "t": learned_since,
                 "o": offset + SITES_PAGE_SIZE,
             },
             salt=SITES_CURSOR_SALT,
@@ -199,16 +205,22 @@ def sites_page(user, key, accounts, cursor=None):
     }
 
 
-def _read_cursor(cursor, user, key, revision):
+def _reset_mark(reset_date):
+    """How a Sites cursor names the profile's last reset: its moment as a string, or None for a profile never reset."""
+    return reset_date.isoformat() if reset_date else None
+
+
+def _read_cursor(cursor, user, key, revision, learned_since):
     """The offset a Sites cursor leads on from, or None unless this person was given it for this profile at this
-    revision within the hour."""
+    revision since its last reset (learned_since, _reset_mark) within the hour."""
     try:
         boundary = signing.loads(cursor, salt=SITES_CURSOR_SALT, max_age=SITES_CURSOR_SECONDS)
-        if (boundary["u"], boundary["a"], boundary["s"], boundary["r"]) != (
+        if (boundary["u"], boundary["a"], boundary["s"], boundary["r"], boundary["t"]) != (
             user.pk,
             key.account_id,
             key.scope,
             revision,
+            learned_since,
         ):
             return None
         return int(boundary["o"])

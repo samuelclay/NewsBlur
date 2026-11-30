@@ -5,6 +5,7 @@ team's Activity records; and nothing is reset without the typed word."""
 
 import datetime
 import time
+from unittest.mock import patch
 
 import redis
 from django.conf import settings
@@ -13,9 +14,12 @@ from django.test import TestCase
 from apps.analyzer.models import MClassifierTitle
 from apps.reader.models import UserSubscription
 from apps.relevance import builder
+from apps.relevance import reset as relevance_reset
+from apps.relevance import vectors
 from apps.relevance.access import RelevanceProfileKey
 from apps.relevance.learned import learned_profile
 from apps.relevance.models import (
+    REFRESH_REQUESTS_KEY,
     RELEVANCE_ACCOUNTS_KEY,
     SCOPE_PERSONAL,
     WAITING_PROFILES_KEY,
@@ -30,7 +34,7 @@ from apps.relevance.models import (
     waiting_reads_key,
 )
 from apps.relevance.scorer import score_stories
-from apps.relevance.signals import collect_signals
+from apps.relevance.signals import collect_signals, profile_lease
 from apps.relevance.test_why import WhyMixin
 from apps.rss_feeds.models import MStarredStory
 from apps.team.models import TeamActivity
@@ -77,6 +81,13 @@ class ResetMixin(WhyMixin):
         return bool(
             self.relevance_redis.exists(snapshot_key(user.pk, snapshot), snapshot_info_key(user.pk, snapshot))
         )
+
+    def learned_from(self, account, scope=SCOPE_PERSONAL):
+        """{story title: kind} of the examples a profile learned from."""
+        return {
+            self.story_titles[example.story_hash]: example.kind
+            for example in self.profile(account, scope).examples
+        }
 
     def profile_state(self, key):
         """What a profile keeps: its presses and signals by story title, whether reads wait for it, whether it has kept
@@ -181,6 +192,33 @@ class Test_RelevanceReset(ResetMixin, TestCase):
             [command[1:2] + command[3:4] for command in commands if command[0] == "ZADD"],
         )
 
+    def test_a_reset_forgets_what_its_own_profiles_cleared_presses_kept_for_undo_and_nothing_of_the_others(
+        self,
+    ):
+        storm, regatta = self.story(self.weather, "Storm"), self.story(self.harbor, "Regatta")
+        undo = {
+            "own": (relevance_reset._cleared_presses_key(self.owner.pk, SCOPE_PERSONAL), storm),
+            "team": (relevance_reset._cleared_presses_key(self.owner.pk, self.team_scope), regatta),
+        }
+        for key, _ in undo.values():
+            self.addCleanup(self.relevance_redis.delete, key)
+
+        def kept():
+            """{profile: whether what a cleared press kept is still there to undo}."""
+            return {name: bool(self.relevance_redis.exists(key)) for name, (key, _) in undo.items()}
+
+        def cleared(*names):
+            for name in names:
+                key, story = undo[name]
+                self.relevance_redis.hset(key, story.story_hash, story.story_title)
+
+        cleared("own", "team")
+        self.assertEqual(self.reset(self.owner, "personal")["code"], 1)
+        self.assertEqual(kept(), {"own": False, "team": True})
+        cleared("own")
+        self.assertEqual(self.reset(self.rosa, "team")["code"], 1)
+        self.assertEqual(kept(), {"own": True, "team": False})
+
 
 class Test_RelevanceResetLearning(ResetMixin, TestCase):
     first_ids = LEARNING_IDS
@@ -262,6 +300,133 @@ class Test_RelevanceResetLearning(ResetMixin, TestCase):
         # nothing.
         self.assertEqual(dict(learned_profile(self.key(user)).affinity), {})
 
+    def test_a_press_or_signal_from_before_a_reset_still_there_teaches_nothing_and_asking_again_forgets_it(
+        self,
+    ):
+        user, site = self.solo["archive"]
+        key = self.key(user)
+        old_press, old_read, new_press = (
+            self.story(site, title) for title in ("Old press", "Old read", "New")
+        )
+        self.pressed(user, old_press, 1)
+        self.assertEqual(self.reset(user, "personal")["code"], 1)
+        reset_date = self.profile(user).reset_date
+        # apps/relevance/test_reset.py: what a reset stopped before its deletes leaves, dated a second before its
+        # moment.
+        just_before = reset_date - datetime.timedelta(seconds=1)
+        self.press_document(user, SCOPE_PERSONAL, user, old_press.story_hash, 1, updated_date=just_before)
+        self.signal_document(user, SCOPE_PERSONAL, user, old_read.story_hash, kind="read").update(
+            set__date=just_before
+        )
+        self.pressed(user, new_press, 1)
+
+        # apps/relevance/test_reset.py: another collection holds the profile, so the rebuild learns from what is
+        # stored, as it does then, without the collection's own removal of signals from before the reset.
+        with profile_lease(key) as collecting:
+            self.assertTrue(collecting)
+            self.assertEqual(self.rebuild(user), builder.REBUILT)
+        self.assertEqual(self.learned_from(user), {"New": "more"})
+
+        self.assertEqual(self.reset(user, "personal")["code"], 1)
+        self.assertEqual((self.profile_state(key)["presses"], self.profile_state(key)["signals"]), ([], []))
+
+    def test_a_rebuild_under_way_when_its_profile_is_reset_publishes_nothing_whenever_it_read_the_profile(
+        self,
+    ):
+        profile_sites = builder.profile_sites
+        stored_vectors = vectors.story_vectors.side_effect
+        resets = []
+
+        def reset_then(user, carry_on):
+            """carry_on, once the person has reset their profile while this rebuild holds its lease."""
+
+            def meanwhile(*args, **kwargs):
+                if not resets:
+                    resets.append(None)
+                    resets[0] = self.reset(user, "personal")
+                return carry_on(*args, **kwargs)
+
+            return meanwhile
+
+        # apps/relevance/test_reset.py: on two profiles never built, a rebuild that has read the profile and not yet
+        # begun, and one that has begun and read the press it learns from, its search for embeddings under way.
+        pauses = {
+            "archive": lambda user: patch.object(
+                builder, "profile_sites", side_effect=reset_then(user, profile_sites)
+            ),
+            "pro": lambda user: patch.object(
+                vectors.story_vectors, "side_effect", reset_then(user, stored_vectors)
+            ),
+        }
+        for plan, pause in pauses.items():
+            user, site = self.solo[plan]
+            with self.subTest(plan=plan):
+                resets.clear()
+                self.pressed(user, self.story(site, "Liked"), 1)
+                with patch.object(relevance_reset, "RESET_LEASE_WAIT_SECONDS", 0.05), pause(user):
+                    self.assertEqual(self.rebuild(user), builder.SUPERSEDED)
+                self.assertEqual(resets[0]["code"], 1)
+                profile = self.profile(user)
+                self.assertEqual(
+                    (
+                        profile.revision,
+                        profile.state,
+                        profile.examples,
+                        learned_profile(self.key(user)).revision,
+                    ),
+                    (None, None, [], 0),
+                )
+                self.assertEqual(self.rebuild(user), builder.REBUILT)
+                self.assertEqual(self.learned_from(user), {})
+
+    def test_a_rebuild_asked_for_while_a_reset_replaces_the_profile_waits_for_it_and_asks_again(self):
+        user, site = self.solo["archive"]
+        key = self.key(user)
+        self.pressed(user, self.story(site, "Before"), 1)
+        self.relevance_redis.zrem(REFRESH_REQUESTS_KEY, profile_member(*key))
+        replace_profile = relevance_reset._replace_profile
+        meanwhile = []
+
+        def while_a_rebuild_is_asked(asked_key, reset_date):
+            meanwhile.append(builder.refresh_profile(asked_key))
+            return replace_profile(asked_key, reset_date)
+
+        with patch.object(relevance_reset, "_replace_profile", side_effect=while_a_rebuild_is_asked):
+            self.assertEqual(self.reset(user, "personal")["code"], 1)
+
+        self.assertEqual(meanwhile, [builder.BUSY])
+        self.assertIsNotNone(self.relevance_redis.zscore(REFRESH_REQUESTS_KEY, profile_member(*key)))
+        self.assertIsNone(self.profile(user).revision)
+
+    def test_two_resets_at_once_leave_one_profile_reset_at_the_later_moment_with_nothing_from_before(self):
+        user, site = self.solo["archive"]
+        key = self.key(user)
+        self.pressed(user, self.story(site, "Before"), 1)
+        self.assertEqual(self.rebuild(user), builder.REBUILT)
+        replace_profile = relevance_reset._replace_profile
+        later = []
+
+        def while_another_resets(asked_key, reset_date):
+            if not later:
+                later.append(None)
+                later[0] = self.reset(user, "personal")
+            return replace_profile(asked_key, reset_date)
+
+        with patch.object(relevance_reset, "RESET_LEASE_WAIT_SECONDS", 0.05), patch.object(
+            relevance_reset, "_replace_profile", side_effect=while_another_resets
+        ) as replacing:
+            self.assertEqual(self.reset(user, "personal")["code"], 1)
+
+        self.assertEqual(later[0]["code"], 1)
+        first, second = [replaced.args[1] for replaced in replacing.call_args_list]
+        self.assertLess(first, second)
+        profiles = MRelevanceProfile.objects(account_id=user.pk, scope=SCOPE_PERSONAL)
+        self.assertEqual([profile.reset_date for profile in profiles], [second])
+        self.assertEqual(
+            self.profile_state(key),
+            {"presses": [], "signals": [], "waiting": False, "scores": False, "revision": 0, "examples": 0},
+        )
+
     def example_kinds(self, user):
         return {example.story_hash: example.kind for example in self.profile(user).examples}
 
@@ -313,4 +478,69 @@ class Test_RelevanceTeamReset(ResetMixin, TestCase):
                 (self.rosa.username, "relevance:ranked:%s" % lists["rosa team"][1]),
                 (self.marta.username, "relevance:ranked:%s" % lists["marta rival"][1]),
             },
+        )
+
+    def test_presses_reads_and_signals_recorded_while_a_reset_runs_are_kept_and_teach_the_next_rebuild(self):
+        own, team = self.key(self.owner), self.key(self.owner, self.team_scope)
+        weather = {title: self.story(self.weather, title) for title in ("Storm", "Pressed", "Read")}
+        harbor = {
+            title: self.story(self.harbor, title) for title in ("Regatta", "Switched", "Pressed", "Read")
+        }
+        harbor["Noted"] = self.story(self.harbor, "Noted")
+        self.pressed(self.owner, weather["Storm"], 1)
+        self.signal_document(self.owner, SCOPE_PERSONAL, self.owner, weather["Storm"].story_hash, kind="read")
+        self.pressed(self.rosa, harbor["Regatta"], 1)
+        self.pressed(self.marta, harbor["Switched"], 1)
+        self.signal_document(
+            self.owner, self.team_scope, self.rosa, harbor["Regatta"].story_hash, kind="read"
+        )
+        forget_waiting_reads = relevance_reset._forget_waiting_reads
+
+        def while_it_runs(r, key, moment):
+            """What the person, on another device, or a teammate does once the reset has replaced the profile and
+            before it forgets anything: a press, a switch of a press made before the reset, a read noted with its
+            reading time, and a signal a collection writes for a read noted since."""
+            if key == own:
+                self.pressed(self.owner, weather["Pressed"], 1)
+                add_relevance_account(self.owner.pk)
+                self.read(self.owner, (weather["Read"], 40))
+            else:
+                self.pressed(self.rosa, harbor["Pressed"], 1)
+                self.pressed(self.rosa, harbor["Switched"], -1)
+                add_relevance_account(self.owner.pk)
+                self.read(self.rosa, (harbor["Read"], 40))
+                self.signal_document(self.owner, self.team_scope, self.tomas, harbor["Noted"].story_hash)
+            return forget_waiting_reads(r, key, moment)
+
+        with patch.object(relevance_reset, "_forget_waiting_reads", side_effect=while_it_runs):
+            self.assertEqual(self.reset(self.owner, "personal")["code"], 1)
+            self.assertEqual(self.reset(self.tomas, "team")["code"], 1)
+
+        self.assertEqual(
+            {name: self.profile_state(key) for name, key in (("own", own), ("team", team))},
+            {
+                "own": {
+                    "presses": ["Pressed"],
+                    "signals": [],
+                    "waiting": True,
+                    "scores": False,
+                    "revision": 0,
+                    "examples": 0,
+                },
+                "team": {
+                    "presses": ["Pressed", "Switched"],
+                    "signals": [("Noted", "read")],
+                    "waiting": True,
+                    "scores": False,
+                    "revision": 0,
+                    "examples": 0,
+                },
+            },
+        )
+        for key in (own, team):
+            self.assertEqual(builder.refresh_profile(key), builder.REBUILT)
+        self.assertEqual(self.learned_from(self.owner), {"Pressed": "more", "Read": "read"})
+        self.assertEqual(
+            self.learned_from(self.owner, self.team_scope),
+            {"Pressed": "more", "Switched": "less", "Read": "read", "Noted": "read"},
         )
