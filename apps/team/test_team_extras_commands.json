@@ -2202,7 +2202,7 @@
     "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
-    "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") LEFT OUTER JOIN \"auth_user\" T4 ON (\"team_team\".\"pending_owner_id\" = T4.\"id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_team\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
+    "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") LEFT OUTER JOIN \"auth_user\" T4 ON (\"team_team\".\"pending_owner_id\" = T4.\"id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro AND (\"team_team\".\"status\" = 'active' OR \"team_teammember\".\"role\" = 'owner')) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
     "UPDATE \"profile_profile\" SET \"last_seen_on\" = '<date>'::timestamp, \"last_seen_ip\" = '127.0.0.1' WHERE \"profile_profile\".\"id\" = <n>"
    ],
    [
@@ -2317,7 +2317,7 @@
     "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"auth_user\" LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
-    "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") LEFT OUTER JOIN \"auth_user\" T4 ON (\"team_team\".\"pending_owner_id\" = T4.\"id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_team\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
+    "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") LEFT OUTER JOIN \"auth_user\" T4 ON (\"team_team\".\"pending_owner_id\" = T4.\"id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro AND (\"team_team\".\"status\" = 'active' OR \"team_teammember\".\"role\" = 'owner')) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
     "UPDATE \"profile_profile\" SET \"last_seen_on\" = '<date>'::timestamp, \"last_seen_ip\" = '127.0.0.1' WHERE \"profile_profile\".\"id\" = <n>"
    ],
    [
@@ -3829,7 +3829,7 @@
     "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
     "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
-    "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") LEFT OUTER JOIN \"auth_user\" T4 ON (\"team_team\".\"pending_owner_id\" = T4.\"id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_team\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
+    "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") LEFT OUTER JOIN \"auth_user\" T4 ON (\"team_team\".\"pending_owner_id\" = T4.\"id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro AND (\"team_team\".\"status\" = 'active' OR \"team_teammember\".\"role\" = 'owner')) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
     "UPDATE \"profile_profile\" SET \"last_seen_on\" = '<date>'::timestamp, \"last_seen_ip\" = '127.0.0.1' WHERE \"profile_profile\".\"id\" = <n>"
    ],
    [

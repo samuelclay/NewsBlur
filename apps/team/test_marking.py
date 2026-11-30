@@ -690,9 +690,7 @@ class Test_MarkingTeamSitesInBulk(MarkingMixin, TestCase):
         self.assertEqual(self.owner_dates(self.harbor), (day_ago, ten_days_ago))
         self.assertNotIn("team_undo_id", marked)
 
-    def test_an_undo_leaves_a_site_read_again_since_and_only_its_maker_the_owner_and_managers_can_undo_for_7_days(
-        self,
-    ):
+    def test_an_undo_leaves_a_site_read_again_since_and_any_teammate_can_undo_once_for_7_days(self):
         for feed in (self.harbor, self.city):
             self.story(feed, "%s story" % feed.feed_title, days_ago=2)
         before = self.owner_dates(self.harbor)
@@ -704,8 +702,7 @@ class Test_MarkingTeamSitesInBulk(MarkingMixin, TestCase):
         city_read_since = self.reader_post(self.tomas, "mark_feed_as_read", feed_id=[self.city.pk])
         city_dates = self.owner_dates(self.city)
 
-        self.assertEqual(self.undo(self.tomas, rosas["team_undo_id"])["reason"], "not_allowed")
-        undone = self.undo(self.marta, rosas["team_undo_id"])
+        undone = self.undo(self.tomas, rosas["team_undo_id"])
         self.assertEqual(
             (undone["restored_feed_ids"], undone["unchanged_feed_ids"]), ([self.harbor.pk], [self.city.pk])
         )

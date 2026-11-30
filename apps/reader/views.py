@@ -49,6 +49,7 @@ from django.urls import reverse
 from django.utils import feedgenerator
 from django.utils.crypto import constant_time_compare
 from django.utils.encoding import smart_str
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext, gettext_lazy, ngettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import ensure_csrf_cookie
@@ -513,8 +514,12 @@ def signup(request):
             if not new_user.is_active:
                 url = "https://%s%s" % (Site.objects.get_current().domain, reverse("stripe-form"))
                 return HttpResponseRedirect(url)
-            else:
-                return HttpResponseRedirect(reverse("index"))
+            # views.py: the welcome page's form names where to go next, as its login form does, so someone who
+            # signs up from a team invite lands back on the join screen. Only a page of this site is followed.
+            next_url = request.POST.get("next", "")
+            if url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+                return HttpResponseRedirect(next_url)
+            return HttpResponseRedirect(reverse("index"))
 
     # GET: show signup form, with referrer/gift context if present
     referrer_username = request.GET.get("ref") or request.COOKIES.get("nb_referrer")
@@ -3958,8 +3963,8 @@ def mark_feed_as_read(request):
     r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
     feed_ids = request.POST.getlist("feed_id") or request.POST.getlist("feed_id[]")
     cutoff_timestamp = int(request.POST.get("cutoff_timestamp", 0))
-    # views.py: a plain mark as read names no direction, and the web sends that as an empty one: both read the site
-    # through the cutoff, or all of it with no cutoff. Only a named other direction reads the stories after it.
+    # views.py: with no direction, a mark as read reads the site through the cutoff, or all of it with no cutoff,
+    # and an empty direction is read as no direction. Only a named other direction reads the stories after it.
     direction = request.POST.get("direction") or "older"
     infrequent = is_true(request.POST.get("infrequent", False))
     if infrequent:

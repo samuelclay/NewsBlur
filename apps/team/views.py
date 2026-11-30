@@ -3,12 +3,15 @@ their sites (apps/team/folder_edits.py, apps/team/sites.py)."""
 
 import datetime
 import re
+from urllib.parse import urlencode
 
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
+from django.http import HttpResponseRedirect
+from django.urls import reverse
 from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_POST
 
@@ -53,7 +56,14 @@ from apps.team.move_to_team import MoveRequest
 from apps.team.move_to_team import move_to_team as make_move_to_team
 from apps.team.move_to_team import preview_move
 from apps.team.play_billing import play_account_id
-from apps.team.reads import UNDOABLE_ACTIONS, undo_bulk_read
+from apps.team.reads import (
+    BULK_ACTIONS,
+    UNDOABLE_ACTIONS,
+    as_seen_by_member,
+    bulk_changes_seen_by,
+    sites_seen_by,
+    undo_bulk_read,
+)
 from apps.team.sites import (
     add_team_site,
     move_team_site,
@@ -359,7 +369,17 @@ def invite_preview(request):
     # views.py: request.user, not get_user, which stands the homepage account in for a logged out visitor.
     if request.user.is_authenticated:
         preview["own_plan"] = own_plan_on_join(request.user)
+        preview["sent_to_other_email"] = team_invite.sent_to_other_email(request.user)
+        preview["relation"] = team_invite.relation_of(request.user)
     return {"code": 1, "invite": preview}
+
+
+def join(request, token):
+    """views.py: where an invite's link leads (TeamInvite.join_url). The apps open this path themselves, and the web
+    sends every visitor, signed in or not, on to its join screen with the token, which asks invite_preview what the
+    token is. A token that doesn't exist is sent on the same way."""
+    query = urlencode({"next": "team_join", "team_invite": token})
+    return HttpResponseRedirect("%s?%s" % (reverse("index"), query))
 
 
 @required_params("token")
@@ -519,20 +539,26 @@ def activity(request):
     membership = _membership(user, request.GET["team_id"])
     if not membership:
         return _failure("not_found")
-    if not membership.is_manager:
-        return _failure("not_allowed")
     try:
         page = max(int(request.GET.get("page", 1)), 1)
     except ValueError:
         page = 1
 
     offset = (page - 1) * TeamActivity.PAGE_SIZE
+    listed = TeamActivity.objects.filter(team_id=membership.team_id)
+    if not membership.is_manager:
+        # views.py: a member lists only the team's bulk marks of sites they see, which anyone on the team can undo
+        # (apps/team/reads.py), each counting only those sites.
+        seen_changes = bulk_changes_seen_by(membership)
+        listed = listed.filter(action__in=BULK_ACTIONS, details__undo_id__in=list(seen_changes))
     activities = list(
-        TeamActivity.objects.filter(team_id=membership.team_id)
-        .select_related("actor")
-        .order_by("-created_date", "-pk")[offset : offset + TeamActivity.PAGE_SIZE + 1]
+        listed.select_related("actor").order_by("-created_date", "-pk")[
+            offset : offset + TeamActivity.PAGE_SIZE + 1
+        ]
     )
     entries = [entry.canonical() for entry in activities[: TeamActivity.PAGE_SIZE]]
+    if not membership.is_manager:
+        entries = [as_seen_by_member(entry, seen_changes[entry["details"]["undo_id"]]) for entry in entries]
     # views.py: a bulk read or unread of team sites (apps/team/reads.py) can be undone from here while its undo
     # record lasts, read for the whole page in one query.
     undo_ids = {entry["details"]["undo_id"] for entry in entries if entry["action"] in UNDOABLE_ACTIONS}
@@ -556,8 +582,8 @@ def activity(request):
 @ajax_login_required
 @json.json_view
 def undo_mark_read(request):
-    """Put back a bulk read or unread of team sites (apps/team/reads.py undo_bulk_read), for the person who made it,
-    the owner and managers, within 7 days. A site whose read date someone moved since, or that has left the team's
+    """Put back a bulk read or unread of team sites (apps/team/reads.py undo_bulk_read), for anyone holding a seat on
+    the team, whoever made it, within 7 days. A site whose read date someone moved since, or that has left the team's
     folders, is left as it is."""
     user = get_user(request)
     membership = _membership(user, request.POST["team_id"])
@@ -569,6 +595,11 @@ def undo_mark_read(request):
     refusal, restored, left = undo_bulk_read(undo, membership, user)
     if refusal:
         return _failure(refusal)
+    if not membership.is_manager:
+        # views.py: a member isn't told of a team site in a folder they don't see.
+        _, hidden = sites_seen_by(membership)
+        restored = [feed_id for feed_id in restored if feed_id not in hidden]
+        left = [feed_id for feed_id in left if feed_id not in hidden]
     return {"code": 1, "restored_feed_ids": restored, "unchanged_feed_ids": left}
 
 

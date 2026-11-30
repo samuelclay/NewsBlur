@@ -10,6 +10,7 @@ from django.db import IntegrityError, models, transaction
 from django.db.models import F, Q
 from django.db.models.functions import Coalesce
 from django.template.loader import render_to_string
+from django.urls import reverse
 from django.utils.text import slugify
 from django.utils.translation import gettext
 
@@ -749,8 +750,9 @@ class TeamInvite(models.Model):
 
     @property
     def join_url(self):
-        # models.py: the web reader's ?next= handler opens the join screen for this token.
-        return "https://%s/?next=team_join&team_invite=%s" % (Site.objects.get_current().domain, self.token)
+        # models.py: a path, which the iOS and Android apps can claim and the web sends on to its join screen
+        # (apps/team/views.py join).
+        return "https://%s%s" % (Site.objects.get_current().domain, reverse("team-join", args=[self.token]))
 
     def refusal_reason(self):
         if self.revoked_date:
@@ -878,6 +880,34 @@ class TeamInvite(models.Model):
             "role": self.role,
             "kind": self.kind,
         }
+
+    def sent_to_other_email(self, user):
+        """Whether this is an email invite sent to an address other than the account's own, for the join screen's
+        note. The screen gets only this, never either address."""
+        if self.kind != self.KIND_EMAIL or not self.email or not user.email:
+            return False
+        return self.email.strip().lower() != user.email.strip().lower()
+
+    def relation_of(self, user):
+        """Where an account stands with this invite's team, for the join screen, judged as accept judges it: "kind"
+        is "this_team" with its "role" when it holds a seat here, "removed" when a manager removed it and only a
+        newer email invite brings it back, "owns_team" or "other_team" with its "role", the "team_name" and whether
+        that team is active ("team_active") when it holds a seat on another team, and "none" when it can join.
+        """
+        member = TeamMember.objects.filter(team_id=self.team_id, user=user).first()
+        if member and member.status == TeamMember.STATUS_ACTIVE:
+            return {"kind": "this_team", "role": member.role}
+        if member and not self.returns_removed_member(member):
+            return {"kind": "removed"}
+        seat = TeamMember.active_membership(user)
+        if seat:
+            return {
+                "kind": "owns_team" if seat.role == TeamMember.ROLE_OWNER else "other_team",
+                "role": seat.role,
+                "team_name": seat.team.name,
+                "team_active": seat.team.status == Team.STATUS_ACTIVE,
+            }
+        return {"kind": "none"}
 
     def canonical(self):
         return {
@@ -1135,8 +1165,8 @@ class TeamPathMove(models.Model):
 
 
 class TeamReadUndo(models.Model):
-    """What a bulk read or unread of team sites changed on the team owner's subscriptions, kept so the person who made
-    it, the owner or a manager can put it back for KEEP_DAYS (apps/team/reads.py). Each site's entry in changes holds
+    """What a bulk read or unread of team sites changed on the team owner's subscriptions, kept so anyone on the team
+    can put it back for KEEP_DAYS (apps/team/reads.py). Each site's entry in changes holds
     what it takes to put that site back, and undoing puts back only the sites whose read date nothing has moved since
     and that are still the team's. An undo goes site by site, keeping in undone_sites each site it finished, so one
     that fails partway is finished by the next, and it is undone once every site is. The hourly team task deletes the
@@ -1464,8 +1494,10 @@ def team_plan_fields(profile):
     date, as a Unix time, and the plan a switch down moves them to on that date. While the owner's request to hand
     the team over waits (Team.request_transfer), everyone gets who was asked, when it runs out, as a Unix time,
     whether they are the one asked, and what taking it over costs a month, 0 for a comp. Each is None for an account
-    on no active team. Everyone on an active team carries the Pro flags, so other accounts skip the lookup, and the
-    rest take one query."""
+    on no active team. The owner of a team that is no longer active, while they carry the Pro flags, also gets the
+    plan it had as team_owned_inactive_plan, which nobody else gets at all, since buying it again brings the team
+    back (apps/team/billing.py record_team_payment). Everyone on an active team carries the Pro flags, so other
+    accounts skip the lookup, and the rest take one query."""
     fields = dict(
         team_plan=None,
         team_role=None,
@@ -1480,11 +1512,11 @@ def team_plan_fields(profile):
     if not profile.is_pro:
         return fields
     seat = (
-        TeamMember.objects.filter(
-            user_id=profile.user_id, status=TeamMember.STATUS_ACTIVE, team__status=Team.STATUS_ACTIVE
-        )
+        TeamMember.objects.filter(user_id=profile.user_id, status=TeamMember.STATUS_ACTIVE)
+        .filter(Q(team__status=Team.STATUS_ACTIVE) | Q(role=TeamMember.ROLE_OWNER))
         .values(
             "role",
+            "team__status",
             "team__plan",
             "team__billing_provider",
             "team__paid_through",
@@ -1496,6 +1528,9 @@ def team_plan_fields(profile):
         .first()
     )
     if not seat:
+        return fields
+    if seat["team__status"] != Team.STATUS_ACTIVE:
+        fields["team_owned_inactive_plan"] = seat["team__plan"]
         return fields
     fields.update(team_plan=seat["team__plan"], team_role=seat["role"])
     # models.py: the team as this query read it, so the request is judged by Team's own rules.

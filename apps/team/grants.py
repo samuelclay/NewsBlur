@@ -230,6 +230,12 @@ def own_subscription(user):
     profile = Profile.objects.get(user=user)
     if profile.premium_renewal and profile.active_provider in RENEWALS_TURNED_OFF_ON_JOIN:
         return profile.active_provider
+    return store_subscription(profile)
+
+
+def store_subscription(profile):
+    """The store that bills the plan this person pays for on their own, "app_store" or "play", or None. A team plan's
+    payments are the team's, never a plan of the person's own."""
     now = datetime.datetime.now()
     if profile.premium_expire and profile.premium_expire <= now:
         return None
@@ -237,11 +243,12 @@ def own_subscription(user):
     # store subscription shows only as its payments.
     payment = (
         PaymentHistory.objects.filter(
-            user=user,
+            user_id=profile.user_id,
             payment_amount__gt=0,
             payment_date__gte=now - datetime.timedelta(days=STORE_PAYMENT_DAYS),
         )
         .exclude(refunded=True)
+        .exclude(Profile.team_payments())
         .order_by("-payment_date")
         .first()
     )
@@ -249,6 +256,18 @@ def own_subscription(user):
         if payment and payment.payment_provider.startswith(prefix):
             return store
     return None
+
+
+def own_plan_store(profile):
+    """The store that bills the plan this person pays for on their own (store_subscription), for the note under the
+    upgrade dialog's team cards (templates/base.html), or None. Only a paid plan that runs out and that no Stripe or
+    PayPal renewal carries can be a store's, so a free account, a trial, a plan for good and a web subscription that
+    renews are answered without a query."""
+    if not profile.is_premium or profile.is_premium_trial or not profile.premium_expire:
+        return None
+    if profile.premium_renewal and profile.active_provider in RENEWALS_TURNED_OFF_ON_JOIN:
+        return None
+    return store_subscription(profile)
 
 
 def own_plan_on_join(user):

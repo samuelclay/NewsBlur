@@ -607,6 +607,16 @@ class Profile(models.Model):
         templates/base.html."""
         return team_plan_fields(self)
 
+    @property
+    def own_plan_store(self):
+        """The store that bills the plan this account pays for on its own, "app_store" or "play", or None
+        (apps/team/grants.py own_plan_store). templates/base.html asks only for an account on no active team, whose
+        payments are its own and never a team's."""
+        # models.py: apps/team/grants.py imports this module.
+        from apps.team.grants import own_plan_store
+
+        return own_plan_store(self)
+
     def canonical(self):
         return {
             "is_premium": self.is_premium,
@@ -1617,6 +1627,9 @@ class Profile(models.Model):
         from apps.team.paypal_billing import switch_start_time
         from apps.team.stripe_billing import TEAM_PLANS
 
+        # models.py: a switch down from a team plan PayPal bills starts once the month already paid for
+        # ends (apps/team/paypal_billing.py).
+        start_time = switch_start_time(self, plan)
         # Each return address waits for its own plan, and the Archive one tells Archive from Archive Extra
         # by the plan in its query string (paypal_archive_return in apps/profile/views.py).
         paypal_return = reverse("paypal-return")
@@ -1627,6 +1640,10 @@ class Profile(models.Model):
         elif plan in TEAM_PLANS:
             # models.py: the return page waits for the team (media/js/newsblur/payments/payment_return.js).
             paypal_return = f"{paypal_return}?plan={plan}"
+            if start_time:
+                # models.py: and says when a switch down between the team plans happens
+                # (apps/profile/views.py render_payment_return).
+                paypal_return = f"{paypal_return}&switched=1"
 
         try:
             application_context = {
@@ -1644,9 +1661,6 @@ class Profile(models.Model):
                 "custom_id": self.user.pk,
                 "application_context": application_context,
             }
-            # models.py: a switch down from a team plan PayPal bills starts once the month already paid for
-            # ends (apps/team/paypal_billing.py).
-            start_time = switch_start_time(self, plan)
             if start_time:
                 subscription["start_time"] = start_time
             paypal_subscription = paypal_api.post(f"/v1/billing/subscriptions", subscription)
