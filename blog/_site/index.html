@@ -84,6 +84,128 @@
       <div class="wrapper">
         <div class="home">
     <ul class="post-list"><li><div class="post-header-sticky">
+          <span class="post-meta">Nov 29, 2026</span>
+          <h3>
+            <a class="post-link" href="/2026/11/29/hide-the-boilerplate-in-your-stories/">
+              Hide the boilerplate that feeds tack onto every story
+            </a>
+          </h3>
+        </div>
+        <div class="post-content e-content" itemprop="articleBody">
+          <p>Some feeds wrap every story in the same few lines. A popular WordPress plugin adds “The post [title] appeared first on [site].” to the bottom of every single post. Other feeds open each excerpt with the same little greeting before getting to the point. Someone on the forum <a href="https://forum.newsblur.com/t/hide-certain-text-pattern-from-post-body/13982">asked for a way to hide that text</a> without hiding the stories themselves, and I wanted the same thing. So there’s a new filter in the Intelligence Trainer called Hide Text.</p>
+
+<h3 id="hide-text-in-the-trainer">Hide Text in the trainer</h3>
+
+<p>Open the trainer on a story and you’ll find Hide Text right under Story Text. Type the text you want gone, and use a * for the parts that change from story to story. <code class="language-plaintext highlighter-rouge">The post * appeared first on *</code> catches that WordPress footer no matter which post or site it names. A * only reaches the end of its own paragraph, so a pattern can’t run on and swallow the rest of the story.</p>
+
+<p><img src="/assets/hide-text-web-trainer.webp" alt="The Hide Text section of the trainer with The post * appeared first on * typed in, a Hides 1 passage in this story badge, the matching Brownstoner footer highlighted in pink, and the saved pattern as a dark pill with an eye icon" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p>As you type, the trainer shows you exactly what the pattern would take out of the story you’re training, highlighted in pink. If it says “Not found in story”, the pattern doesn’t match yet, so you can adjust it before you save. Once you save, the stories you have open are cleaned up right away.</p>
+
+<p>Like every other classifier, a Hide Text pattern applies to one site, a folder, or all of your sites. That WordPress footer shows up on hundreds of unrelated blogs, so it’s a good one to set once for everything. Your saved patterns are also listed in Train this site, and on the web in Manage Training, so you can turn one off even when no story in front of you has that text anymore. If you’re on Premium Pro, you can switch a pattern to Regex for anything a * can’t describe.</p>
+
+<h3 id="the-story-stays-the-text-goes">The story stays, the text goes</h3>
+
+<p>This is different from Hide in the trainer, which hides whole stories. Hide Text never changes a story’s score. The story shows up exactly where it would have, just without the boilerplate. Your other classifiers still read the full story, so a text classifier that matches something in that footer still matches.</p>
+
+<p>When a story had text taken out, a “Show hidden text” link sits next to the date.</p>
+
+<p><img src="/assets/hide-text-web-header.webp" alt="A Brownstoner story with Show hidden text next to the date and the story ending after Read More, with no footer" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p>Click it and the text comes back, highlighted in pink like a story change, so you can see exactly what your pattern caught. Click “Hide text again” to put it away.</p>
+
+<p><img src="/assets/hide-text-web-revealed.webp" alt="The same story after clicking the link: the header now says Hide text again and the footer The post Top 10 Brooklyn Real Estate Listings appeared first on Brownstoner is back, highlighted in pink" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p>Hidden text stays out of the Text view too, and Listen skips it, so you won’t hear “appeared first on” read aloud at the end of every story.</p>
+
+<h3 id="on-ios-mac-and-android">On iOS, Mac, and Android</h3>
+
+<p>The text is removed on the server, so the iOS, Mac, and Android apps show cleaned stories as soon as you set up a pattern, even before you update them. The next versions of the apps add the Hide Text section to their trainers and the Show hidden text link to their stories.</p>
+
+<div style="display: flex;gap: 24px;justify-content: center;flex-wrap: wrap;margin: 24px auto;">
+
+
+
+
+
+
+
+
+<figure class="mobile-release-phone mobile-release-phone--iphone-air">
+  <div class="mobile-release-phone__device">
+    <div class="mobile-release-phone__screen">
+      
+      <img src="/assets/ios-hide-text-trainer.webp" alt="The Hide Text section of the trainer on iPhone, with The post * appeared first on * typed in, Hides 1 passage in this story, the Brownstoner footer highlighted in pink, and the saved pattern as a dark pill" loading="lazy" />
+      
+    </div>
+  </div>
+</figure>
+
+
+
+
+
+
+
+
+
+<figure class="mobile-release-phone mobile-release-phone--galaxy-s22">
+  <div class="mobile-release-phone__device">
+    <div class="mobile-release-phone__screen">
+      
+      <img src="/assets/android-hide-text-trainer.webp" alt="The Hide Text section of the trainer on Android, with the saved pattern as a dark pill, The post * appeared first on * typed in, Hides 1 passage in this story, and the footer highlighted in pink" loading="lazy" />
+      
+    </div>
+  </div>
+</figure>
+
+</div>
+
+<div style="display: flex;gap: 24px;justify-content: center;flex-wrap: wrap;margin: 24px auto;">
+
+
+
+
+
+
+
+
+<figure class="mobile-release-phone mobile-release-phone--iphone-air">
+  <div class="mobile-release-phone__device">
+    <div class="mobile-release-phone__screen">
+      
+      <img src="/assets/ios-hide-text-revealed.webp" alt="A Brownstoner story on iPhone after tapping the link: the header says Hide text again and the footer is back in pink" loading="lazy" />
+      
+    </div>
+  </div>
+</figure>
+
+
+
+
+
+
+
+
+
+<figure class="mobile-release-phone mobile-release-phone--galaxy-s22">
+  <div class="mobile-release-phone__device">
+    <div class="mobile-release-phone__screen">
+      
+      <img src="/assets/android-hide-text-revealed.webp" alt="The same Brownstoner story on Android after tapping the link: Hide text again under the date and the footer back in pink" loading="lazy" />
+      
+    </div>
+  </div>
+</figure>
+
+</div>
+
+<h3 id="availability">Availability</h3>
+
+<p>Hide Text is available now on the web for Premium Archive subscribers, and regex patterns need Premium Pro. The trainer section and the Show hidden text link come to iOS, Mac, and Android with their next updates. Thanks to AvocadoToast for the idea. If there’s a bit of boilerplate a pattern can’t catch, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
+
+        </div>
+      </li><li><div class="post-header-sticky">
           <span class="post-meta">Nov 25, 2026</span>
           <h3>
             <a class="post-link" href="/2026/11/25/warm-and-gray-themes-on-the-web/">
@@ -663,34 +785,6 @@
 <p><img src="/assets/listen-story-buttons.webp" alt="The story button choices in Preferences on the web, iOS, and Android, with Listen turned on beside Train, Save, Share, and Ask AI" style="width: 100%;margin: 24px auto;display: block;" /></p>
 
 <p>I’d love to hear which voice you picked and how Listen handles your feeds. Let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
-
-        </div>
-      </li><li><div class="post-header-sticky">
-          <span class="post-meta">Oct 27, 2026</span>
-          <h3>
-            <a class="post-link" href="/2026/10/27/a-folder-picker-with-room-for-every-folder/">
-              A folder picker with room for every folder
-            </a>
-          </h3>
-        </div>
-        <div class="post-content e-content" itemprop="articleBody">
-          <p>When you right click a site and choose <strong>Change folders</strong>, NewsBlur shows a list of your folders. For years that list was a tiny box about four rows tall, no matter how big your screen was. A reader on the forum who files a lot of newsletters <a href="https://forum.newsblur.com/t/change-folders-picker-on-web-too-small-no-folder-icons-and-add-instead-of-move/13910">wrote up what was wrong with it</a>: the box was too small, it ignored the custom folder icons they use to find things at a glance, and checking a new folder added the site there instead of moving it. They were right on all three, so I rebuilt it.</p>
-
-<p>The list now grows to show every folder you have, as many as your window has room for, with the same icons you see in your sidebar. It opens scrolled to the folder the site is in now, and the text follows your sidebar’s text size.</p>
-
-<p><img src="/assets/folder-picker-before-after.png" alt="Before: the Change folders menu with a folder list about four rows tall and plain gray folder icons. After: the same menu showing every folder with its custom icon and the site's current folder checked." style="width: 70%;margin: 24px auto;display: block;" /></p>
-
-<p>Click a folder’s name and the site moves there. The old folder unchecks itself, and the button at the top reads <strong>Move to Tech</strong>, so you know exactly what’s about to happen. If you keep a site in more than one folder, click the circles beside the folders instead. Each circle adds or removes just that folder, and the button reads <strong>Save 2 folders</strong>.</p>
-
-<p><img src="/assets/folder-picker-multiple.png" alt="The folder picker in dark mode with Bloglets and Blogs both checked and a Save 2 folders button" style="width: 45%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<h3 id="type-to-find-a-folder">Type to find a folder</h3>
-
-<p>There’s a filter box at the top of the picker, ready for typing as soon as it opens. Type a few letters and the list narrows to the folders that match, with their parent folders kept in place. The arrow keys move between matches, Enter picks one, and Enter again moves the site. So moving a site from Newsletters into Cooking can be a right click, a few letters, and two presses of Enter.</p>
-
-<p><img src="/assets/folder-picker-filter.png" alt="The folder picker with new typed in the filter box, narrowed to New York and Newsletters" style="width: 45%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p>The new folder picker is available now on the web. If something about it doesn’t feel right, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
 
         </div>
       </li></ul>

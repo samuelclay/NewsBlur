@@ -4,10 +4,14 @@
 .mobile-release-phone__screen { position: absolute; overflow: hidden; background: #000; }
 .mobile-release-phone--iphone-17 .mobile-release-phone__screen { left: 4.1237%; top: 1.625%; width: 91.7526%; height: 96.75%; border-radius: 13% / 6%; }
 .mobile-release-phone--galaxy-s22 .mobile-release-phone__screen { left: 3.6082%; top: 1.75%; width: 92.0103%; height: 96.375%; border-radius: 10% / 4.6%; }
+/* iPhone Air: Apple's official bezel, 1380x2880 with a 1260x2736 screen at (60, 72), so simulator screenshots fill it exactly. */
+.mobile-release-phone--iphone-air .mobile-release-phone__device { aspect-ratio: 1380 / 2880; }
+.mobile-release-phone--iphone-air .mobile-release-phone__screen { left: 4.3478%; top: 2.5%; width: 91.3043%; height: 95%; border-radius: 19% / 9.1%; }
 .mobile-release-phone__screen img, .mobile-release-phone__screen video { display: block; width: 100%; height: 100%; object-fit: contain; margin: 0; border: 0; }
 .mobile-release-phone__device::after { content: ""; position: absolute; inset: 0; background-size: 100% 100%; background-repeat: no-repeat; pointer-events: none; }
 .mobile-release-phone--iphone-17 .mobile-release-phone__device::after { background-image: url("iphone-17-frame.png"); }
 .mobile-release-phone--galaxy-s22 .mobile-release-phone__device::after { background-image: url("galaxy-s22-frame.png"); }
+.mobile-release-phone--iphone-air .mobile-release-phone__device::after { background-image: url("iphone-air-frame.png"); }
 /* Tablet recordings are landscape screen captures shown without a device frame. */
 .mobile-release-phone--tablet { width: 720px; max-width: 100%; }
 .mobile-release-phone--tablet .mobile-release-phone__device { aspect-ratio: 1440 / 900; }
