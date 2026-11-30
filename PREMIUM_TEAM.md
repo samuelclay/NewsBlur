@@ -800,6 +800,8 @@ A team is its owner's account, so a team site is the owner's `UserSubscription`,
 - [x] Nobody's global training applies to team sites: they are scored by their site training and their team folder training only
 - [x] A team site's name, mute, auto mark read setting and custom icon are the owner's row's, changed by any teammate who can see the site
 - [x] A story saved on a team site is saved for the team, with who saved it. A teammate's Saved Stories shows their own saves and the team's on sites they can see. Only saves made after a site joined the team are the team's
+- [x] A save the team made on a site that later leaves the team stays the team's: it stays on the account that holds the team's sites, which lists, counts and can unsave it, nobody else sees it, a bulk delete of that account's own saves leaves it, and it is the team's for everyone again if the site comes back. A hand over carries these saves with the team's others to the new owner's account
+- [x] A save made from outside the reader (IFTTT, the bookmarklet) of a team site's stored story is the team's, found by its address among the site's newest 500 stories; an address the person already saved on their own stays their own save
 - [x] A team site's notification setting is one for the team, and is delivered to every teammate who can see the site through their own devices and email
 - [x] View settings for team sites and team folders are kept per team, in a team table, and merged over a person's own
 

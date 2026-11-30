@@ -23,6 +23,9 @@ of sites at a time (run_state_move):
   it was made since the flip and is the newer, so it stays.
 - finish: a short while after the flip, what requests already under way at the flip wrote to the previous account is
   carried over once more, and the previous account's copy of the team's read state is cleared, with the snapshot.
+  Last, the team's saves of sites that left the team before the hand over move too (_move_left_saves): they stay the
+  team's on the account that holds its sites, to be the team's for everyone again if their site comes back
+  (apps/team/saves.py), so the previous account keeps no save of the team's.
 
 A story's read state is carried only when the previous account changed it since the last pass over its site and the
 new account has left it as that pass had it, so a read or an unread made on the new account since the flip always
@@ -428,6 +431,7 @@ def run_state_move(team_id):
                 sites, done = _next_sites(move)
                 _settle(r, move, sites, finishing=True)
                 if done:
+                    _move_left_saves(move)
                     _finished(move)
                     return True
                 _advance(move, sites, done, None)
@@ -903,6 +907,34 @@ def _move_saves(move, sites):
             if len(page) < SAVES_PAGE_SIZE:
                 break
             after = page[-1].story_hash
+    if moved:
+        team_saves_changed(move.team_id)
+
+
+def _move_left_saves(move):
+    """The team's saves still on the previous account once every site the team holds has moved: saves of sites that
+    left the team before the hand over, which stay the team's on the account that holds its sites (apps/team/saves.py).
+    Each moves as _move_save moves a team save, so one the new account can't take beside a save of its own goes to its
+    saver, as their own. Read SAVES_PAGE_SIZE at a time in story hash order on the account's (user_id, story_hash)
+    index, each page after the last, so a run that stops finds only the saves still to move."""
+    team_saves = MStarredStory.objects(user_id=move.from_user_id, team_id=move.team_id).read_preference(
+        ReadPreference.PRIMARY
+    )
+    after = ""
+    moved = False
+    while True:
+        page = list(
+            team_saves.filter(story_hash__gt=after)
+            .only("id", "story_hash", "story_guid", "saved_by")
+            .order_by("story_hash")
+            .limit(SAVES_PAGE_SIZE)
+        )
+        for save in page:
+            _move_save(move, save)
+            moved = True
+        if len(page) < SAVES_PAGE_SIZE:
+            break
+        after = page[-1].story_hash
     if moved:
         team_saves_changed(move.team_id)
 
