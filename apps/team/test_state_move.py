@@ -412,9 +412,12 @@ class Test_TeamStateMoveMidway(TransferMixin, TestCase):
         TeamStateMove.objects.filter(team=self.team).update(
             flipped_date=datetime.datetime.now() - datetime.timedelta(hours=2)
         )
+        # rosa's feed list counts the team's saves as the new owner's account holds them so far, and keeps the count.
+        saved_so_far = self.reader_get(self.rosa, "feeds")["starred_count"]
 
         self.assertTrue(self.committed(run_state_move, self.team.pk))
 
+        self.assertEqual(self.reader_get(self.rosa, "feeds")["starred_count"], saved_so_far + 1)
         self.assertEqual(
             self.read_set(self.marta, self.city), {self.vote.story_hash, self.hearing.story_hash}
         )

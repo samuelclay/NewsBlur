@@ -22,7 +22,7 @@ function team_rules() {
     };
     vm.runInNewContext(read('media/js/vendor/underscore-1.4.3.js'), context);
     vm.runInNewContext(read('media/js/newsblur/reader/reader_team.js'), context);
-    return { rules: context.NEWSBLUR.ReaderTeam, interpolate: context.interpolate };
+    return { rules: context.NEWSBLUR.ReaderTeam, Dialog: context.NEWSBLUR.ReaderTeam, interpolate: context.interpolate };
 }
 
 const team_sources = () => fs.readdirSync(path.join(__dirname, '../../apps/team'))
@@ -51,21 +51,45 @@ test('each seat shows only the controls the server lets the viewer use on it', (
     assert.deepEqual(controls('member', 4, member), { change_role: false, remove: false, leave: true });
 });
 
-test('only owners and managers invite and read the activity log, and only the owner renames, hands over and invites managers', () => {
-    const { rules } = team_rules();
+test('only owners and managers invite and read the whole activity log, members get the bulk marks they can undo, and only the owner renames, hands over and invites managers', () => {
+    const { rules, Dialog } = team_rules();
     const sections = (role, status) => plain(rules.team_sections({ role: role, status: status || 'active' }));
 
     assert.deepEqual(sections('owner'), {
-        rename: true, invite: true, invite_managers: true, hand_over: true, leave: false, activity: true, more_seats: true,
+        rename: true, invite: true, invite_managers: true, hand_over: true, leave: false, activity: true, full_activity: true, more_seats: true,
     });
     assert.deepEqual(sections('manager'), {
-        rename: false, invite: true, invite_managers: false, hand_over: false, leave: true, activity: true, more_seats: true,
+        rename: false, invite: true, invite_managers: false, hand_over: false, leave: true, activity: true, full_activity: true, more_seats: true,
     });
+    // apps/team/views.py activity answers a member with the bulk marks of sites they see, any of which they can undo.
     assert.deepEqual(sections('member'), {
-        rename: false, invite: false, invite_managers: false, hand_over: false, leave: true, activity: false, more_seats: false,
+        rename: false, invite: false, invite_managers: false, hand_over: false, leave: true, activity: true, full_activity: false, more_seats: false,
     });
+    const tabs = role => Object.assign(Object.create(Dialog.prototype), { team: { role: role } }).visible_tabs().map(tab => tab.name);
+    assert.ok(tabs('member').includes('activity'));
     // An inactive team takes no invites (apps/team/models.py Team.invite_by_email).
     assert.equal(sections('owner', 'inactive').invite, false);
+});
+
+test('a member\'s log says an undo that put back only sites they don\'t see changed none of theirs, without counting zero sites', () => {
+    const { rules, interpolate } = team_rules();
+    const text = (details, role) => {
+        const sentence = rules.activity_message({ action: 'sites_read_undone', actor: 'devon', details: details }, [], role);
+        return interpolate(sentence.message, sentence.values);
+    };
+
+    // apps/team/reads.py as_seen_by_member: sites counts what was put back and left what stayed, of the sites the
+    // member sees; the owner sees the whole undo.
+    assert.equal(text({ undo_id: 40, kind: 'read', sites: 0, left: 1 }, 'member'),
+        'devon undid a mark as read, but the team site you see was read again since, so it stayed read');
+    assert.equal(text({ undo_id: 40, kind: 'read', sites: 0, left: 3 }, 'member'),
+        'devon undid a mark as read, but the 3 team sites you see were read again since, so they stayed read');
+    assert.equal(text({ undo_id: 41, kind: 'unread_days', sites: 0, left: 2 }, 'member'),
+        'devon undid marking recent stories unread, but the 2 team sites you see had changed again since, so they stayed as they were');
+    assert.equal(text({ undo_id: 40, kind: 'read', sites: 1, left: 1 }, 'member'), 'devon undid marking 1 team site as read');
+    // An undo that put nothing back anywhere reads as it always has for the owner and managers.
+    assert.equal(text({ undo_id: 40, kind: 'read', sites: 0, left: 2 }, 'owner'),
+        'devon tried to undo a change to what was read, but every site had changed again since');
 });
 
 test('every action the server logs reads as its own sentence with every name filled in', () => {

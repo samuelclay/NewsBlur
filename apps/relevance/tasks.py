@@ -1,13 +1,19 @@
 """Relevance tasks: turning the reads waiting for each profile into signals and mirroring its people's saves and
 shares (apps/relevance/signals.py collect_signals), for the profiles that have reads, saves or shares waiting, and
-those whose last collection never finished; and rebuilding what a profile has learned (apps/relevance/builder.py
+those whose last collection never finished; rebuilding what a profile has learned (apps/relevance/builder.py
 refresh_profile) when a press or a collection asked for it (apps/relevance/refresh.py) and every night for the
-profiles used lately."""
+profiles used lately; and scoring a fetch's new stories for the profiles that rank their site
+(apps/relevance/fetched.py)."""
 
 import datetime
 
 from apps.relevance.access import RelevanceProfileKey
 from apps.relevance.builder import refresh_profile
+from apps.relevance.fetched import (
+    FETCH_SCORING_SECONDS,
+    FETCH_SCORING_SOFT_SECONDS,
+    score_fetched_stories,
+)
 from apps.relevance.models import (
     COLLECTING_PROFILES_KEY,
     WAITING_PROFILES_KEY,
@@ -18,8 +24,8 @@ from apps.relevance.refresh import (
     USED_DAYS,
     mark_profile_used,
     profiles_used_since,
+    queue_due_refreshes,
     request_refresh,
-    take_due_refreshes,
 )
 from apps.relevance.signals import collect_signals
 from newsblur_web.celeryapp import app
@@ -78,11 +84,11 @@ def RefreshRelevanceProfile(account_id, scope):
 
 
 # tasks.py: every minute, the rebuilds asked for by presses and collections that are due, each asked for once
-# however many times it was asked in its 30 seconds.
+# however many times it was asked in its 30 seconds. A request leaves only once its rebuild is queued, and one that
+# couldn't be queued waits, with those after it, for the next minute (apps/relevance/refresh.py).
 @app.task(name="relevance-refresh-requested")
 def RefreshRequestedProfiles():
-    for key in take_due_refreshes():
-        RefreshRelevanceProfile.delay(account_id=key.account_id, scope=key.scope)
+    queue_due_refreshes(lambda key: RefreshRelevanceProfile.delay(account_id=key.account_id, scope=key.scope))
 
 
 # tasks.py: nightly, every profile used in the last 30 days, read from the profiles by when they were last used, so
@@ -92,3 +98,27 @@ def RefreshUsedProfiles():
     since = datetime.datetime.utcnow() - datetime.timedelta(days=USED_DAYS)
     for key in profiles_used_since(since):
         RefreshRelevanceProfile.delay(account_id=key.account_id, scope=key.scope)
+
+
+# tasks.py: linked to the embeddings task a fetch queues for its new stories (apps/rss_feeds/models.py
+# Feed.add_update_stories), so it runs once they are written. It goes to the default queue, the work servers' that
+# run the other relevance tasks, rather than the fetch servers' queue that embeds, so it never takes a fetch's place.
+@app.task(
+    name="relevance-score-fetched-stories",
+    soft_time_limit=FETCH_SCORING_SOFT_SECONDS,
+    time_limit=FETCH_SCORING_SECONDS,
+)
+def ScoreFetchedStories(feed_id, story_hashes):
+    outcome = score_fetched_stories(feed_id, story_hashes)
+    if outcome["profiles"] or outcome["failed"]:
+        logging.debug(
+            " ---> ~FBRelevance scored ~SB%s~SN new stories on site ~SB%s~SN: %s"
+            % (
+                outcome["stories"],
+                feed_id,
+                ", ".join(
+                    "%s %s" % (count, name) for name, count in sorted(outcome.items()) if name != "stories"
+                ),
+            )
+        )
+    return outcome

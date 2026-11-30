@@ -44,6 +44,11 @@
             team_pending_plan: globals.team_pending_plan || null,
             team_is_pending_owner: !!globals.team_is_pending_owner,
             team_transfer_monthly_price: globals.team_transfer_monthly_price,
+            // team_plans.js: the plan of a team this account owns whose plan has ended (apps/team/models.py
+            // team_plan_fields team_owned_inactive_plan), and the store that bills the account's own plan
+            // (apps/team/grants.py own_plan_store). Each is in the page only when it applies.
+            team_owned_inactive_plan: globals.team_owned_inactive_plan || null,
+            own_plan_store: globals.own_plan_store || null,
             active_provider: globals.active_provider || null,
             premium_renewal: !!globals.premium_renewal,
             is_premium: !!globals.is_premium,
@@ -67,6 +72,9 @@
     // card says, action is what its button does, or null when it has no button, and alternate is the second way to
     // pay ("paypal" for the PayPal button, "card" for Stripe Checkout) when the card sells the plan.
     //   start: an account on no team starts one, which makes it the team's owner.
+    //   renew, renew_on: the owner of a team whose plan has ended buys a team plan again, which brings that team back
+    //     with everyone on it (apps/team/billing.py record_team_payment) rather than starting another: renew on the
+    //     plan it had, renew_on on the other one, which the team then has.
     //   take_over: the teammate the owner asked to take the team over buys its plan, which is how they accept
     //     (apps/team/billing.py record_team_payment). take_over_comped: a comp is accepted in the team dialog.
     //   current: the owner's own team plan, with a way to the team dialog's Billing tab.
@@ -84,6 +92,9 @@
         if (!team_plan) {
             var buy = buy_action(plan, view);
             result.kind = 'start';
+            if (view.team_owned_inactive_plan) {
+                result.kind = plan == view.team_owned_inactive_plan ? 'renew' : 'renew_on';
+            }
             result.action = buy.action;
             result.alternate = buy.alternate;
             // team_plans.js: a Stripe or PayPal plan of the account's own is moved onto the team plan, prorated.
@@ -180,13 +191,12 @@
     // A note under the row for someone on no team who pays for a plan of their own somewhere the web can't stop.
     // Starting a team stops Stripe and PayPal renewals (apps/team/stripe_billing.py sync_stripe_event), but an App
     // Store or Google Play subscription keeps renewing until it is cancelled in that store, and the account goes
-    // back to it if the team ends (PREMIUM_TEAM.md, Decisions). store is "play" when the account is known to pay
-    // through Google Play, or null when the plan could come from either store.
+    // back to it if the team ends (PREMIUM_TEAM.md, Decisions). The page names that store, "app_store" or "play",
+    // only for an account on no team whose own plan a store bills (own_plan_store). renewing says the account owns a
+    // team whose plan has ended, which buying brings back instead of starting one.
     function own_plan_note(view) {
-        if (view.team_plan || !view.is_premium || view.is_premium_trial) return null;
-        if (view.active_provider == 'google-play') return { store: 'play' };
-        if (contains(WEB_PROVIDERS, view.active_provider)) return null;
-        return { store: null };
+        if (view.team_plan || !contains(STORES, view.own_plan_store)) return null;
+        return { store: view.own_plan_store, renewing: !!view.team_owned_inactive_plan };
     }
 
     // The three callouts that lead to the "For teams" row: in the account dialog, in a folder's menu and in the

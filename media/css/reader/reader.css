@@ -31113,6 +31113,1139 @@ h5.NB-classifier-section-header {
     flex-basis: calc(100% - 100px);
 }
 
+/* ============================== */
+/* = Team dialog: Coverage tab  = */
+/* ============================== */
+
+/* reader.css: the team dialog's Coverage tab (reader_team.js make_coverage_tab), moved from the prototype
+ * (media/prototypes/team-core/prototype.css). Light colors are written out; .NB-dark covers Dark and Gray, and
+ * .NB-sepia covers Warm. The amber of a folder that needs someone is the warning notice's (.NB-team-notice-warning). */
+.NB-modal-team {
+    --nb-team-flag: #E0A33C;
+    --nb-team-flag-tint: rgba(224, 163, 60, 0.13);
+    --nb-team-flag-edge: rgba(196, 136, 36, 0.4);
+}
+
+.NB-dark .NB-modal-team {
+    --nb-team-flag: #D9A94E;
+    --nb-team-flag-tint: rgba(217, 169, 78, 0.13);
+    --nb-team-flag-edge: rgba(217, 169, 78, 0.42);
+}
+
+.NB-team-icon-personal { --nb-team-glyph: url('/media/img/icons/phosphor-fill/user-fill.svg'); }
+.NB-team-icon-receipts { --nb-team-glyph: url('/media/img/icons/phosphor-fill/eye-fill.svg'); }
+.NB-team-icon-clock { --nb-team-glyph: url('/media/img/icons/phosphor-fill/clock-fill.svg'); }
+.NB-team-icon-nobody { --nb-team-glyph: url('/media/img/icons/phosphor-fill/user-circle-dashed-fill.svg'); }
+.NB-team-icon-grid { --nb-team-glyph: url('/media/img/icons/phosphor-fill/squares-four-fill.svg'); }
+.NB-team-icon-list { --nb-team-glyph: url('/media/img/icons/phosphor-fill/list-bullets-fill.svg'); }
+.NB-team-icon-flip { transform: scaleX(-1); }
+[dir=rtl] .NB-team-icon-caret.NB-team-icon-flip { transform: none; }
+
+/* reader.css: Grid or List, and for the list, by folder or by person, as pairs of joined buttons. */
+.NB-team-segmented {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: 18px;
+    background-color: rgba(0, 0, 0, 0.05);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+}
+
+.NB-team-segmented button {
+    position: relative;
+    margin: 0;
+    padding: 6px 14px;
+    border: none;
+    border-radius: 15px;
+    background: none;
+    color: inherit;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: bold;
+    line-height: 16px;
+    cursor: pointer;
+    opacity: 0.65;
+    transition: background-color 0.14s ease-out, box-shadow 0.14s ease-out, opacity 0.14s ease-out, transform 0.14s ease-out;
+}
+
+.NB-team-segmented button:hover {
+    opacity: 1;
+}
+
+.NB-team-segmented button:active {
+    transform: scale(0.96);
+}
+
+.NB-team-segmented button.NB-active {
+    background-color: var(--nb-team-surface);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.06);
+    opacity: 1;
+}
+
+.NB-team-segmented button:focus-visible {
+    outline: 2px solid rgba(92, 137, 201, 0.6);
+    outline-offset: 1px;
+}
+
+.NB-dark .NB-team-segmented {
+    background-color: rgba(255, 255, 255, 0.06);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.NB-dark .NB-team-segmented button.NB-active {
+    background-color: var(--nb-dark-raised);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.NB-sepia .NB-team-segmented {
+    background-color: rgba(85, 68, 55, 0.07);
+}
+
+.NB-team-coverage-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 18px 0 0;
+}
+
+.NB-team-coverage-switches {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.NB-team-layout-switch button .NB-team-icon {
+    width: 13px;
+    height: 13px;
+    margin: 0 5px 0 -2px;
+    vertical-align: -2px;
+}
+
+.NB-team-coverage-asof {
+    font-size: 12px;
+    text-align: right;
+    opacity: 0.6;
+}
+
+/* reader.css: what needs someone, in one calm callout above the grid or list. */
+.NB-team-notice.NB-team-coverage-needs {
+    margin-top: 14px;
+}
+
+.NB-team-coverage-needs .NB-team-notice-title {
+    font-weight: bold;
+}
+
+.NB-team-coverage-needs-list {
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.NB-team-coverage-needs-list li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 30px;
+    font-size: 13px;
+    line-height: 18px;
+}
+
+.NB-team-coverage-needs-list li .NB-team-icon {
+    width: 15px;
+    height: 15px;
+    color: var(--nb-team-flag-text);
+}
+
+.NB-team-coverage-needs-list li .NB-team-link-button {
+    flex: none;
+    margin-left: 4px;
+}
+
+.NB-mobile .NB-team-coverage-needs-list li {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    row-gap: 2px;
+    padding: 4px 0;
+}
+
+.NB-mobile .NB-team-coverage-needs-list li .NB-team-icon {
+    margin-top: 2px;
+}
+
+.NB-mobile .NB-team-coverage-need-text {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.NB-mobile .NB-team-coverage-needs-list li .NB-team-link-button {
+    flex-basis: 100%;
+    margin-left: 23px;
+    text-align: left;
+}
+
+.NB-team-coverage-allclear {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+    padding: 12px 18px;
+    border-radius: 10px;
+    background-color: rgba(52, 145, 46, 0.09);
+    box-shadow: inset 0 0 0 1px rgba(52, 145, 46, 0.24);
+    font-size: 13px;
+}
+
+.NB-team-coverage-allclear .NB-team-icon {
+    color: #34912E;
+}
+
+.NB-dark .NB-team-coverage-allclear {
+    background-color: rgba(109, 179, 122, 0.12);
+    box-shadow: inset 0 0 0 1px rgba(109, 179, 122, 0.32);
+}
+
+.NB-dark .NB-team-coverage-allclear .NB-team-icon {
+    color: #9AD8A8;
+}
+
+.NB-team-coverage-empty {
+    margin-top: 18px;
+}
+
+/* reader.css: the list by folder. One row a folder: who is assigned, how much is still to read, and who last read
+ * it. A folder that needs someone gets an amber edge and amber words, nothing louder. */
+.NB-modal-team .NB-preference-group-rows.NB-team-coverage-rows {
+    padding-top: 12px;
+}
+
+.NB-team-coverage-head,
+.NB-team-coverage-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.1fr) 150px minmax(0, 1fr);
+    column-gap: 18px;
+    align-items: center;
+    padding: 0 18px;
+}
+
+.NB-team-coverage-head,
+.NB-team-coverage-people-head {
+    padding-top: 2px;
+    padding-bottom: 8px;
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.55;
+}
+
+.NB-team-coverage-row {
+    position: relative;
+    min-height: 56px;
+    border-bottom: 1px solid var(--nb-team-line);
+}
+
+.NB-team-coverage-row:last-child {
+    border-bottom: none;
+}
+
+.NB-team-coverage-row.NB-team-flagged::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    bottom: 8px;
+    left: 0;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background-color: var(--nb-team-flag);
+}
+
+.NB-team-coverage-row .NB-team-folder-name-icon {
+    width: 18px;
+    height: 18px;
+}
+
+.NB-team-coverage-row .NB-team-folder-name-icon .NB-team-icon {
+    width: 18px;
+    height: 18px;
+}
+
+/* reader.css: in Coverage a folder's name opens its settings. */
+.NB-team-folder-name.NB-team-folder-name-link {
+    margin: 0;
+    padding: 10px 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.NB-team-folder-name-link:hover .NB-team-folder-name-title {
+    color: var(--nb-team-accent-text);
+    text-decoration: underline;
+}
+
+.NB-team-coverage-parent {
+    opacity: 0.55;
+}
+
+.NB-team-coverage-assigned {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    min-width: 0;
+    padding: 8px 0;
+    font-size: 13px;
+    line-height: 18px;
+}
+
+.NB-team-coverage-person {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.NB-team-coverage-assign {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
+    color: inherit;
+    cursor: pointer;
+    opacity: 0.55;
+    transition: opacity 0.12s ease-out, transform 0.12s ease-out, box-shadow 0.12s ease-out;
+}
+
+.NB-team-coverage-assign::before {
+    content: "";
+    position: absolute;
+    inset: -8px;
+}
+
+.NB-team-coverage-assign:hover,
+.NB-team-coverage-assign[aria-expanded="true"] {
+    opacity: 1;
+    box-shadow: inset 0 0 0 1.5px var(--nb-team-accent);
+    color: var(--nb-team-accent-text);
+}
+
+.NB-team-coverage-assign:active {
+    transform: scale(0.96);
+}
+
+.NB-team-coverage-assign .NB-team-icon {
+    width: 12px;
+    height: 12px;
+    --nb-team-glyph: url('/media/img/icons/remix-fill/add-fill.svg');
+}
+
+.NB-dark .NB-team-coverage-assign {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24);
+}
+
+.NB-team-flag-text {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--nb-team-flag-text);
+    font-weight: bold;
+}
+
+.NB-team-flag-text .NB-team-icon {
+    width: 14px;
+    height: 14px;
+}
+
+/* reader.css: how much is still to read, as a number with a bar for comparing folders down the list. */
+.NB-team-coverage-unread {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+.NB-team-coverage-unread-count {
+    font-weight: bold;
+}
+
+.NB-team-coverage-unread-cell {
+    font-size: 13px;
+    line-height: 18px;
+    font-variant-numeric: tabular-nums;
+}
+
+.NB-team-coverage-unread-line {
+    white-space: nowrap;
+}
+
+.NB-team-coverage-bar {
+    display: block;
+    width: 110px;
+    max-width: 100%;
+    height: 6px;
+    margin-top: 5px;
+    border-radius: 3px;
+    background-color: rgba(0, 0, 0, 0.07);
+    overflow: hidden;
+}
+
+.NB-team-coverage-bar-fill {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    background-color: var(--nb-team-accent);
+    opacity: 0.75;
+}
+
+.NB-dark .NB-team-coverage-bar {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.NB-team-coverage-private {
+    font-size: 12px;
+    font-style: italic;
+    opacity: 0.5;
+}
+
+.NB-team-coverage-last {
+    min-width: 0;
+    font-size: 13px;
+    line-height: 18px;
+}
+
+.NB-team-coverage-last-who {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.NB-team-coverage-last-when {
+    font-size: 12px;
+    opacity: 0.6;
+    font-variant-numeric: tabular-nums;
+}
+
+.NB-team-coverage-last .NB-team-flag-text + .NB-team-coverage-last-when {
+    color: var(--nb-team-flag-text);
+    opacity: 0.8;
+}
+
+/* reader.css: assigning from the list opens the teammates who get the folder, or the folders a teammate gets, as
+ * chips in place under the row. */
+.NB-team-coverage-picker {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 14px;
+    padding: 12px 14px;
+    border-radius: 8px;
+    background-color: var(--nb-team-surface);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.06);
+}
+
+.NB-dark .NB-team-coverage-picker {
+    background-color: var(--nb-dark-canvas);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+.NB-team-coverage-picker-label {
+    margin-right: 4px;
+    font-size: 12px;
+    opacity: 0.7;
+}
+
+.NB-modal-team .NB-team-coverage-picker .NB-pref-chips {
+    margin-top: 0;
+    padding: 0;
+}
+
+.NB-team-coverage-picker .NB-pref-chip input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.NB-team-coverage-picker .NB-pref-chip label {
+    display: block;
+    margin: 0;
+    padding: 6px 14px;
+    font-size: 13px;
+    line-height: 18px;
+    cursor: pointer;
+    opacity: 0.65;
+}
+
+.NB-team-coverage-picker .NB-pref-chip.NB-team-person-chip label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding-left: 7px;
+}
+
+.NB-team-coverage-picker .NB-pref-chips.NB-busy {
+    opacity: 0.7;
+}
+
+.NB-team-coverage-picker .NB-team-coverage-picker-done {
+    margin-left: auto;
+}
+
+.NB-team-coverage-picker > .NB-team-coverage-errors,
+.NB-team-coverage-picker > .NB-team-coverage-error {
+    flex-basis: 100%;
+}
+
+.NB-team-coverage-row > .NB-team-coverage-error {
+    grid-column: 1 / -1;
+    margin: -6px 0 10px;
+}
+
+.NB-team-coverage-errors .NB-team-coverage-error {
+    margin: 8px 6px 0;
+}
+
+/* reader.css: the list by person. One row a teammate: their folders as small chips, an amber chip for a folder of
+ * theirs that has gone unread. */
+.NB-team-coverage-people-head,
+.NB-team-coverage-person-row {
+    display: grid;
+    grid-template-columns: 190px minmax(0, 1fr) 110px 150px;
+    column-gap: 18px;
+    align-items: center;
+    padding: 0 18px;
+}
+
+.NB-team-coverage-person-row {
+    min-height: 60px;
+    border-bottom: 1px solid var(--nb-team-line);
+}
+
+.NB-team-coverage-person-row:last-child {
+    border-bottom: none;
+}
+
+.NB-team-coverage-person-row .NB-team-coverage-unread {
+    justify-content: flex-end;
+}
+
+.NB-team-coverage-who {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.NB-team-coverage-who .NB-team-avatar {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    font-size: 13px;
+}
+
+.NB-team-coverage-who-name {
+    overflow: hidden;
+    font-size: 14px;
+    line-height: 18px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.NB-team-coverage-who-name .NB-team-you {
+    margin-left: 6px;
+}
+
+.NB-team-coverage-who-role {
+    font-size: 12px;
+    line-height: 16px;
+    opacity: 0.6;
+}
+
+.NB-team-folder-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 0;
+}
+
+.NB-team-folder-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin: 0;
+    padding: 3px 10px 3px 8px;
+    border: none;
+    border-radius: 12px;
+    background: none;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+    color: inherit;
+    font-family: inherit;
+    font-size: 12px;
+    line-height: 16px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.NB-team-folder-chip:hover {
+    box-shadow: inset 0 0 0 1.5px var(--nb-team-accent);
+}
+
+.NB-team-folder-chip .NB-team-icon {
+    width: 12px;
+    height: 12px;
+    opacity: 0.6;
+}
+
+.NB-team-folder-chip.NB-team-flagged {
+    background-color: var(--nb-team-flag-tint);
+    box-shadow: inset 0 0 0 1px var(--nb-team-flag-edge);
+    color: var(--nb-team-flag-text);
+    font-weight: bold;
+}
+
+.NB-team-folder-chip.NB-team-flagged .NB-team-icon {
+    opacity: 1;
+}
+
+.NB-dark .NB-team-folder-chip {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+
+.NB-dark .NB-team-folder-chip.NB-team-flagged {
+    box-shadow: inset 0 0 0 1px var(--nb-team-flag-edge);
+}
+
+.NB-team-coverage-none {
+    font-size: 13px;
+    opacity: 0.6;
+}
+
+.NB-team-folder-name-link:focus-visible,
+.NB-team-matrix-folder:focus-visible,
+.NB-team-folder-chip:focus-visible,
+.NB-team-coverage-assign:focus-visible,
+.NB-team-matrix-cell:focus-visible,
+.NB-team-matrix-nav-button:focus-visible {
+    outline: 2px solid rgba(92, 137, 201, 0.6);
+    outline-offset: 2px;
+}
+
+/* reader.css: the grid, teammates down the side and folders across the top. A filled face is an assignment, a
+ * faint ring a teammate who gets the folder, and a dash one who doesn't. Every folder column is one width, so past
+ * what fits the grid scrolls sideways under a teammate column that stays put, the edge fades where folders are
+ * hidden, and arrows by the title page through them. */
+.NB-team-matrix-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 26px;
+    margin: 0 0 8px 6px;
+}
+
+.NB-team-matrix-heading .NB-preference-group-title {
+    margin: 0;
+}
+
+.NB-team-matrix-nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.NB-team-matrix-count {
+    margin-right: 4px;
+    font-size: 11px;
+    opacity: 0.6;
+    font-variant-numeric: tabular-nums;
+}
+
+.NB-team-matrix-nav.NB-hidden-nav .NB-team-matrix-nav-button {
+    display: none;
+}
+
+.NB-team-matrix-nav-button {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background-color: rgba(0, 0, 0, 0.05);
+    color: inherit;
+    cursor: pointer;
+    transition: background-color 0.12s ease-out, opacity 0.12s ease-out, transform 0.12s ease-out;
+}
+
+.NB-team-matrix-nav-button::before {
+    content: "";
+    position: absolute;
+    inset: -7px;
+}
+
+.NB-team-matrix-nav-button:hover {
+    background-color: rgba(0, 0, 0, 0.09);
+}
+
+.NB-team-matrix-nav-button:active:not(:disabled) {
+    transform: scale(0.96);
+}
+
+.NB-team-matrix-nav-button:disabled {
+    cursor: default;
+    opacity: 0.35;
+}
+
+.NB-team-matrix-nav-button .NB-team-icon {
+    width: 12px;
+    height: 12px;
+}
+
+.NB-team-matrix-nav-flag {
+    display: none;
+    position: absolute;
+    top: -1px;
+    right: -1px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--nb-team-flag);
+    box-shadow: 0 0 0 1.5px var(--nb-team-surface);
+}
+
+.NB-team-matrix-nav-button.NB-team-flagged {
+    background-color: var(--nb-team-flag-tint);
+    box-shadow: inset 0 0 0 1px var(--nb-team-flag-edge);
+    color: var(--nb-team-flag-text);
+}
+
+.NB-team-matrix-nav-button.NB-team-flagged .NB-team-matrix-nav-flag {
+    display: block;
+}
+
+.NB-dark .NB-team-matrix-nav-button {
+    background-color: rgba(255, 255, 255, 0.07);
+}
+
+.NB-dark .NB-team-matrix-nav-button:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+.NB-dark .NB-team-matrix-nav-button.NB-team-flagged {
+    background-color: var(--nb-team-flag-tint);
+}
+
+.NB-team-matrix-panel {
+    position: relative;
+    overflow: hidden;
+    padding: 4px 0;
+}
+
+.NB-team-matrix-scroll {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+}
+
+/* reader.css: the fade over the right edge while folders are hidden there. --nb-team-ring is the panel's own color
+ * (the team dialog sets it), so the fade and the fixed column match it in every theme. */
+.NB-team-matrix-panel::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 44px;
+    border-radius: 0 10px 10px 0;
+    background: linear-gradient(to right, transparent, var(--nb-team-ring));
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease-out;
+}
+
+.NB-team-matrix-panel.NB-more-right::after {
+    opacity: 1;
+}
+
+.NB-team-matrix {
+    --nb-team-matrix-who: 168px;
+    --nb-team-matrix-folder: 96px;
+    width: calc(var(--nb-team-matrix-who) + var(--nb-team-matrix-columns, 1) * var(--nb-team-matrix-folder));
+    /* reader.css: a few folders spread across the panel, each column growing at most to 160 pixels, so one or two
+     * folders don't stretch into wide columns. */
+    min-width: min(100%, calc(var(--nb-team-matrix-who) * 1.5 + var(--nb-team-matrix-columns, 1) * 160px));
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.NB-team-matrix-col-who {
+    width: var(--nb-team-matrix-who);
+}
+
+.NB-team-matrix-col-folder {
+    width: var(--nb-team-matrix-folder);
+}
+
+.NB-team-matrix th,
+.NB-team-matrix td {
+    padding: 0 6px;
+    border-bottom: 1px solid var(--nb-team-line);
+    text-align: center;
+    vertical-align: middle;
+}
+
+.NB-team-matrix tbody tr:last-child td,
+.NB-team-matrix tbody tr:last-child th {
+    border-bottom: none;
+}
+
+.NB-team-matrix .NB-team-matrix-who {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background-color: var(--nb-team-ring);
+    transition: box-shadow 0.15s ease-out;
+}
+
+.NB-team-matrix-panel.NB-more-left .NB-team-matrix-who {
+    box-shadow: 8px 0 8px -8px rgba(0, 0, 0, 0.3);
+}
+
+.NB-dark .NB-team-matrix-panel.NB-more-left .NB-team-matrix-who {
+    box-shadow: 8px 0 8px -8px rgba(0, 0, 0, 0.7);
+}
+
+.NB-team-matrix thead th {
+    height: 58px;
+    padding-top: 10px;
+    vertical-align: bottom;
+    font-size: 12px;
+    line-height: 15px;
+    text-wrap: balance;
+}
+
+.NB-team-matrix thead th .NB-team-matrix-folder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    margin: 0;
+    padding: 0 0 8px;
+    border: none;
+    background: none;
+    color: inherit;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: bold;
+    line-height: 15px;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.NB-team-matrix thead th .NB-team-matrix-folder:hover .NB-team-matrix-folder-title {
+    text-decoration: underline;
+}
+
+.NB-team-matrix thead th .NB-team-icon {
+    width: 12px;
+    height: 12px;
+    opacity: 0.6;
+}
+
+.NB-team-matrix th.NB-team-flagged,
+.NB-team-matrix td.NB-team-flagged {
+    background-color: var(--nb-team-flag-tint);
+}
+
+.NB-team-matrix th.NB-team-flagged {
+    color: var(--nb-team-flag-text);
+    border-radius: 8px 8px 0 0;
+}
+
+/* reader.css: two flagged folders side by side read as one tinted block. */
+.NB-team-matrix th.NB-team-flagged + th.NB-team-flagged {
+    border-top-left-radius: 0;
+}
+
+.NB-team-matrix th.NB-team-flagged:has(+ th.NB-team-flagged) {
+    border-top-right-radius: 0;
+}
+
+.NB-team-matrix th.NB-team-flagged .NB-team-icon {
+    opacity: 1;
+}
+
+.NB-team-matrix tbody th {
+    height: 44px;
+    padding-left: 18px;
+    text-align: left;
+    font-weight: normal;
+    white-space: nowrap;
+}
+
+.NB-team-matrix tbody th .NB-team-coverage-who {
+    gap: 8px;
+}
+
+.NB-team-matrix tbody th .NB-team-avatar {
+    width: 24px;
+    height: 24px;
+    font-size: 11px;
+}
+
+.NB-team-matrix tbody th .NB-team-coverage-who-name {
+    min-width: 0;
+    font-size: 13px;
+}
+
+.NB-team-matrix tfoot td,
+.NB-team-matrix tfoot th {
+    height: 40px;
+    border-top: 1px solid var(--nb-team-line);
+    border-bottom: none;
+    font-size: 12px;
+    line-height: 14px;
+}
+
+.NB-team-matrix tfoot th {
+    padding-left: 18px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.NB-team-matrix tfoot th.NB-team-matrix-who {
+    color: color-mix(in srgb, currentColor 55%, transparent);
+}
+
+.NB-team-matrix-kind {
+    display: block;
+    font-size: 10px;
+    opacity: 0.6;
+}
+
+.NB-team-matrix-cell {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    color: inherit;
+    vertical-align: middle;
+    cursor: pointer;
+    transition: box-shadow 0.12s ease-out, opacity 0.12s ease-out, transform 0.12s ease-out;
+}
+
+.NB-team-matrix-cell::before {
+    content: "";
+    position: absolute;
+    inset: -7px;
+}
+
+button.NB-team-matrix-cell:active:not(:disabled) {
+    transform: scale(0.94);
+}
+
+.NB-team-matrix-cell-open {
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.13);
+}
+
+.NB-team-matrix-cell-open:hover {
+    box-shadow: inset 0 0 0 1.5px var(--nb-team-accent);
+}
+
+.NB-dark .NB-team-matrix-cell-open {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+
+.NB-team-matrix-cell.NB-busy {
+    cursor: default;
+    opacity: 0.6;
+}
+
+/* reader.css: a cell whose change the server refused, beside the message under the grid. */
+.NB-team-matrix-cell.NB-team-matrix-cell-refused {
+    box-shadow: inset 0 0 0 1.5px #C0392B;
+}
+
+.NB-dark .NB-team-matrix-cell.NB-team-matrix-cell-refused {
+    box-shadow: inset 0 0 0 1.5px #E57368;
+}
+
+.NB-team-matrix-cell-none {
+    cursor: default;
+    opacity: 0.3;
+}
+
+.NB-team-matrix-cell-none::after {
+    content: "";
+    width: 8px;
+    height: 1.5px;
+    border-radius: 1px;
+    background-color: currentColor;
+}
+
+.NB-team-matrix-cell-static {
+    cursor: default;
+}
+
+.NB-team-matrix-cell-static.NB-team-matrix-cell-open:hover {
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.13);
+}
+
+.NB-dark .NB-team-matrix-cell-static.NB-team-matrix-cell-open:hover {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+
+.NB-team-matrix-cell .NB-team-face {
+    width: 22px;
+    height: 22px;
+    font-size: 10px;
+}
+
+.NB-team-matrix-flag-cell {
+    color: var(--nb-team-flag-text);
+    font-weight: bold;
+}
+
+/* reader.css: the key under the grid and the list, saying what a count means in each read mode. */
+.NB-team-coverage-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 20px;
+    margin: 10px 6px 0;
+    font-size: 12px;
+    line-height: 17px;
+    opacity: 0.75;
+}
+
+.NB-team-coverage-legend > span {
+    display: block;
+}
+
+.NB-team-coverage-legend .NB-team-icon {
+    width: 12px;
+    height: 12px;
+    margin-right: 5px;
+    color: var(--nb-team-accent);
+}
+
+/* reader.css: the one setting Coverage has, how long a folder can go unread before it is called out. */
+.NB-team-inline-select {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+}
+
+.NB-modal-team .NB-preference-group .NB-preference .NB-preference-options .NB-team-inline-select select {
+    width: auto;
+    min-width: 110px;
+    margin: 0;
+}
+
+/* reader.css: a folder's settings opened from Coverage go back to it from the breadcrumb's end. */
+.NB-team-crumbs .NB-team-crumb-return {
+    flex: none;
+    margin-left: auto;
+}
+
+/* reader.css: at phone width the grid keeps its shape and scrolls sideways under a narrower teammate column, the
+ * arrows paging it as on a desktop, and each row of the lists stacks its parts. */
+.NB-mobile .NB-team-coverage-top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.NB-mobile .NB-team-coverage-asof {
+    text-align: left;
+}
+
+.NB-mobile .NB-team-matrix {
+    --nb-team-matrix-who: 118px;
+    --nb-team-matrix-folder: 84px;
+}
+
+.NB-mobile .NB-team-matrix tbody th,
+.NB-mobile .NB-team-matrix tfoot th {
+    padding-left: 10px;
+}
+
+.NB-mobile .NB-team-matrix tbody th .NB-team-avatar {
+    display: none;
+}
+
+.NB-mobile .NB-team-coverage-head,
+.NB-mobile .NB-team-coverage-people-head {
+    display: none;
+}
+
+.NB-mobile .NB-team-coverage-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    row-gap: 2px;
+    padding: 4px 14px 10px;
+}
+
+/* reader.css: the Folders tab names a folder row's parts as grid areas at phone width; a Coverage row places its
+ * own. */
+.NB-mobile .NB-team-coverage-row .NB-team-folder-name,
+.NB-mobile .NB-team-coverage-row .NB-team-coverage-assigned {
+    grid-area: auto;
+    grid-column: 1 / -1;
+    padding-bottom: 0;
+}
+
+.NB-mobile .NB-team-coverage-row .NB-team-coverage-assigned {
+    padding-top: 0;
+}
+
+.NB-mobile .NB-team-coverage-person-row {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    row-gap: 0;
+    padding: 8px 14px;
+}
+
+.NB-mobile .NB-team-coverage-person-row .NB-team-folder-chips {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    padding-top: 6px;
+}
+
 /* ==================== */
 /* = Team feed list   = */
 /* ==================== */
@@ -32344,6 +33477,11 @@ body.NB-dark {
 .NB-modal-team .NB-team-activity-undo.NB-team-activity-undo-asking,
 .NB-modal-team .NB-team-activity-entry > .NB-team-error {
     flex-basis: 100%;
+}
+
+/* reader.css: a member's Activity tab says what it lists, above the entries (reader_team.js make_activity_tab). */
+.NB-modal-team .NB-team-activity-intro {
+    border-bottom: 1px solid var(--nb-team-line);
 }
 
 .NB-modal-preferences .NB-preference-feedorder label img {

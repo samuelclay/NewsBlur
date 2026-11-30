@@ -33,22 +33,32 @@
         return '/?next=' + NEXT + '&team_invite=' + encodeURIComponent(token);
     }
 
-    // The screen for what invite_preview answered. viewer is {signed_in, team}, where team is the team the person
-    // is on now (apps/team/views.py load_team), read only for someone on a team, or null.
+    // The screen for what invite_preview answered. viewer is {signed_in}. For a signed in viewer the preview says
+    // where they stand with the team, as accepting would judge it (invite.relation, apps/team/models.py
+    // TeamInvite.relation_of): on this team with their role, removed from it, owning another team or holding a seat
+    // on one, with that team's name and whether it is still active, or free to join.
     //   ready: they can join; signed_out: they have to log in or sign up first.
     //   already_member: they're on this team. on_other_team: they're on another one and have to leave it first.
-    //   refused: the invite can't be used, with the server's reason and message.
+    //   refused: the invite can't be used, with the server's reason and message, or they were removed from this
+    //   team and only a new email invite brings them back.
     function preview_state(response, viewer) {
         viewer = viewer || {};
         if (!response || response.code != 1 || !response.invite) return refused_state(response);
         var invite = response.invite;
         if (!viewer.signed_in) return { kind: 'signed_out', invite: invite };
-        if (viewer.team) {
-            if (viewer.team.name == invite.team_name) return { kind: 'already_member', team_name: invite.team_name, invite: invite };
+        var relation = invite.relation || { kind: 'none' };
+        if (relation.kind == 'this_team') {
+            return { kind: 'already_member', team_name: invite.team_name, role: relation.role, invite: invite };
+        }
+        if (relation.kind == 'removed') {
+            return { kind: 'refused', reason: 'removed_by_team', message: null };
+        }
+        if (relation.kind == 'owns_team' || relation.kind == 'other_team') {
             return {
                 kind: 'on_other_team',
-                team_name: viewer.team.name,
-                owner: viewer.team.role == 'owner',
+                team_name: relation.team_name,
+                owner: relation.kind == 'owns_team',
+                team_active: relation.team_active !== false,
                 invite: invite
             };
         }
@@ -76,6 +86,47 @@
             return { kind: 'on_other_team', team_name: null, owner: false, invite: invite, message: state.message };
         }
         return state;
+    }
+
+    // What the screen says for where a signed in viewer stands with the team: {title, text}, each a translated
+    // message with %(team)s, the team they are on now (already_member: this one). A seat on a team whose plan has
+    // ended still counts, since an account can be on one team at a time, and an owner, who can't leave a team, hands
+    // it to a teammate first (apps/team/models.py TeamMember.leave, Team.request_transfer).
+    function standing_text(state) {
+        if (state.kind == 'already_member') {
+            var roles = {
+                owner: gettext('You own it, and its folders are at the top of your feed list.'),
+                manager: gettext('You\'re a manager on it, and its folders are at the top of your feed list.'),
+                member: gettext('You\'re a member of it, and its folders are at the top of your feed list.')
+            };
+            return {
+                title: gettext('You\'re already on %(team)s'),
+                text: roles[state.role] || gettext('Its folders are at the top of your feed list.')
+            };
+        }
+        if (state.kind != 'on_other_team') return null;
+        if (!state.team_name) {
+            return {
+                title: gettext('You\'re on another team'),
+                text: state.message || gettext('You can only be on one team at a time. Leave your current team first, then open this invite again.')
+            };
+        }
+        if (state.owner) {
+            return state.team_active ? {
+                title: gettext('You own %(team)s'),
+                text: gettext('Each account can be on one team. To join this one, hand %(team)s to a teammate from its Members tab, leave it, then open this invite again.')
+            } : {
+                title: gettext('You still own %(team)s'),
+                text: gettext('Its plan has ended, but it is still your team, and each account can be on one team. To join this one, hand %(team)s to a teammate from its Members tab, leave it, then open this invite again.')
+            };
+        }
+        return state.team_active ? {
+            title: gettext('You\'re on %(team)s'),
+            text: gettext('Each account can be on one team. To join this one, leave %(team)s from its Members tab, then open this invite again.')
+        } : {
+            title: gettext('You\'re still on %(team)s'),
+            text: gettext('Its plan has ended, but your seat on it still counts, and each account can be on one team. To join this one, leave %(team)s from its Members tab, then open this invite again.')
+        };
     }
 
     function refused_state(response) {
@@ -135,6 +186,7 @@
         REFUSALS: REFUSALS,
         join_path: join_path,
         preview_state: preview_state,
+        standing_text: standing_text,
         accept_state: accept_state,
         remember_token: remember_token,
         take_token: take_token,

@@ -892,7 +892,8 @@ class Test_RelevanceSavesAndShares(SignalsMixin, TestCase):
                 self.assertEqual((len(sql), calls), (1 if name in ("share", "unshare") else 0, []))
 
         # apps/relevance/test_signals.py: removing every save at once asks about both of the teammate's profiles in
-        # the one lookup, and adds the one that uses relevance.
+        # the one lookup, and adds the one that uses relevance. The removal has already made the seat lookup, to
+        # leave the saves an account keeps for its team (apps/team/saves.py own_saves), and noting shares it.
         self.save(self.rosa, fair)
         client = self.client_for(User.objects.get(pk=self.rosa.pk))
         [(_, sql, commands, calls)] = self.noting_cost(
@@ -905,7 +906,7 @@ class Test_RelevanceSavesAndShares(SignalsMixin, TestCase):
                 ["SADD", WAITING_PROFILES_KEY, team_member],
             ],
         )
-        self.assertEqual((len(sql), calls), (1, []))
+        self.assertEqual((len(sql), calls), (0, []))
 
     def other_ways_of_saving_and_sharing(self, user, site):
         """The bookmarklet's and IFTTT's saves and shares, and removing every share or save at once, as noting_cost
@@ -959,10 +960,10 @@ class Test_RelevanceSavesAndShares(SignalsMixin, TestCase):
                         self.assertEqual(commands, [lookup + [str(user.pk)]])
                         self.assertEqual([query for query in sql if '"team_teammember"' not in query], [])
                         # apps/relevance/test_signals.py: the bookmarklet's and IFTTT's shares already found the
-                        # person's sites to mark the story read, and noting shares that request's seat lookup.
-                        seat_lookups = (
-                            1 if plan == "pro" and name not in ("bookmarklet share", "IFTTT share") else 0
-                        )
+                        # person's sites to mark the story read, and removing every save already asked whether the
+                        # account keeps saves for a team, so noting shares that request's seat lookup.
+                        shares_lookup = ("bookmarklet share", "IFTTT share", "every save removed")
+                        seat_lookups = 1 if plan == "pro" and name not in shares_lookup else 0
                         self.assertEqual(len(sql), seat_lookups)
 
     def test_every_other_way_a_save_or_share_is_added_or_removed_puts_its_profile_waiting(self):

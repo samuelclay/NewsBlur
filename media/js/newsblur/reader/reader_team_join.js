@@ -38,8 +38,8 @@ _.extend(NEWSBLUR.ReaderTeamJoin, {
     },
 
     // reader_team_join.js: an invite link opened (views/feed_list_view.js load_url_next_param). Signed out, the
-    // invite is kept in the browser and in the welcome page's login form, so it comes back to this screen once the
-    // visitor has logged in or signed up (open_saved). Signed in, the link itself is enough.
+    // invite is kept in the browser and in the welcome page's login and signup forms, so it comes back to this screen
+    // once the visitor has logged in or signed up (open_saved). Signed in, the link itself is enough.
     open_from_link: function (token) {
         if (!token) return;
         var storage = NEWSBLUR.ReaderTeamJoin.storage();
@@ -48,7 +48,7 @@ _.extend(NEWSBLUR.ReaderTeamJoin, {
             NEWSBLUR.team_join.forget_token(storage);
         } else {
             NEWSBLUR.team_join.remember_token(storage, token, Date.now());
-            NEWSBLUR.ReaderTeamJoin.keep_in_login_form(token);
+            NEWSBLUR.ReaderTeamJoin.keep_in_welcome_forms(token);
         }
         NEWSBLUR.ReaderTeamJoin.open(token, signed_in);
     },
@@ -66,10 +66,10 @@ _.extend(NEWSBLUR.ReaderTeamJoin, {
         NEWSBLUR.team_join_dialog = new NEWSBLUR.ReaderTeamJoin({ token: token, signed_in: signed_in });
     },
 
-    // reader_team_join.js: logging in from the welcome page (templates/reader/welcome.xhtml) goes to the form's
-    // next, so it comes back to the invite (apps/reader/views.py login).
-    keep_in_login_form: function (token) {
-        $('.NB-welcome-header-formcard input[name=next]').val(NEWSBLUR.team_join.join_path(token));
+    // reader_team_join.js: logging in or signing up from the welcome page (templates/reader/welcome.xhtml) goes to
+    // the form's next, so it comes back to the invite (apps/reader/views.py login and signup). Both forms carry it.
+    keep_in_welcome_forms: function (token) {
+        $('.NB-formcard-login input[name=next], .NB-formcard-signup input[name=next]').val(NEWSBLUR.team_join.join_path(token));
     }
 });
 
@@ -99,31 +99,14 @@ _.extend(NEWSBLUR.ReaderTeamJoin.prototype, NEWSBLUR.SettingsDialog, {
         ]);
     },
 
-    // reader_team_join.js: what the invite is for, and for someone on a team, which team that is, so the screen
-    // can say they are on it already or have to leave it first. An account on no team asks nothing more.
+    // reader_team_join.js: what the invite is for and, for someone signed in, where they stand with its team
+    // (common/team_join.js preview_state), all in the one answer.
     load: function () {
-        var answers = { preview: null, team: null };
-        var waiting = 1;
-        var finish = _.bind(function () {
-            waiting -= 1;
-            if (waiting) return;
-            this.state = NEWSBLUR.team_join.preview_state(answers.preview, { signed_in: this.signed_in, team: answers.team });
+        var answered = _.bind(function (response) {
+            this.state = NEWSBLUR.team_join.preview_state(response, { signed_in: this.signed_in });
             this.render();
         }, this);
-        if (this.signed_in && NEWSBLUR.Globals.team_plan) {
-            waiting += 1;
-            this.model.fetch_team(function (data) {
-                answers.team = data && data.team ? { name: data.team.name, role: data.team.role } : null;
-                finish();
-            }, finish);
-        }
-        this.model.fetch_team_invite_preview(this.token, function (response) {
-            answers.preview = response;
-            finish();
-        }, function (response) {
-            answers.preview = response;
-            finish();
-        });
+        this.model.fetch_team_invite_preview(this.token, answered, answered);
     },
 
     // ===========
@@ -144,20 +127,12 @@ _.extend(NEWSBLUR.ReaderTeamJoin.prototype, NEWSBLUR.SettingsDialog, {
                     gettext('Taking you to the team\'s folders...'))];
                 break;
             case 'already_member':
-                children = [
-                    this.make_notice('info', this.team_sentence(gettext('You\'re already on %(team)s'), state.team_name),
-                        gettext('Its folders are at the top of your feed list.')),
-                    this.make_buttons([
-                        this.make_button('NB-team-join-open-team', gettext('Open your team'), 'green'),
-                        this.make_button('NB-team-join-close', gettext('Close'))
-                    ])
-                ];
-                break;
             case 'on_other_team':
+                var standing = NEWSBLUR.team_join.standing_text(state);
                 children = [
-                    this.make_notice('warning', state.team_name ?
-                        this.team_sentence(gettext('You\'re on %(team)s'), state.team_name) :
-                        gettext('You\'re on another team'), this.other_team_text(state)),
+                    this.make_notice(state.kind == 'already_member' ? 'info' : 'warning',
+                        this.team_sentence(standing.title, state.team_name),
+                        interpolate(standing.text, { team: state.team_name || '' }, true)),
                     this.make_buttons([
                         this.make_button('NB-team-join-open-team', gettext('Open your team'), 'green'),
                         this.make_button('NB-team-join-close', gettext('Close'))
@@ -237,16 +212,6 @@ _.extend(NEWSBLUR.ReaderTeamJoin.prototype, NEWSBLUR.SettingsDialog, {
             ]),
             this.error && $.make('div', { className: 'NB-preference-error NB-team-error', role: 'alert' }).text(this.error)
         ];
-    },
-
-    other_team_text: function (state) {
-        if (!state.team_name) {
-            return state.message || gettext('You can only be on one team at a time. Leave your current team first, then open this invite again.');
-        }
-        return interpolate(state.owner ?
-            gettext('Each account can be on one team. To join this one, hand %(team)s to a teammate from its Members tab, leave it, then open this invite again.') :
-            gettext('Each account can be on one team. To join this one, leave %(team)s from its Members tab, then open this invite again.'),
-        { team: state.team_name }, true);
     },
 
     refusal_title: function (reason) {

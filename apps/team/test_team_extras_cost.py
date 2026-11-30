@@ -26,7 +26,7 @@ from apps.notifications.models import (
 )
 from apps.profile.models import Profile
 from apps.reader.models import UserSubscription
-from apps.rss_feeds.models import MStarredStoryCounts
+from apps.rss_feeds.models import MStarredStory, MStarredStoryCounts
 from apps.rss_feeds.tasks import ScheduleCountTagsForUser
 from apps.social.models import MActivity
 from apps.statistics.rtrending import RTrendingStory
@@ -43,6 +43,11 @@ from utils import json_functions as json
 # so is a key every account's answer gains, such as the read_context of a single site's stories (apps/reader/views.py
 # load_single_feed).
 RECORDED_COMMANDS = os.path.join(os.path.dirname(__file__), "test_team_extras_commands.json")
+# apps/team/test_team_extras_cost.py: what each saved stories feed ran for an account on no team, on the commit before a
+# teammate's feeds listed the team's saves (Test_TeamSavedFeedsCostOnNoTeam). Written by running that test with
+# RECORD_TEAM_SAVED_FEEDS_COMMANDS=1 on that commit.
+RECORDED_FEED_COMMANDS = os.path.join(os.path.dirname(__file__), "test_team_saved_feeds_commands.json")
+FEED_ENTRY_TITLE = re.compile(r"<entry>.*?<title>(.*?)</title>", re.S)
 
 # apps/team/test_team_extras_cost.py: the first ids the tests of this part give accounts and sites, a block of their
 # own so runs of other parts' tests at the same moment never share an account or a site with them.
@@ -341,3 +346,81 @@ class Test_TeamExtrasCostOnNoTeam(ExtrasRecordingMixin, TestCase):
                     self.assertEqual(sorted(commands), sorted(before_commands))
                     self.assertEqual(sorted(mongo_commands), sorted(before_mongo))
                     self.assertEqual(keys, before_keys)
+
+
+class Test_TeamSavedFeedsCostOnNoTeam(ExtrasRecordingMixin, TestCase):
+    """A person's saved stories feeds, all of them, by tag and of their highlights, are read by feed readers all day,
+    and almost no account is on a team. A Premium Archive account on no team runs exactly the SQL queries, Redis
+    commands and Mongo commands it ran on the commit before a teammate's feeds listed the team's saves, and answers
+    with the same stories, and a Pro account on no team the same with at most its one seat lookup on top."""
+
+    def setUp(self):
+        super().setUp()
+        self.accounts = {}
+        for plan in ("archive", "pro"):
+            user = self.reader("solo-%s" % plan, plan, premium_expire=self.now + self.days(30))
+            near, far = self.site("near-%s" % plan), self.site("far-%s" % plan)
+            self.own_folders(user, [near.pk, {"Desk": [far.pk]}])
+            storm = self.story(far, "Storm watch", days_ago=1.5)
+            ferry = self.story(near, "Ferry delays", days_ago=1)
+            for days_ago, story, fields in (
+                (2, storm, {}),
+                (1, ferry, {"user_tags": ["harbor"], "highlights": ["Ferry"]}),
+            ):
+                MStarredStory.objects.create(
+                    user_id=user.pk,
+                    story_feed_id=story.story_feed_id,
+                    story_guid=story.story_guid,
+                    story_title=story.story_title,
+                    story_permalink=story.story_permalink,
+                    story_date=story.story_date,
+                    starred_date=datetime.datetime.now() - datetime.timedelta(days=days_ago),
+                    **fields,
+                )
+            MStarredStoryCounts.count_for_user(user.pk)
+            self.accounts[plan] = user
+
+    def steps(self, user):
+        token = Profile.objects.get(user=user).secret_token
+        feed = "/reader/starred_rss/%s/%s" % (user.pk, token)
+        return (
+            ("saved feed", feed),
+            ("saved feed by tag", "%s/harbor" % feed),
+            ("saved highlights feed", "%s/highlights" % feed),
+            ("a tag the account does not have", "%s/boats" % feed),
+            ("a wrong token", "/reader/starred_rss/%s/%s" % (user.pk, "0" * len(token))),
+        )
+
+    def recordings(self, plan):
+        user = self.accounts[plan]
+        client = self.client_for(user)
+        recorded = {}
+        for name, path in self.steps(user):
+            sql, commands, mongo_commands, response = self.record_commands(lambda: client.get(path))
+            titles = (
+                FEED_ENTRY_TITLE.findall(response.content.decode()) if response.status_code == 200 else []
+            )
+            recorded[name] = (sql, commands, mongo_commands, [response.status_code, titles])
+        return recorded
+
+    def test_an_account_on_no_team_reads_its_saved_stories_feeds_with_the_commands_it_ran_before(self):
+        recorded = {plan: self.recordings(plan) for plan in self.accounts}
+        if os.environ.get("RECORD_TEAM_SAVED_FEEDS_COMMANDS"):
+            with open(RECORDED_FEED_COMMANDS, "w") as recording:
+                stdlib_json.dump(recorded, recording, indent=1)
+            return
+        with open(RECORDED_FEED_COMMANDS) as recording:
+            before = stdlib_json.load(recording)
+
+        for plan in ("archive", "pro"):
+            for name, (sql, commands, mongo_commands, answer) in recorded[plan].items():
+                with self.subTest(account=plan, step=name):
+                    before_sql, before_commands, before_mongo, before_answer = before[plan][name]
+                    if plan == "pro":
+                        self.assertLessEqual(len([query for query in sql if SEAT_QUERY in query]), 1)
+                        sql = [query for query in sql if SEAT_QUERY not in query]
+                        before_sql = [query for query in before_sql if SEAT_QUERY not in query]
+                    self.assertEqual(sorted(sql), sorted(before_sql))
+                    self.assertEqual(sorted(commands), sorted(before_commands))
+                    self.assertEqual(sorted(mongo_commands), sorted(before_mongo))
+                    self.assertEqual(answer, before_answer)

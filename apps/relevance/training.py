@@ -11,10 +11,22 @@ nothing of the story itself is trained, whatever the site's training says. Train
 one of the site habits the builder learns each site's affinity from.
 
 AI filters count with the verdicts already cached for them, read by the story views' own reader
-(apps/reader/views.py get_prompt_scores_or_queue). Nothing here asks a model anything."""
+(apps/reader/views.py get_prompt_scores_or_queue). Nothing here asks a model anything.
+
+ClassifierContext reads an account's training on its trained sites with six finds of its own. When many accounts score
+the same site's stories at once (apps/relevance/fetched.py), site_classifiers reads all of theirs with six finds in
+all, and with_site_classifiers puts each account's where its own finds would have."""
 
 from collections import namedtuple
 
+from apps.analyzer.models import (
+    MClassifierAuthor,
+    MClassifierFeed,
+    MClassifierTag,
+    MClassifierText,
+    MClassifierTitle,
+    MClassifierUrl,
+)
 from apps.reader.models import UserSubscription
 
 # training.py: the kinds of a story's own training, as ClassifierContext.intelligence names them, in the order reasons
@@ -38,6 +50,17 @@ AI_FILTER_KIND = "prompt"
 StoryTraining = namedtuple("StoryTraining", ["score", "kinds"])
 UNTRAINED = StoryTraining(0, ())
 
+# training.py: the six kinds of training ClassifierContext reads for an account's trained sites
+# (apps/analyzer/models.py), by the attribute it keeps each in, with the document and the filter it reads it with.
+SITE_CLASSIFIERS = (
+    ("feeds", MClassifierFeed, {"social_user_id": 0}),
+    ("authors", MClassifierAuthor, {}),
+    ("titles", MClassifierTitle, {}),
+    ("tags", MClassifierTag, {}),
+    ("texts", MClassifierText, {}),
+    ("urls", MClassifierUrl, {}),
+)
+
 
 def story_training(context, stories, feed_ids):
     """{story hash: StoryTraining} of these stories (dicts as apps/rss_feeds/models.py Feed.format_stories makes them,
@@ -60,6 +83,28 @@ def story_training(context, stories, feed_ids):
             kinds = []
         trained[story["story_hash"]] = StoryTraining(score, tuple(kinds))
     return trained
+
+
+def site_classifiers(feed_id, account_ids):
+    """{account id: {kind: [classifiers]}} of these accounts' training on one site, by the kinds of SITE_CLASSIFIERS:
+    the finds ClassifierContext makes for each account whose subscription to the site is trained, made once for all of
+    them by user_id__in, six finds in all."""
+    loaded = {account_id: {kind: [] for kind, _, _ in SITE_CLASSIFIERS} for account_id in account_ids}
+    if not loaded:
+        return loaded
+    for kind, document, lookup in SITE_CLASSIFIERS:
+        for classifier in document.objects(user_id__in=sorted(loaded), feed_id__in=[feed_id], **lookup):
+            loaded[classifier.user_id][kind].append(classifier)
+    return loaded
+
+
+def with_site_classifiers(context, classifiers):
+    """context, a ClassifierContext made without reading any site's training, with classifiers, its account's training
+    on its trained site (site_classifiers), put where the context's own finds would have put it: ahead of the folder
+    and global training it read itself."""
+    for kind, _, _ in SITE_CLASSIFIERS:
+        setattr(context, kind, list(classifiers[kind]) + getattr(context, kind))
+    return context
 
 
 def cached_prompt_scores(context, stories, feed_ids):

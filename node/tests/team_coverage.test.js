@@ -1,0 +1,335 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const vm = require('node:vm');
+
+const read = file => fs.readFileSync(path.join(__dirname, '../..', file), 'utf8');
+const plain = value => JSON.parse(JSON.stringify(value));
+
+// team_coverage.test.js: the Coverage tab's rules (media/js/newsblur/common/team_coverage.js) and the team dialog's
+// Coverage tab (media/js/newsblur/reader/reader_team.js) on the underscore the reader ships, with gettext's English.
+function coverage_context() {
+    const context = {
+        NEWSBLUR: { Modal: function () {}, SettingsDialog: {} },
+        gettext: text => text,
+        ngettext: (singular, plural, count) => (count == 1 ? singular : plural),
+        interpolate: (format, values) => format.replace(/%\((\w+)\)s/g, (match, name) => String(values[name])),
+        JSON: JSON,
+        Intl: Intl,
+    };
+    vm.runInNewContext(read('media/js/vendor/underscore-1.4.3.js'), context);
+    vm.runInNewContext(read('media/js/newsblur/common/team_coverage.js'), context);
+    vm.runInNewContext(read('media/js/newsblur/reader/reader_team.js'), context);
+    return context;
+}
+
+const DAY = 24 * 60 * 60;
+const AS_OF = 1796023642;
+
+// team_coverage.test.js: GET /team/coverage as apps/team/coverage.py team_coverage answers maya, the owner of
+// Harbor Dispatch: Labor (inside Port and Shipping) has nobody assigned, Transit has gone 9 days unread, and
+// Courts was last read by tomas, who has left the team.
+function coverage_answer(changes) {
+    const folder = (id, parent_id, title, extra) => Object.assign({
+        id: id, parent_id: parent_id, title: title, read_mode: 'shared', shows_reading: true, assignees: [], sites: 1,
+        unread: { ps: 0, nt: 10, ng: 0 }, last_read: null, last_story_date: AS_OF - 60, unassigned: false, stale: false,
+    }, extra);
+    const answer = {
+        code: 1, team_id: 1, as_of: AS_OF, can_edit: true, stale_days: 7, stale_days_editors: [23, 24],
+        people: [
+            { user_id: 23, username: 'maya', role: 'owner', photo_url: null, assigned: [2], last_read: AS_OF - 600 },
+            { user_id: 24, username: 'devon', role: 'manager', photo_url: null, assigned: [2, 4, 5], last_read: null },
+            { user_id: 25, username: 'priya', role: 'member', photo_url: null, assigned: [3], last_read: null },
+            { user_id: 27, username: 'noor', role: 'member', photo_url: null, assigned: [], last_read: null },
+        ],
+        folders: [
+            folder(1, null, 'Harbor Dispatch', { sites: 9, unread: { ps: 1, nt: 60, ng: 3 } }),
+            folder(2, 1, 'City Hall', { assignees: [23, 24], unread: { ps: 2, nt: 20, ng: 1 }, last_read: { user_id: 23, username: 'maya', date: AS_OF - 600 } }),
+            folder(3, 1, 'Courts', { assignees: [25], last_read: { user_id: 99, username: 'tomas', date: AS_OF - 3 * DAY } }),
+            folder(4, 1, 'Port and Shipping', { assignees: [24], unread: { ps: 0, nt: 15, ng: 0 } }),
+            folder(5, 4, 'Labor', { unassigned: true, unread: { ps: 0, nt: 5, ng: 0 } }),
+            folder(6, 1, 'Transit', { assignees: [24], stale: true, last_read: { user_id: 24, username: 'devon', date: AS_OF - 9 * DAY - 3600 } }),
+        ],
+    };
+    if (changes) changes(answer);
+    return answer;
+}
+
+// team_coverage.test.js: the folder listing apps/team/views.py folders sends the owner, which holds a folder Coverage
+// may leave out (Private, id 8) and says who gets each folder and which sites sit directly in it.
+function folder_listing(changes) {
+    const folder = (id, parent_id, title, sites, extra) => Object.assign({
+        id: id, parent_id: parent_id, title: title, audience: 'everyone', effective_audience: 'everyone', assignees: [],
+        sites: sites.map(feed_id => ({ feed_id: feed_id, feed_title: 'Site ' + feed_id, muted: false })),
+    }, extra);
+    const result = {
+        code: 1, team_id: 1, can_edit: true,
+        members: [{ user_id: 23, username: 'maya', role: 'owner' }, { user_id: 24, username: 'devon', role: 'manager' }],
+        folders: [
+            folder(1, null, 'Harbor Dispatch', []),
+            folder(2, 1, 'City Hall', [84, 113], { assignees: [23, 24] }),
+            folder(3, 1, 'Courts', [69], { assignees: [25], effective_audience: [23, 24, 25] }),
+            folder(4, 1, 'Port and Shipping', [48, 134], { assignees: [24] }),
+            folder(5, 4, 'Labor', [381, 41]),
+            folder(6, 1, 'Transit', [414], { assignees: [24] }),
+            folder(8, 1, 'Private', [500], { audience: [23, 26], effective_audience: [23, 26], assignees: [26] }),
+        ],
+    };
+    if (changes) changes(result);
+    return result;
+}
+
+test('the grid\'s columns are the folders the viewer sees in the server\'s order, and the top level folder only when sites sit directly in it', () => {
+    const { NEWSBLUR } = coverage_context();
+    const rules = NEWSBLUR.team_coverage;
+    const titles = (coverage, listing) => rules.columns(coverage, listing).map(folder => folder.title);
+
+    assert.deepEqual(titles(coverage_answer(), folder_listing()), ['City Hall', 'Courts', 'Port and Shipping', 'Labor', 'Transit']);
+    // apps/team/folders.py: a site added straight to the top level folder sits in it.
+    const listing_with_root_sites = folder_listing(result => { result.folders[0].sites = [{ feed_id: 12, muted: false }]; });
+    assert.equal(titles(coverage_answer(), listing_with_root_sites)[0], 'Harbor Dispatch');
+    // Before the listing has come, the server's own call out of the top level folder says it holds sites.
+    assert.equal(titles(coverage_answer(), null)[0], 'City Hall');
+    assert.equal(titles(coverage_answer(answer => { answer.folders[0].unassigned = true; }), null)[0], 'Harbor Dispatch');
+});
+
+test('the callout names each folder that needs someone and why, counting days from the answer\'s own time', () => {
+    const { NEWSBLUR } = coverage_context();
+    const rules = NEWSBLUR.team_coverage;
+    const said = coverage => rules.needs(coverage).map(need => rules.need_sentences(coverage, need, 'en')
+        .map(sentence => sentence.message.replace(/%\((\w+)\)s/g, (match, name) => sentence.values[name])).join(' '));
+
+    assert.deepEqual(said(coverage_answer()), [
+        'Labor has no one assigned.',
+        'Nobody has read Transit in 9 days. devon is assigned.',
+    ]);
+    assert.equal(rules.callout_title(2), '2 folders need someone');
+    assert.deepEqual(plain(rules.needs(coverage_answer()).map(need => [need.folder.id, need.action, need.days])), [[5, 'assign', null], [6, 'change', 9]]);
+
+    // A folder never read, and one with nobody assigned that has also gone unread.
+    const never = coverage_answer(answer => {
+        answer.folders[5].last_read = null;
+        answer.folders[4].stale = true;
+        answer.folders[4].last_read = { user_id: 24, username: 'devon', date: AS_OF - DAY };
+    });
+    assert.deepEqual(said(never), [
+        'Labor has no one assigned, and nobody has read it in 1 day.',
+        'Nobody has read Transit yet. devon is assigned.',
+    ]);
+    // Nothing called out: one calm line with the team's days.
+    const calm = coverage_answer(answer => answer.folders.forEach(folder => { folder.unassigned = false; folder.stale = false; }));
+    assert.equal(rules.needs(calm).length, 0);
+    assert.equal(rules.all_clear(calm), 'Every folder has someone assigned, and none has gone unread for 7 days.');
+});
+
+test('each cell says whether a teammate is assigned, gets the folder or doesn\'t, and only the owner and managers can press one', () => {
+    const { NEWSBLUR } = coverage_context();
+    const rules = NEWSBLUR.team_coverage;
+    const coverage = coverage_answer();
+    const listing = folder_listing();
+    const person = id => rules.person_by_id(coverage, id);
+    const courts = rules.folder_by_id(coverage, 3);
+
+    assert.deepEqual(plain(rules.cell(coverage, listing, person(25), courts)), { state: 'assigned', pressable: true });
+    assert.deepEqual(plain(rules.cell(coverage, listing, person(24), courts)), { state: 'open', pressable: true });
+    // Courts goes to maya, devon and priya only (effective_audience), so noor can't be assigned to it.
+    assert.deepEqual(plain(rules.cell(coverage, listing, person(27), courts)), { state: 'none', pressable: false });
+    // While an assignment is out, the cell shows the list being sent.
+    assert.equal(rules.cell(coverage, listing, person(24), courts, [25, 24]).state, 'assigned');
+
+    // A member sees every cell, and presses none.
+    const member_view = coverage_answer(answer => { answer.can_edit = false; });
+    assert.deepEqual(plain(rules.cell(member_view, listing, person(25), courts)), { state: 'assigned', pressable: false });
+    assert.deepEqual(plain(rules.controls(member_view)), { assign: false, days: false, callout_actions: false, open_settings: true });
+});
+
+test('still to read follows the reader\'s unread view, and the feed list\'s counts where it covers a folder, each site once', () => {
+    const { NEWSBLUR } = coverage_context();
+    const rules = NEWSBLUR.team_coverage;
+    const coverage = coverage_answer();
+    const city_hall = rules.folder_by_id(coverage, 2);
+
+    // models/folders.js unread_counts: Focus alone, those and unscored ones, or every story.
+    assert.deepEqual([
+        rules.still_to_read(city_hall, {}, 'positive'), rules.still_to_read(city_hall, {}, 'neutral'), rules.still_to_read(city_hall, {}, 'negative'),
+    ], [2, 22, 23]);
+    assert.equal(rules.still_to_read(Object.assign({}, city_hall, { shows_reading: false }), {}, 'neutral'), null);
+
+    // The feed list's counts, read after a teammate read a City Hall story the server hasn't recounted yet.
+    const feeds = { 84: { ps: 1, nt: 9, ng: 0 }, 113: { ps: 1, nt: 10, ng: 1 }, 48: { ps: 0, nt: 4, ng: 0 }, 134: { ps: 0, nt: 5, ng: 0 },
+        381: { ps: 0, nt: 2, ng: 0 }, 41: { ps: 0, nt: 3, ng: 0 }, 414: { ps: 0, nt: 7, ng: 0 }, 500: { ps: 0, nt: 40, ng: 0 },
+        69: { ps: 0, nt: 6, ng: 0 } };
+    const listing = folder_listing(result => {
+        // Labor's 41 is in Port and Shipping too, and is counted once there; a muted site isn't counted at all.
+        result.folders[3].sites.push({ feed_id: 41, muted: false }, { feed_id: 777, muted: true });
+    });
+    const fresh = rules.fresh_counts(coverage, listing, feed_id => feeds[feed_id] || null);
+    assert.equal(rules.still_to_read(city_hall, fresh, 'neutral'), 21);
+    assert.equal(rules.still_to_read(rules.folder_by_id(coverage, 4), fresh, 'neutral'), 14);
+    // The top level folder counts what is inside it that the viewer sees, so Private, which Coverage leaves out of
+    // maya's answer here, adds nothing.
+    assert.equal(rules.still_to_read(rules.folder_by_id(coverage, 1), fresh, 'neutral'), 48);
+    // A site the feed list hasn't loaded leaves the folder with the server's counts.
+    delete feeds[414];
+    const partial = rules.fresh_counts(coverage, listing, feed_id => feeds[feed_id] || null);
+    assert.equal(partial[6], undefined);
+    assert.equal(rules.still_to_read(rules.folder_by_id(coverage, 6), partial, 'neutral'), 10);
+    // A muted or inactive site in the feed list counts nothing, as the server leaves muted sites out.
+    feeds[414] = { ps: 0, nt: 7, ng: 0, active: false };
+    assert.deepEqual(plain(rules.fresh_counts(coverage, listing, feed_id => feeds[feed_id] || null)[6]), { ps: 0, nt: 0, ng: 0 });
+});
+
+test('a teammate\'s row lists their folders and sums what is still to read in them without counting a folder inside another twice', () => {
+    const { NEWSBLUR } = coverage_context();
+    const rules = NEWSBLUR.team_coverage;
+    const rows = rules.person_rows(coverage_answer(), {}, 'neutral');
+    const row = name => rows.find(item => item.person.username == name);
+
+    // devon has City Hall (22), Port and Shipping (15, Labor's 5 inside it) and Labor itself.
+    assert.deepEqual(plain(row('devon').folders.map(folder => folder.title)), ['City Hall', 'Port and Shipping', 'Labor']);
+    assert.equal(row('devon').still_to_read, 37);
+    assert.equal(row('maya').still_to_read, 22);
+    // Someone assigned to nothing, and someone whose only folder shows no reading.
+    assert.deepEqual([row('noor').folders.length, row('noor').still_to_read], [0, null]);
+    const personal = rules.person_rows(coverage_answer(answer => { answer.folders[2].shows_reading = false; }), {}, 'neutral');
+    assert.equal(personal.find(item => item.person.username == 'priya').still_to_read, null);
+});
+
+test('a reader who has left is named as the answer names them, and an account since deleted in plain words', () => {
+    const { NEWSBLUR } = coverage_context();
+    const rules = NEWSBLUR.team_coverage;
+    const coverage = coverage_answer();
+
+    assert.equal(rules.last_reader(rules.folder_by_id(coverage, 3), 23), 'tomas');
+    assert.equal(rules.last_reader(rules.folder_by_id(coverage, 2), 23), 'you');
+    assert.equal(rules.last_reader({ last_read: { user_id: 98, username: null, date: AS_OF } }, 23), 'a former teammate');
+    assert.equal(rules.last_reader(rules.folder_by_id(coverage, 4), 23), null);
+    assert.deepEqual(plain(rules.stale_days_text(coverage, 'en')), { value: 'After 7 days', detail: 'Set by maya and devon' });
+    assert.deepEqual(plain(rules.stale_choices(7)), [3, 7, 14, 30]);
+    assert.deepEqual(plain(rules.stale_choices(10)), [3, 7, 10, 14, 30]);
+});
+
+test('the grid\'s arrows page four folders at a time and turn amber for a folder that needs someone out of view that way', () => {
+    const { NEWSBLUR } = coverage_context();
+    const rules = NEWSBLUR.team_coverage;
+
+    assert.equal(rules.page_scroll(0, 1, 96, 600), 384);
+    assert.equal(rules.page_scroll(384, 1, 96, 600), 600);
+    assert.equal(rules.page_scroll(200, -1, 96, 600), 0);
+    // Twelve columns of 96 pixels, 576 pixels of them showing: Sports (column 11) is out of view to the right until
+    // the grid scrolls, and Labor (column 3) then out of view to the left.
+    assert.deepEqual(plain(rules.flagged_out_of_view([3, 11], 0, 576, 96)), { left: 0, right: 1 });
+    assert.deepEqual(plain(rules.flagged_out_of_view([3, 11], 576, 576, 96)), { left: 1, right: 0 });
+    assert.deepEqual(plain(rules.flagged_out_of_view([5, 8], 300, 576, 96)), { left: 0, right: 0 });
+});
+
+// team_coverage.test.js: the team dialog on Coverage, its drawing and requests replaced so a test answers each one.
+function coverage_dialog(options) {
+    options = options || {};
+    const context = coverage_context();
+    context.NEWSBLUR.assets = { feeds: { bind() {}, unbind() {} } };
+    context.$ = () => ({ scrollTop: () => 0 });
+    const sent = [];
+    const coverage_reads = [];
+    let renders = 0;
+    const dialog = Object.assign(Object.create(context.NEWSBLUR.ReaderTeam.prototype), {
+        team: { id: 1, name: 'Harbor Dispatch', status: 'active', role: options.role || 'owner' },
+        folders: { listing: folder_listing(), loading: false, again: false, error: null, stale: false },
+        coverage: { data: coverage_answer(answer => { if (options.role == 'member') answer.can_edit = false; }), loading: false, again: false, error: null, pending_days: null },
+        coverage_view: { layout: 'grid', view: 'folder', picker: null, person_picker: null, grid_scroll: 0, scroll: 0, refused: null },
+        folder_view: null,
+        active_tab: 'coverage',
+        busy: {}, errors: {}, drafts: {}, pending: {}, activity: {}, confirming: null,
+        render() { renders += 1; },
+        set_status() {},
+        close() {},
+        model: {
+            team_folder_action: (action, params, answered, refused) => sent.push({ action, params: plain(params), answered, refused }),
+            team_action: (action, params, answered, refused) => sent.push({ action, params: plain(params), answered, refused }),
+            fetch_team_coverage: (team_id, success, failure) => coverage_reads.push({ success, failure }),
+            fetch_team_folders: () => {},
+        },
+    });
+    return { context, dialog, sent, coverage_reads, renders: () => renders, rules: context.NEWSBLUR.team_coverage };
+}
+
+test('an assignment from Coverage sends the folder\'s whole list and draws Coverage from the answer by folder id, without reading Coverage again', () => {
+    const { dialog, sent, coverage_reads, rules } = coverage_dialog();
+    const labor = () => rules.folder_by_id(dialog.coverage.data, 5);
+
+    dialog.coverage_assign(5, 27);
+    assert.deepEqual(sent[0].params, { team_id: 1, folder_id: 5, user_ids: [27] });
+    assert.equal(rules.cell(dialog.coverage.data, dialog.folders.listing, rules.person_by_id(dialog.coverage.data, 27), labor(),
+        dialog.shown('assignees:5', labor().assignees)).state, 'assigned');
+
+    // apps/team/views.py folder_assignees answers with the listing, which for the owner holds Private too, a folder
+    // placed before Labor here, and Labor among the folders.
+    sent[0].answered(folder_listing(result => {
+        result.folders[4].assignees = [27];
+        result.folders[2].assignees = [25, 23];
+        result.folders.unshift(result.folders.pop());
+    }));
+    assert.deepEqual(plain([labor().assignees, labor().unassigned]), [[27], false]);
+    assert.deepEqual(plain(rules.person_by_id(dialog.coverage.data, 27).assigned), [5]);
+    assert.equal(rules.needs(dialog.coverage.data).length, 1);
+    // Courts keeps what Coverage had, though the listing says otherwise, since only Labor was assigned.
+    assert.deepEqual(plain(rules.folder_by_id(dialog.coverage.data, 3).assignees), [25]);
+    assert.equal(coverage_reads.length, 0);
+
+    // Taking the last teammate off a folder with sites of its own calls it out again.
+    dialog.coverage_assign(5, 27);
+    assert.deepEqual(sent[1].params, { team_id: 1, folder_id: 5, user_ids: [] });
+    sent[1].answered(folder_listing());
+    assert.deepEqual(plain([labor().assignees, labor().unassigned]), [[], true]);
+});
+
+test('a refused assignment shows the server\'s message beside the cell, puts the cell back, and a member presses nothing', () => {
+    const { dialog, sent, rules } = coverage_dialog();
+    const courts = () => rules.folder_by_id(dialog.coverage.data, 3);
+
+    dialog.coverage_assign(3, 24);
+    assert.deepEqual(plain(dialog.shown('assignees:3', courts().assignees)), [25, 24]);
+    sent[0].refused({ code: -1, reason: 'assignee_cannot_see', message: 'devon doesn\'t get Courts.' });
+    assert.equal(dialog.errors['assignees:3'], 'devon doesn\'t get Courts.');
+    assert.deepEqual(plain(dialog.shown('assignees:3', courts().assignees)), [25]);
+    assert.deepEqual(plain(dialog.coverage_view.refused), { folder_id: 3, user_id: 24 });
+
+    const member = coverage_dialog({ role: 'member' });
+    member.dialog.coverage_assign(3, 24);
+    member.dialog.save_coverage_days(14);
+    assert.equal(member.sent.length, 0);
+});
+
+test('the days are set by the owner and managers, Coverage is drawn from the answer, and a refusal says why', () => {
+    const { dialog, sent } = coverage_dialog();
+
+    dialog.save_coverage_days(14);
+    assert.deepEqual([sent[0].action, sent[0].params], ['coverage/stale_days', { team_id: 1, days: 14 }]);
+    assert.equal(dialog.coverage.pending_days, 14);
+    // apps/team/views.py coverage_stale_days answers with the whole of Coverage.
+    sent[0].answered(coverage_answer(answer => { answer.stale_days = 14; answer.folders[5].stale = false; }));
+    assert.equal(dialog.coverage.data.stale_days, 14);
+    assert.equal(dialog.coverage.pending_days, null);
+
+    dialog.save_coverage_days(30);
+    sent[1].answered({ code: -1, reason: 'not_allowed', message: 'Your role on this team can\'t do that.' });
+    assert.equal(dialog.errors.stale_days, 'Your role on this team can\'t do that.');
+    assert.deepEqual([dialog.coverage.data.stale_days, dialog.coverage.pending_days], [14, null]);
+});
+
+test('a folder\'s settings opened from Coverage go back to Coverage where it was left, an open picker closing first on Esc', () => {
+    const { dialog } = coverage_dialog();
+    dialog.$modal = null;
+
+    dialog.coverage_view.picker = 5;
+    dialog.step_back();
+    assert.equal(dialog.coverage_view.picker, null);
+
+    dialog.coverage_view.scroll = 0;
+    dialog.open_coverage_folder(6, true);
+    assert.deepEqual([dialog.active_tab, dialog.folder_view.folder_id, dialog.folder_view.from, dialog.scroll_to_assigned], ['folders', 6, 'coverage', true]);
+    dialog.coverage_view.scroll = 420;
+    dialog.step_back();
+    assert.deepEqual([dialog.active_tab, dialog.folder_view, dialog.scroll_to], ['coverage', null, 420]);
+});

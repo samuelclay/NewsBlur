@@ -1048,7 +1048,7 @@ Core:
   - [x] k. Transfer, lapse and revival, leaving, account deletion
   - [x] l. Team folders on the web: the tinted team section, locks and menus, the Folders tab with each folder's settings inside it, "Move to team"
   - [x] m. Read status on the web: banner, "Read by" pills and line, the mark as read confirmation and Undo
-  - [ ] n. Coverage on the server and the web
+  - [x] n. Coverage on the server and the web
   - [ ] o. Read receipts and personal modes on the server
   - [ ] p. The read mode cards and receipt counts on the web
   - [ ] q. iOS and macOS for all of the above
@@ -1059,7 +1059,7 @@ Core:
   - [x] S3. Learning from reading, saves and shares, and each person's removable contributions
   - [x] S4. The profile builder: examples, similarity on the stored story embeddings, site habits
   - [x] S5. The scorer and its cache: floors from presses and training, the five cuts, reasons
-  - [ ] S6. Scoring new stories as they are fetched, for accounts that use relevance
+  - [x] S6. Scoring new stories as they are fetched, for accounts that use relevance
   - [ ] S7. The relevance river: tiers, stable paging by cursor, hidden stories in the bottom group, counts
   - [ ] S8. A press moving similar stories below the reader, with Undo
   - [ ] S9. Interests learned from presses, editable

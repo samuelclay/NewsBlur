@@ -73,6 +73,7 @@ from apps.profile.models import (
 from apps.profile.tasks import TIER_NAMES, EmailStaffNotification
 from apps.reader.forms import LoginForm, SignupForm
 from apps.reader.models import RUserStory, UserSubscription, UserSubscriptionFolders
+from apps.relevance import forgetting
 from apps.relevance.signals import note_saves_and_shares
 from apps.rss_feeds.models import MStarredStoryCounts
 from apps.social.models import (
@@ -2216,6 +2217,10 @@ def delete_starred_stories(request):
         # person teaches (apps/relevance/signals.py note_saves_and_shares). An account without relevance is asked
         # nothing.
         note_saves_and_shares(request.user)
+        # views.py: the account that holds a team's saves has changed its saves in bulk, so the counts teammates
+        # keep of the team's are counted again (apps/team/saves.py). A Pro account shares the seat lookup the line
+        # above made.
+        saved_stories(request.user).account_saves_changed()
 
     MStarredStoryCounts.count_for_user(request.user.pk, total_only=True)
     starred_counts, starred_count = MStarredStoryCounts.user_counts(request.user.pk, include_total=True)
@@ -2360,6 +2365,12 @@ def delete_classifiers(request):
         "~BC~FRDeleting %s classifiers (%s)"
         % (total_deleted, ", ".join("%s: %s" % (k, v) for k, v in deleted_counts.items())),
     )
+
+    # views.py: every rule of these kinds the account held is gone, its own and, for a team owner, the team's, so
+    # the relevance scores kept from them are forgotten (apps/relevance/forgetting.py), decided first from the
+    # profile the line above has read.
+    if total_deleted:
+        forgetting.forget_trained_scores(request.user, everything=True)
 
     return dict(code=1, total_deleted=total_deleted, deleted_counts=deleted_counts)
 

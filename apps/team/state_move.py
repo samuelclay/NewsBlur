@@ -75,6 +75,7 @@ from apps.team.models import (
     TeamStateMove,
 )
 from apps.team.move_to_team import SITE_TRAINING_CLASSES, _classifier_locks
+from apps.team.saves import team_saves_changed
 from apps.team.sites import RECOUNT_BATCH_SIZE, _own_folder_feed_ids
 from utils import log as logging
 
@@ -688,9 +689,11 @@ def _move_saves(move, sites):
     """The team's saved stories of these sites moved to the new account, still the team's, with who saved them. A story
     the new owner saved on their own keeps their save, and the team's goes to the teammate who saved it, as their own
     save with their tags and notes, or under no account, as an unsave keeps it, when that account is gone or already
-    has its own."""
+    has its own. The counts teammates keep of the team's saves are counted again once any has moved
+    (apps/team/saves.py team_saves_changed)."""
     old, new = move.from_user_id, move.to_user_id
-    for save in list(MStarredStory.objects(user_id=old, team_id=move.team_id, story_feed_id__in=sites)):
+    saves = list(MStarredStory.objects(user_id=old, team_id=move.team_id, story_feed_id__in=sites))
+    for save in saves:
         if not MStarredStory.objects(user_id=new, story_guid=save.story_guid).first():
             save.user_id = new
         else:
@@ -708,6 +711,8 @@ def _move_saves(move, sites):
             save.save()
         except NotUniqueError:
             save.delete()
+    if saves:
+        team_saves_changed(move.team_id)
 
 
 def _finished(move):

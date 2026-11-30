@@ -97,8 +97,9 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         this.$st.find('.NB-team-read').remove();
         this.$st.find('.NB-team-read-line').removeClass('NB-team-read-line');
         var team = NEWSBLUR.assets.team_root && NEWSBLUR.assets.team_root();
+        if (team) this.render_team_saved_by();
         var pill = team && NEWSBLUR.team_read_status.pill(this.model.get('team_reads'), team.members,
-            NEWSBLUR.Globals.user_id, document.documentElement.lang || 'en');
+            NEWSBLUR.Globals.user_id, document.documentElement.lang || 'en', NEWSBLUR.assets.team_former_readers);
         if (!pill) return;
 
         var $read = $.make('span', { className: 'NB-team-read' }, [
@@ -127,6 +128,18 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             var $after = this.$st.find('a.story_title .NB-storytitles-author').first();
             if (!$after.length) $after = this.$st.find('a.story_title .NB-storytitles-title').first();
             $after.after($read);
+        }
+    },
+
+    // story_title_view.js: a story a teammate saved for the team says who, as the star's tip, so the row keeps its
+    // height (common/team_read_status.js saved_by_text). Only a team save carries team_saved_by.
+    render_team_saved_by: function () {
+        var text = NEWSBLUR.team_read_status.saved_by_text(this.model.get('team_saved_by'), NEWSBLUR.Globals.user_id);
+        var $star = this.$st.find('.NB-storytitles-star');
+        if (text) {
+            $star.attr('data-tip', text);
+        } else {
+            $star.removeAttr('data-tip');
         }
     },
 
