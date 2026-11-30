@@ -287,11 +287,12 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
 
     // story_detail_view.js: on a team story, everyone on the team who has read it and when, first reader first
     // (common/team_read_status.js read_by_line), under the date line. A story marked unread again keeps it. A story
-    // without team_reads, such as every story of an account on no team, gets nothing. Names are drawn as text.
+    // without team_reads, such as every story of an account on no team, gets nothing, and for an account on no team
+    // the story's document is not even asked. Names are drawn as text.
     render_team_read_by: function () {
-        this.$('.NB-team-read-by').remove();
         var team = NEWSBLUR.assets.team_root && NEWSBLUR.assets.team_root();
         if (!team) return;
+        this.$('.NB-team-read-by').remove();
         var line = NEWSBLUR.team_read_status.read_by_line(this.model.get('team_reads'), team.members,
             NEWSBLUR.Globals.user_id, Math.floor(Date.now() / 1000));
         if (!line.length) return;
