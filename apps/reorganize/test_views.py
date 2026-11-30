@@ -627,7 +627,9 @@ class Test_SuggestedSites(DiscoverIndexMixin, ViewsTestCase):
             [(self.suggested, "n0")],
         )
 
-    def test_a_suggestion_stays_with_its_folder_when_new_folders_number_differently_after_a_hand_edit(self):
+    def propose_two_new_folders_then_shift_them(self):
+        """A ready proposal with two new folders and a suggestion for the second, then a hand edit
+        that numbers both differently. Returns the proposal's summary."""
         # Handsets (n0) gets a site that brings no suggestions, and Cameras (n1) every Tech site, so the
         # suggestion is for Cameras.
         radio = self.add_site("Ham Radio")
@@ -646,24 +648,38 @@ class Test_SuggestedSites(DiscoverIndexMixin, ViewsTestCase):
         # The reader deletes Sorted by hand, so the Sorted target now makes a new folder, n0, and
         # Handsets and Cameras become n1 and n2.
         self.set_tree([radio, self.notes, {"Tech": [self.gadgets, self.phones, self.laptops]}])
+        return original
+
+    def revise_renaming(self, proposal, target_id, name):
         self.model.revise = lambda content: answer(
             {
                 "targets": [
-                    dict(entry, name="Mobile") if entry["id"] == "t3" else entry
+                    dict(entry, name=name) if entry["id"] == target_id else entry
                     for entry in design_in(content)
                 ],
                 "assignments": [],
             }
         )
+        revision = self.revise_ready(proposal["id"], "Call it %s." % name)
+        folder_names = {key: entry.get("name") for key, entry in revision["proposal"]["folders"].items()}
+        adds = [(entry["feed_id"], entry["to"]) for entry in revision["proposal"]["adds"]]
+        return folder_names, adds
 
-        renamed = self.revise_ready(original["id"], "Call Handsets Mobile.")
+    def test_a_suggestion_stays_with_its_folder_when_new_folders_number_differently_after_a_hand_edit(self):
+        original = self.propose_two_new_folders_then_shift_them()
 
-        folder_names = {key: entry.get("name") for key, entry in renamed["proposal"]["folders"].items()}
+        folder_names, adds = self.revise_renaming(original, "t3", "Mobile")
+
         self.assertEqual((folder_names["n1"], folder_names["n2"]), ("Mobile", "Cameras"))
-        self.assertEqual(
-            [(entry["feed_id"], entry["to"]) for entry in renamed["proposal"]["adds"]],
-            [(self.suggested, "n2")],
-        )
+        self.assertEqual(adds, [(self.suggested, "n2")])
+
+    def test_a_suggestion_follows_its_new_folder_through_a_hand_edit_and_a_rename(self):
+        original = self.propose_two_new_folders_then_shift_them()
+
+        folder_names, adds = self.revise_renaming(original, "t4", "Photography")
+
+        self.assertEqual((folder_names["n1"], folder_names["n2"]), ("Handsets", "Photography"))
+        self.assertEqual(adds, [(self.suggested, "n2")])
 
     def test_a_suggested_site_that_can_no_longer_be_subscribed_to_is_not_described(self):
         proposal = self.post("propose", level="reorganize", find_sites="true")["proposal"]
@@ -836,6 +852,48 @@ class Test_Revise(ViewsTestCase):
         revision = self.revise_ready(original["id"], "Put the field notes with the handsets.")
 
         self.assertEqual(revision["proposal"]["dead"], [])
+
+    def test_a_dead_site_whose_feed_works_again_but_stays_quiet_is_suggested_for_muting(self):
+        # Field Notes fails to fetch, has never had a story and its feed is years old.
+        Feed.objects.filter(pk=self.notes).update(
+            creation=datetime.date(2020, 1, 1),
+            last_story_date=datetime.datetime.utcnow(),
+            has_feed_exception=True,
+        )
+        self.post("propose", level="reorganize", find_dead="true")
+        self.run_queued()
+        original = self.status()["proposal"]
+        [entry] = original["proposal"]["dead"]
+        self.assertEqual(
+            (entry["feed_id"], entry["cause"], entry["suggest"]), (self.notes, "failing", "unsubscribe")
+        )
+        self.decide(original["id"], {"dead": {entry["id"]: "keep"}})
+
+        # Its feed fetches again, but it is still years without a story.
+        Feed.objects.filter(pk=self.notes).update(has_feed_exception=False)
+        revision = self.revise_ready(original["id"], "Put the field notes with the handsets.")
+
+        [entry] = revision["proposal"]["dead"]
+        self.assertEqual((entry["feed_id"], entry["cause"], entry["suggest"]), (self.notes, "quiet", "mute"))
+        self.assertEqual(revision["decisions"]["dead"], {entry["id"]: "keep"})
+
+    def test_a_folder_named_like_the_group_of_unplaced_sites_keeps_its_sites_in_the_revise_call(self):
+        self.set_tree(
+            [
+                {"Tech": [self.gadgets, self.phones, self.laptops]},
+                {generate.prompts.NO_OPEN_FOLDER: [self.notes]},
+            ]
+        )
+        # The design leaves that folder as it is, so the proposal keeps Field Notes there.
+        self.targets = [target("t1", "Tech", continues=["e0"]), target("t3", "Handsets")]
+        self.assignments = [assign(self.phones, "t3")]
+        original = self.propose_ready()
+        calls_before = len(self.model.calls)
+
+        self.revise_ready(original["id"], "Fewer folders.")
+
+        [call] = self.model.calls[calls_before:]
+        self.assertIn(self.notes, sites_in(call["content"]))
 
     def test_a_revision_reads_no_taglines_tags_or_headlines(self):
         # The revise call shows each site's title, hostname and folders only, so a read of the rest

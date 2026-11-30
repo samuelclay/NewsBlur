@@ -330,6 +330,9 @@ in: "feed_id", "folder", the id of a target, and "reason", a few words on why, w
 
 """
     + REVISE_STAYS
+    + """ A site can stay only while your targets keep the folder it is in now. To keep a site in a \
+folder the proposal merges away or removes, keep that folder as a target, with its key first in \
+"continues"."""
 )
 
 REVISE_TIDY_LAYOUT = (
