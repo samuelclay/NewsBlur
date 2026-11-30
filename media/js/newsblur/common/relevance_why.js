@@ -5,8 +5,9 @@
 // team's for a team site.
 //
 // The server gives reasons as data and these rules write each one's sentence in the reader's language: a press on
-// the story, the training that decided it, the stories it is similar to, the site's reading habits, a story not yet
-// ready to compare, and nothing to go on, each kind as the answer carries it. A reason of a kind not known here is
+// the story, the training that decided it, a press on a similar story that moved it, the stories it is similar to,
+// the site's reading habits, a story not yet ready to compare, and nothing to go on, each kind as the answer carries
+// it. A reason of a kind not known here is
 // left out, so a newer server never breaks the popover. They also decide who gets the menu item, what the line under
 // the group's name says (whose taste ranked it), where the link to "What relevance has learned" opens, and what a
 // refusal says. They are kept free of the DOM so node/tests/relevance_why.test.js can check them. A sentence is a
@@ -307,20 +308,79 @@
                 (team ? gettext('Similar to stories the team wants less of:') : gettext('Similar to stories you want less of:')));
         }
         line.icon = (one && SOURCE_ICONS[sources[0].kind]) || (sign > 0 ? 'more' : 'less');
-        line.examples = [];
+        line.examples = example_rows(examples, tagged ? sources : null, feeds, title_of);
+        return line;
+    }
+
+    // relevance_why.js: the stories a reason names, each with its title, a link to it, its site, whether it is no
+    // longer in the person's feeds and, given sources, the tag saying what each one was.
+    function example_rows(examples, sources, feeds, title_of) {
+        var rows = [];
         for (var e = 0; e < examples.length; e++) {
             var example = examples[e];
             var feed_id = example.story_feed_id || parseInt(String(example.story_hash).split(':')[0], 10);
-            line.examples.push({
+            rows.push({
                 story_hash: example.story_hash,
                 feed_id: feed_id,
                 title: example.story_title || '',
                 link: /^https?:\/\//i.test(example.story_permalink || '') ? example.story_permalink : null,
                 site_title: site_title(feeds, feed_id, title_of),
                 expired: !!example.expired,
-                tag: tagged ? example_tag(sources[e]) : null
+                tag: sources ? example_tag(sources[e]) : null
             });
         }
+        return rows;
+    }
+
+    // ===================
+    // = A press moved it =
+    // ===================
+
+    // relevance_why.js: the story moved because someone pressed More like this or Less like this on a story similar
+    // to it in a list in relevance order, before relevance learned the press (apps/relevance/why.py
+    // _pressed_similar): up for More and down for Less, as the reason's sign says. It names who pressed, the viewer as
+    // "you", and the pressed stories (at most three, strongest first), linked as similar stories are; pressed by
+    // different people, each one is tagged with who. A press on a team site in a folder the viewer doesn't see is
+    // never named, so a team's reason may name none.
+    function pressed_similar_line(reason, viewer_id, team, feeds, title_of) {
+        var examples = reason.examples || [];
+        var up = reason.sign >= 0;
+        var sources = [];
+        for (var i = 0; i < examples.length; i++) sources.push(example_source(examples[i], viewer_id, team));
+        var one = sources.length && sources.every(function (source) { return same_source(source, sources[0]); });
+        var count = examples.length;
+        var line;
+        if (!count) {
+            line = sentence(team ?
+                (up ? gettext('Moved up because a press on a similar story taught your team.') :
+                    gettext('Moved down because a press on a similar story taught your team.')) :
+                (up ? gettext('Moved up because of a press on a similar story.') :
+                    gettext('Moved down because of a press on a similar story.')));
+        } else if (one && sources[0].who == 'you') {
+            line = sentence(up ?
+                ngettext('Moved up because you pressed More like this on a similar story:',
+                    'Moved up because you pressed More like this on similar stories:', count) :
+                ngettext('Moved down because you pressed Less like this on a similar story:',
+                    'Moved down because you pressed Less like this on similar stories:', count));
+        } else if (one && sources[0].who == 'former') {
+            line = sentence(up ?
+                ngettext('Moved up because a former teammate pressed More like this on a similar story:',
+                    'Moved up because a former teammate pressed More like this on similar stories:', count) :
+                ngettext('Moved down because a former teammate pressed Less like this on a similar story:',
+                    'Moved down because a former teammate pressed Less like this on similar stories:', count));
+        } else if (one) {
+            line = sentence(up ?
+                ngettext('Moved up because %(username)s pressed More like this on a similar story:',
+                    'Moved up because %(username)s pressed More like this on similar stories:', count) :
+                ngettext('Moved down because %(username)s pressed Less like this on a similar story:',
+                    'Moved down because %(username)s pressed Less like this on similar stories:', count),
+            { username: { text: sources[0].username, strong: true } });
+        } else {
+            line = sentence(up ? gettext('Moved up because of presses on similar stories:') :
+                gettext('Moved down because of presses on similar stories:'));
+        }
+        line.icon = up ? 'more' : 'less';
+        line.examples = example_rows(examples, one ? null : sources, feeds, title_of);
         return line;
     }
 
@@ -432,6 +492,7 @@
             if (reason.kind == 'press') line = press_line(reason, viewer_id, team);
             else if (reason.kind == 'training') line = training_line(reason, team);
             else if (reason.kind == 'similar') line = similar_line(reason, viewer_id, team, answer.feeds, title_of);
+            else if (reason.kind == 'pressed_similar') line = pressed_similar_line(reason, viewer_id, team, answer.feeds, title_of);
             else if (reason.kind == 'site') line = site_line(reason, team, answer.feeds, title_of, language);
             else if (reason.kind == 'waiting') line = waiting_line();
             else if (reason.kind == 'nothing') line = nothing_line(reason, team);
