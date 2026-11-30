@@ -40,6 +40,9 @@ def mute_team_site(accounts, subscription, actor, mute_expires_at=None, days=Non
         if days:
             details["days"] = days
         TeamActivity.log(accounts.team, actor, "site_muted", **details)
+        # site_settings.py: every teammate's own read state of the site shows and counts it as the team does
+        # (apps/team/read_rows.py).
+        accounts.dirty_read_rows([subscription.feed_id])
     accounts.announce_state([subscription.feed_id], "reload:feeds")
 
 
@@ -74,6 +77,7 @@ def unmute_team_sites(accounts, subscriptions, actor):
     TeamSiteMute.objects.filter(
         team_id=accounts.team_id, feed_id__in=[subscription.feed_id for subscription in subscriptions]
     ).delete()
+    accounts.dirty_read_rows([subscription.feed_id for subscription in subscriptions])
     for subscription in subscriptions:
         if subscription.feed.active_subscribers <= 0:
             subscription.feed.count_subscribers()

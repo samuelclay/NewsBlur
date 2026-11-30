@@ -331,11 +331,16 @@ def _unix(date):
     return date.replace(tzinfo=datetime.timezone.utc).timestamp()
 
 
+def _day_began(date):
+    """The Unix time the UTC day of a date, or of a UTC datetime, began."""
+    return _unix(datetime.datetime(date.year, date.month, date.day))
+
+
 def _engaged(user, key, seen, since, until):
     """{story hash: {kind: the Unix time of its first moment of that kind}} of what the person did between since and
     until with stories of the sites seen, under the profile key: what they opened, read, saved, shared and pressed.
-    A read is timed by its signal, and by the beginning of its day (_recent_read_times) only when no signal of that
-    kind times it. Read only."""
+    A read is timed by its signal, and by the beginning of its day (_recent_read_times) on a day no signal of that kind
+    times it; the first of these moments is the read's. Read only."""
     moments = defaultdict(dict)
 
     def happened(story_hash, kind, when):
@@ -360,7 +365,9 @@ def _engaged(user, key, seen, since, until):
         excluded__ne=True,
     ).only("story_hash", "kind", "seconds", "date"):
         if signal.kind in (SIGNAL_OPEN, SIGNAL_READ):
-            timed.append((signal.story_hash, signal.seconds or 0, _unix(signal.date)))
+            timed.append(
+                (signal.story_hash, signal.seconds or 0, _unix(signal.date), _day_began(signal.date))
+            )
         elif signal.kind == SIGNAL_SAVE:
             happened(signal.story_hash, SAVED, _unix(signal.date))
         elif signal.kind == SIGNAL_SHARE:
@@ -370,19 +377,20 @@ def _engaged(user, key, seen, since, until):
         for story_hash, seconds, day in _recent_read_times(user.pk)
         if _unix(since) <= day < _unix(until)
     ]
-    # evaluation.py: for each story and each kind of read, a signal's own time places it; a day's record of the
-    # read, which knows only its day, places it only when no signal of that kind has a time for it.
+    # evaluation.py: for each story and each kind of read, every moment known of it counts and the first is the
+    # read's: a signal's own time, and a day's record of the read, which knows only its day, on a day no signal of
+    # that kind times the story, since that signal places the day's read more exactly.
     for kind, least in (
         (OPENED, RTrendingStory.MIN_READ_TIME_SECONDS),
         (READ_30S, RTrendingStory.GOOD_READ_TIME_SECONDS),
     ):
-        known = set()
-        for story_hash, seconds, when in timed:
+        timed_days = set()
+        for story_hash, seconds, when, day in timed:
             if seconds >= least:
                 happened(story_hash, kind, when)
-                known.add(story_hash)
+                timed_days.add((story_hash, day))
         for story_hash, seconds, day in dated:
-            if seconds >= least and story_hash not in known:
+            if seconds >= least and (story_hash, day) not in timed_days:
                 happened(story_hash, kind, day)
     for document, field, kind in (
         (MStarredStory, "starred_date", SAVED),
@@ -399,9 +407,9 @@ def _recent_read_times(user_id):
     """[(story hash, seconds, the Unix time its day began)] of the read times kept for the person's last reads, each day
     a story was read on (apps/statistics/rtrending.py keeps the longest read of a day for 8 days), read as the
     measuring command reads them (relevance_measure.py read_times) but keeping the day: one ZMSCORE per day and shard
-    key, READ_TIME_BATCH a round trip outside a transaction. A read known only from these records is dated by the
-    beginning of its day, or by its story's publishing when that came later in the day (evaluate), the earliest moment
-    it can have happened, so it is never placed after a press made later that day."""
+    key, READ_TIME_BATCH a round trip outside a transaction. A read these records alone know of on a day is dated by the
+    beginning of that day, or by its story's publishing when that came later in the day (evaluate), the earliest
+    moment it can have happened, so it is never placed after a press made later that day."""
     # evaluation.py: the measuring command's own constants and key, imported here since the command imports this module.
     from apps.relevance.management.commands.relevance_measure import (
         READ_TIME_BATCH,
@@ -431,7 +439,7 @@ def _recent_read_times(user_id):
                 key, [RTrendingStory._story_user_member(story_hash, user_id) for story_hash in hashes]
             )
         for (day, _, hashes), scores in zip(batch, pipeline.execute()):
-            began = _unix(datetime.datetime(day.year, day.month, day.day))
+            began = _day_began(day)
             reads.extend(
                 (story_hash, int(seconds), began) for story_hash, seconds in zip(hashes, scores) if seconds
             )

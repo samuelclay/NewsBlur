@@ -98,6 +98,7 @@ from apps.reader.models import (
     RUserUnreadStory,
     UserSubscription,
     UserSubscriptionFolders,
+    team_window_user,
 )
 from apps.recommendations.models import RecommendedFeed
 from apps.relevance.feedback import attach_relevance_votes
@@ -113,6 +114,7 @@ from apps.team.folder_requests import TeamFolderRequest, is_top_level
 from apps.team.folders import team_folders_stamp, visible_team_site_ids
 from apps.team.models import TeamReadUndo, TeamSiteMute
 from apps.team.notifications import feed_notifications
+from apps.team.read_rows import team_row_of
 from apps.team.reads import TeamBulkRead
 from apps.team.saves import save_values, saved_stories
 from apps.team.site_settings import mute_team_site, rename_team_site, unmute_team_site, unmute_team_sites
@@ -612,12 +614,15 @@ def _unmute_expired_mutes(request, user, user_subs, now):
     it isn't tried again on every load. user_subs are the subscriptions the feed list shows, a teammate's team sites
     among them as their team owner's (apps/team/accounts.py), so the team's own timed mutes run out on whichever
     teammate's load comes first. Run before the feed list is built, and leaves user_subs as it saved them, so the
-    list shows and schedules only the sites that came back."""
-    expired_subs = {
-        sub.pk: sub
-        for sub in user_subs
-        if not sub.active and sub.mute_expires_at and sub.mute_expires_at <= now
-    }
+    list shows and schedules only the sites that came back. A teammate's own read state of a team site shows the team's
+    mute, which runs out on the team's subscription (apps/team/read_rows.py team_row_of)."""
+    expired_subs = {}
+    listed = {}
+    for sub in user_subs:
+        held = team_row_of(sub)
+        if not held.active and held.mute_expires_at and held.mute_expires_at <= now:
+            expired_subs[held.pk] = held
+            listed.setdefault(held.pk, []).append(sub)
     if not expired_subs:
         return
     expired_mute_ids = list(expired_subs)
@@ -633,7 +638,8 @@ def _unmute_expired_mutes(request, user, user_subs, now):
             muted_for_good = set(expired_mute_ids) - set(fitting)
             UserSubscription.objects.filter(pk__in=muted_for_good).update(mute_expires_at=None)
             for pk in muted_for_good:
-                expired_subs[pk].mute_expires_at = None
+                for sub in listed[pk] + [expired_subs[pk]]:
+                    sub.mute_expires_at = None
             expired_mute_ids = fitting
             if fitting:
                 # views.py: a team site whose timed mute ran out is back for the team, so nobody muted it now.
@@ -644,8 +650,9 @@ def _unmute_expired_mutes(request, user, user_subs, now):
             UserSubscription.objects.filter(pk__in=expired_mute_ids).update(active=True, mute_expires_at=None)
             logging.user(request, "~BB~FWAuto-unmuted ~SB%s~SN expired feeds" % len(expired_mute_ids))
     for pk in expired_mute_ids:
-        expired_subs[pk].active = True
-        expired_subs[pk].mute_expires_at = None
+        for sub in listed[pk] + [expired_subs[pk]]:
+            sub.active = True
+            sub.mute_expires_at = None
 
 
 @ratelimit(minutes=1, requests=60)
@@ -820,15 +827,18 @@ def _recount(user, sub):
 
 def _team_folder_keys(resolved_folders):
     """The feed list's team keys for a teammate, each team folder by flat path, the team sites this person can see
-    with their most shared read mode, and for each of those in a shared folder everyone whose read state of it is
-    the team's, through folders this person can't see too, so a client can say how many teammates a mark as read
-    reaches (apps/team/folders.py TeamOverlay). An account on no team gets none of them."""
+    with their most shared read mode, for each of those in a shared folder everyone whose read state of it is the
+    team's, through folders this person can't see too, so a client can say how many teammates a mark as read
+    reaches, and for each in a read receipts folder everyone whose reads of it the team records, so a story list can
+    say how many of them read a story, "3 of 5 read" (apps/team/folders.py TeamOverlay). A site in a personal folder
+    alone is in none of them. An account on no team gets none of them."""
     if not resolved_folders.team:
         return {}
     return {
         "team_folders": resolved_folders.team.folders,
         "team_sites": resolved_folders.team.site_modes,
         "team_site_readers": resolved_folders.team.site_readers,
+        "team_site_receivers": resolved_folders.team.site_receivers,
     }
 
 
@@ -885,7 +895,7 @@ def load_feeds_flat(request):
     notifications = feed_notifications(accounts)
     # views.py: only the person's own sites come back on when none of theirs are active, whatever their team
     # follows. The team's rows are read again with their expired mutes, which are still muted here.
-    if folders and not any(sub.user_id == user.pk for sub in user_subs):
+    if folders and not any(sub.user_id == user.pk and team_row_of(sub) is sub for sub in user_subs):
         folders.auto_activate()
         user_subs = accounts.subscriptions(active_or_expired, select_feed=True)
 
@@ -1153,8 +1163,9 @@ def refresh_feed(request, feed_id):
     feed = feed.update(force=True, compute_scores=False)
     # An unsubscribed user can still refresh a feed, there are just no scores to
     # recalculate. load_single_feed below already handles a missing subscription.
-    # views.py: a team site's subscription is the team owner's (apps/team/accounts.py), counted as the owner.
-    usersub = site_accounts(user).subscription(feed)
+    # views.py: a team site's subscription is the team owner's (apps/team/accounts.py), counted as the owner, or the
+    # person's own read state of it in a read receipts or personal folder, counted with the team's training.
+    usersub = site_accounts(user).read_subscription(feed)
     if usersub:
         usersub.calculate_feed_scores(silent=False, force=usersub.user_id != user.pk)
 
@@ -1277,8 +1288,10 @@ def prompt_scores_by_context(contexts, stories, feed_ids):
 
 def read_window_profile(user, usersub):
     """The profile whose unread window a site is read with for user: that of the account its subscription belongs
-    to, the team owner's for a teammate's team site (apps/team/accounts.py), or user's own."""
-    return usersub.user.profile if usersub and usersub.user_id != user.pk else user.profile
+    to, the team owner's for a teammate's team site (apps/team/accounts.py), the team's for a teammate's own read state
+    of one (apps/reader/models.py team_window_user), or user's own."""
+    window_user = team_window_user(usersub, user.pk) if usersub else None
+    return window_user.profile if window_user is not None else user.profile
 
 
 def single_feed_unread_hashes(user, usersub):
@@ -1356,7 +1369,7 @@ def load_single_feed(request, feed_id):
     # (apps/team/accounts.py), with the owner's read state, unread window and training. Any other site is the
     # person's own, followed or not.
     accounts = site_accounts(user)
-    usersub = accounts.subscription(feed)
+    usersub = accounts.read_subscription(feed)
     # views.py: the account whose unread window this site is read with.
     window_profile = read_window_profile(user, usersub)
     # views.py: order=relevance (apps/relevance/order.py) for an account with the plan, on a site it reads. Anyone
@@ -2559,12 +2572,20 @@ def prune_missing_river_story_hashes(user_id, story_hashes, accounts=None):
 
     for story_hash in unique_story_hashes:
         feed_id = story_hash.split(":", 1)[0]
-        read_user_id = accounts.state_user_id(story_hash) if accounts is not None else user_id
         pipeline.srem(f"F:{feed_id}", story_hash)
         pipeline.zrem(f"zF:{feed_id}", story_hash)
-        pipeline.zrem(f"zU:{read_user_id}:{feed_id}", story_hash)
-        pipeline.zrem(f"uU:{read_user_id}:{feed_id}", story_hash)
-        pipeline.zrem(f"uU:{read_user_id}", story_hash)
+        # views.py: the account whose subscription holds the site, and the person's own read state of it where they
+        # keep one in a read receipts or personal folder, whichever the river read (apps/team/accounts.py).
+        if accounts is None:
+            read_user_ids = [user_id]
+        else:
+            read_user_ids = list(
+                dict.fromkeys([accounts.state_user_id(story_hash), accounts.read_user_id(story_hash)])
+            )
+        for read_user_id in read_user_ids:
+            pipeline.zrem(f"zU:{read_user_id}:{feed_id}", story_hash)
+            pipeline.zrem(f"uU:{read_user_id}:{feed_id}", story_hash)
+            pipeline.zrem(f"uU:{read_user_id}", story_hash)
 
     pipeline.execute()
 
@@ -3486,7 +3507,7 @@ def story_read_status(request):
         )
     elif context == "single_feed":
         feed_id, _ = MStory.split_story_hash(story_hash)
-        usersub = accounts.subscription(feed_id)
+        usersub = accounts.read_subscription(feed_id)
         if not usersub:
             read = True
         else:
@@ -3553,6 +3574,9 @@ def mark_all_as_read(request):
             )
             feeds = UserSubscription.objects.filter(user=request.user, feed_id__in=feed_ids)
     else:
+        # views.py: a team site whose read state the person keeps on their own is marked on theirs, started from the
+        # team's first if it hasn't started (apps/team/read_rows.py).
+        accounts.ensure_read_rows(accounts.own_read_feed_ids)
         feeds = [
             usersub
             for usersub in accounts.subscriptions()
@@ -3637,11 +3661,12 @@ def mark_story_as_read(request):
     except ValueError:
         return dict(code=-1, errors=["You must pass a valid feed_id: %s" % request.POST.get("feed_id")])
 
-    # views.py: a team site's stories are marked on the team owner's subscription (apps/team/accounts.py).
+    # views.py: a team site's stories are marked on the team owner's subscription, or on the person's own read state
+    # of it in a read receipts or personal folder (apps/team/accounts.py).
     accounts = site_accounts(request.user)
     try:
-        if accounts.reads_through_owner(feed_id):
-            usersub = accounts.subscription(feed_id)
+        if accounts.serves_marks(feed_id):
+            usersub = accounts.marking_subscription(feed_id)
         else:
             usersub = UserSubscription.objects.select_related("feed").get(user=request.user, feed=feed_id)
     except Feed.DoesNotExist:
@@ -3833,8 +3858,8 @@ def mark_story_hashes_as_read(request):
 
     # Also count on original subscription
     for feed_id in feed_ids:
-        if accounts.reads_through_owner(feed_id):
-            usersubs = [usersub for usersub in [accounts.subscription(feed_id)] if usersub]
+        if accounts.serves_marks(feed_id):
+            usersubs = [usersub for usersub in [accounts.marking_subscription(feed_id)] if usersub]
         else:
             usersubs = UserSubscription.objects.filter(user=request.user.pk, feed=feed_id)
         if usersubs:
@@ -3891,8 +3916,8 @@ def mark_feed_stories_as_read(request):
         except ValueError:
             continue
         try:
-            if accounts.reads_through_owner(feed_id):
-                usersub = accounts.subscription(feed_id)
+            if accounts.serves_marks(feed_id):
+                usersub = accounts.marking_subscription(feed_id)
                 if not usersub:
                     raise UserSubscription.DoesNotExist
             else:
@@ -3976,8 +4001,8 @@ def mark_story_as_unread(request):
     accounts = site_accounts(request.user)
 
     try:
-        if accounts.reads_through_owner(feed_id):
-            usersub = accounts.subscription(feed_id)
+        if accounts.serves_marks(feed_id):
+            usersub = accounts.marking_subscription(feed_id)
             if not usersub:
                 raise UserSubscription.DoesNotExist
         else:
@@ -4060,8 +4085,8 @@ def mark_story_hash_as_unread(request):
                 datas.append(data)
 
         # Also count on original subscription
-        if accounts.reads_through_owner(feed_id):
-            usersubs = [usersub for usersub in [accounts.subscription(feed_id)] if usersub]
+        if accounts.serves_marks(feed_id):
+            usersubs = [usersub for usersub in [accounts.marking_subscription(feed_id)] if usersub]
         else:
             usersubs = UserSubscription.objects.filter(user=request.user.pk, feed=feed_id)
         if usersubs:
@@ -4209,8 +4234,8 @@ def mark_feed_as_read(request):
         else:
             try:
                 feed = Feed.objects.get(id=feed_id)
-                if accounts.reads_through_owner(feed.pk):
-                    sub = accounts.subscription(feed)
+                if accounts.serves_marks(feed.pk):
+                    sub = accounts.marking_subscription(feed)
                     if not sub:
                         raise UserSubscription.DoesNotExist(feed.pk)
                 else:
@@ -5779,7 +5804,9 @@ def save_feed_chooser(request):
             muted_team_subs = {
                 sub.feed_id: sub
                 for sub in (
-                    accounts.subscriptions(active=False, select_feed=True, feed_ids=chosen_team_sites)
+                    accounts.subscriptions(
+                        active=False, select_feed=True, feed_ids=chosen_team_sites, state_rows=True
+                    )
                     if chosen_team_sites
                     else []
                 )
@@ -6841,6 +6868,8 @@ def save_feed_auto_mark_read(request):
     sub.needs_unread_recalc = True
     if team_site:
         sub.save(update_fields=["auto_mark_read_days", "needs_unread_recalc"])
+        # views.py: and every teammate's own read state of the site counts with it (apps/team/read_rows.py).
+        accounts.dirty_read_rows([feed_id])
     else:
         sub.save()
 
@@ -6939,6 +6968,8 @@ def save_folder_auto_mark_read(request):
             needs_unread_recalc=True
         )
     if team_folder:
+        # views.py: every teammate's own read state of the folder's sites counts with it too (apps/team/read_rows.py).
+        accounts.dirty_read_rows(affected_feeds)
         accounts.announce_state(affected_feeds, "reload:feeds")
 
     logging.user(

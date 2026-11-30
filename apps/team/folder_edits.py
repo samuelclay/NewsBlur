@@ -1,5 +1,5 @@
 """Changes to the team's folders (apps/team/views.py): making, renaming, moving and deleting a folder, who gets it, who
-is assigned to it, and its icon. Sites go in and out of folders through apps/team/sites.py. The owner and managers
+is assigned to it, its icon and its read mode. Sites go in and out of folders through apps/team/sites.py. The owner and managers
 make them, and so do members while the team lets them (apps/team/models.py TeamMember.can_edit_folders). A member's
 change acts only on the folders they see (apps/team/folders.py FolderReach): one they don't see is not found, and a
 change that would take, move or narrow one along with a folder they see is refused with managed_by_team.
@@ -9,6 +9,8 @@ turns and each sees what the other changed. It raises the team's folders_version
 served their folders from before it, logs a TeamActivity naming who changed what, and once it commits tells everyone
 whose feed list it changed to reload: those who saw the folder before the change or see it after. Each returns a
 failure reason, or None once the change is made or there was nothing to change."""
+
+import datetime
 
 from django.db import transaction
 from django.utils.translation import gettext_lazy
@@ -23,6 +25,7 @@ from apps.team.folders import (
     team_seats,
 )
 from apps.team.models import Team, TeamActivity, TeamFeed, TeamFolder, TeamFolderMember
+from apps.team.read_rows import end_read_rows, settle_read_rows_on_commit
 from apps.team.search_indexing import index_search_on_commit
 from apps.team.sites import (
     TeamSites,
@@ -63,6 +66,7 @@ FAILURE_MESSAGES = {
     "not_teammate": gettext_lazy("Choose from the people on the team now."),
     "assignee_cannot_see": gettext_lazy("Only teammates who get this folder can be assigned to it."),
     "invalid_icon": gettext_lazy("That icon can't be used. Choose another one."),
+    "invalid_read_mode": gettext_lazy("Choose how the folder is read: shared, read receipts or personal."),
     "missing_site": gettext_lazy("Enter a website address or a feed address."),
     "site_not_found": gettext_lazy(
         "That address doesn't point to an RSS feed or a website with an RSS feed."
@@ -256,6 +260,8 @@ def move_team_folder(member, folder_id, parent_id):
         team_folder_path_changed(team, old_path, new_path)
         # folder_edits.py: moved under a folder more people see, its sites are seen by more people too.
         index_search_on_commit(team.pk)
+        # folder_edits.py: and under one fewer see, fewer people read its sites (apps/team/read_rows.py).
+        _read_rows_changed(team, tree.subtree(folder.pk))
     return None
 
 
@@ -284,6 +290,8 @@ def delete_team_folder(member, folder_id):
         )
         # folder_edits.py: the folders inside it, and every folder's sites and people, go with it (on_delete=CASCADE).
         folder.delete()
+        end_read_rows(team, feed_ids=feed_ids)
+        settle_read_rows_on_commit(team)
         ended_feed_ids = end_unplaced_sites(team, feed_ids)
         Team.bump_folders_version(team.pk)
         TeamActivity.log(
@@ -360,6 +368,65 @@ def set_folder_audience(member, folder_id, audience, user_ids=()):
         reload_on_commit(seat_viewers(team, audience_before, tree.effective_audience(folder.pk)).values())
         # folder_edits.py: shared with more people, its sites are seen by more people too.
         index_search_on_commit(team.pk)
+        # folder_edits.py: and shared with fewer, fewer people read its sites (apps/team/read_rows.py).
+        _read_rows_changed(team, tree.subtree(folder.pk))
+    return None
+
+
+def _read_rows_changed(team, folder_ids):
+    """The people who see these folders may have changed: whoever no longer sees one of their sites in a team folder
+    keeps no read state of their own for the team, and whoever reads one in a read receipts or personal folder now
+    starts one once the change commits (apps/team/read_rows.py). Call it under the team row lock, once the change is
+    made."""
+    feed_ids = set(
+        TeamFeed.objects.filter(team_id=team.pk, team_folder_id__in=folder_ids).values_list(
+            "feed_id", flat=True
+        )
+    )
+    if feed_ids:
+        end_read_rows(team, feed_ids=feed_ids)
+    settle_read_rows_on_commit(team)
+
+
+def set_folder_read_mode(member, folder_id, read_mode):
+    """Choose how one of the team's folders, or its top level folder when folder_id is None, is read: shared, with one
+    read state for the team (TeamFolder.MODE_SHARED), read receipts, where each teammate keeps their own and everyone
+    sees who has read each story, or personal, where each keeps their own and nobody sees anyone else's. A site in
+    several folders someone sees takes the most shared of their modes. Everyone who sees the folder is told to reload,
+    and once the change commits each teammate's own read state of its sites starts from the team's, or ends after the
+    rule for whose reads become the team's when the folder returns to shared (apps/team/read_rows.py)."""
+    if read_mode not in TeamFolder.MODE_ORDER:
+        return "invalid_read_mode"
+    with transaction.atomic():
+        team, seat, reason = lock_folder_change(member)
+        if reason:
+            return reason
+        reach = FolderReach(team, seat)
+        folder, reason = _folder_or_root(team, folder_id, reach)
+        if reason:
+            return reason
+        if folder.read_mode == read_mode:
+            return None
+        old_read_mode = folder.read_mode
+        folder.read_mode = read_mode
+        update_fields = ["read_mode", "updated_date"]
+        if read_mode in (TeamFolder.MODE_RECEIPTS, TeamFolder.MODE_SHARED):
+            folder.read_mode_since = datetime.datetime.now()
+            update_fields.append("read_mode_since")
+        folder.save(update_fields=update_fields)
+        Team.bump_folders_version(team.pk)
+        tree = TeamFolderTree(team)
+        TeamActivity.log(
+            team,
+            seat.user,
+            "folder_read_mode_changed",
+            folder_id=folder.pk,
+            folder_path=tree.path(folder.pk),
+            read_mode=read_mode,
+            old_read_mode=old_read_mode,
+        )
+        reload_on_commit(seat_viewers(team, tree.effective_audience(folder.pk)).values())
+        settle_read_rows_on_commit(team)
     return None
 
 

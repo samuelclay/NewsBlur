@@ -39,6 +39,7 @@ from apps.team.folder_edits import (
     set_folder_assignees,
     set_folder_audience,
     set_folder_icon,
+    set_folder_read_mode,
 )
 from apps.team.folders import team_folder_listing, visible_team_site_ids
 from apps.team.grants import own_plan_on_join
@@ -845,6 +846,23 @@ def folder_assignees(request):
     if user_ids is None:
         return folder_failure("not_teammate")
     reason = set_folder_assignees(membership, _folder_id(request.POST.get("folder_id")), user_ids)
+    if reason:
+        return folder_failure(reason)
+    return _folders_response(membership)
+
+
+@required_params("read_mode", team_id=int)
+@ajax_login_required
+@json.json_view
+def folder_read_mode(request):
+    """views.py: read_mode is "shared", "receipts" or "personal", for folder_id or, with none, the team's top level
+    folder (apps/team/folder_edits.py set_folder_read_mode)."""
+    membership, refusal = _folder_editor_membership(request)
+    if refusal:
+        return refusal
+    reason = set_folder_read_mode(
+        membership, _folder_id(request.POST.get("folder_id")), request.POST["read_mode"]
+    )
     if reason:
         return folder_failure(reason)
     return _folders_response(membership)

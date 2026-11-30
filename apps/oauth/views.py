@@ -404,7 +404,8 @@ def api_unread_story(request, trigger_slug=None):
     if isinstance(feed_or_folder, int) or feed_or_folder.isdigit():
         feed_id = int(feed_or_folder)
         if accounts.through_owner and accounts.is_team_site(feed_id):
-            usersub = accounts.subscription(feed_id)
+            # views.py: the person's own read state of a team site in a read receipts or personal folder.
+            usersub = accounts.read_subscription(feed_id)
             if not usersub:
                 return dict(data=[])
         else:

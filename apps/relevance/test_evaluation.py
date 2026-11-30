@@ -225,6 +225,37 @@ class Test_RelevanceEvaluation(ScorerMixin, TestCase):
             report["settings"][1]["groups"]["opened"], {"2": 0, "1": 0, "0": 1, "-1": 0, "-2": 0}
         )
 
+    def test_a_read_recorded_on_a_day_before_its_signal_is_placed_on_that_day_before_a_press_between_them(
+        self,
+    ):
+        user, site = self.measured_account("earlier")
+        # apps/relevance/test_evaluation.py: published at noon five days ago; read four days ago, which only the day's
+        # read times record; a More press on a story like it three days ago at one; read again two days ago at three,
+        # which a signal times and the day's read times record too. Fixed times of day on days counted back from today.
+        today = datetime.datetime.combine(datetime.datetime.utcnow().date(), datetime.time())
+        published = today - datetime.timedelta(days=5) + datetime.timedelta(hours=12)
+        recorded = today - datetime.timedelta(days=4)
+        pressed_at = today - datetime.timedelta(days=3) + datetime.timedelta(hours=13)
+        signalled_at = today - datetime.timedelta(days=2) + datetime.timedelta(hours=15)
+        pressed = self.written(self.story(site, "Plain pressed more", days_ago=5), set__story_date=published)
+        opened = self.written(
+            self.story(site, "Plain opened on two days", days_ago=5), set__story_date=published
+        )
+        self.embed(pressed, 1.0, offset=10)
+        self.embed(opened, 1.0, 1.333, offset=10)
+        self.press_document(user, SCOPE_PERSONAL, user, pressed.story_hash, value=1, updated_date=pressed_at)
+        self.read_on_the_day(user, opened, recorded, 10)
+        self.read_on_the_day(user, opened, signalled_at, 10)
+        self.reading(user, opened, "open", 10, at=signalled_at)
+
+        report = self.measured_json(user, "--alternative", "nudge=0.3,0.5")
+
+        # apps/relevance/test_evaluation.py: the read is placed four days ago, before the press, which does not count.
+        self.assertEqual(report["stories"]["opened"], 1)
+        self.assertEqual(
+            report["settings"][1]["groups"]["opened"], {"2": 0, "1": 0, "0": 1, "-1": 0, "-2": 0}
+        )
+
     def test_a_story_engaged_with_on_a_busy_site_is_measured_and_only_the_unread_sample_keeps_to_the_newest(
         self,
     ):

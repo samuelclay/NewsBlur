@@ -122,6 +122,10 @@ def save_classifier(request):
                 usersub.save(update_fields=["needs_unread_recalc", "is_trained"])
             else:
                 usersub.save()
+        if team_site:
+            # views.py: every teammate's own read state of the site counts with the team's training too
+            # (apps/team/read_rows.py).
+            accounts.dirty_read_rows([feed.pk])
     elif scope == "global":
         # Mark all user subscriptions as needing recalc
         UserSubscription.objects.filter(user=request.user).update(needs_unread_recalc=True)
@@ -139,6 +143,8 @@ def save_classifier(request):
             UserSubscription.objects.filter(user_id=trained_user_id, feed_id__in=folder_feed_ids).update(
                 needs_unread_recalc=True
             )
+            if team_folder:
+                accounts.dirty_read_rows(folder_feed_ids)
 
     def rule_user_id(use_scope, site_id):
         """The account a rule is saved on: a rule on a folder, the folder's; a global rule, the person's own; a rule
@@ -392,6 +398,7 @@ def save_prompt_classifier(request):
                 usersub.needs_unread_recalc = True
                 if accounts.is_team_site(feed_id):
                     usersub.save(update_fields=["needs_unread_recalc"])
+                    accounts.dirty_read_rows([feed_id])
                 else:
                     usersub.save()
 
@@ -464,6 +471,7 @@ def _mark_trained(accounts, feed_ids):
             usersub.needs_unread_recalc = True
             usersub.is_trained = True
             usersub.save(update_fields=["needs_unread_recalc", "is_trained"])
+    accounts.dirty_read_rows(feed_ids)
 
 
 def _prompt_user_id(accounts, prompt_id):
@@ -694,6 +702,7 @@ def save_all_classifiers(request):
                     usersub.save(update_fields=["needs_unread_recalc", "is_trained"])
                 else:
                     usersub.save()
+            accounts.dirty_read_rows([feed_id])
 
         # Process each classifier type
         trained_user_id = _rule_user_id(accounts, social_user_id, feed_id)

@@ -70,6 +70,7 @@ from apps.team.models import (
     TeamMember,
     TeamMove,
 )
+from apps.team.read_rows import settle_read_rows_on_commit
 from apps.team.search_indexing import index_search_on_commit
 from apps.team.sites import (
     RECOUNT_BATCH_SIZE,
@@ -677,6 +678,9 @@ class MovePlan:
         inline = len(taken) + len(merged) <= INLINE_HANDOVER_SITES
         transaction.on_commit(lambda: _moved(move_id, taken, merged, usernames, inline))
         index_search_on_commit(team.pk)
+        # move_to_team.py: a folder that reads its sites in read receipts or personal mode gives each teammate their
+        # own read state of the sites moved into it (apps/team/read_rows.py).
+        settle_read_rows_on_commit(team)
         return {
             "folder_id": destination.team_folder_id,
             "moved_feed_ids": [site.feed.pk for site in moving],
