@@ -490,6 +490,34 @@ test('without them, What you taught keeps the one number, takes Your presses fro
         [[true, true], [false, true], [false, true]]);
 });
 
+test('a press whose story is gone is tagged, and Undo of its clear presses it again with the same request; past the hour the server\'s message says why', () => {
+    const page = learned_dialog(ARCHIVE);
+    const dialog = page.open({});
+    page.answer(page.sent('/relevance/history')[0], { code: 1, next_cursor: null, feeds: {}, press_count: 1, own_press_count: 1,
+        presses: [{ ...press('627:a1b2c3', 1, MAYA, 'maya', 30), story_gone: true }] });
+    const row = () => dialog.press_row('personal', '627:a1b2c3');
+    const feedback = () => page.sent('/relevance/feedback');
+    assert.equal(rules.no_longer_in_feeds(row(), true), true);
+
+    // apps/relevance/feedback.py: a clear keeps what the press held for an hour, and the same press within it is
+    // made again from that.
+    dialog.press_from_list('627:a1b2c3', 1);
+    page.answer(feedback()[0], { code: 1, story_hash: '627:a1b2c3', value: 0, scope: 'personal' });
+    assert.equal(dialog.notes['personal:627:a1b2c3'].action, 'undo');
+    dialog.note_action('personal:627:a1b2c3');
+    assert.deepEqual(plain(feedback()[1].data), { story_hash: '627:a1b2c3', value: 1, scope: 'personal' });
+    page.answer(feedback()[1], { code: 1, story_hash: '627:a1b2c3', value: 1, scope: 'personal' });
+    assert.equal(row().value, 1);
+
+    // Past the hour the server can't make it again: the row stays cleared and says why, with no Retry.
+    dialog.press_from_list('627:a1b2c3', 1);
+    page.answer(feedback()[2], { code: 1, story_hash: '627:a1b2c3', value: 0, scope: 'personal' });
+    dialog.note_action('personal:627:a1b2c3');
+    page.answer(feedback()[3], { code: -1, reason: 'not_found', message: 'That story is no longer available.' });
+    assert.deepEqual([row().value, dialog.notes['personal:627:a1b2c3'].text, dialog.notes['personal:627:a1b2c3'].action],
+        [0, 'That story is no longer available.', null]);
+});
+
 test('the Team and Yours switch asks the profile chosen, and a page that comes after a switch lands only in its own list', () => {
     const page = learned_dialog(PRO, { team: true });
     const dialog = page.open({});

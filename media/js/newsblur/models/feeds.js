@@ -203,9 +203,7 @@ NEWSBLUR.Models.Feed = Backbone.Model.extend({
 
         if (!this.get('active')) return false;
 
-        // feeds.js: a list in relevance order hides nothing by training, so it counts a site whose unread stories
-        // training all hides (reader.js open_river_stories).
-        if (options.include_hidden || unread_view <= -1) {
+        if (unread_view <= -1) {
             return !!(this.get('ng') || this.get('nt') || this.get('ps'));
         } else if (unread_view == 0) {
             return !!(this.get('nt') || this.get('ps'));

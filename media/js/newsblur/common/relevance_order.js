@@ -30,6 +30,9 @@
     // relevance_order.js: the rivers of stories that are not the person's own sites: the global shared stories and
     // the blurblogs, served by apps/social/views.py, never in relevance order.
     var OTHER_RIVERS = ['river:global', 'river:blurblogs'];
+    // relevance_order.js: how many pages in a row that add nothing to a list in relevance order it asks for at once
+    // before it waits for the reader to scroll (follow).
+    var EMPTY_PAGES_FOLLOWED = 3;
 
     // relevance_order.js: the plan's rules and the reader's flags for lists that aren't a person's own lists of sites
     // live in common/relevance_press.js, which the page loads beside this file and node loads by its path.
@@ -129,6 +132,8 @@
             // relevance_order.js: the story date, in seconds, of the newest story the snapshot holds
             // (relevance_newest), which a Mark as read of the whole list marks up to. Null until an answer says.
             newest: null,
+            // relevance_order.js: how many pages in a row have added no story (follow).
+            empty_run: 0,
             // relevance_order.js: the person's collapsed groups for this list ({tier: true}), the paging of each group
             // opened again after the list paged past it ({tier: {cursor, done}}), what each loaded story was when it
             // loaded ({story hash: {tier, unread, hidden}}), and the stories marked read from a group's menu before
@@ -178,9 +183,34 @@
     }
 
     // relevance_order.js: new stories asked for by hash with the list's snapshot come back with their group and place
-    // in it, and join the snapshot (apps/relevance/order.py _arrive).
+    // in it, and join the snapshot (apps/relevance/order.py _arrive). The request names the list's sites as its pages
+    // do, when its pages name any.
     function arrival_params(state) {
-        return { order: RELEVANCE, relevance_snapshot: state.snapshot };
+        var params = { order: RELEVANCE, relevance_snapshot: state.snapshot };
+        var feeds = state.list && state.list.params && state.list.params.feeds;
+        if (feeds && feeds.length) params.feeds = feeds;
+        return params;
+    }
+
+    // relevance_order.js: a later page can bring fewer stories than it asked for, or none, with more to come: the
+    // server leaves out stories gone from their site and stories of sites the person no longer reads
+    // (apps/relevance/order.py _read_snapshot), and only a page without a cursor ends the list. brought is how many
+    // stories the page added. A page that added none asks for the next at once ("next"), up to EMPTY_PAGES_FOLLOWED
+    // in a row; after that the list waits for the reader to scroll to its end ("wait"). A page that adds a story
+    // starts the count again. null when nothing is to be asked: the page added stories, or the list ended.
+    function follow(state, brought) {
+        if (!state) return null;
+        if (state.done || brought > 0) {
+            state.empty_run = 0;
+            return null;
+        }
+        state.empty_run = (state.empty_run || 0) + 1;
+        return state.empty_run <= EMPTY_PAGES_FOLLOWED ? 'next' : 'wait';
+    }
+
+    // relevance_order.js: whether the list waits for the reader to scroll before it asks for another page (follow).
+    function waits(state) {
+        return !!(state && !state.done && state.empty_run > EMPTY_PAGES_FOLLOWED);
     }
 
     // relevance_order.js: the person's collapsed groups as the "t" view setting keeps them, tiers comma separated, or
@@ -682,6 +712,8 @@
         tiers_param: tiers_param,
         group_params: group_params,
         arrival_params: arrival_params,
+        follow: follow,
+        waits: waits,
         collapsed_from: collapsed_from,
         collapsed_value: collapsed_value,
         tier_label: tier_label,

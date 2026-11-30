@@ -719,6 +719,13 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         }
 
         options = options || {};
+        // story_titles_view.js: a list in relevance order that has had several pages in a row add nothing waits for
+        // the reader to scroll to its end before it asks again (common/relevance_order.js follow), unless it is too
+        // short to scroll.
+        if (this.collection.relevance && NEWSBLUR.relevance_order.waits(this.collection.relevance)) {
+            var scroller = this.$story_titles && this.$story_titles[0];
+            if (scroller && scroller.scrollHeight > scroller.clientHeight) return;
+        }
         // console.log(['fill out story titles', this.options.on_dashboard ? "dashboard" : "stories", options, NEWSBLUR.assets.flags['no_more_stories'], NEWSBLUR.assets.stories.length, NEWSBLUR.reader.flags.story_titles_closed]);
 
         if (this.collection.page_fill_outs < NEWSBLUR.reader.constants.FILL_OUT_PAGES &&

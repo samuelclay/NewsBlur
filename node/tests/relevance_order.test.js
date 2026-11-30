@@ -74,10 +74,12 @@ function reader_page(globals, view_settings, preferences) {
     };
     const requests = [];
     const group = name => ({ add: request => requests.push(Object.assign(request, { group: name })), clear() {} });
-    const jquery = {
+    // relevance_order.test.js: $(selector) answers a stand-in that takes the classes the reader adds.
+    const chain = { addClass() { return chain; }, removeClass() { return chain; } };
+    const jquery = Object.assign(() => chain, {
         extend: Object.assign, isFunction: fn => typeof fn === 'function', toJSON: JSON.stringify,
         manageAjax: { create: name => group(name) },
-    };
+    });
     const context = vm.createContext({
         NEWSBLUR, clearTimeout() {}, setTimeout() {}, gettext, ngettext, interpolate,
         $: jquery, jQuery: jquery, window: { addEventListener() {} },
@@ -668,4 +670,165 @@ test('a mark of a site outside the open list goes up to now, not to the open lis
     // Competitors holds the first story's site and a site outside the open list.
     dated.reader.mark_folder_as_read({ feed_ids_in_folder: () => [627, 41], get: () => 'Competitors' });
     assert.deepEqual(marks(dated), [[[627, 109], '1795999999'], [[627, 41], NOW_SECONDS]]);
+});
+
+// ===========================================
+// = Pages that come back short, counts, sites =
+// ===========================================
+
+test('a later page that comes back short or empty with a cursor never ends the list: an empty one asks for the next at once, three in a row, then the list waits for the reader', () => {
+    const page = relevance_page([placed('627:a1', 2, 1796000100), placed('627:a2', 2, 1796000090)],
+        { cursor: rank(2, 1796000090) + ':627:a2' });
+    // relevance_order.test.js: the reader's own paging (reader.js load_page_of_feed_stories), its drawing left out.
+    page.NEWSBLUR.app.story_titles.show_loading = () => {};
+    page.NEWSBLUR.app.taskbar_info = { show_stories_error() {} };
+    Object.assign(page.reader, { counts: { page: 1 }, post_open_river_stories() { this.flags.opening_feed = false; } });
+    const cursor = n => rank(0, 1796000000 - n) + ':109:x' + n;
+    const done = () => { page.reader.flags.opening_feed = false; };
+
+    // A short page: one story where twelve were asked for, with more to come.
+    page.load_page(2, done);
+    page.answer(page.river_pages()[1], page_answer([placed('109:b1', 0, 1796000050)], cursor(1)));
+    assert.deepEqual([page.river_pages().length, page.ends], [2, []]);
+
+    // Empty pages with a cursor: each asks for the next at once, by its cursor, three in a row.
+    page.load_page(3, done);
+    for (let n = 2; n <= 5; n++) {
+        page.answer(page.river_pages()[n], page_answer([], cursor(n + 1)));
+    }
+    assert.deepEqual(plain(page.river_pages().slice(3).map(request => request.data.relevance_cursor)), [cursor(3), cursor(4), cursor(5)]);
+    assert.deepEqual([page.river_pages().length, page.ends, !!page.assets.stories.no_more_stories, rules.waits(page.state())],
+        [6, [], false, true]);
+
+    // The reader scrolls to the end: a page that brings a story starts the count again, and a page with no cursor ends it.
+    page.load_page(7, done);
+    page.answer(page.river_pages()[6], page_answer([placed('109:c1', -2, 1795999000)], cursor(7)));
+    assert.equal(rules.waits(page.state()), false);
+    page.load_page(8, done);
+    page.answer(page.river_pages()[7], page_answer([], null));
+    assert.deepEqual([page.river_pages().length, page.ends], [8, [4]]);
+});
+
+test('a later page or a new stories answer that brings lower counts gives the new totals, which reads since still lower', () => {
+    const page = relevance_page([placed('627:a1', 2, 1796000100), placed('627:a2', 2, 1796000090),
+        placed('109:z1', -2, 1795000000, RED)],
+    { cursor: rank(-2, 1795000000) + ':109:z1', relevance_counts: { 2: 5, 1: 0, 0: 0, '-1': 0, '-2': 3 }, relevance_hidden: 3 });
+    const count = () => {
+        const tallied = rules.counts(page.state(), page.assets.stories.models);
+        return [tallied.counts[2], tallied.counts[-2], tallied.hidden];
+    };
+    page.assets.stories.get_by_story_hash('627:a1').set('read_status', 1);
+    assert.deepEqual(count(), [4, 3, 3]);
+
+    // apps/relevance/order.py: stories gone from their site, or of a site no longer read, are taken off with their
+    // counts, and a later page says so. a1 read before that page still counts as read.
+    page.load_page(2);
+    page.answer(page.river_pages()[1], page_answer([], null, { relevance_counts: { 2: 3, 1: 0, 0: 0, '-1': 0, '-2': 1 }, relevance_hidden: 1 }));
+    assert.deepEqual(count(), [2, 1, 1]);
+    // A new stories answer the same way.
+    rules.take_arrivals(page.state(), { code: 1, relevance_counts: { 2: 2, 1: 0, 0: 0, '-1': 0, '-2': 1 }, relevance_hidden: 1, stories: [] });
+    assert.deepEqual(count(), [1, 1, 1]);
+    page.assets.stories.get_by_story_hash('627:a2').set('read_status', 1);
+    assert.deepEqual(count(), [0, 1, 1]);
+});
+
+// relevance_order.test.js: a folder opened as the feed list opens it (reader.js open_river_stories), on the reader
+// page above, its drawing left out. Its sites: Originally Reported (627) and BBC News (109) have unread stories,
+// ZDNET (41) has none.
+function open_river(page, folder) {
+    const NEWSBLUR = page.NEWSBLUR;
+    const chain = page.context.$();
+    page.context.window.location = { pathname: '/' };
+    NEWSBLUR.router = { navigate() {} };
+    NEWSBLUR.app.feed_list = { scroll_to_show_selected_folder() {} };
+    NEWSBLUR.app.story_titles = { show_loading() {}, draw_relevance() {} };
+    NEWSBLUR.app.taskbar_info = { hide_stories_error() {}, show_stories_error() {} };
+    NEWSBLUR.app.new_stories_indicator = { show() {}, hide() {} };
+    const feeds = { 627: { id: 627, active: true }, 109: { id: 109, active: true }, 41: { id: 41, active: true } };
+    page.assets.get_feed = feed_id => {
+        const feed = feeds[parseInt(feed_id, 10)];
+        return feed && { id: feed.id, get: name => feed[name], set: (name, value) => { feed[name] = value; } };
+    };
+    page.assets.folders = { get_view: () => null, feed_ids_in_folder: () => [627, 109, 41, 310], feeds_with_unreads: () => [{ id: 627 }, { id: 109 }, { id: 310 }] };
+    Object.assign(page.reader, {
+        reset_feed() {}, hide_splash_page() {}, set_correct_story_view_for_feed() {}, switch_taskbar_view() {},
+        switch_story_layout() {}, setup_mousemove_on_views() {}, make_feed_title_in_stories() {},
+        post_open_river_stories() { this.flags.opening_feed = false; },
+        $s: { $feed_list: {}, $layout: chain, $river_sites_header: chain, $taskbar: {}, $story_titles: [{}], $body: { hasClass: () => false } },
+        cache: {}, counts: { page: 1 }, flags: { river_view: false, social_view: false }, locks: {},
+        constants: { REALTIME_NEW_STORY_CAP: 20, REALTIME_NEW_STORY_MAX_HASHES: 100, REALTIME_NEW_STORY_FUTURE_TOLERANCE: 3600,
+            REALTIME_NEW_STORY_BATCH_DELAY: 1000, REALTIME_NEW_STORY_MS_PER_SUBSCRIBER: 2, REALTIME_NEW_STORY_MAX_JITTER: 10000,
+            REALTIME_NEW_STORY_ARRIVAL_HOLD: 1000 },
+    });
+    page.reader.open_river_stories(null, folder);
+}
+
+const port_and_shipping = { get: name => (name == 'folder_title' ? 'Port and Shipping' : undefined),
+    feed_ids_in_folder: () => [627, 109, 41], feeds_with_unreads: () => [{ id: 627 }, { id: 109 }] };
+
+test('a folder in relevance order names every site of it on every page and new stories request, those with nothing unread included, All Site Stories names none, and Newest first names what it always did', () => {
+    const page = reader_page(ARCHIVE, { 'river:Port and Shipping': { o: 'relevance' } });
+    open_river(page, port_and_shipping);
+    const first = page.river_pages()[0];
+    assert.deepEqual(plain([first.data.feeds, first.data.read_filter, first.data.order]), [[627, 109, 41], 'unread', 'relevance']);
+    page.answer(first, page_answer([placed('627:a1', 2, 1796000100)], rank(2, 1796000100) + ':627:a1'));
+    page.reader.load_page_of_feed_stories();
+    assert.deepEqual(plain(page.river_pages()[1].data.feeds), [627, 109, 41]);
+    // A new story on ZDNET, which had nothing unread when the folder opened.
+    const now = Math.floor(Date.now() / 1000);
+    page.reader.clear_realtime_new_stories();
+    page.reader.handle_realtime_new_story('41:n1', now - 100);
+    page.reader.fetch_realtime_new_stories();
+    const arrival = page.requests.filter(request => request.url == '/reader/river_stories' && request.data.h)[0];
+    assert.deepEqual(plain([arrival.data.h, arrival.data.feeds, arrival.data.relevance_snapshot]), [['41:n1'], [627, 109, 41], 'b6339ee6eb']);
+
+    const everything = reader_page(ARCHIVE, { 'river:': { o: 'relevance' } });
+    open_river(everything, null);
+    assert.deepEqual(plain([everything.reader.active_feed, everything.river_pages()[0].data.feeds]), ['river:', []]);
+
+    // Newest first: the sites with unread stories for an unread list, every site for an all stories one, as before.
+    for (const [read_filter, sent] of [['unread', [627, 109]], ['all', [627, 109, 41]]]) {
+        const dated = reader_page(ARCHIVE, { 'river:Port and Shipping': { o: 'newest', r: read_filter } });
+        open_river(dated, port_and_shipping);
+        dated.answer(dated.river_pages()[0], { code: 1, stories: [story('627:a1', 0, 1)] });
+        dated.reader.load_page_of_feed_stories();
+        assert.deepEqual(plain(dated.river_pages().map(request => [request.data.feeds, relevance_keys(request.data)])),
+            [[sent, []], [sent, []]], read_filter);
+    }
+    const dated_everything = reader_page(ARCHIVE, { 'river:': { o: 'newest' } });
+    open_river(dated_everything, null);
+    assert.deepEqual(plain(dated_everything.river_pages()[0].data.feeds), [627, 109, 310]);
+});
+
+test('a dashboard module in relevance order names every site of its folder, follows a page that added nothing while its cursor leads on, and stops where the cursor ends', () => {
+    const page = reader_page(ARCHIVE, { 'river:Port and Shipping': { o: 'relevance', d: 5 } });
+    const NEWSBLUR = page.NEWSBLUR;
+    NEWSBLUR.Preferences.unread_view = 0;
+    vm.runInContext(read('media/js/newsblur/views/dashboard_river_view.js'), page.context);
+    NEWSBLUR.app.taskbar_info = { show_stories_error() {} };
+    page.assets.get_folder = () => port_and_shipping;
+    page.assets.folders = { unread_counts: () => ({ ps: 40, nt: 40, ng: 0 }) };
+    const dashboard = new NEWSBLUR.Collections.Stories([]);
+    dashboard.limit_visible_on_dashboard = () => {};
+    const ended = [];
+    const view = Object.assign(Object.create(NEWSBLUR.Views.DashboardRiver.prototype), {
+        options: { dashboard_stories: dashboard }, page: 1, cache: {},
+        model: { get: name => ({ river_id: 'river:Port and Shipping' })[name] },
+        story_titles: { end_loading() {}, show_loading() {}, check_premium_river() {} },
+        show_end_line() { ended.push('end'); }, complete_fill() { ended.push('complete'); },
+    });
+    const pages = () => page.requests.filter(request => request.url == '/reader/river_stories');
+    // relevance_order.test.js: as dashboard_river_view.js load_stories asks for the module's first page.
+    page.assets.fetch_dashboard_stories('river:Port and Shipping', view.feeds(), 1, dashboard, {}, data => view.post_load_stories(data), () => {});
+    assert.deepEqual(plain(pages()[0].data.feeds), [627, 109, 41]);
+
+    page.answer(pages()[0], page_answer([placed('627:a1', 2, 1796000100), placed('109:b1', 0, 1796000050)], rank(0, 1796000050) + ':109:b1'));
+    page.answer(pages()[1], page_answer([], rank(0, 1796000000) + ':109:b2'));
+    page.answer(pages()[2], page_answer([placed('41:c1', -2, 1795999000)], null));
+    assert.deepEqual(plain(pages().map(request => [request.data.page, request.data.relevance_cursor || null, request.data.feeds])), [
+        [1, null, [627, 109, 41]],
+        [2, rank(0, 1796000050) + ':109:b1', [627, 109, 41]],
+        [3, rank(0, 1796000000) + ':109:b2', [627, 109, 41]],
+    ]);
+    assert.deepEqual([pages().length, ended], [3, ['end']]);
 });

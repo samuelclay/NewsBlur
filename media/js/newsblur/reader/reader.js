@@ -3236,16 +3236,21 @@
             var visible_only = this.model.view_setting(this.active_feed, 'read_filter') == 'unread';
             if (NEWSBLUR.reader.flags.search) visible_only = false;
             if (NEWSBLUR.reader.flags.feed_list_showing_starred) visible_only = false;
-            // reader.js: a list in relevance order hides nothing by training, so its sites include those whose unread
-            // stories training all hides (common/relevance_order.js asks_relevance).
             var relevance_order = NEWSBLUR.relevance_order &&
                 NEWSBLUR.relevance_order.asks_relevance(this.model.view_setting(this.active_feed, 'order'), NEWSBLUR.Globals);
             var feeds;
             // Guard against active_folder not having expected methods (e.g., in Add Site view)
             if (!this.active_folder || typeof this.active_folder.feed_ids_in_folder !== 'function') {
                 feeds = [];
+            } else if (relevance_order) {
+                // reader.js: a list in relevance order names every site of the folder, those with nothing unread
+                // included, on every page and new stories request: its snapshot is bound to them, and a site with
+                // nothing unread when it opened takes its new stories only if it is among them
+                // (apps/relevance/order.py). All Site Stories names none, which the server takes as every site the
+                // person reads.
+                feeds = this.active_feed == 'river:' ? [] : this.active_folder.feed_ids_in_folder();
             } else if (visible_only) {
-                feeds = _.pluck(this.active_folder.feeds_with_unreads(relevance_order ? { include_hidden: true } : undefined), 'id');
+                feeds = _.pluck(this.active_folder.feeds_with_unreads(), 'id');
                 if (!feeds.length) {
                     feeds = this.active_folder.feed_ids_in_folder();
                 }
