@@ -330,6 +330,25 @@ def set_account_settings(request):
     return dict(code=code, message=message, payload=payload)
 
 
+# views.py: the relevance order's five groups, highest first, as set_view_setting keeps which of them a person has
+# collapsed in a site or folder, and the word it keeps for every group open.
+RELEVANCE_TIERS = ("2", "1", "0", "-1", "-2")
+RELEVANCE_ALL_OPEN = "none"
+
+
+def relevance_collapsed_setting(value):
+    """What set_view_setting keeps as a place's "t" view setting from feed_relevance_collapsed_setting: the relevance
+    groups the person keeps collapsed there, their tiers among 2 to -2 comma separated, highest first, or "none" when
+    every group is open, as media/js/newsblur/common/relevance_order.js reads it. None for anything else: a tier outside
+    the five, one given twice, or no tier at all."""
+    if value == RELEVANCE_ALL_OPEN:
+        return value
+    parts = value.split(",")
+    if len(set(parts)) != len(parts) or not all(part in RELEVANCE_TIERS for part in parts):
+        return None
+    return ",".join(tier for tier in RELEVANCE_TIERS if tier in parts)
+
+
 @ajax_login_required
 @require_POST
 @json.json_view
@@ -342,6 +361,15 @@ def set_view_setting(request):
     feed_layout_setting = request.POST.get("feed_layout_setting")
     feed_dashboard_count_setting = request.POST.get("feed_dashboard_count_setting")
     feed_stories_discover_setting = request.POST.get("feed_stories_discover_setting")
+    feed_relevance_collapsed_setting = request.POST.get("feed_relevance_collapsed_setting")
+    relevance_collapsed = None
+    if feed_relevance_collapsed_setting:
+        relevance_collapsed = relevance_collapsed_setting(feed_relevance_collapsed_setting)
+        if relevance_collapsed is None:
+            return dict(
+                code=-1,
+                message=gettext("Choose which relevance groups to collapse, from 2 to -2, or none."),
+            )
     view_settings = json.decode(request.user.profile.view_settings)
     # views.py: a team site's or team folder's setting is the team's, kept for the team and changed by anyone who sees
     # it (apps/team/view_settings.py), so only the kinds of setting asked for are set on it.
@@ -365,8 +393,20 @@ def set_view_setting(request):
         setting["s"] = feed_stories_discover_setting
 
     if team_key:
-        team_views.save(team_key, setting, request.user)
+        # views.py: which relevance groups a person keeps collapsed is theirs, on a team site or team folder too, so
+        # it is kept with their own setting for the place, under the team's, and a request that sets only that
+        # leaves the team's setting alone.
+        if setting or relevance_collapsed is None:
+            team_views.save(team_key, setting, request.user)
+        if relevance_collapsed is not None:
+            own_setting = team_views.own(view_settings, feed_id)
+            own_setting["t"] = relevance_collapsed
+            view_settings[feed_id] = own_setting
+            request.user.profile.view_settings = json.encode(view_settings)
+            request.user.profile.save()
     else:
+        if relevance_collapsed is not None:
+            setting["t"] = relevance_collapsed
         view_settings[feed_id] = setting
         request.user.profile.view_settings = json.encode(view_settings)
         request.user.profile.save()

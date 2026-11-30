@@ -131,6 +131,70 @@ class Test_TeamViewSettings(TeamViewSettingsMixin, TestCase):
         self.assertEqual(self.team_rows(), {"feed:%s" % harbor: {"o": "oldest", "r": "all"}})
         self.assertEqual(self.team_views(self.tomas), {harbor: {"o": "oldest", "r": "all"}})
 
+    def test_which_relevance_groups_a_person_keeps_collapsed_is_theirs_on_their_own_places_and_the_teams(
+        self,
+    ):
+        own = self.site("own")
+        self.own_folders(self.rosa, [{"Notes": [own.pk]}])
+        harbor = str(self.harbor.pk)
+
+        self.set_view(self.rosa, str(own.pk), relevance_collapsed="-2,2")
+        self.set_view(self.rosa, "river:Notes", order="oldest", relevance_collapsed="none")
+        self.messages.clear()
+        answer = self.set_view(self.rosa, "river:City Hall", relevance_collapsed="-2")
+        # apps/team/test_team_view_settings.py: collapsing a group of a team folder tells nobody.
+        self.assertEqual(self.told("reload:feeds"), set())
+        self.set_view(self.rosa, harbor, order="oldest", relevance_collapsed="0,-1")
+
+        self.assertEqual(
+            self.own_views(self.rosa),
+            {
+                str(own.pk): {"t": "2,-2"},
+                "river:Notes": {"o": "oldest", "t": "none"},
+                "river:City Hall": {"t": "-2"},
+                harbor: {"t": "0,-1"},
+            },
+        )
+        self.assertEqual(answer["river:City Hall"], {"t": "-2"})
+        # apps/team/test_team_view_settings.py: collapsing sets nothing of the team's; the order set beside it on
+        # harbor is the team's.
+        self.assertEqual(self.team_rows(), {"feed:%s" % harbor: {"o": "oldest"}})
+        self.assertEqual(self.team_views(self.rosa), {harbor: {"o": "oldest", "t": "0,-1"}})
+        self.assertEqual(self.team_views(self.tomas), {harbor: {"o": "oldest"}})
+        self.assertIsNone(self.get_view(self.tomas, "river:City Hall"))
+
+        # apps/team/test_team_view_settings.py: the owner orders City Hall for the team, and rosa keeps Not at all
+        # relevant collapsed there while tomas has every group open.
+        self.set_view(self.owner, "river:City Hall", order="oldest")
+
+        self.assertEqual(self.own_views(self.rosa)["river:City Hall"], {"t": "-2"})
+        self.assertEqual(self.get_view(self.rosa, "river:City Hall"), {"o": "oldest", "t": "-2"})
+        self.assertEqual(self.get_view(self.tomas, "river:City Hall"), {"o": "oldest"})
+        self.assertEqual(self.team_views(self.rosa)["river:City Hall"], {"o": "oldest", "t": "-2"})
+        self.assertEqual(self.team_views(self.tomas)["river:City Hall"], {"o": "oldest"})
+        self.assertEqual(self.team_rows()["folder:%s" % self.city_hall.pk], {"o": "oldest"})
+
+        self.set_view(self.rosa, "river:City Hall", relevance_collapsed="none")
+        self.assertEqual(self.team_views(self.rosa)["river:City Hall"], {"o": "oldest", "t": "none"})
+
+    def test_collapsed_relevance_groups_that_name_no_group_rightly_are_refused_and_change_nothing(self):
+        self.set_view(self.rosa, "river:City Hall", relevance_collapsed="-2")
+        own_before, team_before = self.own_views(self.rosa), self.team_rows()
+
+        for value in ("3", "2,2", "1,,0", "2, -2", "none,1", "-0", "+1", ",", "groups"):
+            with self.subTest(value=value):
+                response = self.client_for(self.rosa).post(
+                    "/profile/set_view_setting",
+                    {
+                        "feed_id": "river:City Hall",
+                        "feed_order_setting": "oldest",
+                        "feed_relevance_collapsed_setting": value,
+                    },
+                )
+                answer = json.decode(response.content)
+                self.assertEqual((answer["code"], bool(answer["message"])), (-1, True))
+                self.assertEqual((self.own_views(self.rosa), self.team_rows()), (own_before, team_before))
+
     def test_each_teammate_names_the_teams_top_level_folder_by_their_own_title_for_it(self):
         own = self.site("own")
         self.own_folders(self.rosa, [{"Harbor Dispatch": [own.pk]}])

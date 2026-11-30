@@ -8,7 +8,10 @@ a team folder the same way. A folder is kept by its id, so its settings follow i
 What a person keeps for their own sites and folders, and for every river that is no team folder (All Site Stories,
 Infrequent, saved stories and the like), stays theirs. A setting of their own for a place that has since become the
 team's rests in their profile, under whatever kinds of setting the team has not set, and is theirs again once the place
-is no team place of theirs. An account on no team keeps and reads its view settings exactly as it did."""
+is no team place of theirs. Which of the relevance order's groups a person keeps collapsed in a place (kind "t") is
+theirs everywhere: for a team site or team folder it is kept with their own setting for the place, under the team's,
+and the team's setting never holds it (apps/profile/views.py set_view_setting). An account on no team keeps and reads
+its view settings exactly as it did."""
 
 import datetime
 
