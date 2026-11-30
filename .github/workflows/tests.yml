@@ -49,6 +49,9 @@ jobs:
       - name: Test team folders in the feed list
         run: node --test node/tests/team_feed_list.test.js
 
+      - name: Test site names drawn as text
+        run: node --test node/tests/site_names.test.js
+
       - name: Test theme switching
         run: node --test node/tests/theme_switch.test.js
 

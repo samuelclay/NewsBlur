@@ -93,6 +93,7 @@ javascripts:
     - js/vendor/underscore.string.js
     - js/vendor/backbone-*.js
     - js/vendor/chart.js
+    - js/newsblur/common/text_utils.js
     - js/newsblur/common/modal.js
     - js/newsblur/reader/reader_statistics.js
     - js/newsblur/reader/reader_utils.js

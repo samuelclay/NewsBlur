@@ -282,9 +282,11 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.generate_gradients();
     },
 
+    // story_detail_view.js: a site's name is decoded once and drawn as text, as story_header_template draws it
+    // (common/text_utils.js).
     update_feed_title: function () {
         if (this.story_feed) {
-            this.$('.NB-feed-story-header-title').text(this.story_feed.get('feed_title'));
+            this.$('.NB-feed-story-header-title').text(NEWSBLUR.text_utils.decode_entities(this.story_feed.get('feed_title')));
         }
     },
 
@@ -399,7 +401,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                 <div class="NB-feed-story-feed">\
                     <div class="NB-feedlist-manage-icon" role="button"></div>\
                     <%= $.favicon_html(feed) %>\
-                    <span class="NB-feed-story-header-title" dir="auto"><%= feed.get("feed_title") %></span>\
+                    <span class="NB-feed-story-header-title" dir="auto"><%- NEWSBLUR.text_utils.decode_entities(feed.get("feed_title")) %></span>\
                 </div>\
             <% } %>\
         </div>\

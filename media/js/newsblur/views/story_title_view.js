@@ -34,9 +34,11 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         }
     },
 
+    // story_title_view.js: a site's name is decoded once and drawn as text, as the templates draw it
+    // (common/text_utils.js).
     update_feed_title: function () {
         if (this.story_feed) {
-            this.$('.feed_title').text(this.story_feed.get('feed_title'));
+            this.$('.feed_title').text(NEWSBLUR.text_utils.decode_entities(this.story_feed.get('feed_title')));
         }
     },
 
@@ -134,7 +136,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                 <% if (feed) { %>\
                     <div class="NB-story-feed">\
                         <%= $.favicon_html(feed) %>\
-                        <span class="feed_title" dir="auto"><%= feed.get("feed_title") %></span>\
+                        <span class="feed_title" dir="auto"><%- NEWSBLUR.text_utils.decode_entities(feed.get("feed_title")) %></span>\
                     </div>\
                 <% } %>\
                 <div class="NB-storytitles-star"></div>\
@@ -183,7 +185,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                 <% if (feed) { %>\
                     <div class="NB-story-feed">\
                         <%= $.favicon_html(feed) %>\
-                        <span class="feed_title" dir="auto"><%= feed.get("feed_title") %></span>\
+                        <span class="feed_title" dir="auto"><%- NEWSBLUR.text_utils.decode_entities(feed.get("feed_title")) %></span>\
                     </div>\
                 <% } %>\
                 <div class="NB-storytitles-star"></div>\
@@ -224,7 +226,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                 <% if (feed) { %>\
                     <div class="NB-story-feed">\
                         <%= $.favicon_html(feed) %>\
-                        <span class="feed_title" dir="auto"><%= feed.get("feed_title") %></span>\
+                        <span class="feed_title" dir="auto"><%- NEWSBLUR.text_utils.decode_entities(feed.get("feed_title")) %></span>\
                     </div>\
                 <% } %>\
 \
@@ -268,7 +270,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                 <% if (feed) { %>\
                     <div class="NB-story-feed">\
                         <%= $.favicon_html(feed) %>\
-                        <span class="feed_title" dir="auto"><%= feed.get("feed_title") %></span>\
+                        <span class="feed_title" dir="auto"><%- NEWSBLUR.text_utils.decode_entities(feed.get("feed_title")) %></span>\
                     </div>\
                 <% } %>\
 \
