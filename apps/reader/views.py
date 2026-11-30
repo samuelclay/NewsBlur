@@ -3910,7 +3910,9 @@ def mark_feed_as_read(request):
     r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
     feed_ids = request.POST.getlist("feed_id") or request.POST.getlist("feed_id[]")
     cutoff_timestamp = int(request.POST.get("cutoff_timestamp", 0))
-    direction = request.POST.get("direction", "older")
+    # views.py: a plain mark as read names no direction, and the web sends that as an empty one: both read the site
+    # through the cutoff, or all of it with no cutoff. Only a named other direction reads the stories after it.
+    direction = request.POST.get("direction") or "older"
     infrequent = is_true(request.POST.get("infrequent", False))
     if infrequent:
         infrequent = request.POST.get("infrequent")
