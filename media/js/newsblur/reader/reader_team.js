@@ -350,6 +350,14 @@ _.extend(NEWSBLUR.ReaderTeam, {
                     '%(actor)s asked NewsBlur for a team of %(count)s seats', details.seats);
                 values = { actor: actor, count: details.seats };
                 break;
+            // reader_team.js: how long a folder can go unread before Coverage calls it out (apps/team/coverage.py).
+            case 'coverage_stale_days_changed':
+                message = details.days ?
+                    ngettext('%(actor)s set Coverage to call out folders nobody has read in %(days)s day',
+                        '%(actor)s set Coverage to call out folders nobody has read in %(days)s days', details.days) :
+                    gettext('%(actor)s changed when Coverage calls out folders nobody has read');
+                values = { actor: actor, days: details.days };
+                break;
             default:
                 message = entry.actor ? gettext('%(actor)s changed the team') : gettext('The team was changed');
                 values = entry.actor ? { actor: actor } : {};
