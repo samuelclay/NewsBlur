@@ -323,11 +323,12 @@ def mark_story_read(user, story, feed_id):
     """
     from apps.reader.models import UserSubscription
 
-    # matching.py: a team site's story is read on the team owner's subscription, for the team (apps/team/accounts.py).
+    # matching.py: a team site's story is read on the team owner's subscription, for the team, or on the person's own
+    # read state of it in a read receipts or personal folder (apps/team/accounts.py).
     accounts = site_accounts(user)
     try:
-        if accounts.reads_through_owner(feed_id):
-            usersub = accounts.subscription(feed_id)
+        if accounts.serves_marks(feed_id):
+            usersub = accounts.marking_subscription(feed_id)
             if not usersub:
                 raise UserSubscription.DoesNotExist
         else:

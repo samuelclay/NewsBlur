@@ -879,6 +879,7 @@ class TeamInvite(models.Model):
         # imports this module.
         from apps.team.folders import stored_root_title
         from apps.team.grants import grant_team_pro, own_subscription
+        from apps.team.read_rows import settle_read_rows_on_commit
         from apps.team.search_indexing import index_search_on_commit
         from apps.team.tasks import SettleOwnPlanOnJoin
 
@@ -930,6 +931,9 @@ class TeamInvite(models.Model):
                 # models.py: the team's sites the joiner sees now are indexed for search when someone who sees them,
                 # the joiner included, searches and nobody has indexed them.
                 index_search_on_commit(team.pk)
+                # models.py: and the joiner starts their own read state of each they read in a read receipts or
+                # personal folder (apps/team/read_rows.py).
+                settle_read_rows_on_commit(team)
                 # models.py: the plan the joiner pays for on their own is settled once the seat commits, and only
                 # on a join. A lapsed team coming back (apps/team/grants.py activate_team) leaves it alone. Stripe
                 # and PayPal are asked only from the task, never during the join request.
@@ -1167,7 +1171,9 @@ class TeamFeed(models.Model):
         is indexed for the searches of the teammates who see it if nobody has indexed it (apps/team/search_indexing.py).
         """
         # models.py: this module loads no other app's modules, so that apps/profile/models.py and the rest can import it.
+        from apps.reader.models import UserSubscription
         from apps.rss_feeds.models import renew_merge_feeds_locks
+        from apps.team.read_rows import end_read_rows, settle_read_rows_on_commit
         from apps.team.search_indexing import index_search_on_commit
 
         team_feeds = cls.objects.filter(feed_id=duplicate_feed_id)
@@ -1177,7 +1183,7 @@ class TeamFeed(models.Model):
         for team_id in team_ids:
             renew_merge_feeds_locks()
             with transaction.atomic():
-                Team.objects.select_for_update().filter(pk=team_id).first()
+                team = Team.objects.select_for_update().filter(pk=team_id).first()
                 for team_feed in cls.objects.filter(team_id=team_id, feed_id=duplicate_feed_id):
                     if cls.objects.filter(
                         team_folder_id=team_feed.team_folder_id, feed_id=original_feed_id
@@ -1194,6 +1200,22 @@ class TeamFeed(models.Model):
                         records.filter(feed_id=duplicate_feed_id).delete()
                     else:
                         records.filter(feed_id=duplicate_feed_id).update(feed_id=original_feed_id)
+                # models.py: a teammate's own read state of the site follows it where a merge moved their subscription
+                # onto the original (UserSubscription.switch_feed), and any other ends with the feed it was kept for;
+                # the original's own read states start once the change commits (apps/team/read_rows.py).
+                for record in TeamReadRow.objects.filter(team_id=team_id, feed_id=duplicate_feed_id):
+                    if (
+                        UserSubscription.objects.filter(
+                            user_id=record.user_id, feed_id=original_feed_id
+                        ).exists()
+                        and not TeamReadRow.objects.filter(
+                            user_id=record.user_id, feed_id=original_feed_id
+                        ).exists()
+                    ):
+                        TeamReadRow.objects.filter(pk=record.pk).update(feed_id=original_feed_id)
+                if team:
+                    end_read_rows(team, feed_ids=[duplicate_feed_id], keep_shared=False)
+                    settle_read_rows_on_commit(team)
                 Team.bump_folders_version(team_id)
                 index_search_on_commit(team_id)
         if team_ids:
@@ -1394,6 +1416,44 @@ class TeamParking(models.Model):
 
     def __str__(self):
         return "Parking for team %s" % self.team_id
+
+
+class TeamReadRow(models.Model):
+    """A teammate's own read state of one team site (apps/team/read_rows.py): the person's UserSubscription to the
+    site, kept for the team while the most shared mode of the folders they see holding it is read receipts or
+    personal. Its read state (RS, zU, uU, the read date and the counts) is the person's own, and everything else about
+    the site stays the team's on the account holding the team's sites (apps/team/accounts.py lays that account's title,
+    mute, auto mark read days and training over it). The subscription may be one the team made, placed in none of the
+    person's folders, or one of theirs from before: a row exists only once its read state started from the team's,
+    and when its reason goes the subscription stays theirs only if their own folders place the site."""
+
+    team = models.ForeignKey(Team, related_name="+", on_delete=models.CASCADE)
+    user = models.ForeignKey(User, related_name="+", on_delete=models.CASCADE)
+    feed = models.ForeignKey("rss_feeds.Feed", related_name="+", on_delete=models.CASCADE)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+
+    class Meta:
+        # models.py: an account holds one subscription to a site and is on one team at a time.
+        unique_together = ("user", "feed")
+        indexes = [models.Index(fields=["team", "feed"])]
+
+    def __str__(self):
+        return "%s keeps its own read state of %s on team %s" % (self.user_id, self.feed_id, self.team_id)
+
+
+class TeamReadRowSettling(models.Model):
+    """A team whose teammates' own read states (TeamReadRow) have still to be started from the team's or ended
+    (apps/team/read_rows.py settle_read_rows). It is written in the transaction of the change that calls for it, so the
+    work can't be lost to a crash after the commit, and deleted once nothing is left to do. progress_date is when a
+    page last committed, which the hourly sweep reads to restart one whose task was lost (finish_left_read_rows).
+    """
+
+    team = models.OneToOneField(Team, related_name="+", on_delete=models.CASCADE)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+    progress_date = models.DateTimeField(default=datetime.datetime.now)
+
+    def __str__(self):
+        return "Read rows to settle for team %s" % self.team_id
 
 
 class TeamStateMove(models.Model):

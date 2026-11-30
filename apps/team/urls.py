@@ -33,6 +33,7 @@ urlpatterns = [
     url(r"^folders/audience/?$", views.folder_audience, name="team-folders-audience"),
     url(r"^folders/assignees/?$", views.folder_assignees, name="team-folders-assignees"),
     url(r"^folders/icon/?$", views.folder_icon, name="team-folders-icon"),
+    url(r"^folders/read_mode/?$", views.folder_read_mode, name="team-folders-read-mode"),
     url(r"^folders/add_site/?$", views.add_site, name="team-folders-add-site"),
     url(r"^folders/remove_site/?$", views.remove_site, name="team-folders-remove-site"),
     url(r"^folders/move_site/?$", views.move_site, name="team-folders-move-site"),

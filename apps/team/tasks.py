@@ -28,6 +28,7 @@ from apps.team.lifecycle import (
 )
 from apps.team.models import Team, TeamInvite, TeamProGrant, TeamReadUndo
 from apps.team.move_to_team import finish_left_moves, finish_team_move
+from apps.team.read_rows import finish_left_read_rows, settle_read_rows
 from apps.team.search_indexing import index_team_sites
 from apps.team.state_move import finish_left_state_moves, run_state_move
 from newsblur_web.celeryapp import app
@@ -248,6 +249,10 @@ def TeamProGrants():
     # (apps/team/state_move.py).
     finish_left_state_moves(now)
 
+    # tasks.py: teammates' own read states still waiting to start or end some minutes after the last step lost their
+    # task (apps/team/read_rows.py).
+    finish_left_read_rows(now)
+
 
 # tasks.py: queued once a seat's end commits (apps/team/lifecycle.py seat_ended). Clearing again what is already gone
 # finds nothing, so a retry repeats it.
@@ -272,6 +277,21 @@ def ClearTeamFromAccount(team_id, user_id, root_title):
 )
 def SettleTeamParking(team_id):
     settle_parking(team_id)
+
+
+# tasks.py: queued once a change that starts or ends teammates' own read states of team sites in read receipts and
+# personal folders commits (apps/team/read_rows.py settle_read_rows_on_commit), by itself a short while after it joined
+# own read states to the team's for its catch up (catching_up), and by the hourly TeamProGrants for one whose task was
+# lost. Each step commits on its own and does only what the team's folders still call for, so a retry carries on from
+# the step that failed.
+@app.task(
+    name="team-settle-read-rows",
+    autoretry_for=(Exception,),
+    retry_backoff=60,
+    retry_kwargs={"max_retries": 3},
+)
+def SettleTeamReadRows(team_id, catching_up=False):
+    settle_read_rows(team_id, catching_up=catching_up)
 
 
 # tasks.py: queued once a team's hand over commits (apps/team/state_move.py start_state_move), again for the move's

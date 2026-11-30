@@ -9,7 +9,7 @@ folders once read (seat_of), so resolving its folders and asking which account s
 (apps/team/accounts.py) look the seat up once."""
 
 import datetime
-from collections import defaultdict
+from collections import defaultdict, namedtuple
 from contextlib import contextmanager
 
 import redis
@@ -37,8 +37,9 @@ from utils.languages import account_translation
 
 OVERLAY_CACHE_SECONDS = 60 * 60 * 24
 # folders.py: raised whenever what overlay_data or team_site_map caches changes shape or meaning, so no copy made by
-# an older release is read. 2: the owner is in every chosen audience, and site_readers.
-OVERLAY_FORMAT = 2
+# an older release is read. 2: the owner is in every chosen audience, and site_readers. 3: site_receivers, and the
+# site map's receivers.
+OVERLAY_FORMAT = 3
 # folders.py: the modes that make a site a team site, in team_sites.
 TEAM_SITE_MODES = (TeamFolder.MODE_RECEIPTS, TeamFolder.MODE_SHARED)
 # folders.py: the owner's profile columns a seat leaves unread (active_seat). Reading team sites through the owner's
@@ -48,6 +49,8 @@ OWNER_PROFILE_DEFERRED = ("preferences", "view_settings", "collapsed_folders")
 SEAT_MEMO = "_team_seat"
 OVERLAY_MEMO = "_team_overlay_data"
 NOT_READ = object()
+# folders.py: who one team site concerns (TeamFolderTree.site_people).
+SitePeople = namedtuple("SitePeople", ["viewers", "readers", "receivers"])
 # folders.py: a TeamPathMove still waiting this long after its commit lost its task, and FinishTeamPathMoves queues it.
 PATH_MOVES_LEFT_AFTER = datetime.timedelta(minutes=10)
 # folders.py: the first key of the advisory lock that holds a team's path move queue (path_move_queue), "TPMV", so it
@@ -73,7 +76,10 @@ class TeamOverlay:
     members. site_modes
     maps each site to the most shared mode, "receipts" or "shared", among the folders this member sees that hold it.
     site_readers maps each of those sites whose mode is shared to the user ids of everyone whose read state of it is
-    the team's, through any folder, those this member can't see included. icons maps flat paths to folder icons.
+    the team's, through any folder, those this member can't see included. site_receivers maps each of those sites whose
+    mode is receipts to the user ids of everyone whose reads of it the team records, those who see it in a shared or
+    read receipts folder, through any folder: the people a story of it can be read by, for "3 of 5 read". icons maps
+    flat paths to folder icons.
     """
 
     def __init__(self, member, root_title, data):
@@ -88,6 +94,7 @@ class TeamOverlay:
         self.tree = data["tree"]
         self.site_modes = data["site_modes"]
         self.site_readers = data["site_readers"]
+        self.site_receivers = data["site_receivers"]
         self.members = data["members"]
         self.feed_ids = set(tree_feed_ids(self.tree))
         self.folders = {}
@@ -287,9 +294,14 @@ def overlay_data(team, user_id):
         "folders": entries,
         "site_modes": site_modes,
         "site_readers": {
-            feed_id: sorted(site_people[feed_id][1])
+            feed_id: sorted(site_people[feed_id].readers)
             for feed_id, mode in site_modes.items()
             if mode == TeamFolder.MODE_SHARED
+        },
+        "site_receivers": {
+            feed_id: sorted(site_people[feed_id].receivers)
+            for feed_id, mode in site_modes.items()
+            if mode == TeamFolder.MODE_RECEIPTS
         },
         "members": [
             {"user_id": member_id, "username": username, "photo_url": photos.get(member_id)}
@@ -301,8 +313,9 @@ def overlay_data(team, user_id):
 def team_site_map(team):
     """Who each team site concerns, for the changes that tell teammates about a site (apps/team/accounts.py
     read_channels and state_channels): {"viewers": {feed_id: [user ids who see it in a team folder]}, "readers":
-    {feed_id: [user ids whose read state of it is the team's]}, "usernames": {user_id: username}}, for everyone holding
-    a seat. Cached under the team's folders_version like each member's overlay_data, and three queries to build.
+    {feed_id: [user ids whose read state of it is the team's]}, "receivers": {feed_id: [user ids whose reads of it the
+    team records, who see it in a shared or read receipts folder]}, "usernames": {user_id: username}}, for everyone
+    holding a seat. Cached under the team's folders_version like each member's overlay_data, and three queries to build.
     """
     key = site_map_cache_key(team.pk, team.folders_version)
     site_map = cache.get(key)
@@ -310,8 +323,15 @@ def team_site_map(team):
         usernames = {user_id: username for user_id, username, _ in team_seats(team)}
         site_people = TeamFolderTree(team).site_people(set(usernames))
         site_map = {
-            "viewers": {feed_id: sorted(viewers) for feed_id, (viewers, _) in site_people.items()},
-            "readers": {feed_id: sorted(readers) for feed_id, (_, readers) in site_people.items() if readers},
+            "viewers": {feed_id: sorted(people.viewers) for feed_id, people in site_people.items()},
+            "readers": {
+                feed_id: sorted(people.readers) for feed_id, people in site_people.items() if people.readers
+            },
+            "receivers": {
+                feed_id: sorted(people.receivers)
+                for feed_id, people in site_people.items()
+                if people.receivers
+            },
             "usernames": usernames,
         }
         cache.set(key, site_map, OVERLAY_CACHE_SECONDS)
@@ -430,20 +450,46 @@ class TeamFolderTree:
         return self._feeds_of
 
     def site_people(self, seat_ids):
-        """{feed_id: (viewers, readers)} for every team site, each a set of these seat holders' user ids: who sees the
-        site in a team folder, and who sees it in a shared folder, the most shared mode there is, so their read state
-        of it is the team's (overlay_data's site_modes)."""
-        site_people = defaultdict(lambda: (set(), set()))
+        """{feed_id: SitePeople(viewers, readers, receivers)} for every team site, each a set of these seat holders'
+        user ids: who sees the site in a team folder; who sees it in a shared folder, the most shared mode there is, so
+        their read state of it is the team's (overlay_data's site_modes); and who sees it in a shared or read receipts
+        folder, so the team records their reads of it (apps/team/reads.py)."""
+        site_people = defaultdict(lambda: SitePeople(set(), set(), set()))
         for folder_id in self.walk():
             audience = self.effective_audience(folder_id)
             seeing = set(seat_ids) if audience is None else audience & set(seat_ids)
-            shared = self.folders[folder_id]["read_mode"] == TeamFolder.MODE_SHARED
+            mode = self.folders[folder_id]["read_mode"]
             for feed_id in self.feeds_of()[folder_id]:
-                viewers, readers = site_people[feed_id]
-                viewers |= seeing
-                if shared:
-                    readers |= seeing
+                people = site_people[feed_id]
+                people.viewers.update(seeing)
+                if mode == TeamFolder.MODE_SHARED:
+                    people.readers.update(seeing)
+                if mode in TEAM_SITE_MODES:
+                    people.receivers.update(seeing)
         return site_people
+
+    def site_modes(self, seat_ids, feed_ids=None):
+        """{(user_id, feed_id): the most shared read mode among the folders that hold the site and that the person
+        sees}, for these seat holders and every team site, or only those among feed_ids. How a person reads each team
+        site they see (apps/team/read_rows.py): with the team in a shared folder, on a read state of their own in a read
+        receipts or personal one."""
+        seat_ids = set(seat_ids)
+        wanted = None if feed_ids is None else set(feed_ids)
+        modes = {}
+        for folder_id in self.walk():
+            sites = self.feeds_of()[folder_id]
+            if wanted is not None:
+                sites = [feed_id for feed_id in sites if feed_id in wanted]
+            if not sites:
+                continue
+            audience = self.effective_audience(folder_id)
+            seeing = seat_ids if audience is None else audience & seat_ids
+            mode = self.folders[folder_id]["read_mode"]
+            for feed_id in sites:
+                for user_id in seeing:
+                    key = (user_id, feed_id)
+                    modes[key] = more_shared(modes.get(key), mode)
+        return modes
 
 
 def narrowed(audience, own_audience):

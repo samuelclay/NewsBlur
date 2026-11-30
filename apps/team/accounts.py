@@ -10,9 +10,12 @@ the owner's rows on their next request: the seat is read on every request, and w
 team's folders_version, which each of those changes raises.
 
 For each site two accounts are asked for. read_user_id is the account whose read state the person reads and marks,
-and state_user_id the one whose subscription holds the site's counts, title, mute and training. In a shared team
-folder, the mode every team folder is in for now, both are the owner. A site whose most shared mode among the folders
-the person sees is read receipts or personal keeps the person's own read state, and everything else the owner's.
+and state_user_id the one whose subscription holds the site's title, mute and training. In a shared team folder both
+are the owner. A site whose most shared mode among the folders the person sees is read receipts or personal keeps the
+person's own read state, on a subscription of theirs the team keeps for it (apps/team/read_rows.py), and everything
+else the owner's: reading lays the owner's title, mute, auto mark read days and training over that subscription
+(read_subscription, subscriptions), and the team's read state is served in its place until it has started from the
+team's, which a mark of theirs starts first (marking_subscription, ensure_read_rows).
 
 What is kept under a team folder's place, its training and its auto mark read setting, is the team's too, kept on
 the owner's account under the owner's flat path for the folder. A teammate may see the team's top level folder under
@@ -27,10 +30,16 @@ from collections import namedtuple
 import redis
 from django.conf import settings
 from django.contrib.auth.models import User
-from django.db.models import Subquery
+from django.db.models import Exists, OuterRef, Q, Subquery
 
 from apps.reader.folders import retitled_path, tree_feed_ids
-from apps.reader.models import MCustomFeedIcon, MFolderAutoMarkRead, UserSubscription
+from apps.reader.models import (
+    MCustomFeedIcon,
+    MFolderAutoMarkRead,
+    UserSubscription,
+    has_unread,
+    unread_filter,
+)
 from apps.rss_feeds.models import MStory
 from apps.team.folders import (
     OWNER_PROFILE_DEFERRED,
@@ -38,7 +47,8 @@ from apps.team.folders import (
     seat_and_overlay_data,
     team_site_map,
 )
-from apps.team.models import TeamFeed, TeamFolder, TeamMember, TeamSiteMute
+from apps.team.models import TeamFeed, TeamFolder, TeamMember, TeamReadRow, TeamSiteMute
+from apps.team.read_rows import lay_over, start_read_rows
 from apps.team.reads import read_time, reader_message, team_reads, write_team_reads
 
 # accounts.py: a team folder a request names (TeamAccounts.team_folder): reader, its flat path in the person's feed
@@ -108,6 +118,9 @@ class SiteAccounts:
     # accounts.py: the sites whose reads the team sees, those the person sees in a shared or read receipts folder: the
     # team records who read each of their stories and when (apps/team/reads.py).
     recorded_feed_ids = frozenset()
+    # accounts.py: the team sites whose read state the person keeps on their own, those whose most shared mode among
+    # the folders they see is read receipts or personal (apps/team/read_rows.py).
+    own_read_feed_ids = frozenset()
 
     def __init__(self, user):
         self.user = user
@@ -137,6 +150,38 @@ class SiteAccounts:
     def records_reads(self, feed_id):
         return feed_id_of(feed_id) in self.recorded_feed_ids
 
+    def keeps_own_read_state(self, feed_id):
+        """Whether the person keeps their own read state of this team site, in a read receipts or personal folder,
+        with everything else of it the team's (apps/team/read_rows.py)."""
+        return feed_id_of(feed_id) in self.own_read_feed_ids
+
+    def serves_marks(self, feed_id):
+        """Whether a mark of this site's stories by the person goes to the subscription marking_subscription hands
+        out, rather than to their own looked up as it always has been: a team site, read through the owner's or on a
+        read state of their own the team keeps."""
+        return self.reads_through_owner(feed_id) or self.keeps_own_read_state(feed_id)
+
+    def read_subscription(self, feed):
+        """The subscription that holds the person's read state of this site as reading it serves it (subscription for
+        everything but a team site whose read state they keep on their own)."""
+        return self.subscription(feed)
+
+    def marking_subscription(self, feed):
+        """The subscription a mark of this site's stories by the person changes (serves_marks): the owner's for a team
+        site read through it, and for one whose read state they keep on their own, theirs, started from the team's
+        first if it hasn't started (ensure_read_rows)."""
+        return self.subscription(feed)
+
+    def ensure_read_rows(self, items):
+        """Start the person's own read state of each team site among these feed ids, Feeds or story hashes that they
+        keep their own read state of and whose own read state hasn't started, as a copy of the team's
+        (apps/team/read_rows.py start_read_rows), before a mark changes it. Nothing for anything else."""
+
+    def dirty_read_rows(self, feed_ids):
+        """Mark for a recount every teammate's own read state of these team sites, after a change to the team's
+        training, mute or auto mark read setting of them, which counts every one of them (apps/team/read_rows.py).
+        No query for a site nobody keeps their own read state of."""
+
     def site_story_ids(self, feed_id, story_ids):
         """Of these story ids sent for one site, the ones it marks for the person. On a subscription of their own,
         every one, as the reader has always taken them. Through another account's subscription only the site's own
@@ -152,10 +197,24 @@ class SiteAccounts:
         except UserSubscription.DoesNotExist:
             return None
 
-    def subscriptions(self, *filters, feed_ids=None, select_feed=False, only=None, **lookups):
+    def subscriptions(
+        self,
+        *filters,
+        feed_ids=None,
+        select_feed=False,
+        only=None,
+        unread_counts=None,
+        state_rows=False,
+        **lookups
+    ):
         """The subscriptions that hold the person's sites, as a list: filtered by Q objects and field lookups as
-        UserSubscription.objects.filter filters, to feed_ids when any are given, with each site's Feed read
-        alongside when select_feed, and reading only these fields when only names them. One query."""
+        UserSubscription.objects.filter filters, to those with an unread story in any of unread_counts when given
+        (apps/reader/models.py unread_filter), to feed_ids when any are given, with each site's Feed read alongside
+        when select_feed, and reading only these fields when only names them. One query. state_rows asks for the
+        subscriptions holding each site's title, mute and training rather than the person's read state of it, which
+        differ only for a team site whose read state the person keeps on their own."""
+        if unread_counts:
+            filters = (unread_filter(unread_counts),) + filters
         return list(self._own_rows(filters, feed_ids, select_feed, lookups, only))
 
     def subscribed_feed_ids(self, *filters, **lookups):
@@ -246,9 +305,10 @@ class SiteAccounts:
         Nothing for a site whose read state isn't the team's."""
 
     def announce_readers(self, story_hashes, now=None, unread=False):
-        """Tell everyone told of a read or an unread of these stories (read_channels) that the person read them, or
+        """Tell everyone whose story lists show who read these stories (receipt_channels) that the person read them, or
         marked them unread, at now: one message for each site whose reads the team sees (apps/team/reads.py
-        reader_message), beside the story:read or story:unread they hear. Nothing for any other site."""
+        reader_message), beside the story:read or story:unread those who share its read state hear. Nothing for any
+        other site."""
 
     def attach_team_reads(self, stories):
         """Give each story payload of a site whose reads the team sees team_reads, who on the team read it and when
@@ -338,6 +398,11 @@ class TeamAccounts(SiteAccounts):
         )
         # accounts.py: site_modes holds the sites the person sees in shared and read receipts folders.
         self.recorded_feed_ids = frozenset(data["site_modes"])
+        # accounts.py: the account holding the team's sites reads the team's own subscription in every mode.
+        self.own_read_feed_ids = frozenset() if self.is_owner else self.team_feed_ids - self.shared_feed_ids
+        # accounts.py: the sites whose own read state of the person's has started (TeamReadRow), as far as the request
+        # has asked (ensure_read_rows).
+        self._started_read_sites = set()
         # accounts.py: everyone on the team now, whom the feed list names (apps/team/folders.py overlay_data).
         self.member_ids = frozenset(member["user_id"] for member in data["members"])
         # accounts.py: and their usernames, for naming who did something of the team's (apps/team/saves.py).
@@ -370,18 +435,139 @@ class TeamAccounts(SiteAccounts):
         )
         return rows[0] if rows else None
 
-    def subscriptions(self, *filters, feed_ids=None, select_feed=False, only=None, **lookups):
-        own = super().subscriptions(
-            *filters, feed_ids=feed_ids, select_feed=select_feed, only=only, **lookups
-        )
+    def subscriptions(
+        self,
+        *filters,
+        feed_ids=None,
+        select_feed=False,
+        only=None,
+        unread_counts=None,
+        state_rows=False,
+        **lookups
+    ):
+        """For a teammate, a team site whose read state they keep on their own is listed as their own subscription
+        with the team's columns laid over it once it has started, and as the owner's until then: one more query for
+        those subscriptions, and the owner's are then read without unread_counts, which are asked of whichever
+        subscription is listed."""
+        counts = (unread_filter(unread_counts),) if unread_counts else ()
+        own = list(self._own_rows(counts + filters, feed_ids, select_feed, lookups, only))
         for row in own:
             row.user = self.user
         if self.is_owner:
             return own
+        own = [row for row in own if row.feed_id not in self.team_feed_ids]
+        read_sites = set() if state_rows else self._read_sites(feed_ids)
+        if not read_sites:
+            owners = self._owner_rows(counts + filters, feed_ids, select_feed, lookups, only)
+            return own + (self._through_owner(owners) if owners is not None else [])
         owners = self._owner_rows(filters, feed_ids, select_feed, lookups, only)
-        return [row for row in own if row.feed_id not in self.team_feed_ids] + (
-            self._through_owner(owners) if owners is not None else []
+        read_rows = self._read_rows(read_sites, feed_ids, select_feed, only)
+        listed = []
+        for row in self._through_owner(owners) if owners is not None else []:
+            read_row = read_rows.get(row.feed_id)
+            if read_row is not None:
+                row = lay_over(read_row, row, self.owner, self.user)
+            if unread_counts and not has_unread(row, unread_counts):
+                continue
+            listed.append(row)
+        return own + listed
+
+    def _read_sites(self, feed_ids):
+        """The sites among feed_ids, or of all, whose read state the person keeps on their own."""
+        if not self.own_read_feed_ids:
+            return set()
+        if not feed_ids:
+            return set(self.own_read_feed_ids)
+        return {feed_id_of(feed_id) for feed_id in feed_ids} & self.own_read_feed_ids
+
+    def _read_rows(self, read_sites, feed_ids, select_feed, only):
+        """{feed_id: the person's own subscription} of read_sites whose own read state has started (TeamReadRow): one
+        query, taking the sites from the records when every site is asked for."""
+        rows = UserSubscription.objects.select_related("feed") if select_feed else UserSubscription.objects
+        started = TeamReadRow.objects.filter(user_id=self.user_id)
+        if feed_ids:
+            rows = rows.filter(user_id=self.user_id, feed_id__in=sorted(read_sites)).filter(
+                Exists(started.filter(feed_id=OuterRef("feed_id")))
+            )
+        else:
+            rows = rows.filter(user_id=self.user_id, feed_id__in=Subquery(started.values("feed_id")))
+        if only:
+            rows = rows.only(*only)
+        read_rows = {row.feed_id: row for row in rows if row.feed_id in read_sites}
+        self._started_read_sites.update(read_rows)
+        return read_rows
+
+    def read_subscription(self, feed):
+        """For a team site whose read state the person keeps on their own, their subscription with the team's columns
+        laid over it once it has started, and the owner's until then: one query for both."""
+        if not self.keeps_own_read_state(feed):
+            return self.subscription(feed)
+        feed_id = feed_id_of(feed)
+        rows = (
+            UserSubscription.objects.annotate(
+                started=Exists(TeamReadRow.objects.filter(user_id=self.user_id, feed_id=OuterRef("feed_id")))
+            )
+            .filter(Q(user_id=self.owner_id) | Q(user_id=self.user_id, started=True), feed_id=feed_id)
+            .select_related("feed")
         )
+        team_row = read_row = None
+        for row in rows:
+            if row.user_id == self.owner_id:
+                team_row = row
+            else:
+                read_row = row
+        team_rows = self._through_owner([team_row] if team_row else [])
+        if not team_rows:
+            return None
+        if read_row is None:
+            return team_rows[0]
+        self._started_read_sites.add(feed_id)
+        return lay_over(read_row, team_rows[0], self.owner, self.user)
+
+    def marking_subscription(self, feed):
+        if self.keeps_own_read_state(feed):
+            self.ensure_read_rows([feed])
+            return self.read_subscription(feed)
+        return self.subscription(feed)
+
+    def ensure_read_rows(self, items):
+        """One query to see which have started, and the starting of those that haven't."""
+        sites = {feed_id_of(item) for item in items} & self.own_read_feed_ids
+        sites -= self._started_read_sites
+        if not sites:
+            return
+        started = set(
+            TeamReadRow.objects.filter(user_id=self.user_id, feed_id__in=sorted(sites)).values_list(
+                "feed_id", flat=True
+            )
+        )
+        missing = sorted(sites - started)
+        if missing:
+            start_read_rows(self.team, self.owner_id, [(self.user_id, feed_id) for feed_id in missing])
+        self._started_read_sites.update(sites)
+
+    def dirty_read_rows(self, feed_ids):
+        """Everyone who sees a site in a team folder but not in a shared one keeps their own read state of it, the
+        holding account aside: read from the team's site map, which the change's announcement reads too, and one
+        update when anyone does."""
+        team_sites = {feed_id_of(feed_id) for feed_id in feed_ids} & self.team_feed_ids
+        if not team_sites:
+            return
+        site_map = self.site_map()
+        people, sites = set(), set()
+        for feed_id in team_sites:
+            own_readers = (
+                set(site_map["viewers"].get(feed_id, ()))
+                - set(site_map["readers"].get(feed_id, ()))
+                - {self.owner_id}
+            )
+            if own_readers:
+                people |= own_readers
+                sites.add(feed_id)
+        if people:
+            UserSubscription.objects.filter(user_id__in=sorted(people), feed_id__in=sorted(sites)).filter(
+                Exists(TeamReadRow.objects.filter(user_id=OuterRef("user_id"), feed_id=OuterRef("feed_id")))
+            ).update(needs_unread_recalc=True)
 
     def subscribed_feed_ids(self, *filters, **lookups):
         own = super().subscribed_feed_ids(*filters, **lookups)
@@ -415,7 +601,7 @@ class TeamAccounts(SiteAccounts):
         if feed_ids is not None and not feed_ids:
             return {}
         rows = self.subscriptions(
-            feed_ids=feed_ids, only=("id", "user_id", "feed_id", "user_title"), **lookups
+            feed_ids=feed_ids, only=("id", "user_id", "feed_id", "user_title"), state_rows=True, **lookups
         )
         return {row.feed_id: row.user_title for row in rows if row.user_title}
 
@@ -477,6 +663,12 @@ class TeamAccounts(SiteAccounts):
 
     def read_channels(self, feed_ids):
         return self._channels(feed_ids, self.shared_feed_ids, "readers")
+
+    def receipt_channels(self, feed_ids):
+        """The person's own username, and everyone whose story lists show who read these sites' stories: those who see
+        them in a shared or read receipts folder (announce_readers). In a read receipts folder a read tells them the
+        story has one more reader, never that it is read for them."""
+        return self._channels(feed_ids, self.recorded_feed_ids, "receivers")
 
     def state_channels(self, feed_ids):
         return self._channels(feed_ids, self.team_feed_ids, "viewers")
@@ -558,7 +750,7 @@ class TeamAccounts(SiteAccounts):
         ps = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
         for feed_id, site_hashes in by_site.items():
             message = reader_message(self.user_id, now, site_hashes, unread=unread)
-            for channel in self.read_channels([feed_id]):
+            for channel in self.receipt_channels([feed_id]):
                 ps.publish(channel, message)
 
     def site_story_ids(self, feed_id, story_ids):

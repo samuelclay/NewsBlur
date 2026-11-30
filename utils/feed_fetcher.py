@@ -37,6 +37,7 @@ import requests
 from django.conf import settings
 from django.core.cache import cache
 from django.db import IntegrityError
+from django.db.models import Exists, OuterRef
 from redis.exceptions import LockError
 from sentry_sdk import set_user
 
@@ -56,6 +57,7 @@ from apps.rss_feeds.models import (
 from apps.rss_feeds.page_importer import PageImporter
 from apps.statistics.models import MAnalyticsFetcher, MStatistics
 from apps.statistics.rscrapingbee import RScrapingBee
+from apps.team.models import TeamReadRow
 
 feedparser.sanitizer._HTMLSanitizer.acceptable_elements.update(["iframe"])
 feedparser.sanitizer._HTMLSanitizer.acceptable_elements.update(["text"])
@@ -2686,8 +2688,14 @@ class FeedFetcherWorker:
             # subscribers and many stories. That TimeoutError used to unwind this whole
             # method, so the classification below was skipped on exactly the busiest
             # feeds — the ones most likely to have new stories to classify.
+            # feed_fetcher.py: a teammate's own read state of a team site in a read receipts or personal folder is
+            # counted with the team's training, which only a request reading it through the team carries
+            # (apps/team/read_rows.py), so it is left flagged above for their next feed list to count.
+            scored_subs = user_subs.exclude(
+                Exists(TeamReadRow.objects.filter(user_id=OuterRef("user_id"), feed_id=OuterRef("feed_id")))
+            )
             try:
-                self.calculate_feed_scores_with_stories(user_subs, stories, stories_cutoff)
+                self.calculate_feed_scores_with_stories(scored_subs, stories, stories_cutoff)
             except TimeoutError:
                 logging.debug(
                     "   ---> [%-30s] ~BR~FRScoring took too long, still classifying" % (feed.log_title[:30],)

@@ -41,6 +41,11 @@ from apps.reader.folders import iter_tree_paths
 from apps.reader.models import UserSubscription
 from apps.team.folders import TeamFolderTree, _personal_tree, publish_reload, team_seats
 from apps.team.models import Team, TeamFeed, TeamMember, TeamParkedSite, TeamParking
+from apps.team.read_rows import (
+    end_person_read_rows,
+    end_team_read_rows,
+    settle_read_rows_on_commit,
+)
 from apps.team.sites import RECOUNT_BATCH_SIZE, TeamSites, _own_folder_feed_ids
 from utils import json_functions as json
 from utils import log as logging
@@ -75,6 +80,9 @@ def seat_ended(member):
     from apps.team.state_move import previous_owner_left
     from apps.team.tasks import ClearTeamFromAccount
 
+    # lifecycle.py: their own read states of team sites in read receipts and personal folders were the team's to keep,
+    # and end with the seat, but for a subscription their own folders place (apps/team/read_rows.py).
+    end_person_read_rows(member.team_id, member.user_id)
     UserSubscription.objects.filter(user_id=member.user_id, feed_id__in=team_feed_ids(member.team_id)).update(
         needs_unread_recalc=True
     )
@@ -187,6 +195,9 @@ def team_lapsed(team, member_ids):
     from apps.team.state_move import previous_owner_left
 
     previous_owner_left(team.pk)
+    # lifecycle.py: everyone's own read states of team sites in read receipts and personal folders end with the team,
+    # and start again from the team's when it comes back (apps/team/read_rows.py).
+    end_team_read_rows(team.pk)
     teammate_ids = [user_id for user_id in member_ids if user_id != team.state_holder_id]
     if teammate_ids:
         UserSubscription.objects.filter(user_id__in=teammate_ids, feed_id__in=team_feed_ids(team.pk)).update(
@@ -197,8 +208,10 @@ def team_lapsed(team, member_ids):
 
 def team_revived(team):
     """The team, under its row lock, is active again (apps/team/grants.py activate_team). What its lapse set aside
-    comes back once the revival commits (settle_parking)."""
+    comes back once the revival commits (settle_parking), and so do the teammates' own read states of team sites in
+    read receipts and personal folders, each started from the team's again (apps/team/read_rows.py)."""
     _settle_parking_on_commit(team)
+    settle_read_rows_on_commit(team)
 
 
 def _settle_parking_on_commit(team):

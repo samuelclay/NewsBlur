@@ -13,7 +13,7 @@ owned_team_site first."""
 import datetime
 
 from django.db import transaction
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import BooleanField, Case, Exists, OuterRef, Q, Value, When
 from django.utils.translation import gettext
 
 from apps.profile.models import Profile
@@ -33,10 +33,12 @@ from apps.team.models import (
     TeamFeed,
     TeamFolder,
     TeamMember,
+    TeamReadRow,
     TeamSiteMute,
     TeamStateMove,
     team_scope,
 )
+from apps.team.read_rows import end_read_rows, settle_read_rows_on_commit
 from apps.team.search_indexing import index_search_on_commit
 from utils import json_functions as json
 from utils.languages import localized_number
@@ -147,10 +149,19 @@ def owned_team_sites(user_id):
 
 
 def owned_team_site(user_id):
-    """For a query on this account's UserSubscription rows: whether a row's site is in owned_team_sites. Filtering,
-    excluding or annotating with it asks inside a query the caller makes anyway, so no account pays a query more
-    for it, whatever its plan."""
-    return Exists(owned_team_sites(user_id).filter(feed_id=OuterRef("feed_id")))
+    """For a query on this account's UserSubscription rows: whether a row is held for a team, so no path that files,
+    deletes, mutes or exports the account's own sites takes it: its site is in owned_team_sites, or the row is the
+    account's own read state of a team site in a read receipts or personal folder (apps/team/read_rows.py). Filtering,
+    excluding or annotating with it asks inside a query the caller makes anyway, so no account pays a query more for
+    it, whatever its plan."""
+    return Case(
+        When(Exists(owned_team_sites(user_id).filter(feed_id=OuterRef("feed_id"))), then=Value(True)),
+        When(
+            Exists(TeamReadRow.objects.filter(user_id=user_id, feed_id=OuterRef("feed_id"))), then=Value(True)
+        ),
+        default=Value(False),
+        output_field=BooleanField(),
+    )
 
 
 def personal_site_reason(feed):
@@ -274,6 +285,8 @@ def add_team_site(member, team_folder, feed):
         usernames = list(viewers.values())
         transaction.on_commit(lambda: _site_added(feed, created, started, allow_skip_resync, usernames))
         index_search_on_commit(team.pk)
+        # sites.py: the people who see it in a read receipts or personal folder start their own read state of it.
+        settle_read_rows_on_commit(team)
     return None
 
 
@@ -320,6 +333,9 @@ def remove_team_site(member, team_folder, feed):
         removed, _ = TeamFeed.objects.filter(team_folder_id=team_folder.pk, feed=feed).delete()
         if not removed:
             return "not_found"
+        # sites.py: whoever no longer sees the site in a team folder keeps no read state of their own for the team.
+        end_read_rows(team, feed_ids=[feed.pk])
+        settle_read_rows_on_commit(team)
         ended_feed_ids = end_unplaced_sites(team, [feed.pk])
         Team.bump_folders_version(team.pk)
         path, viewers = folder_viewers(team, team_folder.pk)
@@ -378,6 +394,9 @@ def move_team_site(member, from_folder, to_folder, feed):
         reload_on_commit(list(from_viewers.values()) + list(to_viewers.values()))
         # sites.py: those who see the folder it went to and not the one it left see it now.
         index_search_on_commit(team.pk)
+        # sites.py: and it may be read in another mode by everyone who sees either folder.
+        end_read_rows(team, feed_ids=[feed.pk])
+        settle_read_rows_on_commit(team)
     return None
 
 
