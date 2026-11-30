@@ -745,7 +745,7 @@ NEWSBLUR.Views.DescribeFeedsView = Backbone.View.extend({
         var self = this;
         var feed_id = (row.feed && row.feed.id) || row.feed_id;
         return _.map(row.stories || [], function (story, index) {
-            var timestamp = story.story_date ? Date.parse(story.story_date) / 1000 : null;
+            var timestamp = story.story_date ? self.utc_seconds(story.story_date) : null;
             var title = row.unsaved ? self.plain(story.story_title) : self.stored_text(story.story_title);
             return _.extend({}, story, {
                 story_title: title,
@@ -754,6 +754,14 @@ NEWSBLUR.Views.DescribeFeedsView = Backbone.View.extend({
                 story_timestamp: story.story_timestamp || (timestamp ? Math.round(timestamp) : null)
             });
         });
+    },
+
+    // describe_feeds_view.js: a snapshot's story_date is in UTC with no zone on it (apps/describe/models.py
+    // story_snapshot), and Date.parse reads a date and time without a zone as the reader's local time. The
+    // zone is added first, so the story row shows when the story was published.
+    utc_seconds: function (iso_date) {
+        var has_zone = /(Z|[+-]\d\d:?\d\d)$/.test(iso_date);
+        return Date.parse(has_zone ? iso_date : iso_date + 'Z') / 1000;
     },
 
     // describe_feeds_view.js: $.make inserts its text argument as HTML (jquery.newsblur.js). Everything the

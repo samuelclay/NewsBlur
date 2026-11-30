@@ -402,3 +402,26 @@ test('every title reaches the Describe card as text, whether read off the web or
     assert.equal(drawn[3].feed.feed_title, 'Saved &amp; Sound');
     assert.equal(drawn[3].stories[0].story_title, 'Fish &amp; Chips');
 });
+
+test('a card story keeps the time the search stored, wherever the reader is', function () {
+    // apps/describe/models.py story_snapshot stores story_date in UTC with no zone. Read as local time,
+    // a story posted at 6:53pm Pacific showed on its card as "Tomorrow, 2:53am".
+    const zone = process.env.TZ;
+    process.env.TZ = 'America/Los_Angeles';
+    try {
+        const h = popover_fixture('describe');
+        const stories = h.add_site_view.describe_view.card_stories({
+            feed_id: 42,
+            stories: [
+                { story_title: 'Posted this evening', story_date: '2026-11-30T02:53:00' },
+                { story_title: 'Already zoned', story_date: '2026-11-30T02:53:00+00:00' }
+            ]
+        });
+        const stored = Date.UTC(2026, 10, 30, 2, 53, 0) / 1000;
+        assert.equal(stories[0].story_timestamp, stored);
+        assert.equal(stories[1].story_timestamp, stored);
+    } finally {
+        if (zone === undefined) delete process.env.TZ;
+        else process.env.TZ = zone;
+    }
+});
