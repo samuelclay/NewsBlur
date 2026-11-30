@@ -46,6 +46,7 @@ from apps.reader.models import UserSubscriptionFolders
 from apps.reorganize import prompts, suggest
 from apps.reorganize.decisions import folder_identities
 from apps.reorganize.derive import build_proposal, final_folders, model_view, with_adds
+from apps.reorganize.models import DEFAULT_FOLDER_SIZE
 from apps.reorganize.plan import (
     ROOT_KEY,
     FolderTree,
@@ -155,6 +156,7 @@ def generate_proposal(
     clock=time.monotonic,
     find_sites=False,
     site_amount="some",
+    max_folder_sites=DEFAULT_FOLDER_SIZE,
 ):
     """Ask the model to reorganize `user`'s sites and folders at `level` and return its proposal.
 
@@ -163,7 +165,9 @@ def generate_proposal(
     goes, with `done` rising to `total`, one step name of the *_STEP names above per report.
     `model_call(system, content, schema, effort, timeout, retries)` is call_model() unless a caller
     passes its own. With `find_sites` the proposal also suggests up to SITES_PER_FOLDER[`site_amount`]
-    new sites for each of its folders.
+    new sites for each of its folders. The design call splits a folder that would hold more than
+    `max_folder_sites` sites, or none for size alone when it is NO_FOLDER_LIMIT (apps/reorganize/
+    models.py); "tidy" keeps the folders as they are, so it has no use for it.
 
     `deadline`, when given, is the `clock()` reading by which every model call must be back. Each
     call is sent with a timeout and retries that fit the time left (call_limits), or not sent when
@@ -211,7 +215,7 @@ def generate_proposal(
         [result] = run.call_all(
             [
                 (
-                    prompts.design_system(level, instructions, language),
+                    prompts.design_system(level, instructions, language, max_folder_sites),
                     prompts.design_content(view["folders"], [site.line() for site in shown], len(sites)),
                     prompts.DESIGN_SCHEMA,
                     DESIGN_EFFORT,
@@ -286,6 +290,7 @@ def revise_proposal(
     earlier_answer,
     request,
     locks,
+    instructions="",
     language="en",
     progress=None,
     model_call=None,
@@ -295,6 +300,7 @@ def revise_proposal(
     """Make the change the reader's `request` asks for to a ready proposal and return the revision.
 
     `earlier_proposal` is that proposal at `level`, and `earlier_answer` the answer it was built from.
+    The `instructions` the reader gave for the proposal still hold, and the call is told so.
     One call, sent with REVISE_EFFORT and bound by `deadline` as generate_proposal()'s calls are,
     answers with the design after the change, unless the level is "tidy", whose folders stay as they
     are, and with the sites whose folder changes. Each of those overrides its site's earlier
@@ -310,6 +316,7 @@ def revise_proposal(
         return {"code": NO_API_KEY}
     tidy = level == "tidy"
     request = (request or "").strip()[:INSTRUCTIONS_LIMIT]
+    instructions = (instructions or "").strip()[:INSTRUCTIONS_LIMIT]
     earlier_proposal = earlier_proposal if isinstance(earlier_proposal, dict) else {}
 
     folders = _stored_folders(user)
@@ -331,7 +338,7 @@ def revise_proposal(
     [result] = run.call_all(
         [
             (
-                prompts.revise_system(tidy, request, language),
+                prompts.revise_system(tidy, request, instructions, language),
                 prompts.revise_content(view["folders"], design, site_lines),
                 prompts.REVISE_TIDY_SCHEMA if tidy else prompts.REVISE_SCHEMA,
                 REVISE_EFFORT,

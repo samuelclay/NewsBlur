@@ -232,6 +232,7 @@ class Test_ReorganizeMonitor(ReorganizeGauges, TestCase):
             status=APPLIED,
             find_dead=True,
             find_sites=True,
+            max_folder_sites=120,
             instructions="Keep the news sites apart",
             created=ago(hours=3),
             finished=ago(hours=3) + datetime.timedelta(seconds=120),
@@ -284,7 +285,9 @@ class Test_ReorganizeMonitor(ReorganizeGauges, TestCase):
                 ],
             },
         )
-        self.add_run(self.archive, level="fresh", status=WORKING, created=ago(minutes=10))
+        self.add_run(
+            self.archive, level="fresh", status=WORKING, max_folder_sites=100, created=ago(minutes=10)
+        )
         # An apply that started an hour ago and never finished, of a proposal made days ago.
         self.add_run(
             self.archive,
@@ -337,6 +340,7 @@ class Test_ReorganizeMonitor(ReorganizeGauges, TestCase):
             level="fresh",
             status=FAILED,
             error="model_failed",
+            max_folder_sites=0,
             find_dead=True,
             created=ago(hours=10),
             finished=ago(hours=10) + datetime.timedelta(seconds=600),
@@ -433,6 +437,10 @@ class Test_ReorganizeMonitor(ReorganizeGauges, TestCase):
         self.assertEqual(self.value(gauges, metric="runs_with", option="find_dead"), 2)
         self.assertEqual(self.value(gauges, metric="runs_with", option="find_sites"), 1)
         self.assertEqual(self.value(gauges, metric="runs_with", option="instructions"), 1)
+        # One first proposal asked for no folder limit. The others chose 120 and 100, and two set
+        # nothing, which is the default of 50.
+        self.assertEqual(self.value(gauges, metric="runs_with", option="no_folder_limit"), 1)
+        self.assertEqual(self.value(gauges, metric="folder_size", stat="median"), 75)
         self.assertEqual(self.value(gauges, metric="skipped_batches"), 1)
 
         def by_kind(name, kind, **labels):

@@ -6,7 +6,8 @@ apps/reorganize/models.py, one per run, so nothing is counted as it happens:
 - The funnel: distinct readers in the last 24 hours who asked for a proposal, got one, applied one
   and undid one, by plan, since applying needs Premium Archive or Pro (apps/reorganize/apply.py).
 - The runs started in the last 24 hours: by level, kind and outcome, with their batches, and by kind
-  (a first proposal or a revision) their run time, tokens, cost and sites.
+  (a first proposal or a revision) their run time, tokens, cost and sites, and how readers set the
+  folder size.
 - What readers accept: over the proposals applied in the last 30 days, what became of the proposed
   site moves, folder changes, dead sites and suggested sites.
 - The growth prompt that invites readers in: its rollout's share of readers today, and its daily
@@ -35,8 +36,10 @@ from apps.reorganize.generate import (
 from apps.reorganize.models import (
     APPLIED,
     APPLYING,
+    DEFAULT_FOLDER_SIZE,
     FAILED,
     LEVELS,
+    NO_FOLDER_LIMIT,
     PROMPT_EVENTS,
     READY,
     REPLACED,
@@ -140,6 +143,7 @@ class Reorganize(View):
                             "revision": {"$gt": ["$revises", None]},
                             "find_dead": {"$eq": ["$find_dead", True]},
                             "find_sites": {"$eq": ["$find_sites", True]},
+                            "max_folder_sites": 1,
                             "instructions": {"$gt": [{"$strLenCP": {"$ifNull": ["$instructions", ""]}}, 0]},
                             "sites": "$stats.sites",
                             "batches": "$stats.batches",
@@ -226,6 +230,12 @@ class Reorganize(View):
         metric("runs_with", sum(1 for run in proposals if run["find_dead"]), option="find_dead")
         metric("runs_with", sum(1 for run in proposals if run["find_sites"]), option="find_sites")
         metric("runs_with", sum(1 for run in proposals if run["instructions"]), option="instructions")
+        # How readers set the folder size: how many asked for no limit, and the middle of the limits
+        # the others chose. A proposal made before there was a choice counts as the default.
+        sizes = [run.get("max_folder_sites", DEFAULT_FOLDER_SIZE) for run in proposals]
+        metric("runs_with", sizes.count(NO_FOLDER_LIMIT), option="no_folder_limit")
+        if any(sizes):
+            metric("folder_size", statistics.median(size for size in sizes if size), stat="median")
 
         made = [run for run in runs if run.get("status") in MADE_STATUSES]
         metric("batches", sum(run.get("batches") or 0 for run in made))

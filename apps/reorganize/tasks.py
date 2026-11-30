@@ -38,8 +38,10 @@ from apps.reorganize.generate import INSTRUCTIONS_LIMIT
 from apps.reorganize.generate import READY as GENERATED
 from apps.reorganize.generate import generate_proposal, revise_proposal
 from apps.reorganize.models import (
+    DEFAULT_FOLDER_SIZE,
     DEFAULT_SITE_AMOUNT,
     FAILED,
+    FOLDER_SIZES,
     LEVELS,
     READY,
     REPLACED,
@@ -55,6 +57,7 @@ from utils import log as logging
 STARTED = "started"
 UNKNOWN_LEVEL = "unknown_level"  # the level is not one of LEVELS in apps/reorganize/models.py
 UNKNOWN_SITE_AMOUNT = "unknown_site_amount"  # the amount is not one of SITE_AMOUNTS there
+UNKNOWN_FOLDER_SIZE = "unknown_folder_size"  # the folder size is not one of FOLDER_SIZES there
 EMPTY_REQUEST = "empty_request"  # a revision was asked for without saying what to change
 # The error stored on a run that raised. One that could not be queued gets usage.NOT_QUEUED.
 RUN_FAILED = "run_failed"
@@ -72,20 +75,27 @@ ANSWER_BUDGET = SOFT_TIME_LIMIT - ANSWER_MARGIN
 EVENT_PREFIX = "reorganize:"
 
 
-def start_proposal(user, level, find_dead, instructions, language, find_sites=False, site_amount=None):
+def start_proposal(
+    user, level, find_dead, instructions, language, find_sites=False, site_amount=None, max_folder_sites=None
+):
     """Start making a proposal for `user` in the background.
 
     `site_amount` is one of SITE_AMOUNTS, or None or "" for DEFAULT_SITE_AMOUNT, which is what a
-    client too old to send one gets. Returns {"code": STARTED, "proposal": the new working
-    MReorganizeProposal}, or a refusal that starts nothing: {"code": UNKNOWN_LEVEL or
-    UNKNOWN_SITE_AMOUNT}, or {"code": a refusal from usage.can_start(), "next_date"}. A run that
-    cannot be queued is failed with usage.NOT_QUEUED, and the error raised.
+    client too old to send one gets. `max_folder_sites` is one of FOLDER_SIZES, as a number or the
+    text of one, or None or "" for DEFAULT_FOLDER_SIZE, likewise. Returns {"code": STARTED,
+    "proposal": the new working MReorganizeProposal}, or a refusal that starts nothing: {"code":
+    UNKNOWN_LEVEL, UNKNOWN_SITE_AMOUNT or UNKNOWN_FOLDER_SIZE}, or {"code": a refusal from
+    usage.can_start(), "next_date"}. A run that cannot be queued is failed with usage.NOT_QUEUED, and
+    the error raised.
     """
     if level not in LEVELS:
         return {"code": UNKNOWN_LEVEL}
     site_amount = site_amount or DEFAULT_SITE_AMOUNT
     if site_amount not in SITE_AMOUNTS:
         return {"code": UNKNOWN_SITE_AMOUNT}
+    max_folder_sites = _folder_size(max_folder_sites)
+    if max_folder_sites is None:
+        return {"code": UNKNOWN_FOLDER_SIZE}
     verdict = usage.can_start(user)
     if not verdict["allowed"]:
         return {"code": verdict["code"], "next_date": verdict["next_date"]}
@@ -95,6 +105,7 @@ def start_proposal(user, level, find_dead, instructions, language, find_sites=Fa
         find_dead=bool(find_dead),
         find_sites=bool(find_sites),
         site_amount=site_amount,
+        max_folder_sites=max_folder_sites,
         instructions=(instructions or "").strip()[:INSTRUCTIONS_LIMIT],
         language=language or "en",
     )
@@ -123,12 +134,27 @@ def start_revision(user, proposal_doc, request):
         find_dead=proposal_doc.find_dead,
         find_sites=bool(proposal_doc.find_sites),
         site_amount=proposal_doc.site_amount or DEFAULT_SITE_AMOUNT,
+        max_folder_sites=proposal_doc.folder_size(),
         instructions=proposal_doc.instructions,
         language=proposal_doc.language,
         revises=proposal_doc.id,
         revision_request=request,
         revisions=(proposal_doc.revisions or 0) + 1,
     )
+
+
+def _folder_size(value):
+    """The folder size `value` asks for as one of FOLDER_SIZES, DEFAULT_FOLDER_SIZE for None or "", or
+    None when it asks for one the dialog does not offer."""
+    if value is None or value == "":
+        return DEFAULT_FOLDER_SIZE
+    if isinstance(value, bool):
+        return None
+    try:
+        size = int(value)
+    except (TypeError, ValueError):
+        return None
+    return size if size in FOLDER_SIZES else None
 
 
 def ready_refusal(proposal_doc):
@@ -213,6 +239,7 @@ def GenerateReorganizeProposal(proposal_id):
                 revised.answer,
                 proposal_doc.revision_request,
                 proposal_doc.locks,
+                instructions=proposal_doc.instructions,
                 language=proposal_doc.language or "en",
                 progress=run.progress,
                 deadline=deadline,
@@ -229,6 +256,7 @@ def GenerateReorganizeProposal(proposal_id):
                 deadline=deadline,
                 find_sites=bool(proposal_doc.find_sites),
                 site_amount=proposal_doc.site_amount or DEFAULT_SITE_AMOUNT,
+                max_folder_sites=proposal_doc.folder_size(),
             )
         if outcome["code"] == GENERATED:
             run.ready(outcome, revised)

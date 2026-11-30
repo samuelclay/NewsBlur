@@ -758,6 +758,18 @@ class Test_Revise(ViewsTestCase):
             sorted([(self.gadgets, "e0", "e1"), (self.phones, "e0", "e1")]),
         )
 
+    def test_a_revision_call_carries_the_proposals_instructions_and_the_request(self):
+        self.post("propose", level="reorganize", instructions="Never put a phone blog in Sorted.")
+        self.run_queued()
+        original = self.status()["proposal"]
+        calls_before = len(self.model.calls)
+
+        self.revise_ready(original["id"], "Put the field notes with the handsets.")
+
+        [call] = self.model.calls[calls_before:]
+        self.assertIn("Never put a phone blog in Sorted.", call["text"])
+        self.assertIn("Put the field notes with the handsets.", call["text"])
+
     def test_the_revise_call_is_shown_the_design_with_the_folders_keys_now(self):
         original = self.propose_ready()
         # A folder added since moves every key along, so Tech is e1 and Sorted is e2 now.
@@ -862,6 +874,34 @@ class Test_Revise(ViewsTestCase):
         )
         self.assertEqual((self.proposal_count(), self.queued), (2, []))
         self.assertEqual(self.tree(), tree)
+
+
+class Test_FolderSize(ViewsTestCase):
+    def test_a_folder_size_the_dialog_does_not_offer_is_refused_and_starts_nothing(self):
+        for value in ("15", "55", "210", "-10", "fifty", "50.0"):
+            refused = self.post("propose", level="reorganize", max_folder_sites=value)
+
+            self.assertEqual((refused["code"], refused["reason"]), (-1, "unknown_folder_size"), value)
+        self.assertEqual((self.queued, self.proposal_count()), ([], 0))
+
+    def test_without_a_folder_size_the_proposal_splits_at_the_default(self):
+        proposal = self.propose_ready()
+
+        self.assertEqual(proposal["max_folder_sites"], 50)
+        [design] = [call for call in self.model.calls if call["designs"]]
+        self.assertIn("50", design["system"])
+
+    def test_the_chosen_folder_size_reaches_the_design_call_and_a_revision_keeps_it(self):
+        for size in ("120", "0"):
+            started = self.post("propose", level="reorganize", max_folder_sites=size)
+            self.run_queued()
+            proposal = self.status()["proposal"]
+
+            self.assertEqual((started["code"], proposal["max_folder_sites"]), (1, int(size)))
+            design = [call for call in self.model.calls if call["designs"]][-1]
+            self.assertNotIn("50", design["system"])
+            revision = self.revise_ready(proposal["id"], "Fewer folders.")
+            self.assertEqual(revision["max_folder_sites"], int(size))
 
 
 class Test_RevisionLimits(ViewsTestCase):

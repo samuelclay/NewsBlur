@@ -99,7 +99,8 @@ def save_locks(request):
 @json.json_view
 def propose(request):
     """Start a proposal at `level`, finding dead sites when `find_dead`, suggesting new sites when
-    `find_sites`, `site_amount` of them a folder, with the user's `instructions`."""
+    `find_sites`, `site_amount` of them a folder, splitting folders that would hold more than
+    `max_folder_sites` sites (0 for no limit), with the user's `instructions`."""
     user = request.user
     try:
         started = tasks.start_proposal(
@@ -110,6 +111,7 @@ def propose(request):
             _interface_language(request),
             find_sites=is_true(request.POST.get("find_sites")),
             site_amount=request.POST.get("site_amount"),
+            max_folder_sites=request.POST.get("max_folder_sites"),
         )
     except OperationalError:
         return {"code": -1, "reason": tasks.RUN_FAILED, "limits": _limits(user)}
@@ -229,6 +231,7 @@ def summary(user, proposal_doc):
         "find_dead": bool(proposal_doc.find_dead),
         "find_sites": bool(proposal_doc.find_sites),
         "site_amount": proposal_doc.site_amount or DEFAULT_SITE_AMOUNT,
+        "max_folder_sites": proposal_doc.folder_size(),
         "instructions": proposal_doc.instructions or "",
         "progress": proposal_doc.progress or None,
         "error": proposal_doc.error or None,

@@ -23,6 +23,7 @@ from apps.monitor.models import MLLMCost
 from apps.reader.models import UserSubscription, UserSubscriptionFolders
 from apps.reorganize import generate, prompts, sites, suggest
 from apps.reorganize.generate import generate_proposal
+from apps.reorganize.models import DEFAULT_FOLDER_SIZE, NO_FOLDER_LIMIT
 from apps.reorganize.plan import FolderTree, apply_plan
 from apps.reorganize.test_derive import assign, moves_of, target
 from apps.rss_feeds.models import Feed, MStory
@@ -74,12 +75,14 @@ class FakeModel:
         revises = schema is prompts.REVISE_SCHEMA or schema is prompts.REVISE_TIDY_SCHEMA
         designs = not revises and "targets" in schema["properties"]
         suggests = "folders" in schema["properties"]
-        text = "\n".join(block["text"] for block in system) + "\n" + content
+        system_text = "\n".join(block["text"] for block in system)
+        text = system_text + "\n" + content
         self.calls.append(
             {
                 "designs": designs,
                 "suggests": suggests,
                 "revises": revises,
+                "system": system_text,
                 "text": text,
                 "content": content,
                 "timeout": timeout,
@@ -643,6 +646,43 @@ class Test_Levels(GenerateTestCase):
             self.apply_cleanly(result["proposal"]).folders,
             [{"Newsletters": [other_letter, {"Tech": [tech_letter]}, {"Food": [food_letter]}]}],
         )
+
+
+class Test_FolderSize(GenerateTestCase):
+    def setUp(self):
+        super().setUp()
+        self.set_tree([{"Tech": [self.add_site("Gadget Blog"), self.add_site("Phones Weekly")]}])
+
+    def design_system(self, model):
+        [design] = [call for call in model.calls if call["designs"]]
+        return design["system"]
+
+    def test_the_design_call_splits_folders_at_the_size_the_reader_chose(self):
+        for level in ("reorganize", "fresh"):
+            model = FakeModel()
+
+            self.generate(level, model, max_folder_sites=120)
+
+            system = self.design_system(model)
+            self.assertIn("120", system, level)
+            self.assertNotIn(str(DEFAULT_FOLDER_SIZE), system, level)
+
+    def test_with_no_limit_the_design_call_is_given_no_size(self):
+        model = FakeModel()
+
+        self.generate("reorganize", model, max_folder_sites=NO_FOLDER_LIMIT)
+
+        self.assertNotIn(str(DEFAULT_FOLDER_SIZE), self.design_system(model))
+
+    def test_tidy_has_no_use_for_the_folder_size(self):
+        model = FakeModel()
+
+        self.generate("tidy", model, max_folder_sites=120)
+
+        self.assertTrue(model.calls)
+        for call in model.calls:
+            self.assertFalse(call["designs"])
+            self.assertNotIn("120", call["system"])
 
 
 class Test_Requests(GenerateTestCase):

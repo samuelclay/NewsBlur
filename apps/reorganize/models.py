@@ -28,6 +28,11 @@ LEVELS = ("tidy", "reorganize", "fresh")
 # apps/reorganize/generate.py.
 SITE_AMOUNTS = ("few", "some", "many")
 DEFAULT_SITE_AMOUNT = "some"
+# The most sites a reader wants in one folder before it is split, from 20 to 200 in tens, or
+# NO_FOLDER_LIMIT. The design call in apps/reorganize/generate.py splits folders that would hold more.
+NO_FOLDER_LIMIT = 0
+FOLDER_SIZES = (NO_FOLDER_LIMIT,) + tuple(range(20, 201, 10))
+DEFAULT_FOLDER_SIZE = 50
 
 
 class MReorganizeProposal(mongo.Document):
@@ -42,6 +47,8 @@ class MReorganizeProposal(mongo.Document):
     before, as its JSON text, "carried": what apps/reorganize/state.py moved, "muted_feed_ids": the
     sites the apply muted, "added_subscription_ids": the ids of the subscriptions it made}. With
     `find_sites` the proposal suggests new sites, as many a folder as `site_amount` says.
+    `max_folder_sites` is one of FOLDER_SIZES; a proposal made before there was a choice has none,
+    which means DEFAULT_FOLDER_SIZE (folder_size()).
 
     A revision is a proposal made again from an earlier one at the user's request: `revises` is the
     earlier proposal's id, `revision_request` what the user asked to change, and `revisions` how
@@ -55,6 +62,7 @@ class MReorganizeProposal(mongo.Document):
     find_dead = mongo.BooleanField(default=False)
     find_sites = mongo.BooleanField(default=False)
     site_amount = mongo.StringField(choices=SITE_AMOUNTS)
+    max_folder_sites = mongo.IntField(choices=FOLDER_SIZES)
     instructions = mongo.StringField()
     language = mongo.StringField()
     locks = mongo.DictField()
@@ -119,6 +127,10 @@ class MReorganizeProposal(mongo.Document):
             .order_by("-created_date", "-id")
             .first()
         )
+
+    def folder_size(self):
+        """The most sites the reader wants in one folder, NO_FOLDER_LIMIT for no limit."""
+        return DEFAULT_FOLDER_SIZE if self.max_folder_sites is None else self.max_folder_sites
 
     @classmethod
     def change_decisions(cls, proposal_id, before, after):
