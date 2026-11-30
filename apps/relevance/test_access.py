@@ -18,11 +18,12 @@ from apps.relevance.management.commands import relevance_measure
 from apps.relevance.models import (
     RELEVANCE_ACCOUNTS_KEY,
     SCOPE_PERSONAL,
-    SCOPE_TEAM,
+    WAITING_PROFILES_KEY,
     MRelevanceFeedback,
     MRelevanceProfile,
     MRelevanceSignal,
     add_relevance_account,
+    team_scope,
 )
 from apps.statistics.rtrending import RTrendingStory
 from apps.team.test_folder_callers import FIRST_USER_ID
@@ -97,6 +98,8 @@ class RelevanceMixin(ReadingMixin):
             self.solo[plan] = (user, site)
         UserSubscription.objects.update(unread_count_neutral=1, needs_unread_recalc=False)
         self.relevance_redis = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        # apps/relevance/test_access.py: the scope Harbor Dispatch's profile is kept under on the owner's account.
+        self.team_scope = team_scope(self.team.pk)
 
     def delete_relevance(self):
         MRelevanceProfile.objects(account_id__gte=FIRST_USER_ID).delete()
@@ -110,6 +113,15 @@ class RelevanceMixin(ReadingMixin):
         ]
         if test_accounts:
             self.relevance_redis.zrem(RELEVANCE_ACCOUNTS_KEY, *test_accounts)
+        # apps/relevance/test_access.py: the profiles of these tests' accounts with reads waiting. Their lists go with
+        # every key naming a test account (apps/team/test_folder_callers.py delete_written_state).
+        test_profiles = [
+            member
+            for member in self.relevance_redis.smembers(WAITING_PROFILES_KEY)
+            if member.split(":")[0].isdigit() and int(member.split(":")[0]) >= FIRST_USER_ID
+        ]
+        if test_profiles:
+            self.relevance_redis.srem(WAITING_PROFILES_KEY, *test_profiles)
 
     def using_relevance(self):
         return {
@@ -190,7 +202,7 @@ class Test_RelevanceProfiles(RelevanceMixin, TestCase):
     ):
         archive, archive_site = self.solo["archive"]
         pro, pro_site = self.solo["pro"]
-        owner, team = (self.owner.pk, SCOPE_PERSONAL), (self.owner.pk, SCOPE_TEAM)
+        owner, team = (self.owner.pk, SCOPE_PERSONAL), (self.owner.pk, self.team_scope)
         expected = [
             (self.solo["free"][0], self.solo["free"][1], None),
             (self.solo["premium"][0], self.solo["premium"][1], None),
@@ -219,13 +231,13 @@ class Test_RelevanceCleanup(RelevanceMixin, TestCase):
     def test_deleting_an_account_removes_its_relevance_and_leaves_its_presses_on_the_team(self):
         harbor_story, hers_story = "%s:aaaaaa" % self.harbor.pk, "%s:bbbbbb" % self.hers.pk
         MRelevanceProfile.objects.create(account_id=self.rosa.pk, scope=SCOPE_PERSONAL)
-        MRelevanceProfile.objects.create(account_id=self.owner.pk, scope=SCOPE_TEAM)
+        MRelevanceProfile.objects.create(account_id=self.owner.pk, scope=self.team_scope)
         self.press_document(self.rosa, SCOPE_PERSONAL, self.rosa, hers_story)
         self.signal_document(self.rosa, SCOPE_PERSONAL, self.rosa, hers_story)
-        self.press_document(self.owner, SCOPE_TEAM, self.rosa, harbor_story)
-        self.signal_document(self.owner, SCOPE_TEAM, self.rosa, harbor_story)
-        self.press_document(self.owner, SCOPE_TEAM, self.marta, "%s:cccccc" % self.harbor.pk)
-        self.signal_document(self.owner, SCOPE_TEAM, self.marta, harbor_story)
+        self.press_document(self.owner, self.team_scope, self.rosa, harbor_story)
+        self.signal_document(self.owner, self.team_scope, self.rosa, harbor_story)
+        self.press_document(self.owner, self.team_scope, self.marta, "%s:cccccc" % self.harbor.pk)
+        self.signal_document(self.owner, self.team_scope, self.marta, harbor_story)
         for account in (self.rosa, self.owner):
             add_relevance_account(account.pk)
 
@@ -237,7 +249,7 @@ class Test_RelevanceCleanup(RelevanceMixin, TestCase):
         # apps/relevance/test_access.py: her press on the team's site stays the team's, with who made it.
         self.assertEqual(
             sorted(
-                MRelevanceFeedback.objects(account_id=self.owner.pk, scope=SCOPE_TEAM).values_list(
+                MRelevanceFeedback.objects(account_id=self.owner.pk, scope=self.team_scope).values_list(
                     "story_hash", "user_id"
                 )
             ),
@@ -249,10 +261,10 @@ class Test_RelevanceCleanup(RelevanceMixin, TestCase):
 
         # apps/relevance/test_access.py: an account that kept a team's taste on it, as an owner does, takes it along.
         former_owner, site = self.solo["archive"]
-        MRelevanceProfile.objects.create(account_id=former_owner.pk, scope=SCOPE_TEAM)
+        MRelevanceProfile.objects.create(account_id=former_owner.pk, scope=self.team_scope)
         self.press_document(former_owner, SCOPE_PERSONAL, former_owner, "%s:dddddd" % site.pk)
-        self.press_document(former_owner, SCOPE_TEAM, self.tomas, "%s:eeeeee" % site.pk)
-        self.signal_document(former_owner, SCOPE_TEAM, self.tomas, "%s:eeeeee" % site.pk)
+        self.press_document(former_owner, self.team_scope, self.tomas, "%s:eeeeee" % site.pk)
+        self.signal_document(former_owner, self.team_scope, self.tomas, "%s:eeeeee" % site.pk)
         add_relevance_account(former_owner.pk)
 
         Profile.objects.get(user=former_owner).delete_user(confirm=True, fast=True)
@@ -329,3 +341,64 @@ class Test_RelevanceMeasure(RelevanceMixin, TestCase):
         )
         self.assertEqual([call for call in calls if call[1] in MONGO_WRITES], [])
         self.assertEqual([command for command in commands if command[0].upper() not in REDIS_READS], [])
+
+    def measured(self, user):
+        """measure(user), with a discovery index that has none of the stories."""
+
+        class Index:
+            def mget(self, body, index, _source):
+                return {"docs": [{"_id": story_hash, "found": False} for story_hash in body["ids"]]}
+
+        with patch.object(relevance_measure, "discover_client", return_value=Index()):
+            return relevance_measure.measure(User.objects.get(pk=user.pk))
+
+    def test_read_times_are_asked_one_command_per_day_and_shard_in_short_batches_outside_a_transaction(self):
+        stories = [self.story(self.hers, "Her story %s" % number, number + 1) for number in range(6)]
+        statistics = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
+        today = datetime.date.today().strftime("%Y-%m-%d")
+        for story, seconds in ((stories[0], 40), (stories[1], 12)):
+            dwell_key = "%s:%s:%s" % (
+                RTrendingStory.USER_DURATION_PREFIX,
+                today,
+                RTrendingStory._story_shard(story.story_hash),
+            )
+            dwell_member = RTrendingStory._story_user_member(story.story_hash, self.rosa.pk)
+            statistics.zadd(dwell_key, {dwell_member: seconds})
+            self.addCleanup(statistics.zrem, dwell_key, dwell_member)
+        self.r.lpush("lRS:%s" % self.rosa.pk, *[story.story_hash for story in stories])
+        shards = {RTrendingStory._story_shard(story.story_hash) for story in stories}
+
+        batches = []
+        execute = redis.client.Pipeline.execute
+
+        def recording_execute(pipeline, *args, **kwargs):
+            if pipeline.connection_pool is settings.REDIS_STATISTICS_POOL:
+                batches.append((pipeline.transaction, [command[0] for command, _ in pipeline.command_stack]))
+            return execute(pipeline, *args, **kwargs)
+
+        with patch.object(relevance_measure, "READ_TIME_BATCH", 5), patch.object(
+            redis.client.Pipeline, "execute", recording_execute
+        ):
+            report = self.measured(self.rosa)
+
+        # apps/relevance/test_access.py: rosa's read times are asked once for each profile rosa has, rosa's own and
+        # the team's.
+        self.assertEqual(
+            [name for _, names in batches for name in names],
+            ["ZMSCORE"] * 2 * RTrendingStory.TTL_DAYS * len(shards),
+        )
+        self.assertEqual({len(names) <= 5 for _, names in batches}, {True})
+        self.assertEqual({transaction for transaction, _ in batches}, {False})
+        personal = report["profiles"]["personal"]
+        self.assertEqual((personal["reads_3s"], personal["reads_30s"]), (2, 1))
+
+    def test_the_median_unread_of_an_even_number_of_sites_is_the_mean_of_the_middle_two(self):
+        for number in range(3):
+            self.story(self.harbor, "Harbor story %s" % number, number + 1)
+        self.story(self.city, "Council vote", 1)
+
+        report = self.measured(self.rosa)
+
+        team = report["profiles"]["team"]
+        self.assertEqual((team["sites"], team["unread"]), (2, 4))
+        self.assertEqual(team["unread_median_per_site"], 2)

@@ -9,6 +9,7 @@ import re
 from unittest.mock import patch
 
 import redis
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.cache.backends.locmem import LocMemCache
 from django.db import connection
@@ -20,6 +21,7 @@ from apps.clustering.models import CLUSTER_TIER_RELATED, cluster_mode_prefixes
 from apps.profile.models import Profile
 from apps.reader.models import MFolderAutoMarkRead, RUserUnreadStory, UserSubscription
 from apps.rss_feeds.models import Feed, MStarredStory, MStory
+from apps.statistics.rtrending import RTrendingStory
 from apps.team.test_accounts import SEAT_QUERY
 from apps.team.test_folder_callers import (
     CITY_HALL,
@@ -42,6 +44,8 @@ NUMBER = re.compile(r"(?<![\w.])-?\d+(?:\.\d+)?(?![\w.])")
 SESSION_KEY = re.compile(r"^[a-z0-9]{32}$")
 # apps/team/test_reading.py: the week a site's weekly read count is kept under (RUserStory.aggregate_mark_read).
 WEEK = re.compile(r"\d{4}-\d{2}")
+# apps/team/test_reading.py: the day reading times are counted under (apps/statistics/rtrending.py add_read_time).
+DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 IN_LIST = re.compile(r"IN \(([^()]*)\)")
 # apps/team/test_reading.py: from here on a number in a command is a time, a score or an expiry date. The tests' unread
 # window is DAYS_OF_UNREAD, 9999 days, so its cutoff is a time in 1999.
@@ -101,6 +105,37 @@ class ReadingMixin(TeamFolderCallersMixin):
             story_date=story.story_date,
             starred_date=datetime.datetime.now(),
         )
+
+    def delete_read_times(self):
+        """Take what reading times sent to mark_story_hashes_as_read counted for these tests' sites (apps/statistics/
+        rtrending.py RTrendingStory.add_read_time) off the trending statistics the dev server shares: the sites' and
+        stories' places in each day's sets, each person's time on them, and their part of the day's totals."""
+        statistics = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
+        feed_ids = {
+            str(feed_id)
+            for feed_id in Feed.objects.filter(pk__gte=FIRST_FEED_ID).values_list("pk", flat=True)
+        }
+
+        def tested(member):
+            return member.split("|")[0].split(":")[0] in feed_ids
+
+        today = datetime.date.today()
+        for day in {(today - datetime.timedelta(days=days)).strftime("%Y-%m-%d") for days in (0, 1)}:
+            for feed_id, seconds in statistics.zrange("fRT:%s" % day, 0, -1, withscores=True):
+                if tested(feed_id):
+                    statistics.decrby("fRT:total:%s" % day, int(seconds))
+            for feed_id, reads in statistics.zrange("fRTc:%s" % day, 0, -1, withscores=True):
+                if tested(feed_id):
+                    statistics.decrby("fRTc:total:%s" % day, int(reads))
+                    statistics.decrby("sRTc:total:%s" % day, int(reads))
+            keys = ["%s:%s" % (prefix, day) for prefix in ("fRT", "fRTc", "sRTi", "sRTc")] + [
+                "%s:%s:%s" % (RTrendingStory.USER_DURATION_PREFIX, day, shard)
+                for shard in range(RTrendingStory.USER_EVENT_SHARDS)
+            ]
+            for key in keys:
+                members = [member for member in statistics.zrange(key, 0, -1) if tested(member)]
+                if members:
+                    statistics.zrem(key, *members)
 
     def ids(self):
         """{id: name} of the accounts and sites these tests made, for writing commands without their ids."""
@@ -162,6 +197,9 @@ class ReadingMixin(TeamFolderCallersMixin):
             if isinstance(arg, int) and arg in names:
                 return names[arg]
             return "<time>" if isinstance(arg, float) or abs(arg) >= FIRST_TIME else str(arg)
+        if "|" in str(arg):
+            # apps/team/test_reading.py: a member joining a story and an account, "<story hash>|<user id>".
+            return "|".join(self.redis_arg(part, names) for part in str(arg).split("|"))
         parts = []
         for part in str(arg).split(":"):
             if part.lstrip("-").isdigit() and int(part) in names:
@@ -172,6 +210,8 @@ class ReadingMixin(TeamFolderCallersMixin):
                 part = "<time>"
             elif WEEK.fullmatch(part):
                 part = "<week>"
+            elif DAY.fullmatch(part):
+                part = "<day>"
             elif SESSION_KEY.match(part):
                 part = "<session>"
             parts.append(part)

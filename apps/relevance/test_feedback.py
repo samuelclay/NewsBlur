@@ -1,6 +1,7 @@
 """More like this and Less like this (apps/relevance/feedback.py, apps/relevance/views.py): who may press, where a
 press is kept, who sees it in their story lists, its history, and what story lists cost for each kind of account."""
 
+import copy
 import datetime
 import threading
 import time
@@ -13,6 +14,8 @@ from django.db import connection
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from django.utils import baseconv
+from pymongo.collection import Collection
+from pymongo.errors import DuplicateKeyError
 
 from apps.analyzer.models import MClassifierTitle
 from apps.profile.models import Profile
@@ -22,12 +25,7 @@ from apps.relevance.feedback import (
     HISTORY_PAGE_SIZE,
     _save_press,
 )
-from apps.relevance.models import (
-    SCOPE_PERSONAL,
-    SCOPE_TEAM,
-    MRelevanceFeedback,
-    MRelevanceProfile,
-)
+from apps.relevance.models import SCOPE_PERSONAL, MRelevanceFeedback, MRelevanceProfile
 from apps.relevance.test_access import RelevanceMixin
 from apps.rss_feeds.models import MStarredStory, MStory
 from apps.team.tests import PLANS
@@ -41,9 +39,9 @@ class FeedbackMixin(RelevanceMixin):
         self.assertEqual(response.status_code, 200)
         return json.decode(response.content)
 
-    def press(self, user, story, value):
+    def press(self, user, story, value, **data):
         story_hash = story if isinstance(story, str) else story.story_hash
-        return self.relevance(user, "feedback", story_hash=story_hash, value=value)
+        return self.relevance(user, "feedback", story_hash=story_hash, value=value, **data)
 
     def pressed(self, user, story, value):
         response = self.press(user, story, value)
@@ -192,12 +190,12 @@ class Test_RelevanceFeedback(FeedbackMixin, TestCase):
         self.assertEqual(MRelevanceFeedback.objects(account_id__gte=self.owner.pk).count(), 0)
 
         self.assertEqual(self.pressed(self.marta, scoop, 1)["scope"], "team")
-        self.assertEqual(self.presses(scoop), {(self.owner.pk, SCOPE_TEAM): (1, self.marta.pk)})
+        self.assertEqual(self.presses(scoop), {(self.owner.pk, self.team_scope): (1, self.marta.pk)})
 
     def test_a_press_on_a_team_site_is_the_teams_and_shows_to_everyone_who_sees_the_site(self):
         fair, scoop = self.story(self.harbor, "Harbor fair"), self.story(self.rival, "Rival scoop", 2)
         storm, column = self.story(self.weather, "Storm watch", 3), self.story(self.hers, "Her column", 4)
-        team = (self.owner.pk, SCOPE_TEAM)
+        team = (self.owner.pk, self.team_scope)
 
         self.assertEqual(self.pressed(self.rosa, fair, 1)["scope"], "team")
         self.assertEqual(self.presses(fair), {team: (1, self.rosa.pk)})
@@ -231,7 +229,7 @@ class Test_RelevanceFeedback(FeedbackMixin, TestCase):
 
     def test_two_teammates_pressing_one_story_at_once_end_with_one_press_and_who_made_it(self):
         fair = self.story(self.harbor, "Harbor fair")
-        team = RelevanceProfileKey(self.owner.pk, SCOPE_TEAM)
+        team = RelevanceProfileKey(self.owner.pk, self.team_scope)
         self.pressed(self.rosa, fair, 1)
         self.pressed(self.tomas, fair, -1)
         self.assertEqual(self.presses(fair), {team: (-1, self.tomas.pk)})
@@ -255,6 +253,68 @@ class Test_RelevanceFeedback(FeedbackMixin, TestCase):
 
         self.assertEqual(failures, [])
         self.assertIn(list(self.presses(fair).items()), [[(team, pressed)] for pressed in set(presses)])
+
+    def test_two_first_presses_on_one_story_at_once_end_as_one_press_without_an_error(self):
+        fair = self.story(self.harbor, "Harbor fair")
+        team = (self.owner.pk, self.team_scope)
+        update_one = Collection.update_one
+        raced = []
+
+        def another_press_first(collection, query, update, *args, **kwargs):
+            """The first upsert of the press and of its profile each find another press's insert just ahead of
+            theirs, and the database refuses the second insert as it does."""
+            if kwargs.get("upsert") and collection.name not in raced:
+                raced.append(collection.name)
+                competing = copy.deepcopy(update)
+                if "value" in competing.get("$set", {}):
+                    competing["$set"].update(value=-1, user_id=self.tomas.pk)
+                update_one(collection, query, competing, *args, **kwargs)
+                raise DuplicateKeyError("E11000 duplicate key error collection: %s" % collection.name, 11000)
+            return update_one(collection, query, update, *args, **kwargs)
+
+        with patch.object(Collection, "update_one", another_press_first):
+            self.pressed(self.rosa, fair, 1)
+
+        self.assertEqual(sorted(raced), ["relevance_feedback", "relevance_profile"])
+        self.assertEqual(self.presses(fair), {team: (1, self.rosa.pk)})
+        self.assertEqual(
+            MRelevanceProfile.objects(account_id=self.owner.pk, scope=self.team_scope).count(), 1
+        )
+
+    def test_a_press_in_a_persons_own_history_is_switched_and_cleared_there_after_its_site_joins_a_team_folder(
+        self,
+    ):
+        column, scoop = self.story(self.hers, "Her column"), self.story(self.rival, "Rival scoop")
+        team, rosas = (self.owner.pk, self.team_scope), (self.rosa.pk, SCOPE_PERSONAL)
+        self.pressed(self.rosa, column, 1)
+        self.add_sites(self.root, self.hers)
+        self.assertEqual(self.pressed(self.tomas, column, -1)["scope"], "team")
+        self.assertEqual(self.presses(column), {rosas: (1, self.rosa.pk), team: (-1, self.tomas.pk)})
+        listed = self.history(self.rosa, scope="personal")["presses"]
+        self.assertEqual([(press["story_title"], press["value"]) for press in listed], [("Her column", 1)])
+
+        switched = self.press(self.rosa, column, -1, scope="personal")
+        self.assertEqual((switched["code"], switched["scope"]), (1, "personal"))
+        self.assertEqual(self.presses(column), {rosas: (-1, self.rosa.pk), team: (-1, self.tomas.pk)})
+        self.assertEqual(self.press(self.rosa, column, 0, scope="personal")["code"], 1)
+        self.assertEqual(self.presses(column), {team: (-1, self.tomas.pk)})
+        for user in (self.rosa, self.tomas):
+            with self.subTest(user=user.username):
+                self.assertEqual(self.site_votes(user, self.hers), {"Her column": -1})
+
+        # apps/relevance/test_feedback.py: a person's own profile makes no new press on a site the team ranks, and
+        # the team's changes nothing on a site in a folder hidden from them, a press already there included.
+        self.pressed(self.marta, scoop, 1)
+        for story, value, scope in ((column, 1, "personal"), (scoop, 0, "team")):
+            with self.subTest(story=story.story_title, scope=scope):
+                response = self.press(self.rosa, story, value, scope=scope)
+                self.assertEqual((response["code"], response["reason"]), (-1, "not_readable"))
+        for scope in (self.team_scope, "everyone"):
+            with self.subTest(scope=scope):
+                response = self.press(self.rosa, column, 0, scope=scope)
+                self.assertEqual((response["code"], response["reason"]), (-1, "invalid_scope"))
+        self.assertEqual(self.presses(column), {team: (-1, self.tomas.pk)})
+        self.assertEqual(self.presses(scoop), {team: (1, self.marta.pk)})
 
     def test_a_press_on_a_story_that_expires_is_still_listed_and_can_be_switched_and_cleared(self):
         user, site = self.solo["archive"]
@@ -304,7 +364,7 @@ class Test_RelevanceHistory(FeedbackMixin, TestCase):
 
         self.press_document(self.owner, SCOPE_PERSONAL, self.owner, "%s:aaaaaa" % self.weather.pk)
         for number in range(HISTORY_PAGE_SIZE + 1):
-            self.press_document(self.owner, SCOPE_TEAM, self.rosa, "%s:%06x" % (self.harbor.pk, number))
+            self.press_document(self.owner, self.team_scope, self.rosa, "%s:%06x" % (self.harbor.pk, number))
         owners = self.history(self.owner, scope="team")["next_cursor"]
         rosas = self.history(self.rosa, scope="team")["next_cursor"]
         for who, params in (

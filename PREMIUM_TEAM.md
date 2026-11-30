@@ -1055,7 +1055,7 @@ Core:
 - [ ] Sort by relevance, on the server and the web first, in these parts (the AI matching parts after the AI credits work is on main and merged in; team relevance after parts i and j):
   - [x] S1. `apps/relevance`: profiles, presses and signals, and the gate that costs other accounts nothing
   - [x] S2. More and Less: the endpoint, the history, each story's press in story payloads
-  - [ ] S3. Learning from reading, saves and shares, and each person's removable contributions
+  - [x] S3. Learning from reading, saves and shares, and each person's removable contributions
   - [ ] S4. The profile builder: examples, similarity on the stored story embeddings, site habits
   - [ ] S5. The scorer and its cache: floors from presses and training, the five cuts, reasons
   - [ ] S6. Scoring new stories as they are fetched, for accounts that use relevance

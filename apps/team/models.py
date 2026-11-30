@@ -651,6 +651,7 @@ class TeamMember(models.Model):
         transaction, and once that commits the person gets one email saying which plan they are on now. A
         teammate of a lapsed team has no Pro left to end, and the lapse already emailed them."""
         # models.py: apps/team/grants.py imports apps.profile, which imports this module.
+        from apps.relevance.models import delete_team_reading
         from apps.team.grants import release_team_pro, send_seat_ended_email
 
         self.status = self.STATUS_REMOVED
@@ -665,6 +666,10 @@ class TeamMember(models.Model):
         # models.py: the teammates' cached team folders list this person among the members, audiences and
         # assignees.
         Team.bump_folders_version(self.team_id)
+        # models.py: what the person taught the team's relevance by reading, saving and sharing goes with the seat once
+        # its end commits, and their presses stay with the team, like their training (apps/relevance/models.py).
+        team_id, user_id = self.team_id, self.user_id
+        transaction.on_commit(lambda: delete_team_reading(team_id, user_id))
 
         plan = release_team_pro(self.user)
         if plan is None:

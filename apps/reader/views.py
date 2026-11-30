@@ -100,6 +100,7 @@ from apps.reader.models import (
 )
 from apps.recommendations.models import RecommendedFeed
 from apps.relevance.feedback import attach_relevance_votes
+from apps.relevance.signals import note_reads
 from apps.rss_feeds.models import MFeedIcon, MSavedSearch, MStarredStoryCounts
 from apps.search.models import MUserSearch, SearchStory
 from apps.statistics.models import MAnalyticsLoader, MStatistics
@@ -3502,6 +3503,7 @@ def mark_story_hashes_as_read(request):
 
     # Handle read times for trending feeds feature
     read_times_raw = request.POST.get("read_times", "{}")
+    read_times = {}
     try:
         read_times = json.decode(read_times_raw)
         for story_hash, seconds in read_times.items():
@@ -3534,6 +3536,9 @@ def mark_story_hashes_as_read(request):
                 pass
     except (json.JSONDecodeError, AttributeError):
         pass
+    # views.py: reads of a few seconds or more teach relevance the taste of whoever ranks each story's site
+    # (apps/relevance/signals.py note_reads). An account without relevance is asked nothing.
+    note_reads(request.user, read_times)
 
     # Expand story_hashes with cluster members if cluster_mark_read is enabled
     cluster_hashes = []

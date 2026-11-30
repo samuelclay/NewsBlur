@@ -632,6 +632,7 @@ CELERY_IMPORTS = (
     "apps.briefing.tasks",
     "apps.clustering.tasks",
     "apps.team.tasks",
+    "apps.relevance.tasks",
 )
 CELERY_TASK_IGNORE_RESULT = True
 CELERY_TASK_ACKS_LATE = True  # Retry if task fails
@@ -751,6 +752,13 @@ CELERY_BEAT_SCHEDULE = {
     # Applies a team folder rename's or move's path moves whose task a crash lost (apps/team/folders.py).
     "team-finish-path-moves": {
         "task": "team-finish-path-moves",
+        "schedule": datetime.timedelta(hours=1),
+        "options": {"queue": "cron_queue"},
+    },
+    # Turns the reads waiting for each relevance profile into signals and mirrors its saves and shares
+    # (apps/relevance/tasks.py).
+    "relevance-collect-signals": {
+        "task": "relevance-collect-signals",
         "schedule": datetime.timedelta(hours=1),
         "options": {"queue": "cron_queue"},
     },

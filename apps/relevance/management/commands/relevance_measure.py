@@ -12,6 +12,8 @@ reads. On the team profile, saves, shares and read times are every active teamma
     python manage.py relevance_measure <username>"""
 
 import datetime
+import statistics
+from collections import defaultdict
 
 import elasticsearch
 import redis
@@ -33,6 +35,9 @@ from utils.feed_functions import chunks
 RECENT_READS = 1000
 # relevance_measure.py: how many story hashes one Elasticsearch request asks about.
 EMBEDDING_BATCH = 500
+# relevance_measure.py: how many read time lookups go to Redis in one round trip, outside a transaction, so the
+# command never holds Redis for long.
+READ_TIME_BATCH = 200
 
 
 def plan_name(profile):
@@ -95,28 +100,38 @@ def unread_story_hashes(accounts, subscriptions):
 
 def read_times(user_id):
     """{story hash: the longest read of it in seconds} among the account's last RECENT_READS reads, from the 8 days
-    of read times kept, by point lookups."""
+    of read times kept: one ZMSCORE per day and shard key for the stories kept under it, sent READ_TIME_BATCH at a
+    time outside a transaction."""
     story_hashes = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL).lrange(
         "lRS:%s" % user_id, 0, RECENT_READS - 1
     )
     if not story_hashes:
         return {}
-    stats = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL).pipeline()
     days = [
         (datetime.date.today() - datetime.timedelta(days=day)).strftime("%Y-%m-%d")
         for day in range(RTrendingStory.TTL_DAYS)
     ]
-    asked = []
-    for story_hash in story_hashes:
-        shard = RTrendingStory._story_shard(story_hash)
-        member = RTrendingStory._story_user_member(story_hash, user_id)
-        for day in days:
-            stats.zscore("%s:%s:%s" % (RTrendingStory.USER_DURATION_PREFIX, day, shard), member)
-            asked.append(story_hash)
+    by_shard = defaultdict(list)
+    for story_hash in dict.fromkeys(story_hashes):
+        by_shard[RTrendingStory._story_shard(story_hash)].append(story_hash)
+    lookups = [
+        ("%s:%s:%s" % (RTrendingStory.USER_DURATION_PREFIX, day, shard), shard_hashes)
+        for day in days
+        for shard, shard_hashes in sorted(by_shard.items())
+    ]
+
+    stats = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
     longest = {}
-    for story_hash, seconds in zip(asked, stats.execute()):
-        if seconds:
-            longest[story_hash] = max(longest.get(story_hash, 0), int(seconds))
+    for batch in chunks(lookups, READ_TIME_BATCH):
+        pipeline = stats.pipeline(transaction=False)
+        for key, shard_hashes in batch:
+            pipeline.zmscore(
+                key, [RTrendingStory._story_user_member(story_hash, user_id) for story_hash in shard_hashes]
+            )
+        for (key, shard_hashes), scores in zip(batch, pipeline.execute()):
+            for story_hash, seconds in zip(shard_hashes, scores):
+                if seconds:
+                    longest[story_hash] = max(longest.get(story_hash, 0), int(seconds))
     return longest
 
 
@@ -190,7 +205,7 @@ def measure(user, top=10):
             ),
             "unread": len(all_unread),
             "sites_with_unread": sum(1 for count in counts if count),
-            "unread_median_per_site": counts[len(counts) // 2] if counts else 0,
+            "unread_median_per_site": statistics.median(counts) if counts else 0,
             "unread_most_per_site": counts[0] if counts else 0,
             "unread_top_sites": sorted(
                 ((feeds[feed_id].feed_title, len(story_hashes)) for feed_id, story_hashes in unread.items()),

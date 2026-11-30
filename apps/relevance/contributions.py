@@ -1,0 +1,135 @@
+"""Each person's own contributions to a profile's relevance: the stories they opened and read, saved and shared, as
+signals (apps/relevance/models.py MRelevanceSignal, made by apps/relevance/signals.py), listed a page at a time, and
+each one removable from what relevance learns and restorable.
+
+A person lists, removes and restores only their own signals, on their own profile and on their team's alike, whatever
+their role. On the team's profile everyone else's signals reach them only as one count, the stories the team has
+taught it, so nobody's reading is shown to anyone else."""
+
+import datetime
+
+from bson import ObjectId
+from bson.errors import InvalidId
+from django.core import signing
+from mongoengine.queryset.visitor import Q
+
+from apps.relevance.models import MRelevanceSignal, is_team_scope
+from apps.relevance.signals import READING_KINDS
+from apps.rss_feeds.models import Feed, MStory
+from apps.team.accounts import feed_id_of
+
+CONTRIBUTIONS_PAGE_SIZE = 20
+CONTRIBUTIONS_CURSOR_SALT = "relevance-contributions"
+# contributions.py: how long a page of the contributions list leads on to the next.
+CONTRIBUTIONS_CURSOR_SECONDS = 60 * 60
+
+
+def contribution_list(user, key, cursor=None):
+    """A page of this person's own signals under key, an (account, scope) profile, newest first: up to
+    CONTRIBUTIONS_PAGE_SIZE after the one cursor ends at, each with its story's title, link and date from the story
+    while it lasts and from what the signal kept after, and on the team's profile team_total, how many stories the
+    team has taught it. Returns (reason, page), reason None and page a dict of contributions, their sites, the next
+    page's cursor and the team's total, or reason "cursor_expired" for a cursor this person wasn't given for this
+    list, or one over an hour old."""
+    signals = MRelevanceSignal.objects(account_id=key.account_id, scope=key.scope, user_id=user.pk)
+    if cursor:
+        boundary = _read_cursor(cursor, user, key)
+        if not boundary:
+            return "cursor_expired", None
+        date, signal_id = boundary
+        signals = signals.filter(Q(date__lt=date) | Q(date=date, id__lt=signal_id))
+    rows = list(signals.order_by("-date", "-id")[: CONTRIBUTIONS_PAGE_SIZE + 1])
+
+    next_cursor = None
+    if len(rows) > CONTRIBUTIONS_PAGE_SIZE:
+        rows = rows[:CONTRIBUTIONS_PAGE_SIZE]
+        next_cursor = signing.dumps(
+            {
+                "u": user.pk,
+                "a": key.account_id,
+                "s": key.scope,
+                "d": rows[-1].date.isoformat(),
+                "i": str(rows[-1].pk),
+            },
+            salt=CONTRIBUTIONS_CURSOR_SALT,
+        )
+    stories = {
+        story.story_hash: story
+        for story in MStory.objects(story_hash__in=sorted({row.story_hash for row in rows})).only(
+            "story_hash", "story_title", "story_permalink", "story_date"
+        )
+    }
+    feed_ids = {feed_id_of(row.story_hash) for row in rows}
+    page = {
+        "contributions": [_contribution(row, stories.get(row.story_hash)) for row in rows],
+        "feeds": {
+            feed.pk: {"id": feed.pk, "feed_title": feed.feed_title}
+            for feed in Feed.objects.filter(pk__in=feed_ids).only("pk", "feed_title")
+        },
+        "next_cursor": next_cursor,
+    }
+    if is_team_scope(key.scope):
+        page["team_total"] = team_story_count(key)
+    return None, page
+
+
+def _contribution(row, story):
+    kept = story or row
+    return {
+        "story_hash": row.story_hash,
+        "story_feed_id": feed_id_of(row.story_hash),
+        "story_title": kept.story_title,
+        "story_permalink": kept.story_permalink,
+        "story_date": _utc_string(kept.story_date),
+        "kind": row.kind,
+        "seconds": row.seconds if row.kind in READING_KINDS else None,
+        "date": _utc_string(row.date),
+        "excluded": bool(row.excluded),
+    }
+
+
+def team_story_count(key):
+    """How many stories a team's profile has learned from, read, saved or shared by anyone on the team, leaving out
+    contributions their people removed. A count only: it says nothing of who taught what."""
+    counted = list(
+        MRelevanceSignal._get_collection().aggregate(
+            [
+                {"$match": {"account_id": key.account_id, "scope": key.scope, "excluded": {"$ne": True}}},
+                {"$group": {"_id": "$story_hash"}},
+                {"$count": "stories"},
+            ]
+        )
+    )
+    return counted[0]["stories"] if counted else 0
+
+
+def set_contribution_excluded(user, key, story_hash, kind, excluded):
+    """Remove this person's own signal on a story under key from what relevance learns (excluded True), or put it
+    back (False). An open and a read of one story are one contribution, the read once it was read for long enough,
+    so either kind names it. Returns whether the person has such a signal."""
+    kinds = READING_KINDS if kind in READING_KINDS else (kind,)
+    return bool(
+        MRelevanceSignal.objects(
+            account_id=key.account_id,
+            scope=key.scope,
+            user_id=user.pk,
+            story_hash=story_hash,
+            kind__in=kinds,
+        ).update(set__excluded=excluded)
+    )
+
+
+def _read_cursor(cursor, user, key):
+    """(date, signal id) a contributions cursor ends at, or None unless this person was given it for this profile
+    within the hour."""
+    try:
+        boundary = signing.loads(cursor, salt=CONTRIBUTIONS_CURSOR_SALT, max_age=CONTRIBUTIONS_CURSOR_SECONDS)
+        if (boundary["u"], boundary["a"], boundary["s"]) != (user.pk, key.account_id, key.scope):
+            return None
+        return datetime.datetime.fromisoformat(boundary["d"]), ObjectId(boundary["i"])
+    except (signing.BadSignature, InvalidId, KeyError, TypeError, ValueError):
+        return None
+
+
+def _utc_string(date):
+    return date.isoformat() + "Z" if date else None

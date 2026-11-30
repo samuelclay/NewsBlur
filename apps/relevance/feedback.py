@@ -4,7 +4,8 @@ presses; and each story's press in the reader's story payloads.
 
 A press goes to the profile whose taste ranks the story's site for the person (apps/relevance/access.py
 relevance_profile_for), and only on a site they read: one they follow themselves, or a team site in a team folder they
-see. It changes nothing else: no training, read state or save comes of it."""
+see. A press listed in one of their histories is switched or cleared in that history's profile, named by its scope,
+even once its site is ranked by another. It changes nothing else: no training, read state or save comes of it."""
 
 import datetime
 
@@ -12,16 +13,16 @@ from bson import ObjectId
 from bson.errors import InvalidId
 from django.contrib.auth.models import User
 from django.core import signing
+from mongoengine.errors import NotUniqueError
 from mongoengine.queryset.visitor import Q
-from pymongo.errors import DuplicateKeyError
 
 from apps.relevance.access import has_relevance, relevance_profile_for
 from apps.relevance.models import (
     SCOPE_PERSONAL,
-    SCOPE_TEAM,
     MRelevanceFeedback,
     MRelevanceProfile,
     add_relevance_account,
+    is_team_scope,
     relevance_accounts_among,
 )
 from apps.rss_feeds.models import Feed, MStory
@@ -40,20 +41,30 @@ def _presses(key, story_hash):
 def can_press(user, key, feed_id):
     """Whether the person reads this site: a team site in a team folder they see, which is all relevance_profile_for
     names the team for, or a site they follow themselves."""
-    if key.scope == SCOPE_TEAM:
+    if is_team_scope(key.scope):
         return True
     return site_accounts(user).subscription(feed_id) is not None
 
 
-def record_press(user, story_hash, value):
+def record_press(user, story_hash, value, key=None):
     """Save value, 1 for More like this or -1 for Less like this, as the person's press on a story under the profile
-    that ranks its site for them, replacing any press on it, or clear the press with 0. For an account with relevance
-    and a well formed story hash. Returns (reason, key): reason None when it was done, or why it wasn't, and key the
-    profile (apps/relevance/access.py RelevanceProfileKey)."""
+    that ranks its site for them, replacing any press on it, or clear the press with 0. key, one of the person's own
+    profiles (their own, or their current team's), names the profile instead, for a press listed in its history: a
+    profile that doesn't rank the site now only switches or clears a press already there, and a team's only on a site
+    the person sees in a team folder. For an account with relevance and a well formed story hash. Returns (reason,
+    key): reason None when it was done, or why it wasn't, and key the profile (apps/relevance/access.py
+    RelevanceProfileKey)."""
     feed_id = feed_id_of(story_hash)
-    key = relevance_profile_for(user, feed_id)
+    ranking = relevance_profile_for(user, feed_id)
+    key = key or ranking
     presses = _presses(key, story_hash)
-    if not can_press(user, key, feed_id):
+    if key != ranking:
+        # feedback.py: the team ranks every site a teammate sees in a team folder, so a team's profile that doesn't
+        # rank this site is one for a site they don't see. Their own profile, on a site the team ranks now, reaches
+        # only a press of theirs already there.
+        if is_team_scope(key.scope) or not presses.first():
+            return "not_readable", key
+    elif not can_press(user, key, feed_id):
         # feedback.py: a press of the person's own on a site they no longer follow stays theirs to switch or clear.
         if key.scope != SCOPE_PERSONAL or not presses.first():
             return "not_readable", key
@@ -85,7 +96,7 @@ def _start_profile(key):
         MRelevanceProfile.objects(account_id=key.account_id, scope=key.scope).update_one(
             upsert=True, set_on_insert__created_date=datetime.datetime.utcnow()
         )
-    except DuplicateKeyError:
+    except NotUniqueError:
         # feedback.py: a press on the same profile made it a moment ago.
         pass
     add_relevance_account(key.account_id)
@@ -109,9 +120,9 @@ def _save_press(key, story_hash, value, user_id, story):
     )
     try:
         _presses(key, story_hash).update_one(upsert=True, **update)
-    except DuplicateKeyError:
+    except NotUniqueError:
         # feedback.py: another press inserted the document between this upsert's lookup and its insert, so this one
-        # now updates it.
+        # now updates it. MongoEngine raises a duplicate key from the upsert as NotUniqueError.
         _presses(key, story_hash).update_one(upsert=True, **update)
 
 

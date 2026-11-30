@@ -30,8 +30,10 @@ from apps.team.test_reading import ReadingMixin
 from utils import json_functions as json
 
 # apps/team/test_marking.py: what each way of marking read and unread ran, command by command, for an account on no
-# team on the commit before marking went through the owner's account (Test_MarkingCostOnNoTeam). Written by running
-# that test with RECORD_MARKING_COMMANDS=1 on that commit.
+# team (Test_MarkingCostOnNoTeam). The Premium Archive and Pro recordings of the first twelve requests were written on
+# the commit before marking went through the owner's account; the two requests with reading times, for those plans,
+# once relevance added its one lookup to them, and every free and Premium recording on the commit before relevance
+# took in reading times. Written by running that test with RECORD_MARKING_COMMANDS=1.
 RECORDED_COMMANDS = os.path.join(os.path.dirname(__file__), "test_marking_commands.json")
 
 # apps/team/test_marking.py: a subscription's save, the SET list of columns it writes and what it saves.
@@ -42,16 +44,20 @@ class Test_MarkingCostOnNoTeam(ReadingMixin, TestCase):
     """Marking read and unread runs for every account all day long, and almost none is on a team. An account without
     Premium Pro runs exactly the Redis commands it ran on the commit before marking went through the owner's
     account, and the same SQL queries, but that a subscription's mark as read and its unread of an older story save
-    only the columns they change; a Pro account on no team the same with at most its one seat lookup on top. Each
-    request follows the one before it on the same two sites, from single stories to everything.
+    only the columns they change; a Pro account on no team the same with at most its one seat lookup on top. A free or
+    Premium account runs exactly what it ran before relevance took in reading times, and a Premium Archive or Pro
+    account that has never used relevance pays one Redis command for it, whether its profile uses relevance
+    (apps/relevance/signals.py note_reads), only on a request that carries reading times. Each request follows the one
+    before it on the same two sites, from single stories to everything, then the reading times clients send.
 
     The account's sites come from queries with no order, so the SQL queries and Redis commands of each request are
     compared in any order."""
 
     def setUp(self):
         super().setUp()
+        self.addCleanup(self.delete_read_times)
         self.accounts = {}
-        for plan in ("archive", "pro"):
+        for plan in ("archive", "pro", "free", "premium"):
             user = self.reader("solo-%s" % plan, plan, premium_expire=self.now + self.days(30))
             near, far = self.site("near-%s" % plan), self.site("far-%s" % plan)
             self.own_folders(user, [near.pk, {"Desk": [far.pk]}])
@@ -87,6 +93,9 @@ class Test_MarkingCostOnNoTeam(ReadingMixin, TestCase):
         def days_ago(days):
             return int(time.time() - days * 24 * 60 * 60)
 
+        def read_times(seconds):
+            return stdlib_json.dumps({stories[title].story_hash: count for title, count in seconds.items()})
+
         return (
             (
                 "read hashes",
@@ -120,6 +129,21 @@ class Test_MarkingCostOnNoTeam(ReadingMixin, TestCase):
             ),
             ("all read days", "mark_all_as_read", {"days": 1}),
             ("all read", "mark_all_as_read", {}),
+            # apps/team/test_marking.py: the reading times clients send for stories read before, on their own as the
+            # web and iOS send them when a story closes, and with the next story marked read.
+            (
+                "read times",
+                "mark_story_hashes_as_read",
+                {"read_times": read_times({"Ferry delays": 45, "Storm watch": 12, "Harbor fair": 2})},
+            ),
+            (
+                "read hashes with read times",
+                "mark_story_hashes_as_read",
+                {
+                    "story_hash": hashes("Pier repairs"),
+                    "read_times": read_times({"Pier repairs": 31, "Dock notice": 4}),
+                },
+            ),
         )
 
     def recordings(self, plan):
@@ -165,11 +189,12 @@ class Test_MarkingCostOnNoTeam(ReadingMixin, TestCase):
         with open(RECORDED_COMMANDS) as recording:
             before = stdlib_json.load(recording)
 
-        for name, (sql, commands, keys) in recorded["archive"].items():
-            with self.subTest(account="archive", request=name):
-                before_sql, before_commands, before_keys = before["archive"][name]
-                self.assert_same_commands(sql, commands, before_sql, before_commands)
-                self.assertEqual(keys, before_keys)
+        for plan in ("free", "premium", "archive"):
+            for name, (sql, commands, keys) in recorded[plan].items():
+                with self.subTest(account=plan, request=name):
+                    before_sql, before_commands, before_keys = before[plan][name]
+                    self.assert_same_commands(sql, commands, before_sql, before_commands)
+                    self.assertEqual(keys, before_keys)
         for name, (sql, commands, keys) in recorded["pro"].items():
             with self.subTest(account="pro", request=name):
                 self.assertLessEqual(len([query for query in sql if SEAT_QUERY in query]), 1)
