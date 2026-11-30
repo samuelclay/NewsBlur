@@ -21,6 +21,7 @@ from apps.profile.models import Profile
 from apps.reader.models import MFolderAutoMarkRead, UserSubscription
 from apps.reader.tasks import MarkStoriesAsUnread
 from apps.rss_feeds.models import Feed, MStory
+from apps.social.models import MSocialProfile, MSocialSubscription
 from apps.statistics.rtrending import RTrendingStory
 from apps.team.grants import deactivate_team
 from apps.team.test_folders import TeamFoldersMixin
@@ -95,11 +96,16 @@ class TeamFolderCallersMixin(TeamFoldersMixin):
         test_fields = [field for field in last_reads.hkeys(reader_reads_key) if ids & set(field.split(":"))]
         if test_fields:
             last_reads.hdel(reader_reads_key, *test_fields)
+        # apps/team/test_folder_callers.py: the blurblog profile a feed list makes for each account, and the follow of
+        # its own blurblog that comes with it, go too: a later test's account with the same id would otherwise find
+        # that profile and never follow its own blurblog, so its feed list would list one blurblog fewer.
         for document in (
             MClassifierTitle,
             MClassifierPrompt,
             MFolderAutoMarkRead,
             MUserClassifierNotification,
+            MSocialProfile,
+            MSocialSubscription,
         ):
             document.objects(user_id__in=user_ids).delete()
         MStory.objects(story_feed_id__in=feed_ids).delete()

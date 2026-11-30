@@ -2,6 +2,7 @@
 stories fetched by hash joining the open list at the top of their tier, the background ranking of the stories an
 opening couldn't rank, a person's first opening of the day, and the measuring command's view of a list's order."""
 
+import datetime
 import io
 import time
 from unittest.mock import patch
@@ -11,7 +12,9 @@ from django.conf import settings
 from django.core.management import call_command
 from django.test import TestCase
 
+from apps.analyzer.models import MClassifierText
 from apps.profile.models import Profile
+from apps.reader.models import UserSubscription
 from apps.relevance import order
 from apps.relevance.models import (
     RELEVANCE_ACCOUNTS_KEY,
@@ -224,6 +227,214 @@ class Test_RelevanceArrivals(OrderMixin, TestCase):
         self.assertEqual(refused["relevance_reason"], "snapshot_expired")
         self.assertEqual(self.titles(refused["stories"]), ["Elsewhere"])
 
+    def arrive(self, user, snapshot, *stories, **params):
+        """The answer to new stories asked for by hash in the snapshot's list, {title: (tier, rank)} of its stories."""
+        answer = self.river(
+            user,
+            h=[story.story_hash for story in stories],
+            order="relevance",
+            relevance_snapshot=snapshot,
+            **params,
+        )
+        return answer, {
+            story["story_title"]: (story.get("relevance_tier"), story.get("relevance_rank"))
+            for story in answer["stories"]
+        }
+
+    def dated(self, feed, story):
+        """The story's date as the list's candidates carry it, a Unix time."""
+        return int(self.r.zscore("zF:%s" % feed.pk, story.story_hash))
+
+    def test_every_page_answers_the_date_of_the_newest_story_its_snapshot_holds_which_newer_arrivals_raise(
+        self,
+    ):
+        user, site = self.solo["archive"]
+        second = self.site("second")
+        self.own_folders(user, [{"Desk": [site.pk, second.pk]}])
+        self.unread(user)
+        self.train_title(user, site, "gala", 1)
+        # apps/relevance/test_order_arrivals.py: the top group holds only older stories, and the newest is lower.
+        stories = {
+            title: self.story(feed, title, days_ago=days)
+            for title, feed, days in (
+                ("Gala old", site, 3),
+                ("Gala older", site, 4),
+                ("Plain new", second, 0.5),
+            )
+        }
+        first = self.open_list(user, site, second, limit=1)
+        self.assertEqual(self.listed([first]), [("Gala old", 2)])
+        self.assertEqual(first["relevance_newest"], self.dated(second, stories["Plain new"]))
+
+        def next_page():
+            return self.open_list(
+                user,
+                site,
+                second,
+                limit=1,
+                relevance_snapshot=first["relevance_snapshot"],
+                relevance_cursor=first["relevance_cursor"],
+            )
+
+        newer = self.story(second, "Plain newer", days_ago=0.1)
+        arrived, _ = self.arrive(user, first["relevance_snapshot"], newer)
+        self.assertEqual(arrived["relevance_newest"], self.dated(second, newer))
+        self.assertEqual(next_page()["relevance_newest"], self.dated(second, newer))
+        self.arrive(user, first["relevance_snapshot"], self.story(site, "Plain late", days_ago=9))
+        self.assertEqual(next_page()["relevance_newest"], self.dated(second, newer))
+
+        # apps/relevance/test_order_arrivals.py: the same list by date answers no such key.
+        self.assertNotIn("relevance_newest", self.river(user, site, second, order="newest"))
+
+    def test_a_date_filtered_list_answers_the_newest_story_inside_its_dates(self):
+        user, site = self.solo["archive"]
+        self.unread(user)
+        self.train_title(user, site, "gala", 1)
+        stories = {
+            title: self.story(site, title, days_ago=days)
+            for title, days in (("Fresh plain", 0.5), ("Gala inside", 5), ("Plain inside", 4))
+        }
+        # apps/relevance/test_order_arrivals.py: from the start of the day a week back to the end of the day two days
+        # back, where the account is, which holds the stories four and five days old at any hour, and not the fresh one.
+        account_now = datetime.datetime.now(Profile.objects.get(user=user).timezone)
+        opened = self.open_list(
+            user,
+            site,
+            limit=1,
+            date_filter_start=(account_now - datetime.timedelta(days=7)).strftime("%Y-%m-%d"),
+            date_filter_end=(account_now - datetime.timedelta(days=2)).strftime("%Y-%m-%d"),
+        )
+        self.assertEqual(self.listed([opened]), [("Gala inside", 2)])
+        self.assertEqual(opened["relevance_newest"], self.dated(site, stories["Plain inside"]))
+
+    def test_a_new_story_two_requests_bring_at_once_joins_once_in_one_place(self):
+        user, site = self.solo["archive"]
+        self.unread(user)
+        self.train_title(user, site, "gala", 1)
+        self.story(site, "Gala one", days_ago=1)
+        self.story(site, "Plain one", days_ago=2)
+        snapshot = self.open_list(user, site)["relevance_snapshot"]
+        new = self.story(site, "Gala new", days_ago=0.1)
+
+        # apps/relevance/test_order_arrivals.py: the second request is answered between the first's reading of the
+        # snapshot and its change to it.
+        change = order.RelevanceList._change
+        meanwhile = []
+
+        def change_after_another(listing, taken_off, arrivals):
+            if not meanwhile:
+                meanwhile.append(None)
+                meanwhile[0] = self.arrive(user, snapshot, new)
+            return change(listing, taken_off, arrivals)
+
+        with patch.object(order.RelevanceList, "_change", change_after_another):
+            first = self.arrive(user, snapshot, new)
+        second = meanwhile[0]
+
+        self.assertEqual(first[1]["Gala new"], second[1]["Gala new"])
+        self.assertEqual(first[1]["Gala new"][0], 2)
+        for answer, _ in (first, second):
+            self.assertEqual(answer["relevance_counts"], {"2": 2, "1": 0, "0": 1, "-1": 0, "-2": 0})
+        listed = dict(self.r.zrange(snapshot_key(user.pk, snapshot), 0, -1, withscores=True))
+        self.assertEqual(len(listed), 3)
+        self.assertEqual(int(listed[new.story_hash]), first[1]["Gala new"][1])
+
+    def test_a_list_naming_no_sites_takes_new_stories_of_every_site_read_and_a_folder_only_of_its_own(self):
+        user, site = self.solo["archive"]
+        quiet, other = self.site("quiet"), self.site("other")
+        self.follow(user, quiet, other)
+        self.unread(user)
+        # apps/relevance/test_order_arrivals.py: a site with nothing unread when the lists open.
+        UserSubscription.objects.filter(user=user, feed=quiet).update(
+            unread_count_neutral=0, needs_unread_recalc=False
+        )
+        self.story(site, "Plain one", days_ago=1)
+
+        everything = self.open_list(user, limit=5)
+        self.assertEqual(self.listed([everything]), [("Plain one", 0)])
+        top = everything["stories"][0]["relevance_rank"]
+        arrived, places = self.arrive(
+            user,
+            everything["relevance_snapshot"],
+            self.story(site, "Plain new", days_ago=0.1),
+            self.story(quiet, "Quiet new", days_ago=0.2),
+        )
+        self.assertEqual(
+            {title: tier for title, (tier, _) in places.items()}, {"Plain new": 0, "Quiet new": 0}
+        )
+        self.assertGreater(places["Plain new"][1], places["Quiet new"][1])
+        self.assertGreater(places["Quiet new"][1], top)
+        self.assertEqual(arrived["relevance_counts"]["0"], 3)
+
+        folder = self.open_list(user, site, quiet, limit=5)
+        arrived, places = self.arrive(
+            user,
+            folder["relevance_snapshot"],
+            self.story(quiet, "Quiet late", days_ago=0.05),
+            self.story(other, "Elsewhere", days_ago=0.05),
+        )
+        self.assertEqual(places, {"Quiet late": (0, places["Quiet late"][1]), "Elsewhere": (None, None)})
+        self.assertEqual(arrived["relevance_counts"]["0"], 3)
+
+    def test_a_new_story_outside_the_lists_dates_gets_no_place(self):
+        user, site = self.solo["archive"]
+        self.unread(user)
+        self.story(site, "Last week", days_ago=4)
+        # apps/relevance/test_order_arrivals.py: from the start of the day a week back to the end of the day two days
+        # back, where the account is: a story a tenth of a day old is after it at any hour, one four and a half days
+        # old inside it.
+        account_now = datetime.datetime.now(Profile.objects.get(user=user).timezone)
+        dates = {
+            "date_filter_start": (account_now - datetime.timedelta(days=7)).strftime("%Y-%m-%d"),
+            "date_filter_end": (account_now - datetime.timedelta(days=2)).strftime("%Y-%m-%d"),
+        }
+        opened = self.open_list(user, site, **dates)
+        self.assertEqual(self.listed([opened]), [("Last week", 0)])
+
+        arrived, places = self.arrive(
+            user,
+            opened["relevance_snapshot"],
+            self.story(site, "Today", days_ago=0.1),
+            self.story(site, "Inside", days_ago=4.5),
+        )
+        self.assertEqual({title: tier for title, (tier, _) in places.items()}, {"Today": None, "Inside": 0})
+        self.assertEqual(arrived["relevance_counts"]["0"], 2)
+
+    def test_a_new_story_is_scored_with_its_text_whatever_the_client_asked_to_be_sent(self):
+        user, site = self.solo["archive"]
+        self.unread(user)
+        self.addCleanup(lambda: MClassifierText.objects(user_id=user.pk).delete())
+        for text, score in (("regatta", 1), ("scandal", -2)):
+            MClassifierText.objects.create(
+                user_id=user.pk, feed_id=site.pk, social_user_id=0, text=text, score=score
+            )
+        UserSubscription.objects.filter(user=user, feed=site).update(is_trained=True)
+        self.story(site, "Plain one", days_ago=1)
+        opened = self.open_list(user, site)
+
+        arrivals = {}
+        for title, text in (
+            ("Quiet arrival", "the regatta results"),
+            ("Calm arrival", "a scandal at the pier"),
+        ):
+            arrivals[title] = self.story(site, title, days_ago=0.1)
+            arrivals[title].story_content = text
+            arrivals[title].save()
+        arrived, places = self.arrive(
+            user, opened["relevance_snapshot"], *arrivals.values(), include_story_content="false"
+        )
+
+        self.assertFalse([story for story in arrived["stories"] if story.get("story_content")])
+        self.assertEqual(
+            {title: tier for title, (tier, _) in places.items()}, {"Quiet arrival": 2, "Calm arrival": -2}
+        )
+        self.assertEqual(arrived["relevance_hidden"], 1)
+        kept = scores_key(user.pk, "personal", site.pk)
+        self.assertEqual(
+            {title: self.r.hget(kept, story.story_hash).split("|")[::2] for title, story in arrivals.items()},
+            {"Quiet arrival": ["2", "T+text"], "Calm arrival": ["-2", "H-text"]},
+        )
+
 
 class Test_RelevanceBackground(OrderMixin, TestCase):
     first_ids = BACKGROUND_IDS
@@ -355,14 +566,17 @@ class Test_RelevanceMeasureOrder(OrderMixin, TestCase):
         )
         self.assertEqual(printed[0][4], "T+title")
 
-        # apps/relevance/test_order_arrivals.py: of relevance's own keys only the snapshot was written, no profile or
-        # press, nothing queued.
+        # apps/relevance/test_order_arrivals.py: of relevance's own keys only the snapshot was written, beside the
+        # candidates merged and deleted at once, no profile or press, nothing queued.
         written = {
             command[1].split(":")[0]
             for command in commands
             if command[0] not in order_reads and command[1].startswith("RLV")
         }
-        self.assertEqual(written, {"RLVs", "RLVi", "RLVn"})
+        self.assertEqual(written, {"RLVs", "RLVi", "RLVn", "RLVm"})
+        self.assertFalse(
+            [command for command in commands if command[1].startswith("RLVm") and self.r.exists(command[1])]
+        )
         self.assertFalse([call for call in calls if call[0].startswith("relevance_") and call[1] != "find"])
         self.assertFalse(self.r.exists(scored_sites_key(user.pk, "personal"), opened_key(user.pk)))
         self.assertNotIn(str(user.pk), self.r.zrange(RELEVANCE_ACCOUNTS_KEY, 0, -1))

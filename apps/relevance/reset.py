@@ -3,7 +3,7 @@ person's own or their team's, which any teammate with a seat may reset, as any t
 
 What a reset forgets, of that one profile, everything recorded before its moment and nothing recorded after:
 - every press on it (MRelevanceFeedback), whoever made it, and what a cleared press kept of a story since gone so
-  that pressing it again within the hour restores it (RLVu, _cleared_presses_key), so no Undo brings one back;
+  that pressing it again within the hour restores it (RLVu, cleared_presses_key), so no Undo brings one back;
 - every signal and contribution (MRelevanceSignal), those its people removed among them, and the reads still waiting
   to be collected (RLVe, and RLVd, the list a collection is working through);
 - what it learned: its document is replaced by one holding only when it was made, reset and used, and a new attempt
@@ -54,9 +54,10 @@ moment on the profile: the replacement is made only while the profile holds no l
 What it costs: the plan check, the confirmation, the lease (one SET, and while a rebuild holds it one more a tenth of
 a second, for at most RESET_LEASE_WAIT_SECONDS, then one script giving it back), the wait for the moment, one
 replacement of the profile, one delete of its presses and one of its signals, one Redis script forgetting its waiting
-reads, one DEL of what its cleared presses kept, two round trips forgetting its scores, three for the open lists (their snapshots, what each holds, and deleting
-those it ranks), one publishing to those lists' people, one counting the account among those using relevance, and
-for a team's one insert into the Activity, whatever the profile's size."""
+reads, one DEL of what its cleared presses kept, two round trips forgetting its scores, three for the open lists
+(their snapshots, what each holds, and deleting those it ranks), one publishing to those lists' people, one counting
+the account among those using relevance, and for a team's one insert into the Activity, whatever the profile's
+size."""
 
 import datetime
 import time
@@ -72,6 +73,7 @@ from apps.relevance.models import (
     MRelevanceProfile,
     MRelevanceSignal,
     add_relevance_account,
+    cleared_presses_key,
     draining_reads_key,
     is_team_scope,
     relevance_redis,
@@ -136,7 +138,7 @@ def reset_profile(user, key, accounts):
         _replace_profile(key, reset_date)
     r = relevance_redis()
     reads = _forget_waiting_reads(r, key, moment)
-    r.delete(_cleared_presses_key(*key))
+    r.delete(cleared_presses_key(*key))
     sites = forget_scores(key)
     lists = _forget_lists(r, user, key, accounts)
     presses, signals = _forget_before(key, reset_date)
@@ -178,13 +180,6 @@ def _replace_profile(key, reset_date):
             # replaced it, and the second try finds it so again.
             continue
     return False
-
-
-def _cleared_presses_key(account_id, scope):
-    """The hash, by story hash, of what a cleared press kept of a story since gone, so that pressing it again within
-    the hour restores it. The twin of apps/relevance/models.py cleared_presses_key, which the press view writes it
-    through, and the same key exactly."""
-    return "RLVu:%s:%s" % (account_id, scope)
 
 
 def _forget_waiting_reads(r, key, moment):

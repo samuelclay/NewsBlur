@@ -25,6 +25,7 @@ feed list that comes after no change reads one cache entry where it would count 
 
 An account on no team, and the owner reading their own account, run exactly the queries they ran before."""
 
+import datetime
 import hashlib
 import random
 import secrets
@@ -37,7 +38,7 @@ from django.utils.translation import gettext
 from mongoengine.queryset import NotUniqueError
 from mongoengine.queryset.visitor import Q
 
-from apps.rss_feeds.models import MStarredStory, MStarredStoryCounts
+from apps.rss_feeds.models import MStarredStory, MStarredStoryCounts, MStory
 from apps.social.models import MActivity
 from apps.statistics.rtrending import RTrendingStory
 from apps.team.accounts import feed_id_of, site_accounts
@@ -432,16 +433,18 @@ class SavedStories:
         return save.team_id == self.team_id and save.story_hash == story.story_hash
 
     def save_for_team(self, request, story, story_values, user_tags, user_notes, highlights, team_save):
-        """Save this story of a team site for the team, on the owner's account, as the person who asked
-        (request.user): a new save names them, and one the team has already is updated with these tags, highlights
-        and notes, which are the team's. Two teammates saving one story at the same moment end with one save, and both
+        """Save this story of a team site for the team, on the owner's account, as the person whose saved stories these
+        are (accounts.user), who is the one asking even when a request names them by token (apps/api/views.py
+        save_story): a new save names them, and one the team has already is updated with these tags, highlights and
+        notes, which are the team's. Two teammates saving one story at the same moment end with one save, and both
         are answered that it is saved. The owner's counts are kept as the owner's own saves keep them, every teammate's
         kept count of the team's saves is retired, and everyone who sees the site is told it is saved. Returns (what
-        apps/reader/views.py mark_story_as_starred answers for it, whether this request made the team's save), the
-        second for the view to tell relevance of a new save, or (None, False) when the owner's account turned out to
-        hold another save of the story's guid a moment ago, for the view to save it as save_to_team would have.
+        apps/reader/views.py mark_story_as_starred answers for it, whether this request made the team's save, the
+        team's save), the second for the view to tell relevance of a new save, or (None, False, None) when the owner's
+        account turned out to hold another save of the story's guid a moment ago, for the view to save it as
+        save_to_team would have.
         """
-        actor = request.user
+        actor = self.accounts.user
         feed_id = story.story_feed_id
         created = False
         removed_user_tags = []
@@ -458,13 +461,17 @@ class SavedStories:
                 # one place for its guid is any other save, this save is not the team's (save_to_team).
                 team_save = MStarredStory.objects(user_id=self.owner_id, story_guid=story.story_guid).first()
                 if not team_save:
-                    return {
-                        "code": -1,
-                        "message": gettext("Could not save story."),
-                        "story_hash": story.story_hash,
-                    }, False
+                    return (
+                        {
+                            "code": -1,
+                            "message": gettext("Could not save story."),
+                            "story_hash": story.story_hash,
+                        },
+                        False,
+                        None,
+                    )
                 if not self.is_team_save_of(team_save, story):
-                    return None, False
+                    return None, False, None
         if created:
             RTrendingStory.record_quality_action(story.story_hash, actor.pk)
             MActivity.new_starred_story(
@@ -487,11 +494,15 @@ class SavedStories:
             try:
                 team_save.save()
             except NotUniqueError:
-                return {
-                    "code": -1,
-                    "message": gettext("Could not save story."),
-                    "story_hash": story.story_hash,
-                }, False
+                return (
+                    {
+                        "code": -1,
+                        "message": gettext("Could not save story."),
+                        "story_hash": story.story_hash,
+                    },
+                    False,
+                    None,
+                )
 
         MStarredStoryCounts.adjust_highlights_count(self.owner_id, highlights_before, highlights)
         for tag in new_user_tags:
@@ -514,7 +525,7 @@ class SavedStories:
             *MStarredStoryCounts.user_counts(self.user_id, include_total=True)
         )
         answer = {"code": 1, "message": "", "starred_count": starred_count, "starred_counts": starred_counts}
-        return answer, created
+        return answer, created, team_save
 
     def unsave_for_team(self, request, story_hash):
         """Unsave the team's save of this story of a team site the person sees, whoever on the team saved it, as an
@@ -610,3 +621,83 @@ def team_saves_kept_on(user):
     if TeamStateMove.objects.filter(team_id=accounts.team_id, from_user_id=accounts.user_id).exists():
         return accounts.team_id
     return None
+
+
+def save_values(story, user_tags, highlights, user_notes):
+    """The fields a save of this stored story is made with, by the reader (apps/reader/views.py
+    _mark_story_as_starred) and by a save by address on a team site (save_by_address): the story's own fields, the
+    save's tags, highlights and notes, and when it was saved."""
+    story_db = dict([(k, v) for k, v in list(story._data.items()) if k is not None and v is not None])
+    # Pop all existing user-specific fields because we don't want to reuse them from the found story
+    # in case MStory.find_story uses somebody else's saved/shared story (because the original is deleted)
+    for field in (
+        "user_id",
+        "starred_date",
+        "id",
+        "user_tags",
+        "highlights",
+        "user_notes",
+        "team_id",
+        "saved_by",
+    ):
+        story_db.pop(field, None)
+    return dict(
+        starred_date=datetime.datetime.now(),
+        user_tags=user_tags,
+        highlights=highlights,
+        user_notes=user_notes,
+        **story_db,
+    )
+
+
+def stored_story_at(feed_id, address):
+    """The site's stored story that an address names, for a save made by address (save_by_address): the story whose
+    guid is the address, found by its story hash, or else the newest whose permalink is the address. None when the
+    site holds neither."""
+    story = MStory.objects(story_hash=MStory.feed_guid_hash_unsaved(feed_id, address)).first()
+    if story:
+        return story
+    return MStory.objects(story_feed_id=feed_id, story_permalink=address).first()
+
+
+def save_by_address(request, user, feed, address, user_tags, user_notes=None, updates=False):
+    """A save that names its story by address, from IFTTT's save action (apps/oauth/views.py api_save_new_story) or the
+    bookmarklet (apps/api/views.py save_story), as user. It is the team's, saved as the reader saves a story for the
+    team (SavedStories.save_to_team, save_for_team), when all of these hold: the address's site is a team site in a
+    team folder the person sees, the site holds a stored story at the address (stored_story_at), and the reader would
+    save that story for the team, since the person has not saved it on their own account and the owner's account holds
+    no other save of its guid. Otherwise it is the person's own, as every save by address has been.
+
+    Returns None for the person's own, or (the answer save_for_team gives, whether this request made the team's save,
+    the team's save). A story the team has saved already is left as it is, or with updates its tags and notes are
+    replaced and its highlights kept, as the bookmarklet updates a save of the person's own.
+
+    Which sites are team sites the person sees comes from their seat lookup (apps/team/accounts.py site_accounts):
+    nothing is read for an account without Premium Pro, which everyone on a team holds (apps/team/grants.py), and a
+    Premium Pro account pays its one seat lookup, which the relevance hook of the same request shares
+    (apps/relevance/signals.py note_saves_and_shares)."""
+    if not feed or not site_accounts(user).is_team_site(feed.pk):
+        return None
+    story = stored_story_at(feed.pk, address)
+    if not story:
+        return None
+    saves = saved_stories(user)
+    team_save = saves.save_to_team(story)
+    if not team_save:
+        return None
+    team_save = team_save[0]
+    if team_save and not updates:
+        return {"code": 1, "message": ""}, False, team_save
+    highlights = (team_save.highlights or []) if team_save else []
+    answer, created, team_save = saves.save_for_team(
+        request,
+        story,
+        save_values(story, user_tags, highlights, user_notes),
+        user_tags,
+        user_notes,
+        highlights,
+        team_save,
+    )
+    if answer is None:
+        return None
+    return answer, created, team_save

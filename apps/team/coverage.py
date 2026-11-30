@@ -73,9 +73,8 @@ def team_coverage(team, member, now=None):
     photos = profile_photos(list(usernames))
     feeds_of = tree.feeds_of()
 
-    folder_ids = [
-        folder_id for folder_id in tree.walk() if sees(tree.effective_audience(folder_id), member.user_id)
-    ]
+    audiences = {folder_id: tree.effective_audience(folder_id) for folder_id in tree.walk()}
+    folder_ids = [folder_id for folder_id, audience in audiences.items() if sees(audience, member.user_id)]
     shown = set(folder_ids)
     # coverage.py: each folder's sites and those of the folders inside it the person sees, the folders inside it
     # first, since the walk puts each folder before the folders inside it.
@@ -112,12 +111,19 @@ def team_coverage(team, member, now=None):
         folder = tree.folders[folder_id]
         shows = coverage_shows(folder["read_mode"])
         assignees = sorted(tree.assignees(folder_id) & set(usernames))
+        audience = audiences[folder_id]
+        audience = TeamFolder.AUDIENCE_EVERYONE if audience is None else sorted(audience & set(usernames))
         entry = {
             "id": folder_id,
             "parent_id": folder["parent_id"],
             "title": team.name if folder_id == tree.root_id else folder["title"],
             "path": tree.path(folder_id),
             "read_mode": folder["read_mode"],
+            # coverage.py: who gets the folder, the folders above it counted, and its own sites, as the Folders
+            # listing gives them (apps/team/folders.py team_folder_listing), for the folders this person sees.
+            "audience": audience,
+            "own_sites": len(feeds_of[folder_id]),
+            "feed_ids": list(feeds_of[folder_id]),
             "shows_reading": SHOWS_READING in shows,
             "assignees": assignees,
             "sites": len(sites_in[folder_id]),

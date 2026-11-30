@@ -35,7 +35,7 @@ from apps.rss_feeds.text_importer import TextImporter
 from apps.social.models import MSharedStory, MSocialServices, MSocialSubscription
 from apps.social.tasks import SyncFacebookFriends, SyncTwitterFriends
 from apps.team.accounts import site_accounts
-from apps.team.saves import saved_stories
+from apps.team.saves import save_by_address, saved_stories
 from utils import json_functions as json
 from utils import log as logging
 from utils import urlnorm
@@ -922,6 +922,23 @@ def api_save_new_story(request):
                 story_content = original_story["content"]
             if not story_title:
                 story_title = original_story["title"]
+    # views.py: on a team site the person sees, the site's stored story at the address is saved for the team, as the
+    # reader saves it, and one the team has saved already stays as it is (apps/team/saves.py save_by_address).
+    team_saved = save_by_address(
+        request,
+        user,
+        original_feed,
+        story_url,
+        [tag.strip() for tag in user_tags.split(",") if tag.strip()],
+    )
+    if team_saved:
+        _, created, team_save = team_saved
+        if created:
+            story = team_save
+            note_saves_and_shares(user, [team_save.story_hash])
+        else:
+            logging.user(request, "~FCAlready starred for the team by ~SBIFTTT~SN: ~SB%s" % story_url[:50])
+        return {"data": [{"id": story and story.id, "url": story and story.story_permalink}]}
     try:
         story_db = {
             "user_id": user.pk,

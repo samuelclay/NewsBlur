@@ -960,9 +960,16 @@ class Test_RelevanceSavesAndShares(SignalsMixin, TestCase):
                         self.assertEqual(commands, [lookup + [str(user.pk)]])
                         self.assertEqual([query for query in sql if '"team_teammember"' not in query], [])
                         # apps/relevance/test_signals.py: the bookmarklet's and IFTTT's shares already found the
-                        # person's sites to mark the story read, and removing every save already asked whether the
-                        # account keeps saves for a team, so noting shares that request's seat lookup.
-                        shares_lookup = ("bookmarklet share", "IFTTT share", "every save removed")
+                        # person's sites to mark the story read, the bookmarklet's and IFTTT's saves already found the
+                        # person's sites to know whether the save is the team's, and removing every save already asked
+                        # whether the account keeps saves for a team, so noting shares that request's seat lookup.
+                        shares_lookup = (
+                            "bookmarklet share",
+                            "IFTTT share",
+                            "bookmarklet save",
+                            "IFTTT save",
+                            "every save removed",
+                        )
                         seat_lookups = 1 if plan == "pro" and name not in shares_lookup else 0
                         self.assertEqual(len(sql), seat_lookups)
 
@@ -1092,7 +1099,7 @@ class Test_RelevanceContributions(SignalsMixin, TestCase):
         # apps/relevance/test_signals.py: nothing in the answer says who taught what beyond rosa's own.
         self.assertEqual(
             set(response) - {"authenticated", "result", "user_id"},
-            {"code", "scope", "contributions", "feeds", "next_cursor", "team_total"},
+            {"code", "scope", "contributions", "feeds", "next_cursor", "team_total", "team_totals"},
         )
         self.assertEqual(response["user_id"], self.rosa.pk)
         self.assertEqual(
@@ -1398,3 +1405,64 @@ class Test_RelevanceCleanupOfReads(SignalsMixin, TestCase):
         Profile.objects.get(user=former_owner).delete_user(confirm=True, fast=True)
         self.assertEqual(self.relevance_redis.exists(waiting_reads_key(former_owner.pk, self.team_scope)), 0)
         self.assertEqual(self.waiting_profiles(), set())
+
+
+# apps/relevance/test_signals.py: the team's totals, in an id block of their own.
+TEAM_TOTALS_IDS = (("auth_user", 924400), ("feeds", 992004400), ("team_team", 924400))
+
+
+class Test_RelevanceTeamTotals(SignalsMixin, TestCase):
+    first_ids = TEAM_TOTALS_IDS
+
+    def test_the_team_totals_count_stories_read_saves_and_shares_and_the_presses_each_person_sees(self):
+        fair, council = self.story(self.harbor, "Harbor fair", 1), self.story(self.city, "Council vote", 2)
+        scoop, gala = self.story(self.rival, "Rival scoop", 3), self.story(self.harbor, "Harbor gala", 4)
+        team = (self.owner, self.team_scope)
+        for user, story, kind in (
+            (self.rosa, fair, "read"),
+            (self.tomas, fair, "read"),
+            (self.tomas, council, "open"),
+            (self.rosa, fair, "save"),
+            (self.tomas, fair, "save"),
+            (self.marta, scoop, "share"),
+            (self.rosa, gala, "read"),
+        ):
+            self.signal_document(*team, user, story.story_hash, kind)
+        MRelevanceSignal.objects(user_id=self.rosa.pk, story_hash=gala.story_hash).update(set__excluded=True)
+        self.press_document(*team, self.rosa, gala.story_hash)
+        self.press_document(*team, self.marta, scoop.story_hash, value=-1)
+        column = self.story(self.hers, "Her column")
+        self.signal_document(self.rosa, SCOPE_PERSONAL, self.rosa, column.story_hash)
+
+        def totals(answer):
+            return answer["team_total"], answer["team_totals"]
+
+        counted = {"read": 2, "saves_and_shares": 2}
+        for user, presses in ((self.rosa, 1), (self.tomas, 1), (self.marta, 2), (self.owner, 2)):
+            with self.subTest(user=user.username):
+                first = self.contributions(user, scope="team")
+                self.assertEqual(totals(first), (3, dict(counted, presses=presses)))
+        with self.mongo_calls() as calls:
+            self.contributions(self.rosa, scope="team")
+        self.assertEqual(
+            sorted(call for call in calls if call[1] == "aggregate"),
+            [("relevance_feedback", "aggregate"), ("relevance_signal", "aggregate")],
+        )
+
+        # apps/relevance/test_signals.py: each removal and its undo answers the totals after it, and a story another
+        # teammate also taught stays counted.
+        for user, story, kind, restore, expected in (
+            (self.rosa, fair, "read", False, (3, {"read": 2, "saves_and_shares": 2})),
+            (self.rosa, fair, "save", False, (3, {"read": 2, "saves_and_shares": 2})),
+            (self.tomas, fair, "save", False, (3, {"read": 2, "saves_and_shares": 1})),
+            (self.tomas, fair, "read", False, (2, {"read": 1, "saves_and_shares": 1})),
+            (self.tomas, fair, "read", True, (3, {"read": 2, "saves_and_shares": 1})),
+        ):
+            with self.subTest(user=user.username, kind=kind, restore=restore):
+                answer = self.remove(user, story, kind, "team", restore=restore)
+                self.assertEqual(answer["code"], 1, answer)
+                self.assertEqual(totals(answer), (expected[0], dict(expected[1], presses=1)))
+        self.assertEqual(totals(self.contributions(self.rosa, scope="team")), totals(answer))
+        mine = self.remove(self.rosa, column, "read", "personal")
+        self.assertEqual(mine["code"], 1, mine)
+        self.assertFalse({"team_total", "team_totals"} & set(mine))

@@ -153,6 +153,67 @@ class Test_Coverage(CoverageMixin, TestCase):
         )
         self.assertEqual(assigned["marta"], [])
 
+    def test_each_folder_says_who_gets_it_and_which_sites_sit_in_it_as_the_folders_listing_says(self):
+        # apps/team/test_coverage.py: Memos, inside Private, is shared with everyone, so it goes to Private's people.
+        memos = self.site("memos")
+        self.team_folder("Memos", parent=self.private, feeds=[memos])
+
+        def listing(user):
+            return {
+                folder["id"]: folder for folder in self.get(user, "folders", team_id=self.team.pk)["folders"]
+            }
+
+        def as_listed(user):
+            """Each folder of the person's Coverage, its audience, own sites and their ids, beside the listing's."""
+            listed = listing(user)
+            return [
+                (
+                    (entry["title"], entry["audience"], entry["own_sites"], entry["feed_ids"]),
+                    (
+                        entry["title"],
+                        listed[entry["id"]]["effective_audience"],
+                        len(listed[entry["id"]]["sites"]),
+                        [site["feed_id"] for site in listed[entry["id"]]["sites"]],
+                    ),
+                )
+                for entry in self.coverage(user)["folders"]
+            ]
+
+        for user in (self.owner, self.marta, self.rosa):
+            with self.subTest(user=user.username):
+                for covered, listed in as_listed(user):
+                    self.assertEqual(covered, listed)
+
+        owners = {entry["title"]: entry for entry in self.coverage(self.owner)["folders"]}
+        private_people = sorted([self.owner.pk, self.marta.pk, self.tomas.pk])
+        self.assertEqual(
+            {title: (entry["audience"], entry["feed_ids"]) for title, entry in owners.items()},
+            {
+                "Harbor Dispatch": ("everyone", [self.harbor.pk]),
+                "City Hall": ("everyone", [self.city.pk, self.gazette.pk]),
+                "Competitors": (sorted([self.owner.pk, self.marta.pk]), [self.rival.pk]),
+                "Port": ("everyone", [self.port.pk, self.city.pk]),
+                "Labor": ("everyone", [self.dock.pk, self.city.pk]),
+                "Private": (private_people, [self.secret.pk]),
+                "Memos": (private_people, [memos.pk]),
+            },
+        )
+        self.assertEqual(owners["Port"]["own_sites"], 2)
+        # apps/team/test_coverage.py: rosa gets the folders the listing gives her, and no site of one she can't see.
+        rosas = self.coverage(self.rosa)
+        self.assertEqual([entry["id"] for entry in rosas["folders"]], list(listing(self.rosa)))
+        self.assertEqual(
+            {feed_id for entry in rosas["folders"] for feed_id in entry["feed_ids"]},
+            {self.harbor.pk, self.city.pk, self.gazette.pk, self.port.pk, self.dock.pk},
+        )
+
+        # apps/team/test_coverage.py: someone who has left gets no folder.
+        self.leave(self.tomas)
+        for covered, listed in as_listed(self.owner):
+            self.assertEqual(covered, listed)
+        owners = {entry["title"]: entry for entry in self.coverage(self.owner)["folders"]}
+        self.assertEqual(owners["Memos"]["audience"], sorted([self.owner.pk, self.marta.pk]))
+
     def test_a_read_moves_a_folders_last_read_to_its_reader_and_a_hidden_folder_never_shows_one(self):
         city_story, secret_story = self.story(self.city, "Council vote"), self.story(
             self.secret, "Secret memo"

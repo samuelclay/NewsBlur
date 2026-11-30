@@ -1093,12 +1093,11 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
                 this.stories.trigger('add', { added: data.stories.length });
             }
 
-            if (data.stories && !data.stories.length) {
-                this.stories.no_more_stories = true;
-                this.stories.trigger('no_more_stories');
-            } else if (relevance && relevance.done) {
-                // assetmodel.js: a list in relevance order ends where its cursor does (common/relevance_order.js
-                // take_answer), even on a page that brought stories.
+            // assetmodel.js: a list in relevance order ends where its cursor does (common/relevance_order.js
+            // take_answer), even on a page that brought stories, and never on a page that brought none while its
+            // cursor leads on: that page asks for the next (follow).
+            var follow = relevance && NEWSBLUR.relevance_order.follow(this.stories.relevance, data.stories ? data.stories.length : 0);
+            if (relevance ? relevance.done : data.stories && !data.stories.length) {
                 this.stories.no_more_stories = true;
                 this.stories.trigger('no_more_stories');
             }
@@ -1113,6 +1112,13 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             if (this.active_feed) this.active_feed.set(attrs);
 
             $.isFunction(callback) && callback(data, first_load);
+            // assetmodel.js: once the reader has taken the page, the next one is asked for at once, or, with nothing
+            // loaded to scroll, even after the pages followed at once have run out.
+            if (follow == 'next' || (follow == 'wait' && !this.stories.length)) {
+                if (NEWSBLUR.reader && NEWSBLUR.reader.load_page_of_feed_stories) {
+                    NEWSBLUR.reader.load_page_of_feed_stories({ scroll_to_loadbar: false });
+                }
+            }
         }
     },
 
@@ -1227,6 +1233,8 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         );
         var relevance = this.relevance_page_request(feed_id, options.order, page <= 1, this.stories);
         if (relevance && page <= 1) relevance.state.list = { url: '/reader/river_stories', params: _.clone(options) };
+        // assetmodel.js: every later page names the sites the first one did, since the snapshot is bound to them.
+        if (relevance && page > 1 && relevance.state.list) options.feeds = relevance.state.list.params.feeds;
         if (relevance) _.extend(options, relevance.params);
 
         var pre_callback = function (data) {
@@ -3547,6 +3555,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             if (rules.refusal(data)) return error_callback && error_callback(data);
             if (data.relevance_counts) state.counts = data.relevance_counts;
             if ('relevance_hidden' in data) state.hidden = data.relevance_hidden || 0;
+            rules.take_newest(state, data);
             callback(data);
         }, function (data) {
             if (rules.refusal(data)) state.refused = data.relevance_reason;

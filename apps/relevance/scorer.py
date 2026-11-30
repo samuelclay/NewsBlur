@@ -74,8 +74,10 @@ same way and computes at most as many missing ones as the request can afford, le
 
 Many profiles scoring the same stories of one site, as a fetch's new stories are (apps/relevance/fetched.py), share a
 SiteBatch: the trained accounts' training on the site is read for all of them with six finds, and the stories'
-embeddings with one request, in place of the finds and the request each profile would make. score_stories answers
-the same with it as without."""
+embeddings with one request, in place of the finds and the request each profile would make. Their score generations
+are read together, before any of that training, in the round trip that reads the first profile's kept scores, and
+each profile keeps against those, so a training change made while the batch runs keeps nothing computed from the
+training read before it. score_stories answers the same with it as without."""
 
 import math
 import uuid
@@ -252,7 +254,7 @@ def _scored(
     generations = {}
     scores = {
         story_hash: entry._replace(stale=entry.revision != learned.revision)
-        for story_hash, entry in _kept_scores(key, stories, generations).items()
+        for story_hash, entry in _kept_scores(key, stories, generations, batch=batch).items()
     }
     missing = [story for story_hash, story in stories.items() if story_hash not in scores]
     left = []
@@ -380,12 +382,21 @@ class SiteBatch:
     """What every profile scoring the same stories of one site shares, read once for all of them the first time a
     profile needs it rather than once a profile: the training on the site of the accounts whose subscriptions to it
     are trained (apps/relevance/training.py site_classifiers), and the stories' embeddings. Each profile is given only
-    these stories."""
+    these stories.
 
-    def __init__(self, feed_id, stories, trained_account_ids):
+    keys are the profiles the batch scores. Their score generations are read together, in the round trip that reads
+    the first one's kept scores (_kept_scores), so before the batch reads anyone's training, and each of them keeps
+    its scores only while its generations are still those (_keep). A training change made after the batch read the
+    training it scores with, however late in the batch that profile's turn comes, has changed its generation since,
+    and nothing computed from the training read before it is kept."""
+
+    def __init__(self, feed_id, stories, trained_account_ids, keys=()):
         self.feed_id = feed_id
         self.stories = list(stories)
         self.trained_account_ids = sorted(set(trained_account_ids))
+        self.keys = list(dict.fromkeys(keys))
+        # scorer.py: {profile key: {EVERY_SITE or the site's feed id as a string: token or None}}, once read.
+        self.generations = None
         self._classifiers = None
         self._vectors = None
 
@@ -419,21 +430,32 @@ def _by_site(stories):
     return dict(sorted(by_site.items()))
 
 
-def _kept_scores(key, stories, generations=None):
+def _kept_scores(key, stories, generations=None, batch=None):
     """{story hash: StoryScore} of the scores kept for these stories, in one round trip. With generations, a dict, the
     profile's score generations of these stories' sites and of every site are read first in the same round trip,
-    before anything is computed, and put in it, {feed id as a string or EVERY_SITE: token or None}, for _keep.
+    before anything is computed, and put in it, {feed id as a string or EVERY_SITE: token or None}, for _keep. For a
+    profile of a SiteBatch's keys they are the batch's, read for all its profiles in the first one's round trip.
     """
     by_site = _by_site(stories)
     pipeline = relevance_redis().pipeline(transaction=False)
     fields = [EVERY_SITE] + [str(feed_id) for feed_id in by_site]
-    if generations is not None:
+    shared = batch is not None and key in batch.keys
+    read_for_batch = shared and batch.generations is None
+    if read_for_batch:
+        batch_fields = [EVERY_SITE, str(batch.feed_id)]
+        for batch_key in batch.keys:
+            pipeline.hmget(score_generations_key(batch_key.account_id, batch_key.scope), batch_fields)
+    elif generations is not None and not shared:
         pipeline.hmget(score_generations_key(key.account_id, key.scope), fields)
     for feed_id, story_hashes in by_site.items():
         pipeline.hmget(scores_key(key.account_id, key.scope, feed_id), story_hashes)
     answers = pipeline.execute()
-    if generations is not None:
+    if read_for_batch:
+        batch.generations = {batch_key: dict(zip(batch_fields, answers.pop(0))) for batch_key in batch.keys}
+    elif generations is not None and not shared:
         generations.update(zip(fields, answers.pop(0)))
+    if generations is not None and shared:
+        generations.update(batch.generations[key])
     kept = {}
     for story_hashes, values in zip(by_site.values(), answers):
         for story_hash, value in zip(story_hashes, values):

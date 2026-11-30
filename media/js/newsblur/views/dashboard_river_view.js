@@ -161,6 +161,11 @@ NEWSBLUR.Views.DashboardRiver = Backbone.View.extend({
 
         var feeds;
         var visible_only = NEWSBLUR.assets.view_setting(river_id, 'read_filter') == 'unread';
+        // dashboard_river_view.js: a module in relevance order names every site of its folder, those with nothing
+        // unread included, since its snapshot is bound to them (reader.js open_river_stories).
+        if (NEWSBLUR.relevance_order.asks_relevance(NEWSBLUR.assets.view_setting(river_id, 'order'), NEWSBLUR.Globals)) {
+            visible_only = false;
+        }
         if (visible_only && !include_read) {
             feeds = _.pluck(active_folder.feeds_with_unreads(), 'id');
         }
@@ -274,7 +279,11 @@ NEWSBLUR.Views.DashboardRiver = Backbone.View.extend({
     post_load_stories: function (data) {
         // console.log(['post_load_stories', this.model.get('river_id'), this.options.dashboard_stories.length, data, data.stories.length])
         this.story_titles.end_loading();
-        this.fill_out({ new_stories: data.stories.length });
+        var relevance = this.options.dashboard_stories.relevance;
+        this.fill_out({
+            new_stories: data.stories.length,
+            relevance_follow: relevance ? NEWSBLUR.relevance_order.follow(relevance, data.stories.length) : null
+        });
         this.cache.story_hashes = this.options.dashboard_stories.pluck('story_hash');
     },
 
@@ -284,8 +293,13 @@ NEWSBLUR.Views.DashboardRiver = Backbone.View.extend({
             infrequent: this.options.infrequent,
             query: this.options.query
         }, options || {});
+        // dashboard_river_view.js: a module in relevance order pages its own snapshot. It ends where the snapshot's
+        // cursor does, and a page that added nothing while the cursor leads on asks for the next at once, up to the
+        // pages common/relevance_order.js follow asks for in a row; a module never scrolls, so it stops there.
+        var relevance = this.options.dashboard_stories.relevance;
+        var follow_cursor = options.relevance_follow == 'next';
 
-        if (this.options.dashboard_stories.length == 0) {
+        if (this.options.dashboard_stories.length == 0 && !follow_cursor) {
             this.show_end_line();
             return;
         }
@@ -301,6 +315,10 @@ NEWSBLUR.Views.DashboardRiver = Backbone.View.extend({
         // console.log(['dashboard_count', this.model.get('river_id'), visible, dashboard_count, options.new_stories == 0]);
         if (visible >= dashboard_count) {
             this.complete_fill();
+            return;
+        }
+        if (relevance && relevance.done) {
+            this.show_end_line();
             return;
         }
 
@@ -327,7 +345,7 @@ NEWSBLUR.Views.DashboardRiver = Backbone.View.extend({
             }
         }
 
-        if (options.new_stories == 0) {
+        if (options.new_stories == 0 && !follow_cursor) {
             this.complete_fill();
             return;
         }

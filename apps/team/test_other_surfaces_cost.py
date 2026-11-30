@@ -13,7 +13,6 @@ import celery
 import redis
 from django.conf import settings
 from django.contrib.auth.models import User
-from django.core.cache import cache
 from django.http.response import HttpResponseBase
 from django.test import TestCase
 
@@ -69,10 +68,6 @@ class OtherSurfacesMixin(ExtrasRecordingMixin):
 
     def setUp(self):
         super().setUp()
-        # apps/team/test_other_surfaces_cost.py: every test of this block starts its teams at the same id and folders
-        # version, so the team folders one test cached in the tests' local cache (apps/team/test_folders.py
-        # LOCAL_CACHE) go with it, while that cache is still the one in use.
-        self.addCleanup(cache.clear)
         self.statistics = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
         for name in TRENDING_LIST_KEYS:
             key = "test:other-surfaces:%s" % name

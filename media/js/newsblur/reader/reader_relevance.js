@@ -22,11 +22,14 @@ NEWSBLUR.ReaderRelevance = function (options) {
     this.active_tab = opening.tab;
     this.scope = opening.scope;
     // reader_relevance.js: lists holds each list by what it lists and whose profile (relevance_learned.js list_key).
-    // presses and changes hold the latest press of a story and the latest change of a contribution, per profile, so
-    // only the answer to the latest decides. notes are the lines a press or a change leaves under its row.
+    // Presses still being made are kept in the store the reader's story rows share (press_store), and
+    // contribution_states holds, per profile, each contribution changed in the dialog: what the server last confirmed
+    // it holds, and the latest request still waiting, which is what the row shows until it is answered. A request that
+    // fails puts the row back to what the server confirmed. notes are the lines a press or a change leaves under its
+    // row.
     this.lists = {};
-    this.presses = {};
-    this.changes = {};
+    this.contribution_states = {};
+    this.taken_count = 0;
     this.notes = {};
     this.note_timers = {};
     this.runner();
@@ -74,7 +77,8 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
     // ===========
 
     // reader_relevance.js: the open tab is drawn again from the lists and the dialog's own state after every change,
-    // keeping where it was scrolled to and which control had the keyboard.
+    // keeping where it was scrolled to and which control had the keyboard. The tabs are drawn again too, each with a
+    // focus key of its own, so a tab chosen from the keyboard keeps it while its list loads.
     render: function () {
         if (this.closed || !this.$modal) return;
         NEWSBLUR.utils.hide_tip();
@@ -95,7 +99,8 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
                 role: 'tab',
                 tabindex: '0',
                 'aria-selected': tab === active ? 'true' : 'false',
-                'data-tab': tab.name
+                'data-tab': tab.name,
+                'data-focus': 'tab:' + tab.name
             }, tab.title));
         });
 
@@ -107,16 +112,37 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
         this.show_active_tab();
     },
 
+    // reader_relevance.js: which control has the keyboard before the dialog is drawn again: its focus key, and the
+    // row it sits in with its place among that row's controls.
     capture_focus: function () {
         var active = document.activeElement;
         if (!active || !this.$modal || !$.contains(this.$modal[0], active)) return null;
-        return $(active).attr('data-focus') || null;
+        var $row = $(active).closest('[data-row]');
+        return {
+            key: $(active).attr('data-focus') || null,
+            row: $row.attr('data-row') || null,
+            index: $row.length ? this.row_controls($row).index(active) : -1
+        };
     },
 
-    restore_focus: function (key) {
-        if (!key) return;
-        var $control = $('[data-focus="' + key + '"]', this.$modal).first();
-        if ($control.length && !$control.is(':disabled')) $control[0].focus({ preventScroll: true });
+    row_controls: function ($row) {
+        return $row.find('[data-focus]').filter(function () { return !$(this).is(':disabled'); });
+    },
+
+    // reader_relevance.js: the keyboard goes back to the control with the same focus key: a tab, a segment, or a
+    // row's control, Remove and its Undo sharing one key. Where that control is gone or can't take it (Clear becomes
+    // the disabled Cleared), it goes to the control of the same row now in its place or the row's last, and where the
+    // row has none, to the open tab.
+    restore_focus: function (focus) {
+        if (!focus) return;
+        var $control = focus.key ? $('[data-focus="' + focus.key + '"]', this.$modal).first() : $();
+        if (!$control.length || $control.is(':disabled')) {
+            var $row = focus.row ? $('[data-row="' + focus.row + '"]', this.$modal).first() : $();
+            var $controls = this.row_controls($row);
+            $control = $controls.length ? $controls.eq(Math.min(Math.max(focus.index, 0), $controls.length - 1)) :
+                $('.NB-modal-tab.NB-active', this.$modal);
+        }
+        if ($control.length) $control[0].focus({ preventScroll: true });
     },
 
     // reader_relevance.js: for someone on a team, the switch between their own profile and the team's, which ranks
@@ -232,7 +258,8 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
     },
 
     // reader_relevance.js: the line under a story's title: its site, when, and on the team's profile who pressed. A
-    // site the person no longer follows says so.
+    // site the person no longer follows, or a pressed story the server no longer keeps, says so
+    // (relevance_learned.js no_longer_in_feeds).
     make_row_meta: function (row, list, who) {
         var feed = this.model.get_feed(row.feed_id);
         var listed = list.feeds[row.feed_id];
@@ -247,7 +274,7 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
             if (i) meta.push($.make('span', { className: 'NB-relevance-row-dot', 'aria-hidden': 'true' }, '·'));
             meta.push(part);
         });
-        if (!feed) {
+        if (this.rules.no_longer_in_feeds(row, !!feed)) {
             meta.push($.make('span', { className: 'NB-relevance-tag NB-relevance-tag-quiet NB-relevance-tag-gone' }, gettext('No longer in your feeds')));
         }
         return $.make('div', { className: 'NB-preference-sublabel NB-relevance-row-meta' }, meta);
@@ -293,7 +320,7 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
         var cleared = !row.value;
         var who = this.scope == this.rules.TEAM ? this.rules.who_pressed(row, NEWSBLUR.Globals.user_id) : null;
         var buttons = NEWSBLUR.relevance_press.buttons(row.value || 0, false);
-        return $.make('div', { className: 'NB-preference NB-relevance-vote-row' + (cleared ? ' NB-relevance-vote-cleared' : '') }, [
+        return $.make('div', { className: 'NB-preference NB-relevance-vote-row' + (cleared ? ' NB-relevance-vote-cleared' : ''), 'data-row': key }, [
             $.make('div', { className: 'NB-preference-label' }, _.compact([
                 this.make_story_title(row),
                 this.make_row_meta(row, list, who),
@@ -334,7 +361,7 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
 
     make_taught_tab: function () {
         var team = this.scope == this.rules.TEAM;
-        var presses_list = this.list(this.rules.HISTORY);
+        var presses_list = this.list(this.rules.press_list('taught', this.scope));
         var list = this.list(this.rules.CONTRIBUTIONS);
         var html = [this.make_readonly_note(team ?
             gettext('Teammates see your presses by name. Your reading counts only in the team\'s total, and nobody sees it as yours. A save or share you remove here stays saved or shared.') :
@@ -374,10 +401,11 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
         return html;
     },
 
-    // reader_relevance.js: on the team's side, what everyone on the team taught it, as one number: nobody's reading
-    // is shown as theirs.
+    // reader_relevance.js: on the team's side, what everyone on the team taught it, as three counts when the server
+    // gives them and as one number when it doesn't (relevance_learned.js team_sentence): nobody's reading is shown as
+    // theirs. It follows a removal and its Undo from the totals their answers carry.
     make_team_total: function (list) {
-        var sentence = this.rules.team_total_sentence(list.team_total, this.language());
+        var sentence = this.rules.team_sentence(list, this.language());
         if (!sentence) return null;
         return this.make_group(gettext('The team'), [
             $.make('div', { className: 'NB-preference NB-relevance-totals' }, [
@@ -393,7 +421,7 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
     // relevance, with Undo.
     make_removed_row: function (row, list, undo_class) {
         var key = this.note_key(row);
-        return $.make('div', { className: 'NB-preference NB-relevance-vote-row NB-relevance-vote-cleared NB-relevance-removed' }, [
+        return $.make('div', { className: 'NB-preference NB-relevance-vote-row NB-relevance-vote-cleared NB-relevance-removed', 'data-row': key }, [
             $.make('div', { className: 'NB-preference-label' }, _.compact([
                 this.make_story_title(row),
                 this.make_row_meta(row, list),
@@ -402,7 +430,7 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
             ])),
             $.make('div', { className: 'NB-preference-options' }, [
                 $.make('div', { className: 'NB-relevance-row-controls' }, [
-                    $.make('button', { type: 'button', className: 'NB-relevance-link NB-relevance-clear ' + undo_class, 'data-key': row.key, 'data-focus': 'undo:' + key }, gettext('Undo'))
+                    $.make('button', { type: 'button', className: 'NB-relevance-link NB-relevance-clear ' + undo_class, 'data-key': row.key, 'data-focus': 'remove:' + key }, gettext('Undo'))
                 ])
             ])
         ]);
@@ -410,7 +438,7 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
 
     make_taught_row: function (row, list, tag, remove_class) {
         var key = this.note_key(row);
-        return $.make('div', { className: 'NB-preference NB-relevance-vote-row' }, [
+        return $.make('div', { className: 'NB-preference NB-relevance-vote-row', 'data-row': key }, [
             $.make('div', { className: 'NB-preference-label' }, _.compact([
                 this.make_story_title(row),
                 this.make_row_meta(row, list),
@@ -449,8 +477,7 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
 
     // reader_relevance.js: the lists the open tab needs for the profile shown, each read once, then a page at a time.
     load_tab: function () {
-        var tab = _.find(this.rules.tabs(), function (each) { return each.name == this.active_tab; }, this);
-        _.each(tab ? tab.lists : [], function (kind) {
+        _.each(this.rules.tab_lists(this.active_tab, this.scope), function (kind) {
             var list = this.list(kind);
             if (!list.loaded && !list.loading && !list.error) this.load_list(kind, false, this.scope);
         }, this);
@@ -458,17 +485,19 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
 
     // reader_relevance.js: one page of a list, the first or (more) the next. An answer is kept only by the list it
     // was asked for, and only while it is that list's latest request, so a page that arrives after the person
-    // switched profiles, or after the list started again, is set aside.
+    // switched profiles, or after the list started again, is set aside. Its rows then show what the dialog's own
+    // presses and changes left them as (apply_states).
     load_list: function (kind, more, scope) {
         var key = this.rules.list_key(kind, scope);
         var list = this.rules.page_started(this.list(kind, scope), more);
         this.lists[key] = list;
         var sequence = list.sequence;
-        var fetch = kind == this.rules.HISTORY ? 'fetch_relevance_history' : 'fetch_relevance_contributions';
+        var fetch = kind == this.rules.CONTRIBUTIONS ? 'fetch_relevance_contributions' : 'fetch_relevance_history';
         this.render();
-        this.model[fetch](this.rules.page_params(list, scope, more), _.bind(function (answer) {
+        this.model[fetch](this.rules.page_params(list, scope, more, kind), _.bind(function (answer) {
             if (this.lists[key].sequence !== sequence) return;
             this.lists[key] = this.rules.page_loaded(this.lists[key], kind, answer);
+            this.apply_states(scope);
             this.render();
         }, this), _.bind(function (response) {
             if (this.lists[key].sequence !== sequence) return;
@@ -483,8 +512,7 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
 
     // reader_relevance.js: Try again after a tab's first page didn't come.
     retry_tab: function () {
-        var tab = _.find(this.rules.tabs(), function (each) { return each.name == this.active_tab; }, this);
-        _.each(tab ? tab.lists : [], function (kind) {
+        _.each(this.rules.tab_lists(this.active_tab, this.scope), function (kind) {
             var list = this.list(kind);
             if (!list.loaded && !list.loading) this.load_list(kind, false, this.scope);
         }, this);
@@ -511,8 +539,35 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
     // = Presses =
     // ===========
 
+    // reader_relevance.js: a story's rows in a profile's press lists: More and less's, and on the team's profile the
+    // person's own (relevance_learned.js MINE), which can both list it.
+    press_rows: function (scope, story_hash) {
+        var rows = [];
+        _.each([this.rules.HISTORY, this.rules.MINE], function (kind) {
+            var list = this.lists[this.rules.list_key(kind, scope)];
+            var row = list && _.find(list.rows, function (each) { return each.story_hash == story_hash; });
+            if (row) rows.push(row);
+        }, this);
+        return rows;
+    },
+
     press_row: function (scope, story_hash) {
-        return _.find(this.list(this.rules.HISTORY, scope).rows, function (row) { return row.story_hash == story_hash; });
+        return this.press_rows(scope, story_hash)[0];
+    },
+
+    // reader_relevance.js: the store of presses still being made (common/relevance_press.js PressStore), which the
+    // dialog shares with the reader's story rows (reader.js relevance_press_store), so a press made here and one made
+    // on a row of the same story and profile decide for each other: whichever was made last.
+    press_store: function () {
+        if (NEWSBLUR.reader && NEWSBLUR.reader.relevance_press_store) return NEWSBLUR.reader.relevance_press_store();
+        if (!this.own_press_store) this.own_press_store = new NEWSBLUR.relevance_press.PressStore();
+        return this.own_press_store;
+    },
+
+    // reader_relevance.js: the profile and story a store entry is kept under (scope:story_hash).
+    entry_place: function (entry) {
+        var colon = entry.key.indexOf(':');
+        return { scope: entry.key.slice(0, colon), story_hash: entry.key.slice(colon + 1) };
     },
 
     // reader_relevance.js: More like this (1) or Less like this (-1) from a row of the list shown, or 0 to clear it.
@@ -537,53 +592,120 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
     },
 
     // reader_relevance.js: a press shows at once, in the list and on the reader's copies of the story, and goes out
-    // on the presses' own queue in the profile of the list it was made in (relevance_press.js press_request). The
-    // answer to the latest press of a story decides: in More and less a saved one says what it did with Undo, and a
-    // refused or failed one puts the row and the reader's copies back and says why.
+    // on the presses' own queue in the profile of the list it was made in (relevance_press.js press_request). Every
+    // answer that saves tells the store what the server now holds (press_saved). The answer to the latest press of a
+    // story decides what the row says: in More and less a saved one says what it did with Undo, and a refused or
+    // failed one puts the row and the reader's copies back to what the server last confirmed, however many presses
+    // were made on the story meanwhile, here or on its row, and says why.
     send_press: function (press) {
         var press_rules = NEWSBLUR.relevance_press;
         var key = press.scope + ':' + press.story_hash;
-        this.presses[key] = press;
-        this.show_press(press, press.after);
-        this.show_on_reader(press, press.after, true);
+        var row = this.press_row(press.scope, press.story_hash);
+        if (!row) return;
+        var store = this.press_store();
+        var entry = store.send(key, press, _.bind(function () { return this.rules.confirmed_press(row); }, this));
+        // reader_relevance.js: a press of the story's row may have started the entry, knowing only its value; the row
+        // says who made the press the server holds and when, and whether it became the person's own here.
+        _.defaults(entry.confirmed, this.rules.confirmed_press(row));
+        if (entry.taken === undefined) entry.taken = row.taken || 0;
+        this.draw_press(entry);
+        this.show_on_reader(press, press.after);
         this.clear_note(key);
         this.render();
         this.model.save_relevance_press(press_rules.press_request(press), _.bind(function (answer) {
-            if (this.presses[key] !== press) return;
-            this.set_status('saved');
-            if (press.from == 'votes') this.show_note(key, press_rules.saved_toast(press, answer, false), { press: press, answer: answer });
+            if (this.press_saved(entry, press, answer)) {
+                this.set_status('saved');
+                if (press.from == 'votes') this.show_note(key, press_rules.saved_toast(press, answer, false), { press: press, answer: answer });
+            }
+            this.draw_press(entry);
             this.render();
         }, this), _.bind(function (response) {
-            var value = press_rules.value_after_failure(press, this.presses[key]);
+            var value = store.failed(entry, press);
             if (value === null) return;
-            this.show_press(press, value);
-            this.show_on_reader(press, value, false);
+            this.draw_press(entry);
+            this.show_on_reader(press, value);
             this.show_note(key, press_rules.failed_toast(response), { press: press });
             this.render();
         }, this));
     },
 
-    show_press: function (press, value) {
-        var row = this.press_row(press.scope, press.story_hash);
-        if (!row) return;
-        row.value = value;
-        if (value) row.last_value = value;
+    // reader_relevance.js: a saved press is what the server holds now (relevance_press.js held_after_saved): a More
+    // or Less on the team's profile is the person's own from then on, even where a teammate made the press before.
+    // The counts the lists keep move with it: the person's own presses (own_delta) and every press on the profile
+    // (press_delta, for the team's totals). Returns whether the press is still the story's latest.
+    press_saved: function (entry, press, answer) {
+        var viewer = { user_id: NEWSBLUR.Globals.user_id, username: NEWSBLUR.Globals.username };
+        var before = entry.confirmed;
+        var latest = this.press_store().saved(entry, press,
+            NEWSBLUR.relevance_press.held_after_saved(before, press, answer, viewer, new Date()));
+        var after = entry.confirmed;
+        if (after === before) return latest;
+        var scope = this.entry_place(entry).scope;
+        var changes = this.rules.press_changes(before, after, viewer.user_id);
+        if (scope == this.rules.TEAM && before.user_id != viewer.user_id && after.user_id == viewer.user_id) {
+            this.taken_count += 1;
+            entry.taken = this.taken_count;
+        }
+        _.each([this.rules.HISTORY, this.rules.MINE, this.rules.CONTRIBUTIONS], function (kind) {
+            var list = this.lists[this.rules.list_key(kind, scope)];
+            if (!list) return;
+            list.own_delta = (list.own_delta || 0) + changes.own;
+            list.press_delta = (list.press_delta || 0) + changes.standing;
+        }, this);
+        return latest;
+    },
+
+    // reader_relevance.js: a story's rows show its latest press while it waits, or else what the server confirmed,
+    // with who made the press the server holds and when. A teammate's press the person made theirs joins their own
+    // presses in What you taught at once, also when that list was loaded before.
+    draw_press: function (entry) {
+        var place = this.entry_place(entry);
+        var shown = this.press_store().shown(entry);
+        var rows = this.press_rows(place.scope, place.story_hash);
+        var mine = this.lists[this.rules.list_key(this.rules.MINE, place.scope)];
+        if (entry.taken && rows.length && mine && mine.loaded &&
+            !_.find(mine.rows, function (row) { return row.story_hash == place.story_hash; })) {
+            var row = _.clone(rows[0]);
+            mine.rows = [row].concat(mine.rows);
+            rows.push(row);
+        }
+        _.each(rows, function (row) {
+            row.value = shown;
+            if (shown) row.last_value = shown;
+            if (entry.confirmed.user_id !== undefined) {
+                row.user_id = entry.confirmed.user_id;
+                row.username = entry.confirmed.username;
+                row.date = entry.confirmed.date;
+            }
+            if (entry.taken !== undefined) row.taken = entry.taken;
+        });
+    },
+
+    // reader_relevance.js: a press made on a story's row while the dialog is open (reader.js relevance_press_drawn)
+    // shows on the dialog's rows of the story too.
+    press_shown: function (entry) {
+        this.draw_press(entry);
+        this.render();
+    },
+
+    // reader_relevance.js: a page that arrives while presses or changes are still being made shows them as the
+    // dialog knows them.
+    apply_states: function (scope) {
+        _.each(this.press_store().entries, function (entry) {
+            if (this.entry_place(entry).scope == scope) this.draw_press(entry);
+        }, this);
+        _.each(this.contribution_states, function (state) {
+            if (state.scope == scope) this.draw_contribution(state);
+        }, this);
     },
 
     // reader_relevance.js: the reader's loaded copies of the story show a press made here when its profile ranks
-    // the story's site for the person (relevance_learned.js shows_on_loaded_story). The press joins the reader's own
-    // (reader.js send_relevance_press), so whichever was made last decides there too.
-    show_on_reader: function (press, value, sent) {
+    // the story's site for the person (relevance_learned.js shows_on_loaded_story).
+    show_on_reader: function (press, value) {
         var reader = NEWSBLUR.reader;
         if (!reader || !reader.show_relevance_vote) return;
         var feed_id = parseInt(press.story_hash.split(':')[0], 10);
         if (!this.rules.shows_on_loaded_story(press.scope, this.model.is_team_site(feed_id))) return;
-        reader.relevance_presses = reader.relevance_presses || {};
-        if (sent) {
-            reader.relevance_presses[press.story_hash] = press;
-        } else if (reader.relevance_presses[press.story_hash] !== press) {
-            return;
-        }
         reader.show_relevance_vote(press.story_hash, value);
     },
 
@@ -596,29 +718,51 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
     },
 
     // reader_relevance.js: Remove (restore false) or Undo (restore true) on one of the person's own contributions.
-    // The row changes at once; a refusal or a failure puts it back as it was and says why under it.
+    // The row changes at once. Every answer that saves tells the dialog whether the server now leaves it out, and
+    // on the team's profile brings the team's totals after the change. The latest change decides what the row says:
+    // a refusal or a failure puts it back to what the server last confirmed, however many changes were made on the
+    // row meanwhile, and says why under it.
     change_contribution: function (row_key, restore, scope) {
         var row = this.contribution_row(scope, row_key);
         if (!row || row.excluded == !restore) return;
         var key = scope + ':' + row_key;
-        var change = { row_key: row_key, restore: !!restore, scope: scope, before: row.excluded };
-        this.changes[key] = change;
-        row.excluded = !restore;
+        if (!this.contribution_states[key]) {
+            this.contribution_states[key] = { scope: scope, row_key: row_key, confirmed: !!row.excluded, pending: null };
+        }
+        var state = this.contribution_states[key];
+        var change = { row_key: row_key, restore: !!restore, scope: scope };
+        state.pending = change;
+        this.draw_contribution(state);
         this.clear_note(key);
         this.render();
         this.model.remove_relevance_contribution(this.rules.remove_request(row, scope, restore), _.bind(function (answer) {
-            if (this.changes[key] !== change) return;
-            var current = this.contribution_row(scope, row_key);
-            if (current) current.excluded = !!answer.excluded;
-            this.set_status('saved');
+            state.confirmed = !!answer.excluded;
+            this.take_totals(scope, answer);
+            if (state.pending === change) {
+                state.pending = null;
+                this.set_status('saved');
+            }
+            this.draw_contribution(state);
             this.render();
         }, this), _.bind(function (response) {
-            if (this.changes[key] !== change) return;
-            var current = this.contribution_row(scope, row_key);
-            if (current) current.excluded = change.before;
+            if (state.pending !== change) return;
+            state.pending = null;
+            this.draw_contribution(state);
             this.show_note(key, NEWSBLUR.relevance_press.failed_toast(response), { change: change });
             this.render();
         }, this));
+    },
+
+    draw_contribution: function (state) {
+        var row = this.contribution_row(state.scope, state.row_key);
+        if (row) row.excluded = state.pending ? !state.pending.restore : state.confirmed;
+    },
+
+    // reader_relevance.js: the team's total and totals a Remove or Undo answers with (apps/relevance/views.py
+    // remove_contribution), counted after the change, so the sentence in What you taught follows it.
+    take_totals: function (scope, answer) {
+        var key = this.rules.list_key(this.rules.CONTRIBUTIONS, scope);
+        if (this.lists[key]) this.lists[key] = this.rules.totals_answered(this.lists[key], answer);
     },
 
     // =========
@@ -693,6 +837,8 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
                 $(this).click();
             }
         });
+        this.keep_keys_in_dialog();
+        this.keep_tab_in_dialog();
         this.$modal.on('scroll', '.NB-tab', function () {
             NEWSBLUR.utils.hide_tip();
         });

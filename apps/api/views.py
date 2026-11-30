@@ -31,6 +31,7 @@ from apps.rss_feeds.models import Feed, MStarredStory, MStarredStoryCounts
 from apps.rss_feeds.text_importer import TextImporter
 from apps.social.models import MSharedStory, MSocialProfile, MSocialSubscription
 from apps.team.accounts import site_accounts
+from apps.team.saves import save_by_address
 from utils import json_functions as json
 from utils import log as logging
 from utils.feed_functions import relative_timesince
@@ -587,6 +588,31 @@ def save_story(request, token=None):
 
     if add_user_tag:
         user_tags = user_tags + [tag for tag in add_user_tag.split(",")]
+
+    # views.py: on a team site the person sees, the site's stored story at the address is saved for the team, as the
+    # reader saves it, and one the team has saved already gets these tags and notes (apps/team/saves.py
+    # save_by_address).
+    team_saved = save_by_address(request, profile.user, feed, story_url, user_tags, user_notes, updates=True)
+    if team_saved:
+        answer, created, team_save = team_saved
+        if created:
+            logging.user(
+                profile.user,
+                "~BM~FCStarring story from site for the team: ~SB%s: %s" % (story_url, user_tags),
+            )
+            message = "Saving story from site: %s: %s" % (story_url, user_tags)
+            note_saves_and_shares(profile.user, [team_save.story_hash])
+        elif team_save:
+            message = "Updating saved story from site: %s: %s" % (story_url, user_tags)
+        else:
+            message = answer.get("message")
+        response = HttpResponse(
+            json.encode({"code": answer["code"], "message": message, "story": team_save}),
+            content_type="text/plain",
+        )
+        response["Access-Control-Allow-Origin"] = "*"
+        response["Access-Control-Allow-Methods"] = "POST"
+        return response
 
     starred_story = (
         MStarredStory.objects.filter(user_id=profile.user.pk, story_feed_id=feed_id, story_guid=story_url)

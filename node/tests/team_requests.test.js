@@ -388,8 +388,10 @@ test('a mark as read names a direction in its request only when the mark has one
     assert.deepEqual(body(), [['feed_id', '84'], ['cutoff_timestamp', String(newest_story)], ['direction', 'newer']]);
     reader.mark_feed_as_read(84, newest_story, 'older', {});
     assert.deepEqual(body(), [['feed_id', '84'], ['cutoff_timestamp', String(newest_story)], ['direction', 'older']]);
-    // The feed list's menu on a folder.
-    reader.active_feed = 'river:City Hall';
-    reader.mark_folder_as_read({ feed_ids_in_folder: () => [84, 113], get: () => 'City Hall' }, null, null, {});
+    // The feed list's menu on the open folder.
+    const city_hall = { feed_ids_in_folder: () => [84, 113], get: () => 'City Hall' };
+    Object.assign(reader, { active_feed: 'river:City Hall', active_folder: city_hall });
+    reader.flags.river_view = true;
+    reader.mark_folder_as_read(city_hall, null, null, {});
     assert.deepEqual(body(), [['feed_id', '84'], ['feed_id', '113'], ['cutoff_timestamp', String(newest_story)]]);
 });

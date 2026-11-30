@@ -284,6 +284,47 @@ test('Undo sends the earlier value back, and the stories the press moved, in the
     assert.deepEqual([page.toast().text, page.toast().action], ['Undone.', null]);
 });
 
+test('two presses on a story that both fail leave every copy as the server last confirmed it, and an answer to an earlier press never overwrites a later one\'s', () => {
+    const page = own_site_reader(ARCHIVE, [{ ...thrift_store }], [{ ...thrift_store }]);
+    const shown = () => [page.story('627:a1b2c3').get('relevance_vote'), page.dashboard.get_by_story_hash('627:a1b2c3').get('relevance_vote')];
+
+    // More, then Less before More is answered, and both fail: unpressed, as the server has it.
+    page.reader.press_relevance('627:a1b2c3', 1);
+    page.reader.press_relevance('627:a1b2c3', -1);
+    page.fail(page.presses()[0]);
+    assert.deepEqual(shown(), [-1, -1]);
+    page.fail(page.presses()[1]);
+    assert.deepEqual([shown(), page.toast().action], [[0, 0], 'retry']);
+
+    // More saved, then Less fails: More.
+    page.reader.press_relevance('627:a1b2c3', 1);
+    page.reader.press_relevance('627:a1b2c3', -1);
+    page.answer(page.presses()[2], { code: 1, value: 1 });
+    page.fail(page.presses()[3]);
+    assert.deepEqual(shown(), [1, 1]);
+
+    // Less, More, then a clear. More is answered before the Less made ahead of it, whose answer then comes late, and
+    // the clear fails: the server last confirmed More, and the story comes back to it.
+    page.reader.press_relevance('627:a1b2c3', -1);
+    page.reader.press_relevance('627:a1b2c3', 1);
+    page.reader.press_relevance('627:a1b2c3', 1);
+    assert.deepEqual(page.presses().slice(4).map(request => request.data.value), [-1, 1, 0]);
+    page.answer(page.presses()[5], { code: 1, value: 1 });
+    page.answer(page.presses()[4], { code: 1, value: -1 });
+    assert.deepEqual(shown(), [0, 0]);
+    page.fail(page.presses()[6]);
+    assert.deepEqual(shown(), [1, 1]);
+
+    // Undo straight after a saved press sends the value before it.
+    page.reader.press_relevance('627:a1b2c3', -1);
+    page.answer(page.presses()[7], { code: 1, value: -1 });
+    page.reader.undo_relevance_press();
+    assert.deepEqual([page.presses()[8].data.value, shown()], [1, [1, 1]]);
+    assert.deepEqual(Object.keys(page.reader.relevance_press_store().entries), ['personal:627:a1b2c3']);
+    page.answer(page.presses()[8], { code: 1, value: 1 });
+    assert.deepEqual(Object.keys(page.reader.relevance_press_store().entries), []);
+});
+
 test('an account without the plan presses nothing, even with a story whose answer once carried a press, and sends nothing', () => {
     for (const globals of [FREE, PREMIUM]) {
         const page = own_site_reader(globals, [{ ...thrift_store, relevance_vote: 1 }]);

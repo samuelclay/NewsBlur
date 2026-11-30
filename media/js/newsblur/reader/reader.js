@@ -3236,16 +3236,21 @@
             var visible_only = this.model.view_setting(this.active_feed, 'read_filter') == 'unread';
             if (NEWSBLUR.reader.flags.search) visible_only = false;
             if (NEWSBLUR.reader.flags.feed_list_showing_starred) visible_only = false;
-            // reader.js: a list in relevance order hides nothing by training, so its sites include those whose unread
-            // stories training all hides (common/relevance_order.js asks_relevance).
             var relevance_order = NEWSBLUR.relevance_order &&
                 NEWSBLUR.relevance_order.asks_relevance(this.model.view_setting(this.active_feed, 'order'), NEWSBLUR.Globals);
             var feeds;
             // Guard against active_folder not having expected methods (e.g., in Add Site view)
             if (!this.active_folder || typeof this.active_folder.feed_ids_in_folder !== 'function') {
                 feeds = [];
+            } else if (relevance_order) {
+                // reader.js: a list in relevance order names every site of the folder, those with nothing unread
+                // included, on every page and new stories request: its snapshot is bound to them, and a site with
+                // nothing unread when it opened takes its new stories only if it is among them
+                // (apps/relevance/order.py). All Site Stories names none, which the server takes as every site the
+                // person reads.
+                feeds = this.active_feed == 'river:' ? [] : this.active_folder.feed_ids_in_folder();
             } else if (visible_only) {
-                feeds = _.pluck(this.active_folder.feeds_with_unreads(relevance_order ? { include_hidden: true } : undefined), 'id');
+                feeds = _.pluck(this.active_folder.feeds_with_unreads(), 'id');
                 if (!feeds.length) {
                     feeds = this.active_folder.feed_ids_in_folder();
                 }
@@ -4101,17 +4106,7 @@
             var order = NEWSBLUR.assets.view_setting(this.active_feed, 'order');
             var stories_not_visible = true;
             var cutoff_timestamp = parseInt(NEWSBLUR.utils.days_back_to_timestamp(days_back) || 0, 10);
-            if (!days_back && this.model.stories.length &&
-                _.contains(feeds, this.model.stories.first().get('story_feed_id')) &&
-                order == 'newest') {
-                cutoff_timestamp = this.model.stories.first().get('story_timestamp');
-            } else if (!days_back && this.model.stories.relevance && this.model.stories.length) {
-                // reader.js: a list in relevance order isn't newest first, so its newest loaded story is found by
-                // date: marking it all read leaves stories that arrived since unread, as Newest first does.
-                cutoff_timestamp = this.model.stories.max(function (story) {
-                    return parseInt(story.get('story_timestamp'), 10);
-                }).get('story_timestamp');
-            }
+            if (!days_back) cutoff_timestamp = this.open_list_cutoff(feeds) || cutoff_timestamp;
 
             if ((order == 'newest' && direction == 'newer') || (order == 'oldest' && direction == 'older')) {
                 var stories = this.model.stories.select(function (story) {
@@ -4155,6 +4150,38 @@
                 return;
             }
             send();
+        },
+
+        // reader.js: what a mark of every story of these sites marks up to, from the open list: stories newer than
+        // what the list has shown arrived since and stay unread. Only when every site marked is one of the open
+        // list's own (open_list_sites): the list's own Mark as read, or a site or subfolder of it marked from the feed
+        // list. A mark of any other site from the feed list takes none, since the open list says nothing of what it
+        // showed there. In relevance order the newest story the list's snapshot holds (common/relevance_order.js
+        // take_newest), which no loaded page needs to hold, or none when the server gave none; Newest first its first
+        // story. 0 when the list gives none: the mark then goes up to now, as one from the feed list does.
+        open_list_cutoff: function (feeds) {
+            var sites = this.open_list_sites();
+            if (!sites || !feeds || !feeds.length) return 0;
+            var listed = {};
+            _.each(sites, function (feed_id) { listed[String(feed_id)] = true; });
+            if (!_.all(feeds, function (feed_id) { return listed[String(feed_id)]; })) return 0;
+            var stories = this.model.stories;
+            if (stories.relevance) return stories.relevance.newest || 0;
+            var order = NEWSBLUR.assets.view_setting(this.active_feed, 'order');
+            if (order == 'newest' && stories.length) return stories.first().get('story_timestamp');
+            return 0;
+        },
+
+        // reader.js: the sites whose stories the open list holds, as its requests name them: a site's own, a folder's
+        // with its subfolders', and for All Site Stories and Infrequent every site in the feed list, which the server
+        // narrows to the infrequent ones by the same option a mark sends. Null when the open list is of something
+        // else (saved, read, shared or trending stories) or nothing is open.
+        open_list_sites: function () {
+            var feed_id = String(this.active_feed || '');
+            if (/^\d+$/.test(feed_id)) return [this.active_feed];
+            if (!_.string.startsWith(feed_id, 'river:') || _.contains(['river:global', 'river:blurblogs'], feed_id)) return null;
+            if (!this.active_folder || typeof this.active_folder.feed_ids_in_folder !== 'function') return null;
+            return this.active_folder.feed_ids_in_folder();
         },
 
         // ====================
@@ -4366,17 +4393,40 @@
             });
         },
 
+        // reader.js: the store of presses still being made, which the story rows and "What relevance has learned"
+        // (reader_relevance.js) share (common/relevance_press.js PressStore).
+        relevance_press_store: function () {
+            if (!this.relevance_press_entries) this.relevance_press_entries = new NEWSBLUR.relevance_press.PressStore();
+            return this.relevance_press_entries;
+        },
+
+        // reader.js: a story row's press is kept in the profile that ranks the story's site for the person: the team's
+        // for a team site, their own otherwise, as the dialog keys its presses (relevance_learned.js
+        // shows_on_loaded_story).
+        relevance_press_key: function (story_hash) {
+            var feed_id = parseInt(story_hash.split(':')[0], 10);
+            return (this.model.is_team_site(feed_id) ? 'team' : 'personal') + ':' + story_hash;
+        },
+
         // reader.js: a press shows at once, and its request goes on the presses' own queue
         // (assetmodel.js save_relevance_press). The answer to the last press of a story decides: a saved one says so in
-        // the toast, with Undo, and a refused or failed one puts the story back as it was and says why. An answer to a
-        // press of a story pressed again since is left to that later press.
+        // the toast, with Undo, and a refused or failed one puts the story back to what the server last confirmed,
+        // however many presses were made on it since, and says why. An answer to a press of a story pressed again
+        // since is left to that later press.
         send_relevance_press: function (press) {
             var rules = NEWSBLUR.relevance_press;
-            this.relevance_presses = this.relevance_presses || {};
-            this.relevance_presses[press.story_hash] = press;
+            var store = this.relevance_press_store();
+            var story = NEWSBLUR.assets.stories.get_by_story_hash(press.story_hash);
+            var entry = store.send(this.relevance_press_key(press.story_hash), press, function () {
+                return { value: story ? story.get('relevance_vote') || 0 : press.before };
+            });
             this.show_relevance_vote(press.story_hash, press.after);
+            this.relevance_press_drawn(entry);
             NEWSBLUR.assets.save_relevance_press(rules.press_request(press), _.bind(function (answer) {
-                if (this.relevance_presses[press.story_hash] !== press) return;
+                var viewer = { user_id: NEWSBLUR.Globals.user_id, username: NEWSBLUR.Globals.username };
+                var latest = store.saved(entry, press, rules.held_after_saved(entry.confirmed, press, answer, viewer, new Date()));
+                this.relevance_press_drawn(entry);
+                if (!latest) return;
                 var applied = null;
                 if (press.undo) {
                     rules.restore_moved(press.moved_back);
@@ -4389,11 +4439,19 @@
                     press: press, answer: answer, applied: applied
                 });
             }, this), _.bind(function (response) {
-                var value = rules.value_after_failure(press, this.relevance_presses[press.story_hash]);
+                var value = store.failed(entry, press);
                 if (value === null) return;
                 this.show_relevance_vote(press.story_hash, value);
+                this.relevance_press_drawn(entry);
                 this.show_relevance_toast(rules.failed_toast(response), { press: press });
             }, this));
+        },
+
+        // reader.js: "What relevance has learned", when it is open over the list, shows a press made on a story's row
+        // on its own rows of the story too (reader_relevance.js press_shown).
+        relevance_press_drawn: function (entry) {
+            var dialog = NEWSBLUR.relevance_dialog;
+            if (dialog && !dialog.closed && dialog.press_shown) dialog.press_shown(entry);
         },
 
         // reader.js: Undo, from the toast after a press, sends the value the story had before it, and the stories it

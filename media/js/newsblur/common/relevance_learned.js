@@ -23,6 +23,10 @@
     var PERSONAL = 'personal';
     var TEAM = 'team';
     var HISTORY = 'history';
+    // relevance_learned.js: the person's own presses on the team's profile, for What you taught, asked with mine=1
+    // (apps/relevance/views.py feedback_history). A server that doesn't know mine answers everyone's presses, and
+    // taught_presses keeps the person's own of those.
+    var MINE = 'own_presses';
     var CONTRIBUTIONS = 'contributions';
     // relevance_learned.js: What you taught shows the first few of the person's presses, then links to More and less.
     var TAUGHT_PRESSES_SHOWN = 3;
@@ -38,6 +42,24 @@
             { name: 'votes', title: gettext('More and less'), lists: [HISTORY] },
             { name: 'taught', title: gettext('What you taught'), lists: [HISTORY, CONTRIBUTIONS] }
         ];
+    }
+
+    // relevance_learned.js: the lists a tab reads on a profile. What you taught on the team's profile lists the
+    // person's own presses from a list of their own (MINE), since the team's newest presses may hold none of theirs;
+    // on their own profile every press is theirs, so it shares More and less's list.
+    function tab_lists(name, scope) {
+        var all = tabs();
+        for (var i = 0; i < all.length; i++) {
+            if (all[i].name != name) continue;
+            var lists = all[i].lists.slice();
+            for (var l = 0; l < lists.length; l++) if (lists[l] == HISTORY) lists[l] = press_list(name, scope);
+            return lists;
+        }
+        return [];
+    }
+
+    function press_list(tab, scope) {
+        return tab == 'taught' && scope == TEAM ? MINE : HISTORY;
     }
 
     function tab_names() {
@@ -76,6 +98,12 @@
             retry: false,
             restarted: false,
             team_total: null,
+            // relevance_learned.js: the counts a first page may carry (own_press_count on a press list, team_totals
+            // on the team's contributions), each with the change the dialog's own saved presses made since.
+            own_press_count: null,
+            own_delta: 0,
+            team_totals: null,
+            press_delta: 0,
             sequence: 0
         };
     }
@@ -88,10 +116,11 @@
         return result;
     }
 
-    // relevance_learned.js: what a page of a list asks the server: the profile, and for the next page the cursor
-    // the last page ended at.
-    function page_params(list, scope, more) {
+    // relevance_learned.js: what a page of a list asks the server: the profile, for the person's own presses mine=1,
+    // and for the next page the cursor the last page ended at.
+    function page_params(list, scope, more, kind) {
         var params = { scope: scope };
+        if (kind == MINE) params.mine = '1';
         if (more && list.cursor) params.cursor = list.cursor;
         return params;
     }
@@ -102,7 +131,9 @@
 
     // relevance_learned.js: a row of the More and less tab from one press in the answer. value is what the dialog
     // shows now, which a press made in the dialog changes, and last_value the last More or Less, which Undo of a
-    // removal sends back.
+    // removal sends back. date is when the press was last made, and listed_date when it was as listed, which keeps
+    // the row in its group while the dialog is open. story_gone is the server's word that the story is no longer
+    // stored, when it gives one.
     function press_row(press) {
         return {
             key: press.story_hash,
@@ -111,10 +142,12 @@
             title: press.story_title || '',
             permalink: press.story_permalink || '',
             date: press.date,
+            listed_date: press.date,
             value: press.value,
             last_value: press.value,
             user_id: press.user_id,
-            username: press.username
+            username: press.username,
+            story_gone: press.story_gone
         };
     }
 
@@ -136,15 +169,22 @@
     }
 
     function rows_of(kind, answer) {
-        var items = (kind == HISTORY ? answer.presses : answer.contributions) || [];
+        var presses = kind != CONTRIBUTIONS;
+        var items = (presses ? answer.presses : answer.contributions) || [];
         var rows = [];
-        for (var i = 0; i < items.length; i++) rows.push(kind == HISTORY ? press_row(items[i]) : contribution_row(items[i]));
+        for (var i = 0; i < items.length; i++) rows.push(presses ? press_row(items[i]) : contribution_row(items[i]));
         return rows;
     }
 
+    function has(answer, key) {
+        return !!answer && Object.prototype.hasOwnProperty.call(answer, key);
+    }
+
     // relevance_learned.js: a page arrived. The first page replaces the list, a later one goes after it, leaving out
-    // any row already listed. A list ends when the server gives no next cursor. The team's total comes with the
-    // first page only (apps/relevance/views.py contributions), and the list keeps it for every page after.
+    // any row already listed. A list ends when the server gives no next cursor. The team's total and totals come
+    // with the first page only (apps/relevance/views.py contributions), as does how many of the presses are the
+    // person's own (feedback_history), and the list keeps them for every page after. Each count a page brings
+    // starts its change from the dialog's saved presses again at nothing.
     function page_loaded(list, kind, answer) {
         var rows = rows_of(kind, answer);
         var merged = rows;
@@ -156,8 +196,8 @@
             merged = list.rows.slice();
             for (i = 0; i < rows.length; i++) if (!listed[rows[i].key]) merged.push(rows[i]);
         }
-        var has_total = answer && Object.prototype.hasOwnProperty.call(answer, 'team_total');
-        return copy(list, {
+        var has_own_count = has(answer, 'own_press_count') && typeof answer.own_press_count == 'number';
+        return totals_answered(copy(list, {
             rows: merged,
             feeds: feeds,
             cursor: answer.next_cursor || null,
@@ -167,8 +207,22 @@
             error: null,
             retry: false,
             restarted: list.more ? false : list.restarted,
-            team_total: has_total ? answer.team_total : list.team_total
-        });
+            own_press_count: has_own_count ? answer.own_press_count : list.own_press_count,
+            own_delta: has_own_count ? 0 : list.own_delta
+        }), answer);
+    }
+
+    // relevance_learned.js: the team's total and totals as an answer gives them, from a first page of the team's
+    // contributions or from Remove and Undo on the team's profile (apps/relevance/views.py remove_contribution),
+    // which count the change. Kept as they were when the answer has none.
+    function totals_answered(list, answer) {
+        var changes = {};
+        if (has(answer, 'team_total')) changes.team_total = answer.team_total;
+        if (has(answer, 'team_totals') && answer.team_totals) {
+            changes.team_totals = answer.team_totals;
+            changes.press_delta = 0;
+        }
+        return copy(list, changes);
     }
 
     // relevance_learned.js: a page that didn't come. A cursor the server no longer takes (an hour old, or the list
@@ -230,19 +284,42 @@
     }
 
     // relevance_learned.js: the person's own presses for What you taught, from the press list of the same profile:
-    // every press on their own profile, and on the team's only the ones they made. The first few are shown, a press
-    // removed in the dialog keeping its place, and count is how many still stand, known only once the whole list is
+    // every press on their own profile, and on the team's only the ones they made. A teammate's press the person
+    // switched in the dialog is theirs from then on (apps/relevance/feedback.py record_press keeps who pressed last),
+    // and as their newest it comes first, the latest taken first. The first few are shown, a press removed in the
+    // dialog keeping its place. count is how many still stand: the server's own_press_count with the dialog's saved
+    // presses since, when the list's first page gave one, or else counted from the rows once the whole list is
     // loaded (complete).
     function taught_presses(list, viewer_id, scope) {
+        var taken = [];
         var own = [];
         var count = 0;
         for (var i = 0; i < list.rows.length; i++) {
             var row = list.rows[i];
             if (scope == TEAM && row.user_id != viewer_id) continue;
-            own.push(row);
+            (row.taken ? taken : own).push(row);
             if (row.value) count += 1;
         }
-        return { rows: own.slice(0, TAUGHT_PRESSES_SHOWN), count: count, complete: list.loaded && !list.has_more };
+        taken.sort(function (a, b) { return b.taken - a.taken; });
+        var rows = taken.concat(own).slice(0, TAUGHT_PRESSES_SHOWN);
+        if (typeof list.own_press_count == 'number') {
+            return { rows: rows, count: Math.max(0, list.own_press_count + list.own_delta), complete: true };
+        }
+        return { rows: rows, count: count, complete: list.loaded && !list.has_more };
+    }
+
+    // relevance_learned.js: what the server holds of a press, as the dialog last heard it: its value (0 once
+    // cleared), who made it and when. What a saved press leaves it holding is relevance_press.js held_after_saved.
+    function confirmed_press(row) {
+        return { value: row.value || 0, user_id: row.user_id, username: row.username, date: row.date };
+    }
+
+    // relevance_learned.js: how a saved press changed the counts: whether a press now stands on the profile where
+    // none did (1), or the other way (-1), and the same for one of the person's own.
+    function press_changes(before, after, viewer_id) {
+        var stands = function (press) { return press.value ? 1 : 0; };
+        var own = function (press) { return press.value && press.user_id == viewer_id ? 1 : 0; };
+        return { standing: stands(after) - stands(before), own: own(after) - own(before) };
     }
 
     // relevance_learned.js: the link from What you taught to every press in More and less, with how many when the
@@ -264,6 +341,47 @@
         var formatted = Number(total).toLocaleString((language || 'en') + '-u-nu-latn');
         return interpolate(ngettext('Learned from %(count)s story the team read, saved or shared.',
             'Learned from %(count)s stories the team read, saved or shared.', total), { count: formatted }, true);
+    }
+
+    // relevance_learned.js: the team's three counts (apps/relevance/views.py team_totals: stories read or opened,
+    // saves and shares, presses), each in its own native plural, when the server gives them. The presses follow the
+    // dialog's own saved presses on the team's profile since the counts came (press_delta): a press is one per story
+    // on a profile, so each press made or cleared moves the count by exactly one.
+    function shown_team_totals(list) {
+        var totals = list.team_totals;
+        if (!totals) return null;
+        return {
+            read: totals.read || 0,
+            saves_and_shares: totals.saves_and_shares || 0,
+            presses: Math.max(0, (totals.presses || 0) + (list.press_delta || 0))
+        };
+    }
+
+    function team_totals_sentence(totals, language) {
+        if (!totals) return null;
+        if (!totals.read && !totals.saves_and_shares && !totals.presses) return gettext('Nobody on the team has taught it yet.');
+        var format = function (count) { return Number(count).toLocaleString((language || 'en') + '-u-nu-latn'); };
+        var read = interpolate(ngettext('%(count)s story the team read', '%(count)s stories the team read', totals.read),
+            { count: format(totals.read) }, true);
+        var saves = interpolate(ngettext('%(count)s save or share', '%(count)s saves and shares', totals.saves_and_shares),
+            { count: format(totals.saves_and_shares) }, true);
+        var presses = interpolate(ngettext('%(count)s press', '%(count)s presses', totals.presses),
+            { count: format(totals.presses) }, true);
+        return interpolate(gettext('Learned from %(read)s, %(saves)s, and %(presses)s.'),
+            { read: read, saves: saves, presses: presses }, true);
+    }
+
+    // relevance_learned.js: the sentence What you taught says for the team: the three counts when the server gives
+    // them, or the one number.
+    function team_sentence(list, language) {
+        var totals = shown_team_totals(list);
+        return totals ? team_totals_sentence(totals, language) : team_total_sentence(list.team_total, language);
+    }
+
+    // relevance_learned.js: a row says its story is no longer in the person's feeds when its site isn't one they
+    // follow, or when the server says the story itself is no longer stored (story_gone on a press).
+    function no_longer_in_feeds(row, site_followed) {
+        return row.story_gone === true || !site_followed;
     }
 
     // relevance_learned.js: what Remove and Undo send for a contribution (apps/relevance/views.py
@@ -309,12 +427,13 @@
     }
 
     // relevance_learned.js: the More and less tab groups presses of the last week apart from earlier ones, keeping
-    // the server's order. Empty groups are left out.
+    // the server's order. Empty groups are left out. A row is grouped by when its press was as listed, so a press
+    // made again in the dialog keeps its place until the dialog is opened again.
     function press_groups(rows, now) {
         var recent = [];
         var earlier = [];
         for (var i = 0; i < rows.length; i++) {
-            var date = parse_date(rows[i].date);
+            var date = parse_date(rows[i].listed_date || rows[i].date);
             if (date && now.getTime() - date.getTime() < RECENT_DAYS * DAY_MS) recent.push(rows[i]);
             else earlier.push(rows[i]);
         }
@@ -340,22 +459,32 @@
         PERSONAL: PERSONAL,
         TEAM: TEAM,
         HISTORY: HISTORY,
+        MINE: MINE,
         CONTRIBUTIONS: CONTRIBUTIONS,
         tabs: tabs,
+        tab_lists: tab_lists,
+        press_list: press_list,
         opening: opening,
         list_key: list_key,
         new_list: new_list,
         page_params: page_params,
         page_started: page_started,
         page_loaded: page_loaded,
+        totals_answered: totals_answered,
         page_failed: page_failed,
         restarted_notice: restarted_notice,
         who_pressed: who_pressed,
         contribution_label: contribution_label,
         taught_groups: taught_groups,
         taught_presses: taught_presses,
+        confirmed_press: confirmed_press,
+        press_changes: press_changes,
         all_presses_link: all_presses_link,
         team_total_sentence: team_total_sentence,
+        shown_team_totals: shown_team_totals,
+        team_totals_sentence: team_totals_sentence,
+        team_sentence: team_sentence,
+        no_longer_in_feeds: no_longer_in_feeds,
         remove_request: remove_request,
         shows_on_loaded_story: shows_on_loaded_story,
         parse_date: parse_date,

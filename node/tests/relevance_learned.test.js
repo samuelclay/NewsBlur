@@ -216,7 +216,7 @@ function learned_dialog(globals, options) {
     const open = dialog_options => {
         if (!reader.open_relevance_modal(dialog_options)) return null;
         const dialog = constructed[constructed.length - 1];
-        Object.assign(dialog, { render() {}, set_status() {} });
+        Object.assign(dialog, { render() {}, set_status() {}, resize_modal() {} });
         dialog.load_tab();
         return dialog;
     };
@@ -281,6 +281,24 @@ test('a press changed on the team\'s profile shows on a team site\'s loaded stor
         page.story('109:e51613').get('relevance_vote')], [0, -1, -1]);
 });
 
+test('a press made in the dialog and one made on the story\'s row are one story\'s presses: the later decides, and when both fail the story goes back to what the server last confirmed', () => {
+    const page = learned_dialog(PRO, { team: true, stories: [{ ...ferry_cranes, relevance_vote: 1 }] });
+    const dialog = page.open({ scope: 'team' });
+    page.answer(page.sent('/relevance/history')[0], { code: 1, scope: 'team', next_cursor: null, feeds: {},
+        presses: [press('109:e51613', 1, PRIYA, 'priya', 1)] });
+    const story = () => page.story('109:e51613').get('relevance_vote');
+
+    // The dialog switches priya's More to Less; before it is answered, the ] key presses More on the story's row.
+    dialog.press_from_list('109:e51613', -1);
+    assert.equal(page.reader.press_relevance('109:e51613', 1), true);
+    assert.deepEqual(plain(page.sent('/relevance/feedback').map(request => request.data.value)), [-1, 1]);
+    assert.deepEqual(plain(Object.keys(page.reader.relevance_press_store().entries)), ['team:109:e51613']);
+    page.fail(page.sent('/relevance/feedback')[0]);
+    assert.equal(story(), 1);
+    page.fail(page.sent('/relevance/feedback')[1]);
+    assert.deepEqual([story(), dialog.press_row('team', '109:e51613').value], [1, 1]);
+});
+
 test('a failed press puts the row and the loaded story back and offers Retry, and a refused one says why', () => {
     const page = learned_dialog(ARCHIVE, { stories: [{ ...thrift_store, relevance_vote: -1 }] });
     const dialog = page.open({});
@@ -304,8 +322,9 @@ test('a failed press puts the row and the loaded story back and offers Retry, an
 test('Remove and Undo on a contribution send its story, kind and profile, and a failed one puts the row back and says why', () => {
     const page = learned_dialog(PRO, { team: true });
     const dialog = page.open({ tab: 'taught', scope: 'team' });
+    // What you taught on the team's profile lists only maya's own presses (mine=1).
     assert.deepEqual(plain(page.requests.map(request => [request.url, request.data])),
-        [['/relevance/history', { scope: 'team' }], ['/relevance/contributions', { scope: 'team' }]]);
+        [['/relevance/history', { scope: 'team', mine: '1' }], ['/relevance/contributions', { scope: 'team' }]]);
     page.answer(page.sent('/relevance/history')[0], { code: 1, next_cursor: null, feeds: {}, presses: [] });
     page.answer(page.sent('/relevance/contributions')[0], { code: 1, scope: 'team', next_cursor: null, feeds: {}, team_total: 412,
         contributions: [contribution('109:e51613', 'read', 180, 1), contribution('41:9f0e1d', 'save', null, 5)] });
@@ -328,6 +347,193 @@ test('Remove and Undo on a contribution send its story, kind and profile, and a 
     page.answer(page.sent('/relevance/remove_contribution')[2], { code: -1, reason: 'not_found', message: 'That contribution is no longer there.' });
     assert.deepEqual([row('109:e51613:read').excluded, dialog.notes['team:109:e51613:read'].text], [true, 'That contribution is no longer there.']);
     assert.equal(row('41:9f0e1d:save').excluded, false);
+});
+
+test('a teammate\'s press switched on the team\'s profile is the person\'s own once saved: it says Pressed by you with the new time and joins Your presses at once, and one that fails stays the teammate\'s', () => {
+    const page = learned_dialog(PRO, { team: true, stories: [{ ...ferry_cranes, relevance_vote: 1 }] });
+    const dialog = page.open({ tab: 'taught', scope: 'team' });
+    // apps/relevance/views.py feedback_history: maya's own presses (mine=1), 4 in all, and her contributions.
+    page.answer(page.sent('/relevance/history')[0], { code: 1, scope: 'team', next_cursor: 'c1', press_count: 9, own_press_count: 4, feeds: {},
+        presses: [press('109:aaa111', -1, MAYA, 'maya', 2), press('109:bbb222', 1, MAYA, 'maya', 3), press('109:ccc333', 1, MAYA, 'maya', 4)] });
+    page.answer(page.sent('/relevance/contributions')[0], { code: 1, scope: 'team', next_cursor: null, feeds: {}, team_total: 0, contributions: [] });
+    const yours = () => rules.taught_presses(dialog.list(rules.MINE, 'team'), MAYA, 'team');
+    assert.deepEqual([plain(yours().rows.map(row => row.story_hash)), yours().count], [['109:aaa111', '109:bbb222', '109:ccc333'], 4]);
+
+    // More and less: priya's More on the ferry cranes story, pressed ten days ago, and devon's Less on another.
+    dialog.switch_to_tab('votes');
+    page.answer(page.sent('/relevance/history')[1], { code: 1, scope: 'team', next_cursor: null, feeds: {}, presses: [
+        press('109:aaa111', -1, MAYA, 'maya', 2), press('109:e51613', 1, PRIYA, 'priya', 240), press('109:fff666', -1, DEVON, 'devon', 260)] });
+    const row = story_hash => dialog.press_row('team', story_hash);
+    const said = story_hash => [rules.who_pressed(row(story_hash), MAYA), row(story_hash).date, row(story_hash).value];
+
+    dialog.press_from_list('109:e51613', -1);
+    assert.deepEqual(said('109:e51613'), ['Pressed by priya', hours_ago(240), -1]);
+    page.answer(page.sent('/relevance/feedback')[0], { code: 1, story_hash: '109:e51613', value: -1, scope: 'team' });
+    assert.deepEqual([rules.who_pressed(row('109:e51613'), MAYA), row('109:e51613').value], ['Pressed by you', -1]);
+    assert.ok(Math.abs(Date.parse(row('109:e51613').date) - Date.now()) < 60 * 1000);
+    // It keeps its place among the earlier presses until the dialog is opened again.
+    assert.deepEqual(plain(rules.press_groups(dialog.list(rules.HISTORY).rows, new Date(NOW)).map(group => [group.name, group.rows.map(each => each.key)])),
+        [['recent', ['109:aaa111']], ['earlier', ['109:e51613', '109:fff666']]]);
+
+    // What you taught has it first under Your presses, as maya's newest, and counts it, with nothing asked again.
+    dialog.switch_to_tab('taught');
+    assert.deepEqual([plain(yours().rows.map(each => each.story_hash)), yours().count, rules.all_presses_link(yours())],
+        [['109:e51613', '109:aaa111', '109:bbb222'], 5, 'All 5 in More and less']);
+    assert.equal(page.sent('/relevance/history').length, 2);
+
+    // Undo is a press of priya's value made by maya, so the server keeps it as maya's (apps/relevance/feedback.py
+    // record_press), and the row says so.
+    dialog.note_action('team:109:e51613');
+    assert.deepEqual(plain(page.sent('/relevance/feedback')[1].data), { story_hash: '109:e51613', value: 1, scope: 'team' });
+    page.answer(page.sent('/relevance/feedback')[1], { code: 1, story_hash: '109:e51613', value: 1, scope: 'team' });
+    assert.deepEqual([rules.who_pressed(row('109:e51613'), MAYA), row('109:e51613').value, yours().count], ['Pressed by you', 1, 5]);
+
+    // A switch that fails leaves devon's press as it was, his, and out of Your presses.
+    dialog.switch_to_tab('votes');
+    dialog.press_from_list('109:fff666', 1);
+    page.fail(page.sent('/relevance/feedback')[2]);
+    assert.deepEqual(said('109:fff666'), ['Pressed by devon', hours_ago(260), -1]);
+    dialog.switch_to_tab('taught');
+    assert.deepEqual([plain(yours().rows.map(each => each.story_hash)), yours().count], [['109:e51613', '109:aaa111', '109:bbb222'], 5]);
+});
+
+test('two requests on a row that both fail leave it as the server last confirmed it, for a contribution and for a press', () => {
+    const page = learned_dialog(PRO, { team: true, stories: [{ ...ferry_cranes, relevance_vote: 1 }] });
+    const dialog = page.open({ tab: 'taught', scope: 'team' });
+    page.answer(page.sent('/relevance/history')[0], { code: 1, next_cursor: null, feeds: {}, presses: [press('109:e51613', 1, MAYA, 'maya', 1)] });
+    page.answer(page.sent('/relevance/contributions')[0], { code: 1, next_cursor: null, feeds: {}, team_total: 1,
+        contributions: [contribution('41:9f0e1d', 'save', null, 5)] });
+    const saved = () => dialog.contribution_row('team', '41:9f0e1d:save').excluded;
+    const removes = () => page.sent('/relevance/remove_contribution');
+
+    // Remove, then its Undo before the Remove is answered, and both fail: the save still teaches.
+    dialog.change_contribution('41:9f0e1d:save', false, 'team');
+    dialog.change_contribution('41:9f0e1d:save', true, 'team');
+    page.fail(removes()[0]);
+    page.fail(removes()[1]);
+    assert.deepEqual([saved(), dialog.notes['team:41:9f0e1d:save'].action], [false, 'retry']);
+    // A Remove that saves and an Undo that fails leave it removed, as the server has it.
+    dialog.change_contribution('41:9f0e1d:save', false, 'team');
+    dialog.change_contribution('41:9f0e1d:save', true, 'team');
+    page.answer(removes()[2], { code: 1, story_hash: '41:9f0e1d', kind: 'save', scope: 'team', excluded: true });
+    assert.equal(saved(), false);
+    page.fail(removes()[3]);
+    assert.equal(saved(), true);
+
+    // More and less: maya's More switched to Less, then cleared, and both fail: More, in the list and the reader.
+    dialog.switch_to_tab('votes');
+    page.answer(page.sent('/relevance/history')[1], { code: 1, next_cursor: null, feeds: {}, presses: [press('109:e51613', 1, MAYA, 'maya', 1)] });
+    const shown = () => [dialog.press_row('team', '109:e51613').value, page.story('109:e51613').get('relevance_vote')];
+    const feedback = () => page.sent('/relevance/feedback');
+    dialog.press_from_list('109:e51613', -1);
+    dialog.press_from_list('109:e51613', -1);
+    assert.deepEqual(plain(feedback().map(request => request.data.value)), [-1, 0]);
+    page.fail(feedback()[0]);
+    assert.deepEqual(shown(), [0, 0]);
+    page.fail(feedback()[1]);
+    assert.deepEqual(shown(), [1, 1]);
+    // The switch saves and the clear fails: Less, as the server has it.
+    dialog.press_from_list('109:e51613', -1);
+    dialog.press_from_list('109:e51613', -1);
+    page.answer(feedback()[2], { code: 1, value: -1 });
+    page.fail(feedback()[3]);
+    assert.deepEqual(shown(), [-1, -1]);
+});
+
+test('with the server\'s counts, What you taught says the team\'s three totals and follows a removal and its Undo, and counts the person\'s own presses before the list is whole', () => {
+    const page = learned_dialog(PRO, { team: true });
+    const dialog = page.open({ tab: 'taught', scope: 'team' });
+    page.answer(page.sent('/relevance/history')[0], { code: 1, scope: 'team', next_cursor: 'c1', press_count: 30, own_press_count: 7, feeds: {},
+        presses: [press('109:a', 1, MAYA, 'maya', 1), press('109:b', -1, MAYA, 'maya', 2), press('109:c', 1, MAYA, 'maya', 3)] });
+    page.answer(page.sent('/relevance/contributions')[0], { code: 1, scope: 'team', next_cursor: null, feeds: {}, team_total: 412,
+        team_totals: { read: 412, saves_and_shares: 38, presses: 21 }, contributions: [contribution('109:e51613', 'read', 180, 1)] });
+    const sentence = () => rules.team_sentence(dialog.list(rules.CONTRIBUTIONS, 'team'), 'en');
+    const yours = () => rules.taught_presses(dialog.list(rules.MINE, 'team'), MAYA, 'team');
+    assert.equal(sentence(), 'Learned from 412 stories the team read, 38 saves and shares, and 21 presses.');
+    assert.deepEqual([yours().count, rules.all_presses_link(yours())], [7, 'All 7 in More and less']);
+
+    // apps/relevance/views.py remove_contribution: the totals after the change, for a Remove and for its Undo.
+    dialog.change_contribution('109:e51613:read', false, 'team');
+    page.answer(page.sent('/relevance/remove_contribution')[0], { code: 1, excluded: true, team_total: 411,
+        team_totals: { read: 411, saves_and_shares: 38, presses: 21 } });
+    assert.equal(sentence(), 'Learned from 411 stories the team read, 38 saves and shares, and 21 presses.');
+    dialog.change_contribution('109:e51613:read', true, 'team');
+    page.answer(page.sent('/relevance/remove_contribution')[1], { code: 1, excluded: false, team_total: 412,
+        team_totals: { read: 412, saves_and_shares: 38, presses: 21 } });
+    assert.equal(sentence(), 'Learned from 412 stories the team read, 38 saves and shares, and 21 presses.');
+
+    // A press removed from Your presses is one press fewer, maya's and the team's, and its Undo one more.
+    dialog.remove_press('109:a', false);
+    page.answer(page.sent('/relevance/feedback')[0], { code: 1, value: 0 });
+    assert.deepEqual([sentence(), yours().count], ['Learned from 412 stories the team read, 38 saves and shares, and 20 presses.', 6]);
+    dialog.remove_press('109:a', true);
+    page.answer(page.sent('/relevance/feedback')[1], { code: 1, value: 1 });
+    assert.deepEqual([sentence(), yours().count], ['Learned from 412 stories the team read, 38 saves and shares, and 21 presses.', 7]);
+
+    assert.equal(rules.team_totals_sentence({ read: 1, saves_and_shares: 1, presses: 1 }, 'en'), 'Learned from 1 story the team read, 1 save or share, and 1 press.');
+    assert.equal(rules.team_totals_sentence({ read: 0, saves_and_shares: 0, presses: 0 }, 'en'), 'Nobody on the team has taught it yet.');
+});
+
+test('without them, What you taught keeps the one number, takes Your presses from everyone\'s, a switched press first, and tags only a site no longer followed', () => {
+    const page = learned_dialog(PRO, { team: true });
+    const dialog = page.open({ tab: 'taught', scope: 'team' });
+    // A server that doesn't know mine=1 answers everyone's presses, with no counts.
+    page.answer(page.sent('/relevance/history')[0], { code: 1, next_cursor: null, feeds: {},
+        presses: [press('109:b', -1, MAYA, 'maya', 2), press('109:a', 1, DEVON, 'devon', 40)] });
+    page.answer(page.sent('/relevance/contributions')[0], { code: 1, next_cursor: null, feeds: {}, team_total: 412,
+        contributions: [contribution('109:e51613', 'read', 180, 1)] });
+    const sentence = () => rules.team_sentence(dialog.list(rules.CONTRIBUTIONS, 'team'), 'en');
+    const yours = () => rules.taught_presses(dialog.list(rules.MINE, 'team'), MAYA, 'team');
+    assert.equal(sentence(), 'Learned from 412 stories the team read, saved or shared.');
+    assert.deepEqual([plain(yours().rows.map(row => row.story_hash)), yours().count, yours().complete], [['109:b'], 1, true]);
+
+    dialog.change_contribution('109:e51613:read', false, 'team');
+    page.answer(page.sent('/relevance/remove_contribution')[0], { code: 1, excluded: true });
+    assert.equal(sentence(), 'Learned from 412 stories the team read, saved or shared.');
+
+    // devon's press switched in More and less is maya's, first under Your presses.
+    dialog.switch_to_tab('votes');
+    page.answer(page.sent('/relevance/history')[1], { code: 1, next_cursor: null, feeds: {},
+        presses: [press('109:b', -1, MAYA, 'maya', 2), press('109:a', 1, DEVON, 'devon', 40)] });
+    dialog.press_from_list('109:a', -1);
+    page.answer(page.sent('/relevance/feedback')[0], { code: 1, value: -1 });
+    dialog.switch_to_tab('taught');
+    assert.deepEqual([plain(yours().rows.map(row => row.story_hash)), yours().count], [['109:a', '109:b'], 2]);
+
+    // story_gone, when a press carries it, tags a story no longer stored on a site still followed.
+    const rows = rules.page_loaded(rules.page_started(rules.new_list(), false), 'history', { code: 1, next_cursor: null, feeds: {}, presses: [
+        { ...press('109:g', 1, MAYA, 'maya', 1), story_gone: true }, { ...press('109:h', 1, MAYA, 'maya', 2), story_gone: false },
+        press('109:i', 1, MAYA, 'maya', 3)] }).rows;
+    assert.deepEqual(rows.map(row => [rules.no_longer_in_feeds(row, true), rules.no_longer_in_feeds(row, false)]),
+        [[true, true], [false, true], [false, true]]);
+});
+
+test('a press whose story is gone is tagged, and Undo of its clear presses it again with the same request; past the hour the server\'s message says why', () => {
+    const page = learned_dialog(ARCHIVE);
+    const dialog = page.open({});
+    page.answer(page.sent('/relevance/history')[0], { code: 1, next_cursor: null, feeds: {}, press_count: 1, own_press_count: 1,
+        presses: [{ ...press('627:a1b2c3', 1, MAYA, 'maya', 30), story_gone: true }] });
+    const row = () => dialog.press_row('personal', '627:a1b2c3');
+    const feedback = () => page.sent('/relevance/feedback');
+    assert.equal(rules.no_longer_in_feeds(row(), true), true);
+
+    // apps/relevance/feedback.py: a clear keeps what the press held for an hour, and the same press within it is
+    // made again from that.
+    dialog.press_from_list('627:a1b2c3', 1);
+    page.answer(feedback()[0], { code: 1, story_hash: '627:a1b2c3', value: 0, scope: 'personal' });
+    assert.equal(dialog.notes['personal:627:a1b2c3'].action, 'undo');
+    dialog.note_action('personal:627:a1b2c3');
+    assert.deepEqual(plain(feedback()[1].data), { story_hash: '627:a1b2c3', value: 1, scope: 'personal' });
+    page.answer(feedback()[1], { code: 1, story_hash: '627:a1b2c3', value: 1, scope: 'personal' });
+    assert.equal(row().value, 1);
+
+    // Past the hour the server can't make it again: the row stays cleared and says why, with no Retry.
+    dialog.press_from_list('627:a1b2c3', 1);
+    page.answer(feedback()[2], { code: 1, story_hash: '627:a1b2c3', value: 0, scope: 'personal' });
+    dialog.note_action('personal:627:a1b2c3');
+    page.answer(feedback()[3], { code: -1, reason: 'not_found', message: 'That story is no longer available.' });
+    assert.deepEqual([row().value, dialog.notes['personal:627:a1b2c3'].text, dialog.notes['personal:627:a1b2c3'].action],
+        [0, 'That story is no longer available.', null]);
 });
 
 test('the Team and Yours switch asks the profile chosen, and a page that comes after a switch lands only in its own list', () => {

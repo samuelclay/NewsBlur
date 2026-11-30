@@ -87,6 +87,7 @@ from apps.team.tasks import (
     EmailTeamTransferRequested,
     EmailTeamWelcome,
     FinishTeamMove,
+    IndexTeamSitesForSearch,
     MoveTeamFolderPaths,
     MoveTeamState,
     RecountTeamSites,
@@ -163,6 +164,9 @@ class TeamClientMixin:
         # which writes to the dev server's Redis, so only a test that asks for it runs it.
         self.owner_seen = self.patch(TeamOwnerSeen, "delay")
         self.patch(EmailTeamWelcome, "delay", side_effect=lambda team_id: EmailTeamWelcome(team_id))
+        # apps/team/tests.py: indexing team sites for search queues its work for the search indexer, which only a test
+        # that stands in for the search index runs in place.
+        self.index_for_search = self.patch(IndexTeamSitesForSearch, "delay")
         for task in (EmailNewPremiumTrial, EmailStaffPremiumUpgrade, EmailStaffNotification):
             self.patch(task, "delay")
         self.patch(SchedulePremiumSetup, "apply_async")

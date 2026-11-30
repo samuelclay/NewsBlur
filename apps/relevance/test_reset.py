@@ -27,6 +27,7 @@ from apps.relevance.models import (
     MRelevanceProfile,
     MRelevanceSignal,
     add_relevance_account,
+    cleared_presses_key,
     profile_member,
     scored_sites_key,
     snapshot_info_key,
@@ -197,8 +198,8 @@ class Test_RelevanceReset(ResetMixin, TestCase):
     ):
         storm, regatta = self.story(self.weather, "Storm"), self.story(self.harbor, "Regatta")
         undo = {
-            "own": (relevance_reset._cleared_presses_key(self.owner.pk, SCOPE_PERSONAL), storm),
-            "team": (relevance_reset._cleared_presses_key(self.owner.pk, self.team_scope), regatta),
+            "own": (cleared_presses_key(self.owner.pk, SCOPE_PERSONAL), storm),
+            "team": (cleared_presses_key(self.owner.pk, self.team_scope), regatta),
         }
         for key, _ in undo.values():
             self.addCleanup(self.relevance_redis.delete, key)
