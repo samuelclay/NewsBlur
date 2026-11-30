@@ -44,6 +44,25 @@ TAKEN_OFF_IDS = (("auth_user", 924100), ("feeds", 992004100), ("team_team", 9241
 DATED_IDS = (("auth_user", 924200), ("feeds", 992004200), ("team_team", 924200))
 CANDIDATE_IDS = (("auth_user", 924700), ("feeds", 992004700), ("team_team", 924700))
 LEARNING_IDS = (("auth_user", 924900), ("feeds", 992004900), ("team_team", 924900))
+# apps/relevance/test_order.py: a script, put in place of SCRIPT, run with every redis.call it makes noted
+# with the size of its reply, or the reply itself when that is a number, and the notes answered beside its own
+# reply.
+RECORDING_SCRIPT = """
+local calls, server = {}, redis
+local redis = {
+  call = function(...)
+    local reply = server.call(...)
+    local call = {...}
+    call[#call + 1] = type(reply) == 'table' and #reply or reply
+    calls[#calls + 1] = call
+    return reply
+  end,
+}
+local function script()
+SCRIPT
+end
+return {script(), calls}
+"""
 
 
 class OrderMixin(ScorerMixin):
@@ -1189,7 +1208,7 @@ class Test_RelevanceCandidates(OrderMixin, TestCase):
             "zU:%s:%s" % (user.pk, site.pk) for site in sites
         }
 
-        def opening(older):
+        def opening(older, **params):
             """What opening the list asked of Redis, with older stories on every site, which no story is."""
             for site in sites:
                 self.r.zadd(
@@ -1210,7 +1229,7 @@ class Test_RelevanceCandidates(OrderMixin, TestCase):
             with patch.object(order, "CANDIDATES_CAP", cap), patch.object(
                 redis.Redis, "parse_response", parsing
             ), self.redis_commands() as commands:
-                self.open_list(user, *sites, limit=5)
+                self.open_list(user, *sites, limit=5, **params)
             return commands, replies
 
         def entries(reply):
@@ -1239,6 +1258,44 @@ class Test_RelevanceCandidates(OrderMixin, TestCase):
         self.assertEqual(
             set(merges[0][3 : 3 + int(merges[0][2])]), {"zU:%s:%s" % (user.pk, site.pk) for site in sites}
         )
+
+        # apps/relevance/test_order.py: one site holding three times the cap, every story newer than any other
+        # site's, read through to the cap two stories at a time in a list of all stories, which reads each
+        # site's own stories, and one more of it dated a week ahead, past the newest date an opening reads,
+        # which ranks above them all and is never read.
+        busy = sites[0]
+        busy_dates = {}
+        for number in range(3 * cap):
+            story = self.story(busy, "Busy %s" % number, days_ago=1)
+            busy_dates[story.story_hash] = base + 60 * (number + 1)
+        ahead = self.story(busy, "Busy ahead", days_ago=1)
+        self.r.zadd("zF:%s" % busy.pk, {**busy_dates, ahead.story_hash: base + 8 * 86400})
+        with patch.object(order, "CANDIDATES_CHUNK", 2):
+            busy_opening, _ = opening(1, read_filter="all")
+        merge = [command for command in busy_opening if command[0] == "EVAL_RO"][0]
+        # apps/relevance/test_order.py: the merge's own reads, from the script the opening sent run again on
+        # the same keys and arguments with each call it makes noted (RECORDING_SCRIPT). Redis skips a read by
+        # date's offset one entry at a time and then walks what it returns, and goes to a read by rank's first
+        # rank without walking, so what a read walks is its offset, for a read by date, and what it returns.
+        recording = RECORDING_SCRIPT.replace("SCRIPT", order.NEWEST_SCRIPT)
+        newest, calls = self.r.execute_command("EVAL_RO", recording, *merge[2:])
+        self.assertEqual(newest, self.r.execute_command("EVAL_RO", order.NEWEST_SCRIPT, *merge[2:]))
+        busy_key = "zF:%s" % busy.pk
+        self.assertEqual(
+            newest[::2],
+            sorted(busy_dates, key=lambda story_hash: busy_dates[story_hash], reverse=True)[: cap + 1],
+        )
+        walked = {}
+        for call in calls:
+            name, key = call[0].upper(), call[1]
+            if name == "ZREVRANGEBYSCORE":
+                walked[key] = walked.get(key, 0) + call[call.index("LIMIT") + 1] + call[-1] // 2
+            elif name == "ZREVRANGE":
+                walked[key] = walked.get(key, 0) + call[-1] // 2
+        # apps/relevance/test_order.py: the busy site walks the twelve stories of its six reads, the cap and
+        # one more and the one read with the last, and every other site the two of its first read.
+        keys = merge[3 : 3 + int(merge[2])]
+        self.assertEqual(walked, {key: 12 if key == busy_key else 2 for key in keys})
 
 
 class Test_RelevanceOrderLearning(OrderMixin, TestCase):

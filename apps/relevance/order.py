@@ -11,11 +11,11 @@ too, without groups.
 The candidates. The list's unread stories, or all of them by the read filter, with the date filters applied, read with
 the keys the river's own UserSubscription.story_hashes prepares for each site, newest first: the newest
 CANDIDATES_CAP, merged by a read-only script on the server that reads a few stories of a site at a time
-(list_candidates), so the server reads about CANDIDATES_CHUNK stories a site and the request gets the cap and one more,
-however many sites the list has. Sites whose unread stories training all hides are read too, since nothing is hidden
-here. When older stories were left out the answer says so (relevance_older), and they are still in Newest first. The
-copies a date filter cuts of a site's stories are the opening's own, RLVf:<user id>:<snapshot id>:<feed id>, deleted in
-the transaction that merges them.
+(list_candidates), so the server reads about CANDIDATES_CHUNK stories a site and the request gets the cap and
+one more, however many sites the list has. Sites whose unread stories training all hides are read too, since
+nothing is hidden here. When older stories were left out the answer says so (relevance_older), and they are
+still in Newest first. The copies a date filter cuts of a site's stories are the opening's own,
+RLVf:<user id>:<snapshot id>:<feed id>, deleted in the transaction that merges them.
 
 Tiers. Each story's tier comes from the profile that ranks its site (apps/relevance/access.py relevance_profile_for):
 the person's own for their own sites, the team's, on the team owner's account in the team's scope, for a team site
@@ -26,21 +26,21 @@ newest first, and the rest are placed in Neutral for now (relevance_unranked). P
 The snapshot. The order of one opening of a list is kept for its session in a sorted set,
 RLVs:<user id>:<snapshot id>, each story scored with its rank (rank_of): its tier first, then its date, then a part
 of crc32 of its hash, so ranks sort tier by tier, newest first, and two stories never depend on Redis's own order.
-Beside it RLVi:<user id>:<snapshot id> holds what the answer says about the whole list: the list it was made for, its
-sites (every site of it the person read at the opening, or ALL_SITES for a list naming none) and its dates, the count
-of unread stories in each tier, how many of the bottom tier's training hides, whether older stories were left out,
-how many are unranked and how many the background ranking is placing, the date of the newest story it holds, which
-arrivals raise and every page answers (relevance_newest), and a flag for each story read at the opening or hidden by
-training, so a story taken off the snapshot takes its counts with it. RLVn:<user id> lists the person's snapshots, so
-deleting an account forgets them. All three live SNAPSHOT_SECONDS from their last use: each page read sets their
-lifetime again.
+Beside it RLVi:<user id>:<snapshot id> holds what the answer says about the whole list: the list it was made
+for, its sites (every site of it the person read at the opening, or ALL_SITES for a list naming none) and its
+dates, the count of unread stories in each tier, how many of the bottom tier's training hides, whether older
+stories were left out, how many are unranked and how many the background ranking is placing, the date of the
+newest story it holds, which arrivals raise and every page answers (relevance_newest), and a flag for each
+story read at the opening or hidden by training, so a story taken off the snapshot takes its counts with it.
+RLVn:<user id> lists the person's snapshots, so deleting an account forgets them. All three live
+SNAPSHOT_SECONDS from their last use: each page read sets their lifetime again.
 
-What the person may read. Every later page is checked against the sites of the list the person reads now, as the
-story view resolved them for the request: a story of a site they no longer read (a team folder they no longer see, a
-seat that ended, a site unfollowed or muted) is not served, and is taken off the snapshot with its counts, as a story
-gone from the site's stories is. Such stories are left out before the page is cut, and when too few others are left
-for the page, the request reads on in the snapshot, in at most FURTHER_READS more round trips, so a page past a lost
-team folder still serves what follows it.
+What the person may read. Every later page is checked against the sites of the list the person reads now, as
+the story view resolved them for the request: a story of a site they no longer read (a team folder they no
+longer see, a seat that ended, a site unfollowed or muted) is not served, and is taken off the snapshot with
+its counts, as a story gone from the site's stories is. Such stories are left out before the page is cut, and
+when too few others are left for the page, the request reads on in the snapshot, in at most FURTHER_READS more
+round trips, so a page past a lost team folder still serves what follows it.
 
 Paging by cursor. Each page answers relevance_cursor, the rank and hash of its last story, and the next page reads
 the stories ranked below it, never by offset, so a story that arrives above the cursor neither shifts nor repeats
@@ -50,10 +50,11 @@ one collapsed tier can be paged on its own with the same snapshot. A snapshot th
 made for another list answers code -1 and asks for a refresh (relevance_reason), never reordering silently.
 
 New arrivals. Stories asked for by hash with the snapshot (the new stories the reader is told of) come back with
-their tier and rank, and those of the list's sites the person reads now, inside the list's dates, that the snapshot
-doesn't hold yet join it at the top of their tier, above every story already there, which keep their places. The tier
-counts count them. They are scored from the stories as stored, text included, whatever the client asked to be sent,
-and checked, placed and counted in one script on the server, so a story two requests bring at once joins once.
+their tier and rank, and those of the list's sites the person reads now, inside the list's dates, that the
+snapshot doesn't hold yet join it at the top of their tier, above every story already there, which keep their
+places. The tier counts count them. They are scored from the stories as stored, text included, whatever the
+client asked to be sent, and checked, placed and counted in one script on the server, so a story two requests
+bring at once joins once.
 
 Nothing is hidden. A story training hides is kept, in the bottom tier when its own training hides it or wherever a
 press put it, and still carries its training score for the row's colour. Stories read during the session stay
@@ -68,16 +69,17 @@ what relevance needs on their sites (apps/relevance/fetched.py start_relevance):
 which turns similarity on. The request itself only makes the profiles it ranks with and counts their accounts as
 using relevance.
 
-What a page costs, Redis round trips, Mongo and SQL, for a list of any size: the river's own preparing of each site's
-stories (one pipeline per 50 sites), then one round trip merging the newest on the server; per profile one SQL query
-for the team owner's account and its seat (none for the person's own), one find of the profile's revision, one round
-trip of kept scores and one find of presses; when scores are missing, the scorer's own reads for at most
-SCORED_IN_REQUEST stories, one story find and one Elasticsearch request at most; one round trip writing the snapshot;
-one update a profile marking it used; a task queued when some stories wait for the background or it is the day's
-first opening; then the page formatted as the river formats it. A later page reads the snapshot in one round trip and formats the page, and scores nothing; it
-checks its stories against the subscriptions the view read for the request anyway, reads on in at most FURTHER_READS
-more round trips only when stories it read were of a site the person no longer reads and too few others were left,
-and takes stories off in one more round trip only when some are gone or of a site the person no longer reads."""
+What a page costs, Redis round trips, Mongo and SQL, for a list of any size: the river's own preparing of each
+site's stories (one pipeline per 50 sites), then one round trip merging the newest on the server; per profile
+one SQL query for the team owner's account and its seat (none for the person's own), one find of the profile's
+revision, one round trip of kept scores and one find of presses; when scores are missing, the scorer's own
+reads for at most SCORED_IN_REQUEST stories, one story find and one Elasticsearch request at most; one round
+trip writing the snapshot; one update a profile marking it used; a task queued when some stories wait for the
+background or it is the day's first opening; then the page formatted as the river formats it. A later page
+reads the snapshot in one round trip and formats the page, and scores nothing; it checks its stories against
+the subscriptions the view read for the request anyway, reads on in at most FURTHER_READS more round trips
+only when stories it read were of a site the person no longer reads and too few others were left, and takes
+stories off in one more round trip only when some are gone or of a site the person no longer reads."""
 
 import datetime
 import hashlib
@@ -137,8 +139,9 @@ CANDIDATES_CAP = 2000
 SCORED_IN_REQUEST = 300
 # order.py: how long a snapshot lives from its last use.
 SNAPSHOT_SECONDS = 60 * 60
-# order.py: how many more round trips a later page reads the snapshot in, each below the last, when the stories it read
-# were of sites the person no longer reads and too few others were left for the page (RelevanceList._read_snapshot).
+# order.py: how many more round trips a later page reads the snapshot in, each below the last, when the
+# stories it read were of sites the person no longer reads and too few others were left for the page
+# (RelevanceList._read_snapshot).
 FURTHER_READS = 4
 # order.py: how long a list's background ranking holds its lease, longer than the task may run (RANKING_SECONDS) and
 # wait for a worker, so two openings of a list queue one ranking.
@@ -156,29 +159,35 @@ OPENED_SECONDS = 24 * 60 * 60
 TIER_SPAN = 10**14
 TIE_SPAN = 10**4
 SNAPSHOT_ID = re.compile(r"^[0-9a-f]{10}$")
-# order.py: what a page reads of a snapshot's info, all but the list's sites and dates, which only arrivals need.
-# newest is the Unix time of the newest story the snapshot holds, missing for a snapshot that holds none.
+# order.py: what a page reads of a snapshot's info, all but the list's sites and dates, which only arrivals
+# need. newest is the Unix time of the newest story the snapshot holds, missing for a snapshot that holds
+# none.
 INFO_FIELDS = ("list", "older", "hidden", "unranked", "ranking", "newest") + tuple(
     "c%d" % tier for tier in TIERS
 )
-# order.py: what an arrival reads of a snapshot's info: the list's sites, and the first and the end of its dates as Unix
-# times, each blank for none.
+# order.py: what an arrival reads of a snapshot's info: the list's sites, and the first and the end of its
+# dates as Unix times, each blank for none.
 LIST_FIELDS = ("feeds", "since", "until")
-# order.py: the list's sites as a snapshot's info keeps them for a list that named none, every site the person reads,
-# which an arrival is checked against as the person reads them when it arrives.
+# order.py: the list's sites as a snapshot's info keeps them for a list that named none, every site the person
+# reads, which an arrival is checked against as the person reads them when it arrives.
 ALL_SITES = "*"
-# order.py: how many stories of one site the merge of a list's candidates reads at a time (NEWEST_SCRIPT), so an
-# opening reads about this many stories a site, and more only of the sites whose stories are the newest.
+# order.py: how many stories of one site the merge of a list's candidates reads at a time (NEWEST_SCRIPT), so
+# an opening reads about this many stories a site, and more only of the sites whose stories are the newest.
 CANDIDATES_CHUNK = 20
-# order.py: the newest stories of a list, merged on the server over each site's key as UserSubscription.story_hashes
-# prepares it (list_candidates), run read-only (EVAL_RO), so it writes nothing. KEYS are the sites' keys, ARGV[1] the
-# newest date to read, ARGV[2] how many stories of a site to read at a time and ARGV[3] how many to answer. Each site's
-# newest stories are read a chunk at a time into a heap ordered by date, the newest first, and by story hash, the
-# greatest first, for stories of one date, as Redis orders one site's; a site is read again only when the merge has
-# taken every story read of it so far. Returns [story hash, date, ...], the newest first.
+# order.py: the newest stories of a list, merged on the server over each site's key as
+# UserSubscription.story_hashes prepares it (list_candidates), run read-only (EVAL_RO), so it writes nothing.
+# KEYS are the sites' keys, ARGV[1] the newest date to read, ARGV[2] how many stories of a site to read at a
+# time and ARGV[3] how many to answer. Each site's newest stories are read a chunk at a time into a heap
+# ordered by date, the newest first, and by story hash, the greatest first, for stories of one date, as Redis
+# orders one site's; a site is read again only when the merge has taken every story read of it so far. A
+# site's first read is by date, from ARGV[1] down; each later one is by rank, from where the last stopped,
+# counted from the rank of the first story the first read found (ZREVRANK, once a site), so no read walks
+# again what the merge already took. Ranks keep the order the dates give, stories of one date by story hash,
+# the greatest first, and the range has no lower bound to stop at. Returns [story hash, date, ...], the newest
+# first.
 NEWEST_SCRIPT = """
 local latest, chunk, wanted = ARGV[1], tonumber(ARGV[2]), tonumber(ARGV[3])
-local rows, at, read, done, heap = {}, {}, {}, {}, {}
+local rows, at, read, done, heap, top = {}, {}, {}, {}, {}, {}
 local function before(a, b)
   if a[1] ~= b[1] then
     return a[1] > b[1]
@@ -222,9 +231,13 @@ local function pop()
 end
 local function take_next(site)
   if at[site] > #rows[site] and not done[site] then
-    rows[site] = redis.call(
-      'ZREVRANGEBYSCORE', KEYS[site], latest, '-inf', 'WITHSCORES', 'LIMIT', read[site], chunk
-    )
+    if read[site] == 0 then
+      rows[site] = redis.call('ZREVRANGEBYSCORE', KEYS[site], latest, '-inf', 'WITHSCORES', 'LIMIT', 0, chunk)
+    else
+      top[site] = top[site] or redis.call('ZREVRANK', KEYS[site], rows[site][1])
+      local first = top[site] + read[site]
+      rows[site] = redis.call('ZREVRANGE', KEYS[site], first, first + chunk - 1, 'WITHSCORES')
+    end
     at[site] = 1
     read[site] = read[site] + chunk
     done[site] = #rows[site] < 2 * chunk
@@ -248,21 +261,23 @@ while #newest < 2 * wanted and #heap > 0 do
 end
 return newest
 """
-# order.py: a story's flag in its snapshot's info, field the story hash, for a story not counted as a plain unread one:
-# read when the list opened, so in no tier's count, or unread and hidden by training, so in the hidden count too. A
-# story without a flag is in its tier's count only. Every other field of the info is named without a colon.
+# order.py: a story's flag in its snapshot's info, field the story hash, for a story not counted as a plain
+# unread one: read when the list opened, so in no tier's count, or unread and hidden by training, so in the
+# hidden count too. A story without a flag is in its tier's count only. Every other field of the info is named
+# without a colon.
 FLAG_READ = "r"
 FLAG_HIDDEN = "h"
-# order.py: one atomic change to a snapshot (RelevanceList._change). KEYS[1] is the snapshot, KEYS[2] its info and
-# KEYS[3] the person's set of snapshots. ARGV[1] is their lifetime, ARGV[2] TIER_SPAN, ARGV[3] how many stories to take
-# off, then those story hashes, then five values for each arrival, the lowest first: its story hash, its tier, the rank
-# its date gives it, "1" when training hides it or "0", and its date as a Unix time. Nothing is written when the info is
-# gone, and nil returned. A story taken off that is still there lowers its tier's count unless it is flagged read, and
-# the hidden count when it is flagged hidden, so a story is taken off and uncounted once however many requests take it
-# off. An arrival the snapshot holds keeps its rank, and any other joins at the top of its tier, above every story
-# there, counted there, in the hidden count and flagged when training hides it, and raises the info's newest when it is
-# newer, so a story arrives and is counted once however many requests bring it, and two arrivals at once leave the
-# later date. Returns the arrivals' ranks, in the order given.
+# order.py: one atomic change to a snapshot (RelevanceList._change). KEYS[1] is the snapshot, KEYS[2] its info
+# and KEYS[3] the person's set of snapshots. ARGV[1] is their lifetime, ARGV[2] TIER_SPAN, ARGV[3] how many
+# stories to take off, then those story hashes, then five values for each arrival, the lowest first: its story
+# hash, its tier, the rank its date gives it, "1" when training hides it or "0", and its date as a Unix time.
+# Nothing is written when the info is gone, and nil returned. A story taken off that is still there lowers its
+# tier's count unless it is flagged read, and the hidden count when it is flagged hidden, so a story is taken
+# off and uncounted once however many requests take it off. An arrival the snapshot holds keeps its rank, and
+# any other joins at the top of its tier, above every story there, counted there, in the hidden count and
+# flagged when training hides it, and raises the info's newest when it is newer, so a story arrives and is
+# counted once however many requests bring it, and two arrivals at once leave the later date. Returns the
+# arrivals' ranks, in the order given.
 SNAPSHOT_SCRIPT = """
 if redis.call('EXISTS', KEYS[2]) == 0 then
   return nil
@@ -376,9 +391,9 @@ class RelevanceList:
         self.tiers = open_tiers(params)
         self.feed_ids = sorted({int(feed_id) for feed_id in feed_ids or []})
         self.signature = list_signature(kind, self.feed_ids, params)
-        # order.py: a list that names no sites, All Site Stories asked without feed ids, is every site the person
-        # reads, whichever they are when a story arrives. The infrequent list chooses among them, so its sites are
-        # named at its opening.
+        # order.py: a list that names no sites, All Site Stories asked without feed ids, is every site the
+        # person reads, whichever they are when a story arrives. The infrequent list chooses among them, so
+        # its sites are named at its opening.
         self.every_site = not self.feed_ids and not is_true(params.get("infrequent"))
         # order.py: the stories a later page read from the snapshot on sites the person no longer reads.
         self.unreadable = []
@@ -401,10 +416,10 @@ class RelevanceList:
         unread list, as its date order's are. On the first page, with no snapshot named, the list is ranked and its
         snapshot made; on any other the snapshot is read. usersubs, feed_ids, read_filter and the date filters are the
         list's as the view resolved them, source the view's metrics source. read_states false leaves the unread
-        stories to the view, which finds them its own way, and answers None for them. readable are the feed ids of
-        every site of the list the person reads now, those with nothing unread too, as the view resolved them for
-        this request, or feed_ids when the view gives none: the opening keeps them as the list's sites, and a later
-        page serves no story of any other site and takes it off the snapshot."""
+        stories to the view, which finds them its own way, and answers None for them. readable are the feed
+        ids of every site of the list the person reads now, those with nothing unread too, as the view
+        resolved them for this request, or feed_ids when the view gives none: the opening keeps them as the
+        list's sites, and a later page serves no story of any other site and takes it off the snapshot."""
         readable = set(feed_ids if readable is None else readable)
         if self.snapshot is None:
             entries = self._make_snapshot(
@@ -445,10 +460,10 @@ class RelevanceList:
         return story_hashes, unread_story_hashes, mstories, has_more
 
     def arrive(self, stories, usersubs):
-        """Place new arrivals, stories (as the view formats and scores them) asked for by hash with the snapshot, while
-        they still hold their text, which the scorer's text training reads whatever the client asked to be sent.
-        usersubs are the view's subscriptions to their sites, those the person reads now. Nothing for any other
-        request."""
+        """Place new arrivals, stories (as the view formats and scores them) asked for by hash with the
+        snapshot, while they still hold their text, which the scorer's text training reads whatever the client
+        asked to be sent. usersubs are the view's subscriptions to their sites, those the person reads now.
+        Nothing for any other request."""
         if self.served and self.arrivals:
             self._arrive(stories, {sub.feed_id for sub in usersubs})
 
@@ -495,9 +510,10 @@ class RelevanceList:
     ):
         """Rank the list's candidates and keep their order as a new snapshot, returning its entries, [(story hash,
         rank)], first to last. The stories it couldn't rank are queued for the background ranking, and a person's
-        first opening of the day queues what relevance needs on their sites. The info keeps the list's sites, readable
-        (or ALL_SITES for a list naming none), and its dates, which an arrival must be of to join, and flags each story
-        its tier's count leaves out or the hidden count holds, so taking it off counts right."""
+        first opening of the day queues what relevance needs on their sites. The info keeps the list's sites,
+        readable (or ALL_SITES for a list naming none), and its dates, which an arrival must be of to join,
+        and flags each story its tier's count leaves out or the hidden count holds, so taking it off counts
+        right."""
         self.snapshot = secrets.token_hex(5)
         listed = set(feed_ids)
         usersubs = [sub for sub in usersubs if sub.feed_id in listed]
@@ -611,11 +627,11 @@ class RelevanceList:
 
     def _read_snapshot(self, limit, readable):
         """(page entries, the entry the next page follows, or None at the end of the list) read from the named
-        snapshot after the cursor, or ([], None) with refusal set when it can't be read for this list. A story of a
-        site not in readable, one the person no longer reads, is left out before the page is cut, and noted in
-        unreadable, which _page_stories takes off the snapshot. When too few others are left for the page while the
-        snapshot holds more, it reads on below what it has read, in at most FURTHER_READS more round trips, and a page
-        still short then follows the last story it read."""
+        snapshot after the cursor, or ([], None) with refusal set when it can't be read for this list. A story
+        of a site not in readable, one the person no longer reads, is left out before the page is cut, and
+        noted in unreadable, which _page_stories takes off the snapshot. When too few others are left for the
+        page while the snapshot holds more, it reads on below what it has read, in at most FURTHER_READS more
+        round trips, and a page still short then follows the last story it read."""
         if not SNAPSHOT_ID.match(self.snapshot):
             self.refusal = REASON_EXPIRED
             return [], None
@@ -640,7 +656,8 @@ class RelevanceList:
                 if cursor and tier > tier_of(cursor.rank):
                     continue
                 if cursor and tier == tier_of(cursor.rank):
-                    # order.py: every story sharing the cursor's rank, of which those ordered after it come next.
+                    # order.py: every story sharing the cursor's rank, of which those ordered after it come
+                    # next.
                     reads.append(len(pipeline))
                     pipeline.zrevrangebyscore(key, cursor.rank, cursor.rank, withscores=True)
                     top = "(%d" % cursor.rank
@@ -657,13 +674,13 @@ class RelevanceList:
                     self.refusal = REASON_EXPIRED
                     return [], None
             entries = {(story_hash, int(rank)) for index in reads for story_hash, rank in results[index]}
-            # order.py: a site the person lost since the opening, a team folder they no longer see, a seat that
-            # ended, a site unfollowed or muted, serves nothing from the snapshot.
+            # order.py: a site the person lost since the opening, a team folder they no longer see, a seat
+            # that ended, a site unfollowed or muted, serves nothing from the snapshot.
             unreadable.update(
                 story_hash for story_hash, _ in entries if feed_id_of(story_hash) not in readable
             )
-            # order.py: a tier read to its limit may hold more below its last story, which then comes before every
-            # story read of a lower tier, so only the stories down to it are known to come next.
+            # order.py: a tier read to its limit may hold more below its last story, which then comes before
+            # every story read of a lower tier, so only the stories down to it are known to come next.
             full = [results[index][-1] for index in limited if len(results[index]) == limit + 1]
             last_read = (full[0][0], int(full[0][1])) if full else None
             following, _ = cut_page(
@@ -687,14 +704,15 @@ class RelevanceList:
         return page_entries, last_read
 
     def _arrive(self, stories, readable):
-        """Place new arrivals, stories (as the view formats them, with their text) asked for by hash with the
-        snapshot: each one the snapshot holds keeps its rank, and each other one joins at the top of its tier, the
+        """Place new arrivals, stories (as the view formats them, with their
+        text) asked for by hash with the snapshot: each one the snapshot holds
+        keeps its rank, and each other one joins at the top of its tier, the
         newest highest, counted in its tier's count and, when training hides it in the bottom tier, in the hidden
-        count, when it is of the list: on a site of the list's (ALL_SITES: any but a daily briefing, which no list
-        names) that the person reads now (readable), and inside the list's dates. A story the snapshot holds of a site
-        the person no longer reads gets no place and is taken off it. One round trip reads the snapshot, and one
-        script checks, places and counts every story at once on the server (_change), so a story two requests bring
-        at once is counted once and both give it the same place."""
+        count, when it is of the list: on a site of the list's (ALL_SITES: any but a daily briefing, which no
+        list names) that the person reads now (readable), and inside the list's dates. A story the snapshot
+        holds of a site the person no longer reads gets no place and is taken off it. One round trip reads the
+        snapshot, and one script checks, places and counts every story at once on the server (_change), so a
+        story two requests bring at once is counted once and both give it the same place."""
         if not SNAPSHOT_ID.match(self.snapshot):
             self.refusal = REASON_EXPIRED
             return
@@ -773,8 +791,8 @@ class RelevanceList:
         """The page's MStories in rank order. A story gone from the site's stories is left out, and taken off the
         snapshot and the river's caches, as the river does with one it meets (apps/reader/views.py
         prune_missing_river_story_hashes), and so is every story read of a site the person no longer reads
-        (_read_snapshot), from the snapshot only. Each leaves its tier's count and the hidden count as it leaves
-        the snapshot (_change)."""
+        (_read_snapshot), from the snapshot only. Each leaves its tier's count and the hidden count as it
+        leaves the snapshot (_change)."""
         found = (
             {story.story_hash: story for story in MStory.objects(story_hash__in=story_hashes)}
             if story_hashes
@@ -792,10 +810,10 @@ class RelevanceList:
         return [found[story_hash] for story_hash in story_hashes if story_hash in found]
 
     def _change(self, taken_off, arrivals):
-        """Take these story hashes off the snapshot and place these arrivals, [(story hash, tier, the rank its date
-        gives it, whether training hides it, its date)] lowest first, in one atomic step on the server
-        (SNAPSHOT_SCRIPT), then read the info the answer gives, in the same transaction. Returns the arrivals' ranks,
-        or None with refusal set when the snapshot has expired meanwhile."""
+        """Take these story hashes off the snapshot and place these arrivals, [(story hash, tier, the rank its
+        date gives it, whether training hides it, its date)] lowest first, in one atomic step on the server
+        (SNAPSHOT_SCRIPT), then read the info the answer gives, in the same transaction. Returns the arrivals'
+        ranks, or None with refusal set when the snapshot has expired meanwhile."""
         args = [SNAPSHOT_SECONDS, TIER_SPAN, len(taken_off), *taken_off]
         for story_hash, tier, rank, hidden, timestamp in arrivals:
             args.extend([story_hash, tier, rank, 1 if hidden else 0, timestamp])
@@ -864,16 +882,17 @@ def list_candidates(
     user, usersubs, read_filter, date_filter_start, date_filter_end, accounts, source, snapshot
 ):
     """([(story hash, timestamp)], older): the list's newest CANDIDATES_CAP unread stories, or all stories by the
-    read filter, with the date filters applied, newest first, and whether older ones were left out. Each site's key
-    is prepared as the river prepares it to read it (UserSubscription.story_hashes with prepared_keys: its unread
-    cache with manual unreads, the copy a date filter cuts, or the site's own stories, read with the state of the
-    account that holds the site), and one read-only script (NEWEST_SCRIPT) merges them newest first on the server,
-    reading CANDIDATES_CHUNK stories of a site at a time, and answers the newest CANDIDATES_CAP and one more with their
-    dates. Nothing is merged or stored whole: the server reads about CANDIDATES_CHUNK stories a site and the cap, and
-    the request gets the cap and one more. Stories of one date are ordered by story hash, the greatest first, every
-    time. The copies a date filter cuts are this opening's own, named by its snapshot (date_copy_key), so another
-    opening by the person, with other dates, never replaces one between its making and its reading, and they are
-    deleted in the transaction that reads them."""
+    read filter, with the date filters applied, newest first, and whether older ones were left out. Each
+    site's key is prepared as the river prepares it to read it (UserSubscription.story_hashes with
+    prepared_keys: its unread cache with manual unreads, the copy a date filter cuts, or the site's own
+    stories, read with the state of the account that holds the site), and one read-only script (NEWEST_SCRIPT)
+    merges them newest first on the server, reading CANDIDATES_CHUNK stories of a site at a time, and answers
+    the newest CANDIDATES_CAP and one more with their dates. Nothing is merged or stored whole: the server
+    reads about CANDIDATES_CHUNK stories a site and the cap, and the request gets the cap and one more.
+    Stories of one date are ordered by story hash, the greatest first, every time. The copies a date filter
+    cuts are this opening's own, named by its snapshot (date_copy_key), so another opening by the person, with
+    other dates, never replaces one between its making and its reading, and they are deleted in the
+    transaction that reads them."""
     if not usersubs:
         return [], False
     prepared = []
@@ -900,8 +919,8 @@ def list_candidates(
     )
     if not prepared:
         return [], False
-    # order.py: the newest date story_hashes reads a site up to, a day ahead of now without a date filter, and any
-    # with one, whose dates have cut each site's stories already.
+    # order.py: the newest date story_hashes reads a site up to, a day ahead of now without a date filter, and
+    # any with one, whose dates have cut each site's stories already.
     latest = "+inf" if date_filter_start or date_filter_end else int(time.time() + 24 * 60 * 60)
     newest_read = (
         "EVAL_RO",
@@ -981,7 +1000,8 @@ def hidden_by_training(scores, usersubs, accounts):
 
 
 def stories_hidden_by_training(scores, usersubs, accounts):
-    """The story hashes of the bottom tier's stories ({story hash: StoryScore}) the story views would hide by training
+    """The story hashes of the bottom tier's stories
+    ({story hash: StoryScore}) the story views would hide by training
     (apps/reader/models.py UserSubscription.score_story): those whose own training dislikes or hides them, read from
     their reasons, and those whose own training says nothing on a site its training dislikes. The site training is
     read only for sites with such a story, the river's own way (apps/team/accounts.py classifier_contexts)."""
