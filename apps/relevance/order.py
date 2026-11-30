@@ -26,10 +26,11 @@ of crc32 of its hash, so ranks sort tier by tier, newest first, and two stories 
 Beside it RLVi:<user id>:<snapshot id> holds what the answer says about the whole list: the list it was made for, its
 sites (every site of it the person read at the opening, or ALL_SITES for a list naming none) and its dates, the count
 of unread stories in each tier, how many of the bottom tier's training hides, whether older stories were left out,
-how many are unranked and how many the background ranking is placing, and a flag for each story read at the opening or
-hidden by training, so a story taken off the snapshot takes its counts with it. RLVn:<user id> lists the person's
-snapshots, so deleting an account forgets them. All three live SNAPSHOT_SECONDS from their last use: each page read
-sets their lifetime again.
+how many are unranked and how many the background ranking is placing, the date of the newest story it holds, which
+arrivals raise and every page answers (relevance_newest), and a flag for each story read at the opening or hidden by
+training, so a story taken off the snapshot takes its counts with it. RLVn:<user id> lists the person's snapshots, so
+deleting an account forgets them. All three live SNAPSHOT_SECONDS from their last use: each page read sets their
+lifetime again.
 
 What the person may read. Every later page is checked against the sites of the list the person reads now, as the
 story view resolved them for the request: a story of a site they no longer read (a team folder they no longer see, a
@@ -148,7 +149,10 @@ TIER_SPAN = 10**14
 TIE_SPAN = 10**4
 SNAPSHOT_ID = re.compile(r"^[0-9a-f]{10}$")
 # order.py: what a page reads of a snapshot's info, all but the list's sites and dates, which only arrivals need.
-INFO_FIELDS = ("list", "older", "hidden", "unranked", "ranking") + tuple("c%d" % tier for tier in TIERS)
+# newest is the Unix time of the newest story the snapshot holds, missing for a snapshot that holds none.
+INFO_FIELDS = ("list", "older", "hidden", "unranked", "ranking", "newest") + tuple(
+    "c%d" % tier for tier in TIERS
+)
 # order.py: what an arrival reads of a snapshot's info: the list's sites, and the first and the end of its dates as Unix
 # times, each blank for none.
 LIST_FIELDS = ("feeds", "since", "until")
@@ -165,13 +169,14 @@ FLAG_READ = "r"
 FLAG_HIDDEN = "h"
 # order.py: one atomic change to a snapshot (RelevanceList._change). KEYS[1] is the snapshot, KEYS[2] its info and
 # KEYS[3] the person's set of snapshots. ARGV[1] is their lifetime, ARGV[2] TIER_SPAN, ARGV[3] how many stories to take
-# off, then those story hashes, then four values for each arrival, the lowest first: its story hash, its tier, the rank
-# its date gives it, and "1" when training hides it or "0". Nothing is written when the info is gone, and nil returned.
-# A story taken off that is still there lowers its tier's count unless it is flagged read, and the hidden count when it
-# is flagged hidden, so a story is taken off and uncounted once however many requests take it off. An arrival the
-# snapshot holds keeps its rank, and any other joins at the top of its tier, above every story there, counted there,
-# and in the hidden count and flagged when training hides it, so a story arrives and is counted once however many
-# requests bring it. Returns the arrivals' ranks, in the order given.
+# off, then those story hashes, then five values for each arrival, the lowest first: its story hash, its tier, the rank
+# its date gives it, "1" when training hides it or "0", and its date as a Unix time. Nothing is written when the info is
+# gone, and nil returned. A story taken off that is still there lowers its tier's count unless it is flagged read, and
+# the hidden count when it is flagged hidden, so a story is taken off and uncounted once however many requests take it
+# off. An arrival the snapshot holds keeps its rank, and any other joins at the top of its tier, above every story
+# there, counted there, in the hidden count and flagged when training hides it, and raises the info's newest when it is
+# newer, so a story arrives and is counted once however many requests bring it, and two arrivals at once leave the
+# later date. Returns the arrivals' ranks, in the order given.
 SNAPSHOT_SCRIPT = """
 if redis.call('EXISTS', KEYS[2]) == 0 then
   return nil
@@ -194,7 +199,7 @@ for place = 4, arrivals - 1 do
   end
 end
 local ranks = {}
-for place = arrivals, #ARGV, 4 do
+for place = arrivals, #ARGV, 5 do
   local story_hash, tier = ARGV[place], tonumber(ARGV[place + 1])
   local rank = redis.call('ZSCORE', KEYS[1], story_hash)
   if rank then
@@ -214,6 +219,10 @@ for place = arrivals, #ARGV, 4 do
     if ARGV[place + 3] == '1' then
       redis.call('HINCRBY', KEYS[2], 'hidden', 1)
       redis.call('HSET', KEYS[2], story_hash, 'h')
+    end
+    local newest = tonumber(redis.call('HGET', KEYS[2], 'newest') or '')
+    if not newest or tonumber(ARGV[place + 4]) > newest then
+      redis.call('HSET', KEYS[2], 'newest', ARGV[place + 4])
     end
   end
   ranks[#ranks + 1] = rank
@@ -390,6 +399,9 @@ class RelevanceList:
             relevance_unranked=int(self.info.get("unranked") or 0),
             relevance_ranking=int(self.info.get("ranking") or 0),
         )
+        # order.py: a snapshot ranked before it kept its newest date, or holding no story, answers none.
+        if self.info.get("newest"):
+            data["relevance_newest"] = int(self.info["newest"])
         if not self.arrivals:
             data["relevance_cursor"] = self.next_cursor
 
@@ -470,6 +482,10 @@ class RelevanceList:
             ),
         }
         self.info.update(("c%d" % tier, str(counts[tier])) for tier in TIERS)
+        if scores:
+            # order.py: the date of the newest story the snapshot holds, wherever it ranks, which arrivals
+            # raise (SNAPSHOT_SCRIPT) and every page answers (relevance_newest).
+            self.info["newest"] = str(max(timestamps[story_hash] for story_hash in scores))
 
         now = time.time()
         pipeline = relevance_redis().pipeline(transaction=True)
@@ -624,6 +640,7 @@ class RelevanceList:
                     scores[story["story_hash"]].tier,
                     rank_of(scores[story["story_hash"]].tier, story["story_timestamp"], story["story_hash"]),
                     scores[story["story_hash"]].tier == NOT_RELEVANT and story.get("score", 0) < 0,
+                    int(story["story_timestamp"]),
                 )
                 for story in arriving
             ),
@@ -664,12 +681,12 @@ class RelevanceList:
 
     def _change(self, taken_off, arrivals):
         """Take these story hashes off the snapshot and place these arrivals, [(story hash, tier, the rank its date
-        gives it, whether training hides it)] lowest first, in one atomic step on the server (SNAPSHOT_SCRIPT), then
-        read the info the answer gives, in the same transaction. Returns the arrivals' ranks, or None with refusal
-        set when the snapshot has expired meanwhile."""
+        gives it, whether training hides it, its date)] lowest first, in one atomic step on the server
+        (SNAPSHOT_SCRIPT), then read the info the answer gives, in the same transaction. Returns the arrivals' ranks,
+        or None with refusal set when the snapshot has expired meanwhile."""
         args = [SNAPSHOT_SECONDS, TIER_SPAN, len(taken_off), *taken_off]
-        for story_hash, tier, rank, hidden in arrivals:
-            args.extend([story_hash, tier, rank, 1 if hidden else 0])
+        for story_hash, tier, rank, hidden, timestamp in arrivals:
+            args.extend([story_hash, tier, rank, 1 if hidden else 0, timestamp])
         info_key = snapshot_info_key(self.user.pk, self.snapshot)
         pipeline = relevance_redis().pipeline(transaction=True)
         pipeline.eval(
