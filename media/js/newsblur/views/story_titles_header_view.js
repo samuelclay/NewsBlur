@@ -306,6 +306,8 @@ NEWSBLUR.Views.StoryTitlesHeader = Backbone.View.extend({
             unread_hidden_stories = NEWSBLUR.assets.active_feed.unread_counts().ng;
         }
         var hidden_stories = unread_hidden_stories || !!NEWSBLUR.assets.stories.hidden().length;
+        // story_titles_header_view.js: a list in relevance order hides nothing by training, so it has nothing to show.
+        if (NEWSBLUR.assets.stories.relevance) hidden_stories = false;
         if (!hidden_stories) {
             $indicator.hide();
             if (NEWSBLUR.app.mobile) NEWSBLUR.app.mobile.fit_pills();

@@ -1001,20 +1001,22 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
                 var context = self.individual_read_context(data, 'single_feed', filter);
                 return self.load_feed_precallback(data, feed_id, callback, first_load, context, relevance && relevance.state);
             };
+            var params = {
+                page: page,
+                feed_address: feed.get('feed_address'),
+                order: order,
+                read_filter: filter,
+                date_filter_start: NEWSBLUR.reader.flags.date_filter_start,
+                date_filter_end: NEWSBLUR.reader.flags.date_filter_end,
+                query: NEWSBLUR.reader.flags.search,
+                classifier_filter_type: cf ? cf.type : null,
+                classifier_filter_value: cf ? cf.value : null,
+                classifier_filter_scope: cf ? cf.scope : null,
+                include_hidden: true
+            };
+            if (relevance && page <= 1) relevance.state.list = { url: '/reader/feed/' + feed_id, params: _.clone(params) };
             this.make_request('/reader/feed/' + feed_id,
-                _.extend({
-                    page: page,
-                    feed_address: feed.get('feed_address'),
-                    order: order,
-                    read_filter: filter,
-                    date_filter_start: NEWSBLUR.reader.flags.date_filter_start,
-                    date_filter_end: NEWSBLUR.reader.flags.date_filter_end,
-                    query: NEWSBLUR.reader.flags.search,
-                    classifier_filter_type: cf ? cf.type : null,
-                    classifier_filter_value: cf ? cf.value : null,
-                    classifier_filter_scope: cf ? cf.scope : null,
-                    include_hidden: true
-                }, relevance && relevance.params), pre_callback,
+                _.extend(params, relevance && relevance.params), pre_callback,
                 this.relevance_error(relevance, pre_callback, error_callback),
                 {
                     'ajax_group': (page > 1 ? 'feed_page' : 'feed'),
@@ -1082,9 +1084,11 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
                 }
                 this.feed_id = feed_id;
                 this.starred_stories = data.starred_stories;
+                if (relevance) this.note_relevance_stories(this.stories.relevance, data.stories);
                 this.stories.reset(data.stories, { added: data.stories.length });
             } else if (data.stories) {
                 // console.log(['adding to river', data.stories.length, ' stories']);
+                if (relevance) data.stories = this.note_relevance_stories(this.stories.relevance, data.stories, this.stories);
                 this.stories.add(data.stories, { silent: true });
                 this.stories.trigger('add', { added: data.stories.length });
             }
@@ -1222,6 +1226,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             cf
         );
         var relevance = this.relevance_page_request(feed_id, options.order, page <= 1, this.stories);
+        if (relevance && page <= 1) relevance.state.list = { url: '/reader/river_stories', params: _.clone(options) };
         if (relevance) _.extend(options, relevance.params);
 
         var pre_callback = function (data) {
@@ -1305,7 +1310,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         // page, since the snapshot is bound to them (common/relevance_order.js page_params).
         var relevance = this.relevance_page_request(feed_id, options.order, page <= 1, dashboard_stories);
         if (relevance) {
-            if (page <= 1) relevance.state.feeds = options.feeds;
+            if (page <= 1) _.extend(relevance.state, { feeds: options.feeds, flat: true });
             _.extend(options, relevance.params, { feeds: relevance.state.feeds || options.feeds });
         }
 
@@ -3058,7 +3063,10 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         });
         _.each(team_settings, function (setting, key) {
             if (!_.has(underneath, key)) underneath[key] = _.clone(view_settings[key]);
-            view_settings[key] = setting;
+            // assetmodel.js: collapsed groups ("t") are the person's own on a team place (save_relevance_collapsed),
+            // so theirs stays over the team's setting.
+            var own = underneath[key];
+            view_settings[key] = own && _.isObject(own) && _.has(own, 't') ? _.extend({}, setting, { t: own.t }) : setting;
         });
         this.team_view_underneath = _.isEmpty(underneath) ? null : underneath;
     },
@@ -3464,7 +3472,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
     relevance_page_request: function (feed_id, order, first_page, stories) {
         var rules = NEWSBLUR.relevance_order;
         if (!rules || !rules.asks_relevance(order, NEWSBLUR.Globals)) return null;
-        var state = first_page ? rules.new_state(feed_id) : stories.relevance;
+        var state = first_page ? rules.new_state(feed_id, this.relevance_collapsed(feed_id)) : stories.relevance;
         if (!state || state.place != feed_id) return null;
         return { state: state, params: rules.page_params(state, first_page) };
     },
@@ -3493,6 +3501,77 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             stories.relevance = answer.served == NEWSBLUR.relevance_order.RELEVANCE ? state : null;
         }
         return stories.relevance === state ? answer : null;
+    },
+
+    // assetmodel.js: stories a group's menu marks read, or Undo marks unread again (reader.js
+    // mark_relevance_group_stories), through the endpoints the reader uses for a list of story hashes.
+    mark_relevance_stories: function (story_hashes, read) {
+        this.make_request(read ? '/reader/mark_story_hashes_as_read' : '/reader/mark_story_hash_as_unread',
+            { story_hash: story_hashes }, null, null);
+    },
+
+    // assetmodel.js: the person's collapsed groups for a place, the "t" view setting (common/relevance_order.js
+    // collapsed_from), all open by default.
+    relevance_collapsed: function (place) {
+        var setting = NEWSBLUR.Preferences.view_settings[place + ''];
+        return NEWSBLUR.relevance_order.collapsed_from(setting && _.isObject(setting) ? setting.t : null);
+    },
+
+    // assetmodel.js: stories a page of a list in relevance order brings, before they join the list: each one's group
+    // and read state as it loads, for the groups' counts (common/relevance_order.js note_stories). A story the list
+    // holds already is left out, and one its group's menu marked read before it loaded comes in read.
+    note_relevance_stories: function (state, stories, collection) {
+        if (!state || !stories) return stories;
+        var fresh = collection ? _.reject(stories, function (attributes) {
+            return collection.get_by_story_hash(attributes.story_hash);
+        }) : stories;
+        var marked = NEWSBLUR.relevance_order.note_stories(state, _.map(fresh, function (attributes) {
+            return {
+                attributes: attributes,
+                get: function (name) { return attributes[name]; },
+                score: function () { return NEWSBLUR.utils.compute_story_score(this); }
+            };
+        }));
+        _.each(marked, function (story) { story.attributes.read_status = 1; });
+        return fresh;
+    },
+
+    // assetmodel.js: a page of one group of the open list in relevance order, in the list's own snapshot and with the
+    // parameters the snapshot is bound to (common/relevance_order.js group_params): a group opened again after the
+    // list paged past it, or the stories of a group its menu marks read. extra adds to them (a larger page without
+    // story content, for the menu). The answer keeps the group's own cursor and the list's counts.
+    fetch_relevance_group: function (state, tier, extra, callback, error_callback) {
+        var rules = NEWSBLUR.relevance_order;
+        var params = _.extend({}, state.list.params, rules.group_params(state, tier), extra, { order: rules.RELEVANCE });
+        this.make_request(state.list.url, params, function (data) {
+            if (rules.refusal(data)) return error_callback && error_callback(data);
+            if (data.relevance_counts) state.counts = data.relevance_counts;
+            if ('relevance_hidden' in data) state.hidden = data.relevance_hidden || 0;
+            callback(data);
+        }, function (data) {
+            if (rules.refusal(data)) state.refused = data.relevance_reason;
+            if (error_callback) error_callback(data);
+        }, { 'ajax_group': 'rapid', 'request_type': 'GET', 'retry': false });
+    },
+
+    // assetmodel.js: the person collapses or opens a group. It is their own for this place, on a team folder or team
+    // site too (apps/profile/views.py set_view_setting, feed_relevance_collapsed_setting, kind "t"), so the copy of
+    // their own setting kept under the team's (team_view_underneath) takes it as well, and it survives the team
+    // changing the place's order or clearing its setting. The page keeps it for the session whatever the server says.
+    save_relevance_collapsed: function (place, collapsed) {
+        var value = NEWSBLUR.relevance_order.collapsed_value(collapsed);
+        var key = place + '';
+        var view_settings = NEWSBLUR.Preferences.view_settings;
+        var setting = _.isString(view_settings[key]) ? { v: view_settings[key] } : _.clone(view_settings[key]) || {};
+        setting.t = value;
+        view_settings[key] = setting;
+        if (this.team_view_underneath && _.has(this.team_view_underneath, key)) {
+            var own = this.team_view_underneath[key];
+            own = _.isString(own) ? { v: own } : _.clone(own) || {};
+            own.t = value;
+            this.team_view_underneath[key] = own;
+        }
+        this.make_request('/profile/set_view_setting', { feed_id: key, feed_relevance_collapsed_setting: value }, null, null);
     },
 
     // assetmodel.js: one More like this or Less like this press (apps/relevance/views.py save_feedback,

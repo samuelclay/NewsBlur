@@ -85,6 +85,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         this.$st = this.$(".NB-story-title");
         this.render_team_read();
         this.render_relevance_vote();
+        if (this.collection && this.collection.relevance) this.render_relevance_marks();
         this.render_cluster_sources();
         this.render_cluster_detail_badge();
         this.toggle_classes();
@@ -188,6 +189,69 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                 'data-tip': button.label
             });
         });
+    },
+
+    // story_title_view.js: what a row shows in relevance order only (common/relevance_order.js). A row whose story
+    // training colors carries the small trained pill, in the trainer's colors, saying what was trained. In a list
+    // mixing the person's own sites and team sites, a team story carries the team's corner mark on its site icon.
+    // A dashboard river in relevance order has no group headers, so each of its rows carries its group's small
+    // Signal bars instead.
+    render_relevance_marks: function () {
+        var rules = NEWSBLUR.relevance_order;
+        var state = this.collection.relevance;
+        if (!this.$st || !rules) return;
+        var $line = this.$st.find('.NB-story-title-split-bottom, .NB-storytitles-grid-bottom, .NB-storytitles-magazine-bottom').first();
+        if (this.options.on_dashboard) {
+            var tier = this.model.get('relevance_tier');
+            if (typeof tier != 'number' || !$line.length) return;
+            $line.prepend($.make('span', {
+                className: 'NB-relevance-row-signal NB-relevance-glyph-signal',
+                'data-tip': rules.tier_label(tier),
+                'aria-label': rules.tier_label(tier)
+            }, _.map(_.range(4), function (i) { return $.make('i', { className: i < tier + 2 ? 'NB-on' : '' }); })));
+            return;
+        }
+        var feed_id = this.model.get('story_feed_id');
+        var feed = NEWSBLUR.assets.get_feed(feed_id);
+        var pill = rules.trained_pill(this.model, NEWSBLUR.assets.classifiers[feed_id],
+            feed && NEWSBLUR.text_utils.decode_entities(feed.get('feed_title')));
+        if (pill) {
+            var $trained = $.make('span', {
+                className: 'NB-relevance-trained NB-relevance-trained-' + (pill.like ? 'like' : 'dislike'),
+                'data-tip': pill.tip
+            }, [
+                $.make('span', { className: 'NB-relevance-trained-thumb', 'aria-hidden': 'true' }),
+                $.make('span', { className: 'NB-relevance-trained-text', dir: 'auto' }).text(pill.text)
+            ]);
+            if ($line.hasClass('NB-story-title-split-bottom')) {
+                // story_title_view.js: a line of its own under the date line, which keeps the date and author whole.
+                $line.after($.make('div', { className: 'NB-relevance-trained-row' }, [$trained]));
+            } else if ($line.length) {
+                // story_title_view.js: a grid card's and a magazine row's date line runs the card's width.
+                $line.append($.make('span', { className: 'NB-relevance-trained-mark' }, [
+                    ' ',
+                    $.make('span', { className: 'NB-middot' }, '\u00B7'),
+                    ' ',
+                    $trained
+                ]));
+            } else {
+                // story_title_view.js: a list row puts its date apart, so the pill follows the author in its title line.
+                var $after = this.$st.find('a.story_title .NB-storytitles-author').first();
+                if (!$after.length) $after = this.$st.find('a.story_title .NB-storytitles-title').first();
+                $after.after($.make('span', { className: 'NB-relevance-trained-mark' }, [
+                    ' ',
+                    $.make('span', { className: 'NB-middot' }, '\u00B7'),
+                    ' ',
+                    $trained
+                ]));
+            }
+        }
+        if (state && state.mixed && NEWSBLUR.assets.is_team_site(feed_id)) {
+            this.$st.find('.NB-story-feed').first().addClass('NB-relevance-team-feed').append(
+                $.make('span', { className: 'NB-team-site-mark NB-relevance-river-mark', 'aria-hidden': 'true' }, [
+                    $.make('span', { className: 'NB-team-badge' })
+                ]));
+        }
     },
 
     apply_classifier_filter_highlight: function () {
@@ -487,7 +551,9 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
     render_intelligence: function (options) {
         options = options || {};
         var score = this.model.score();
-        var unread_view = NEWSBLUR.reader.get_unread_view_score();
+        // story_title_view.js: a list in relevance order, a dashboard river's too, hides nothing by training
+        // (models/stories.js unread_view_score).
+        var unread_view = this.collection && this.collection.relevance ? -2 : NEWSBLUR.reader.get_unread_view_score();
         // console.log(['render_intelligence', score, unread_view, this.model.get('visible'), this.model.get('story_title')]);
 
         if (score >= unread_view) {

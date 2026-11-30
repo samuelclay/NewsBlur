@@ -725,20 +725,23 @@ NEWSBLUR.Collections.Stories = Backbone.Collection.extend({
     // ==================
 
     visible: function (score) {
-        score = _.isUndefined(score) ? NEWSBLUR.reader.get_unread_view_score() : score;
+        score = _.isUndefined(score) ? this.unread_view_score() : score;
+        var relevance = this.relevance;
 
         return this.select(function (story) {
+            if (relevance && NEWSBLUR.relevance_order.hides(relevance, story)) return false;
             return story.score() >= score || story.get('visible');
         });
     },
 
     last_visible: function (score) {
-        score = _.isUndefined(score) ? NEWSBLUR.reader.get_unread_view_score() : score;
+        score = _.isUndefined(score) ? this.unread_view_score() : score;
         var size = this.size();
         if (!size || size <= 0) return;
 
         for (var i = size - 1; i >= 0; i--) {
             var story = this.at(i);
+            if (this.relevance && NEWSBLUR.relevance_order.hides(this.relevance, story)) continue;
             if (story.score() >= score || story.get('visible')) {
                 return story;
             }
@@ -747,9 +750,12 @@ NEWSBLUR.Collections.Stories = Backbone.Collection.extend({
 
     visible_and_unread: function (score, include_active_story) {
         var active_story_id = this.active_story && this.active_story.id;
-        score = _.isUndefined(score) ? NEWSBLUR.reader.get_unread_view_score() : score;
+        score = _.isUndefined(score) ? this.unread_view_score() : score;
+        var relevance = this.relevance;
 
         return this.select(function (story) {
+            // stories.js: next unread goes group by group in a list in relevance order and skips collapsed groups.
+            if (relevance && NEWSBLUR.relevance_order.hides(relevance, story)) return false;
             var visible = story.score() >= score || story.get('visible');
             var same_story = include_active_story && story.id == active_story_id;
             var read = !!story.get('read_status');
@@ -759,11 +765,35 @@ NEWSBLUR.Collections.Stories = Backbone.Collection.extend({
     },
 
     hidden: function (score) {
-        score = _.isUndefined(score) ? NEWSBLUR.reader.get_unread_view_score() : score;
+        score = _.isUndefined(score) ? this.unread_view_score() : score;
 
         return this.select(function (story) {
             return story.score() < score && !story.get('visible');
         });
+    },
+
+    // stories.js: the intelligence a story needs to be listed. A list in relevance order (common/assetmodel.js
+    // take_relevance_answer), the open list's or a dashboard module's, lists every story: training puts a story in
+    // a group there and hides nothing. Any other list follows the reader's slider.
+    unread_view_score: function () {
+        if (this.relevance) return -2;
+        return NEWSBLUR.reader.get_unread_view_score();
+    },
+
+    // stories.js: stories that join a list in relevance order inside it (an arrival at the top of its group, a page
+    // of a group opened again), each at its place in the server's order. A story the list holds already is left out.
+    // Returns the stories added, for views/story_titles_view.js to draw in place.
+    insert_by_rank: function (stories) {
+        var arriving = _.reject(stories, function (attributes) {
+            return this.get_by_story_hash(attributes.story_hash);
+        }, this);
+        var inserted = _.map(arriving, function (attributes) {
+            var at = NEWSBLUR.relevance_order.rank_index(this.models, attributes.relevance_rank);
+            this.add(attributes, { at: at, silent: true });
+            return this.at(at);
+        }, this);
+        if (inserted.length) this.trigger('add', { added: inserted.length, inserted: inserted });
+        return inserted;
     },
 
     limit: function (count) {

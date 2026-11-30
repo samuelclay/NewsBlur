@@ -280,3 +280,334 @@ test('choosing Relevance with the plan saves it as the list\'s order and loads t
     assert.match(control.line(), /Most relevant first, and newest first inside each group/);
     assert.match(control.line(), /What relevance has learned/);
 });
+
+// =========================
+// = The list in its groups =
+// =========================
+
+// relevance_order.test.js: a rank as apps/relevance/order.py rank_of makes it: the group first, then newest first.
+const rank = (tier, timestamp, tie) => (tier + 2) * 100000000000000 + timestamp * 10000 + (tie || 0);
+const placed = (story_hash, tier, timestamp, extra) => Object.assign({ id: story_hash, story_hash,
+    story_feed_id: parseInt(story_hash, 10), story_timestamp: String(timestamp), read_status: 0, relevance_tier: tier,
+    relevance_rank: rank(tier, timestamp) }, extra);
+const RED = { intelligence: { feed: 0, author: -1, tags: 0, title: 0 } };
+const GREEN = { intelligence: { feed: 0, author: 1, tags: 0, title: 0 } };
+
+// relevance_order.test.js: maya's Port and Shipping opened in relevance order on the reader page above: its first
+// page answered with these stories, the realtime and drawing parts the tests need stubbed, and stories scored by
+// their intelligence as reader/reader_utils.js scores them.
+function relevance_page(stories, answer, options) {
+    options = options || {};
+    const page = reader_page(options.globals || ARCHIVE, Object.assign({ 'river:Port and Shipping': Object.assign({ o: 'relevance' },
+        options.collapsed ? { t: options.collapsed } : {}) }, options.view_settings));
+    const NEWSBLUR = page.NEWSBLUR;
+    NEWSBLUR.utils.compute_story_score = story => {
+        const intelligence = story.get('intelligence') || {};
+        const values = ['title', 'author', 'tags'].map(name => intelligence[name] || 0);
+        return Math.max(...values) > 0 ? Math.max(...values) : Math.min(...values) < 0 ? Math.min(...values) : (intelligence.feed || 0);
+    };
+    const feeds = { 627: { id: 627, active: true }, 109: { id: 109, active: true } };
+    page.assets.get_feed = feed_id => {
+        const feed = feeds[parseInt(feed_id, 10)];
+        return feed && { id: feed.id, get: name => feed[name], set: (name, value) => { feed[name] = value; } };
+    };
+    const drawn = [];
+    NEWSBLUR.app.story_titles = { draw_relevance: () => drawn.push(1) };
+    NEWSBLUR.app.new_stories_indicator = { show() {}, hide() {} };
+    Object.assign(page.reader, {
+        active_folder: { feed_ids_in_folder: () => [627, 109] }, locks: {}, cache: { river_feeds_with_unreads: [627, 109] },
+        constants: { REALTIME_NEW_STORY_CAP: 20, REALTIME_NEW_STORY_MAX_HASHES: 100, REALTIME_NEW_STORY_FUTURE_TOLERANCE: 3600,
+            REALTIME_NEW_STORY_BATCH_DELAY: 1000, REALTIME_NEW_STORY_MS_PER_SUBSCRIBER: 2, REALTIME_NEW_STORY_MAX_JITTER: 10000,
+            REALTIME_NEW_STORY_ARRIVAL_HOLD: 1000 },
+        $s: { $story_titles: [{}], $body: { hasClass: () => false } },
+        team_mark_read_question: options.team_question || (() => null),
+    });
+    page.load_page(1);
+    page.answer(page.river_pages()[0], page_answer(stories, answer && answer.cursor !== undefined ? answer.cursor : null,
+        Object.assign({ relevance_snapshot: 'b6339ee6eb' }, answer)));
+    page.state = () => page.assets.stories.relevance;
+    page.drawn = drawn;
+    page.feeds = feeds;
+    return page;
+}
+
+const hashes = list => plain(list.map(story => (story.get ? story.get('story_hash') : story.story_hash)));
+
+test('a list comes in its groups in the server\'s order, a group without stories has no header, and the bottom header says how many training hides', () => {
+    const page = relevance_page([placed('627:a1', 2, 1796000100), placed('109:b1', 0, 1796000300),
+        placed('109:b2', -2, 1796000400, RED), placed('627:a3', -2, 1796000050, RED)],
+    { cursor: null, relevance_counts: { 2: 1, 1: 0, 0: 1, '-1': 0, '-2': 2 }, relevance_hidden: 2 });
+    const groups = rules.groups(page.state(), page.assets.stories.models);
+    assert.deepEqual(plain(groups.map(group => [group.tier, group.label, group.count, group.hidden, group.level])), [
+        [2, 'Highly relevant', 1, null, 4],
+        [0, 'Neutral', 1, null, 2],
+        [-2, 'Not at all relevant', 2, '2 hidden by training', 0],
+    ]);
+    assert.equal(rules.hidden_text(1), '1 hidden by training');
+
+    // Nothing is hidden or faded by the slider: every story is listed, and the reader's view score is the lowest.
+    page.NEWSBLUR.Preferences.unread_view = 1;
+    assert.equal(page.reader.get_unread_view_score(), -2);
+    assert.deepEqual(hashes(page.assets.stories.visible()), ['627:a1', '109:b1', '109:b2', '627:a3']);
+});
+
+test('the groups\' counts follow reads, unreads, arrivals and a group marked read, and never go below zero or below what is loaded', () => {
+    const page = relevance_page([placed('627:a1', 2, 1796000100), placed('627:a2', 2, 1796000090),
+        placed('109:b2', -2, 1796000400, RED)],
+    { cursor: '399999999999999:627:a2', relevance_counts: { 2: 5, 1: 0, 0: 0, '-1': 0, '-2': 1 }, relevance_hidden: 1 });
+    const state = page.state();
+    const count = () => {
+        const tallied = rules.counts(state, page.assets.stories.models);
+        return [tallied.counts[2], tallied.counts[-2], tallied.hidden];
+    };
+    assert.deepEqual(count(), [5, 1, 1]);
+
+    page.assets.stories.get_by_story_hash('627:a1').set('read_status', 1);
+    page.assets.stories.get_by_story_hash('109:b2').set('read_status', 1);
+    assert.deepEqual(count(), [4, 0, 0]);
+    page.assets.stories.get_by_story_hash('627:a1').set('read_status', 0);
+    assert.deepEqual(count(), [5, 0, 0]);
+    // A story a press moved to another group (common/relevance_press.js apply_moved) counts in that group.
+    page.assets.stories.get_by_story_hash('627:a2').set({ relevance_tier: -2 });
+    assert.deepEqual(count(), [4, 1, 0]);
+    page.assets.stories.get_by_story_hash('627:a2').set({ relevance_tier: 2 });
+    assert.deepEqual(count(), [5, 0, 0]);
+
+    // An arrival's answer carries the new totals.
+    rules.take_arrivals(state, { code: 1, relevance_counts: { 2: 6, 1: 0, 0: 0, '-1': 0, '-2': 1 }, relevance_hidden: 1 });
+    assert.deepEqual(count(), [6, 0, 0]);
+
+    // Stories a group's menu marked read before they loaded lower the count, and take that read as they load.
+    rules.note_marked(state, [{ story_hash: '627:x1', tier: 2, hidden: false }, { story_hash: '627:x2', tier: 2, hidden: false }]);
+    assert.deepEqual(count(), [4, 0, 0]);
+    const marked_on_load = rules.note_stories(state, [placed('627:x1', 2, 1796000010)]);
+    assert.equal(marked_on_load.length, 1);
+
+    // A count never drops below zero, nor below the unread stories loaded in its group.
+    rules.note_marked(state, [1, 2, 3, 4, 5, 6].map(n => ({ story_hash: '627:y' + n, tier: 2, hidden: false })));
+    assert.deepEqual(count(), [2, 0, 0]);
+    state.counts = { 2: 0, 1: 0, 0: 0, '-1': 0, '-2': 0 };
+    assert.deepEqual(count(), [2, 0, 0]);
+    page.assets.stories.each(story => story.set('read_status', 1));
+    assert.deepEqual(count(), [0, 0, 0]);
+});
+
+test('collapsing a group saves only the person\'s collapsed groups and paging skips it; one opened again after the list paged past it is asked for alone and follows its own cursor', () => {
+    const page = relevance_page([placed('627:a1', 2, 1796000100), placed('109:c1', 1, 1796000200)],
+        { cursor: rank(1, 1796000200) + ':109:c1', relevance_counts: { 2: 1, 1: 4, 0: 3, '-1': 0, '-2': 2 } }, { collapsed: '-2' });
+    const state = page.state();
+    assert.deepEqual(plain(page.river_pages()[0].data.relevance_tiers), '2,1,0,-1');
+    assert.deepEqual(plain(state.collapsed), { '-2': true });
+
+    // The person collapses Highly relevant, which the list has paged past.
+    state.collapsed[2] = true;
+    page.assets.save_relevance_collapsed(state.place, state.collapsed);
+    const saved = page.requests.filter(request => request.url == '/profile/set_view_setting');
+    assert.deepEqual(plain(saved.map(request => request.data)), [{ feed_id: 'river:Port and Shipping', feed_relevance_collapsed_setting: '2,-2' }]);
+    assert.equal(page.NEWSBLUR.Preferences.view_settings['river:Port and Shipping'].o, 'relevance');
+    assert.deepEqual(hashes(page.assets.stories.visible()), ['109:c1']);
+
+    page.load_page(2);
+    assert.deepEqual(plain([page.river_pages()[1].data.relevance_tiers, page.river_pages()[1].data.relevance_cursor]),
+        ['1,0,-1', rank(1, 1796000200) + ':109:c1']);
+
+    // Opening the bottom group, which the list hasn't reached, asks nothing more: the next page names it.
+    page.reader.open_relevance_group(-2);
+    assert.equal(page.requests.filter(request => request.url == '/reader/river_stories').length, 2);
+    // Opening Highly relevant again, which the list paged past, asks for it alone, from its top, with the snapshot.
+    page.reader.open_relevance_group(2);
+    const group_pages = () => page.river_pages().filter(request => request.data.relevance_tiers == '2');
+    assert.deepEqual(plain([group_pages()[0].data.relevance_snapshot, 'relevance_cursor' in group_pages()[0].data,
+        group_pages()[0].data.feeds, group_pages()[0].data.read_filter]), ['b6339ee6eb', false, [627, 109], 'unread']);
+    page.answer(group_pages()[0], page_answer([placed('627:a1', 2, 1796000100), placed('627:a0', 2, 1796000110)],
+        rank(2, 1796000100) + ':627:a1'));
+    assert.deepEqual(hashes(page.assets.stories.models), ['627:a0', '627:a1', '109:c1']);
+    page.reader.load_relevance_group_page(2);
+    assert.equal(group_pages()[1].data.relevance_cursor, rank(2, 1796000100) + ':627:a1');
+    page.answer(group_pages()[1], page_answer([], null));
+    page.reader.load_relevance_group_page(2);
+    assert.equal(group_pages().length, 2);
+});
+
+test('collapsed groups stay the person\'s own on a team folder when the team changes its order and when it clears its setting', () => {
+    const page = reader_page(ARCHIVE, { 'river:Port and Shipping': { o: 'newest', l: 'list' } });
+    const assets = page.assets;
+    const settings = () => plain(page.NEWSBLUR.Preferences.view_settings['river:Port and Shipping']);
+    // The team sets the folder's order: the person's own setting goes underneath.
+    assets.take_team_view_settings({ team_view_settings: { 'river:Port and Shipping': { o: 'relevance', l: 'list' } } });
+    assert.equal(settings().o, 'relevance');
+
+    assets.save_relevance_collapsed('river:Port and Shipping', { '-2': true, '-1': true });
+    assert.equal(settings().t, '-1,-2');
+
+    // The team changes the folder's order: the next feed list names the team's setting, without the person's groups.
+    assets.take_team_view_settings({ team_view_settings: { 'river:Port and Shipping': { o: 'oldest', l: 'list' } } });
+    assert.deepEqual([settings().o, settings().t], ['oldest', '-1,-2']);
+
+    // The team clears its setting: the person's own comes back, with their collapsed groups.
+    assets.take_team_view_settings({ team_view_settings: {} });
+    assert.deepEqual([settings().o, settings().t], ['newest', '-1,-2']);
+    assert.deepEqual(rules.collapsed_from(settings().t), { '-1': true, '-2': true });
+});
+
+test('mark read on scroll marks what the reader scrolled past, stories training hides included, and never a story in a collapsed group', () => {
+    const page = relevance_page([placed('627:a1', 2, 1796000100), placed('109:c1', 1, 1796000200),
+        placed('109:c2', 1, 1796000190), placed('109:b1', 0, 1796000300), placed('109:r1', -2, 1796000400, RED),
+        placed('627:r2', -2, 1796000300, RED)], { cursor: null }, { collapsed: '1' });
+    const stories = page.assets.stories.models;
+    const story = hash => page.assets.stories.get_by_story_hash(hash);
+    // The reader is on the second story training hides: everything above it is read except the collapsed group's.
+    assert.deepEqual(hashes(rules.scroll_marks(page.state(), stories, story('627:r2'), false)), ['627:a1', '109:b1', '109:r1']);
+    // At the bottom every unread story is read, but the collapsed group's stay unread.
+    story('109:b1').set('read_status', 1);
+    assert.deepEqual(hashes(rules.scroll_marks(page.state(), stories, null, true)), ['627:a1', '109:r1', '627:r2']);
+});
+
+test('next unread goes group by group and skips collapsed groups, and next and previous follow the list', () => {
+    const page = relevance_page([placed('109:old', 2, 1795000000), placed('627:c1', 1, 1796000200),
+        placed('109:new', 0, 1796009999), placed('109:r1', -2, 1796000400, RED)], { cursor: null }, { collapsed: '1' });
+    const stories = page.assets.stories;
+    const next = () => {
+        const story = stories.get_next_unread_story();
+        story.set('selected', true);
+        story.set('read_status', 1);
+        return story.get('story_hash');
+    };
+    assert.deepEqual([next(), next(), next()], ['109:old', '109:new', '109:r1']);
+    assert.equal(stories.get_by_story_hash('627:c1').get('read_status'), 0);
+    stories.get_by_story_hash('109:new').set('selected', true);
+    assert.deepEqual([stories.get_next_story(1).get('story_hash'), stories.get_previous_story().get('story_hash')],
+        ['109:r1', '109:old']);
+});
+
+test('a new story fetched with the snapshot joins once at the top of its group when that is above where paging reached, and an expired snapshot offers a refresh', () => {
+    const page = relevance_page([placed('627:a1', 2, 1796000100), placed('109:c1', 0, 1796000200)],
+        { cursor: rank(0, 1796000200) + ':109:c1', relevance_counts: { 2: 1, 1: 0, 0: 9, '-1': 0, '-2': 0 } });
+    const reader = page.reader;
+    // relevance_order.test.js: new stories are dated just before now; the reader ignores ones dated well ahead.
+    const now = Math.floor(Date.now() / 1000);
+    reader.clear_realtime_new_stories();
+    reader.handle_realtime_new_story('627:n1', now - 100);
+    reader.handle_realtime_new_story('109:n2', now - 50);
+    reader.fetch_realtime_new_stories();
+    const arrival = page.requests.filter(request => request.url == '/reader/river_stories' && request.data.h)[0];
+    assert.deepEqual(plain([arrival.data.h, arrival.data.order, arrival.data.relevance_snapshot]),
+        [['627:n1', '109:n2'], 'relevance', 'b6339ee6eb']);
+    // One lands at the top of Highly relevant, above where the list has paged; the other below it, for paging.
+    page.answer(arrival, { code: 1, relevance_counts: { 2: 2, 1: 0, 0: 9, '-1': 1, '-2': 0 }, relevance_snapshot: 'b6339ee6eb',
+        stories: [placed('627:n1', 2, now - 100, { relevance_rank: rank(2, 1796000100) + 1 }),
+            placed('109:n2', -1, now - 50, { relevance_rank: rank(-1, now - 50) })] });
+    assert.deepEqual(plain(Object.keys(reader.realtime_new_stories.buffered)), ['627:n1']);
+    assert.equal(rules.counts(page.state(), page.assets.stories.models).counts[-1], 1);
+    reader.insert_realtime_new_stories();
+    assert.deepEqual(hashes(page.assets.stories.models), ['627:n1', '627:a1', '109:c1']);
+    reader.insert_realtime_new_stories();
+    assert.equal(page.assets.stories.length, 3);
+
+    // The snapshot expired: the new story comes back without a place, nothing is inserted, and the list offers a refresh.
+    reader.handle_realtime_new_story('627:n3', now - 10);
+    reader.fetch_realtime_new_stories();
+    const expired = page.requests.filter(request => request.url == '/reader/river_stories' && request.data.h)[1];
+    expired.answered = true;
+    expired.success({ code: -1, relevance_reason: 'snapshot_expired', message: 'Refresh to see the latest order.',
+        stories: [placed('627:n3', 0, now - 10, { relevance_tier: undefined, relevance_rank: undefined })] });
+    assert.deepEqual([page.state().stale, Object.keys(reader.realtime_new_stories.buffered).length, page.assets.stories.length],
+        [true, 0, 3]);
+});
+
+test('a group\'s Mark as read marks its loaded unread stories and those paging hasn\'t reached, never one still waiting behind the new stories notice, and on a team list asks first and can be undone', () => {
+    const page = relevance_page([placed('627:a1', 2, 1796000100), placed('627:a2', 2, 1796000090, { read_status: 1 }),
+        placed('109:c1', 0, 1796000200)], { cursor: rank(0, 1796000200) + ':109:c1', relevance_counts: { 2: 4, 1: 0, 0: 5, '-1': 0, '-2': 0 } },
+    { team_question: feed_ids => ({ teammates: 4, feed_ids }) });
+    const asked = [];
+    page.reader.show_mark_read_confirm = (container, send, options) => asked.push([options.message, send]);
+    page.reader.feedbar_mark_read_container = () => null;
+    page.reader.draw_team_mark_notice = () => {};
+    page.reader.clear_realtime_new_stories();
+    page.reader.realtime_new_stories.buffered['627:new'] = placed('627:new', 2, 1796300000);
+
+    page.reader.mark_relevance_group_read(2);
+    const group = page.river_pages().filter(request => request.data.relevance_tiers == '2')[0];
+    assert.deepEqual(plain([group.data.relevance_snapshot, group.data.include_story_content, group.data.limit]), ['b6339ee6eb', false, 500]);
+    page.answer(group, page_answer([placed('627:new', 2, 1796300000), placed('627:a1', 2, 1796000100), placed('627:u1', 2, 1796000080),
+        placed('627:u2', 2, 1796000070), placed('627:u3', 2, 1796000060, { read_status: 1 })], null));
+
+    // The team's question comes first, and nothing is marked until it is answered.
+    assert.equal(asked[0][0], 'Mark the 3 unread stories in Highly relevant read for you and the teammates who read them?');
+    assert.equal(page.requests.filter(request => request.url == '/reader/mark_story_hashes_as_read').length, 0);
+    asked[0][1]();
+    const marked = page.requests.filter(request => request.url == '/reader/mark_story_hashes_as_read')[0];
+    assert.deepEqual(plain(marked.data.story_hash), ['627:a1', '627:u1', '627:u2']);
+    assert.equal(rules.counts(page.state(), page.assets.stories.models).counts[2], 1);
+    assert.equal(page.reader.team_mark_notice.text, 'Marked 3 stories read for you and your teammates');
+
+    page.reader.undo_team_mark_read();
+    const undone = page.requests.filter(request => request.url == '/reader/mark_story_hash_as_unread')[0];
+    assert.deepEqual(plain(undone.data.story_hash), ['627:a1', '627:u1', '627:u2']);
+    assert.deepEqual([rules.counts(page.state(), page.assets.stories.models).counts[2],
+        page.assets.stories.get_by_story_hash('627:a1').get('read_status')], [4, 0]);
+});
+
+test('the list\'s states say what is happening in their own words, and Sort again comes only for the open snapshot', () => {
+    const page = relevance_page([placed('109:b1', 0, 1796000300), placed('109:b2', 0, 1796000200)],
+        { cursor: null, relevance_counts: { 2: 0, 1: 0, 0: 2, '-1': 0, '-2': 0 }, relevance_ranking: 0 });
+    const state = page.state();
+    const stories = page.assets.stories.models;
+    // Nothing to go on yet: every story Neutral.
+    assert.equal(rules.intro(state, stories, false).card.kind, 'nothing');
+    assert.equal(rules.intro(state, stories, true).line.text, 'Nothing to go on yet, so every story is Neutral for now.');
+    state.counts = { 2: 1, 1: 0, 0: 2, '-1': 0, '-2': 0 };
+    assert.equal(rules.intro(state, stories, false).card.kind, 'first');
+
+    state.ranking = 1240;
+    assert.equal(rules.intro(state, stories, true).line.text, "Ranking 1,240 more stories. They'll sort when you open this again.");
+    page.reader.handle_realtime_update('maya', 'relevance:ranked:another1');
+    assert.equal(rules.intro(state, stories, true).line.kind, 'ranking');
+    page.reader.handle_realtime_update('maya', 'relevance:ranked:b6339ee6eb');
+    assert.deepEqual(plain(rules.intro(state, stories, true).line), { kind: 'ranked', text: '1,240 more stories are ranked.',
+        action: 'sort', action_title: 'Sort again' });
+    assert.ok(page.drawn.length);
+
+    // The end of the list: unread stories only collapsed groups hold, older stories, a refused page.
+    state.counts = { 2: 0, 1: 0, 0: 2, '-1': 0, '-2': 0 };
+    state.collapsed = { 0: true };
+    assert.deepEqual(plain(rules.end_lines(state, stories).map(line => line.text)), ['2 unread in a collapsed group']);
+    state.collapsed = { 0: true, 2: true };
+    state.older = true;
+    state.counts = { 2: 1, 1: 0, 0: 2, '-1': 0, '-2': 0 };
+    assert.deepEqual(plain(rules.end_lines(state, stories).map(line => line.text)),
+        ['3 unread in collapsed groups', 'Older unread stories are in Newest first.']);
+    state.collapsed = { 2: true };
+    assert.deepEqual(plain(rules.end_lines(state, stories).map(line => line.kind)), ['older']);
+    state.refused = 'invalid_cursor';
+    assert.deepEqual(plain(rules.end_lines(state, stories).map(line => [line.kind, line.action])), [['refused', 'refresh']]);
+});
+
+test('a row training colors says what was trained in the trainer\'s colors, and a dashboard river in relevance order shows every story in the server\'s order', () => {
+    const story = (attributes, score) => ({ get: name => attributes[name], score: () => score });
+    const classifiers = { titles: { apple: 1, crypto: -1 }, tags: { deals: -1 } };
+    assert.deepEqual(plain(rules.trained_pill(story({ story_title: 'Apple ships', intelligence: { title: 1 } }, 1), classifiers)),
+        { like: true, text: 'apple', tip: 'Trained title' });
+    assert.deepEqual(plain(rules.trained_pill(story({ story_authors: 'Justin Carter', intelligence: { author: -1, title: 0 } }, -1), classifiers)),
+        { like: false, text: 'Justin Carter', tip: 'Trained author' });
+    assert.deepEqual(plain(rules.trained_pill(story({ story_tags: ['gadgets', 'deals'], intelligence: { tags: -1 } }, -1), classifiers)),
+        { like: false, text: 'deals', tip: 'Trained tag' });
+    assert.deepEqual(plain(rules.trained_pill(story({ intelligence: { feed: -1 } }, -1), {}, 'Gizmodo')),
+        { like: false, text: 'Gizmodo', tip: 'Trained site' });
+    assert.equal(rules.trained_pill(story({ intelligence: { feed: 0 } }, 0), {}), null);
+
+    const page = reader_page(ARCHIVE, { 'river:Port and Shipping': { o: 'relevance', d: 5 } });
+    page.NEWSBLUR.Preferences.unread_view = 0;
+    page.NEWSBLUR.utils.compute_story_score = model => (model.get('intelligence') || {}).author || 0;
+    const dashboard = new page.NEWSBLUR.Collections.Stories([]);
+    dashboard.limit_visible_on_dashboard = () => {};
+    page.assets.fetch_dashboard_stories('river:Port and Shipping', [627, 109], 1, dashboard, {}, () => {}, () => {});
+    const module_page = page.requests.filter(request => request.url == '/reader/river_stories')[0];
+    // relevance_order.test.js: the bottom group's story is the older one, so neither date order gives the server's.
+    page.answer(module_page, page_answer([placed('109:r1', -2, 1796000050, RED), placed('627:a1', 2, 1796000100)],
+        rank(-2, 1796000050) + ':109:r1'));
+    assert.deepEqual([hashes(dashboard.models), hashes(dashboard.visible())], [['627:a1', '109:r1'], ['627:a1', '109:r1']]);
+    page.assets.fetch_dashboard_stories('river:Port and Shipping', [627, 109, 310], 2, dashboard, {}, () => {}, () => {});
+    const second = page.requests.filter(request => request.url == '/reader/river_stories')[1];
+    assert.deepEqual(plain([second.data.feeds, second.data.relevance_snapshot]), [[627, 109], 'b6339ee6eb']);
+});

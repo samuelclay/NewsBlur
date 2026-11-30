@@ -113,7 +113,7 @@
 
     // relevance_order.js: a new list's relevance state, kept on its stories collection (models/stories.js) once the
     // server serves it in relevance order. place is the list's view setting key.
-    function new_state(place) {
+    function new_state(place, collapsed) {
         return {
             place: place,
             snapshot: null,
@@ -125,7 +125,15 @@
             hidden: 0,
             older: false,
             unranked: 0,
-            ranking: 0
+            ranking: 0,
+            // relevance_order.js: the person's collapsed groups for this list ({tier: true}), the paging of each group
+            // opened again after the list paged past it ({tier: {cursor, done}}), what each loaded story was when it
+            // loaded ({story hash: {tier, unread, hidden}}), and the stories marked read from a group's menu before
+            // they loaded ({story hash: {tier, hidden}}).
+            collapsed: collapsed || {},
+            chains: {},
+            loaded: {},
+            marked: {}
         };
     }
 
@@ -135,10 +143,63 @@
     // cursor. A list not asking for relevance adds nothing.
     function page_params(state, first_page) {
         var params = {};
-        if (!state || first_page || !state.snapshot) return params;
+        if (!state) return params;
+        // relevance_order.js: paging walks the open groups only; a collapsed one is paged on its own when it opens.
+        var tiers = tiers_param(state.collapsed);
+        if (tiers) params.relevance_tiers = tiers;
+        if (first_page || !state.snapshot) return params;
         params.relevance_snapshot = state.snapshot;
         if (state.cursor) params.relevance_cursor = state.cursor;
         return params;
+    }
+
+    // relevance_order.js: the open groups as relevance_tiers names them: null when all five are open, which the server
+    // takes as all five, and "none" when all five are collapsed, which it takes as none.
+    function tiers_param(collapsed) {
+        var open = [];
+        for (var i = 0; i < TIERS.length; i++) {
+            if (!(collapsed && collapsed[TIERS[i]])) open.push(TIERS[i]);
+        }
+        if (open.length == TIERS.length) return null;
+        return open.length ? open.join(',') : 'none';
+    }
+
+    // relevance_order.js: a page of one group opened again after the list paged past it: that group alone in the
+    // list's snapshot, from its top, then on by that group's own cursor. Also how a group's menu finds the stories
+    // of the group not loaded yet.
+    function group_params(state, tier) {
+        var chain = state.chains[tier];
+        var params = { relevance_snapshot: state.snapshot, relevance_tiers: String(tier) };
+        if (chain && chain.cursor) params.relevance_cursor = chain.cursor;
+        return params;
+    }
+
+    // relevance_order.js: new stories asked for by hash with the list's snapshot come back with their group and place
+    // in it, and join the snapshot (apps/relevance/order.py _arrive).
+    function arrival_params(state) {
+        return { order: RELEVANCE, relevance_snapshot: state.snapshot };
+    }
+
+    // relevance_order.js: the person's collapsed groups as the "t" view setting keeps them, tiers comma separated, or
+    // "none" for all open (apps/profile/views.py set_view_setting, feed_relevance_collapsed_setting). The default is
+    // all five open.
+    function collapsed_from(value) {
+        var collapsed = {};
+        if (!value || value == 'none') return collapsed;
+        var parts = String(value).split(',');
+        for (var i = 0; i < parts.length; i++) {
+            var tier = parseInt(parts[i], 10);
+            if (TIERS.indexOf(tier) >= 0) collapsed[tier] = true;
+        }
+        return collapsed;
+    }
+
+    function collapsed_value(collapsed) {
+        var tiers = [];
+        for (var i = 0; i < TIERS.length; i++) {
+            if (collapsed && collapsed[TIERS[i]]) tiers.push(TIERS[i]);
+        }
+        return tiers.length ? tiers.join(',') : 'none';
     }
 
     // relevance_order.js: the reason the server refused a page of a list in relevance order (snapshot_expired or
@@ -195,6 +256,388 @@
         return time_a > time_b ? -1 : time_a < time_b ? 1 : 0;
     }
 
+    // =========================
+    // = The list in its groups =
+    // =========================
+
+    // relevance_order.js: a story is a Backbone model in the reader and a plain object in some callers.
+    function attr(story, name) {
+        return story && story.get ? story.get(name) : story && story[name];
+    }
+
+    function story_score(story) {
+        return story && typeof story.score == 'function' ? story.score() : 0;
+    }
+
+    function story_tier(story) {
+        var tier = attr(story, 'relevance_tier');
+        return TIERS.indexOf(tier) >= 0 ? tier : 0;
+    }
+
+    function tier_label(tier) {
+        if (tier == 2) return gettext('Highly relevant');
+        if (tier == 1) return gettext('Likely relevant');
+        if (tier == -1) return gettext('Less relevant');
+        if (tier == -2) return gettext('Not at all relevant');
+        return gettext('Neutral');
+    }
+
+    // relevance_order.js: whether the person has this story's group collapsed, which hides it from the list, from
+    // next and previous, next unread, and mark read on scroll. A list drawn without groups (the full layout, a
+    // dashboard module) collapses nothing.
+    function hides(state, story) {
+        return !!(state && !state.flat && state.collapsed && state.collapsed[story_tier(story)]);
+    }
+
+    // relevance_order.js: what each story was as it loaded, so a group's count follows what the reader does to it
+    // from then on (counts). A story marked read from its group's menu before it loaded takes that read as it loads.
+    // Returns the stories the menu had marked, now read.
+    function note_stories(state, stories) {
+        var marked = [];
+        for (var i = 0; i < stories.length; i++) {
+            var story = stories[i];
+            var hash = attr(story, 'story_hash');
+            if (!hash || state.loaded[hash] || typeof attr(story, 'relevance_tier') != 'number') continue;
+            var hidden = story_score(story) < 0;
+            if (state.marked[hash]) {
+                state.loaded[hash] = { tier: state.marked[hash].tier, unread: true, hidden: state.marked[hash].hidden };
+                delete state.marked[hash];
+                marked.push(story);
+                continue;
+            }
+            state.loaded[hash] = { tier: story_tier(story), unread: !attr(story, 'read_status'), hidden: hidden };
+        }
+        return marked;
+    }
+
+    // relevance_order.js: the unread count of each group and how many of the bottom group's unread stories training
+    // hides. They start from the server's counts at the snapshot (relevance_counts, relevance_hidden), with any
+    // arrivals' totals, and follow what the reader does: a loaded story read since it loaded lowers its group's
+    // count, one marked unread raises it, and stories marked read from a group's menu before they loaded lower it.
+    // A count never goes below zero, nor below the unread stories loaded in its group.
+    function counts(state, stories) {
+        var result = {};
+        var loaded_unread = {};
+        var hidden = Number(state.hidden) || 0;
+        for (var t = 0; t < TIERS.length; t++) {
+            result[TIERS[t]] = Number(state.counts && state.counts[TIERS[t]]) || 0;
+            loaded_unread[TIERS[t]] = 0;
+        }
+        for (var i = 0; i < stories.length; i++) {
+            var hash = attr(stories[i], 'story_hash');
+            var at = state.loaded[hash];
+            if (!at) continue;
+            // relevance_order.js: a story a press moved to another group (common/relevance_press.js apply_moved)
+            // counts in the group it is in now.
+            var tier = story_tier(stories[i]);
+            var now = attr(stories[i], 'read_status') ? 0 : 1;
+            var then = at.unread ? 1 : 0;
+            result[at.tier] -= then;
+            result[tier] += now;
+            if (at.hidden) hidden += (tier == -2 ? now : 0) - (at.tier == -2 ? then : 0);
+            loaded_unread[tier] += now;
+        }
+        for (var marked in state.marked) {
+            if (!state.marked.hasOwnProperty(marked)) continue;
+            result[state.marked[marked].tier] -= 1;
+            if (state.marked[marked].tier == -2 && state.marked[marked].hidden) hidden -= 1;
+        }
+        for (var u = 0; u < TIERS.length; u++) {
+            result[TIERS[u]] = Math.max(result[TIERS[u]], loaded_unread[TIERS[u]], 0);
+        }
+        return { counts: result, hidden: Math.max(hidden, 0) };
+    }
+
+    // relevance_order.js: the groups to draw, top to bottom, each with its header's words and count. A group with no
+    // stories has no header: one is drawn for a group with loaded stories, and for a collapsed group with unread
+    // stories once the list has paged past where it sits, since paging skips it.
+    function groups(state, stories) {
+        var tallied = counts(state, stories);
+        var loaded = {};
+        for (var i = 0; i < stories.length; i++) {
+            var tier = story_tier(stories[i]);
+            loaded[tier] = (loaded[tier] || 0) + 1;
+        }
+        var edge = loaded_edge(state);
+        var drawn = [];
+        for (var t = 0; t < TIERS.length; t++) {
+            var value = TIERS[t];
+            var collapsed = !!(state.collapsed && state.collapsed[value]);
+            var passed = edge === null || tier_of(edge) < value || (tier_of(edge) == value && state.done);
+            if (!loaded[value] && !(collapsed && tallied.counts[value] && passed)) continue;
+            drawn.push({
+                tier: value,
+                level: value + 2,
+                label: tier_label(value),
+                count: tallied.counts[value],
+                count_title: interpolate(ngettext('%(count)s unread story', '%(count)s unread stories',
+                    tallied.counts[value]), { count: tallied.counts[value] }, true),
+                hidden: value == -2 && tallied.hidden ? hidden_text(tallied.hidden) : null,
+                collapsed: collapsed
+            });
+        }
+        return drawn;
+    }
+
+    // relevance_order.js: the bottom group's header says how many of its unread stories training hides in Newest
+    // first and Oldest, which relevance order shows.
+    function hidden_text(count) {
+        return interpolate(ngettext('%(count)s hidden by training', '%(count)s hidden by training', count),
+            { count: count }, true);
+    }
+
+    // relevance_order.js: the rank of the last story the list's paging has reached, or null once it has reached the
+    // end of the open groups.
+    function loaded_edge(state) {
+        if (!state || state.done || !state.cursor) return null;
+        return parseFloat(String(state.cursor).split(':')[0]);
+    }
+
+    // relevance_order.js: the lines at the end of a list in relevance order, once it has paged to its end: unread
+    // stories that only collapsed groups hold, with Show; older unread stories the snapshot left out; and a page the
+    // server refused, with Refresh.
+    function end_lines(state, stories) {
+        var lines = [];
+        if (state.refused) {
+            lines.push({ kind: 'refused', text: gettext('This order is out of date.'), action: 'refresh',
+                action_title: gettext('Refresh') });
+            return lines;
+        }
+        var tallied = counts(state, stories).counts;
+        var open_unread = 0;
+        var collapsed_unread = 0;
+        var collapsed_groups = 0;
+        for (var t = 0; t < TIERS.length; t++) {
+            if (state.collapsed && state.collapsed[TIERS[t]]) {
+                collapsed_unread += tallied[TIERS[t]];
+                if (tallied[TIERS[t]]) collapsed_groups += 1;
+            } else {
+                open_unread += tallied[TIERS[t]];
+            }
+        }
+        if (collapsed_unread && !open_unread) {
+            lines.push({
+                kind: 'collapsed',
+                text: interpolate(collapsed_groups == 1 ?
+                    ngettext('%(count)s unread in a collapsed group', '%(count)s unread in a collapsed group', collapsed_unread) :
+                    ngettext('%(count)s unread in collapsed groups', '%(count)s unread in collapsed groups', collapsed_unread),
+                { count: commas(collapsed_unread) }, true),
+                action: 'show',
+                action_title: gettext('Show')
+            });
+        }
+        if (state.older) lines.push({ kind: 'older', text: gettext('Older unread stories are in Newest first.') });
+        return lines;
+    }
+
+    // relevance_order.js: what sits above a list in relevance order. The first run card, until the person dismisses
+    // it (dismissed); with nothing to go on yet (every story Neutral) the card says so, or once dismissed a quiet line
+    // does. Ranking still under way in the background says how many stories wait, and becomes Sort again when the
+    // server says they are ranked (ranked, apps/relevance/order.py relevance:ranked), which opens the list afresh:
+    // the open list never reorders on its own.
+    function intro(state, stories, dismissed) {
+        var tallied = counts(state, stories).counts;
+        var total = 0;
+        for (var t = 0; t < TIERS.length; t++) total += tallied[TIERS[t]];
+        var nothing = total > 0 && total == tallied[0] && !state.ranking && !state.unranked;
+        var result = { card: null, line: null };
+        if (!dismissed) {
+            result.card = {
+                kind: nothing ? 'nothing' : 'first',
+                text: nothing ?
+                    gettext("Nothing to go on yet, so every story is Neutral for now. Press More like this or Less like this on a few stories and they'll start to sort.") :
+                    gettext("Relevance puts the stories you're most likely to want at the top. It learns from what you read, save, share and train, and from More like this and Less like this."),
+                link: nothing ? gettext('How it learns') : gettext('What it has learned')
+            };
+        }
+        if (state.ranked) {
+            result.line = { kind: 'ranked', text: ranked_text(state.ranking), action: 'sort', action_title: gettext('Sort again') };
+        } else if (state.ranking) {
+            result.line = { kind: 'ranking', text: interpolate(ngettext(
+                "Ranking %(count)s more story. It'll sort when you open this again.",
+                "Ranking %(count)s more stories. They'll sort when you open this again.", state.ranking),
+            { count: commas(state.ranking) }, true) };
+        } else if (nothing && dismissed) {
+            result.line = { kind: 'nothing', text: gettext('Nothing to go on yet, so every story is Neutral for now.') };
+        }
+        return result;
+    }
+
+    function ranked_text(count) {
+        if (!count) return gettext('More stories are ranked.');
+        return interpolate(ngettext('%(count)s more story is ranked.', '%(count)s more stories are ranked.', count),
+            { count: commas(count) }, true);
+    }
+
+    function commas(number) {
+        return String(number).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    }
+
+    // relevance_order.js: a relevance:ranked:<snapshot> message (apps/relevance/tasks.py RankRelevanceList) is for
+    // the open list when it names the list's snapshot. Returns whether it was.
+    function heard_ranked(state, message) {
+        var match = /^relevance:ranked:(\w+)$/.exec(message || '');
+        if (!state || !match || match[1] != state.snapshot) return false;
+        state.ranked = true;
+        return true;
+    }
+
+    // relevance_order.js: which stories mark read on scroll marks in a list in relevance order: the unread ones the
+    // reader has scrolled past (before top_story), or on reaching the bottom every unread one, stories training hides
+    // included, and never one in a collapsed group, which the reader hasn't seen.
+    function scroll_marks(state, stories, top_story, reached_bottom) {
+        var marks = [];
+        for (var i = 0; i < stories.length; i++) {
+            var story = stories[i];
+            if (!reached_bottom && story === top_story) break;
+            if (hides(state, story) || attr(story, 'read_status')) continue;
+            marks.push(story);
+        }
+        return marks;
+    }
+
+    // relevance_order.js: where each new story fetched by hash with the snapshot goes. The server puts it at the top
+    // of its group. When that is above where the list's paging has reached, it joins the list there once; otherwise
+    // paging reaches it. A story the list holds already, or one without a group (not of this list), goes nowhere.
+    function arrival_places(state, arrivals, held) {
+        var edge = loaded_edge(state);
+        var places = [];
+        for (var i = 0; i < arrivals.length; i++) {
+            var arrival = arrivals[i];
+            var rank = attr(arrival, 'relevance_rank');
+            var place = 'none';
+            if (typeof rank == 'number' && !(held && held[attr(arrival, 'story_hash')])) {
+                place = edge === null || rank > edge ? 'insert' : 'page';
+            }
+            places.push({ story: arrival, place: place });
+        }
+        return places;
+    }
+
+    // relevance_order.js: an arrival's answer carries the list's counts with the arrivals in them.
+    function take_arrivals(state, data) {
+        if (!data || refusal(data)) return false;
+        if (data.relevance_counts) state.counts = data.relevance_counts;
+        if ('relevance_hidden' in data) state.hidden = data.relevance_hidden || 0;
+        return true;
+    }
+
+    // relevance_order.js: the index a story of this rank takes among stories in the server's order.
+    function rank_index(stories, rank) {
+        for (var i = 0; i < stories.length; i++) {
+            var other = attr(stories[i], 'relevance_rank');
+            if (typeof other != 'number' || other < rank) return i;
+        }
+        return stories.length;
+    }
+
+    // relevance_order.js: what a group's menu marks read: the group's unread stories loaded in the list, and its
+    // unread stories in the list's snapshot that paging hasn't loaded yet (fetched, read from the snapshot by the
+    // group's own paging), which the reader would reach by scrolling. Stories still waiting behind the new stories
+    // notice (waiting) arrived after the list opened and the reader hasn't been shown them, so they stay unread.
+    // Returns the story hashes to mark, and the ones among them not loaded, for note_marked once they are sent.
+    function group_marks(tier, stories, fetched, waiting) {
+        var hashes = [];
+        var unloaded = [];
+        var seen = {};
+        for (var i = 0; i < stories.length; i++) {
+            var hash = attr(stories[i], 'story_hash');
+            seen[hash] = true;
+            if (story_tier(stories[i]) != tier || attr(stories[i], 'read_status')) continue;
+            hashes.push(hash);
+        }
+        for (var f = 0; f < (fetched || []).length; f++) {
+            var other = fetched[f];
+            var other_hash = attr(other, 'story_hash');
+            if (seen[other_hash] || (waiting && waiting[other_hash]) || attr(other, 'read_status')) continue;
+            if (story_tier(other) != tier) continue;
+            seen[other_hash] = true;
+            hashes.push(other_hash);
+            unloaded.push({ story_hash: other_hash, tier: tier, hidden: story_score(other) < 0 });
+        }
+        return { hashes: hashes, unloaded: unloaded };
+    }
+
+    // relevance_order.js: stories a group's menu marked read before they loaded lower their group's count until
+    // they load (note_stories); Undo takes them back.
+    function note_marked(state, unloaded) {
+        for (var i = 0; i < unloaded.length; i++) {
+            state.marked[unloaded[i].story_hash] = { tier: unloaded[i].tier, hidden: unloaded[i].hidden };
+        }
+    }
+
+    function unmark(state, unloaded) {
+        for (var i = 0; i < unloaded.length; i++) delete state.marked[unloaded[i].story_hash];
+    }
+
+    // relevance_order.js: the question a group's Mark as read asks on a list with team sites, before it marks the
+    // group read for the teammates who read those sites too (reader.js mark_relevance_group_read), and the notice
+    // after it. Undo marks the same stories unread again, while the notice is open.
+    function group_mark_question(count, label) {
+        return interpolate(ngettext(
+            'Mark the %(count)s unread story in %(group)s read for you and the teammates who read it?',
+            'Mark the %(count)s unread stories in %(group)s read for you and the teammates who read them?', count),
+        { count: commas(count), group: label }, true);
+    }
+
+    function group_mark_notice(count) {
+        return interpolate(ngettext('Marked %(count)s story read for you and your teammates',
+            'Marked %(count)s stories read for you and your teammates', count),
+            { count: commas(count) }, true);
+    }
+
+    // relevance_order.js: the small pill a row whose story training colors carries in relevance order: what was
+    // trained, in the trainer's colors (like or dislike). intelligence is the story's (apps/analyzer
+    // compute_story_score), classifiers the site's (common/assetmodel.js classifiers). Returns null for a story
+    // training says nothing about.
+    function trained_pill(story, classifiers, feed_title) {
+        var score = story_score(story);
+        if (!score) return null;
+        var intelligence = attr(story, 'intelligence') || {};
+        var sign = score > 0 ? 1 : -1;
+        var same = function (value) { return value && (value > 0 ? 1 : -1) == sign; };
+        var kinds = [
+            ['title', ['title', 'title_regex'], gettext('Trained title')],
+            ['author', ['author', 'author_regex'], gettext('Trained author')],
+            ['tag', ['tags'], gettext('Trained tag')],
+            ['text', ['text', 'text_regex'], gettext('Trained text')],
+            ['url', ['url', 'url_regex'], gettext('Trained URL')],
+            ['prompt', ['prompt'], gettext('AI filter')]
+        ];
+        classifiers = classifiers || {};
+        for (var k = 0; k < kinds.length; k++) {
+            var fields = kinds[k][1];
+            var matched = false;
+            for (var f = 0; f < fields.length; f++) matched = matched || same(intelligence[fields[f]]);
+            if (!matched) continue;
+            return { like: sign > 0, text: trained_value(kinds[k][0], story, classifiers, sign) || kinds[k][2], tip: kinds[k][2] };
+        }
+        if (same(intelligence.feed)) return { like: sign > 0, text: feed_title || gettext('Trained site'), tip: gettext('Trained site') };
+        return null;
+    }
+
+    function trained_value(kind, story, classifiers, sign) {
+        var matches = function (map, text) {
+            for (var key in map || {}) {
+                if (!map.hasOwnProperty(key) || !map[key] || (map[key] > 0 ? 1 : -1) != sign) continue;
+                if (text === null || String(text).toLowerCase().indexOf(String(key).toLowerCase()) >= 0) return key;
+            }
+            return null;
+        };
+        if (kind == 'title') return matches(classifiers.titles, attr(story, 'story_title') || '');
+        if (kind == 'author') return attr(story, 'story_authors') || null;
+        if (kind == 'tag') {
+            var tags = attr(story, 'story_tags') || [];
+            for (var i = 0; i < tags.length; i++) {
+                var value = classifiers.tags && classifiers.tags[tags[i]];
+                if (value && (value > 0 ? 1 : -1) == sign) return tags[i];
+            }
+            return tags[0] || null;
+        }
+        if (kind == 'text') return matches(classifiers.texts, attr(story, 'story_content') || '');
+        return null;
+    }
+
     return {
         NEWEST: NEWEST,
         OLDEST: OLDEST,
@@ -212,6 +655,31 @@
         refusal: refusal,
         take_answer: take_answer,
         tier_of: tier_of,
-        compare_ranks: compare_ranks
+        compare_ranks: compare_ranks,
+        tiers_param: tiers_param,
+        group_params: group_params,
+        arrival_params: arrival_params,
+        collapsed_from: collapsed_from,
+        collapsed_value: collapsed_value,
+        tier_label: tier_label,
+        hides: hides,
+        note_stories: note_stories,
+        counts: counts,
+        groups: groups,
+        hidden_text: hidden_text,
+        loaded_edge: loaded_edge,
+        end_lines: end_lines,
+        intro: intro,
+        heard_ranked: heard_ranked,
+        scroll_marks: scroll_marks,
+        arrival_places: arrival_places,
+        take_arrivals: take_arrivals,
+        rank_index: rank_index,
+        group_marks: group_marks,
+        note_marked: note_marked,
+        unmark: unmark,
+        group_mark_question: group_mark_question,
+        group_mark_notice: group_mark_notice,
+        trained_pill: trained_pill
     };
 });

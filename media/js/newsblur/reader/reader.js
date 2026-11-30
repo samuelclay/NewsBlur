@@ -4209,7 +4209,7 @@
             var $pill = $.make('span', { className: 'NB-team-markread-done NB-team-markread-' + state }, _.compact([
                 $.make('span', { className: 'NB-team-icon NB-team-icon-' + icons[state], 'aria-hidden': 'true' }),
                 $.make('span', { className: 'NB-team-markread-text', dir: 'auto' }).text(notice.result ? notice.result.text : notice.text),
-                state == 'marked' && notice.undo_id && $.make('button', {
+                state == 'marked' && (notice.undo_id || notice.undo_relevance) && $.make('button', {
                     type: 'button', className: 'NB-team-markread-undo', disabled: !!notice.undoing
                 }, [
                     $.make('span', { className: 'NB-team-icon NB-team-icon-undo', 'aria-hidden': 'true' }),
@@ -4223,7 +4223,7 @@
                     $.make('span', { className: 'NB-team-icon NB-team-icon-close', 'aria-hidden': 'true' })
                 ])
             ]));
-            var $later = state == 'marked' && $.make('div', { className: 'NB-team-markread-later' }, _.compact([
+            var $later = state == 'marked' && notice.later && $.make('div', { className: 'NB-team-markread-later' }, _.compact([
                 $.make('span').text(notice.later),
                 notice.activity_link && $.make('button', { type: 'button', className: 'NB-team-markread-activity' }, gettext('Open Activity'))
             ]));
@@ -4267,6 +4267,17 @@
         // read again, and the notice says what happened, or the server's reason it couldn't.
         undo_team_mark_read: function () {
             var notice = this.team_mark_notice;
+            // reader.js: a group of a list in relevance order marked read from its menu is put back by marking the
+            // same stories unread (mark_relevance_group_stories).
+            if (notice && notice.undo_relevance && !notice.result) {
+                notice.undo_relevance();
+                notice.result = { ok: true, text: gettext('Undone. Those stories are unread again.') };
+                this.draw_team_mark_notice();
+                this.team_mark_notice_timer = _.delay(_.bind(function () {
+                    if (this.team_mark_notice === notice) this.dismiss_team_mark_notice();
+                }, this), 8000);
+                return;
+            }
             var team = this.model.team_root();
             if (!notice || !notice.undo_id || notice.undoing || !team) return;
             notice.undoing = true;
@@ -4562,6 +4573,161 @@
                 if (open && !loaded) this.reload_feed();
             }, this), false, restored);
             if (open && loaded) this.follow_team_bulk_change(restored);
+        },
+
+        // ===================
+        // = Relevance order =
+        // ===================
+
+        // reader.js: the open list's relevance order (common/relevance_order.js), or null for a list in date order.
+        relevance_state: function () {
+            return NEWSBLUR.assets.stories.relevance || null;
+        },
+
+        // reader.js: Refresh and Sort again open the list afresh, which takes a new snapshot. The open list never
+        // reorders on its own.
+        reopen_relevance_list: function () {
+            this.reload_feed();
+        },
+
+        // reader.js: the person opens a collapsed group again (views/relevance_groups_view.js). A group the list
+        // hasn't paged to yet is paged with the rest, now that relevance_tiers names it; one the list paged past is
+        // asked for on its own, from its top, with the list's snapshot, and follows its own cursor from there.
+        open_relevance_group: function (tier) {
+            var state = this.relevance_state();
+            if (!state) return;
+            delete state.collapsed[tier];
+            var edge = NEWSBLUR.relevance_order.loaded_edge(state);
+            var passed = edge === null || NEWSBLUR.relevance_order.tier_of(edge) < tier;
+            if (passed && !state.chains[tier]) {
+                state.chains[tier] = { cursor: null, done: false, loading: false };
+                this.load_relevance_group_page(tier);
+            }
+        },
+
+        // reader.js: the next page of a group opened again after the list paged past it. Its stories join the list at
+        // their places (stories.js insert_by_rank).
+        load_relevance_group_page: function (tier) {
+            var state = this.relevance_state();
+            var chain = state && state.chains[tier];
+            if (!chain || chain.done || chain.loading || state.refused) return;
+            chain.loading = true;
+            var stories = NEWSBLUR.assets.stories;
+            this.model.fetch_relevance_group(state, tier, {}, _.bind(function (data) {
+                chain.loading = false;
+                if (stories.relevance !== state) return;
+                chain.cursor = data.relevance_cursor || null;
+                chain.done = !chain.cursor;
+                if (data.user_profiles) this.model.add_user_profiles(data.user_profiles);
+                stories.insert_by_rank(this.model.note_relevance_stories(state, data.stories || [], stories));
+                if (NEWSBLUR.app.story_titles) NEWSBLUR.app.story_titles.draw_relevance();
+            }, this), _.bind(function () {
+                chain.loading = false;
+                chain.done = true;
+                if (stories.relevance === state && NEWSBLUR.app.story_titles) NEWSBLUR.app.story_titles.draw_relevance();
+            }, this));
+        },
+
+        // reader.js: a group's menu marks the group read (common/relevance_order.js group_marks): its unread stories
+        // loaded in the list, and those of the list's snapshot paging hasn't reached, read from the snapshot through
+        // the group's own paging without their content. On a list with team sites it asks the team's question first,
+        // and its notice offers Undo, which marks the same stories unread again.
+        mark_relevance_group_read: function (tier) {
+            var rules = NEWSBLUR.relevance_order;
+            var state = this.relevance_state();
+            if (!state) return;
+            var stories = NEWSBLUR.assets.stories;
+            var unread_loaded = stories.filter(function (story) {
+                return story.get('relevance_tier') == tier && !story.get('read_status');
+            }).length;
+            var to_fetch = rules.counts(state, stories.models).counts[tier] > unread_loaded;
+            var fetched = [];
+            var chain = { cursor: null };
+            var pages = 0;
+            var fetch_page = _.bind(function () {
+                var paging = _.extend({}, state, { chains: _.object([[tier, chain]]) });
+                this.model.fetch_relevance_group(paging, tier, { include_story_content: false, limit: 500 }, _.bind(function (data) {
+                    fetched = fetched.concat(data.stories || []);
+                    chain.cursor = data.relevance_cursor || null;
+                    pages += 1;
+                    if (chain.cursor && pages < 4) return fetch_page();
+                    this.mark_relevance_group_stories(state, tier, fetched);
+                }, this), _.bind(function () {
+                    this.mark_relevance_group_stories(state, tier, fetched);
+                }, this));
+            }, this);
+            if (to_fetch && state.snapshot) {
+                fetch_page();
+            } else {
+                this.mark_relevance_group_stories(state, tier, []);
+            }
+        },
+
+        mark_relevance_group_stories: function (state, tier, fetched) {
+            var rules = NEWSBLUR.relevance_order;
+            var stories = NEWSBLUR.assets.stories;
+            if (stories.relevance !== state) return;
+            var waiting = {};
+            var queued = this.realtime_new_stories || {};
+            _.each([queued.buffered, queued.overflow, queued.pending_at], function (hashes) {
+                _.each(_.keys(hashes || {}), function (hash) { waiting[hash] = true; });
+            });
+            var marks = rules.group_marks(tier, stories.models, fetched, waiting);
+            if (!marks.hashes.length) return;
+            var fetched_by_hash = _.object(_.map(fetched, function (story) { return [story.story_hash, story]; }));
+            var feed_ids = _.uniq(_.map(marks.hashes, function (hash) { return parseInt(hash, 10); }));
+            var question = this.team_mark_read_question(feed_ids);
+            var send = _.bind(function () {
+                this.set_relevance_group_read(state, marks, fetched_by_hash, 1);
+                this.model.mark_relevance_stories(marks.hashes, true);
+                if (question) {
+                    clearTimeout(this.team_mark_notice_timer);
+                    this.team_mark_notice = {
+                        undo_id: null,
+                        kind: 'read',
+                        text: rules.group_mark_notice(marks.hashes.length),
+                        later: null,
+                        undo_relevance: _.bind(function () {
+                            this.set_relevance_group_read(state, marks, fetched_by_hash, 0);
+                            this.model.mark_relevance_stories(marks.hashes, false);
+                        }, this)
+                    };
+                    this.draw_team_mark_notice();
+                }
+            }, this);
+            if (question) {
+                this.show_mark_read_confirm(this.feedbar_mark_read_container(), send, {
+                    message: rules.group_mark_question(marks.hashes.length, rules.tier_label(tier)),
+                    team: true
+                });
+                return;
+            }
+            send();
+        },
+
+        // reader.js: the stories a group's menu marked, read (1) or unread again (0): loaded ones in the list, with
+        // their sites' counts, and the ones not loaded counted against their group and their sites.
+        set_relevance_group_read: function (state, marks, fetched_by_hash, read) {
+            var stories = NEWSBLUR.assets.stories;
+            var rules = NEWSBLUR.relevance_order;
+            if (read) rules.note_marked(state, marks.unloaded);
+            else rules.unmark(state, marks.unloaded);
+            _.each(marks.hashes, function (hash) {
+                var story = stories.get_by_story_hash(hash);
+                if (story) {
+                    if (!!story.get('read_status') == !!read) return;
+                    story.set('read_status', read);
+                    stories.update_read_count(story, read ? {} : { unread: true });
+                    return;
+                }
+                var attributes = fetched_by_hash[hash];
+                var feed = attributes && NEWSBLUR.assets.get_feed(attributes.story_feed_id);
+                if (!feed) return;
+                var score = NEWSBLUR.utils.compute_story_score(new NEWSBLUR.Models.Story(attributes));
+                var field = score > 0 ? 'ps' : score < 0 ? 'ng' : 'nt';
+                feed.set(field, Math.max((feed.get(field) || 0) + (read ? -1 : 1), 0), { instant: true });
+            });
+            if (NEWSBLUR.app.story_titles) NEWSBLUR.app.story_titles.draw_relevance();
         },
 
         open_story_trainer: function (story_id, feed_id, options) {
@@ -8385,6 +8551,9 @@
             // intelligence indicator still flips on each row so the user
             // can tell what they trained, but the stories don't vanish.
             if (this.flags['classifier_filter']) return -2;
+            // reader.js: a list in relevance order hides nothing by training; training puts each story in a group
+            // (common/relevance_order.js).
+            if (NEWSBLUR.assets && NEWSBLUR.assets.stories && NEWSBLUR.assets.stories.relevance) return -2;
             if (this.flags['feed_list_showing_starred']) return -1;
             if (this.flags['unread_threshold_temporarily'] && !ignore_temp) {
                 var score_name = this.flags['unread_threshold_temporarily'];
@@ -8805,6 +8974,12 @@
                     this.apply_story_read_status(story_hash, read_status);
                 } else if (_.string.startsWith(message, 'team:read:')) {
                     this.heard_team_reader(message);
+                } else if (_.string.startsWith(message, 'relevance:ranked:')) {
+                    // reader.js: the background ranked the stories the open list's snapshot left in Neutral. The list
+                    // offers Sort again rather than reordering itself (common/relevance_order.js heard_ranked).
+                    if (NEWSBLUR.relevance_order.heard_ranked(this.relevance_state(), message) && NEWSBLUR.app.story_titles) {
+                        NEWSBLUR.app.story_titles.draw_relevance();
+                    }
                 } else if (_.string.startsWith(message, 'story:invalidate:')) {
                     this.recheck_committed_story_reads(message.slice('story:invalidate:'.length).split(','));
                 } else if (_.string.startsWith(message, 'story:starred') ||
@@ -8923,13 +9098,20 @@
 
             var order = this.model.view_setting(this.active_feed, 'order');
             var read_filter = this.model.view_setting(this.active_feed, 'read_filter');
-            return {
+            var list = {
                 key: [this.active_feed, order, read_filter].join('|'),
                 feed_ids: active_feed_ids,
                 oldest_first: order == 'oldest',
                 unread_only: read_filter == 'unread',
                 loaded_last_page: !!this.model.stories.no_more_stories
             };
+            // reader.js: a list in relevance order fetches its new stories with its snapshot, which places each at the
+            // top of its group (common/relevance_order.js arrival_places).
+            if (this.model.stories.relevance) {
+                list.relevance = this.model.stories.relevance;
+                list.key += '|' + list.relevance.snapshot;
+            }
+            return list;
         },
 
         clear_realtime_new_stories: function (key) {
@@ -8972,7 +9154,9 @@
                 state.buffered[story_hash] || state.overflow[story_hash]) return;
             timestamp = parseInt(timestamp, 10);
             if (timestamp > Date.now() / 1000 + this.constants.REALTIME_NEW_STORY_FUTURE_TOLERANCE) return;
-            if (list.oldest_first) {
+            if (list.relevance) {
+                // reader.js: the server says where a new story goes in a list in relevance order, not its date.
+            } else if (list.oldest_first) {
                 // Until the last page loads, pagination brings the story in at the right place.
                 if (!list.loaded_last_page) return;
             } else {
@@ -9076,13 +9260,23 @@
             if (!state.pending.length) return;
             var hashes = state.pending.splice(0, this.constants.REALTIME_NEW_STORY_MAX_HASHES);
             var generation = state.generation;
+            var params = { h: hashes, include_hidden: true };
+            if (list.relevance) _.extend(params, NEWSBLUR.relevance_order.arrival_params(list.relevance));
             // reader.js: the rapid group never aborts a page of the list that is still loading.
-            this.model.make_request('/reader/river_stories', { h: hashes, include_hidden: true }, _.bind(function (data) {
+            this.model.make_request('/reader/river_stories', params, _.bind(function (data) {
                 if (generation != this.realtime_new_stories.generation) return;
                 this.buffer_realtime_new_stories(data, hashes);
-            }, this), _.bind(function () {
-                // reader.js: stories that failed to load stay counted, for the tap to fetch.
+            }, this), _.bind(function (data) {
                 if (generation != this.realtime_new_stories.generation) return;
+                // reader.js: a snapshot that expired still answers its new stories, without places, so the list offers
+                // a refresh that sorts them in (views/relevance_groups_view.js).
+                if (list.relevance && NEWSBLUR.relevance_order.refusal(data)) {
+                    list.relevance.stale = true;
+                    _.each(hashes, function (story_hash) { delete this.realtime_new_stories.pending_at[story_hash]; }, this);
+                    if (NEWSBLUR.app.story_titles) NEWSBLUR.app.story_titles.draw_relevance();
+                    return this.show_realtime_new_stories_pill();
+                }
+                // reader.js: stories that failed to load stay counted, for the tap to fetch.
                 var failed = this.realtime_new_stories;
                 _.each(hashes, function (story_hash) {
                     if (_.has(failed.pending_at, story_hash)) failed.overflow[story_hash] = failed.pending_at[story_hash];
@@ -9101,7 +9295,16 @@
                 delete state.pending_at[story_hash];
                 delete state.refilling[story_hash];
             });
-            _.each(data && data.stories, function (attributes) {
+            var arrivals = data && data.stories;
+            if (list.relevance && NEWSBLUR.relevance_order.take_arrivals(list.relevance, data)) {
+                // reader.js: the answer's counts hold the new stories, and only those above where the list's paging
+                // has reached wait for the pill; paging brings the rest (common/relevance_order.js arrival_places).
+                arrivals = _.pluck(_.filter(NEWSBLUR.relevance_order.arrival_places(list.relevance, arrivals || []), function (entry) {
+                    return entry.place == 'insert';
+                }), 'story');
+                if (NEWSBLUR.app.story_titles) NEWSBLUR.app.story_titles.draw_relevance();
+            }
+            _.each(arrivals, function (attributes) {
                 var story_hash = attributes.story_hash;
                 if (!list.feed_ids[String(attributes.story_feed_id)]) return;
                 if (this.model.stories.get_by_story_hash(story_hash) || state.buffered[story_hash]) return;
@@ -9120,7 +9323,8 @@
         // but never stories the reader's classifiers hide, even while hidden stories are shown. The iOS and Android
         // pills leave hidden stories out the same way.
         realtime_offered_new_stories: function () {
-            var score = Math.max(this.get_unread_view_score(), 0);
+            // reader.js: a list in relevance order hides nothing by training, so it is offered every new story.
+            var score = NEWSBLUR.assets.stories.relevance ? -2 : Math.max(this.get_unread_view_score(), 0);
             return _.filter(_.values(this.realtime_new_stories.buffered), function (attributes) {
                 return new NEWSBLUR.Models.Story(attributes).score() >= score;
             });
@@ -9456,6 +9660,7 @@
                 function (story_hash) { return parseInt(story_hash.split(':')[0], 10); }));
             this.clear_realtime_new_stories(list && list.key);
             if (!list || list.key != state.key) return;
+            if (list.relevance) return this.insert_relevance_new_stories(list, state, stories);
             if (overflowing) {
                 return this.show_newest_realtime_new_stories(list, state, announced_feed_ids,
                     this.realtime_new_stories.generation);
@@ -9491,6 +9696,38 @@
             // reader.js: an oldest-first list gains its new stories at its end, which is brought into view.
             var first = added[0];
             if (list.oldest_first && first.story_title_view) {
+                var container_top = $story_titles[0].getBoundingClientRect().top;
+                var target = $story_titles.scrollTop() + first.story_title_view.el.getBoundingClientRect().top -
+                    container_top - 40;
+                $story_titles.stop().animate({ scrollTop: Math.max(0, target) },
+                    this.$s.$body.hasClass('NB-reduce-motion') ? 0 : 250);
+            }
+        },
+
+        // reader.js: the pill was clicked on a list in relevance order. Each new story joins the list once, at the top
+        // of its group (stories.js insert_by_rank), and nothing listed moves. The first of them is brought into view.
+        // Stories counted past the pill's cap stay counted, for the next tap.
+        insert_relevance_new_stories: function (list, state, stories) {
+            var next = this.realtime_new_stories;
+            _.extend(next.overflow, state.overflow, state.pending_at);
+            next.user_profiles = next.user_profiles.concat(state.user_profiles);
+            var offered = stories.slice(0, this.constants.REALTIME_NEW_STORY_CAP);
+            _.each(stories.slice(this.constants.REALTIME_NEW_STORY_CAP), function (attributes) {
+                next.buffered[attributes.story_hash] = attributes;
+            });
+            var known_profiles = this.model.user_profiles;
+            known_profiles.add(_.reject(state.user_profiles, function (profile) {
+                return known_profiles.get(profile.id);
+            }));
+            this.hold_mark_read_for_new_stories();
+            this.hold_story_scroll_for_new_stories();
+            var collection = this.model.stories;
+            var added = collection.insert_by_rank(this.model.note_relevance_stories(list.relevance, offered, collection));
+            if (NEWSBLUR.app.story_titles) NEWSBLUR.app.story_titles.draw_relevance();
+            this.show_realtime_new_stories_pill();
+            var first = _.min(added, function (story) { return collection.indexOf(story); });
+            if (first && first.story_title_view) {
+                var $story_titles = this.$s.$story_titles;
                 var container_top = $story_titles[0].getBoundingClientRect().top;
                 var target = $story_titles.scrollTop() + first.story_title_view.el.getBoundingClientRect().top -
                     container_top - 40;

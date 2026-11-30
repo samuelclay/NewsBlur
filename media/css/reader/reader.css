@@ -34365,6 +34365,527 @@ body.NB-dark {
     filter: invert(36%) sepia(60%) saturate(1500%) hue-rotate(195deg) brightness(92%) contrast(95%);
 }
 
+/* reader.css: a list in relevance order in its five groups (views/relevance_groups_view.js). Each group's header is
+ * the briefing's group header (.NB-briefing-group-header) in look, sits right before its group's first row, and
+ * sticks to the top of the list while those rows scroll; the next header slides over it. The Signal bars fill by how
+ * relevant the group is, in one neutral color: green and red stay the trainer's. */
+body {
+    --nb-relevance-header: #EAECE5;
+    --nb-relevance-header-hover: #E1E6D7;
+    --nb-relevance-header-line: #D8DBD2;
+    --nb-relevance-header-text: #5E605B;
+    --nb-relevance-like: #2E7D1B;
+    --nb-relevance-like-tint: rgba(64, 150, 40, 0.12);
+    --nb-relevance-dislike: #B23B2E;
+    --nb-relevance-dislike-tint: rgba(200, 60, 50, 0.10);
+}
+
+body.NB-sepia {
+    --nb-relevance-header: var(--nb-sepia-200);
+    --nb-relevance-header-hover: var(--nb-sepia-250);
+    --nb-relevance-header-line: var(--nb-sepia-300);
+    --nb-relevance-header-text: var(--nb-sepia-700);
+}
+
+body.NB-dark {
+    --nb-relevance-header: #393B3C;
+    --nb-relevance-header-hover: #424547;
+    --nb-relevance-header-line: #303030;
+    --nb-relevance-header-text: #A9AAAB;
+    --nb-relevance-like: #8FD07A;
+    --nb-relevance-like-tint: rgba(120, 200, 100, 0.14);
+    --nb-relevance-dislike: #F0978C;
+    --nb-relevance-dislike-tint: rgba(240, 120, 110, 0.13);
+}
+
+body.NB-dark.NB-gray {
+    --nb-relevance-header: #3A3A3A;
+    --nb-relevance-header-hover: #444444;
+    --nb-relevance-header-line: #2E2E2E;
+}
+
+.NB-relevance-icon-sort { --nb-relevance-glyph: url('/media/img/icons/remix-fill/bar-chart-horizontal-fill.svg'); }
+.NB-relevance-icon-x { --nb-relevance-glyph: url('/media/img/icons/remix-fill/close-fill.svg'); }
+
+.NB-relevance-tier-header {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    box-sizing: border-box;
+    height: 30px;
+    padding: 0 8px 0 10px;
+    border-bottom: 1px solid var(--nb-relevance-header-line);
+    background-color: var(--nb-relevance-header);
+    color: var(--nb-relevance-header-text);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 16px;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    user-select: none;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.15s ease-out;
+}
+
+.NB-relevance-tier-header:hover {
+    background-color: var(--nb-relevance-header-hover);
+}
+
+.NB-relevance-tier-header:focus-visible {
+    outline: 2px solid var(--nb-relevance-accent);
+    outline-offset: -2px;
+}
+
+/* reader.css: the reader's folder collapse and expand icons (.NB-briefing-group-collapse-icon). */
+.NB-relevance-tier-collapse {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    background: transparent url('/media/embed/icons/circular/folder_collapse.png') no-repeat center / 14px;
+    opacity: 0.45;
+    transition: opacity 0.15s ease-out;
+}
+
+.NB-relevance-tier-header:hover .NB-relevance-tier-collapse {
+    opacity: 0.8;
+}
+
+.NB-relevance-tier-header.NB-collapsed .NB-relevance-tier-collapse {
+    background-image: url('/media/embed/icons/circular/folder_expand.png');
+}
+
+.NB-dark .NB-relevance-tier-collapse {
+    filter: invert(0.85);
+}
+
+.NB-relevance-tier-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* reader.css: "3 hidden by training" after the bottom group's name. */
+.NB-relevance-tier-hidden {
+    margin-left: 6px;
+    font-size: 11px;
+    font-weight: normal;
+    letter-spacing: 0;
+    opacity: 0.75;
+}
+
+.NB-relevance-tier-count {
+    flex: none;
+    min-width: 12px;
+    padding: 0 6px;
+    border-radius: 8px;
+    background-color: rgba(0, 0, 0, 0.06);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 16px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.85;
+}
+
+.NB-dark .NB-relevance-tier-count {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+/* reader.css: the header's menu, at its end: dimmed until the header is hovered or focused. */
+.NB-relevance-tier-menu {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 5px;
+    background-color: currentColor;
+    -webkit-mask: url('/media/img/icons/remix-fill/more-fill.svg') center / 16px no-repeat;
+    mask: url('/media/img/icons/remix-fill/more-fill.svg') center / 16px no-repeat;
+    opacity: 0.35;
+    cursor: pointer;
+    transition: opacity 0.12s ease-out;
+}
+
+.NB-relevance-tier-header:hover .NB-relevance-tier-menu,
+.NB-relevance-tier-header:focus-within .NB-relevance-tier-menu {
+    opacity: 0.75;
+}
+
+.NB-relevance-tier-menu:hover,
+.NB-relevance-tier-menu:focus-visible {
+    opacity: 1;
+}
+
+.NB-relevance-tier-menu:focus-visible {
+    outline: 2px solid var(--nb-relevance-accent);
+    outline-offset: 1px;
+}
+
+/* reader.css: Signal: four bars that step up like a phone's signal, filled for how relevant the group is. */
+.NB-relevance-glyph-signal {
+    display: inline-flex;
+    flex: none;
+    align-items: flex-end;
+    gap: 2px;
+    width: 18px;
+    height: 13px;
+}
+
+.NB-relevance-glyph-signal i {
+    display: block;
+    width: 3px;
+    border-radius: 1px;
+    background-color: currentColor;
+    opacity: 0.2;
+}
+
+.NB-relevance-glyph-signal i:nth-child(1) { height: 4px; }
+.NB-relevance-glyph-signal i:nth-child(2) { height: 7px; }
+.NB-relevance-glyph-signal i:nth-child(3) { height: 10px; }
+.NB-relevance-glyph-signal i:nth-child(4) { height: 13px; }
+
+.NB-relevance-glyph-signal i.NB-on {
+    opacity: 0.9;
+}
+
+/* reader.css: a collapsed group's rows are out of the list; its header keeps its count. */
+.NB-story-titles .NB-relevance-collapsed-row {
+    display: none;
+}
+
+/* reader.css: a grid's headers run across every column, and the list layouts' headers keep the rows' width. */
+.NB-layout-grid .NB-relevance-tier-header,
+.NB-layout-grid .NB-relevance-intro,
+.NB-layout-grid .NB-relevance-end {
+    grid-column-start: 1;
+    grid-column-end: -1;
+}
+
+.NB-layout-grid .NB-relevance-tier-header {
+    margin: 0 -2rem;
+}
+
+/* reader.css: rows are never faded by the intelligence slider in relevance order; read stories still fade by their
+ * own color. */
+#story_titles.NB-relevance-order .NB-story-title .NB-hidden-fade {
+    opacity: 1;
+}
+
+/* reader.css: a row whose story training colors carries what was trained, in the trainer's colors. */
+.NB-relevance-trained {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    max-width: 160px;
+    padding: 0 5px 0 4px;
+    border-radius: 3px;
+    font-size: 11px;
+    font-weight: normal;
+    line-height: 15px;
+    vertical-align: 0;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.NB-relevance-trained-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.NB-relevance-trained-row {
+    margin: 4px 0 0;
+    line-height: 15px;
+}
+
+.NB-relevance-trained-like {
+    background-color: var(--nb-relevance-like-tint);
+    color: var(--nb-relevance-like);
+}
+
+.NB-relevance-trained-dislike {
+    background-color: var(--nb-relevance-dislike-tint);
+    color: var(--nb-relevance-dislike);
+}
+
+.NB-relevance-trained-thumb {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    background-color: currentColor;
+    -webkit-mask: url('/media/img/icons/phosphor-fill/thumbs-up-fill.svg') center / contain no-repeat;
+    mask: url('/media/img/icons/phosphor-fill/thumbs-up-fill.svg') center / contain no-repeat;
+}
+
+.NB-relevance-trained-dislike .NB-relevance-trained-thumb {
+    -webkit-mask-image: url('/media/img/icons/phosphor-fill/thumbs-down-fill.svg');
+    mask-image: url('/media/img/icons/phosphor-fill/thumbs-down-fill.svg');
+}
+
+/* reader.css: in a list mixing the person's own sites and team sites, a team story's site icon carries the team's
+ * corner mark (.NB-team-badge). */
+.NB-story-feed.NB-relevance-team-feed {
+    position: relative;
+}
+
+.NB-relevance-river-mark {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 16px;
+    height: 16px;
+    pointer-events: none;
+}
+
+.NB-relevance-river-mark .NB-team-badge {
+    box-shadow: 0 0 0 1.5px var(--nb-relevance-header);
+}
+
+/* reader.css: a dashboard river in relevance order shows its group as small bars at the start of a row's date line. */
+.NB-relevance-row-signal.NB-relevance-glyph-signal {
+    width: 14px;
+    height: 10px;
+    margin-right: 5px;
+    color: var(--nb-relevance-header-text);
+    vertical-align: -1px;
+}
+
+.NB-relevance-row-signal.NB-relevance-glyph-signal i:nth-child(1) { height: 3px; }
+.NB-relevance-row-signal.NB-relevance-glyph-signal i:nth-child(2) { height: 5px; }
+.NB-relevance-row-signal.NB-relevance-glyph-signal i:nth-child(3) { height: 8px; }
+.NB-relevance-row-signal.NB-relevance-glyph-signal i:nth-child(4) { height: 10px; }
+
+/* reader.css: the first run card is the story list's explainer (.NB-story-titles-explainer) with a close button and
+ * two actions; ranking in progress and Sort again are a line under it. */
+.NB-relevance-card-icon {
+    width: 13px;
+    height: 13px;
+    color: #8F9089;
+}
+
+.NB-relevance-card-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    margin: -2px -6px -2px 0;
+    padding: 0;
+    border: none;
+    border-radius: 5px;
+    background: none;
+    color: #8F9089;
+    cursor: pointer;
+}
+
+.NB-relevance-card-close:hover {
+    background-color: rgba(0, 0, 0, 0.06);
+}
+
+.NB-relevance-card-close .NB-relevance-icon {
+    width: 11px;
+    height: 11px;
+}
+
+.NB-relevance-card .NB-story-titles-explainer-body {
+    text-wrap: pretty;
+}
+
+.NB-relevance-card-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 9px;
+    font-size: 12px;
+}
+
+.NB-relevance-ranking {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    padding: 6px 12px;
+    border-bottom: 1px solid var(--nb-relevance-header-line);
+    box-sizing: border-box;
+    color: var(--nb-relevance-muted);
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.NB-relevance-line-text {
+    flex: 1 1 auto;
+    text-wrap: pretty;
+}
+
+.NB-relevance-ranking-spinner {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--nb-relevance-tint-strong);
+    border-top-color: var(--nb-relevance-accent);
+    border-radius: 50%;
+    animation: NB-relevance-spin 900ms linear infinite;
+}
+
+@keyframes NB-relevance-spin {
+    to { transform: rotate(360deg); }
+}
+
+.NB-relevance-line-ranked {
+    color: inherit;
+    background-color: var(--nb-relevance-tint);
+}
+
+.NB-relevance-line-ranked > .NB-relevance-icon {
+    color: var(--nb-relevance-accent);
+}
+
+/* reader.css: under the list, once it has paged to its end. */
+.NB-relevance-end-line {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 16px 16px 0;
+    color: var(--nb-relevance-muted);
+    font-size: 12px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.NB-relevance-end-line .NB-relevance-line-text {
+    flex: 0 1 auto;
+}
+
+.NB-relevance-end-line .NB-relevance-button {
+    color: var(--nb-relevance-accent-text);
+}
+
+/* reader.css: a team folder or team site in relevance order says in its banner that the team's taste ranks it. */
+.NB-relevance-team-line {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--nb-team-line);
+    font-size: 12px;
+    line-height: 17px;
+}
+
+.NB-relevance-team-line > .NB-relevance-icon {
+    margin-top: 1px;
+    color: var(--nb-team-accent-text);
+}
+
+/* reader.css: a group header's menu. */
+.NB-relevance-tier-menu-list {
+    position: absolute;
+    z-index: 1200;
+    min-width: 220px;
+    padding: 4px;
+    border-radius: 8px;
+    background-color: var(--nb-relevance-surface, #FFFFFF);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.16);
+    font-size: 13px;
+    animation: NB-relevance-pop-in 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.NB-dark .NB-relevance-tier-menu-list {
+    --nb-relevance-surface: var(--nb-dark-raised);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 8px 24px rgba(0, 0, 0, 0.5);
+    color: var(--nb-dark-text);
+}
+
+.NB-sepia .NB-relevance-tier-menu-list {
+    --nb-relevance-surface: var(--nb-sepia-0);
+}
+
+.NB-relevance-tier-menu-item {
+    display: grid;
+    grid-template-columns: 18px 1fr;
+    column-gap: 8px;
+    padding: 7px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.NB-relevance-tier-menu-item:hover,
+.NB-relevance-tier-menu-item:focus-visible {
+    outline: none;
+    background-color: var(--nb-relevance-control);
+}
+
+.NB-relevance-tier-menu-item.NB-disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.NB-relevance-tier-menu-icon {
+    grid-row: 1 / span 2;
+    width: 16px;
+    height: 16px;
+    margin-top: 1px;
+    background-color: currentColor;
+    -webkit-mask: url('/media/img/icons/phosphor-fill/check-circle-fill.svg') center / contain no-repeat;
+    mask: url('/media/img/icons/phosphor-fill/check-circle-fill.svg') center / contain no-repeat;
+    opacity: 0.6;
+}
+
+.NB-relevance-tier-menu-title {
+    font-weight: 600;
+}
+
+.NB-relevance-tier-menu-subtitle {
+    color: var(--nb-relevance-muted);
+    font-size: 11px;
+}
+
+/* reader.css: on a phone the headers run full width with 44 pixel targets and stick under the screen's bars while
+ * the page scrolls in the list's place. */
+body.NB-mobile .NB-relevance-tier-header {
+    height: 44px;
+    padding: 0 8px 0 14px;
+    font-size: 14px;
+}
+
+body.NB-mobile.NB-mobile-page-scroll .NB-relevance-tier-header {
+    top: var(--nb-mobile-page-bars-height, 96px);
+}
+
+body.NB-mobile .NB-relevance-tier-count {
+    font-size: 12px;
+    line-height: 20px;
+    padding: 0 8px;
+    border-radius: 10px;
+}
+
+body.NB-mobile .NB-relevance-tier-menu {
+    width: 44px;
+    height: 44px;
+    margin-right: -8px;
+    opacity: 0.6;
+}
+
+body.NB-mobile .NB-relevance-end-line {
+    padding-bottom: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .NB-relevance-tier-header,
+    .NB-relevance-tier-collapse {
+        transition: none;
+    }
+
+    .NB-relevance-ranking-spinner,
+    .NB-relevance-tier-menu-list {
+        animation: none;
+    }
+}
+
 .NB-modal-preferences .NB-preference-feedorder label img {
     vertical-align: middle;
     margin: -3px 6px 0 2px;
