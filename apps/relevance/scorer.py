@@ -58,7 +58,12 @@ time a process sees that revision); one Redis round trip reading the kept scores
 when a story has no kept score: one SQL query of the account's subscriptions to the sites, the training's own queries
 (six classifier finds when a site is trained, and for AI filters the story views' count, prompts and verdict reads),
 one SQL query of which sites are indexed and one Elasticsearch request for the missing embeddings when the profile
-has similarity, and one Redis round trip keeping the new scores. Nothing here asks a model anything."""
+has similarity, and one Redis round trip keeping the new scores. Nothing here asks a model anything.
+
+Many profiles scoring the same stories of one site, as a fetch's new stories are (apps/relevance/fetched.py), share a
+SiteBatch: the trained accounts' training on the site is read for all of them with six finds, and the stories'
+embeddings with one request, in place of the finds and the request each profile would make. score_stories answers
+the same with it as without."""
 
 import math
 from collections import defaultdict, namedtuple
@@ -82,7 +87,13 @@ from apps.relevance.models import (
     scores_key,
     team_id_of_scope,
 )
-from apps.relevance.training import AI_FILTER_KIND, UNTRAINED, story_training
+from apps.relevance.training import (
+    AI_FILTER_KIND,
+    UNTRAINED,
+    site_classifiers,
+    story_training,
+    with_site_classifiers,
+)
 from apps.rss_feeds.models import Feed
 from apps.team.accounts import site_accounts
 
@@ -134,11 +145,12 @@ REASON_NOTHING = "N"
 StoryScore = namedtuple("StoryScore", ["tier", "score", "reasons", "revision", "stale", "cached", "pending"])
 
 
-def score_stories(key, stories):
+def score_stories(key, stories, batch=None):
     """{story hash: StoryScore} of these stories for the profile key (apps/relevance/access.py RelevanceProfileKey),
     as the module docstring lays out. stories are dicts as apps/rss_feeds/models.py Feed.format_stories makes them,
     with story_content for text training. A story on a site the profile doesn't rank is left out, and so is every
-    story when the profile's account has no relevance, or a team's profile isn't its account's own team's."""
+    story when the profile's account has no relevance, or a team's profile isn't its account's own team's. batch is a
+    SiteBatch of these stories that other profiles share, or None."""
     stories = {story["story_hash"]: story for story in stories if story.get("story_hash")}
     if not stories:
         return {}
@@ -162,7 +174,7 @@ def score_stories(key, stories):
     }
     missing = [story for story_hash, story in stories.items() if story_hash not in scores]
     if missing:
-        computed, days = _compute(key, account, accounts, learned, missing)
+        computed, days = _compute(key, account, accounts, learned, missing, batch)
         _keep(key, stories, computed, days, lifetimes)
         scores.update(computed)
     presses = _presses(key, sorted(stories))
@@ -229,6 +241,40 @@ def forget_scores(key, feed_ids=None):
     return pipeline.execute()[0]
 
 
+class SiteBatch:
+    """What every profile scoring the same stories of one site shares, read once for all of them the first time a
+    profile needs it rather than once a profile: the training on the site of the accounts whose subscriptions to it
+    are trained (apps/relevance/training.py site_classifiers), and the stories' embeddings. Each profile is given only
+    these stories."""
+
+    def __init__(self, feed_id, stories, trained_account_ids):
+        self.feed_id = feed_id
+        self.stories = list(stories)
+        self.trained_account_ids = sorted(set(trained_account_ids))
+        self._classifiers = None
+        self._vectors = None
+
+    def classifiers(self, account_id):
+        """The account's training on the site ({kind: [classifiers]}), or None for an account the batch doesn't read
+        it for, one whose subscription wasn't trained as the batch began, which reads its own."""
+        if account_id not in self.trained_account_ids:
+            return None
+        if self._classifiers is None:
+            self._classifiers = site_classifiers(self.feed_id, self.trained_account_ids)
+        return self._classifiers[account_id]
+
+    def story_vectors(self, stories):
+        """_story_vectors of these stories, from one ask for every story of the batch."""
+        if self._vectors is None:
+            self._vectors = _asked_vectors(self.stories)
+        found, waiting = self._vectors
+        story_hashes = {story["story_hash"] for story in stories}
+        return (
+            {story_hash: vector for story_hash, vector in found.items() if story_hash in story_hashes},
+            waiting & story_hashes,
+        )
+
+
 def _by_site(stories):
     """{feed id: [story hashes]} of {story hash: story}, each in order."""
     by_site = defaultdict(list)
@@ -279,7 +325,7 @@ def _parsed(value):
         return None
 
 
-def _compute(key, account, accounts, learned, stories):
+def _compute(key, account, accounts, learned, stories, batch=None):
     """({story hash: StoryScore} of these stories, computed now, {feed id: how many days its scores are kept})."""
     feed_ids = sorted({story["story_feed_id"] for story in stories})
     subscriptions = {
@@ -289,14 +335,20 @@ def _compute(key, account, accounts, learned, stories):
         ).values_list("feed_id", "is_trained", "auto_mark_read_days")
     }
     trained = [feed_id for feed_id in feed_ids if subscriptions.get(feed_id, (False, None))[0]]
+    # scorer.py: the batch's reading of the site's training, when it read this account's, stands in for the context's
+    # own finds.
+    preloaded = batch.classifiers(account.pk) if batch is not None and trained == [batch.feed_id] else None
+    finds = [] if preloaded is not None else trained
     if is_team_scope(key.scope):
         # scorer.py: the team's training, on the owner's account, which the owner's counts of these sites are scored
         # with, and no global training.
-        context = accounts.classifier_contexts(trained, feed_ids).team
+        context = accounts.classifier_contexts(finds, feed_ids).team
     else:
-        context = ClassifierContext(account, trained_feed_ids=trained)
+        context = ClassifierContext(account, trained_feed_ids=finds)
+    if preloaded is not None:
+        with_site_classifiers(context, preloaded)
     training = story_training(context, stories, feed_ids)
-    found, waiting = _story_vectors(learned, stories)
+    found, waiting = _story_vectors(learned, stories, batch)
     similarities = _similarities(learned, found)
 
     computed = {}
@@ -316,13 +368,21 @@ def _compute(key, account, accounts, learned, stories):
     return computed, days
 
 
-def _story_vectors(learned, stories):
+def _story_vectors(learned, stories, batch=None):
     """({story hash: embedding}, {story hashes whose embedding isn't ready}) of these stories, asked only when the
     profile has similarity and only for stories on sites indexed for discovery, the sites whose stories get
-    embeddings. A story there without one, or every story there while the index can't be read, waits for it.
+    embeddings. A story there without one, or every story there while the index can't be read, waits for it. With a
+    batch, from the batch's one ask for all its stories.
     """
     if not learned.has_similarity:
         return {}, set()
+    if batch is not None:
+        return batch.story_vectors(stories)
+    return _asked_vectors(stories)
+
+
+def _asked_vectors(stories):
+    """_story_vectors of these stories, asked now."""
     feed_ids = sorted({story["story_feed_id"] for story in stories})
     indexed = set(Feed.objects.filter(pk__in=feed_ids, discover_indexed=True).values_list("pk", flat=True))
     asked = sorted(story["story_hash"] for story in stories if story["story_feed_id"] in indexed)

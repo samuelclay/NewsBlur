@@ -251,11 +251,17 @@ def add_relevance_account(account_id):
 
 def relevance_accounts_among(account_ids):
     """The ones among these account ids that use relevance, as a set, in one Redis command."""
+    return set(relevance_account_uses(account_ids))
+
+
+def relevance_account_uses(account_ids):
+    """{account id: the Unix time it last used relevance} of the ones among these account ids that use it, in one
+    Redis command."""
     account_ids = sorted(set(account_ids))
     if not account_ids:
-        return set()
+        return {}
     scores = relevance_redis().zmscore(RELEVANCE_ACCOUNTS_KEY, account_ids)
-    return {account_id for account_id, score in zip(account_ids, scores) if score is not None}
+    return {account_id: score for account_id, score in zip(account_ids, scores) if score is not None}
 
 
 def profile_member(account_id, scope):

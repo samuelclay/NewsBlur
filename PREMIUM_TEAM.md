@@ -1058,7 +1058,7 @@ Core:
   - [x] S3. Learning from reading, saves and shares, and each person's removable contributions
   - [x] S4. The profile builder: examples, similarity on the stored story embeddings, site habits
   - [x] S5. The scorer and its cache: floors from presses and training, the five cuts, reasons
-  - [ ] S6. Scoring new stories as they are fetched, for accounts that use relevance
+  - [x] S6. Scoring new stories as they are fetched, for accounts that use relevance
   - [ ] S7. The relevance river: tiers, stable paging by cursor, hidden stories in the bottom group, counts
   - [ ] S8. A press moving similar stories below the reader, with Undo
   - [ ] S9. Interests learned from presses, editable
