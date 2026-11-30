@@ -4,6 +4,7 @@ profile that ranks its site, and an account without the plan served Newest first
 
 import contextlib
 import datetime
+import time
 from unittest.mock import patch
 
 import redis
@@ -12,18 +13,18 @@ from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 
 from apps.profile.models import Profile
-from apps.reader.models import UserSubscription
+from apps.reader.models import RUserUnreadStory, UserSubscription
 from apps.relevance import order
 from apps.relevance.models import (
     MRelevanceProfile,
     add_relevance_account,
-    candidates_key,
     delete_account_relevance,
     scores_key,
     snapshot_info_key,
     snapshot_key,
     snapshots_key,
 )
+from apps.relevance.scorer import forget_scores
 from apps.relevance.test_scorer import ScorerMixin
 from apps.rss_feeds.models import Feed, MStory
 from apps.search.models import MUserSearch
@@ -39,6 +40,7 @@ COST_IDS = (("auth_user", 914500), ("feeds", 991004500), ("team_team", 914500))
 GATE_IDS = (("auth_user", 914600), ("feeds", 991004600), ("team_team", 914600))
 LOST_IDS = (("auth_user", 924000), ("feeds", 992004000), ("team_team", 924000))
 TAKEN_OFF_IDS = (("auth_user", 924100), ("feeds", 992004100), ("team_team", 924100))
+CANDIDATE_IDS = (("auth_user", 924700), ("feeds", 992004700), ("team_team", 924700))
 
 
 class OrderMixin(ScorerMixin):
@@ -484,7 +486,6 @@ class Test_RelevanceLimits(OrderMixin, TestCase):
             [("Gala 0", 2), ("Busy 0 0", 0), ("Busy 1 0", 0), ("Busy 2 0", 0), ("Busy 0 1", 0)],
         )
         self.assertTrue(capped["relevance_older"])
-        self.assertFalse(list(self.r.scan_iter(match="RLVm:%s:*" % self.user.pk)))
 
         with patch.object(order, "CANDIDATES_CAP", 24), self.received(sites) as received:
             whole = self.pages(self.user, *sites, limit=30)
@@ -636,11 +637,7 @@ class Test_RelevanceGate(OrderMixin, TestCase):
         keys = [snapshots_key(user.pk)] + [
             key(user.pk, snapshot) for snapshot in snapshots for key in (snapshot_key, snapshot_info_key)
         ]
-        # apps/relevance/test_order.py: the candidates an opening merged and stopped short of deleting.
-        keys.append(candidates_key(user.pk, snapshots[0]))
-        self.r.zadd(keys[-1], {"%s:000000" % site.pk: 1})
-        self.r.expire(keys[-1], 60)
-        self.assertEqual(self.r.exists(*keys), 6)
+        self.assertEqual(self.r.exists(*keys), 5)
 
         delete_account_relevance(user.pk)
 
@@ -761,9 +758,16 @@ class Test_RelevanceOrderCost(OrderMixin, TestCase):
         # apps/relevance/test_order.py: the order, its info, the person's snapshots, the ranking profiles' use, and
         # whether this is the person's first opening of the day.
         snapshot_write = ["ZADD", "EXPIRE", "HSET", "EXPIRE", "SADD", "EXPIRE", "ZADD", "SET"]
-        # apps/relevance/test_order.py: the list's candidates merged on the server with their lifetime, then the
-        # newest read and the merge deleted (apps/relevance/order.py list_candidates).
-        candidates = [["ZUNIONSTORE", "EXPIRE"], ["ZREVRANGEBYSCORE", "DEL"]]
+        # apps/relevance/test_order.py: the list's newest stories merged by one read-only script over the sites' own
+        # keys, in a round trip of its own, which names no key of relevance's (apps/relevance/order.py
+        # list_candidates).
+        merge = [["EVAL_RO"]]
+
+        def merges(trips):
+            return [
+                [command for command, _ in trip] for trip in trips if any(c == "EVAL_RO" for c, _ in trip)
+            ]
+
         expected = {
             # apps/relevance/test_order.py: the profile's revision, the stories to score, the presses, the profile
             # marked used, then the page and its presses (apps/relevance/feedback.py attach_relevance_votes); the
@@ -781,9 +785,8 @@ class Test_RelevanceOrderCost(OrderMixin, TestCase):
                 self.assertEqual(len(sql), sql_count)
                 self.assertEqual(relevance_calls(step_calls), calls)
                 self.assertEqual(classifier_finds(step_calls), finds)
-                self.assertEqual(
-                    self.relevance_trips(step_trips), candidates + trips + [snapshot_write, ["ZMSCORE"]]
-                )
+                self.assertEqual(self.relevance_trips(step_trips), trips + [snapshot_write, ["ZMSCORE"]])
+                self.assertEqual(merges(step_trips), merge)
         # apps/relevance/test_order.py: a later page reads its snapshot in one round trip, scores nothing and marks
         # nothing used.
         _, sql, calls, trips = small_costs["later page"]
@@ -794,6 +797,7 @@ class Test_RelevanceOrderCost(OrderMixin, TestCase):
             self.relevance_trips(trips),
             [["HMGET"] + ["ZREVRANGEBYSCORE"] * 6 + ["EXPIRE"] * 3, ["ZMSCORE"]],
         )
+        self.assertEqual(merges(trips), [])
         # apps/relevance/test_order.py: the first opening of the day queued what relevance needs on each account's
         # sites, once, and nothing waited for the background.
         self.assertEqual(
@@ -985,3 +989,121 @@ class Test_RelevanceTakenOff(OrderMixin, TestCase):
             )
         self.assertEqual(self.listed(rest), [("Fresh", 0)])
         self.assertEqual(rest[-1]["relevance_counts"]["0"], 1)
+
+
+class Test_RelevanceCandidates(OrderMixin, TestCase):
+    first_ids = CANDIDATE_IDS
+
+    def dated_stories(self, sites, count, base):
+        """{story hash: date} of count stories on each site, dated an hour apart and alike on every third site, so
+        stories of one date are on several sites."""
+        dates = {}
+        for number in range(count):
+            for place, site in enumerate(sites):
+                story = self.story(site, "Story %s %s" % (place, number), days_ago=1)
+                dates[story.story_hash] = base - 3600 * number - 600 * (place % 3)
+                self.r.zadd("zF:%s" % site.pk, {story.story_hash: dates[story.story_hash]})
+        return dates
+
+    def held(self, user, answer):
+        return set(self.r.zrange(snapshot_key(user.pk, answer["relevance_snapshot"]), 0, -1))
+
+    def test_an_opening_lists_the_newest_unread_stories_a_merge_of_every_site_would_choose(self):
+        user, first = self.solo["archive"]
+        sites = [first] + [self.site("site-%s" % number) for number in range(6)]
+        self.follow(user, *sites[1:])
+        base = int(time.time()) - 24 * 3600
+        dates = self.dated_stories(sites, 10, base)
+        self.unread(user)
+        by_site = {}
+        for story_hash in dates:
+            by_site.setdefault(int(story_hash.split(":")[0]), []).append(story_hash)
+        # apps/relevance/test_order.py: three stories read, the first site read up to a date seven hours back, and
+        # one older story of it marked unread again.
+        read = [by_site[sites[place].pk][number] for place, number in ((1, 0), (3, 2), (5, 4))]
+        self.mark_read(user, *MStory.objects(story_hash__in=read))
+        read_date = datetime.datetime.fromtimestamp(base - 7 * 3600 - 300)
+        UserSubscription.objects.filter(user=user, feed=first).update(mark_read_date=read_date)
+        read_date = int(UserSubscription.objects.get(user=user, feed=first).mark_read_date.strftime("%s"))
+        again = max((h for h in by_site[first.pk] if dates[h] < read_date), key=lambda h: (-dates[h], h))
+        RUserUnreadStory.mark_unread(user.pk, again, dates[again])
+
+        unread = {
+            story_hash
+            for story_hash, date in dates.items()
+            if story_hash not in read
+            and (int(story_hash.split(":")[0]) != first.pk or date >= read_date or story_hash == again)
+        }
+        # apps/relevance/test_order.py: newest first, and by story hash, the greatest first, between stories of one
+        # date.
+        merged = sorted(unread, key=lambda story_hash: (dates[story_hash], story_hash), reverse=True)
+        self.assertIn(again, merged)
+        for cap in (25, 26, len(unread)):
+            with self.subTest(cap=cap), patch.object(order, "CANDIDATES_CAP", cap), patch.object(
+                order, "CANDIDATES_CHUNK", 2
+            ):
+                opened = self.open_list(user, *sites, limit=1)
+                self.assertEqual(self.held(user, opened), set(merged[:cap]))
+                self.assertEqual(opened["relevance_older"], cap < len(unread))
+
+    def test_an_opening_reads_a_few_stories_a_site_and_the_cap_however_many_each_site_holds(self):
+        user, first = self.solo["archive"]
+        sites = [first] + [self.site("site-%s" % number) for number in range(9)]
+        self.follow(user, *sites[1:])
+        base = int(time.time()) - 24 * 3600
+        self.dated_stories(sites, 3, base)
+        cap = 10
+        story_keys = {"zF:%s" % site.pk for site in sites} | {
+            "zU:%s:%s" % (user.pk, site.pk) for site in sites
+        }
+
+        def opening(older):
+            """What opening the list asked of Redis, with older stories on every site, which no story is."""
+            for site in sites:
+                self.r.zadd(
+                    "zF:%s" % site.pk,
+                    {"%s:%06x" % (site.pk, number): base - 86400 - number for number in range(older)},
+                )
+            self.unread(user)
+            # apps/relevance/test_order.py: each opening scores its candidates afresh, so both ask the same.
+            forget_scores(self.key(user))
+            replies = []
+            parse_response = redis.Redis.parse_response
+
+            def parsing(client, connection_self, command_name, **options):
+                reply = parse_response(client, connection_self, command_name, **options)
+                replies.append(reply)
+                return reply
+
+            with patch.object(order, "CANDIDATES_CAP", cap), patch.object(
+                redis.Redis, "parse_response", parsing
+            ), self.redis_commands() as commands:
+                self.open_list(user, *sites, limit=5)
+            return commands, replies
+
+        def entries(reply):
+            if isinstance(reply, (list, tuple)):
+                return sum(entries(item) for item in reply)
+            return 1 if isinstance(reply, str) and MStory.RE_STORY_HASH.match(reply) else 0
+
+        few, few_replies = opening(40)
+        many, many_replies = opening(400)
+
+        # apps/relevance/test_order.py: ten times as many stories a site ask exactly the same commands, no reply
+        # carries more than the cap and one more stories, and nothing merges or stores the list's stories: the one
+        # store is each site's own unread cache, made from its own stories and reads as the river makes it.
+        self.assertEqual([command[0] for command in few], [command[0] for command in many])
+        self.assertLessEqual(max(entries(reply) for reply in few_replies + many_replies), cap + 1)
+        for command in many:
+            with self.subTest(command=command[0]):
+                if command[0].endswith("STORE"):
+                    self.assertEqual(command[0], "ZDIFFSTORE")
+                    self.assertTrue(
+                        set(command[1:2] + command[3:])
+                        <= story_keys | {"RS:%s:%s" % (user.pk, site.pk) for site in sites}
+                    )
+        merges = [command for command in many if command[0] == "EVAL_RO"]
+        self.assertEqual(len(merges), 1)
+        self.assertEqual(
+            set(merges[0][3 : 3 + int(merges[0][2])]), {"zU:%s:%s" % (user.pk, site.pk) for site in sites}
+        )

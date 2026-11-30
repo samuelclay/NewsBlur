@@ -9,10 +9,11 @@ saved stories filter, a classifier filter view and a site the person doesn't fol
 too, without groups.
 
 The candidates. The list's unread stories, or all of them by the read filter, with the date filters applied, read with
-the river's own UserSubscription.story_hashes, newest first: the newest CANDIDATES_CAP, merged on the server
-(RLVm:<user id>:<snapshot id>, read and deleted at once), so no more than those reach the request however many sites
-the list has. Sites whose unread stories training all hides are read too, since nothing is hidden here. When older
-stories were left out the answer says so (relevance_older), and they are still in Newest first.
+the keys the river's own UserSubscription.story_hashes prepares for each site, newest first: the newest
+CANDIDATES_CAP, merged by a read-only script on the server that reads a few stories of a site at a time
+(list_candidates), so the server reads about CANDIDATES_CHUNK stories a site and the request gets the cap and one more,
+however many sites the list has. Sites whose unread stories training all hides are read too, since nothing is hidden
+here. When older stories were left out the answer says so (relevance_older), and they are still in Newest first.
 
 Tiers. Each story's tier comes from the profile that ranks its site (apps/relevance/access.py relevance_profile_for):
 the person's own for their own sites, the team's, on the team owner's account in the team's scope, for a team site
@@ -63,14 +64,13 @@ what relevance needs on their sites (apps/relevance/fetched.py start_relevance):
 which turns similarity on. The request itself only makes the profiles it ranks with and counts their accounts as
 using relevance.
 
-What a page costs, Redis round trips, Mongo and SQL, for a list of any size: the river's own reading of the
-candidates (one pipeline per 50 sites), then one round trip merging them on the server (three from 100 sites up) and
-one reading the newest and deleting the merge; per profile one SQL query for the team owner's account and its seat
-(none for the person's own), one find of the profile's revision, one round trip of kept scores and one find of
-presses; when scores are missing, the scorer's own reads for at most SCORED_IN_REQUEST stories, one story find and one
-Elasticsearch request at most; one round trip writing the snapshot; one update a profile marking it used; a task
-queued when some stories wait for the background or it is the day's first opening; then the page formatted as the
-river formats it. A later page reads the snapshot in one round trip and formats the page, and scores nothing; it
+What a page costs, Redis round trips, Mongo and SQL, for a list of any size: the river's own preparing of each site's
+stories (one pipeline per 50 sites), then one round trip merging the newest on the server; per profile one SQL query
+for the team owner's account and its seat (none for the person's own), one find of the profile's revision, one round
+trip of kept scores and one find of presses; when scores are missing, the scorer's own reads for at most
+SCORED_IN_REQUEST stories, one story find and one Elasticsearch request at most; one round trip writing the snapshot;
+one update a profile marking it used; a task queued when some stories wait for the background or it is the day's
+first opening; then the page formatted as the river formats it. A later page reads the snapshot in one round trip and formats the page, and scores nothing; it
 checks its stories against the subscriptions the view read for the request anyway, and takes stories off in one
 more round trip only when some are gone or of a site the person no longer reads."""
 
@@ -98,7 +98,6 @@ from apps.relevance.access import (
 )
 from apps.relevance.models import (
     RELEVANCE_ACCOUNTS_KEY,
-    candidates_key,
     opened_key,
     ranking_lease_key,
     relevance_redis,
@@ -159,9 +158,87 @@ LIST_FIELDS = ("feeds", "since", "until")
 # order.py: the list's sites as a snapshot's info keeps them for a list that named none, every site the person reads,
 # which an arrival is checked against as the person reads them when it arrives.
 ALL_SITES = "*"
-# order.py: how long the candidates an opening merges on the server may live, should the opening stop before it reads
-# and deletes them in its next round trip (apps/relevance/models.py candidates_key).
-CANDIDATES_SECONDS = 60
+# order.py: how many stories of one site the merge of a list's candidates reads at a time (NEWEST_SCRIPT), so an
+# opening reads about this many stories a site, and more only of the sites whose stories are the newest.
+CANDIDATES_CHUNK = 20
+# order.py: the newest stories of a list, merged on the server over each site's key as UserSubscription.story_hashes
+# prepares it (list_candidates), run read-only (EVAL_RO), so it writes nothing. KEYS are the sites' keys, ARGV[1] the
+# newest date to read, ARGV[2] how many stories of a site to read at a time and ARGV[3] how many to answer. Each site's
+# newest stories are read a chunk at a time into a heap ordered by date, the newest first, and by story hash, the
+# greatest first, for stories of one date, as Redis orders one site's; a site is read again only when the merge has
+# taken every story read of it so far. Returns [story hash, date, ...], the newest first.
+NEWEST_SCRIPT = """
+local latest, chunk, wanted = ARGV[1], tonumber(ARGV[2]), tonumber(ARGV[3])
+local rows, at, read, done, heap = {}, {}, {}, {}, {}
+local function before(a, b)
+  if a[1] ~= b[1] then
+    return a[1] > b[1]
+  end
+  return a[2] > b[2]
+end
+local function push(item)
+  heap[#heap + 1] = item
+  local child = #heap
+  while child > 1 do
+    local parent = math.floor(child / 2)
+    if not before(heap[child], heap[parent]) then
+      break
+    end
+    heap[child], heap[parent] = heap[parent], heap[child]
+    child = parent
+  end
+end
+local function pop()
+  local top = heap[1]
+  local last = table.remove(heap)
+  if #heap > 0 then
+    heap[1] = last
+    local parent = 1
+    while true do
+      local first, left, right = parent, 2 * parent, 2 * parent + 1
+      if left <= #heap and before(heap[left], heap[first]) then
+        first = left
+      end
+      if right <= #heap and before(heap[right], heap[first]) then
+        first = right
+      end
+      if first == parent then
+        break
+      end
+      heap[parent], heap[first] = heap[first], heap[parent]
+      parent = first
+    end
+  end
+  return top
+end
+local function take_next(site)
+  if at[site] > #rows[site] and not done[site] then
+    rows[site] = redis.call(
+      'ZREVRANGEBYSCORE', KEYS[site], latest, '-inf', 'WITHSCORES', 'LIMIT', read[site], chunk
+    )
+    at[site] = 1
+    read[site] = read[site] + chunk
+    done[site] = #rows[site] < 2 * chunk
+  end
+  if at[site] <= #rows[site] then
+    local story_hash, date = rows[site][at[site]], rows[site][at[site] + 1]
+    at[site] = at[site] + 2
+    push({tonumber(date), story_hash, site, date})
+  end
+end
+for site = 1, #KEYS do
+  rows[site], at[site], read[site], done[site] = {}, 1, 0, false
+  take_next(site)
+end
+local newest = {}
+while #newest < 2 * wanted and #heap > 0 do
+  local item = pop()
+  newest[#newest + 1] = item[2]
+  newest[#newest + 1] = item[4]
+  take_next(item[3])
+end
+return newest
+"""
 # order.py: a story's flag in its snapshot's info, field the story hash, for a story not counted as a plain unread one:
 # read when the list opened, so in no tier's count, or unread and hidden by training, so in the hidden count too. A
 # story without a flag is in its tier's count only. Every other field of the info is named without a colon.
@@ -417,14 +494,7 @@ class RelevanceList:
         listed = set(feed_ids)
         usersubs = [sub for sub in usersubs if sub.feed_id in listed]
         candidates, older = list_candidates(
-            self.user,
-            usersubs,
-            read_filter,
-            date_filter_start,
-            date_filter_end,
-            accounts,
-            source,
-            candidates_key(self.user.pk, self.snapshot),
+            self.user, usersubs, read_filter, date_filter_start, date_filter_end, accounts, source
         )
         if read_filter == "unread":
             unread = {story_hash for story_hash, _ in candidates}
@@ -748,17 +818,19 @@ def cut_page(entries, tiers, cursor, limit):
     return following[:limit], len(following) > limit
 
 
-def list_candidates(
-    user, usersubs, read_filter, date_filter_start, date_filter_end, accounts, source, merged_key
-):
+def list_candidates(user, usersubs, read_filter, date_filter_start, date_filter_end, accounts, source):
     """([(story hash, timestamp)], older): the list's newest CANDIDATES_CAP unread stories, or all stories by the
-    read filter, with the date filters applied, newest first, read as the river reads them, and whether older ones
-    were left out. Every site's stories are merged on the server into merged_key (UserSubscription.story_hashes with
-    store_stories_key), from the keys the river reads each site from and only reading them, and the newest
-    CANDIDATES_CAP and one more are read from it and it is deleted, in one round trip, so however many sites the list
-    has no more than that many stories reach the request."""
+    read filter, with the date filters applied, newest first, and whether older ones were left out. Each site's key
+    is prepared as the river prepares it to read it (UserSubscription.story_hashes with prepared_keys: its unread
+    cache with manual unreads, the copy a date filter cuts, or the site's own stories, read with the state of the
+    account that holds the site), and one read-only script (NEWEST_SCRIPT) merges them newest first on the server,
+    reading CANDIDATES_CHUNK stories of a site at a time, and answers the newest CANDIDATES_CAP and one more with their
+    dates. Nothing is merged or stored whole: the server reads about CANDIDATES_CHUNK stories a site and the cap, and
+    the request gets the cap and one more. Stories of one date are ordered by story hash, the greatest first, every
+    time."""
     if not usersubs:
         return [], False
+    prepared = []
     UserSubscription.story_hashes(
         user.pk,
         feed_ids=[sub.feed_id for sub in usersubs],
@@ -768,25 +840,23 @@ def list_candidates(
         cutoff_date=user.profile.unread_cutoff,
         date_filter_start=date_filter_start,
         date_filter_end=date_filter_end,
-        store_stories_key=merged_key,
         metrics_source=source,
         accounts=accounts,
         hidden_unread=True,
-        store_stories_seconds=CANDIDATES_SECONDS,
+        prepared_keys=prepared,
     )
+    if not prepared:
+        return [], False
     # order.py: the newest date story_hashes reads a site up to, a day ahead of now without a date filter, and any
     # with one, whose dates have cut each site's stories already.
     latest = "+inf" if date_filter_start or date_filter_end else int(time.time() + 24 * 60 * 60)
-    pipeline = relevance_redis().pipeline(transaction=False)
-    pipeline.zrevrangebyscore(merged_key, latest, "-inf", start=0, num=CANDIDATES_CAP + 1, withscores=True)
-    pipeline.delete(merged_key)
-    rows = pipeline.execute()[0]
-    timestamps = {}
-    for story_hash, timestamp in rows:
-        if isinstance(story_hash, bytes):
-            story_hash = story_hash.decode("utf-8")
-        timestamps[story_hash] = int(timestamp)
-    newest = sorted(timestamps.items(), key=lambda row: (-row[1], row[0]))
+    rows = relevance_redis().execute_command(
+        "EVAL_RO", NEWEST_SCRIPT, len(prepared), *prepared, latest, CANDIDATES_CHUNK, CANDIDATES_CAP + 1
+    )
+    newest = [
+        (story_hash.decode("utf-8") if isinstance(story_hash, bytes) else story_hash, int(float(timestamp)))
+        for story_hash, timestamp in zip(rows[::2], rows[1::2])
+    ]
     return newest[:CANDIDATES_CAP], len(newest) > CANDIDATES_CAP
 
 

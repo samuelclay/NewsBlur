@@ -566,17 +566,14 @@ class Test_RelevanceMeasureOrder(OrderMixin, TestCase):
         )
         self.assertEqual(printed[0][4], "T+title")
 
-        # apps/relevance/test_order_arrivals.py: of relevance's own keys only the snapshot was written, beside the
-        # candidates merged and deleted at once, no profile or press, nothing queued.
+        # apps/relevance/test_order_arrivals.py: of relevance's own keys only the snapshot was written, no profile or
+        # press, nothing queued.
         written = {
             command[1].split(":")[0]
             for command in commands
             if command[0] not in order_reads and command[1].startswith("RLV")
         }
-        self.assertEqual(written, {"RLVs", "RLVi", "RLVn", "RLVm"})
-        self.assertFalse(
-            [command for command in commands if command[1].startswith("RLVm") and self.r.exists(command[1])]
-        )
+        self.assertEqual(written, {"RLVs", "RLVi", "RLVn"})
         self.assertFalse([call for call in calls if call[0].startswith("relevance_") and call[1] != "find"])
         self.assertFalse(self.r.exists(scored_sites_key(user.pk, "personal"), opened_key(user.pk)))
         self.assertNotIn(str(user.pk), self.r.zrange(RELEVANCE_ACCOUNTS_KEY, 0, -1))
