@@ -6321,6 +6321,21 @@ class Test_YouTubeQuota(TestCase):
         self.assertEqual(extract_story_date(started), datetime.datetime(2024, 11, 16, 10, 45, 10))
 
     @patch("utils.youtube_fetcher.requests.get")
+    def test_released_upload_with_an_unused_broadcast_schedule_stays_visible(self, mock_get):
+        from utils.youtube_fetcher import YoutubeFetcher
+
+        payload = json.decode(self.VIDEOS_JSON)
+        video = payload["items"][0]
+        video["snippet"]["liveBroadcastContent"] = "none"
+        video["liveStreamingDetails"] = {"scheduledStartTime": "2026-06-15T12:00:00Z"}
+        mock_get.side_effect = self._route(
+            [("/playlistItems?", self.PLAYLIST_ITEMS_JSON), ("/videos?", json.encode(payload))]
+        )
+
+        (uploaded,) = feedparser.parse(YoutubeFetcher(self.feed).fetch()).entries
+        self.assertEqual(uploaded.published_parsed[:6], (2026, 6, 10, 17, 0, 22))
+
+    @patch("utils.youtube_fetcher.requests.get")
     def test_video_metadata_strips_xml_control_characters(self, mock_get):
         from utils.youtube_fetcher import YoutubeFetcher
 

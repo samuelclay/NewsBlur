@@ -110,14 +110,11 @@ class YoutubeFetcher:
         rss = feedgenerator.Atom1Feed(**data)
 
         for video in videos["items"]:
-            broadcast = video.get("liveStreamingDetails") or {}
-            actual_start = broadcast.get("actualStartTime")
+            actual_start = (video.get("liveStreamingDetails") or {}).get("actualStartTime")
             # apps/rss_feeds/models.py keeps the first story date, so wait for the
             # broadcast to start before the waiting room's upload date can stick.
-            if not actual_start and (
-                broadcast.get("scheduledStartTime")
-                or video["snippet"].get("liveBroadcastContent") in ("upcoming", "live")
-            ):
+            # Normal refreshes revisit only the first 50 playlist entries.
+            if not actual_start and video["snippet"].get("liveBroadcastContent") in ("upcoming", "live"):
                 continue
             thumbnail = video["snippet"]["thumbnails"].get("maxres")
             if not thumbnail:
