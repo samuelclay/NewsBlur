@@ -201,6 +201,100 @@ test('add site sends to a team folder only when the team folder is picked, never
     assert.equal(rules.entry_for_option_value(new_team, rules.option_value(new_team['Zebra Desk'])).root, true);
 });
 
+// team_feed_list.test.js: reader/reader_add_feed.js's Add site popover without a page. Each control is a stub
+// holding its value, a picker drawn again is kept, and requests are kept instead of sent.
+function add_site_popover(team_folders_now, picked) {
+    const requests = [];
+    const redrawn = [];
+    const control = value => {
+        const element = {
+            value: value,
+            val: () => element.value,
+            text(text) {
+                if (text === undefined) return element.text_value || '';
+                element.text_value = text;
+                return element;
+            },
+            addClass: () => element,
+            removeClass: () => element,
+            attr: () => element,
+            slideUp: () => element,
+            slideDown() { element.shown = true; return element; },
+            replaceWith(replacement) { redrawn.push(replacement); return element; },
+        };
+        return element;
+    };
+    const controls = {
+        '.NB-folders': control(picked),
+        '.NB-add-url': control('https://bayport.example/feed'),
+        '.NB-add-folder-input': control('Budget'),
+        '.NB-error': control(),
+        '.NB-error-message': control(),
+    };
+    const find = selector => controls[selector] || control();
+    const context = {
+        NEWSBLUR: {
+            ReaderPopover: { extend: methods => methods },
+            Globals: { add_feed_limit: null },
+            assets: { feeds: { active: () => [] } },
+            reader: {
+                flags: { reloading_feeds: false },
+                team_folder_param: (entry, name) => ({ [name]: entry.id }),
+            },
+            utils: { make_folders: (...args) => ({ redrawn_with: args }) },
+        },
+        $: Object.assign(selector => find(selector), { rescope: (callback, owner) => callback.bind(owner) }),
+        gettext: text => text,
+        interpolate: (format, values) => format.replace(/%\((\w+)\)s/g, (match, name) => String(values[name])),
+    };
+    vm.runInNewContext(read('media/js/vendor/underscore-1.4.3.js'), context);
+    vm.runInNewContext(read('media/js/newsblur/common/team_feed_list.js'), context);
+    vm.runInNewContext(read('media/js/newsblur/reader/reader_add_feed.js'), context);
+    const popover = Object.assign(Object.create(context.NEWSBLUR.ReaderAddFeed), {
+        $: find,
+        options: {},
+        model: {
+            team_folders: team_folders_now,
+            team_folder_action: (action, params) => requests.push(['team', action, plain(params)]),
+            save_add_url: (url, folder) => requests.push(['own', 'add_site', folder]),
+            save_add_folder: (title, parent_folder) => requests.push(['own', 'add_folder', parent_folder]),
+        },
+    });
+    return { popover, requests, redrawn, controls, flags: context.NEWSBLUR.reader.flags };
+}
+
+test('add site and a new folder send nothing when the team folder picked is gone, and ask for a folder again', () => {
+    // devon deleted Pricing (id 9) while the popover was open; the feed list has read the team's folders since.
+    const team = Object.assign(team_folders('manager'), {
+        'Zebra Desk - Research': { id: 7, path: ['Zebra Desk', 'Research'], read_mode: 'shared', assignees: [], can_edit: true },
+    });
+    const pricing = rules.option_value({ id: 9 });
+
+    for (const save of ['save_add_url', 'save_add_folder']) {
+        const gone = add_site_popover(team, pricing);
+        gone.popover[save]();
+        assert.deepEqual(gone.requests, [], save);
+        // The picker is drawn again from the folders as they are now, with team folders named by their ids.
+        assert.equal(gone.redrawn.length, 1, save);
+        assert.deepEqual(plain(gone.redrawn[0].redrawn_with[5]), { team_values: true }, save);
+        assert.ok(gone.controls['.NB-error-message'].text(), save);
+        assert.equal(gone.controls['.NB-error'].shown, true, save);
+        assert.equal(gone.flags.reloading_feeds, false, save);
+    }
+
+    // A team folder still there goes to the team, and one's own folder to one's own feed list.
+    const research = rules.option_value(team['Zebra Desk - Research']);
+    const sent = (save, picked) => {
+        const popover = add_site_popover(team, picked);
+        popover.popover[save]();
+        return popover.requests;
+    };
+    assert.deepEqual(sent('save_add_url', research), [['team', 'add_site', { url: 'https://bayport.example/feed', folder_id: 7 }]]);
+    assert.deepEqual(sent('save_add_folder', research), [['team', 'create', { title: 'Budget', parent_id: 7 }]]);
+    assert.deepEqual(sent('save_add_url', 'river:Research'), [['own', 'add_site', 'river:Research']]);
+    assert.deepEqual(sent('save_add_folder', 'river:Research'), [['own', 'add_folder', 'river:Research']]);
+});
+
 // team_feed_list.test.js: reader/reader_move_to_team.js's sheet, without its drawing, with its requests held until
 // a test answers them.
 function move_sheet() {

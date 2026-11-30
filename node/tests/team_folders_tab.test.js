@@ -238,6 +238,159 @@ test('a folder deleted while its settings are open lands the tab on the list, sa
     assert.deepEqual(plain(member.dialog.folder_notice), { title: 'City Hall', can_edit: false });
 });
 
+// team_folders_tab.test.js: reader.js's real time handler, run beside the dialog, with the feed list's reload
+// counted instead of made.
+function realtime_reader(fixture) {
+    const context = fixture.context;
+    const feed_list_loads = [];
+    const jquery = Object.assign(() => ({ length: 0, removeAttr() {} }), { trim: value => String(value).trim() });
+    Object.assign(context, {
+        window: { addEventListener() {} },
+        $: jquery,
+        jQuery: jquery,
+        Backbone: { Router: { extend: methods => methods } },
+        console: { log() {} },
+    });
+    vm.runInContext(read('media/js/newsblur/reader/reader.js'), context);
+    context._.string = { startsWith: (text, start) => String(text).indexOf(start) === 0 };
+    const reader = Object.assign(Object.create(context.NEWSBLUR.Reader), { flags: { reloading_feeds: false } });
+    Object.assign(context.NEWSBLUR, {
+        reader: reader,
+        team_dialog: fixture.dialog,
+        log() {},
+        assets: { load_feeds: () => feed_list_loads.push(true) },
+    });
+    return { reader, feed_list_loads };
+}
+
+test('a teammate\'s change to the team\'s folders heard while the dialog is saving shows once the save is in', () => {
+    const fixture = dialog_fixture();
+    const { dialog, sent, reads } = fixture;
+    const { reader, feed_list_loads } = realtime_reader(fixture);
+    dialog.folder_view = { folder_id: 2, from: 'list', title: 'City Hall' };
+
+    // maya renames City Hall, and devon renames Competitors before her answer is back.
+    dialog.rename_folder(fixture.folder(2), 'City Desk');
+    assert.equal(reader.flags.reloading_feeds, true);
+    reader.handle_realtime_update('devon', 'reload:feeds');
+    // reader.js: the feed list keeps its reload for the end of the save (reader_team.js hold_feed_list).
+    assert.equal(feed_list_loads.length, 0);
+    assert.equal(reads.length, 0);
+
+    // Her answer was made before devon's change, and the folders are read again once it is in.
+    sent[0].answered(Object.assign({ code: 1 }, listing(result => { result.folders[1].title = 'City Desk'; })));
+    assert.equal(reads.length, 1);
+    reads[0].success(listing(result => { result.folders[1].title = 'City Desk'; result.folders[2].title = 'Rivals'; }));
+    assert.deepEqual([fixture.folder(2).title, fixture.folder(8).title], ['City Desk', 'Rivals']);
+    assert.equal(feed_list_loads.length, 1);
+
+    // The same holds when another tab is showing by the time the teammate's change is heard.
+    const elsewhere = dialog_fixture();
+    const other = realtime_reader(elsewhere);
+    elsewhere.dialog.rename_folder(elsewhere.folder(2), 'City Desk');
+    elsewhere.dialog.active_tab = 'members';
+    other.reader.handle_realtime_update('devon', 'reload:feeds');
+    elsewhere.sent[0].answered(Object.assign({ code: 1 }, listing(result => { result.folders[1].title = 'City Desk'; })));
+    assert.equal(elsewhere.reads.length, 1);
+    elsewhere.reads[0].success(listing(result => { result.folders[2].title = 'Rivals'; }));
+    assert.equal(elsewhere.folder(8).title, 'Rivals');
+});
+
+// team_folders_tab.test.js: the dialog's own handlers (reader_team.js bind_events) bound to a page that is only a
+// list of them, with the document's listeners and the browser's timers run when a test says. A field is
+// {value, attrs}; the team's name field holds name_field.value.
+function dialog_events(fixture) {
+    const { context, dialog } = fixture;
+    const handlers = [];
+    const listeners = [];
+    const timers = [];
+    const team_sent = [];
+    const name_field = { value: 'Harbor Dispatch' };
+    context.document = {
+        addEventListener: (type, listener) => listeners.push({ type, listener }),
+        removeEventListener: (type, listener) => listeners.splice(listeners.findIndex(entry => entry.listener === listener && entry.type == type), 1),
+    };
+    context.setTimeout = callback => timers.push(callback);
+    context.NEWSBLUR.utils = { hide_tip() {} };
+    context.$ = Object.assign(target => (typeof target == 'string' ?
+        { length: target == '.NB-team-name-input' ? 1 : 0, val: () => name_field.value, removeAttr() {} } :
+        { is: () => false, val: () => target.value, attr: name => (target.attrs || {})[name], closest: () => ({ length: 0 }) }), {
+        trim: value => String(value).trim(),
+        contains: () => true,
+    });
+    dialog.$modal = { on: (type, selector, handler) => handlers.push({ type, selector, handler }) };
+    dialog.model.team_action = (action, params) => team_sent.push({ action, params: plain(params) });
+    dialog.bind_events();
+    return {
+        team_sent,
+        name_field,
+        // The document hears the mouse button, a select's change or a key, before anything in the dialog does.
+        press: (type, target) => listeners.filter(entry => entry.type == type).forEach(entry => entry.listener({ type, target: target || {} })),
+        trigger: (type, selector, element) => handlers.filter(entry => entry.type == type && entry.selector == selector)
+            .forEach(entry => entry.handler.call(element || {}, { preventDefault() {}, stopPropagation() {} })),
+        run_timers: () => { while (timers.length) timers.shift()(); },
+    };
+}
+
+test('the click that ends a name edit reaches what was clicked, and the name is saved once it has', () => {
+    const fixture = dialog_fixture();
+    const { dialog, sent } = fixture;
+    const page = dialog_events(fixture);
+    dialog.open_folder(2, 'list', 0);
+    const renders = fixture.renders();
+    const title_field = value => ({ value, attrs: { 'data-draft': 'folder_title:2', 'data-saved': 'City Hall' } });
+
+    // maya types a new name and clicks the Folders breadcrumb: its mousedown takes the focus from the field.
+    page.press('mousedown');
+    page.trigger('blur', '.NB-team-folder-title-input', title_field('City Desk'));
+    page.press('mouseup');
+    // Nothing is drawn while the button is down, so the breadcrumb is still there for the click.
+    assert.equal(fixture.renders(), renders);
+    assert.equal(sent.length, 0);
+    page.trigger('click', '.NB-team-folders-back');
+    assert.equal(dialog.folder_view, null);
+    page.run_timers();
+    assert.deepEqual(sent.map(request => [request.action, request.params]), [['rename', { team_id: 1, folder_id: 2, title: 'City Desk' }]]);
+    // The list drew while the field still held the new name (reader_team.js capture_drafts); the answer lets it go.
+    dialog.drafts['folder_title:2'] = 'City Desk';
+    sent[0].answered(Object.assign({ code: 1 }, listing(result => { result.folders[1].title = 'City Desk'; })));
+    assert.equal(fixture.folder(2).title, 'City Desk');
+    assert.equal(Object.keys(dialog.drafts).includes('folder_title:2'), false);
+
+    // Leaving the field with the keyboard saves on the next turn; Escape's saved name sends nothing.
+    const keyboard = dialog_fixture();
+    const keys = dialog_events(keyboard);
+    keyboard.dialog.open_folder(2, 'list', 0);
+    keys.trigger('blur', '.NB-team-folder-title-input', title_field('City Desk'));
+    assert.equal(keyboard.sent.length, 0);
+    keys.run_timers();
+    assert.equal(keyboard.sent.length, 1);
+    keys.trigger('blur', '.NB-team-folder-title-input', title_field('City Hall'));
+    keys.run_timers();
+    assert.equal(keyboard.sent.length, 1);
+
+    // A click that closes the dialog saves the name at once, as the dialog goes.
+    const closing = dialog_fixture();
+    const overlay = dialog_events(closing);
+    closing.dialog.open_folder(2, 'list', 0);
+    overlay.press('mousedown');
+    overlay.trigger('blur', '.NB-team-folder-title-input', title_field('City Desk'));
+    closing.dialog.handle_modal_closed();
+    assert.deepEqual(closing.sent.map(request => request.params.title), ['City Desk']);
+
+    // The team's name waits for the click the same way.
+    const team_name = dialog_fixture();
+    const owner = dialog_events(team_name);
+    owner.name_field.value = 'Harbor Desk';
+    owner.press('mousedown');
+    owner.trigger('blur', '.NB-team-name-input');
+    owner.run_timers();
+    assert.equal(owner.team_sent.length, 0);
+    owner.press('mouseup');
+    owner.run_timers();
+    assert.deepEqual(owner.team_sent, [{ action: 'rename', params: { team_id: 1, name: 'Harbor Desk' } }]);
+});
+
 test('deleting a folder says how many folders and sites go with it and which sites stay in another team folder', () => {
     const { rules } = dialog_fixture();
 

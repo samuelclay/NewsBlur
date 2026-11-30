@@ -428,7 +428,7 @@ NEWSBLUR.Views.FeedFolderPicker = Backbone.View.extend({
             var depth = parseInt($(this).attr('data-depth'), 10) || 0;
             // feed_folder_picker_view.js: a team folder's option is named by its id, "team:<id>"
             // (common/team_feed_list.js option_value), and is a folder like any other, drawn with its title's icon.
-            var is_team_folder = _.string.startsWith(value, 'team:');
+            var is_team_folder = NEWSBLUR.team_feed_list.is_option_value(value);
             var is_folder = is_team_folder || (_.string.startsWith(value, 'river:') && !_.contains(special_values, value));
             var kind = 'other';
 

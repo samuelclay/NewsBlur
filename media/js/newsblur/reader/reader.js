@@ -8274,11 +8274,13 @@
                         } else {
                             NEWSBLUR.assets.load_feeds();
                         }
-                        // reader.js: an open team dialog's Folders tab follows a change a teammate made to the
-                        // team's folders (reader_team.js folders_changed).
-                        if (NEWSBLUR.team_dialog && NEWSBLUR.team_dialog.folders_changed) {
-                            NEWSBLUR.team_dialog.folders_changed();
-                        }
+                    }
+                    // reader.js: an open team dialog's Folders tab follows a change a teammate made to the
+                    // team's folders (reader_team.js folders_changed). It hears it while the feed list holds its
+                    // own reload too: the dialog's own change holds it (reader_team.js hold_feed_list), and the
+                    // dialog then reads the folders again once that change is in.
+                    if (NEWSBLUR.team_dialog && NEWSBLUR.team_dialog.folders_changed) {
+                        NEWSBLUR.team_dialog.folders_changed();
                     }
                 } else if (_.string.startsWith(message, 'briefing:')) {
                     try {

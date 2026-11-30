@@ -2102,14 +2102,16 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
 
     // reader_team.js: a teammate changed the team's folders (reader.js hears reload:feeds, which the server sends
     // to everyone who sees a changed folder). The open tab reads them again; a tab not open reads them when shown.
+    // While one of the dialog's own changes is out, its answer may be from before the teammate's change, so the
+    // folders are read again once every change is in (settle_folder_changes), whichever tab is showing.
     folders_changed: function () {
         if (this.closed || !this.team) return;
-        this.folders.stale = true;
-        if (this.active_tab != 'folders') return;
         if (this.folder_changes_out) {
             this.folder_changes_overlapped = true;
             return;
         }
+        this.folders.stale = true;
+        if (this.active_tab != 'folders') return;
         this.load_folders();
     },
 
@@ -2230,7 +2232,11 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             this.render();
             return;
         }
-        this.folder_act(key, 'rename', { folder_id: folder.id, title: title });
+        // reader_team.js: a name saved as the settings close (the click that ended the edit went back to the list)
+        // leaves no draft behind to fill the field the next time they open.
+        this.folder_act(key, 'rename', { folder_id: folder.id, title: title }, {
+            success: function () { this.forget_draft(key, title); }
+        });
     },
 
     move_folder: function (folder, parent_id) {
@@ -3007,7 +3013,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             }
         });
         this.$modal.on('blur', '.NB-team-name-input', function () {
-            if (!self.rendering) self.save_name(false);
+            if (!self.rendering) self.save_after_blur(function () { this.save_name(false); });
         });
         // reader_team.js: field cards and tabs are not form fields, so they get the keys a radio button has.
         this.$modal.on('keydown', '.NB-pref-field-card, .NB-modal-tab', function (e) {
@@ -3033,6 +3039,43 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             self.step_back();
         };
         document.addEventListener('keydown', this.escape_listener, true);
+        // reader_team.js: a field that saves when it loses focus waits for the click that took the focus away
+        // (save_after_blur), so where the mouse button is pressed and let go is followed here. A drag of an image
+        // or a link ends with dragend instead of mouseup, and a click that opens a select's list ends with its
+        // change, or with the next key, since the page hears no mouseup for it. A text field's own change comes
+        // just before its blur, in the middle of the click, so it is not one of them.
+        this.pointer_listener = function (e) {
+            if (e.type == 'change' && e.target.nodeName != 'SELECT') return;
+            self.pointer_down = e.type == 'mousedown';
+            if (!self.pointer_down) self.run_blur_saves_soon();
+        };
+        _.each(this.pointer_events, function (type) {
+            document.addEventListener(type, this.pointer_listener, true);
+        }, this);
+    },
+
+    pointer_events: ['mousedown', 'mouseup', 'dragend', 'change', 'keydown'],
+
+    // reader_team.js: the team's name and a folder's name save when their field loses focus, and a save draws the
+    // dialog again. When a click took the focus away, the save waits until that click has landed: drawn between
+    // its mousedown and its mouseup, the control the click was meant for would be gone before the click reached
+    // it. Leaving the field any other way (Tab, another window) saves on the next turn, once the focus has moved.
+    save_after_blur: function (save) {
+        this.blur_saves = (this.blur_saves || []).concat([save]);
+        if (!this.pointer_down) this.run_blur_saves_soon();
+    },
+
+    // reader_team.js: a click is sent right after its mouseup, in the same turn, so saves let go at the mouseup run
+    // after the click's own handler.
+    run_blur_saves_soon: function () {
+        if (!this.blur_saves || !this.blur_saves.length) return;
+        _.defer(_.bind(this.run_blur_saves, this));
+    },
+
+    run_blur_saves: function () {
+        var saves = this.blur_saves || [];
+        this.blur_saves = [];
+        _.each(saves, function (save) { save.call(this); }, this);
     },
 
     bind_folder_events: function (on) {
@@ -3162,7 +3205,9 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             }
         });
         this.$modal.on('blur', '.NB-team-folder-title-input', function () {
-            if (!self.rendering && folder()) self.rename_folder(folder(), $(this).val());
+            var renamed = folder();
+            var title = $(this).val();
+            if (!self.rendering && renamed) self.save_after_blur(function () { this.rename_folder(renamed, title); });
         });
         this.$modal.on('keydown', '.NB-team-new-folder-input', function (e) {
             if (e.which == 13) {
@@ -3210,6 +3255,13 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     handle_modal_closed: function () {
         this.closed = true;
         if (this.escape_listener) document.removeEventListener('keydown', this.escape_listener, true);
+        if (this.pointer_listener) {
+            _.each(this.pointer_events, function (type) {
+                document.removeEventListener(type, this.pointer_listener, true);
+            }, this);
+        }
+        // reader_team.js: a name whose save was waiting for the click that closed the dialog is saved now.
+        this.run_blur_saves();
         if (this.team && NEWSBLUR.ReaderTeam.team_sections(this.team).rename && !this.team.name_needs_confirming) {
             this.save_name(false);
         }

@@ -418,6 +418,8 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
 
         var url = this.$('.NB-add-url').val();
         var folder = this.$('.NB-folders').val();
+        var team_folder = this.picked_team_folder(folder);
+        if (!team_folder && NEWSBLUR.team_feed_list.is_option_value(folder)) return this.team_folder_gone();
 
         // Check feed limit before adding
         var add_limit = NEWSBLUR.Globals.add_feed_limit;
@@ -434,7 +436,6 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
         $submit.addClass('NB-disabled').text(gettext('Adding site...'));
 
         NEWSBLUR.reader.flags['reloading_feeds'] = true;
-        var team_folder = this.picked_team_folder(folder);
         if (team_folder) {
             // reader_add_feed.js: a team folder picked, the site goes into it for everyone (apps/team/views.py
             // add_site).
@@ -458,6 +459,17 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
     // one of the person's own folders, even one with a team folder's name.
     picked_team_folder: function (folder_value) {
         return NEWSBLUR.team_feed_list.entry_for_option_value(this.model.team_folders, folder_value);
+    },
+
+    // reader_add_feed.js: a team folder picked here that the team no longer has (deleted while the popover was
+    // open, the feed list having read the team's folders again since) is a destination that changed. Nothing is
+    // sent: the picker is drawn again from the folders as they are now, and the person is asked to pick again.
+    team_folder_gone: function () {
+        var $error = this.$('.NB-error');
+        this.$('.NB-folders').replaceWith(NEWSBLUR.utils.make_folders(this.opened_folder_value(), null, null, null, null, { team_values: true }));
+        this.update_folder_placeholder();
+        $('.NB-error-message', $error).text(gettext('That team folder is no longer there. Pick a folder again.'));
+        $error.slideDown(300);
     },
 
     team_error: function (data) {
@@ -560,12 +572,13 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
 
         var folder = $('.NB-add-folder-input').val();
         var parent_folder = this.$('.NB-folders').val();
+        var team_parent = this.picked_team_folder(parent_folder);
+        if (!team_parent && NEWSBLUR.team_feed_list.is_option_value(parent_folder)) return this.team_folder_gone();
 
         $error.slideUp(300);
         $loading.addClass('NB-active');
         $submit.addClass('NB-disabled').text(gettext('Adding site...'));
 
-        var team_parent = this.picked_team_folder(parent_folder);
         if (team_parent) {
             // reader_add_feed.js: a new folder inside a team folder is the team's (apps/team/views.py create_folder).
             this.model.team_folder_action('create', _.extend({ title: folder },

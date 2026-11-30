@@ -146,9 +146,16 @@
         return 'team:' + (entry.id === null || entry.id === undefined ? 'root' : entry.id);
     }
 
+    // Whether a picked value names a team folder (option_value), whether or not the team still has that folder. One
+    // that no longer finds its folder (entry_for_option_value) is a destination that changed, never one of the
+    // person's own folders.
+    function is_option_value(value) {
+        return typeof value == 'string' && value.indexOf('team:') === 0;
+    }
+
     // The team folder entry a picked option names, or null when it names one of the person's own folders.
     function entry_for_option_value(team_folders, value) {
-        if (!team_folders || typeof value != 'string' || value.indexOf('team:') !== 0) return null;
+        if (!team_folders || !is_option_value(value)) return null;
         var titles = Object.keys(team_folders);
         for (var i = 0; i < titles.length; i++) {
             if (option_value(team_folders[titles[i]]) === value) return team_folders[titles[i]];
@@ -174,6 +181,7 @@
         saved_order: saved_order,
         move_destinations: move_destinations,
         option_value: option_value,
+        is_option_value: is_option_value,
         entry_for_option_value: entry_for_option_value,
         hue: hue
     };
