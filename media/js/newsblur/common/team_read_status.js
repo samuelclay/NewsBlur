@@ -73,7 +73,11 @@
     // or empty (nobody has read it). One reader is named; several show the first reader and how many more, short
     // enough for a narrow list, and the tip and the open story list them all. A story marked unread again keeps its
     // pill: it says who has seen the story. former_names names readers who have left the team (readers).
-    function pill(team_reads, members, viewer_id, language, former_names) {
+    // mode is the site's read mode for the viewer (team_sites): a read receipts site counts its readers instead
+    // (receipts_pill), and a personal site says nothing of anyone's reading.
+    function pill(team_reads, members, viewer_id, language, former_names, mode, receivers) {
+        if (mode == 'personal') return null;
+        if (mode == 'receipts') return receipts_pill(team_reads, members, viewer_id, language, receivers);
         var list = readers(team_reads, members, viewer_id, former_names);
         if (!list.length) return null;
         var first = list[0];
@@ -98,6 +102,34 @@
         };
     }
 
+    // The readers of a story in a read receipts site who get the site now: receivers is everyone whose reads of it the
+    // team records (team_site_receivers, apps/team/folders.py overlay_data), the viewer and the owner among them. A
+    // reader who no longer gets the site is neither counted nor named.
+    function receipt_readers(team_reads, members, viewer_id, receivers) {
+        if (!Array.isArray(receivers)) return [];
+        var getting = {};
+        receivers.forEach(function (user_id) { getting[String(user_id)] = true; });
+        return readers(team_reads, members, viewer_id).filter(function (reader) {
+            return getting[String(reader.user_id)];
+        });
+    }
+
+    // A story row's pill in a read receipts site: how many of the people who get the site have read it, "3 of 5 read",
+    // the viewer counted like anyone, with their names in the tip. Nothing while nobody has.
+    function receipts_pill(team_reads, members, viewer_id, language, receivers) {
+        var list = receipt_readers(team_reads, members, viewer_id, receivers);
+        if (!list.length) return null;
+        var total = receivers.length;
+        return {
+            text: interpolate(ngettext('%(count)s of %(total)s read', '%(count)s of %(total)s read', total),
+                { count: list.length, total: total }, true),
+            tip: interpolate(gettext('Read by %(names)s'), {
+                names: list_names(list.map(function (reader) { return reader.name; }), language)
+            }, true),
+            readers: list
+        };
+    }
+
     // How long ago, in the words the feed list uses for a site's last story (models/feeds.js
     // relative_last_story_date), with "just now" for the first minute.
     function relative_time(seconds_ago) {
@@ -115,9 +147,13 @@
         return interpolate(ngettext('%(count)s day ago', '%(count)s days ago', days), { count: days }, true);
     }
 
-    // The open story's "Read by" line: every reader, first reader first, with when they read it.
-    function read_by_line(team_reads, members, viewer_id, now_seconds, former_names) {
-        return readers(team_reads, members, viewer_id, former_names).map(function (reader) {
+    // The open story's "Read by" line: every reader, first reader first, with when they read it. In a read receipts
+    // site, the readers who get the site, as its pill counts them; in a personal site, nobody.
+    function read_by_line(team_reads, members, viewer_id, now_seconds, former_names, mode, receivers) {
+        if (mode == 'personal') return [];
+        var list = mode == 'receipts' ? receipt_readers(team_reads, members, viewer_id, receivers) :
+            readers(team_reads, members, viewer_id, former_names);
+        return list.map(function (reader) {
             return _assign(reader, { when: relative_time(now_seconds - reader.time) });
         });
     }
@@ -136,9 +172,31 @@
         return entry.audience == 'everyone' || !Array.isArray(entry.audience) ? (members || []).length : entry.audience.length;
     }
 
-    // The sentence that says how reading is shared, for people sharing the read state: everyone a folder goes to, or
-    // everyone who reads a site with the team. A later part adds read receipts and personal modes here.
+    // The sentence that says how reading is shared: in a shared folder or site, for people sharing the read state,
+    // everyone a folder goes to, or everyone who reads a site with the team. In read receipts and personal ones each
+    // keeps their own read state (apps/team/read_rows.py), and only training, saved stories and settings are the team's.
     function read_sentence(mode, people) {
+        // team_read_status.js: a folder whose folders inside are read in different ways (folder_mode).
+        if (mode == 'mixed') {
+            return gettext('Training, saved stories and settings here are the team\'s. Reads are shared in some of its folders, and you each keep your own in others.');
+        }
+        if (mode == 'own') {
+            return ngettext('Training, saved stories and settings here are the team\'s. You keep your own read status here.',
+                'Training, saved stories and settings here are the team\'s. You each keep your own read status here.',
+                Math.max(people || 0, 1));
+        }
+        if (mode == 'receipts') {
+            return ngettext(
+                'Training, saved stories and settings here are the team\'s. You keep your own read status here, and anyone who gets it later sees who has read each story.',
+                'Training, saved stories and settings here are the team\'s. You each keep your own read status here, and see who has read each story.',
+                Math.max(people || 0, 1));
+        }
+        if (mode == 'personal') {
+            return ngettext(
+                'Training, saved stories and settings here are the team\'s. You keep your own read status here, and nobody sees what you read.',
+                'Training, saved stories and settings here are the team\'s. You each keep your own read status here, and nobody sees what you read.',
+                Math.max(people || 0, 1));
+        }
         if (mode != 'shared') return null;
         if (people <= 1) {
             return gettext('Reads, training and saved stories here are the team\'s. You\'re the only one reading here for now, and a teammate who gets it later sees what you\'ve read.');
@@ -156,7 +214,8 @@
     //   kind: "folder" or "site"
     //   entry: the team folder entry (a site's: the team folder it is in), with root, read_mode, audience, assignees
     //   mode: the read mode, the folder's or the site's most shared one
-    //   people: for a site, everyone who reads it with the team (team_site_readers); a folder counts its audience
+    //   people: for a site, everyone who reads it with the team (team_site_readers), whose reads the team records in
+    //     read receipts (team_site_receivers), or who gets its folder in personal mode; a folder counts its audience
     //   team_name, folder_title, members, viewer_id, can_edit, language
     // sentences is a list, so a later part can add a clause about notifications after the one about reading.
     function banner(options) {
@@ -191,6 +250,36 @@
             assignee_ids: (entry.assignees || []).slice(),
             settings: !!options.can_edit && entry.id !== null && entry.id !== undefined
         };
+    }
+
+    // How a team folder's river is read, by its own read mode and those of the folders inside it (team_folders, each
+    // with its full path): that mode when they all agree, "mixed" when some share their reads and some don't, and
+    // "own" when none does but they differ, read receipts beside personal.
+    function folder_mode(entry, team_folders) {
+        var modes = {};
+        Object.keys(team_folders || {}).forEach(function (key) {
+            var other = team_folders[key];
+            var inside = other.path && other.path.length >= entry.path.length && entry.path.every(function (title, i) {
+                return other.path[i] === title;
+            });
+            if (inside) modes[other.read_mode || 'shared'] = true;
+        });
+        modes[entry.read_mode || 'shared'] = true;
+        var found = Object.keys(modes);
+        if (found.length == 1) return found[0];
+        return modes.shared ? 'mixed' : 'own';
+    }
+
+    // The small mark after a team folder's name in the feed list, for a folder that isn't read as one: its glyph and a
+    // tip that says the mode. Shared, the default, carries none.
+    function mode_mark(mode) {
+        if (mode == 'receipts') {
+            return { icon: 'receipts', tip: gettext('Read receipts. You each keep your own read status and see who has read each story.') };
+        }
+        if (mode == 'personal') {
+            return { icon: 'personal', tip: gettext('Personal read status. You each keep your own read status and nobody sees what you read.') };
+        }
+        return null;
     }
 
     // How many teammates a bulk mark as read of these sites reaches: everyone who reads any of them with the team
@@ -501,6 +590,8 @@
         read_by_line: read_by_line,
         audience_count: audience_count,
         banner: banner,
+        folder_mode: folder_mode,
+        mode_mark: mode_mark,
         mark_reach: mark_reach,
         mark_question: mark_question,
         everything_note: everything_note,

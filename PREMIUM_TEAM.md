@@ -1054,7 +1054,7 @@ Core:
   - [x] m. Read status on the web: banner, "Read by" pills and line, the mark as read confirmation and Undo
   - [x] n. Coverage on the server and the web
   - [ ] o. Read receipts and personal modes on the server
-  - [ ] p. The read mode cards and receipt counts on the web
+  - [x] p. The read mode cards and receipt counts on the web
   - [ ] q. iOS and macOS for all of the above
   - [ ] r. Android for all of the above
 - [ ] Sort by relevance, on the server and the web first, in these parts (the AI matching parts after the AI credits work is on main and merged in; team relevance after parts i and j):

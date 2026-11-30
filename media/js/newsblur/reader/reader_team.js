@@ -547,6 +547,80 @@ _.extend(NEWSBLUR.ReaderTeam, {
             !rules.sees(rules.effective_audience(listing, folder_id, change), viewer.user_id);
     },
 
+    // reader_team.js: a team folder's read modes from the least shared to the most (apps/team/models.py
+    // TeamFolder.MODE_ORDER). A site in two team folders is read in the more shared of their modes by whoever gets
+    // both (apps/team/folders.py overlay_data site_modes).
+    READ_MODES: ['personal', 'receipts', 'shared'],
+
+    // reader_team.js: what a folder's read mode means for the people who get it, as its settings say it.
+    read_mode_meaning: function (mode) {
+        if (mode == 'receipts') return gettext('Everyone who gets it keeps their own read status, and every story shows who has read it.');
+        if (mode == 'personal') return gettext('Everyone who gets it keeps their own read status, and nobody sees what anyone reads.');
+        return gettext('Everyone who gets it shares one read status: a story read by anyone is read for everyone, and shows who read it first.');
+    },
+
+    // reader_team.js: how many people get a folder, the owner among them: everyone on the team for "everyone".
+    folder_people: function (listing, folder) {
+        var audience = folder.effective_audience;
+        return audience == 'everyone' || !_.isArray(audience) ? listing.members.length : audience.length;
+    },
+
+    // reader_team.js: what the question before a read mode switch says, as a message and its values, the folder's
+    // name to be set in bold. It is true to what the server does (apps/team/read_rows.py): leaving shared, everyone
+    // who gets the folder starts from the team's read status and reads on their own; returning to shared, a story any
+    // of them has read is read for all of them, and from personal nobody is named as its reader; between read receipts
+    // and personal everyone keeps their read status and only what is shown changes. people counts who get it.
+    read_mode_question: function (from, to, folder_title, people) {
+        var message;
+        if (to == 'shared') {
+            message = from == 'personal' ?
+                ngettext('Switch %(folder)s back to shared read status? What the one person who gets it has read becomes the team\'s read status, with nobody named as its reader.',
+                    'Switch %(folder)s back to shared read status? Any story one of the %(count)s teammates who get it has read becomes read for all of them, with nobody named as its reader.', people) :
+                ngettext('Switch %(folder)s back to shared read status? What the one person who gets it has read becomes the team\'s read status.',
+                    'Switch %(folder)s back to shared read status? Any story one of the %(count)s teammates who get it has read becomes read for all of them.', people);
+        } else if (from == 'shared') {
+            message = to == 'receipts' ?
+                ngettext('Switch %(folder)s to read receipts? The one person who gets it starts from the team\'s read status and reads on their own from then on, and sees who has read each story.',
+                    'Switch %(folder)s to read receipts? The %(count)s teammates who get it each start from the team\'s read status and read on their own from then on, and see who has read each story.', people) :
+                ngettext('Switch %(folder)s to personal read status? The one person who gets it starts from the team\'s read status and reads on their own from then on, and nobody sees what they read.',
+                    'Switch %(folder)s to personal read status? The %(count)s teammates who get it each start from the team\'s read status and read on their own from then on, and nobody sees what anyone reads.', people);
+        } else {
+            message = to == 'personal' ?
+                ngettext('Switch %(folder)s to personal read status? The one person who gets it keeps their read status as it is. Only what is shown changes: nobody sees who has read each story any more.',
+                    'Switch %(folder)s to personal read status? The %(count)s teammates who get it keep their read status as it is. Only what is shown changes: nobody sees who has read each story any more.', people) :
+                ngettext('Switch %(folder)s to read receipts? The one person who gets it keeps their read status as it is. Only what is shown changes: from now on everyone sees who has read each story.',
+                    'Switch %(folder)s to read receipts? The %(count)s teammates who get it keep their read status as it is. Only what is shown changes: from now on everyone sees who has read each story.', people);
+        }
+        return { message: message, values: { folder: folder_title, count: people } };
+    },
+
+    // reader_team.js: the sites of a folder that some of the people who get it read in a more shared mode, because
+    // another listed folder that holds them is more shared (apps/team/folders.py overlay_data site_modes), each with
+    // that folder, its mode, how many get both folders and whether that is everyone who gets this one. The listing
+    // names only the folders the viewer sees, so a folder hidden from a member is not among them.
+    more_shared_sites: function (listing, folder) {
+        var rules = NEWSBLUR.ReaderTeam;
+        var rank = _.indexOf(rules.READ_MODES, folder.read_mode || 'shared');
+        var people = function (audience) {
+            return audience == 'everyone' || !_.isArray(audience) ? _.pluck(listing.members, 'user_id') : audience;
+        };
+        var here = people(folder.effective_audience);
+        return _.compact(_.map(folder.sites, function (site) {
+            var others = _.compact(_.map(site.also_in || [], function (folder_id) {
+                var other = rules.listed_folder(listing, folder_id);
+                return other && _.indexOf(rules.READ_MODES, other.read_mode || 'shared') > rank ? other : null;
+            }));
+            if (!others.length) return null;
+            var most = _.max(others, function (other) { return _.indexOf(rules.READ_MODES, other.read_mode || 'shared'); });
+            var both = _.intersection(here, people(most.effective_audience));
+            if (!both.length) return null;
+            return {
+                feed_id: site.feed_id, feed_title: site.feed_title, folder_title: most.title, mode: most.read_mode || 'shared',
+                count: both.length, everyone: both.length == here.length
+            };
+        }));
+    },
+
     // reader_team.js: the folder a listing names by id, where null names the top level folder (a team with no
     // folders yet lists it without an id).
     listed_folder: function (listing, folder_id) {
@@ -1668,6 +1742,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                 !controls.editable && (this.make_folders_inactive_notice() || this.make_folder_managed_notice()),
                 this.make_folder_identity_group(folder, controls),
                 this.make_folder_audience_group(folder, controls),
+                this.make_folder_read_mode_group(folder, controls),
                 this.make_folder_reading_group(folder),
                 this.make_folder_assignees_group(folder, controls),
                 this.make_folder_sites_group(folder, controls),
@@ -1911,18 +1986,82 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             gettext('Save anyway'), 'audience:' + this.folder_key(folder));
     },
 
+    // reader_team.js: how a folder is read (apps/team/views.py folder_read_mode): shared, read receipts or personal,
+    // as three cards for whoever the listing says may edit it, the way the dialog makes its other choices, and in words
+    // for anyone else. Its sublabel says what the chosen mode means for the people who get it. A switch changes what
+    // all of them read, so it is asked about in place first (make_read_mode_confirm). Under it, the sites that some of
+    // them read in a more shared mode because another folder holds them too.
+    make_folder_read_mode_group: function (folder, controls) {
+        var rules = NEWSBLUR.ReaderTeam;
+        var key = 'read_mode:' + this.folder_key(folder);
+        var mode = this.shown(key, folder.read_mode || 'shared');
+        // reader_team.js: the modes' names are short words other parts of the reader use in other senses (a shared
+        // story, a personal folder), so they are translated as read modes.
+        var names = { shared: pgettext('read mode', 'Shared'), receipts: pgettext('read mode', 'Read receipts'), personal: pgettext('read mode', 'Personal') };
+        var options;
+        if (controls.editable) {
+            var $cards = this.make_field_cards([
+                { data: { 'data-read-mode': 'shared' }, caption: names.shared, art: 'team-read-shared', tip: gettext('A story read by anyone is read for everyone') },
+                { data: { 'data-read-mode': 'receipts' }, caption: names.receipts, art: 'team-read-receipts', tip: gettext('Everyone reads on their own and sees who has read each story') },
+                { data: { 'data-read-mode': 'personal' }, caption: names.personal, art: 'team-read-personal', tip: gettext('Everyone reads on their own, and nobody sees what anyone reads') }
+            ], 'NB-team-read-mode-cards' + (this.busy[key] ? ' NB-busy' : ''));
+            this.mark_cards($cards, 'data-read-mode', mode);
+            options = [
+                $cards,
+                this.confirming == key && this.make_read_mode_confirm(folder),
+                this.confirming != key && this.make_error(key)
+            ];
+        } else {
+            options = this.make_value(names[mode] || names.shared, rules.read_mode_meaning(mode));
+        }
+        var notes = _.map(rules.more_shared_sites(this.folders.listing, folder), function (note) {
+            var message;
+            if (note.mode == 'shared') {
+                message = note.everyone ?
+                    gettext('%(site)s is also in %(folder)s, so everyone who gets this folder reads it with shared read status.') :
+                    ngettext('%(site)s is also in %(folder)s, so the %(count)s person who gets both reads it with shared read status.',
+                        '%(site)s is also in %(folder)s, so the %(count)s teammates who get both read it with shared read status.', note.count);
+            } else {
+                message = note.everyone ?
+                    gettext('%(site)s is also in %(folder)s, so everyone who gets this folder reads it with read receipts.') :
+                    ngettext('%(site)s is also in %(folder)s, so the %(count)s person who gets both reads it with read receipts.',
+                        '%(site)s is also in %(folder)s, so the %(count)s teammates who get both read it with read receipts.', note.count);
+            }
+            return $.make('div', { className: 'NB-team-text NB-team-read-mode-note' }, [
+                this.make_glyph('team'),
+                $.make('span', this.make_sentence(message, { site: note.feed_title, folder: note.folder_title, count: note.count }, ['site', 'folder']))
+            ]);
+        }, this);
+        return this.make_group(gettext('Read status'), [
+            this.make_row('NB-team-read-mode-row', gettext('Read status'), controls.editable ? rules.read_mode_meaning(mode) : null,
+                _.compact([].concat(options, notes)))
+        ]);
+    },
+
+    // reader_team.js: the question before a read mode switch, asked under the cards (read_mode_question).
+    make_read_mode_confirm: function (folder) {
+        var change = this.read_mode_change;
+        if (!change || change.folder_id !== folder.id) return null;
+        var question = NEWSBLUR.ReaderTeam.read_mode_question(folder.read_mode || 'shared', change.read_mode, folder.title,
+            NEWSBLUR.ReaderTeam.folder_people(this.folders.listing, folder));
+        return this.make_confirm(this.make_sentence(question.message, question.values, ['folder']), 'NB-team-read-mode-confirm',
+            gettext('Switch'), 'read_mode:' + this.folder_key(folder));
+    },
+
     // reader_team.js: what is one for the whole team on a site in a team folder (apps/team/site_settings.py,
-    // apps/team/reads.py). The read mode cards go above this row, in the same group, when folders can be other
-    // than shared.
+    // apps/team/reads.py). Reads are the team's only in a shared folder; in read receipts and personal ones each
+    // person keeps their own (make_folder_read_mode_group), and the rest stays the team's.
     make_folder_reading_group: function (folder) {
         var muted = _.find(folder.sites, function (site) { return site.muted && site.muted_by; });
-        var items = [gettext('Reads'), gettext('Saved stories'), gettext('Training'), gettext('Mutes'),
-            gettext('Notifications'), gettext('Site names'), gettext('View settings')];
+        var shared = (folder.read_mode || 'shared') == 'shared';
+        var items = _.compact([shared && gettext('Reads'), gettext('Saved stories'), gettext('Training'), gettext('Mutes'),
+            gettext('Notifications'), gettext('Site names'), gettext('View settings')]);
         var example = muted ?
             this.make_sentence(gettext('%(username)s muted %(site)s, so it is muted for all of you.'), {
                 username: muted.muted_by.username, site: muted.feed_title
             }, ['username', 'site']) :
-            gettext('A story anyone reads here is read for all of you, and a site anyone renames is renamed for all of you.');
+            shared ? gettext('A story anyone reads here is read for all of you, and a site anyone renames is renamed for all of you.') :
+            gettext('A story anyone saves here is saved for all of you, and a site anyone renames is renamed for all of you.');
         return this.make_group(gettext('Reading'), [
             this.make_row('NB-team-folder-also-row', gettext('One for the team'),
                 gettext('Whoever does these on a site in this folder does them for everyone.'), [
@@ -2215,8 +2354,9 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     // reader_team.js: a question or panel open in a folder's settings closes with them. The Members tab's own
     // questions (leave, remove:<user_id>) are left as they are.
     close_folder_panels: function () {
-        if (/^(audience|folder_delete|remove:site):/.test(this.confirming || '')) this.confirming = null;
+        if (/^(audience|read_mode|folder_delete|remove:site):/.test(this.confirming || '')) this.confirming = null;
         this.audience_change = null;
+        this.read_mode_change = null;
         this.site_panel = null;
         this.set_icon_panel(null);
     },
@@ -2262,9 +2402,10 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     // reader_team.js: Esc steps up one level: a question or a panel open in place, then a folder's settings, which
     // go back to the list or, when opened from the reader, straight back to the reader, then the dialog itself.
     step_back: function () {
-        if (this.confirming || this.audience_change) {
+        if (this.confirming || this.audience_change || this.read_mode_change) {
             this.confirming = null;
             this.audience_change = null;
+            this.read_mode_change = null;
             this.render();
             return;
         }
@@ -2507,6 +2648,28 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             NEWSBLUR.ReaderTeam.effective_audience(this.folders.listing, folder.parent_id);
         var user_ids = parent_audience == 'everyone' ? _.pluck(this.folders.listing.members, 'user_id') : parent_audience;
         this.request_audience(folder, _.sortBy(user_ids, _.identity));
+    },
+
+    // reader_team.js: a read mode card picked asks first, under the cards (make_read_mode_confirm). A pick while a
+    // switch is out waits for it, and the mode already chosen asks nothing.
+    choose_read_mode: function (folder, read_mode) {
+        var key = 'read_mode:' + this.folder_key(folder);
+        if (!NEWSBLUR.ReaderTeam.folder_controls(this.folders.listing, folder, this.team.status).editable) return;
+        if (this.busy[key] || read_mode == this.shown(key, folder.read_mode || 'shared')) return;
+        this.confirming = key;
+        this.read_mode_change = { folder_id: folder.id, read_mode: read_mode };
+        delete this.errors[key];
+        this.render();
+    },
+
+    // reader_team.js: the switch, once agreed to (apps/team/views.py folder_read_mode), sent with the folder's id, or
+    // none for the top level folder. The card shows at once; a refusal or no answer puts the saved card back with the
+    // reason under the cards. The answer's listing redraws the folder.
+    save_read_mode: function (folder, read_mode) {
+        this.confirming = null;
+        this.read_mode_change = null;
+        this.folder_act('read_mode:' + this.folder_key(folder), 'read_mode',
+            _.extend(this.folder_params(folder, 'folder_id'), { read_mode: read_mode }), { pending: read_mode });
     },
 
     toggle_audience_person: function (folder, user_id) {
@@ -4112,6 +4275,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         on('.NB-team-confirm-cancel', function () {
             this.confirming = null;
             this.audience_change = null;
+            this.read_mode_change = null;
             this.render();
         });
         on('.NB-team-leave', function () {
@@ -4277,6 +4441,12 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         });
         on('.NB-team-audience-confirm', function () {
             if (folder() && this.audience_change) this.save_audience(folder(), this.audience_change.audience);
+        });
+        on('.NB-team-read-mode-cards .NB-pref-field-card', function ($card) {
+            if (folder()) this.choose_read_mode(folder(), $card.attr('data-read-mode'));
+        });
+        on('.NB-team-read-mode-confirm', function () {
+            if (folder() && this.read_mode_change) this.save_read_mode(folder(), this.read_mode_change.read_mode);
         });
         on('.NB-team-icon-change', function () {
             if (!folder()) return;
