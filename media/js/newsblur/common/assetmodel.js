@@ -3616,6 +3616,30 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         this.relevance_request('/relevance/contributions', params, callback, error_callback, { request_type: 'GET', ajax_group: 'rapid' });
     },
 
+    // assetmodel.js: why a story sits in its group of the relevance order (apps/relevance/views.py why), scored now,
+    // for "Why it's here" (views/relevance_why_popover.js). params is the story's hash.
+    fetch_relevance_why: function (params, callback, error_callback) {
+        this.relevance_request('/relevance/why', params, callback, error_callback, { request_type: 'GET', ajax_group: 'rapid' });
+    },
+
+    // assetmodel.js: what "What relevance has learned" says of a profile in its header (apps/relevance/views.py
+    // profile), and a page of the sites its habits rank (sites). params is the profile, personal or team, and for a
+    // page of sites the cursor of the page before.
+    fetch_relevance_profile: function (params, callback, error_callback) {
+        this.relevance_request('/relevance/profile', params, callback, error_callback, { request_type: 'GET', ajax_group: 'rapid' });
+    },
+
+    fetch_relevance_sites: function (params, callback, error_callback) {
+        this.relevance_request('/relevance/sites', params, callback, error_callback, { request_type: 'GET', ajax_group: 'rapid' });
+    },
+
+    // assetmodel.js: resets a profile (apps/relevance/views.py reset): params is the profile and the word typed. On the
+    // presses' queue, so it reaches the server after every press and removal made before it, and never sent again by
+    // itself: the dialog offers Try again.
+    reset_relevance: function (params, callback, error_callback) {
+        this.send_relevance_change('/relevance/reset', params, callback, error_callback);
+    },
+
     // assetmodel.js: every relevance request ends in exactly one of its two callbacks: callback hears the server's
     // answer, and error_callback a refusal ({code: -1, reason, message}), or null when there is no answer to give.
     relevance_request: function (url, data, callback, error_callback, options) {

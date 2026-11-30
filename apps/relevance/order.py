@@ -704,15 +704,14 @@ class RelevanceList:
         return page_entries, last_read
 
     def _arrive(self, stories, readable):
-        """Place new arrivals, stories (as the view formats them, with their
-        text) asked for by hash with the snapshot: each one the snapshot holds
-        keeps its rank, and each other one joins at the top of its tier, the
-        newest highest, counted in its tier's count and, when training hides it in the bottom tier, in the hidden
-        count, when it is of the list: on a site of the list's (ALL_SITES: any but a daily briefing, which no
-        list names) that the person reads now (readable), and inside the list's dates. A story the snapshot
-        holds of a site the person no longer reads gets no place and is taken off it. One round trip reads the
-        snapshot, and one script checks, places and counts every story at once on the server (_change), so a
-        story two requests bring at once is counted once and both give it the same place."""
+        """Place new arrivals, stories (as the view formats them, with their text) asked for by hash with the
+        snapshot: each one the snapshot holds keeps its rank, and each other one joins at the top of its tier,
+        the newest highest, counted in its tier's count and, when training hides it in the bottom tier, in the
+        hidden count, when it is of the list: on a site of the list's (ALL_SITES: any but a daily briefing,
+        which no list names) that the person reads now (readable), and inside the list's dates. A story the
+        snapshot holds of a site the person no longer reads gets no place and is taken off it. One round trip
+        reads the snapshot, and one script checks, places and counts every story at once on the server
+        (_change), so a story two requests bring at once is counted once and both give it the same place."""
         if not SNAPSHOT_ID.match(self.snapshot):
             self.refusal = REASON_EXPIRED
             return
@@ -1000,11 +999,11 @@ def hidden_by_training(scores, usersubs, accounts):
 
 
 def stories_hidden_by_training(scores, usersubs, accounts):
-    """The story hashes of the bottom tier's stories
-    ({story hash: StoryScore}) the story views would hide by training
-    (apps/reader/models.py UserSubscription.score_story): those whose own training dislikes or hides them, read from
-    their reasons, and those whose own training says nothing on a site its training dislikes. The site training is
-    read only for sites with such a story, the river's own way (apps/team/accounts.py classifier_contexts)."""
+    """The story hashes of the bottom tier's stories ({story hash: StoryScore}) the story views would hide by
+    training (apps/reader/models.py UserSubscription.score_story): those whose own training dislikes or hides
+    them, read from their reasons, and those whose own training says nothing on a site its training dislikes.
+    The site training is read only for sites with such a story, the river's own way (apps/team/accounts.py
+    classifier_contexts)."""
     bottom = {story_hash: entry for story_hash, entry in scores.items() if entry.tier == NOT_RELEVANT}
     hidden = set()
     untrained_sites = defaultdict(list)

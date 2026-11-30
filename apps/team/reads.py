@@ -11,10 +11,11 @@ TL:{team} holds {feed id: "<user id>:<when>"}, the last read of each site, and T
 its readers listed. Everyone told of a read or an unread there also hears who made it and when (reader_message).
 
 A bulk read or unread of team sites (TeamBulkRead) changes the owner's subscriptions. A mark as read moves each
-site's read date forward only, and is the last read of each site it changed, by the person who made it. What it
-changed is kept in a TeamReadUndo for TeamReadUndo.KEEP_DAYS, so anyone on the team can put it back
-(undo_bulk_read), the last reads it replaced included, and each is a TeamActivity entry the Activity tab can offer
-Undo from. Every teammate who reads the sites is told, whether or not their app could ask first."""
+site's read date forward only, and is the last read of each site it changed, by the person who made it. A mark of
+chosen stories by their hashes can be one bulk read too (TeamBulkRead.chosen_stories), keeping the stories it turned
+from unread to read. What it changed is kept in a TeamReadUndo for TeamReadUndo.KEEP_DAYS, so anyone on the team can
+put it back (undo_bulk_read), the last reads it replaced included, and each is a TeamActivity entry the Activity tab
+can offer Undo from. Every teammate who reads the sites is told, whether or not their app could ask first."""
 
 import datetime
 import time
@@ -24,7 +25,7 @@ from django.conf import settings
 from django.db import transaction
 from django.db.models.expressions import RawSQL
 
-from apps.reader.models import RUserUnreadStory, UserSubscription
+from apps.reader.models import RUserUnreadStory, UnreadWindow, UserSubscription
 from apps.rss_feeds.models import Feed, MStory
 from apps.team.folders import team_site_map
 from apps.team.models import Team, TeamActivity, TeamFeed, TeamReadUndo
@@ -35,10 +36,15 @@ RECEIPT_SECONDS = 30 * 24 * 60 * 60
 LATEST_READ_FIELD = "latest"
 # reads.py: past this many sites a teammate is told to reload their feed list rather than to refresh each site.
 REFRESH_LIMIT = 100
+# reads.py: the most team stories one mark of chosen stories marks as a bulk read and keeps to undo
+# (TeamBulkRead.chosen_stories): as many as one list in relevance order ranks (apps/relevance/order.py
+# CANDIDATES_CAP), so a group's Mark as read always fits. A mark of more is made as a mark of stories always is, and
+# keeps no undo.
+CHOSEN_STORIES_LIMIT = 2000
 
 # reads.py: the activities of bulk changes, which the Activity tab can offer Undo from (apps/team/views.py activity).
 # Each has its sentence in media/js/newsblur/reader/reader_team.js activity_message.
-UNDOABLE_ACTIONS = ("sites_marked_read", "sites_marked_unread")
+UNDOABLE_ACTIONS = ("sites_marked_read", "sites_marked_unread", "stories_marked_read")
 
 # reads.py: the messages that tell an open list who read, or marked unread, stories of a team site and when
 # (reader_message). They are messages of their own beside story:read and story:unread, whose shape the released apps
@@ -207,6 +213,11 @@ def _iso_dates(dates):
     return [value.isoformat() for value in dates]
 
 
+def _feed_id(story_hash):
+    """The site of a story hash, "<feed id>:<hash>", as an int."""
+    return int(story_hash.split(":")[0])
+
+
 class TeamBulkRead:
     """One request's bulk read or unread of team sites, made on the owner's subscriptions for the person accounts
     (apps/team/accounts.py TeamAccounts) is for. Each site it changes is kept with what it takes to put it back, and
@@ -222,10 +233,116 @@ class TeamBulkRead:
         self.days = days
         self.changes = {}
         self.titles = {}
+        # reads.py: a mark of chosen stories (chosen_stories): the team stories mark_stories_read marks, the owner's
+        # subscription to each of their sites, the rest of the stories, and why it keeps no undo, if it keeps none.
+        self.stories = []
+        self.subs = {}
+        self.others = []
+        self.refusal = None
 
     @classmethod
     def unread_days(cls, accounts, days):
         return cls(accounts, TeamReadUndo.KIND_UNREAD_DAYS, days=days)
+
+    @classmethod
+    def chosen_stories(cls, accounts, story_hashes):
+        """A mark of chosen stories by their hashes as one bulk read for the team (apps/reader/views.py
+        mark_story_hashes_as_read with team_bulk), or None, having read nothing, when none of them is a story of a
+        site whose read state is the team's for the person (accounts.reads_with_team). Its team stories are for
+        mark_stories_read, and the rest, in others, are marked as a mark of stories always marks them. A mark of more
+        than CHOSEN_STORIES_LIMIT team stories is not a bulk read: all of its stories are in others, and finish()
+        answers why it keeps no undo. The owner's subscriptions to the sites are read in one query, two for a
+        teammate."""
+        team_hashes = list(
+            dict.fromkeys(story_hash for story_hash in story_hashes if accounts.reads_with_team(story_hash))
+        )
+        if not team_hashes:
+            return None
+        bulk = cls(accounts, TeamReadUndo.KIND_READ_STORIES)
+        if len(team_hashes) > CHOSEN_STORIES_LIMIT:
+            bulk.refusal = "too_many_stories"
+            bulk.others = list(story_hashes)
+            return bulk
+        sites = list(dict.fromkeys(map(_feed_id, team_hashes)))
+        bulk.subs = {sub.feed_id: sub for sub in accounts.subscriptions(feed_ids=sites, select_feed=True)}
+        bulk.stories = [story_hash for story_hash in team_hashes if _feed_id(story_hash) in bulk.subs]
+        chosen = set(bulk.stories)
+        bulk.others = [story_hash for story_hash in story_hashes if story_hash not in chosen]
+        return bulk
+
+    def mark_stories_read(self):
+        """The team stories of a mark of chosen stories (chosen_stories) marked read on the owner's account as one bulk
+        read: in one round trip after one that reads where each stood, each site's read sets gain them and a Premium
+        Archive owner's manual unreads of them are cleared, and then everyone who reads the site is told of each. A
+        bulk read is nobody's reading of each story, as a mark of a whole site is, so it records no reader of any and
+        adds none to anyone's "Read stories" list; finish() makes it the person's last read of each site it changed.
+
+        Kept to undo, site by site, are the stories it turned from unread to read: one it added to the site's read set
+        that is no older than where the owner's unread stories of the site start (apps/reader/models.py
+        UnreadWindow.read_date, the start UserSubscription.story_hashes reads unread stories from), and one whose
+        manual unread it cleared, with that unread. A story read before, in the read set, older than that start or no
+        longer among the site's stories, isn't. The feed ids of the sites marked."""
+        if not self.stories:
+            return []
+        owner_id = self.accounts.owner_id
+        by_site = {}
+        for story_hash in self.stories:
+            by_site.setdefault(_feed_id(story_hash), []).append(story_hash)
+
+        r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        pipeline = r.pipeline()
+        for feed_id, story_hashes in by_site.items():
+            archive = UnreadWindow.of(self.subs[feed_id].user).is_archive
+            for story_hash in story_hashes:
+                pipeline.zscore("zF:%s" % feed_id, story_hash)
+                if archive:
+                    pipeline.zscore("uU:%s:%s" % (owner_id, feed_id), story_hash)
+        stood = iter(pipeline.execute())
+
+        # reads.py: each story's date and manual unread as they stood, and where in the pipeline the answers are to
+        # whether this mark added it to the site's read set and cleared its manual unread.
+        places = {}
+        pipeline = r.pipeline()
+        for feed_id, story_hashes in by_site.items():
+            sub = self.subs[feed_id]
+            archive = UnreadWindow.of(sub.user).is_archive
+            all_read_key, feed_read_key = "RS:%s" % owner_id, "RS:%s:%s" % (owner_id, feed_id)
+            for story_hash in story_hashes:
+                story_date, unread_date = next(stood), next(stood) if archive else None
+                added, cleared = len(pipeline), None
+                pipeline.sadd(feed_read_key, story_hash)
+                pipeline.sadd(all_read_key, story_hash)
+                if archive:
+                    cleared = len(pipeline)
+                    pipeline.zrem("uU:%s:%s" % (owner_id, feed_id), story_hash)
+                    pipeline.zrem("uU:%s" % owner_id, story_hash)
+                places.setdefault(feed_id, []).append((story_hash, story_date, unread_date, added, cleared))
+            expiry = sub.feed.days_of_story_hashes * 24 * 60 * 60
+            pipeline.expire(all_read_key, expiry)
+            pipeline.expire(feed_read_key, expiry)
+        results = pipeline.execute()
+
+        ps = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL).pipeline(transaction=False)
+        for feed_id, story_hashes in by_site.items():
+            for channel in self.accounts.read_channels([feed_id]):
+                for story_hash in story_hashes:
+                    ps.publish(channel, "story:read:%s" % story_hash)
+        ps.execute()
+
+        for feed_id, stories in places.items():
+            sub = self.subs[feed_id]
+            unread_from = UnreadWindow.of(sub.user).read_date(sub)
+            read, unreads = [], []
+            for story_hash, story_date, unread_date, added, cleared in stories:
+                was_unread = results[added] and story_date is not None and story_date >= unread_from
+                cleared_unread = cleared is not None and results[cleared]
+                if was_unread or cleared_unread:
+                    read.append(story_hash)
+                if cleared_unread and unread_date is not None:
+                    unreads.append([story_hash, unread_date])
+            if read:
+                self.record(sub, self.dates(sub), read=read, unreads=unreads)
+        return list(by_site)
 
     @staticmethod
     def dates(sub):
@@ -336,7 +453,11 @@ class TeamBulkRead:
         """Write the undo record and the activity entry, and tell every teammate who reads the sites that changed.
         A mark as read is the last read of each site it changed whose reads the team sees, by the person who made it,
         as Coverage shows it, and the undo record keeps the last reads it replaced. {"team_undo_id", "teammates": how
-        many were told} for the response, or {} when no site changed."""
+        many were told} for the response, or {} when no site changed. A mark of chosen stories also counts the stories
+        it keeps in its activity entry, and one of too many to keep answers {"team_undo_reason": "too_many_stories",
+        "team_undo_limit": CHOSEN_STORIES_LIMIT} and writes nothing."""
+        if self.refusal:
+            return {"team_undo_reason": self.refusal, "team_undo_limit": CHOSEN_STORIES_LIMIT}
         if not self.changes:
             return {}
         accounts = self.accounts
@@ -362,6 +483,9 @@ class TeamBulkRead:
             details["days"] = self.days
         if self.kind == TeamReadUndo.KIND_UNREAD_DAYS:
             TeamActivity.log(accounts.team, accounts.user, "sites_marked_unread", **details)
+        elif self.kind == TeamReadUndo.KIND_READ_STORIES:
+            details["stories"] = sum(len(change["read"]) for change in self.changes.values())
+            TeamActivity.log(accounts.team, accounts.user, "stories_marked_read", **details)
         else:
             TeamActivity.log(accounts.team, accounts.user, "sites_marked_read", **details)
         publish_sites_changed(teammates)
@@ -477,8 +601,9 @@ def _put_back(undo, owner_id, feed_id, change, now):
     stories the change marked read unread again and those it marked unread read again, and its manual unreads as they
     were, but for stories read since: one in the read state now that a manual unread named, or one the change marked
     read whose latest read by anyone on the team (LATEST_READ_FIELD) is at or after the change was made, which a
-    read of a story already read moves too. The last reads a mark as read replaced come back unless someone has read
-    the site since (put_back_last_read)."""
+    read of a story already read moves too. A manual unread the change cleared of a story it also marked read, as a
+    mark of chosen stories clears one, goes by that story's latest read. The last reads a mark as read replaced come
+    back unless someone has read the site since (put_back_last_read)."""
     mark_read_date, oldest_unread_story_date, _ = map(_date, change["from"])
     if not UserSubscription.objects.filter(
         user_id=owner_id, feed_id=feed_id, mark_read_date=_date(change["to"])
@@ -506,9 +631,12 @@ def _put_back(undo, owner_id, feed_id, change, now):
         unread_read_since = results[: len(unreads)]
         made_at = int(undo.created_date.strftime("%s"))
         marked_read_since = [int(latest or 0) >= made_at for latest in results[len(unreads) :]]
+    # reads.py: a manual unread of a story the change also marked read, as a mark of chosen stories clears it, is in
+    # the read set because of the change, so it comes back with that story, unless the story was read since.
+    read_again = dict(zip(marked_read, marked_read_since))
     pipeline = r.pipeline()
     for (story_hash, score), was_read in zip(unreads, unread_read_since):
-        if not was_read:
+        if not read_again.get(story_hash, was_read):
             pipeline.zadd("uU:%s:%s" % (owner_id, feed_id), {story_hash: score})
             pipeline.zadd("uU:%s" % owner_id, {story_hash: score})
     for story_hash, was_read in zip(marked_read, marked_read_since):
@@ -544,6 +672,11 @@ SEEN_UNDONE_SQL = (
     "SELECT count(*) FROM unnest(%s::text[]) AS feed_id "
     'WHERE ("team_teamreadundo"."undone_sites" ->> feed_id) = %s'
 )
+# reads.py: and how many stories it keeps for those sites ("read"), for a mark of chosen stories, which counts them.
+SEEN_STORIES_SQL = (
+    'SELECT coalesce(sum(jsonb_array_length("team_teamreadundo"."changes" -> feed_id -> \'read\')), 0) '
+    'FROM unnest(%s::text[]) AS feed_id WHERE "team_teamreadundo"."changes" ? feed_id'
+)
 
 
 def sites_seen_by(membership):
@@ -555,10 +688,10 @@ def sites_seen_by(membership):
 
 
 def bulk_changes_seen_by(membership):
-    """{undo id: (sites it changed, sites its undo put back, sites its undo left as they were)} for the team's bulk
-    changes still kept that changed a site this teammate sees, each counting only the sites they see. A change of
-    sites they can't see isn't listed, nor one that ran out and was deleted, since nothing else says which sites it
-    changed."""
+    """{undo id: (sites it changed, sites its undo put back, sites its undo left as they were, stories it keeps)} for
+    the team's bulk changes still kept that changed a site this teammate sees, each counting only the sites they see
+    and their stories. A change of sites they can't see isn't listed, nor one that ran out and was deleted, since
+    nothing else says which sites it changed."""
     seen = sorted(str(feed_id) for feed_id in sites_seen_by(membership)[0])
     if not seen:
         return {}
@@ -568,22 +701,25 @@ def bulk_changes_seen_by(membership):
             seen_sites=RawSQL(SEEN_CHANGED_SQL, (seen,)),
             seen_put_back=RawSQL(SEEN_UNDONE_SQL, (seen, "true")),
             seen_left=RawSQL(SEEN_UNDONE_SQL, (seen, "false")),
+            seen_stories=RawSQL(SEEN_STORIES_SQL, (seen,)),
         )
-        .values_list("pk", "seen_sites", "seen_put_back", "seen_left")
+        .values_list("pk", "seen_sites", "seen_put_back", "seen_left", "seen_stories")
     )
-    return {pk: (sites, put_back, left) for pk, sites, put_back, left in undos}
+    return {pk: (sites, put_back, left, stories) for pk, sites, put_back, left, stories in undos}
 
 
 def as_seen_by_member(entry, seen_counts):
     """An Activity entry of a bulk change (BULK_ACTIONS) as a teammate who sees only some of the team's sites reads
-    it, given the change's counts from bulk_changes_seen_by: it counts only the sites they see, and names its one
-    site only when that is one of them."""
-    sites, put_back, left = seen_counts
+    it, given the change's counts from bulk_changes_seen_by: it counts only the sites they see and, for a mark of
+    chosen stories, only their stories, and names its one site only when that is one of them."""
+    sites, put_back, left, stories = seen_counts
     details = dict(entry["details"])
     if entry["action"] == "sites_read_undone":
         shown, details["left"] = put_back, left
     else:
         shown = sites
+    if "stories" in details:
+        details["stories"] = stories
     if shown != details.get("sites"):
         details.pop("feed_title", None)
     details["sites"] = shown

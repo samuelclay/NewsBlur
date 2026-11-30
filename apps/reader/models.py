@@ -510,16 +510,18 @@ class UserSubscription(models.Model):
                 shared_unread = read_filter == "unread" and (
                     read_user_id != user_id or (accounts is not None and accounts.is_team_site(feed_id))
                 )
+                # models.py: the caller's own date filtered copy of this site (date_copy_key), if it has one.
+                own_copy = None
                 if date_filtered:
                     logging.debug(f"Applying date filter: {date_filter_start} - {date_filter_end}")
                     # Create temp key for date filtering when using persistent sorted_stories_key
                     # to avoid corrupting the shared feed data for all users.
                     if read_filter != "unread" or shared_unread:
-                        temp_ranked_stories_key = (
-                            date_copy_key(feed_id) if date_copy_key else f"zT:{user_id}:{feed_id}"
-                        )
+                        own_copy = date_copy_key(feed_id) if date_copy_key else None
+                        temp_ranked_stories_key = own_copy or f"zT:{user_id}:{feed_id}"
                         pipeline.zunionstore(temp_ranked_stories_key, [ranked_stories_key])
-                        pipeline.expire(temp_ranked_stories_key, 1 * 60 * 60)  # 1 hour
+                        if not own_copy:
+                            pipeline.expire(temp_ranked_stories_key, 1 * 60 * 60)  # 1 hour
                         ranked_stories_key = temp_ranked_stories_key
                     if not shared_unread:
                         min_score, max_score = trim_to_dates(pipeline, ranked_stories_key)
@@ -545,6 +547,11 @@ class UserSubscription(models.Model):
 
                 if date_filtered and shared_unread:
                     min_score, max_score = trim_to_dates(pipeline, ranked_stories_key)
+
+                if own_copy:
+                    # models.py: the caller's own copy gets its lifetime after its last write, as the union
+                    # with the manual unreads stores over it, and a key stored over has none.
+                    pipeline.expire(own_copy, 1 * 60 * 60)
 
                 if settings.DEBUG and False:
                     debug_stories = r.zrevrange(unread_ranked_stories_key, 0, -1, withscores=True)

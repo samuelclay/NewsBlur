@@ -33550,8 +33550,8 @@ body.NB-dark {
 
 /* reader.css: on a row, the two sit at the end of its date line, which keeps their room so showing them on hover
  * never moves its text. The list layout's date is a 140 pixel box at the right of the row
- * (.NB-story-title-list .story_date), and the two sit in its empty right half. A grid card's and a magazine row's
- * date line is the last line of the row. */
+ * (.NB-story-title-list .story_date), and the two sit after it. A grid card's and a magazine row's date line is the
+ * last line of the row. */
 .NB-story-title.NB-relevance-row .NB-story-title-split-bottom,
 .NB-story-title.NB-relevance-row .NB-storytitles-magazine-bottom {
     position: relative;
@@ -33580,6 +33580,23 @@ body.NB-dark {
     right: 8px;
     transform: none;
     z-index: 1;
+}
+
+/* reader.css: the date box moves over by the two's room, and the row keeps that room beside its title, so the longest
+ * date ("Yesterday, 12:00pm", a date with its year) and the two never cover each other, shown or not. The image
+ * preview sits against the title (.NB-storytitles-story-image), so it moves with it. A narrow list puts the date on a
+ * line of its own (below), and a row without the arrows keeps its own room. */
+#story_titles .NB-story-title-list.NB-relevance-row {
+    padding-right: 220px;
+}
+
+.NB-image-preview-small-right #story_titles .NB-story-title-list.NB-relevance-row.NB-has-image,
+.NB-image-preview-large-right #story_titles .NB-story-title-list.NB-relevance-row.NB-has-image {
+    padding-right: 308px;
+}
+
+#story_titles .NB-story-title-list.NB-relevance-row .story_date {
+    right: 66px;
 }
 
 .NB-density-compact .NB-story-title-list.NB-relevance-row .NB-relevance-vote {
@@ -34199,6 +34216,13 @@ a.NB-relevance-story-link:hover {
     margin: 0;
 }
 
+/* reader.css: Show more while its page loads keeps the keyboard and can't be pressed again (reader_relevance.js
+ * make_list_more). */
+.NB-modal-relevance .NB-relevance-show-more[aria-disabled="true"] {
+    opacity: 0.6;
+    cursor: progress;
+}
+
 /* reader.css: on a phone a row's controls go under its story, and the Team and Yours switch over its note. */
 .NB-mobile .NB-modal-relevance .NB-preference-group .NB-preference.NB-relevance-vote-row {
     display: block;
@@ -34223,6 +34247,217 @@ a.NB-relevance-story-link:hover {
 .NB-mobile .NB-modal-relevance .NB-relevance-clear {
     padding: 7px 4px;
     font-size: 13px;
+}
+
+/* reader.css: the dialog's header (reader_relevance.js make_header): what the profile learned from, or that it has
+ * nothing to go on yet, with its counts, when it was reset and a status line while it rebuilds or after a rebuild
+ * failed. One Preferences group row, so every theme draws it as the rows under it. */
+.NB-modal-relevance .NB-preference-group.NB-relevance-summary {
+    margin-top: 14px;
+}
+
+.NB-modal-relevance .NB-preference-group .NB-preference.NB-relevance-summary-row {
+    display: block;
+}
+
+.NB-relevance-summary-meta {
+    margin-top: 6px;
+}
+
+.NB-relevance-summary-status {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 8px;
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.NB-relevance-summary-status.NB-relevance-summary-failed .NB-relevance-icon {
+    color: #C7782A;
+}
+
+.NB-relevance-summary-loading,
+.NB-relevance-summary-error {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 40px;
+    margin: 14px 0 0 4px;
+}
+
+.NB-relevance-summary-loading .NB-modal-loading {
+    width: 16px;
+    height: 16px;
+}
+
+/* reader.css: the Sites tab's rows, moved from the relevance prototype: a site's name and habits, and a bar as long as
+ * its pull, in the link blue when its habits rank it up and quiet when they rank it down. */
+.NB-modal-relevance .NB-preference-group .NB-preference.NB-relevance-site-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+}
+
+.NB-relevance-site-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.NB-relevance-site-meter {
+    position: relative;
+    width: 120px;
+    height: 6px;
+    border-radius: 3px;
+    background-color: var(--nb-relevance-control);
+}
+
+.NB-relevance-site-meter span {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    border-radius: 3px;
+    background-color: var(--nb-relevance-accent);
+    opacity: 0.8;
+}
+
+.NB-relevance-site-meter-down span {
+    background-color: var(--nb-relevance-header-text);
+    opacity: 0.45;
+}
+
+/* reader.css: Reset, at the bottom of the dialog under every tab, moved from the relevance prototype. It asks in place,
+ * with the word to type. */
+.NB-relevance-footer {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 -2px;
+    padding: 12px 6px 2px;
+    border-top: 1px solid var(--nb-relevance-line);
+    font-size: 12px;
+}
+
+.NB-relevance-reset {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+}
+
+.NB-relevance-footer-note {
+    color: var(--nb-relevance-muted);
+}
+
+.NB-relevance-footer-done {
+    color: inherit;
+}
+
+.NB-relevance-footer-confirm {
+    align-items: flex-start;
+}
+
+.NB-relevance-footer-confirm > .NB-relevance-icon {
+    margin-top: 2px;
+    color: #C7782A;
+}
+
+.NB-relevance-reset-ask {
+    flex: 1 1 auto;
+    min-width: 0;
+    line-height: 17px;
+}
+
+.NB-relevance-reset-question {
+    font-weight: 700;
+}
+
+.NB-relevance-reset-text {
+    margin-top: 2px;
+    text-wrap: pretty;
+}
+
+.NB-relevance-reset-field {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin-top: 8px;
+    color: var(--nb-relevance-muted);
+}
+
+.NB-relevance-reset-word {
+    box-sizing: border-box;
+    width: 140px;
+    height: 26px;
+    padding: 0 8px;
+    border: 1px solid rgba(0, 0, 0, 0.18);
+    border-radius: 5px;
+    background-color: transparent;
+    color: inherit;
+    font-family: inherit;
+    font-size: 13px;
+}
+
+.NB-dark .NB-relevance-reset-word {
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+.NB-relevance-reset-word:focus-visible {
+    outline: 2px solid var(--nb-relevance-accent);
+    outline-offset: 1px;
+}
+
+.NB-relevance-footer-confirm .NB-relevance-error {
+    margin-top: 6px;
+}
+
+.NB-relevance-reset-buttons {
+    display: flex;
+    flex: none;
+    gap: 8px;
+}
+
+.NB-modal-relevance .NB-relevance-reset-buttons .NB-modal-submit-button {
+    float: none;
+    margin: 0;
+    white-space: nowrap;
+}
+
+.NB-relevance-busy .NB-relevance-reset-buttons .NB-modal-submit-button {
+    opacity: 0.6;
+    cursor: progress;
+}
+
+/* reader.css: on a phone the bar shortens, and Reset's question, field and buttons stack. */
+.NB-mobile .NB-relevance-site-meter {
+    width: 72px;
+}
+
+.NB-mobile .NB-relevance-footer {
+    flex-wrap: wrap;
+    padding: 12px 4px 4px;
+}
+
+.NB-mobile .NB-relevance-footer-confirm .NB-relevance-reset-ask {
+    flex-basis: calc(100% - 30px);
+}
+
+.NB-mobile .NB-relevance-reset-buttons {
+    width: 100%;
+    justify-content: flex-end;
+}
+
+.NB-mobile .NB-relevance-reset-word {
+    width: 100%;
+    height: 36px;
+    font-size: 16px;
+}
+
+.NB-mobile .NB-modal-relevance .NB-relevance-reset-buttons .NB-modal-submit-button {
+    padding: 10px 16px;
 }
 
 /* ============================ */
@@ -34884,6 +35119,334 @@ body.NB-mobile .NB-relevance-end-line {
     .NB-relevance-tier-menu-list {
         animation: none;
     }
+}
+
+/* ============================ */
+/* = Why it's here            = */
+/* ============================ */
+
+/* reader.css: the popover that says why a story sits in its group (views/relevance_why_popover.js), opened from
+ * "Why it's here" in the story's menu (reader.js make_relevance_why_item). It is the reader's popover (.popover), so
+ * its surface, arrow and theme colors are the popover's in every theme, and on a phone it is the bottom sheet every
+ * popover becomes (css/reader/mobile.css). What it holds is moved from the relevance prototype
+ * (media/prototypes/relevance/prototype.css). */
+body {
+    --nb-relevance-line: rgba(0, 0, 0, 0.09);
+}
+
+body.NB-sepia {
+    --nb-relevance-line: rgba(85, 68, 55, 0.14);
+}
+
+body.NB-dark {
+    --nb-relevance-line: rgba(255, 255, 255, 0.09);
+}
+
+.NB-relevance-icon-why { --nb-relevance-glyph: url('/media/img/icons/phosphor-fill/question-fill.svg'); }
+.NB-relevance-icon-thumb-up { --nb-relevance-glyph: url('/media/img/icons/phosphor-fill/thumbs-up-fill.svg'); }
+.NB-relevance-icon-thumb-down { --nb-relevance-glyph: url('/media/img/icons/phosphor-fill/thumbs-down-fill.svg'); }
+.NB-relevance-icon-bookmark { --nb-relevance-glyph: url('/media/img/icons/phosphor-fill/bookmark-simple-fill.svg'); }
+.NB-relevance-icon-book { --nb-relevance-glyph: url('/media/img/icons/phosphor-fill/book-open-fill.svg'); }
+.NB-relevance-icon-neutral { --nb-relevance-glyph: url('/media/img/icons/phosphor-fill/minus-circle-fill.svg'); }
+.NB-relevance-icon-waiting { --nb-relevance-glyph: url('/media/img/icons/phosphor-fill/hourglass-simple-fill.svg'); }
+
+.NB-menu-manage .NB-menu-manage-story-why .NB-menu-manage-image {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #9A9C96;
+}
+
+/* reader.css: on a desktop the page behind stays as it is, in every theme (darkmode.css, sepiamode.css and
+ * graymode.css shade it for other popovers): a click outside still closes the popover, as it does every popover. A
+ * phone keeps the shade under its sheet (css/reader/mobile.css). */
+body:not(.NB-mobile) .NB-overlay.NB-relevance-why-overlay {
+    background: none;
+}
+
+.NB-relevance-why-popover.popover .popover-content {
+    padding: 0;
+}
+
+.NB-relevance-why {
+    padding: 14px 16px 0;
+    font-size: 13px;
+    font-weight: normal;
+    line-height: 18px;
+    text-align: start;
+    -webkit-font-smoothing: antialiased;
+}
+
+.NB-relevance-why-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.NB-relevance-why-tier {
+    flex: 1 1 auto;
+    font-weight: 700;
+}
+
+.NB-relevance-why-close {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    margin: -4px -6px -4px 0;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--nb-relevance-muted);
+    cursor: pointer;
+}
+
+.NB-relevance-why-close:hover {
+    background-color: var(--nb-relevance-control);
+}
+
+.NB-relevance-why-close:focus-visible {
+    outline: 2px solid var(--nb-relevance-accent);
+    outline-offset: 1px;
+}
+
+.NB-relevance-why-close .NB-relevance-icon {
+    width: 12px;
+    height: 12px;
+}
+
+.NB-relevance-why-title {
+    display: -webkit-box;
+    margin: 4px 0 0;
+    overflow: hidden;
+    color: var(--nb-relevance-muted);
+    font-size: 12px;
+    line-height: 16px;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+
+/* reader.css: whose taste ranked the story: the team's, in the team's accent, or the person's own. */
+.NB-relevance-why-taste {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    margin-top: 6px;
+    color: var(--nb-relevance-muted);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 15px;
+}
+
+.NB-relevance-why-taste .NB-team-icon,
+.NB-relevance-why-taste .NB-relevance-icon {
+    width: 12px;
+    height: 12px;
+    color: var(--nb-team-accent-text);
+}
+
+.NB-relevance-why-team-name::before {
+    content: '\00B7';
+    margin-inline-end: 5px;
+}
+
+.NB-relevance-why-reasons {
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.NB-relevance-why-reasons li.NB-relevance-why-reason {
+    display: flex;
+    gap: 9px;
+    margin: 0 0 10px;
+    text-wrap: pretty;
+}
+
+.NB-relevance-why-reason-body {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.NB-relevance-why-icon {
+    margin-top: 2px;
+    color: var(--nb-relevance-accent);
+}
+
+.NB-relevance-why-like .NB-relevance-why-icon {
+    color: var(--nb-relevance-like);
+}
+
+.NB-relevance-why-dislike .NB-relevance-why-icon {
+    color: var(--nb-relevance-dislike);
+}
+
+.NB-relevance-why-nothing .NB-relevance-why-icon,
+.NB-relevance-why-waiting .NB-relevance-why-icon {
+    color: var(--nb-relevance-muted);
+}
+
+.NB-relevance-why-sentence .NB-relevance-trained {
+    vertical-align: -1px;
+}
+
+.NB-relevance-why-note,
+.NB-relevance-why-facts {
+    margin-top: 4px;
+    color: var(--nb-relevance-muted);
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.NB-relevance-why-edit-training {
+    margin-top: 4px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.NB-relevance-why-titles {
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.NB-relevance-why-titles li {
+    margin: 5px 0 0;
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.NB-relevance-why-titles .NB-relevance-why-story {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+
+/* reader.css: a linked title reads as a link in every theme, over darkmode.css's link color. */
+body .NB-relevance-why-titles a.NB-relevance-why-story {
+    color: var(--nb-relevance-accent-text);
+    text-decoration: none;
+}
+
+body .NB-relevance-why-titles a.NB-relevance-why-story:hover {
+    text-decoration: underline;
+}
+
+.NB-relevance-why-example-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 6px;
+    margin-top: 2px;
+    color: var(--nb-relevance-muted);
+    font-size: 11px;
+}
+
+.NB-relevance-why-example-meta .feed_favicon {
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+}
+
+.NB-relevance-why-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 18px 0 20px;
+    text-align: center;
+}
+
+.NB-relevance-why-loading .NB-modal-loading {
+    width: 16px;
+    height: 16px;
+}
+
+.NB-relevance-why-learned {
+    display: block;
+    width: calc(100% + 32px);
+    margin: 0 -16px;
+    padding: 10px 16px;
+    border: none;
+    border-top: 1px solid var(--nb-relevance-line);
+    border-radius: 0 0 8px 8px;
+    background: none;
+    color: var(--nb-relevance-accent-text);
+    font: inherit;
+    font-size: 12px;
+    text-align: start;
+    cursor: pointer;
+}
+
+.NB-relevance-why-learned:hover {
+    background-color: var(--nb-relevance-control);
+}
+
+.NB-relevance-why-learned:focus-visible {
+    outline: 2px solid var(--nb-relevance-accent);
+    outline-offset: -2px;
+}
+
+/* reader.css: what is between the note's header and its link scrolls when the window has less room than the note
+ * (views/relevance_why_popover.js bound), edge to edge so the reasons keep their own padding. */
+.NB-relevance-why-body {
+    margin: 0 -16px;
+    padding: 0 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.NB-relevance-why-body:focus-visible {
+    outline: 2px solid var(--nb-relevance-accent);
+    outline-offset: -2px;
+}
+
+/* reader.css: on a phone the sheet's words are the phone's size, its close button a 44 pixel target, and its link
+ * the sheet's last row. */
+body.NB-mobile .NB-relevance-why {
+    padding: 4px 20px 0;
+    font-size: 15px;
+    line-height: 21px;
+}
+
+body.NB-mobile .NB-relevance-why-close {
+    width: 44px;
+    height: 44px;
+    margin: -10px -12px -10px 0;
+}
+
+/* reader.css: the sheet scrolls (css/reader/mobile.css .popover-inner) and clips what reaches past its top, as the
+ * close button's 44 pixel target does, so its keyboard ring is drawn inside it. */
+body.NB-mobile .NB-relevance-why-close:focus-visible {
+    outline-offset: -10px;
+}
+
+body.NB-mobile .NB-relevance-why-title,
+body.NB-mobile .NB-relevance-why-note,
+body.NB-mobile .NB-relevance-why-facts,
+body.NB-mobile .NB-relevance-why-titles li {
+    font-size: 13px;
+    line-height: 18px;
+}
+
+body.NB-mobile .NB-relevance-why-learned {
+    width: calc(100% + 40px);
+    margin: 0 -20px;
+    padding: 14px 20px;
+    font-size: 15px;
+}
+
+/* reader.css: on a phone the whole sheet scrolls (css/reader/mobile.css), so the note's middle doesn't. */
+body.NB-mobile .NB-relevance-why-body {
+    margin: 0 -20px;
+    padding: 0 20px;
+    overflow: visible;
 }
 
 .NB-modal-preferences .NB-preference-feedorder label img {

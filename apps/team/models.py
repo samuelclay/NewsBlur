@@ -421,6 +421,12 @@ class Team(models.Model):
 
     def remove_member(self, actor_membership, member):
         """Returns a failure reason or None."""
+        # models.py: apps/team/state_move.py imports this module.
+        from apps.team.state_move import previous_owner_leaving
+
+        # models.py: a hand over's move stops carrying the sites the previous owner keeps once their seat may end,
+        # marked before the end commits (apps/team/state_move.py).
+        previous_owner_leaving(self.pk, member.user_id)
         with transaction.atomic():
             actor, member = self._locked_seats(actor_membership, member)
             if not actor:
@@ -706,6 +712,12 @@ class TeamMember(models.Model):
     def leave(self):
         """Returns a failure reason or None. The role is read again under the team row lock, so a transfer that
         makes this member the owner at the same moment can't leave the team without one."""
+        # models.py: apps/team/state_move.py imports this module.
+        from apps.team.state_move import previous_owner_leaving
+
+        # models.py: a hand over's move stops carrying the sites the previous owner keeps once their seat may end,
+        # marked before the end commits (apps/team/state_move.py).
+        previous_owner_leaving(self.team_id, self.user_id)
         with transaction.atomic():
             self.team.lock()
             seat = (
@@ -1210,14 +1222,17 @@ class TeamReadUndo(models.Model):
     KEEP_DAYS = 7
 
     # models.py: a site marked read to a date (mark_feed_as_read, mark_all_as_read), its stories newer than a date
-    # marked read one by one, or its last days marked unread (mark_stories_as_unread).
+    # marked read one by one, its last days marked unread (mark_stories_as_unread), or chosen stories of the sites
+    # marked read by their hashes as one bulk mark (mark_story_hashes_as_read with team_bulk).
     KIND_READ = "read"
     KIND_READ_NEWER = "read_newer"
     KIND_UNREAD_DAYS = "unread_days"
+    KIND_READ_STORIES = "read_stories"
     KIND_CHOICES = (
         (KIND_READ, "Marked read"),
         (KIND_READ_NEWER, "Newer stories marked read"),
         (KIND_UNREAD_DAYS, "Last days marked unread"),
+        (KIND_READ_STORIES, "Chosen stories marked read"),
     )
 
     team = models.ForeignKey(Team, related_name="+", on_delete=models.CASCADE)
@@ -1227,7 +1242,8 @@ class TeamReadUndo(models.Model):
     # "unreads": [[story_hash, score], ...], "read": [story_hash, ...], "unread": [story_hash, ...],
     # "added_unreads": [story_hash, ...]}}, dates in ISO format. "unreads" are the manual unreads of a Premium Archive
     # owner the change cleared, "read" and "unread" the story hashes it marked read or unread one by one, and
-    # "added_unreads" the manual unreads it added. A mark as read also keeps "last_read": {"by": user id, "at": Unix
+    # "added_unreads" the manual unreads it added. A mark of chosen stories keeps in "read" only the stories it turned
+    # from unread to read, and in "unreads" the manual unreads among them it cleared. A mark as read also keeps "last_read": {"by": user id, "at": Unix
     # time, "site": the team's last read of the site it replaced, "reader": the person's own}, the replaced values as
     # apps/team/reads.py replace_last_reads read them, or None.
     changes = models.JSONField(default=dict, blank=True)
@@ -1348,6 +1364,10 @@ class TeamStateMove(models.Model):
     # models.py: whose accounts saved stories went to, the team's on stories the new owner had saved on their own, for
     # counting their saved stories again once the move is done.
     saver_ids = models.JSONField(default=list, blank=True)
+    # models.py: when the previous owner's seat ended during the move, by leaving, by removal or by the team's lapse,
+    # written in the transaction that ends it. From then on the sites they keep are theirs to read on their own account,
+    # and the move carries nothing more of them, whatever seat they hold later (apps/team/state_move.py CATCH_UP_SITE).
+    from_user_left_date = models.DateTimeField(null=True, blank=True)
     flipped_date = models.DateTimeField(null=True, blank=True)
     created_date = models.DateTimeField(default=datetime.datetime.now)
     progress_date = models.DateTimeField(default=datetime.datetime.now)

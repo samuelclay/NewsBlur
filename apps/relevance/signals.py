@@ -513,8 +513,8 @@ def _team_saves(key, since):
 
 def _mirror(key, reset=None):
     """Mirror the saves and shares of the profile's people into its signals, for a profile reset at reset (its
-    reset_date) only those made since, a save or share signal dated before it removed in the same write, ahead of the
-    one that takes its place."""
+    reset_date) only those made since, a save or share signal dated before it removed in a delete of its own ahead of
+    the write that takes its place, and counted by what that delete removed."""
     changes = Counter()
     since = datetime.datetime.now() - datetime.timedelta(days=SIGNAL_DAYS)
     # signals.py: a save or share made before the profile's reset teaches nothing, while it lasts or after.
@@ -542,15 +542,14 @@ def _mirror(key, reset=None):
                 # and nothing once it isn't.
                 if row.story_hash and relevance_profile_for(user, row.story_hash) == key:
                     wanted[(row.story_hash, kind)] = (getattr(row, date_field), row)
-        kept, operations = {}, []
+        kept, operations, before_reset = {}, [], []
         for signal in MRelevanceSignal.objects(
             account_id=key.account_id, scope=key.scope, user_id=user.pk, kind__in=MIRRORED_KINDS
         ).only("id", "story_hash", "kind", "excluded", "date"):
             if reset and signal.date < reset:
                 # signals.py: from before the reset, so not there: removed first, and mirrored again when it is
                 # wanted, as a save or share made since.
-                operations.append(DeleteOne({"_id": signal.id, "date": {"$lt": reset}}))
-                changes["before_reset_removed"] += 1
+                before_reset.append(signal.id)
                 continue
             kept[(signal.story_hash, signal.kind)] = signal
 
@@ -576,7 +575,14 @@ def _mirror(key, reset=None):
             if (story_hash, kind) not in wanted and not signal.excluded:
                 operations.append(DeleteOne({"_id": signal.id, "excluded": {"$ne": True}}))
                 changes["%ss_removed" % kind] += 1
+        if before_reset:
+            # signals.py: its own step, done before the write below is sent, so it is counted by what it removed,
+            # which is none of those the reset's own delete removed first.
+            changes["before_reset_removed"] += (
+                MRelevanceSignal._get_collection()
+                .delete_many({"_id": {"$in": before_reset}, "date": {"$lt": reset}})
+                .deleted_count
+            )
         if operations:
-            # signals.py: in order, so a removal goes ahead of the write that takes its place.
-            MRelevanceSignal._get_collection().bulk_write(operations, ordered=True)
+            MRelevanceSignal._get_collection().bulk_write(operations, ordered=False)
     return changes

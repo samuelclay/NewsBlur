@@ -4157,8 +4157,9 @@
         // list's own (open_list_sites): the list's own Mark as read, or a site or subfolder of it marked from the feed
         // list. A mark of any other site from the feed list takes none, since the open list says nothing of what it
         // showed there. In relevance order the newest story the list's snapshot holds (common/relevance_order.js
-        // take_newest), which no loaded page needs to hold, or none when the server gave none; Newest first its first
-        // story. 0 when the list gives none: the mark then goes up to now, as one from the feed list does.
+        // take_newest), which no loaded page needs to hold, or, when the server never said, the newest story loaded,
+        // found by date since the list isn't newest first; Newest first its first story. 0 when the list holds no
+        // story: the mark then goes up to now, as one from the feed list does.
         open_list_cutoff: function (feeds) {
             var sites = this.open_list_sites();
             if (!sites || !feeds || !feeds.length) return 0;
@@ -4166,7 +4167,12 @@
             _.each(sites, function (feed_id) { listed[String(feed_id)] = true; });
             if (!_.all(feeds, function (feed_id) { return listed[String(feed_id)]; })) return 0;
             var stories = this.model.stories;
-            if (stories.relevance) return stories.relevance.newest || 0;
+            if (stories.relevance) {
+                if (stories.relevance.newest) return stories.relevance.newest;
+                if (!stories.length) return 0;
+                var newest_loaded = stories.max(function (story) { return parseInt(story.get('story_timestamp'), 10); });
+                return parseInt(newest_loaded.get('story_timestamp'), 10);
+            }
             var order = NEWSBLUR.assets.view_setting(this.active_feed, 'order');
             if (order == 'newest' && stories.length) return stories.first().get('story_timestamp');
             return 0;
@@ -5799,8 +5805,8 @@
 
         // reader.js: "What relevance has learned" (reader_relevance.js), for an account with relevance
         // (common/relevance_press.js has_plan). Without it nothing opens and nothing is asked, as the manage menus
-        // leave out what a plan doesn't include. options.tab (votes or taught) and options.scope (personal or team)
-        // choose where it opens. Returns whether it opened.
+        // leave out what a plan doesn't include. options.tab (votes, taught or sites) and options.scope (personal or
+        // team) choose where it opens. Returns whether it opened.
         open_relevance_modal: function (options) {
             if (!NEWSBLUR.relevance_press || !NEWSBLUR.relevance_press.has_plan(NEWSBLUR.Globals)) return false;
             NEWSBLUR.relevance_dialog = new NEWSBLUR.ReaderRelevance(options);
@@ -6750,7 +6756,7 @@
                         $.make('div', { className: 'NB-menu-manage-title' }, gettext('Train &amp; filter')),
                         $.make('div', { className: 'NB-menu-manage-subtitle' }, gettext('What you like and dislike'))
                     ])
-                ].concat(this.make_relevance_menu_items(story), feed_submenu_items).concat([
+                ].concat(this.make_relevance_menu_items(story), this.make_relevance_why_item(story), feed_submenu_items).concat([
                     $.make('li', { className: 'NB-menu-separator' }),
                     (order == "newest" && $.make('li', { className: 'NB-menu-item NB-menu-manage-story-mark-read-newer NB-up', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
@@ -6803,6 +6809,33 @@
                     button.subtitle && $.make('div', { className: 'NB-menu-manage-subtitle' }).text(button.subtitle)
                 ]));
             });
+        },
+
+        // reader.js: "Why it's here" in a story's menu, its row's and the open story's alike, for an account with
+        // relevance on a story of a list that takes relevance, whatever order the list is in (common/relevance_why.js
+        // offers_why). In a list in relevance order it names the story's group. Nothing for anyone else.
+        make_relevance_why_item: function (story) {
+            var rules = NEWSBLUR.relevance_why;
+            if (!rules || !rules.offers_why(NEWSBLUR.Globals, this, story.get('story_hash'))) return [];
+            var tier = this.relevance_state() ? story.get('relevance_tier') : null;
+            return [$.make('li', { className: 'NB-menu-item NB-menu-manage-story-why', role: 'button' }, _.compact([
+                $.make('div', { className: 'NB-menu-manage-image' }, [
+                    $.make('span', { className: 'NB-relevance-icon NB-relevance-icon-why', 'aria-hidden': 'true' })
+                ]),
+                $.make('div', { className: 'NB-menu-manage-title' }, gettext("Why it's here")),
+                _.isNumber(tier) && $.make('div', { className: 'NB-menu-manage-subtitle' }).text(NEWSBLUR.relevance_order.tier_label(tier))
+            ]))];
+        },
+
+        // reader.js: the "Why it's here" popover for a story (views/relevance_why_popover.js), pointing at what its
+        // menu was opened from, the row or the open story. It asks the server once as it opens. Returns whether it
+        // opened: an account without relevance, or a story of a list that doesn't take it, opens and asks nothing.
+        open_relevance_why: function (story_id, $item) {
+            var rules = NEWSBLUR.relevance_why;
+            var story = this.model.get_story(story_id);
+            if (!rules || !story || !rules.offers_why(NEWSBLUR.Globals, this, story.get('story_hash'))) return false;
+            NEWSBLUR.RelevanceWhyPopover.create({ story: story, $item: $item });
+            return true;
         },
 
         // ======================
@@ -11155,6 +11188,11 @@
                 e.preventDefault();
                 var story = NEWSBLUR.assets.get_story($t.closest('.NB-menu-manage').data('story_id'));
                 if (story) self.press_relevance(story.get('story_hash'), parseInt($t.attr('data-value'), 10));
+            });
+            $.targetIs(e, { tagSelector: '.NB-menu-manage-story-why' }, function ($t, $p) {
+                e.preventDefault();
+                var $menu = $t.closest('.NB-menu-manage');
+                self.open_relevance_why($menu.data('story_id'), $menu.data('$story'));
             });
             $.targetIs(e, { tagSelector: '.NB-menu-manage-feed-recommend' }, function ($t, $p) {
                 e.preventDefault();

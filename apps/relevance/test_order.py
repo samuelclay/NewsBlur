@@ -1141,6 +1141,33 @@ class Test_RelevanceDatedOpenings(OrderMixin, TestCase):
         self.assertGreater(prepared[0][1], 0)
         self.assertEqual(list(self.relevance_redis.scan_iter(match="RLVf:%s:*" % user.pk)), [])
 
+    def test_an_opening_stopped_before_it_deletes_its_copies_leaves_each_with_a_lifetime(self):
+        # apps/relevance/test_order.py: marta reads harbor with the owner's read state, which holds a story
+        # the owner marked unread again, so the union with the manual unreads stores over the opening's copy.
+        self.unread(self.owner)
+        self.story(self.harbor, "Harbor fresh", days_ago=1)
+        older = self.story(self.harbor, "Harbor older", days_ago=5)
+        RUserUnreadStory.mark_unread(self.owner.pk, older.story_hash, older.story_date)
+        account_now = datetime.datetime.now(Profile.objects.get(user=self.marta).timezone)
+        two_days_ago = (account_now - datetime.timedelta(days=2)).strftime("%Y-%m-%d")
+
+        # apps/relevance/test_order.py: the request stops as it is about to delete its copies.
+        queue_delete = redis.client.Pipeline.delete
+
+        def stopping_at_the_copies(pipeline, *names):
+            if any(str(name).startswith("RLVf:") for name in names):
+                raise redis.exceptions.ConnectionError("the request stopped")
+            return queue_delete(pipeline, *names)
+
+        with patch.object(redis.client.Pipeline, "delete", stopping_at_the_copies), self.assertRaises(
+            redis.exceptions.ConnectionError
+        ):
+            self.open_list(self.marta, self.harbor, date_filter_start=two_days_ago)
+
+        copies = list(self.relevance_redis.scan_iter(match="RLVf:%s:*" % self.marta.pk))
+        self.assertEqual(len(copies), 1)
+        self.assertEqual({key: self.relevance_redis.ttl(key) > 0 for key in copies}, {copies[0]: True})
+
 
 class Test_RelevanceCandidates(OrderMixin, TestCase):
     first_ids = CANDIDATE_IDS

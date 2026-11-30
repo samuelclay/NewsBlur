@@ -11,7 +11,7 @@
 // node/tests/relevance_learned.test.js can check them. A press is sent and undone with the rules of
 // common/relevance_press.js, the same as a press on a story's row.
 (function (root, factory) {
-    var api = factory();
+    var api = factory(root);
 
     root.NEWSBLUR = root.NEWSBLUR || {};
     root.NEWSBLUR.relevance_learned = api;
@@ -19,7 +19,7 @@
     if (typeof module !== 'undefined' && module.exports) {
         module.exports = api;
     }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (root) {
     var PERSONAL = 'personal';
     var TEAM = 'team';
     var HISTORY = 'history';
@@ -28,6 +28,16 @@
     // taught_presses keeps the person's own of those.
     var MINE = 'own_presses';
     var CONTRIBUTIONS = 'contributions';
+    // relevance_learned.js: what a profile learned about its sites from its people's habits there (GET
+    // /relevance/sites, apps/relevance/habits.py sites_page), read only, strongest first.
+    var SITES = 'sites';
+    // relevance_learned.js: a site's affinity runs from -0.5 to 0.5 (apps/relevance/builder.py _affinity); its bar is
+    // full at either end, and never so thin it can't be seen.
+    var AFFINITY_RANGE = 0.5;
+    var MIN_BAR = 2;
+    // relevance_learned.js: the word a reset is confirmed with (apps/relevance/reset.py confirmed), kept as it is in
+    // every language, as the account deletion form keeps "delete".
+    var RESET_WORD = 'reset';
     // relevance_learned.js: What you taught shows the first few of the person's presses, then links to More and less.
     var TAUGHT_PRESSES_SHOWN = 3;
     var DAY_MS = 24 * 60 * 60 * 1000;
@@ -40,7 +50,8 @@
     function tabs() {
         return [
             { name: 'votes', title: gettext('More and less'), lists: [HISTORY] },
-            { name: 'taught', title: gettext('What you taught'), lists: [HISTORY, CONTRIBUTIONS] }
+            { name: 'taught', title: gettext('What you taught'), lists: [HISTORY, CONTRIBUTIONS] },
+            { name: 'sites', title: gettext('Sites'), lists: [SITES] }
         ];
     }
 
@@ -97,13 +108,10 @@
             error: null,
             retry: false,
             restarted: false,
-            team_total: null,
-            // relevance_learned.js: the counts a first page may carry (own_press_count on a press list, team_totals
-            // on the team's contributions), each with the change the dialog's own saved presses made since.
+            // relevance_learned.js: how many of a press list's presses are the person's own, as its first page may
+            // say, with the change the dialog's own saved presses made since.
             own_press_count: null,
             own_delta: 0,
-            team_totals: null,
-            press_delta: 0,
             sequence: 0
         };
     }
@@ -168,11 +176,29 @@
         };
     }
 
+    // relevance_learned.js: a row of the Sites tab from one site of the answer: its affinity, which way it moves the
+    // site's stories, and the habits behind it.
+    function site_row(site) {
+        return {
+            key: String(site.feed_id),
+            feed_id: site.feed_id,
+            affinity: site.affinity,
+            direction: site.direction || (site.affinity > 0 ? 1 : -1),
+            stories: site.stories,
+            read: site.read,
+            measured: site.measured,
+            long_reads: site.long_reads,
+            saves: site.saves,
+            shares: site.shares,
+            trained: site.trained
+        };
+    }
+
     function rows_of(kind, answer) {
-        var presses = kind != CONTRIBUTIONS;
-        var items = (presses ? answer.presses : answer.contributions) || [];
+        var make = kind == CONTRIBUTIONS ? contribution_row : kind == SITES ? site_row : press_row;
+        var items = (kind == CONTRIBUTIONS ? answer.contributions : kind == SITES ? answer.sites : answer.presses) || [];
         var rows = [];
-        for (var i = 0; i < items.length; i++) rows.push(presses ? press_row(items[i]) : contribution_row(items[i]));
+        for (var i = 0; i < items.length; i++) rows.push(make(items[i]));
         return rows;
     }
 
@@ -181,10 +207,10 @@
     }
 
     // relevance_learned.js: a page arrived. The first page replaces the list, a later one goes after it, leaving out
-    // any row already listed. A list ends when the server gives no next cursor. The team's total and totals come
-    // with the first page only (apps/relevance/views.py contributions), as does how many of the presses are the
-    // person's own (feedback_history), and the list keeps them for every page after. Each count a page brings
-    // starts its change from the dialog's saved presses again at nothing.
+    // any row already listed. A list ends when the server gives no next cursor. How many of the presses are the
+    // person's own comes with the first page only (apps/relevance/views.py feedback_history), and the list keeps it
+    // for every page after. A count a page brings starts its change from the dialog's saved presses again at
+    // nothing.
     function page_loaded(list, kind, answer) {
         var rows = rows_of(kind, answer);
         var merged = rows;
@@ -197,7 +223,7 @@
             for (i = 0; i < rows.length; i++) if (!listed[rows[i].key]) merged.push(rows[i]);
         }
         var has_own_count = has(answer, 'own_press_count') && typeof answer.own_press_count == 'number';
-        return totals_answered(copy(list, {
+        return copy(list, {
             rows: merged,
             feeds: feeds,
             cursor: answer.next_cursor || null,
@@ -209,20 +235,7 @@
             restarted: list.more ? false : list.restarted,
             own_press_count: has_own_count ? answer.own_press_count : list.own_press_count,
             own_delta: has_own_count ? 0 : list.own_delta
-        }), answer);
-    }
-
-    // relevance_learned.js: the team's total and totals as an answer gives them, from a first page of the team's
-    // contributions or from Remove and Undo on the team's profile (apps/relevance/views.py remove_contribution),
-    // which count the change. Kept as they were when the answer has none.
-    function totals_answered(list, answer) {
-        var changes = {};
-        if (has(answer, 'team_total')) changes.team_total = answer.team_total;
-        if (has(answer, 'team_totals') && answer.team_totals) {
-            changes.team_totals = answer.team_totals;
-            changes.press_delta = 0;
-        }
-        return copy(list, changes);
+        });
     }
 
     // relevance_learned.js: a page that didn't come. A cursor the server no longer takes (an hour old, or the list
@@ -333,49 +346,18 @@
         return gettext('See them all in More and less');
     }
 
-    // relevance_learned.js: the team's total (apps/relevance/contributions.py team_story_count): how many stories
-    // anyone on the team taught the team's relevance by reading, saving or sharing on team folders, a number only.
-    function team_total_sentence(total, language) {
-        if (total === null || total === undefined) return null;
-        if (!total) return gettext('Nobody on the team has taught it from reading, saving or sharing yet.');
-        var formatted = Number(total).toLocaleString((language || 'en') + '-u-nu-latn');
-        return interpolate(ngettext('Learned from %(count)s story the team read, saved or shared.',
-            'Learned from %(count)s stories the team read, saved or shared.', total), { count: formatted }, true);
-    }
-
-    // relevance_learned.js: the team's three counts (apps/relevance/views.py team_totals: stories read or opened,
-    // saves and shares, presses), each in its own native plural, when the server gives them. The presses follow the
-    // dialog's own saved presses on the team's profile since the counts came (press_delta): a press is one per story
-    // on a profile, so each press made or cleared moves the count by exactly one.
-    function shown_team_totals(list) {
-        var totals = list.team_totals;
-        if (!totals) return null;
-        return {
-            read: totals.read || 0,
-            saves_and_shares: totals.saves_and_shares || 0,
-            presses: Math.max(0, (totals.presses || 0) + (list.press_delta || 0))
-        };
-    }
-
-    function team_totals_sentence(totals, language) {
-        if (!totals) return null;
-        if (!totals.read && !totals.saves_and_shares && !totals.presses) return gettext('Nobody on the team has taught it yet.');
-        var format = function (count) { return Number(count).toLocaleString((language || 'en') + '-u-nu-latn'); };
-        var read = interpolate(ngettext('%(count)s story the team read', '%(count)s stories the team read', totals.read),
-            { count: format(totals.read) }, true);
-        var saves = interpolate(ngettext('%(count)s save or share', '%(count)s saves and shares', totals.saves_and_shares),
-            { count: format(totals.saves_and_shares) }, true);
-        var presses = interpolate(ngettext('%(count)s press', '%(count)s presses', totals.presses),
-            { count: format(totals.presses) }, true);
+    // relevance_learned.js: what the header says a profile learned from (apps/relevance/summary.py totals): "Learned
+    // from 412 stories the team read, 38 saves and shares, and 21 presses", or the stories "you read" on the person's
+    // own profile, each count in its own native plural.
+    function learned_from_sentence(read, saves_and_shares, presses, team, language) {
+        var format = function (count) { return Number(count || 0).toLocaleString((language || 'en') + '-u-nu-latn'); };
+        var stories = interpolate(team ? ngettext('%(count)s story the team read', '%(count)s stories the team read', read) :
+            ngettext('%(count)s story you read', '%(count)s stories you read', read), { count: format(read) }, true);
+        var saves = interpolate(ngettext('%(count)s save or share', '%(count)s saves and shares', saves_and_shares),
+            { count: format(saves_and_shares) }, true);
+        var pressed = interpolate(ngettext('%(count)s press', '%(count)s presses', presses), { count: format(presses) }, true);
         return interpolate(gettext('Learned from %(read)s, %(saves)s, and %(presses)s.'),
-            { read: read, saves: saves, presses: presses }, true);
-    }
-
-    // relevance_learned.js: the sentence What you taught says for the team: the three counts when the server gives
-    // them, or the one number.
-    function team_sentence(list, language) {
-        var totals = shown_team_totals(list);
-        return totals ? team_totals_sentence(totals, language) : team_total_sentence(list.team_total, language);
+            { read: stories, saves: saves, presses: pressed }, true);
     }
 
     // relevance_learned.js: a row says its story is no longer in the person's feeds when its site isn't one they
@@ -421,9 +403,14 @@
         if (same_day(date, now)) return interpolate(gettext('Today at %(time)s'), { time: time }, true);
         var yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
         if (same_day(date, yesterday)) return interpolate(gettext('Yesterday at %(time)s'), { time: time }, true);
+        return date_label(date, now, language);
+    }
+
+    // relevance_learned.js: a day in the reader's own language, with its year when it isn't this one.
+    function date_label(date, now, language) {
         var options = { month: 'long', day: 'numeric' };
         if (date.getFullYear() != now.getFullYear()) options.year = 'numeric';
-        return date.toLocaleDateString(locale, options);
+        return date.toLocaleDateString((language || 'en') + '-u-nu-latn', options);
     }
 
     // relevance_learned.js: the More and less tab groups presses of the last week apart from earlier ones, keeping
@@ -445,6 +432,11 @@
 
     // relevance_learned.js: one calm sentence for a tab with nothing in it, saying how to start.
     function empty_text(tab, scope) {
+        if (tab == 'sites') {
+            return scope == TEAM ?
+                gettext("No team site ranks up or down yet. Relevance works this out from what the team reads, saves and shares on each site, and from training a site.") :
+                gettext('No site ranks up or down yet. Relevance works this out from what you read, save and share on each site, and from training a site.');
+        }
         if (tab == 'votes') {
             return scope == TEAM ?
                 gettext('Nobody has pressed More like this or Less like this on a team story yet. Press either on a story in a team folder and it shows here, with who pressed it.') :
@@ -455,12 +447,219 @@
             gettext('Nothing yet. Open, save or share stories in your own folders, or press More like this or Less like this, and it shows here.');
     }
 
+    // =========
+    // = Sites =
+    // =========
+
+    // relevance_learned.js: the sentences of a site's habits are Why's too (common/relevance_why.js site_facts), which
+    // the page loads beside this file and node loads by its path.
+    function why_rules() {
+        if (root.NEWSBLUR && root.NEWSBLUR.relevance_why) return root.NEWSBLUR.relevance_why;
+        return typeof require === 'function' ? require('./relevance_why.js') : null;
+    }
+
+    // relevance_learned.js: how wide a site's bar is, in percent: its affinity's strength out of the most there is.
+    function bar_width(affinity) {
+        var strength = Math.min(1, Math.abs(affinity || 0) / AFFINITY_RANGE);
+        return Math.max(MIN_BAR, Math.round(strength * 100));
+    }
+
+    // relevance_learned.js: the Sites tab's rows, the sites the profile's habits rank up apart from those they rank
+    // down, each kept in the server's order, strongest first. Each says its name (the reader's own, through
+    // title_of, or else the one the answer gives), how wide its bar is, and the habits behind it, the same whether
+    // they are the person's or the team's totals.
+    function site_rows(list, title_of, language) {
+        var groups = { up: [], down: [] };
+        var facts = why_rules().site_facts;
+        for (var i = 0; i < list.rows.length; i++) {
+            var row = list.rows[i];
+            var listed = list.feeds && (list.feeds[row.feed_id] || list.feeds[String(row.feed_id)]);
+            var title = (title_of && title_of(row.feed_id)) || (listed && listed.feed_title) || '';
+            (row.direction > 0 ? groups.up : groups.down).push({
+                key: row.key,
+                feed_id: row.feed_id,
+                title: title,
+                up: row.direction > 0,
+                width: bar_width(row.affinity),
+                facts: facts(row, language)
+            });
+        }
+        return groups;
+    }
+
+    function sites_note(scope) {
+        return scope == TEAM ?
+            gettext("Read only. Relevance works these out from the last 30 days of the team's reading, as the team's totals. To change a site for good, train it.") :
+            gettext('Read only. Relevance works these out from the last 30 days of your reading. To change a site for good, train it.');
+    }
+
+    // ==============
+    // = The header =
+    // ==============
+
+    // relevance_learned.js: what the dialog's header knows of a profile (GET /relevance/profile, apps/relevance/
+    // summary.py profile_summary): asked once a profile when it is first shown, whichever tab is open, and again after
+    // a change that moves its counts. press_delta is how the dialog's own saved presses moved its presses since the
+    // answer it shows, and delta_asked what press_delta was when the header was last asked again.
+    function new_profile() {
+        return { answer: null, loaded: false, loading: false, error: null, retry: false, sequence: 0, press_delta: 0,
+            delta_asked: 0 };
+    }
+
+    function profile_started(profile) {
+        return copy(profile, { loading: true, error: null, retry: false, sequence: profile.sequence + 1,
+            delta_asked: profile.press_delta || 0 });
+    }
+
+    // relevance_learned.js: the answer holds the presses saved before it was asked, so only those the dialog saved
+    // while it was on its way still count on top of it.
+    function profile_loaded(profile, answer) {
+        return copy(profile, { answer: answer, loaded: true, loading: false, error: null, retry: false,
+            press_delta: (profile.press_delta || 0) - (profile.delta_asked || 0), delta_asked: 0 });
+    }
+
+    // relevance_learned.js: a header that didn't come keeps what it said before, if it said anything, and otherwise
+    // says why: the server's message for a refusal, or Try again when no answer came.
+    function profile_failed(profile, response) {
+        var refused = response && response.code < 0 && response.message;
+        return copy(profile, {
+            loading: false,
+            error: refused ? response.message : gettext("What relevance has learned didn't load. Check your connection and try again."),
+            retry: !refused
+        });
+    }
+
+    // relevance_learned.js: what the header says of a profile. One that doesn't exist yet or has learned nothing has
+    // nothing to go on, in the words of the relevance order's first run. One that learned says what it learned from,
+    // and on the team's that these are the team's totals for everyone on it. Under that: how many stories it compares
+    // new ones with and how many sites it ranks by habit, when it was reset, and a status line while it rebuilds or
+    // after a rebuild failed.
+    function header(profile, scope, language, now) {
+        var answer = profile.answer || {};
+        var team = scope == TEAM;
+        var totals = answer.totals || {};
+        var format = function (count) { return Number(count || 0).toLocaleString((language || 'en') + '-u-nu-latn'); };
+        var result = { learned: !!(answer.exists && answer.learned), title: null, text: null, people: null, meta: [], status: null };
+        if (result.learned) {
+            var read = totals.stories_read || 0;
+            var saves = totals.saves_and_shares || 0;
+            var presses = Math.max(0, (totals.presses || 0) + (profile.press_delta || 0));
+            result.title = read || saves || presses ? learned_from_sentence(read, saves, presses, team, language) :
+                (team ? gettext("Learned from the team's training so far.") : gettext('Learned from your training so far.'));
+            if (team) {
+                var people = totals.people || 1;
+                result.people = people > 1 ?
+                    interpolate(ngettext("Totals for all %(count)s of you, on team folders only. Nobody's private reading is counted.",
+                        "Totals for all %(count)s of you, on team folders only. Nobody's private reading is counted.", people),
+                        { count: format(people) }, true) :
+                    gettext("Totals for you, on team folders only. Nobody's private reading is counted.");
+            }
+            var examples = (answer.examples && answer.examples.total) || 0;
+            if (examples) {
+                result.meta.push(interpolate(ngettext('%(count)s story to compare with', '%(count)s stories to compare with', examples),
+                    { count: format(examples) }, true));
+            }
+            if (answer.sites) {
+                result.meta.push(interpolate(ngettext('%(count)s site ranked by habit', '%(count)s sites ranked by habit', answer.sites),
+                    { count: format(answer.sites) }, true));
+            }
+        } else {
+            result.title = gettext('Nothing to go on yet');
+            result.text = team ?
+                gettext("Every story in team folders is Neutral for now. Press More like this or Less like this on a few team stories and they'll start to sort.") :
+                gettext("Every story is Neutral for now. Press More like this or Less like this on a few stories and they'll start to sort.");
+        }
+        var reset = parse_date(answer.reset_date);
+        if (reset) result.meta.push(interpolate(gettext('Reset on %(date)s'), { date: date_label(reset, now, language) }, true));
+        if (answer.rebuilding) {
+            result.status = { kind: 'rebuilding', text: gettext('Learning from the latest presses and reading. This takes a minute or two.') };
+        } else if (answer.state == 'failed') {
+            result.status = { kind: 'failed', text: gettext("The last update didn't finish. Relevance keeps ranking with what it learned before and tries again later.") };
+        }
+        return result;
+    }
+
+    // =========
+    // = Reset =
+    // =========
+
+    // relevance_learned.js: the word typed matches as the server matches it: trimmed, in any case.
+    function reset_matches(typed) {
+        return String(typed || '').trim().toLowerCase() == RESET_WORD;
+    }
+
+    // relevance_learned.js: what Reset sends (apps/relevance/views.py reset): the profile and the word typed.
+    function reset_request(scope, typed) {
+        return { scope: scope, confirm: String(typed || '').trim() };
+    }
+
+    function reset_prompt() {
+        return interpolate(gettext('Type "%(word)s" to confirm'), { word: RESET_WORD }, true);
+    }
+
+    function reset_mistyped() {
+        return interpolate(gettext('Type "%(word)s" to reset relevance.'), { word: RESET_WORD }, true);
+    }
+
+    // relevance_learned.js: what Reset asks before it resets (apps/relevance/reset.py): on whose relevance, what it
+    // forgets, with how many presses the header counted, what it keeps, and on the team's that the reset is for
+    // everyone on the team and the team's Activity names who did it. presses is null when the header hasn't said.
+    // A teammate's count is of the presses in folders they see, since the header names nothing of the others.
+    function reset_question(scope, presses, team_name, language) {
+        var team = scope == TEAM;
+        var count = Number(presses || 0).toLocaleString((language || 'en') + '-u-nu-latn');
+        var forgets;
+        if (team) {
+            forgets = presses ? interpolate(ngettext(
+                "It forgets the team's presses, %(count)s of them in folders you see, and what it learned from the team's reading, saves and shares.",
+                "It forgets the team's presses, %(count)s of them in folders you see, and what it learned from the team's reading, saves and shares.",
+                presses), { count: count }, true) :
+                gettext("It forgets the team's presses and what it learned from the team's reading, saves and shares.");
+        } else {
+            forgets = presses ? interpolate(ngettext(
+                'It forgets your %(count)s press and what it learned from your reading, saves and shares.',
+                'It forgets your %(count)s presses and what it learned from your reading, saves and shares.',
+                presses), { count: count }, true) :
+                gettext('It forgets your presses and what it learned from your reading, saves and shares.');
+        }
+        return {
+            question: team ? interpolate(gettext('Reset relevance for everyone on %(team)s?'), { team: team_name || '' }, true) :
+                gettext('Reset your relevance?'),
+            forgets: forgets,
+            keeps: team ? gettext('Training, saved and shared stories, and what everyone has read stay as they are.') :
+                gettext('Your training, saved and shared stories, and what you have read stay as they are.'),
+            activity: team ? gettext("The team's Activity will show that you reset it.") : null
+        };
+    }
+
+    // relevance_learned.js: what Reset says once the server answers: done, with what happens from now on; refused,
+    // with the server's message for its reason, which asking again would not change; or no answer, with Try again.
+    function reset_done(scope) {
+        return scope == TEAM ?
+            gettext("The team's relevance was reset. It learns again from what anyone on the team does from now on.") :
+            gettext('Your relevance was reset. It learns again from what you do from now on.');
+    }
+
+    function reset_failed(response) {
+        if (response && response.code < 0) {
+            return { text: response.message || reset_mistyped(), retry: false };
+        }
+        return { text: gettext("Couldn't reset. Try again."), retry: true };
+    }
+
+    // relevance_learned.js: the lists a reset of a profile empties, every tab's, to be asked again from the top.
+    function reset_lists(scope) {
+        return [list_key(HISTORY, scope), list_key(MINE, scope), list_key(CONTRIBUTIONS, scope), list_key(SITES, scope)];
+    }
+
     return {
         PERSONAL: PERSONAL,
         TEAM: TEAM,
         HISTORY: HISTORY,
         MINE: MINE,
         CONTRIBUTIONS: CONTRIBUTIONS,
+        SITES: SITES,
+        RESET_WORD: RESET_WORD,
         tabs: tabs,
         tab_lists: tab_lists,
         press_list: press_list,
@@ -470,7 +669,6 @@
         page_params: page_params,
         page_started: page_started,
         page_loaded: page_loaded,
-        totals_answered: totals_answered,
         page_failed: page_failed,
         restarted_notice: restarted_notice,
         who_pressed: who_pressed,
@@ -480,16 +678,30 @@
         confirmed_press: confirmed_press,
         press_changes: press_changes,
         all_presses_link: all_presses_link,
-        team_total_sentence: team_total_sentence,
-        shown_team_totals: shown_team_totals,
-        team_totals_sentence: team_totals_sentence,
-        team_sentence: team_sentence,
         no_longer_in_feeds: no_longer_in_feeds,
         remove_request: remove_request,
         shows_on_loaded_story: shows_on_loaded_story,
         parse_date: parse_date,
         when_label: when_label,
         press_groups: press_groups,
-        empty_text: empty_text
+        empty_text: empty_text,
+        learned_from_sentence: learned_from_sentence,
+        date_label: date_label,
+        bar_width: bar_width,
+        site_rows: site_rows,
+        sites_note: sites_note,
+        new_profile: new_profile,
+        profile_started: profile_started,
+        profile_loaded: profile_loaded,
+        profile_failed: profile_failed,
+        header: header,
+        reset_matches: reset_matches,
+        reset_request: reset_request,
+        reset_prompt: reset_prompt,
+        reset_mistyped: reset_mistyped,
+        reset_question: reset_question,
+        reset_done: reset_done,
+        reset_failed: reset_failed,
+        reset_lists: reset_lists
     };
 });

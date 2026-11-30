@@ -3682,6 +3682,10 @@ def mark_story_hashes_as_read(request):
     # views.py: a team site's read state is the team owner's (apps/team/accounts.py read_user_id), so its stories are
     # checked, marked and announced there.
     accounts = site_accounts(request.user)
+    # views.py: team_bulk makes a mark of many stories, such as a group of a list in relevance order, one bulk read
+    # for the team: the team stories it turns from unread to read are kept to undo for 7 days, as a mark of whole
+    # sites is (apps/team/reads.py TeamBulkRead.chosen_stories). An account on no team reads only the parameter.
+    team_bulk = is_true(request.POST.get("team_bulk", False)) and accounts.team_id is not None
     if story_hashes:
         rsh = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
         p = rsh.pipeline()
@@ -3697,7 +3701,12 @@ def mark_story_hashes_as_read(request):
         story_hashes = [
             sh for i, sh in enumerate(story_hashes) if not (results[i * 2] and results[i * 2 + 1])
         ]
-        # views.py: a teammate reading a story the team has read already is one more of the people who read it.
+        # views.py: a teammate reading a story the team has read already is one more of the people who read it. A bulk
+        # read is nobody's reading of each story, so in one a team story read already records no reader.
+        if team_bulk:
+            already_read = [
+                story_hash for story_hash in already_read if not accounts.reads_with_team(story_hash)
+            ]
         accounts.record_reads(already_read, last_read=False)
         skipped_count = original_count - len(story_hashes)
         if skipped_count > 0 and not story_hashes:
@@ -3785,17 +3794,25 @@ def mark_story_hashes_as_read(request):
 
                     RClusteringUsage.record_mark_read(len(cluster_hashes))
 
+    # views.py: in a bulk read the team stories are marked as one (apps/team/reads.py TeamBulkRead.mark_stories_read),
+    # and the rest of the stories as always.
+    bulk = TeamBulkRead.chosen_stories(accounts, story_hashes) if team_bulk else None
+    marked_alone = bulk.others if bulk else story_hashes
     if accounts.team_id:
         feed_ids, friend_ids = RUserStory.mark_story_hashes_read(
-            request.user.pk, story_hashes, username=request.user.username, accounts=accounts
+            request.user.pk, marked_alone, username=request.user.username, accounts=accounts
         )
+        if bulk:
+            # views.py: each site as a story hash names it, as RUserStory.mark_story_hashes_read gives the rest.
+            bulk_feed_ids = [str(feed_id) for feed_id in bulk.mark_stories_read()]
+            feed_ids += [feed_id for feed_id in bulk_feed_ids if feed_id not in feed_ids]
     else:
         # views.py: an account on no team marks its stories exactly as it always has.
         feed_ids, friend_ids = RUserStory.mark_story_hashes_read(
             request.user.pk, story_hashes, username=request.user.username
         )
 
-    for read_user_id, read_hashes in accounts.split(story_hashes).items():
+    for read_user_id, read_hashes in accounts.split(marked_alone).items():
         read_profile = request.user.profile if read_user_id == request.user.pk else accounts.owner.profile
         if read_profile.is_archive:
             RUserUnreadStory.mark_read(read_user_id, read_hashes)
@@ -3848,7 +3865,10 @@ def mark_story_hashes_as_read(request):
         ),
     )
 
-    return dict(code=1, story_hashes=story_hashes, feed_ids=feed_ids, friend_user_ids=friend_ids)
+    # views.py: a bulk read keeps its undo and tells the team once its stories are marked, and answers team_undo_id
+    # and teammates as a mark of whole sites does (apps/team/reads.py TeamBulkRead.finish).
+    undo = bulk.finish() if bulk else {}
+    return dict(code=1, story_hashes=story_hashes, feed_ids=feed_ids, friend_user_ids=friend_ids, **undo)
 
 
 @ajax_login_required

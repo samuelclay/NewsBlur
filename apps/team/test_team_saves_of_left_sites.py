@@ -11,9 +11,13 @@ Ways this can fail, listed before the code:
 - after a hand over the previous owner's account keeps it marked as the team's, where no teammate ever sees it again;
 - a hand over loses one the new owner can't take beside a save of their own."""
 
+from unittest.mock import PropertyMock, patch
+
 from django.test import TestCase
 
 from apps.rss_feeds.models import MStarredStory
+from apps.team import state_move
+from apps.team.models import TeamStateMove
 from apps.team.state_move import run_state_move
 from apps.team.tasks import MoveTeamState
 from apps.team.test_team_saves import TeamSavesMixin
@@ -116,3 +120,55 @@ class Test_TeamSavesOfSitesThatLeftHandedOver(LeftSitesMixin, TestCase):
         for user in (self.owner, self.rosa, self.tomas):
             with self.subTest(user=user.username):
                 self.assertIn(("Harbor fair", "tomas"), self.listed(user))
+
+    def test_a_hand_over_carries_every_save_of_a_site_that_left_when_two_share_a_story_hash(self):
+        # apps/team/test_team_saves_of_left_sites.py: a story hash keeps six hex digits of the guid's digest, so two
+        # stories of one site can share one. The move reads a save at a time.
+        self.patch(state_move, "SAVES_PAGE_SIZE", new=1)
+        fair, tour = self.story(self.harbor, "Harbor fair"), self.story(
+            self.harbor, "Harbor tour", days_ago=2
+        )
+        with patch.object(MStarredStory, "guid_hash", new_callable=PropertyMock, return_value="c0ffee"):
+            self.save_story(self.tomas, fair)
+            self.save_story(self.rosa, tour)
+        self.assertEqual(
+            {save.story_hash for save in MStarredStory.objects(user_id=self.owner.pk, team_id=self.team.pk)},
+            {"%s:c0ffee" % self.harbor.pk},
+        )
+        self.site_leaves(self.owner, self.harbor)
+
+        asked = self.post(self.owner, "transfer_ownership", team_id=self.team.pk, user_id=self.marta.pk)
+        accepted = self.post(self.marta, "accept_transfer", team_id=self.team.pk)
+
+        self.assertEqual((asked["code"], accepted["code"]), (1, 1))
+        self.assertEqual(self.held_by(self.owner), [])
+        self.assertEqual(
+            self.held_by(self.marta),
+            [("Harbor fair", self.team.pk, self.tomas.pk), ("Harbor tour", self.team.pk, self.rosa.pk)],
+        )
+
+    def test_a_hand_over_reads_each_save_of_a_site_that_left_once_even_one_it_cannot_move(self):
+        # apps/team/test_team_saves_of_left_sites.py: two saves sharing a story hash, read a save at a time, and each
+        # stays where it is when the move handles it, as no save does today.
+        self.patch(state_move, "SAVES_PAGE_SIZE", new=1)
+        fair, tour = self.story(self.harbor, "Harbor fair"), self.story(
+            self.harbor, "Harbor tour", days_ago=2
+        )
+        with patch.object(MStarredStory, "guid_hash", new_callable=PropertyMock, return_value="c0ffee"):
+            self.save_story(self.tomas, fair)
+            self.save_story(self.rosa, tour)
+        self.site_leaves(self.owner, self.harbor)
+        handled = []
+
+        def staying(move, save):
+            handled.append(save.story_guid)
+            self.assertLess(len(handled), 10, "the move read the same saves again and again")
+
+        self.patch(state_move, "_move_save", side_effect=staying)
+
+        asked = self.post(self.owner, "transfer_ownership", team_id=self.team.pk, user_id=self.marta.pk)
+        accepted = self.post(self.marta, "accept_transfer", team_id=self.team.pk)
+
+        self.assertEqual((asked["code"], accepted["code"]), (1, 1))
+        self.assertEqual(sorted(handled), sorted([fair.story_guid, tour.story_guid]))
+        self.assertFalse(TeamStateMove.objects.filter(team=self.team).exists())

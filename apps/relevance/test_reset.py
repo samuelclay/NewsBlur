@@ -4,6 +4,7 @@ training, saves or read state; it learns only from what is done after; any teamm
 team's Activity records; and nothing is reset without the typed word."""
 
 import datetime
+import json
 import time
 from unittest.mock import patch
 
@@ -15,6 +16,7 @@ from apps.analyzer.models import MClassifierTitle
 from apps.reader.models import UserSubscription
 from apps.relevance import builder
 from apps.relevance import reset as relevance_reset
+from apps.relevance import signals as relevance_signals
 from apps.relevance import vectors
 from apps.relevance.access import RelevanceProfileKey
 from apps.relevance.learned import learned_profile
@@ -140,6 +142,8 @@ class Test_RelevanceReset(ResetMixin, TestCase):
             "owner own": (self.owner, self.open_list(self.owner, self.weather)),
             "owner team": (self.owner, self.open_list(self.owner, self.harbor)),
             "rosa team": (self.rosa, self.open_list(self.rosa, self.harbor)),
+            # apps/relevance/test_reset.py: All Site Stories, a list that names no sites and holds every site read.
+            "owner all": (self.owner, self.open_list(self.owner)),
         }
         before = {"own": self.profile_state(own), "team": self.profile_state(team)}
         self.assertEqual(
@@ -175,11 +179,14 @@ class Test_RelevanceReset(ResetMixin, TestCase):
         )
         self.assertEqual(
             {name: self.held(user, snapshot) for name, (user, snapshot) in lists.items()},
-            {"owner own": False, "owner team": True, "rosa team": True},
+            {"owner own": False, "owner team": True, "rosa team": True, "owner all": False},
         )
         self.assertEqual(
             self.told(listener, {snapshot for _, snapshot in lists.values()}),
-            {(self.owner.username, "relevance:ranked:%s" % lists["owner own"][1])},
+            {
+                (self.owner.username, "relevance:ranked:%s" % lists["owner own"][1]),
+                (self.owner.username, "relevance:ranked:%s" % lists["owner all"][1]),
+            },
         )
         # apps/relevance/test_reset.py: training, saves and read state stay, and the account still uses relevance
         # (read from the reset's own commands, since other test runs on this machine share the set of accounts).
@@ -212,8 +219,12 @@ class Test_RelevanceReset(ResetMixin, TestCase):
         forget_waiting_reads = relevance_reset._forget_waiting_reads
 
         def gale_cleared_meanwhile(r, key, moment):
-            """The person, on another device, clears a press once the reset has replaced the profile."""
+            """The person, on another device, clears a press once the reset has replaced the profile, and an entry
+            appears whose time, after the moment, carries more than a clear writes."""
             self.pressed(self.owner, gale, 0)
+            broken = dict(title="Broken", permalink="", author="", date=None)
+            broken["cleared"] = datetime.datetime.utcnow().isoformat() + "broken"
+            self.relevance_redis.hset(own, "%s:000001" % self.weather.pk, json.dumps(broken))
             return forget_waiting_reads(r, key, moment)
 
         with patch.object(relevance_reset, "_forget_waiting_reads", side_effect=gale_cleared_meanwhile):
@@ -462,6 +473,96 @@ class Test_RelevanceResetLearning(ResetMixin, TestCase):
                 )
                 self.assertTrue(all(signal.date >= reset_date for signal in signals))
 
+    def test_a_reset_walks_the_undo_of_cleared_presses_a_batch_at_a_time_judging_each_entry_as_it_drops_it(
+        self,
+    ):
+        user, site = self.solo["archive"]
+        kept = cleared_presses_key(user.pk, SCOPE_PERSONAL)
+        self.addCleanup(self.relevance_redis.delete, kept)
+
+        def entry(number, cleared):
+            """What a cleared press keeps of a story, as apps/relevance/feedback.py _keep_cleared writes it."""
+            return json.dumps(
+                {
+                    "title": "Story %s" % number,
+                    "permalink": "https://own.example/story-%s" % number,
+                    "author": "",
+                    "date": None,
+                    "cleared": cleared,
+                }
+            )
+
+        ten_minutes_ago = (datetime.datetime.utcnow() - datetime.timedelta(minutes=10)).isoformat()
+        old = {"%s:%06d" % (site.pk, number): entry(number, ten_minutes_ago) for number in range(12)}
+        self.relevance_redis.hset(kept, mapping=old)
+        self.relevance_redis.expire(kept, 3600)
+        since = {}
+        forget_waiting_reads = relevance_reset._forget_waiting_reads
+        forget_cleared_batch = relevance_reset._forget_cleared_batch
+        batches = []
+
+        def cleared_meanwhile(r, key, moment):
+            """Presses cleared once the reset has replaced the profile."""
+            now = datetime.datetime.utcnow().isoformat()
+            since.update({"%s:%06d" % (site.pk, number): entry(number, now) for number in range(100, 112)})
+            self.relevance_redis.hset(kept, mapping=since)
+            return forget_waiting_reads(r, key, moment)
+
+        def cleared_again_after_the_first_batch(r, hash_key, cursor, moment):
+            """After the walk's first step, a press is cleared again on a story whose entry it hasn't reached."""
+            walked = forget_cleared_batch(r, hash_key, cursor, moment)
+            not_reached = [field for field in sorted(old) if self.relevance_redis.hexists(kept, field)]
+            if not batches and not_reached:
+                since[not_reached[0]] = entry(0, datetime.datetime.utcnow().isoformat())
+                self.relevance_redis.hset(kept, not_reached[0], since[not_reached[0]])
+            batches.append(walked)
+            return walked
+
+        with patch.object(relevance_reset, "CLEARED_BATCH", 5), patch.object(
+            relevance_reset, "_forget_waiting_reads", side_effect=cleared_meanwhile
+        ), patch.object(
+            relevance_reset, "_forget_cleared_batch", side_effect=cleared_again_after_the_first_batch
+        ):
+            self.assertEqual(self.reset(user, "personal")["code"], 1)
+
+        self.assertGreater(len(batches), 1)
+        self.assertEqual(len(since), 13)
+        self.assertEqual(self.relevance_redis.hgetall(kept), since)
+        self.assertGreater(self.relevance_redis.ttl(kept), 0)
+
+    def test_the_collection_counts_signals_from_before_the_reset_by_what_its_own_delete_removed(self):
+        user, site = self.solo["archive"]
+        key = self.key(user)
+        self.assertEqual(self.reset(user, "personal")["code"], 1)
+        reset_date = self.profile(user).reset_date
+
+        def left_from_before(title):
+            """A save signal dated before the reset that its delete hasn't reached yet."""
+            story = self.story(site, title)
+            self.signal_document(user, SCOPE_PERSONAL, user, story.story_hash, kind="save").update(
+                set__date=reset_date - datetime.timedelta(seconds=1)
+            )
+
+        left_from_before("Old one")
+        left_from_before("Old two")
+        self.save(user, self.story(site, "Saved since"))
+        story_fields = relevance_signals._story_fields
+        deleted = []
+
+        def the_reset_deletes_meanwhile(row):
+            """The reset's own delete runs once the mirror has found the signals and before it writes."""
+            if not deleted:
+                deleted.append(relevance_reset._forget_before(key, reset_date))
+            return story_fields(row)
+
+        with patch.object(relevance_signals, "_story_fields", side_effect=the_reset_deletes_meanwhile):
+            changes = collect_signals(key)
+        self.assertEqual((deleted, changes["saves_added"]), ([(0, 2)], 1))
+        self.assertNotIn("before_reset_removed", changes)
+
+        left_from_before("Old three")
+        self.assertEqual(collect_signals(key)["before_reset_removed"], 1)
+
     def test_two_resets_at_once_leave_one_profile_reset_at_the_later_moment_with_nothing_from_before(self):
         user, site = self.solo["archive"]
         key = self.key(user)
@@ -514,6 +615,8 @@ class Test_RelevanceTeamReset(ResetMixin, TestCase):
             "rosa own": (self.rosa, self.open_list(self.rosa, self.hers)),
             "marta rival": (self.marta, self.open_list(self.marta, self.rival)),
             "owner own": (self.owner, self.open_list(self.owner, self.weather)),
+            # apps/relevance/test_reset.py: rosa's All Site Stories holds the team sites she sees.
+            "rosa all": (self.rosa, self.open_list(self.rosa)),
         }
         listener = self.listening(self.rosa, self.marta, self.owner)
         # apps/relevance/test_reset.py: someone on no team has no team's relevance to reset.
@@ -534,12 +637,19 @@ class Test_RelevanceTeamReset(ResetMixin, TestCase):
         )
         self.assertEqual(
             {name: self.held(user, snapshot) for name, (user, snapshot) in lists.items()},
-            {"rosa team": False, "rosa own": True, "marta rival": False, "owner own": True},
+            {
+                "rosa team": False,
+                "rosa own": True,
+                "marta rival": False,
+                "owner own": True,
+                "rosa all": False,
+            },
         )
         self.assertEqual(
             self.told(listener, {snapshot for _, snapshot in lists.values()}),
             {
                 (self.rosa.username, "relevance:ranked:%s" % lists["rosa team"][1]),
+                (self.rosa.username, "relevance:ranked:%s" % lists["rosa all"][1]),
                 (self.marta.username, "relevance:ranked:%s" % lists["marta rival"][1]),
             },
         )
