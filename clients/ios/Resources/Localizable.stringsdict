@@ -1186,5 +1186,21 @@
 			<string>Undone, except on %@ sites someone read again since.</string>
 		</dict>
 	</dict>
+	<key>%@ team folders</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_folder_count@</string>
+		<key>team_folder_count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ team folder</string>
+			<key>other</key>
+			<string>%@ team folders</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

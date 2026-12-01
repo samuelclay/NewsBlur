@@ -1733,6 +1733,14 @@
 		1BD40CD373345757EF622340 /* TeamMarkRead.swift in Sources */ = {isa = PBXBuildFile; fileRef = A443A1AC346DF3344AF84E64 /* TeamMarkRead.swift */; };
 		097CFAB87D6CB22BDE8AA46D /* TeamReadStatusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 691D6DC3C0E9F1C7D3F84D81 /* TeamReadStatusTests.swift */; };
 		6F488632C76B04333D237B6A /* TeamReadStatusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 691D6DC3C0E9F1C7D3F84D81 /* TeamReadStatusTests.swift */; };
+		33C6073699649E987EDC94BB /* TeamMenus.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC7A9C09EB6B9FE92A9074E8 /* TeamMenus.swift */; };
+		710CDE501135FDA3CA9036EA /* TeamMenus.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC7A9C09EB6B9FE92A9074E8 /* TeamMenus.swift */; };
+		7664F37C433B42E25755A09D /* TeamMenuActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59E94B35DD92BF3BBD9A46C3 /* TeamMenuActions.swift */; };
+		24981762919F1CA81A5F0A26 /* TeamMenuActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59E94B35DD92BF3BBD9A46C3 /* TeamMenuActions.swift */; };
+		B5A683DD633C35B5C3A4FE0A /* TeamMoveToTeam.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA6D6F8850930FD022D34081 /* TeamMoveToTeam.swift */; };
+		9A7BFC419542410886755A64 /* TeamMoveToTeam.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA6D6F8850930FD022D34081 /* TeamMoveToTeam.swift */; };
+		92BC50F37A5EB3D83039735D /* TeamMenusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11FB952BDDCC02C911BF7ECE /* TeamMenusTests.swift */; };
+		2EE360904A499E538436CC7A /* TeamMenusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11FB952BDDCC02C911BF7ECE /* TeamMenusTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -2946,6 +2954,10 @@
 		37CE239AD0BA420BEF0A7D8D /* TeamReading.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamReading.swift; sourceTree = "<group>"; };
 		A443A1AC346DF3344AF84E64 /* TeamMarkRead.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamMarkRead.swift; sourceTree = "<group>"; };
 		691D6DC3C0E9F1C7D3F84D81 /* TeamReadStatusTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamReadStatusTests.swift; sourceTree = "<group>"; };
+		CC7A9C09EB6B9FE92A9074E8 /* TeamMenus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamMenus.swift; sourceTree = "<group>"; };
+		59E94B35DD92BF3BBD9A46C3 /* TeamMenuActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamMenuActions.swift; sourceTree = "<group>"; };
+		EA6D6F8850930FD022D34081 /* TeamMoveToTeam.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamMoveToTeam.swift; sourceTree = "<group>"; };
+		11FB952BDDCC02C911BF7ECE /* TeamMenusTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamMenusTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -3603,6 +3615,9 @@
 		431B857415A1324200DCE497 /* Story */ = {
 			isa = PBXGroup;
 			children = (
+				EA6D6F8850930FD022D34081 /* TeamMoveToTeam.swift */,
+				59E94B35DD92BF3BBD9A46C3 /* TeamMenuActions.swift */,
+				CC7A9C09EB6B9FE92A9074E8 /* TeamMenus.swift */,
 				A443A1AC346DF3344AF84E64 /* TeamMarkRead.swift */,
 				37CE239AD0BA420BEF0A7D8D /* TeamReading.swift */,
 				D11BF7ED88DEC4DA13DDEF4B /* TeamFeedList.swift */,
@@ -4206,6 +4221,7 @@
 		C1D2E3F40516273849A00001 /* NewsBlurTests */ = {
 			isa = PBXGroup;
 			children = (
+				11FB952BDDCC02C911BF7ECE /* TeamMenusTests.swift */,
 				691D6DC3C0E9F1C7D3F84D81 /* TeamReadStatusTests.swift */,
 				C14A3559D053D2CD5D339238 /* AIClassifierTests.swift */,
 				A7F1C0DE2026103000000002 /* TrainerRegexMatcherTests.swift */,
@@ -6092,6 +6108,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B5A683DD633C35B5C3A4FE0A /* TeamMoveToTeam.swift in Sources */,
+				7664F37C433B42E25755A09D /* TeamMenuActions.swift in Sources */,
+				33C6073699649E987EDC94BB /* TeamMenus.swift in Sources */,
 				D7D4D1BA5552C697730D8F5F /* TeamMarkRead.swift in Sources */,
 				3607ACF670335410E8DDB377 /* TeamReading.swift in Sources */,
 				D6611E4F90209E71AAFC7E4D /* TeamFeedList.swift in Sources */,
@@ -6405,6 +6424,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				9A7BFC419542410886755A64 /* TeamMoveToTeam.swift in Sources */,
+				24981762919F1CA81A5F0A26 /* TeamMenuActions.swift in Sources */,
+				710CDE501135FDA3CA9036EA /* TeamMenus.swift in Sources */,
 				1BD40CD373345757EF622340 /* TeamMarkRead.swift in Sources */,
 				3F8F2E5E5B68FF0F4EF6BED7 /* TeamReading.swift in Sources */,
 				74C82AEFB03865785E42DE3D /* TeamFeedList.swift in Sources */,
@@ -6699,6 +6721,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				92BC50F37A5EB3D83039735D /* TeamMenusTests.swift in Sources */,
 				097CFAB87D6CB22BDE8AA46D /* TeamReadStatusTests.swift in Sources */,
 				5EC04B2113D03D9B6EDD69CD /* AIClassifierTests.swift in Sources */,
 				A7F1C0DE2026103000000001 /* TrainerRegexMatcherTests.swift in Sources */,
@@ -6770,6 +6793,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				2EE360904A499E538436CC7A /* TeamMenusTests.swift in Sources */,
 				6F488632C76B04333D237B6A /* TeamReadStatusTests.swift in Sources */,
 				E91820260918000100000001 /* DuoPresentationTests.swift in Sources */,
 				A11120261113000100000002 /* AskAIViewTests.swift in Sources */,

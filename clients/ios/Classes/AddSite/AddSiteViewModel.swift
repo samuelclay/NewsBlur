@@ -61,6 +61,8 @@ class AddSiteViewModel: ObservableObject {
     var onResultsCleared: (() -> Void)?
 
     private let appEnvironment: AddSiteViewModelAppEnvironment
+    /// The viewer's team folders (TeamFeedList.swift): a team folder picked here takes the site for everyone.
+    var teamFeedList: TeamFeedList = .shared
     private let session: URLSession
     private let cookieStorage: HTTPCookieStorage
     private var searchCache: [String: [AutocompleteResult]] = [:]
@@ -204,6 +206,14 @@ class AddSiteViewModel: ObservableObject {
         errorMessage = nil
         autocompleteResults = []
 
+        // AddSiteViewModel.swift: a team folder picked, the site goes into it for everyone through the team's own
+        // endpoint, named by the folder's id so a folder of the person's own with its title can't be meant
+        // (apps/team/views.py add_site, the web's reader_add_feed.js).
+        if let teamFolder = teamFeedList.entry(forNativeFolder: selectedFolder), let teamId = teamFeedList.root?.teamId {
+            addSiteToTeam(url: urlText, folder: teamFolder, teamId: teamId)
+            return
+        }
+
         let baseURL = appEnvironment.url ?? "https://www.newsblur.com"
         guard let url = URL(string: "\(baseURL)/reader/add_url") else {
             isAdding = false
@@ -261,6 +271,62 @@ class AddSiteViewModel: ObservableObject {
                     self.errorMessage = json["message"] as? String ?? "Failed to add site"
                 } else {
                     self.addedSuccess = true
+                }
+            }
+        }.resume()
+    }
+
+    /// A site added to a team folder, or to a new folder made inside it first when one is named.
+    private func addSiteToTeam(url: String, folder: TeamFolderEntry, teamId: Int) {
+        let newTitle = newFolderName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard showAddFolder && !newTitle.isEmpty else {
+            postToTeam(TeamMenus.request(.addSite(to: folder, url: url), teamId: teamId)) { [weak self] _ in
+                self?.addedSuccess = true
+            }
+            return
+        }
+        postToTeam(TeamMenus.request(.create(parent: folder, title: newTitle), teamId: teamId)) { [weak self] folderId in
+            guard let self, let folderId else { return }
+            let made = TeamFolderEntry(id: folderId, path: folder.path + [newTitle])
+            self.postToTeam(TeamMenus.request(.addSite(to: made, url: url), teamId: teamId)) { _ in
+                self.addedSuccess = true
+            }
+        }
+    }
+
+    /// Posts to a team endpoint. done hears the made folder's id after a success; a refusal shows the server's words.
+    private func postToTeam(_ teamRequest: TeamMenuRequest, done: @escaping (Int?) -> Void) {
+        let baseURL = appEnvironment.url ?? "https://www.newsblur.com"
+        guard let url = URL(string: baseURL + teamRequest.path) else {
+            isAdding = false
+            return
+        }
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        var allowed = CharacterSet.alphanumerics
+        allowed.insert(charactersIn: "-._~")
+        request.httpBody = teamRequest.parameters.sorted { $0.key < $1.key }.map { key, value in
+            "\(key)=\(value.addingPercentEncoding(withAllowedCharacters: allowed) ?? "")"
+        }.joined(separator: "&").data(using: .utf8)
+        if let cookies = cookieStorage.cookies(for: url) {
+            for (key, value) in HTTPCookie.requestHeaderFields(with: cookies) {
+                request.setValue(value, forHTTPHeaderField: key)
+            }
+        }
+        session.dataTask(with: request) { [weak self] data, _, error in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                let json = data.flatMap { try? JSONSerialization.jsonObject(with: $0) }
+                let outcome: TeamMenuOutcome = error == nil ? TeamMenus.outcome(json) :
+                    .refused(message: TeamMenus.failedMessage, notThere: false)
+                switch outcome {
+                case let .done(folderId):
+                    if folderId == nil || teamRequest.path != "/team/folders/create" { self.isAdding = false }
+                    done(folderId)
+                case let .refused(message, _):
+                    self.isAdding = false
+                    self.errorMessage = message
                 }
             }
         }.resume()

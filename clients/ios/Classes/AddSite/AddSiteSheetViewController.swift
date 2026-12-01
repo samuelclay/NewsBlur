@@ -20,6 +20,9 @@ import SwiftUI
     private var isEditingInput = false
 
     @objc var initialFeedAddress: String?
+    /// A folder to pick when the sheet opens, by its feed list name, as a team folder's menu opens it
+    /// (TeamMenuActions.swift).
+    @objc var initialFolder: String?
     @objc var onDismiss: (() -> Void)?
     @objc var onSuccess: (() -> Void)?
     @objc var shouldReloadFeedsOnSuccess = true
@@ -49,6 +52,10 @@ import SwiftUI
             Self.sharedViewModel = viewModel
         }
         self.viewModel = viewModel
+        if let initialFolder {
+            viewModel.selectedFolder = initialFolder
+            viewModel.showAddFolder = false
+        }
 
         viewModel.onResultsAppeared = { [weak self] in
             self?.expandSheet()

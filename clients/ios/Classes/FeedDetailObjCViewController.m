@@ -7248,6 +7248,15 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
     __weak MenuViewController *weakViewController = viewController;
     viewController.title = manageText;
     
+    // FeedDetailObjCViewController.m gives a team folder or team site the team's own items, the ones its feed list
+    // menu has (TeamMenuActions.swift). A folder or site of the person's own keeps the items below.
+    NSString *teamFeedId = appDelegate.storiesCollection.isRiverView ? nil :
+        [NSString stringWithFormat:@"%@", [storiesCollection.activeFeed objectForKey:@"id"]];
+    if ([TeamMenuActions addManageItemsTo:viewController feedId:teamFeedId folder:storiesCollection.activeFolder]) {
+        [menuNavigationController showViewController:viewController sender:self];
+        return;
+    }
+    
     if (!everything || !appDelegate.storiesCollection.isRiverView) {
         NSString *deleteText = appDelegate.storiesCollection.isRiverView ?
                                [NBLocalization text:@"Delete this entire folder"] :
@@ -7534,6 +7543,11 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
         NSString *iconName = @"menu_icn_move.png";
         
         if (![title hasPrefix:@"river_"] && ![title hasSuffix:@"_stories"] && ![title hasPrefix:@"saved_"]) {
+            // FeedDetailObjCViewController.m: the team's folders are changed through the team's menus, so a folder
+            // or site of the person's own moves only between their own folders.
+            if ([TeamFeedList.shared isTeamFolder:folder]) {
+                continue;
+            }
             if ([title isEqualToString:@"everything"]) {
                 title = [NBLocalization text:@"Top Level"];
                 iconName = @"menu_icn_all.png";

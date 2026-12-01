@@ -828,6 +828,62 @@ final class AddSiteViewModelTests: XCTestCase {
         XCTAssertFalse(viewModel.addedSuccess)
     }
 
+    /// What reached the server, in order, from the URL loading thread.
+    private final class SentRequests: @unchecked Sendable {
+        private let lock = NSLock()
+        private var sent: [(path: String, fields: [String: String])] = []
+        func record(_ path: String, _ fields: [String: String]) { lock.withLock { sent.append((path, fields)) } }
+        var all: [(path: String, fields: [String: String])] { lock.withLock { sent } }
+        func clear() { lock.withLock { sent = [] } }
+    }
+
+    func test_aTeamFolderPickedTakesTheSiteThroughTheTeamsEndpoint_aFolderOfOnesOwnWithItsTitleStaysOnTheirs() async throws {
+        let team = TeamFeedList()
+        team.update(fromFeedList: ["user_id": 24, "team_folders": [
+            "Harbor Dispatch": ["id": 1, "path": ["Harbor Dispatch"], "root": true, "team_id": 7, "team_name": "Harbor Dispatch",
+                                "can_edit": true],
+            "Harbor Dispatch - City Hall": ["id": 2, "path": ["Harbor Dispatch", "City Hall"], "can_edit": true],
+        ]])
+        let viewModel = AddSiteViewModel(appEnvironment: MockAppEnvironment(url: "https://example.com", folders: []),
+                                         session: makeSession())
+        viewModel.teamFeedList = team
+        let sent = SentRequests()
+        MockURLProtocol.requestHandler = { request in
+            let url = try XCTUnwrap(request.url)
+            sent.record(url.path, Self.formFields(from: try XCTUnwrap(Self.requestBody(for: request))))
+            let answer: [String: Any] = url.path == "/team/folders/create" ? ["code": 1, "folder_id": 31] : ["code": 1, "feed_id": 99]
+            let response = try XCTUnwrap(HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil))
+            return (response, try JSONSerialization.data(withJSONObject: answer))
+        }
+
+        viewModel.searchText = "https://example.com/feed?a=1&b=2"
+        viewModel.selectedFolder = "Harbor Dispatch \u{25B8} City Hall"
+        viewModel.addSite()
+        await waitUntil { viewModel.addedSuccess && !viewModel.isAdding }
+        XCTAssertEqual(sent.all.map(\.path), ["/team/folders/add_site"])
+        XCTAssertEqual(sent.all.last?.fields, ["team_id": "7", "folder_id": "2", "url": "https://example.com/feed?a=1&b=2"])
+
+        // AddSiteViewModelTests.swift: a new folder named inside the team folder is made first, then takes the site.
+        sent.clear()
+        viewModel.addedSuccess = false
+        viewModel.showAddFolder = true
+        viewModel.newFolderName = "Zz iOS check"
+        viewModel.addSite()
+        await waitUntil { viewModel.addedSuccess && !viewModel.isAdding }
+        XCTAssertEqual(sent.all.map(\.path), ["/team/folders/create", "/team/folders/add_site"])
+        XCTAssertEqual(sent.all.first?.fields, ["team_id": "7", "parent_id": "2", "title": "Zz iOS check"])
+        XCTAssertEqual(sent.all.last?.fields["folder_id"], "31")
+
+        // AddSiteViewModelTests.swift: a folder of the person's own titled like the team's goes where it always went.
+        sent.clear()
+        viewModel.addedSuccess = false
+        viewModel.showAddFolder = false
+        viewModel.selectedFolder = "City Hall"
+        viewModel.addSite()
+        await waitUntil { viewModel.addedSuccess && !viewModel.isAdding }
+        XCTAssertEqual(sent.all.map(\.path), ["/reader/add_url"])
+    }
+
     func test_expiredWaitStillChecksCompletedState() async {
         // AddSiteViewModelTests.swift may resume after its deadline when the hosted main actor is busy; completed work must still be observed.
         await waitUntil(timeout: 0) { true }

@@ -52,9 +52,14 @@ import UIKit
         root = nil
     }
 
+    /// Posted once the team keys of a feed list answer are kept, so a team menu's sheet or question still open can
+    /// follow a change made elsewhere (TeamMenuActions.swift).
+    static let didUpdateNotification = Notification.Name("TeamFeedListDidUpdate")
+
     /// Keeps the team keys of a feed list answer, network or cached. An answer without them clears everything.
     func update(fromFeedList results: [AnyHashable: Any]?) {
         reset()
+        defer { NotificationCenter.default.post(name: Self.didUpdateNotification, object: self) }
         guard let results else { return }
         viewerId = TeamReadStatus.intValue(results["user_id"])
         guard let teamFolders = results["team_folders"] as? [String: Any] else { return }
@@ -104,6 +109,18 @@ import UIKit
     }
 
     var allEntries: [TeamFolderEntry] { Array(folders.values) }
+
+    /// The team folder with this id as the latest feed list has it, or nil once it is gone or no longer the viewer's.
+    func entry(withId id: Int?) -> TeamFolderEntry? {
+        guard let id else { return nil }
+        return folders.values.first { $0.id == id }
+    }
+
+    /// The team folder a menu acted on, found again in the latest feed list: by id, or the top level folder when it
+    /// was the top level folder (which a team with no folders yet has without an id).
+    func current(_ entry: TeamFolderEntry) -> TeamFolderEntry? {
+        entry.isRoot ? root : self.entry(withId: entry.id)
+    }
 
     @objc(isTeamFolder:) func isTeamFolder(_ nativeName: String?) -> Bool {
         entry(forNativeFolder: nativeName) != nil
