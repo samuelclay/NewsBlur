@@ -33,8 +33,8 @@ android {
             libs.versions.targetSdk
                 .get()
                 .toInt()
-        versionCode = 305
-        versionName = "17.2"
+        versionCode = 306
+        versionName = "17.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders["defaultLauncherEnabled"] = "true"

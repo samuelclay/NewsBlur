@@ -457,14 +457,59 @@ jekyll_build:
 	
 # runs tests
 # Usage: make test [SCOPE=apps.reader] [ARGS="--noinput -v 2"]
+# Each worktree has its own Postgres and Mongo test databases (newsblur_web/test_databases.py), and runs keep
+# the Postgres one (--keepdb); utils/testrunner.py drops the Mongo one at the end of every run.
+# Compose names a checkout's project after its directory, so in a worktree this runs in newsblur_web_<worktree>.
 SCOPE ?= apps
 ARGS ?= --noinput -v 1 --failfast
 test:
-	docker compose exec -T newsblur_web python3 manage.py test $(SCOPE) --noinput $(ARGS)
+	docker compose exec -T newsblur_web python3 manage.py test $(SCOPE) --noinput --keepdb $(ARGS)
 
 # runs river stories tests with query profiling
 test-river:
-	docker compose exec -T newsblur_web python3 manage.py test apps.reader.test_river_stories --noinput -v 2
+	docker compose exec -T newsblur_web python3 manage.py test apps.reader.test_river_stories --noinput --keepdb -v 2
+
+# Drops this checkout's two test databases so the next make test creates them again. Only for a kept database
+# left stale by a branch that rewrote migrations it had already applied: dropping a database is the slow step.
+test-reset:
+	@NAMES=$$(docker compose exec -T newsblur_web python3 -c "from newsblur_web.test_databases import database_names; print(*database_names())") || exit 1; \
+	set -- $$NAMES; \
+	case "$$1" in test_newsblur*) ;; *) echo "Unexpected Postgres test database name: $$1"; exit 1;; esac; \
+	case "$$2" in nb_test|test???????) ;; *) echo "Unexpected Mongo test database name: $$2"; exit 1;; esac; \
+	echo "Dropping test databases $$1 (Postgres) and $$2 (Mongo)"; \
+	docker exec newsblur_db_postgres dropdb -U newsblur --if-exists "$$1" && \
+	docker exec newsblur_db_mongo mongo --port 29019 --quiet "$$2" --eval "printjson(db.dropDatabase())"
+
+# Lists the kept Postgres test databases of worktrees that no longer exist, since closing a worktree leaves its
+# database behind to stay quick. make test-prune CONFIRM=1 drops the listed ones. A worktree counts as existing
+# while git lists it or its directory is under .worktree/; newsblur_web/test_databases.py decides the rest. A
+# short list of worktrees would class live databases as closed, so any failure to read them stops the prune.
+# find -H follows .worktree itself when it is a link to the directory that holds the worktrees.
+test-prune:
+	@GIT_WORKTREES=$$(git worktree list --porcelain) || { echo "git worktree list failed, so nothing was pruned."; exit 1; }; \
+	WORKTREE_PATHS=$$(printf '%s\n' "$$GIT_WORKTREES" | sed -n 's#^worktree ##p'); \
+	if [ -z "$$WORKTREE_PATHS" ]; then echo "git worktree list named no worktree, so nothing was pruned."; exit 1; fi; \
+	ROOT=$$(printf '%s\n' "$$WORKTREE_PATHS" | head -n 1); \
+	WORKTREE_DIRECTORIES=""; \
+	if [ -e "$$ROOT/.worktree" ]; then \
+		if [ ! -d "$$ROOT/.worktree" ] || ! WORKTREE_DIRECTORIES=$$(find -H "$$ROOT/.worktree" -mindepth 1 -maxdepth 1 -type d); then \
+			echo "Could not list $$ROOT/.worktree, so nothing was pruned."; exit 1; \
+		fi; \
+	fi; \
+	WORKTREES=$$(printf '%s\n%s\n' "$$WORKTREE_PATHS" "$$WORKTREE_DIRECTORIES" | sed -n 's#^.*/##p' | sort -u); \
+	DATABASES=$$(docker exec newsblur_db_postgres psql -U newsblur -d postgres -Atc "select datname from pg_database where datname like 'test_newsblur_%'") || exit 1; \
+	CLOSED=$$(docker compose exec -T newsblur_web python3 -c "import sys; from newsblur_web.test_databases import closed_worktree_postgres_names; print(*closed_worktree_postgres_names(sys.argv[1].split(), sys.argv[2].splitlines()))" "$$DATABASES" "$$WORKTREES") || exit 1; \
+	if [ -z "$$CLOSED" ]; then echo "No kept Postgres test databases of closed worktrees."; exit 0; fi; \
+	for NAME in $$CLOSED; do \
+		case "$$NAME" in test_newsblur_?*) ;; *) echo "Unexpected Postgres test database name: $$NAME"; exit 1;; esac; \
+	done; \
+	echo "Kept Postgres test databases of closed worktrees:"; \
+	printf '  %s\n' $$CLOSED; \
+	if [ "$(CONFIRM)" != "1" ]; then echo "Run make test-prune CONFIRM=1 to drop them."; exit 0; fi; \
+	for NAME in $$CLOSED; do \
+		echo "Dropping $$NAME"; \
+		docker exec newsblur_db_postgres dropdb -U newsblur --if-exists "$$NAME" || exit 1; \
+	done
 
 keys:
 	@if [ -f "config/certificates/localhost.pem" ]; then \
