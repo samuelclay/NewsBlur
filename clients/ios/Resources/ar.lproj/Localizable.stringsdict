@@ -26,7 +26,7 @@
 			<string>تعذّرت إضافة %1$@ من الخلاصات إلى %2$@.</string>
 		</dict>
 	</dict>
-	<key>%2$@ AI credits used, %3$@ past your plan's %4$@</key>
+	<key>%2$@ credits used, %3$@ past your plan's %4$@</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@ai_credits_past_plan@</string>
@@ -37,20 +37,20 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>few</key>
-			<string>استخدمت %2$@ من أرصدة الذكاء الاصطناعي، و%3$@ بعد استهلاك %4$@ في خطتك</string>
+			<string>تم استخدام %2$@ رصيدًا، وتجاوزت %3$@ الحدّ المشمول في خطتك وهو %4$@</string>
 			<key>many</key>
-			<string>استخدمت %2$@ من أرصدة الذكاء الاصطناعي، وتجاوزت %3$@ رصيد خطتك البالغ %4$@</string>
+			<string>تم استخدام %2$@ رصيدًا، وتجاوزت %3$@ الحدّ المشمول في خطتك وهو %4$@</string>
 			<key>one</key>
-			<string>استخدمت %2$@ من أرصدة الذكاء الاصطناعي، وتجاوزت %3$@ رصيد خطتك البالغ %4$@</string>
+			<string>استهلكت %2$@ من الأرصدة، وتجاوزت حد خطتك البالغ %4$@ بمقدار %3$@</string>
 			<key>other</key>
-			<string>استخدمت %2$@ من أرصدة الذكاء الاصطناعي، و%3$@ بعد استهلاك %4$@ في خطتك</string>
+			<string>استخدمت %2$@ رصيدًا، أي أكثر من حد خطتك البالغ %4$@ بمقدار %3$@</string>
 			<key>two</key>
-			<string>استخدمت %2$@ من أرصدة الذكاء الاصطناعي، وتجاوزت %3$@ رصيد خطتك البالغ %4$@</string>
+			<string>استخدمت %2$@ رصيد، أي أكثر من حد خطتك البالغ %4$@ بمقدار %3$@</string>
 			<key>zero</key>
-			<string>استخدمت %2$@ من أرصدة الذكاء الاصطناعي، وتجاوزت %3$@ رصيد خطتك البالغ %4$@</string>
+			<string>استخدمت %2$@ رصيدًا، أي أكثر من حد خطتك البالغ %4$@ بمقدار %3$@</string>
 		</dict>
 	</dict>
-	<key>%2$@ of %3$@ AI credits used</key>
+	<key>%2$@ of %3$@ credits used</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@ai_credits_used@</string>
@@ -61,17 +61,17 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>few</key>
-			<string>استخدمت %2$@ من أصل %3$@ رصيد ذكاء اصطناعي</string>
+			<string>تم استخدام %2$@ من أصل %3$@ رصيد</string>
 			<key>many</key>
-			<string>استخدمت %2$@ من أصل %3$@ من أرصدة الذكاء الاصطناعي</string>
+			<string>استُخدم %2$@ من أصل %3$@ رصيدًا</string>
 			<key>one</key>
-			<string>استخدمت %2$@ من أصل %3$@ رصيد ذكاء اصطناعي</string>
+			<string>استخدمت %2$@ من أصل %3$@ رصيد</string>
 			<key>other</key>
-			<string>استخدمت %2$@ من أصل %3$@ رصيد ذكاء اصطناعي</string>
+			<string>استهلكت %2$@ من أصل %3$@ رصيدًا</string>
 			<key>two</key>
-			<string>استخدمت %2$@ من أصل %3$@ من أرصدة الذكاء الاصطناعي</string>
+			<string>تم استخدام %2$@ من أصل %3$@ رصيدًا</string>
 			<key>zero</key>
-			<string>استخدمت %2$@ من أصل %3$@ من أرصدة الذكاء الاصطناعي</string>
+			<string>استخدمت %2$@ من أصل %3$@ رصيد</string>
 		</dict>
 	</dict>
 	<key>%@ Widget Sites</key>
@@ -794,7 +794,7 @@
 			<string>+ %@ مواقع أخرى</string>
 		</dict>
 	</dict>
-	<key>A text filter on this site uses about %2$@ credits a month</key>
+	<key>A text classifier on this site uses about %2$@ credits a month</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@text_filter_monthly_credits@</string>
@@ -805,17 +805,17 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>few</key>
-			<string>يستهلك فلتر النصوص على هذا الموقع نحو %2$@ من الاعتمادات شهريًا</string>
+			<string>يستخدم مصنّف النصوص على هذا الموقع حوالي %2$@ رصيدًا شهريًا</string>
 			<key>many</key>
-			<string>يستهلك فلتر النصوص على هذا الموقع نحو %2$@ رصيد شهريًا</string>
+			<string>يستخدم مصنّف النصوص على هذا الموقع حوالي %2$@ رصيدًا شهريًا</string>
 			<key>one</key>
-			<string>يستهلك فلتر النصوص على هذا الموقع نحو %2$@ رصيدًا شهريًا</string>
+			<string>يستخدم مصنّف النصوص على هذا الموقع حوالي %2$@ رصيد شهريًا</string>
 			<key>other</key>
-			<string>يستهلك فلتر النصوص على هذا الموقع نحو %2$@ من الرصيد شهريًا</string>
+			<string>يستخدم مصنّف النصوص في هذا الموقع نحو %2$@ رصيدًا شهريًا</string>
 			<key>two</key>
-			<string>يستهلك فلتر النصوص في هذا الموقع نحو %2$@ رصيدين شهريًا</string>
+			<string>يستهلك مصنّف النصوص على هذا الموقع نحو %2$@ رصيد شهريًا</string>
 			<key>zero</key>
-			<string>يستهلك فلتر النصوص على هذا الموقع نحو %2$@ رصيد شهريًا</string>
+			<string>يستهلك مصنّف النصوص على هذا الموقع نحو %2$@ رصيدًا شهريًا</string>
 		</dict>
 	</dict>
 	<key>Add %1$@ feeds to “%2$@” folder</key>
@@ -914,7 +914,7 @@
 			<string>نُشر أيضًا على %@ موقع</string>
 		</dict>
 	</dict>
-	<key>An image filter on this site uses about %2$@ credits a month</key>
+	<key>An image classifier on this site uses about %2$@ credits a month</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@image_filter_monthly_credits@</string>
@@ -925,20 +925,20 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>few</key>
-			<string>يستهلك فلتر الصور على هذا الموقع نحو %2$@ من الرصيد شهريًا</string>
+			<string>يستخدم مصنّف الصور في هذا الموقع نحو %2$@ أرصدة شهريًا</string>
 			<key>many</key>
-			<string>يستخدم فلتر الصور في هذا الموقع حوالي %2$@ من الرصيد شهريًا</string>
+			<string>يستخدم مصنّف الصور على هذا الموقع نحو %2$@ رصيدًا شهريًا</string>
 			<key>one</key>
-			<string>يستهلك فلتر الصور على هذا الموقع نحو %2$@ رصيد شهريًا</string>
+			<string>يستخدم مصنّف الصور على هذا الموقع حوالي %2$@ رصيد شهريًا</string>
 			<key>other</key>
-			<string>يستهلك فلتر الصور على هذا الموقع نحو %2$@ من الاعتمادات شهريًا</string>
+			<string>يستخدم مصنّف الصور على هذا الموقع نحو %2$@ رصيدًا شهريًا</string>
 			<key>two</key>
-			<string>يستهلك فلتر الصور في هذا الموقع نحو %2$@ رصيدين شهريًا</string>
+			<string>يستخدم مصنّف الصور على هذا الموقع حوالي %2$@ رصيدًا شهريًا</string>
 			<key>zero</key>
-			<string>يستخدم فلتر الصور في هذا الموقع حوالي %2$@ من الرصيد شهريًا</string>
+			<string>يستهلك مصنّف الصور على هذا الموقع نحو %2$@ رصيد شهريًا</string>
 		</dict>
 	</dict>
-	<key>At this pace, this month will use about %2$@ AI credits.</key>
+	<key>At this pace, this month will use about %2$@ credits.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@forecast_monthly_credits@</string>
@@ -949,17 +949,17 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>few</key>
-			<string>بهذا المعدل، سيُستهلك نحو %2$@ من أرصدة الذكاء الاصطناعي هذا الشهر.</string>
+			<string>بهذا المعدل، سيُستهلك نحو %2$@ رصيدًا هذا الشهر.</string>
 			<key>many</key>
-			<string>بهذا المعدل، سيُستهلك نحو %2$@ من أرصدة الذكاء الاصطناعي هذا الشهر.</string>
+			<string>بهذا المعدل، سيُستهلك نحو %2$@ رصيدًا هذا الشهر.</string>
 			<key>one</key>
-			<string>بهذا المعدل، سيُستخدم نحو %2$@ من أرصدة الذكاء الاصطناعي هذا الشهر.</string>
+			<string>وفق هذا المعدل، سيُستخدم نحو %2$@ رصيد هذا الشهر.</string>
 			<key>other</key>
-			<string>بهذا المعدل، سيُستهلك نحو %2$@ من أرصدة الذكاء الاصطناعي هذا الشهر.</string>
+			<string>وفق هذا المعدل، سيُستهلك نحو %2$@ رصيدًا هذا الشهر.</string>
 			<key>two</key>
-			<string>بهذا المعدل، سيُستخدم هذا الشهر نحو %2$@ من أرصدة الذكاء الاصطناعي.</string>
+			<string>بهذا المعدل، سيُستهلك نحو %2$@ رصيد هذا الشهر.</string>
 			<key>zero</key>
-			<string>وفقًا لهذا المعدل، سيُستخدم نحو %2$@ من أرصدة الذكاء الاصطناعي هذا الشهر.</string>
+			<string>بهذا المعدل، سيُستهلك نحو %2$@ رصيدًا هذا الشهر.</string>
 		</dict>
 	</dict>
 	<key>Back %@ seconds</key>
@@ -1322,7 +1322,7 @@
 			<string>نص قبل %@ ساعة</string>
 		</dict>
 	</dict>
-	<key>This month's %@ AI credits are used.</key>
+	<key>This month's %@ credits are used.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@monthly_ai_credits_used@</string>
@@ -1333,17 +1333,17 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>few</key>
-			<string>تم استخدام أرصدة الذكاء الاصطناعي لهذا الشهر وعددها %@.</string>
+			<string>استهلكت أرصدة هذا الشهر البالغة %@.</string>
 			<key>many</key>
-			<string>تم استخدام أرصدة الذكاء الاصطناعي لهذا الشهر: %@.</string>
+			<string>استهلكت أرصدة هذا الشهر البالغة %@.</string>
 			<key>one</key>
-			<string>استخدمت رصيد الذكاء الاصطناعي لهذا الشهر، وعدده %@.</string>
+			<string>تم استخدام رصيد هذا الشهر البالغ %@.</string>
 			<key>other</key>
-			<string>تم استخدام أرصدة الذكاء الاصطناعي لهذا الشهر وعددها %@.</string>
+			<string>استهلكت أرصدة هذا الشهر البالغة %@.</string>
 			<key>two</key>
-			<string>استخدمت أرصدة الذكاء الاصطناعي لهذا الشهر، وعددها %@.</string>
+			<string>تم استخدام أرصدة هذا الشهر البالغة %@</string>
 			<key>zero</key>
-			<string>استُهلكت اعتمادات الذكاء الاصطناعي البالغة %@ لهذا الشهر.</string>
+			<string>استهلكت أرصدة هذا الشهر البالغة %@.</string>
 		</dict>
 	</dict>
 	<key>Updated %@ days ago</key>
@@ -1466,7 +1466,7 @@
 			<string>أنت مشترك في %@ موقع</string>
 		</dict>
 	</dict>
-	<key>✓ %2$@ of %1$@ images match this filter</key>
+	<key>✓ %2$@ of %1$@ images match this classifier</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@image_filter_matches@</string>
@@ -1477,17 +1477,17 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>few</key>
-			<string>✓ تطابق %2$@ من أصل %1$@ صورة هذا الفلتر</string>
+			<string>✓ تطابق %2$@ من أصل %1$@ صورة هذا المصنّف</string>
 			<key>many</key>
-			<string>✓ تطابق %2$@ من أصل %1$@ صورة هذا الفلتر</string>
+			<string>✓ تطابق الصور %2$@ من أصل %1$@ مع هذا المصنّف</string>
 			<key>one</key>
-			<string>✓ تطابق %2$@ صورة واحدة من أصل %1$@ مع هذا الفلتر</string>
+			<string>✓ تطابق %2$@ من أصل %1$@ صورة هذا المصنّف</string>
 			<key>other</key>
-			<string>✓ تطابق %2$@ من أصل %1$@ صورة مع هذا الفلتر</string>
+			<string>✓ تطابق %2$@ من أصل %1$@ صورة مع هذا المصنّف</string>
 			<key>two</key>
-			<string>✓ تطابق %2$@ من أصل %1$@ صورة مع هذا الفلتر</string>
+			<string>✓ تطابق %2$@ من أصل %1$@ صورة مع هذا المصنّف</string>
 			<key>zero</key>
-			<string>✓ تطابق %2$@ من أصل %1$@ صورة هذا الفلتر</string>
+			<string>✓ تطابق الصور %2$@ من أصل %1$@ مع هذا المصنّف</string>
 		</dict>
 	</dict>
 </dict>

@@ -403,6 +403,7 @@ mọi người kết nối để trò chuyện về thế giới.</string>
     <string name="main_menu_upgrade_premium">Nâng cấp lên Premium</string>
     <string name="main_menu_upgrade_archive">Nâng cấp lên Archive</string>
     <string name="main_menu_premium_archive">Premium Archive</string>
+    <string name="main_menu_premium_archive_extra">Premium Archive Extra</string>
     <string name="main_menu_premium_pro">Premium Pro</string>
     <string name="main_menu_support_forum">Diễn đàn hỗ trợ</string>
     <string name="newsblur_opml">OPML NewsBlur</string>
@@ -423,13 +424,16 @@ mọi người kết nối để trò chuyện về thế giới.</string>
     <string name="premium_policies">Xem &lt;a href=\"https://newsblur.com/privacy\"&gt;chính sách quyền riêng tư&lt;/a&gt; và &lt;a href=\"https://newsblur.com/tos\"&gt;điều khoản sử dụng&lt;/a&gt; của NewsBlur để biết chi tiết.</string>
     <string name="premium_subscription_header">Gói đăng ký Premium</string>
     <string name="archive_subscription_header">Premium Archive</string>
+    <string name="archive_extra_subscription_header">Premium Archive Extra</string>
     <string name="pro_subscription_header">Premium Pro</string>
     <string name="premium_subscription_title">Gói đăng ký NewsBlur Premium</string>
     <string name="archive_subscription_title">NewsBlur Premium Archive</string>
+    <string name="archive_extra_subscription_title">NewsBlur Premium Archive Extra</string>
     <string name="pro_subscription_title">NewsBlur Premium Pro</string>
     <string name="premium_subscription_price">35,99 USD mỗi năm (3,00 USD/tháng)</string>
     <string name="premium_subscription_active">Gói đăng ký Premium của bạn đang hoạt động</string>
     <string name="archive_subscription_active">Gói đăng ký Premium Archive của bạn đang hoạt động</string>
+    <string name="archive_extra_subscription_active">Gói đăng ký Premium Archive Extra của bạn đang hoạt động</string>
     <string name="pro_subscription_active">Gói đăng ký Premium Pro của bạn đang hoạt động</string>
     <string name="subscription_manage">Quản lý gói đăng ký</string>
     <string name="subscription_details_error">Lỗi khi lấy thông tin chi tiết gói đăng ký</string>
@@ -441,7 +445,10 @@ mọi người kết nối để trò chuyện về thế giới.</string>
     <string name="subscription_price_yearly">%1$s/năm (%2$s/tháng)</string>
     <string name="subscription_price_monthly">%1$s/tháng</string>
     <string name="subscription_price_generic">%1$s/%2$s</string>
+    <string name="subscription_price_per_year">%1$s/năm</string>
+    <string name="subscription_current_plan">Gói hiện tại</string>
     <string name="premium_archive_includes_above">Gói đăng ký Premium Archive của bạn bao gồm tất cả các tính năng trên</string>
+    <string name="premium_archive_extra_includes_above">Gói đăng ký Premium Archive Extra của bạn bao gồm mọi thứ ở trên</string>
     <string name="premium_pro_includes_above">Gói đăng ký Premium Pro của bạn bao gồm tất cả các tính năng ở trên</string>
     <string name="premium_enable_sites">Theo dõi tối đa 1.024 trang web</string>
     <string name="premium_sync">Các trang web được cập nhật thường xuyên hơn tới 5 lần</string>
@@ -453,10 +460,10 @@ mọi người kết nối để trò chuyện về thế giới.</string>
     <string name="premium_text_view">Chế độ xem văn bản trích xuất nội dung bài viết một cách tiện lợi</string>
     <string name="premium_discover_related">Khám phá các bài viết và trang liên quan</string>
     <plurals name="premium_ai_credits">
-        <item quantity="other">Bộ lọc văn bản và hình ảnh AI, kèm %1$s tín dụng AI mỗi tháng</item>
+        <item quantity="other">Bộ phân loại văn bản bằng ngôn ngữ tự nhiên và hình ảnh, kèm %1$s tín dụng mỗi tháng</item>
     </plurals>
     <plurals name="plan_ai_credits">
-        <item quantity="other">%1$s tín dụng AI mỗi tháng cho bộ lọc AI</item>
+        <item quantity="other">%1$s tín dụng mỗi tháng cho bộ phân loại ngôn ngữ tự nhiên</item>
     </plurals>
     <string name="premium_shiloh">Bạn cho Lyric, chú chó săn háu ăn của NewsBlur, ăn trong 6 ngày</string>
     <string name="archive_everything_premium">Dĩ nhiên là có mọi thứ trong gói đăng ký cao cấp</string>
@@ -1257,10 +1264,10 @@ mọi người kết nối để trò chuyện về thế giới.</string>
     <string name="story_list_exit_fullscreen">Hiển thị các cột trên máy tính bảng</string>
     <string name="resize_feed_list">Thay đổi kích thước danh sách nguồn cấp</string>
     <string name="resize_story_list">Thay đổi kích thước tiêu đề bài viết</string>
-    <string name="ai_filter_content_label">Bộ lọc nội dung</string>
-    <string name="ai_filter_image_label">Bộ lọc hình ảnh</string>
+    <string name="ai_filter_content_label">Bộ phân loại nội dung</string>
+    <string name="ai_filter_image_label">Bộ phân loại hình ảnh</string>
     <string name="ai_filter_chip">%1$s: %2$s</string>
-    <string name="ai_filters_title">Bộ lọc AI</string>
+    <string name="ai_filters_title">Bộ phân loại văn bản và hình ảnh bằng ngôn ngữ tự nhiên</string>
     <string name="ai_filter_mode_text">Văn bản</string>
     <string name="ai_filter_mode_images">Hình ảnh</string>
     <string name="ai_text_prompt_hint">ví dụ: “AI và học máy” hoặc “chính trị địa phương”</string>
@@ -1269,19 +1276,19 @@ mọi người kết nối để trò chuyện về thế giới.</string>
     <string name="ai_prompt_type_image">Hình ảnh</string>
     <string name="ai_prompt_focus">Tập trung vào bài viết khớp với tiêu chí</string>
     <string name="ai_prompt_hide">Ẩn bài viết khớp với tiêu chí</string>
-    <string name="ai_prompt_remove">Xóa bộ lọc này</string>
+    <string name="ai_prompt_remove">Xóa bộ phân loại này</string>
     <string name="ai_test_story">Thử trên bài viết này</string>
     <string name="ai_testing_story">Đang thử nghiệm trên bài viết này…</string>
     <string name="ai_test_image">Thử trên hình ảnh này</string>
     <string name="ai_test_images">Thử trên những hình ảnh này</string>
     <string name="ai_analyzing_images">Đang phân tích hình ảnh…</string>
-    <string name="ai_story_matches">✓ Bài viết khớp với bộ lọc này</string>
-    <string name="ai_story_no_match">✗ Bài viết không khớp với bộ lọc này</string>
-    <string name="ai_image_matches">✓ Hình ảnh khớp với bộ lọc này</string>
-    <string name="ai_image_no_match">✗ Hình ảnh không khớp với bộ lọc này</string>
-    <string name="ai_images_no_match">✗ Không có hình ảnh nào khớp với bộ lọc này</string>
+    <string name="ai_story_matches">✓ Bài viết khớp với bộ phân loại này</string>
+    <string name="ai_story_no_match">✗ Bài viết không khớp với bộ phân loại này</string>
+    <string name="ai_image_matches">✓ Hình ảnh khớp với bộ phân loại này</string>
+    <string name="ai_image_no_match">✗ Hình ảnh không khớp với bộ phân loại này</string>
+    <string name="ai_images_no_match">✗ Không có hình ảnh nào khớp với bộ phân loại này</string>
     <plurals name="ai_images_match">
-        <item quantity="other">✓ %1$d trên %2$d hình ảnh khớp với bộ lọc này</item>
+        <item quantity="other">✓ %1$d trên %2$d hình ảnh khớp với bộ phân loại này</item>
     </plurals>
     <string name="ai_test_failed">Thử nghiệm thất bại</string>
     <string name="ai_image_label_match">Khớp</string>
@@ -1291,36 +1298,36 @@ mọi người kết nối để trò chuyện về thế giới.</string>
     <string name="ai_scope_global">Mọi trang web</string>
     <string name="ai_scope_folder_named">Tất cả trang web trong %1$s</string>
     <string name="ai_scope_requires_archive">Cần gói Premium Archive</string>
-    <string name="ai_credits_title">Tín dụng AI</string>
+    <string name="ai_credits_title">Tín dụng</string>
     <plurals name="ai_credits_meter">
-        <item quantity="other">Đã dùng %1$s trên %2$s tín dụng AI</item>
+        <item quantity="other">Đã dùng %1$s/%2$s tín dụng</item>
     </plurals>
     <plurals name="ai_credits_meter_past">
-        <item quantity="other">Đã dùng %1$s tín dụng AI, vượt quá mức %3$s trong gói của bạn là %2$s</item>
+        <item quantity="other">Đã dùng %1$s tín dụng, vượt quá mức %3$s trong gói của bạn %2$s</item>
     </plurals>
     <string name="ai_credits_resets">Đặt lại %1$s</string>
-    <string name="ai_credits_free">Bộ lọc AI đã được lưu nhưng chỉ chạy trên Premium. Premium bao gồm %1$s tín dụng AI mỗi tháng, Archive %2$s và Pro %3$s.</string>
+    <string name="ai_credits_free">Các bộ phân loại ngôn ngữ tự nhiên đã được lưu nhưng chỉ chạy với Premium. Premium bao gồm %1$s tín dụng mỗi tháng, Archive %2$s và Pro %3$s.</string>
     <string name="ai_credits_upgrade">Nâng cấp</string>
     <plurals name="ai_credits_text_estimate">
-        <item quantity="other">Bộ lọc văn bản trên trang web này dùng khoảng %1$s tín dụng mỗi tháng</item>
+        <item quantity="other">Một bộ phân loại văn bản trên trang web này dùng khoảng %1$s tín dụng mỗi tháng</item>
     </plurals>
     <plurals name="ai_credits_image_estimate">
-        <item quantity="other">Bộ lọc hình ảnh trên trang web này dùng khoảng %1$s tín dụng mỗi tháng</item>
+        <item quantity="other">Một bộ phân loại hình ảnh trên trang web này dùng khoảng %1$s tín dụng mỗi tháng</item>
     </plurals>
-    <string name="ai_credits_text_estimate_under_one">Bộ lọc văn bản trên trang web này dùng chưa đến một tín dụng mỗi tháng</string>
-    <string name="ai_credits_image_estimate_under_one">Bộ lọc hình ảnh trên trang web này dùng chưa đến một tín dụng mỗi tháng</string>
+    <string name="ai_credits_text_estimate_under_one">Một bộ phân loại văn bản trên trang web này sử dụng chưa đến một tín dụng mỗi tháng</string>
+    <string name="ai_credits_image_estimate_under_one">Bộ phân loại hình ảnh trên trang web này dùng chưa đến một tín dụng mỗi tháng</string>
     <string name="ai_credits_runs_out">Với tốc độ này, tín dụng của bạn sẽ hết vào khoảng %1$s.</string>
     <plurals name="ai_credits_paused">
-        <item quantity="other">Bộ lọc AI của bạn tạm dừng đến %1$s. Bạn đã dùng hết %2$s tín dụng AI của tháng này.</item>
+        <item quantity="other">Các bộ phân loại ngôn ngữ tự nhiên của bạn sẽ tạm dừng cho đến %1$s. Bạn đã dùng hết %2$s tín dụng trong tháng này.</item>
     </plurals>
-    <string name="ai_credits_paused_limit">Bộ lọc AI của bạn đã đạt giới hạn hàng tháng %1$s và sẽ tạm dừng đến %2$s.</string>
+    <string name="ai_credits_paused_limit">Các bộ phân loại ngôn ngữ tự nhiên của bạn đã đạt giới hạn hàng tháng %1$s và tạm dừng cho đến %2$s.</string>
     <plurals name="ai_credits_billing_on_rate">
         <item quantity="other">Thanh toán theo mức sử dụng đang bật. Số tín dụng vượt quá %1$s sẽ tính phí 1¢ cho mỗi %2$s: %3$s tính đến thời điểm này trong tháng.</item>
     </plurals>
-    <string name="ai_credits_billing_on_rate_no_plan">Thanh toán theo mức sử dụng đang bật. Tín dụng AI có giá 1¢ cho mỗi %1$s: đã dùng %2$s trong tháng này.</string>
+    <string name="ai_credits_billing_on_rate_no_plan">Thanh toán theo mức sử dụng đang bật. Mỗi %1$s tín dụng có giá 1¢: tháng này đã dùng %2$s.</string>
     <string name="ai_credits_unbilled">%1$s đang chờ tính phí: vào đầu tháng sau nếu đạt ít nhất %2$s, hoặc tính ngay khi đạt %3$s.</string>
-    <string name="ai_credits_keep_running">Tiếp tục chạy bộ lọc</string>
-    <string name="ai_credits_billing_rate">Khi dùng hết tín dụng, bộ lọc tiếp tục chạy với giá 1¢ cho mỗi %1$s tín dụng.</string>
+    <string name="ai_credits_keep_running">Duy trì hoạt động của bộ phân loại</string>
+    <string name="ai_credits_billing_rate">Sau khi dùng hết tín dụng, bộ phân loại vẫn tiếp tục chạy với mức phí 1¢ cho mỗi %1$s tín dụng.</string>
     <string name="ai_credits_billing_forecast">Theo tốc độ sử dụng hiện tại, tháng này khoảng %1$s.</string>
     <string name="ai_credits_turn_on_billing">Bật tính phí theo mức sử dụng</string>
     <string name="ai_credits_turn_on_rate">1¢ cho mỗi %1$s tín dụng vượt quá gói của bạn, khoảng %2$s trong tháng này</string>
@@ -1328,27 +1335,27 @@ mọi người kết nối để trò chuyện về thế giới.</string>
     <string name="ai_credits_or_wait">hoặc chờ đến %1$s</string>
     <string name="ai_credits_manage_billing">Quản lý thanh toán</string>
     <string name="ai_credits_change_limit">Thay đổi giới hạn</string>
-    <string name="ai_credits_open">Xem tín dụng AI</string>
+    <string name="ai_credits_open">Xem tín dụng</string>
     <plurals name="ai_credits_plan_includes">
-        <item quantity="other">Gói của bạn bao gồm %1$s tín dụng AI mỗi tháng. Một tín dụng tương đương khoảng một bài viết qua bộ lọc văn bản; bộ lọc hình ảnh dùng khoảng 10 tín dụng cho mỗi bài viết. Tín dụng được đặt lại vào ngày 1 và số chưa dùng không được chuyển sang tháng sau.</item>
+        <item quantity="other">Gói của bạn bao gồm %1$s tín dụng mỗi tháng. Một tín dụng tương đương khoảng một bài viết được xử lý bằng bộ phân loại văn bản; bộ phân loại hình ảnh dùng khoảng 10 tín dụng cho mỗi bài viết. Tín dụng được đặt lại vào ngày 1 và không được chuyển sang tháng sau.</item>
     </plurals>
     <plurals name="ai_credits_forecast_month">
         <item quantity="other">Với tốc độ này, tháng này bạn sẽ dùng khoảng %1$s trong số %2$s tín dụng.</item>
     </plurals>
-    <string name="ai_credits_unlimited">Máy chủ này không tính tín dụng AI, vì vậy các bộ lọc AI luôn chạy.</string>
-    <string name="ai_credits_load_failed">Không thể tải tín dụng AI của bạn. Vuốt xuống để thử lại.</string>
+    <string name="ai_credits_unlimited">Máy chủ này không tính tín dụng, vì vậy bộ phân loại ngôn ngữ tự nhiên luôn chạy.</string>
+    <string name="ai_credits_load_failed">Không tải được tín dụng của bạn. Kéo xuống để thử lại.</string>
     <string name="usage_billing_title">Thanh toán theo mức sử dụng</string>
     <string name="usage_billing_terms">Thẻ của bạn sẽ bị tính phí vào đầu mỗi tháng khi số tiền đạt ít nhất %1$s, hoặc ngay lập tức khi đạt %2$s. Các khoản nhỏ hơn sẽ được cộng dồn sang những tháng sau.</string>
     <string name="usage_billing_set_up">Thiết lập tính phí theo mức sử dụng</string>
     <string name="usage_billing_manage">Cập nhật thẻ trên Stripe</string>
     <string name="usage_billing_cancel">Tắt tính phí theo mức sử dụng</string>
-    <string name="usage_billing_cancel_confirm">Tắt thanh toán theo mức sử dụng? Khoản tín dụng đã vượt quá gói của bạn sẽ được tính phí ngay nếu đạt %1$s, và bộ lọc AI sẽ tạm dừng khi dùng hết tín dụng tháng này.</string>
+    <string name="usage_billing_cancel_confirm">Tắt tính phí theo mức sử dụng? Tín dụng đã vượt mức trong gói của bạn sẽ được tính phí ngay nếu đạt %1$s, và bộ phân loại ngôn ngữ tự nhiên sẽ tạm dừng khi dùng hết tín dụng tháng này.</string>
     <string name="usage_billing_cancel_keep">Tiếp tục bật</string>
     <string name="usage_billing_cancelled">Đã tắt tính phí theo mức sử dụng.</string>
     <string name="usage_billing_cancel_failed">Không thể tắt tính phí theo mức sử dụng. Vui lòng thử lại.</string>
     <string name="usage_billing_limit_label">Giới hạn hàng tháng</string>
     <string name="usage_billing_limit_hint">Không giới hạn</string>
-    <string name="usage_billing_limit_help">Bộ lọc sẽ tạm dừng khi mức sử dụng tính phí đạt đến giới hạn này. Để trống nếu không giới hạn.</string>
+    <string name="usage_billing_limit_help">Bộ phân loại sẽ tạm dừng khi mức tính phí theo mức sử dụng đạt đến giới hạn này. Để trống nếu không muốn đặt giới hạn.</string>
     <string name="usage_billing_limit_save">Lưu giới hạn</string>
     <string name="usage_billing_limit_saved">Đã lưu giới hạn hàng tháng</string>
     <string name="usage_billing_limit_cleared">Đã xóa giới hạn hàng tháng</string>
@@ -1367,12 +1374,15 @@ mọi người kết nối để trò chuyện về thế giới.</string>
     <string name="usage_billing_already_active">Thanh toán theo mức sử dụng đã được thiết lập.</string>
     <string name="usage_billing_activating">Đang bật tính phí theo mức sử dụng. Quá trình này mất vài giây sau khi Stripe xác nhận thông tin thanh toán của bạn.</string>
     <string name="usage_billing_activating_slow">Stripe vẫn đang xác nhận thanh toán của bạn. Kéo xuống để kiểm tra lại sau một chút.</string>
-    <string name="usage_billing_setup_complete">Thanh toán theo mức sử dụng đang bật. Bộ lọc AI của bạn vẫn chạy sau khi dùng hết tín dụng.</string>
+    <string name="usage_billing_setup_complete">Thanh toán theo mức sử dụng đang bật. Các bộ phân loại ngôn ngữ tự nhiên của bạn sẽ tiếp tục chạy khi đã dùng hết tín dụng.</string>
     <string name="usage_billing_no_browser">Cài đặt trình duyệt web để thiết lập thanh toán theo mức sử dụng.</string>
     <string name="listen_story_button">Nghe</string>
     <string name="listen_resume">Tiếp tục</string>
     <string name="listen_pause">Tạm dừng</string>
     <string name="listen_play">Phát</string>
+    <plurals name="listen_preview_pill_seconds">
+        <item quantity="other">Bản nghe thử %1$d giây</item>
+    </plurals>
     <string name="listen_open_player">Mở trình phát</string>
     <string name="listen_close">Đóng trình phát</string>
     <string name="listen_loading">Đang chuẩn bị bài viết…</string>
@@ -1426,6 +1436,9 @@ mọi người kết nối để trò chuyện về thế giới.</string>
     <string name="listen_speed_exact">Tốc độ phát chính xác</string>
     <string name="listen_speed_slider">Thanh trượt tốc độ phát</string>
     <string name="listen_speed_button">Tốc độ phát %1$s×</string>
+    <plurals name="listen_preview_banner_seconds">
+        <item quantity="other">Đang nghe thử %1$d giây. Premium Archive mở khóa toàn bộ bài viết.</item>
+    </plurals>
     <plurals name="listen_preview_seconds_left">
         <item quantity="other">Còn %1$d giây</item>
     </plurals>
@@ -1487,6 +1500,7 @@ mọi người kết nối để trò chuyện về thế giới.</string>
     </plurals>
     <string name="listen_hours_and_minutes">%1$s %2$s</string>
     <string name="listen_time_left_this_week">Còn %1$s trong tuần này</string>
+    <string name="listen_time_left_this_month">Còn %1$s trong tháng này</string>
     <string name="listen_resets_on">Đặt lại vào %1$s</string>
     <plurals name="listen_story_previews_left">
         <item quantity="other">Hôm nay còn %1$d lượt nghe thử bài viết miễn phí</item>
@@ -1508,6 +1522,8 @@ mọi người kết nối để trò chuyện về thế giới.</string>
     <string name="settings_listen_voices_summary">Chọn giọng nói cho từng ngôn ngữ và cách đọc</string>
     <string name="settings_listen_delivery">Cách đọc</string>
     <string name="settings_listen_speed">Tốc độ phát</string>
+    <string name="archive_listen">Nghe đọc thành tiếng 1 giờ nội dung bài viết mỗi tháng</string>
+    <string name="archive_extra_listen">Nghe 10 giờ bài viết được đọc thành tiếng mỗi tháng</string>
     <string name="pro_listen">Nghe bài viết được đọc thành tiếng 10 giờ mỗi tuần</string>
     <plurals name="new_stories_pill">
         <item quantity="other">%d bài viết mới</item>

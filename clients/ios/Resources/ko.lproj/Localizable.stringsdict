@@ -16,7 +16,7 @@
 			<string>%2$@에 피드 %1$@개를 추가하지 못했습니다.</string>
 		</dict>
 	</dict>
-	<key>%2$@ AI credits used, %3$@ past your plan's %4$@</key>
+	<key>%2$@ credits used, %3$@ past your plan's %4$@</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@ai_credits_past_plan@</string>
@@ -27,10 +27,10 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>AI 크레딧 %2$@개 사용, 요금제 한도 %4$@ 초과 %3$@</string>
+			<string>크레딧 %2$@개를 사용했으며, 요금제의 %4$@보다 %3$@개 초과했습니다</string>
 		</dict>
 	</dict>
-	<key>%2$@ of %3$@ AI credits used</key>
+	<key>%2$@ of %3$@ credits used</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@ai_credits_used@</string>
@@ -41,7 +41,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>AI 크레딧 %3$@개 중 %2$@개 사용</string>
+			<string>크레딧 %2$@ / %3$@ 사용</string>
 		</dict>
 	</dict>
 	<key>%@ Widget Sites</key>
@@ -464,7 +464,7 @@
 			<string>외 %@개 사이트</string>
 		</dict>
 	</dict>
-	<key>A text filter on this site uses about %2$@ credits a month</key>
+	<key>A text classifier on this site uses about %2$@ credits a month</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@text_filter_monthly_credits@</string>
@@ -475,7 +475,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>이 사이트의 텍스트 필터는 한 달에 크레딧을 약 %2$@개 사용합니다</string>
+			<string>이 사이트의 텍스트 분류기는 한 달에 크레딧을 약 %2$@개 사용합니다</string>
 		</dict>
 	</dict>
 	<key>Add %1$@ feeds to “%2$@” folder</key>
@@ -534,7 +534,7 @@
 			<string>%@개 사이트에도 게시됨</string>
 		</dict>
 	</dict>
-	<key>An image filter on this site uses about %2$@ credits a month</key>
+	<key>An image classifier on this site uses about %2$@ credits a month</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@image_filter_monthly_credits@</string>
@@ -545,10 +545,10 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>이 사이트의 이미지 필터는 한 달에 크레딧을 약 %2$@개 사용합니다</string>
+			<string>이 사이트의 이미지 분류기는 한 달에 약 %2$@크레딧을 사용합니다.</string>
 		</dict>
 	</dict>
-	<key>At this pace, this month will use about %2$@ AI credits.</key>
+	<key>At this pace, this month will use about %2$@ credits.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@forecast_monthly_credits@</string>
@@ -559,7 +559,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>현재 속도라면 이번 달에 AI 크레딧을 약 %2$@ 사용합니다.</string>
+			<string>현재 속도라면 이번 달에 크레딧을 약 %2$@개 사용합니다.</string>
 		</dict>
 	</dict>
 	<key>Back %@ seconds</key>
@@ -772,7 +772,7 @@
 			<string>%@시간 전 텍스트</string>
 		</dict>
 	</dict>
-	<key>This month's %@ AI credits are used.</key>
+	<key>This month's %@ credits are used.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@monthly_ai_credits_used@</string>
@@ -783,7 +783,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>이번 달 AI 크레딧 %@을(를) 모두 사용했습니다.</string>
+			<string>이번 달 크레딧 %@개를 모두 사용했습니다.</string>
 		</dict>
 	</dict>
 	<key>Updated %@ days ago</key>
@@ -856,7 +856,7 @@
 			<string>%@개 사이트를 구독 중입니다</string>
 		</dict>
 	</dict>
-	<key>✓ %2$@ of %1$@ images match this filter</key>
+	<key>✓ %2$@ of %1$@ images match this classifier</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@image_filter_matches@</string>
@@ -867,7 +867,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>✓ 이미지 %1$@개 중 %2$@개가 이 필터와 일치합니다</string>
+			<string>✓ 이미지 %2$@개 중 %1$@개가 이 분류기와 일치합니다</string>
 		</dict>
 	</dict>
 </dict>

@@ -35,8 +35,8 @@ NEWSBLUR.ClassifierConstants = {
         feed: gettext('Site'),
         url: gettext('URL'),
         regex: gettext('Regex'),
-        prompt: gettext('Content Filter'),
-        image_prompt: gettext('Image Filter')
+        prompt: gettext('Content Classifier'),
+        image_prompt: gettext('Image Classifier')
     },
 
     // reader_classifier.js: Italic text shown in each section's live pill until
@@ -1326,8 +1326,8 @@ var classifier_prototype = {
                 if (resp.code === 0) {
                     $status.html(NEWSBLUR.ClassifierConstants.make_ai_test_result(
                         resp.classification !== 0,
-                        gettext('✓ Story matches this filter'),
-                        gettext('✗ Story does not match this filter'),
+                        gettext('✓ Story matches this classifier'),
+                        gettext('✗ Story does not match this classifier'),
                         prompt_text,
                         resp.description
                     ));
@@ -1387,7 +1387,7 @@ var classifier_prototype = {
             $.make('h5', { className: 'NB-classifier-section-header' }, [
                 $.make('span', { className: 'NB-content-filter-header' }, [
                     $.make('span', { className: 'NB-content-filter-header-icon' }, NEWSBLUR.ClassifierConstants.AI_FILTER_ICON),
-                    gettext('AI filters')
+                    gettext('Natural language text and image classifier')
                 ]),
                 $.make('div', { className: 'NB-ai-filter-modes', role: 'tablist' }, [
                     $.make('a', { href: '#', className: 'NB-ai-filter-mode NB-active', 'data-mode': 'text', role: 'tab', 'aria-selected': 'true' }, gettext('Text')),
@@ -1652,11 +1652,11 @@ var classifier_prototype = {
                     var total = image_results.length;
                     var result_text;
                     if (match_count === 0) {
-                        result_text = total === 1 ? gettext('✗ Image does not match this filter') : gettext('✗ No images match this filter');
+                        result_text = total === 1 ? gettext('✗ Image does not match this classifier') : gettext('✗ No images match this classifier');
                     } else if (total === 1) {
-                        result_text = gettext('✓ Image matches this filter');
+                        result_text = gettext('✓ Image matches this classifier');
                     } else {
-                        result_text = interpolate(ngettext('✓ %(count)s of %(total)s image matches this filter', '✓ %(count)s of %(total)s images match this filter', total), {count: match_count, total: total}, true);
+                        result_text = interpolate(ngettext('✓ %(count)s of %(total)s image matches this classifier', '✓ %(count)s of %(total)s images match this classifier', total), {count: match_count, total: total}, true);
                     }
                     $status.html(NEWSBLUR.ClassifierConstants.make_ai_test_result(
                         match_count > 0, result_text, result_text, prompt_text, resp.description
@@ -5732,14 +5732,14 @@ var classifier_prototype = {
                         className: 'NB-manage-filter-type-prompt' + (this.manage_filter_types === 'prompt' ? ' NB-active' : '') + (counts.type_prompt === 0 ? ' NB-zero-count' : ''),
                         'data-type': 'prompt'
                     }, [
-                        $.make('span', { className: 'NB-type-label' }, gettext('Content Filter')),
+                        $.make('span', { className: 'NB-type-label' }, gettext('Content Classifier')),
                         $.make('span', { className: 'NB-type-count' }, counts.type_prompt)
                     ]),
                     $.make('li', {
                         className: 'NB-manage-filter-type-image_prompt' + (this.manage_filter_types === 'image_prompt' ? ' NB-active' : '') + (counts.type_image_prompt === 0 ? ' NB-zero-count' : ''),
                         'data-type': 'image_prompt'
                     }, [
-                        $.make('span', { className: 'NB-type-label' }, gettext('Image Filter')),
+                        $.make('span', { className: 'NB-type-label' }, gettext('Image Classifier')),
                         $.make('span', { className: 'NB-type-count' }, counts.type_image_prompt)
                     ])
                 ])

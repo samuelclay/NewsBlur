@@ -18,7 +18,7 @@
 			<string>%1$@ फ़ीड को %2$@ में नहीं जोड़ा जा सका।</string>
 		</dict>
 	</dict>
-	<key>%2$@ AI credits used, %3$@ past your plan's %4$@</key>
+	<key>%2$@ credits used, %3$@ past your plan's %4$@</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@ai_credits_past_plan@</string>
@@ -29,12 +29,12 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>%2$@ AI क्रेडिट इस्तेमाल हुआ, आपकी योजना के %4$@ से %3$@ अधिक</string>
+			<string>%2$@ क्रेडिट खर्च हुए, आपके प्लान में शामिल %4$@ से %3$@ ज़्यादा</string>
 			<key>other</key>
-			<string>%2$@ AI क्रेडिट इस्तेमाल किए गए, %3$@ आपकी योजना के %4$@ से ज़्यादा</string>
+			<string>%2$@ क्रेडिट इस्तेमाल हुए, आपके प्लान के %4$@ से %3$@ ज़्यादा</string>
 		</dict>
 	</dict>
-	<key>%2$@ of %3$@ AI credits used</key>
+	<key>%2$@ of %3$@ credits used</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@ai_credits_used@</string>
@@ -45,9 +45,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>%3$@ में से %2$@ AI क्रेडिट इस्तेमाल हुआ</string>
+			<string>%3$@ क्रेडिट में से %2$@ क्रेडिट इस्तेमाल हुआ</string>
 			<key>other</key>
-			<string>%2$@ में से %3$@ AI क्रेडिट इस्तेमाल किए गए</string>
+			<string>%3$@ में से %2$@ क्रेडिट इस्तेमाल हुए</string>
 		</dict>
 	</dict>
 	<key>%@ Widget Sites</key>
@@ -530,7 +530,7 @@
 			<string>+ %@ और साइटें</string>
 		</dict>
 	</dict>
-	<key>A text filter on this site uses about %2$@ credits a month</key>
+	<key>A text classifier on this site uses about %2$@ credits a month</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@text_filter_monthly_credits@</string>
@@ -541,9 +541,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>इस साइट का टेक्स्ट फ़िल्टर हर महीने लगभग %2$@ क्रेडिट इस्तेमाल करता है</string>
+			<string>इस साइट पर टेक्स्ट क्लासिफ़ायर हर महीने लगभग %2$@ क्रेडिट इस्तेमाल करता है</string>
 			<key>other</key>
-			<string>इस साइट का टेक्स्ट फ़िल्टर हर महीने लगभग %2$@ क्रेडिट इस्तेमाल करता है</string>
+			<string>इस साइट पर टेक्स्ट क्लासिफ़ायर महीने में लगभग %2$@ क्रेडिट इस्तेमाल करता है</string>
 		</dict>
 	</dict>
 	<key>Add %1$@ feeds to “%2$@” folder</key>
@@ -610,7 +610,7 @@
 			<string>%@ अन्य साइटों पर भी प्रकाशित</string>
 		</dict>
 	</dict>
-	<key>An image filter on this site uses about %2$@ credits a month</key>
+	<key>An image classifier on this site uses about %2$@ credits a month</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@image_filter_monthly_credits@</string>
@@ -621,12 +621,12 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>इस साइट पर एक इमेज फ़िल्टर हर महीने लगभग %2$@ क्रेडिट इस्तेमाल करता है</string>
+			<string>इस साइट पर छवि क्लासिफ़ायर हर महीने लगभग %2$@ क्रेडिट इस्तेमाल करता है</string>
 			<key>other</key>
-			<string>इस साइट का इमेज फ़िल्टर हर महीने लगभग %2$@ क्रेडिट इस्तेमाल करता है</string>
+			<string>इस साइट पर एक इमेज क्लासिफ़ायर हर महीने लगभग %2$@ क्रेडिट इस्तेमाल करता है</string>
 		</dict>
 	</dict>
-	<key>At this pace, this month will use about %2$@ AI credits.</key>
+	<key>At this pace, this month will use about %2$@ credits.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@forecast_monthly_credits@</string>
@@ -637,9 +637,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>इसी रफ़्तार से, इस महीने लगभग %2$@ AI क्रेडिट इस्तेमाल होंगे।</string>
+			<string>इस रफ़्तार से, इस महीने लगभग %2$@ क्रेडिट इस्तेमाल होंगे</string>
 			<key>other</key>
-			<string>इसी रफ़्तार से, इस महीने लगभग %2$@ AI क्रेडिट इस्तेमाल होंगे।</string>
+			<string>इसी गति से, इस महीने लगभग %2$@ क्रेडिट खर्च होंगे।</string>
 		</dict>
 	</dict>
 	<key>Back %@ seconds</key>
@@ -882,7 +882,7 @@
 			<string>%@ घंटे पहले का टेक्स्ट</string>
 		</dict>
 	</dict>
-	<key>This month's %@ AI credits are used.</key>
+	<key>This month's %@ credits are used.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@monthly_ai_credits_used@</string>
@@ -893,9 +893,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>इस महीने के %@ AI क्रेडिट इस्तेमाल हो चुके हैं।</string>
+			<string>इस महीने का %@ क्रेडिट इस्तेमाल हो गया है।</string>
 			<key>other</key>
-			<string>इस महीने के %@ AI क्रेडिट इस्तेमाल हो चुके हैं।</string>
+			<string>इस महीने के %@ क्रेडिट इस्तेमाल हो चुके हैं।</string>
 		</dict>
 	</dict>
 	<key>Updated %@ days ago</key>
@@ -978,7 +978,7 @@
 			<string>आपने %@ साइटों की सदस्यता ली हुई है</string>
 		</dict>
 	</dict>
-	<key>✓ %2$@ of %1$@ images match this filter</key>
+	<key>✓ %2$@ of %1$@ images match this classifier</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@image_filter_matches@</string>
@@ -989,9 +989,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>✓ %2$@ में से %1$@ छवि इस फ़िल्टर से मेल खाती है</string>
+			<string>✓ इस क्लासिफ़ायर से मेल खाने वाली %1$@ छवियों में से %2$@</string>
 			<key>other</key>
-			<string>✓ %2$@ में से %1$@ छवियाँ इस फ़िल्टर से मेल खाती हैं</string>
+			<string>✓ इस क्लासिफ़ायर से %1$@ में से %2$@ छवियाँ मेल खाती हैं</string>
 		</dict>
 	</dict>
 </dict>

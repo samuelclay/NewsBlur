@@ -275,19 +275,19 @@ import SwiftUI
         case .classified(let matches, let imageMatches):
             if kind == .content {
                 return matches
-                    ? (NBLocalization.text("✓ Story matches this filter"), true, false)
-                    : (NBLocalization.text("✗ Story does not match this filter"), false, false)
+                    ? (NBLocalization.text("✓ Story matches this classifier"), true, false)
+                    : (NBLocalization.text("✗ Story does not match this classifier"), false, false)
             }
             let total = max(imageCount, imageMatches.count)
             let matchCount = imageMatches.filter { $0 }.count
             if matchCount == 0 {
                 return total == 1
-                    ? (NBLocalization.text("✗ Image does not match this filter"), false, false)
-                    : (NBLocalization.text("✗ No images match this filter"), false, false)
+                    ? (NBLocalization.text("✗ Image does not match this classifier"), false, false)
+                    : (NBLocalization.text("✗ No images match this classifier"), false, false)
             } else if total == 1 {
-                return (NBLocalization.text("✓ Image matches this filter"), true, false)
+                return (NBLocalization.text("✓ Image matches this classifier"), true, false)
             }
-            return (NBLocalization.plural("✓ %2$@ of %1$@ images match this filter", count: total,
+            return (NBLocalization.plural("✓ %2$@ of %1$@ images match this classifier", count: total,
                                           with: NBLocalization.formattedCount(matchCount)), true, false)
         }
     }
@@ -586,7 +586,7 @@ struct TrainerAIFilterHeader: View {
             Image(systemName: "sparkles")
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundColor(TrainerAIPalette.accent)
-            Text(NBLocalization.text("AI filters"))
+            Text(NBLocalization.text("Natural language text and image classifier"))
                 .font(font)
                 .foregroundColor(color)
             Spacer(minLength: 8)
@@ -633,7 +633,7 @@ struct TrainerAICreditsRow: View {
             Button { perform(.openCredits) } label: {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(notice.meter?.usedText ?? NBLocalization.text("AI Credits"))
+                        Text(notice.meter?.usedText ?? NBLocalization.text("Credits"))
                             .font(fontBuilder("WhitneySSm-Medium", 12))
                             .foregroundColor(TrainerAIPalette.text)
                             // A button label centers wrapped lines; the summary reads from the leading edge.

@@ -343,8 +343,8 @@ msgstr "1.024 trang web, tìm kiếm toàn văn, Dòng tin tức, thẻ bài vi�
 msgid "1,024 sites, search, text view, river of news"
 msgstr "1.024 trang web, tìm kiếm, chế độ xem văn bản, dòng tin"
 
-msgid "10,000 AI credits a month for AI filters"
-msgstr "10.000 tín dụng AI mỗi tháng cho bộ lọc AI"
+msgid "10,000 credits a month for natural language classifiers"
+msgstr "10.000 tín dụng mỗi tháng cho bộ phân loại ngôn ngữ tự nhiên"
 
 msgid "100 feeds"
 msgstr "100 nguồn cấp"
@@ -352,8 +352,8 @@ msgstr "100 nguồn cấp"
 msgid "100 sources, 3 feeds"
 msgstr "100 nguồn, 3 nguồn cấp dữ liệu"
 
-msgid "100,000 AI credits a month for AI filters"
-msgstr "100.000 tín dụng AI mỗi tháng cho bộ lọc AI"
+msgid "100,000 credits a month for natural language classifiers"
+msgstr "100.000 tín dụng mỗi tháng cho bộ phân loại ngôn ngữ tự nhiên"
 
 msgid "12 sites"
 msgstr "12 trang web"
@@ -609,21 +609,12 @@ msgstr "Tính năng AI"
 msgid "AI built into every story"
 msgstr "AI được tích hợp trong mọi bài viết"
 
-msgid "AI credits"
-msgstr "Tín dụng AI"
-
-msgid "AI filters aren't available on this server"
-msgstr "Bộ lọc AI không khả dụng trên máy chủ này"
-
 msgctxt "notification email classifier match"
 msgid "AI image filter"
 msgstr "Bộ lọc hình ảnh AI"
 
 msgid "AI skill"
 msgstr "Kỹ năng AI"
-
-msgid "AI text and image filters, with 1,000 AI credits a month"
-msgstr "Bộ lọc văn bản và hình ảnh bằng AI, với 1.000 tín dụng AI mỗi tháng"
 
 msgctxt "notification email classifier match"
 msgid "AI text filter"
@@ -1620,6 +1611,9 @@ msgstr "Cần có NewsBlur Premium Pro để tạo ứng dụng OAuth."
 msgid "Credit/debit cards via Stripe and PayPal."
 msgstr "Thẻ tín dụng/ghi nợ qua Stripe và PayPal."
 
+msgid "Credits"
+msgstr "Tín dụng"
+
 msgid "Crisp"
 msgstr "Trong trẻo"
 
@@ -1731,16 +1725,16 @@ msgid "Delete"
 msgstr "Xóa"
 
 msgid ""
-"Describe what to focus on or hide in plain language, for a story's text or its images. AI filters score "
-"stories just like the intelligence trainer. A credit is about one story through a text filter, and an image"
-" filter uses about 10 credits a story. Usage billing keeps filters running past your credits at 1 cent per "
-"1,000 credits."
+"Describe what to focus on or hide in plain language, for a story's text or its images. Natural language "
+"classifiers score stories just like the intelligence trainer. A credit is about one story through a text "
+"classifier, and an image classifier uses about 10 credits a story. Usage billing keeps filters running past"
+" your credits at 1 cent per 1,000 credits."
 msgstr ""
-"Mô tả bằng ngôn ngữ thông thường những gì cần tập trung hoặc ẩn trong phần văn bản hoặc hình ảnh của bài "
-"viết. Bộ lọc AI chấm điểm bài viết giống như trình huấn luyện trí tuệ. Một tín dụng tương đương khoảng một "
-"bài viết khi dùng bộ lọc văn bản, còn bộ lọc hình ảnh dùng khoảng 10 tín dụng cho mỗi bài viết. Tính phí "
-"theo mức sử dụng giúp bộ lọc tiếp tục hoạt động sau khi bạn hết tín dụng, với giá 1 xu cho mỗi 1.000 tín "
-"dụng."
+"Mô tả bằng ngôn ngữ thông thường nội dung cần tập trung hoặc ẩn trong văn bản hay hình ảnh của bài viết. "
+"Các bộ phân loại ngôn ngữ tự nhiên chấm điểm bài viết giống như trình huấn luyện trí tuệ. Một tín dụng "
+"tương đương khoảng một bài viết được xử lý bằng bộ phân loại văn bản, còn bộ phân loại hình ảnh dùng khoảng"
+" 10 tín dụng cho mỗi bài viết. Tính năng thanh toán theo mức sử dụng giúp các bộ lọc tiếp tục chạy khi bạn "
+"đã dùng hết tín dụng, với mức phí 1 xu cho mỗi 1.000 tín dụng."
 
 msgid "Description"
 msgstr "Mô tả"
@@ -3297,6 +3291,8 @@ msgid ""
 "Listen is included with Premium Archive ($99/year) and Premium Pro. On other plans you can hear the first "
 "60 seconds of any story."
 msgstr ""
+"Tính năng Nghe được bao gồm trong Premium Archive (99 USD/năm) và Premium Pro. Với các gói khác, bạn có thể"
+" nghe 60 giây đầu tiên của bất kỳ bài viết nào."
 
 msgid "Listen on the web, iPad, iPhone, and Android"
 msgstr "Nghe trên web, iPad, iPhone và Android"
@@ -3305,7 +3301,7 @@ msgid "Listen playing on a MacBook, an iPad, an iPhone, and an Android phone"
 msgstr "Tính năng Nghe đang phát trên MacBook, iPad, iPhone và điện thoại Android"
 
 msgid "Listen to 1 hour of stories read aloud a month"
-msgstr ""
+msgstr "Nghe 1 giờ bài viết được đọc thành tiếng mỗi tháng"
 
 msgid "Listen to 10 hours of stories read aloud a week"
 msgstr "Nghe bài viết được đọc thành tiếng 10 giờ mỗi tuần"
@@ -3533,7 +3529,7 @@ msgid "Missing story_hash."
 msgstr "Thiếu story_hash."
 
 msgid "Missing token."
-msgstr ""
+msgstr "Thiếu mã thông báo."
 
 msgid "Missing username."
 msgstr "Thiếu tên người dùng."
@@ -3631,6 +3627,12 @@ msgstr "Ứng dụng iOS và Android gốc"
 
 msgid "Native on Android"
 msgstr "Ứng dụng Android gốc"
+
+msgid "Natural language classifiers aren't available on this server"
+msgstr "Bộ phân loại ngôn ngữ tự nhiên không khả dụng trên máy chủ này"
+
+msgid "Natural language text and image classifiers, with 1,000 credits a month"
+msgstr "Bộ phân loại văn bản và hình ảnh bằng ngôn ngữ tự nhiên, với 1.000 tín dụng mỗi tháng"
 
 msgid "Navigate everything without touching the mouse"
 msgstr "Điều hướng mọi thứ mà không cần dùng chuột"
@@ -4381,7 +4383,7 @@ msgid "Only premium users can share multiple stories per day from the same site.
 msgstr "Chỉ người dùng trả phí mới có thể chia sẻ nhiều bài viết mỗi ngày từ cùng một trang."
 
 msgid "Only staff can see or reset another account's listening."
-msgstr ""
+msgstr "Chỉ nhân viên mới có thể xem hoặc đặt lại thời lượng nghe của tài khoản khác."
 
 msgid "Open NewsBlur to register your application."
 msgstr "Mở NewsBlur để đăng ký ứng dụng của bạn."
@@ -4599,7 +4601,7 @@ msgid "Premium Archive - NewsBlur Pricing"
 msgstr "Gói Premium Archive - Bảng giá NewsBlur"
 
 msgid "Premium Archive Extra"
-msgstr ""
+msgstr "Premium Archive Extra"
 
 msgid "Premium Archive keeps every story from every site you follow, forever. You get everything in Premium, plus:"
 msgstr ""
@@ -5691,8 +5693,10 @@ msgstr ""
 "Bài viết được gửi ngay khi xuất bản kèm thông báo theo thời gian thực. Người dùng Pro được cập nhật tất cả "
 "nguồn cấp dữ liệu mỗi 5–15 phút để nhận tin nóng."
 
-msgid "Stories your filters already scored keep their scores, and the rest of your training keeps working."
-msgstr "Các bài viết mà bộ lọc đã chấm điểm vẫn giữ nguyên điểm số, và phần huấn luyện còn lại vẫn hoạt động."
+msgid "Stories your classifiers already scored keep their scores, and the rest of your training keeps working."
+msgstr ""
+"Các bài viết mà bộ phân loại của bạn đã chấm điểm vẫn giữ nguyên điểm số, còn phần huấn luyện còn lại vẫn "
+"tiếp tục hoạt động."
 
 msgid "Story"
 msgstr "Bài viết"
@@ -5927,7 +5931,7 @@ msgid "Thanks!"
 msgstr "Cảm ơn!"
 
 msgid "That account doesn't exist."
-msgstr ""
+msgstr "Tài khoản đó không tồn tại."
 
 msgid "That folder has changed. Refresh your feeds and choose it again."
 msgstr "Thư mục này đã thay đổi. Hãy làm mới các nguồn cấp rồi chọn lại thư mục."
@@ -7431,12 +7435,16 @@ msgid ""
 "You've listened to %(limit)s of stories this month. Listening resets on %(day)s, or switch to Premium "
 "Archive Extra for %(extra_limit)s a month."
 msgstr ""
+"Tháng này bạn đã nghe %(limit)s bài viết. Tính năng nghe sẽ đặt lại vào %(day)s, hoặc chuyển sang Premium "
+"Archive Extra với giá %(extra_limit)s mỗi tháng."
 
 #, python-format
 msgid ""
 "You've listened to %(limit)s of stories this month. Listening resets on %(day)s, or upgrade to Premium Pro "
 "for %(pro_limit)s a week."
 msgstr ""
+"Bạn đã nghe %(limit)s bài viết trong tháng này. Thời lượng nghe sẽ được đặt lại vào %(day)s, hoặc nâng cấp "
+"lên Premium Pro với giá %(pro_limit)s mỗi tuần."
 
 #, python-format
 msgid "You've listened to %(limit)s of stories this week. Listening resets on %(day)s."
@@ -7446,6 +7454,8 @@ msgid ""
 "You've played all of today's story previews. They come back at midnight, or upgrade to Premium Archive to "
 "listen to full stories."
 msgstr ""
+"Bạn đã nghe hết bản nghe thử bài viết hôm nay. Lượt nghe sẽ được đặt lại vào nửa đêm, hoặc nâng cấp lên "
+"Premium Archive để nghe toàn bộ bài viết."
 
 msgid "You've played all your voice previews for today. They reset at midnight."
 msgstr "Bạn đã dùng hết lượt nghe thử giọng hôm nay. Lượt nghe sẽ được đặt lại vào lúc nửa đêm."
@@ -7459,25 +7469,25 @@ msgstr ""
 
 #, python-format
 msgid ""
-"You've used today's %(count)s free AI filter test. It resets at midnight, and your AI credits reset on the "
-"1st."
+"You've used today's %(count)s free natural language classifier test. It resets at midnight, and your "
+"credits reset on the 1st."
 msgid_plural ""
-"You've used today's %(count)s free AI filter tests. They reset at midnight, and your AI credits reset on "
-"the 1st."
+"You've used today's %(count)s free natural language classifier tests. They reset at midnight, and your "
+"credits reset on the 1st."
 msgstr[0] ""
-"Bạn đã dùng hết %(count)s lượt thử bộ lọc AI miễn phí hôm nay. Lượt thử được đặt lại vào nửa đêm, còn tín "
-"dụng AI được đặt lại vào ngày 1."
+"Bạn đã dùng hết lượt thử bộ phân loại ngôn ngữ tự nhiên miễn phí hôm nay (%(count)s). Lượt thử sẽ được đặt "
+"lại vào nửa đêm, còn tín dụng sẽ được đặt lại vào ngày 1."
 
 #, python-format
 msgid ""
-"You've used today's %(count)s free AI filter test. It resets at midnight. Premium includes monthly AI "
-"credits that run your filters on every new story."
+"You've used today's %(count)s free natural language classifier test. It resets at midnight. Premium "
+"includes monthly credits that run your classifiers on every new story."
 msgid_plural ""
-"You've used today's %(count)s free AI filter tests. They reset at midnight. Premium includes monthly AI "
-"credits that run your filters on every new story."
+"You've used today's %(count)s free natural language classifier tests. They reset at midnight. Premium "
+"includes monthly credits that run your classifiers on every new story."
 msgstr[0] ""
-"Bạn đã dùng hết %(count)s lượt dùng thử bộ lọc AI miễn phí hôm nay. Lượt dùng thử được đặt lại lúc nửa đêm."
-" Premium bao gồm tín dụng AI hàng tháng để chạy bộ lọc trên mỗi bài viết mới."
+"Bạn đã dùng hết %(count)s lượt thử miễn phí bộ phân loại ngôn ngữ tự nhiên hôm nay. Lượt thử được đặt lại "
+"vào nửa đêm. Premium bao gồm tín dụng hằng tháng để chạy bộ phân loại trên mỗi bài viết mới."
 
 msgid "YouTube search request failed."
 msgstr "Yêu cầu tìm kiếm YouTube không thành công."
@@ -7509,50 +7519,6 @@ msgid "Your <b>30-day trial premium subscription</b> has started. You now have f
 msgstr ""
 "<b>Gói đăng ký Premium dùng thử 30 ngày</b> của bạn đã bắt đầu. Giờ đây, bạn có toàn quyền sử dụng tất cả "
 "tính năng Premium:"
-
-#, python-format
-msgid ""
-"Your AI filters reached the $%(monthly_limit)s monthly limit you set for usage billing, so they've stopped "
-"scoring new stories. They start again on %(date)s."
-msgstr ""
-"Bộ lọc AI của bạn đã đạt giới hạn hàng tháng $%(monthly_limit)s mà bạn đặt cho thanh toán theo mức sử dụng,"
-" nên đã ngừng chấm điểm các bài viết mới. Bộ lọc sẽ chạy lại vào %(date)s."
-
-#, python-format
-msgid ""
-"Your AI filters reached the <b>$%(monthly_limit)s</b> monthly limit you set for usage billing, so they've "
-"stopped scoring new stories. They start again on <b>%(date)s</b>."
-msgstr ""
-"Bộ lọc AI của bạn đã đạt giới hạn hàng tháng <b>$%(monthly_limit)s</b> mà bạn đặt cho thanh toán theo mức "
-"sử dụng, nên đã ngừng chấm điểm các bài viết mới. Bộ lọc sẽ chạy lại vào <b>%(date)s</b>."
-
-msgid "Your AI filters reached your monthly limit"
-msgstr "Bộ lọc AI của bạn đã đạt giới hạn hàng tháng"
-
-#, python-format
-msgid ""
-"Your AI filters used this month's %(included_text)s AI credit, so they've stopped scoring new stories. They"
-" start again on %(date)s, when your credits reset."
-msgid_plural ""
-"Your AI filters used all %(included_text)s of this month's AI credits, so they've stopped scoring new "
-"stories. They start again on %(date)s, when your credits reset."
-msgstr[0] ""
-"Bộ lọc AI đã dùng hết %(included_text)s tín dụng AI tháng này nên đã ngừng chấm điểm bài viết mới. Bộ lọc "
-"sẽ hoạt động lại vào %(date)s, khi tín dụng được đặt lại."
-
-#, python-format
-msgid ""
-"Your AI filters used this month's <b>%(included_text)s</b> AI credit, so they've stopped scoring new "
-"stories. They start again on <b>%(date)s</b>, when your credits reset."
-msgid_plural ""
-"Your AI filters used all <b>%(included_text)s</b> of this month's AI credits, so they've stopped scoring "
-"new stories. They start again on <b>%(date)s</b>, when your credits reset."
-msgstr[0] ""
-"Bộ lọc AI của bạn đã dùng hết <b>%(included_text)s</b> tín dụng AI của tháng này nên đã ngừng chấm điểm các"
-" bài viết mới. Bộ lọc sẽ hoạt động lại vào <b>%(date)s</b>, khi tín dụng được đặt lại."
-
-msgid "Your AI filters used this month's credits"
-msgstr "Bộ lọc AI của bạn đã dùng hết tín dụng trong tháng này"
 
 msgid "Your Blurblog also has an RSS feed:"
 msgstr "Blurblog của bạn cũng có nguồn cấp RSS:"
@@ -7676,6 +7642,50 @@ msgstr "Mã quà tặng phải dài 12 ký tự."
 
 msgid "Your inbox stays clean"
 msgstr "Hộp thư đến luôn gọn gàng"
+
+#, python-format
+msgid ""
+"Your natural language classifiers reached the $%(monthly_limit)s monthly limit you set for usage billing, "
+"so they've stopped scoring new stories. They start again on %(date)s."
+msgstr ""
+"Các bộ phân loại ngôn ngữ tự nhiên của bạn đã chạm giới hạn hàng tháng $%(monthly_limit)s mà bạn đặt cho "
+"phí sử dụng, nên đã ngừng chấm điểm các bài viết mới. Chúng sẽ hoạt động lại vào %(date)s."
+
+#, python-format
+msgid ""
+"Your natural language classifiers reached the <b>$%(monthly_limit)s</b> monthly limit you set for usage "
+"billing, so they've stopped scoring new stories. They start again on <b>%(date)s</b>."
+msgstr ""
+"Các bộ phân loại ngôn ngữ tự nhiên của bạn đã chạm giới hạn hàng tháng <b>$%(monthly_limit)s</b> mà bạn đặt"
+" cho phí sử dụng, nên đã ngừng chấm điểm các bài viết mới. Chúng sẽ hoạt động lại vào <b>%(date)s</b>."
+
+msgid "Your natural language classifiers reached your monthly limit"
+msgstr "Các bộ phân loại ngôn ngữ tự nhiên của bạn đã chạm giới hạn hàng tháng"
+
+#, python-format
+msgid ""
+"Your natural language classifiers used this month's %(included_text)s credit, so they've stopped scoring "
+"new stories. They start again on %(date)s, when your credits reset."
+msgid_plural ""
+"Your natural language classifiers used all %(included_text)s of this month's credits, so they've stopped "
+"scoring new stories. They start again on %(date)s, when your credits reset."
+msgstr[0] ""
+"Các bộ phân loại ngôn ngữ tự nhiên của bạn đã dùng hết %(included_text)s tín dụng trong tháng này nên đã "
+"ngừng chấm điểm bài viết mới. Chúng sẽ hoạt động lại vào %(date)s, khi tín dụng được đặt lại."
+
+#, python-format
+msgid ""
+"Your natural language classifiers used this month's <b>%(included_text)s</b> Credit, so they've stopped "
+"scoring new stories. They start again on <b>%(date)s</b>, when your credits reset."
+msgid_plural ""
+"Your natural language classifiers used all <b>%(included_text)s</b> of this month's credits, so they've "
+"stopped scoring new stories. They start again on <b>%(date)s</b>, when your credits reset."
+msgstr[0] ""
+"Các bộ phân loại ngôn ngữ tự nhiên của bạn đã dùng hết <b>%(included_text)s</b> tín dụng tháng này nên đã "
+"ngừng chấm điểm bài viết mới. Chúng sẽ hoạt động lại vào <b>%(date)s</b>, khi tín dụng được đặt lại."
+
+msgid "Your natural language classifiers used this month's credits"
+msgstr "Các bộ phân loại ngôn ngữ tự nhiên của bạn đã dùng hết tín dụng tháng này"
 
 msgid "Your new password"
 msgstr "Mật khẩu mới của bạn"

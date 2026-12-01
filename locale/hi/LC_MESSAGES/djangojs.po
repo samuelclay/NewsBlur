@@ -504,7 +504,7 @@ msgstr "%(date_from)s → %(date_to)s"
 
 #, python-format
 msgid "%(duration)s left this month"
-msgstr ""
+msgstr "इस महीने %(duration)s बाकी"
 
 #, python-format
 msgid "%(duration)s left this week"
@@ -560,15 +560,15 @@ msgstr "%(price)s · iPhone, iPad &amp; Mac"
 
 #, python-format
 msgid "%(price)s/year"
-msgstr ""
+msgstr "%(price)s/वर्ष"
 
 #, python-format
 msgid "%(seconds)s second preview"
-msgstr ""
+msgstr "%(seconds)s सेकंड का पूर्वावलोकन"
 
 #, python-format
 msgid "%(seconds)ss preview"
-msgstr ""
+msgstr "%(seconds)s सेकंड का पूर्वावलोकन"
 
 #, python-format
 msgid "%(shortcut)s to send"
@@ -641,16 +641,16 @@ msgstr ""
 "%(immediate)s पर।"
 
 #, python-format
-msgid "%(used)s AI credits used, %(over)s past your plan's %(included)s"
-msgid_plural "%(used)s AI credits used, %(over)s past your plan's %(included)s"
-msgstr[0] "%(used)s AI क्रेडिट इस्तेमाल हुए, आपके प्लान के %(included)s से %(over)s अधिक"
-msgstr[1] "%(used)s AI क्रेडिट इस्तेमाल हुए, आपके प्लान के %(included)s से %(over)s अधिक"
+msgid "%(used)s credits used, %(over)s past your plan's %(included)s"
+msgid_plural "%(used)s credits used, %(over)s past your plan's %(included)s"
+msgstr[0] "%(used)s क्रेडिट इस्तेमाल हुआ, आपके प्लान में शामिल %(included)s से %(over)s ज़्यादा"
+msgstr[1] "%(used)s क्रेडिट इस्तेमाल हुए, आपके प्लान में शामिल %(included)s से %(over)s ज़्यादा"
 
 #, python-format
-msgid "%(used)s of %(included)s AI credit used"
-msgid_plural "%(used)s of %(included)s AI credits used"
-msgstr[0] "%(included)s में से %(used)s AI क्रेडिट इस्तेमाल हुआ"
-msgstr[1] "%(included)s में से %(used)s AI क्रेडिट इस्तेमाल हुए"
+msgid "%(used)s of %(included)s credit used"
+msgid_plural "%(used)s of %(included)s credits used"
+msgstr[0] "%(included)s में से %(used)s क्रेडिट इस्तेमाल हुआ"
+msgstr[1] "%(included)s में से %(used)s क्रेडिट इस्तेमाल हुए"
 
 #, python-format
 msgid "%(value_1)s Back"
@@ -978,7 +978,7 @@ msgid "/year"
 msgstr "/वर्ष"
 
 msgid "1 hour"
-msgstr ""
+msgstr "1 घंटा"
 
 msgid "1 month"
 msgstr "1 महीना"
@@ -987,13 +987,13 @@ msgid "1 year"
 msgstr "1 वर्ष"
 
 msgid "10 hours"
-msgstr ""
+msgstr "10 घंटे"
 
-msgid "10,000 AI credits a month for AI filters"
-msgstr "AI फ़िल्टर के लिए हर महीने 10,000 AI क्रेडिट"
+msgid "10,000 credits a month for natural language classifiers"
+msgstr "प्राकृतिक भाषा क्लासिफ़ायर के लिए हर महीने 10,000 क्रेडिट"
 
-msgid "100,000 AI credits a month for AI filters"
-msgstr "AI फ़िल्टर के लिए हर महीने 100,000 AI क्रेडिट"
+msgid "100,000 credits a month for natural language classifiers"
+msgstr "प्राकृतिक भाषा के क्लासिफ़ायर के लिए हर महीने 100,000 क्रेडिट"
 
 msgid "12-hour"
 msgstr "12-घंटे का"
@@ -1058,8 +1058,10 @@ msgstr "साझा किए गए लेखों का blurblog"
 msgid "A clearer, closer sound"
 msgstr "और साफ़, और क़रीबी आवाज़"
 
-msgid "A credit is about one story through a text filter. An image filter uses about 10 credits a story."
-msgstr "टेक्स्ट फ़िल्टर से एक लेख पर लगभग 1 क्रेडिट लगता है। इमेज फ़िल्टर से एक लेख पर लगभग 10 क्रेडिट लगते हैं।"
+msgid "A credit is about one story through a text classifier. An image classifier uses about 10 credits a story."
+msgstr ""
+"टेक्स्ट क्लासिफ़ायर से एक लेख को प्रोसेस करने में लगभग एक क्रेडिट लगता है। इमेज क्लासिफ़ायर से एक लेख को "
+"प्रोसेस करने में लगभग 10 क्रेडिट लगते हैं।"
 
 msgid "A folder"
 msgstr "एक फ़ोल्डर"
@@ -1093,48 +1095,22 @@ msgid "A story is read once it has been open for the time set below"
 msgstr "नीचे तय किए गए समय तक खुला रहने पर लेख को पढ़ा हुआ माना जाता है"
 
 #, python-format
-msgid "A text filter on this site uses about %(count)s credit a month."
-msgid_plural "A text filter on this site uses about %(count)s credits a month."
-msgstr[0] "इस साइट पर टेक्स्ट फ़िल्टर का मासिक उपयोग लगभग %(count)s क्रेडिट है।"
-msgstr[1] "इस साइट पर टेक्स्ट फ़िल्टर का मासिक उपयोग लगभग %(count)s क्रेडिट है।"
+msgid "A text classifier on this site uses about %(count)s credit a month."
+msgid_plural "A text classifier on this site uses about %(count)s credits a month."
+msgstr[0] "इस साइट पर एक टेक्स्ट क्लासिफ़ायर हर महीने लगभग %(count)s क्रेडिट इस्तेमाल करता है।"
+msgstr[1] "इस साइट पर एक टेक्स्ट क्लासिफ़ायर हर महीने लगभग %(count)s क्रेडिट इस्तेमाल करता है।"
 
-msgid "A text filter on this site uses less than one credit a month."
-msgstr "इस साइट पर टेक्स्ट फ़िल्टर हर महीने एक क्रेडिट से कम इस्तेमाल करता है।"
+msgid "A text classifier on this site uses less than one credit a month."
+msgstr "इस साइट पर एक टेक्स्ट क्लासिफ़ायर हर महीने एक क्रेडिट से कम इस्तेमाल करता है।"
 
 msgid "A to Z"
 msgstr "अ से ज्ञ"
 
-msgid "AI Filter"
-msgstr "AI फ़िल्टर"
-
 msgid "AI Model"
 msgstr "AI मॉडल"
 
-msgid "AI credits"
-msgstr "AI क्रेडिट"
-
-msgid "AI filters"
-msgstr "AI फ़िल्टर"
-
-#, python-format
-msgid "AI filters are saved but only run on %(tier_link)s."
-msgstr "AI फ़िल्टर सहेजे जाते हैं, लेकिन केवल %(tier_link)s पर चलते हैं।"
-
-msgid ""
-"AI filters are saved but only run on Premium. Premium includes 1,000 AI credits a month, Archive 10,000 and"
-" Pro 100,000."
-msgstr ""
-"AI फ़िल्टर सहेजे जाते हैं, लेकिन सिर्फ़ Premium पर चलते हैं। Premium में हर महीने 1,000 AI क्रेडिट, Archive"
-" में 10,000 और Pro में 100,000 क्रेडिट शामिल हैं।"
-
-msgid "AI filters run without credits on this server."
-msgstr "इस सर्वर पर AI फ़िल्टर बिना क्रेडिट के चलते हैं।"
-
 msgid "AI finds the stories"
 msgstr "AI लेख ढूँढ़ता है"
-
-msgid "AI text and image filters, with 1,000 AI credits a month"
-msgstr "हर महीने 1,000 AI क्रेडिट के साथ AI टेक्स्ट और छवि फ़िल्टर"
 
 msgid "AI-curated summary of your top stories"
 msgstr "आपके प्रमुख लेखों का AI-चयनित सारांश"
@@ -1414,13 +1390,13 @@ msgid "An error occurred. Please try again."
 msgstr "एक त्रुटि हुई। कृपया फिर से कोशिश करें।"
 
 #, python-format
-msgid "An image filter on this site uses about %(count)s credit a month."
-msgid_plural "An image filter on this site uses about %(count)s credits a month."
-msgstr[0] "इस साइट पर इमेज फ़िल्टर का मासिक उपयोग लगभग %(count)s क्रेडिट है।"
-msgstr[1] "इस साइट पर इमेज फ़िल्टर का मासिक उपयोग लगभग %(count)s क्रेडिट है।"
+msgid "An image classifier on this site uses about %(count)s credit a month."
+msgid_plural "An image classifier on this site uses about %(count)s credits a month."
+msgstr[0] "इस साइट पर एक इमेज क्लासिफ़ायर हर महीने लगभग %(count)s क्रेडिट इस्तेमाल करता है।"
+msgstr[1] "इस साइट पर एक इमेज क्लासिफ़ायर हर महीने लगभग %(count)s क्रेडिट इस्तेमाल करता है।"
 
-msgid "An image filter on this site uses less than one credit a month."
-msgstr "इस साइट पर इमेज फ़िल्टर में हर महीने एक से कम क्रेडिट लगता है।"
+msgid "An image classifier on this site uses less than one credit a month."
+msgstr "इस साइट पर एक छवि क्लासिफ़ायर हर महीने एक से कम क्रेडिट इस्तेमाल करता है।"
 
 msgid "Analysis timed out. Please try again."
 msgstr "विश्लेषण का समय समाप्त हो गया। कृपया फिर कोशिश करें।"
@@ -2061,6 +2037,9 @@ msgstr "क्लासिफ़ायर के दायरे के लि�
 msgid "Classifier type"
 msgstr "क्लासिफ़ायर का प्रकार"
 
+msgid "Classifiers pause when usage billing reaches it. Leave empty for no limit."
+msgstr "इस्तेमाल की बिलिंग तय सीमा तक पहुँचने पर क्लासिफ़ायर रुक जाते हैं। कोई सीमा न रखने के लिए खाली छोड़ें।"
+
 msgid "Claude (Anthropic), GPT (OpenAI), Gemini (Google), and Grok (SpaceXSI). Switch between them at any time."
 msgstr "Claude (Anthropic), GPT (OpenAI), Gemini (Google) और Grok (SpaceXSI) के बीच कभी भी स्विच करें।"
 
@@ -2258,8 +2237,8 @@ msgstr "सैमुअल से संपर्क करें"
 msgid "Content"
 msgstr "सामग्री"
 
-msgid "Content Filter"
-msgstr "कंटेंट फ़िल्टर"
+msgid "Content Classifier"
+msgstr "कंटेंट क्लासिफ़ायर"
 
 msgid "Control clustering per feed from the feed options popover, or globally in Preferences > Stories."
 msgstr "हर फ़ीड के लिए फ़ीड विकल्प पॉपओवर में, या सभी फ़ीड के लिए प्राथमिकताएँ > लेख में क्लस्टरिंग नियंत्रित करें।"
@@ -2313,7 +2292,7 @@ msgid "Couldn't load audio for this story."
 msgstr "इस लेख के लिए ऑडियो लोड नहीं हो सका।"
 
 msgid "Couldn't load listening."
-msgstr ""
+msgstr "सुनने की सामग्री लोड नहीं हो सकी।"
 
 msgid "Couldn't turn off usage billing. Please try again."
 msgstr "उपयोग-आधारित बिलिंग बंद नहीं हो सकी। कृपया फिर से कोशिश करें।"
@@ -2363,8 +2342,11 @@ msgstr "रचनात्मक"
 msgid "Credit"
 msgstr "श्रेय"
 
+msgid "Credits"
+msgstr "क्रेडिट"
+
 msgid "Current plan"
-msgstr ""
+msgstr "मौजूदा प्लान"
 
 msgid "Current voice"
 msgstr "मौजूदा आवाज़"
@@ -3213,9 +3195,6 @@ msgstr "फ़िल्टर को %(context)s में कोई लेख �
 msgid "Filters found no stories in this view."
 msgstr "फ़िल्टर को इस दृश्य में कोई लेख नहीं मिला।"
 
-msgid "Filters pause when usage billing reaches it. Leave empty for no limit."
-msgstr "उपयोग-आधारित बिलिंग की राशि इस सीमा तक पहुँचने पर फ़िल्टर रुक जाते हैं। कोई सीमा न रखने के लिए खाली छोड़ें।"
-
 msgid "Finance"
 msgstr "वित्त"
 
@@ -3699,8 +3678,8 @@ msgstr "स्वास्थ्य"
 #, python-format
 msgid "Hear the first %(count)s second read aloud. Premium Archive reads whole stories."
 msgid_plural "Hear the first %(count)s seconds read aloud. Premium Archive reads whole stories."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "पहले %(count)s सेकंड सुनें। Premium Archive पूरे लेख पढ़कर सुनाता है।"
+msgstr[1] "पहले %(count)s सेकंड सुनें। Premium Archive पूरे लेख पढ़कर सुनाता है।"
 
 msgid "Hearts"
 msgstr "दिल"
@@ -3826,8 +3805,8 @@ msgstr "अनदेखा किया गया"
 msgid "Image"
 msgstr "छवि"
 
-msgid "Image Filter"
-msgstr "छवि फ़िल्टर"
+msgid "Image Classifier"
+msgstr "छवि क्लासिफ़ायर"
 
 msgid "Image Preview"
 msgstr "छवि पूर्वावलोकन"
@@ -4003,11 +3982,11 @@ msgstr "बस सुर्खियाँ, बहुत कम टिप्प�
 msgid "Just the headlines, no commentary"
 msgstr "सिर्फ़ सुर्खियाँ, कोई टिप्पणी नहीं"
 
+msgid "Keep classifiers running"
+msgstr "क्लासिफ़ायर चालू रखें"
+
 msgid "Keep fades, without movement."
 msgstr "बिना गति के फ़ेड प्रभाव बनाए रखें।"
-
-msgid "Keep filters running"
-msgstr "फ़िल्टर चलते रहने दें"
 
 msgid "Keep others unread"
 msgstr "बाकी को अपठित रखें"
@@ -4084,7 +4063,7 @@ msgstr "पिछली गतिविधि"
 
 #, python-format
 msgid "Last manual reset: %(date)s."
-msgstr ""
+msgstr "आख़िरी मैन्युअल रीसेट: %(date)s।"
 
 msgid "Last seen:"
 msgstr "आख़िरी बार देखा गया:"
@@ -4160,10 +4139,10 @@ msgid "Listen timed out. Try again in a moment."
 msgstr "सुनने का समय समाप्त हो गया। थोड़ी देर में फिर से कोशिश करें।"
 
 msgid "Listen to 1 hour of stories read aloud a month"
-msgstr ""
+msgstr "हर महीने 1 घंटे तक लेख ज़ोर से पढ़कर सुनें"
 
 msgid "Listen to 10 hours of stories read aloud a month"
-msgstr ""
+msgstr "हर महीने 10 घंटे तक लेखों को पढ़कर सुनें"
 
 msgid "Listen to 10 hours of stories read aloud a week"
 msgstr "हर सप्ताह लेखों को पढ़कर सुनाने के लिए 10 घंटे सुनें"
@@ -4457,7 +4436,7 @@ msgid "Monthly limit"
 msgstr "मासिक सीमा"
 
 msgid "Monthly listening"
-msgstr ""
+msgstr "मासिक सुनने का समय"
 
 msgid "Months Earned"
 msgstr "अर्जित महीने"
@@ -4580,6 +4559,29 @@ msgctxt "listen delivery"
 msgid "Natural"
 msgstr "स्वाभाविक"
 
+msgid "Natural Language Classifier"
+msgstr "प्राकृतिक भाषा क्लासिफ़ायर"
+
+#, python-format
+msgid "Natural language classifiers are saved but only run on %(tier_link)s."
+msgstr "प्राकृतिक भाषा क्लासिफ़ायर सहेजे जाते हैं, लेकिन केवल %(tier_link)s पर चलते हैं।"
+
+msgid ""
+"Natural language classifiers are saved but only run on Premium. Premium includes 1,000 credits a month, "
+"Archive 10,000 and Pro 100,000."
+msgstr ""
+"प्राकृतिक भाषा के क्लासिफ़ायर सहेजे जाते हैं, लेकिन केवल Premium पर चलते हैं। Premium में हर महीने 1,000 "
+"क्रेडिट, Archive में 10,000 और Pro में 100,000 क्रेडिट शामिल हैं।"
+
+msgid "Natural language classifiers run without credits on this server."
+msgstr "इस सर्वर पर प्राकृतिक भाषा क्लासिफ़ायर बिना क्रेडिट के चलते हैं।"
+
+msgid "Natural language text and image classifier"
+msgstr "प्राकृतिक भाषा का टेक्स्ट और छवि क्लासिफ़ायर"
+
+msgid "Natural language text and image classifiers, with 1,000 credits a month"
+msgstr "प्राकृतिक भाषा के टेक्स्ट और छवि क्लासिफ़ायर, हर महीने 1,000 क्रेडिट के साथ"
+
 msgid "Nature"
 msgstr "प्रकृति"
 
@@ -4612,7 +4614,7 @@ msgid "Never gonna expire. Congrats!"
 msgstr "अब कभी समाप्त नहीं होगा। बधाई!"
 
 msgid "Never reset."
-msgstr ""
+msgstr "कभी रीसेट नहीं होता।"
 
 msgid "New Arrivals"
 msgstr "नए आगमन"
@@ -5326,15 +5328,15 @@ msgstr "पार्स हो रहा है..."
 msgid "Part of a story URL"
 msgstr "लेख के URL का एक हिस्सा"
 
-msgid "Past your credits, filters keep running at 1¢ per 1,000 credits."
-msgstr "आपके क्रेडिट खत्म होने के बाद भी, फ़िल्टर हर 1,000 क्रेडिट पर 1¢ की दर से चलते रहेंगे।"
+msgid "Past your credits, classifiers keep running at 1¢ per 1,000 credits."
+msgstr "आपके क्रेडिट ख़त्म होने के बाद भी, क्लासिफ़ायर हर 1,000 क्रेडिट पर 1¢ की दर से चलते रहेंगे।"
 
 msgid ""
-"Past your plan's credits, filters pause until the 1st. Usage billing keeps them running at 1¢ per 1,000 "
-"credits."
+"Past your plan's credits, classifiers pause until the 1st. Usage billing keeps them running at 1¢ per 1,000"
+" credits."
 msgstr ""
-"आपकी योजना के क्रेडिट खत्म होने पर, फ़िल्टर पहली तारीख तक रुक जाएँगे। उपयोग-आधारित बिलिंग से वे हर 1,000 "
-"क्रेडिट पर 1¢ की दर से चलते रहेंगे।"
+"आपके प्लान के क्रेडिट समाप्त होने पर क्लासिफ़ायर महीने की 1 तारीख़ तक रुक जाते हैं। उपयोग-आधारित बिलिंग से "
+"वे प्रति 1,000 क्रेडिट पर 1¢ में चलते रहते हैं।"
 
 msgid "Paste any URL and NewsBlur creates a feed from the page, even without RSS."
 msgstr "कोई भी URL पेस्ट करें और NewsBlur पेज से फ़ीड बना देगा, भले ही उसमें RSS न हो।"
@@ -5411,15 +5413,15 @@ msgstr "स्थान"
 
 #, python-format
 msgid "Plan: %(tier)s. %(count)s stories previewed today."
-msgstr ""
+msgstr "प्लान: %(tier)s। आज %(count)s लेखों का पूर्वावलोकन किया गया।"
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this month, resets %(resets)s."
-msgstr ""
+msgstr "प्लान: %(tier)s। इस महीने के नए ऑडियो के %(limit)s मिनटों में से %(used)s, रीसेट %(resets)s।"
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this week, resets %(resets)s."
-msgstr ""
+msgstr "प्लान: %(tier)s। इस सप्ताह नए ऑडियो के %(limit)s मिनटों में से %(used)s, रीसेट होगा %(resets)s।"
 
 msgid "Platform"
 msgstr "प्लैटफ़ॉर्म"
@@ -5522,7 +5524,7 @@ msgid "Premium Archive"
 msgstr "Premium Archive"
 
 msgid "Premium Archive Extra"
-msgstr ""
+msgstr "Premium Archive Extra"
 
 msgid "Premium Archive reads whole stories aloud."
 msgstr "Premium Archive पूरे लेख ज़ोर से पढ़कर सुनाता है।"
@@ -5552,8 +5554,8 @@ msgstr "Premium का विवरण"
 msgid "Premium fonts require a %(link_start)spremium account%(link_end)s"
 msgstr "प्रीमियम फ़ॉन्ट के लिए %(link_start)sप्रीमियम खाता%(link_end)s आवश्यक है"
 
-msgid "Premium includes 1,000 AI credits a month, Archive 10,000 and Pro 100,000."
-msgstr "Premium में हर महीने 1,000 AI क्रेडिट, Archive में 10,000 और Pro में 100,000 क्रेडिट शामिल हैं।"
+msgid "Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000."
+msgstr "Premium में हर महीने 1,000 क्रेडिट, Archive में 10,000 और Pro में 100,000 क्रेडिट शामिल हैं।"
 
 msgid "Premium renewal"
 msgstr "Premium नवीनीकरण"
@@ -6000,7 +6002,7 @@ msgid "Reset"
 msgstr "रीसेट करें"
 
 msgid "Reset Listen usage"
-msgstr ""
+msgstr "Listen का उपयोग रीसेट करें"
 
 msgid "Reset to original favicon"
 msgstr "मूल फ़ेविकॉन पर रीसेट करें"
@@ -6187,8 +6189,8 @@ msgid "Saved!"
 msgstr "सहेजा गया!"
 
 #, python-format
-msgid "Saved. Filters pause at %(limit)s a month."
-msgstr "सहेजा गया। फ़िल्टर का मासिक उपयोग %(limit)s पर पहुँचने पर रुक जाएगा।"
+msgid "Saved. Classifiers pause at %(limit)s a month."
+msgstr "सहेजा गया। क्लासिफ़ायर हर महीने %(limit)s पर रुक जाते हैं।"
 
 msgid "Saved. No monthly limit."
 msgstr "सहेजा गया। कोई मासिक सीमा नहीं।"
@@ -7540,10 +7542,10 @@ msgid "This month"
 msgstr "इस महीने"
 
 #, python-format
-msgid "This month's %(count)s AI credit is used."
-msgid_plural "This month's %(count)s AI credits are used."
-msgstr[0] "इस महीने का %(count)s AI क्रेडिट इस्तेमाल हो चुका है।"
-msgstr[1] "इस महीने के %(count)s AI क्रेडिट इस्तेमाल हो चुके हैं।"
+msgid "This month's %(count)s credit is used."
+msgid_plural "This month's %(count)s credits are used."
+msgstr[0] "इस महीने का %(count)s क्रेडिट इस्तेमाल हो चुका है।"
+msgstr[1] "इस महीने के %(count)s क्रेडिट इस्तेमाल हो चुके हैं।"
 
 #, python-format
 msgid "This read stories list is a %(link_start)spremium feature%(link_end)s."
@@ -8204,7 +8206,7 @@ msgstr "आवाज़"
 
 #, python-format
 msgid "Voice previews today: %(used)s of %(limit)s."
-msgstr ""
+msgstr "आज वॉइस प्रीव्यू: %(limit)s में से %(used)s।"
 
 msgid "Voice recording failed. Please try again."
 msgstr "आवाज़ रिकॉर्ड नहीं हो सकी। कृपया फिर से कोशिश करें।"
@@ -8635,10 +8637,10 @@ msgstr ""
 "खाता अपग्रेड करें।"
 
 #, python-format
-msgid "You've used %(used)s of your %(included)s AI credit this month."
-msgid_plural "You've used %(used)s of your %(included)s AI credits this month."
-msgstr[0] "आपने इस महीने अपने %(included)s AI क्रेडिट में से %(used)s इस्तेमाल किया है।"
-msgstr[1] "आपने इस महीने अपने %(included)s AI क्रेडिट में से %(used)s इस्तेमाल किए हैं।"
+msgid "You've used %(used)s of your %(included)s credit this month."
+msgid_plural "You've used %(used)s of your %(included)s credits this month."
+msgstr[0] "आपने इस महीने अपने %(included)s क्रेडिट में से %(used)s इस्तेमाल किया है।"
+msgstr[1] "आपने इस महीने अपने %(included)s क्रेडिट में से %(used)s इस्तेमाल किए हैं।"
 
 msgid "You:"
 msgstr "आप:"
@@ -8656,14 +8658,6 @@ msgstr "आपकी %(value_1)s सदस्यता में ऊपर क�
 #, python-format
 msgid "Your %(value_1)s subscription is active"
 msgstr "आपकी %(value_1)s सदस्यता सक्रिय है"
-
-#, python-format
-msgid "Your AI filters are paused until %(date)s."
-msgstr "आपके AI फ़िल्टर %(date)s तक रुके रहेंगे।"
-
-#, python-format
-msgid "Your AI filters reached your %(limit)s monthly limit and are paused until %(date)s."
-msgstr "आपके AI फ़िल्टर %(limit)s की मासिक सीमा तक पहुँच गए हैं और %(date)s तक रुके रहेंगे।"
 
 msgid "Your Archived Domains"
 msgstr "आपके संग्रहीत डोमेन"
@@ -8707,6 +8701,16 @@ msgstr "आपका इनबॉक्स साफ़-सुथरा रह�
 
 msgid "Your name"
 msgstr "आपका नाम"
+
+#, python-format
+msgid "Your natural language classifiers are paused until %(date)s."
+msgstr "%(date)s तक आपके प्राकृतिक भाषा वाले क्लासिफ़ायर रोक दिए गए हैं।"
+
+#, python-format
+msgid "Your natural language classifiers reached your %(limit)s monthly limit and are paused until %(date)s."
+msgstr ""
+"आपके प्राकृतिक भाषा वाले क्लासिफ़ायर आपकी %(limit)s की मासिक सीमा तक पहुँच गए हैं और %(date)s तक रोक दिए गए"
+" हैं।"
 
 msgid "Your premium account is paid until:"
 msgstr "आपका प्रीमियम खाता इस तारीख तक भुगतान किया गया है:"
@@ -8978,16 +8982,16 @@ msgid "web standards"
 msgstr "वेब मानक"
 
 #, python-format
-msgid "✓ %(count)s of %(total)s image matches this filter"
-msgid_plural "✓ %(count)s of %(total)s images match this filter"
-msgstr[0] "✓ %(total)s में से %(count)s छवि इस फ़िल्टर से मेल खाती है"
-msgstr[1] "✓ %(total)s में से %(count)s छवियाँ इस फ़िल्टर से मेल खाती हैं"
+msgid "✓ %(count)s of %(total)s image matches this classifier"
+msgid_plural "✓ %(count)s of %(total)s images match this classifier"
+msgstr[0] "✓ %(total)s में से %(count)s इमेज इस क्लासिफ़ायर से मेल खाती है"
+msgstr[1] "✓ %(total)s में से %(count)s इमेज इस क्लासिफ़ायर से मेल खाती हैं"
 
 msgid "✓ Found in story"
 msgstr "✓ लेख में मिला"
 
-msgid "✓ Image matches this filter"
-msgstr "✓ छवि इस फ़िल्टर से मेल खाती है"
+msgid "✓ Image matches this classifier"
+msgstr "✓ छवि इस क्लासिफ़ायर से मेल खाती है"
 
 msgid "✓ Matches URL"
 msgstr "✓ URL से मेल खाता है"
@@ -9004,18 +9008,18 @@ msgstr "✓ शीर्षक से मेल खाता है"
 msgid "✓ Sent"
 msgstr "✓ भेज दिया गया"
 
-msgid "✓ Story matches this filter"
-msgstr "✓ लेख इस फ़िल्टर से मेल खाता है"
+msgid "✓ Story matches this classifier"
+msgstr "✓ लेख इस क्लासिफ़ायर से मेल खाता है"
 
 msgid "✓ Valid"
 msgstr "✓ मान्य"
 
-msgid "✗ Image does not match this filter"
-msgstr "✗ छवि इस फ़िल्टर से मेल नहीं खाती"
+msgid "✗ Image does not match this classifier"
+msgstr "✗ छवि इस क्लासिफ़ायर से मेल नहीं खाती"
 
-msgid "✗ No images match this filter"
-msgstr "✗ इस फ़िल्टर से मेल खाती कोई छवि नहीं"
+msgid "✗ No images match this classifier"
+msgstr "✗ इस क्लासिफ़ायर से मेल खाने वाली कोई छवि नहीं है"
 
-msgid "✗ Story does not match this filter"
-msgstr "✗ लेख इस फ़िल्टर से मेल नहीं खाता"
+msgid "✗ Story does not match this classifier"
+msgstr "✗ लेख इस क्लासिफ़ायर से मेल नहीं खाता"
 

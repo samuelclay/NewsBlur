@@ -20,7 +20,7 @@
 			<string>לא ניתן להוסיף %1$@ פידים אל %2$@.</string>
 		</dict>
 	</dict>
-	<key>%2$@ AI credits used, %3$@ past your plan's %4$@</key>
+	<key>%2$@ credits used, %3$@ past your plan's %4$@</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@ai_credits_past_plan@</string>
@@ -31,14 +31,14 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>נוצל %2$@ קרדיט AI, %3$@ מעבר למכסה בתוכנית שלך: %4$@</string>
+			<string>נעשה שימוש ב־%2$@ קרדיטים, חריגה של %3$@ מהמכסה %4$@ בתוכנית שלך</string>
 			<key>other</key>
-			<string>נעשה שימוש ב־%2$@ נקודות זכות AI, %3$@ מעבר ל־%4$@ שבתוכנית שלך</string>
+			<string>נעשה שימוש ב־%2$@ קרדיטים, %3$@ מעבר ל־%4$@ שכלולים בתוכנית שלך</string>
 			<key>two</key>
-			<string>נוצלו %2$@ קרדיטי AI, %3$@ מעבר למכסה בתוכנית שלך: %4$@</string>
+			<string>נעשה שימוש ב־%2$@ קרדיטים, %3$@ מעבר ל־%4$@ שכלולים בתוכנית שלך</string>
 		</dict>
 	</dict>
-	<key>%2$@ of %3$@ AI credits used</key>
+	<key>%2$@ of %3$@ credits used</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@ai_credits_used@</string>
@@ -49,11 +49,11 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>נוצל %2$@ מתוך %3$@ קרדיט AI</string>
+			<string>נעשה שימוש ב־%2$@ מתוך %3$@ קרדיט</string>
 			<key>other</key>
-			<string>נעשה שימוש ב־%2$@ מתוך %3$@ קרדיטי AI</string>
+			<string>נעשה שימוש ב־%2$@ מתוך %3$@ קרדיטים</string>
 			<key>two</key>
-			<string>נעשה שימוש ב־%2$@ מתוך %3$@ קרדיטי AI</string>
+			<string>נעשה שימוש ב־%2$@ מתוך %3$@ קרדיטים</string>
 		</dict>
 	</dict>
 	<key>%@ Widget Sites</key>
@@ -596,7 +596,7 @@
 			<string>+ עוד %@ אתרים</string>
 		</dict>
 	</dict>
-	<key>A text filter on this site uses about %2$@ credits a month</key>
+	<key>A text classifier on this site uses about %2$@ credits a month</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@text_filter_monthly_credits@</string>
@@ -607,11 +607,11 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>מסנן טקסט באתר הזה משתמש בכ־%2$@ קרדיט בחודש</string>
+			<string>מסווג טקסט באתר הזה משתמש בכ־%2$@ קרדיט בחודש</string>
 			<key>other</key>
-			<string>מסנן טקסט באתר הזה משתמש בכ־%2$@ קרדיטים בחודש</string>
+			<string>מסווג טקסט באתר הזה משתמש בכ־%2$@ קרדיטים בחודש</string>
 			<key>two</key>
-			<string>מסנן טקסט באתר הזה משתמש בכ־%2$@ קרדיטים בחודש</string>
+			<string>מסווג טקסט באתר הזה משתמש בכ-%2$@ קרדיטים בחודש</string>
 		</dict>
 	</dict>
 	<key>Add %1$@ feeds to “%2$@” folder</key>
@@ -686,7 +686,7 @@
 			<string>פורסם גם ב־%@ אתרים</string>
 		</dict>
 	</dict>
-	<key>An image filter on this site uses about %2$@ credits a month</key>
+	<key>An image classifier on this site uses about %2$@ credits a month</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@image_filter_monthly_credits@</string>
@@ -697,14 +697,14 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>מסנן תמונות באתר הזה משתמש בכ־%2$@ קרדיט בחודש</string>
+			<string>מסווג תמונות באתר הזה משתמש בכ־%2$@ קרדיט בחודש</string>
 			<key>other</key>
-			<string>מסנן תמונות באתר הזה משתמש בכ־%2$@ קרדיטים בחודש</string>
+			<string>מסווג תמונות באתר הזה משתמש בכ־%2$@ קרדיטים בחודש</string>
 			<key>two</key>
-			<string>מסנן תמונות באתר הזה משתמש בכ־%2$@ קרדיטים בחודש</string>
+			<string>מסווג תמונות באתר הזה משתמש בכ־%2$@ קרדיטים בחודש</string>
 		</dict>
 	</dict>
-	<key>At this pace, this month will use about %2$@ AI credits.</key>
+	<key>At this pace, this month will use about %2$@ credits.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@forecast_monthly_credits@</string>
@@ -715,11 +715,11 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>בקצב הזה, החודש הזה ינצל בערך %2$@ קרדיט AI.</string>
+			<string>בקצב הזה, החודש ייעשה שימוש בכ־%2$@ קרדיט.</string>
 			<key>other</key>
-			<string>בקצב הזה, החודש צפויות להידרש כ-%2$@ נקודות קרדיט ל-AI.</string>
+			<string>בקצב הזה, השימוש החודשי יהיה כ־%2$@ קרדיטים.</string>
 			<key>two</key>
-			<string>בקצב הזה, החודש צפויות להידרש כ-%2$@ נקודות קרדיט ל-AI.</string>
+			<string>בקצב הזה, השימוש החודשי יהיה כ־%2$@ קרדיטים.</string>
 		</dict>
 	</dict>
 	<key>Back %@ seconds</key>
@@ -992,7 +992,7 @@
 			<string>טקסט מלפני %@ שעות</string>
 		</dict>
 	</dict>
-	<key>This month's %@ AI credits are used.</key>
+	<key>This month's %@ credits are used.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@monthly_ai_credits_used@</string>
@@ -1003,11 +1003,11 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>קרדיט ה-AI של החודש (%@) נוצל.</string>
+			<string>נעשה שימוש בקרדיט %@ של החודש.</string>
 			<key>other</key>
-			<string>נוצלו כל %@ נקודות הקרדיט החודשיות ל-AI.</string>
+			<string>נוצלו %@ הקרדיטים של החודש.</string>
 			<key>two</key>
-			<string>%@ קרדיטי ה-AI של החודש נוצלו.</string>
+			<string>נוצלו %@ קרדיטים החודש.</string>
 		</dict>
 	</dict>
 	<key>Updated %@ days ago</key>
@@ -1100,7 +1100,7 @@
 			<string>אתה רשום כמנוי ל-%@ אתרים</string>
 		</dict>
 	</dict>
-	<key>✓ %2$@ of %1$@ images match this filter</key>
+	<key>✓ %2$@ of %1$@ images match this classifier</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@image_filter_matches@</string>
@@ -1111,11 +1111,11 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>✓ %2$@ מתוך %1$@ תמונות תואמת למסנן הזה</string>
+			<string>✓ %2$@ מתוך %1$@ תמונה תואמת למסווג הזה</string>
 			<key>other</key>
-			<string>✓ %2$@ מתוך %1$@ תמונות תואמות למסנן הזה</string>
+			<string>✓ %2$@ מתוך %1$@ תמונות תואמות למסווג הזה</string>
 			<key>two</key>
-			<string>✓ %2$@ מתוך %1$@ תמונות תואמות למסנן הזה</string>
+			<string>✓ %2$@ מתוך %1$@ תמונות מתאימות למסווג הזה</string>
 		</dict>
 	</dict>
 </dict>

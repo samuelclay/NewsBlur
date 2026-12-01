@@ -445,7 +445,7 @@ msgstr "%(date_from)s → %(date_to)s"
 
 #, python-format
 msgid "%(duration)s left this month"
-msgstr ""
+msgstr "Còn lại %(duration)s trong tháng này"
 
 #, python-format
 msgid "%(duration)s left this week"
@@ -501,15 +501,15 @@ msgstr "%(price)s · iPhone, iPad &amp; Mac"
 
 #, python-format
 msgid "%(price)s/year"
-msgstr ""
+msgstr "%(price)s/năm"
 
 #, python-format
 msgid "%(seconds)s second preview"
-msgstr ""
+msgstr "Bản nghe thử %(seconds)s giây"
 
 #, python-format
 msgid "%(seconds)ss preview"
-msgstr ""
+msgstr "Bản xem trước %(seconds)s giây"
 
 #, python-format
 msgid "%(shortcut)s to send"
@@ -579,14 +579,14 @@ msgstr ""
 "%(immediate)s."
 
 #, python-format
-msgid "%(used)s AI credits used, %(over)s past your plan's %(included)s"
-msgid_plural "%(used)s AI credits used, %(over)s past your plan's %(included)s"
-msgstr[0] "Đã dùng %(used)s tín dụng AI, vượt quá %(included)s tín dụng trong gói của bạn là %(over)s"
+msgid "%(used)s credits used, %(over)s past your plan's %(included)s"
+msgid_plural "%(used)s credits used, %(over)s past your plan's %(included)s"
+msgstr[0] "Đã dùng %(used)s tín dụng, vượt %(over)s so với mức %(included)s của gói"
 
 #, python-format
-msgid "%(used)s of %(included)s AI credit used"
-msgid_plural "%(used)s of %(included)s AI credits used"
-msgstr[0] "Đã dùng %(used)s trên tổng số %(included)s tín dụng AI"
+msgid "%(used)s of %(included)s credit used"
+msgid_plural "%(used)s of %(included)s credits used"
+msgstr[0] "Đã dùng %(used)s/%(included)s tín dụng"
 
 #, python-format
 msgid "%(value_1)s Back"
@@ -912,7 +912,7 @@ msgid "/year"
 msgstr "/năm"
 
 msgid "1 hour"
-msgstr ""
+msgstr "1 giờ"
 
 msgid "1 month"
 msgstr "1 tháng"
@@ -921,13 +921,13 @@ msgid "1 year"
 msgstr "1 năm"
 
 msgid "10 hours"
-msgstr ""
+msgstr "10 giờ"
 
-msgid "10,000 AI credits a month for AI filters"
-msgstr "10.000 tín dụng AI mỗi tháng cho bộ lọc AI"
+msgid "10,000 credits a month for natural language classifiers"
+msgstr "10.000 tín dụng mỗi tháng cho bộ phân loại ngôn ngữ tự nhiên"
 
-msgid "100,000 AI credits a month for AI filters"
-msgstr "100.000 tín dụng AI mỗi tháng cho bộ lọc AI"
+msgid "100,000 credits a month for natural language classifiers"
+msgstr "100.000 tín dụng mỗi tháng cho bộ phân loại ngôn ngữ tự nhiên"
 
 msgid "12-hour"
 msgstr "12 giờ"
@@ -991,10 +991,10 @@ msgstr "Blurblog gồm các bài viết được chia sẻ"
 msgid "A clearer, closer sound"
 msgstr "Âm thanh rõ và gần hơn"
 
-msgid "A credit is about one story through a text filter. An image filter uses about 10 credits a story."
+msgid "A credit is about one story through a text classifier. An image classifier uses about 10 credits a story."
 msgstr ""
-"Một tín dụng tương đương khoảng một bài viết qua bộ lọc văn bản. Bộ lọc hình ảnh dùng khoảng 10 tín dụng "
-"cho mỗi bài viết."
+"Một tín dụng tương đương khoảng một bài viết được xử lý bằng bộ phân loại văn bản. Bộ phân loại hình ảnh "
+"dùng khoảng 10 tín dụng cho mỗi bài viết."
 
 msgid "A folder"
 msgstr "Một thư mục"
@@ -1028,47 +1028,21 @@ msgid "A story is read once it has been open for the time set below"
 msgstr "Bài viết được đánh dấu là đã đọc sau khi mở trong khoảng thời gian được đặt bên dưới"
 
 #, python-format
-msgid "A text filter on this site uses about %(count)s credit a month."
-msgid_plural "A text filter on this site uses about %(count)s credits a month."
-msgstr[0] "Một bộ lọc văn bản trên trang web này dùng khoảng %(count)s tín dụng mỗi tháng."
+msgid "A text classifier on this site uses about %(count)s credit a month."
+msgid_plural "A text classifier on this site uses about %(count)s credits a month."
+msgstr[0] "Bộ phân loại văn bản trên trang web này dùng khoảng %(count)s tín dụng mỗi tháng."
 
-msgid "A text filter on this site uses less than one credit a month."
-msgstr "Bộ lọc văn bản trên trang web này dùng chưa đến một tín dụng mỗi tháng."
+msgid "A text classifier on this site uses less than one credit a month."
+msgstr "Một bộ phân loại văn bản trên trang web này dùng chưa đến một tín dụng mỗi tháng."
 
 msgid "A to Z"
 msgstr "A đến Z"
 
-msgid "AI Filter"
-msgstr "Bộ lọc AI"
-
 msgid "AI Model"
 msgstr "Mô hình AI"
 
-msgid "AI credits"
-msgstr "Tín dụng AI"
-
-msgid "AI filters"
-msgstr "Bộ lọc AI"
-
-#, python-format
-msgid "AI filters are saved but only run on %(tier_link)s."
-msgstr "Bộ lọc AI được lưu nhưng chỉ chạy trên %(tier_link)s."
-
-msgid ""
-"AI filters are saved but only run on Premium. Premium includes 1,000 AI credits a month, Archive 10,000 and"
-" Pro 100,000."
-msgstr ""
-"Bộ lọc AI được lưu nhưng chỉ chạy với Premium. Premium có 1.000 tín dụng AI mỗi tháng, Archive có 10.000 và"
-" Pro có 100.000."
-
-msgid "AI filters run without credits on this server."
-msgstr "Bộ lọc AI chạy trên máy chủ này mà không cần tín dụng."
-
 msgid "AI finds the stories"
 msgstr "AI tìm các bài viết"
-
-msgid "AI text and image filters, with 1,000 AI credits a month"
-msgstr "Bộ lọc văn bản và hình ảnh AI, với 1.000 tín dụng AI mỗi tháng"
 
 msgid "AI-curated summary of your top stories"
 msgstr "Bản tóm tắt do AI chọn lọc từ các bài viết hàng đầu"
@@ -1343,12 +1317,12 @@ msgid "An error occurred. Please try again."
 msgstr "Đã xảy ra lỗi. Vui lòng thử lại."
 
 #, python-format
-msgid "An image filter on this site uses about %(count)s credit a month."
-msgid_plural "An image filter on this site uses about %(count)s credits a month."
-msgstr[0] "Một bộ lọc hình ảnh trên trang web này dùng khoảng %(count)s tín dụng mỗi tháng."
+msgid "An image classifier on this site uses about %(count)s credit a month."
+msgid_plural "An image classifier on this site uses about %(count)s credits a month."
+msgstr[0] "Bộ phân loại hình ảnh trên trang web này dùng khoảng %(count)s tín dụng mỗi tháng."
 
-msgid "An image filter on this site uses less than one credit a month."
-msgstr "Bộ lọc hình ảnh trên trang web này dùng chưa đến một tín dụng mỗi tháng."
+msgid "An image classifier on this site uses less than one credit a month."
+msgstr "Bộ phân loại hình ảnh trên trang web này dùng chưa đến một tín dụng mỗi tháng."
 
 msgid "Analysis timed out. Please try again."
 msgstr "Phân tích quá thời gian chờ. Vui lòng thử lại."
@@ -1977,6 +1951,9 @@ msgstr "Phạm vi bộ phân loại yêu cầu %(tier_link)s"
 msgid "Classifier type"
 msgstr "Loại bộ phân loại"
 
+msgid "Classifiers pause when usage billing reaches it. Leave empty for no limit."
+msgstr "Bộ phân loại sẽ tạm dừng khi mức sử dụng đạt giới hạn tính phí. Để trống nếu không muốn giới hạn."
+
 msgid "Claude (Anthropic), GPT (OpenAI), Gemini (Google), and Grok (SpaceXSI). Switch between them at any time."
 msgstr ""
 "Claude (Anthropic), GPT (OpenAI), Gemini (Google) và Grok (SpaceXSI). Bạn có thể chuyển đổi giữa các công "
@@ -2175,8 +2152,8 @@ msgstr "Liên hệ với Samuel"
 msgid "Content"
 msgstr "Nội dung"
 
-msgid "Content Filter"
-msgstr "Bộ lọc nội dung"
+msgid "Content Classifier"
+msgstr "Bộ phân loại nội dung"
 
 msgid "Control clustering per feed from the feed options popover, or globally in Preferences > Stories."
 msgstr ""
@@ -2232,7 +2209,7 @@ msgid "Couldn't load audio for this story."
 msgstr "Không tải được âm thanh cho bài viết này."
 
 msgid "Couldn't load listening."
-msgstr ""
+msgstr "Không thể tải nội dung nghe."
 
 msgid "Couldn't turn off usage billing. Please try again."
 msgstr "Không thể tắt tính phí theo mức sử dụng. Vui lòng thử lại."
@@ -2282,8 +2259,11 @@ msgstr "Sáng tạo"
 msgid "Credit"
 msgstr "Tín dụng"
 
+msgid "Credits"
+msgstr "Tín dụng"
+
 msgid "Current plan"
-msgstr ""
+msgstr "Gói hiện tại"
 
 msgid "Current voice"
 msgstr "Giọng đọc hiện tại"
@@ -3133,9 +3113,6 @@ msgstr "Bộ lọc không tìm thấy bài viết nào trong %(context)s."
 msgid "Filters found no stories in this view."
 msgstr "Bộ lọc không tìm thấy bài viết nào trong chế độ xem này."
 
-msgid "Filters pause when usage billing reaches it. Leave empty for no limit."
-msgstr "Bộ lọc sẽ tạm dừng khi phí theo mức sử dụng chạm đến giới hạn này. Để trống nếu không muốn đặt giới hạn."
-
 msgid "Finance"
 msgstr "Tài chính"
 
@@ -3617,7 +3594,7 @@ msgstr "Sức khỏe"
 #, python-format
 msgid "Hear the first %(count)s second read aloud. Premium Archive reads whole stories."
 msgid_plural "Hear the first %(count)s seconds read aloud. Premium Archive reads whole stories."
-msgstr[0] ""
+msgstr[0] "Nghe đọc thành tiếng %(count)s giây đầu tiên. Premium Archive đọc toàn bộ bài viết."
 
 msgid "Hearts"
 msgstr "Tim"
@@ -3743,8 +3720,8 @@ msgstr "Đã bỏ qua"
 msgid "Image"
 msgstr "Hình ảnh"
 
-msgid "Image Filter"
-msgstr "Bộ lọc hình ảnh"
+msgid "Image Classifier"
+msgstr "Bộ phân loại hình ảnh"
 
 msgid "Image Preview"
 msgstr "Xem trước hình ảnh"
@@ -3921,11 +3898,11 @@ msgstr "Chỉ có tiêu đề với ít lời bình"
 msgid "Just the headlines, no commentary"
 msgstr "Chỉ tiêu đề, không có bình luận"
 
+msgid "Keep classifiers running"
+msgstr "Duy trì hoạt động của bộ phân loại"
+
 msgid "Keep fades, without movement."
 msgstr "Giữ hiệu ứng mờ dần, không chuyển động."
-
-msgid "Keep filters running"
-msgstr "Tiếp tục chạy bộ lọc"
 
 msgid "Keep others unread"
 msgstr "Giữ các bài khác ở trạng thái chưa đọc"
@@ -4002,7 +3979,7 @@ msgstr "Hoạt động gần nhất"
 
 #, python-format
 msgid "Last manual reset: %(date)s."
-msgstr ""
+msgstr "Lần đặt lại thủ công gần nhất: %(date)s."
 
 msgid "Last seen:"
 msgstr "Lần cuối hoạt động:"
@@ -4078,10 +4055,10 @@ msgid "Listen timed out. Try again in a moment."
 msgstr "Đã hết thời gian chờ khi nghe. Hãy thử lại sau ít phút."
 
 msgid "Listen to 1 hour of stories read aloud a month"
-msgstr ""
+msgstr "Nghe 1 giờ bài viết được đọc thành tiếng mỗi tháng"
 
 msgid "Listen to 10 hours of stories read aloud a month"
-msgstr ""
+msgstr "Nghe đọc thành tiếng 10 giờ nội dung bài viết mỗi tháng"
 
 msgid "Listen to 10 hours of stories read aloud a week"
 msgstr "Nghe bài viết được đọc thành tiếng 10 giờ mỗi tuần"
@@ -4369,7 +4346,7 @@ msgid "Monthly limit"
 msgstr "Giới hạn hàng tháng"
 
 msgid "Monthly listening"
-msgstr ""
+msgstr "Thời lượng nghe mỗi tháng"
 
 msgid "Months Earned"
 msgstr "Số tháng nhận được"
@@ -4490,6 +4467,29 @@ msgctxt "listen delivery"
 msgid "Natural"
 msgstr "Tự nhiên"
 
+msgid "Natural Language Classifier"
+msgstr "Bộ phân loại ngôn ngữ tự nhiên"
+
+#, python-format
+msgid "Natural language classifiers are saved but only run on %(tier_link)s."
+msgstr "Bộ phân loại ngôn ngữ tự nhiên được lưu nhưng chỉ chạy trên %(tier_link)s."
+
+msgid ""
+"Natural language classifiers are saved but only run on Premium. Premium includes 1,000 credits a month, "
+"Archive 10,000 and Pro 100,000."
+msgstr ""
+"Bộ phân loại ngôn ngữ tự nhiên được lưu nhưng chỉ chạy trên Premium. Premium bao gồm 1.000 tín dụng mỗi "
+"tháng, Archive 10.000 và Pro 100.000."
+
+msgid "Natural language classifiers run without credits on this server."
+msgstr "Bộ phân loại ngôn ngữ tự nhiên hoạt động trên máy chủ này mà không cần tín dụng."
+
+msgid "Natural language text and image classifier"
+msgstr "Bộ phân loại văn bản ngôn ngữ tự nhiên và hình ảnh"
+
+msgid "Natural language text and image classifiers, with 1,000 credits a month"
+msgstr "Bộ phân loại văn bản và hình ảnh ngôn ngữ tự nhiên, với 1.000 tín dụng mỗi tháng"
+
 msgid "Nature"
 msgstr "Thiên nhiên"
 
@@ -4522,7 +4522,7 @@ msgid "Never gonna expire. Congrats!"
 msgstr "Sẽ không bao giờ hết hạn. Chúc mừng!"
 
 msgid "Never reset."
-msgstr ""
+msgstr "Không bao giờ đặt lại."
 
 msgid "New Arrivals"
 msgstr "Mới thêm"
@@ -5230,15 +5230,15 @@ msgstr "Đang phân tích..."
 msgid "Part of a story URL"
 msgstr "Một phần URL của bài viết"
 
-msgid "Past your credits, filters keep running at 1¢ per 1,000 credits."
-msgstr "Khi hết tín dụng, bộ lọc vẫn tiếp tục chạy với mức phí 1¢ cho mỗi 1.000 tín dụng."
+msgid "Past your credits, classifiers keep running at 1¢ per 1,000 credits."
+msgstr "Khi dùng hết tín dụng, bộ phân loại vẫn chạy với mức phí 1¢ cho mỗi 1.000 tín dụng."
 
 msgid ""
-"Past your plan's credits, filters pause until the 1st. Usage billing keeps them running at 1¢ per 1,000 "
-"credits."
+"Past your plan's credits, classifiers pause until the 1st. Usage billing keeps them running at 1¢ per 1,000"
+" credits."
 msgstr ""
-"Khi dùng hết tín dụng trong gói, bộ lọc sẽ tạm dừng cho đến ngày 1. Thanh toán theo mức sử dụng giúp bộ lọc"
-" tiếp tục chạy với mức phí 1¢ cho mỗi 1.000 tín dụng."
+"Khi dùng hết tín dụng trong gói, bộ phân loại sẽ tạm dừng cho đến ngày 1. Phí sử dụng giúp chúng tiếp tục "
+"hoạt động với mức 1¢ cho mỗi 1.000 tín dụng."
 
 msgid "Paste any URL and NewsBlur creates a feed from the page, even without RSS."
 msgstr "Dán bất kỳ URL nào và NewsBlur sẽ tạo nguồn cấp dữ liệu từ trang đó, ngay cả khi không có RSS."
@@ -5315,15 +5315,15 @@ msgstr "Địa điểm"
 
 #, python-format
 msgid "Plan: %(tier)s. %(count)s stories previewed today."
-msgstr ""
+msgstr "Gói: %(tier)s. Hôm nay đã xem trước %(count)s bài viết."
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this month, resets %(resets)s."
-msgstr ""
+msgstr "Gói: %(tier)s. %(used)s trên %(limit)s phút âm thanh mới trong tháng này, đặt lại %(resets)s."
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this week, resets %(resets)s."
-msgstr ""
+msgstr "Gói: %(tier)s. %(used)s trên %(limit)s phút âm thanh mới trong tuần này, đặt lại vào %(resets)s."
 
 msgid "Platform"
 msgstr "Nền tảng"
@@ -5426,7 +5426,7 @@ msgid "Premium Archive"
 msgstr "Premium Archive"
 
 msgid "Premium Archive Extra"
-msgstr ""
+msgstr "Premium Archive Extra"
 
 msgid "Premium Archive reads whole stories aloud."
 msgstr "Premium Archive đọc toàn bộ bài viết thành tiếng."
@@ -5455,8 +5455,8 @@ msgstr "Thông tin gói Premium"
 msgid "Premium fonts require a %(link_start)spremium account%(link_end)s"
 msgstr "Phông chữ Premium yêu cầu %(link_start)stài khoản Premium%(link_end)s"
 
-msgid "Premium includes 1,000 AI credits a month, Archive 10,000 and Pro 100,000."
-msgstr "Premium có 1.000 tín dụng AI mỗi tháng, Archive có 10.000 và Pro có 100.000."
+msgid "Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000."
+msgstr "Premium bao gồm 1.000 tín dụng mỗi tháng, Archive 10.000 và Pro 100.000."
 
 msgid "Premium renewal"
 msgstr "Gia hạn Premium"
@@ -5897,7 +5897,7 @@ msgid "Reset"
 msgstr "Đặt lại"
 
 msgid "Reset Listen usage"
-msgstr ""
+msgstr "Đặt lại mức sử dụng tính năng Nghe"
 
 msgid "Reset to original favicon"
 msgstr "Khôi phục favicon ban đầu"
@@ -6082,8 +6082,8 @@ msgid "Saved!"
 msgstr "Đã lưu!"
 
 #, python-format
-msgid "Saved. Filters pause at %(limit)s a month."
-msgstr "Đã lưu. Bộ lọc sẽ tạm dừng khi đạt %(limit)s mỗi tháng."
+msgid "Saved. Classifiers pause at %(limit)s a month."
+msgstr "Đã lưu. Bộ phân loại tạm dừng ở mức %(limit)s mỗi tháng."
 
 msgid "Saved. No monthly limit."
 msgstr "Đã lưu. Không có giới hạn hàng tháng."
@@ -7431,9 +7431,9 @@ msgid "This month"
 msgstr "Tháng này"
 
 #, python-format
-msgid "This month's %(count)s AI credit is used."
-msgid_plural "This month's %(count)s AI credits are used."
-msgstr[0] "Đã dùng hết %(count)s tín dụng AI của tháng này."
+msgid "This month's %(count)s credit is used."
+msgid_plural "This month's %(count)s credits are used."
+msgstr[0] "Đã dùng hết %(count)s tín dụng của tháng này."
 
 #, python-format
 msgid "This read stories list is a %(link_start)spremium feature%(link_end)s."
@@ -8085,7 +8085,7 @@ msgstr "Giọng đọc"
 
 #, python-format
 msgid "Voice previews today: %(used)s of %(limit)s."
-msgstr ""
+msgstr "Lượt nghe thử hôm nay: %(used)s trên %(limit)s."
 
 msgid "Voice recording failed. Please try again."
 msgstr "Không thể ghi âm giọng nói. Vui lòng thử lại."
@@ -8515,9 +8515,9 @@ msgstr ""
 " mới."
 
 #, python-format
-msgid "You've used %(used)s of your %(included)s AI credit this month."
-msgid_plural "You've used %(used)s of your %(included)s AI credits this month."
-msgstr[0] "Tháng này, bạn đã dùng %(used)s trên tổng số %(included)s tín dụng AI."
+msgid "You've used %(used)s of your %(included)s credit this month."
+msgid_plural "You've used %(used)s of your %(included)s credits this month."
+msgstr[0] "Bạn đã dùng %(used)s trong tổng số %(included)s tín dụng của tháng này."
 
 msgid "You:"
 msgstr "Bạn:"
@@ -8535,14 +8535,6 @@ msgstr "Gói đăng ký %(value_1)s của bạn bao gồm tất cả các tính 
 #, python-format
 msgid "Your %(value_1)s subscription is active"
 msgstr "Gói đăng ký %(value_1)s của bạn đang hoạt động"
-
-#, python-format
-msgid "Your AI filters are paused until %(date)s."
-msgstr "Bộ lọc AI của bạn đã tạm dừng đến %(date)s."
-
-#, python-format
-msgid "Your AI filters reached your %(limit)s monthly limit and are paused until %(date)s."
-msgstr "Bộ lọc AI của bạn đã đạt giới hạn hàng tháng %(limit)s và đã tạm dừng đến %(date)s."
 
 msgid "Your Archived Domains"
 msgstr "Các tên miền đã lưu trữ"
@@ -8588,6 +8580,16 @@ msgstr "Hộp thư đến luôn gọn gàng"
 
 msgid "Your name"
 msgstr "Tên của bạn"
+
+#, python-format
+msgid "Your natural language classifiers are paused until %(date)s."
+msgstr "Các bộ phân loại ngôn ngữ tự nhiên của bạn sẽ tạm dừng cho đến %(date)s."
+
+#, python-format
+msgid "Your natural language classifiers reached your %(limit)s monthly limit and are paused until %(date)s."
+msgstr ""
+"Các bộ phân loại ngôn ngữ tự nhiên của bạn đã chạm giới hạn hàng tháng %(limit)s và sẽ tạm dừng cho đến "
+"%(date)s."
 
 msgid "Your premium account is paid until:"
 msgstr "Tài khoản Premium của bạn đã được thanh toán đến ngày:"
@@ -8858,15 +8860,15 @@ msgid "web standards"
 msgstr "tiêu chuẩn web"
 
 #, python-format
-msgid "✓ %(count)s of %(total)s image matches this filter"
-msgid_plural "✓ %(count)s of %(total)s images match this filter"
-msgstr[0] "✓ %(count)s trong số %(total)s hình ảnh khớp với bộ lọc này"
+msgid "✓ %(count)s of %(total)s image matches this classifier"
+msgid_plural "✓ %(count)s of %(total)s images match this classifier"
+msgstr[0] "✓ %(count)s trên %(total)s hình ảnh khớp với bộ phân loại này"
 
 msgid "✓ Found in story"
 msgstr "✓ Tìm thấy trong bài viết"
 
-msgid "✓ Image matches this filter"
-msgstr "✓ Hình ảnh khớp với bộ lọc này"
+msgid "✓ Image matches this classifier"
+msgstr "✓ Hình ảnh khớp với bộ phân loại này"
 
 msgid "✓ Matches URL"
 msgstr "✓ Khớp với URL"
@@ -8883,18 +8885,18 @@ msgstr "✓ Khớp với tiêu đề"
 msgid "✓ Sent"
 msgstr "✓ Đã gửi"
 
-msgid "✓ Story matches this filter"
-msgstr "✓ Bài viết khớp với bộ lọc này"
+msgid "✓ Story matches this classifier"
+msgstr "✓ Bài viết khớp với bộ phân loại này"
 
 msgid "✓ Valid"
 msgstr "✓ Hợp lệ"
 
-msgid "✗ Image does not match this filter"
-msgstr "✗ Hình ảnh không khớp với bộ lọc này"
+msgid "✗ Image does not match this classifier"
+msgstr "✗ Hình ảnh không khớp với bộ phân loại này"
 
-msgid "✗ No images match this filter"
-msgstr "✗ Không có hình ảnh nào khớp với bộ lọc này"
+msgid "✗ No images match this classifier"
+msgstr "✗ Không có hình ảnh nào khớp với bộ phân loại này"
 
-msgid "✗ Story does not match this filter"
-msgstr "✗ Bài viết không khớp với bộ lọc này"
+msgid "✗ Story does not match this classifier"
+msgstr "✗ Bài viết không khớp với bộ phân loại này"
 

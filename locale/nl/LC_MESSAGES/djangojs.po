@@ -506,7 +506,7 @@ msgstr "%(date_from)s → %(date_to)s"
 
 #, python-format
 msgid "%(duration)s left this month"
-msgstr ""
+msgstr "%(duration)s over deze maand"
 
 #, python-format
 msgid "%(duration)s left this week"
@@ -562,15 +562,15 @@ msgstr "%(price)s · iPhone, iPad &amp; Mac"
 
 #, python-format
 msgid "%(price)s/year"
-msgstr ""
+msgstr "%(price)s/jaar"
 
 #, python-format
 msgid "%(seconds)s second preview"
-msgstr ""
+msgstr "Voorbeeld van %(seconds)s seconden"
 
 #, python-format
 msgid "%(seconds)ss preview"
-msgstr ""
+msgstr "Voorbeeld van %(seconds)s seconden"
 
 #, python-format
 msgid "%(shortcut)s to send"
@@ -643,16 +643,16 @@ msgstr ""
 " meteen op %(immediate)s."
 
 #, python-format
-msgid "%(used)s AI credits used, %(over)s past your plan's %(included)s"
-msgid_plural "%(used)s AI credits used, %(over)s past your plan's %(included)s"
-msgstr[0] "%(used)s AI-tegoed gebruikt, %(over)s boven de %(included)s van je abonnement"
-msgstr[1] "%(used)s AI-tegoed gebruikt, %(over)s boven de %(included)s van je abonnement"
+msgid "%(used)s credits used, %(over)s past your plan's %(included)s"
+msgid_plural "%(used)s credits used, %(over)s past your plan's %(included)s"
+msgstr[0] "%(used)s credit gebruikt, %(over)s boven de %(included)s van je abonnement"
+msgstr[1] "%(used)s credits gebruikt, %(over)s boven de %(included)s van je abonnement"
 
 #, python-format
-msgid "%(used)s of %(included)s AI credit used"
-msgid_plural "%(used)s of %(included)s AI credits used"
-msgstr[0] "%(used)s van %(included)s AI-tegoed gebruikt"
-msgstr[1] "%(used)s van %(included)s AI-tegoed gebruikt"
+msgid "%(used)s of %(included)s credit used"
+msgid_plural "%(used)s of %(included)s credits used"
+msgstr[0] "%(used)s van de %(included)s credit gebruikt"
+msgstr[1] "%(used)s van de %(included)s credits gebruikt"
 
 #, python-format
 msgid "%(value_1)s Back"
@@ -980,7 +980,7 @@ msgid "/year"
 msgstr "/jaar"
 
 msgid "1 hour"
-msgstr ""
+msgstr "1 uur"
 
 msgid "1 month"
 msgstr "1 maand"
@@ -989,13 +989,13 @@ msgid "1 year"
 msgstr "1 jaar"
 
 msgid "10 hours"
-msgstr ""
+msgstr "10 uur"
 
-msgid "10,000 AI credits a month for AI filters"
-msgstr "10.000 AI-credits per maand voor AI-filters"
+msgid "10,000 credits a month for natural language classifiers"
+msgstr "10.000 credits per maand voor classifiers in natuurlijke taal"
 
-msgid "100,000 AI credits a month for AI filters"
-msgstr "100.000 AI-credits per maand voor AI-filters"
+msgid "100,000 credits a month for natural language classifiers"
+msgstr "100.000 credits per maand voor classifiers voor natuurlijke taal"
 
 msgid "12-hour"
 msgstr "12-uursnotatie"
@@ -1060,10 +1060,10 @@ msgstr "Een blurblog met gedeelde artikelen"
 msgid "A clearer, closer sound"
 msgstr "Een helderder, warmer geluid"
 
-msgid "A credit is about one story through a text filter. An image filter uses about 10 credits a story."
+msgid "A credit is about one story through a text classifier. An image classifier uses about 10 credits a story."
 msgstr ""
-"Eén credit staat ongeveer gelijk aan één artikel dat door een tekstfilter gaat. Een afbeeldingsfilter "
-"gebruikt ongeveer 10 credits per artikel."
+"Eén credit staat ongeveer gelijk aan één artikel verwerken met een tekstclassifier. Een "
+"afbeeldingsclassifier gebruikt ongeveer 10 credits per artikel."
 
 msgid "A folder"
 msgstr "Een map"
@@ -1097,48 +1097,22 @@ msgid "A story is read once it has been open for the time set below"
 msgstr "Een artikel is als gelezen gemarkeerd zodra het gedurende de hieronder ingestelde tijd open heeft gestaan"
 
 #, python-format
-msgid "A text filter on this site uses about %(count)s credit a month."
-msgid_plural "A text filter on this site uses about %(count)s credits a month."
-msgstr[0] "Een tekstfilter op deze site verbruikt ongeveer %(count)s tegoed per maand."
-msgstr[1] "Een tekstfilter op deze site verbruikt ongeveer %(count)s tegoeden per maand."
+msgid "A text classifier on this site uses about %(count)s credit a month."
+msgid_plural "A text classifier on this site uses about %(count)s credits a month."
+msgstr[0] "Een tekstclassifier op deze site gebruikt ongeveer %(count)s credit per maand."
+msgstr[1] "Een tekstclassifier op deze site gebruikt ongeveer %(count)s credits per maand."
 
-msgid "A text filter on this site uses less than one credit a month."
-msgstr "Een tekstfilter op deze site gebruikt minder dan één credit per maand."
+msgid "A text classifier on this site uses less than one credit a month."
+msgstr "Een tekstclassifier op deze site gebruikt minder dan één credit per maand."
 
 msgid "A to Z"
 msgstr "A tot Z"
 
-msgid "AI Filter"
-msgstr "AI-filter"
-
 msgid "AI Model"
 msgstr "AI-model"
 
-msgid "AI credits"
-msgstr "AI-tegoeden"
-
-msgid "AI filters"
-msgstr "AI-filters"
-
-#, python-format
-msgid "AI filters are saved but only run on %(tier_link)s."
-msgstr "AI-filters worden opgeslagen, maar worden alleen uitgevoerd op %(tier_link)s."
-
-msgid ""
-"AI filters are saved but only run on Premium. Premium includes 1,000 AI credits a month, Archive 10,000 and"
-" Pro 100,000."
-msgstr ""
-"AI-filters worden opgeslagen, maar werken alleen met Premium. Premium bevat 1.000 AI-credits per maand, "
-"Archive 10.000 en Pro 100.000."
-
-msgid "AI filters run without credits on this server."
-msgstr "AI-filters gebruiken op deze server geen tegoed."
-
 msgid "AI finds the stories"
 msgstr "AI vindt de artikelen"
-
-msgid "AI text and image filters, with 1,000 AI credits a month"
-msgstr "AI-tekst- en afbeeldingsfilters, met 1.000 AI-tegoed per maand"
 
 msgid "AI-curated summary of your top stories"
 msgstr "Door AI samengestelde samenvatting van je topartikelen"
@@ -1420,13 +1394,13 @@ msgid "An error occurred. Please try again."
 msgstr "Er is een fout opgetreden. Probeer het opnieuw."
 
 #, python-format
-msgid "An image filter on this site uses about %(count)s credit a month."
-msgid_plural "An image filter on this site uses about %(count)s credits a month."
-msgstr[0] "Een afbeeldingsfilter op deze site verbruikt ongeveer %(count)s tegoed per maand."
-msgstr[1] "Een afbeeldingsfilter op deze site verbruikt ongeveer %(count)s tegoeden per maand."
+msgid "An image classifier on this site uses about %(count)s credit a month."
+msgid_plural "An image classifier on this site uses about %(count)s credits a month."
+msgstr[0] "Een afbeeldingsclassifier op deze site gebruikt ongeveer %(count)s tegoed per maand."
+msgstr[1] "Een afbeeldingsclassifier op deze site gebruikt ongeveer %(count)s tegoeden per maand."
 
-msgid "An image filter on this site uses less than one credit a month."
-msgstr "Een afbeeldingsfilter op deze site gebruikt minder dan één credit per maand."
+msgid "An image classifier on this site uses less than one credit a month."
+msgstr "Een afbeeldingsclassifier op deze site gebruikt minder dan één credit per maand."
 
 msgid "Analysis timed out. Please try again."
 msgstr "Time-out bij de analyse. Probeer het opnieuw."
@@ -2067,6 +2041,9 @@ msgstr "Het bereik van de classifier vereist %(tier_link)s"
 msgid "Classifier type"
 msgstr "Type classifier"
 
+msgid "Classifiers pause when usage billing reaches it. Leave empty for no limit."
+msgstr "Classifiers worden gepauzeerd zodra het gebruik de factureringslimiet bereikt. Laat leeg voor geen limiet."
+
 msgid "Claude (Anthropic), GPT (OpenAI), Gemini (Google), and Grok (SpaceXSI). Switch between them at any time."
 msgstr ""
 "Claude (Anthropic), GPT (OpenAI), Gemini (Google) en Grok (SpaceXSI). Je kunt er op elk moment tussen "
@@ -2266,8 +2243,8 @@ msgstr "Neem contact op met Samuel"
 msgid "Content"
 msgstr "Inhoud"
 
-msgid "Content Filter"
-msgstr "Inhoudsfilter"
+msgid "Content Classifier"
+msgstr "Inhoudsclassifier"
 
 msgid "Control clustering per feed from the feed options popover, or globally in Preferences > Stories."
 msgstr "Stel het groeperen per feed in via het optiemenu van de feed, of globaal via Voorkeuren > Artikelen."
@@ -2323,7 +2300,7 @@ msgid "Couldn't load audio for this story."
 msgstr "Audio voor dit artikel laden is niet gelukt."
 
 msgid "Couldn't load listening."
-msgstr ""
+msgstr "Laden van audio is mislukt."
 
 msgid "Couldn't turn off usage billing. Please try again."
 msgstr "Betalen op basis van gebruik uitschakelen is niet gelukt. Probeer het opnieuw."
@@ -2373,8 +2350,11 @@ msgstr "Creatief"
 msgid "Credit"
 msgstr "Tegoed"
 
+msgid "Credits"
+msgstr "Credits"
+
 msgid "Current plan"
-msgstr ""
+msgstr "Huidig abonnement"
 
 msgid "Current voice"
 msgstr "Huidige stem"
@@ -3222,11 +3202,6 @@ msgstr "Filters hebben geen artikelen gevonden in %(context)s."
 msgid "Filters found no stories in this view."
 msgstr "Filters hebben in deze weergave geen artikelen gevonden."
 
-msgid "Filters pause when usage billing reaches it. Leave empty for no limit."
-msgstr ""
-"Filters worden gepauzeerd zodra betalen op basis van gebruik deze limiet bereikt. Laat leeg voor geen "
-"limiet."
-
 msgid "Finance"
 msgstr "Financiën"
 
@@ -3711,7 +3686,11 @@ msgstr "Gezondheid"
 msgid "Hear the first %(count)s second read aloud. Premium Archive reads whole stories."
 msgid_plural "Hear the first %(count)s seconds read aloud. Premium Archive reads whole stories."
 msgstr[0] ""
+"Luister naar de eerste %(count)s seconde, voorgelezen. Met Premium Archive worden hele artikelen "
+"voorgelezen."
 msgstr[1] ""
+"Luister naar de eerste %(count)s seconden, voorgelezen. Met Premium Archive worden hele artikelen "
+"voorgelezen."
 
 msgid "Hearts"
 msgstr "Hartjes"
@@ -3839,8 +3818,8 @@ msgstr "Genegeerd"
 msgid "Image"
 msgstr "Afbeelding"
 
-msgid "Image Filter"
-msgstr "Afbeeldingsfilter"
+msgid "Image Classifier"
+msgstr "Afbeeldingsclassifier"
 
 msgid "Image Preview"
 msgstr "Afbeeldingsvoorbeeld"
@@ -4016,11 +3995,11 @@ msgstr "Alleen de koppen, met minimaal commentaar"
 msgid "Just the headlines, no commentary"
 msgstr "Alleen de koppen, geen commentaar"
 
+msgid "Keep classifiers running"
+msgstr "Classifiers actief houden"
+
 msgid "Keep fades, without movement."
 msgstr "Overgangen met vervagen behouden, zonder beweging."
-
-msgid "Keep filters running"
-msgstr "Filters actief houden"
 
 msgid "Keep others unread"
 msgstr "Andere artikelen ongelezen laten"
@@ -4097,7 +4076,7 @@ msgstr "Laatste activiteit"
 
 #, python-format
 msgid "Last manual reset: %(date)s."
-msgstr ""
+msgstr "Laatste handmatige reset: %(date)s."
 
 msgid "Last seen:"
 msgstr "Laatst gezien:"
@@ -4173,10 +4152,10 @@ msgid "Listen timed out. Try again in a moment."
 msgstr "Luisteren duurde te lang. Probeer het zo opnieuw."
 
 msgid "Listen to 1 hour of stories read aloud a month"
-msgstr ""
+msgstr "Luister elke maand 1 uur naar voorgelezen artikelen"
 
 msgid "Listen to 10 hours of stories read aloud a month"
-msgstr ""
+msgstr "Luister elke maand 10 uur naar artikelen die worden voorgelezen"
 
 msgid "Listen to 10 hours of stories read aloud a week"
 msgstr "Luister elke week 10 uur naar artikelen die worden voorgelezen"
@@ -4470,7 +4449,7 @@ msgid "Monthly limit"
 msgstr "Maandlimiet"
 
 msgid "Monthly listening"
-msgstr ""
+msgstr "Maandelijks luisteren"
 
 msgid "Months Earned"
 msgstr "Verdiende maanden"
@@ -4593,6 +4572,29 @@ msgctxt "listen delivery"
 msgid "Natural"
 msgstr "Natuurlijk"
 
+msgid "Natural Language Classifier"
+msgstr "Classifier voor natuurlijke taal"
+
+#, python-format
+msgid "Natural language classifiers are saved but only run on %(tier_link)s."
+msgstr "Classifiers in natuurlijke taal worden opgeslagen, maar draaien alleen op %(tier_link)s."
+
+msgid ""
+"Natural language classifiers are saved but only run on Premium. Premium includes 1,000 credits a month, "
+"Archive 10,000 and Pro 100,000."
+msgstr ""
+"Classifiers voor natuurlijke taal worden opgeslagen, maar werken alleen met Premium. Premium bevat 1.000 "
+"credits per maand, Archive 10.000 en Pro 100.000."
+
+msgid "Natural language classifiers run without credits on this server."
+msgstr "Classifiers voor natuurlijke taal werken op deze server zonder credits te verbruiken."
+
+msgid "Natural language text and image classifier"
+msgstr "Classifier voor natuurlijke taal, tekst en afbeeldingen"
+
+msgid "Natural language text and image classifiers, with 1,000 credits a month"
+msgstr "Classifiers voor tekst en afbeeldingen in natuurlijke taal, met 1.000 credits per maand"
+
 msgid "Nature"
 msgstr "Natuur"
 
@@ -4625,7 +4627,7 @@ msgid "Never gonna expire. Congrats!"
 msgstr "Verloopt nooit. Gefeliciteerd!"
 
 msgid "Never reset."
-msgstr ""
+msgstr "Nooit gereset."
 
 msgid "New Arrivals"
 msgstr "Nieuw binnen"
@@ -5341,15 +5343,15 @@ msgstr "Bezig met verwerken..."
 msgid "Part of a story URL"
 msgstr "Deel van een artikel-URL"
 
-msgid "Past your credits, filters keep running at 1¢ per 1,000 credits."
-msgstr "Als je je tegoed hebt verbruikt, blijven filters actief voor 1¢ per 1.000 tegoed."
+msgid "Past your credits, classifiers keep running at 1¢ per 1,000 credits."
+msgstr "Als je credits op zijn, blijven classifiers actief voor 1¢ per 1.000 credits."
 
 msgid ""
-"Past your plan's credits, filters pause until the 1st. Usage billing keeps them running at 1¢ per 1,000 "
-"credits."
+"Past your plan's credits, classifiers pause until the 1st. Usage billing keeps them running at 1¢ per 1,000"
+" credits."
 msgstr ""
-"Als je je tegoed van je abonnement hebt verbruikt, worden filters gepauzeerd tot de 1e. Met betalen naar "
-"gebruik blijven ze actief voor 1¢ per 1.000 tegoed."
+"Na de credits van je abonnement worden classifiers gepauzeerd tot de 1e. Met facturering op basis van "
+"gebruik blijven ze actief voor 1¢ per 1.000 credits."
 
 msgid "Paste any URL and NewsBlur creates a feed from the page, even without RSS."
 msgstr "Plak een URL en NewsBlur maakt een feed van de pagina, ook zonder RSS."
@@ -5426,15 +5428,17 @@ msgstr "Plaatsen"
 
 #, python-format
 msgid "Plan: %(tier)s. %(count)s stories previewed today."
-msgstr ""
+msgstr "Abonnement: %(tier)s. Vandaag zijn %(count)s artikelen als voorbeeld afgespeeld."
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this month, resets %(resets)s."
 msgstr ""
+"Abonnement: %(tier)s. %(used)s van de %(limit)s minuten nieuwe audio van deze maand; wordt gereset op "
+"%(resets)s."
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this week, resets %(resets)s."
-msgstr ""
+msgstr "Abonnement: %(tier)s. %(used)s van %(limit)s minuten nieuwe audio deze week, wordt gereset op %(resets)s."
 
 msgid "Platform"
 msgstr "Platform"
@@ -5539,7 +5543,7 @@ msgid "Premium Archive"
 msgstr "Premium Archive"
 
 msgid "Premium Archive Extra"
-msgstr ""
+msgstr "Premium Archive Extra"
 
 msgid "Premium Archive reads whole stories aloud."
 msgstr "Met Premium Archive worden volledige artikelen voorgelezen."
@@ -5569,8 +5573,8 @@ msgstr "Premiumdetails"
 msgid "Premium fonts require a %(link_start)spremium account%(link_end)s"
 msgstr "Premiumlettertypen vereisen een %(link_start)spremiumaccount%(link_end)s"
 
-msgid "Premium includes 1,000 AI credits a month, Archive 10,000 and Pro 100,000."
-msgstr "Premium bevat 1.000 AI-credits per maand, Archive 10.000 en Pro 100.000."
+msgid "Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000."
+msgstr "Premium bevat 1.000 credits per maand, Archive 10.000 en Pro 100.000."
 
 msgid "Premium renewal"
 msgstr "Verlenging van Premium"
@@ -6021,7 +6025,7 @@ msgid "Reset"
 msgstr "Opnieuw instellen"
 
 msgid "Reset Listen usage"
-msgstr ""
+msgstr "Luistergebruik resetten"
 
 msgid "Reset to original favicon"
 msgstr "Terugzetten naar het oorspronkelijke favicon"
@@ -6208,8 +6212,8 @@ msgid "Saved!"
 msgstr "Opgeslagen!"
 
 #, python-format
-msgid "Saved. Filters pause at %(limit)s a month."
-msgstr "Opgeslagen. Filters worden gepauzeerd bij %(limit)s per maand."
+msgid "Saved. Classifiers pause at %(limit)s a month."
+msgstr "Opgeslagen. Classifiers worden gepauzeerd bij %(limit)s per maand."
 
 msgid "Saved. No monthly limit."
 msgstr "Opgeslagen. Geen maandlimiet."
@@ -7567,10 +7571,10 @@ msgid "This month"
 msgstr "Deze maand"
 
 #, python-format
-msgid "This month's %(count)s AI credit is used."
-msgid_plural "This month's %(count)s AI credits are used."
-msgstr[0] "Je hebt het %(count)s AI-tegoedpunt van deze maand gebruikt."
-msgstr[1] "Je hebt de %(count)s AI-tegoedpunten van deze maand gebruikt."
+msgid "This month's %(count)s credit is used."
+msgid_plural "This month's %(count)s credits are used."
+msgstr[0] "Deze maand is %(count)s credit gebruikt."
+msgstr[1] "Deze maand zijn %(count)s credits gebruikt."
 
 #, python-format
 msgid "This read stories list is a %(link_start)spremium feature%(link_end)s."
@@ -8236,7 +8240,7 @@ msgstr "Stem"
 
 #, python-format
 msgid "Voice previews today: %(used)s of %(limit)s."
-msgstr ""
+msgstr "Voorbeluisteringen vandaag: %(used)s van %(limit)s."
 
 msgid "Voice recording failed. Please try again."
 msgstr "Spraakopname mislukt. Probeer het opnieuw."
@@ -8669,10 +8673,10 @@ msgstr ""
 "voegen."
 
 #, python-format
-msgid "You've used %(used)s of your %(included)s AI credit this month."
-msgid_plural "You've used %(used)s of your %(included)s AI credits this month."
-msgstr[0] "Je hebt deze maand %(used)s van je %(included)s AI-tegoed gebruikt."
-msgstr[1] "Je hebt deze maand %(used)s van je %(included)s AI-tegoeden gebruikt."
+msgid "You've used %(used)s of your %(included)s credit this month."
+msgid_plural "You've used %(used)s of your %(included)s credits this month."
+msgstr[0] "Je hebt deze maand %(used)s van je %(included)s credit gebruikt."
+msgstr[1] "Je hebt deze maand %(used)s van je %(included)s credits gebruikt."
 
 msgid "You:"
 msgstr "Jij:"
@@ -8690,14 +8694,6 @@ msgstr "Je %(value_1)s-abonnement omvat alles hierboven"
 #, python-format
 msgid "Your %(value_1)s subscription is active"
 msgstr "Je %(value_1)s-abonnement is actief"
-
-#, python-format
-msgid "Your AI filters are paused until %(date)s."
-msgstr "Je AI-filters zijn gepauzeerd tot %(date)s."
-
-#, python-format
-msgid "Your AI filters reached your %(limit)s monthly limit and are paused until %(date)s."
-msgstr "Je AI-filters hebben je maandelijkse limiet van %(limit)s bereikt en zijn gepauzeerd tot %(date)s."
 
 msgid "Your Archived Domains"
 msgstr "Je gearchiveerde domeinen"
@@ -8741,6 +8737,16 @@ msgstr "Je inbox blijft overzichtelijk"
 
 msgid "Your name"
 msgstr "Je naam"
+
+#, python-format
+msgid "Your natural language classifiers are paused until %(date)s."
+msgstr "Je classifiers voor natuurlijke taal zijn gepauzeerd tot %(date)s."
+
+#, python-format
+msgid "Your natural language classifiers reached your %(limit)s monthly limit and are paused until %(date)s."
+msgstr ""
+"Je classifiers voor natuurlijke taal hebben je maandelijkse limiet van %(limit)s bereikt en zijn gepauzeerd"
+" tot %(date)s."
 
 msgid "Your premium account is paid until:"
 msgstr "Je Premium-account is betaald tot:"
@@ -9012,16 +9018,16 @@ msgid "web standards"
 msgstr "webstandaarden"
 
 #, python-format
-msgid "✓ %(count)s of %(total)s image matches this filter"
-msgid_plural "✓ %(count)s of %(total)s images match this filter"
-msgstr[0] "✓ %(count)s van %(total)s afbeeldingen voldoet aan dit filter"
-msgstr[1] "✓ %(count)s van %(total)s afbeeldingen voldoen aan dit filter"
+msgid "✓ %(count)s of %(total)s image matches this classifier"
+msgid_plural "✓ %(count)s of %(total)s images match this classifier"
+msgstr[0] "✓ %(count)s van de %(total)s afbeelding komt overeen met deze classifier"
+msgstr[1] "✓ %(count)s van de %(total)s afbeeldingen komen overeen met deze classifier"
 
 msgid "✓ Found in story"
 msgstr "✓ Gevonden in artikel"
 
-msgid "✓ Image matches this filter"
-msgstr "✓ Afbeelding voldoet aan dit filter"
+msgid "✓ Image matches this classifier"
+msgstr "✓ De afbeelding komt overeen met deze classifier"
 
 msgid "✓ Matches URL"
 msgstr "✓ Komt overeen met URL"
@@ -9038,18 +9044,18 @@ msgstr "✓ Komt overeen met titel"
 msgid "✓ Sent"
 msgstr "✓ Verzonden"
 
-msgid "✓ Story matches this filter"
-msgstr "✓ Artikel voldoet aan dit filter"
+msgid "✓ Story matches this classifier"
+msgstr "✓ Dit artikel komt overeen met deze classifier"
 
 msgid "✓ Valid"
 msgstr "✓ Geldig"
 
-msgid "✗ Image does not match this filter"
-msgstr "✗ Afbeelding komt niet overeen met dit filter"
+msgid "✗ Image does not match this classifier"
+msgstr "✗ Afbeelding komt niet overeen met deze classifier"
 
-msgid "✗ No images match this filter"
-msgstr "✗ Geen afbeeldingen voldoen aan dit filter"
+msgid "✗ No images match this classifier"
+msgstr "✗ Geen afbeeldingen komen overeen met deze classifier"
 
-msgid "✗ Story does not match this filter"
-msgstr "✗ Artikel voldoet niet aan dit filter"
+msgid "✗ Story does not match this classifier"
+msgstr "✗ Artikel komt niet overeen met deze classifier"
 

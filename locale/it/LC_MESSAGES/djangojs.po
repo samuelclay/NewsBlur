@@ -506,7 +506,7 @@ msgstr "%(date_from)s → %(date_to)s"
 
 #, python-format
 msgid "%(duration)s left this month"
-msgstr ""
+msgstr "%(duration)s rimasti questo mese"
 
 #, python-format
 msgid "%(duration)s left this week"
@@ -562,15 +562,15 @@ msgstr "%(price)s · iPhone, iPad &amp; Mac"
 
 #, python-format
 msgid "%(price)s/year"
-msgstr ""
+msgstr "%(price)s/anno"
 
 #, python-format
 msgid "%(seconds)s second preview"
-msgstr ""
+msgstr "Anteprima di %(seconds)s secondi"
 
 #, python-format
 msgid "%(seconds)ss preview"
-msgstr ""
+msgstr "Anteprima di %(seconds)s"
 
 #, python-format
 msgid "%(shortcut)s to send"
@@ -643,16 +643,16 @@ msgstr ""
 "subito a %(immediate)s."
 
 #, python-format
-msgid "%(used)s AI credits used, %(over)s past your plan's %(included)s"
-msgid_plural "%(used)s AI credits used, %(over)s past your plan's %(included)s"
-msgstr[0] "%(used)s crediti AI usati, %(over)s oltre i %(included)s inclusi nel tuo piano"
-msgstr[1] "%(used)s crediti AI usati, %(over)s oltre i %(included)s inclusi nel tuo piano"
+msgid "%(used)s credits used, %(over)s past your plan's %(included)s"
+msgid_plural "%(used)s credits used, %(over)s past your plan's %(included)s"
+msgstr[0] "%(used)s crediti usati, %(over)s oltre i %(included)s del tuo piano"
+msgstr[1] "%(used)s crediti usati, %(over)s oltre i %(included)s del tuo piano"
 
 #, python-format
-msgid "%(used)s of %(included)s AI credit used"
-msgid_plural "%(used)s of %(included)s AI credits used"
-msgstr[0] "%(used)s di %(included)s credito AI usato"
-msgstr[1] "%(used)s di %(included)s crediti AI usati"
+msgid "%(used)s of %(included)s credit used"
+msgid_plural "%(used)s of %(included)s credits used"
+msgstr[0] "%(used)s credito usato su %(included)s"
+msgstr[1] "%(used)s crediti usati su %(included)s"
 
 #, python-format
 msgid "%(value_1)s Back"
@@ -980,7 +980,7 @@ msgid "/year"
 msgstr "/anno"
 
 msgid "1 hour"
-msgstr ""
+msgstr "1 ora"
 
 msgid "1 month"
 msgstr "1 mese"
@@ -989,13 +989,13 @@ msgid "1 year"
 msgstr "1 anno"
 
 msgid "10 hours"
-msgstr ""
+msgstr "10 ore"
 
-msgid "10,000 AI credits a month for AI filters"
-msgstr "10.000 crediti AI al mese per i filtri AI"
+msgid "10,000 credits a month for natural language classifiers"
+msgstr "10.000 crediti al mese per i classificatori di linguaggio naturale"
 
-msgid "100,000 AI credits a month for AI filters"
-msgstr "100.000 crediti AI al mese per i filtri AI"
+msgid "100,000 credits a month for natural language classifiers"
+msgstr "100.000 crediti al mese per i classificatori in linguaggio naturale"
 
 msgid "12-hour"
 msgstr "12 ore"
@@ -1062,10 +1062,10 @@ msgstr "Un blurblog di articoli condivisi"
 msgid "A clearer, closer sound"
 msgstr "Un suono più nitido e ravvicinato"
 
-msgid "A credit is about one story through a text filter. An image filter uses about 10 credits a story."
+msgid "A credit is about one story through a text classifier. An image classifier uses about 10 credits a story."
 msgstr ""
-"Un credito equivale circa a un articolo elaborato da un filtro di testo. Un filtro per immagini usa circa "
-"10 crediti per articolo."
+"Un credito equivale circa a un articolo elaborato da un classificatore di testo. Un classificatore di "
+"immagini usa circa 10 crediti per articolo."
 
 msgid "A folder"
 msgstr "Una cartella"
@@ -1099,48 +1099,22 @@ msgid "A story is read once it has been open for the time set below"
 msgstr "Un articolo viene segnato come letto dopo essere rimasto aperto per il tempo impostato qui sotto"
 
 #, python-format
-msgid "A text filter on this site uses about %(count)s credit a month."
-msgid_plural "A text filter on this site uses about %(count)s credits a month."
-msgstr[0] "Un filtro di testo su questo sito usa circa %(count)s credito al mese."
-msgstr[1] "Un filtro di testo su questo sito usa circa %(count)s crediti al mese."
+msgid "A text classifier on this site uses about %(count)s credit a month."
+msgid_plural "A text classifier on this site uses about %(count)s credits a month."
+msgstr[0] "Un classificatore di testo su questo sito usa circa %(count)s credito al mese."
+msgstr[1] "Un classificatore di testo su questo sito usa circa %(count)s crediti al mese."
 
-msgid "A text filter on this site uses less than one credit a month."
-msgstr "Un filtro di testo su questo sito usa meno di un credito al mese."
+msgid "A text classifier on this site uses less than one credit a month."
+msgstr "Un classificatore di testo su questo sito usa meno di un credito al mese."
 
 msgid "A to Z"
 msgstr "Dalla A alla Z"
 
-msgid "AI Filter"
-msgstr "Filtro IA"
-
 msgid "AI Model"
 msgstr "Modello di IA"
 
-msgid "AI credits"
-msgstr "Crediti IA"
-
-msgid "AI filters"
-msgstr "Filtri AI"
-
-#, python-format
-msgid "AI filters are saved but only run on %(tier_link)s."
-msgstr "I filtri AI vengono salvati, ma vengono eseguiti solo su %(tier_link)s."
-
-msgid ""
-"AI filters are saved but only run on Premium. Premium includes 1,000 AI credits a month, Archive 10,000 and"
-" Pro 100,000."
-msgstr ""
-"I filtri AI vengono salvati, ma funzionano solo con Premium. Premium include 1.000 crediti AI al mese, "
-"Archive 10.000 e Pro 100.000."
-
-msgid "AI filters run without credits on this server."
-msgstr "Su questo server i filtri AI funzionano senza crediti."
-
 msgid "AI finds the stories"
 msgstr "L'IA trova gli articoli"
-
-msgid "AI text and image filters, with 1,000 AI credits a month"
-msgstr "Filtri AI di testo e immagini, con 1.000 crediti AI al mese"
 
 msgid "AI-curated summary of your top stories"
 msgstr "Riepilogo curato dall'IA dei tuoi articoli principali"
@@ -1424,13 +1398,13 @@ msgid "An error occurred. Please try again."
 msgstr "Si è verificato un errore. Riprova."
 
 #, python-format
-msgid "An image filter on this site uses about %(count)s credit a month."
-msgid_plural "An image filter on this site uses about %(count)s credits a month."
-msgstr[0] "Un filtro per immagini su questo sito usa circa %(count)s credito al mese."
-msgstr[1] "Un filtro per immagini su questo sito usa circa %(count)s crediti al mese."
+msgid "An image classifier on this site uses about %(count)s credit a month."
+msgid_plural "An image classifier on this site uses about %(count)s credits a month."
+msgstr[0] "Un classificatore di immagini su questo sito usa circa %(count)s credito al mese."
+msgstr[1] "Un classificatore di immagini su questo sito usa circa %(count)s crediti al mese."
 
-msgid "An image filter on this site uses less than one credit a month."
-msgstr "Un filtro per immagini su questo sito usa meno di un credito al mese."
+msgid "An image classifier on this site uses less than one credit a month."
+msgstr "Un classificatore di immagini su questo sito usa meno di un credito al mese."
 
 msgid "Analysis timed out. Please try again."
 msgstr "Analisi scaduta. Riprova."
@@ -2071,6 +2045,11 @@ msgstr "L'ambito del classificatore richiede %(tier_link)s"
 msgid "Classifier type"
 msgstr "Tipo di classificatore"
 
+msgid "Classifiers pause when usage billing reaches it. Leave empty for no limit."
+msgstr ""
+"I classificatori vengono sospesi quando la fatturazione a consumo raggiunge questo limite. Lascia vuoto per"
+" non impostare limiti."
+
 msgid "Claude (Anthropic), GPT (OpenAI), Gemini (Google), and Grok (SpaceXSI). Switch between them at any time."
 msgstr ""
 "Claude (Anthropic), GPT (OpenAI), Gemini (Google) e Grok (SpaceXSI). Puoi passare da uno all’altro in "
@@ -2270,8 +2249,8 @@ msgstr "Contatta Samuel"
 msgid "Content"
 msgstr "Contenuto"
 
-msgid "Content Filter"
-msgstr "Filtro dei contenuti"
+msgid "Content Classifier"
+msgstr "Classificatore di contenuti"
 
 msgid "Control clustering per feed from the feed options popover, or globally in Preferences > Stories."
 msgstr ""
@@ -2327,7 +2306,7 @@ msgid "Couldn't load audio for this story."
 msgstr "Impossibile caricare l'audio di questo articolo."
 
 msgid "Couldn't load listening."
-msgstr ""
+msgstr "Impossibile caricare l'ascolto."
 
 msgid "Couldn't turn off usage billing. Please try again."
 msgstr "Impossibile disattivare la fatturazione a consumo. Riprova."
@@ -2377,8 +2356,11 @@ msgstr "Creatività"
 msgid "Credit"
 msgstr "Credito"
 
+msgid "Credits"
+msgstr "Crediti"
+
 msgid "Current plan"
-msgstr ""
+msgstr "Piano attuale"
 
 msgid "Current voice"
 msgstr "Voce attuale"
@@ -3228,11 +3210,6 @@ msgstr "I filtri non hanno trovato articoli in %(context)s."
 msgid "Filters found no stories in this view."
 msgstr "I filtri non hanno trovato articoli in questa vista."
 
-msgid "Filters pause when usage billing reaches it. Leave empty for no limit."
-msgstr ""
-"I filtri si mettono in pausa quando la fatturazione a consumo raggiunge il limite. Lascia vuoto per non "
-"impostare limiti."
-
 msgid "Finance"
 msgstr "Finanza"
 
@@ -3718,8 +3695,8 @@ msgstr "Salute"
 #, python-format
 msgid "Hear the first %(count)s second read aloud. Premium Archive reads whole stories."
 msgid_plural "Hear the first %(count)s seconds read aloud. Premium Archive reads whole stories."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Ascolta il primo %(count)s secondo letto ad alta voce. Premium Archive legge gli articoli per intero."
+msgstr[1] "Ascolta i primi %(count)s secondi letti ad alta voce. Premium Archive legge gli articoli per intero."
 
 msgid "Hearts"
 msgstr "Cuori"
@@ -3849,8 +3826,8 @@ msgstr "Ignorato"
 msgid "Image"
 msgstr "Immagine"
 
-msgid "Image Filter"
-msgstr "Filtro immagini"
+msgid "Image Classifier"
+msgstr "Classificatore di immagini"
 
 msgid "Image Preview"
 msgstr "Anteprima immagine"
@@ -4028,11 +4005,11 @@ msgstr "Solo titoli, con commenti minimi"
 msgid "Just the headlines, no commentary"
 msgstr "Solo titoli, senza commenti"
 
+msgid "Keep classifiers running"
+msgstr "Mantieni attivi i classificatori"
+
 msgid "Keep fades, without movement."
 msgstr "Mantieni le dissolvenze, senza movimento."
-
-msgid "Keep filters running"
-msgstr "Continua a far funzionare i filtri"
 
 msgid "Keep others unread"
 msgstr "Mantieni non letti gli altri"
@@ -4109,7 +4086,7 @@ msgstr "Ultima attività"
 
 #, python-format
 msgid "Last manual reset: %(date)s."
-msgstr ""
+msgstr "Ultimo ripristino manuale: %(date)s."
 
 msgid "Last seen:"
 msgstr "Ultimo accesso:"
@@ -4185,10 +4162,10 @@ msgid "Listen timed out. Try again in a moment."
 msgstr "L’ascolto è scaduto. Riprova tra poco."
 
 msgid "Listen to 1 hour of stories read aloud a month"
-msgstr ""
+msgstr "Ascolta 1 ora di articoli letti ad alta voce al mese"
 
 msgid "Listen to 10 hours of stories read aloud a month"
-msgstr ""
+msgstr "Ascolta 10 ore al mese di articoli letti ad alta voce"
 
 msgid "Listen to 10 hours of stories read aloud a week"
 msgstr "Ascolta 10 ore di articoli letti ad alta voce a settimana"
@@ -4482,7 +4459,7 @@ msgid "Monthly limit"
 msgstr "Limite mensile"
 
 msgid "Monthly listening"
-msgstr ""
+msgstr "Ascolto mensile"
 
 msgid "Months Earned"
 msgstr "Mesi guadagnati"
@@ -4605,6 +4582,29 @@ msgctxt "listen delivery"
 msgid "Natural"
 msgstr "Naturale"
 
+msgid "Natural Language Classifier"
+msgstr "Classificatore di linguaggio naturale"
+
+#, python-format
+msgid "Natural language classifiers are saved but only run on %(tier_link)s."
+msgstr "I classificatori in linguaggio naturale vengono salvati, ma vengono eseguiti solo su %(tier_link)s."
+
+msgid ""
+"Natural language classifiers are saved but only run on Premium. Premium includes 1,000 credits a month, "
+"Archive 10,000 and Pro 100,000."
+msgstr ""
+"I classificatori in linguaggio naturale vengono salvati, ma vengono eseguiti solo con Premium. Premium "
+"include 1.000 crediti al mese, Archive 10.000 e Pro 100.000."
+
+msgid "Natural language classifiers run without credits on this server."
+msgstr "I classificatori di linguaggio naturale funzionano senza consumare crediti su questo server."
+
+msgid "Natural language text and image classifier"
+msgstr "Classificatore di testo e immagini con linguaggio naturale"
+
+msgid "Natural language text and image classifiers, with 1,000 credits a month"
+msgstr "Classificatori di testo e immagini in linguaggio naturale, con 1.000 crediti al mese"
+
 msgid "Nature"
 msgstr "Natura"
 
@@ -4637,7 +4637,7 @@ msgid "Never gonna expire. Congrats!"
 msgstr "Non scadrà mai. Congratulazioni!"
 
 msgid "Never reset."
-msgstr ""
+msgstr "Non si reimposta mai."
 
 msgid "New Arrivals"
 msgstr "Nuovi arrivi"
@@ -5357,15 +5357,15 @@ msgstr "Analisi in corso..."
 msgid "Part of a story URL"
 msgstr "Parte dell'URL di un articolo"
 
-msgid "Past your credits, filters keep running at 1¢ per 1,000 credits."
-msgstr "Esauriti i tuoi crediti, i filtri continuano a funzionare al costo di 1¢ ogni 1.000 crediti."
+msgid "Past your credits, classifiers keep running at 1¢ per 1,000 credits."
+msgstr "Superata la soglia dei crediti, i classificatori continuano a funzionare al costo di 1¢ ogni 1.000 crediti."
 
 msgid ""
-"Past your plan's credits, filters pause until the 1st. Usage billing keeps them running at 1¢ per 1,000 "
-"credits."
+"Past your plan's credits, classifiers pause until the 1st. Usage billing keeps them running at 1¢ per 1,000"
+" credits."
 msgstr ""
-"Esauriti i crediti del tuo piano, i filtri si mettono in pausa fino al giorno 1. Con la fatturazione a "
-"consumo continuano a funzionare al costo di 1¢ ogni 1.000 crediti."
+"Esauriti i crediti inclusi nel tuo piano, i classificatori vengono messi in pausa fino al giorno 1. La "
+"fatturazione a consumo li mantiene attivi a 1¢ ogni 1.000 crediti."
 
 msgid "Paste any URL and NewsBlur creates a feed from the page, even without RSS."
 msgstr "Incolla un URL qualsiasi e NewsBlur creerà un feed dalla pagina, anche senza RSS."
@@ -5442,15 +5442,17 @@ msgstr "Luoghi"
 
 #, python-format
 msgid "Plan: %(tier)s. %(count)s stories previewed today."
-msgstr ""
+msgstr "Piano: %(tier)s. Articoli visualizzati in anteprima oggi: %(count)s."
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this month, resets %(resets)s."
-msgstr ""
+msgstr "Piano: %(tier)s. %(used)s di %(limit)s minuti di nuovo audio questo mese; si reimposta il %(resets)s."
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this week, resets %(resets)s."
 msgstr ""
+"Piano: %(tier)s. %(used)s di %(limit)s minuti di nuovi contenuti audio questa settimana; si azzerano il "
+"%(resets)s."
 
 msgid "Platform"
 msgstr "Piattaforma"
@@ -5553,7 +5555,7 @@ msgid "Premium Archive"
 msgstr "Premium Archive"
 
 msgid "Premium Archive Extra"
-msgstr ""
+msgstr "Premium Archive Extra"
 
 msgid "Premium Archive reads whole stories aloud."
 msgstr "Premium Archive legge gli articoli interi ad alta voce."
@@ -5583,8 +5585,8 @@ msgstr "Dettagli Premium"
 msgid "Premium fonts require a %(link_start)spremium account%(link_end)s"
 msgstr "I caratteri Premium richiedono un %(link_start)saccount Premium%(link_end)s"
 
-msgid "Premium includes 1,000 AI credits a month, Archive 10,000 and Pro 100,000."
-msgstr "Premium include 1.000 crediti AI al mese, Archive 10.000 e Pro 100.000."
+msgid "Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000."
+msgstr "Premium include 1.000 crediti al mese, Archive 10.000 e Pro 100.000."
 
 msgid "Premium renewal"
 msgstr "Rinnovo Premium"
@@ -6037,7 +6039,7 @@ msgid "Reset"
 msgstr "Reimposta"
 
 msgid "Reset Listen usage"
-msgstr ""
+msgstr "Reimposta l'utilizzo di Listen"
 
 msgid "Reset to original favicon"
 msgstr "Ripristina la favicon originale"
@@ -6224,8 +6226,8 @@ msgid "Saved!"
 msgstr "Salvato!"
 
 #, python-format
-msgid "Saved. Filters pause at %(limit)s a month."
-msgstr "Salvato. I filtri si sospendono a %(limit)s al mese."
+msgid "Saved. Classifiers pause at %(limit)s a month."
+msgstr "Salvato. I classificatori si mettono in pausa al raggiungimento di %(limit)s al mese."
 
 msgid "Saved. No monthly limit."
 msgstr "Salvato. Nessun limite mensile."
@@ -7589,10 +7591,10 @@ msgid "This month"
 msgstr "Questo mese"
 
 #, python-format
-msgid "This month's %(count)s AI credit is used."
-msgid_plural "This month's %(count)s AI credits are used."
-msgstr[0] "Questo mese è stato usato %(count)s credito AI."
-msgstr[1] "Questo mese sono stati usati %(count)s crediti AI."
+msgid "This month's %(count)s credit is used."
+msgid_plural "This month's %(count)s credits are used."
+msgstr[0] "È stato usato %(count)s credito questo mese."
+msgstr[1] "Sono stati usati %(count)s crediti questo mese."
 
 #, python-format
 msgid "This read stories list is a %(link_start)spremium feature%(link_end)s."
@@ -8258,7 +8260,7 @@ msgstr "Voce"
 
 #, python-format
 msgid "Voice previews today: %(used)s of %(limit)s."
-msgstr ""
+msgstr "Anteprime vocali di oggi: %(used)s su %(limit)s."
 
 msgid "Voice recording failed. Please try again."
 msgstr "Registrazione vocale non riuscita. Riprova."
@@ -8689,10 +8691,10 @@ msgstr ""
 "aggiungerne altri."
 
 #, python-format
-msgid "You've used %(used)s of your %(included)s AI credit this month."
-msgid_plural "You've used %(used)s of your %(included)s AI credits this month."
-msgstr[0] "Questo mese hai usato %(used)s del tuo %(included)s credito AI."
-msgstr[1] "Questo mese hai usato %(used)s dei tuoi %(included)s crediti AI."
+msgid "You've used %(used)s of your %(included)s credit this month."
+msgid_plural "You've used %(used)s of your %(included)s credits this month."
+msgstr[0] "Hai usato %(used)s dei tuoi %(included)s crediti questo mese."
+msgstr[1] "Hai usato %(used)s dei tuoi %(included)s crediti questo mese."
 
 msgid "You:"
 msgstr "Tu:"
@@ -8710,14 +8712,6 @@ msgstr "Il tuo abbonamento %(value_1)s include tutto quanto sopra"
 #, python-format
 msgid "Your %(value_1)s subscription is active"
 msgstr "Il tuo abbonamento %(value_1)s è attivo"
-
-#, python-format
-msgid "Your AI filters are paused until %(date)s."
-msgstr "I tuoi filtri AI sono in pausa fino al %(date)s."
-
-#, python-format
-msgid "Your AI filters reached your %(limit)s monthly limit and are paused until %(date)s."
-msgstr "I tuoi filtri AI hanno raggiunto il limite mensile di %(limit)s e sono in pausa fino al %(date)s."
 
 msgid "Your Archived Domains"
 msgstr "I tuoi domini archiviati"
@@ -8761,6 +8755,16 @@ msgstr "La tua posta in arrivo resta in ordine"
 
 msgid "Your name"
 msgstr "Il tuo nome"
+
+#, python-format
+msgid "Your natural language classifiers are paused until %(date)s."
+msgstr "I tuoi classificatori di linguaggio naturale sono in pausa fino al %(date)s."
+
+#, python-format
+msgid "Your natural language classifiers reached your %(limit)s monthly limit and are paused until %(date)s."
+msgstr ""
+"I classificatori in linguaggio naturale hanno raggiunto il tuo limite mensile di %(limit)s e sono in pausa "
+"fino al %(date)s."
 
 msgid "Your premium account is paid until:"
 msgstr "Il tuo account premium è pagato fino al:"
@@ -9032,16 +9036,16 @@ msgid "web standards"
 msgstr "standard web"
 
 #, python-format
-msgid "✓ %(count)s of %(total)s image matches this filter"
-msgid_plural "✓ %(count)s of %(total)s images match this filter"
-msgstr[0] "✓ %(count)s immagine su %(total)s corrisponde a questo filtro"
-msgstr[1] "✓ %(count)s immagini su %(total)s corrispondono a questo filtro"
+msgid "✓ %(count)s of %(total)s image matches this classifier"
+msgid_plural "✓ %(count)s of %(total)s images match this classifier"
+msgstr[0] "✓ %(count)s di %(total)s immagine corrisponde a questo classificatore"
+msgstr[1] "✓ %(count)s di %(total)s immagini corrispondono a questo classificatore"
 
 msgid "✓ Found in story"
 msgstr "✓ Trovato nell'articolo"
 
-msgid "✓ Image matches this filter"
-msgstr "✓ L’immagine corrisponde a questo filtro"
+msgid "✓ Image matches this classifier"
+msgstr "✓ L'immagine corrisponde a questo classificatore"
 
 msgid "✓ Matches URL"
 msgstr "✓ Corrisponde all'URL"
@@ -9058,18 +9062,18 @@ msgstr "✓ Corrisponde al titolo"
 msgid "✓ Sent"
 msgstr "✓ Inviato"
 
-msgid "✓ Story matches this filter"
-msgstr "✓ L'articolo corrisponde a questo filtro"
+msgid "✓ Story matches this classifier"
+msgstr "✓ L'articolo corrisponde a questo classificatore"
 
 msgid "✓ Valid"
 msgstr "✓ Valido"
 
-msgid "✗ Image does not match this filter"
-msgstr "✗ L’immagine non corrisponde a questo filtro"
+msgid "✗ Image does not match this classifier"
+msgstr "✗ L'immagine non corrisponde a questo classificatore"
 
-msgid "✗ No images match this filter"
-msgstr "✗ Nessuna immagine corrisponde a questo filtro"
+msgid "✗ No images match this classifier"
+msgstr "✗ Nessuna immagine corrisponde a questo classificatore"
 
-msgid "✗ Story does not match this filter"
-msgstr "✗ L'articolo non corrisponde a questo filtro"
+msgid "✗ Story does not match this classifier"
+msgstr "✗ L'articolo non corrisponde a questo classificatore"
 

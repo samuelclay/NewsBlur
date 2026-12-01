@@ -225,9 +225,9 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
             let focus = try XCTUnwrap(html.range(of: "class=\"NB-story-ai-classifier NB-score-1\" data-prompt-type=\"content\""))
             let hidden = try XCTUnwrap(html.range(of: "class=\"NB-story-ai-classifier NB-score--1\" data-prompt-type=\"image\""))
             XCTAssertLessThan(focus.lowerBound, hidden.lowerBound, "Pills keep the server's order")
-            XCTAssertTrue(html.contains("<span class=\"NB-story-ai-classifier-label\">Content Filter</span>: "
+            XCTAssertTrue(html.contains("<span class=\"NB-story-ai-classifier-label\">Content Classifier</span>: "
                                         + "<span class=\"NB-story-ai-classifier-prompt\" dir=\"auto\">Non-apple related news</span>"))
-            XCTAssertTrue(html.contains("<span class=\"NB-story-ai-classifier-label\">Image Filter</span>: "
+            XCTAssertTrue(html.contains("<span class=\"NB-story-ai-classifier-label\">Image Classifier</span>: "
                                         + "<span class=\"NB-story-ai-classifier-prompt\" dir=\"auto\">Charts and graphs</span>"))
             // storyDetailView.js turns this link into the trainer, anchored at the pill.
             XCTAssertEqual(html.components(separatedBy: "href=\"http://ios.newsblur.com/train\"").count - 1, 2)
@@ -409,7 +409,7 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
                 "classifier_type": "hidden", "feed_id": "42",
             ])
             XCTAssertEqual(model.test(.content), .finished(.classified(matches: true, imageMatches: [])))
-            XCTAssertEqual(model.testStatus(.content, imageCount: 0)?.text, "✓ Story matches this filter")
+            XCTAssertEqual(model.testStatus(.content, imageCount: 0)?.text, "✓ Story matches this classifier")
 
             model.setDraft("Non-apple related news!", for: .content)
             XCTAssertEqual(model.test(.content), .idle, "Editing the prompt clears the old result")
@@ -431,12 +431,12 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
             XCTAssertEqual(model.imageMatch(at: 1), false)
             XCTAssertEqual(model.imageMatch(at: 2), true)
             XCTAssertNil(model.imageMatch(at: 3))
-            XCTAssertEqual(model.testStatus(.image, imageCount: 3)?.text, "✓ 2 of 3 images match this filter")
+            XCTAssertEqual(model.testStatus(.image, imageCount: 3)?.text, "✓ 2 of 3 images match this classifier")
 
             transport.responses["/classifier/test_prompt"] = ["code": 0, "classification": 0, "image_results": [0]]
             model.setDraft("Food photography", for: .image)
             model.runTest(.image, storyHash: "42:abc", feedId: "42")
-            XCTAssertEqual(model.testStatus(.image, imageCount: 1)?.text, "✗ Image does not match this filter")
+            XCTAssertEqual(model.testStatus(.image, imageCount: 1)?.text, "✗ Image does not match this classifier")
         }
     }
 
@@ -606,13 +606,13 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
 
             let notice = try XCTUnwrap(model.creditsNotice)
             XCTAssertEqual(notice.tone, .normal)
-            XCTAssertEqual(notice.meter?.usedText, "2,340 of 10,000 AI credits used")
+            XCTAssertEqual(notice.meter?.usedText, "2,340 of 10,000 credits used")
             XCTAssertEqual(try XCTUnwrap(notice.meter?.fraction), 0.234, accuracy: 0.0001)
-            XCTAssertEqual(model.estimateText(.content), "A text filter on this site uses about 1,428 credits a month")
-            XCTAssertEqual(model.estimateText(.image), "An image filter on this site uses less than one credit a month",
+            XCTAssertEqual(model.estimateText(.content), "A text classifier on this site uses about 1,428 credits a month")
+            XCTAssertEqual(model.estimateText(.image), "An image classifier on this site uses less than one credit a month",
                            "A site that published nothing last month still says what a filter would cost")
             model.perform(.openCredits)
-            XCTAssertEqual(opened, [false], "The credits row opens the AI credits screen")
+            XCTAssertEqual(opened, [false], "The credits row opens the credits screen")
 
             transport.responses["/analyzer/ai_classifier_usage"] = [
                 "code": 0, "ai_credits": creditsJSON(pausedCredits), "text_credits_per_month": 420, "image_credits_per_month": 3_000,
@@ -650,17 +650,17 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
     /// decimals, and the amount past the plan compares the rounded numbers.
     func test_creditNumbersRoundToTheNearestWholeCredit() {
         withEnglishInterface {
-            XCTAssertEqual(credits(["used": 2_340.6]).usedText, "2,341 of 10,000 AI credits used")
-            XCTAssertEqual(credits(["used": 10_012.6]).usedText, "10,013 AI credits used, 13 past your plan's 10,000")
-            XCTAssertEqual(credits(["used": 10_000.4]).usedText, "10,000 of 10,000 AI credits used")
+            XCTAssertEqual(credits(["used": 2_340.6]).usedText, "2,341 of 10,000 credits used")
+            XCTAssertEqual(credits(["used": 10_012.6]).usedText, "10,013 credits used, 13 past your plan's 10,000")
+            XCTAssertEqual(credits(["used": 10_000.4]).usedText, "10,000 of 10,000 credits used")
             XCTAssertEqual(credits(["forecast": ["credits": 16_268.7, "runs_out_on": NSNull(), "overage_usd": 0.0]]).forecastText,
-                           "At this pace, this month will use about 16,269 AI credits.")
+                           "At this pace, this month will use about 16,269 credits.")
             XCTAssertEqual(AIClassifierUsage.estimateText(1_427.5, kind: .content),
-                           "A text filter on this site uses about 1,428 credits a month")
+                           "A text classifier on this site uses about 1,428 credits a month")
             XCTAssertEqual(AIClassifierUsage.estimateText(0.6, kind: .image),
-                           "An image filter on this site uses about 1 credit a month")
+                           "An image classifier on this site uses about 1 credit a month")
             XCTAssertEqual(AIClassifierUsage.estimateText(0.4, kind: .content),
-                           "A text filter on this site uses less than one credit a month")
+                           "A text classifier on this site uses less than one credit a month")
         }
     }
 
@@ -675,15 +675,15 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
             XCTAssertEqual(warning.tone, .warning)
             XCTAssertEqual(warning.messages, ["At this pace your credits run out around Nov 27."])
             XCTAssertEqual(warning.button, AICreditsNotice.ActionButton(
-                title: "Keep filters running",
-                detail: "Past your credits, filters keep running at 1¢ per 1,000 credits. About $0.62 this month at your pace.",
+                title: "Keep classifiers running",
+                detail: "Past your credits, classifiers keep running at 1¢ per 1,000 credits. About $0.62 this month at your pace.",
                 action: .setUpBilling))
 
             var noCost = warningCredits
             noCost["forecast"] = ["credits": 49.0, "credits_per_day": 1.0, "runs_out_on": NSNull(), "overage_usd": 0.0]
             let calm = try XCTUnwrap(AICreditsNotice.make(credits(noCost), offersBilling: true))
             XCTAssertEqual(calm.messages, [], "No run-out day when the pace lasts the month")
-            XCTAssertEqual(calm.button?.detail, "Past your credits, filters keep running at 1¢ per 1,000 credits.")
+            XCTAssertEqual(calm.button?.detail, "Past your credits, classifiers keep running at 1¢ per 1,000 credits.")
 
             var unavailable = warningCredits
             unavailable["is_billing_available"] = false
@@ -694,7 +694,7 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
             let model = makeModel(transport: RecordingAITransport(), profile: ["ai_credits": creditsJSON(warningCredits)],
                                   openCredits: { opened.append($0) })
             model.perform(try XCTUnwrap(model.creditsNotice?.button).action)
-            XCTAssertEqual(opened, [true], "Keep filters running goes straight on to setting up usage billing")
+            XCTAssertEqual(opened, [true], "Keep classifiers running goes straight on to setting up usage billing")
         }
     }
 
@@ -706,16 +706,16 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
             let paused = try XCTUnwrap(AICreditsNotice.make(credits(pausedCredits), offersBilling: true))
             XCTAssertEqual(paused.tone, .paused)
             XCTAssertEqual(paused.meter?.fraction, 1)
-            XCTAssertEqual(paused.meter?.usedText, "10,000 of 10,000 AI credits used")
+            XCTAssertEqual(paused.meter?.usedText, "10,000 of 10,000 credits used")
             var overshot = pausedCredits
             overshot["used"] = 10_012
             let pastPlan = try XCTUnwrap(AICreditsNotice.make(credits(overshot), offersBilling: true)?.meter)
-            XCTAssertEqual(pastPlan.usedText, "10,012 AI credits used, 12 past your plan's 10,000",
+            XCTAssertEqual(pastPlan.usedText, "10,012 credits used, 12 past your plan's 10,000",
                            "The last request can run a little past the plan's credits")
             overshot["used"] = 10_000.4
             XCTAssertEqual(AICreditsNotice.make(credits(overshot), offersBilling: true)?.meter?.usedText,
-                           "10,000 of 10,000 AI credits used", "Never \"0 past your plan's 10,000\"")
-            XCTAssertEqual(paused.messages, ["Your AI filters are paused until Dec 1.", "This month's 10,000 AI credits are used."])
+                           "10,000 of 10,000 credits used", "Never \"0 past your plan's 10,000\"")
+            XCTAssertEqual(paused.messages, ["Your natural language classifiers are paused until Dec 1.", "This month's 10,000 credits are used."])
             XCTAssertEqual(paused.button, AICreditsNotice.ActionButton(
                 title: "Turn on usage billing", detail: "1¢ per 1,000 credits past your plan's, about $0.62 this month",
                 action: .setUpBilling))
@@ -729,7 +729,7 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
     func test_usageBillingShowsTheMonthsCostAndAReachedLimit() throws {
         try withEnglishInterface {
             let billing = try XCTUnwrap(AICreditsNotice.make(credits(billingCredits), offersBilling: true))
-            XCTAssertEqual(billing.meter?.usedText, "47,000 AI credits used, 37,000 past your plan's 10,000")
+            XCTAssertEqual(billing.meter?.usedText, "47,000 credits used, 37,000 past your plan's 10,000")
             XCTAssertEqual(billing.tone, .normal, "Going past the plan is what usage billing is for, so nothing warns")
             var nearLimit = billingCredits
             nearLimit["monthly_limit"] = 0.4
@@ -748,7 +748,7 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
 
             let limit = try XCTUnwrap(AICreditsNotice.make(credits(limitCredits), offersBilling: true))
             XCTAssertEqual(limit.tone, .paused)
-            XCTAssertEqual(limit.messages, ["Your AI filters reached your $5.00 monthly limit and are paused until Dec 1."])
+            XCTAssertEqual(limit.messages, ["Your natural language classifiers reached your $5.00 monthly limit and are paused until Dec 1."])
             XCTAssertEqual(limit.button?.title, "Change limit")
 
             var opened: [Bool] = []
@@ -1920,14 +1920,14 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
             "code": 0, "ai_credits": creditsJSON(billingCredits), "upcoming_invoice": NSNull(),
             "invoices": [["date": "2026-11-01", "amount": 3.0, "amount_paid": 2.75, "status": "paid",
                           "hosted_invoice_url": "https://invoice.stripe.com/i/acct/test",
-                          "line_items": [["description": "AI credits", "quantity": 275, "amount": 2.75]]]],
+                          "line_items": [["description": "Credits", "quantity": 275, "amount": 2.75]]]],
         ]
         let billing = makeModel(transport: transport, credits: credits(billingCredits))
         billing.load()
         guard case .loaded(let history) = billing.historyState else { return XCTFail("Invoices should load") }
         XCTAssertEqual(history.invoices.first?.amount, 2.75, "Paid invoices show what was charged")
         XCTAssertEqual(history.invoices.first?.lineItems,
-                       [UsageBillingHistory.LineItem(description: "AI credits", quantity: 275, amount: 2.75)])
+                       [UsageBillingHistory.LineItem(description: "Credits", quantity: 275, amount: 2.75)])
         XCTAssertEqual(history.invoices.first?.hostedInvoiceURL?.absoluteString, "https://invoice.stripe.com/i/acct/test")
         XCTAssertNil(history.upcomingInvoice)
 
@@ -2203,12 +2203,12 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
     /// the switch says, since the screen reads fully without Stripe.
     func test_theSettingsMenuListsAICreditsForPlansThatIncludeThem() throws {
         try withEnglishInterface {
-            XCTAssertTrue(try settingsMenuTitles(credits: creditsJSON()).contains("AI Credits"))
+            XCTAssertTrue(try settingsMenuTitles(credits: creditsJSON()).contains("Credits"))
             XCTAssertTrue(try settingsMenuTitles(credits: creditsJSON(freeCredits.merging(["is_usage_billing": true,
                                                                                          "pause_reason": NSNull()]) { $1 }))
-                .contains("AI Credits"), "A free account billed for its filters sees what they cost")
-            XCTAssertFalse(try settingsMenuTitles(credits: creditsJSON(freeCredits)).contains("AI Credits"))
-            XCTAssertFalse(try settingsMenuTitles(credits: creditsJSON(["is_unlimited": true])).contains("AI Credits"),
+                .contains("Credits"), "A free account billed for its filters sees what they cost")
+            XCTAssertFalse(try settingsMenuTitles(credits: creditsJSON(freeCredits)).contains("Credits"))
+            XCTAssertFalse(try settingsMenuTitles(credits: creditsJSON(["is_unlimited": true])).contains("Credits"),
                            "A server that counts no credits has nothing to list")
             XCTAssertTrue(try settingsMenuTitles(credits: creditsJSON(freeCredits)).contains("Support Forum"),
                           "The rest of the menu is still there")
@@ -2226,7 +2226,7 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
                 XCTAssertNil(notice.footnote)
             }
             XCTAssertEqual(try trainerNotice(pausedCredits)?.messages,
-                           ["Your AI filters are paused until Dec 1.", "This month's 10,000 AI credits are used."])
+                           ["Your natural language classifiers are paused until Dec 1.", "This month's 10,000 credits are used."])
             XCTAssertEqual(try trainerNotice(warningCredits)?.messages, ["At this pace your credits run out around Nov 27."])
             var billingWithLimit = billingCredits
             billingWithLimit["monthly_limit"] = 5.0
@@ -2239,7 +2239,7 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
                 XCTAssertNotNil(try trainerNotice(state)?.button)
             }
             XCTAssertNotEqual(try trainerNotice(billingWithLimit)?.messages.last, "Monthly limit: $5.00",
-                              "The limit is edited on the AI credits screen instead")
+                              "The limit is edited on the credits screen instead")
         }
     }
 

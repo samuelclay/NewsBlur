@@ -66,7 +66,7 @@ class Test_AiCreditsStatus {
         assertEquals(AiCreditsAction.MANAGE_BILLING, AiCreditsStatus.trainerAction(billing, billingEnabled = true))
         assertEquals(AiCreditsAction.CHANGE_LIMIT, AiCreditsStatus.trainerAction(pausedLimit, billingEnabled = true))
         assertNull(
-            "A server without the AI credit price can't set billing up",
+            "A server without the credit price can't set billing up",
             AiCreditsStatus.trainerAction(pausedCredits.copy(isBillingAvailable = false), billingEnabled = true),
         )
     }

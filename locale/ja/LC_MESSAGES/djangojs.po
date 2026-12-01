@@ -445,7 +445,7 @@ msgstr "%(date_from)s → %(date_to)s"
 
 #, python-format
 msgid "%(duration)s left this month"
-msgstr ""
+msgstr "今月の残り：%(duration)s"
 
 #, python-format
 msgid "%(duration)s left this week"
@@ -499,15 +499,15 @@ msgstr "%(price)s · iPhone、iPad &amp; Mac"
 
 #, python-format
 msgid "%(price)s/year"
-msgstr ""
+msgstr "%(price)s/年"
 
 #, python-format
 msgid "%(seconds)s second preview"
-msgstr ""
+msgstr "%(seconds)s秒のプレビュー"
 
 #, python-format
 msgid "%(seconds)ss preview"
-msgstr ""
+msgstr "%(seconds)s 秒のプレビュー"
 
 #, python-format
 msgid "%(shortcut)s to send"
@@ -575,14 +575,14 @@ msgid ""
 msgstr "%(unbilled)sは請求待ちです。%(minimum)s以上の場合は来月初めに、または%(immediate)sに達した時点ですぐに請求されます。"
 
 #, python-format
-msgid "%(used)s AI credits used, %(over)s past your plan's %(included)s"
-msgid_plural "%(used)s AI credits used, %(over)s past your plan's %(included)s"
-msgstr[0] "AIクレジットを%(used)s使用、プランの%(included)sを%(over)s超過"
+msgid "%(used)s credits used, %(over)s past your plan's %(included)s"
+msgid_plural "%(used)s credits used, %(over)s past your plan's %(included)s"
+msgstr[0] "%(used)s クレジットを使用、プランの %(included)s を %(over)s 超過"
 
 #, python-format
-msgid "%(used)s of %(included)s AI credit used"
-msgid_plural "%(used)s of %(included)s AI credits used"
-msgstr[0] "AIクレジット%(included)sのうち%(used)sを使用"
+msgid "%(used)s of %(included)s credit used"
+msgid_plural "%(used)s of %(included)s credits used"
+msgstr[0] "%(used)s / %(included)s クレジットを使用済み"
 
 #, python-format
 msgid "%(value_1)s Back"
@@ -908,7 +908,7 @@ msgid "/year"
 msgstr "/年"
 
 msgid "1 hour"
-msgstr ""
+msgstr "1時間"
 
 msgid "1 month"
 msgstr "1か月"
@@ -917,13 +917,13 @@ msgid "1 year"
 msgstr "1年"
 
 msgid "10 hours"
-msgstr ""
+msgstr "10時間"
 
-msgid "10,000 AI credits a month for AI filters"
-msgstr "AIフィルター用のAIクレジットを毎月10,000付与"
+msgid "10,000 credits a month for natural language classifiers"
+msgstr "自然言語分類器に月10,000クレジット"
 
-msgid "100,000 AI credits a month for AI filters"
-msgstr "AIフィルター用のAIクレジットを毎月100,000付与"
+msgid "100,000 credits a month for natural language classifiers"
+msgstr "自然言語分類器用の月100,000クレジット"
 
 msgid "12-hour"
 msgstr "12時間"
@@ -985,8 +985,8 @@ msgstr "共有した記事のBlurblog"
 msgid "A clearer, closer sound"
 msgstr "より明瞭で近くに感じる音声"
 
-msgid "A credit is about one story through a text filter. An image filter uses about 10 credits a story."
-msgstr "テキストフィルターでは記事1件につき約1クレジット、画像フィルターでは記事1件につき約10クレジットを使います。"
+msgid "A credit is about one story through a text classifier. An image classifier uses about 10 credits a story."
+msgstr "テキスト分類器では、記事1件につき約1クレジットを使用します。画像分類器では、記事1件につき約10クレジットを使用します。"
 
 msgid "A folder"
 msgstr "フォルダー"
@@ -1020,45 +1020,21 @@ msgid "A story is read once it has been open for the time set below"
 msgstr "記事を下記の時間開くと、既読になります"
 
 #, python-format
-msgid "A text filter on this site uses about %(count)s credit a month."
-msgid_plural "A text filter on this site uses about %(count)s credits a month."
-msgstr[0] "このサイトのテキストフィルターは、月に約%(count)sクレジットを使用します。"
+msgid "A text classifier on this site uses about %(count)s credit a month."
+msgid_plural "A text classifier on this site uses about %(count)s credits a month."
+msgstr[0] "このサイトのテキスト分類器は月に約 %(count)s クレジットを使用します。"
 
-msgid "A text filter on this site uses less than one credit a month."
-msgstr "このサイトのテキストフィルターは、月に1クレジット未満しか使いません。"
+msgid "A text classifier on this site uses less than one credit a month."
+msgstr "このサイトのテキスト分類器は、月に1クレジット未満を使用します。"
 
 msgid "A to Z"
 msgstr "AからZ"
 
-msgid "AI Filter"
-msgstr "AIフィルター"
-
 msgid "AI Model"
 msgstr "AIモデル"
 
-msgid "AI credits"
-msgstr "AIクレジット"
-
-msgid "AI filters"
-msgstr "AIフィルター"
-
-#, python-format
-msgid "AI filters are saved but only run on %(tier_link)s."
-msgstr "AIフィルターは保存されますが、%(tier_link)sでのみ実行されます。"
-
-msgid ""
-"AI filters are saved but only run on Premium. Premium includes 1,000 AI credits a month, Archive 10,000 and"
-" Pro 100,000."
-msgstr "AIフィルターは保存されますが、プレミアムでのみ実行されます。プレミアムには毎月1,000、アーカイブには10,000、Proには100,000のAIクレジットが含まれます。"
-
-msgid "AI filters run without credits on this server."
-msgstr "このサーバーでは、AIフィルターはクレジットを消費せずに実行されます。"
-
 msgid "AI finds the stories"
 msgstr "AIが記事を見つけます"
-
-msgid "AI text and image filters, with 1,000 AI credits a month"
-msgstr "月間1,000 AIクレジット付きのAIテキスト・画像フィルター"
 
 msgid "AI-curated summary of your top stories"
 msgstr "注目記事をAIが選んで要約"
@@ -1325,12 +1301,12 @@ msgid "An error occurred. Please try again."
 msgstr "エラーが発生しました。もう一度お試しください。"
 
 #, python-format
-msgid "An image filter on this site uses about %(count)s credit a month."
-msgid_plural "An image filter on this site uses about %(count)s credits a month."
-msgstr[0] "このサイトの画像フィルターは、月に約%(count)sクレジットを使用します。"
+msgid "An image classifier on this site uses about %(count)s credit a month."
+msgid_plural "An image classifier on this site uses about %(count)s credits a month."
+msgstr[0] "このサイトの画像分類器は、月に約%(count)sクレジットを使用します。"
 
-msgid "An image filter on this site uses less than one credit a month."
-msgstr "このサイトの画像フィルターは、月に1クレジット未満しか使いません。"
+msgid "An image classifier on this site uses less than one credit a month."
+msgstr "このサイトの画像分類器は、月に1クレジット未満を使用します。"
 
 msgid "Analysis timed out. Please try again."
 msgstr "分析がタイムアウトしました。もう一度お試しください。"
@@ -1953,6 +1929,9 @@ msgstr "分類器の範囲には%(tier_link)sが必要です"
 msgid "Classifier type"
 msgstr "分類器の種類"
 
+msgid "Classifiers pause when usage billing reaches it. Leave empty for no limit."
+msgstr "使用料金が上限に達すると、分類器は一時停止します。上限を設けない場合は空欄にしてください。"
+
 msgid "Claude (Anthropic), GPT (OpenAI), Gemini (Google), and Grok (SpaceXSI). Switch between them at any time."
 msgstr "Claude（Anthropic）、GPT（OpenAI）、Gemini（Google）、Grok（SpaceXSI）をいつでも切り替えられます。"
 
@@ -2141,8 +2120,8 @@ msgstr "Samuel に問い合わせる"
 msgid "Content"
 msgstr "コンテンツ"
 
-msgid "Content Filter"
-msgstr "コンテンツフィルター"
+msgid "Content Classifier"
+msgstr "コンテンツ分類器"
 
 msgid "Control clustering per feed from the feed options popover, or globally in Preferences > Stories."
 msgstr "フィードごとのクラスタリングはフィードオプションのポップオーバーで、全体の設定は「設定」>「記事」で変更できます。"
@@ -2196,7 +2175,7 @@ msgid "Couldn't load audio for this story."
 msgstr "この記事の音声を読み込めませんでした。"
 
 msgid "Couldn't load listening."
-msgstr ""
+msgstr "読み上げを読み込めませんでした。"
 
 msgid "Couldn't turn off usage billing. Please try again."
 msgstr "従量課金をオフにできませんでした。もう一度お試しください。"
@@ -2246,8 +2225,11 @@ msgstr "クリエイティブ"
 msgid "Credit"
 msgstr "クレジット"
 
+msgid "Credits"
+msgstr "クレジット"
+
 msgid "Current plan"
-msgstr ""
+msgstr "現在のプラン"
 
 msgid "Current voice"
 msgstr "現在の音声"
@@ -3082,9 +3064,6 @@ msgstr "%(context)sでフィルターに一致する記事はありませんで�
 msgid "Filters found no stories in this view."
 msgstr "このビューにはフィルターに一致する記事がありません。"
 
-msgid "Filters pause when usage billing reaches it. Leave empty for no limit."
-msgstr "従量課金はここに達するとフィルターを一時停止します。上限を設けない場合は空欄にしてください。"
-
 msgid "Finance"
 msgstr "金融"
 
@@ -3560,7 +3539,7 @@ msgstr "健康"
 #, python-format
 msgid "Hear the first %(count)s second read aloud. Premium Archive reads whole stories."
 msgid_plural "Hear the first %(count)s seconds read aloud. Premium Archive reads whole stories."
-msgstr[0] ""
+msgstr[0] "最初の %(count)s 秒を読み上げます。プレミアムアーカイブでは記事全体を読み上げます。"
 
 msgid "Hearts"
 msgstr "ハート"
@@ -3686,8 +3665,8 @@ msgstr "無視済み"
 msgid "Image"
 msgstr "画像"
 
-msgid "Image Filter"
-msgstr "画像フィルター"
+msgid "Image Classifier"
+msgstr "画像分類器"
 
 msgid "Image Preview"
 msgstr "画像プレビュー"
@@ -3856,11 +3835,11 @@ msgstr "コメントを最小限にした見出しのみ"
 msgid "Just the headlines, no commentary"
 msgstr "解説なしの見出しのみ"
 
+msgid "Keep classifiers running"
+msgstr "分類器を継続して実行"
+
 msgid "Keep fades, without movement."
 msgstr "動きをなくし、フェードは維持します。"
-
-msgid "Keep filters running"
-msgstr "フィルターを実行し続ける"
 
 msgid "Keep others unread"
 msgstr "他の記事を未読のままにする"
@@ -3937,7 +3916,7 @@ msgstr "最終アクティビティ"
 
 #, python-format
 msgid "Last manual reset: %(date)s."
-msgstr ""
+msgstr "最後に手動でリセットした日時：%(date)s。"
 
 msgid "Last seen:"
 msgstr "最終確認："
@@ -4011,10 +3990,10 @@ msgid "Listen timed out. Try again in a moment."
 msgstr "読み上げがタイムアウトしました。少し待ってからもう一度お試しください。"
 
 msgid "Listen to 1 hour of stories read aloud a month"
-msgstr ""
+msgstr "記事の読み上げを月1時間聴く"
 
 msgid "Listen to 10 hours of stories read aloud a month"
-msgstr ""
+msgstr "記事の読み上げを月10時間利用"
 
 msgid "Listen to 10 hours of stories read aloud a week"
 msgstr "読み上げ記事を週10時間聴取"
@@ -4298,7 +4277,7 @@ msgid "Monthly limit"
 msgstr "月間上限"
 
 msgid "Monthly listening"
-msgstr ""
+msgstr "月間の読み上げ時間"
 
 msgid "Months Earned"
 msgstr "獲得した月数"
@@ -4419,6 +4398,27 @@ msgctxt "listen delivery"
 msgid "Natural"
 msgstr "自然"
 
+msgid "Natural Language Classifier"
+msgstr "自然言語分類器"
+
+#, python-format
+msgid "Natural language classifiers are saved but only run on %(tier_link)s."
+msgstr "自然言語分類器は保存されますが、%(tier_link)s でのみ実行されます。"
+
+msgid ""
+"Natural language classifiers are saved but only run on Premium. Premium includes 1,000 credits a month, "
+"Archive 10,000 and Pro 100,000."
+msgstr "自然言語分類器は保存されますが、プレミアムでのみ実行されます。プレミアムには月1,000クレジット、アーカイブには10,000クレジット、Proには100,000クレジットが含まれます。"
+
+msgid "Natural language classifiers run without credits on this server."
+msgstr "このサーバーでは、自然言語分類器はクレジットを消費せずに動作します。"
+
+msgid "Natural language text and image classifier"
+msgstr "自然言語テキスト・画像分類器"
+
+msgid "Natural language text and image classifiers, with 1,000 credits a month"
+msgstr "自然言語テキスト・画像分類器（月1,000クレジット付き）"
+
 msgid "Nature"
 msgstr "自然"
 
@@ -4449,7 +4449,7 @@ msgid "Never gonna expire. Congrats!"
 msgstr "有効期限はありません。おめでとうございます！"
 
 msgid "Never reset."
-msgstr ""
+msgstr "リセットされません。"
 
 msgid "New Arrivals"
 msgstr "新着"
@@ -5145,13 +5145,13 @@ msgstr "解析中…"
 msgid "Part of a story URL"
 msgstr "記事URLの一部"
 
-msgid "Past your credits, filters keep running at 1¢ per 1,000 credits."
-msgstr "クレジットを超過した後も、フィルターは1,000クレジットあたり1¢で引き続き実行されます。"
+msgid "Past your credits, classifiers keep running at 1¢ per 1,000 credits."
+msgstr "クレジットを超過した場合、分類器は1,000クレジットあたり1¢で引き続き実行されます。"
 
 msgid ""
-"Past your plan's credits, filters pause until the 1st. Usage billing keeps them running at 1¢ per 1,000 "
-"credits."
-msgstr "プランのクレジットを超過すると、毎月1日までフィルターは一時停止します。従量課金を有効にすると、1,000クレジットあたり1¢で引き続き実行されます。"
+"Past your plan's credits, classifiers pause until the 1st. Usage billing keeps them running at 1¢ per 1,000"
+" credits."
+msgstr "プランのクレジットを使い切ると、分類器は1日まで一時停止します。利用料金を設定すると、1,000クレジットあたり1¢で動作を継続できます。"
 
 msgid "Paste any URL and NewsBlur creates a feed from the page, even without RSS."
 msgstr "任意のURLを貼り付けると、NewsBlurがRSSのないページからもフィードを作成します。"
@@ -5228,15 +5228,15 @@ msgstr "場所"
 
 #, python-format
 msgid "Plan: %(tier)s. %(count)s stories previewed today."
-msgstr ""
+msgstr "プラン：%(tier)s。本日プレビューした記事：%(count)s件。"
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this month, resets %(resets)s."
-msgstr ""
+msgstr "プラン：%(tier)s。今月の新しい音声 %(used)s / %(limit)s 分。%(resets)s にリセット。"
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this week, resets %(resets)s."
-msgstr ""
+msgstr "プラン：%(tier)s。今週の新しい音声は%(limit)s分中%(used)s分です。%(resets)sにリセットされます。"
 
 msgid "Platform"
 msgstr "プラットフォーム"
@@ -5339,7 +5339,7 @@ msgid "Premium Archive"
 msgstr "プレミアムアーカイブ"
 
 msgid "Premium Archive Extra"
-msgstr ""
+msgstr "プレミアムアーカイブ追加"
 
 msgid "Premium Archive reads whole stories aloud."
 msgstr "プレミアムアーカイブでは、記事全体を読み上げます。"
@@ -5368,8 +5368,8 @@ msgstr "プレミアムの詳細"
 msgid "Premium fonts require a %(link_start)spremium account%(link_end)s"
 msgstr "プレミアムフォントを使用するには、%(link_start)sプレミアムアカウント%(link_end)sが必要です"
 
-msgid "Premium includes 1,000 AI credits a month, Archive 10,000 and Pro 100,000."
-msgstr "プレミアムには毎月1,000、アーカイブには10,000、Proには100,000のAIクレジットが含まれます。"
+msgid "Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000."
+msgstr "プレミアムには月1,000クレジット、アーカイブには10,000クレジット、Proには100,000クレジットが含まれます。"
 
 msgid "Premium renewal"
 msgstr "プレミアムの更新"
@@ -5806,7 +5806,7 @@ msgid "Reset"
 msgstr "リセット"
 
 msgid "Reset Listen usage"
-msgstr ""
+msgstr "Listenの使用量をリセット"
 
 msgid "Reset to original favicon"
 msgstr "元のファビコンに戻す"
@@ -5987,8 +5987,8 @@ msgid "Saved!"
 msgstr "保存しました！"
 
 #, python-format
-msgid "Saved. Filters pause at %(limit)s a month."
-msgstr "保存しました。フィルターは月に%(limit)sで一時停止します。"
+msgid "Saved. Classifiers pause at %(limit)s a month."
+msgstr "保存しました。分類器は月%(limit)sで一時停止します。"
 
 msgid "Saved. No monthly limit."
 msgstr "保存しました。月間上限はありません。"
@@ -7304,9 +7304,9 @@ msgid "This month"
 msgstr "今月"
 
 #, python-format
-msgid "This month's %(count)s AI credit is used."
-msgid_plural "This month's %(count)s AI credits are used."
-msgstr[0] "今月のAIクレジット%(count)sを使い切りました。"
+msgid "This month's %(count)s credit is used."
+msgid_plural "This month's %(count)s credits are used."
+msgstr[0] "今月の%(count)sクレジットを使い切りました。"
 
 #, python-format
 msgid "This read stories list is a %(link_start)spremium feature%(link_end)s."
@@ -7942,7 +7942,7 @@ msgstr "音声"
 
 #, python-format
 msgid "Voice previews today: %(used)s of %(limit)s."
-msgstr ""
+msgstr "今日の音声プレビュー：%(used)s / %(limit)s。"
 
 msgid "Voice recording failed. Please try again."
 msgstr "音声の録音に失敗しました。もう一度お試しください。"
@@ -8350,9 +8350,9 @@ msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrad
 msgstr "サイト数の上限%(value_1)s件に達しました。サイトをミュートするか、アカウントをアップグレードして追加してください。"
 
 #, python-format
-msgid "You've used %(used)s of your %(included)s AI credit this month."
-msgid_plural "You've used %(used)s of your %(included)s AI credits this month."
-msgstr[0] "今月はAIクレジット%(included)sのうち%(used)sを使用しました。"
+msgid "You've used %(used)s of your %(included)s credit this month."
+msgid_plural "You've used %(used)s of your %(included)s credits this month."
+msgstr[0] "今月の%(included)sクレジットのうち、%(used)sを使用しました。"
 
 msgid "You:"
 msgstr "あなた："
@@ -8370,14 +8370,6 @@ msgstr "%(value_1)s の購読には上記のすべてが含まれます"
 #, python-format
 msgid "Your %(value_1)s subscription is active"
 msgstr "%(value_1)sのサブスクリプションは有効です"
-
-#, python-format
-msgid "Your AI filters are paused until %(date)s."
-msgstr "AIフィルターは%(date)sまで一時停止しています。"
-
-#, python-format
-msgid "Your AI filters reached your %(limit)s monthly limit and are paused until %(date)s."
-msgstr "AIフィルターは%(limit)sの月間上限に達したため、%(date)sまで一時停止しています。"
 
 msgid "Your Archived Domains"
 msgstr "アーカイブ済みドメイン"
@@ -8421,6 +8413,14 @@ msgstr "受信トレイをすっきり保てます"
 
 msgid "Your name"
 msgstr "名前"
+
+#, python-format
+msgid "Your natural language classifiers are paused until %(date)s."
+msgstr "自然言語分類器は %(date)s まで一時停止されます。"
+
+#, python-format
+msgid "Your natural language classifiers reached your %(limit)s monthly limit and are paused until %(date)s."
+msgstr "自然言語分類器は月間上限の %(limit)s に達したため、%(date)s まで一時停止されます。"
 
 msgid "Your premium account is paid until:"
 msgstr "プレミアムアカウントの支払い済み期間："
@@ -8691,15 +8691,15 @@ msgid "web standards"
 msgstr "ウェブ標準"
 
 #, python-format
-msgid "✓ %(count)s of %(total)s image matches this filter"
-msgid_plural "✓ %(count)s of %(total)s images match this filter"
-msgstr[0] "✓ %(total)s枚中%(count)s枚の画像がこのフィルターに一致"
+msgid "✓ %(count)s of %(total)s image matches this classifier"
+msgid_plural "✓ %(count)s of %(total)s images match this classifier"
+msgstr[0] "✓ %(count)s / %(total)s 件の画像がこの分類器に一致"
 
 msgid "✓ Found in story"
 msgstr "✓ 記事内で見つかりました"
 
-msgid "✓ Image matches this filter"
-msgstr "✓ 画像はこのフィルターに一致します"
+msgid "✓ Image matches this classifier"
+msgstr "✓ 画像はこの分類器に一致します"
 
 msgid "✓ Matches URL"
 msgstr "✓ URLに一致"
@@ -8716,18 +8716,18 @@ msgstr "✓ タイトルに一致"
 msgid "✓ Sent"
 msgstr "✓ 送信済み"
 
-msgid "✓ Story matches this filter"
-msgstr "✓ 記事がこのフィルターに一致します"
+msgid "✓ Story matches this classifier"
+msgstr "✓ 記事はこの分類器に一致します"
 
 msgid "✓ Valid"
 msgstr "✓ 有効"
 
-msgid "✗ Image does not match this filter"
-msgstr "✗ 画像がこのフィルターに一致しません"
+msgid "✗ Image does not match this classifier"
+msgstr "✗ 画像はこの分類器に一致しません"
 
-msgid "✗ No images match this filter"
-msgstr "✗ このフィルターに一致する画像はありません"
+msgid "✗ No images match this classifier"
+msgstr "✗ この分類器に一致する画像はありません"
 
-msgid "✗ Story does not match this filter"
-msgstr "✗ 記事がこのフィルターに一致しません"
+msgid "✗ Story does not match this classifier"
+msgstr "✗ 記事がこの分類器に一致しません"
 

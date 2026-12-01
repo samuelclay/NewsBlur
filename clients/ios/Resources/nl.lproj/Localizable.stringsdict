@@ -18,7 +18,7 @@
 			<string>%1$@ feeds konden niet worden toegevoegd aan %2$@.</string>
 		</dict>
 	</dict>
-	<key>%2$@ AI credits used, %3$@ past your plan's %4$@</key>
+	<key>%2$@ credits used, %3$@ past your plan's %4$@</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@ai_credits_past_plan@</string>
@@ -29,12 +29,12 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>%2$@ AI-credit gebruikt, %3$@ boven je abonnementslimiet van %4$@</string>
+			<string>%2$@ credits gebruikt, %3$@ boven de %4$@ van je abonnement</string>
 			<key>other</key>
-			<string>%2$@ AI-tegoed verbruikt, %3$@ boven je abonnement van %4$@</string>
+			<string>%2$@ credits gebruikt, %3$@ boven de %4$@ van je abonnement</string>
 		</dict>
 	</dict>
-	<key>%2$@ of %3$@ AI credits used</key>
+	<key>%2$@ of %3$@ credits used</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@ai_credits_used@</string>
@@ -45,9 +45,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>%2$@ van %3$@ AI-credit gebruikt</string>
+			<string>%2$@ van de %3$@ credit gebruikt</string>
 			<key>other</key>
-			<string>%2$@ van de %3$@ AI-tegoed verbruikt</string>
+			<string>%2$@ van %3$@ credits gebruikt</string>
 		</dict>
 	</dict>
 	<key>%@ Widget Sites</key>
@@ -530,7 +530,7 @@
 			<string>+ %@ andere sites</string>
 		</dict>
 	</dict>
-	<key>A text filter on this site uses about %2$@ credits a month</key>
+	<key>A text classifier on this site uses about %2$@ credits a month</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@text_filter_monthly_credits@</string>
@@ -541,9 +541,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>Een tekstfilter op deze site verbruikt ongeveer %2$@ tegoedeenheid per maand</string>
+			<string>Een tekstclassifier op deze site gebruikt ongeveer %2$@ credit per maand</string>
 			<key>other</key>
-			<string>Een tekstfilter op deze site verbruikt ongeveer %2$@ tegoed per maand</string>
+			<string>Een tekstclassifier op deze site verbruikt ongeveer %2$@ credits per maand</string>
 		</dict>
 	</dict>
 	<key>Add %1$@ feeds to “%2$@” folder</key>
@@ -610,7 +610,7 @@
 			<string>Ook gepubliceerd op %@ sites</string>
 		</dict>
 	</dict>
-	<key>An image filter on this site uses about %2$@ credits a month</key>
+	<key>An image classifier on this site uses about %2$@ credits a month</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@image_filter_monthly_credits@</string>
@@ -621,12 +621,12 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>Een afbeeldingsfilter op deze site gebruikt ongeveer %2$@ credit per maand</string>
+			<string>Een afbeeldingsclassifier op deze site gebruikt ongeveer %2$@ credit per maand</string>
 			<key>other</key>
-			<string>Een afbeeldingsfilter op deze site verbruikt ongeveer %2$@ tegoed per maand</string>
+			<string>Een afbeeldingsclassifier op deze site gebruikt ongeveer %2$@ credits per maand</string>
 		</dict>
 	</dict>
-	<key>At this pace, this month will use about %2$@ AI credits.</key>
+	<key>At this pace, this month will use about %2$@ credits.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@forecast_monthly_credits@</string>
@@ -637,9 +637,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>Bij dit tempo gebruik je deze maand ongeveer %2$@ AI-credit.</string>
+			<string>In dit tempo verbruikt deze maand ongeveer %2$@ credit.</string>
 			<key>other</key>
-			<string>In dit tempo gebruik je deze maand ongeveer %2$@ AI-credits.</string>
+			<string>Als dit tempo aanhoudt, verbruikt deze maand ongeveer %2$@ credits.</string>
 		</dict>
 	</dict>
 	<key>Back %@ seconds</key>
@@ -882,7 +882,7 @@
 			<string>Tekst van %@ uur geleden</string>
 		</dict>
 	</dict>
-	<key>This month's %@ AI credits are used.</key>
+	<key>This month's %@ credits are used.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@monthly_ai_credits_used@</string>
@@ -893,9 +893,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>Je hebt deze maand je %@ AI-credit opgebruikt.</string>
+			<string>De %@ credit van deze maand is gebruikt.</string>
 			<key>other</key>
-			<string>Je hebt de %@ AI-credits voor deze maand gebruikt.</string>
+			<string>De %@ credits van deze maand zijn op.</string>
 		</dict>
 	</dict>
 	<key>Updated %@ days ago</key>
@@ -978,7 +978,7 @@
 			<string>Je bent geabonneerd op %@ sites</string>
 		</dict>
 	</dict>
-	<key>✓ %2$@ of %1$@ images match this filter</key>
+	<key>✓ %2$@ of %1$@ images match this classifier</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@image_filter_matches@</string>
@@ -989,9 +989,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>✓ %2$@ van de %1$@ afbeeldingen komt overeen met dit filter</string>
+			<string>✓ %2$@ van de %1$@ afbeeldingen komt overeen met deze classifier</string>
 			<key>other</key>
-			<string>✓ %2$@ van %1$@ afbeeldingen voldoen aan dit filter</string>
+			<string>✓ %2$@ van de %1$@ afbeeldingen komen overeen met deze classifier</string>
 		</dict>
 	</dict>
 </dict>

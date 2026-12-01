@@ -3556,9 +3556,9 @@ class Profile(models.Model):
         text = render_to_string("mail/email_ai_credits_paused.txt", data)
         html = render_to_string("mail/email_ai_credits_paused.xhtml", data)
         if reason == "limit":
-            subject = gettext("Your AI filters reached your monthly limit")
+            subject = gettext("Your natural language classifiers reached your monthly limit")
         else:
-            subject = gettext("Your AI filters used this month's credits")
+            subject = gettext("Your natural language classifiers used this month's credits")
         msg = EmailMultiAlternatives(
             subject,
             text,
@@ -3571,7 +3571,7 @@ class Profile(models.Model):
 
         MSentEmail.record(receiver_user_id=self.user.pk, email_type="ai_credits_paused_%s" % reason)
         logging.user(
-            self.user, "~BB~FM~SBSending AI credits paused email (%s): %s" % (reason, self.user.email)
+            self.user, "~BB~FM~SBSending credits paused email (%s): %s" % (reason, self.user.email)
         )
 
     @in_account_language
@@ -5412,15 +5412,15 @@ def stripe_usage_billing_invoice_paid(sender, full_json, **kwargs):
         username = profile.user.username
         logging.user(
             profile.user,
-            "~BC~SB~FBStripe AI credits invoice paid: $%.2f" % amount_dollars,
+            "~BC~SB~FBStripe credits invoice paid: $%.2f" % amount_dollars,
         )
     except Profile.DoesNotExist:
         username = "unknown (stripe: %s)" % stripe_customer_id
 
     EmailStaffNotification.delay(
         event_type="usage_billing_threshold_charged",
-        subject="AI credits charge: %s charged $%.2f" % (username, amount_dollars),
-        body="User %s was charged $%.2f for AI credits past their plan.\n"
+        subject="Credits charge: %s charged $%.2f" % (username, amount_dollars),
+        body="User %s was charged $%.2f for credits past their plan.\n"
         "Invoice: %s\nStripe customer: %s" % (username, amount_dollars, invoice_id, stripe_customer_id),
     )
 
@@ -5447,15 +5447,15 @@ def stripe_usage_billing_invoice_failed(sender, full_json, **kwargs):
             profile.save()
         logging.user(
             profile.user,
-            "~FC~SB~FRStripe AI credits invoice FAILED: $%.2f" % amount_dollars,
+            "~FC~SB~FRStripe credits invoice FAILED: $%.2f" % amount_dollars,
         )
     except Profile.DoesNotExist:
         username = "unknown (stripe: %s)" % stripe_customer_id
 
     EmailStaffNotification.delay(
         event_type="usage_billing_threshold_failed",
-        subject="FAILED AI credits charge: %s $%.2f" % (username, amount_dollars),
-        body="User %s FAILED to pay $%.2f for AI credits past their plan, so usage billing is off.\n"
+        subject="FAILED credits charge: %s $%.2f" % (username, amount_dollars),
+        body="User %s FAILED to pay $%.2f for credits past their plan, so usage billing is off.\n"
         "Invoice: %s\nStripe customer: %s\n\n"
         "Action needed: check if their payment method is valid."
         % (username, amount_dollars, invoice_id, stripe_customer_id),

@@ -16,7 +16,7 @@
 			<string>%1$@件のフィードを%2$@に追加できませんでした。</string>
 		</dict>
 	</dict>
-	<key>%2$@ AI credits used, %3$@ past your plan's %4$@</key>
+	<key>%2$@ credits used, %3$@ past your plan's %4$@</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@ai_credits_past_plan@</string>
@@ -27,10 +27,10 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>%2$@ AIクレジットを使用、プランの上限%4$@を%3$@超過</string>
+			<string>%2$@クレジットを使用済み。プランの%4$@を%3$@超過しています</string>
 		</dict>
 	</dict>
-	<key>%2$@ of %3$@ AI credits used</key>
+	<key>%2$@ of %3$@ credits used</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@ai_credits_used@</string>
@@ -41,7 +41,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>AIクレジットを%3$@中%2$@使用</string>
+			<string>%3$@ クレジット中 %2$@ を使用</string>
 		</dict>
 	</dict>
 	<key>%@ Widget Sites</key>
@@ -464,7 +464,7 @@
 			<string>ほか%@サイト</string>
 		</dict>
 	</dict>
-	<key>A text filter on this site uses about %2$@ credits a month</key>
+	<key>A text classifier on this site uses about %2$@ credits a month</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@text_filter_monthly_credits@</string>
@@ -475,7 +475,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>このサイトのテキストフィルターは、月に約%2$@クレジットを使用します</string>
+			<string>このサイトのテキスト分類器は月に約%2$@クレジットを使用します</string>
 		</dict>
 	</dict>
 	<key>Add %1$@ feeds to “%2$@” folder</key>
@@ -534,7 +534,7 @@
 			<string>ほか%@サイトでも公開</string>
 		</dict>
 	</dict>
-	<key>An image filter on this site uses about %2$@ credits a month</key>
+	<key>An image classifier on this site uses about %2$@ credits a month</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@image_filter_monthly_credits@</string>
@@ -545,10 +545,10 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>このサイトの画像フィルターは、月に約%2$@クレジットを使用します</string>
+			<string>このサイトの画像分類器は月に約 %2$@ クレジットを使用します</string>
 		</dict>
 	</dict>
-	<key>At this pace, this month will use about %2$@ AI credits.</key>
+	<key>At this pace, this month will use about %2$@ credits.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@forecast_monthly_credits@</string>
@@ -559,7 +559,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>このペースでは、今月は約%2$@ AIクレジットを使用する見込みです。</string>
+			<string>このペースでは、今月は約 %2$@ クレジットを使用します。</string>
 		</dict>
 	</dict>
 	<key>Back %@ seconds</key>
@@ -772,7 +772,7 @@
 			<string>%@時間前のテキスト</string>
 		</dict>
 	</dict>
-	<key>This month's %@ AI credits are used.</key>
+	<key>This month's %@ credits are used.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@monthly_ai_credits_used@</string>
@@ -783,7 +783,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>今月分の%@ AIクレジットを使い切りました。</string>
+			<string>今月分の %@ クレジットを使い切りました。</string>
 		</dict>
 	</dict>
 	<key>Updated %@ days ago</key>
@@ -856,7 +856,7 @@
 			<string>%@件のサイトを購読中</string>
 		</dict>
 	</dict>
-	<key>✓ %2$@ of %1$@ images match this filter</key>
+	<key>✓ %2$@ of %1$@ images match this classifier</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@image_filter_matches@</string>
@@ -867,7 +867,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>✓ %2$@ / %1$@ 枚の画像がこのフィルターに一致</string>
+			<string>✓ %1$@枚中%2$@枚の画像がこの分類器に一致</string>
 		</dict>
 	</dict>
 </dict>

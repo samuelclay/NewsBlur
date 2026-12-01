@@ -504,7 +504,7 @@ msgstr "%(date_from)s → %(date_to)s"
 
 #, python-format
 msgid "%(duration)s left this month"
-msgstr ""
+msgstr "%(duration)s נותרו החודש"
 
 #, python-format
 msgid "%(duration)s left this week"
@@ -560,15 +560,15 @@ msgstr "%(price)s · iPhone, iPad &amp; Mac"
 
 #, python-format
 msgid "%(price)s/year"
-msgstr ""
+msgstr "%(price)s/שנה"
 
 #, python-format
 msgid "%(seconds)s second preview"
-msgstr ""
+msgstr "תצוגה מקדימה של %(seconds)s שנייה"
 
 #, python-format
 msgid "%(seconds)ss preview"
-msgstr ""
+msgstr "תצוגה מקדימה של %(seconds)ss"
 
 #, python-format
 msgid "%(shortcut)s to send"
@@ -641,16 +641,16 @@ msgstr ""
 "ל־%(immediate)s."
 
 #, python-format
-msgid "%(used)s AI credits used, %(over)s past your plan's %(included)s"
-msgid_plural "%(used)s AI credits used, %(over)s past your plan's %(included)s"
-msgstr[0] "נעשה שימוש ב־%(used)s נקודות זכות לבינה מלאכותית; %(over)s מעבר ל־%(included)s של התוכנית שלך"
-msgstr[1] "נעשה שימוש ב־%(used)s נקודות זכות לבינה מלאכותית; %(over)s מעבר ל־%(included)s של התוכנית שלך"
+msgid "%(used)s credits used, %(over)s past your plan's %(included)s"
+msgid_plural "%(used)s credits used, %(over)s past your plan's %(included)s"
+msgstr[0] "נעשה שימוש ב־%(used)s קרדיט, חריגה של %(over)s מהמכסה %(included)s בתוכנית שלך"
+msgstr[1] "נעשה שימוש ב־%(used)s קרדיטים, חריגה של %(over)s מהמכסה %(included)s בתוכנית שלך"
 
 #, python-format
-msgid "%(used)s of %(included)s AI credit used"
-msgid_plural "%(used)s of %(included)s AI credits used"
-msgstr[0] "נעשה שימוש ב־%(used)s מתוך %(included)s נקודת זכות לבינה מלאכותית"
-msgstr[1] "נעשה שימוש ב־%(used)s מתוך %(included)s נקודות זכות לבינה מלאכותית"
+msgid "%(used)s of %(included)s credit used"
+msgid_plural "%(used)s of %(included)s credits used"
+msgstr[0] "נעשה שימוש ב־%(used)s מתוך %(included)s קרדיט"
+msgstr[1] "נעשה שימוש ב־%(used)s מתוך %(included)s קרדיטים"
 
 #, python-format
 msgid "%(value_1)s Back"
@@ -978,7 +978,7 @@ msgid "/year"
 msgstr "/שנה"
 
 msgid "1 hour"
-msgstr ""
+msgstr "שעה אחת"
 
 msgid "1 month"
 msgstr "חודש אחד"
@@ -987,13 +987,13 @@ msgid "1 year"
 msgstr "שנה אחת"
 
 msgid "10 hours"
-msgstr ""
+msgstr "10 שעות"
 
-msgid "10,000 AI credits a month for AI filters"
-msgstr "10,000 קרדיטי AI בחודש למסנני AI"
+msgid "10,000 credits a month for natural language classifiers"
+msgstr "10,000 קרדיטים בחודש למסווגים בשפה טבעית"
 
-msgid "100,000 AI credits a month for AI filters"
-msgstr "100,000 קרדיטי AI בחודש למסנני AI"
+msgid "100,000 credits a month for natural language classifiers"
+msgstr "100,000 קרדיטים בחודש למסווגים לשפה טבעית"
 
 msgid "12-hour"
 msgstr "12 שעות"
@@ -1058,8 +1058,8 @@ msgstr "בלוג שיתופים של כתבות"
 msgid "A clearer, closer sound"
 msgstr "צליל ברור וקרוב יותר"
 
-msgid "A credit is about one story through a text filter. An image filter uses about 10 credits a story."
-msgstr "קרדיט אחד מספיק בערך לסינון כתבה אחת באמצעות מסנן טקסט. מסנן תמונות צורך בערך 10 קרדיטים לכתבה."
+msgid "A credit is about one story through a text classifier. An image classifier uses about 10 credits a story."
+msgstr "קרדיט אחד מספיק בערך לניתוח כתבה אחת במסווג טקסט. מסווג תמונות משתמש בכ־10 קרדיטים לכתבה."
 
 msgid "A folder"
 msgstr "תיקייה אחת"
@@ -1093,48 +1093,22 @@ msgid "A story is read once it has been open for the time set below"
 msgstr "כתבה נחשבת לנקראה לאחר שהיא פתוחה במשך הזמן שיוגדר למטה"
 
 #, python-format
-msgid "A text filter on this site uses about %(count)s credit a month."
-msgid_plural "A text filter on this site uses about %(count)s credits a month."
-msgstr[0] "מסנן טקסט באתר הזה משתמש בכ־%(count)s קרדיט בחודש."
-msgstr[1] "מסנן טקסט באתר הזה משתמש בכ־%(count)s קרדיטים בחודש."
+msgid "A text classifier on this site uses about %(count)s credit a month."
+msgid_plural "A text classifier on this site uses about %(count)s credits a month."
+msgstr[0] "מסווג טקסט באתר הזה משתמש בכ־%(count)s קרדיט בחודש."
+msgstr[1] "מסווג טקסט באתר הזה משתמש בכ־%(count)s קרדיטים בחודש."
 
-msgid "A text filter on this site uses less than one credit a month."
-msgstr "מסנן טקסט באתר הזה צורך פחות מקרדיט אחד בחודש."
+msgid "A text classifier on this site uses less than one credit a month."
+msgstr "מסווג טקסט באתר הזה משתמש בפחות מקרדיט אחד בחודש."
 
 msgid "A to Z"
 msgstr "א׳ עד ת׳"
 
-msgid "AI Filter"
-msgstr "מסנן AI"
-
 msgid "AI Model"
 msgstr "מודל בינה מלאכותית"
 
-msgid "AI credits"
-msgstr "קרדיטי AI"
-
-msgid "AI filters"
-msgstr "מסנני AI"
-
-#, python-format
-msgid "AI filters are saved but only run on %(tier_link)s."
-msgstr "מסנני בינה מלאכותית נשמרים, אך פועלים רק ב־%(tier_link)s."
-
-msgid ""
-"AI filters are saved but only run on Premium. Premium includes 1,000 AI credits a month, Archive 10,000 and"
-" Pro 100,000."
-msgstr ""
-"מסנני AI נשמרים, אך פועלים רק עם Premium. תוכנית Premium כוללת 1,000 קרדיטי AI בחודש, Archive כוללת 10,000 "
-"ו־Pro כוללת 100,000."
-
-msgid "AI filters run without credits on this server."
-msgstr "בשרת הזה מסנני בינה מלאכותית פועלים ללא נקודות זכות."
-
 msgid "AI finds the stories"
 msgstr "AI מאתר את הכתבות"
-
-msgid "AI text and image filters, with 1,000 AI credits a month"
-msgstr "מסנני טקסט ותמונות מבוססי AI, עם 1,000 נקודות זכות AI בחודש"
 
 msgid "AI-curated summary of your top stories"
 msgstr "סיכום של הכתבות המובילות שלך שנבחר באמצעות AI"
@@ -1414,13 +1388,13 @@ msgid "An error occurred. Please try again."
 msgstr "אירעה שגיאה. נסו שוב."
 
 #, python-format
-msgid "An image filter on this site uses about %(count)s credit a month."
-msgid_plural "An image filter on this site uses about %(count)s credits a month."
-msgstr[0] "מסנן תמונות באתר הזה משתמש בכ־%(count)s קרדיט בחודש."
-msgstr[1] "מסנן תמונות באתר הזה משתמש בכ־%(count)s קרדיטים בחודש."
+msgid "An image classifier on this site uses about %(count)s credit a month."
+msgid_plural "An image classifier on this site uses about %(count)s credits a month."
+msgstr[0] "מסווג תמונות באתר הזה משתמש בכ־%(count)s קרדיט בחודש."
+msgstr[1] "מסווג תמונות באתר הזה משתמש בכ־%(count)s קרדיטים בחודש."
 
-msgid "An image filter on this site uses less than one credit a month."
-msgstr "מסנן תמונות באתר הזה צורך פחות מקרדיט אחד בחודש."
+msgid "An image classifier on this site uses less than one credit a month."
+msgstr "מסווג תמונות באתר הזה משתמש בפחות מקרדיט אחד בחודש."
 
 msgid "Analysis timed out. Please try again."
 msgstr "הזמן שהוקצב לניתוח הסתיים. נא לנסות שוב."
@@ -2055,6 +2029,9 @@ msgstr "הגדרת תחום המסווג דורשת %(tier_link)s"
 msgid "Classifier type"
 msgstr "סוג המסווג"
 
+msgid "Classifiers pause when usage billing reaches it. Leave empty for no limit."
+msgstr "המסווגים יושהו כשהחיוב לפי שימוש יגיע למגבלה הזו. השארת השדה ריק פירושה ללא הגבלה."
+
 msgid "Claude (Anthropic), GPT (OpenAI), Gemini (Google), and Grok (SpaceXSI). Switch between them at any time."
 msgstr "Claude (Anthropic),‏ GPT (OpenAI),‏ Gemini (Google) ו־Grok (SpaceXSI). אפשר לעבור ביניהם בכל עת."
 
@@ -2252,8 +2229,8 @@ msgstr "יצירת קשר עם סמואל"
 msgid "Content"
 msgstr "תוכן"
 
-msgid "Content Filter"
-msgstr "מסנן תוכן"
+msgid "Content Classifier"
+msgstr "מסווג תוכן"
 
 msgid "Control clustering per feed from the feed options popover, or globally in Preferences > Stories."
 msgstr "אפשר לשלוט בקיבוץ לכל פיד דרך חלונית אפשרויות הפיד, או באופן גלובלי בהעדפות > כתבות."
@@ -2307,7 +2284,7 @@ msgid "Couldn't load audio for this story."
 msgstr "לא ניתן לטעון את השמע של הכתבה הזו."
 
 msgid "Couldn't load listening."
-msgstr ""
+msgstr "טעינת ההאזנה נכשלה."
 
 msgid "Couldn't turn off usage billing. Please try again."
 msgstr "לא ניתן לכבות את החיוב לפי שימוש. כדאי לנסות שוב."
@@ -2357,8 +2334,11 @@ msgstr "יצירתי"
 msgid "Credit"
 msgstr "קרדיט"
 
+msgid "Credits"
+msgstr "קרדיטים"
+
 msgid "Current plan"
-msgstr ""
+msgstr "המינוי הנוכחי"
 
 msgid "Current voice"
 msgstr "הקול הנוכחי"
@@ -3199,9 +3179,6 @@ msgstr "המסננים לא מצאו כתבות ב-%(context)s."
 msgid "Filters found no stories in this view."
 msgstr "המסננים לא מצאו כתבות בתצוגה הזו."
 
-msgid "Filters pause when usage billing reaches it. Leave empty for no limit."
-msgstr "המסננים מושהים כשהחיוב לפי שימוש מגיע למכסה. השאר ריק כדי להגדיר מכסה בלתי מוגבלת."
-
 msgid "Finance"
 msgstr "פיננסים"
 
@@ -3685,8 +3662,8 @@ msgstr "בריאות"
 #, python-format
 msgid "Hear the first %(count)s second read aloud. Premium Archive reads whole stories."
 msgid_plural "Hear the first %(count)s seconds read aloud. Premium Archive reads whole stories."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "האזינו לכתבה מוקראת במשך %(count)s השנייה הראשונה. Premium Archive מקריא כתבות שלמות."
+msgstr[1] "האזינו לכתבה מוקראת במשך %(count)s השניות הראשונות. Premium Archive מקריא כתבות שלמות."
 
 msgid "Hearts"
 msgstr "לבבות"
@@ -3812,8 +3789,8 @@ msgstr "התעלמת"
 msgid "Image"
 msgstr "תמונה"
 
-msgid "Image Filter"
-msgstr "מסנן תמונות"
+msgid "Image Classifier"
+msgstr "מסווג תמונות"
 
 msgid "Image Preview"
 msgstr "תצוגה מקדימה של תמונה"
@@ -3991,11 +3968,11 @@ msgstr "רק כותרות, עם פרשנות מינימלית"
 msgid "Just the headlines, no commentary"
 msgstr "רק כותרות, בלי פרשנות"
 
+msgid "Keep classifiers running"
+msgstr "השארת המסווגים פעילים"
+
 msgid "Keep fades, without movement."
 msgstr "שמירה על מעברי עמעום ללא תנועה."
-
-msgid "Keep filters running"
-msgstr "המשך הפעלת המסננים"
 
 msgid "Keep others unread"
 msgstr "השאר אחרים כלא נקראו"
@@ -4072,7 +4049,7 @@ msgstr "פעילות אחרונה"
 
 #, python-format
 msgid "Last manual reset: %(date)s."
-msgstr ""
+msgstr "האיפוס הידני האחרון: %(date)s."
 
 msgid "Last seen:"
 msgstr "נראה לאחרונה:"
@@ -4148,10 +4125,10 @@ msgid "Listen timed out. Try again in a moment."
 msgstr "תם הזמן להאזנה. כדאי לנסות שוב בעוד רגע."
 
 msgid "Listen to 1 hour of stories read aloud a month"
-msgstr ""
+msgstr "האזנה לשעת כתבות מוקראות בחודש"
 
 msgid "Listen to 10 hours of stories read aloud a month"
-msgstr ""
+msgstr "האזנה ל־10 שעות של כתבות מוקראות בחודש"
 
 msgid "Listen to 10 hours of stories read aloud a week"
 msgstr "האזנה להקראה של כתבות במשך 10 שעות בשבוע"
@@ -4443,7 +4420,7 @@ msgid "Monthly limit"
 msgstr "מכסה חודשית"
 
 msgid "Monthly listening"
-msgstr ""
+msgstr "האזנה חודשית"
 
 msgid "Months Earned"
 msgstr "חודשי חברות שנצברו"
@@ -4566,6 +4543,29 @@ msgctxt "listen delivery"
 msgid "Natural"
 msgstr "טבעי"
 
+msgid "Natural Language Classifier"
+msgstr "מסווג שפה טבעית"
+
+#, python-format
+msgid "Natural language classifiers are saved but only run on %(tier_link)s."
+msgstr "המסווגים לשפה טבעית נשמרים, אך פועלים רק ב־%(tier_link)s."
+
+msgid ""
+"Natural language classifiers are saved but only run on Premium. Premium includes 1,000 credits a month, "
+"Archive 10,000 and Pro 100,000."
+msgstr ""
+"המסווגים לשפה טבעית נשמרים, אך פועלים רק ב־Premium. ‏Premium כולל 1,000 קרדיטים בחודש, Archive כולל 10,000 "
+"ו־Pro כולל 100,000."
+
+msgid "Natural language classifiers run without credits on this server."
+msgstr "מסווגי שפה טבעית פועלים בשרת הזה ללא שימוש בקרדיטים."
+
+msgid "Natural language text and image classifier"
+msgstr "מסווג טקסט בשפה טבעית ותמונות"
+
+msgid "Natural language text and image classifiers, with 1,000 credits a month"
+msgstr "מסווגי טקסט ותמונות בשפה טבעית, עם 1,000 קרדיטים בחודש"
+
 msgid "Nature"
 msgstr "טבע"
 
@@ -4598,7 +4598,7 @@ msgid "Never gonna expire. Congrats!"
 msgstr "המינוי לעולם לא יפוג. כל הכבוד!"
 
 msgid "Never reset."
-msgstr ""
+msgstr "לעולם לא לאפס."
 
 msgid "New Arrivals"
 msgstr "חדשים שהגיעו"
@@ -5306,15 +5306,15 @@ msgstr "מנתח..."
 msgid "Part of a story URL"
 msgstr "חלק מכתובת ה-URL של הכתבה"
 
-msgid "Past your credits, filters keep running at 1¢ per 1,000 credits."
-msgstr "לאחר מיצוי הקרדיטים שלך, המסננים ימשיכו לפעול בעלות של 1¢ לכל 1,000 קרדיטים."
+msgid "Past your credits, classifiers keep running at 1¢ per 1,000 credits."
+msgstr "לאחר ניצול הקרדיטים, המסווגים ממשיכים לפעול בעלות של 1¢ לכל 1,000 קרדיטים."
 
 msgid ""
-"Past your plan's credits, filters pause until the 1st. Usage billing keeps them running at 1¢ per 1,000 "
-"credits."
+"Past your plan's credits, classifiers pause until the 1st. Usage billing keeps them running at 1¢ per 1,000"
+" credits."
 msgstr ""
-"לאחר מיצוי הקרדיטים הכלולים במינוי שלך, המסננים יושהו עד ל־1 בחודש. חיוב לפי שימוש ישאיר אותם פעילים בעלות "
-"של 1¢ לכל 1,000 קרדיטים."
+"לאחר ניצול הקרדיטים הכלולים במינוי שלך, המסווגים יושהו עד ל-1 בחודש. חיוב לפי שימוש מאפשר להמשיך להפעיל "
+"אותם בעלות של 1¢ לכל 1,000 קרדיטים."
 
 msgid "Paste any URL and NewsBlur creates a feed from the page, even without RSS."
 msgstr "הדביקו כתובת URL כלשהי ו־NewsBlur ייצור מהעמוד פיד, גם ללא RSS."
@@ -5391,15 +5391,15 @@ msgstr "מקומות"
 
 #, python-format
 msgid "Plan: %(tier)s. %(count)s stories previewed today."
-msgstr ""
+msgstr "תוכנית: %(tier)s. היום הוצגו בתצוגה מקדימה %(count)s כתבות."
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this month, resets %(resets)s."
-msgstr ""
+msgstr "תוכנית: %(tier)s. %(used)s מתוך %(limit)s דקות של שמע חדש החודש, מתאפס ב־%(resets)s."
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this week, resets %(resets)s."
-msgstr ""
+msgstr "תוכנית: %(tier)s. %(used)s מתוך %(limit)s דקות של שמע חדש השבוע; האיפוס %(resets)s."
 
 msgid "Platform"
 msgstr "פלטפורמה"
@@ -5502,7 +5502,7 @@ msgid "Premium Archive"
 msgstr "Premium Archive"
 
 msgid "Premium Archive Extra"
-msgstr ""
+msgstr "Premium Archive Extra"
 
 msgid "Premium Archive reads whole stories aloud."
 msgstr "Premium Archive מקריא כתבות שלמות בקול."
@@ -5532,8 +5532,8 @@ msgstr "פרטי Premium"
 msgid "Premium fonts require a %(link_start)spremium account%(link_end)s"
 msgstr "גופני Premium דורשים %(link_start)sחשבון Premium%(link_end)s"
 
-msgid "Premium includes 1,000 AI credits a month, Archive 10,000 and Pro 100,000."
-msgstr "תוכנית Premium כוללת 1,000 קרדיטי AI בחודש, Archive כוללת 10,000 ו־Pro כוללת 100,000."
+msgid "Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000."
+msgstr "Premium כולל 1,000 קרדיטים בחודש, Archive כולל 10,000 ו־Pro כולל 100,000."
 
 msgid "Premium renewal"
 msgstr "חידוש Premium"
@@ -5976,7 +5976,7 @@ msgid "Reset"
 msgstr "איפוס"
 
 msgid "Reset Listen usage"
-msgstr ""
+msgstr "איפוס השימוש בהאזנה"
 
 msgid "Reset to original favicon"
 msgstr "איפוס לסמל האתר המקורי"
@@ -6163,8 +6163,8 @@ msgid "Saved!"
 msgstr "נשמר!"
 
 #, python-format
-msgid "Saved. Filters pause at %(limit)s a month."
-msgstr "נשמר. המסננים מושהים בעלות של %(limit)s בחודש."
+msgid "Saved. Classifiers pause at %(limit)s a month."
+msgstr "נשמר. המסווגים מושהים לאחר %(limit)s בחודש."
 
 msgid "Saved. No monthly limit."
 msgstr "נשמר. אין מכסה חודשית."
@@ -7500,10 +7500,10 @@ msgid "This month"
 msgstr "החודש"
 
 #, python-format
-msgid "This month's %(count)s AI credit is used."
-msgid_plural "This month's %(count)s AI credits are used."
-msgstr[0] "נקודת זכות אחת לבינה מלאכותית מתוך %(count)s לחודש הזה נוצלה."
-msgstr[1] "%(count)s נקודות זכות לבינה מלאכותית לחודש הזה נוצלו."
+msgid "This month's %(count)s credit is used."
+msgid_plural "This month's %(count)s credits are used."
+msgstr[0] "נוצל קרדיט אחד מתוך %(count)s החודש."
+msgstr[1] "נוצלו %(count)s קרדיטים החודש."
 
 #, python-format
 msgid "This read stories list is a %(link_start)spremium feature%(link_end)s."
@@ -8154,7 +8154,7 @@ msgstr "קול"
 
 #, python-format
 msgid "Voice previews today: %(used)s of %(limit)s."
-msgstr ""
+msgstr "תצוגות קוליות היום: %(used)s מתוך %(limit)s."
 
 msgid "Voice recording failed. Please try again."
 msgstr "הקלטת הקול נכשלה. נסו שוב."
@@ -8573,10 +8573,10 @@ msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrad
 msgstr "הגעת למגבלה של %(value_1)s אתרים. השתק כמה אתרים או שדרג את החשבון כדי להוסיף עוד."
 
 #, python-format
-msgid "You've used %(used)s of your %(included)s AI credit this month."
-msgid_plural "You've used %(used)s of your %(included)s AI credits this month."
-msgstr[0] "השתמשת החודש ב־%(used)s מתוך נקודת הזכות %(included)s לבינה מלאכותית שלך."
-msgstr[1] "השתמשת החודש ב־%(used)s מתוך %(included)s נקודות הזכות לבינה מלאכותית שלך."
+msgid "You've used %(used)s of your %(included)s credit this month."
+msgid_plural "You've used %(used)s of your %(included)s credits this month."
+msgstr[0] "השתמשת ב־%(used)s מתוך %(included)s הקרדיט שלך החודש."
+msgstr[1] "השתמשת ב־%(used)s מתוך %(included)s הקרדיטים שלך החודש."
 
 msgid "You:"
 msgstr "את/ה:"
@@ -8594,14 +8594,6 @@ msgstr "המינוי שלכם ל-%(value_1)s כולל את כל מה שמופי�
 #, python-format
 msgid "Your %(value_1)s subscription is active"
 msgstr "המינוי שלך ל־%(value_1)s פעיל"
-
-#, python-format
-msgid "Your AI filters are paused until %(date)s."
-msgstr "מסנני הבינה המלאכותית שלך מושהים עד %(date)s."
-
-#, python-format
-msgid "Your AI filters reached your %(limit)s monthly limit and are paused until %(date)s."
-msgstr "מסנני הבינה המלאכותית שלך הגיעו למגבלה החודשית שלך של %(limit)s והושהו עד %(date)s."
 
 msgid "Your Archived Domains"
 msgstr "הדומיינים שלך בארכיון"
@@ -8645,6 +8637,14 @@ msgstr "תיבת הדואר הנכנס שלכם נשארת מסודרת"
 
 msgid "Your name"
 msgstr "השם שלך"
+
+#, python-format
+msgid "Your natural language classifiers are paused until %(date)s."
+msgstr "מסווגי השפה הטבעית שלך מושהים עד %(date)s."
+
+#, python-format
+msgid "Your natural language classifiers reached your %(limit)s monthly limit and are paused until %(date)s."
+msgstr "המסווגים שלך בשפה טבעית הגיעו למכסה החודשית של %(limit)s ויושהו עד %(date)s."
 
 msgid "Your premium account is paid until:"
 msgstr "חשבון ה־Premium שלך שולם עד:"
@@ -8916,16 +8916,16 @@ msgid "web standards"
 msgstr "תקני אינטרנט"
 
 #, python-format
-msgid "✓ %(count)s of %(total)s image matches this filter"
-msgid_plural "✓ %(count)s of %(total)s images match this filter"
-msgstr[0] "✓ %(count)s תמונה מתוך %(total)s תואמת למסנן הזה"
-msgstr[1] "✓ %(count)s מתוך %(total)s תמונות תואמות למסנן הזה"
+msgid "✓ %(count)s of %(total)s image matches this classifier"
+msgid_plural "✓ %(count)s of %(total)s images match this classifier"
+msgstr[0] "✓ %(count)s מתוך %(total)s תמונה מתאימה למסווג הזה"
+msgstr[1] "✓ %(count)s מתוך %(total)s תמונות מתאימות למסווג הזה"
 
 msgid "✓ Found in story"
 msgstr "✓ נמצא בכתבה"
 
-msgid "✓ Image matches this filter"
-msgstr "✓ התמונה תואמת למסנן הזה"
+msgid "✓ Image matches this classifier"
+msgstr "✓ התמונה תואמת למסווג הזה"
 
 msgid "✓ Matches URL"
 msgstr "✓ תואם לכתובת URL"
@@ -8942,18 +8942,18 @@ msgstr "✓ תואם לכותרת"
 msgid "✓ Sent"
 msgstr "✓ נשלח"
 
-msgid "✓ Story matches this filter"
-msgstr "✓ הכתבה תואמת למסנן הזה"
+msgid "✓ Story matches this classifier"
+msgstr "✓ הכתבה תואמת למסווג הזה"
 
 msgid "✓ Valid"
 msgstr "✓ תקין"
 
-msgid "✗ Image does not match this filter"
-msgstr "✗ התמונה אינה תואמת למסנן הזה"
+msgid "✗ Image does not match this classifier"
+msgstr "✗ התמונה לא תואמת למסווג הזה"
 
-msgid "✗ No images match this filter"
-msgstr "✗ אין תמונות שתואמות למסנן הזה"
+msgid "✗ No images match this classifier"
+msgstr "✗ אין תמונות שתואמות למסווג הזה"
 
-msgid "✗ Story does not match this filter"
-msgstr "✗ הכתבה אינה תואמת למסנן הזה"
+msgid "✗ Story does not match this classifier"
+msgstr "✗ הכתבה לא תואמת למסווג הזה"
 

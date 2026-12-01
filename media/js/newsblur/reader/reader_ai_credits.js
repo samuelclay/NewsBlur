@@ -56,8 +56,8 @@ NEWSBLUR.AICredits = {
     summary_text: function (state) {
         if (state.included && state.used > state.included) {
             return interpolate(ngettext(
-                "%(used)s AI credits used, %(over)s past your plan's %(included)s",
-                "%(used)s AI credits used, %(over)s past your plan's %(included)s",
+                "%(used)s credits used, %(over)s past your plan's %(included)s",
+                "%(used)s credits used, %(over)s past your plan's %(included)s",
                 state.included
             ), {
                 used: this.format_credits(state.used),
@@ -66,8 +66,8 @@ NEWSBLUR.AICredits = {
             }, true);
         }
         return interpolate(ngettext(
-            "%(used)s of %(included)s AI credit used",
-            "%(used)s of %(included)s AI credits used",
+            "%(used)s of %(included)s credit used",
+            "%(used)s of %(included)s credits used",
             state.included
         ), {
             used: this.format_credits(state.used),
@@ -147,10 +147,10 @@ NEWSBLUR.AICredits = {
         var reset_day = this.format_day(state.resets_on);
         var description = { title: null, lines: [], action: null, action_note: null };
         if (state.pause_reason === 'credits') {
-            description.title = interpolate(gettext("Your AI filters are paused until %(date)s."), { date: reset_day }, true);
+            description.title = interpolate(gettext("Your natural language classifiers are paused until %(date)s."), { date: reset_day }, true);
             description.lines.push(interpolate(ngettext(
-                "This month's %(count)s AI credit is used.",
-                "This month's %(count)s AI credits are used.",
+                "This month's %(count)s credit is used.",
+                "This month's %(count)s credits are used.",
                 state.included
             ), { count: this.format_credits(state.included) }, true));
             if (state.is_billing_available) {
@@ -163,7 +163,7 @@ NEWSBLUR.AICredits = {
             }
         } else if (state.pause_reason === 'limit') {
             description.title = interpolate(
-                gettext("Your AI filters reached your %(limit)s monthly limit and are paused until %(date)s."),
+                gettext("Your natural language classifiers reached your %(limit)s monthly limit and are paused until %(date)s."),
                 { limit: this.format_usd(state.monthly_limit), date: reset_day }, true);
             description.action = 'limit';
             description.action_label = gettext("Change limit");
@@ -193,9 +193,9 @@ NEWSBLUR.AICredits = {
             if (forecast_line) description.lines.push(forecast_line);
             if (state.is_warning && state.is_billing_available) {
                 description.action = 'billing';
-                description.action_label = gettext("Keep filters running");
+                description.action_label = gettext("Keep classifiers running");
                 var cost_line = this.forecast_cost_text(state);
-                description.action_note = gettext("Past your credits, filters keep running at 1¢ per 1,000 credits.") +
+                description.action_note = gettext("Past your credits, classifiers keep running at 1¢ per 1,000 credits.") +
                     (cost_line ? ' ' + cost_line : '');
             }
         }
@@ -240,15 +240,15 @@ NEWSBLUR.AICredits = {
         var rounded = Math.round(credits_per_month);
         if (rounded < 1) {
             return include_images ?
-                gettext("An image filter on this site uses less than one credit a month.") :
-                gettext("A text filter on this site uses less than one credit a month.");
+                gettext("An image classifier on this site uses less than one credit a month.") :
+                gettext("A text classifier on this site uses less than one credit a month.");
         }
         var count = this.format_credits(rounded);
         return interpolate(include_images ?
-            ngettext("An image filter on this site uses about %(count)s credit a month.",
-                "An image filter on this site uses about %(count)s credits a month.", rounded) :
-            ngettext("A text filter on this site uses about %(count)s credit a month.",
-                "A text filter on this site uses about %(count)s credits a month.", rounded),
+            ngettext("An image classifier on this site uses about %(count)s credit a month.",
+                "An image classifier on this site uses about %(count)s credits a month.", rounded) :
+            ngettext("A text classifier on this site uses about %(count)s credit a month.",
+                "A text classifier on this site uses about %(count)s credits a month.", rounded),
             { count: count }, true);
     },
 
@@ -257,11 +257,11 @@ NEWSBLUR.AICredits = {
         var $tier_link = $.make('a', { href: '#', className: 'NB-classifier-premium-link' }, gettext('Premium'));
         return $.make('div', { className: 'NB-ai-filter-upgrade-banner-inner' }, [
             NEWSBLUR.utils.interpolate_nodes(
-                gettext("AI filters are saved but only run on %(tier_link)s."),
+                gettext("Natural language classifiers are saved but only run on %(tier_link)s."),
                 { tier_link: $tier_link },
                 function (text) { return $.make('b').text(text); }
             ),
-            document.createTextNode(' ' + gettext("Premium includes 1,000 AI credits a month, Archive 10,000 and Pro 100,000."))
+            document.createTextNode(' ' + gettext("Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000."))
         ]);
     },
 
@@ -277,8 +277,8 @@ NEWSBLUR.AICredits = {
             return $.make('div', { className: 'NB-ai-credits-settings' }, [
                 $.make('div', { className: 'NB-preference' }, [
                     $.make('div', { className: 'NB-preference-options' },
-                        gettext("AI filters run without credits on this server.")),
-                    $.make('div', { className: 'NB-preference-label' }, gettext('AI credits'))
+                        gettext("Natural language classifiers run without credits on this server.")),
+                    $.make('div', { className: 'NB-preference-label' }, gettext('Credits'))
                 ])
             ]);
         }
@@ -294,14 +294,14 @@ NEWSBLUR.AICredits = {
                 (description.title && $.make('div', { className: 'NB-ai-credits-title' }).text(description.title)),
                 (forecast_line && !state.is_usage_billing && $.make('div', { className: 'NB-ai-credits-line' }).text(forecast_line)),
                 (state.pause_reason === 'plan' && $.make('div', { className: 'NB-ai-credits-line' }, [
-                    document.createTextNode(gettext("AI filters are saved but only run on Premium. Premium includes 1,000 AI credits a month, Archive 10,000 and Pro 100,000.") + ' '),
+                    document.createTextNode(gettext("Natural language classifiers are saved but only run on Premium. Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000.") + ' '),
                     $.make('a', { href: '#', className: 'NB-account-premium-modal' }, gettext("Upgrade"))
                 ]))
             ]),
             $.make('div', { className: 'NB-preference-label' }, [
                 gettext('This month'),
                 $.make('div', { className: 'NB-preference-sublabel' },
-                    gettext("A credit is about one story through a text filter. An image filter uses about 10 credits a story."))
+                    gettext("A credit is about one story through a text classifier. An image classifier uses about 10 credits a story."))
             ])
         ]);
 
@@ -328,7 +328,7 @@ NEWSBLUR.AICredits = {
                 $.make('a', { href: '#', className: 'NB-ai-credits-limit-save NB-modal-submit-button NB-ai-credits-button-secondary' }, gettext("Save limit"))
             ]),
             $.make('div', { className: 'NB-ai-credits-limit-help' },
-                gettext("Filters pause when usage billing reaches it. Leave empty for no limit.")),
+                gettext("Classifiers pause when usage billing reaches it. Leave empty for no limit.")),
             $.make('div', { className: 'NB-ai-credits-limit-status', role: 'status' })
         ]);
     },
@@ -357,7 +357,7 @@ NEWSBLUR.AICredits = {
             $options = $.make('div', { className: 'NB-preference-options' }, [
                 $.make('a', { href: '#', className: 'NB-ai-credits-setup NB-modal-submit-button NB-modal-submit-green' }, gettext("Set up usage billing")),
                 $.make('div', { className: 'NB-ai-credits-line' },
-                    gettext("Past your plan's credits, filters pause until the 1st. Usage billing keeps them running at 1¢ per 1,000 credits.")),
+                    gettext("Past your plan's credits, classifiers pause until the 1st. Usage billing keeps them running at 1¢ per 1,000 credits.")),
                 $.make('ul', { className: 'NB-ai-credits-terms' }, [
                     $.make('li', gettext("You only pay for credits past your plan's.")),
                     $.make('li', gettext("Charged at the end of the month, once it reaches $1. Smaller amounts wait for a later month.")),
@@ -462,7 +462,7 @@ NEWSBLUR.AICredits = {
                 return;
             }
             self.update(data.ai_credits);
-            $status.text(data.limit ? interpolate(gettext("Saved. Filters pause at %(limit)s a month."),
+            $status.text(data.limit ? interpolate(gettext("Saved. Classifiers pause at %(limit)s a month."),
                 { limit: self.format_usd(data.limit) }, true) : gettext("Saved. No monthly limit."));
             if (callback) callback(data);
         });
@@ -489,8 +489,8 @@ NEWSBLUR.AICredits = {
         var self = this;
         var description = this.describe(state);
         var title = description.title || interpolate(ngettext(
-            "You've used %(used)s of your %(included)s AI credit this month.",
-            "You've used %(used)s of your %(included)s AI credits this month.",
+            "You've used %(used)s of your %(included)s credit this month.",
+            "You've used %(used)s of your %(included)s credits this month.",
             state.included
         ), { used: this.format_credits(state.used), included: this.format_credits(state.included) }, true);
 

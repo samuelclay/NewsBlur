@@ -445,7 +445,7 @@ msgstr "%(date_from)s → %(date_to)s"
 
 #, python-format
 msgid "%(duration)s left this month"
-msgstr ""
+msgstr "本月剩余 %(duration)s"
 
 #, python-format
 msgid "%(duration)s left this week"
@@ -499,15 +499,15 @@ msgstr "%(price)s · iPhone、iPad &amp; Mac"
 
 #, python-format
 msgid "%(price)s/year"
-msgstr ""
+msgstr "%(price)s/年"
 
 #, python-format
 msgid "%(seconds)s second preview"
-msgstr ""
+msgstr "%(seconds)s 秒预览"
 
 #, python-format
 msgid "%(seconds)ss preview"
-msgstr ""
+msgstr "%(seconds)s 秒预览"
 
 #, python-format
 msgid "%(shortcut)s to send"
@@ -575,14 +575,14 @@ msgid ""
 msgstr "%(unbilled)s 等待扣费：如果金额至少达到 %(minimum)s，则在下月初扣费；否则在达到 %(immediate)s 时立即扣费。"
 
 #, python-format
-msgid "%(used)s AI credits used, %(over)s past your plan's %(included)s"
-msgid_plural "%(used)s AI credits used, %(over)s past your plan's %(included)s"
-msgstr[0] "已使用 %(used)s 个 AI 额度，超出套餐额度 %(included)s 的部分为 %(over)s"
+msgid "%(used)s credits used, %(over)s past your plan's %(included)s"
+msgid_plural "%(used)s credits used, %(over)s past your plan's %(included)s"
+msgstr[0] "已使用 %(used)s 个额度，超出套餐包含的 %(included)s 个额度 %(over)s"
 
 #, python-format
-msgid "%(used)s of %(included)s AI credit used"
-msgid_plural "%(used)s of %(included)s AI credits used"
-msgstr[0] "已使用 %(used)s / %(included)s 个 AI 额度"
+msgid "%(used)s of %(included)s credit used"
+msgid_plural "%(used)s of %(included)s credits used"
+msgstr[0] "已使用 %(used)s / %(included)s 点数"
 
 #, python-format
 msgid "%(value_1)s Back"
@@ -908,7 +908,7 @@ msgid "/year"
 msgstr "/年"
 
 msgid "1 hour"
-msgstr ""
+msgstr "1 小时"
 
 msgid "1 month"
 msgstr "1 个月"
@@ -917,13 +917,13 @@ msgid "1 year"
 msgstr "1 年"
 
 msgid "10 hours"
-msgstr ""
+msgstr "10 小时"
 
-msgid "10,000 AI credits a month for AI filters"
-msgstr "每月可获得 10,000 个 AI 筛选器积分"
+msgid "10,000 credits a month for natural language classifiers"
+msgstr "每月 10,000 个额度，用于自然语言分类器"
 
-msgid "100,000 AI credits a month for AI filters"
-msgstr "每月 100,000 个 AI 积分，用于 AI 筛选器"
+msgid "100,000 credits a month for natural language classifiers"
+msgstr "自然语言分类器每月 100,000 点数"
 
 msgid "12-hour"
 msgstr "12 小时"
@@ -985,8 +985,8 @@ msgstr "由分享文章组成的 Blurblog"
 msgid "A clearer, closer sound"
 msgstr "声音更清晰、更贴近"
 
-msgid "A credit is about one story through a text filter. An image filter uses about 10 credits a story."
-msgstr "一个积分大约可通过文本筛选器处理一篇文章。图像筛选器每篇文章约需 10 个积分。"
+msgid "A credit is about one story through a text classifier. An image classifier uses about 10 credits a story."
+msgstr "文本分类器处理一篇文章约消耗 1 个额度。图像分类器处理一篇文章约消耗 10 个额度。"
 
 msgid "A folder"
 msgstr "一个文件夹"
@@ -1020,45 +1020,21 @@ msgid "A story is read once it has been open for the time set below"
 msgstr "文章打开达到下方设定的时长后，即标记为已读"
 
 #, python-format
-msgid "A text filter on this site uses about %(count)s credit a month."
-msgid_plural "A text filter on this site uses about %(count)s credits a month."
-msgstr[0] "此网站的文本筛选器每月使用约 %(count)s 个点数。"
+msgid "A text classifier on this site uses about %(count)s credit a month."
+msgid_plural "A text classifier on this site uses about %(count)s credits a month."
+msgstr[0] "此网站上的文本分类器每月约使用 %(count)s 点数。"
 
-msgid "A text filter on this site uses less than one credit a month."
-msgstr "此网站的文本筛选器每月使用不到 1 个点数。"
+msgid "A text classifier on this site uses less than one credit a month."
+msgstr "此网站上的文本分类器每月使用不到 1 个额度。"
 
 msgid "A to Z"
 msgstr "A 到 Z"
 
-msgid "AI Filter"
-msgstr "AI 筛选器"
-
 msgid "AI Model"
 msgstr "AI 模型"
 
-msgid "AI credits"
-msgstr "AI 点数"
-
-msgid "AI filters"
-msgstr "AI 筛选器"
-
-#, python-format
-msgid "AI filters are saved but only run on %(tier_link)s."
-msgstr "AI 筛选器已保存，但仅在 %(tier_link)s 上运行。"
-
-msgid ""
-"AI filters are saved but only run on Premium. Premium includes 1,000 AI credits a month, Archive 10,000 and"
-" Pro 100,000."
-msgstr "AI 筛选器会保存，但只有高级版才能运行。高级版每月含 1,000 个 AI 点数，归档版含 10,000 个，专业版含 100,000 个。"
-
-msgid "AI filters run without credits on this server."
-msgstr "此服务器上的 AI 筛选器运行无需额度。"
-
 msgid "AI finds the stories"
 msgstr "AI 帮你发现文章"
-
-msgid "AI text and image filters, with 1,000 AI credits a month"
-msgstr "AI 文本和图片筛选器，每月含 1,000 个 AI 额度"
 
 msgid "AI-curated summary of your top stories"
 msgstr "由 AI 精选的热门文章摘要"
@@ -1325,12 +1301,12 @@ msgid "An error occurred. Please try again."
 msgstr "发生错误，请重试。"
 
 #, python-format
-msgid "An image filter on this site uses about %(count)s credit a month."
-msgid_plural "An image filter on this site uses about %(count)s credits a month."
-msgstr[0] "此网站的图片筛选器每月使用约 %(count)s 个点数。"
+msgid "An image classifier on this site uses about %(count)s credit a month."
+msgid_plural "An image classifier on this site uses about %(count)s credits a month."
+msgstr[0] "此网站上的图片分类器每月使用约 %(count)s 个额度。"
 
-msgid "An image filter on this site uses less than one credit a month."
-msgstr "此网站上的图像筛选器每月使用不到 1 个积分。"
+msgid "An image classifier on this site uses less than one credit a month."
+msgstr "此网站上的图片分类器每月使用不到 1 个额度。"
 
 msgid "Analysis timed out. Please try again."
 msgstr "分析超时，请重试。"
@@ -1953,6 +1929,9 @@ msgstr "分类器范围需要 %(tier_link)s"
 msgid "Classifier type"
 msgstr "分类器类型"
 
+msgid "Classifiers pause when usage billing reaches it. Leave empty for no limit."
+msgstr "用量达到此上限时，分类器会暂停。留空表示不设上限。"
+
 msgid "Claude (Anthropic), GPT (OpenAI), Gemini (Google), and Grok (SpaceXSI). Switch between them at any time."
 msgstr "Claude（Anthropic）、GPT（OpenAI）、Gemini（Google）和 Grok（SpaceXSI）。随时在它们之间切换。"
 
@@ -2141,8 +2120,8 @@ msgstr "联系 Samuel"
 msgid "Content"
 msgstr "内容"
 
-msgid "Content Filter"
-msgstr "内容筛选器"
+msgid "Content Classifier"
+msgstr "内容分类器"
 
 msgid "Control clustering per feed from the feed options popover, or globally in Preferences > Stories."
 msgstr "可在订阅源选项弹出菜单中单独控制每个订阅源的聚类，也可在“偏好设置”>“文章”中全局设置。"
@@ -2196,7 +2175,7 @@ msgid "Couldn't load audio for this story."
 msgstr "无法加载这篇文章的音频。"
 
 msgid "Couldn't load listening."
-msgstr ""
+msgstr "无法加载收听内容。"
 
 msgid "Couldn't turn off usage billing. Please try again."
 msgstr "无法关闭按量计费。请重试。"
@@ -2246,8 +2225,11 @@ msgstr "创意"
 msgid "Credit"
 msgstr "奖励"
 
+msgid "Credits"
+msgstr "额度"
+
 msgid "Current plan"
-msgstr ""
+msgstr "当前套餐"
 
 msgid "Current voice"
 msgstr "当前语音"
@@ -3082,9 +3064,6 @@ msgstr "筛选条件未能在 %(context)s 中找到文章。"
 msgid "Filters found no stories in this view."
 msgstr "筛选条件未在此视图中找到任何文章。"
 
-msgid "Filters pause when usage billing reaches it. Leave empty for no limit."
-msgstr "按量计费达到限额时，筛选器会暂停。留空表示不限额。"
-
 msgid "Finance"
 msgstr "金融"
 
@@ -3560,7 +3539,7 @@ msgstr "健康"
 #, python-format
 msgid "Hear the first %(count)s second read aloud. Premium Archive reads whole stories."
 msgid_plural "Hear the first %(count)s seconds read aloud. Premium Archive reads whole stories."
-msgstr[0] ""
+msgstr[0] "可收听前 %(count)s 秒的朗读内容。高级归档版可朗读整篇文章。"
 
 msgid "Hearts"
 msgstr "爱心"
@@ -3686,8 +3665,8 @@ msgstr "已忽略"
 msgid "Image"
 msgstr "图片"
 
-msgid "Image Filter"
-msgstr "图像筛选器"
+msgid "Image Classifier"
+msgstr "图片分类器"
 
 msgid "Image Preview"
 msgstr "图片预览"
@@ -3856,11 +3835,11 @@ msgstr "仅显示标题，附少量评论"
 msgid "Just the headlines, no commentary"
 msgstr "只有标题，没有评论"
 
+msgid "Keep classifiers running"
+msgstr "保持分类器运行"
+
 msgid "Keep fades, without movement."
 msgstr "保留淡入淡出，取消移动效果。"
-
-msgid "Keep filters running"
-msgstr "保持筛选器运行"
 
 msgid "Keep others unread"
 msgstr "保留其他文章为未读"
@@ -3937,7 +3916,7 @@ msgstr "最近活动"
 
 #, python-format
 msgid "Last manual reset: %(date)s."
-msgstr ""
+msgstr "上次手动重置：%(date)s。"
 
 msgid "Last seen:"
 msgstr "上次出现："
@@ -4011,10 +3990,10 @@ msgid "Listen timed out. Try again in a moment."
 msgstr "收听超时，请稍后重试。"
 
 msgid "Listen to 1 hour of stories read aloud a month"
-msgstr ""
+msgstr "每月可听 1 小时朗读文章"
 
 msgid "Listen to 10 hours of stories read aloud a month"
-msgstr ""
+msgstr "每月可收听 10 小时的文章朗读"
 
 msgid "Listen to 10 hours of stories read aloud a week"
 msgstr "每周可收听 10 小时文章朗读"
@@ -4298,7 +4277,7 @@ msgid "Monthly limit"
 msgstr "月度限额"
 
 msgid "Monthly listening"
-msgstr ""
+msgstr "每月收听时长"
 
 msgid "Months Earned"
 msgstr "已获得的月数"
@@ -4419,6 +4398,27 @@ msgctxt "listen delivery"
 msgid "Natural"
 msgstr "自然"
 
+msgid "Natural Language Classifier"
+msgstr "自然语言分类器"
+
+#, python-format
+msgid "Natural language classifiers are saved but only run on %(tier_link)s."
+msgstr "自然语言分类器会保存，但只会在 %(tier_link)s 上运行。"
+
+msgid ""
+"Natural language classifiers are saved but only run on Premium. Premium includes 1,000 credits a month, "
+"Archive 10,000 and Pro 100,000."
+msgstr "自然语言分类器会保存，但只在高级版上运行。高级版每月包含 1,000 点数，归档版包含 10,000 点数，专业版包含 100,000 点数。"
+
+msgid "Natural language classifiers run without credits on this server."
+msgstr "此服务器上的自然语言分类器无需额度即可运行。"
+
+msgid "Natural language text and image classifier"
+msgstr "自然语言文本和图片分类器"
+
+msgid "Natural language text and image classifiers, with 1,000 credits a month"
+msgstr "自然语言文本和图片分类器，每月 1,000 个额度"
+
 msgid "Nature"
 msgstr "自然"
 
@@ -4449,7 +4449,7 @@ msgid "Never gonna expire. Congrats!"
 msgstr "永不过期。恭喜！"
 
 msgid "Never reset."
-msgstr ""
+msgstr "永不重置"
 
 msgid "New Arrivals"
 msgstr "新加入"
@@ -5145,13 +5145,13 @@ msgstr "正在解析…"
 msgid "Part of a story URL"
 msgstr "文章网址的一部分"
 
-msgid "Past your credits, filters keep running at 1¢ per 1,000 credits."
-msgstr "超出套餐积分后，筛选器会继续运行，每 1,000 个积分收费 1¢。"
+msgid "Past your credits, classifiers keep running at 1¢ per 1,000 credits."
+msgstr "超出点数额度后，分类器仍会继续运行，费用为每 1,000 点数 1¢。"
 
 msgid ""
-"Past your plan's credits, filters pause until the 1st. Usage billing keeps them running at 1¢ per 1,000 "
-"credits."
-msgstr "超出套餐积分后，筛选器会暂停，直到每月 1 日。启用按用量计费后，筛选器会继续运行，每 1,000 个积分收费 1¢。"
+"Past your plan's credits, classifiers pause until the 1st. Usage billing keeps them running at 1¢ per 1,000"
+" credits."
+msgstr "超出套餐额度后，分类器将暂停至下月 1 日。启用使用量计费后，按每 1,000 个额度 1¢ 收费，即可继续运行。"
 
 msgid "Paste any URL and NewsBlur creates a feed from the page, even without RSS."
 msgstr "粘贴任意 URL，NewsBlur 就会从页面创建订阅源，即使没有 RSS 也可以。"
@@ -5228,15 +5228,15 @@ msgstr "地点"
 
 #, python-format
 msgid "Plan: %(tier)s. %(count)s stories previewed today."
-msgstr ""
+msgstr "套餐：%(tier)s。今天已预览 %(count)s 篇文章。"
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this month, resets %(resets)s."
-msgstr ""
+msgstr "套餐：%(tier)s。本月已使用 %(used)s / %(limit)s 分钟的新音频，将于 %(resets)s 重置。"
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this week, resets %(resets)s."
-msgstr ""
+msgstr "套餐：%(tier)s。本周新增音频时长为 %(used)s/%(limit)s 分钟，将于 %(resets)s 重置。"
 
 msgid "Platform"
 msgstr "平台"
@@ -5339,7 +5339,7 @@ msgid "Premium Archive"
 msgstr "高级归档版"
 
 msgid "Premium Archive Extra"
-msgstr ""
+msgstr "高级归档版额外订阅"
 
 msgid "Premium Archive reads whole stories aloud."
 msgstr "高级归档版可朗读完整文章。"
@@ -5368,8 +5368,8 @@ msgstr "高级版详情"
 msgid "Premium fonts require a %(link_start)spremium account%(link_end)s"
 msgstr "高级字体需要%(link_start)s高级账户%(link_end)s"
 
-msgid "Premium includes 1,000 AI credits a month, Archive 10,000 and Pro 100,000."
-msgstr "高级版每月含 1,000 个 AI 点数，归档版含 10,000 个，专业版含 100,000 个。"
+msgid "Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000."
+msgstr "高级版每月含 1,000 个额度，归档版含 10,000 个，专业版含 100,000 个。"
 
 msgid "Premium renewal"
 msgstr "高级版续订"
@@ -5806,7 +5806,7 @@ msgid "Reset"
 msgstr "重置"
 
 msgid "Reset Listen usage"
-msgstr ""
+msgstr "重置收听用量"
 
 msgid "Reset to original favicon"
 msgstr "恢复原始网站图标"
@@ -5987,8 +5987,8 @@ msgid "Saved!"
 msgstr "已保存！"
 
 #, python-format
-msgid "Saved. Filters pause at %(limit)s a month."
-msgstr "已保存。筛选器每月达到 %(limit)s 时将暂停。"
+msgid "Saved. Classifiers pause at %(limit)s a month."
+msgstr "已保存。分类器每月达到 %(limit)s 时将暂停。"
 
 msgid "Saved. No monthly limit."
 msgstr "已保存。没有月度限额。"
@@ -7302,9 +7302,9 @@ msgid "This month"
 msgstr "本月"
 
 #, python-format
-msgid "This month's %(count)s AI credit is used."
-msgid_plural "This month's %(count)s AI credits are used."
-msgstr[0] "本月的 %(count)s 个 AI 额度已用完。"
+msgid "This month's %(count)s credit is used."
+msgid_plural "This month's %(count)s credits are used."
+msgstr[0] "本月的 %(count)s 个额度已用完。"
 
 #, python-format
 msgid "This read stories list is a %(link_start)spremium feature%(link_end)s."
@@ -7940,7 +7940,7 @@ msgstr "语音"
 
 #, python-format
 msgid "Voice previews today: %(used)s of %(limit)s."
-msgstr ""
+msgstr "今日语音预览：%(used)s / %(limit)s。"
 
 msgid "Voice recording failed. Please try again."
 msgstr "语音录制失败，请重试。"
@@ -8348,9 +8348,9 @@ msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrad
 msgstr "你已达到 %(value_1)s 个网站的上限。请屏蔽部分网站或升级账户以添加更多网站。"
 
 #, python-format
-msgid "You've used %(used)s of your %(included)s AI credit this month."
-msgid_plural "You've used %(used)s of your %(included)s AI credits this month."
-msgstr[0] "你本月已使用 %(used)s / %(included)s 个 AI 额度。"
+msgid "You've used %(used)s of your %(included)s credit this month."
+msgid_plural "You've used %(used)s of your %(included)s credits this month."
+msgstr[0] "本月你已使用 %(used)s/%(included)s 个额度。"
 
 msgid "You:"
 msgstr "你："
@@ -8368,14 +8368,6 @@ msgstr "你的 %(value_1)s 订阅包含以上所有内容"
 #, python-format
 msgid "Your %(value_1)s subscription is active"
 msgstr "你的 %(value_1)s 订阅已生效"
-
-#, python-format
-msgid "Your AI filters are paused until %(date)s."
-msgstr "你的 AI 筛选器已暂停运行，直到 %(date)s。"
-
-#, python-format
-msgid "Your AI filters reached your %(limit)s monthly limit and are paused until %(date)s."
-msgstr "你的 AI 筛选器已达到每月 %(limit)s 的限额，将暂停运行，直到 %(date)s。"
 
 msgid "Your Archived Domains"
 msgstr "已归档的域名"
@@ -8419,6 +8411,14 @@ msgstr "收件箱始终整洁"
 
 msgid "Your name"
 msgstr "你的姓名"
+
+#, python-format
+msgid "Your natural language classifiers are paused until %(date)s."
+msgstr "你的自然语言分类器已暂停，直到 %(date)s。"
+
+#, python-format
+msgid "Your natural language classifiers reached your %(limit)s monthly limit and are paused until %(date)s."
+msgstr "你的自然语言分类器已达到每月 %(limit)s 的上限，并暂停至 %(date)s。"
 
 msgid "Your premium account is paid until:"
 msgstr "你的高级账户已付费至："
@@ -8689,15 +8689,15 @@ msgid "web standards"
 msgstr "网络标准"
 
 #, python-format
-msgid "✓ %(count)s of %(total)s image matches this filter"
-msgid_plural "✓ %(count)s of %(total)s images match this filter"
-msgstr[0] "✓ %(count)s / %(total)s 张图片符合此筛选条件"
+msgid "✓ %(count)s of %(total)s image matches this classifier"
+msgid_plural "✓ %(count)s of %(total)s images match this classifier"
+msgstr[0] "✓ %(count)s / %(total)s 张图片与此分类器匹配"
 
 msgid "✓ Found in story"
 msgstr "✓ 在文章中找到"
 
-msgid "✓ Image matches this filter"
-msgstr "✓ 图片符合此筛选条件"
+msgid "✓ Image matches this classifier"
+msgstr "✓ 图像符合此分类器"
 
 msgid "✓ Matches URL"
 msgstr "✓ 与 URL 匹配"
@@ -8714,18 +8714,18 @@ msgstr "✓ 标题匹配"
 msgid "✓ Sent"
 msgstr "✓ 已发送"
 
-msgid "✓ Story matches this filter"
-msgstr "✓ 文章符合此筛选条件"
+msgid "✓ Story matches this classifier"
+msgstr "✓ 文章符合此分类器"
 
 msgid "✓ Valid"
 msgstr "✓ 有效"
 
-msgid "✗ Image does not match this filter"
-msgstr "✗ 图片与此筛选条件不匹配"
+msgid "✗ Image does not match this classifier"
+msgstr "✗ 图片不符合此分类器"
 
-msgid "✗ No images match this filter"
-msgstr "✗ 没有图片符合此筛选条件"
+msgid "✗ No images match this classifier"
+msgstr "✗ 没有图片符合此分类器"
 
-msgid "✗ Story does not match this filter"
-msgstr "✗ 文章与此筛选条件不匹配"
+msgid "✗ Story does not match this classifier"
+msgstr "✗ 文章与此分类器不匹配"
 

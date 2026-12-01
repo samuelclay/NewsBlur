@@ -22,7 +22,7 @@
 			<string>Не вдалося додати %1$@ стрічок до %2$@.</string>
 		</dict>
 	</dict>
-	<key>%2$@ AI credits used, %3$@ past your plan's %4$@</key>
+	<key>%2$@ credits used, %3$@ past your plan's %4$@</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@ai_credits_past_plan@</string>
@@ -33,16 +33,16 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>few</key>
-			<string>Використано %2$@ кредитів ШІ, %3$@ понад ліміт вашого плану %4$@</string>
+			<string>Використано %2$@ кредитів, на %3$@ більше за ліміт вашого плану — %4$@</string>
 			<key>many</key>
-			<string>Використано %2$@ AI-кредитів, %3$@ понад ліміт вашого тарифу %4$@</string>
+			<string>Використано %2$@ кредитів, на %3$@ більше за ліміт вашого плану — %4$@</string>
 			<key>one</key>
-			<string>Використано %2$@ AI-кредит, %3$@ понад ліміт вашого тарифу %4$@</string>
+			<string>Використано %2$@ кредитів, на %3$@ більше за ліміт вашого плану %4$@</string>
 			<key>other</key>
-			<string>Використано %2$@ кредитів ШІ — на %3$@ більше за ваш тарифний ліміт %4$@</string>
+			<string>Використано кредитів: %2$@; перевищення ліміту вашого плану на %3$@ із %4$@</string>
 		</dict>
 	</dict>
-	<key>%2$@ of %3$@ AI credits used</key>
+	<key>%2$@ of %3$@ credits used</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@ai_credits_used@</string>
@@ -53,13 +53,13 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>few</key>
-			<string>Використано %2$@ із %3$@ кредитів ШІ</string>
+			<string>Використано %2$@ із %3$@ кредитів</string>
 			<key>many</key>
-			<string>Використано %2$@ із %3$@ кредитів ШІ</string>
+			<string>Використано %2$@ із %3$@ кредитів</string>
 			<key>one</key>
-			<string>Використано %2$@ із %3$@ AI-кредиту</string>
+			<string>Використано %2$@ із %3$@ кредиту</string>
 			<key>other</key>
-			<string>Використано %2$@ із %3$@ кредитів ШІ</string>
+			<string>Використано %2$@ із %3$@ кредитів</string>
 		</dict>
 	</dict>
 	<key>%@ Widget Sites</key>
@@ -662,7 +662,7 @@
 			<string>+ ще %@ сайтів</string>
 		</dict>
 	</dict>
-	<key>A text filter on this site uses about %2$@ credits a month</key>
+	<key>A text classifier on this site uses about %2$@ credits a month</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@text_filter_monthly_credits@</string>
@@ -673,13 +673,13 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>few</key>
-			<string>Текстовий фільтр на цьому сайті використовує приблизно %2$@ кредитів на місяць</string>
+			<string>Текстовий класифікатор на цьому сайті використовує близько %2$@ кредитів на місяць</string>
 			<key>many</key>
-			<string>Текстовий фільтр на цьому сайті використовує приблизно %2$@ кредитів на місяць</string>
+			<string>Текстовий класифікатор на цьому сайті використовує близько %2$@ кредитів на місяць</string>
 			<key>one</key>
-			<string>Текстовий фільтр на цьому сайті використовує приблизно %2$@ кредит на місяць</string>
+			<string>Текстовий класифікатор на цьому сайті використовує близько %2$@ кредиту на місяць</string>
 			<key>other</key>
-			<string>Текстовий фільтр на цьому сайті використовує приблизно %2$@ кредитів на місяць</string>
+			<string>Текстовий класифікатор на цьому сайті використовує приблизно %2$@ кредитів на місяць</string>
 		</dict>
 	</dict>
 	<key>Add %1$@ feeds to “%2$@” folder</key>
@@ -762,7 +762,7 @@
 			<string>Також опубліковано на %@ сайтах</string>
 		</dict>
 	</dict>
-	<key>An image filter on this site uses about %2$@ credits a month</key>
+	<key>An image classifier on this site uses about %2$@ credits a month</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@image_filter_monthly_credits@</string>
@@ -773,16 +773,16 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>few</key>
-			<string>Графічний фільтр на цьому сайті використовує приблизно %2$@ кредитів на місяць</string>
+			<string>Класифікатор зображень на цьому сайті використовує приблизно %2$@ кредитів на місяць</string>
 			<key>many</key>
-			<string>Фільтр зображень на цьому сайті використовує близько %2$@ кредитів на місяць</string>
+			<string>Класифікатор зображень на цьому сайті використовує приблизно %2$@ кредитів на місяць</string>
 			<key>one</key>
-			<string>Графічний фільтр на цьому сайті використовує приблизно %2$@ кредит на місяць</string>
+			<string>Класифікатор зображень на цьому сайті використовує близько %2$@ кредиту на місяць</string>
 			<key>other</key>
-			<string>Фільтр зображень на цьому сайті використовує приблизно %2$@ кредитів на місяць</string>
+			<string>Класифікатор зображень на цьому сайті використовує приблизно %2$@ кредитів на місяць</string>
 		</dict>
 	</dict>
-	<key>At this pace, this month will use about %2$@ AI credits.</key>
+	<key>At this pace, this month will use about %2$@ credits.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@forecast_monthly_credits@</string>
@@ -793,13 +793,13 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>few</key>
-			<string>За нинішніх темпів цього місяця буде використано приблизно %2$@ кредитів ШІ.</string>
+			<string>За таких темпів цього місяця буде використано приблизно %2$@ кредитів.</string>
 			<key>many</key>
-			<string>За нинішніх темпів цього місяця буде використано приблизно %2$@ кредитів ШІ.</string>
+			<string>За таких темпів цього місяця буде використано приблизно %2$@ кредитів.</string>
 			<key>one</key>
-			<string>За такого темпу цього місяця буде використано приблизно %2$@ кредит AI.</string>
+			<string>За такого темпу цього місяця буде використано приблизно %2$@ кредит.</string>
 			<key>other</key>
-			<string>За нинішніх темпів цього місяця буде використано приблизно %2$@ кредитів ШІ.</string>
+			<string>За таких темпів цього місяця буде використано приблизно %2$@ кредитів.</string>
 		</dict>
 	</dict>
 	<key>Back %@ seconds</key>
@@ -1102,7 +1102,7 @@
 			<string>Текст за %@ год тому</string>
 		</dict>
 	</dict>
-	<key>This month's %@ AI credits are used.</key>
+	<key>This month's %@ credits are used.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@monthly_ai_credits_used@</string>
@@ -1113,13 +1113,13 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>few</key>
-			<string>Кредити AI за цей місяць (%@) використано.</string>
+			<string>Використано %@ кредитів за цей місяць.</string>
 			<key>many</key>
-			<string>Цього місяця використано всі %@ кредитів ШІ.</string>
+			<string>Використано %@ кредитів за цей місяць.</string>
 			<key>one</key>
-			<string>Кредити AI за цей місяць (%@) використано.</string>
+			<string>Кредит за цей місяць (%@) використано.</string>
 			<key>other</key>
-			<string>Кредити ШІ на цей місяць (%@) використано.</string>
+			<string>Використано %@ кредитів за цей місяць.</string>
 		</dict>
 	</dict>
 	<key>Updated %@ days ago</key>
@@ -1222,7 +1222,7 @@
 			<string>Ви підписані на %@ сайтів</string>
 		</dict>
 	</dict>
-	<key>✓ %2$@ of %1$@ images match this filter</key>
+	<key>✓ %2$@ of %1$@ images match this classifier</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@image_filter_matches@</string>
@@ -1233,13 +1233,13 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>few</key>
-			<string>✓ %2$@ із %1$@ зображень відповідають цьому фільтру</string>
+			<string>✓ Цим класифікатору відповідають %2$@ із %1$@ зображень</string>
 			<key>many</key>
-			<string>✓ %2$@ із %1$@ зображень відповідають цьому фільтру</string>
+			<string>✓ %2$@ із %1$@ зображень відповідають цьому класифікатору</string>
 			<key>one</key>
-			<string>✓ %2$@ з %1$@ зображення відповідає цьому фільтру</string>
+			<string>✓ Цьому класифікатору відповідає %2$@ із %1$@ зображення</string>
 			<key>other</key>
-			<string>✓ %2$@ із %1$@ зображень відповідають цьому фільтру</string>
+			<string>✓ %2$@ із %1$@ зображень відповідають цьому класифікатору</string>
 		</dict>
 	</dict>
 </dict>

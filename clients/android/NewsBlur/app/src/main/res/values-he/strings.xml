@@ -409,6 +409,7 @@
     <string name="main_menu_upgrade_premium">שדרוג ל-Premium</string>
     <string name="main_menu_upgrade_archive">שדרגו ל-Archive</string>
     <string name="main_menu_premium_archive">Premium Archive</string>
+    <string name="main_menu_premium_archive_extra">Premium Archive Extra</string>
     <string name="main_menu_premium_pro">Premium Pro</string>
     <string name="main_menu_support_forum">פורום תמיכה</string>
     <string name="newsblur_opml">OPML של NewsBlur</string>
@@ -429,13 +430,16 @@
     <string name="premium_policies">לפרטים, עיינו ב&lt;a href=\"https://newsblur.com/privacy\"&gt;מדיניות הפרטיות&lt;/a&gt; וב&lt;a href=\"https://newsblur.com/tos\"&gt;תנאי השימוש&lt;/a&gt; של NewsBlur.</string>
     <string name="premium_subscription_header">מינוי Premium</string>
     <string name="archive_subscription_header">Premium Archive</string>
+    <string name="archive_extra_subscription_header">Premium Archive Extra</string>
     <string name="pro_subscription_header">Premium Pro</string>
     <string name="premium_subscription_title">מינוי NewsBlur Premium</string>
     <string name="archive_subscription_title">NewsBlur Premium Archive</string>
+    <string name="archive_extra_subscription_title">NewsBlur Premium Archive Extra</string>
     <string name="pro_subscription_title">NewsBlur Premium Pro</string>
     <string name="premium_subscription_price">35.99$ לשנה (3.00$ לחודש)</string>
     <string name="premium_subscription_active">מינוי ה־Premium שלך פעיל</string>
     <string name="archive_subscription_active">מינוי ה־Premium Archive שלך פעיל</string>
+    <string name="archive_extra_subscription_active">המינוי שלך ל־Premium Archive Extra פעיל</string>
     <string name="pro_subscription_active">מינוי ה־Premium Pro שלך פעיל</string>
     <string name="subscription_manage">ניהול המינוי</string>
     <string name="subscription_details_error">שגיאה באחזור פרטי המינוי</string>
@@ -447,7 +451,10 @@
     <string name="subscription_price_yearly">%1$s לשנה (%2$s לחודש)</string>
     <string name="subscription_price_monthly">%1$s לחודש</string>
     <string name="subscription_price_generic">%1$s/%2$s</string>
+    <string name="subscription_price_per_year">%1$s/שנה</string>
+    <string name="subscription_current_plan">התוכנית הנוכחית</string>
     <string name="premium_archive_includes_above">מינוי ה־Premium Archive שלך כולל את כל מה שמופיע למעלה</string>
+    <string name="premium_archive_extra_includes_above">המינוי שלך ל־Premium Archive Extra כולל את כל מה שמופיע למעלה</string>
     <string name="premium_pro_includes_above">המינוי Premium Pro שלך כולל את כל מה שמופיע למעלה</string>
     <string name="premium_enable_sites">עקוב אחר עד 1,024 אתרים</string>
     <string name="premium_sync">אתרים מתעדכנים בתדירות גבוהה עד פי 5</string>
@@ -459,14 +466,14 @@
     <string name="premium_text_view">תצוגת טקסט מחלצת בנוחות את הכתבה</string>
     <string name="premium_discover_related">גילוי כתבות ואתרים קשורים</string>
     <plurals name="premium_ai_credits">
-        <item quantity="one">מסנני טקסט ותמונות מבוססי AI, עם %1$s זיכוי AI בחודש</item>
-        <item quantity="other">מסנני טקסט ותמונות מבוססי בינה מלאכותית, עם %1$s קרדיטים לבינה מלאכותית בחודש</item>
-        <item quantity="two">מסנני טקסט ותמונות מבוססי בינה מלאכותית, עם %1$s קרדיטים לבינה מלאכותית בחודש</item>
+        <item quantity="one">מסווגים לעיבוד שפה טבעית של טקסט ותמונות, עם %1$s קרדיט בחודש</item>
+        <item quantity="other">מסווגי טקסט ותמונות בשפה טבעית, עם %1$s קרדיטים בחודש</item>
+        <item quantity="two">מסווגי טקסט בשפה טבעית ותמונות, עם %1$s קרדיטים בחודש</item>
     </plurals>
     <plurals name="plan_ai_credits">
-        <item quantity="one">%1$s קרדיט AI בחודש למסנני AI</item>
-        <item quantity="other">%1$s קרדיטים לבינה מלאכותית בחודש למסננים מבוססי בינה מלאכותית</item>
-        <item quantity="two">%1$s נקודות קרדיט ל-AI בחודש עבור מסנני AI</item>
+        <item quantity="one">%1$s קרדיט בחודש למסווגים לעיבוד שפה טבעית</item>
+        <item quantity="other">%1$s קרדיטים בחודש למסווגים לשפה טבעית</item>
+        <item quantity="two">%1$s קרדיטים בחודש למסווגי שפה טבעית</item>
     </plurals>
     <string name="premium_shiloh">אתם מאכילים את ליריק, כלב הציד הרעב של NewsBlur, במשך 6 ימים</string>
     <string name="archive_everything_premium">כמובן, כל מה שכלול במינוי Premium</string>
@@ -1305,10 +1312,10 @@
     <string name="story_list_exit_fullscreen">הצגת העמודות בטאבלט</string>
     <string name="resize_feed_list">שינוי גודל רשימת הפידים</string>
     <string name="resize_story_list">שינוי גודל כותרות הכתבות</string>
-    <string name="ai_filter_content_label">מסנן תוכן</string>
-    <string name="ai_filter_image_label">מסנן תמונות</string>
+    <string name="ai_filter_content_label">מסווג תוכן</string>
+    <string name="ai_filter_image_label">מסווג תמונות</string>
     <string name="ai_filter_chip">%1$s: %2$s</string>
-    <string name="ai_filters_title">מסנני AI</string>
+    <string name="ai_filters_title">מסווג טקסט בשפה טבעית ובתמונות</string>
     <string name="ai_filter_mode_text">טקסט</string>
     <string name="ai_filter_mode_images">תמונות</string>
     <string name="ai_text_prompt_hint">לדוגמה: ״בינה מלאכותית ולמידת מכונה״ או ״פוליטיקה מקומית״</string>
@@ -1317,21 +1324,21 @@
     <string name="ai_prompt_type_image">תמונה</string>
     <string name="ai_prompt_focus">מיקוד בכתבות שתואמות</string>
     <string name="ai_prompt_hide">הסתרת כתבות שתואמות</string>
-    <string name="ai_prompt_remove">הסרת המסנן הזה</string>
+    <string name="ai_prompt_remove">הסרת המסווג הזה</string>
     <string name="ai_test_story">בדיקה בכתבה הזו</string>
     <string name="ai_testing_story">הבדיקה על הכתבה הזו מתבצעת…</string>
     <string name="ai_test_image">בדיקה בתמונה הזו</string>
     <string name="ai_test_images">בדיקה על התמונות האלה</string>
     <string name="ai_analyzing_images">מתבצע ניתוח של התמונות…</string>
-    <string name="ai_story_matches">✓ הכתבה תואמת למסנן הזה</string>
-    <string name="ai_story_no_match">✗ הכתבה אינה תואמת למסנן הזה</string>
-    <string name="ai_image_matches">✓ התמונה תואמת למסנן הזה</string>
-    <string name="ai_image_no_match">✗ התמונה לא תואמת למסנן הזה</string>
-    <string name="ai_images_no_match">✗ אין תמונות שתואמות למסנן הזה</string>
+    <string name="ai_story_matches">✓ הכתבה תואמת למסווג הזה</string>
+    <string name="ai_story_no_match">✗ הכתבה אינה תואמת למסווג הזה</string>
+    <string name="ai_image_matches">✓ התמונה תואמת למסווג הזה</string>
+    <string name="ai_image_no_match">✗ התמונה לא מתאימה למסווג הזה</string>
+    <string name="ai_images_no_match">✗ אין תמונות שמתאימות למסווג הזה</string>
     <plurals name="ai_images_match">
-        <item quantity="one">✓ %1$d מתוך %2$d תמונה תואמת למסנן הזה</item>
-        <item quantity="other">✓ %1$d מתוך %2$d תמונות תואמות למסנן הזה</item>
-        <item quantity="two">✓ %1$d מתוך %2$d תמונות תואמות למסנן הזה</item>
+        <item quantity="one">✓ %1$d מתוך %2$d תמונה תואמת למסווג הזה</item>
+        <item quantity="other">✓ %1$d מתוך %2$d תמונות תואמות למסווג הזה</item>
+        <item quantity="two">✓ %1$d מתוך %2$d תמונות תואמות למסווג הזה</item>
     </plurals>
     <string name="ai_test_failed">הבדיקה נכשלה</string>
     <string name="ai_image_label_match">התאמה</string>
@@ -1341,48 +1348,48 @@
     <string name="ai_scope_global">כל האתרים</string>
     <string name="ai_scope_folder_named">כל האתרים בתיקייה %1$s</string>
     <string name="ai_scope_requires_archive">נדרש Premium Archive</string>
-    <string name="ai_credits_title">זיכויי AI</string>
+    <string name="ai_credits_title">קרדיטים</string>
     <plurals name="ai_credits_meter">
-        <item quantity="one">נעשה שימוש ב־%1$s מתוך %2$s קרדיט של AI</item>
-        <item quantity="other">נוצלו %1$s מתוך %2$s זיכויי AI</item>
-        <item quantity="two">נוצלו %1$s מתוך %2$s נקודות קרדיט ל-AI</item>
+        <item quantity="one">נעשה שימוש ב־%1$s מתוך %2$s קרדיט</item>
+        <item quantity="other">נעשה שימוש ב־%1$s מתוך %2$s קרדיטים</item>
+        <item quantity="two">נעשה שימוש ב־%1$s מתוך %2$s קרדיטים</item>
     </plurals>
     <plurals name="ai_credits_meter_past">
-        <item quantity="one">נעשה שימוש ב־%1$s קרדיטים לבינה מלאכותית, %2$s מעבר ל־%3$s של התוכנית שלך</item>
-        <item quantity="other">נעשה שימוש ב־%1$s קרדיטים של AI, מעבר ל־%3$s של התוכנית שלך (%2$s)</item>
-        <item quantity="two">נעשה שימוש ב־%1$s קרדיטים לבינה מלאכותית, %2$s מעבר ל־%3$s של התוכנית שלך</item>
+        <item quantity="one">נוצלו %1$s קרדיטים, %2$s מעבר למכסת %3$s הכלולה במינוי שלך</item>
+        <item quantity="other">נעשה שימוש ב־%1$s קרדיטים, %2$s מעבר ל־%3$s שכלולים בתוכנית שלך</item>
+        <item quantity="two">נוצלו %1$s קרדיטים, %2$s מעבר למכסת %3$s הכלולה במינוי שלך</item>
     </plurals>
     <string name="ai_credits_resets">האיפוס יתבצע %1$s</string>
-    <string name="ai_credits_free">מסנני AI נשמרים, אך פועלים רק עם Premium. מינוי Premium כולל %1$s זיכויי AI בחודש, %2$s של Archive ו־%3$s של Pro.</string>
+    <string name="ai_credits_free">המסווגים לעיבוד שפה טבעית נשמרים, אך פועלים רק ב־Premium. Premium כולל %1$s קרדיטים בחודש, Archive כולל %2$s ו־Pro כולל %3$s.</string>
     <string name="ai_credits_upgrade">שדרוג</string>
     <plurals name="ai_credits_text_estimate">
-        <item quantity="one">מסנן טקסט באתר הזה משתמש בכ־%1$s קרדיט בחודש</item>
-        <item quantity="other">מסנן טקסט באתר הזה צורך בערך %1$s קרדיטים בחודש</item>
-        <item quantity="two">מסנן טקסט באתר הזה משתמש בכ־%1$s קרדיטים בחודש</item>
+        <item quantity="one">מסווג טקסט באתר הזה משתמש בכ־%1$s קרדיט בחודש</item>
+        <item quantity="other">מסווג טקסט באתר הזה משתמש בכ־%1$s קרדיטים בחודש</item>
+        <item quantity="two">מסווג טקסט באתר הזה משתמש בכ־%1$s קרדיטים בחודש</item>
     </plurals>
     <plurals name="ai_credits_image_estimate">
-        <item quantity="one">מסנן תמונות באתר הזה משתמש בכ־%1$s נקודת זכות בחודש</item>
-        <item quantity="other">מסנן תמונות באתר הזה צורך בערך %1$s קרדיטים בחודש</item>
-        <item quantity="two">מסנן תמונות באתר הזה משתמש בכ־%1$s נקודות זכות בחודש</item>
+        <item quantity="one">מסווג תמונות באתר הזה משתמש בכ־%1$s קרדיט בחודש</item>
+        <item quantity="other">מסווג תמונות באתר הזה משתמש בכ-%1$s קרדיטים בחודש</item>
+        <item quantity="two">מסווג תמונות באתר הזה משתמש בכ־%1$s קרדיטים בחודש</item>
     </plurals>
-    <string name="ai_credits_text_estimate_under_one">מסנן טקסט באתר הזה צורך פחות מקרדיט אחד בחודש</string>
-    <string name="ai_credits_image_estimate_under_one">מסנן תמונות באתר הזה צורך פחות מקרדיט אחד בחודש</string>
+    <string name="ai_credits_text_estimate_under_one">מסווג טקסט באתר הזה משתמש בפחות מקרדיט אחד בחודש</string>
+    <string name="ai_credits_image_estimate_under_one">מסווג תמונות באתר הזה משתמש בפחות מקרדיט אחד בחודש</string>
     <string name="ai_credits_runs_out">בקצב הזה, הקרדיטים שלך ייגמרו בסביבות %1$s.</string>
     <plurals name="ai_credits_paused">
-        <item quantity="one">המסננים מבוססי הבינה המלאכותית שלך הושהו עד %1$s. נוצל הקרדיט החודשי %2$s לבינה מלאכותית.</item>
-        <item quantity="other">מסנני ה-AI שלך מושהים עד %1$s. נוצלו כל %2$s נקודות הקרדיט החודשיות שלך ל-AI.</item>
-        <item quantity="two">מסנני ה-AI שלך מושהים עד %1$s. נוצלו %2$s קרדיטי ה-AI שלך לחודש הזה.</item>
+        <item quantity="one">המסווגים שלך בשפה טבעית מושהים עד %1$s. נעשה שימוש בקרדיט %2$s של החודש.</item>
+        <item quantity="other">המסווגים שלך בשפה טבעית מושהים עד %1$s. נוצלו %2$s הקרדיטים של החודש.</item>
+        <item quantity="two">המסווגים שלך בשפה טבעית מושהים עד %1$s. נעשה שימוש בכל %2$s הקרדיטים של החודש.</item>
     </plurals>
-    <string name="ai_credits_paused_limit">המסננים מבוססי הבינה המלאכותית שלך הגיעו למגבלה החודשית של %1$s והושהו עד %2$s.</string>
+    <string name="ai_credits_paused_limit">המסווגים שלך לעיבוד שפה טבעית הגיעו למכסה החודשית של %1$s והושהו עד %2$s.</string>
     <plurals name="ai_credits_billing_on_rate">
         <item quantity="one">חיוב לפי שימוש מופעל. קרדיטים מעבר ל־%1$s שלך עולים 1¢ לכל %2$s: %3$s עד כה החודש.</item>
         <item quantity="other">חיוב לפי שימוש מופעל. קרדיטים מעבר ל־%1$s שלך עולים 1¢ לכל %2$s: %3$s עד כה החודש.</item>
         <item quantity="two">חיוב לפי שימוש מופעל. נקודות זכות מעבר ל־%1$s עולות 1¢ לכל %2$s: %3$s עד כה החודש.</item>
     </plurals>
-    <string name="ai_credits_billing_on_rate_no_plan">חיוב לפי שימוש מופעל. קרדיט AI עולה 1¢ לכל %1$s: %2$s עד כה החודש.</string>
+    <string name="ai_credits_billing_on_rate_no_plan">חיוב לפי שימוש פעיל. עלות הקרדיטים היא סנט אחד לכל %1$s: %2$s עד כה החודש.</string>
     <string name="ai_credits_unbilled">%1$s ממתין לחיוב: בתחילת החודש הבא אם הסכום יגיע לפחות ל־%2$s, או מיד כשיגיע ל־%3$s.</string>
-    <string name="ai_credits_keep_running">השארת המסננים פעילים</string>
-    <string name="ai_credits_billing_rate">לאחר מיצוי הקרדיטים שלך, המסננים ימשיכו לפעול בעלות של 1¢ לכל %1$s קרדיטים.</string>
+    <string name="ai_credits_keep_running">השארת המסווגים פעילים</string>
+    <string name="ai_credits_billing_rate">מעבר לקרדיטים שכלולים בתוכנית שלך, המסווגים ממשיכים לפעול בעלות של סנט אחד לכל %1$s קרדיטים.</string>
     <string name="ai_credits_billing_forecast">בקצב שלך, החודש צפויים לשמש בערך %1$s.</string>
     <string name="ai_credits_turn_on_billing">הפעלת חיוב לפי שימוש</string>
     <string name="ai_credits_turn_on_rate">1¢ לכל %1$s קרדיטים מעבר למכסה בתוכנית שלך, בערך %2$s החודש</string>
@@ -1390,31 +1397,31 @@
     <string name="ai_credits_or_wait">או להמתין עד %1$s</string>
     <string name="ai_credits_manage_billing">ניהול חיובים</string>
     <string name="ai_credits_change_limit">שינוי המגבלה</string>
-    <string name="ai_credits_open">צפייה בנקודות קרדיט ל-AI</string>
+    <string name="ai_credits_open">הצגת הקרדיטים</string>
     <plurals name="ai_credits_plan_includes">
-        <item quantity="one">התוכנית שלך כוללת %1$s קרדיט AI בחודש. קרדיט אחד מספיק בערך לסינון כתבה אחת באמצעות מסנן טקסט; מסנן תמונות צורך בערך 10 קרדיטים לכתבה. הקרדיטים מתאפסים ב־1 בחודש, וקרדיטים שלא נוצלו אינם מועברים לחודש הבא.</item>
-        <item quantity="other">התוכנית שלך כוללת %1$s קרדיטי AI בחודש. קרדיט אחד מספיק בערך לסינון כתבה אחת באמצעות מסנן טקסט; מסנן תמונות צורך בערך 10 קרדיטים לכתבה. הקרדיטים מתאפסים ב־1 בחודש, וקרדיטים שלא נוצלו אינם מועברים לחודש הבא.</item>
-        <item quantity="two">התוכנית שלך כוללת %1$s קרדיטי AI בחודש. קרדיט אחד מספיק בערך לסינון כתבה אחת באמצעות מסנן טקסט; מסנן תמונות צורך בערך 10 קרדיטים לכתבה. הקרדיטים מתאפסים ב־1 בחודש, וקרדיטים שלא נוצלו אינם מועברים לחודש הבא.</item>
+        <item quantity="one">התוכנית שלך כוללת %1$s קרדיט בחודש. קרדיט אחד מאפשר לסווג בערך כתבה אחת באמצעות מסווג טקסט; מסווג תמונות משתמש בכ־10 קרדיטים לכל כתבה. הקרדיטים מתאפסים ב־1 בחודש, וקרדיטים שלא נוצלו אינם מועברים לחודש הבא.</item>
+        <item quantity="other">התוכנית שלך כוללת %1$s קרדיטים בחודש. קרדיט אחד מספיק בערך לכתבה אחת דרך מסווג טקסט; מסווג תמונות משתמש בכ־10 קרדיטים לכתבה. הקרדיטים מתאפסים בראשון לחודש, וקרדיטים שלא נוצלו אינם עוברים לחודש הבא.</item>
+        <item quantity="two">התוכנית שלך כוללת %1$s קרדיטים בחודש. קרדיט אחד מאפשר לסווג בערך כתבה אחת באמצעות מסווג טקסט; מסווג תמונות משתמש בכ־10 קרדיטים לכל כתבה. הקרדיטים מתאפסים ב־1 בחודש, וקרדיטים שלא נוצלו אינם מועברים לחודש הבא.</item>
     </plurals>
     <plurals name="ai_credits_forecast_month">
         <item quantity="one">בקצב הזה ייעשה החודש שימוש בכ־%1$s מתוך קרדיט ה־%2$s שלך.</item>
         <item quantity="other">בקצב הזה, החודש תנוצלנה בערך %1$s מתוך %2$s נקודות הקרדיט שלך.</item>
         <item quantity="two">בקצב הזה, תשתמשו בכ־%1$s מתוך %2$s הקרדיטים שלכם החודש.</item>
     </plurals>
-    <string name="ai_credits_unlimited">השרת הזה לא סופר קרדיטים לבינה מלאכותית, לכן המסננים האלה תמיד פועלים.</string>
-    <string name="ai_credits_load_failed">לא ניתן לטעון את קרדיטי ה־AI שלך. משכו למטה כדי לנסות שוב.</string>
+    <string name="ai_credits_unlimited">השרת הזה לא סופר קרדיטים, ולכן מסווגי שפה טבעית פועלים תמיד.</string>
+    <string name="ai_credits_load_failed">לא ניתן לטעון את הקרדיטים שלך. משכו למטה כדי לנסות שוב.</string>
     <string name="usage_billing_title">חיוב לפי שימוש</string>
     <string name="usage_billing_terms">החיוב בכרטיס שלך מתבצע בתחילת כל חודש כשהסכום מגיע ל־%1$s לפחות, או מיד כשהוא מגיע ל־%2$s. סכומים קטנים יותר ימתינו לחודשים הבאים.</string>
     <string name="usage_billing_set_up">הגדרת חיוב לפי שימוש</string>
     <string name="usage_billing_manage">עדכון כרטיס ב-Stripe</string>
     <string name="usage_billing_cancel">הפסקת החיוב לפי שימוש</string>
-    <string name="usage_billing_cancel_confirm">להשבית חיוב לפי שימוש? חיובים על זיכויים שכבר חרגו ממכסת המינוי שלך ייגבו כעת אם יגיעו ל־%1$s, ומסנני AI יושהו לאחר ניצול הזיכויים של החודש.</string>
+    <string name="usage_billing_cancel_confirm">להפסיק את החיוב לפי שימוש? חיובים שכבר חרגו ממכסת התוכנית שלך ייגבו עכשיו אם יגיעו ל־%1$s, והמסווגים בשפה טבעית יושהו לאחר ניצול הקרדיטים של החודש.</string>
     <string name="usage_billing_cancel_keep">להשאיר פעיל</string>
     <string name="usage_billing_cancelled">החיוב לפי שימוש כבוי.</string>
     <string name="usage_billing_cancel_failed">לא ניתן להפסיק את החיוב לפי שימוש. נסו שוב.</string>
     <string name="usage_billing_limit_label">מגבלה חודשית</string>
     <string name="usage_billing_limit_hint">ללא הגבלה</string>
-    <string name="usage_billing_limit_help">המסננים יושהו כשהחיוב לפי שימוש יגיע למכסה. השארת השדה ריק פירושה ללא הגבלה.</string>
+    <string name="usage_billing_limit_help">המסווגים מושהים כשהחיוב לפי שימוש מגיע לסכום הזה. יש להשאיר ריק כדי לא להגדיר מגבלה.</string>
     <string name="usage_billing_limit_save">שמירת המגבלה</string>
     <string name="usage_billing_limit_saved">המגבלה החודשית נשמרה</string>
     <string name="usage_billing_limit_cleared">המגבלה החודשית הוסרה</string>
@@ -1435,12 +1442,17 @@
     <string name="usage_billing_already_active">החיוב לפי שימוש כבר מוגדר.</string>
     <string name="usage_billing_activating">הפעלת החיוב לפי שימוש. לאחר ש-Stripe יאשר את פרטי התשלום שלך, התהליך יימשך כמה שניות.</string>
     <string name="usage_billing_activating_slow">Stripe עדיין מאשרת את החיוב שלך. משכו למטה כדי לבדוק שוב בעוד רגע.</string>
-    <string name="usage_billing_setup_complete">חיוב לפי שימוש מופעל. מסנני ה-AI שלך ממשיכים לפעול גם לאחר ניצול הזיכויים.</string>
+    <string name="usage_billing_setup_complete">חיוב לפי שימוש פעיל. המסווגים שלך לעיבוד שפה טבעית ימשיכו לפעול גם לאחר ניצול הקרדיטים.</string>
     <string name="usage_billing_no_browser">יש להתקין דפדפן אינטרנט כדי להגדיר חיוב לפי שימוש.</string>
     <string name="listen_story_button">האזנה</string>
     <string name="listen_resume">המשך</string>
     <string name="listen_pause">השהיה</string>
     <string name="listen_play">הפעלה</string>
+    <plurals name="listen_preview_pill_seconds">
+        <item quantity="one">תצוגה מקדימה של %1$d שנייה</item>
+        <item quantity="other">תצוגה מקדימה של %1$d שניות</item>
+        <item quantity="two">תצוגה מקדימה של %1$d שניות</item>
+    </plurals>
     <string name="listen_open_player">פתיחת הנגן</string>
     <string name="listen_close">סגירת הנגן</string>
     <string name="listen_loading">מכינים את הכתבה…</string>
@@ -1498,6 +1510,11 @@
     <string name="listen_speed_exact">מהירות השמעה מדויקת</string>
     <string name="listen_speed_slider">מחוון מהירות ההשמעה</string>
     <string name="listen_speed_button">מהירות ההשמעה %1$s×</string>
+    <plurals name="listen_preview_banner_seconds">
+        <item quantity="one">תצוגה מקדימה של %1$d שנייה. Premium Archive פותח גישה לכתבות מלאות.</item>
+        <item quantity="other">תצוגה מקדימה של %1$d שניות. Premium Archive פותח גישה לכתבות מלאות.</item>
+        <item quantity="two">תצוגה מקדימה של %1$d שניות. Premium Archive פותח גישה לכתבות מלאות.</item>
+    </plurals>
     <plurals name="listen_preview_seconds_left">
         <item quantity="one">נותרה %1$d שנייה</item>
         <item quantity="other">נותרו %1$d שניות</item>
@@ -1567,6 +1584,7 @@
     </plurals>
     <string name="listen_hours_and_minutes">%1$s %2$s</string>
     <string name="listen_time_left_this_week">נותרו %1$s השבוע</string>
+    <string name="listen_time_left_this_month">נותרו %1$s החודש</string>
     <string name="listen_resets_on">מתאפס ב־%1$s</string>
     <plurals name="listen_story_previews_left">
         <item quantity="one">נותרה %1$d תצוגה מקדימה של כתבה בחינם להיום</item>
@@ -1592,6 +1610,8 @@
     <string name="settings_listen_voices_summary">בחירת קול לכל שפה ואופן ההקראה</string>
     <string name="settings_listen_delivery">אופן ההקראה</string>
     <string name="settings_listen_speed">מהירות ההשמעה</string>
+    <string name="archive_listen">האזנה לשעה אחת של כתבות מוקראות בחודש</string>
+    <string name="archive_extra_listen">האזנה ל־10 שעות של כתבות המוקראות בקול בחודש</string>
     <string name="pro_listen">האזנה להקראה של כתבות במשך 10 שעות בשבוע</string>
     <plurals name="new_stories_pill">
         <item quantity="one">%d כתבה חדשה</item>

@@ -818,7 +818,7 @@
 			<string>%@ image filters</string>
 		</dict>
 	</dict>
-	<key>✓ %2$@ of %1$@ images match this filter</key>
+	<key>✓ %2$@ of %1$@ images match this classifier</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@image_filter_matches@</string>
@@ -829,9 +829,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>✓ %2$@ of %1$@ image matches this filter</string>
+			<string>✓ %2$@ of %1$@ image matches this classifier</string>
 			<key>other</key>
-			<string>✓ %2$@ of %1$@ images match this filter</string>
+			<string>✓ %2$@ of %1$@ images match this classifier</string>
 		</dict>
 	</dict>
 	<key>Back %@ seconds</key>
@@ -866,7 +866,7 @@
 			<string>Forward %@ seconds</string>
 		</dict>
 	</dict>
-	<key>%2$@ of %3$@ AI credits used</key>
+	<key>%2$@ of %3$@ credits used</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@ai_credits_used@</string>
@@ -877,12 +877,12 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>%2$@ of %3$@ AI credit used</string>
+			<string>%2$@ of %3$@ credit used</string>
 			<key>other</key>
-			<string>%2$@ of %3$@ AI credits used</string>
+			<string>%2$@ of %3$@ credits used</string>
 		</dict>
 	</dict>
-	<key>%2$@ AI credits used, %3$@ past your plan's %4$@</key>
+	<key>%2$@ credits used, %3$@ past your plan's %4$@</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@ai_credits_past_plan@</string>
@@ -893,12 +893,12 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>%2$@ AI credits used, %3$@ past your plan's %4$@</string>
+			<string>%2$@ credits used, %3$@ past your plan's %4$@</string>
 			<key>other</key>
-			<string>%2$@ AI credits used, %3$@ past your plan's %4$@</string>
+			<string>%2$@ credits used, %3$@ past your plan's %4$@</string>
 		</dict>
 	</dict>
-	<key>This month's %@ AI credits are used.</key>
+	<key>This month's %@ credits are used.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@monthly_ai_credits_used@</string>
@@ -909,9 +909,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>This month's %@ AI credit is used.</string>
+			<string>This month's %@ credit is used.</string>
 			<key>other</key>
-			<string>This month's %@ AI credits are used.</string>
+			<string>This month's %@ credits are used.</string>
 		</dict>
 	</dict>
 	<key>Usage billing is on. Credits past your %2$@ cost 1¢ per 1,000: %3$@ so far this month.</key>
@@ -930,7 +930,7 @@
 			<string>Usage billing is on. Credits past your %2$@ cost 1¢ per 1,000: %3$@ so far this month.</string>
 		</dict>
 	</dict>
-	<key>A text filter on this site uses about %2$@ credits a month</key>
+	<key>A text classifier on this site uses about %2$@ credits a month</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@text_filter_monthly_credits@</string>
@@ -941,12 +941,12 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>A text filter on this site uses about %2$@ credit a month</string>
+			<string>A text classifier on this site uses about %2$@ credit a month</string>
 			<key>other</key>
-			<string>A text filter on this site uses about %2$@ credits a month</string>
+			<string>A text classifier on this site uses about %2$@ credits a month</string>
 		</dict>
 	</dict>
-	<key>An image filter on this site uses about %2$@ credits a month</key>
+	<key>An image classifier on this site uses about %2$@ credits a month</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@image_filter_monthly_credits@</string>
@@ -957,12 +957,12 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>An image filter on this site uses about %2$@ credit a month</string>
+			<string>An image classifier on this site uses about %2$@ credit a month</string>
 			<key>other</key>
-			<string>An image filter on this site uses about %2$@ credits a month</string>
+			<string>An image classifier on this site uses about %2$@ credits a month</string>
 		</dict>
 	</dict>
-	<key>At this pace, this month will use about %2$@ AI credits.</key>
+	<key>At this pace, this month will use about %2$@ credits.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@forecast_monthly_credits@</string>
@@ -973,9 +973,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>At this pace, this month will use about %2$@ AI credit.</string>
+			<string>At this pace, this month will use about %2$@ credit.</string>
 			<key>other</key>
-			<string>At this pace, this month will use about %2$@ AI credits.</string>
+			<string>At this pace, this month will use about %2$@ credits.</string>
 		</dict>
 	</dict>
 	<key>%@ new stories</key>

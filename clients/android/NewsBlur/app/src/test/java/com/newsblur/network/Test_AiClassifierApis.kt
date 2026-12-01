@@ -217,7 +217,7 @@ class Test_AiClassifierApis {
                 {"code": 0, "ai_credits": ${creditsJson.replace("\"unbilled_usd\": 0.0", "\"unbilled_usd\": 0.37")},
                  "invoices": [{"date": "2026-10-01", "amount": 3.1, "amount_paid": 3.1, "status": "paid",
                   "hosted_invoice_url": "https://invoice.stripe.com/i/1", "invoice_number": "NB-1",
-                  "line_items": [{"description": "AI credits", "quantity": 310, "amount": 3.1}]}],
+                  "line_items": [{"description": "Credits", "quantity": 310, "amount": 3.1}]}],
                  "upcoming_invoice": null}
                 """.trimIndent(),
             )

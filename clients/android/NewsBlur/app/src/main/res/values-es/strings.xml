@@ -409,6 +409,7 @@ a personas para hablar del mundo.</string>
     <string name="main_menu_upgrade_premium">Actualizar a Premium</string>
     <string name="main_menu_upgrade_archive">Mejorar a Archive</string>
     <string name="main_menu_premium_archive">Premium Archive</string>
+    <string name="main_menu_premium_archive_extra">Premium Archive Extra</string>
     <string name="main_menu_premium_pro">Premium Pro</string>
     <string name="main_menu_support_forum">Foro de soporte</string>
     <string name="newsblur_opml">NewsBlur OPML</string>
@@ -429,13 +430,16 @@ a personas para hablar del mundo.</string>
     <string name="premium_policies">Consulta la &lt;a href=\"https://newsblur.com/privacy\"&gt;política de privacidad&lt;/a&gt; y los &lt;a href=\"https://newsblur.com/tos\"&gt;términos de uso&lt;/a&gt; de NewsBlur para obtener detalles.</string>
     <string name="premium_subscription_header">Suscripción Premium</string>
     <string name="archive_subscription_header">Premium Archive</string>
+    <string name="archive_extra_subscription_header">Premium Archive Extra</string>
     <string name="pro_subscription_header">Premium Pro</string>
     <string name="premium_subscription_title">Suscripción Premium de NewsBlur</string>
     <string name="archive_subscription_title">NewsBlur Premium Archive</string>
+    <string name="archive_extra_subscription_title">NewsBlur Extra de Premium Archive</string>
     <string name="pro_subscription_title">NewsBlur Premium Pro</string>
     <string name="premium_subscription_price">$35.99 por año ($3.00/mes)</string>
     <string name="premium_subscription_active">Tu suscripción premium está activa</string>
     <string name="archive_subscription_active">Tu suscripción a Premium Archive está activa</string>
+    <string name="archive_extra_subscription_active">Tu suscripción a Premium Archive Extra está activa</string>
     <string name="pro_subscription_active">Tu suscripción a Premium Pro está activa</string>
     <string name="subscription_manage">Gestionar suscripción</string>
     <string name="subscription_details_error">Error al recuperar detalles de la suscripción</string>
@@ -447,7 +451,10 @@ a personas para hablar del mundo.</string>
     <string name="subscription_price_yearly">%1$s/año (%2$s/mes)</string>
     <string name="subscription_price_monthly">%1$s/mes</string>
     <string name="subscription_price_generic">%1$s/%2$s</string>
+    <string name="subscription_price_per_year">%1$s/año</string>
+    <string name="subscription_current_plan">Plan actual</string>
     <string name="premium_archive_includes_above">Tu suscripción a Premium Archive incluye todo lo anterior</string>
+    <string name="premium_archive_extra_includes_above">Tu suscripción extra Premium Archive incluye todo lo anterior</string>
     <string name="premium_pro_includes_above">Tu suscripción a Premium Pro incluye todo lo anterior</string>
     <string name="premium_enable_sites">Sigue hasta 1.024 sitios</string>
     <string name="premium_sync">Sitios actualizados hasta 5 veces más a menudo</string>
@@ -459,14 +466,14 @@ a personas para hablar del mundo.</string>
     <string name="premium_text_view">La vista de texto extrae convenientemente el artículo</string>
     <string name="premium_discover_related">Descubre artículos y sitios relacionados</string>
     <plurals name="premium_ai_credits">
-        <item quantity="many">Filtros de texto e imagen con %1$s créditos de IA al mes</item>
-        <item quantity="one">Filtros de texto e imágenes con IA, con %1$s crédito de IA al mes</item>
-        <item quantity="other">Filtros de texto e imagen con IA, con %1$s créditos de IA al mes</item>
+        <item quantity="many">Clasificadores de texto e imágenes en lenguaje natural, con %1$s créditos al mes</item>
+        <item quantity="one">Clasificadores de texto e imágenes por instrucciones, con %1$s crédito al mes</item>
+        <item quantity="other">Clasificadores de texto e imágenes en lenguaje natural, con %1$s créditos al mes</item>
     </plurals>
     <plurals name="plan_ai_credits">
-        <item quantity="many">%1$s créditos de IA al mes para filtros de IA</item>
-        <item quantity="one">%1$s crédito de IA al mes para filtros de IA</item>
-        <item quantity="other">%1$s créditos de IA al mes para filtros de IA</item>
+        <item quantity="many">%1$s créditos al mes para clasificadores de lenguaje natural</item>
+        <item quantity="one">%1$s crédito al mes para clasificadores por instrucciones</item>
+        <item quantity="other">%1$s créditos al mes para clasificadores de lenguaje natural</item>
     </plurals>
     <string name="premium_shiloh">Alimentas a Lyric, el perro hambriento de NewsBlur, durante 6 días</string>
     <string name="archive_everything_premium">Todo en la suscripción premium, por supuesto</string>
@@ -1305,10 +1312,10 @@ a personas para hablar del mundo.</string>
     <string name="story_list_exit_fullscreen">Mostrar las columnas de la tableta</string>
     <string name="resize_feed_list">Cambiar el tamaño de la lista de feeds</string>
     <string name="resize_story_list">Cambiar el tamaño de los títulos de los artículos</string>
-    <string name="ai_filter_content_label">Filtro de contenido</string>
-    <string name="ai_filter_image_label">Filtro de imágenes</string>
+    <string name="ai_filter_content_label">Clasificador de contenido</string>
+    <string name="ai_filter_image_label">Clasificador de imágenes</string>
     <string name="ai_filter_chip">%1$s: %2$s</string>
-    <string name="ai_filters_title">Filtros de IA</string>
+    <string name="ai_filters_title">Clasificador de texto e imágenes con lenguaje natural</string>
     <string name="ai_filter_mode_text">Texto</string>
     <string name="ai_filter_mode_images">Imágenes</string>
     <string name="ai_text_prompt_hint">p. ej., «IA y aprendizaje automático» o «política local»</string>
@@ -1317,21 +1324,21 @@ a personas para hablar del mundo.</string>
     <string name="ai_prompt_type_image">Imagen</string>
     <string name="ai_prompt_focus">Artículos de Enfoque que coincidan</string>
     <string name="ai_prompt_hide">Ocultar los artículos que coincidan</string>
-    <string name="ai_prompt_remove">Quitar este filtro</string>
+    <string name="ai_prompt_remove">Quitar este clasificador</string>
     <string name="ai_test_story">Probar con este artículo</string>
     <string name="ai_testing_story">Probando con este artículo…</string>
     <string name="ai_test_image">Probar con esta imagen</string>
     <string name="ai_test_images">Probar con estas imágenes</string>
     <string name="ai_analyzing_images">Analizando imágenes…</string>
-    <string name="ai_story_matches">✓ El artículo coincide con este filtro</string>
-    <string name="ai_story_no_match">✗ El artículo no coincide con este filtro</string>
-    <string name="ai_image_matches">✓ La imagen coincide con este filtro</string>
-    <string name="ai_image_no_match">✗ La imagen no coincide con este filtro</string>
-    <string name="ai_images_no_match">✗ Ninguna imagen coincide con este filtro</string>
+    <string name="ai_story_matches">✓ El artículo coincide con este clasificador</string>
+    <string name="ai_story_no_match">✗ El artículo no coincide con este clasificador</string>
+    <string name="ai_image_matches">✓ La imagen coincide con este clasificador</string>
+    <string name="ai_image_no_match">✗ La imagen no coincide con este clasificador</string>
+    <string name="ai_images_no_match">✗ Ninguna imagen coincide con este clasificador</string>
     <plurals name="ai_images_match">
-        <item quantity="many">✓ %1$d de %2$d imágenes coinciden con este filtro</item>
-        <item quantity="one">✓ %1$d de %2$d imágenes coincide con este filtro</item>
-        <item quantity="other">✓ %1$d de %2$d imágenes coinciden con este filtro</item>
+        <item quantity="many">✓ %1$d de %2$d imágenes coinciden con este clasificador</item>
+        <item quantity="one">✓ %1$d de %2$d imágenes coincide con este clasificador</item>
+        <item quantity="other">✓ %1$d de %2$d imágenes coinciden con este clasificador</item>
     </plurals>
     <string name="ai_test_failed">La prueba ha fallado</string>
     <string name="ai_image_label_match">Coincide</string>
@@ -1341,48 +1348,48 @@ a personas para hablar del mundo.</string>
     <string name="ai_scope_global">Todos los sitios</string>
     <string name="ai_scope_folder_named">Todos los sitios de %1$s</string>
     <string name="ai_scope_requires_archive">Requiere el plan Premium Archive</string>
-    <string name="ai_credits_title">Créditos de IA</string>
+    <string name="ai_credits_title">Créditos</string>
     <plurals name="ai_credits_meter">
-        <item quantity="many">Se han usado %1$s de %2$s créditos de IA</item>
-        <item quantity="one">%1$s de %2$s crédito de IA usado</item>
-        <item quantity="other">%1$s de %2$s créditos de IA usados</item>
+        <item quantity="many">%1$s de %2$s créditos usados</item>
+        <item quantity="one">Se ha usado %1$s de %2$s crédito</item>
+        <item quantity="other">Se han usado %1$s de %2$s créditos</item>
     </plurals>
     <plurals name="ai_credits_meter_past">
-        <item quantity="many">Créditos de IA usados: %1$s; %2$s por encima de los %3$s de tu plan</item>
-        <item quantity="one">Has usado %1$s créditos de IA; %2$s supera el límite de tu plan de %3$s</item>
-        <item quantity="other">%1$s créditos de IA usados, %2$s por encima de los %3$s de tu plan</item>
+        <item quantity="many">%1$s créditos usados; %2$s por encima de los %3$s de tu plan</item>
+        <item quantity="one">%1$s créditos usados; %2$s por encima de los %3$s incluidos en tu plan</item>
+        <item quantity="other">%1$s créditos usados; te has pasado %2$s de los %3$s de tu plan</item>
     </plurals>
     <string name="ai_credits_resets">Se restablece el %1$s</string>
-    <string name="ai_credits_free">Los filtros de IA están guardados, pero solo funcionan con Premium. Premium incluye %1$s créditos de IA al mes; Archive, %2$s, y Pro, %3$s.</string>
+    <string name="ai_credits_free">Los clasificadores por instrucciones se guardan, pero solo se ejecutan con Premium. Premium incluye %1$s créditos al mes, Archive %2$s y Pro %3$s.</string>
     <string name="ai_credits_upgrade">Mejorar de plan</string>
     <plurals name="ai_credits_text_estimate">
-        <item quantity="many">Un filtro de texto en este sitio usa unos %1$s créditos al mes</item>
-        <item quantity="one">Un filtro de texto de este sitio usa aproximadamente %1$s crédito al mes</item>
-        <item quantity="other">Un filtro de texto en este sitio usa unos %1$s créditos al mes</item>
+        <item quantity="many">Un clasificador de texto de este sitio usa aproximadamente %1$s créditos al mes</item>
+        <item quantity="one">Un clasificador de texto de este sitio usa aproximadamente %1$s crédito al mes</item>
+        <item quantity="other">Un clasificador de texto de este sitio usa aproximadamente %1$s créditos al mes</item>
     </plurals>
     <plurals name="ai_credits_image_estimate">
-        <item quantity="many">Un filtro de imágenes de este sitio usa unos %1$s créditos al mes</item>
-        <item quantity="one">Un filtro de imágenes de este sitio usa aproximadamente %1$s crédito al mes</item>
-        <item quantity="other">Un filtro de imágenes de este sitio usa unos %1$s créditos al mes</item>
+        <item quantity="many">Un clasificador de imágenes de este sitio usa aproximadamente %1$s créditos al mes</item>
+        <item quantity="one">Un clasificador de imágenes en este sitio usa aproximadamente %1$s crédito al mes</item>
+        <item quantity="other">Un clasificador de imágenes en este sitio usa unos %1$s créditos al mes</item>
     </plurals>
-    <string name="ai_credits_text_estimate_under_one">Un filtro de texto en este sitio usa menos de un crédito al mes</string>
-    <string name="ai_credits_image_estimate_under_one">Un filtro de imágenes de este sitio usa menos de un crédito al mes</string>
+    <string name="ai_credits_text_estimate_under_one">Un clasificador de texto en este sitio usa menos de un crédito al mes</string>
+    <string name="ai_credits_image_estimate_under_one">Un clasificador de imágenes en este sitio usa menos de un crédito al mes</string>
     <string name="ai_credits_runs_out">A este ritmo, agotarás tus créditos alrededor del %1$s.</string>
     <plurals name="ai_credits_paused">
-        <item quantity="many">Tus filtros de IA están en pausa hasta %1$s. Este mes ya se han usado %2$s créditos de IA.</item>
-        <item quantity="one">Tus filtros de IA están en pausa hasta %1$s. Este mes ya se ha usado el crédito de IA número %2$s.</item>
-        <item quantity="other">Tus filtros de IA están en pausa hasta %1$s. Ya se usaron los %2$s créditos de IA de este mes.</item>
+        <item quantity="many">Tus clasificadores de lenguaje natural están pausados hasta %1$s. Ya usaste los %2$s créditos de este mes.</item>
+        <item quantity="one">Tus clasificadores de lenguaje natural están en pausa hasta %1$s. Ya se ha usado el crédito de este mes: %2$s.</item>
+        <item quantity="other">Tus clasificadores en lenguaje natural están en pausa hasta %1$s. Se agotaron los %2$s créditos de este mes.</item>
     </plurals>
-    <string name="ai_credits_paused_limit">Tus filtros de IA alcanzaron tu límite mensual de %1$s y están en pausa hasta %2$s.</string>
+    <string name="ai_credits_paused_limit">Tus clasificadores por instrucciones alcanzaron el límite mensual de %1$s y están en pausa hasta el %2$s.</string>
     <plurals name="ai_credits_billing_on_rate">
         <item quantity="many">La facturación por uso está activada. Los créditos que superen los incluidos en tu plan %1$s cuestan 1¢ por cada %2$s: llevas %3$s este mes.</item>
         <item quantity="one">La facturación por uso está activada. Los créditos que superen los incluidos en tu plan %1$s cuestan 1¢ por cada %2$s: llevas %3$s este mes.</item>
         <item quantity="other">La facturación por uso está activada. Los créditos que superen los incluidos en tu plan %1$s cuestan 1¢ por cada %2$s: llevas %3$s este mes.</item>
     </plurals>
-    <string name="ai_credits_billing_on_rate_no_plan">La facturación por uso está activada. Los créditos de IA cuestan 1¢ por cada %1$s: %2$s hasta ahora este mes.</string>
+    <string name="ai_credits_billing_on_rate_no_plan">La facturación por uso está activada. Los créditos cuestan 1¢ por %1$s: %2$s hasta ahora este mes.</string>
     <string name="ai_credits_unbilled">Hay %1$s pendientes de cobro: al inicio del próximo mes si ascienden al menos a %2$s, o de inmediato si llegan a %3$s.</string>
-    <string name="ai_credits_keep_running">Mantener los filtros activos</string>
-    <string name="ai_credits_billing_rate">Una vez superados tus créditos, los filtros siguen funcionando por 1 ¢ cada %1$s créditos.</string>
+    <string name="ai_credits_keep_running">Mantener los clasificadores en funcionamiento</string>
+    <string name="ai_credits_billing_rate">Al superar los créditos de tu plan, los clasificadores siguen funcionando por 1¢ cada %1$s créditos.</string>
     <string name="ai_credits_billing_forecast">A tu ritmo, gastarás unos %1$s este mes.</string>
     <string name="ai_credits_turn_on_billing">Activar la facturación por uso</string>
     <string name="ai_credits_turn_on_rate">1¢ por cada %1$s créditos que superen los de tu plan; unos %2$s este mes</string>
@@ -1390,31 +1397,31 @@ a personas para hablar del mundo.</string>
     <string name="ai_credits_or_wait">o espera hasta %1$s</string>
     <string name="ai_credits_manage_billing">Gestionar facturación</string>
     <string name="ai_credits_change_limit">Cambiar límite</string>
-    <string name="ai_credits_open">Ver créditos de IA</string>
+    <string name="ai_credits_open">Ver créditos</string>
     <plurals name="ai_credits_plan_includes">
-        <item quantity="many">Tu plan incluye %1$s créditos de IA al mes. Un crédito equivale aproximadamente a procesar un artículo con un filtro de texto; un filtro de imágenes usa unos 10 créditos por artículo. Los créditos se restablecen el día 1 y los que no uses no se acumulan.</item>
-        <item quantity="one">Tu plan incluye %1$s crédito de IA al mes. Un crédito equivale aproximadamente a procesar un artículo con un filtro de texto; un filtro de imágenes usa unos 10 créditos por artículo. Los créditos se restablecen el día 1 y los que no uses no se acumulan.</item>
-        <item quantity="other">Tu plan incluye %1$s créditos de IA al mes. Un crédito equivale aproximadamente a procesar un artículo con un filtro de texto; un filtro de imágenes usa unos 10 créditos por artículo. Los créditos se restablecen el día 1 y los que no uses no se acumulan.</item>
+        <item quantity="many">Tu plan incluye %1$s créditos al mes. Un crédito equivale aproximadamente a procesar un artículo con un clasificador de texto; un clasificador de imágenes usa unos 10 créditos por artículo. Los créditos se restablecen el día 1 y los que no uses no se acumulan.</item>
+        <item quantity="one">Tu plan incluye %1$s crédito al mes. Un crédito equivale aproximadamente a procesar un artículo con un clasificador de texto; un clasificador de imágenes usa unos 10 créditos por artículo. Los créditos se restablecen el día 1 y los que no uses no se acumulan.</item>
+        <item quantity="other">Tu plan incluye %1$s créditos al mes. Un crédito equivale aproximadamente a procesar un artículo con un clasificador de texto; un clasificador de imágenes usa unos 10 créditos por artículo. Los créditos se restablecen el día 1 y los que no uses no se acumulan.</item>
     </plurals>
     <plurals name="ai_credits_forecast_month">
         <item quantity="many">A este ritmo, usarás aproximadamente %1$s de tus %2$s créditos este mes.</item>
         <item quantity="one">A este ritmo, usarás aproximadamente %1$s de tu crédito de %2$s este mes.</item>
         <item quantity="other">A este ritmo, usarás aproximadamente %1$s de tus %2$s créditos este mes.</item>
     </plurals>
-    <string name="ai_credits_unlimited">Este servidor no cuenta los créditos de IA, así que los filtros de IA siempre se ejecutan.</string>
-    <string name="ai_credits_load_failed">No se pudieron cargar tus créditos de IA. Desliza hacia abajo para volver a intentarlo.</string>
+    <string name="ai_credits_unlimited">Este servidor no cuenta los créditos, así que los clasificadores de lenguaje natural siempre están activos.</string>
+    <string name="ai_credits_load_failed">No se pudieron cargar tus créditos. Desliza hacia abajo para volver a intentarlo.</string>
     <string name="usage_billing_title">Facturación por uso</string>
     <string name="usage_billing_terms">Se cobrará el importe en tu tarjeta al principio de cada mes cuando llegue al menos a %1$s, o de inmediato al llegar a %2$s. Los importes menores se cobrarán en meses posteriores.</string>
     <string name="usage_billing_set_up">Configurar la facturación por uso</string>
     <string name="usage_billing_manage">Actualizar tarjeta en Stripe</string>
     <string name="usage_billing_cancel">Desactivar la facturación por uso</string>
-    <string name="usage_billing_cancel_confirm">¿Desactivar la facturación por uso? Se te cobrarán ahora los créditos que superen los de tu plan si llegan a %1$s, y los filtros de IA se pausarán cuando se agoten los créditos de este mes.</string>
+    <string name="usage_billing_cancel_confirm">¿Desactivar la facturación por uso? Se te cobrarán ahora los créditos que superen los de tu plan, si llegan a %1$s, y los clasificadores de lenguaje natural se pausarán cuando se agoten los créditos de este mes.</string>
     <string name="usage_billing_cancel_keep">Mantener activada</string>
     <string name="usage_billing_cancelled">La facturación por uso está desactivada.</string>
     <string name="usage_billing_cancel_failed">No se pudo desactivar la facturación por uso. Inténtalo de nuevo.</string>
     <string name="usage_billing_limit_label">Límite mensual</string>
     <string name="usage_billing_limit_hint">Sin límite</string>
-    <string name="usage_billing_limit_help">Los filtros se pausan cuando la facturación por uso alcanza ese límite. Déjalo vacío para no establecer un límite.</string>
+    <string name="usage_billing_limit_help">Los clasificadores se pausan cuando el uso alcanza este límite de facturación. Déjalo vacío para no establecer ningún límite.</string>
     <string name="usage_billing_limit_save">Guardar límite</string>
     <string name="usage_billing_limit_saved">Límite mensual guardado</string>
     <string name="usage_billing_limit_cleared">Límite mensual eliminado</string>
@@ -1435,12 +1442,17 @@ a personas para hablar del mundo.</string>
     <string name="usage_billing_already_active">La facturación por uso ya está configurada.</string>
     <string name="usage_billing_activating">Activando la facturación por uso. Esto tarda unos segundos, mientras Stripe confirma los datos de pago.</string>
     <string name="usage_billing_activating_slow">Stripe aún está confirmando tu facturación. Desliza hacia abajo para volver a comprobarlo dentro de un momento.</string>
-    <string name="usage_billing_setup_complete">La facturación por uso está activada. Tus filtros de IA seguirán funcionando cuando superes tus créditos.</string>
+    <string name="usage_billing_setup_complete">La facturación por uso está activada. Tus clasificadores por instrucciones seguirán funcionando aunque superes tus créditos.</string>
     <string name="usage_billing_no_browser">Instala un navegador web para configurar la facturación por uso.</string>
     <string name="listen_story_button">Escuchar</string>
     <string name="listen_resume">Reanudar</string>
     <string name="listen_pause">Pausar</string>
     <string name="listen_play">Reproducir</string>
+    <plurals name="listen_preview_pill_seconds">
+        <item quantity="many">Vista previa de %1$d segundos</item>
+        <item quantity="one">Avance de %1$d s</item>
+        <item quantity="other">Vista previa de %1$d s</item>
+    </plurals>
     <string name="listen_open_player">Abrir reproductor</string>
     <string name="listen_close">Cerrar reproductor</string>
     <string name="listen_loading">Preparando el artículo…</string>
@@ -1498,6 +1510,11 @@ a personas para hablar del mundo.</string>
     <string name="listen_speed_exact">Velocidad de reproducción exacta</string>
     <string name="listen_speed_slider">Control deslizante de velocidad de reproducción</string>
     <string name="listen_speed_button">Velocidad de reproducción %1$s×</string>
+    <plurals name="listen_preview_banner_seconds">
+        <item quantity="many">Vista previa de %1$d segundos. Premium Archive desbloquea los artículos completos.</item>
+        <item quantity="one">Vista previa de %1$d segundo. Premium Archive desbloquea los artículos completos.</item>
+        <item quantity="other">Vista previa de %1$d segundos. Premium Archive desbloquea los artículos completos.</item>
+    </plurals>
     <plurals name="listen_preview_seconds_left">
         <item quantity="many">Quedan %1$d segundos</item>
         <item quantity="one">Queda %1$d segundo</item>
@@ -1567,6 +1584,7 @@ a personas para hablar del mundo.</string>
     </plurals>
     <string name="listen_hours_and_minutes">%1$s %2$s</string>
     <string name="listen_time_left_this_week">Te queda %1$s esta semana</string>
+    <string name="listen_time_left_this_month">Queda %1$s este mes</string>
     <string name="listen_resets_on">Se restablece %1$s</string>
     <plurals name="listen_story_previews_left">
         <item quantity="many">Quedan %1$d vistas previas gratuitas de artículos hoy</item>
@@ -1592,6 +1610,8 @@ a personas para hablar del mundo.</string>
     <string name="settings_listen_voices_summary">Elige una voz para cada idioma y cómo lo lee</string>
     <string name="settings_listen_delivery">Reproducción</string>
     <string name="settings_listen_speed">Velocidad de reproducción</string>
+    <string name="archive_listen">Escucha 1 hora de artículos leídos en voz alta al mes</string>
+    <string name="archive_extra_listen">Escucha 10 horas de artículos leídos en voz alta al mes</string>
     <string name="pro_listen">Escucha 10 horas de artículos en voz alta a la semana</string>
     <plurals name="new_stories_pill">
         <item quantity="many">%d artículos nuevos</item>

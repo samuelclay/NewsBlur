@@ -564,7 +564,7 @@ msgstr "%(date_from)s → %(date_to)s"
 
 #, python-format
 msgid "%(duration)s left this month"
-msgstr ""
+msgstr "%(duration)s залишилося на цей місяць"
 
 #, python-format
 msgid "%(duration)s left this week"
@@ -626,15 +626,15 @@ msgstr "%(price)s · iPhone, iPad &amp; Mac"
 
 #, python-format
 msgid "%(price)s/year"
-msgstr ""
+msgstr "%(price)s/рік"
 
 #, python-format
 msgid "%(seconds)s second preview"
-msgstr ""
+msgstr "Попередній перегляд: %(seconds)s секунду"
 
 #, python-format
 msgid "%(seconds)ss preview"
-msgstr ""
+msgstr "Попередній перегляд %(seconds)s"
 
 #, python-format
 msgid "%(shortcut)s to send"
@@ -710,18 +710,18 @@ msgstr ""
 "або одразу на суму %(immediate)s."
 
 #, python-format
-msgid "%(used)s AI credits used, %(over)s past your plan's %(included)s"
-msgid_plural "%(used)s AI credits used, %(over)s past your plan's %(included)s"
-msgstr[0] "Використано кредитів ШІ: %(used)s; понад ліміт вашого плану %(included)s — %(over)s"
-msgstr[1] "Використано кредитів ШІ: %(used)s; понад ліміт вашого плану %(included)s — %(over)s"
-msgstr[2] "Використано кредитів ШІ: %(used)s; понад ліміт вашого плану %(included)s — %(over)s"
+msgid "%(used)s credits used, %(over)s past your plan's %(included)s"
+msgid_plural "%(used)s credits used, %(over)s past your plan's %(included)s"
+msgstr[0] "Використано %(used)s кредит, на %(over)s більше за ліміт вашого плану %(included)s"
+msgstr[1] "Використано %(used)s кредити, на %(over)s більше за ліміт вашого плану %(included)s"
+msgstr[2] "Використано %(used)s кредитів, на %(over)s більше за ліміт вашого плану %(included)s"
 
 #, python-format
-msgid "%(used)s of %(included)s AI credit used"
-msgid_plural "%(used)s of %(included)s AI credits used"
-msgstr[0] "Використано %(used)s із %(included)s кредиту ШІ"
-msgstr[1] "Використано %(used)s із %(included)s кредитів ШІ"
-msgstr[2] "Використано %(used)s із %(included)s кредитів ШІ"
+msgid "%(used)s of %(included)s credit used"
+msgid_plural "%(used)s of %(included)s credits used"
+msgstr[0] "Використано %(used)s із %(included)s кредиту"
+msgstr[1] "Використано %(used)s із %(included)s кредитів"
+msgstr[2] "Використано %(used)s із %(included)s кредитів"
 
 #, python-format
 msgid "%(value_1)s Back"
@@ -1051,7 +1051,7 @@ msgid "/year"
 msgstr "/рік"
 
 msgid "1 hour"
-msgstr ""
+msgstr "1 година"
 
 msgid "1 month"
 msgstr "1 місяць"
@@ -1060,13 +1060,13 @@ msgid "1 year"
 msgstr "1 рік"
 
 msgid "10 hours"
-msgstr ""
+msgstr "10 годин"
 
-msgid "10,000 AI credits a month for AI filters"
-msgstr "10 000 кредитів ШІ на місяць для фільтрів ШІ"
+msgid "10,000 credits a month for natural language classifiers"
+msgstr "10 000 кредитів на місяць для класифікаторів природної мови"
 
-msgid "100,000 AI credits a month for AI filters"
-msgstr "100 000 AI-кредитів на місяць для AI-фільтрів"
+msgid "100,000 credits a month for natural language classifiers"
+msgstr "100 000 кредитів на місяць для класифікаторів природної мови"
 
 msgid "12-hour"
 msgstr "12-годинний"
@@ -1134,10 +1134,10 @@ msgstr "Blurblog із поширеними статтями"
 msgid "A clearer, closer sound"
 msgstr "Чіткіше й ближче звучання"
 
-msgid "A credit is about one story through a text filter. An image filter uses about 10 credits a story."
+msgid "A credit is about one story through a text classifier. An image classifier uses about 10 credits a story."
 msgstr ""
-"Один кредит — це приблизно одна стаття, оброблена текстовим фільтром. Фільтр зображень використовує "
-"приблизно 10 кредитів на статтю."
+"Один кредит — це приблизно одна стаття, оброблена текстовим класифікатором. Класифікатор зображень "
+"використовує приблизно 10 кредитів на статтю."
 
 msgid "A folder"
 msgstr "Папка"
@@ -1171,49 +1171,23 @@ msgid "A story is read once it has been open for the time set below"
 msgstr "Стаття вважається прочитаною, коли залишається відкритою протягом часу, заданого нижче"
 
 #, python-format
-msgid "A text filter on this site uses about %(count)s credit a month."
-msgid_plural "A text filter on this site uses about %(count)s credits a month."
-msgstr[0] "Текстовий фільтр на цьому сайті використовує приблизно %(count)s кредит на місяць."
-msgstr[1] "Текстовий фільтр на цьому сайті використовує приблизно %(count)s кредити на місяць."
-msgstr[2] "Текстовий фільтр на цьому сайті використовує приблизно %(count)s кредитів на місяць."
+msgid "A text classifier on this site uses about %(count)s credit a month."
+msgid_plural "A text classifier on this site uses about %(count)s credits a month."
+msgstr[0] "Текстовий класифікатор на цьому сайті використовує приблизно %(count)s кредит на місяць."
+msgstr[1] "Текстовий класифікатор на цьому сайті використовує приблизно %(count)s кредити на місяць."
+msgstr[2] "Текстовий класифікатор на цьому сайті використовує приблизно %(count)s кредитів на місяць."
 
-msgid "A text filter on this site uses less than one credit a month."
-msgstr "Текстовий фільтр на цьому сайті використовує менш як один кредит на місяць."
+msgid "A text classifier on this site uses less than one credit a month."
+msgstr "Текстовий класифікатор на цьому сайті використовує менше одного кредиту на місяць."
 
 msgid "A to Z"
 msgstr "Від А до Я"
 
-msgid "AI Filter"
-msgstr "Фільтр ШІ"
-
 msgid "AI Model"
 msgstr "Модель ШІ"
 
-msgid "AI credits"
-msgstr "Кредити ШІ"
-
-msgid "AI filters"
-msgstr "Фільтри ШІ"
-
-#, python-format
-msgid "AI filters are saved but only run on %(tier_link)s."
-msgstr "Фільтри ШІ зберігаються, але працюють лише на %(tier_link)s."
-
-msgid ""
-"AI filters are saved but only run on Premium. Premium includes 1,000 AI credits a month, Archive 10,000 and"
-" Pro 100,000."
-msgstr ""
-"Фільтри ШІ збережено, але вони працюють лише з Premium. Premium включає 1 000 кредитів ШІ на місяць, "
-"Archive — 10 000, а Pro — 100 000."
-
-msgid "AI filters run without credits on this server."
-msgstr "На цьому сервері фільтри ШІ працюють без кредитів."
-
 msgid "AI finds the stories"
 msgstr "ШІ знаходить статті"
-
-msgid "AI text and image filters, with 1,000 AI credits a month"
-msgstr "Текстові й графічні фільтри ШІ, 1 000 кредитів ШІ на місяць"
 
 msgid "AI-curated summary of your top stories"
 msgstr "Добірка найважливіших статей за допомогою ШІ"
@@ -1502,14 +1476,14 @@ msgid "An error occurred. Please try again."
 msgstr "Сталася помилка. Спробуйте ще раз."
 
 #, python-format
-msgid "An image filter on this site uses about %(count)s credit a month."
-msgid_plural "An image filter on this site uses about %(count)s credits a month."
-msgstr[0] "Графічний фільтр на цьому сайті використовує приблизно %(count)s кредит на місяць."
-msgstr[1] "Графічний фільтр на цьому сайті використовує приблизно %(count)s кредити на місяць."
-msgstr[2] "Графічний фільтр на цьому сайті використовує приблизно %(count)s кредитів на місяць."
+msgid "An image classifier on this site uses about %(count)s credit a month."
+msgid_plural "An image classifier on this site uses about %(count)s credits a month."
+msgstr[0] "Класифікатор зображень на цьому сайті використовує приблизно %(count)s кредит на місяць."
+msgstr[1] "Класифікатор зображень на цьому сайті використовує приблизно %(count)s кредити на місяць."
+msgstr[2] "Класифікатор зображень на цьому сайті використовує приблизно %(count)s кредитів на місяць."
 
-msgid "An image filter on this site uses less than one credit a month."
-msgstr "Фільтр зображень на цьому сайті використовує менше одного кредиту на місяць."
+msgid "An image classifier on this site uses less than one credit a month."
+msgstr "Класифікатор зображень на цьому сайті використовує менш ніж один кредит на місяць."
 
 msgid "Analysis timed out. Please try again."
 msgstr "Час очікування аналізу вичерпано. Спробуйте ще раз."
@@ -2158,6 +2132,11 @@ msgstr "Для області класифікатора потрібен %(tier
 msgid "Classifier type"
 msgstr "Тип класифікатора"
 
+msgid "Classifiers pause when usage billing reaches it. Leave empty for no limit."
+msgstr ""
+"Класифікатори призупиняються, коли оплата за використання досягає цього ліміту. Залиште поле порожнім, щоб "
+"не встановлювати ліміт."
+
 msgid "Claude (Anthropic), GPT (OpenAI), Gemini (Google), and Grok (SpaceXSI). Switch between them at any time."
 msgstr "Claude (Anthropic), GPT (OpenAI), Gemini (Google) і Grok (SpaceXSI). Перемикайтеся між ними будь-коли."
 
@@ -2356,8 +2335,8 @@ msgstr "Зв’язатися із Семюелом"
 msgid "Content"
 msgstr "Вміст"
 
-msgid "Content Filter"
-msgstr "Фільтр вмісту"
+msgid "Content Classifier"
+msgstr "Класифікатор вмісту"
 
 msgid "Control clustering per feed from the feed options popover, or globally in Preferences > Stories."
 msgstr "Керуйте групуванням для кожної стрічки через меню параметрів стрічки або глобально в Налаштуваннях > Статті."
@@ -2411,7 +2390,7 @@ msgid "Couldn't load audio for this story."
 msgstr "Не вдалося завантажити аудіо для цієї статті."
 
 msgid "Couldn't load listening."
-msgstr ""
+msgstr "Не вдалося завантажити аудіо."
 
 msgid "Couldn't turn off usage billing. Please try again."
 msgstr "Не вдалося вимкнути оплату за використання. Спробуйте ще раз."
@@ -2461,8 +2440,11 @@ msgstr "Творчий"
 msgid "Credit"
 msgstr "Бонус"
 
+msgid "Credits"
+msgstr "Кредити"
+
 msgid "Current plan"
-msgstr ""
+msgstr "Поточний план"
 
 msgid "Current voice"
 msgstr "Поточний голос"
@@ -3318,11 +3300,6 @@ msgstr "Фільтри не знайшли статей у %(context)s."
 msgid "Filters found no stories in this view."
 msgstr "Фільтри не знайшли жодної статті в цьому поданні."
 
-msgid "Filters pause when usage billing reaches it. Leave empty for no limit."
-msgstr ""
-"Фільтри призупиняться, коли оплата за використання досягне цього ліміту. Не заповнюйте поле, щоб не "
-"встановлювати ліміт."
-
 msgid "Finance"
 msgstr "Фінанси"
 
@@ -3810,9 +3787,9 @@ msgstr "Здоров’я"
 #, python-format
 msgid "Hear the first %(count)s second read aloud. Premium Archive reads whole stories."
 msgid_plural "Hear the first %(count)s seconds read aloud. Premium Archive reads whole stories."
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "Прослухати перші %(count)s секунду вголос. Premium Archive озвучує статті повністю."
+msgstr[1] "Прослухати перші %(count)s секунди вголос. Premium Archive озвучує статті повністю."
+msgstr[2] "Прослухати перші %(count)s секунд вголос. Premium Archive озвучує статті повністю."
 
 msgid "Hearts"
 msgstr "Серця"
@@ -3940,8 +3917,8 @@ msgstr "Проігноровано"
 msgid "Image"
 msgstr "Зображення"
 
-msgid "Image Filter"
-msgstr "Фільтр зображень"
+msgid "Image Classifier"
+msgstr "Класифікатор зображень"
 
 msgid "Image Preview"
 msgstr "Попередній перегляд зображення"
@@ -4120,11 +4097,11 @@ msgstr "Лише заголовки з мінімумом коментарів"
 msgid "Just the headlines, no commentary"
 msgstr "Лише заголовки, без коментарів"
 
+msgid "Keep classifiers running"
+msgstr "Підтримувати роботу класифікаторів"
+
 msgid "Keep fades, without movement."
 msgstr "Зберегти плавну появу та зникнення без руху."
-
-msgid "Keep filters running"
-msgstr "Продовжити роботу фільтрів"
 
 msgid "Keep others unread"
 msgstr "Залишити інші непрочитаними"
@@ -4201,7 +4178,7 @@ msgstr "Остання активність"
 
 #, python-format
 msgid "Last manual reset: %(date)s."
-msgstr ""
+msgstr "Останнє ручне скидання: %(date)s."
 
 msgid "Last seen:"
 msgstr "Востаннє в мережі:"
@@ -4277,10 +4254,10 @@ msgid "Listen timed out. Try again in a moment."
 msgstr "Час очікування прослуховування вичерпано. Спробуйте ще раз трохи пізніше."
 
 msgid "Listen to 1 hour of stories read aloud a month"
-msgstr ""
+msgstr "Слухати статті вголос протягом 1 години на місяць"
 
 msgid "Listen to 10 hours of stories read aloud a month"
-msgstr ""
+msgstr "10 годин прослуховування статей щомісяця"
 
 msgid "Listen to 10 hours of stories read aloud a week"
 msgstr "Слухайте озвучення статей до 10 годин на тиждень"
@@ -4580,7 +4557,7 @@ msgid "Monthly limit"
 msgstr "Місячний ліміт"
 
 msgid "Monthly listening"
-msgstr ""
+msgstr "Прослуховування на місяць"
 
 msgid "Months Earned"
 msgstr "Зароблені місяці"
@@ -4705,6 +4682,29 @@ msgctxt "listen delivery"
 msgid "Natural"
 msgstr "Природний"
 
+msgid "Natural Language Classifier"
+msgstr "Класифікатор природної мови"
+
+#, python-format
+msgid "Natural language classifiers are saved but only run on %(tier_link)s."
+msgstr "Класифікатори природною мовою збережено, але вони запускатимуться лише на %(tier_link)s."
+
+msgid ""
+"Natural language classifiers are saved but only run on Premium. Premium includes 1,000 credits a month, "
+"Archive 10,000 and Pro 100,000."
+msgstr ""
+"Класифікатори природної мови зберігаються, але працюють лише з Premium. Premium включає 1 000 кредитів на "
+"місяць, Archive — 10 000, а Pro — 100 000."
+
+msgid "Natural language classifiers run without credits on this server."
+msgstr "Класифікатори природної мови працюють на цьому сервері без витрати кредитів."
+
+msgid "Natural language text and image classifier"
+msgstr "Текстовий класифікатор природної мови та класифікатор зображень"
+
+msgid "Natural language text and image classifiers, with 1,000 credits a month"
+msgstr "Класифікатори тексту й зображень природною мовою, 1 000 кредитів на місяць"
+
 msgid "Nature"
 msgstr "Природа"
 
@@ -4737,7 +4737,7 @@ msgid "Never gonna expire. Congrats!"
 msgstr "Термін дії ніколи не закінчиться. Вітаємо!"
 
 msgid "Never reset."
-msgstr ""
+msgstr "Ніколи не скидається."
 
 msgid "New Arrivals"
 msgstr "Нові надходження"
@@ -5459,15 +5459,15 @@ msgstr "Обробка..."
 msgid "Part of a story URL"
 msgstr "Частина URL статті"
 
-msgid "Past your credits, filters keep running at 1¢ per 1,000 credits."
-msgstr "Коли кредити вичерпаються, фільтри продовжать працювати за ціною 1¢ за 1 000 кредитів."
+msgid "Past your credits, classifiers keep running at 1¢ per 1,000 credits."
+msgstr "Після вичерпання кредитів класифікатори продовжать працювати за ціною 1 ¢ за 1 000 кредитів."
 
 msgid ""
-"Past your plan's credits, filters pause until the 1st. Usage billing keeps them running at 1¢ per 1,000 "
-"credits."
+"Past your plan's credits, classifiers pause until the 1st. Usage billing keeps them running at 1¢ per 1,000"
+" credits."
 msgstr ""
-"Коли кредити вашого плану вичерпаються, фільтри призупиняться до 1-го числа. Оплата за використання дає "
-"змогу продовжити їхню роботу за ціною 1¢ за 1 000 кредитів."
+"Після використання кредитів, включених у ваш план, класифікатори призупиняються до 1-го числа. Оплата за "
+"використання дає змогу продовжити роботу — 1 ¢ за 1 000 кредитів."
 
 msgid "Paste any URL and NewsBlur creates a feed from the page, even without RSS."
 msgstr "Вставте будь-яку URL-адресу, і NewsBlur створить стрічку зі сторінки, навіть без RSS."
@@ -5544,15 +5544,19 @@ msgstr "Місця"
 
 #, python-format
 msgid "Plan: %(tier)s. %(count)s stories previewed today."
-msgstr ""
+msgstr "Тариф: %(tier)s. Сьогодні попередньо переглянуто %(count)s статей."
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this month, resets %(resets)s."
 msgstr ""
+"План: %(tier)s. Цього місяця доступно %(used)s із %(limit)s хвилин нового аудіо; скидання ліміту — "
+"%(resets)s."
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this week, resets %(resets)s."
 msgstr ""
+"План: %(tier)s. Цього тижня доступно %(used)s із %(limit)s хвилин нового аудіо; скидання ліміту — "
+"%(resets)s."
 
 msgid "Platform"
 msgstr "Платформа"
@@ -5655,7 +5659,7 @@ msgid "Premium Archive"
 msgstr "Premium Archive"
 
 msgid "Premium Archive Extra"
-msgstr ""
+msgstr "Premium Archive Extra"
 
 msgid "Premium Archive reads whole stories aloud."
 msgstr "Premium Archive читає статті повністю вголос."
@@ -5686,8 +5690,8 @@ msgstr "Деталі Premium"
 msgid "Premium fonts require a %(link_start)spremium account%(link_end)s"
 msgstr "Для преміум-шрифтів потрібен %(link_start)sпреміум-акаунт%(link_end)s"
 
-msgid "Premium includes 1,000 AI credits a month, Archive 10,000 and Pro 100,000."
-msgstr "Premium включає 1 000 кредитів ШІ на місяць, Archive — 10 000, а Pro — 100 000."
+msgid "Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000."
+msgstr "Premium включає 1 000 кредитів на місяць, Archive — 10 000, а Pro — 100 000."
 
 msgid "Premium renewal"
 msgstr "Поновлення Premium"
@@ -6140,7 +6144,7 @@ msgid "Reset"
 msgstr "Скинути"
 
 msgid "Reset Listen usage"
-msgstr ""
+msgstr "Скинути використання функції «Прослухати»"
 
 msgid "Reset to original favicon"
 msgstr "Відновити оригінальну іконку сайту"
@@ -6329,8 +6333,8 @@ msgid "Saved!"
 msgstr "Збережено!"
 
 #, python-format
-msgid "Saved. Filters pause at %(limit)s a month."
-msgstr "Збережено. Фільтри призупиняться за %(limit)s на місяць."
+msgid "Saved. Classifiers pause at %(limit)s a month."
+msgstr "Збережено. Класифікатори призупиняються за ліміту %(limit)s на місяць."
 
 msgid "Saved. No monthly limit."
 msgstr "Збережено. Місячного ліміту немає."
@@ -7696,11 +7700,11 @@ msgid "This month"
 msgstr "Цього місяця"
 
 #, python-format
-msgid "This month's %(count)s AI credit is used."
-msgid_plural "This month's %(count)s AI credits are used."
-msgstr[0] "Кредит ШІ (%(count)s) на цей місяць використано."
-msgstr[1] "Кредити ШІ (%(count)s) на цей місяць використано."
-msgstr[2] "Кредитів ШІ (%(count)s) на цей місяць використано."
+msgid "This month's %(count)s credit is used."
+msgid_plural "This month's %(count)s credits are used."
+msgstr[0] "Використано %(count)s кредит цього місяця."
+msgstr[1] "Використано %(count)s кредити цього місяця."
+msgstr[2] "Використано %(count)s кредитів цього місяця."
 
 #, python-format
 msgid "This read stories list is a %(link_start)spremium feature%(link_end)s."
@@ -8373,7 +8377,7 @@ msgstr "Голос"
 
 #, python-format
 msgid "Voice previews today: %(used)s of %(limit)s."
-msgstr ""
+msgstr "Попередні прослуховування сьогодні: %(used)s із %(limit)s."
 
 msgid "Voice recording failed. Please try again."
 msgstr "Не вдалося записати голос. Спробуйте ще раз."
@@ -8807,11 +8811,11 @@ msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrad
 msgstr "Ви досягли ліміту сайтів (%(value_1)s). Вимкніть деякі сайти або перейдіть на вищий план, щоб додати більше."
 
 #, python-format
-msgid "You've used %(used)s of your %(included)s AI credit this month."
-msgid_plural "You've used %(used)s of your %(included)s AI credits this month."
-msgstr[0] "Цього місяця ви використали %(used)s із %(included)s кредиту ШІ."
-msgstr[1] "Цього місяця ви використали %(used)s із %(included)s кредитів ШІ."
-msgstr[2] "Цього місяця ви використали %(used)s із %(included)s кредитів ШІ."
+msgid "You've used %(used)s of your %(included)s credit this month."
+msgid_plural "You've used %(used)s of your %(included)s credits this month."
+msgstr[0] "Цього місяця ви використали %(used)s із %(included)s кредиту."
+msgstr[1] "Цього місяця ви використали %(used)s із %(included)s кредитів."
+msgstr[2] "Цього місяця ви використали %(used)s із %(included)s кредитів."
 
 msgid "You:"
 msgstr "Ви:"
@@ -8829,14 +8833,6 @@ msgstr "Ваша підписка %(value_1)s включає все зазнач
 #, python-format
 msgid "Your %(value_1)s subscription is active"
 msgstr "Ваша підписка %(value_1)s активна"
-
-#, python-format
-msgid "Your AI filters are paused until %(date)s."
-msgstr "Ваші фільтри ШІ призупинені до %(date)s."
-
-#, python-format
-msgid "Your AI filters reached your %(limit)s monthly limit and are paused until %(date)s."
-msgstr "Ваші фільтри ШІ досягли місячного ліміту %(limit)s і призупинені до %(date)s."
 
 msgid "Your Archived Domains"
 msgstr "Ваші архівовані домени"
@@ -8880,6 +8876,14 @@ msgstr "У вашій поштовій скриньці буде лад"
 
 msgid "Your name"
 msgstr "Ваше ім’я"
+
+#, python-format
+msgid "Your natural language classifiers are paused until %(date)s."
+msgstr "Ваші класифікатори природної мови призупинено до %(date)s."
+
+#, python-format
+msgid "Your natural language classifiers reached your %(limit)s monthly limit and are paused until %(date)s."
+msgstr "Класифікатори природної мови досягли вашого місячного ліміту %(limit)s і призупинені до %(date)s."
 
 msgid "Your premium account is paid until:"
 msgstr "Ваш преміум-акаунт оплачено до:"
@@ -9152,17 +9156,17 @@ msgid "web standards"
 msgstr "вебстандарти"
 
 #, python-format
-msgid "✓ %(count)s of %(total)s image matches this filter"
-msgid_plural "✓ %(count)s of %(total)s images match this filter"
-msgstr[0] "✓ %(count)s із %(total)s зображень відповідає цьому фільтру"
-msgstr[1] "✓ %(count)s із %(total)s зображень відповідають цьому фільтру"
-msgstr[2] "✓ %(count)s із %(total)s зображень відповідають цьому фільтру"
+msgid "✓ %(count)s of %(total)s image matches this classifier"
+msgid_plural "✓ %(count)s of %(total)s images match this classifier"
+msgstr[0] "✓ %(count)s із %(total)s зображення відповідає цьому класифікатору"
+msgstr[1] "✓ %(count)s із %(total)s зображень відповідають цьому класифікатору"
+msgstr[2] "✓ %(count)s із %(total)s зображень відповідають цьому класифікатору"
 
 msgid "✓ Found in story"
 msgstr "✓ Знайдено в статті"
 
-msgid "✓ Image matches this filter"
-msgstr "✓ Зображення відповідає цьому фільтру"
+msgid "✓ Image matches this classifier"
+msgstr "✓ Зображення відповідає цьому класифікатору"
 
 msgid "✓ Matches URL"
 msgstr "✓ URL відповідає"
@@ -9179,18 +9183,18 @@ msgstr "✓ Заголовок відповідає"
 msgid "✓ Sent"
 msgstr "✓ Надіслано"
 
-msgid "✓ Story matches this filter"
-msgstr "✓ Стаття відповідає цьому фільтру"
+msgid "✓ Story matches this classifier"
+msgstr "✓ Стаття відповідає цьому класифікатору"
 
 msgid "✓ Valid"
 msgstr "✓ Дійсне"
 
-msgid "✗ Image does not match this filter"
-msgstr "✗ Зображення не відповідає цьому фільтру"
+msgid "✗ Image does not match this classifier"
+msgstr "✗ Зображення не відповідає цьому класифікатору"
 
-msgid "✗ No images match this filter"
-msgstr "✗ За цим фільтром зображень не знайдено"
+msgid "✗ No images match this classifier"
+msgstr "✗ Жодне зображення не відповідає цьому класифікатору"
 
-msgid "✗ Story does not match this filter"
-msgstr "✗ Стаття не відповідає цьому фільтру"
+msgid "✗ Story does not match this classifier"
+msgstr "✗ Стаття не відповідає цьому класифікатору"
 

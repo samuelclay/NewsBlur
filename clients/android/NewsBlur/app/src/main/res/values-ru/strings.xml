@@ -412,6 +412,7 @@
     <string name="main_menu_upgrade_premium">Перейти на Premium</string>
     <string name="main_menu_upgrade_archive">Перейти на Archive</string>
     <string name="main_menu_premium_archive">Premium Archive</string>
+    <string name="main_menu_premium_archive_extra">Premium Archive Extra</string>
     <string name="main_menu_premium_pro">Premium Pro</string>
     <string name="main_menu_support_forum">Форум поддержки</string>
     <string name="newsblur_opml">NewsBlur OPML</string>
@@ -432,13 +433,16 @@
     <string name="premium_policies">Подробности смотрите в &lt;a href=\"https://newsblur.com/privacy\"&gt;политике конфиденциальности&lt;/a&gt; NewsBlur и &lt;a href=\"https://newsblur.com/tos\"&gt;условиях использования&lt;/a&gt;.</string>
     <string name="premium_subscription_header">Премиум-подписка</string>
     <string name="archive_subscription_header">Premium Archive</string>
+    <string name="archive_extra_subscription_header">Premium Archive Extra</string>
     <string name="pro_subscription_header">Premium Pro</string>
     <string name="premium_subscription_title">Подписка NewsBlur Premium</string>
     <string name="archive_subscription_title">NewsBlur Premium Archive</string>
+    <string name="archive_extra_subscription_title">Дополнение Premium Archive NewsBlur</string>
     <string name="pro_subscription_title">NewsBlur Premium Pro</string>
     <string name="premium_subscription_price">35,99 $ в год (3,00 $ в месяц)</string>
     <string name="premium_subscription_active">Ваша премиум-подписка активна</string>
     <string name="archive_subscription_active">Ваша подписка Premium Archive активна</string>
+    <string name="archive_extra_subscription_active">Ваша подписка Premium Archive Extra активна</string>
     <string name="pro_subscription_active">Ваша подписка Premium Pro активна</string>
     <string name="subscription_manage">Управление подпиской</string>
     <string name="subscription_details_error">Не удалось получить сведения о подписке</string>
@@ -450,7 +454,10 @@
     <string name="subscription_price_yearly">%1$s/год (%2$s/месяц)</string>
     <string name="subscription_price_monthly">%1$s/месяц</string>
     <string name="subscription_price_generic">%1$s/%2$s</string>
+    <string name="subscription_price_per_year">%1$s/год</string>
+    <string name="subscription_current_plan">Текущий план</string>
     <string name="premium_archive_includes_above">Ваша подписка Premium Archive включает всё перечисленное выше</string>
+    <string name="premium_archive_extra_includes_above">Ваша дополнительная подписка Premium Archive включает всё перечисленное выше</string>
     <string name="premium_pro_includes_above">Подписка Premium Pro включает всё перечисленное выше</string>
     <string name="premium_enable_sites">Отслеживайте до 1 024 сайтов</string>
     <string name="premium_sync">Сайты обновляются до 5 раз чаще</string>
@@ -462,16 +469,16 @@
     <string name="premium_text_view">Текстовый режим удобно извлекает текст статьи</string>
     <string name="premium_discover_related">Находите похожие статьи и сайты</string>
     <plurals name="premium_ai_credits">
-        <item quantity="few">Текстовые фильтры и фильтры изображений с %1$s кредитами ИИ в месяц</item>
-        <item quantity="many">Текстовые фильтры ИИ и фильтры изображений, %1$s кредитов ИИ в месяц</item>
-        <item quantity="one">Текстовые и графические AI-фильтры, %1$s AI-кредит в месяц</item>
-        <item quantity="other">Текстовые и графические фильтры ИИ, %1$s кредитов ИИ в месяц</item>
+        <item quantity="few">Текстовые и графические классификаторы на естественном языке — %1$s кредита в месяц</item>
+        <item quantity="many">Классификаторы текста и изображений на естественном языке, %1$s кредитов в месяц</item>
+        <item quantity="one">Текстовые и графические классификаторы на естественном языке — %1$s кредит в месяц</item>
+        <item quantity="other">Классификаторы текста и изображений на естественном языке, %1$s кредитов в месяц</item>
     </plurals>
     <plurals name="plan_ai_credits">
-        <item quantity="few">%1$s кредитов ИИ в месяц для фильтров ИИ</item>
-        <item quantity="many">%1$s кредитов ИИ в месяц для фильтров ИИ</item>
-        <item quantity="one">%1$s кредит ИИ в месяц для фильтров ИИ</item>
-        <item quantity="other">%1$s кредитов ИИ в месяц для фильтров ИИ</item>
+        <item quantity="few">%1$s кредита в месяц для классификаторов естественного языка</item>
+        <item quantity="many">%1$s кредитов в месяц для классификаторов естественного языка</item>
+        <item quantity="one">%1$s кредит в месяц для классификаторов на естественном языке</item>
+        <item quantity="other">%1$s кредитов в месяц для классификаторов естественного языка</item>
     </plurals>
     <string name="premium_shiloh">На эти деньги Lyric, прожорливый пёс NewsBlur, будет сыт 6 дней</string>
     <string name="archive_everything_premium">Разумеется, всё, что входит в премиум-подписку</string>
@@ -1329,10 +1336,10 @@
     <string name="story_list_exit_fullscreen">Показать столбцы на планшете</string>
     <string name="resize_feed_list">Изменить размер списка лент</string>
     <string name="resize_story_list">Изменить размер списка заголовков статей</string>
-    <string name="ai_filter_content_label">Фильтр содержимого</string>
-    <string name="ai_filter_image_label">Фильтр изображений</string>
+    <string name="ai_filter_content_label">Классификатор содержимого</string>
+    <string name="ai_filter_image_label">Классификатор изображений</string>
     <string name="ai_filter_chip">%1$s: %2$s</string>
-    <string name="ai_filters_title">ИИ-фильтры</string>
+    <string name="ai_filters_title">Текстовый и графический классификатор на естественном языке</string>
     <string name="ai_filter_mode_text">Текст</string>
     <string name="ai_filter_mode_images">Изображения</string>
     <string name="ai_text_prompt_hint">например, «ИИ и машинное обучение» или «местная политика»</string>
@@ -1341,22 +1348,22 @@
     <string name="ai_prompt_type_image">Изображение</string>
     <string name="ai_prompt_focus">Статьи в фокусе, соответствующие условию</string>
     <string name="ai_prompt_hide">Скрывать статьи, соответствующие условию</string>
-    <string name="ai_prompt_remove">Удалить этот фильтр</string>
+    <string name="ai_prompt_remove">Удалить этот классификатор</string>
     <string name="ai_test_story">Проверить на этой статье</string>
     <string name="ai_testing_story">Проверка этой статьи…</string>
     <string name="ai_test_image">Проверить на этом изображении</string>
     <string name="ai_test_images">Проверить на этих изображениях</string>
     <string name="ai_analyzing_images">Анализ изображений…</string>
-    <string name="ai_story_matches">✓ Статья соответствует этому фильтру</string>
-    <string name="ai_story_no_match">✗ Статья не соответствует этому фильтру</string>
-    <string name="ai_image_matches">✓ Изображение соответствует этому фильтру</string>
-    <string name="ai_image_no_match">✗ Изображение не соответствует этому фильтру</string>
-    <string name="ai_images_no_match">✗ Ни одно изображение не соответствует этому фильтру</string>
+    <string name="ai_story_matches">✓ Статья соответствует этому классификатору</string>
+    <string name="ai_story_no_match">✗ Статья не соответствует этому классификатору</string>
+    <string name="ai_image_matches">✓ Изображение соответствует этому классификатору</string>
+    <string name="ai_image_no_match">✗ Изображение не соответствует этому классификатору</string>
+    <string name="ai_images_no_match">✗ Ни одно изображение не соответствует этому классификатору</string>
     <plurals name="ai_images_match">
-        <item quantity="few">✓ Под фильтр подходят %1$d из %2$d изображений</item>
-        <item quantity="many">✓ %1$d из %2$d изображений соответствуют этому фильтру</item>
-        <item quantity="one">✓ %1$d из %2$d изображений соответствует этому фильтру</item>
-        <item quantity="other">✓ %1$d из %2$d изображений соответствуют этому фильтру</item>
+        <item quantity="few">✓ %1$d из %2$d изображений соответствуют этому классификатору</item>
+        <item quantity="many">✓ %1$d из %2$d изображений соответствуют этому классификатору</item>
+        <item quantity="one">✓ %1$d из %2$d изображений соответствуют этому классификатору</item>
+        <item quantity="other">✓ Подходит изображений: %1$d из %2$d</item>
     </plurals>
     <string name="ai_test_failed">Тест не пройден</string>
     <string name="ai_image_label_match">Соответствует</string>
@@ -1366,54 +1373,54 @@
     <string name="ai_scope_global">Все сайты</string>
     <string name="ai_scope_folder_named">Все сайты в %1$s</string>
     <string name="ai_scope_requires_archive">Требуется Premium Archive</string>
-    <string name="ai_credits_title">Кредиты ИИ</string>
+    <string name="ai_credits_title">Кредиты</string>
     <plurals name="ai_credits_meter">
-        <item quantity="few">Использовано %1$s из %2$s кредитов ИИ</item>
-        <item quantity="many">Использовано %1$s из %2$s кредитов ИИ</item>
-        <item quantity="one">Использован %1$s из %2$s кредита ИИ</item>
-        <item quantity="other">Использовано %1$s из %2$s AI-кредитов</item>
+        <item quantity="few">Использовано %1$s из %2$s кредитов</item>
+        <item quantity="many">Использовано кредитов: %1$s из %2$s</item>
+        <item quantity="one">Использован %1$s из %2$s кредита</item>
+        <item quantity="other">Использовано %1$s из %2$s кредитов</item>
     </plurals>
     <plurals name="ai_credits_meter_past">
-        <item quantity="few">Использовано %1$s кредитов ИИ, сверх лимита по вашему плану (%3$s) — %2$s</item>
-        <item quantity="many">Использовано %1$s AI-кредитов, на %2$s больше включённых в ваш план %3$s</item>
-        <item quantity="one">Использовано %1$s кредит ИИ, сверх лимита по вашему плану (%3$s) — %2$s</item>
-        <item quantity="other">Использовано %1$s кредитов ИИ, %2$s сверх лимита %3$s вашего плана</item>
+        <item quantity="few">Использовано %1$s кредитов, на %2$s больше лимита вашего плана — %3$s</item>
+        <item quantity="many">Использовано %1$s кредитов, превышен лимит %3$s вашего плана на %2$s</item>
+        <item quantity="one">Использовано %1$s кредитов, %2$s сверх лимита вашего плана %3$s</item>
+        <item quantity="other">Использовано кредитов: %1$s; сверх лимита вашего плана %3$s на %2$s</item>
     </plurals>
     <string name="ai_credits_resets">Сброс %1$s</string>
-    <string name="ai_credits_free">Настройки AI-фильтров сохранены, но они работают только в Premium. В Premium входит %1$s AI-кредитов в месяц, в Archive — %2$s, а в Pro — %3$s.</string>
+    <string name="ai_credits_free">Классификаторы текста на естественном языке сохранены, но работают только с Premium. Premium включает %1$s кредитов в месяц, Archive — %2$s, а Pro — %3$s.</string>
     <string name="ai_credits_upgrade">Перейти на платный тариф</string>
     <plurals name="ai_credits_text_estimate">
-        <item quantity="few">Текстовый фильтр на этом сайте расходует около %1$s кредитов в месяц</item>
-        <item quantity="many">Текстовый фильтр на этом сайте расходует около %1$s кредитов в месяц</item>
-        <item quantity="one">Текстовый фильтр на этом сайте расходует около %1$s кредита в месяц.</item>
-        <item quantity="other">Текстовый фильтр на этом сайте расходует около %1$s кредитов в месяц</item>
+        <item quantity="few">Текстовый классификатор на этом сайте использует около %1$s кредита в месяц</item>
+        <item quantity="many">Текстовый классификатор на этом сайте использует около %1$s кредитов в месяц</item>
+        <item quantity="one">Текстовый классификатор на этом сайте использует около %1$s кредита в месяц</item>
+        <item quantity="other">Текстовый классификатор на этом сайте использует около %1$s кредитов в месяц</item>
     </plurals>
     <plurals name="ai_credits_image_estimate">
-        <item quantity="few">Фильтр изображений на этом сайте расходует около %1$s кредитов в месяц.</item>
-        <item quantity="many">Фильтр изображений на этом сайте использует около %1$s кредитов в месяц</item>
-        <item quantity="one">Фильтр изображений на этом сайте расходует около %1$s кредита в месяц.</item>
-        <item quantity="other">Фильтр изображений на этом сайте расходует около %1$s кредитов в месяц</item>
+        <item quantity="few">Классификатор изображений на этом сайте использует около %1$s кредитов в месяц</item>
+        <item quantity="many">Классификатор изображений на этом сайте использует около %1$s кредитов в месяц</item>
+        <item quantity="one">Графический классификатор на этом сайте использует около %1$s кредита в месяц</item>
+        <item quantity="other">Классификатор изображений на этом сайте использует около %1$s кредитов в месяц</item>
     </plurals>
-    <string name="ai_credits_text_estimate_under_one">Текстовый фильтр на этом сайте расходует меньше одного кредита в месяц</string>
-    <string name="ai_credits_image_estimate_under_one">Фильтр изображений на этом сайте использует менее одного кредита в месяц</string>
+    <string name="ai_credits_text_estimate_under_one">Текстовый классификатор на этом сайте использует менее одного кредита в месяц</string>
+    <string name="ai_credits_image_estimate_under_one">Классификатор изображений на этом сайте использует меньше одного кредита в месяц</string>
     <string name="ai_credits_runs_out">При таком темпе ваши кредиты закончатся примерно %1$s.</string>
     <plurals name="ai_credits_paused">
-        <item quantity="few">Работа AI-фильтров приостановлена до %1$s. Кредиты на этот месяц (%2$s) израсходованы.</item>
-        <item quantity="many">Фильтры ИИ приостановлены до %1$s. В этом месяце израсходованы %2$s кредитов ИИ.</item>
-        <item quantity="one">Фильтры ИИ приостановлены до %1$s. В этом месяце израсходован %2$s кредит ИИ.</item>
-        <item quantity="other">Фильтры ИИ приостановлены до %1$s. Кредиты ИИ за этот месяц (%2$s) израсходованы.</item>
+        <item quantity="few">Классификаторы текста на естественном языке приостановлены до %1$s. Использовано %2$s кредитов за этот месяц.</item>
+        <item quantity="many">Работа классификаторов естественного языка приостановлена до %1$s. В этом месяце использованы все %2$s кредитов.</item>
+        <item quantity="one">Ваши классификаторы естественного языка приостановлены до %1$s. Кредит за этот месяц (%2$s) использован.</item>
+        <item quantity="other">Классификаторы естественного языка приостановлены до %1$s. Кредиты на этот месяц (%2$s) израсходованы.</item>
     </plurals>
-    <string name="ai_credits_paused_limit">Вы достигли месячного лимита кредитов ИИ (%1$s). Фильтры ИИ приостановлены до %2$s.</string>
+    <string name="ai_credits_paused_limit">Классификаторы на естественном языке достигли месячного лимита %1$s и приостановлены до %2$s.</string>
     <plurals name="ai_credits_billing_on_rate">
         <item quantity="few">Оплата по использованию включена. За кредиты сверх лимита %1$s взимается 1¢ за %2$s: за этот месяц начислено %3$s.</item>
         <item quantity="many">Оплата по факту использования включена. Кредиты сверх лимита вашего плана %1$s стоят 1¢ за %2$s: за этот месяц использовано %3$s.</item>
         <item quantity="one">Оплата по факту использования включена. Кредиты сверх лимита вашего плана %1$s стоят 1¢ за %2$s: за этот месяц использовано %3$s.</item>
         <item quantity="other">Оплата по факту использования включена. Кредиты сверх лимита вашего плана %1$s стоят 1¢ за %2$s: за этот месяц использовано %3$s.</item>
     </plurals>
-    <string name="ai_credits_billing_on_rate_no_plan">Оплата по факту включена. Стоимость ИИ-кредитов — 1¢ за %1$s: в этом месяце использовано %2$s.</string>
+    <string name="ai_credits_billing_on_rate_no_plan">Оплата по факту использования включена. Стоимость кредитов — 1¢ за %1$s: за этот месяц использовано %2$s.</string>
     <string name="ai_credits_unbilled">Ожидает списания сумма %1$s: в начале следующего месяца, если она составит не менее %2$s, или сразу, когда достигнет %3$s.</string>
-    <string name="ai_credits_keep_running">Оставить фильтры включёнными</string>
-    <string name="ai_credits_billing_rate">После исчерпания кредитов фильтры продолжат работать по цене 1¢ за %1$s кредитов.</string>
+    <string name="ai_credits_keep_running">Продолжить работу классификаторов</string>
+    <string name="ai_credits_billing_rate">После исчерпания кредитов классификаторы продолжают работать по тарифу 1¢ за %1$s кредитов.</string>
     <string name="ai_credits_billing_forecast">При таком темпе за этот месяц будет использовано около %1$s.</string>
     <string name="ai_credits_turn_on_billing">Включить оплату по факту использования</string>
     <string name="ai_credits_turn_on_rate">1¢ за %1$s кредитов сверх лимита вашего тарифа — около %2$s в этом месяце</string>
@@ -1421,12 +1428,12 @@
     <string name="ai_credits_or_wait">или подождать до %1$s</string>
     <string name="ai_credits_manage_billing">Управление оплатой</string>
     <string name="ai_credits_change_limit">Изменить лимит</string>
-    <string name="ai_credits_open">Посмотреть кредиты ИИ</string>
+    <string name="ai_credits_open">Посмотреть сведения о кредитах</string>
     <plurals name="ai_credits_plan_includes">
-        <item quantity="few">В ваш план входит %1$s кредитов ИИ в месяц. Одного кредита хватает примерно на одну статью при использовании текстового фильтра; фильтр изображений расходует около 10 кредитов на статью. Кредиты обновляются 1-го числа, а неиспользованные не переносятся.</item>
-        <item quantity="many">Ваш план включает %1$s кредитов ИИ в месяц. Один кредит — это примерно одна статья, обработанная текстовым фильтром; фильтр изображений расходует около 10 кредитов на статью. Кредиты обновляются 1-го числа, неиспользованные кредиты не переносятся.</item>
-        <item quantity="one">В ваш план входит %1$s кредит ИИ в месяц. Одного кредита хватает примерно на одну статью при использовании текстового фильтра; фильтр изображений расходует около 10 кредитов на статью. Кредиты обновляются 1-го числа, а неиспользованные не переносятся.</item>
-        <item quantity="other">В ваш тариф включено %1$s ИИ-кредитов в месяц. Одного кредита хватает примерно на одну статью, обработанную текстовым фильтром; фильтр изображений использует около 10 кредитов на статью. Кредиты обновляются 1-го числа каждого месяца, неиспользованные кредиты не переносятся.</item>
+        <item quantity="few">В ваш тариф входит %1$s кредитов в месяц. Одного кредита хватает примерно на одну статью для классификатора текста; классификатор изображений расходует около 10 кредитов на статью. Кредиты обновляются 1-го числа, неиспользованные кредиты не переносятся на следующий месяц.</item>
+        <item quantity="many">В ваш план входит %1$s кредитов в месяц. Одного кредита хватает примерно на обработку одной статьи текстовым классификатором; обработка статьи классификатором изображений стоит около 10 кредитов. Кредиты обновляются 1-го числа, а неиспользованные не переносятся.</item>
+        <item quantity="one">В ваш план входит %1$s кредит в месяц. Одного кредита хватает примерно на обработку одной статьи текстовым классификатором; обработка статьи классификатором изображений стоит около 10 кредитов. Кредиты обновляются 1-го числа, а неиспользованные не переносятся.</item>
+        <item quantity="other">Ваш план включает %1$s кредитов в месяц. Одного кредита хватает примерно на одну статью, обработанную текстовым классификатором; классификатор изображений использует около 10 кредитов на статью. Кредиты обновляются 1-го числа, а неиспользованные не переносятся на следующий месяц.</item>
     </plurals>
     <plurals name="ai_credits_forecast_month">
         <item quantity="few">При таком темпе за этот месяц будет использовано около %1$s из %2$s кредитов.</item>
@@ -1434,20 +1441,20 @@
         <item quantity="one">При таком темпе в этом месяце будет использовано около %1$s из %2$s кредита.</item>
         <item quantity="other">При таком темпе за этот месяц будет использовано около %1$s из %2$s кредитов.</item>
     </plurals>
-    <string name="ai_credits_unlimited">Этот сервер не учитывает кредиты ИИ, поэтому фильтры ИИ работают всегда.</string>
-    <string name="ai_credits_load_failed">Не удалось загрузить данные о кредитах ИИ. Потяните вниз, чтобы попробовать ещё раз.</string>
+    <string name="ai_credits_unlimited">На этом сервере кредиты не учитываются, поэтому классификаторы естественного языка работают постоянно.</string>
+    <string name="ai_credits_load_failed">Не удалось загрузить данные о кредитах. Потяните вниз, чтобы попробовать ещё раз.</string>
     <string name="usage_billing_title">Оплата по факту использования</string>
     <string name="usage_billing_terms">С вашей карты списываются средства в начале каждого месяца, когда сумма достигает %1$s, или сразу после достижения %2$s. Меньшие суммы переносятся на следующие месяцы.</string>
     <string name="usage_billing_set_up">Настроить оплату по факту использования</string>
     <string name="usage_billing_manage">Обновить карту в Stripe</string>
     <string name="usage_billing_cancel">Отключить оплату за использование</string>
-    <string name="usage_billing_cancel_confirm">Отключить оплату по факту использования? Сумма за кредиты сверх включённых в ваш план будет списана сейчас, если достигнет %1$s, а AI-фильтры приостановятся, когда кредиты за этот месяц закончатся.</string>
+    <string name="usage_billing_cancel_confirm">Отключить оплату за использование? Начисления за кредиты сверх лимита вашего плана будут списаны сейчас, если достигнут %1$s, а классификаторы естественного языка приостановятся, когда кредиты за этот месяц будут использованы.</string>
     <string name="usage_billing_cancel_keep">Оставить включённой</string>
     <string name="usage_billing_cancelled">Оплата по факту использования отключена.</string>
     <string name="usage_billing_cancel_failed">Не удалось отключить оплату за использование. Попробуйте ещё раз.</string>
     <string name="usage_billing_limit_label">Месячный лимит</string>
     <string name="usage_billing_limit_hint">Без ограничений</string>
-    <string name="usage_billing_limit_help">Фильтры приостанавливаются при достижении лимита оплаты за использование. Оставьте поле пустым, чтобы не задавать лимит.</string>
+    <string name="usage_billing_limit_help">Классификаторы приостанавливаются, когда расходы на использование достигают этого лимита. Оставьте поле пустым, чтобы не устанавливать лимит.</string>
     <string name="usage_billing_limit_save">Сохранить лимит</string>
     <string name="usage_billing_limit_saved">Месячный лимит сохранён</string>
     <string name="usage_billing_limit_cleared">Месячный лимит снят</string>
@@ -1469,12 +1476,18 @@
     <string name="usage_billing_already_active">Оплата по факту использования уже настроена.</string>
     <string name="usage_billing_activating">Включаем оплату по факту использования. Это займёт несколько секунд после того, как Stripe подтвердит платёжные данные.</string>
     <string name="usage_billing_activating_slow">Stripe ещё подтверждает оплату. Потяните вниз, чтобы проверить ещё раз через мгновение.</string>
-    <string name="usage_billing_setup_complete">Оплата по факту использования включена. AI-фильтры продолжат работать после исчерпания включённых кредитов.</string>
+    <string name="usage_billing_setup_complete">Оплата по факту использования включена. Классификаторы на естественном языке продолжат работать и после исчерпания кредитов.</string>
     <string name="usage_billing_no_browser">Установите веб-браузер, чтобы настроить оплату по факту использования.</string>
     <string name="listen_story_button">Слушать</string>
     <string name="listen_resume">Продолжить</string>
     <string name="listen_pause">Приостановить</string>
     <string name="listen_play">Воспроизвести</string>
+    <plurals name="listen_preview_pill_seconds">
+        <item quantity="few">Предпросмотр на %1$d с</item>
+        <item quantity="many">Предпросмотр на %1$d с</item>
+        <item quantity="one">Предпросмотр на %1$d с</item>
+        <item quantity="other">Предпросмотр на %1$d с</item>
+    </plurals>
     <string name="listen_open_player">Открыть плеер</string>
     <string name="listen_close">Закрыть плеер</string>
     <string name="listen_loading">Подготовка статьи…</string>
@@ -1534,6 +1547,12 @@
     <string name="listen_speed_exact">Точная скорость воспроизведения</string>
     <string name="listen_speed_slider">Ползунок скорости воспроизведения</string>
     <string name="listen_speed_button">Скорость воспроизведения %1$s×</string>
+    <plurals name="listen_preview_banner_seconds">
+        <item quantity="few">Предпросмотр на %1$d секунды. Premium Archive открывает доступ к статьям целиком.</item>
+        <item quantity="many">Предпрослушивание: %1$d секунд. Premium Archive открывает полный текст статей.</item>
+        <item quantity="one">Предпрослушивание: %1$d секунду. Premium Archive открывает полный текст статей.</item>
+        <item quantity="other">Предпросмотр: %1$d секунд. Premium Archive открывает статьи целиком.</item>
+    </plurals>
     <plurals name="listen_preview_seconds_left">
         <item quantity="few">Осталось %1$d секунды</item>
         <item quantity="many">Осталось %1$d секунд</item>
@@ -1607,6 +1626,7 @@
     </plurals>
     <string name="listen_hours_and_minutes">%1$s %2$s</string>
     <string name="listen_time_left_this_week">Осталось %1$s на этой неделе</string>
+    <string name="listen_time_left_this_month">Осталось в этом месяце: %1$s</string>
     <string name="listen_resets_on">Сброс: %1$s</string>
     <plurals name="listen_story_previews_left">
         <item quantity="few">Сегодня осталось бесплатных предпрослушиваний статей: %1$d</item>
@@ -1634,6 +1654,8 @@
     <string name="settings_listen_voices_summary">Выберите голос для каждого языка и способ чтения</string>
     <string name="settings_listen_delivery">Подача</string>
     <string name="settings_listen_speed">Скорость воспроизведения</string>
+    <string name="archive_listen">Слушайте озвученные статьи до 1 часа в месяц</string>
+    <string name="archive_extra_listen">Слушайте озвученные статьи до 10 часов в месяц</string>
     <string name="pro_listen">Слушайте озвученные статьи до 10 часов в неделю</string>
     <plurals name="new_stories_pill">
         <item quantity="few">%d новые статьи</item>

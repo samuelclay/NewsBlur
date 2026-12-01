@@ -29,7 +29,7 @@ import Foundation
         let score = AIClassifierValue.int(classifier["score"])
         guard score != 0 else { return nil }
         let includesImages = AIClassifierValue.bool(classifier["include_images"])
-        let label = includesImages ? NBLocalization.text("Image Filter") : NBLocalization.text("Content Filter")
+        let label = includesImages ? NBLocalization.text("Image Classifier") : NBLocalization.text("Content Classifier")
         return "<a href=\"http://ios.newsblur.com/train\" class=\"NB-story-ai-classifier NB-score-\(score)\" "
             + "data-prompt-type=\"\(includesImages ? "image" : "content")\">"
             + "<span class=\"NB-story-ai-classifier-label\">\(escapeHTML(label))</span>: "
@@ -315,10 +315,10 @@ struct AICredits: Equatable {
         let shownUsed = AICreditsFormat.shownCredits(used)
         let plan = AICreditsFormat.credits(Double(included))
         guard shownUsed > Double(included) else {
-            return NBLocalization.plural("%2$@ of %3$@ AI credits used", count: included,
+            return NBLocalization.plural("%2$@ of %3$@ credits used", count: included,
                                          arguments: [AICreditsFormat.credits(used), plan])
         }
-        return NBLocalization.plural("%2$@ AI credits used, %3$@ past your plan's %4$@", count: included,
+        return NBLocalization.plural("%2$@ credits used, %3$@ past your plan's %4$@", count: included,
                                      arguments: [AICreditsFormat.credits(used),
                                                  AICreditsFormat.credits(shownUsed - Double(included)), plan])
     }
@@ -333,7 +333,7 @@ struct AICredits: Equatable {
     }
 
     static var freeText: String {
-        NBLocalization.text("AI filters are saved but only run on Premium. Premium includes 1,000 AI credits a month, Archive 10,000 and Pro 100,000.")
+        NBLocalization.text("Natural language classifiers are saved but only run on Premium. Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000.")
     }
 
     var runsOutText: String? {
@@ -344,18 +344,18 @@ struct AICredits: Equatable {
     /// The forecast line on AICreditsView.swift: where the month is headed at the last week's pace.
     var forecastText: String? {
         guard let forecast, forecast.credits > 0 else { return nil }
-        return NBLocalization.plural("At this pace, this month will use about %2$@ AI credits.",
+        return NBLocalization.plural("At this pace, this month will use about %2$@ credits.",
                                      value: AICreditsFormat.shownCredits(forecast.credits),
                                      display: AICreditsFormat.credits(forecast.credits))
     }
 
     var pausedText: [String] {
-        [String(format: NBLocalization.text("Your AI filters are paused until %@."), resetDay),
-         NBLocalization.plural("This month's %@ AI credits are used.", groupedCount: included)]
+        [String(format: NBLocalization.text("Your natural language classifiers are paused until %@."), resetDay),
+         NBLocalization.plural("This month's %@ credits are used.", groupedCount: included)]
     }
 
     var limitReachedText: String {
-        String(format: NBLocalization.text("Your AI filters reached your %1$@ monthly limit and are paused until %2$@."),
+        String(format: NBLocalization.text("Your natural language classifiers reached your %1$@ monthly limit and are paused until %2$@."),
                AICreditsFormat.money(monthlyLimit ?? 0), resetDay)
     }
 
@@ -397,7 +397,7 @@ struct AICredits: Equatable {
 
     /// How usage billing works, offered while credits run low or are used up.
     var billingOfferText: String {
-        ([NBLocalization.text("Past your credits, filters keep running at 1¢ per 1,000 credits.")] + [forecastOverageText].compactMap { $0 })
+        ([NBLocalization.text("Past your credits, classifiers keep running at 1¢ per 1,000 credits.")] + [forecastOverageText].compactMap { $0 })
             .joined(separator: " ")
     }
 
@@ -541,7 +541,7 @@ struct AICreditsNotice: Equatable {
             return AICreditsNotice(tone: .normal, meter: meter, messages: [], button: nil, footnote: nil)
         case .warning:
             let button = offersSetup
-                ? ActionButton(title: NBLocalization.text("Keep filters running"), detail: credits.billingOfferText, action: .setUpBilling)
+                ? ActionButton(title: NBLocalization.text("Keep classifiers running"), detail: credits.billingOfferText, action: .setUpBilling)
                 : nil
             return AICreditsNotice(tone: .warning, meter: meter, messages: [credits.runsOutText].compactMap { $0 },
                                    button: button, footnote: nil)
@@ -594,13 +594,13 @@ struct AIClassifierUsage: Equatable {
         let shown = AICreditsFormat.shownCredits(credits)
         guard shown >= 1 else {
             return kind == .image
-                ? NBLocalization.text("An image filter on this site uses less than one credit a month")
-                : NBLocalization.text("A text filter on this site uses less than one credit a month")
+                ? NBLocalization.text("An image classifier on this site uses less than one credit a month")
+                : NBLocalization.text("A text classifier on this site uses less than one credit a month")
         }
         let display = AICreditsFormat.credits(shown)
         return kind == .image
-            ? NBLocalization.plural("An image filter on this site uses about %2$@ credits a month", value: shown, display: display)
-            : NBLocalization.plural("A text filter on this site uses about %2$@ credits a month", value: shown, display: display)
+            ? NBLocalization.plural("An image classifier on this site uses about %2$@ credits a month", value: shown, display: display)
+            : NBLocalization.plural("A text classifier on this site uses about %2$@ credits a month", value: shown, display: display)
     }
 }
 

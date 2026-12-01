@@ -18,7 +18,7 @@
 			<string>%1$@ akış %2$@ konumuna eklenemedi.</string>
 		</dict>
 	</dict>
-	<key>%2$@ AI credits used, %3$@ past your plan's %4$@</key>
+	<key>%2$@ credits used, %3$@ past your plan's %4$@</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@ai_credits_past_plan@</string>
@@ -29,12 +29,12 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>%2$@ yapay zekâ kredisi kullanıldı; planınızdaki %4$@ sınırını %3$@ aştınız</string>
+			<string>%2$@ kredi kullanıldı, planınızın %4$@ sınırını %3$@ aşıyor</string>
 			<key>other</key>
-			<string>%2$@ yapay zekâ kredisi kullanıldı; %4$@ sınırınızı %3$@ aşıyor</string>
+			<string>%2$@ kredi kullanıldı; planınızın %4$@ sınırını %3$@ aşıyor</string>
 		</dict>
 	</dict>
-	<key>%2$@ of %3$@ AI credits used</key>
+	<key>%2$@ of %3$@ credits used</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@ai_credits_used@</string>
@@ -45,9 +45,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>%3$@ yapay zekâ kredisinden %2$@ tanesi kullanıldı</string>
+			<string>%2$@ / %3$@ kredi kullanıldı</string>
 			<key>other</key>
-			<string>%2$@ / %3$@ yapay zekâ kredisi kullanıldı</string>
+			<string>%3$@ kredinin %2$@ kadarı kullanıldı</string>
 		</dict>
 	</dict>
 	<key>%@ Widget Sites</key>
@@ -530,7 +530,7 @@
 			<string>+ %@ site daha</string>
 		</dict>
 	</dict>
-	<key>A text filter on this site uses about %2$@ credits a month</key>
+	<key>A text classifier on this site uses about %2$@ credits a month</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@text_filter_monthly_credits@</string>
@@ -541,9 +541,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>Bu sitedeki bir metin filtresi ayda yaklaşık %2$@ kredi kullanır</string>
+			<string>Bu sitedeki bir metin sınıflandırıcı ayda yaklaşık %2$@ kredi kullanır</string>
 			<key>other</key>
-			<string>Bu sitedeki bir metin filtresi ayda yaklaşık %2$@ kredi kullanır</string>
+			<string>Bu sitedeki bir metin sınıflandırıcısı ayda yaklaşık %2$@ kredi kullanır</string>
 		</dict>
 	</dict>
 	<key>Add %1$@ feeds to “%2$@” folder</key>
@@ -610,7 +610,7 @@
 			<string>%@ başka sitede de yayımlandı</string>
 		</dict>
 	</dict>
-	<key>An image filter on this site uses about %2$@ credits a month</key>
+	<key>An image classifier on this site uses about %2$@ credits a month</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@image_filter_monthly_credits@</string>
@@ -621,12 +621,12 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>Bu sitedeki bir görsel filtresi ayda yaklaşık %2$@ kredi kullanır</string>
+			<string>Bu sitedeki bir görsel sınıflandırıcı ayda yaklaşık %2$@ kredi kullanır</string>
 			<key>other</key>
-			<string>Bu sitedeki bir görsel filtresi ayda yaklaşık %2$@ kredi kullanır</string>
+			<string>Bu sitedeki bir görsel sınıflandırıcısı ayda yaklaşık %2$@ kredi kullanır</string>
 		</dict>
 	</dict>
-	<key>At this pace, this month will use about %2$@ AI credits.</key>
+	<key>At this pace, this month will use about %2$@ credits.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@forecast_monthly_credits@</string>
@@ -637,9 +637,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>Bu hızla devam ederse bu ay yaklaşık %2$@ AI kredisi kullanılır.</string>
+			<string>Bu hızla giderse bu ay yaklaşık %2$@ kredi kullanılır.</string>
 			<key>other</key>
-			<string>Bu hızla bu ay yaklaşık %2$@ yapay zekâ kredisi kullanılır.</string>
+			<string>Bu hızla giderse bu ay yaklaşık %2$@ kredi kullanılır.</string>
 		</dict>
 	</dict>
 	<key>Back %@ seconds</key>
@@ -882,7 +882,7 @@
 			<string>%@ saat önceki metin</string>
 		</dict>
 	</dict>
-	<key>This month's %@ AI credits are used.</key>
+	<key>This month's %@ credits are used.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@monthly_ai_credits_used@</string>
@@ -893,9 +893,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>Bu ayki %@ AI kredisi kullanıldı.</string>
+			<string>Bu ayın %@ kredisi kullanıldı.</string>
 			<key>other</key>
-			<string>Bu ayki %@ yapay zekâ kredisi kullanıldı.</string>
+			<string>Bu ayki %@ krediniz tükendi.</string>
 		</dict>
 	</dict>
 	<key>Updated %@ days ago</key>
@@ -978,7 +978,7 @@
 			<string>%@ siteye abonesiniz</string>
 		</dict>
 	</dict>
-	<key>✓ %2$@ of %1$@ images match this filter</key>
+	<key>✓ %2$@ of %1$@ images match this classifier</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@image_filter_matches@</string>
@@ -989,9 +989,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>one</key>
-			<string>✓ %1$@ görselden %2$@ tanesi bu filtreyle eşleşiyor</string>
+			<string>✓ Bu sınıflandırıcıyla %1$@ görselden %2$@ tanesi eşleşiyor</string>
 			<key>other</key>
-			<string>✓ %2$@ / %1$@ görsel bu filtreyle eşleşiyor</string>
+			<string>✓ Bu sınıflandırıcıyla %1$@ görselden %2$@ tanesi eşleşiyor</string>
 		</dict>
 	</dict>
 </dict>

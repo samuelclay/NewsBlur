@@ -388,7 +388,7 @@ def test_prompt_classifier(request):
     if not story_hash:
         return {"code": -1, "message": gettext("Missing story_hash")}
     if not jev.is_configured():
-        return {"code": -1, "message": gettext("AI filters aren't available on this server")}
+        return {"code": -1, "message": gettext("Natural language classifiers aren't available on this server")}
 
     try:
         story_db = MStory.objects.get(story_hash=story_hash)
@@ -410,18 +410,18 @@ def test_prompt_classifier(request):
             logging.user(request, "~FRAI filter test limit reached")
             if request.user.profile.can_use_ai_classifiers:
                 message = ngettext(
-                    "You've used today's %(count)s free AI filter test. It resets at midnight, "
-                    "and your AI credits reset on the 1st.",
-                    "You've used today's %(count)s free AI filter tests. They reset at midnight, "
-                    "and your AI credits reset on the 1st.",
+                    "You've used today's %(count)s free natural language classifier test. It resets at midnight, "
+                    "and your credits reset on the 1st.",
+                    "You've used today's %(count)s free natural language classifier tests. They reset at midnight, "
+                    "and your credits reset on the 1st.",
                     TEST_PROMPT_DAILY_LIMIT,
                 )
             else:
                 message = ngettext(
-                    "You've used today's %(count)s free AI filter test. It resets at midnight. "
-                    "Premium includes monthly AI credits that run your filters on every new story.",
-                    "You've used today's %(count)s free AI filter tests. They reset at midnight. "
-                    "Premium includes monthly AI credits that run your filters on every new story.",
+                    "You've used today's %(count)s free natural language classifier test. It resets at midnight. "
+                    "Premium includes monthly credits that run your classifiers on every new story.",
+                    "You've used today's %(count)s free natural language classifier tests. They reset at midnight. "
+                    "Premium includes monthly credits that run your classifiers on every new story.",
                     TEST_PROMPT_DAILY_LIMIT,
                 )
             return {

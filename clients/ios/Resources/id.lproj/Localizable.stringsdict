@@ -16,7 +16,7 @@
 			<string>%1$@ feed tidak dapat ditambahkan ke %2$@.</string>
 		</dict>
 	</dict>
-	<key>%2$@ AI credits used, %3$@ past your plan's %4$@</key>
+	<key>%2$@ credits used, %3$@ past your plan's %4$@</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@ai_credits_past_plan@</string>
@@ -27,10 +27,10 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>%2$@ kredit AI digunakan, %3$@ melebihi batas paket Anda %4$@</string>
+			<string>%2$@ kredit telah digunakan, %3$@ melebihi %4$@ dalam paket Anda</string>
 		</dict>
 	</dict>
-	<key>%2$@ of %3$@ AI credits used</key>
+	<key>%2$@ of %3$@ credits used</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@ai_credits_used@</string>
@@ -41,7 +41,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>%2$@ dari %3$@ kredit AI telah digunakan</string>
+			<string>%2$@ dari %3$@ kredit telah digunakan</string>
 		</dict>
 	</dict>
 	<key>%@ Widget Sites</key>
@@ -464,7 +464,7 @@
 			<string>+ %@ situs lainnya</string>
 		</dict>
 	</dict>
-	<key>A text filter on this site uses about %2$@ credits a month</key>
+	<key>A text classifier on this site uses about %2$@ credits a month</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@text_filter_monthly_credits@</string>
@@ -475,7 +475,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>Filter teks di situs ini menggunakan sekitar %2$@ kredit per bulan</string>
+			<string>Pengklasifikasi teks di situs ini menggunakan sekitar %2$@ kredit per bulan</string>
 		</dict>
 	</dict>
 	<key>Add %1$@ feeds to “%2$@” folder</key>
@@ -534,7 +534,7 @@
 			<string>Juga diterbitkan oleh %@ situs</string>
 		</dict>
 	</dict>
-	<key>An image filter on this site uses about %2$@ credits a month</key>
+	<key>An image classifier on this site uses about %2$@ credits a month</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@image_filter_monthly_credits@</string>
@@ -545,10 +545,10 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>Filter gambar di situs ini menggunakan sekitar %2$@ kredit per bulan</string>
+			<string>Pengklasifikasi gambar di situs ini menggunakan sekitar %2$@ kredit per bulan</string>
 		</dict>
 	</dict>
-	<key>At this pace, this month will use about %2$@ AI credits.</key>
+	<key>At this pace, this month will use about %2$@ credits.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@forecast_monthly_credits@</string>
@@ -559,7 +559,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>Dengan laju ini, penggunaan bulan ini diperkirakan sekitar %2$@ kredit AI.</string>
+			<string>Dengan laju ini, penggunaan bulan ini diperkirakan sekitar %2$@ kredit.</string>
 		</dict>
 	</dict>
 	<key>Back %@ seconds</key>
@@ -772,7 +772,7 @@
 			<string>Teks dari %@ jam yang lalu</string>
 		</dict>
 	</dict>
-	<key>This month's %@ AI credits are used.</key>
+	<key>This month's %@ credits are used.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@monthly_ai_credits_used@</string>
@@ -783,7 +783,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>Kredit AI bulan ini sebanyak %@ telah digunakan.</string>
+			<string>Kredit bulan ini sebanyak %@ telah digunakan.</string>
 		</dict>
 	</dict>
 	<key>Updated %@ days ago</key>
@@ -856,7 +856,7 @@
 			<string>Anda berlangganan ke %@ situs</string>
 		</dict>
 	</dict>
-	<key>✓ %2$@ of %1$@ images match this filter</key>
+	<key>✓ %2$@ of %1$@ images match this classifier</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@image_filter_matches@</string>
@@ -867,7 +867,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>✓ %2$@ dari %1$@ gambar cocok dengan filter ini</string>
+			<string>✓ %2$@ dari %1$@ gambar cocok dengan pengklasifikasi ini</string>
 		</dict>
 	</dict>
 </dict>

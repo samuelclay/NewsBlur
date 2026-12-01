@@ -20,7 +20,7 @@
 			<string>Impossible d’ajouter %1$@ flux à %2$@.</string>
 		</dict>
 	</dict>
-	<key>%2$@ AI credits used, %3$@ past your plan's %4$@</key>
+	<key>%2$@ credits used, %3$@ past your plan's %4$@</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@ai_credits_past_plan@</string>
@@ -31,14 +31,14 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>many</key>
-			<string>%2$@ crédit IA utilisé, %3$@ au-delà des %4$@ inclus dans votre abonnement</string>
+			<string>%2$@ crédits utilisés, soit %3$@ au-delà des %4$@ de votre forfait</string>
 			<key>one</key>
-			<string>%2$@ crédit IA utilisé, %3$@ au-delà des %4$@ inclus dans votre abonnement</string>
+			<string>%2$@ crédits utilisés, %3$@ au-delà des %4$@ de votre offre</string>
 			<key>other</key>
-			<string>%2$@ crédits IA utilisés, %3$@ au-delà des %4$@ de votre abonnement</string>
+			<string>%2$@ crédits utilisés, %3$@ au-delà des %4$@ de votre offre</string>
 		</dict>
 	</dict>
-	<key>%2$@ of %3$@ AI credits used</key>
+	<key>%2$@ of %3$@ credits used</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@ai_credits_used@</string>
@@ -49,11 +49,11 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>many</key>
-			<string>%2$@ crédits IA utilisés sur %3$@</string>
+			<string>%2$@ crédits utilisés sur %3$@</string>
 			<key>one</key>
-			<string>%2$@ crédit IA utilisé sur %3$@</string>
+			<string>%2$@ crédit utilisé sur %3$@</string>
 			<key>other</key>
-			<string>%2$@ crédit IA utilisé sur %3$@</string>
+			<string>%2$@ crédits utilisés sur %3$@</string>
 		</dict>
 	</dict>
 	<key>%@ Widget Sites</key>
@@ -596,7 +596,7 @@
 			<string>+ %@ autres sites</string>
 		</dict>
 	</dict>
-	<key>A text filter on this site uses about %2$@ credits a month</key>
+	<key>A text classifier on this site uses about %2$@ credits a month</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@text_filter_monthly_credits@</string>
@@ -607,11 +607,11 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>many</key>
-			<string>Un filtre de texte sur ce site utilise environ %2$@ crédits par mois</string>
+			<string>Un classificateur de texte sur ce site utilise environ %2$@ crédits par mois</string>
 			<key>one</key>
-			<string>Un filtre de texte sur ce site utilise environ %2$@ crédit par mois</string>
+			<string>Un classificateur de texte sur ce site utilise environ %2$@ crédit par mois</string>
 			<key>other</key>
-			<string>Un filtre de texte sur ce site utilise environ %2$@ crédits par mois</string>
+			<string>Un classificateur de texte sur ce site utilise environ %2$@ crédits par mois</string>
 		</dict>
 	</dict>
 	<key>Add %1$@ feeds to “%2$@” folder</key>
@@ -686,7 +686,7 @@
 			<string>Également publié par %@ sites</string>
 		</dict>
 	</dict>
-	<key>An image filter on this site uses about %2$@ credits a month</key>
+	<key>An image classifier on this site uses about %2$@ credits a month</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@image_filter_monthly_credits@</string>
@@ -697,14 +697,14 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>many</key>
-			<string>Un filtre d’image sur ce site utilise environ %2$@ crédits par mois</string>
+			<string>Un classificateur d’images sur ce site utilise environ %2$@ crédits par mois</string>
 			<key>one</key>
-			<string>Un filtre d’image sur ce site utilise environ %2$@ crédit par mois</string>
+			<string>Un classificateur d’images sur ce site utilise environ %2$@ crédit par mois</string>
 			<key>other</key>
-			<string>Un filtre d’image sur ce site utilise environ %2$@ crédits par mois</string>
+			<string>Un classificateur d’images sur ce site utilise environ %2$@ crédits par mois</string>
 		</dict>
 	</dict>
-	<key>At this pace, this month will use about %2$@ AI credits.</key>
+	<key>At this pace, this month will use about %2$@ credits.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@forecast_monthly_credits@</string>
@@ -715,11 +715,11 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>many</key>
-			<string>À ce rythme, vous utiliserez environ %2$@ crédits IA ce mois-ci.</string>
+			<string>À ce rythme, vous utiliserez environ %2$@ crédits ce mois-ci.</string>
 			<key>one</key>
-			<string>À ce rythme, vous utiliserez environ %2$@ crédit IA ce mois-ci.</string>
+			<string>À ce rythme, vous utiliserez environ %2$@ crédit ce mois-ci.</string>
 			<key>other</key>
-			<string>À ce rythme, vous utiliserez environ %2$@ crédits IA ce mois-ci.</string>
+			<string>À ce rythme, vous utiliserez environ %2$@ crédits ce mois-ci.</string>
 		</dict>
 	</dict>
 	<key>Back %@ seconds</key>
@@ -992,7 +992,7 @@
 			<string>Texte datant d’il y a %@ heures</string>
 		</dict>
 	</dict>
-	<key>This month's %@ AI credits are used.</key>
+	<key>This month's %@ credits are used.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@monthly_ai_credits_used@</string>
@@ -1003,11 +1003,11 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>many</key>
-			<string>Vos %@ crédits IA de ce mois-ci sont épuisés.</string>
+			<string>Les %@ crédits de ce mois-ci sont épuisés.</string>
 			<key>one</key>
-			<string>Votre crédit IA de %@ pour ce mois est épuisé.</string>
+			<string>Le crédit de %@ de ce mois est utilisé.</string>
 			<key>other</key>
-			<string>Vos %@ crédits IA de ce mois-ci sont épuisés.</string>
+			<string>Les %@ crédits de ce mois-ci sont épuisés.</string>
 		</dict>
 	</dict>
 	<key>Updated %@ days ago</key>
@@ -1100,7 +1100,7 @@
 			<string>Vous êtes abonné à %@ sites</string>
 		</dict>
 	</dict>
-	<key>✓ %2$@ of %1$@ images match this filter</key>
+	<key>✓ %2$@ of %1$@ images match this classifier</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@image_filter_matches@</string>
@@ -1111,11 +1111,11 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>many</key>
-			<string>✓ %2$@ images sur %1$@ correspondent à ce filtre</string>
+			<string>✓ %2$@ image sur %1$@ correspond à ce classificateur</string>
 			<key>one</key>
-			<string>✓ %2$@ image sur %1$@ correspond à ce filtre</string>
+			<string>✓ %2$@ image sur %1$@ correspond à ce classificateur</string>
 			<key>other</key>
-			<string>✓ %2$@ image sur %1$@ correspond à ce filtre</string>
+			<string>✓ %2$@ sur %1$@ images correspondent à ce classificateur</string>
 		</dict>
 	</dict>
 </dict>

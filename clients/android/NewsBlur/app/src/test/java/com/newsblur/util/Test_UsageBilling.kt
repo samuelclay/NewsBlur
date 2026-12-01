@@ -46,7 +46,7 @@ class Test_UsageBilling {
         assertEquals(UsageBillingAction.SET_UP, UsageBilling.action(AiCredits(included = 50, isBillingAvailable = true)))
         assertEquals(UsageBillingAction.MANAGE, UsageBilling.action(AiCredits(included = 50, isBillingAvailable = true, isUsageBilling = true)))
         assertEquals(
-            "A server without the AI credit price offers no setup",
+            "A server without the credit price offers no setup",
             UsageBillingAction.NONE,
             UsageBilling.action(AiCredits(included = 50, isBillingAvailable = false)),
         )

@@ -416,7 +416,7 @@ struct AICreditsView: View {
             Button(NBLocalization.text("Done"), action: onDone)
                 .foregroundColor(AICreditsPalette.link)
             Spacer()
-            Text(NBLocalization.text("AI Credits"))
+            Text(NBLocalization.text("Credits"))
                 .font(.headline)
                 .foregroundColor(AICreditsPalette.text)
             Spacer()
@@ -439,7 +439,7 @@ struct AICreditsView: View {
                     monthContent(credits)
                 }
             } else if model.loadFailed {
-                emptyText(NBLocalization.text("Couldn't load your AI credits."))
+                emptyText(NBLocalization.text("Couldn't load your credits."))
             } else {
                 emptyText(NBLocalization.text("Loading..."))
             }
@@ -601,7 +601,7 @@ struct AICreditsView: View {
                     Button(NBLocalization.text("Turn off usage billing"), role: .destructive, action: model.turnOffUsageBilling)
                     Button(NBLocalization.text("Cancel"), role: .cancel) {}
                 } message: {
-                    Text(String(format: NBLocalization.text("Your AI filters pause once this month's credits are used. Credits already past your plan's are charged now if they come to at least %@."),
+                    Text(String(format: NBLocalization.text("Your natural language classifiers pause once this month's credits are used. Credits already past your plan's are charged now if they come to at least %@."),
                                 credits.minimumChargeText))
                 }
             }
@@ -641,7 +641,7 @@ struct AICreditsView: View {
                 .accessibilityIdentifier("usage-billing-save-limit")
             }
 
-            Text(NBLocalization.text("Filters pause when usage billing reaches it. Leave empty for no limit."))
+            Text(NBLocalization.text("Classifiers pause when usage billing reaches it. Leave empty for no limit."))
                 .font(.system(size: 12))
                 .foregroundColor(AICreditsPalette.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
@@ -659,7 +659,7 @@ struct AICreditsView: View {
     var howCreditsWorkCard: some View {
         card(title: NBLocalization.text("How credits work")) {
             VStack(alignment: .leading, spacing: 8) {
-                bodyText(NBLocalization.text("A credit is about one story through a text filter. An image filter uses about 10 credits a story."))
+                bodyText(NBLocalization.text("A credit is about one story through a text classifier. An image classifier uses about 10 credits a story."))
                 Text(NBLocalization.text("Credits reset on the 1st of each month and don't carry over."))
                     .font(.system(size: 13))
                     .foregroundColor(AICreditsPalette.secondaryText)

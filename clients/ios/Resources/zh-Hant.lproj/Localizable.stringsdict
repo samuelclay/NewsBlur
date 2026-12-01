@@ -16,7 +16,7 @@
 			<string>無法將 %1$@ 個訂閱來源新增至 %2$@。</string>
 		</dict>
 	</dict>
-	<key>%2$@ AI credits used, %3$@ past your plan's %4$@</key>
+	<key>%2$@ credits used, %3$@ past your plan's %4$@</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@ai_credits_past_plan@</string>
@@ -27,10 +27,10 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>已使用 %2$@ 點 AI 點數，超出你的方案額度 %4$@ %3$@</string>
+			<string>已使用 %2$@ 點，超出方案的 %4$@ %3$@</string>
 		</dict>
 	</dict>
-	<key>%2$@ of %3$@ AI credits used</key>
+	<key>%2$@ of %3$@ credits used</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@ai_credits_used@</string>
@@ -41,7 +41,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>已使用 %2$@／%3$@ 點 AI 點數</string>
+			<string>已使用 %2$@／%3$@ 點額度</string>
 		</dict>
 	</dict>
 	<key>%@ Widget Sites</key>
@@ -464,7 +464,7 @@
 			<string>+ 另有 %@ 個網站</string>
 		</dict>
 	</dict>
-	<key>A text filter on this site uses about %2$@ credits a month</key>
+	<key>A text classifier on this site uses about %2$@ credits a month</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@text_filter_monthly_credits@</string>
@@ -475,7 +475,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>此網站的文字篩選器每月約使用 %2$@ 點數</string>
+			<string>此網站的文字分類器每月約使用 %2$@ 點</string>
 		</dict>
 	</dict>
 	<key>Add %1$@ feeds to “%2$@” folder</key>
@@ -534,7 +534,7 @@
 			<string>另有 %@ 個網站刊載</string>
 		</dict>
 	</dict>
-	<key>An image filter on this site uses about %2$@ credits a month</key>
+	<key>An image classifier on this site uses about %2$@ credits a month</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@image_filter_monthly_credits@</string>
@@ -545,10 +545,10 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>此網站的圖片篩選器每月約使用 %2$@ 點數</string>
+			<string>此網站的圖片分類器每月約使用 %2$@ 點</string>
 		</dict>
 	</dict>
-	<key>At this pace, this month will use about %2$@ AI credits.</key>
+	<key>At this pace, this month will use about %2$@ credits.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@forecast_monthly_credits@</string>
@@ -559,7 +559,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>依目前的使用速度，本月大約會用掉 %2$@ 點 AI 點數。</string>
+			<string>依照目前的使用速度，本月約會使用 %2$@ 點額度。</string>
 		</dict>
 	</dict>
 	<key>Back %@ seconds</key>
@@ -772,7 +772,7 @@
 			<string>%@ 小時前的文字</string>
 		</dict>
 	</dict>
-	<key>This month's %@ AI credits are used.</key>
+	<key>This month's %@ credits are used.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@monthly_ai_credits_used@</string>
@@ -783,7 +783,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>本月的 %@ 點 AI 點數已用完。</string>
+			<string>本月的 %@ 點額度已用完。</string>
 		</dict>
 	</dict>
 	<key>Updated %@ days ago</key>
@@ -856,7 +856,7 @@
 			<string>你已訂閱 %@ 個網站</string>
 		</dict>
 	</dict>
-	<key>✓ %2$@ of %1$@ images match this filter</key>
+	<key>✓ %2$@ of %1$@ images match this classifier</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@image_filter_matches@</string>
@@ -867,7 +867,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>✓ %2$@ 張圖片中有 %1$@ 張符合此篩選條件</string>
+			<string>✓ %2$@ 張圖片中有 %1$@ 張符合此分類器</string>
 		</dict>
 	</dict>
 </dict>

@@ -16,7 +16,7 @@
 			<string>เพิ่มฟีด %1$@ รายการไปยัง %2$@ ไม่ได้</string>
 		</dict>
 	</dict>
-	<key>%2$@ AI credits used, %3$@ past your plan's %4$@</key>
+	<key>%2$@ credits used, %3$@ past your plan's %4$@</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@ai_credits_past_plan@</string>
@@ -27,10 +27,10 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>ใช้เครดิต AI ไปแล้ว %2$@ เครดิต ซึ่งเกิน %4$@ ในแพ็กเกจของคุณ %3$@</string>
+			<string>ใช้ไปแล้ว %2$@ เครดิต เกิน %4$@ ของแพ็กเกจอยู่ %3$@</string>
 		</dict>
 	</dict>
-	<key>%2$@ of %3$@ AI credits used</key>
+	<key>%2$@ of %3$@ credits used</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@ai_credits_used@</string>
@@ -41,7 +41,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>ใช้เครดิต AI ไปแล้ว %2$@ จากทั้งหมด %3$@</string>
+			<string>ใช้เครดิตไป %2$@ จาก %3$@</string>
 		</dict>
 	</dict>
 	<key>%@ Widget Sites</key>
@@ -464,7 +464,7 @@
 			<string>+ อีก %@ เว็บไซต์</string>
 		</dict>
 	</dict>
-	<key>A text filter on this site uses about %2$@ credits a month</key>
+	<key>A text classifier on this site uses about %2$@ credits a month</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@text_filter_monthly_credits@</string>
@@ -475,7 +475,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>ตัวกรองข้อความในเว็บไซต์นี้ใช้เครดิตประมาณ %2$@ ต่อเดือน</string>
+			<string>ตัวจำแนกข้อความบนเว็บไซต์นี้ใช้ประมาณ %2$@ เครดิตต่อเดือน</string>
 		</dict>
 	</dict>
 	<key>Add %1$@ feeds to “%2$@” folder</key>
@@ -534,7 +534,7 @@
 			<string>เผยแพร่โดยเว็บไซต์อื่นอีก %@ แห่ง</string>
 		</dict>
 	</dict>
-	<key>An image filter on this site uses about %2$@ credits a month</key>
+	<key>An image classifier on this site uses about %2$@ credits a month</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@image_filter_monthly_credits@</string>
@@ -545,10 +545,10 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>ตัวกรองรูปภาพในเว็บไซต์นี้ใช้เครดิตประมาณ %2$@ ต่อเดือน</string>
+			<string>ตัวจำแนกรูปภาพบนเว็บไซต์นี้ใช้เครดิตประมาณ %2$@ หน่วยต่อเดือน</string>
 		</dict>
 	</dict>
-	<key>At this pace, this month will use about %2$@ AI credits.</key>
+	<key>At this pace, this month will use about %2$@ credits.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@forecast_monthly_credits@</string>
@@ -559,7 +559,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>หากใช้อัตรานี้ เดือนนี้จะใช้เครดิต AI ประมาณ %2$@</string>
+			<string>หากใช้อัตรานี้ เดือนนี้จะใช้เครดิตประมาณ %2$@</string>
 		</dict>
 	</dict>
 	<key>Back %@ seconds</key>
@@ -772,7 +772,7 @@
 			<string>ข้อความจาก %@ ชั่วโมงที่แล้ว</string>
 		</dict>
 	</dict>
-	<key>This month's %@ AI credits are used.</key>
+	<key>This month's %@ credits are used.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@monthly_ai_credits_used@</string>
@@ -783,7 +783,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>ใช้เครดิต AI ประจำเดือนนี้ %@ แล้ว</string>
+			<string>ใช้เครดิต %@ ของเดือนนี้หมดแล้ว</string>
 		</dict>
 	</dict>
 	<key>Updated %@ days ago</key>
@@ -856,7 +856,7 @@
 			<string>คุณสมัครรับข้อมูลจากเว็บไซต์ %@ แห่ง</string>
 		</dict>
 	</dict>
-	<key>✓ %2$@ of %1$@ images match this filter</key>
+	<key>✓ %2$@ of %1$@ images match this classifier</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@image_filter_matches@</string>
@@ -867,7 +867,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>other</key>
-			<string>✓ %2$@ จาก %1$@ รูปภาพตรงกับตัวกรองนี้</string>
+			<string>✓ รูปภาพ %2$@ จาก %1$@ รูปตรงกับตัวจำแนกนี้</string>
 		</dict>
 	</dict>
 </dict>

@@ -422,7 +422,7 @@ def charge_unbilled(profile, minimum_credits=MINIMUM_CHARGE_CREDITS, before_mont
     charge_number = r.incr(_charge_number_key(profile.user_id))
     # The same charge can't be made twice, even when a request to Stripe is retried.
     idempotency_key = "ai-credits-%s-%s" % (profile.user_id, charge_number)
-    description = "NewsBlur AI credits past your plan: {:,} credits at 1 cent per 1,000".format(credits)
+    description = "NewsBlur credits past your plan: {:,} credits at 1 cent per 1,000".format(credits)
     metadata = {"purpose": INVOICE_PURPOSE, "newsblur_user_id": profile.user_id, "credits": credits}
     stripe.api_key = settings.STRIPE_SECRET
     invoice_id = None

@@ -1493,7 +1493,7 @@ def _usage_invoice_lines(invoice, usage_price_ids):
         if is_ai_credits or price_id in usage_price_ids:
             lines.append(
                 {
-                    "description": gettext("AI credits"),
+                    "description": gettext("Credits"),
                     "quantity": line.quantity,
                     "amount": line.amount / 100.0,
                 }
