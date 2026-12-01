@@ -5362,6 +5362,212 @@
    "type": "timeseries"
   },
   {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "drawStyle": "line",
+      "fillOpacity": 10,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "red",
+        "value": 80
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 209
+   },
+   "id": 406,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "classifiers{classifier=\"natural_language_text\"}",
+     "interval": "",
+     "legendFormat": "Text",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "classifiers{classifier=\"natural_language_image\"}",
+     "interval": "",
+     "legendFormat": "Image",
+     "refId": "B"
+    }
+   ],
+   "title": "Natural Language Classifiers",
+   "type": "timeseries",
+   "description": "Saved natural language classifiers, by whether they read a story's text or its images (apps/monitor/views/newsblur_classifiers.py)"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "drawStyle": "line",
+      "fillOpacity": 10,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "red",
+        "value": 80
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 209
+   },
+   "id": 407,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "sum(classifiers{classifier=\"natural_language_accounts\"})",
+     "interval": "",
+     "legendFormat": "All accounts",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "classifiers{classifier=\"natural_language_accounts\"}",
+     "interval": "",
+     "legendFormat": "{{plan}}",
+     "refId": "B"
+    }
+   ],
+   "title": "Natural Language Classifier Accounts",
+   "type": "timeseries",
+   "description": "Accounts with at least one natural language classifier, by plan (apps/monitor/views/newsblur_classifiers.py)"
+  },
+  {
    "collapsed": false,
    "datasource": {
     "type": "datasource",
@@ -5371,7 +5577,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 209
+    "y": 217
    },
    "id": 50,
    "panels": [],
@@ -5447,7 +5653,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 210
+    "y": 218
    },
    "id": 52,
    "options": {
@@ -5539,7 +5745,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 210
+    "y": 218
    },
    "id": 54,
    "options": {
@@ -5631,7 +5837,7 @@
     "h": 8,
     "w": 8,
     "x": 0,
-    "y": 218
+    "y": 226
    },
    "id": 60,
    "options": {
@@ -5723,7 +5929,7 @@
     "h": 8,
     "w": 8,
     "x": 8,
-    "y": 218
+    "y": 226
    },
    "id": 56,
    "options": {
@@ -5815,7 +6021,7 @@
     "h": 8,
     "w": 8,
     "x": 16,
-    "y": 218
+    "y": 226
    },
    "id": 134,
    "options": {
@@ -5851,7 +6057,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 226
+    "y": 234
    },
    "id": 248,
    "panels": [],
@@ -5905,7 +6111,7 @@
     "h": 6,
     "w": 8,
     "x": 0,
-    "y": 227
+    "y": 235
    },
    "id": 262,
    "options": {
@@ -5969,7 +6175,7 @@
     "h": 6,
     "w": 8,
     "x": 8,
-    "y": 227
+    "y": 235
    },
    "id": 222,
    "options": {
@@ -6033,7 +6239,7 @@
     "h": 6,
     "w": 8,
     "x": 16,
-    "y": 227
+    "y": 235
    },
    "id": 223,
    "options": {
@@ -6124,7 +6330,7 @@
     "h": 8,
     "w": 24,
     "x": 0,
-    "y": 233
+    "y": 241
    },
    "id": 224,
    "options": {
@@ -6173,7 +6379,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 241
+    "y": 249
    },
    "id": 62,
    "panels": [],
@@ -6249,7 +6455,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 242
+    "y": 250
    },
    "id": 80,
    "options": {
@@ -6341,7 +6547,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 242
+    "y": 250
    },
    "id": 116,
    "options": {
@@ -6430,7 +6636,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 250
+    "y": 258
    },
    "id": 75,
    "options": {
@@ -6526,7 +6732,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 250
+    "y": 258
    },
    "id": 136,
    "options": {
@@ -6616,7 +6822,7 @@
     "h": 7,
     "w": 6,
     "x": 0,
-    "y": 258
+    "y": 266
    },
    "id": 114,
    "options": {
@@ -6708,7 +6914,7 @@
     "h": 7,
     "w": 6,
     "x": 6,
-    "y": 258
+    "y": 266
    },
    "id": 78,
    "options": {
@@ -6800,7 +7006,7 @@
     "h": 7,
     "w": 6,
     "x": 12,
-    "y": 258
+    "y": 266
    },
    "id": 120,
    "options": {
@@ -6889,7 +7095,7 @@
     "h": 7,
     "w": 6,
     "x": 18,
-    "y": 258
+    "y": 266
    },
    "id": 118,
    "options": {
@@ -6979,7 +7185,7 @@
     "h": 8,
     "w": 6,
     "x": 0,
-    "y": 265
+    "y": 273
    },
    "id": 130,
    "options": {
@@ -7068,7 +7274,7 @@
     "h": 8,
     "w": 6,
     "x": 6,
-    "y": 265
+    "y": 273
    },
    "id": 128,
    "options": {
@@ -7159,7 +7365,7 @@
     "h": 8,
     "w": 6,
     "x": 12,
-    "y": 265
+    "y": 273
    },
    "id": 126,
    "options": {
@@ -7248,7 +7454,7 @@
     "h": 8,
     "w": 6,
     "x": 18,
-    "y": 265
+    "y": 273
    },
    "id": 122,
    "options": {
@@ -7341,7 +7547,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 273
+    "y": 281
    },
    "id": 66,
    "options": {
@@ -7504,7 +7710,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 273
+    "y": 281
    },
    "id": 110,
    "options": {
@@ -7652,7 +7858,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 281
+    "y": 289
    },
    "id": 71,
    "options": {
@@ -7800,7 +8006,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 281
+    "y": 289
    },
    "id": 111,
    "options": {
@@ -7948,7 +8154,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 289
+    "y": 297
    },
    "id": 72,
    "options": {
@@ -8082,7 +8288,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 289
+    "y": 297
    },
    "id": 112,
    "options": {
@@ -8227,7 +8433,7 @@
     "h": 6,
     "w": 12,
     "x": 0,
-    "y": 297
+    "y": 305
    },
    "id": 73,
    "options": {
@@ -8326,7 +8532,7 @@
     "h": 6,
     "w": 12,
     "x": 12,
-    "y": 297
+    "y": 305
    },
    "id": 64,
    "options": {
@@ -8417,7 +8623,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 303
+    "y": 311
    },
    "id": 138,
    "options": {
@@ -8456,7 +8662,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 311
+    "y": 319
    },
    "id": 68,
    "panels": [],
@@ -8533,7 +8739,7 @@
     "h": 5,
     "w": 12,
     "x": 0,
-    "y": 312
+    "y": 320
    },
    "id": 70,
    "options": {
@@ -8626,7 +8832,7 @@
     "h": 5,
     "w": 12,
     "x": 12,
-    "y": 312
+    "y": 320
    },
    "id": 76,
    "options": {
@@ -8718,7 +8924,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 317
+    "y": 325
    },
    "id": 146,
    "options": {
@@ -8808,7 +9014,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 317
+    "y": 325
    },
    "id": 144,
    "options": {
@@ -8897,7 +9103,7 @@
     "h": 8,
     "w": 24,
     "x": 0,
-    "y": 325
+    "y": 333
    },
    "id": 142,
    "options": {
@@ -8986,7 +9192,7 @@
     "h": 8,
     "w": 24,
     "x": 0,
-    "y": 333
+    "y": 341
    },
    "id": 140,
    "options": {
@@ -9026,7 +9232,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 349
+    "y": 357
    },
    "id": 40,
    "panels": [],
@@ -9103,7 +9309,7 @@
     "h": 8,
     "w": 8,
     "x": 0,
-    "y": 350
+    "y": 358
    },
    "id": 108,
    "options": {
@@ -9194,7 +9400,7 @@
     "h": 8,
     "w": 8,
     "x": 8,
-    "y": 350
+    "y": 358
    },
    "id": 95,
    "options": {
@@ -9287,7 +9493,7 @@
     "h": 8,
     "w": 8,
     "x": 16,
-    "y": 350
+    "y": 358
    },
    "id": 322,
    "options": {
@@ -9357,7 +9563,7 @@
     "h": 43,
     "w": 24,
     "x": 0,
-    "y": 358
+    "y": 366
    },
    "id": 37,
    "options": {
@@ -9402,7 +9608,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 402
+    "y": 410
    },
    "id": 149,
    "panels": [],
@@ -9479,7 +9685,7 @@
     "h": 8,
     "w": 8,
     "x": 0,
-    "y": 403
+    "y": 411
    },
    "id": 150,
    "options": {
@@ -9572,7 +9778,7 @@
     "h": 8,
     "w": 8,
     "x": 8,
-    "y": 403
+    "y": 411
    },
    "id": 151,
    "options": {
@@ -9665,7 +9871,7 @@
     "h": 8,
     "w": 8,
     "x": 16,
-    "y": 403
+    "y": 411
    },
    "id": 152,
    "options": {
@@ -9758,7 +9964,7 @@
     "h": 8,
     "w": 8,
     "x": 0,
-    "y": 411
+    "y": 419
    },
    "id": 153,
    "options": {
@@ -9851,7 +10057,7 @@
     "h": 8,
     "w": 8,
     "x": 8,
-    "y": 411
+    "y": 419
    },
    "id": 154,
    "options": {
@@ -9944,7 +10150,7 @@
     "h": 8,
     "w": 8,
     "x": 16,
-    "y": 411
+    "y": 419
    },
    "id": 155,
    "options": {
@@ -10037,7 +10243,7 @@
     "h": 8,
     "w": 8,
     "x": 0,
-    "y": 419
+    "y": 427
    },
    "id": 156,
    "options": {
@@ -10130,7 +10336,7 @@
     "h": 8,
     "w": 8,
     "x": 8,
-    "y": 419
+    "y": 427
    },
    "id": 157,
    "options": {
@@ -10223,7 +10429,7 @@
     "h": 8,
     "w": 8,
     "x": 16,
-    "y": 419
+    "y": 427
    },
    "id": 158,
    "options": {
@@ -10316,7 +10522,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 427
+    "y": 435
    },
    "id": 159,
    "options": {
@@ -10409,7 +10615,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 427
+    "y": 435
    },
    "id": 160,
    "options": {
@@ -10451,7 +10657,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 435
+    "y": 443
    },
    "id": 234,
    "panels": [],
@@ -10528,7 +10734,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 436
+    "y": 444
    },
    "id": 235,
    "options": {
@@ -10657,7 +10863,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 436
+    "y": 444
    },
    "id": 236,
    "options": {
@@ -10786,7 +10992,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 444
+    "y": 452
    },
    "id": 237,
    "options": {
@@ -10915,7 +11121,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 444
+    "y": 452
    },
    "id": 238,
    "options": {
@@ -10989,7 +11195,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 453
+    "y": 461
    },
    "id": 294,
    "panels": [],
@@ -11057,7 +11263,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 454
+    "y": 462
    },
    "id": 295,
    "options": {
@@ -11153,7 +11359,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 454
+    "y": 462
    },
    "id": 296,
    "options": {
@@ -11194,7 +11400,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 462
+    "y": 470
    },
    "id": 244,
    "panels": [],
@@ -11271,7 +11477,7 @@
     "h": 8,
     "w": 8,
     "x": 0,
-    "y": 463
+    "y": 471
    },
    "id": 245,
    "options": {
@@ -11388,7 +11594,7 @@
     "h": 8,
     "w": 8,
     "x": 8,
-    "y": 463
+    "y": 471
    },
    "id": 246,
    "options": {
@@ -11505,7 +11711,7 @@
     "h": 8,
     "w": 8,
     "x": 16,
-    "y": 463
+    "y": 471
    },
    "id": 247,
    "options": {
@@ -11579,7 +11785,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 471
+    "y": 479
    },
    "id": 374,
    "panels": [],
@@ -11666,7 +11872,7 @@
     "h": 8,
     "w": 8,
     "x": 0,
-    "y": 472
+    "y": 480
    },
    "id": 375,
    "options": {
@@ -11804,7 +12010,7 @@
     "h": 8,
     "w": 8,
     "x": 8,
-    "y": 472
+    "y": 480
    },
    "id": 376,
    "options": {
@@ -11963,7 +12169,7 @@
     "h": 8,
     "w": 8,
     "x": 16,
-    "y": 472
+    "y": 480
    },
    "id": 377,
    "options": {
@@ -12059,7 +12265,7 @@
     "h": 8,
     "w": 8,
     "x": 0,
-    "y": 480
+    "y": 488
    },
    "id": 378,
    "options": {
@@ -12124,7 +12330,7 @@
     "h": 8,
     "w": 8,
     "x": 8,
-    "y": 480
+    "y": 488
    },
    "id": 379,
    "options": {
@@ -12265,7 +12471,7 @@
     "h": 8,
     "w": 8,
     "x": 16,
-    "y": 480
+    "y": 488
    },
    "id": 380,
    "options": {
@@ -12328,7 +12534,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 488
+    "y": 496
    },
    "id": 381,
    "options": {
@@ -12393,7 +12599,7 @@
     "h": 8,
     "w": 6,
     "x": 12,
-    "y": 488
+    "y": 496
    },
    "id": 382,
    "options": {
@@ -12470,7 +12676,7 @@
     "h": 8,
     "w": 6,
     "x": 18,
-    "y": 488
+    "y": 496
    },
    "id": 383,
    "options": {
@@ -12583,7 +12789,7 @@
     "h": 8,
     "w": 8,
     "x": 0,
-    "y": 496
+    "y": 504
    },
    "id": 384,
    "options": {
@@ -12669,7 +12875,7 @@
     "h": 8,
     "w": 8,
     "x": 8,
-    "y": 496
+    "y": 504
    },
    "id": 385,
    "options": {
@@ -12815,7 +13021,7 @@
     "h": 8,
     "w": 8,
     "x": 16,
-    "y": 496
+    "y": 504
    },
    "id": 386,
    "options": {
@@ -12928,7 +13134,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 504
+    "y": 512
    },
    "id": 387,
    "options": {
@@ -13032,7 +13238,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 504
+    "y": 512
    },
    "id": 388,
    "options": {
@@ -13104,7 +13310,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 512
+    "y": 520
    },
    "id": 200,
    "panels": [],
@@ -13153,7 +13359,7 @@
     "h": 5,
     "w": 4,
     "x": 0,
-    "y": 513
+    "y": 521
    },
    "id": 201,
    "options": {
@@ -13235,7 +13441,7 @@
     "h": 5,
     "w": 4,
     "x": 4,
-    "y": 513
+    "y": 521
    },
    "id": 202,
    "options": {
@@ -13317,7 +13523,7 @@
     "h": 5,
     "w": 4,
     "x": 8,
-    "y": 513
+    "y": 521
    },
    "id": 203,
    "options": {
@@ -13386,7 +13592,7 @@
     "h": 5,
     "w": 4,
     "x": 12,
-    "y": 513
+    "y": 521
    },
    "id": 204,
    "options": {
@@ -13455,7 +13661,7 @@
     "h": 5,
     "w": 4,
     "x": 20,
-    "y": 513
+    "y": 521
    },
    "id": 209,
    "options": {
@@ -13555,7 +13761,7 @@
     "h": 8,
     "w": 6,
     "x": 0,
-    "y": 518
+    "y": 526
    },
    "id": 205,
    "options": {
@@ -13642,7 +13848,7 @@
     "h": 8,
     "w": 6,
     "x": 6,
-    "y": 518
+    "y": 526
    },
    "id": 206,
    "options": {
@@ -13729,7 +13935,7 @@
     "h": 8,
     "w": 6,
     "x": 12,
-    "y": 518
+    "y": 526
    },
    "id": 210,
    "options": {
@@ -13815,7 +14021,7 @@
     "h": 8,
     "w": 6,
     "x": 18,
-    "y": 518
+    "y": 526
    },
    "id": 207,
    "options": {
@@ -13848,11 +14054,11 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 526
+    "y": 534
    },
    "id": 283,
    "panels": [],
-   "title": "AI Classifier Billing",
+   "title": "Natural Language Classifier Usage",
    "type": "row"
   },
   {
@@ -13860,130 +14066,7 @@
     "type": "prometheus",
     "uid": "U1-fPO3Mk"
    },
-   "description": "Our API cost vs revenue (cost \u00d7 1.5) from billing users over time. Gap between lines = margin.",
-   "fieldConfig": {
-    "defaults": {
-     "color": {
-      "mode": "palette-classic"
-     },
-     "custom": {
-      "axisCenteredZero": false,
-      "axisColorMode": "text",
-      "axisLabel": "",
-      "axisPlacement": "auto",
-      "barAlignment": 0,
-      "drawStyle": "line",
-      "fillOpacity": 20,
-      "gradientMode": "opacity",
-      "hideFrom": {
-       "legend": false,
-       "tooltip": false,
-       "viz": false
-      },
-      "lineInterpolation": "smooth",
-      "lineWidth": 2,
-      "pointSize": 5,
-      "scaleDistribution": {
-       "type": "linear"
-      },
-      "showPoints": "never",
-      "spanNulls": true,
-      "stacking": {
-       "group": "A",
-       "mode": "none"
-      },
-      "thresholdsStyle": {
-       "mode": "off"
-      }
-     },
-     "decimals": 4,
-     "mappings": [],
-     "thresholds": {
-      "mode": "absolute",
-      "steps": [
-       {
-        "color": "green",
-        "value": null
-       }
-      ]
-     },
-     "unit": "currencyUSD"
-    },
-    "overrides": [
-     {
-      "matcher": {
-       "id": "byName",
-       "options": "Revenue"
-      },
-      "properties": [
-       {
-        "id": "color",
-        "value": {
-         "fixedColor": "green",
-         "mode": "fixed"
-        }
-       }
-      ]
-     },
-     {
-      "matcher": {
-       "id": "byName",
-       "options": "Our Cost"
-      },
-      "properties": [
-       {
-        "id": "color",
-        "value": {
-         "fixedColor": "red",
-         "mode": "fixed"
-        }
-       }
-      ]
-     }
-    ]
-   },
-   "gridPos": {
-    "h": 8,
-    "w": 8,
-    "x": 0,
-    "y": 527
-   },
-   "id": 290,
-   "options": {
-    "legend": {
-     "calcs": [
-      "lastNotNull"
-     ],
-     "displayMode": "table",
-     "placement": "bottom",
-     "showLegend": true
-    },
-    "tooltip": {
-     "mode": "multi",
-     "sort": "desc"
-    }
-   },
-   "targets": [
-    {
-     "expr": "sum(llm_costs{metric=\"cost_usd\",billing=\"usage\",feature=~\"story_classification|vision_classification\",period=\"daily\"}) * 1.5",
-     "legendFormat": "Revenue",
-     "refId": "A"
-    },
-    {
-     "expr": "sum(llm_costs{metric=\"cost_usd\",billing=\"usage\",feature=~\"story_classification|vision_classification\",period=\"daily\"})",
-     "legendFormat": "Our Cost",
-     "refId": "B"
-    }
-   ],
-   "title": "Cost vs Revenue",
-   "type": "timeseries"
-  },
-  {
-   "datasource": {
-    "type": "prometheus",
-    "uid": "U1-fPO3Mk"
-   },
-   "description": "Classifier runs per day: all users vs billing users, text vs image",
+   "description": "Jev requests per day for natural language classifiers, text vs image",
    "fieldConfig": {
     "defaults": {
      "color": {
@@ -14035,9 +14118,9 @@
    },
    "gridPos": {
     "h": 8,
-    "w": 8,
-    "x": 8,
-    "y": 527
+    "w": 12,
+    "x": 0,
+    "y": 535
    },
    "id": 291,
    "options": {
@@ -14057,23 +14140,13 @@
    "targets": [
     {
      "expr": "llm_costs{metric=\"requests\",billing=\"\",feature=\"story_classification\",period=\"daily\"}",
-     "legendFormat": "Text (all)",
+     "legendFormat": "Text",
      "refId": "A"
     },
     {
      "expr": "llm_costs{metric=\"requests\",billing=\"\",feature=\"vision_classification\",period=\"daily\"}",
-     "legendFormat": "Image (all)",
+     "legendFormat": "Image",
      "refId": "B"
-    },
-    {
-     "expr": "llm_costs{metric=\"requests\",billing=\"usage\",feature=\"story_classification\",period=\"daily\"}",
-     "legendFormat": "Text (billed)",
-     "refId": "C"
-    },
-    {
-     "expr": "llm_costs{metric=\"requests\",billing=\"usage\",feature=\"vision_classification\",period=\"daily\"}",
-     "legendFormat": "Image (billed)",
-     "refId": "D"
     }
    ],
    "title": "Classifier Runs by Type",
@@ -14084,7 +14157,7 @@
     "type": "prometheus",
     "uid": "U1-fPO3Mk"
    },
-   "description": "Actual API cost for text vs image classifiers (billing users only)",
+   "description": "Daily API cost of natural language classifiers: Jev for text and images, Claude Haiku for describing each classifier once",
    "fieldConfig": {
     "defaults": {
      "color": {
@@ -14137,9 +14210,9 @@
    },
    "gridPos": {
     "h": 8,
-    "w": 8,
-    "x": 16,
-    "y": 527
+    "w": 12,
+    "x": 12,
+    "y": 535
    },
    "id": 292,
    "options": {
@@ -14158,17 +14231,22 @@
    },
    "targets": [
     {
-     "expr": "llm_costs{metric=\"cost_usd\",billing=\"usage\",feature=\"story_classification\",period=\"daily\"}",
+     "expr": "llm_costs{metric=\"cost_usd\",billing=\"\",feature=\"story_classification\",period=\"daily\"}",
      "legendFormat": "Text",
      "refId": "A"
     },
     {
-     "expr": "llm_costs{metric=\"cost_usd\",billing=\"usage\",feature=\"vision_classification\",period=\"daily\"}",
+     "expr": "llm_costs{metric=\"cost_usd\",billing=\"\",feature=\"vision_classification\",period=\"daily\"}",
      "legendFormat": "Image",
      "refId": "B"
+    },
+    {
+     "expr": "llm_costs{metric=\"cost_usd\",billing=\"\",feature=\"classifier_description\",period=\"daily\"}",
+     "legendFormat": "Filter descriptions",
+     "refId": "C"
     }
    ],
-   "title": "Billed Cost by Type",
+   "title": "Natural Language Classifier Cost by Type",
    "type": "timeseries"
   },
   {
@@ -14176,7 +14254,7 @@
     "type": "prometheus",
     "uid": "U1-fPO3Mk"
    },
-   "description": "Per-user breakdown of AI classifier usage and revenue for billing customers (30-day aggregate)",
+   "description": "Each reader's natural language classifier cost and Jev requests over the last 30 days",
    "fieldConfig": {
     "defaults": {
      "custom": {
@@ -14213,22 +14291,6 @@
         "value": 4
        }
       ]
-     },
-     {
-      "matcher": {
-       "id": "byName",
-       "options": "Revenue"
-      },
-      "properties": [
-       {
-        "id": "unit",
-        "value": "currencyUSD"
-       },
-       {
-        "id": "decimals",
-        "value": 4
-       }
-      ]
      }
     ]
    },
@@ -14236,9 +14298,9 @@
     "h": 8,
     "w": 24,
     "x": 0,
-    "y": 535
+    "y": 543
    },
-   "id": 293,
+   "id": 398,
    "options": {
     "cellHeight": "sm",
     "footer": {
@@ -14263,7 +14325,7 @@
       "type": "prometheus",
       "uid": "U1-fPO3Mk"
      },
-     "expr": "llm_costs{metric=\"cost_usd\",billing=\"user\"}",
+     "expr": "llm_costs{metric=\"cost_usd\",classifier=\"user\"}",
      "format": "table",
      "instant": true,
      "legendFormat": "",
@@ -14274,7 +14336,7 @@
       "type": "prometheus",
       "uid": "U1-fPO3Mk"
      },
-     "expr": "llm_costs{metric=\"revenue_usd\",billing=\"user\"}",
+     "expr": "llm_costs{metric=\"text_requests\",classifier=\"user\"}",
      "format": "table",
      "instant": true,
      "legendFormat": "",
@@ -14285,41 +14347,19 @@
       "type": "prometheus",
       "uid": "U1-fPO3Mk"
      },
-     "expr": "llm_costs{metric=\"text_requests\",billing=\"user\"}",
+     "expr": "llm_costs{metric=\"image_requests\",classifier=\"user\"}",
      "format": "table",
      "instant": true,
      "legendFormat": "",
      "refId": "C"
-    },
-    {
-     "datasource": {
-      "type": "prometheus",
-      "uid": "U1-fPO3Mk"
-     },
-     "expr": "llm_costs{metric=\"vision_requests\",billing=\"user\"}",
-     "format": "table",
-     "instant": true,
-     "legendFormat": "",
-     "refId": "D"
-    },
-    {
-     "datasource": {
-      "type": "prometheus",
-      "uid": "U1-fPO3Mk"
-     },
-     "expr": "llm_costs{metric=\"total_stories\",billing=\"user\"}",
-     "format": "table",
-     "instant": true,
-     "legendFormat": "",
-     "refId": "E"
     }
    ],
-   "title": "Per-User Billing Breakdown",
+   "title": "Top 50 Natural Language Classifier Users (30 days)",
    "transformations": [
     {
      "id": "joinByField",
      "options": {
-      "byField": "username",
+      "byField": "user_id",
       "mode": "outer"
      }
     },
@@ -14331,47 +14371,33 @@
        "Time 1": true,
        "Time 2": true,
        "Time 3": true,
-       "Time 4": true,
-       "Time 5": true,
        "__name__": true,
        "__name__ 1": true,
        "__name__ 2": true,
        "__name__ 3": true,
-       "__name__ 4": true,
-       "__name__ 5": true,
-       "billing": true,
-       "billing 1": true,
-       "billing 2": true,
-       "billing 3": true,
-       "billing 4": true,
-       "billing 5": true,
+       "classifier": true,
+       "classifier 1": true,
+       "classifier 2": true,
+       "classifier 3": true,
        "instance": true,
        "instance 1": true,
        "instance 2": true,
        "instance 3": true,
-       "instance 4": true,
-       "instance 5": true,
        "job": true,
        "job 1": true,
        "job 2": true,
        "job 3": true,
-       "job 4": true,
-       "job 5": true,
        "metric": true,
        "metric 1": true,
        "metric 2": true,
-       "metric 3": true,
-       "metric 4": true,
-       "metric 5": true
+       "metric 3": true
       },
       "indexByName": {},
       "renameByName": {
-       "username": "User",
+       "user_id": "User ID",
        "Value #A": "Cost",
-       "Value #B": "Revenue",
-       "Value #C": "Text Classifiers",
-       "Value #D": "Vision Classifiers",
-       "Value #E": "Total Stories"
+       "Value #B": "Text requests",
+       "Value #C": "Image requests"
       }
      }
     }
@@ -14385,7 +14411,7 @@
    "collapsed": false,
    "gridPos": {
     "x": 0,
-    "y": 543,
+    "y": 551,
     "w": 24,
     "h": 1
    },
@@ -14402,7 +14428,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 544,
+    "y": 552,
     "w": 6,
     "h": 4
    },
@@ -14452,7 +14478,7 @@
    },
    "gridPos": {
     "x": 6,
-    "y": 544,
+    "y": 552,
     "w": 6,
     "h": 4
    },
@@ -14502,7 +14528,7 @@
    },
    "gridPos": {
     "x": 12,
-    "y": 544,
+    "y": 552,
     "w": 6,
     "h": 4
    },
@@ -14552,7 +14578,7 @@
    },
    "gridPos": {
     "x": 18,
-    "y": 544,
+    "y": 552,
     "w": 6,
     "h": 4
    },
@@ -14602,7 +14628,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 548,
+    "y": 556,
     "w": 12,
     "h": 8
    },
@@ -14664,7 +14690,7 @@
    },
    "gridPos": {
     "x": 12,
-    "y": 548,
+    "y": 556,
     "w": 12,
     "h": 8
    },
@@ -14726,7 +14752,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 556,
+    "y": 564,
     "w": 12,
     "h": 8
    },
@@ -14788,7 +14814,7 @@
    },
    "gridPos": {
     "x": 12,
-    "y": 556,
+    "y": 564,
     "w": 12,
     "h": 8
    },
@@ -14850,7 +14876,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 564,
+    "y": 572,
     "w": 12,
     "h": 8
    },
@@ -14912,7 +14938,7 @@
    },
    "gridPos": {
     "x": 12,
-    "y": 564,
+    "y": 572,
     "w": 12,
     "h": 8
    },
@@ -14974,7 +15000,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 572,
+    "y": 580,
     "w": 12,
     "h": 8
    },
@@ -15036,7 +15062,7 @@
    },
    "gridPos": {
     "x": 12,
-    "y": 572,
+    "y": 580,
     "w": 12,
     "h": 8
    },
@@ -15093,7 +15119,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 580
+    "y": 588
    },
    "id": 161,
    "panels": [],
@@ -15136,7 +15162,7 @@
     "h": 8,
     "w": 8,
     "x": 0,
-    "y": 581
+    "y": 589
    },
    "id": 163,
    "options": {
@@ -15206,7 +15232,7 @@
     "h": 8,
     "w": 8,
     "x": 8,
-    "y": 581
+    "y": 589
    },
    "id": 164,
    "options": {
@@ -15276,7 +15302,7 @@
     "h": 8,
     "w": 8,
     "x": 16,
-    "y": 581
+    "y": 589
    },
    "id": 165,
    "options": {
@@ -15367,7 +15393,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 589
+    "y": 597
    },
    "id": 166,
    "options": {
@@ -15455,7 +15481,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 589
+    "y": 597
    },
    "id": 167,
    "options": {
@@ -15522,7 +15548,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 597
+    "y": 605
    },
    "id": 168,
    "options": {
@@ -15592,7 +15618,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 597
+    "y": 605
    },
    "id": 169,
    "options": {
@@ -15731,7 +15757,7 @@
     "h": 8,
     "w": 24,
     "x": 0,
-    "y": 605
+    "y": 613
    },
    "id": 326,
    "options": {
@@ -15793,7 +15819,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 613
+    "y": 621
    },
    "id": 171,
    "panels": [],
@@ -15836,7 +15862,7 @@
     "h": 8,
     "w": 8,
     "x": 0,
-    "y": 614
+    "y": 622
    },
    "id": 173,
    "options": {
@@ -15906,7 +15932,7 @@
     "h": 8,
     "w": 8,
     "x": 8,
-    "y": 614
+    "y": 622
    },
    "id": 174,
    "options": {
@@ -15998,7 +16024,7 @@
     "h": 8,
     "w": 8,
     "x": 16,
-    "y": 614
+    "y": 622
    },
    "id": 175,
    "options": {
@@ -16039,7 +16065,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 665
+    "y": 673
    },
    "id": 176,
    "panels": [],
@@ -16116,7 +16142,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 666
+    "y": 674
    },
    "id": 177,
    "options": {
@@ -16208,7 +16234,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 666
+    "y": 674
    },
    "id": 178,
    "options": {
@@ -16496,7 +16522,7 @@
     "h": 12,
     "w": 24,
     "x": 0,
-    "y": 674
+    "y": 682
    },
    "id": 211,
    "options": {
@@ -16574,7 +16600,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 686
+    "y": 694
    },
    "id": 212,
    "panels": [],
@@ -16643,7 +16669,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 687
+    "y": 695
    },
    "id": 213,
    "options": {
@@ -16764,7 +16790,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 687
+    "y": 695
    },
    "id": 405,
    "options": {
@@ -16854,7 +16880,7 @@
     "h": 8,
     "w": 24,
     "x": 0,
-    "y": 695
+    "y": 703
    },
    "id": 216,
    "options": {
@@ -16891,7 +16917,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 703
+    "y": 711
    },
    "id": 218,
    "panels": [],
@@ -16956,7 +16982,7 @@
     "h": 8,
     "w": 24,
     "x": 0,
-    "y": 704
+    "y": 712
    },
    "id": 219,
    "options": {
@@ -16993,7 +17019,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 712
+    "y": 720
    },
    "id": 266,
    "panels": [],
@@ -17062,7 +17088,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 713
+    "y": 721
    },
    "id": 267,
    "options": {
@@ -17156,7 +17182,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 713
+    "y": 721
    },
    "id": 268,
    "options": {
@@ -17194,7 +17220,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 721
+    "y": 729
    },
    "id": 239,
    "panels": [],
@@ -17262,7 +17288,7 @@
     "h": 8,
     "w": 8,
     "x": 0,
-    "y": 722
+    "y": 730
    },
    "id": 240,
    "options": {
@@ -17391,7 +17417,7 @@
     "h": 8,
     "w": 8,
     "x": 8,
-    "y": 722
+    "y": 730
    },
    "id": 241,
    "options": {
@@ -17520,7 +17546,7 @@
     "h": 8,
     "w": 8,
     "x": 16,
-    "y": 722
+    "y": 730
    },
    "id": 242,
    "options": {
@@ -17649,7 +17675,7 @@
     "h": 8,
     "w": 8,
     "x": 0,
-    "y": 730
+    "y": 738
    },
    "id": 243,
    "options": {
@@ -17778,7 +17804,7 @@
     "h": 8,
     "w": 8,
     "x": 8,
-    "y": 730
+    "y": 738
    },
    "id": 270,
    "options": {
@@ -17895,7 +17921,7 @@
     "h": 8,
     "w": 8,
     "x": 16,
-    "y": 730
+    "y": 738
    },
    "id": 271,
    "options": {
@@ -17945,7 +17971,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 632
+    "y": 640
    },
    "id": 249,
    "panels": [],
@@ -17980,7 +18006,7 @@
     "h": 8,
     "w": 8,
     "x": 0,
-    "y": 633
+    "y": 641
    },
    "id": 250,
    "options": {
@@ -18042,7 +18068,7 @@
     "h": 8,
     "w": 8,
     "x": 8,
-    "y": 633
+    "y": 641
    },
    "id": 251,
    "options": {
@@ -18104,7 +18130,7 @@
     "h": 8,
     "w": 8,
     "x": 16,
-    "y": 633
+    "y": 641
    },
    "id": 252,
    "options": {
@@ -18166,7 +18192,7 @@
     "h": 8,
     "w": 8,
     "x": 0,
-    "y": 641
+    "y": 649
    },
    "id": 253,
    "options": {
@@ -18228,7 +18254,7 @@
     "h": 8,
     "w": 8,
     "x": 8,
-    "y": 641
+    "y": 649
    },
    "id": 254,
    "options": {
@@ -18290,7 +18316,7 @@
     "h": 8,
     "w": 8,
     "x": 16,
-    "y": 641
+    "y": 649
    },
    "id": 255,
    "options": {
@@ -18382,7 +18408,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 649
+    "y": 657
    },
    "id": 256,
    "options": {
@@ -18493,7 +18519,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 649
+    "y": 657
    },
    "id": 257,
    "options": {
@@ -18552,7 +18578,7 @@
     "h": 8,
     "w": 6,
     "x": 0,
-    "y": 657
+    "y": 665
    },
    "id": 258,
    "options": {
@@ -18614,7 +18640,7 @@
     "h": 8,
     "w": 6,
     "x": 6,
-    "y": 657
+    "y": 665
    },
    "id": 259,
    "options": {
@@ -18676,7 +18702,7 @@
     "h": 8,
     "w": 6,
     "x": 12,
-    "y": 657
+    "y": 665
    },
    "id": 260,
    "options": {
@@ -18738,7 +18764,7 @@
     "h": 8,
     "w": 6,
     "x": 18,
-    "y": 657
+    "y": 665
    },
    "id": 261,
    "options": {
@@ -18782,7 +18808,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 731
+    "y": 739
    },
    "id": 276,
    "panels": [],
@@ -18825,7 +18851,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 732
+    "y": 740
    },
    "id": 277,
    "options": {
@@ -18889,7 +18915,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 732
+    "y": 740
    },
    "id": 278,
    "options": {
@@ -18941,7 +18967,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 740
+    "y": 748
    },
    "id": 279,
    "panels": [],
@@ -19018,7 +19044,7 @@
     "h": 8,
     "w": 8,
     "x": 0,
-    "y": 741
+    "y": 749
    },
    "id": 280,
    "options": {
@@ -19171,7 +19197,7 @@
     "h": 8,
     "w": 8,
     "x": 8,
-    "y": 741
+    "y": 749
    },
    "id": 281,
    "options": {
@@ -19300,7 +19326,7 @@
     "h": 8,
     "w": 8,
     "x": 16,
-    "y": 741
+    "y": 749
    },
    "id": 282,
    "options": {
@@ -20019,7 +20045,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 749
+    "y": 757
    },
    "id": 327,
    "targets": [
@@ -20046,7 +20072,7 @@
     "h": 4,
     "w": 6,
     "x": 0,
-    "y": 750
+    "y": 758
    },
    "fieldConfig": {
     "defaults": {
@@ -20105,7 +20131,7 @@
     "h": 4,
     "w": 6,
     "x": 6,
-    "y": 750
+    "y": 758
    },
    "fieldConfig": {
     "defaults": {
@@ -20164,7 +20190,7 @@
     "h": 4,
     "w": 6,
     "x": 12,
-    "y": 750
+    "y": 758
    },
    "fieldConfig": {
     "defaults": {
@@ -20223,7 +20249,7 @@
     "h": 4,
     "w": 6,
     "x": 18,
-    "y": 750
+    "y": 758
    },
    "fieldConfig": {
     "defaults": {
@@ -20282,7 +20308,7 @@
     "h": 9,
     "w": 12,
     "x": 0,
-    "y": 754
+    "y": 762
    },
    "fieldConfig": {
     "defaults": {
@@ -20468,7 +20494,7 @@
     "h": 9,
     "w": 12,
     "x": 12,
-    "y": 754
+    "y": 762
    },
    "fieldConfig": {
     "defaults": {
@@ -20654,7 +20680,7 @@
     "h": 9,
     "w": 12,
     "x": 0,
-    "y": 763
+    "y": 771
    },
    "fieldConfig": {
     "defaults": {
@@ -20844,7 +20870,7 @@
     "h": 9,
     "w": 12,
     "x": 12,
-    "y": 763
+    "y": 771
    },
    "fieldConfig": {
     "defaults": {
@@ -20972,7 +20998,7 @@
     "h": 9,
     "w": 12,
     "x": 0,
-    "y": 772
+    "y": 780
    },
    "fieldConfig": {
     "defaults": {
@@ -21088,7 +21114,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 781
+    "y": 789
    },
    "id": 343,
    "panels": [],
@@ -21123,7 +21149,7 @@
     "h": 5,
     "w": 4,
     "x": 0,
-    "y": 782
+    "y": 790
    },
    "id": 344,
    "options": {
@@ -21185,7 +21211,7 @@
     "h": 5,
     "w": 4,
     "x": 4,
-    "y": 782
+    "y": 790
    },
    "id": 345,
    "options": {
@@ -21256,7 +21282,7 @@
     "h": 5,
     "w": 4,
     "x": 8,
-    "y": 782
+    "y": 790
    },
    "id": 346,
    "options": {
@@ -21319,7 +21345,7 @@
     "h": 5,
     "w": 4,
     "x": 12,
-    "y": 782
+    "y": 790
    },
    "id": 347,
    "options": {
@@ -21381,7 +21407,7 @@
     "h": 5,
     "w": 4,
     "x": 16,
-    "y": 782
+    "y": 790
    },
    "id": 348,
    "options": {
@@ -21443,7 +21469,7 @@
     "h": 5,
     "w": 4,
     "x": 20,
-    "y": 782
+    "y": 790
    },
    "id": 349,
    "options": {
@@ -21535,7 +21561,7 @@
     "h": 9,
     "w": 8,
     "x": 0,
-    "y": 787
+    "y": 795
    },
    "id": 350,
    "options": {
@@ -21624,7 +21650,7 @@
     "h": 9,
     "w": 8,
     "x": 8,
-    "y": 787
+    "y": 795
    },
    "id": 351,
    "options": {
@@ -21713,7 +21739,7 @@
     "h": 9,
     "w": 8,
     "x": 16,
-    "y": 787
+    "y": 795
    },
    "id": 352,
    "options": {
@@ -21783,7 +21809,7 @@
     "h": 9,
     "w": 12,
     "x": 0,
-    "y": 796
+    "y": 804
    },
    "id": 353,
    "options": {
@@ -21846,7 +21872,7 @@
     "h": 9,
     "w": 12,
     "x": 12,
-    "y": 796
+    "y": 804
    },
    "id": 354,
    "options": {
@@ -21913,7 +21939,7 @@
     "h": 5,
     "w": 4,
     "x": 0,
-    "y": 805
+    "y": 813
    },
    "id": 355,
    "options": {
@@ -21979,7 +22005,7 @@
     "h": 5,
     "w": 4,
     "x": 4,
-    "y": 805
+    "y": 813
    },
    "id": 356,
    "options": {
@@ -22041,7 +22067,7 @@
     "h": 5,
     "w": 4,
     "x": 8,
-    "y": 805
+    "y": 813
    },
    "id": 357,
    "options": {
@@ -22103,7 +22129,7 @@
     "h": 5,
     "w": 4,
     "x": 12,
-    "y": 805
+    "y": 813
    },
    "id": 358,
    "options": {
@@ -22165,7 +22191,7 @@
     "h": 5,
     "w": 4,
     "x": 16,
-    "y": 805
+    "y": 813
    },
    "id": 359,
    "options": {
@@ -22227,7 +22253,7 @@
     "h": 5,
     "w": 4,
     "x": 20,
-    "y": 805
+    "y": 813
    },
    "id": 360,
    "options": {
@@ -22268,7 +22294,7 @@
    "collapsed": false,
    "gridPos": {
     "x": 0,
-    "y": 773,
+    "y": 781,
     "w": 24,
     "h": 1
    },
@@ -22285,7 +22311,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 774,
+    "y": 782,
     "w": 6,
     "h": 4
    },
@@ -22335,7 +22361,7 @@
    },
    "gridPos": {
     "x": 6,
-    "y": 774,
+    "y": 782,
     "w": 6,
     "h": 4
    },
@@ -22385,7 +22411,7 @@
    },
    "gridPos": {
     "x": 12,
-    "y": 774,
+    "y": 782,
     "w": 6,
     "h": 4
    },
@@ -22435,7 +22461,7 @@
    },
    "gridPos": {
     "x": 18,
-    "y": 774,
+    "y": 782,
     "w": 6,
     "h": 4
    },
@@ -22485,7 +22511,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 778,
+    "y": 786,
     "w": 12,
     "h": 8
    },
@@ -22547,7 +22573,7 @@
    },
    "gridPos": {
     "x": 12,
-    "y": 778,
+    "y": 786,
     "w": 12,
     "h": 8
    },
@@ -22609,7 +22635,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 786,
+    "y": 794,
     "w": 12,
     "h": 8
    },
@@ -22671,7 +22697,7 @@
    },
    "gridPos": {
     "x": 12,
-    "y": 786,
+    "y": 794,
     "w": 12,
     "h": 8
    },
@@ -22733,7 +22759,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 794,
+    "y": 802,
     "w": 12,
     "h": 8
    },
@@ -22795,7 +22821,7 @@
    },
    "gridPos": {
     "x": 12,
-    "y": 794,
+    "y": 802,
     "w": 12,
     "h": 8
    },
@@ -22857,7 +22883,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 802,
+    "y": 810,
     "w": 12,
     "h": 8
    },
@@ -22919,7 +22945,7 @@
    },
    "gridPos": {
     "x": 12,
-    "y": 802,
+    "y": 810,
     "w": 12,
     "h": 8
    },
@@ -22979,7 +23005,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 810
+    "y": 818
    },
    "panels": []
   },
@@ -22995,7 +23021,7 @@
     "h": 9,
     "w": 12,
     "x": 0,
-    "y": 811
+    "y": 819
    },
    "fieldConfig": {
     "defaults": {
@@ -23087,7 +23113,7 @@
     "h": 9,
     "w": 12,
     "x": 12,
-    "y": 811
+    "y": 819
    },
    "fieldConfig": {
     "defaults": {
@@ -23165,7 +23191,7 @@
     "h": 9,
     "w": 12,
     "x": 0,
-    "y": 820
+    "y": 828
    },
    "fieldConfig": {
     "defaults": {
@@ -23263,7 +23289,7 @@
     "h": 9,
     "w": 12,
     "x": 12,
-    "y": 820
+    "y": 828
    },
    "fieldConfig": {
     "defaults": {
@@ -23361,7 +23387,7 @@
     "h": 9,
     "w": 12,
     "x": 0,
-    "y": 829
+    "y": 837
    },
    "fieldConfig": {
     "defaults": {
@@ -23439,7 +23465,7 @@
     "h": 9,
     "w": 12,
     "x": 12,
-    "y": 829
+    "y": 837
    },
    "fieldConfig": {
     "defaults": {
@@ -23531,7 +23557,7 @@
     "h": 9,
     "w": 12,
     "x": 0,
-    "y": 838
+    "y": 846
    },
    "fieldConfig": {
     "defaults": {
@@ -23619,7 +23645,7 @@
     "h": 9,
     "w": 12,
     "x": 12,
-    "y": 838
+    "y": 846
    },
    "fieldConfig": {
     "defaults": {
@@ -23694,7 +23720,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 847
+    "y": 855
    },
    "panels": []
   },
@@ -23708,7 +23734,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 848,
+    "y": 856,
     "w": 24,
     "h": 9
    },
@@ -23747,7 +23773,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 857,
+    "y": 865,
     "w": 12,
     "h": 8
    },
@@ -23774,7 +23800,7 @@
    },
    "gridPos": {
     "x": 12,
-    "y": 857,
+    "y": 865,
     "w": 12,
     "h": 8
    },
@@ -23801,7 +23827,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 865,
+    "y": 873,
     "w": 24,
     "h": 16
    },
@@ -23837,7 +23863,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 881,
+    "y": 889,
     "w": 24,
     "h": 16
    },
@@ -23875,7 +23901,7 @@
    "description": "Exempt apps whose owners lack Premium Pro, so they would lose access without their exemption. Requests count authenticated API calls since tracking began. Readers are estimated over the current and previous six UTC days. Apps with no recorded traffic are included.",
    "gridPos": {
     "x": 0,
-    "y": 897,
+    "y": 905,
     "w": 24,
     "h": 12
    },

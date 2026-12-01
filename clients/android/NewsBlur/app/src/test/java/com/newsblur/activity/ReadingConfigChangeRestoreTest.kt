@@ -88,7 +88,7 @@ class ReadingConfigChangeRestoreTest {
 
     @Test
     fun restoreStatePrefersRecentlyMarkedReadStoryWhenPagerHasAdvanced() {
-        val recentlyMarkedReadStory =
+        val recentlyMarkedStory =
             Story().apply {
                 storyHash = "marked-read-story"
                 title = "Story still on screen after mark read"
@@ -106,7 +106,7 @@ class ReadingConfigChangeRestoreTest {
                 visibleStory = null,
                 pagerStory = pagerStory,
                 fallbackStoryHash = null,
-                recentlyMarkedReadStory = recentlyMarkedReadStory,
+                recentlyMarkedStory = recentlyMarkedStory,
                 scrollPosRel = 0.42f,
             )
 
@@ -125,7 +125,7 @@ class ReadingConfigChangeRestoreTest {
             pagerStory = visibleStory,
             fallbackStoryHash = null,
             scrollPosRel = 0.42f,
-            recentlyMarkedReadStory = previousStory,
+            recentlyMarkedStory = previousStory,
         )
 
         assertEquals("visible-story", restore?.storyHash)

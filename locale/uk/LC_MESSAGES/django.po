@@ -386,11 +386,17 @@ msgstr "1 024 сайти, повнотекстовий пошук, потік н
 msgid "1,024 sites, search, text view, river of news"
 msgstr "1 024 сайти, пошук, текстовий режим, потік новин"
 
+msgid "10,000 credits a month for natural language classifiers"
+msgstr "10 000 кредитів на місяць для класифікаторів природної мови"
+
 msgid "100 feeds"
 msgstr "100 стрічок"
 
 msgid "100 sources, 3 feeds"
 msgstr "100 джерел, 3 стрічки"
+
+msgid "100,000 credits a month for natural language classifiers"
+msgstr "100 000 кредитів на місяць для класифікаторів природної мови"
 
 msgid "12 sites"
 msgstr "12 сайтів"
@@ -1074,6 +1080,56 @@ msgstr "Запитати ШІ-помічника архіву"
 msgid "Ask the community or try NewsBlur for yourself."
 msgstr "Запитайте спільноту або спробуйте NewsBlur самі."
 
+#, python-format
+msgid ""
+"At the pace they've been running, this month would use about %(credits_text)s credit. With usage billing, "
+"credits past your plan's cost 1 cent per 1,000, which comes to about $%(forecast_overage)s this month. You "
+"can set a monthly limit so it never costs more than you want."
+msgid_plural ""
+"At the pace they've been running, this month would use about %(credits_text)s credits. With usage billing, "
+"credits past your plan's cost 1 cent per 1,000, which comes to about $%(forecast_overage)s this month. You "
+"can set a monthly limit so it never costs more than you want."
+msgstr[0] ""
+"За поточного темпу роботи цього місяця буде використано приблизно %(credits_text)s кредит. За оплати за "
+"використання кредити понад ліміт вашого плану коштують 1 цент за 1 000 — цього місяця це становитиме "
+"приблизно $%(forecast_overage)s. Ви можете встановити місячний ліміт, щоб витрати не перевищували бажану "
+"суму."
+msgstr[1] ""
+"За поточного темпу роботи цього місяця буде використано приблизно %(credits_text)s кредити. За оплати за "
+"використання кредити понад ліміт вашого плану коштують 1 цент за 1 000 — цього місяця це становитиме "
+"приблизно $%(forecast_overage)s. Ви можете встановити місячний ліміт, щоб витрати не перевищували бажану "
+"суму."
+msgstr[2] ""
+"За поточного темпу роботи цього місяця буде використано приблизно %(credits_text)s кредитів. За оплати за "
+"використання кредити понад ліміт вашого плану коштують 1 цент за 1 000 — цього місяця це становитиме "
+"приблизно $%(forecast_overage)s. Ви можете встановити місячний ліміт, щоб витрати не перевищували бажану "
+"суму."
+
+#, python-format
+msgid ""
+"At the pace they've been running, this month would use about %(credits_text)s credit. With usage billing, "
+"credits past your plan's cost 1 cent per 1,000, which comes to about <b>$%(forecast_overage)s</b> this "
+"month. You can set a monthly limit so it never costs more than you want."
+msgid_plural ""
+"At the pace they've been running, this month would use about %(credits_text)s credits. With usage billing, "
+"credits past your plan's cost 1 cent per 1,000, which comes to about <b>$%(forecast_overage)s</b> this "
+"month. You can set a monthly limit so it never costs more than you want."
+msgstr[0] ""
+"За поточного темпу роботи цього місяця буде використано приблизно %(credits_text)s кредит. За оплати за "
+"використання кредити понад ліміт вашого плану коштують 1 цент за 1 000 — цього місяця це становитиме "
+"приблизно <b>$%(forecast_overage)s</b>. Ви можете встановити місячний ліміт, щоб витрати не перевищували "
+"бажану суму."
+msgstr[1] ""
+"За поточного темпу роботи цього місяця буде використано приблизно %(credits_text)s кредити. За оплати за "
+"використання кредити понад ліміт вашого плану коштують 1 цент за 1 000 — цього місяця це становитиме "
+"приблизно <b>$%(forecast_overage)s</b>. Ви можете встановити місячний ліміт, щоб витрати не перевищували "
+"бажану суму."
+msgstr[2] ""
+"За поточного темпу роботи цього місяця буде використано приблизно %(credits_text)s кредитів. За оплати за "
+"використання кредити понад ліміт вашого плану коштують 1 цент за 1 000 — цього місяця це становитиме "
+"приблизно <b>$%(forecast_overage)s</b>. Ви можете встановити місячний ліміт, щоб витрати не перевищували "
+"бажану суму."
+
 msgid "Authentication uses OAuth 2.0 &mdash; your client will handle the flow automatically."
 msgstr "Автентифікація використовує OAuth 2.0 &mdash; ваш клієнт автоматично виконає процес авторизації."
 
@@ -1588,6 +1644,9 @@ msgstr "Не вдалося зберегти статтю: її не знайд�
 msgid "Could not unsave story, not found"
 msgstr "Не вдалося прибрати статтю зі збережених — її не знайдено"
 
+msgid "Couldn't reach Stripe to charge what's due. Please try again."
+msgstr "Не вдалося зв’язатися зі Stripe, щоб списати належну суму. Спробуйте ще раз."
+
 msgid "Couldn't reach Stripe. Please try again."
 msgstr "Не вдалося зв’язатися зі Stripe. Спробуйте ще раз."
 
@@ -1628,6 +1687,9 @@ msgstr "Для створення програм OAuth потрібен план
 
 msgid "Credit/debit cards via Stripe and PayPal."
 msgstr "Кредитні/дебетові картки через Stripe і PayPal."
+
+msgid "Credits"
+msgstr "Кредити"
 
 msgid "Crisp"
 msgstr "Чіткий"
@@ -1740,6 +1802,18 @@ msgstr "За замовчуванням"
 
 msgid "Delete"
 msgstr "Видалити"
+
+msgid ""
+"Describe what to focus on or hide in plain language, for a story's text or its images. Natural language "
+"classifiers score stories just like the intelligence trainer. A credit is about one story through a text "
+"classifier, and an image classifier uses about 10 credits a story. Usage billing keeps filters running past"
+" your credits at 1 cent per 1,000 credits."
+msgstr ""
+"Опишіть простою мовою, що виділяти або приховувати в тексті чи зображеннях статті. Класифікатори природною "
+"мовою оцінюють статті так само, як тренер інтелектуальних фільтрів. Один кредит — це приблизно одна стаття,"
+" оброблена текстовим класифікатором, а класифікатор зображень використовує приблизно 10 кредитів на статтю."
+" Оплата за використання дає змогу фільтрам працювати після вичерпання кредитів за ціною 1 цент за 1 000 "
+"кредитів."
 
 msgid "Description"
 msgstr "Опис"
@@ -3331,8 +3405,8 @@ msgid ""
 "Listen is included with Premium Archive ($99/year) and Premium Pro. On other plans you can hear the first "
 "60 seconds of any story."
 msgstr ""
-"Прослуховування входить до Premium Archive ($99/рік) і Premium Pro. На інших планах ви можете прослухати "
-"перші 60 секунд будь-якої статті."
+"Функція «Прослухати» входить у плани Premium Archive ($99/рік) і Premium Pro. В інших планах можна "
+"прослухати перші 60 секунд будь-якої статті."
 
 msgid "Listen on the web, iPad, iPhone, and Android"
 msgstr "Слухати у вебверсії, на iPad, iPhone та Android"
@@ -3341,7 +3415,7 @@ msgid "Listen playing on a MacBook, an iPad, an iPhone, and an Android phone"
 msgstr "Функція «Слухати» працює на MacBook, iPad, iPhone та телефоні Android"
 
 msgid "Listen to 1 hour of stories read aloud a month"
-msgstr "Слухайте, як вам щомісяця зачитують статті протягом 1 години"
+msgstr "Слухайте озвучення статей до 1 години на місяць"
 
 msgid "Listen to 10 hours of stories read aloud a week"
 msgstr "Слухайте озвучення статей до 10 годин на тиждень"
@@ -3665,8 +3739,11 @@ msgstr "Нативні програми для iOS та Android"
 msgid "Native on Android"
 msgstr "Нативний застосунок для Android"
 
-msgid "Natural language text and image classifiers"
-msgstr "Класифікатори тексту й зображень природною мовою"
+msgid "Natural language classifiers aren't available on this server"
+msgstr "Класифікатори природної мови недоступні на цьому сервері"
+
+msgid "Natural language text and image classifiers, with 100 credits a month"
+msgstr "Класифікатори тексту природною мовою та зображень, 100 кредитів на місяць"
 
 msgid "Navigate everything without touching the mouse"
 msgstr "Керуйте всім без миші"
@@ -4428,7 +4505,7 @@ msgid "Only premium users can share multiple stories per day from the same site.
 msgstr "Лише преміум-користувачі можуть ділитися кількома статтями на день з одного сайту."
 
 msgid "Only staff can see or reset another account's listening."
-msgstr "Лише працівники можуть переглядати або скидати дані прослуховування іншого облікового запису."
+msgstr "Лише співробітники можуть переглядати або скидати дані про прослуховування в інших облікових записах."
 
 msgid "Open NewsBlur to register your application."
 msgstr "Відкрийте NewsBlur, щоб зареєструвати застосунок."
@@ -4856,6 +4933,9 @@ msgstr "RSS-рідер із навчанням інтелектуальних ф
 
 msgid "RSS/Atom only"
 msgstr "Лише RSS/Atom"
+
+msgid "Raise or remove the limit"
+msgstr "Збільшити або скасувати ліміт"
 
 msgid "Re-analyzing page"
 msgstr "Повторний аналіз сторінки"
@@ -5746,6 +5826,9 @@ msgstr ""
 "Статті надходять одразу після публікації з миттєвими сповіщеннями. У Pro-версії всі стрічки оновлюються "
 "кожні 5–15 хвилин, щоб ви не пропустили термінові новини."
 
+msgid "Stories your classifiers already scored keep their scores, and the rest of your training keeps working."
+msgstr "Оцінки статей, які вже виставили ваші класифікатори, збережуться, а навчання решти й надалі працюватиме."
+
 msgid "Story"
 msgstr "Стаття"
 
@@ -6453,6 +6536,12 @@ msgstr "Спробуйте безкоштовно"
 msgid "Try out NewsBlur"
 msgstr "Спробуйте NewsBlur"
 
+msgid "Turn on usage billing"
+msgstr "Увімкнути оплату за використання"
+
+msgid "Turn on usage billing:"
+msgstr "Увімкнути оплату за використання:"
+
 msgid ""
 "Two different philosophies: NewsBlur is a dedicated RSS reader with intelligence training. Readwise Reader "
 "combines RSS, read-later, and highlights in one app."
@@ -6572,12 +6661,6 @@ msgstr "Перейдіть на преміумпідписку, щоб надс�
 
 msgid "Upgrade to premium archive"
 msgstr "Перейдіть на Premium Archive"
-
-msgid "Usage billing not enabled"
-msgstr "Оплату за використання не ввімкнено"
-
-msgid "Usage billing required for AI classifiers"
-msgstr "Для класифікаторів ШІ потрібна оплата за використання"
 
 msgid "Usage-based billing isn't available right now."
 msgstr "Оплата за використання зараз недоступна."
@@ -6971,14 +7054,6 @@ msgid "Works with social media profiles, job boards, product pages, and more"
 msgstr "Працює з профілями в соцмережах, сайтами вакансій, сторінками товарів та іншим"
 
 msgid ""
-"Write natural language prompts to filter stories by content or images. Natural language classifiers score "
-"stories just like the intelligence trainer, with usage-based billing."
-msgstr ""
-"Створюйте запити звичайною мовою, щоб фільтрувати статті за вмістом або зображеннями. Класифікатори "
-"природною мовою оцінюють статті так само, як Тренер інтелектуальних фільтрів; оплата залежить від "
-"використання."
-
-msgid ""
 "Write regex patterns that match against titles, body text, and URLs. Precise, powerful filtering for "
 "professionals."
 msgstr ""
@@ -7191,6 +7266,9 @@ msgid_plural "You can only send %(count)s stories per day by email."
 msgstr[0] "Ви можете надсилати електронною поштою лише %(count)s статтю на день."
 msgstr[1] "Ви можете надсилати електронною поштою лише %(count)s статті на день."
 msgstr[2] "Ви можете надсилати електронною поштою лише %(count)s статей на день."
+
+msgid "You can raise or remove the limit in your account:"
+msgstr "Ви можете збільшити або скасувати ліміт у своєму обліковому записі:"
 
 msgid "You can re-upload the attached file to NewsBlur and get all of your sites back."
 msgstr "Ви можете знову завантажити прикріплений файл до NewsBlur, щоб відновити всі свої сайти."
@@ -7510,7 +7588,7 @@ msgid ""
 "You've listened to %(limit)s of stories this month. Listening resets on %(day)s, or switch to Premium "
 "Archive Extra for %(extra_limit)s a month."
 msgstr ""
-"Цього місяця ви прослухали %(limit)s статей. Ліміт прослуховування буде скинуто %(day)s, або перейдіть на "
+"Цього місяця ви прослухали %(limit)s статей. Ліміт прослуховування скинеться %(day)s, або перейдіть на "
 "Premium Archive Extra за %(extra_limit)s на місяць."
 
 #, python-format
@@ -7518,8 +7596,8 @@ msgid ""
 "You've listened to %(limit)s of stories this month. Listening resets on %(day)s, or upgrade to Premium Pro "
 "for %(pro_limit)s a week."
 msgstr ""
-"Цього місяця ви прослухали %(limit)s статей. Ліміт прослуховування буде скинуто %(day)s, або перейдіть на "
-"Premium Pro за %(pro_limit)s на тиждень."
+"Цього місяця ви прослухали %(limit)s статей. Ліміт скинеться %(day)s; також можна перейти на Premium Pro за"
+" %(pro_limit)s на тиждень."
 
 #, python-format
 msgid "You've listened to %(limit)s of stories this week. Listening resets on %(day)s."
@@ -7529,7 +7607,7 @@ msgid ""
 "You've played all of today's story previews. They come back at midnight, or upgrade to Premium Archive to "
 "listen to full stories."
 msgstr ""
-"Ви прослухали всі попередні перегляди статей на сьогодні. Вони знову стануть доступними опівночі або "
+"Ви прослухали всі сьогоднішні попередні перегляди статей. Вони знову стануть доступними опівночі. Або "
 "перейдіть на Premium Archive, щоб слухати статті повністю."
 
 msgid "You've played all your voice previews for today. They reset at midnight."
@@ -7541,6 +7619,40 @@ msgid ""
 msgstr ""
 "Нещодавно ви користувалися NewsBlur, тож, можливо, не планували переходити на безкоштовний обліковий запис?"
 " Можливо, вам просто потрібно поновити підписку. Допоможемо вам це зробити."
+
+#, python-format
+msgid ""
+"You've used today's %(count)s free natural language classifier test. It resets at midnight, and your "
+"credits reset on the 1st."
+msgid_plural ""
+"You've used today's %(count)s free natural language classifier tests. They reset at midnight, and your "
+"credits reset on the 1st."
+msgstr[0] ""
+"Ви використали сьогодні %(count)s безкоштовний тест класифікатора природною мовою. Ліміт скинеться "
+"опівночі, а кредити — першого числа."
+msgstr[1] ""
+"Ви використали сьогодні %(count)s безкоштовні тести класифікатора природною мовою. Ліміт скинеться "
+"опівночі, а кредити — першого числа."
+msgstr[2] ""
+"Ви використали сьогодні %(count)s безкоштовних тестів класифікатора природною мовою. Ліміт скинеться "
+"опівночі, а кредити — першого числа."
+
+#, python-format
+msgid ""
+"You've used today's %(count)s free natural language classifier test. It resets at midnight. Premium "
+"includes monthly credits that run your classifiers on every new story."
+msgid_plural ""
+"You've used today's %(count)s free natural language classifier tests. They reset at midnight. Premium "
+"includes monthly credits that run your classifiers on every new story."
+msgstr[0] ""
+"Ви використали сьогоднішню безкоштовну спробу класифікатора природної мови (%(count)s). Ліміт скинеться "
+"опівночі. Premium включає щомісячні кредити для запуску класифікаторів на кожній новій статті."
+msgstr[1] ""
+"Ви використали сьогодні %(count)s безкоштовні спроби класифікатора природної мови. Ліміт скинеться "
+"опівночі. Premium включає щомісячні кредити для запуску класифікаторів на кожній новій статті."
+msgstr[2] ""
+"Ви використали сьогодні %(count)s безкоштовних спроб класифікатора природної мови. Ліміт скинеться "
+"опівночі. Premium включає щомісячні кредити для запуску класифікаторів на кожній новій статті."
 
 msgid "YouTube search request failed."
 msgstr "Не вдалося виконати пошуковий запит YouTube."
@@ -7692,6 +7804,63 @@ msgstr "Подарунковий код має містити 12 символі�
 
 msgid "Your inbox stays clean"
 msgstr "Ваша скринька завжди впорядкована"
+
+#, python-format
+msgid ""
+"Your natural language classifiers reached the $%(monthly_limit)s monthly limit you set for usage billing, "
+"so they've stopped scoring new stories. They start again on %(date)s."
+msgstr ""
+"Ваші класифікатори природної мови досягли встановленого вами місячного ліміту витрат на оплату за "
+"використання — $%(monthly_limit)s, тому вони припинили оцінювати нові статті. Роботу буде відновлено "
+"%(date)s."
+
+#, python-format
+msgid ""
+"Your natural language classifiers reached the <b>$%(monthly_limit)s</b> monthly limit you set for usage "
+"billing, so they've stopped scoring new stories. They start again on <b>%(date)s</b>."
+msgstr ""
+"Класифікатори природної мови досягли встановленого вами місячного ліміту <b>$%(monthly_limit)s</b> для "
+"оплати за використання, тому оцінювання нових статей припинено. Воно відновиться <b>%(date)s</b>."
+
+msgid "Your natural language classifiers reached your monthly limit"
+msgstr "Ваші класифікатори природної мови досягли місячного ліміту"
+
+#, python-format
+msgid ""
+"Your natural language classifiers used this month's %(included_text)s credit, so they've stopped scoring "
+"new stories. They start again on %(date)s, when your credits reset."
+msgid_plural ""
+"Your natural language classifiers used all %(included_text)s of this month's credits, so they've stopped "
+"scoring new stories. They start again on %(date)s, when your credits reset."
+msgstr[0] ""
+"Ваші класифікатори природної мови використали %(included_text)s кредит цього місяця, тому перестали "
+"оцінювати нові статті. Вони відновлять роботу %(date)s, коли кредити оновляться."
+msgstr[1] ""
+"Ваші класифікатори природної мови використали всі %(included_text)s кредити цього місяця, тому перестали "
+"оцінювати нові статті. Вони відновлять роботу %(date)s, коли кредити оновляться."
+msgstr[2] ""
+"Ваші класифікатори природної мови використали всі %(included_text)s кредитів цього місяця, тому перестали "
+"оцінювати нові статті. Вони відновлять роботу %(date)s, коли кредити оновляться."
+
+#, python-format
+msgid ""
+"Your natural language classifiers used this month's <b>%(included_text)s</b> Credit, so they've stopped "
+"scoring new stories. They start again on <b>%(date)s</b>, when your credits reset."
+msgid_plural ""
+"Your natural language classifiers used all <b>%(included_text)s</b> of this month's credits, so they've "
+"stopped scoring new stories. They start again on <b>%(date)s</b>, when your credits reset."
+msgstr[0] ""
+"Ваші класифікатори природної мови використали кредит <b>%(included_text)s</b> за цей місяць, тому вони "
+"більше не оцінюють нові статті. Роботу буде відновлено <b>%(date)s</b>, коли кредити буде поновлено."
+msgstr[1] ""
+"Ваші класифікатори природної мови використали всі <b>%(included_text)s</b> кредитів за цей місяць, тому "
+"вони більше не оцінюють нові статті. Роботу буде відновлено <b>%(date)s</b>, коли кредити буде поновлено."
+msgstr[2] ""
+"Ваші класифікатори природної мови використали всі <b>%(included_text)s</b> кредитів за цей місяць, тому "
+"вони більше не оцінюють нові статті. Роботу буде відновлено <b>%(date)s</b>, коли кредити буде поновлено."
+
+msgid "Your natural language classifiers used this month's credits"
+msgstr "Ваші класифікатори природної мови використали кредити цього місяця"
 
 msgid "Your new password"
 msgstr "Ваш новий пароль"

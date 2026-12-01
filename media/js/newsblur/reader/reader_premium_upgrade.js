@@ -128,7 +128,7 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
                         ]),
                         $.make('li', { className: 'NB-10 NB-feature-classifiers' }, [
                             $.make('div', { className: 'NB-premium-bullet-image' }),
-                            gettext('Natural language text and image classifiers')
+                            gettext('Natural language text and image classifiers, with 100 credits a month')
                         ])
                     ]),
                     $.make('div', { className: 'NB-premium-tier-actions' }, [
@@ -158,6 +158,10 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
                         $.make('li', { className: 'NB-14 NB-feature-ask-ai' }, [
                             $.make('div', { className: 'NB-premium-bullet-image' }),
                             gettext('Ask AI questions about stories')
+                        ]),
+                        $.make('li', { className: 'NB-20 NB-feature-classifiers NB-feature-archive-credits' }, [
+                            $.make('div', { className: 'NB-premium-bullet-image' }),
+                            gettext('10,000 credits a month for natural language classifiers')
                         ]),
                         $.make('li', { className: 'NB-16 NB-feature-training-scope' }, [
                             $.make('div', { className: 'NB-premium-bullet-image' }),
@@ -255,6 +259,10 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
                         $.make('li', { className: 'NB-5 NB-feature-listen' }, [
                             $.make('div', { className: 'NB-premium-bullet-image' }),
                             gettext('Listen to 10 hours of stories read aloud a week')
+                        ]),
+                        $.make('li', { className: 'NB-7 NB-feature-classifiers' }, [
+                            $.make('div', { className: 'NB-premium-bullet-image' }),
+                            gettext('100,000 credits a month for natural language classifiers')
                         ]),
                         $.make('li', { className: 'NB-feature-oauth' }, [
                             $.make('div', { className: 'NB-premium-bullet-image' }),

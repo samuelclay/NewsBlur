@@ -157,10 +157,6 @@ msgid "%(comments)s and %(replies)s"
 msgstr "%(comments)s 和 %(replies)s"
 
 #, python-format
-msgid "%(cost)s/story"
-msgstr "%(cost)s/篇文章"
-
-#, python-format
 msgid "%(count)s byte"
 msgid_plural "%(count)s bytes"
 msgstr[0] "%(count)s 位元組"
@@ -184,11 +180,6 @@ msgstr[0] "將刪除 %(count)s 個分類器"
 msgid "%(count)s comment"
 msgid_plural "%(count)s comments"
 msgstr[0] "%(count)s 則留言"
-
-#, python-format
-msgid "%(count)s content filter"
-msgid_plural "%(count)s content filters"
-msgstr[0] "%(count)s 個內容篩選器"
 
 #, python-format
 msgid "%(count)s curated story"
@@ -241,11 +232,6 @@ msgid_plural "%(count)s hours ago"
 msgstr[0] "%(count)s 小時前"
 
 #, python-format
-msgid "%(count)s image filter"
-msgid_plural "%(count)s image filters"
-msgstr[0] "%(count)s 個圖片篩選器"
-
-#, python-format
 msgid "%(count)s like"
 msgid_plural "%(count)s likes"
 msgstr[0] "%(count)s 個讚"
@@ -294,18 +280,6 @@ msgstr[0] "%(count)s 份電子報"
 msgid "%(count)s of %(limit)s site"
 msgid_plural "%(count)s of %(limit)s sites"
 msgstr[0] "%(count)s / %(limit)s 個網站"
-
-#, python-format
-msgid "%(count)s on all sites (%(stories)s)"
-msgstr "所有網站上的 %(count)s（%(stories)s）"
-
-#, python-format
-msgid "%(count)s on folder (%(stories)s)"
-msgstr "資料夾中的 %(count)s（%(stories)s）"
-
-#, python-format
-msgid "%(count)s on this site (%(stories)s)"
-msgstr "此網站上的 %(count)s（%(stories)s）"
 
 #, python-format
 msgid "%(count)s open"
@@ -391,11 +365,6 @@ msgstr[0] "每月 %(count)s 篇文章"
 msgid "%(count)s story will be deleted"
 msgid_plural "%(count)s stories will be deleted"
 msgstr[0] "將刪除 %(count)s 篇文章"
-
-#, python-format
-msgid "%(count)s story/mo"
-msgid_plural "%(count)s stories/mo"
-msgstr[0] "每月 %(count)s 篇文章"
 
 #, python-format
 msgid "%(count)s story/month"
@@ -559,10 +528,6 @@ msgid_plural "%(start)s to %(end)s minutes"
 msgstr[0] "%(start)s 至 %(end)s 分鐘"
 
 #, python-format
-msgid "%(start)s – %(end)s"
-msgstr "%(start)s – %(end)s"
-
-#, python-format
 msgid "%(submit_button)s or %(cancel_link)s"
 msgstr "%(submit_button)s 或 %(cancel_link)s"
 
@@ -602,6 +567,22 @@ msgstr "%(topic)s Subreddit"
 msgid "%(turned_on)s of %(total)s site turned on"
 msgid_plural "%(turned_on)s of %(total)s sites turned on"
 msgstr[0] "已開啟 %(turned_on)s 個網站，共 %(total)s 個"
+
+#, python-format
+msgid ""
+"%(unbilled)s is waiting to be charged: at the start of next month if it's at least %(minimum)s, or right "
+"away at %(immediate)s."
+msgstr "%(unbilled)s 尚待收費：若在下個月初已達 %(minimum)s，屆時收費；否則在達到 %(immediate)s 時立即收費。"
+
+#, python-format
+msgid "%(used)s credits used, %(over)s past your plan's %(included)s"
+msgid_plural "%(used)s credits used, %(over)s past your plan's %(included)s"
+msgstr[0] "已使用 %(used)s 點額度，超出方案包含的 %(included)s %(over)s"
+
+#, python-format
+msgid "%(used)s of %(included)s credit used"
+msgid_plural "%(used)s of %(included)s credits used"
+msgstr[0] "已使用 %(used)s／共 %(included)s 點"
 
 #, python-format
 msgid "%(value_1)s Back"
@@ -915,19 +896,10 @@ msgstr "(GMT-11:00) 中途島、薩摩亞"
 msgid "(no title)"
 msgstr "（無標題）"
 
-msgid "(upcoming)"
-msgstr "（即將開立）"
-
 #, python-format
 msgid "+ %(value_1)s more site"
 msgid_plural "+ %(value_1)s more sites"
 msgstr[0] "+ %(value_1)s 個網站"
-
-msgid "/day"
-msgstr "/天"
-
-msgid "/mo"
-msgstr "/月"
 
 msgid "/month"
 msgstr "/月"
@@ -947,8 +919,21 @@ msgstr "1 年"
 msgid "10 hours"
 msgstr "10 小時"
 
+msgid "10,000 credits a month for natural language classifiers"
+msgstr "每月 10,000 點數，可用於自然語言分類器"
+
+msgid "100,000 credits a month for natural language classifiers"
+msgstr "自然語言分類器每月可用 100,000 點"
+
 msgid "12-hour"
 msgstr "12 小時"
+
+#, python-format
+msgid "1¢ per 1,000 credits past your plan's, about %(cost)s this month."
+msgstr "超出方案額度後，每 1,000 點需付 1¢，本月約 %(cost)s。"
+
+msgid "1¢ per 1,000 credits past your plan's."
+msgstr "超出方案額度後，每 1,000 點需付 1¢。"
 
 msgid "24-hour"
 msgstr "24 小時"
@@ -1000,6 +985,9 @@ msgstr "分享文章的 Blurblog"
 msgid "A clearer, closer sound"
 msgstr "更清晰、更貼近的音質"
 
+msgid "A credit is about one story through a text classifier. An image classifier uses about 10 credits a story."
+msgstr "文字分類器每分析一篇文章約使用 1 點額度。圖片分類器每篇文章約使用 10 點額度。"
+
 msgid "A folder"
 msgstr "一個資料夾"
 
@@ -1031,18 +1019,19 @@ msgstr "選取文章後，該文章會立即標記為已讀"
 msgid "A story is read once it has been open for the time set below"
 msgstr "文章開啟達下方設定的時間後，就會標記為已讀"
 
+#, python-format
+msgid "A text classifier on this site uses about %(count)s credit a month."
+msgid_plural "A text classifier on this site uses about %(count)s credits a month."
+msgstr[0] "此網站的文字分類器每月約使用 %(count)s 點。"
+
+msgid "A text classifier on this site uses less than one credit a month."
+msgstr "此網站的文字分類器每月使用不到 1 點額度。"
+
 msgid "A to Z"
 msgstr "A 到 Z"
 
-msgid "AI Filter"
-msgstr "AI 篩選器"
-
 msgid "AI Model"
 msgstr "AI 模型"
-
-#, python-format
-msgid "AI filters are saved but won't run until you %(billing_link)s."
-msgstr "AI 篩選條件已儲存，但在你 %(billing_link)s 之前不會執行。"
 
 msgid "AI finds the stories"
 msgstr "由 AI 找出文章"
@@ -1059,6 +1048,10 @@ msgstr "所有分類（%(value_1)s）"
 
 msgid "API requests"
 msgstr "API 要求"
+
+#, python-format
+msgid "About %(cost)s this month at your pace."
+msgstr "依照目前的使用速度，本月約為 %(cost)s。"
 
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "當然可以。開啟訓練器，移除任何讚或倒讚即可重設。"
@@ -1310,6 +1303,14 @@ msgstr "發生錯誤。"
 msgid "An error occurred. Please try again."
 msgstr "發生錯誤，請再試一次。"
 
+#, python-format
+msgid "An image classifier on this site uses about %(count)s credit a month."
+msgid_plural "An image classifier on this site uses about %(count)s credits a month."
+msgstr[0] "此網站的圖片分類器每月約使用 %(count)s 點數。"
+
+msgid "An image classifier on this site uses less than one credit a month."
+msgstr "此網站的圖片分類器每月使用不到 1 點數。"
+
 msgid "Analysis timed out. Please try again."
 msgstr "分析逾時。請再試一次。"
 
@@ -1463,6 +1464,19 @@ msgstr "詢問你讀過的所有內容。我可以搜尋你的瀏覽記錄，找
 
 msgid "Ask questions, get summaries, or request key points"
 msgstr "提出問題、取得摘要，或要求列出重點"
+
+#, python-format
+msgid "At this pace you'll use about %(count)s credit this month."
+msgid_plural "At this pace you'll use about %(count)s credits this month."
+msgstr[0] "依照目前的使用速度，本月約會用掉 %(count)s 點。"
+
+#, python-format
+msgid "At this pace your credits run out around %(date)s."
+msgstr "依照目前的使用速度，你的點數大約會在 %(date)s 用完。"
+
+#, python-format
+msgid "At your pace, the month comes to about %(cost)s."
+msgstr "依照目前的使用速度，本月費用約為 %(cost)s。"
 
 msgid "Audio"
 msgstr "音訊"
@@ -1817,6 +1831,9 @@ msgstr "變更帳單資料"
 msgid "Change folders"
 msgstr "變更資料夾"
 
+msgid "Change limit"
+msgstr "變更上限"
+
 msgid "Change password"
 msgstr "變更密碼"
 
@@ -1831,6 +1848,9 @@ msgstr "更換信用卡"
 
 msgid "Change your profile above"
 msgstr "在上方變更你的個人檔案"
+
+msgid "Charged at the end of the month, once it reaches $1. Smaller amounts wait for a later month."
+msgstr "累積達到 $1 後，會在月底收費。較少的金額會延至下個月。"
 
 msgid "Check back later for popular sites being added by NewsBlur users."
 msgstr "稍後再回來查看 NewsBlur 使用者新增的熱門網站。"
@@ -1911,6 +1931,9 @@ msgstr "分類器範圍需要 %(tier_link)s"
 
 msgid "Classifier type"
 msgstr "分類器類型"
+
+msgid "Classifiers pause when usage billing reaches it. Leave empty for no limit."
+msgstr "用量計費達到此上限時，分類器會暫停。留空表示不限額。"
 
 msgid "Claude (Anthropic), GPT (OpenAI), Gemini (Google), and Grok (SpaceXSI). Switch between them at any time."
 msgstr "Claude（Anthropic）、GPT（OpenAI）、Gemini（Google）和 Grok（SpaceXSI）。你可以隨時切換。"
@@ -2100,8 +2123,8 @@ msgstr "聯絡 Samuel"
 msgid "Content"
 msgstr "內容"
 
-msgid "Content Filter"
-msgstr "內容篩選器"
+msgid "Content Classifier"
+msgstr "內容分類器"
 
 msgid "Control clustering per feed from the feed options popover, or globally in Preferences > Stories."
 msgstr "可在各訂閱來源的選項彈出視窗中，或於「偏好設定」>「文章」中全域控制文章分群。"
@@ -2157,6 +2180,9 @@ msgstr "無法載入這篇文章的音訊。"
 msgid "Couldn't load listening."
 msgstr "無法載入聆聽內容。"
 
+msgid "Couldn't turn off usage billing. Please try again."
+msgstr "無法關閉用量計費。請再試一次。"
+
 msgid "Counting is difficult"
 msgstr "計數很難"
 
@@ -2201,6 +2227,9 @@ msgstr "創意"
 
 msgid "Credit"
 msgstr "獲得的回饋"
+
+msgid "Credits"
+msgstr "點數"
 
 msgid "Current plan"
 msgstr "目前方案"
@@ -2379,14 +2408,8 @@ msgstr "語音表現"
 msgid "Describe a story you're looking for and we'll re-analyze the page to find it."
 msgstr "描述你要找的文章，我們會重新分析頁面來尋找。"
 
-msgid "Describe a topic and AI will score each story against your prompt to focus or hide matches."
-msgstr "描述一個主題，AI 會根據你的提示為每篇文章評分，並將符合的文章設為焦點或隱藏。"
-
 msgid "Describe what to focus or hide"
 msgstr "描述要聚焦或隱藏的內容"
-
-msgid "Describe what to look for and AI will analyze each story’s images against your prompt."
-msgstr "描述你要尋找的內容，AI 會根據你的提示分析每篇文章的圖片。"
 
 msgctxt "summary length"
 msgid "Detailed"
@@ -3519,7 +3542,7 @@ msgstr "健康"
 #, python-format
 msgid "Hear the first %(count)s second read aloud. Premium Archive reads whole stories."
 msgid_plural "Hear the first %(count)s seconds read aloud. Premium Archive reads whole stories."
-msgstr[0] "聆聽朗讀前 %(count)s 秒。Premium Archive 可朗讀完整文章。"
+msgstr[0] "每月可聆聽前 %(count)s 秒的朗讀內容。Premium Archive 可朗讀完整文章。"
 
 msgid "Hearts"
 msgstr "愛心"
@@ -3629,6 +3652,9 @@ msgstr "IFTTT 與 Zapier"
 msgid "Identify key people and relationships"
 msgstr "辨識重要人物及其關係"
 
+msgid "If it reaches $10 within a month, it's charged right away."
+msgstr "若一個月內累積到 $10，便會立即收費。"
+
 msgid "If no RSS feed is found, NewsBlur offers to create a Web Feed"
 msgstr "如果找不到 RSS 訂閱來源，NewsBlur 會提供建立網頁訂閱來源的選項"
 
@@ -3648,8 +3674,8 @@ msgstr "已忽略"
 msgid "Image"
 msgstr "圖片"
 
-msgid "Image Filter"
-msgstr "圖片篩選器"
+msgid "Image Classifier"
+msgstr "圖片分類器"
 
 msgid "Image Preview"
 msgstr "圖片預覽"
@@ -3662,6 +3688,9 @@ msgstr "圖片預覽"
 
 msgid "Image prompt"
 msgstr "圖片提示"
+
+msgid "Images"
+msgstr "圖片"
 
 msgid "Immediately"
 msgstr "立即"
@@ -3715,9 +3744,6 @@ msgstr "在此視窗中"
 
 msgid "Include read"
 msgstr "包含已讀"
-
-msgid "Increase or remove your limit"
-msgstr "提高或移除你的限制"
 
 msgid "Independent"
 msgstr "獨立"
@@ -3817,6 +3843,9 @@ msgstr "只有標題，幾乎沒有評論"
 
 msgid "Just the headlines, no commentary"
 msgstr "只有標題，沒有評論"
+
+msgid "Keep classifiers running"
+msgstr "讓分類器持續執行"
 
 msgid "Keep fades, without movement."
 msgstr "保留淡入淡出，取消移動效果。"
@@ -4062,12 +4091,6 @@ msgstr "管理 NewsBlur"
 msgid "Manage Training"
 msgstr "管理訓練"
 
-msgid "Manage billing and limits"
-msgstr "管理帳單與使用限額"
-
-msgid "Manage billing on Stripe"
-msgstr "在 Stripe 管理帳單"
-
 msgid "Manage email settings"
 msgstr "管理電子郵件設定"
 
@@ -4259,14 +4282,11 @@ msgstr "週一"
 msgid "Monday"
 msgstr "星期一"
 
+msgid "Monthly limit"
+msgstr "每月上限"
+
 msgid "Monthly listening"
 msgstr "每月聆聽時數"
-
-msgid "Monthly spending limit"
-msgstr "每月支出上限"
-
-msgid "Monthly spending limit reached. "
-msgstr "已達每月支出上限。 "
 
 msgid "Months Earned"
 msgstr "已獲得月數"
@@ -4387,23 +4407,26 @@ msgctxt "listen delivery"
 msgid "Natural"
 msgstr "自然"
 
-msgid "Natural Language Image Classifier"
-msgstr "自然語言圖片分類器"
+msgid "Natural Language Classifier"
+msgstr "自然語言分類器"
 
-msgid "Natural Language Text Classifier"
-msgstr "自然語言文字分類器"
+#, python-format
+msgid "Natural language classifiers are saved but only run on %(tier_link)s."
+msgstr "自然語言分類器會儲存，但只會在 %(tier_link)s 上執行。"
 
-msgid "Natural language classifier billing"
-msgstr "自然語言分類器計費"
+msgid ""
+"Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, "
+"Archive 10,000 and Pro 100,000."
+msgstr "自然語言分類器會儲存，但只有 Premium 會執行。Premium 每月包含 100 點數，Archive 10,000 點數，Pro 100,000 點數。"
 
-msgid "Natural language classifiers are paused until next billing cycle. "
-msgstr "自然語言分類器已暫停，將於下個帳單週期恢復。"
+msgid "Natural language classifiers run without credits on this server."
+msgstr "此伺服器上的自然語言分類器不需點數即可執行。"
 
-msgid "Natural language classifiers are using your instance's API keys."
-msgstr "自然語言分類器正在使用你這個執行個體的 API 金鑰。"
-
-msgid "Natural language text and image classifiers"
+msgid "Natural language text and image classifier"
 msgstr "自然語言文字與圖片分類器"
+
+msgid "Natural language text and image classifiers, with 100 credits a month"
+msgstr "自然語言文字與圖片分類器，每月 100 點數"
 
 msgid "Nature"
 msgstr "自然"
@@ -4735,11 +4758,8 @@ msgstr "此頁面上找不到任何文章模式。"
 msgid "No trending sites available"
 msgstr "目前沒有熱門網站"
 
-msgid "No usage billing invoices yet."
-msgstr "目前沒有使用費用帳單。"
-
-msgid "No usage billing set up."
-msgstr "尚未設定用量計費。"
+msgid "No usage billing charges yet."
+msgstr "目前沒有用量計費費用。"
 
 msgid "No valid merge groups to apply"
 msgstr "沒有可套用的有效合併群組"
@@ -5081,9 +5101,6 @@ msgstr "選項 3："
 msgid "Option 4:"
 msgstr "選項 4："
 
-msgid "Optional. Classifiers pause when the limit is reached and resume next billing cycle."
-msgstr "選填。達到上限時分類器會暫停，並於下一個計費週期恢復。"
-
 msgid "Options"
 msgstr "選項"
 
@@ -5136,6 +5153,14 @@ msgstr "解析中…"
 
 msgid "Part of a story URL"
 msgstr "文章網址的一部分"
+
+msgid "Past your credits, classifiers keep running at 1¢ per 1,000 credits."
+msgstr "超出點數後，分類器仍會繼續執行，每 1,000 點收取 1¢。"
+
+msgid ""
+"Past your plan's credits, classifiers pause until the 1st. Usage billing keeps them running at 1¢ per 1,000"
+" credits."
+msgstr "用完方案點數後，分類器會暫停至下個月 1 日。啟用使用費用後，分類器會以每 1,000 點數 1¢ 的價格繼續執行。"
 
 msgid "Paste any URL and NewsBlur creates a feed from the page, even without RSS."
 msgstr "貼上任何網址，NewsBlur 就會從頁面建立訂閱來源，即使沒有 RSS 也可以。"
@@ -5216,11 +5241,11 @@ msgstr "方案：%(tier)s。今天已預覽 %(count)s 篇文章。"
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this month, resets %(resets)s."
-msgstr "方案：%(tier)s。本月可聆聽 %(used)s／%(limit)s 分鐘的新音訊，於 %(resets)s 重設。"
+msgstr "方案：%(tier)s。本月新增音訊 %(used)s／%(limit)s 分鐘，將於 %(resets)s 重設。"
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this week, resets %(resets)s."
-msgstr "方案：%(tier)s。本週 %(limit)s 分鐘的新音訊中已使用 %(used)s 分鐘，將於 %(resets)s 重設。"
+msgstr "方案：%(tier)s。本週新音訊可使用 %(used)s／%(limit)s 分鐘，於 %(resets)s 重設。"
 
 msgid "Platform"
 msgstr "平台"
@@ -5351,6 +5376,9 @@ msgstr "Premium 詳情"
 #, python-format
 msgid "Premium fonts require a %(link_start)spremium account%(link_end)s"
 msgstr "Premium 字型需要%(link_start)s進階帳戶%(link_end)s"
+
+msgid "Premium includes 100 credits a month, Archive 10,000 and Pro 100,000."
+msgstr "Premium 每月包含 100 點數，Archive 10,000 點數，Pro 100,000 點數。"
 
 msgid "Premium renewal"
 msgstr "Premium 續訂"
@@ -5793,10 +5821,14 @@ msgid "Reset"
 msgstr "重設"
 
 msgid "Reset Listen usage"
-msgstr "重設聆聽用量"
+msgstr "重設 Listen 使用量"
 
 msgid "Reset to original favicon"
 msgstr "還原為原始網站圖示"
+
+#, python-format
+msgid "Resets %(date)s"
+msgstr "重設時間：%(date)s"
 
 #, python-format
 msgid "Resets %(day)s"
@@ -5919,6 +5951,9 @@ msgstr "按一下或按 s 鍵即可儲存任何文章"
 msgid "Save comments"
 msgstr "儲存留言"
 
+msgid "Save limit"
+msgstr "儲存上限"
+
 msgid "Save my profile"
 msgstr "儲存我的個人檔案"
 
@@ -5965,6 +6000,13 @@ msgstr "以自訂標籤整理已儲存的文章"
 
 msgid "Saved!"
 msgstr "已儲存！"
+
+#, python-format
+msgid "Saved. Classifiers pause at %(limit)s a month."
+msgstr "已儲存。分類器每月暫停於 %(limit)s。"
+
+msgid "Saved. No monthly limit."
+msgstr "已儲存。沒有每月上限。"
 
 msgid "Saved:"
 msgstr "已儲存："
@@ -6205,8 +6247,8 @@ msgstr "伺服器錯誤"
 msgid "Server error: %(status)s"
 msgstr "伺服器錯誤：%(status)s"
 
-msgid "Set up billing"
-msgstr "設定帳單"
+msgid "Set a monthly limit, or turn usage billing off any time."
+msgstr "設定每月上限，或隨時關閉用量計費。"
 
 msgid "Set up newsletters"
 msgstr "設定電子報"
@@ -6214,8 +6256,8 @@ msgstr "設定電子報"
 msgid "Set up notifications"
 msgstr "設定通知"
 
-msgid "Set up usage-based billing to use natural language content and image filters."
-msgstr "設定依用量計費，才能使用自然語言內容和圖片篩選器。"
+msgid "Set up usage billing"
+msgstr "設定用量計費"
 
 msgid "Set up your blurblog"
 msgstr "設定你的 Blurblog"
@@ -6561,9 +6603,6 @@ msgstr "特殊資料夾"
 msgid "Speed"
 msgstr "速度"
 
-msgid "Spending limit reached. Classifiers paused until next cycle."
-msgstr "已達支出上限。分類器已暫停，直到下一個週期。"
-
 msgid "Split"
 msgstr "分割"
 
@@ -6832,6 +6871,9 @@ msgstr "串流中斷。10 秒內未收到回應。"
 
 msgid "Stripe Id:"
 msgstr "Stripe ID："
+
+msgid "Stripe has your card. Usage billing turns on in a moment."
+msgstr "Stripe 已取得你的卡片資料。用量計費即將啟用。"
 
 msgid "Style"
 msgstr "風格"
@@ -7274,6 +7316,14 @@ msgstr "這會比對文章的完整文字，因此只會比對這篇特定文章
 msgid "This matches the entire title and will only match this exact story. Select a portion of the title instead."
 msgstr "這會比對完整標題，因此只會比對這篇完全相同的文章。請改選標題的一部分。"
 
+msgid "This month"
+msgstr "本月"
+
+#, python-format
+msgid "This month's %(count)s credit is used."
+msgid_plural "This month's %(count)s credits are used."
+msgstr[0] "本月的 %(count)s 點已用完。"
+
 #, python-format
 msgid "This read stories list is a %(link_start)spremium feature%(link_end)s."
 msgstr "此已讀文章清單是%(link_start)s進階版功能%(link_end)s。"
@@ -7546,13 +7596,22 @@ msgstr "星期二"
 msgid "Turn off automatic briefing generation"
 msgstr "關閉自動產生簡報"
 
+msgid "Turn off usage billing"
+msgstr "關閉用量計費"
+
 #, python-format
 msgid "Turn on this %(count)s site, please"
 msgid_plural "Turn on these %(count)s sites, please"
 msgstr[0] "請啟用這 %(count)s 個網站"
 
+msgid "Turn on usage billing"
+msgstr "開啟用量計費"
+
 msgid "Turning any page into a feed"
 msgstr "將任何頁面轉換為訂閱來源"
+
+msgid "Turning off..."
+msgstr "正在關閉…"
 
 msgid ""
 "Two layers: title matching normalizes headlines for exact and fuzzy matches, and semantic matching uses "
@@ -7596,6 +7655,10 @@ msgstr "無法使用"
 
 msgid "Uncategorized"
 msgstr "未分類"
+
+#, python-format
+msgid "Understood as: %(description)s"
+msgstr "理解為：%(description)s"
 
 msgid "Unfavorited"
 msgstr "已取消最愛"
@@ -7675,11 +7738,14 @@ msgstr "未命名"
 msgid "Up Next"
 msgstr "接下來"
 
-msgid "Upcoming charge: "
-msgstr "即將扣款："
+msgid "Upcoming"
+msgstr "即將推出"
 
 msgid "Update History"
 msgstr "更新記錄"
+
+msgid "Update card on Stripe"
+msgstr "在 Stripe 更新卡片"
 
 msgid "Updated"
 msgstr "更新時間"
@@ -7745,6 +7811,11 @@ msgstr "升級至 Premium"
 msgid "Upgrade to Premium Archive"
 msgstr "升級至 Premium Archive"
 
+#, python-format
+msgid "Upgrade to Premium Archive for %(count)s credit a month."
+msgid_plural "Upgrade to Premium Archive for %(count)s credits a month."
+msgstr[0] "升級至 Premium Archive，每月可享有 %(count)s 點數。"
+
 msgid "Upgrade to Premium Archive for classifier notifications"
 msgstr "升級至 Premium Archive 以取得分類器通知"
 
@@ -7787,11 +7858,16 @@ msgstr "上傳失敗。請再試一次。"
 msgid "Uploaded!"
 msgstr "已上傳！"
 
-msgid "Usage billing history"
-msgstr "用量帳單記錄"
+msgid "Usage billing"
+msgstr "用量計費"
 
-msgid "Usage-based billing is enabled for natural language classifiers."
-msgstr "自然語言分類器已啟用依用量計費。"
+msgid "Usage billing charges"
+msgstr "用量計費費用"
+
+#, python-format
+msgid "Usage billing is on. Credits past your %(count)s cost 1¢ per 1,000: %(cost)s so far this month."
+msgid_plural "Usage billing is on. Credits past your %(count)s cost 1¢ per 1,000: %(cost)s so far this month."
+msgstr[0] "已啟用用量計費。超出你的 %(count)s 後，每 1,000 點數收取 1¢：本月至今為 %(cost)s。"
 
 #, python-format
 msgid "Use %(language)s"
@@ -7887,7 +7963,7 @@ msgstr "語音"
 
 #, python-format
 msgid "Voice previews today: %(used)s of %(limit)s."
-msgstr "今日語音預覽：%(used)s/%(limit)s。"
+msgstr "今日語音預覽：%(used)s／%(limit)s。"
 
 msgid "Voice recording failed. Please try again."
 msgstr "語音錄製失敗。請再試一次。"
@@ -8259,6 +8335,9 @@ msgstr "你必須登入才能回覆留言。"
 msgid "You need to be logged in to share a story."
 msgstr "你必須登入才能分享文章。"
 
+msgid "You only pay for credits past your plan's."
+msgstr "你只需為超出方案點數的部分付費。"
+
 msgid "You will be emailed within a minute or three."
 msgstr "你會在一至三分鐘內收到電子郵件。"
 
@@ -8267,6 +8346,10 @@ msgstr "你會看到一系列標籤和作者。"
 
 msgid "You're being rate limited.<br> Try again soon, but not too soon."
 msgstr "你的請求頻率受到限制。<br> 請稍後再試，但別太快。"
+
+#, python-format
+msgid "You're close to your %(limit)s monthly limit."
+msgstr "你的用量快達到每月上限 %(limit)s 了。"
 
 msgid "You're presented with multiple story pattern options to choose from."
 msgstr "系統會提供多種文章模式選項供你選擇。"
@@ -8286,6 +8369,11 @@ msgstr "你獲贈了 %(value_1)s 的 %(value_2)s！"
 #, python-format
 msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrade your account to add more."
 msgstr "你已達到 %(value_1)s 個網站的上限。請將部分網站設為靜音，或升級帳戶以新增更多網站。"
+
+#, python-format
+msgid "You've used %(used)s of your %(included)s credit this month."
+msgid_plural "You've used %(used)s of your %(included)s credits this month."
+msgstr[0] "你本月已使用 %(used)s 點，共有 %(included)s 點。"
 
 msgid "You:"
 msgstr "你："
@@ -8346,6 +8434,14 @@ msgstr "讓你的收件匣保持整潔"
 
 msgid "Your name"
 msgstr "你的姓名"
+
+#, python-format
+msgid "Your natural language classifiers are paused until %(date)s."
+msgstr "你的自然語言分類器已暫停，直到 %(date)s。"
+
+#, python-format
+msgid "Your natural language classifiers reached your %(limit)s monthly limit and are paused until %(date)s."
+msgstr "你的自然語言分類器已達到每月上限 %(limit)s，並已暫停，直到 %(date)s。"
 
 msgid "Your premium account is paid until:"
 msgstr "你的 Premium 帳戶已付費至："
@@ -8567,9 +8663,6 @@ msgstr "維修權"
 msgid "separate multiple addresses with commas"
 msgstr "多個地址請以逗號分隔"
 
-msgid "set up usage-based billing"
-msgstr "設定用量計費"
-
 msgid "show hidden stories"
 msgstr "顯示隱藏的文章"
 
@@ -8622,9 +8715,9 @@ msgid "web standards"
 msgstr "網頁標準"
 
 #, python-format
-msgid "✓ %(count)s of %(total)s image matches this filter"
-msgid_plural "✓ %(count)s of %(total)s images match this filter"
-msgstr[0] "✓ %(total)s 張圖片中有 %(count)s 張符合此篩選條件"
+msgid "✓ %(count)s of %(total)s image matches this classifier"
+msgid_plural "✓ %(count)s of %(total)s images match this classifier"
+msgstr[0] "✓ %(count)s／%(total)s 張圖片符合此分類器"
 
 msgid "✓ Found in story"
 msgstr "✓ 在文章中找到"
@@ -8634,8 +8727,8 @@ msgid "✓ Hides %(count)s passage in this story"
 msgid_plural "✓ Hides %(count)s passages in this story"
 msgstr[0] "✓ 隱藏這篇文章中的 %(count)s 個段落"
 
-msgid "✓ Image matches this filter"
-msgstr "✓ 圖片符合此篩選條件"
+msgid "✓ Image matches this classifier"
+msgstr "✓ 圖片符合此分類器"
 
 msgid "✓ Matches URL"
 msgstr "✓ 符合網址"
@@ -8652,18 +8745,18 @@ msgstr "✓ 符合標題"
 msgid "✓ Sent"
 msgstr "✓ 已傳送"
 
-msgid "✓ Story matches this filter"
-msgstr "✓ 文章符合此篩選條件"
+msgid "✓ Story matches this classifier"
+msgstr "✓ 文章符合此分類器"
 
 msgid "✓ Valid"
 msgstr "✓ 有效"
 
-msgid "✗ Image does not match this filter"
-msgstr "✗ 圖片與此篩選條件不符"
+msgid "✗ Image does not match this classifier"
+msgstr "✗ 圖片不符合此分類器"
 
-msgid "✗ No images match this filter"
-msgstr "✗ 沒有符合此篩選條件的圖片"
+msgid "✗ No images match this classifier"
+msgstr "✗ 沒有圖片符合此分類器"
 
-msgid "✗ Story does not match this filter"
-msgstr "✗ 文章不符合此篩選條件"
+msgid "✗ Story does not match this classifier"
+msgstr "✗ 文章不符合此分類器的條件"
 

@@ -2071,8 +2071,10 @@
     
     [coder encodeObject:currentPage.activeStoryId forKey:@"current_story_id"];
     
-    [appDelegate.storiesCollection toggleStoryUnread];
-    self.temporarilyMarkedUnread = YES;
+    if (!appDelegate.feedDetailViewController.isMarkReadManually) {
+        [appDelegate.storiesCollection toggleStoryUnread];
+        self.temporarilyMarkedUnread = YES;
+    }
 }
 
 - (void)decodeRestorableStateWithCoder:(NSCoder *)coder {
