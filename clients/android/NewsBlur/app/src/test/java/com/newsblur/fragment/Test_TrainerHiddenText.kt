@@ -20,7 +20,9 @@ class Test_TrainerHiddenText {
         pattern: String,
         isRegex: Boolean = false,
     ): List<String> {
-        val preview = TrainerHiddenText.preview(pattern, isRegex, TrainerHiddenText.lines(html))
+        // These cases test matching, not the time budget, so a slow CI runner mustn't turn them into
+        // TimedOut; test_runaway_regex_gives_up_instead_of_hanging_the_trainer gives its own short budget.
+        val preview = TrainerHiddenText.preview(pattern, isRegex, TrainerHiddenText.lines(html), budgetMillis = 10_000)
         return (preview as Preview.Matches).passages
     }
 
