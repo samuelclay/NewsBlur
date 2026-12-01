@@ -1,5 +1,6 @@
 package com.newsblur.fragment
 
+import android.content.Context
 import android.widget.RelativeLayout
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.LinearInterpolator
@@ -10,7 +11,9 @@ import com.newsblur.databinding.FragmentItemgridBinding
 import com.newsblur.domain.Story
 import com.newsblur.service.SyncServiceState
 import com.newsblur.preference.PrefsRepo
+import com.newsblur.util.FeedUtils
 import com.newsblur.util.FeedSet
+import com.newsblur.view.StoryGridLayoutManager
 import io.mockk.every
 import io.mockk.clearMocks
 import io.mockk.mockk
@@ -66,6 +69,32 @@ class ItemSetFragmentCommitTest {
     }
 
     @Test
+    fun scrollingFromRestoredPositionLeavesNewStoriesAboveItUnread() {
+        val fixture = Fixture()
+        val stories = (0 until 12).map { index -> Story().apply { storyHash = "1:$index" } }
+        val marked = mutableListOf<Story>()
+        fixture.setField("dataSeenYet", true)
+        fixture.fragment.feedUtils = mockk(relaxed = true)
+        val markRead = FeedUtils::class.java.getMethod("markStoryAsRead", Story::class.java, Context::class.java)
+        every { markRead.invoke(fixture.fragment.feedUtils, capture(marked), any<Context>()) } returns null
+        every { fixture.fragment.prefsRepo.isMarkReadOnFeedScroll() } returns true
+        every { fixture.adapter.storyCount } returns stories.size
+        every { fixture.adapter.getStory(any()) } answers { stories[firstArg()] }
+        every { fixture.layoutManager.findViewByPosition(any()) } returns null
+
+        // Four new stories arrived above the restored viewport.
+        every { fixture.layoutManager.findFirstVisibleItemPosition() } returns 4
+        fixture.listener.onScrolled(fixture.grid, 0, 0)
+        fixture.listener.onScrollStateChanged(fixture.grid, RecyclerView.SCROLL_STATE_DRAGGING)
+        val beforeScroll = fixture.fragment.firstMarkablePosition()
+        every { fixture.layoutManager.firstMarkableBeforeScroll } returns beforeScroll
+        every { fixture.layoutManager.findFirstVisibleItemPosition() } returns 6
+        fixture.listener.onScrolled(fixture.grid, 0, 200)
+
+        assertEquals(stories.slice(4..5).map { it.storyHash }, marked.map { it.storyHash })
+    }
+
+    @Test
     fun submittingStoriesDoesNotRequestAnotherPageUsingTheOldEmptyAdapter() {
         val fixture = Fixture()
         val stories = listOf(Story().apply { storyHash = "1:cached" })
@@ -101,7 +130,7 @@ class ItemSetFragmentCommitTest {
         val fragment = RecordingFragment()
         val adapter = mockk<StoryViewAdapter>(relaxed = true)
         val grid = mockk<RecyclerView>(relaxed = true)
-        val layoutManager = mockk<GridLayoutManager>(relaxed = true)
+        val layoutManager = mockk<StoryGridLayoutManager>(relaxed = true)
         val listener = ItemSetFragment::class.java.getDeclaredField("storyScrollListener").apply { isAccessible = true }
             .get(fragment) as RecyclerView.OnScrollListener
 
@@ -148,12 +177,14 @@ class ItemSetFragmentCommitTest {
             ItemSetFragment::class.java.getDeclaredMethod("ensureSufficientStories").apply { isAccessible = true }.invoke(fragment)
         }
 
-        private fun setField(name: String, value: Any) {
+        fun setField(name: String, value: Any) {
             ItemSetFragment::class.java.getDeclaredField(name).apply { isAccessible = true }.set(fragment, value)
         }
     }
 
     private class RecordingFragment : ItemSetFragment() {
+        private val testContext = mockk<Context>(relaxed = true)
+        override fun getContext(): Context = testContext
         val requestedCounts = mutableListOf<Int?>()
         override fun getFeedSet(): FeedSet = FeedSet.singleFeed("1")
         override fun triggerRefresh(desiredStoryCount: Int, totalSeen: Int?) { requestedCounts.add(totalSeen) }
