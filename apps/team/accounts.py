@@ -401,15 +401,6 @@ class TeamAccounts(SiteAccounts):
         self.recorded_feed_ids = frozenset(data["site_modes"])
         # accounts.py: the account holding the team's sites reads the team's own subscription in every mode.
         self.own_read_feed_ids = frozenset() if self.is_owner else self.team_feed_ids - self.shared_feed_ids
-        # accounts.py: the sites the team's sites' holder reads in read receipts and personal folders while a hand over
-        # moves them (Team.state_user), which the move's flip catches up from what this request reads or marks of them
-        # (_note_moving_reads), and none on any team that isn't moving or for anyone else.
-        self._moving_own_read = (
-            self.team_feed_ids - self.shared_feed_ids
-            if self.is_owner and self.team.state_user_id == self.user_id
-            else frozenset()
-        )
-        self._noted_moving_reads = set()
         # accounts.py: the sites whose own read state of the person's has started (TeamReadRow), as far as the request
         # has asked (ensure_read_rows).
         self._started_read_sites = set()
@@ -425,34 +416,9 @@ class TeamAccounts(SiteAccounts):
         self._owner_root_title = None
 
     def read_user_id(self, feed_id):
-        if self.is_owner:
-            if self._moving_own_read:
-                self._note_moving_reads([feed_id])
-            return self.owner_id
-        if feed_id_of(feed_id) in self.shared_feed_ids:
+        if self.is_owner or feed_id_of(feed_id) in self.shared_feed_ids:
             return self.owner_id
         return self.user_id
-
-    def reads_with_team(self, feed_id):
-        if self._moving_own_read:
-            self._note_moving_reads([feed_id])
-        return super().reads_with_team(feed_id)
-
-    def _note_moving_reads(self, items):
-        """While a hand over moves the team's state, the sites among items that the account holding it, this person's,
-        reads in read receipts and personal folders, noted once a request for the move's flip to catch up
-        (apps/team/state_move.py note_moving_reads): from the flip on the account's read state of them is its own, so
-        what it reads or marks of them for the team until then must reach the new owner's. Every read and mark of a
-        team site by that account asks read_user_id, reads_with_team or ensure_read_rows first. One round trip a site
-        the first time a request touches it, and nothing on any team that isn't moving or for anyone else."""
-        sites = ({feed_id_of(item) for item in items} & self._moving_own_read) - self._noted_moving_reads
-        if not sites:
-            return
-        # accounts.py: apps/team/state_move.py imports apps/team/sites.py, which imports this module's imports.
-        from apps.team.state_move import note_moving_reads
-
-        note_moving_reads(self.team_id, sites)
-        self._noted_moving_reads |= sites
 
     def state_user_id(self, feed_id):
         return self.owner_id if self.is_team_site(feed_id) else self.user_id
@@ -570,8 +536,6 @@ class TeamAccounts(SiteAccounts):
         team's folders and people read again (apps/team/read_rows.py start_own_read_states). A site the person turns
         out to keep no read state of their own of any more, since a change committed after this request read their
         seat, is read for the rest of the request as it is read now (_read_as_now)."""
-        if self._moving_own_read:
-            self._note_moving_reads(items)
         sites = {feed_id_of(item) for item in items} & self.own_read_feed_ids
         sites -= self._started_read_sites
         if not sites:

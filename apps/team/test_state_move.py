@@ -30,6 +30,7 @@ from apps.relevance.builder import team_taught_since
 from apps.rss_feeds.models import MStarredStory, MStarredStoryCounts
 from apps.social.models import MActivity
 from apps.team import lifecycle, state_move, test_folder_callers
+from apps.team.accounts import site_accounts
 from apps.team.folders import team_site_map
 from apps.team.grants import deactivate_team
 from apps.team.models import (
@@ -2086,7 +2087,7 @@ class Test_TeamStateMoveOwnReading(OwnReadingMixin, TestCase):
         self.assertEqual(self.site_states(self.marta, self.tides), {"High tide": 1, "Low tide": 1})
         self.assertEqual(self.site_states(self.owner, self.tides), {"High tide": 1, "Low tide": 1})
 
-    def test_the_flips_last_step_catches_up_only_the_sites_the_previous_account_read_or_marked_during_the_move(
+    def test_the_flips_last_step_catches_up_only_the_sites_whose_read_state_changed_since_the_catch_up_before_it(
         self,
     ):
         # Besides tides, the previous owner will read buoys and ferries on their own, and marta hasn't started either.
@@ -2096,8 +2097,19 @@ class Test_TeamStateMoveOwnReading(OwnReadingMixin, TestCase):
         UserSubscription.objects.filter(user=self.marta, feed__in=[buoys, ferries]).delete()
         with patch.object(MoveTeamState, "delay"):
             self.hand_over()
-        flip, catch_up = state_move._flip, state_move._catch_up_until_the_flip
-        flipping, compared = [], []
+        flip, catch_up, before_the_flip = (
+            state_move._flip,
+            state_move._catch_up_until_the_flip,
+            state_move._catch_up_before_the_flip,
+        )
+        flipping, compared, catch_ups = [], [], []
+
+        def marking_after_the_second_catch_up(r, move):
+            before_the_flip(r, move)
+            catch_ups.append(True)
+            if len(catch_ups) == 2:
+                # The previous owner, holding the team's sites still, marks High tide for the team.
+                self.mark_read(self.owner, self.high)
 
         def in_the_flip(*args):
             flipping.append(True)
@@ -2115,18 +2127,59 @@ class Test_TeamStateMoveOwnReading(OwnReadingMixin, TestCase):
 
         with patch.object(state_move, "_flip", side_effect=in_the_flip), patch.object(
             state_move, "_catch_up_until_the_flip", side_effect=counting
+        ), patch.object(
+            state_move, "_catch_up_before_the_flip", side_effect=marking_after_the_second_catch_up
         ):
             # Nothing reached the previous account since the catch up before the flip, and the flip rolls back.
             with self.assertRaises(RuntimeError):
                 run_state_move(self.team.pk)
             self.assertEqual(TeamStateMove.objects.get(team=self.team).phase, TeamStateMove.PHASE_FLIP)
-            # The previous owner, holding the team's sites still, marks High tide for the team, and the flip runs again.
-            self.mark_read(self.owner, self.high)
+            # The flip runs again, and High tide is marked between its catch up before the flip and the flip.
             self.assertTrue(self.committed(run_state_move, self.team.pk))
 
-        # The flip's last step compared no site the first time, and tides alone the second.
+        # The flip's last step caught up no site the first time, and tides alone the second.
         self.assertEqual(compared, [[], [self.tides.pk]])
         self.assertEqual(self.site_states(self.marta, self.tides), {"High tide": 1, "Low tide": 1})
+
+    def test_a_read_and_an_unread_from_a_request_built_before_the_hand_over_reach_the_new_owner(self):
+        # A request of the previous owner's reads which account holds the team's sites before the hand over begins.
+        accounts = site_accounts(User.objects.get(pk=self.owner.pk))
+        before_the_flip, catch_up = state_move._catch_up_before_the_flip, state_move._catch_up_until_the_flip
+        flipping, compared = [], []
+
+        def marking_after_the_catch_up(r, move):
+            before_the_flip(r, move)
+            # Between the catch up before the flip and the flip, that request reads High tide and marks Low tide
+            # unread, which leaves as many stories read as before.
+            RUserStory.mark_story_hashes_read(self.owner.pk, [self.high.story_hash], accounts=accounts)
+            RUserStory.mark_story_hash_unread(self.owner, self.low.story_hash, accounts=accounts)
+
+        def counting(r, move, sites):
+            if flipping:
+                compared.append(sorted(sites))
+            return catch_up(r, move, sites)
+
+        flip = state_move._flip
+
+        def in_the_flip(*args):
+            flipping.append(True)
+            try:
+                return flip(*args)
+            finally:
+                flipping.pop()
+
+        with patch.object(
+            state_move, "_catch_up_before_the_flip", side_effect=marking_after_the_catch_up
+        ), patch.object(state_move, "_catch_up_until_the_flip", side_effect=counting), patch.object(
+            state_move, "_flip", side_effect=in_the_flip
+        ):
+            self.hand_over()
+
+        self.assertEqual(compared, [[self.tides.pk]])
+        self.assertFalse(TeamStateMove.objects.filter(team=self.team).exists())
+        # The team's tides, which marta takes, and the previous owner's own both have the read and the unread.
+        self.assertEqual(self.site_states(self.marta, self.tides), {"High tide": 1, "Low tide": 0})
+        self.assertEqual(self.site_states(self.owner, self.tides), {"High tide": 1, "Low tide": 0})
 
     def test_a_hand_over_keeps_the_moment_each_read_state_began_to_teach_with_the_read_state(self):
         # Personal leaves personal: everyone reads schools in read receipts from then on, and each read state of it
