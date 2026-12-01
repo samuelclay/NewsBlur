@@ -142,17 +142,11 @@ class MReorganizeProposal(mongo.Document):
         return adds_in_play(self.proposal, self.site_amount)
 
     @classmethod
-    def change_site_amount(cls, proposal_id, site_amount):
-        """Save the reader's level of suggested sites, one of SITE_AMOUNTS, on a ready proposal.
-        Returns whether it was ready."""
-        changed = cls.objects(id=proposal_id, status=READY).update_one(
-            set__site_amount=site_amount, set__updated_date=datetime.datetime.now()
-        )
-        return bool(changed)
-
-    @classmethod
-    def change_decisions(cls, proposal_id, before, after):
-        """Save the decisions `after` over `before` on a ready proposal. Returns whether it was ready.
+    def change_decisions(cls, proposal_id, before, after, site_amount=None):
+        """Save the decisions `after` over `before`, and the reader's level of suggested sites
+        `site_amount` (one of SITE_AMOUNTS) when it is given, on a ready proposal, in one update, so
+        an apply or a revision claiming the proposal sees both or neither. Returns whether it was
+        ready.
 
         Each choice is its own field in the update, so two requests that change different choices at
         once both keep theirs.
@@ -161,6 +155,7 @@ class MReorganizeProposal(mongo.Document):
         update = {
             "$set": {
                 "updated_date": datetime.datetime.now(),
+                **({"site_amount": site_amount} if site_amount is not None else {}),
                 **{
                     name: value
                     for name, value in after_fields.items()

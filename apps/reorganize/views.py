@@ -148,10 +148,7 @@ def save_decisions(request):
 
     before = decisions.merge_decisions(proposal_doc.decisions, {}, proposal_doc.proposal)
     after = decisions.merge_decisions(proposal_doc.decisions, changes, proposal_doc.proposal)
-    saved = MReorganizeProposal.change_decisions(proposal_doc.id, before, after)
-    if saved and site_amount is not None:
-        saved = MReorganizeProposal.change_site_amount(proposal_doc.id, site_amount)
-    if not saved:
+    if not MReorganizeProposal.change_decisions(proposal_doc.id, before, after, site_amount):
         proposal_doc.reload()
         return {"code": -1, "reason": tasks.ready_refusal(proposal_doc) or apply.NOT_READY}
     proposal_doc.reload()

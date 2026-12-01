@@ -29,7 +29,7 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from kombu.exceptions import OperationalError
 from mongoengine.errors import NotUniqueError
-from pymongo import ReadPreference
+from pymongo import ReadPreference, ReturnDocument
 
 from apps.reorganize import usage
 from apps.reorganize.apply import ALREADY_APPLIED, NOT_FOUND, NOT_READY
@@ -310,16 +310,19 @@ class _Run:
     def ready(self, outcome, revised=None):
         """Store a finished proposal. For a revision, the proposal it revises is replaced first, and a
         revision whose proposal stopped being ready while it worked fails instead. A revision takes the
-        decisions and the level of suggested sites the reader has on that proposal by then."""
+        decisions and the level of suggested sites that proposal held the moment it was replaced
+        (_replace), so none the server accepted is lost."""
         decisions, levels = {}, {}
         if revised is not None:
-            revised.reload()
-            decisions = carry_decisions(revised.proposal, revised.decisions, outcome["proposal"])
-            levels = {"set__site_amount": revised.site_amount} if revised.site_amount else {}
-            if not _replace(revised):
+            replaced = _replace(revised)
+            if replaced is None:
                 revised.reload()
                 self.fail(ready_refusal(revised) or ALREADY_APPLIED, outcome["stats"])
                 return
+            decisions = carry_decisions(
+                replaced.get("proposal") or {}, replaced.get("decisions") or {}, outcome["proposal"]
+            )
+            levels = {"set__site_amount": replaced["site_amount"]} if replaced.get("site_amount") else {}
 
         saved = self._save(
             set__status=READY,
@@ -371,11 +374,18 @@ class _Run:
 
 
 def _replace(proposal_doc):
-    """Mark a ready proposal replaced by its revision. False if it is no longer ready."""
-    replaced = MReorganizeProposal.objects(id=proposal_doc.id, status=READY).update_one(
-        set__status=REPLACED, set__updated_date=usage.clock()
+    """Mark a ready proposal replaced by its revision, and return its stored proposal, decisions and
+    level as they were the moment before, or None if it is no longer ready.
+
+    It is one atomic step, so the revision takes every decision and level the server accepted before
+    it, and none can be saved to the proposal after it (MReorganizeProposal.change_decisions() in
+    apps/reorganize/models.py saves only to a ready one)."""
+    return MReorganizeProposal._get_collection().find_one_and_update(
+        {"_id": proposal_doc.id, "status": READY},
+        {"$set": {"status": REPLACED, "updated_date": usage.clock()}},
+        projection={"proposal": True, "decisions": True, "site_amount": True},
+        return_document=ReturnDocument.BEFORE,
     )
-    return replaced == 1
 
 
 def _restore(proposal_doc):

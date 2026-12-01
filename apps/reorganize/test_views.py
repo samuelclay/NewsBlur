@@ -15,6 +15,7 @@ import redis
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
+from mongoengine.queryset.queryset import QuerySet
 from pymongo.errors import ServerSelectionTimeoutError
 
 from apps.monitor.models import MLLMCost
@@ -411,12 +412,43 @@ class Test_Decisions(ViewsTestCase):
             return save(*args)
 
         with patch.object(MReorganizeProposal, "change_decisions", side_effect=an_apply_claims_it_first):
-            refused = self.decide(
-                proposal["id"], {"moves": {move_id(proposal, self.gadgets): {"arrive": False}}}
+            refused = self.post(
+                "decisions",
+                proposal_id=proposal["id"],
+                decisions=json.dumps({"moves": {move_id(proposal, self.gadgets): {"arrive": False}}}),
+                site_amount="none",
             )
 
         self.assertEqual((refused["code"], refused.get("reason")), (-1, "already_applied"))
-        self.assertEqual(self.stored(proposal).decisions, {})
+        self.assertEqual((self.stored(proposal).decisions, self.stored(proposal).site_amount), ({}, "some"))
+
+    def test_a_level_and_decisions_are_saved_together_or_not_at_all(self):
+        # An apply claims the proposal right after the request's first write to it, so a level saved
+        # apart from the decisions would miss it.
+        proposal = self.propose_ready()
+        update_one = QuerySet.update_one
+        claimed = []
+
+        def claimed_after_the_first_write(queryset, *args, **kwargs):
+            changed = update_one(queryset, *args, **kwargs)
+            if not claimed:
+                claimed.append(True)
+                MReorganizeProposal.objects(id=proposal["id"]).update(set__status="applying")
+            return changed
+
+        move = move_id(proposal, self.gadgets)
+        with patch.object(QuerySet, "update_one", autospec=True, side_effect=claimed_after_the_first_write):
+            self.post(
+                "decisions",
+                proposal_id=proposal["id"],
+                decisions=json.dumps({"moves": {move: {"arrive": False}}}),
+                site_amount="none",
+            )
+
+        stored = self.stored(proposal)
+        self.assertEqual(
+            (stored.decisions.get("moves"), stored.site_amount), ({move: {"arrive": False}}, "none")
+        )
 
     def test_decisions_are_refused_while_the_proposal_is_working(self):
         started = self.post("propose", level="reorganize")["proposal"]
@@ -625,6 +657,30 @@ class Test_SuggestedSites(DiscoverIndexMixin, ViewsTestCase):
         self.assertEqual(revision["site_amount"], "many")
         ranks = [(entry["feed_id"], entry["rank"]) for entry in revision["proposal"]["adds"]]
         self.assertEqual(ranks, [(entry["feed_id"], entry["rank"]) for entry in proposal["proposal"]["adds"]])
+
+    def test_a_revision_takes_a_level_and_decision_saved_the_moment_before_it_replaces_the_proposal(self):
+        proposal = self.propose_with_candidates("few")
+        best = self.adds_by_rank(proposal)[1]
+        self.revision_moves = [assign(self.notes, "t1")]
+        started = self.post("revise", proposal_id=proposal["id"], request="Put the field notes in Tech.")
+        replace = tasks._replace
+
+        def the_reader_saves_first(proposal_doc):
+            self.post(
+                "decisions",
+                proposal_id=proposal["id"],
+                decisions=json.dumps({"adds": {best["id"]: False}}),
+                site_amount="many",
+            )
+            return replace(proposal_doc)
+
+        with patch.object(tasks, "_replace", side_effect=the_reader_saves_first):
+            self.run_queued()
+
+        revision = self.status()["proposal"]
+        self.assertEqual((revision["id"], revision["site_amount"]), (started["proposal"]["id"], "many"))
+        carried = next(entry for entry in revision["proposal"]["adds"] if entry["feed_id"] == best["feed_id"])
+        self.assertEqual(revision["decisions"]["adds"], {carried["id"]: False})
 
     def test_a_proposal_stored_before_adds_had_ranks_ranks_them_in_order(self):
         proposal = self.propose_with_candidates("few")
