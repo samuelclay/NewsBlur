@@ -125,7 +125,7 @@ Show Sam the full text in the question. Post it once, after Django Tests passes 
 ## Running several PRs with subagents
 
 - **Memory.** The Docker VM has 8 GB and a worktree stack takes about 850 MB. Run at most two extra stacks, check `docker run --rm alpine free -m` before starting one, and stop a stack's celery, node and mcp containers when only tests are needed. Never stop a container another session started.
-- **Tests.** Every checkout shares one test database, so two runs anywhere collide. Serialize them with a lock directory, and check `pg_stat_activity` for connections to the test database from another session before starting.
+- **Tests.** Each checkout has its own Postgres and Mongo test databases (`newsblur_web/test_databases.py`), but every checkout shares Redis and Elasticsearch, where some tests write fixed keys, so two runs anywhere can still disturb each other. Serialize them with a lock directory, and check `pg_stat_activity` for connections to the checkout's test database from another session before starting.
 - **Limits on subagents.** They stop before pushing, never post comments, never approve CI runs, and bring back a question with options instead of guessing.
 - **Their reports.** Check a report against GitHub (`gh pr view`, `git ls-remote`) before acting on it. Reports arrive cut off, and an idle notice can predate the last message sent to that agent.
 - **`newsblur_web/settings.py`.** A privacy hook refuses any Bash command that names the file. Use Read and Edit on it.
