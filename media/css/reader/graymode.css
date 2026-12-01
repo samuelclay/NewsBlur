@@ -194,6 +194,37 @@ body.NB-dark.NB-gray {
 
 
 
+/* ================== */
+/* = ai_credits.css = */
+/* ================== */
+
+.NB-dark:where(.NB-gray) .NB-ai-credits-strip,
+.NB-dark:where(.NB-gray) .NB-ai-credits-notice,
+.NB-dark:where(.NB-gray) .NB-ai-credits-settings {
+    --ai-credits-track: #3d3d3d;
+    --ai-credits-ink: #dadada;
+    --ai-credits-muted: #919191;
+}
+
+.NB-dark:where(.NB-gray) .NB-classifier-ai-filter-card .NB-ai-filter-mode {
+    color: #9b9b9b;
+}
+
+.NB-dark:where(.NB-gray) .NB-classifier-ai-filter-card .NB-ai-filter-mode.NB-active {
+    background-color: #484848;
+}
+
+.NB-dark:where(.NB-gray) .NB-ai-filter-estimate {
+    color: #919191;
+}
+
+.NB-dark:where(.NB-gray) .NB-ai-credits-notice {
+    background-color: #282828;
+}
+
+
+
+
 /* ================= */
 /* = faq_modal.css = */
 /* ================= */

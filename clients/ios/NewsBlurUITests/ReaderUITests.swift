@@ -1328,6 +1328,58 @@ final class ReaderUITests: XCTestCase {
         XCTAssertTrue(reveal(feedCell("910003"), in: feedsList))
     }
 
+    private func openShortFixtureStory() {
+        launch(on: "reader-feed-swift", storyTitlesStyle: "standard")
+        let row = storyCell("ui-story-swift-3")
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        tapElementCenter(row)
+    }
+
+    func test_manualStoryFooterTogglesReadStateInPlace() {
+        app.launchArguments += ["-default_mark_read_filter", "manually", "-show_sideoption_train", "YES"]
+        openShortFixtureStory()
+        let links = app.webViews.links
+        let train = links["Train"].firstMatch
+        XCTAssertTrue(train.waitForExistence(timeout: 15))
+        if !train.isHittable { app.webViews.firstMatch.swipeUp() }
+        attachScreenshot(named: "manual-story-footer")
+        let markRead = links["Mark Read"].firstMatch
+        let markUnread = links["Mark Unread"].firstMatch
+        XCTAssertTrue(markRead.waitForExistence(timeout: 3))
+        XCTAssertLessThan(markRead.frame.midX, train.frame.midX)
+        XCTAssertEqual(markRead.frame.midY, train.frame.midY, accuracy: 2)
+
+        markRead.tap()
+        XCTAssertTrue(markUnread.waitForExistence(timeout: 5))
+        attachScreenshot(named: "manual-story-footer-marked-read")
+        markUnread.tap()
+        XCTAssertTrue(markRead.waitForExistence(timeout: 5))
+    }
+
+    func test_manualReadRemainsAvailableWhenOtherStoryActionsAreHidden() {
+        app.launchArguments += [
+            "-default_mark_read_filter", "manually", "-show_sideoption_train", "NO",
+            "-show_sideoption_share", "NO", "-show_sideoption_save", "NO",
+            "-show_ask_ai", "NO", "-show_sideoption_listen", "NO",
+        ]
+        openShortFixtureStory()
+        let links = app.webViews.links
+        let markRead = links["Mark Read"].firstMatch
+        XCTAssertTrue(markRead.waitForExistence(timeout: 15))
+        XCTAssertFalse(links["Train"].firstMatch.exists)
+        markRead.tap()
+        XCTAssertTrue(links["Mark Unread"].firstMatch.waitForExistence(timeout: 5))
+    }
+
+    func test_automaticMarkingOmitsTheStoryFooterToggle() {
+        app.launchArguments += ["-default_mark_read_filter", "selection", "-show_sideoption_train", "YES"]
+        launch(on: "reader-story-swift-1")
+        let links = app.webViews.links
+        XCTAssertTrue(links["Train"].firstMatch.waitForExistence(timeout: 15))
+        XCTAssertFalse(links["Mark Read"].firstMatch.exists)
+        XCTAssertFalse(links["Mark Unread"].firstMatch.exists)
+    }
+
     func test_sharingKeepsTheStoryInTheFocusedList() {
         app.launchArguments += ["-newsblur-ui-test-share-focus"]
         launch(on: "reader-story-swift-1")

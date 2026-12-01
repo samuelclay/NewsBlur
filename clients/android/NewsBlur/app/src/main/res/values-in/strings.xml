@@ -403,6 +403,7 @@ orang-orang untuk membicarakan dunia.</string>
     <string name="main_menu_upgrade_premium">Upgrade ke Premium</string>
     <string name="main_menu_upgrade_archive">Upgrade ke Archive</string>
     <string name="main_menu_premium_archive">Premium Archive</string>
+    <string name="main_menu_premium_archive_extra">Premium Archive Extra</string>
     <string name="main_menu_premium_pro">Premium Pro</string>
     <string name="main_menu_support_forum">Forum Dukungan</string>
     <string name="newsblur_opml">NewsBlur OPML</string>
@@ -423,13 +424,16 @@ orang-orang untuk membicarakan dunia.</string>
     <string name="premium_policies">Lihat &lt;a href=\"https://newsblur.com/privacy\"&gt;kebijakan privasi&lt;/a&gt; dan &lt;a href=\"https://newsblur.com/tos\"&gt;ketentuan penggunaan&lt;/a&gt; NewsBlur untuk detailnya.</string>
     <string name="premium_subscription_header">Langganan Premium</string>
     <string name="archive_subscription_header">Premium Archive</string>
+    <string name="archive_extra_subscription_header">Premium Archive Extra</string>
     <string name="pro_subscription_header">Premium Pro</string>
     <string name="premium_subscription_title">Langganan NewsBlur Premium</string>
     <string name="archive_subscription_title">NewsBlur Premium Archive</string>
+    <string name="archive_extra_subscription_title">NewsBlur Premium Archive Extra</string>
     <string name="pro_subscription_title">NewsBlur Premium Pro</string>
     <string name="premium_subscription_price">$35.99 per tahun ($3.00/bulan)</string>
     <string name="premium_subscription_active">Langganan premium Anda aktif</string>
     <string name="archive_subscription_active">Langganan Premium Archive Anda aktif</string>
+    <string name="archive_extra_subscription_active">Langganan Premium Archive Extra Anda aktif</string>
     <string name="pro_subscription_active">Langganan Premium Pro Anda aktif</string>
     <string name="subscription_manage">Kelola Langganan</string>
     <string name="subscription_details_error">Terjadi kesalahan saat mengambil detail langganan</string>
@@ -441,7 +445,10 @@ orang-orang untuk membicarakan dunia.</string>
     <string name="subscription_price_yearly">%1$s/tahun (%2$s/bulan)</string>
     <string name="subscription_price_monthly">%1$s/bulan</string>
     <string name="subscription_price_generic">%1$s/%2$s</string>
+    <string name="subscription_price_per_year">%1$s/tahun</string>
+    <string name="subscription_current_plan">Paket saat ini</string>
     <string name="premium_archive_includes_above">Langganan Premium Archive Anda mencakup semua hal di atas</string>
+    <string name="premium_archive_extra_includes_above">Langganan Premium Archive Extra Anda mencakup semua yang disebutkan di atas</string>
     <string name="premium_pro_includes_above">Langganan Premium Pro Anda mencakup semua yang disebutkan di atas</string>
     <string name="premium_enable_sites">Ikuti hingga 1.024 situs</string>
     <string name="premium_sync">Situs diperbarui hingga 5x lebih sering</string>
@@ -452,7 +459,12 @@ orang-orang untuk membicarakan dunia.</string>
     <string name="premium_custom_rss">Feed RSS khusus untuk artikel tersimpan</string>
     <string name="premium_text_view">Tampilan teks mengekstrak isi artikel dengan praktis</string>
     <string name="premium_discover_related">Temukan artikel dan situs terkait</string>
-    <string name="premium_natural_language_classifiers">Pengklasifikasi teks dan gambar bahasa alami</string>
+    <plurals name="premium_ai_credits">
+        <item quantity="other">Pengklasifikasi teks bahasa alami dan gambar, dengan %1$s kredit per bulan</item>
+    </plurals>
+    <plurals name="plan_ai_credits">
+        <item quantity="other">%1$s kredit per bulan untuk pengklasifikasi bahasa alami</item>
+    </plurals>
     <string name="premium_shiloh">Anda memberi makan Lyric, anjing pemburu NewsBlur yang lapar, selama 6 hari</string>
     <string name="archive_everything_premium">Tentu saja, semua yang ada dalam langganan premium</string>
     <string name="archive_enable_sites">Ikuti hingga 4.096 situs</string>
@@ -1252,100 +1264,125 @@ orang-orang untuk membicarakan dunia.</string>
     <string name="story_list_exit_fullscreen">Tampilkan kolom tablet</string>
     <string name="resize_feed_list">Ubah ukuran daftar feed</string>
     <string name="resize_story_list">Ubah ukuran judul artikel</string>
-    <string name="ai_filter_content_label">Filter Konten</string>
-    <string name="ai_filter_image_label">Filter Gambar</string>
+    <string name="ai_filter_content_label">Pengklasifikasi Konten</string>
+    <string name="ai_filter_image_label">Pengklasifikasi Gambar</string>
     <string name="ai_filter_chip">%1$s: %2$s</string>
-    <string name="ai_text_classifier_header">Pengklasifikasi Teks Bahasa Alami</string>
-    <string name="ai_image_classifier_header">Pengklasifikasi Gambar Bahasa Alami</string>
-    <string name="ai_text_classifier_explainer">Jelaskan suatu topik, lalu AI akan menilai setiap artikel berdasarkan perintah Anda untuk memfokuskan atau menyembunyikan artikel yang cocok.</string>
-    <string name="ai_image_classifier_explainer">Jelaskan apa yang perlu dicari, lalu AI akan menganalisis gambar pada setiap artikel berdasarkan perintah Anda.</string>
+    <string name="ai_filters_title">Pengklasifikasi teks dan gambar bahasa alami</string>
+    <string name="ai_filter_mode_text">Teks</string>
+    <string name="ai_filter_mode_images">Gambar</string>
     <string name="ai_text_prompt_hint">misalnya, “AI dan pembelajaran mesin” atau “politik lokal”</string>
     <string name="ai_image_prompt_hint">misalnya, “fotografi makanan” atau “bagan dan grafik”</string>
-    <string name="ai_prompt_placeholder">Jelaskan apa yang ingin difokuskan atau disembunyikan</string>
     <string name="ai_prompt_type_content">Konten</string>
     <string name="ai_prompt_type_image">Gambar</string>
     <string name="ai_prompt_focus">Fokuskan artikel yang cocok</string>
     <string name="ai_prompt_hide">Sembunyikan artikel yang cocok dengan</string>
-    <string name="ai_prompt_remove">Hapus filter ini</string>
+    <string name="ai_prompt_remove">Hapus pengklasifikasi ini</string>
     <string name="ai_test_story">Uji pada artikel ini</string>
     <string name="ai_testing_story">Menguji artikel ini…</string>
     <string name="ai_test_image">Uji pada gambar ini</string>
     <string name="ai_test_images">Uji pada gambar-gambar ini</string>
     <string name="ai_analyzing_images">Menganalisis gambar…</string>
-    <string name="ai_story_matches">✓ Artikel cocok dengan filter ini</string>
-    <string name="ai_story_no_match">✗ Artikel tidak cocok dengan filter ini</string>
-    <string name="ai_image_matches">✓ Gambar cocok dengan filter ini</string>
-    <string name="ai_image_no_match">✗ Gambar tidak cocok dengan filter ini</string>
-    <string name="ai_images_no_match">✗ Tidak ada gambar yang cocok dengan filter ini</string>
+    <string name="ai_story_matches">✓ Artikel cocok dengan pengklasifikasi ini</string>
+    <string name="ai_story_no_match">✗ Artikel tidak cocok dengan pengklasifikasi ini</string>
+    <string name="ai_image_matches">✓ Gambar cocok dengan pengklasifikasi ini</string>
+    <string name="ai_image_no_match">✗ Gambar tidak cocok dengan pengklasifikasi ini</string>
+    <string name="ai_images_no_match">✗ Tidak ada gambar yang cocok dengan pengklasifikasi ini</string>
     <plurals name="ai_images_match">
-        <item quantity="other">✓ %1$d dari %2$d gambar cocok dengan filter ini</item>
+        <item quantity="other">✓ %1$d dari %2$d gambar cocok dengan pengklasifikasi ini</item>
     </plurals>
     <string name="ai_test_failed">Pengujian gagal</string>
     <string name="ai_image_label_match">Cocok</string>
     <string name="ai_image_label_no_match">Tidak cocok</string>
-    <string name="ai_cost_monthly">%1$s/bln</string>
-    <string name="ai_cost_daily">%1$s/hari</string>
-    <plurals name="ai_cost_stories_per_month">
-        <item quantity="other">%1$s artikel/bln</item>
-    </plurals>
-    <plurals name="ai_cost_content_filters">
-        <item quantity="other">%1$d filter konten</item>
-    </plurals>
-    <plurals name="ai_cost_image_filters">
-        <item quantity="other">%1$d filter gambar</item>
-    </plurals>
-    <string name="ai_cost_per_story">%1$s/artikel</string>
-    <string name="ai_cost_scope_feed">%1$d di situs ini (%2$s)</string>
-    <string name="ai_cost_scope_folder">%1$d di folder (%2$s)</string>
-    <string name="ai_cost_scope_global">%1$d di semua situs (%2$s)</string>
-    <string name="ai_billing_manage_limits">Kelola penagihan dan batas</string>
-    <string name="ai_billing_set_up">Siapkan penagihan</string>
-    <string name="ai_billing_banner">Filter AI tersimpan, tetapi tidak akan berjalan sampai Anda %1$s.</string>
-    <string name="ai_billing_banner_link">menyiapkan penagihan berdasarkan penggunaan</string>
-    <string name="ai_limit_reached_title">Batas pengeluaran bulanan tercapai.</string>
-    <string name="ai_limit_reached_body">Pengklasifikasi bahasa alami dijeda hingga siklus penagihan berikutnya.</string>
-    <string name="ai_limit_reached_link">Tingkatkan atau hapus batas Anda</string>
-    <string name="ai_filters_not_active">Filter bahasa alami tidak aktif di akun ini.</string>
     <string name="ai_scope_feed">Hanya situs ini</string>
     <string name="ai_scope_folder">Semua situs dalam folder</string>
     <string name="ai_scope_global">Semua situs</string>
     <string name="ai_scope_folder_named">Semua situs di %1$s</string>
     <string name="ai_scope_requires_archive">Memerlukan Premium Archive</string>
-    <string name="usage_billing_title">Penagihan pengklasifikasi bahasa alami</string>
-    <string name="usage_billing_status_enabled">Penagihan berdasarkan penggunaan diaktifkan untuk pengklasifikasi bahasa alami.</string>
-    <string name="usage_billing_status_self_hosted">Pengklasifikasi bahasa alami menggunakan kunci API instans Anda.</string>
-    <string name="usage_billing_status_off">Siapkan penagihan berdasarkan penggunaan untuk memakai filter konten dan gambar dengan bahasa alami.</string>
-    <string name="usage_billing_manage">Kelola penagihan di Stripe</string>
-    <string name="usage_billing_period">%1$s – %2$s</string>
-    <string name="usage_billing_limit_progress">%1$s / %2$s</string>
-    <string name="usage_billing_limit_reached_note">Batas pengeluaran tercapai. Pengklasifikasi dijeda hingga siklus berikutnya.</string>
-    <string name="usage_billing_upcoming_charge">Tagihan berikutnya: %1$s</string>
-    <string name="usage_billing_limit_label">Batas pengeluaran bulanan</string>
+    <string name="ai_credits_title">Kredit</string>
+    <plurals name="ai_credits_meter">
+        <item quantity="other">%1$s dari %2$s kredit telah digunakan</item>
+    </plurals>
+    <plurals name="ai_credits_meter_past">
+        <item quantity="other">%1$s kredit telah digunakan, %2$s melebihi %3$s dalam paket Anda</item>
+    </plurals>
+    <string name="ai_credits_resets">Diatur ulang %1$s</string>
+    <string name="ai_credits_free">Pengklasifikasi bahasa alami disimpan, tetapi hanya berjalan di Premium. Premium mencakup %1$s kredit per bulan, Archive %2$s, dan Pro %3$s.</string>
+    <string name="ai_credits_upgrade">Tingkatkan</string>
+    <plurals name="ai_credits_text_estimate">
+        <item quantity="other">Pengklasifikasi teks di situs ini menggunakan sekitar %1$s kredit per bulan</item>
+    </plurals>
+    <plurals name="ai_credits_image_estimate">
+        <item quantity="other">Pengklasifikasi gambar di situs ini menggunakan sekitar %1$s kredit per bulan</item>
+    </plurals>
+    <string name="ai_credits_text_estimate_under_one">Pengklasifikasi teks di situs ini menggunakan kurang dari satu kredit per bulan</string>
+    <string name="ai_credits_image_estimate_under_one">Pengklasifikasi gambar di situs ini menggunakan kurang dari satu kredit per bulan</string>
+    <string name="ai_credits_runs_out">Dengan laju ini, kredit Anda akan habis sekitar %1$s.</string>
+    <plurals name="ai_credits_paused">
+        <item quantity="other">Pengklasifikasi bahasa alami Anda dijeda hingga %1$s. Kredit bulan ini sebanyak %2$s telah digunakan.</item>
+    </plurals>
+    <string name="ai_credits_paused_limit">Pengklasifikasi bahasa alami Anda telah mencapai batas bulanan %1$s dan dijeda hingga %2$s.</string>
+    <plurals name="ai_credits_billing_on_rate">
+        <item quantity="other">Penagihan berdasarkan pemakaian aktif. Kredit yang melebihi %1$s Anda dikenai biaya 1¢ per %2$s: sejauh ini %3$s bulan ini.</item>
+    </plurals>
+    <string name="ai_credits_billing_on_rate_no_plan">Penagihan berdasarkan penggunaan aktif. Biaya kredit 1¢ per %1$s: %2$s sejauh ini bulan ini.</string>
+    <string name="ai_credits_unbilled">%1$s menunggu untuk ditagihkan: pada awal bulan depan jika jumlahnya minimal %2$s, atau langsung saat mencapai %3$s.</string>
+    <string name="ai_credits_keep_running">Jaga agar pengklasifikasi tetap berjalan</string>
+    <string name="ai_credits_billing_rate">Setelah kredit Anda habis, pengklasifikasi akan terus berjalan dengan biaya 1¢ per %1$s kredit.</string>
+    <string name="ai_credits_billing_forecast">Dengan laju penggunaan Anda, sekitar %1$s bulan ini.</string>
+    <string name="ai_credits_turn_on_billing">Aktifkan penagihan berdasarkan penggunaan</string>
+    <string name="ai_credits_turn_on_rate">1¢ per %1$s kredit melebihi jatah paket Anda, sekitar %2$s bulan ini</string>
+    <string name="ai_credits_turn_on_rate_no_forecast">1¢ per %1$s kredit setelah batas paket Anda</string>
+    <string name="ai_credits_or_wait">atau tunggu hingga %1$s</string>
+    <string name="ai_credits_manage_billing">Kelola penagihan</string>
+    <string name="ai_credits_change_limit">Ubah batas</string>
+    <string name="ai_credits_open">Lihat kredit</string>
+    <plurals name="ai_credits_plan_includes">
+        <item quantity="other">Paket Anda mencakup %1$s kredit per bulan. Satu kredit setara dengan sekitar satu artikel yang diproses oleh pengklasifikasi teks; pengklasifikasi gambar menggunakan sekitar 10 kredit per artikel. Kredit diatur ulang pada tanggal 1, dan kredit yang tidak digunakan tidak dapat dibawa ke bulan berikutnya.</item>
+    </plurals>
+    <plurals name="ai_credits_forecast_month">
+        <item quantity="other">Dengan laju ini, Anda akan menggunakan sekitar %1$s dari %2$s kredit bulan ini.</item>
+    </plurals>
+    <string name="ai_credits_unlimited">Server ini tidak menghitung kredit, jadi pengklasifikasi bahasa alami selalu berjalan.</string>
+    <string name="ai_credits_load_failed">Kredit Anda tidak dapat dimuat. Tarik ke bawah untuk mencoba lagi.</string>
+    <string name="usage_billing_title">Penagihan berdasarkan penggunaan</string>
+    <string name="usage_billing_terms">Kartu Anda akan ditagih pada awal setiap bulan setelah jumlahnya mencapai %1$s, atau langsung setelah mencapai %2$s. Jumlah yang lebih kecil akan ditangguhkan hingga bulan berikutnya.</string>
+    <string name="usage_billing_set_up">Siapkan penagihan berdasarkan penggunaan</string>
+    <string name="usage_billing_manage">Perbarui kartu di Stripe</string>
+    <string name="usage_billing_cancel">Nonaktifkan penagihan berdasarkan penggunaan</string>
+    <string name="usage_billing_cancel_confirm">Nonaktifkan penagihan berdasarkan penggunaan? Biaya untuk kredit yang sudah melebihi batas paket Anda akan ditagihkan sekarang jika jumlahnya mencapai %1$s, dan pengklasifikasi bahasa alami akan dijeda setelah kredit bulan ini habis.</string>
+    <string name="usage_billing_cancel_keep">Tetap aktif</string>
+    <string name="usage_billing_cancelled">Penagihan berdasarkan penggunaan dinonaktifkan.</string>
+    <string name="usage_billing_cancel_failed">Tidak dapat menonaktifkan penagihan berdasarkan penggunaan. Silakan coba lagi.</string>
+    <string name="usage_billing_limit_label">Batas bulanan</string>
     <string name="usage_billing_limit_hint">Tanpa batas</string>
-    <string name="usage_billing_limit_per_month">/bulan</string>
-    <string name="usage_billing_limit_help">Opsional. Pengklasifikasi dijeda saat batas tercapai dan dilanjutkan pada siklus penagihan berikutnya.</string>
+    <string name="usage_billing_limit_help">Pengklasifikasi dijeda saat penagihan berdasarkan penggunaan mencapai batas ini. Kosongkan untuk tanpa batas.</string>
     <string name="usage_billing_limit_save">Simpan batas</string>
-    <string name="usage_billing_limit_saved">Batas pengeluaran disimpan</string>
-    <string name="usage_billing_limit_cleared">Batas pengeluaran dihapus</string>
-    <string name="usage_billing_limit_failed">Tidak dapat menyimpan batas pengeluaran. Silakan coba lagi.</string>
+    <string name="usage_billing_limit_saved">Batas bulanan disimpan</string>
+    <string name="usage_billing_limit_cleared">Batas bulanan dihapus</string>
+    <string name="usage_billing_limit_failed">Batas bulanan tidak dapat disimpan. Silakan coba lagi.</string>
     <string name="usage_billing_limit_invalid">Masukkan batas dalam dolar, seperti %1$s.</string>
+    <string name="usage_billing_limit_read_only">Batas bulanan: %1$s</string>
+    <string name="usage_billing_no_limit">Tanpa batas bulanan</string>
     <string name="usage_billing_history_title">Riwayat penagihan penggunaan</string>
-    <string name="usage_billing_none">Penagihan berdasarkan penggunaan belum disiapkan.</string>
     <string name="usage_billing_no_invoices">Belum ada faktur penagihan penggunaan.</string>
-    <string name="usage_billing_upcoming">(akan datang)</string>
+    <string name="usage_billing_upcoming">Akan datang</string>
     <string name="usage_billing_invoice">Faktur</string>
-    <string name="usage_billing_quantity">×%1$s</string>
-    <string name="usage_billing_load_failed">Tidak dapat memuat penagihan penggunaan. Tarik ke bawah untuk mencoba lagi.</string>
+    <plurals name="usage_billing_quantity">
+        <item quantity="other">%1$s kredit</item>
+    </plurals>
     <string name="usage_billing_stripe_failed">Tidak dapat terhubung ke Stripe. Silakan coba lagi.</string>
     <string name="usage_billing_already_active">Penagihan berdasarkan penggunaan sudah disiapkan.</string>
     <string name="usage_billing_activating">Mengaktifkan penagihan berdasarkan penggunaan. Proses ini memerlukan beberapa detik setelah Stripe mengonfirmasi detail pembayaran Anda.</string>
     <string name="usage_billing_activating_slow">Stripe masih mengonfirmasi penagihan Anda. Tarik ke bawah untuk memeriksa lagi sebentar lagi.</string>
-    <string name="usage_billing_setup_complete">Penagihan berdasarkan penggunaan telah disiapkan. Filter AI Anda akan mulai berjalan pada artikel baru.</string>
-    <string name="usage_billing_no_browser">Instal browser web untuk menyiapkan penagihan.</string>
+    <string name="usage_billing_setup_complete">Penagihan berdasarkan penggunaan aktif. Pengklasifikasi bahasa alami Anda tetap berjalan setelah kredit habis.</string>
+    <string name="usage_billing_no_browser">Pasang browser web untuk menyiapkan penagihan berdasarkan penggunaan.</string>
     <string name="listen_story_button">Dengarkan</string>
     <string name="listen_resume">Lanjutkan</string>
     <string name="listen_pause">Jeda</string>
     <string name="listen_play">Putar</string>
+    <plurals name="listen_preview_pill_seconds">
+        <item quantity="other">Pratinjau %1$d dtk</item>
+    </plurals>
     <string name="listen_open_player">Buka pemutar</string>
     <string name="listen_close">Tutup pemutar</string>
     <string name="listen_loading">Menyiapkan artikel…</string>
@@ -1399,6 +1436,9 @@ orang-orang untuk membicarakan dunia.</string>
     <string name="listen_speed_exact">Kecepatan pemutaran tepat</string>
     <string name="listen_speed_slider">Penggeser kecepatan pemutaran</string>
     <string name="listen_speed_button">Kecepatan pemutaran %1$s×</string>
+    <plurals name="listen_preview_banner_seconds">
+        <item quantity="other">Pratinjau selama %1$d detik. Premium Archive membuka akses ke artikel lengkap.</item>
+    </plurals>
     <plurals name="listen_preview_seconds_left">
         <item quantity="other">Sisa %1$d detik</item>
     </plurals>
@@ -1460,6 +1500,7 @@ orang-orang untuk membicarakan dunia.</string>
     </plurals>
     <string name="listen_hours_and_minutes">%1$s %2$s</string>
     <string name="listen_time_left_this_week">Sisa %1$s minggu ini</string>
+    <string name="listen_time_left_this_month">Sisa %1$s bulan ini</string>
     <string name="listen_resets_on">Diatur ulang %1$s</string>
     <plurals name="listen_story_previews_left">
         <item quantity="other">Sisa %1$d pratinjau artikel gratis hari ini</item>
@@ -1481,6 +1522,8 @@ orang-orang untuk membicarakan dunia.</string>
     <string name="settings_listen_voices_summary">Pilih suara untuk setiap bahasa dan cara membacakannya</string>
     <string name="settings_listen_delivery">Penyampaian</string>
     <string name="settings_listen_speed">Kecepatan pemutaran</string>
+    <string name="archive_listen">Dengarkan artikel yang dibacakan selama 1 jam per bulan</string>
+    <string name="archive_extra_listen">Dengarkan artikel yang dibacakan selama 10 jam per bulan</string>
     <string name="pro_listen">Dengarkan artikel yang dibacakan hingga 10 jam per minggu</string>
     <string name="discover_tab_describe">Deskripsikan</string>
     <string name="describe_placeholder">Deskripsikan feed yang Anda cari, seperti “ulasan aplikasi iOS baru dengan tangkapan layar”</string>

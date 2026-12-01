@@ -18,8 +18,8 @@
         android:clipToPadding="false"
         android:visibility="gone">
 
-        <!-- reading_item_actions.xml: ReadingItemFragment.kt lays the visible buttons out in one row, or three
-             over two when all five show. The rows don't clip so Listen's preview pill can overlap its top edge. -->
+        <!-- reading_item_actions.xml: ReadingItemFragment.kt lays the visible buttons out in one or two rows.
+             The rows don't clip so Listen's preview pill can overlap its top edge. -->
         <LinearLayout
             android:id="@+id/story_action_buttons_row"
             android:layout_width="match_parent"
@@ -27,6 +27,23 @@
             android:clipChildren="false"
             android:gravity="center"
             android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/mark_read_story_button"
+                style="?storyButtons"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_weight="1"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:includeFontPadding="false"
+                android:maxLines="2"
+                android:text="@string/gesture_markread"
+                app:autoSizeTextType="uniform"
+                app:autoSizeMinTextSize="10sp"
+                app:autoSizeMaxTextSize="13sp"
+                app:autoSizeStepGranularity="1sp"
+                app:icon="@drawable/ic_read_check" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/train_story_button"
@@ -75,7 +92,7 @@
                 app:icon="@drawable/ic_ask_ai" />
 
             <!-- reading_item_actions.xml: Listen's cell also holds the small Up Next button, so the + never takes a
-                 sixth cell. ReadingItemFragment.kt shows it only while another story is playing. -->
+                 separate cell. ReadingItemFragment.kt shows it only while another story is playing. -->
             <LinearLayout
                 android:id="@+id/listen_story_button_container"
                 android:layout_width="0dp"

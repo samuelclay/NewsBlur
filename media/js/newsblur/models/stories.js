@@ -29,6 +29,10 @@ NEWSBLUR.Models.Story = Backbone.Model.extend({
         return NEWSBLUR.assets.get_feed(this.get('story_feed_id'));
     },
 
+    has_persisted_hash: function () {
+        return /^[1-9]\d{0,9}:\w{6}$/.test(this.get('story_hash'));
+    },
+
     score: function () {
         if (NEWSBLUR.reader.flags['starred_view']) {
             return 2;
@@ -249,6 +253,14 @@ NEWSBLUR.Models.Story = Backbone.Model.extend({
         return NEWSBLUR.assets.stories.mark_read(this, options);
     },
 
+    toggle_read_status: function () {
+        if (this.get('read_status')) {
+            NEWSBLUR.assets.stories.mark_unread(this);
+        } else {
+            this.mark_read({ skip_delay: true });
+        }
+    },
+
     open_story_in_new_tab: function (background) {
         this.mark_read({ skip_delay: true });
 
@@ -460,15 +472,16 @@ NEWSBLUR.Collections.Stories = Backbone.Collection.extend({
 
         var _mark_read = _.bind(function () {
             if (!delay || (delay && this.active_story.id == story.id)) {
-                var feed = NEWSBLUR.assets.get_feed(NEWSBLUR.reader.active_feed);
-                if (!feed) {
-                    feed = NEWSBLUR.assets.get_feed(story.get('story_feed_id'));
+                var previous;
+                if (options.skip_delay && !previously_read) {
+                    var hash = story.get('story_hash');
+                    previous = NEWSBLUR.reader.story_read_contexts([hash])[hash];
                 }
                 NEWSBLUR.assets.mark_story_hash_as_read(story, null, _.bind(function () {
                     this.store_failed_marked_read_story(story);
                 }, this));
 
-                this.update_read_count(story, { previously_read: previously_read });
+                this.update_read_count(story, { previously_read: previously_read, previous: previous });
             }
         }, this);
 
@@ -501,18 +514,12 @@ NEWSBLUR.Collections.Stories = Backbone.Collection.extend({
         return inserted;
     },
 
-    mark_read_pubsub: function (story_hash) {
+    set_story_read_status: function (story_hash, read_status, options, fallback_context) {
         var story = this.get_by_story_hash(story_hash);
         if (!story) return;
-        story.set('read_status', 1);
-        this.sync_briefing_read_status(story_hash, 1);
-    },
-
-    mark_unread_pubsub: function (story_hash) {
-        var story = this.get_by_story_hash(story_hash);
-        if (!story) return;
-        story.set('read_status', 0);
-        this.sync_briefing_read_status(story_hash, 0);
+        if (options && 'read_context' in options &&
+            options.read_context !== NEWSBLUR.assets.story_read_context(story, fallback_context)) return;
+        story.set('read_status', read_status, options);
     },
 
     // stories.js: Keep briefing_data in sync with read_status changes so
@@ -532,70 +539,74 @@ NEWSBLUR.Collections.Stories = Backbone.Collection.extend({
         });
     },
 
-    mark_unread: function (story, options) {
-        options = options || {};
+    mark_unread: function (story) {
+        var feed = story.feed();
+        var story_hash = story.get('story_hash');
+        var counts = this.story_read_counts(story);
+        var previous = NEWSBLUR.reader.story_read_contexts([story_hash])[story_hash];
 
-        NEWSBLUR.assets.mark_story_as_unread(story.id, story.get('story_feed_id'), _.bind(function (read) {
-            this.update_read_count(story, { unread: true });
-            NEWSBLUR.assets.get_feed(story.get('story_feed_id')).force_update_counts();
-        }, this), _.bind(function (data) {
-            story.set('read_status', 1, { 'error_marking_unread': true, 'message': data.message });
-            this.update_read_count(story, { unread: false });
-            NEWSBLUR.assets.get_feed(story.get('story_feed_id')).force_update_counts();
-        }, this));
+        NEWSBLUR.reader.apply_story_read_status(story_hash, 0);
         story.set('read_status', 0);
+        NEWSBLUR.assets.mark_story_as_unread(story, _.bind(function () {
+            this.update_read_count(story, { unread: true, counts: counts, previous: previous });
+            if (feed) feed.force_update_counts();
+        }, this), _.bind(function (data, statuses, http_read, origin) {
+            var error = data && { error_marking_unread: true, message: data.message };
+            if (statuses) {
+                function apply(context, status) {
+                    var read = status == null ? http_read : status;
+                    var options = _.extend({ read_context: context }, read && error);
+                    NEWSBLUR.reader.apply_story_read_status(story_hash, read, options);
+                }
+                _.each(statuses, function (status, context) { apply(context, status); });
+                apply(null, http_read);
+            } else {
+                NEWSBLUR.reader.apply_story_read_status(story_hash, http_read, error);
+            }
+            if (!story.collection) {
+                var original_read = statuses && statuses[origin];
+                if (original_read == null) original_read = http_read;
+                story.set('read_status', original_read, original_read && error);
+            }
+            this.update_read_count(story, { counts: counts, statuses: statuses, http_read: http_read });
+            if (feed) feed.force_update_counts();
+        }, this));
+    },
+
+    // stories.js: Capture the badges changed by this click before navigation changes the active feed or score.
+    story_read_counts: function (story) {
+        var score = story.score();
+        var feed = story.feed();
+        var active = story.collection === NEWSBLUR.assets.stories ? NEWSBLUR.assets.get_feed(NEWSBLUR.reader.active_feed) : null;
+        if (story.collection && /^social:/.test(story.collection.read_context)) {
+            active = NEWSBLUR.assets.get_feed(story.collection.read_context);
+        }
+        return {
+            feed: feed,
+            field: score > 0 ? 'ps' : score < 0 ? 'ng' : 'nt',
+            feeds: _.uniq(_.compact([feed, active].concat(NEWSBLUR.assets.get_friend_feeds(story))))
+        };
     },
 
     update_read_count: function (story, options) {
         options = options || {};
-
         if (options.previously_read) return;
-
-        var active_feed = NEWSBLUR.assets.get_feed(NEWSBLUR.reader.active_feed);
-        var story_feed = NEWSBLUR.assets.get_feed(story.get('story_feed_id'));
-        var friend_feeds = NEWSBLUR.assets.get_friend_feeds(story);
-
-        if (!active_feed) {
-            // River of News does not have an active feed.
-            active_feed = story_feed;
-        } else if (active_feed && active_feed.is_feed() && active_feed.is_social()) {
-            friend_feeds = _.without(friend_feeds, active_feed);
+        var counts = options.counts || this.story_read_counts(story);
+        // stories.js: Each badge follows its subscription. Saved/Briefing status cannot undo an RSS count.
+        function badge_status(feed, statuses, fallback) {
+            if (!statuses) return fallback;
+            var status = statuses[feed.id];
+            if (feed === counts.feed) status = statuses.feed == null ? statuses.single_feed : statuses.feed;
+            return status == null ? fallback : status;
         }
-
-        if (story.score() > 0) {
-            var active_count = active_feed && Math.max(active_feed.get('ps') + (options.unread ? 1 : -1), 0);
-            var story_count = story_feed && Math.max(story_feed.get('ps') + (options.unread ? 1 : -1), 0);
-            if (active_feed) active_feed.set('ps', active_count, { instant: true });
-            if (story_feed) story_feed.set('ps', story_count, { instant: true });
-            _.each(friend_feeds, function (socialsub) {
-                var socialsub_count = Math.max(socialsub.get('ps') + (options.unread ? 1 : -1), 0);
-                socialsub.set('ps', socialsub_count, { instant: true });
-            });
-        } else if (story.score() == 0) {
-            var active_count = active_feed && Math.max(active_feed.get('nt') + (options.unread ? 1 : -1), 0);
-            var story_count = story_feed && Math.max(story_feed.get('nt') + (options.unread ? 1 : -1), 0);
-            if (active_feed) active_feed.set('nt', active_count, { instant: true });
-            if (story_feed) story_feed.set('nt', story_count, { instant: true });
-            _.each(friend_feeds, function (socialsub) {
-                var socialsub_count = Math.max(socialsub.get('nt') + (options.unread ? 1 : -1), 0);
-                socialsub.set('nt', socialsub_count, { instant: true });
-            });
-        } else if (story.score() < 0) {
-            var active_count = active_feed && Math.max(active_feed.get('ng') + (options.unread ? 1 : -1), 0);
-            var story_count = story_feed && Math.max(story_feed.get('ng') + (options.unread ? 1 : -1), 0);
-            if (active_feed) active_feed.set('ng', active_count, { instant: true });
-            if (story_feed) story_feed.set('ng', story_count, { instant: true });
-            _.each(friend_feeds, function (socialsub) {
-                var socialsub_count = Math.max(socialsub.get('ng') + (options.unread ? 1 : -1), 0);
-                socialsub.set('ng', socialsub_count, { instant: true });
-            });
-        }
-
-        // if ((unread_view == 'positive' && feed.get('ps') == 0) ||
-        //     (unread_view == 'neutral' && feed.get('ps') == 0 && feed.get('nt') == 0) ||
-        //     (unread_view == 'negative' && feed.get('ps') == 0 && feed.get('nt') == 0 && feed.get('ng') == 0)) {
-        //     story_unread_counter.fall();
-        // }
+        var read = options.http_read == null ? (options.unread ? 0 : 1) : options.http_read;
+        _.each(counts.feeds, function (feed) {
+            var before = badge_status(feed, options.previous, options.unread ? 1 : 0);
+            var after = badge_status(feed, options.statuses, read);
+            if (before !== after) {
+                feed.set(counts.field, Math.max(feed.get(counts.field) + before - after, 0), { instant: true });
+            }
+        });
     },
 
     store_failed_marked_read_story: function (story) {

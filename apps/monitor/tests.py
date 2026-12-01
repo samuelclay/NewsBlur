@@ -1,8 +1,11 @@
+import uuid
 from unittest.mock import patch
 
+from django.contrib.auth.models import User
 from django.test import TestCase
 from django.test.client import Client
 
+from apps.statistics.rllm_costs import RLLMCosts
 from apps.statistics.rscrapingbee import RScrapingBee
 
 
@@ -83,6 +86,72 @@ class Test_ScrapingBeeMonitor(TestCase):
         self.assertNotIn('metric="credits_used"', body)
 
 
+class Test_LLMCostsMonitor(TestCase):
+    """The /monitor/llm-costs Prometheus endpoint in apps/monitor/views/newsblur_llm_costs.py."""
+
+    def setUp(self):
+        self.client = Client()
+        # tests.py: A prefix of its own keeps this test out of the shared dev LLM stats.
+        self.prefix = "LLMTEST%s" % uuid.uuid4().hex[:8]
+        prefix_patch = patch.object(RLLMCosts, "KEY_PREFIX", self.prefix)
+        prefix_patch.start()
+        self.addCleanup(prefix_patch.stop)
+        self.addCleanup(self._delete_keys)
+        # tests.py: Recording AI filter usage spends AI credits too, under keys of the test's own.
+        from apps.analyzer.test_ai_credits import isolate_ai_credits
+
+        isolate_ai_credits(self)
+        self.user = User.objects.create_user(
+            username="jevreader", password="x", email="jevreader@example.com"
+        )
+
+    def _delete_keys(self):
+        r = RLLMCosts._get_redis()
+        for key in r.scan_iter(match=self.prefix + ":*"):
+            r.delete(key)
+
+    def test_ai_filter_usage_is_exported_by_provider_and_reader(self):
+        """Grafana sees Jev's spend and which readers drive it, by user id: the endpoint is
+        scraped without a login, so it never carries usernames."""
+        from utils.llm_costs import LLMCostTracker
+        from utils.llm_models import JEV_MODEL
+
+        with patch("apps.monitor.models.MLLMCost.save"):
+            for feature, tokens in (("story_classification", 4000), ("vision_classification", 3000)):
+                LLMCostTracker.record_usage(
+                    provider="openrouter",
+                    model=JEV_MODEL,
+                    feature=feature,
+                    input_tokens=tokens,
+                    user_id=self.user.pk,
+                )
+
+        body = self.client.get("/monitor/llm-costs").content.decode("utf-8")
+
+        self.assertIn('llm_costs{metric="requests",provider="openrouter",period="daily"} 2', body)
+        label = 'classifier="user",user_id="%s"' % self.user.pk
+        self.assertIn('llm_costs{metric="cost_usd",%s} 0.000294' % label, body)
+        self.assertIn('llm_costs{metric="text_requests",%s} 1' % label, body)
+        self.assertIn('llm_costs{metric="image_requests",%s} 1' % label, body)
+        self.assertNotIn("jevreader", body)
+
+    def test_only_the_heaviest_readers_are_listed(self):
+        """The table lists the readers who cost the most, so a scrape doesn't grow with every
+        reader who has an AI filter."""
+        for user_id, cost in ((101, 0.002), (102, 0.009), (103, 0.004)):
+            RLLMCosts.record(
+                provider="openrouter",
+                model="typesafe/jev-1.14",
+                feature="story_classification",
+                input_tokens=1000,
+                output_tokens=0,
+                cost_usd=cost,
+                user_id=user_id,
+            )
+
+        self.assertEqual(list(RLLMCosts.get_classifier_user_stats(days=30, limit=2)), [102, 103])
+
+
 class Test_LLMCostPricing(TestCase):
     """Model prices in utils/llm_costs.py for the models named in utils/llm_models.py."""
 
@@ -97,6 +166,7 @@ class Test_LLMCostPricing(TestCase):
             llm_models.OPENAI_MODEL: "openai",
             llm_models.GOOGLE_MODEL: "google",
             llm_models.XAI_MODEL: "xai",
+            llm_models.JEV_MODEL: "openrouter",
         }
         for model, provider in current_models.items():
             self.assertIn(model, MODEL_PRICING, f"{model} has no price, so its usage records $0")
@@ -133,22 +203,28 @@ class Test_RedListenMonitor(TestCase):
     """The /monitor/redlisten Prometheus endpoint in apps/monitor/views/newsblur_redlisten.py."""
 
     def test_exports_usage_spend_by_kind_and_the_month_end_projection(self):
+        import datetime
+
         from apps.rss_feeds.fake_redis import FakeRedis
         from utils.redlisten import RedListenBudget
 
+        # tests.py: the start of a day with ten days of the month left, so the projection is the month's 120
+        # requests plus ten more days at the last day's 15.
+        ten_days_left = datetime.datetime(2026, 11, 21)
         fake_redis = FakeRedis()
-        budget = RedListenBudget(r=fake_redis)
-        fake_redis.hset(budget.usage_key(), mapping={"requests": 120, "results": 4500})
-        fake_redis.hset(budget.spend_key(), mapping={"scheduled_requests": 6, "one_off_requests": 9})
+        with patch("utils.redlisten.utcnow", return_value=ten_days_left):
+            budget = RedListenBudget(r=fake_redis)
+            fake_redis.hset(budget.usage_key(), mapping={"requests": 120, "results": 4500})
+            fake_redis.hset(budget.spend_key(), mapping={"scheduled_requests": 6, "one_off_requests": 9})
 
-        with patch("apps.monitor.views.newsblur_redlisten.redis.Redis", return_value=fake_redis):
-            response = self.client.get("/monitor/redlisten")
+            with patch("apps.monitor.views.newsblur_redlisten.redis.Redis", return_value=fake_redis):
+                response = self.client.get("/monitor/redlisten")
 
         body = response.content.decode()
         self.assertEqual(response.status_code, 200)
         self.assertIn('redlisten{metric="requests_used"} 120', body)
         self.assertIn('redlisten{metric="today_requests",kind="one_off"} 9', body)
         self.assertIn('redlisten{metric="last_day_requests",kind="scheduled"}', body)
-        self.assertIn('redlisten{metric="projected_month_requests"}', body)
-        projected = float(body.split('redlisten{metric="projected_month_requests"} ')[1].split()[0])
-        self.assertGreaterEqual(projected, 120 + 15)
+        self.assertIn(
+            'redlisten{metric="projected_month_requests"} 270', [line.strip() for line in body.splitlines()]
+        )

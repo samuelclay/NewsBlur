@@ -351,11 +351,17 @@ msgstr "사이트 1,024개, 전문 검색, 뉴스 스트림, 저장한 스토리
 msgid "1,024 sites, search, text view, river of news"
 msgstr "사이트 1,024개, 검색, 텍스트 보기, 뉴스 스트림"
 
+msgid "10,000 credits a month for natural language classifiers"
+msgstr "자연어 분류기용 월 10,000크레딧"
+
 msgid "100 feeds"
 msgstr "피드 100개"
 
 msgid "100 sources, 3 feeds"
 msgstr "소스 100개, 피드 3개"
+
+msgid "100,000 credits a month for natural language classifiers"
+msgstr "자연어 분류기용 월 100,000크레딧"
 
 msgid "12 sites"
 msgstr "사이트 12개"
@@ -976,6 +982,32 @@ msgstr "아카이브 어시스턴트 AI에게 질문하기"
 msgid "Ask the community or try NewsBlur for yourself."
 msgstr "커뮤니티에 문의하거나 NewsBlur를 직접 사용해 보세요."
 
+#, python-format
+msgid ""
+"At the pace they've been running, this month would use about %(credits_text)s credit. With usage billing, "
+"credits past your plan's cost 1 cent per 1,000, which comes to about $%(forecast_overage)s this month. You "
+"can set a monthly limit so it never costs more than you want."
+msgid_plural ""
+"At the pace they've been running, this month would use about %(credits_text)s credits. With usage billing, "
+"credits past your plan's cost 1 cent per 1,000, which comes to about $%(forecast_overage)s this month. You "
+"can set a monthly limit so it never costs more than you want."
+msgstr[0] ""
+"현재 실행 속도가 계속된다면 이번 달에는 크레딧 약 %(credits_text)s개를 사용하게 됩니다. 사용량 기준 결제를 이용하면 요금제 포함량 초과 크레딧은 1,000개당 1센트이며, 이번"
+" 달 비용은 약 $%(forecast_overage)s입니다. 월 한도를 설정해 원하는 금액을 초과하지 않도록 할 수 있습니다."
+
+#, python-format
+msgid ""
+"At the pace they've been running, this month would use about %(credits_text)s credit. With usage billing, "
+"credits past your plan's cost 1 cent per 1,000, which comes to about <b>$%(forecast_overage)s</b> this "
+"month. You can set a monthly limit so it never costs more than you want."
+msgid_plural ""
+"At the pace they've been running, this month would use about %(credits_text)s credits. With usage billing, "
+"credits past your plan's cost 1 cent per 1,000, which comes to about <b>$%(forecast_overage)s</b> this "
+"month. You can set a monthly limit so it never costs more than you want."
+msgstr[0] ""
+"현재 실행 속도가 계속된다면 이번 달에는 크레딧 약 %(credits_text)s개를 사용하게 됩니다. 사용량 기준 결제를 이용하면 요금제 포함량 초과 크레딧은 1,000개당 1센트이며, 이번"
+" 달 비용은 약 <b>$%(forecast_overage)s</b>입니다. 월 한도를 설정해 원하는 금액을 초과하지 않도록 할 수 있습니다."
+
 msgid "Authentication uses OAuth 2.0 &mdash; your client will handle the flow automatically."
 msgstr "인증에는 OAuth 2.0을 사용합니다 &mdash; 클라이언트가 인증 과정을 자동으로 처리합니다."
 
@@ -1466,6 +1498,9 @@ msgstr "스토리를 찾을 수 없어 저장할 수 없습니다"
 msgid "Could not unsave story, not found"
 msgstr "스토리를 저장 취소할 수 없습니다. 스토리를 찾을 수 없습니다."
 
+msgid "Couldn't reach Stripe to charge what's due. Please try again."
+msgstr "결제 금액을 청구하기 위해 Stripe에 연결할 수 없습니다. 다시 시도하세요."
+
 msgid "Couldn't reach Stripe. Please try again."
 msgstr "Stripe에 연결할 수 없습니다. 다시 시도하세요."
 
@@ -1506,6 +1541,9 @@ msgstr "OAuth 애플리케이션을 만들려면 NewsBlur 프리미엄 프로가
 
 msgid "Credit/debit cards via Stripe and PayPal."
 msgstr "Stripe 및 PayPal을 통한 신용/직불 카드 결제."
+
+msgid "Credits"
+msgstr "크레딧"
 
 msgid "Crisp"
 msgstr "선명함"
@@ -1616,6 +1654,15 @@ msgstr "기본값"
 
 msgid "Delete"
 msgstr "삭제"
+
+msgid ""
+"Describe what to focus on or hide in plain language, for a story's text or its images. Natural language "
+"classifiers score stories just like the intelligence trainer. A credit is about one story through a text "
+"classifier, and an image classifier uses about 10 credits a story. Usage billing keeps filters running past"
+" your credits at 1 cent per 1,000 credits."
+msgstr ""
+"스토리의 텍스트나 이미지에서 집중하거나 숨길 내용을 일상적인 말로 설명하세요. 자연어 분류기는 인텔리전스 트레이너처럼 스토리의 점수를 매깁니다. 텍스트 분류기로 스토리 하나를 처리하는 데 "
+"크레딧 약 1개가, 이미지 분류기는 스토리 하나당 크레딧 약 10개가 사용됩니다. 사용량 과금을 설정하면 크레딧을 초과해도 필터가 계속 실행되며, 크레딧 1,000개당 1센트가 부과됩니다."
 
 msgid "Describe what you'd like to read in a few words."
 msgstr "읽고 싶은 내용을 몇 단어로 설명해 주세요."
@@ -3090,7 +3137,7 @@ msgstr "듣기는 사이트에서 전체 기사를 가져와 대신 읽어 줍�
 msgid ""
 "Listen is included with Premium Archive ($99/year) and Premium Pro. On other plans you can hear the first "
 "60 seconds of any story."
-msgstr ""
+msgstr "듣기 기능은 프리미엄 아카이브($99/년)와 프리미엄 프로에 포함됩니다. 다른 요금제에서는 각 스토리의 처음 60초를 들을 수 있습니다."
 
 msgid "Listen on the web, iPad, iPhone, and Android"
 msgstr "웹, iPad, iPhone, Android에서 듣기"
@@ -3099,7 +3146,7 @@ msgid "Listen playing on a MacBook, an iPad, an iPhone, and an Android phone"
 msgstr "MacBook, iPad, iPhone, Android 휴대폰에서 재생 중인 듣기"
 
 msgid "Listen to 1 hour of stories read aloud a month"
-msgstr ""
+msgstr "한 달에 1시간 동안 스토리를 음성으로 듣기"
 
 msgid "Listen to 10 hours of stories read aloud a week"
 msgstr "일주일에 스토리를 소리 내어 읽어주는 기능을 10시간 이용"
@@ -3316,7 +3363,7 @@ msgid "Missing story_hash."
 msgstr "story_hash가 없습니다."
 
 msgid "Missing token."
-msgstr ""
+msgstr "토큰이 없습니다."
 
 msgid "Missing username."
 msgstr "사용자 이름이 없습니다."
@@ -3408,8 +3455,11 @@ msgstr "iOS 및 Android 네이티브 앱"
 msgid "Native on Android"
 msgstr "Android 네이티브 앱"
 
-msgid "Natural language text and image classifiers"
-msgstr "자연어 텍스트 및 이미지 분류기"
+msgid "Natural language classifiers aren't available on this server"
+msgstr "이 서버에서는 자연어 분류기를 사용할 수 없습니다"
+
+msgid "Natural language text and image classifiers, with 1,000 credits a month"
+msgstr "자연어 텍스트 및 이미지 분류기, 월 1,000크레딧 제공"
 
 msgid "Navigate everything without touching the mouse"
 msgstr "마우스를 만지지 않고 모든 기능 탐색"
@@ -4082,7 +4132,7 @@ msgid "Only premium users can share multiple stories per day from the same site.
 msgstr "프리미엄 사용자만 같은 사이트에서 하루에 여러 스토리를 공유할 수 있습니다."
 
 msgid "Only staff can see or reset another account's listening."
-msgstr ""
+msgstr "직원만 다른 계정의 듣기 기록을 확인하거나 초기화할 수 있습니다."
 
 msgid "Open NewsBlur to register your application."
 msgstr "애플리케이션을 등록하려면 NewsBlur을 여세요."
@@ -4300,7 +4350,7 @@ msgid "Premium Archive - NewsBlur Pricing"
 msgstr "프리미엄 아카이브 - NewsBlur 요금제"
 
 msgid "Premium Archive Extra"
-msgstr ""
+msgstr "프리미엄 아카이브 추가 옵션"
 
 msgid "Premium Archive keeps every story from every site you follow, forever. You get everything in Premium, plus:"
 msgstr "프리미엄 아카이브에서는 팔로우하는 모든 사이트의 모든 스토리를 영구적으로 보관합니다. 프리미엄의 모든 혜택에 더해 다음을 이용할 수 있습니다:"
@@ -4496,6 +4546,9 @@ msgstr "지능형 학습 기능을 갖춘 RSS 리더"
 
 msgid "RSS/Atom only"
 msgstr "RSS/Atom만"
+
+msgid "Raise or remove the limit"
+msgstr "한도 늘리기 또는 제거"
 
 msgid "Re-analyzing page"
 msgstr "페이지 재분석 중"
@@ -5353,6 +5406,9 @@ msgid ""
 "minutes for breaking news."
 msgstr "스토리가 게시되면 실시간 알림으로 바로 전달됩니다. 프로 사용자는 속보를 위해 모든 피드를 5~15분마다 가져옵니다."
 
+msgid "Stories your classifiers already scored keep their scores, and the rest of your training keeps working."
+msgstr "분류기가 이미 점수를 매긴 스토리는 점수가 유지되며, 나머지 학습도 계속 진행됩니다."
+
 msgid "Story"
 msgstr "스토리"
 
@@ -5578,7 +5634,7 @@ msgid "Thanks!"
 msgstr "감사합니다!"
 
 msgid "That account doesn't exist."
-msgstr ""
+msgstr "해당 계정이 존재하지 않습니다."
 
 msgid "That folder has changed. Refresh your feeds and choose it again."
 msgstr "이 폴더가 변경되었습니다. 피드를 새로고침한 후 폴더를 다시 선택하세요."
@@ -6019,6 +6075,12 @@ msgstr "무료로 사용해 보기"
 msgid "Try out NewsBlur"
 msgstr "NewsBlur 사용해 보기"
 
+msgid "Turn on usage billing"
+msgstr "사용량 과금 켜기"
+
+msgid "Turn on usage billing:"
+msgstr "사용량 과금 켜기:"
+
 msgid ""
 "Two different philosophies: NewsBlur is a dedicated RSS reader with intelligence training. Readwise Reader "
 "combines RSS, read-later, and highlights in one app."
@@ -6127,12 +6189,6 @@ msgstr "이메일로 하루에 스토리를 한 개 넘게 보내려면 프리�
 
 msgid "Upgrade to premium archive"
 msgstr "프리미엄 아카이브로 업그레이드"
-
-msgid "Usage billing not enabled"
-msgstr "사용량 결제가 활성화되지 않았습니다"
-
-msgid "Usage billing required for AI classifiers"
-msgstr "AI 분류기에는 사용량 기반 결제가 필요합니다"
 
 msgid "Usage-based billing isn't available right now."
 msgstr "현재 사용량 기반 결제를 이용할 수 없습니다."
@@ -6498,11 +6554,6 @@ msgid "Works with social media profiles, job boards, product pages, and more"
 msgstr "소셜 미디어 프로필, 구인 게시판, 제품 페이지 등에서 사용할 수 있습니다"
 
 msgid ""
-"Write natural language prompts to filter stories by content or images. Natural language classifiers score "
-"stories just like the intelligence trainer, with usage-based billing."
-msgstr "자연어 프롬프트를 작성해 콘텐츠나 이미지로 스토리를 필터링하세요. 자연어 분류기는 인텔리전스 트레이너와 마찬가지로 스토리에 점수를 매기며, 사용량에 따라 요금이 부과됩니다."
-
-msgid ""
 "Write regex patterns that match against titles, body text, and URLs. Precise, powerful filtering for "
 "professionals."
 msgstr "제목, 본문 및 URL에 적용되는 정규식 패턴을 작성하세요. 전문가를 위한 정밀하고 강력한 필터링 기능입니다."
@@ -6678,6 +6729,9 @@ msgstr "다음 링크를 방문하여 비밀번호를 변경할 수 있습니다
 msgid "You can only send %(count)s story per day by email."
 msgid_plural "You can only send %(count)s stories per day by email."
 msgstr[0] "이메일로 하루에 스토리 %(count)s개만 보낼 수 있습니다."
+
+msgid "You can raise or remove the limit in your account:"
+msgstr "계정에서 한도를 늘리거나 제거할 수 있습니다:"
 
 msgid "You can re-upload the attached file to NewsBlur and get all of your sites back."
 msgstr "첨부 파일을 NewsBlur에 다시 업로드하면 모든 사이트를 복구할 수 있습니다."
@@ -6960,13 +7014,13 @@ msgstr "NewsBlur를 널리 알려 주신 데 대한 감사로 %(tier_name)s을(�
 msgid ""
 "You've listened to %(limit)s of stories this month. Listening resets on %(day)s, or switch to Premium "
 "Archive Extra for %(extra_limit)s a month."
-msgstr ""
+msgstr "이번 달 스토리 %(limit)s을(를) 들었습니다. 듣기 이용은 %(day)s에 초기화됩니다. 또는 월 %(extra_limit)s을(를) 내고 프리미엄 아카이브 엑스트라로 전환하세요."
 
 #, python-format
 msgid ""
 "You've listened to %(limit)s of stories this month. Listening resets on %(day)s, or upgrade to Premium Pro "
 "for %(pro_limit)s a week."
-msgstr ""
+msgstr "이번 달에 스토리를 %(limit)s만큼 들었습니다. 듣기 한도는 %(day)s에 초기화됩니다. 또는 주당 %(pro_limit)s에 프리미엄 프로로 업그레이드하세요."
 
 #, python-format
 msgid "You've listened to %(limit)s of stories this week. Listening resets on %(day)s."
@@ -6975,7 +7029,7 @@ msgstr "이번 주에 스토리 %(limit)s을(를) 들었습니다. 청취 한도
 msgid ""
 "You've played all of today's story previews. They come back at midnight, or upgrade to Premium Archive to "
 "listen to full stories."
-msgstr ""
+msgstr "오늘 스토리 미리보기를 모두 재생했습니다. 자정에 다시 이용할 수 있으며, 프리미엄 아카이브로 업그레이드하면 전체 스토리를 들을 수 있습니다."
 
 msgid "You've played all your voice previews for today. They reset at midnight."
 msgstr "오늘 사용할 수 있는 음성 미리 듣기를 모두 사용했습니다. 자정에 초기화됩니다."
@@ -6988,6 +7042,24 @@ msgstr "최근에 NewsBlur를 이용하셨으니, 무료 계정으로 돌아가�
 #, python-format
 msgid "You've used all %(limit)s Describe searches today. Your limit resets in %(time)s."
 msgstr "오늘 사용할 수 있는 설명 검색 %(limit)s회를 모두 사용했습니다. 한도는 %(time)s에 초기화됩니다."
+
+#, python-format
+msgid ""
+"You've used today's %(count)s free natural language classifier test. It resets at midnight, and your "
+"credits reset on the 1st."
+msgid_plural ""
+"You've used today's %(count)s free natural language classifier tests. They reset at midnight, and your "
+"credits reset on the 1st."
+msgstr[0] "오늘 무료 자연어 분류기 테스트 %(count)s회를 모두 사용했습니다. 자정에 초기화되며, 크레딧은 매월 1일에 초기화됩니다."
+
+#, python-format
+msgid ""
+"You've used today's %(count)s free natural language classifier test. It resets at midnight. Premium "
+"includes monthly credits that run your classifiers on every new story."
+msgid_plural ""
+"You've used today's %(count)s free natural language classifier tests. They reset at midnight. Premium "
+"includes monthly credits that run your classifiers on every new story."
+msgstr[0] "오늘 제공되는 무료 자연어 분류기 테스트 %(count)s회를 모두 사용했습니다. 자정에 초기화됩니다. 프리미엄에는 새 스토리마다 분류기를 실행할 수 있는 월간 크레딧이 포함됩니다."
 
 msgid "YouTube search request failed."
 msgstr "YouTube 검색 요청에 실패했습니다."
@@ -7126,6 +7198,42 @@ msgstr "선물 코드는 12자여야 합니다."
 
 msgid "Your inbox stays clean"
 msgstr "받은편지함을 깔끔하게 유지하세요"
+
+#, python-format
+msgid ""
+"Your natural language classifiers reached the $%(monthly_limit)s monthly limit you set for usage billing, "
+"so they've stopped scoring new stories. They start again on %(date)s."
+msgstr "자연어 분류기가 사용량 결제에 설정한 월 한도 $%(monthly_limit)s에 도달하여 새 스토리의 점수 매기기를 중단했습니다. %(date)s에 다시 시작됩니다."
+
+#, python-format
+msgid ""
+"Your natural language classifiers reached the <b>$%(monthly_limit)s</b> monthly limit you set for usage "
+"billing, so they've stopped scoring new stories. They start again on <b>%(date)s</b>."
+msgstr "자연어 분류기가 사용량 결제에 설정한 월 한도 <b>$%(monthly_limit)s</b>에 도달하여 새 스토리의 점수 매기기를 중단했습니다. <b>%(date)s</b>에 다시 시작됩니다."
+
+msgid "Your natural language classifiers reached your monthly limit"
+msgstr "자연어 분류기가 월 한도에 도달했습니다"
+
+#, python-format
+msgid ""
+"Your natural language classifiers used this month's %(included_text)s credit, so they've stopped scoring "
+"new stories. They start again on %(date)s, when your credits reset."
+msgid_plural ""
+"Your natural language classifiers used all %(included_text)s of this month's credits, so they've stopped "
+"scoring new stories. They start again on %(date)s, when your credits reset."
+msgstr[0] "자연어 분류기가 이번 달 크레딧 %(included_text)s개를 모두 사용하여 새 스토리의 점수 산정을 중단했습니다. 크레딧이 초기화되는 %(date)s에 다시 시작됩니다."
+
+#, python-format
+msgid ""
+"Your natural language classifiers used this month's <b>%(included_text)s</b> Credit, so they've stopped "
+"scoring new stories. They start again on <b>%(date)s</b>, when your credits reset."
+msgid_plural ""
+"Your natural language classifiers used all <b>%(included_text)s</b> of this month's credits, so they've "
+"stopped scoring new stories. They start again on <b>%(date)s</b>, when your credits reset."
+msgstr[0] "자연어 분류기가 이번 달 크레딧 <b>%(included_text)s</b>개를 사용해 새 스토리의 점수 산정을 중지했습니다. 크레딧이 초기화되는 <b>%(date)s</b>에 다시 시작됩니다."
+
+msgid "Your natural language classifiers used this month's credits"
+msgstr "자연어 분류기가 이번 달 크레딧을 모두 사용했습니다"
 
 msgid "Your new password"
 msgstr "새 비밀번호"

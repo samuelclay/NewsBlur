@@ -344,7 +344,7 @@ SFSafariViewControllerDelegate, UIGestureRecognizerDelegate>  {
 - (void)showPremiumDialogForArchive;
 - (void)showPremiumDialogForPro;
 - (void)updatePremiumTiersFromProfile:(NSDictionary *)profile;
-- (void)showUsageBillingDialog;
+- (void)showAICreditsDialogStartingSetup:(BOOL)startingSetup;
 - (void)updateSplitBehavior:(BOOL)refresh;
 - (void)addSplitControlToMenuController:(MenuViewController *)menuViewController;
 - (void)showPreferences;

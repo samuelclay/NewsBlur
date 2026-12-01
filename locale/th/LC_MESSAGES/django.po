@@ -351,11 +351,17 @@ msgstr "เว็บไซต์ 1,024 แห่ง การค้นหาข�
 msgid "1,024 sites, search, text view, river of news"
 msgstr "1,024 เว็บไซต์, ค้นหา, มุมมองข้อความ และฟีดข่าวรวม"
 
+msgid "10,000 credits a month for natural language classifiers"
+msgstr "เครดิต 10,000 เครดิตต่อเดือนสำหรับตัวจำแนกภาษาธรรมชาติ"
+
 msgid "100 feeds"
 msgstr "100 ฟีด"
 
 msgid "100 sources, 3 feeds"
 msgstr "100 แหล่งข่าว, 3 ฟีด"
+
+msgid "100,000 credits a month for natural language classifiers"
+msgstr "เครดิต 100,000 เครดิตต่อเดือนสำหรับตัวจำแนกภาษาธรรมชาติ"
 
 msgid "12 sites"
 msgstr "12 เว็บไซต์"
@@ -1013,6 +1019,34 @@ msgstr "ถาม AI ผู้ช่วยคลังข้อมูล"
 msgid "Ask the community or try NewsBlur for yourself."
 msgstr "สอบถามชุมชน หรือทดลองใช้ NewsBlur ด้วยตัวคุณเอง"
 
+#, python-format
+msgid ""
+"At the pace they've been running, this month would use about %(credits_text)s credit. With usage billing, "
+"credits past your plan's cost 1 cent per 1,000, which comes to about $%(forecast_overage)s this month. You "
+"can set a monthly limit so it never costs more than you want."
+msgid_plural ""
+"At the pace they've been running, this month would use about %(credits_text)s credits. With usage billing, "
+"credits past your plan's cost 1 cent per 1,000, which comes to about $%(forecast_overage)s this month. You "
+"can set a monthly limit so it never costs more than you want."
+msgstr[0] ""
+"หากยังใช้งานในอัตรานี้ เดือนนี้จะใช้ประมาณ %(credits_text)s เครดิต เมื่อเปิดการเรียกเก็บเงินตามการใช้งาน "
+"เครดิตที่เกินแพ็กเกจจะคิดราคา 1 เซนต์ต่อ 1,000 เครดิต ซึ่งเดือนนี้จะมีค่าใช้จ่ายประมาณ "
+"$%(forecast_overage)s คุณกำหนดวงเงินรายเดือนเพื่อไม่ให้มีค่าใช้จ่ายเกินที่ต้องการได้"
+
+#, python-format
+msgid ""
+"At the pace they've been running, this month would use about %(credits_text)s credit. With usage billing, "
+"credits past your plan's cost 1 cent per 1,000, which comes to about <b>$%(forecast_overage)s</b> this "
+"month. You can set a monthly limit so it never costs more than you want."
+msgid_plural ""
+"At the pace they've been running, this month would use about %(credits_text)s credits. With usage billing, "
+"credits past your plan's cost 1 cent per 1,000, which comes to about <b>$%(forecast_overage)s</b> this "
+"month. You can set a monthly limit so it never costs more than you want."
+msgstr[0] ""
+"หากยังใช้งานในอัตรานี้ เดือนนี้จะใช้ประมาณ %(credits_text)s เครดิต เมื่อเปิดการเรียกเก็บเงินตามการใช้งาน "
+"เครดิตที่เกินแพ็กเกจจะคิดราคา 1 เซนต์ต่อ 1,000 เครดิต ซึ่งเดือนนี้จะมีค่าใช้จ่ายประมาณ "
+"<b>$%(forecast_overage)s</b> คุณกำหนดวงเงินรายเดือนเพื่อไม่ให้มีค่าใช้จ่ายเกินที่ต้องการได้"
+
 msgid "Authentication uses OAuth 2.0 &mdash; your client will handle the flow automatically."
 msgstr "การยืนยันตัวตนใช้ OAuth 2.0 &mdash; ไคลเอ็นต์ของคุณจะจัดการขั้นตอนต่าง ๆ โดยอัตโนมัติ"
 
@@ -1526,6 +1560,9 @@ msgstr "บันทึกบทความไม่ได้ ไม่พบ�
 msgid "Could not unsave story, not found"
 msgstr "ยกเลิกการบันทึกบทความไม่ได้ ไม่พบบทความ"
 
+msgid "Couldn't reach Stripe to charge what's due. Please try again."
+msgstr "เชื่อมต่อ Stripe เพื่อเรียกเก็บเงินที่ค้างชำระไม่สำเร็จ โปรดลองอีกครั้ง"
+
 msgid "Couldn't reach Stripe. Please try again."
 msgstr "เชื่อมต่อ Stripe ไม่ได้ โปรดลองอีกครั้ง"
 
@@ -1566,6 +1603,9 @@ msgstr "การสร้างแอปพลิเคชัน OAuth ต้�
 
 msgid "Credit/debit cards via Stripe and PayPal."
 msgstr "บัตรเครดิต/เดบิตผ่าน Stripe และ PayPal"
+
+msgid "Credits"
+msgstr "เครดิต"
 
 msgid "Crisp"
 msgstr "ชัดเจน"
@@ -1678,6 +1718,18 @@ msgstr "ค่าเริ่มต้น"
 
 msgid "Delete"
 msgstr "ลบ"
+
+msgid ""
+"Describe what to focus on or hide in plain language, for a story's text or its images. Natural language "
+"classifiers score stories just like the intelligence trainer. A credit is about one story through a text "
+"classifier, and an image classifier uses about 10 credits a story. Usage billing keeps filters running past"
+" your credits at 1 cent per 1,000 credits."
+msgstr ""
+"อธิบายเป็นภาษาธรรมดาว่าต้องการโฟกัสหรือซ่อนอะไรในข้อความหรือรูปภาพของบทความ "
+"ตัวจำแนกภาษาธรรมชาติจะประเมินบทความเช่นเดียวกับเครื่องมือฝึกระบบอัจฉริยะ เครดิต 1 "
+"หน่วยใช้ประมวลผลบทความหนึ่งบทความผ่านตัวจำแนกข้อความโดยประมาณ ส่วนตัวจำแนกรูปภาพใช้เครดิตประมาณ 10 "
+"หน่วยต่อบทความ การคิดค่าบริการตามการใช้งานช่วยให้ตัวกรองทำงานต่อได้เมื่อเครดิตหมด โดยคิด 1 เซนต์ต่อ 1,000 "
+"เครดิต"
 
 msgid "Describe what you'd like to read in a few words."
 msgstr "อธิบายสั้นๆ ว่าคุณอยากอ่านอะไร"
@@ -3223,6 +3275,8 @@ msgid ""
 "Listen is included with Premium Archive ($99/year) and Premium Pro. On other plans you can hear the first "
 "60 seconds of any story."
 msgstr ""
+"การฟังรวมอยู่ใน Premium Archive ($99/ปี) และ Premium Pro สำหรับแพ็กเกจอื่น คุณฟัง 60 "
+"วินาทีแรกของบทความใดก็ได้"
 
 msgid "Listen on the web, iPad, iPhone, and Android"
 msgstr "ฟังบนเว็บ, iPad, iPhone และ Android"
@@ -3231,7 +3285,7 @@ msgid "Listen playing on a MacBook, an iPad, an iPhone, and an Android phone"
 msgstr "ฟังกำลังเล่นบน MacBook, iPad, iPhone และโทรศัพท์ Android"
 
 msgid "Listen to 1 hour of stories read aloud a month"
-msgstr ""
+msgstr "ฟังบทความที่อ่านออกเสียงได้ 1 ชั่วโมงต่อเดือน"
 
 msgid "Listen to 10 hours of stories read aloud a week"
 msgstr "ฟังบทความที่อ่านออกเสียงได้ 10 ชั่วโมงต่อสัปดาห์"
@@ -3456,7 +3510,7 @@ msgid "Missing story_hash."
 msgstr "ไม่มี story_hash"
 
 msgid "Missing token."
-msgstr ""
+msgstr "ไม่มีโทเค็น"
 
 msgid "Missing username."
 msgstr "ไม่มีชื่อผู้ใช้"
@@ -3550,8 +3604,11 @@ msgstr "แอป iOS และ Android แบบเนทีฟ"
 msgid "Native on Android"
 msgstr "แอปเนทีฟบน Android"
 
-msgid "Natural language text and image classifiers"
-msgstr "ตัวจำแนกข้อความภาษาธรรมชาติและรูปภาพ"
+msgid "Natural language classifiers aren't available on this server"
+msgstr "เซิร์ฟเวอร์นี้ไม่รองรับตัวจำแนกภาษาธรรมชาติ"
+
+msgid "Natural language text and image classifiers, with 1,000 credits a month"
+msgstr "ตัวจำแนกข้อความภาษาธรรมชาติและรูปภาพ พร้อมเครดิต 1,000 หน่วยต่อเดือน"
 
 msgid "Navigate everything without touching the mouse"
 msgstr "นำทางทุกอย่างโดยไม่ต้องใช้เมาส์"
@@ -4290,7 +4347,7 @@ msgid "Only premium users can share multiple stories per day from the same site.
 msgstr "เฉพาะผู้ใช้ Premium เท่านั้นที่แชร์บทความจากเว็บไซต์เดียวกันได้หลายบทความต่อวัน"
 
 msgid "Only staff can see or reset another account's listening."
-msgstr ""
+msgstr "เฉพาะเจ้าหน้าที่เท่านั้นที่ดูหรือรีเซ็ตเวลาฟังของบัญชีอื่นได้"
 
 msgid "Open NewsBlur to register your application."
 msgstr "เปิด NewsBlur เพื่อลงทะเบียนแอปพลิเคชัน"
@@ -4508,7 +4565,7 @@ msgid "Premium Archive - NewsBlur Pricing"
 msgstr "Premium Archive - ราคา NewsBlur"
 
 msgid "Premium Archive Extra"
-msgstr ""
+msgstr "Premium Archive Extra"
 
 msgid "Premium Archive keeps every story from every site you follow, forever. You get everything in Premium, plus:"
 msgstr "Premium Archive เก็บบทความทั้งหมดจากทุกเว็บไซต์ที่คุณติดตามไว้ตลอดไป รับทุกอย่างจาก Premium พร้อมกับ:"
@@ -4710,6 +4767,9 @@ msgstr "โปรแกรมอ่าน RSS พร้อมการฝึก�
 
 msgid "RSS/Atom only"
 msgstr "เฉพาะ RSS/Atom"
+
+msgid "Raise or remove the limit"
+msgstr "เพิ่มหรือนำขีดจำกัดออก"
 
 msgid "Re-analyzing page"
 msgstr "กำลังวิเคราะห์หน้าเว็บอีกครั้ง"
@@ -5593,6 +5653,9 @@ msgstr ""
 "บทความจะถูกส่งทันทีที่เผยแพร่ พร้อมการแจ้งเตือนแบบเรียลไทม์ ผู้ใช้ Pro จะได้รับการดึงข้อมูลจากทุกฟีดทุก "
 "5–15 นาที เพื่อไม่พลาดข่าวด่วน"
 
+msgid "Stories your classifiers already scored keep their scores, and the rest of your training keeps working."
+msgstr "บทความที่ตัวจำแนกให้คะแนนไปแล้วจะยังคงคะแนนเดิม ส่วนการฝึกที่เหลือจะทำงานต่อไป"
+
 msgid "Story"
 msgstr "บทความ"
 
@@ -5818,7 +5881,7 @@ msgid "Thanks!"
 msgstr "ขอบคุณ!"
 
 msgid "That account doesn't exist."
-msgstr ""
+msgstr "ไม่มีบัญชีนี้"
 
 msgid "That folder has changed. Refresh your feeds and choose it again."
 msgstr "โฟลเดอร์นี้มีการเปลี่ยนแปลง โปรดรีเฟรชฟีดแล้วเลือกโฟลเดอร์อีกครั้ง"
@@ -6281,6 +6344,12 @@ msgstr "ทดลองใช้ฟรี"
 msgid "Try out NewsBlur"
 msgstr "ลองใช้ NewsBlur"
 
+msgid "Turn on usage billing"
+msgstr "เปิดการเรียกเก็บเงินตามการใช้งาน"
+
+msgid "Turn on usage billing:"
+msgstr "เปิดการเรียกเก็บเงินตามการใช้งาน:"
+
 msgid ""
 "Two different philosophies: NewsBlur is a dedicated RSS reader with intelligence training. Readwise Reader "
 "combines RSS, read-later, and highlights in one app."
@@ -6395,12 +6464,6 @@ msgstr "อัปเกรดเป็นการสมัครสมาชิ
 
 msgid "Upgrade to premium archive"
 msgstr "อัปเกรดเป็น Premium Archive"
-
-msgid "Usage billing not enabled"
-msgstr "ยังไม่ได้เปิดใช้การเรียกเก็บเงินตามการใช้งาน"
-
-msgid "Usage billing required for AI classifiers"
-msgstr "ต้องเปิดใช้การเรียกเก็บเงินตามการใช้งานสำหรับตัวจำแนก AI"
 
 msgid "Usage-based billing isn't available right now."
 msgstr "ขณะนี้ยังไม่มีบริการเรียกเก็บเงินตามการใช้งาน"
@@ -6788,13 +6851,6 @@ msgid "Works with social media profiles, job boards, product pages, and more"
 msgstr "ใช้ได้กับโปรไฟล์โซเชียลมีเดีย กระดานประกาศงาน หน้าสินค้า และอื่นๆ"
 
 msgid ""
-"Write natural language prompts to filter stories by content or images. Natural language classifiers score "
-"stories just like the intelligence trainer, with usage-based billing."
-msgstr ""
-"เขียนพรอมต์ภาษาธรรมชาติเพื่อกรองบทความตามเนื้อหาหรือรูปภาพ "
-"ตัวจัดประเภทภาษาธรรมชาติจะให้คะแนนบทความเหมือนกับเครื่องมือฝึกระบบอัจฉริยะ โดยคิดค่าบริการตามการใช้งาน"
-
-msgid ""
 "Write regex patterns that match against titles, body text, and URLs. Precise, powerful filtering for "
 "professionals."
 msgstr "เขียนรูปแบบ regex เพื่อจับคู่กับชื่อ เนื้อหา และ URL กรองได้อย่างแม่นยำและทรงพลังสำหรับมืออาชีพ"
@@ -6996,6 +7052,9 @@ msgstr "คุณเปลี่ยนรหัสผ่านได้โดย
 msgid "You can only send %(count)s story per day by email."
 msgid_plural "You can only send %(count)s stories per day by email."
 msgstr[0] "ส่งบทความทางอีเมลได้ไม่เกิน %(count)s บทความต่อวัน"
+
+msgid "You can raise or remove the limit in your account:"
+msgstr "เพิ่มหรือนำขีดจำกัดออกได้ในการตั้งค่าบัญชี:"
 
 msgid "You can re-upload the attached file to NewsBlur and get all of your sites back."
 msgstr "อัปโหลดไฟล์ที่แนบมาอีกครั้งไปยัง NewsBlur เพื่อกู้คืนเว็บไซต์ทั้งหมด"
@@ -7292,12 +7351,16 @@ msgid ""
 "You've listened to %(limit)s of stories this month. Listening resets on %(day)s, or switch to Premium "
 "Archive Extra for %(extra_limit)s a month."
 msgstr ""
+"เดือนนี้ฟังเสียงอ่านบทความไปแล้ว %(limit)s การฟังจะรีเซ็ตในวันที่ %(day)s หรือเปลี่ยนเป็น Premium Archive "
+"Extra ในราคา %(extra_limit)s ต่อเดือน"
 
 #, python-format
 msgid ""
 "You've listened to %(limit)s of stories this month. Listening resets on %(day)s, or upgrade to Premium Pro "
 "for %(pro_limit)s a week."
 msgstr ""
+"เดือนนี้คุณฟังบทความไปแล้ว %(limit)s การฟังจะรีเซ็ตใน %(day)s หรืออัปเกรดเป็น Premium Pro เพื่อฟัง "
+"%(pro_limit)s ต่อสัปดาห์"
 
 #, python-format
 msgid "You've listened to %(limit)s of stories this week. Listening resets on %(day)s."
@@ -7307,6 +7370,8 @@ msgid ""
 "You've played all of today's story previews. They come back at midnight, or upgrade to Premium Archive to "
 "listen to full stories."
 msgstr ""
+"คุณฟังตัวอย่างบทความของวันนี้ครบแล้ว รายการจะกลับมาอีกครั้งตอนเที่ยงคืน หรืออัปเกรดเป็น Premium Archive "
+"เพื่อฟังบทความฉบับเต็ม"
 
 msgid "You've played all your voice previews for today. They reset at midnight."
 msgstr "คุณลองฟังเสียงทั้งหมดที่มีให้ลองวันนี้แล้ว ระบบจะรีเซ็ตตอนเที่ยงคืน"
@@ -7321,6 +7386,28 @@ msgstr ""
 #, python-format
 msgid "You've used all %(limit)s Describe searches today. Your limit resets in %(time)s."
 msgstr "วันนี้ใช้การค้นหาด้วยคำอธิบายครบ %(limit)s ครั้งแล้ว จำกัดจะรีเซ็ตใน %(time)s"
+
+#, python-format
+msgid ""
+"You've used today's %(count)s free natural language classifier test. It resets at midnight, and your "
+"credits reset on the 1st."
+msgid_plural ""
+"You've used today's %(count)s free natural language classifier tests. They reset at midnight, and your "
+"credits reset on the 1st."
+msgstr[0] ""
+"คุณใช้การทดสอบตัวจำแนกภาษาธรรมชาติฟรีประจำวันนี้ครบ %(count)s ครั้งแล้ว จำนวนจะรีเซ็ตตอนเที่ยงคืน "
+"และเครดิตจะรีเซ็ตในวันที่ 1"
+
+#, python-format
+msgid ""
+"You've used today's %(count)s free natural language classifier test. It resets at midnight. Premium "
+"includes monthly credits that run your classifiers on every new story."
+msgid_plural ""
+"You've used today's %(count)s free natural language classifier tests. They reset at midnight. Premium "
+"includes monthly credits that run your classifiers on every new story."
+msgstr[0] ""
+"คุณใช้การทดสอบตัวจำแนกภาษาธรรมชาติฟรีประจำวันนี้ครบ %(count)s ครั้งแล้ว ระบบจะรีเซ็ตตอนเที่ยงคืน Premium "
+"มีเครดิตรายเดือนสำหรับใช้ตัวจำแนกกับบทความใหม่ทุกบทความ"
 
 msgid "YouTube search request failed."
 msgstr "คำขอค้นหา YouTube ล้มเหลว"
@@ -7467,6 +7554,51 @@ msgstr "รหัสของขวัญต้องมีความยาว
 
 msgid "Your inbox stays clean"
 msgstr "กล่องจดหมายของคุณเป็นระเบียบอยู่เสมอ"
+
+#, python-format
+msgid ""
+"Your natural language classifiers reached the $%(monthly_limit)s monthly limit you set for usage billing, "
+"so they've stopped scoring new stories. They start again on %(date)s."
+msgstr ""
+"ตัวจำแนกภาษาธรรมชาติของคุณใช้ถึงขีดจำกัดรายเดือน $%(monthly_limit)s "
+"ที่ตั้งไว้สำหรับการเรียกเก็บตามการใช้งานแล้ว จึงหยุดให้คะแนนบทความใหม่ และจะเริ่มทำงานอีกครั้งใน %(date)s"
+
+#, python-format
+msgid ""
+"Your natural language classifiers reached the <b>$%(monthly_limit)s</b> monthly limit you set for usage "
+"billing, so they've stopped scoring new stories. They start again on <b>%(date)s</b>."
+msgstr ""
+"ตัวจำแนกภาษาธรรมชาติของคุณใช้ถึงขีดจำกัดรายเดือน <b>$%(monthly_limit)s</b> "
+"ที่ตั้งไว้สำหรับการเรียกเก็บตามการใช้งานแล้ว จึงหยุดให้คะแนนบทความใหม่ และจะเริ่มทำงานอีกครั้งใน "
+"<b>%(date)s</b>"
+
+msgid "Your natural language classifiers reached your monthly limit"
+msgstr "ตัวจำแนกภาษาธรรมชาติของคุณใช้ถึงขีดจำกัดรายเดือนแล้ว"
+
+#, python-format
+msgid ""
+"Your natural language classifiers used this month's %(included_text)s credit, so they've stopped scoring "
+"new stories. They start again on %(date)s, when your credits reset."
+msgid_plural ""
+"Your natural language classifiers used all %(included_text)s of this month's credits, so they've stopped "
+"scoring new stories. They start again on %(date)s, when your credits reset."
+msgstr[0] ""
+"ตัวจำแนกภาษาธรรมชาติของคุณใช้เครดิต %(included_text)s ของเดือนนี้แล้ว จึงหยุดให้คะแนนบทความใหม่ "
+"และจะเริ่มทำงานอีกครั้งในวันที่ %(date)s เมื่อเครดิตรีเซ็ต"
+
+#, python-format
+msgid ""
+"Your natural language classifiers used this month's <b>%(included_text)s</b> Credit, so they've stopped "
+"scoring new stories. They start again on <b>%(date)s</b>, when your credits reset."
+msgid_plural ""
+"Your natural language classifiers used all <b>%(included_text)s</b> of this month's credits, so they've "
+"stopped scoring new stories. They start again on <b>%(date)s</b>, when your credits reset."
+msgstr[0] ""
+"ตัวจำแนกภาษาธรรมชาติใช้เครดิต <b>%(included_text)s</b> ของเดือนนี้หมดแล้ว จึงหยุดประเมินบทความใหม่ "
+"โดยจะเริ่มทำงานอีกครั้งในวันที่ <b>%(date)s</b> เมื่อเครดิตรีเซ็ต"
+
+msgid "Your natural language classifiers used this month's credits"
+msgstr "ตัวจำแนกภาษาธรรมชาติของคุณใช้เครดิตเดือนนี้แล้ว"
 
 msgid "Your new password"
 msgstr "รหัสผ่านใหม่ของคุณ"

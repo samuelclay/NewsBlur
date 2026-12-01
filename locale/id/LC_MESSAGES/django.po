@@ -374,11 +374,17 @@ msgstr "1.024 situs, pencarian teks lengkap, Aliran Berita, tag artikel tersimpa
 msgid "1,024 sites, search, text view, river of news"
 msgstr "1.024 situs, pencarian, tampilan teks, aliran berita"
 
+msgid "10,000 credits a month for natural language classifiers"
+msgstr "10.000 kredit per bulan untuk pengklasifikasi bahasa alami"
+
 msgid "100 feeds"
 msgstr "100 feed"
 
 msgid "100 sources, 3 feeds"
 msgstr "100 sumber, 3 feed"
+
+msgid "100,000 credits a month for natural language classifiers"
+msgstr "100.000 kredit per bulan untuk pengklasifikasi bahasa alami"
 
 msgid "12 sites"
 msgstr "12 situs"
@@ -1054,6 +1060,46 @@ msgstr "Tanyakan kepada AI Asisten Arsip"
 msgid "Ask the community or try NewsBlur for yourself."
 msgstr "Tanyakan kepada komunitas atau coba NewsBlur sendiri."
 
+#, python-format
+msgid ""
+"At the pace they've been running, this month would use about %(credits_text)s credit. With usage billing, "
+"credits past your plan's cost 1 cent per 1,000, which comes to about $%(forecast_overage)s this month. You "
+"can set a monthly limit so it never costs more than you want."
+msgid_plural ""
+"At the pace they've been running, this month would use about %(credits_text)s credits. With usage billing, "
+"credits past your plan's cost 1 cent per 1,000, which comes to about $%(forecast_overage)s this month. You "
+"can set a monthly limit so it never costs more than you want."
+msgstr[0] ""
+"Dengan laju pemakaian saat ini, bulan ini diperkirakan menggunakan sekitar %(credits_text)s kredit. Dengan "
+"penagihan berdasarkan pemakaian, kredit yang melebihi jatah paket Anda dikenai biaya 1 sen per 1.000 "
+"kredit, sekitar $%(forecast_overage)s bulan ini. Anda dapat menetapkan batas bulanan agar biaya tidak "
+"melebihi jumlah yang Anda inginkan."
+msgstr[1] ""
+"Dengan laju pemakaian saat ini, bulan ini diperkirakan menggunakan sekitar %(credits_text)s kredit. Dengan "
+"penagihan berdasarkan pemakaian, kredit yang melebihi jatah paket Anda dikenai biaya 1 sen per 1.000 "
+"kredit, sekitar $%(forecast_overage)s bulan ini. Anda dapat menetapkan batas bulanan agar biaya tidak "
+"melebihi jumlah yang Anda inginkan."
+
+#, python-format
+msgid ""
+"At the pace they've been running, this month would use about %(credits_text)s credit. With usage billing, "
+"credits past your plan's cost 1 cent per 1,000, which comes to about <b>$%(forecast_overage)s</b> this "
+"month. You can set a monthly limit so it never costs more than you want."
+msgid_plural ""
+"At the pace they've been running, this month would use about %(credits_text)s credits. With usage billing, "
+"credits past your plan's cost 1 cent per 1,000, which comes to about <b>$%(forecast_overage)s</b> this "
+"month. You can set a monthly limit so it never costs more than you want."
+msgstr[0] ""
+"Dengan laju pemakaian saat ini, bulan ini diperkirakan menggunakan sekitar %(credits_text)s kredit. Dengan "
+"penagihan berdasarkan pemakaian, kredit yang melebihi jatah paket Anda dikenai biaya 1 sen per 1.000 "
+"kredit, sekitar <b>$%(forecast_overage)s</b> bulan ini. Anda dapat menetapkan batas bulanan agar biaya "
+"tidak melebihi jumlah yang Anda inginkan."
+msgstr[1] ""
+"Dengan laju pemakaian saat ini, bulan ini diperkirakan menggunakan sekitar %(credits_text)s kredit. Dengan "
+"penagihan berdasarkan pemakaian, kredit yang melebihi jatah paket Anda dikenai biaya 1 sen per 1.000 "
+"kredit, sekitar <b>$%(forecast_overage)s</b> bulan ini. Anda dapat menetapkan batas bulanan agar biaya "
+"tidak melebihi jumlah yang Anda inginkan."
+
 msgid "Authentication uses OAuth 2.0 &mdash; your client will handle the flow automatically."
 msgstr "Autentikasi menggunakan OAuth 2.0 &mdash; klien Anda akan menangani prosesnya secara otomatis."
 
@@ -1572,6 +1618,9 @@ msgstr "Tidak dapat menyimpan artikel, tidak ditemukan"
 msgid "Could not unsave story, not found"
 msgstr "Tidak dapat membatalkan penyimpanan artikel, artikel tidak ditemukan"
 
+msgid "Couldn't reach Stripe to charge what's due. Please try again."
+msgstr "Tidak dapat terhubung ke Stripe untuk menagih jumlah yang harus dibayar. Silakan coba lagi."
+
 msgid "Couldn't reach Stripe. Please try again."
 msgstr "Tidak dapat terhubung ke Stripe. Silakan coba lagi."
 
@@ -1612,6 +1661,9 @@ msgstr "Membuat aplikasi OAuth memerlukan NewsBlur Premium Pro."
 
 msgid "Credit/debit cards via Stripe and PayPal."
 msgstr "Kartu kredit/debit melalui Stripe dan PayPal."
+
+msgid "Credits"
+msgstr "Kredit"
 
 msgid "Crisp"
 msgstr "Jernih"
@@ -1724,6 +1776,18 @@ msgstr "Default"
 
 msgid "Delete"
 msgstr "Hapus"
+
+msgid ""
+"Describe what to focus on or hide in plain language, for a story's text or its images. Natural language "
+"classifiers score stories just like the intelligence trainer. A credit is about one story through a text "
+"classifier, and an image classifier uses about 10 credits a story. Usage billing keeps filters running past"
+" your credits at 1 cent per 1,000 credits."
+msgstr ""
+"Jelaskan dengan bahasa sehari-hari apa yang perlu difokuskan atau disembunyikan pada teks atau gambar "
+"sebuah artikel. Pengklasifikasi bahasa alami memberi skor pada artikel seperti Pelatih Kecerdasan. Satu "
+"kredit kira-kira cukup untuk memproses satu artikel dengan pengklasifikasi teks, sedangkan pengklasifikasi "
+"gambar menggunakan sekitar 10 kredit per artikel. Penagihan berdasarkan penggunaan membuat filter tetap "
+"berjalan setelah kredit Anda habis dengan biaya 1 sen per 1.000 kredit."
 
 msgid "Describe what you'd like to read in a few words."
 msgstr "Jelaskan dengan beberapa kata apa yang ingin Anda baca."
@@ -3312,6 +3376,8 @@ msgid ""
 "Listen is included with Premium Archive ($99/year) and Premium Pro. On other plans you can hear the first "
 "60 seconds of any story."
 msgstr ""
+"Dengarkan termasuk dalam Premium Archive ($99/tahun) dan Premium Pro. Dengan paket lain, Anda dapat "
+"mendengarkan 60 detik pertama dari setiap artikel."
 
 msgid "Listen on the web, iPad, iPhone, and Android"
 msgstr "Dengarkan di web, iPad, iPhone, dan Android"
@@ -3320,7 +3386,7 @@ msgid "Listen playing on a MacBook, an iPad, an iPhone, and an Android phone"
 msgstr "Fitur Dengarkan diputar di MacBook, iPad, iPhone, dan ponsel Android"
 
 msgid "Listen to 1 hour of stories read aloud a month"
-msgstr ""
+msgstr "Dengarkan artikel yang dibacakan selama 1 jam per bulan"
 
 msgid "Listen to 10 hours of stories read aloud a week"
 msgstr "Dengarkan artikel yang dibacakan hingga 10 jam per minggu"
@@ -3546,7 +3612,7 @@ msgid "Missing story_hash."
 msgstr "story_hash tidak ada."
 
 msgid "Missing token."
-msgstr ""
+msgstr "Token tidak ditemukan."
 
 msgid "Missing username."
 msgstr "Nama pengguna belum diisi."
@@ -3642,8 +3708,11 @@ msgstr "Aplikasi iOS & Android Native"
 msgid "Native on Android"
 msgstr "Aplikasi native di Android"
 
-msgid "Natural language text and image classifiers"
-msgstr "Pengklasifikasi teks bahasa alami dan gambar"
+msgid "Natural language classifiers aren't available on this server"
+msgstr "Pengklasifikasi bahasa alami tidak tersedia di server ini"
+
+msgid "Natural language text and image classifiers, with 1,000 credits a month"
+msgstr "Pengklasifikasi teks dan gambar bahasa alami, dengan 1.000 kredit per bulan"
 
 msgid "Navigate everything without touching the mouse"
 msgstr "Navigasikan semuanya tanpa menyentuh mouse"
@@ -4404,7 +4473,7 @@ msgid "Only premium users can share multiple stories per day from the same site.
 msgstr "Hanya pengguna premium yang dapat membagikan beberapa artikel per hari dari situs yang sama."
 
 msgid "Only staff can see or reset another account's listening."
-msgstr ""
+msgstr "Hanya staf yang dapat melihat atau mereset durasi mendengarkan akun lain."
 
 msgid "Open NewsBlur to register your application."
 msgstr "Buka NewsBlur untuk mendaftarkan aplikasi Anda."
@@ -4623,7 +4692,7 @@ msgid "Premium Archive - NewsBlur Pricing"
 msgstr "Premium Archive - Harga NewsBlur"
 
 msgid "Premium Archive Extra"
-msgstr ""
+msgstr "Premium Archive Extra"
 
 msgid "Premium Archive keeps every story from every site you follow, forever. You get everything in Premium, plus:"
 msgstr ""
@@ -4832,6 +4901,9 @@ msgstr "Pembaca RSS dengan pelatihan kecerdasan"
 
 msgid "RSS/Atom only"
 msgstr "Hanya RSS/Atom"
+
+msgid "Raise or remove the limit"
+msgstr "Naikkan atau hapus batas"
 
 msgid "Re-analyzing page"
 msgstr "Menganalisis ulang halaman"
@@ -5734,6 +5806,11 @@ msgstr ""
 "Artikel dikirim saat diterbitkan dengan notifikasi waktu nyata. Pengguna Pro mendapatkan semua feed setiap "
 "5–15 menit untuk berita terkini."
 
+msgid "Stories your classifiers already scored keep their scores, and the rest of your training keeps working."
+msgstr ""
+"Artikel yang sudah diberi skor oleh pengklasifikasi Anda tetap memiliki skor tersebut, dan pelatihan Anda "
+"yang lain tetap berjalan."
+
 msgid "Story"
 msgstr "Artikel"
 
@@ -5964,7 +6041,7 @@ msgid "Thanks!"
 msgstr "Terima kasih!"
 
 msgid "That account doesn't exist."
-msgstr ""
+msgstr "Akun tersebut tidak ada."
 
 msgid "That folder has changed. Refresh your feeds and choose it again."
 msgstr "Folder ini telah berubah. Muat ulang feed Anda dan pilih kembali foldernya."
@@ -6448,6 +6525,12 @@ msgstr "Coba gratis"
 msgid "Try out NewsBlur"
 msgstr "Coba NewsBlur"
 
+msgid "Turn on usage billing"
+msgstr "Aktifkan penagihan berdasarkan pemakaian"
+
+msgid "Turn on usage billing:"
+msgstr "Aktifkan penagihan berdasarkan pemakaian:"
+
 msgid ""
 "Two different philosophies: NewsBlur is a dedicated RSS reader with intelligence training. Readwise Reader "
 "combines RSS, read-later, and highlights in one app."
@@ -6566,12 +6649,6 @@ msgstr "Tingkatkan ke langganan premium untuk mengirim lebih dari satu artikel p
 
 msgid "Upgrade to premium archive"
 msgstr "Tingkatkan ke Premium Archive"
-
-msgid "Usage billing not enabled"
-msgstr "Penagihan berdasarkan pemakaian tidak diaktifkan"
-
-msgid "Usage billing required for AI classifiers"
-msgstr "Penagihan penggunaan diperlukan untuk pengklasifikasi AI"
 
 msgid "Usage-based billing isn't available right now."
 msgstr "Penagihan berdasarkan penggunaan tidak tersedia saat ini."
@@ -6963,13 +7040,6 @@ msgid "Works with social media profiles, job boards, product pages, and more"
 msgstr "Berfungsi dengan profil media sosial, papan lowongan kerja, halaman produk, dan lainnya"
 
 msgid ""
-"Write natural language prompts to filter stories by content or images. Natural language classifiers score "
-"stories just like the intelligence trainer, with usage-based billing."
-msgstr ""
-"Tulis perintah dalam bahasa alami untuk memfilter artikel berdasarkan konten atau gambar. Pengklasifikasi "
-"bahasa alami memberi skor pada artikel seperti pelatih kecerdasan, dengan penagihan berdasarkan penggunaan."
-
-msgid ""
 "Write regex patterns that match against titles, body text, and URLs. Precise, powerful filtering for "
 "professionals."
 msgstr ""
@@ -7180,6 +7250,9 @@ msgid "You can only send %(count)s story per day by email."
 msgid_plural "You can only send %(count)s stories per day by email."
 msgstr[0] "Anda hanya dapat mengirim %(count)s artikel per hari melalui email."
 msgstr[1] "Anda hanya dapat mengirim %(count)s artikel per hari melalui email."
+
+msgid "You can raise or remove the limit in your account:"
+msgstr "Anda dapat menaikkan atau menghapus batas di akun Anda:"
 
 msgid "You can re-upload the attached file to NewsBlur and get all of your sites back."
 msgstr "Anda dapat mengunggah kembali file terlampir ke NewsBlur untuk memulihkan semua situs Anda."
@@ -7501,12 +7574,16 @@ msgid ""
 "You've listened to %(limit)s of stories this month. Listening resets on %(day)s, or switch to Premium "
 "Archive Extra for %(extra_limit)s a month."
 msgstr ""
+"Anda telah mendengarkan %(limit)s artikel bulan ini. Fitur mendengarkan direset pada %(day)s, atau beralih "
+"ke Premium Archive Extra seharga %(extra_limit)s per bulan."
 
 #, python-format
 msgid ""
 "You've listened to %(limit)s of stories this month. Listening resets on %(day)s, or upgrade to Premium Pro "
 "for %(pro_limit)s a week."
 msgstr ""
+"Anda telah mendengarkan %(limit)s artikel bulan ini. Durasi mendengarkan direset pada %(day)s, atau "
+"tingkatkan ke Premium Pro untuk %(pro_limit)s per minggu."
 
 #, python-format
 msgid "You've listened to %(limit)s of stories this week. Listening resets on %(day)s."
@@ -7516,6 +7593,8 @@ msgid ""
 "You've played all of today's story previews. They come back at midnight, or upgrade to Premium Archive to "
 "listen to full stories."
 msgstr ""
+"Anda telah mendengarkan semua pratinjau artikel hari ini. Pratinjau akan tersedia kembali tengah malam, "
+"atau tingkatkan ke Premium Archive untuk mendengarkan artikel lengkap."
 
 msgid "You've played all your voice previews for today. They reset at midnight."
 msgstr "Anda telah menggunakan semua pratinjau suara untuk hari ini. Pratinjau akan direset pada tengah malam."
@@ -7532,6 +7611,36 @@ msgid "You've used all %(limit)s Describe searches today. Your limit resets in %
 msgstr ""
 "Anda telah menggunakan semua %(limit)s pencarian Deskripsikan hari ini. Batas Anda diatur ulang dalam "
 "%(time)s."
+
+#, python-format
+msgid ""
+"You've used today's %(count)s free natural language classifier test. It resets at midnight, and your "
+"credits reset on the 1st."
+msgid_plural ""
+"You've used today's %(count)s free natural language classifier tests. They reset at midnight, and your "
+"credits reset on the 1st."
+msgstr[0] ""
+"Anda telah menggunakan %(count)s uji coba pengklasifikasi bahasa alami gratis hari ini. Uji coba direset "
+"tengah malam, dan kredit Anda direset tanggal 1."
+msgstr[1] ""
+"Anda telah menggunakan %(count)s uji coba pengklasifikasi bahasa alami gratis hari ini. Uji coba direset "
+"tengah malam, dan kredit Anda direset tanggal 1."
+
+#, python-format
+msgid ""
+"You've used today's %(count)s free natural language classifier test. It resets at midnight. Premium "
+"includes monthly credits that run your classifiers on every new story."
+msgid_plural ""
+"You've used today's %(count)s free natural language classifier tests. They reset at midnight. Premium "
+"includes monthly credits that run your classifiers on every new story."
+msgstr[0] ""
+"Anda telah menggunakan %(count)s uji coba gratis pengklasifikasi bahasa alami hari ini. Penghitungannya "
+"direset pada tengah malam. Premium mencakup kredit bulanan untuk menjalankan pengklasifikasi pada setiap "
+"artikel baru."
+msgstr[1] ""
+"Anda telah menggunakan %(count)s uji coba gratis pengklasifikasi bahasa alami hari ini. Penghitungannya "
+"direset pada tengah malam. Premium mencakup kredit bulanan untuk menjalankan pengklasifikasi pada setiap "
+"artikel baru."
 
 msgid "YouTube search request failed."
 msgstr "Permintaan penelusuran YouTube gagal."
@@ -7688,6 +7797,61 @@ msgstr "Kode hadiah Anda harus terdiri dari 12 karakter."
 
 msgid "Your inbox stays clean"
 msgstr "Kotak masuk Anda tetap rapi"
+
+#, python-format
+msgid ""
+"Your natural language classifiers reached the $%(monthly_limit)s monthly limit you set for usage billing, "
+"so they've stopped scoring new stories. They start again on %(date)s."
+msgstr ""
+"Pengklasifikasi bahasa alami Anda mencapai batas bulanan $%(monthly_limit)s yang Anda tetapkan untuk "
+"tagihan penggunaan, sehingga berhenti memberi skor pada artikel baru. Pengklasifikasi akan berjalan kembali"
+" pada %(date)s."
+
+#, python-format
+msgid ""
+"Your natural language classifiers reached the <b>$%(monthly_limit)s</b> monthly limit you set for usage "
+"billing, so they've stopped scoring new stories. They start again on <b>%(date)s</b>."
+msgstr ""
+"Pengklasifikasi bahasa alami Anda mencapai batas bulanan sebesar <b>$%(monthly_limit)s</b> yang Anda "
+"tetapkan untuk tagihan penggunaan, sehingga berhenti memberi skor pada artikel baru. Pengklasifikasi akan "
+"berjalan kembali pada <b>%(date)s</b>."
+
+msgid "Your natural language classifiers reached your monthly limit"
+msgstr "Pengklasifikasi bahasa alami Anda mencapai batas bulanan"
+
+#, python-format
+msgid ""
+"Your natural language classifiers used this month's %(included_text)s credit, so they've stopped scoring "
+"new stories. They start again on %(date)s, when your credits reset."
+msgid_plural ""
+"Your natural language classifiers used all %(included_text)s of this month's credits, so they've stopped "
+"scoring new stories. They start again on %(date)s, when your credits reset."
+msgstr[0] ""
+"Pengklasifikasi bahasa alami Anda telah menggunakan %(included_text)s kredit bulan ini, sehingga berhenti "
+"menilai artikel baru. Pengklasifikasi akan berjalan kembali pada %(date)s, saat kredit Anda direset."
+msgstr[1] ""
+"Pengklasifikasi bahasa alami Anda telah menggunakan semua %(included_text)s kredit bulan ini, sehingga "
+"berhenti menilai artikel baru. Pengklasifikasi akan berjalan kembali pada %(date)s, saat kredit Anda "
+"direset."
+
+#, python-format
+msgid ""
+"Your natural language classifiers used this month's <b>%(included_text)s</b> Credit, so they've stopped "
+"scoring new stories. They start again on <b>%(date)s</b>, when your credits reset."
+msgid_plural ""
+"Your natural language classifiers used all <b>%(included_text)s</b> of this month's credits, so they've "
+"stopped scoring new stories. They start again on <b>%(date)s</b>, when your credits reset."
+msgstr[0] ""
+"Pengklasifikasi bahasa alami Anda telah menggunakan Kredit <b>%(included_text)s</b> bulan ini, sehingga "
+"berhenti menilai artikel baru. Pengklasifikasi akan aktif kembali pada <b>%(date)s</b>, saat kredit Anda "
+"direset."
+msgstr[1] ""
+"Pengklasifikasi bahasa alami Anda telah menggunakan seluruh <b>%(included_text)s</b> kredit bulan ini, "
+"sehingga berhenti menilai artikel baru. Pengklasifikasi akan aktif kembali pada <b>%(date)s</b>, saat "
+"kredit Anda direset."
+
+msgid "Your natural language classifiers used this month's credits"
+msgstr "Pengklasifikasi bahasa alami Anda telah menggunakan kredit bulan ini"
 
 msgid "Your new password"
 msgstr "Kata sandi baru Anda"

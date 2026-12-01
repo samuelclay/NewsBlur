@@ -134,6 +134,10 @@
     !self.isWidgetView;
 }
 
+- (BOOL)canMarkStoriesRead {
+    return ![self.activeFolder isEqualToString:@"saved_stories"];
+}
+
 - (BOOL)isCustomFolderOrFeed {
     return !self.isRiverView || self.isCustomFolder;
 }
@@ -758,6 +762,9 @@
     }
 
 
+    // StoriesCollection.m also tracks explicit reads for stories whose feed metadata or counts are missing.
+    appDelegate.recentlyReadStories[storyHash] = @YES;
+    [appDelegate.unreadStoryHashes removeObjectForKey:storyHash];
     id storyFeedId = [newStory objectForKey:@"story_feed_id"];
 
     // If not a feed, then don't bother updating local feed
@@ -800,10 +807,6 @@
                  feedIdStr];
             }];
         });
-        
-        [appDelegate.recentlyReadStories setObject:[NSNumber numberWithBool:YES]
-                                            forKey:[story objectForKey:@"story_hash"]];
-        [appDelegate.unreadStoryHashes removeObjectForKey:[story objectForKey:@"story_hash"]];
     }
     [appDelegate finishMarkAsRead:story];
 }
@@ -888,6 +891,7 @@
     if (appDelegate.activeUsername.length) [StoryFirstPageCache.shared recordStory:newStory fields:@[@"read_status"] account:appDelegate.activeUsername host:appDelegate.url];
 
 
+    [appDelegate.recentlyReadStories removeObjectForKey:storyHash];
     // If not a feed, then don't bother updating local feed.
     if (!feed) return;
     
@@ -929,8 +933,6 @@
                  feedIdStr];
             }];
         });
-
-        [appDelegate.recentlyReadStories removeObjectForKey:[story objectForKey:@"story_hash"]];
     }
     [appDelegate finishMarkAsUnread:story];
 }
