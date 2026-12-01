@@ -386,6 +386,27 @@ test('a teammate\'s press heard live shows on every loaded copy with their name 
     assert.deepEqual([copies(), open_more()], [[[1, 'devon'], [1, 'devon']], 'devon said More like this for the team. Choose it again to clear.']);
 });
 
+test('a press on a site the team keeps in a personal folder is the team\'s, kept in the team\'s profile and naming who made it, and a feed list without team_site_modes keeps it the person\'s own', () => {
+    // apps/reader/views.py _team_folder_keys: Originally Reported (627) sits only in Schools, a personal team folder,
+    // so it is in team_site_modes and not in team_sites, which says what is read with the team.
+    const keys = { team_folders: { 'Harbor Dispatch': { id: 1, root: true, path: ['Harbor Dispatch'] } }, team_sites: {} };
+    const pressed = page => [page.story('627:a1b2c3').get('relevance_voted_by'),
+        Object.keys(page.reader.relevance_press_store().entries)];
+
+    const page = own_site_reader({ ...ARCHIVE, username: 'maya' }, [{ ...thrift_store }]);
+    page.assets.set_team_folders({ ...keys, team_site_modes: { 627: 'personal' } });
+    page.reader.handle_realtime_update('maya', 'relevance:vote:627:a1b2c3:1:24:devon');
+    assert.equal(page.story('627:a1b2c3').get('relevance_voted_by'), 'devon');
+    page.reader.press_relevance('627:a1b2c3', -1);
+    assert.deepEqual(pressed(page), ['maya', ['team:627:a1b2c3']]);
+
+    const before = own_site_reader({ ...ARCHIVE, username: 'maya' }, [{ ...thrift_store }]);
+    before.assets.set_team_folders(keys);
+    before.reader.handle_realtime_update('maya', 'relevance:vote:627:a1b2c3:1:24:devon');
+    before.reader.press_relevance('627:a1b2c3', -1);
+    assert.deepEqual(pressed(before), [undefined, ['personal:627:a1b2c3']]);
+});
+
 test('an account without the plan presses nothing, even with a story whose answer once carried a press, and sends nothing', () => {
     for (const globals of [FREE, PREMIUM]) {
         const page = own_site_reader(globals, [{ ...thrift_store, relevance_vote: 1 }]);

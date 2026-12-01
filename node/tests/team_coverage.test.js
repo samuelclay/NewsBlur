@@ -127,6 +127,34 @@ test('the callout names each folder that needs someone and why, counting days fr
     assert.equal(rules.all_clear(calm), 'Every folder has someone assigned, and none has gone unread for 7 days.');
 });
 
+test('the team\'s top level folder is called out and listed only when sites sit directly in it, as the grid shows it, and otherwise its folders speak for themselves', () => {
+    const { NEWSBLUR } = coverage_context();
+    const rules = NEWSBLUR.team_coverage;
+    const said = coverage => rules.needs(coverage).map(need => rules.need_sentences(coverage, need, 'en')
+        .map(sentence => sentence.message.replace(/%\((\w+)\)s/g, (match, name) => sentence.values[name])).join(' '));
+    const maya = coverage => plain(rules.person_rows(coverage, {}, 'neutral').find(row => row.person.username == 'maya'));
+
+    // apps/team/coverage.py: with the days low, the top level folder, holding only folders, has gone unread too, and
+    // maya is assigned to it.
+    const folders_only = coverage_answer(answer => {
+        Object.assign(answer.folders[0], { stale: true, assignees: [23] });
+        answer.people[0].assigned = [1, 2];
+    });
+    assert.deepEqual(said(folders_only), ['Labor has no one assigned.', 'Nobody has read Transit in 9 days. devon is assigned.']);
+    assert.deepEqual([maya(folders_only).folders.map(folder => folder.title), maya(folders_only).still_to_read], [['City Hall'], 22]);
+
+    // Sites put straight into the top level folder: a folder like any other, in the grid, the callout and her row,
+    // whose count holds the shared folders inside it.
+    const with_sites = coverage_answer(answer => {
+        Object.assign(answer.folders[0], { stale: true, assignees: [23], own_sites: 2, feed_ids: [12, 13] });
+        answer.people[0].assigned = [1, 2];
+    });
+    assert.equal(rules.columns(with_sites)[0].title, 'Harbor Dispatch');
+    assert.equal(said(with_sites)[0], 'Nobody has read Harbor Dispatch yet. maya is assigned.');
+    assert.deepEqual([maya(with_sites).folders.map(folder => folder.title), maya(with_sites).still_to_read],
+        [['Harbor Dispatch', 'City Hall'], 61]);
+});
+
 test('each cell says whether a teammate is assigned, gets the folder or doesn\'t, and only the owner and managers can press one', () => {
     const { NEWSBLUR } = coverage_context();
     const rules = NEWSBLUR.team_coverage;

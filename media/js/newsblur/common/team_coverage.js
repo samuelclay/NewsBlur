@@ -186,9 +186,11 @@
     // The folders that need someone, in the grid's order, and why: nobody assigned while it holds sites
     // (unassigned), or stories waiting while nobody has read it for the team's number of days (stale), with how many
     // days since the last read from the answer's own time, or never read. In a read receipts folder each assignee
-    // reads on their own, so the folder is called out for each assignee who hasn't read it lately (behind).
+    // reads on their own, so the folder is called out for each assignee who hasn't read it lately (behind). Only the
+    // grid's columns are called out: the team's top level folder is one only when sites sit directly in it, and
+    // otherwise its folders are called out for themselves.
     function needs(coverage) {
-        return ((coverage && coverage.folders) || []).filter(flagged).map(function (folder) {
+        return columns(coverage).filter(flagged).map(function (folder) {
             var read = folder.stale && folder.last_read && folder.last_read.date;
             return {
                 folder: folder,
@@ -327,10 +329,10 @@
     // folders inside it, a shared folder's count only the shared ones (apps/team/coverage.py). still_to_read is null
     // when none of their folders shows any reading, pending when a backlog in it waits for their next visit, and
     // their last read is the latest of the team's answer for them and their own backlogs (the server's people
-    // last_read keeps to shared folders).
+    // last_read keeps to shared folders). Their folders are the grid's columns, as the callout's are.
     function person_rows(coverage, fresh, unread_view) {
         return ((coverage && coverage.people) || []).map(function (person) {
-            var folders = ((coverage && coverage.folders) || []).filter(function (folder) {
+            var folders = columns(coverage).filter(function (folder) {
                 return contains(person.assigned, folder.id);
             });
             var own = function (folder) { return backlog(folder, person.user_id); };
@@ -348,7 +350,7 @@
                 var parent = folder.parent_id;
                 while (parent !== null && parent !== undefined) {
                     var above = folder_by_id(coverage, parent);
-                    if (above && contains(person.assigned, parent) && holds(above, folder)) return;
+                    if (above && contains(folders, above) && holds(above, folder)) return;
                     parent = above ? above.parent_id : null;
                 }
                 if (entry) {
