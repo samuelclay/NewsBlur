@@ -760,7 +760,7 @@ NEWSBLUR.Views.DescribeFeedsView = Backbone.View.extend({
     // story_snapshot), and Date.parse reads a date and time without a zone as the reader's local time. The
     // zone is added first, so the story row shows when the story was published.
     utc_seconds: function (iso_date) {
-        var has_zone = /(Z|[+-]\d\d:?\d\d)$/.test(iso_date);
+        var has_zone = /(Z|[+-]\d\d:?\d\d)$/i.test(iso_date);
         return Date.parse(has_zone ? iso_date : iso_date + 'Z') / 1000;
     },
 
@@ -962,8 +962,7 @@ NEWSBLUR.Views.DescribeFeedsView = Backbone.View.extend({
     // offset-less ISO string is read as UTC rather than browser-local time.
     relative_date: function (iso_date) {
         if (!iso_date) return '';
-        if (!/[zZ]|[+-]\d\d:?\d\d$/.test(iso_date)) iso_date += 'Z';
-        var date = new Date(iso_date);
+        var date = new Date(this.utc_seconds(iso_date) * 1000);
         if (isNaN(date.getTime())) return '';
         var days_ago = Math.floor((new Date() - date) / (1000 * 60 * 60 * 24));
         if (days_ago < 1) return gettext('Today');
