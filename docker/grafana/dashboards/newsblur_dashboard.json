@@ -24474,7 +24474,7 @@
     "type": "prometheus",
     "uid": "U1-fPO3Mk"
    },
-   "description": "Runs started in the last 24 hours by how they ended. ready made a proposal, whatever the reader did with it since. Each failure shows by its error code while it is above zero. Ready with skipped batches made a proposal that leaves out the sites of a batch the model failed on or ran out of time for.",
+   "description": "Runs started in the last 24 hours by how they ended. ready made a proposal, whatever the reader did with it since. Unchanged revisions came back with nothing to change, because the reader asked for what the proposal already does or the AI found nothing to change, so the proposal stays as it was; they are not failures. Each failure shows by its error code while it is above zero. Ready with skipped batches made a proposal that leaves out the sites of a batch the model failed on or ran out of time for.",
    "fieldConfig": {
     "defaults": {
      "color": {
@@ -24562,7 +24562,7 @@
       "uid": "U1-fPO3Mk"
      },
      "exemplar": true,
-     "expr": "reorganize{metric=\"runs_by_outcome\",outcome!~\"ready|working\"} > 0",
+     "expr": "reorganize{metric=\"runs_by_outcome\",outcome!~\"ready|working|unchanged\"} > 0",
      "interval": "",
      "legendFormat": "failed: {{outcome}}",
      "refId": "B"
@@ -24577,6 +24577,17 @@
      "interval": "",
      "legendFormat": "ready with skipped batches",
      "refId": "C"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"runs_by_outcome\",outcome=\"unchanged\"}",
+     "interval": "",
+     "legendFormat": "unchanged revisions",
+     "refId": "D"
     }
    ],
    "title": "Runs by Outcome (24 hours)",
@@ -24587,7 +24598,7 @@
     "type": "prometheus",
     "uid": "U1-fPO3Mk"
    },
-   "description": "From start to ready or failed, for runs started in the last 24 hours, by kind: a first proposal makes many model calls, a revision one small one. A run failed as stale has no finish time and is left out. The task stops a run after 15 minutes.",
+   "description": "From start to ready, unchanged or failed, for runs started in the last 24 hours, by kind: a first proposal makes many model calls, a revision one small one. Unchanged revisions came back with nothing to change and are timed apart from failures. A run failed as stale has no finish time and is left out. The task stops a run after 15 minutes.",
    "fieldConfig": {
     "defaults": {
      "color": {
@@ -24679,6 +24690,17 @@
      "interval": "",
      "legendFormat": "{{kind}}, {{stat}}, failed",
      "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"run_seconds\",outcome=\"unchanged\"}",
+     "interval": "",
+     "legendFormat": "{{kind}}, {{stat}}, unchanged",
+     "refId": "C"
     }
    ],
    "title": "Run Time (24 hours)",
