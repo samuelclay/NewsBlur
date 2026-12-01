@@ -1002,6 +1002,14 @@ def save_ios_receipt(request):
             "~BM~FBNot sending iOS Receipt email, already paid: %s %s"
             % (product_identifier, transaction_identifier),
         )
+        from apps.profile.apple_notifications import AppleRestoreUnavailable
+        from apps.profile.apple_subscriptions import recover_apple_restore
+
+        try:
+            recover_apple_restore(request.user.profile, product_identifier, transaction_identifier)
+        except AppleRestoreUnavailable:
+            logging.user(request, "~FRUnable to verify iOS restore with Apple")
+            return HttpResponse(status=503)
 
     return request.user.profile
 
