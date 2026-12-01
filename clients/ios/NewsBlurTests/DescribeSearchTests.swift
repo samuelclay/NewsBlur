@@ -507,14 +507,25 @@ final class Test_DescribeSearchPolling: XCTestCase {
     func test_newSearchIsLockedUntilTheRunningSearchEnds() async throws {
         for ending in ["complete", "error"] {
             let model = makeModel()
+            // DescribeSearchTests.swift: the status handler runs on the URL loading thread, so the flag the test
+            // flips to end the search is read and written under a lock.
+            let lock = NSLock()
             var finished = false
+            let finishSearch = {
+                lock.lock()
+                finished = true
+                lock.unlock()
+            }
             DescribeURLProtocol.handler = { [self] request in
                 switch request.url?.path {
                 case "/discover/describe/start":
                     let search = Test_DescribeSearchParsing.payload(status: "queued", phase: "queued", results: [])
                     return try respond(request, ["code": 1, "search": search])
                 case "/discover/describe/status":
-                    let search = finished
+                    lock.lock()
+                    let isFinished = finished
+                    lock.unlock()
+                    let search = isFinished
                         ? Test_DescribeSearchParsing.payload(status: ending, phase: ending, results: [])
                         : Test_DescribeSearchParsing.payload(results: [Test_DescribeSearchParsing.pendingRow(feedId: 42)])
                     return try respond(request, ["code": 1, "search": search])
@@ -531,7 +542,7 @@ final class Test_DescribeSearchPolling: XCTestCase {
             XCTAssertEqual(model.describeState.search?.isRunning, true)
             XCTAssertFalse(model.describeState.canStartSearch, "Locked while the search runs")
 
-            finished = true
+            finishSearch()
             await waitUntil { model.describeState.search?.isFinished == true }
             XCTAssertTrue(model.describeState.canStartSearch, "Unlocked once the search ends: \(ending)")
             model.stopDescribePolling()
