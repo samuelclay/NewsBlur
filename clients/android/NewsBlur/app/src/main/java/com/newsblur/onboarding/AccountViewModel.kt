@@ -63,7 +63,9 @@ class AccountViewModel
         private val mutable =
             MutableStateFlow(
                 AccountState(
-                    signup = prefs.lastAuthProvider() == null,
+                    // AccountViewModel.kt: the screen opens on Sign in, on a first launch too. mode() switches
+                    // to creating an account.
+                    signup = false,
                     lastUsed = prefs.lastAuthProvider(),
                     activeProvider = if (saved.get<String>("continuation") == null) saved["status_provider"] else null,
                     continuation = saved["continuation"],

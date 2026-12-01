@@ -19,6 +19,10 @@ struct DiscoverFeedCardView: View {
     var onTryFeed: ((DiscoverPopularFeed) -> Void)?
     var onOpenStory: ((DiscoverPopularFeed, DiscoverStory) -> Void)?
     var onAddFeed: ((DiscoverPopularFeed) -> Void)?
+    // DiscoverFeedCardView.swift lets a Describe result decorate the shared card with the judge's verdict and the
+    // story titles stored with the search, which have no story hashes to open.
+    var verdict: DescribeResult? = nil
+    var headlines: [DescribeResultStory] = []
 
     @ViewBuilder
     var body: some View {
@@ -58,13 +62,25 @@ struct DiscoverFeedCardView: View {
                 }
                 Spacer(minLength: 0)
             }
-            statisticsView
+            if let verdict {
+                verdictView(verdict)
+            }
+            if hasStatistics {
+                statisticsView
+            }
 
             if let description = feed.rawFeedDict["description"] as? String, !description.isEmpty {
                 Text(description)
                     .font(.subheadline)
                     .foregroundColor(DiscoverColors.textSecondary)
                     .lineLimit(3)
+            }
+
+            if !headlines.isEmpty {
+                Divider()
+                ForEach(headlines.prefix(3)) { headline in
+                    headlineRow(headline)
+                }
             }
 
             if showStories && !feed.stories.isEmpty {
@@ -144,7 +160,7 @@ struct DiscoverFeedCardView: View {
                 if #available(iOS 16.0, *) {
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: 12) {
-                            countsView
+                            if hasCounts { countsView }
                             freshnessView(freshness)
                         }
                         .fixedSize(horizontal: true, vertical: false)
@@ -153,7 +169,7 @@ struct DiscoverFeedCardView: View {
                 } else {
                     stackedStatistics(freshness)
                 }
-            } else {
+            } else if hasCounts {
                 countsView
             }
         }
@@ -161,10 +177,22 @@ struct DiscoverFeedCardView: View {
         .foregroundColor(DiscoverColors.textSecondary)
     }
 
+    // DiscoverFeedCardView.swift leaves out a count with nothing to say, so a feed nobody subscribes to and that
+    // posts no stories a month shows only its freshness, with no empty slot or spacing before it.
+    private var hasCounts: Bool {
+        feed.numSubscribers > 0 || feed.averageStoriesPerMonth > 0
+    }
+
+    private var hasStatistics: Bool {
+        hasCounts || feed.freshness() != nil
+    }
+
     private var countsView: some View {
         HStack(spacing: 12) {
-            Label(subscriberLabel, systemImage: "person.2")
-                .accessibilityIdentifier("discover-subscribers-\(feed.id)")
+            if let subscriberLabel = feed.subscriberLabel {
+                Label(subscriberLabel, systemImage: "person.2")
+                    .accessibilityIdentifier("discover-subscribers-\(feed.id)")
+            }
             if feed.averageStoriesPerMonth > 0 {
                 Text(verbatim: NBLocalization.plural("%@ stories/month", groupedCount: feed.averageStoriesPerMonth))
                     .accessibilityIdentifier("discover-story-count-\(feed.id)")
@@ -175,7 +203,7 @@ struct DiscoverFeedCardView: View {
 
     private func stackedStatistics(_ freshness: DiscoverFeedFreshness) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            countsView
+            if hasCounts { countsView }
             freshnessView(freshness)
         }
     }
@@ -192,6 +220,61 @@ struct DiscoverFeedCardView: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("discover-freshness-\(feed.id)")
+    }
+
+    // MARK: - Describe Verdict
+
+    // DiscoverFeedCardView.swift follows the describe_feeds_view.js card tags: a score pill, a source badge and the reason.
+    private func verdictView(_ verdict: DescribeResult) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Text(verdict.scoreLabel)
+                    .font(.caption.weight(.bold))
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(DiscoverColors.scoreBackground(verdict.scoreTone), in: Capsule())
+                    .foregroundColor(DiscoverColors.scoreText(verdict.scoreTone))
+                    .accessibilityLabel(verdict.judged
+                        ? String(format: NBLocalization.text("Match score %@"), verdict.scoreLabel) : verdict.scoreLabel)
+                    .accessibilityIdentifier("discover-describe-score-\(feed.id)")
+                Label(verdict.sourceLabel, systemImage: verdict.isFromWeb ? "globe" : "dot.radiowaves.up.forward")
+                    .font(.caption.weight(.semibold))
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(DiscoverColors.sourceBackground(fromWeb: verdict.isFromWeb), in: Capsule())
+                    .foregroundColor(DiscoverColors.sourceText(fromWeb: verdict.isFromWeb))
+                    .accessibilityIdentifier("discover-describe-source-\(feed.id)")
+            }
+            Text(verdict.reasonLabel)
+                .font(.subheadline)
+                .foregroundColor(verdict.hasVerdict ? DiscoverColors.textPrimary : DiscoverColors.textSecondary)
+                .lineLimit(4)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("discover-describe-reason-\(feed.id)")
+        }
+    }
+
+    private func headlineRow(_ headline: DescribeResultStory) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Circle()
+                .fill(DiscoverColors.accent)
+                .frame(width: 5, height: 5)
+                .padding(.top, 6)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(headline.title)
+                    .font(.system(size: 13))
+                    .foregroundColor(DiscoverColors.textPrimary)
+                    .lineLimit(2)
+                if let date = headline.date {
+                    Text(relativeDate(date))
+                        .font(.system(size: 11))
+                        .foregroundColor(DiscoverColors.textSecondary)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("discover-describe-headline-\(feed.id)")
     }
 
     // MARK: - Story Row
@@ -268,11 +351,6 @@ struct DiscoverFeedCardView: View {
         let formatter = RelativeDateTimeFormatter()
         formatter.unitsStyle = .abbreviated
         return formatter.localizedString(for: date, relativeTo: Date())
-    }
-
-    private var subscriberLabel: String {
-        // DiscoverFeedCardView.swift uses the language's plural rules instead of English singular and plural words.
-        NBLocalization.plural("%@ subscribers", groupedCount: feed.numSubscribers)
     }
 
     private var isSubscribed: Bool {
