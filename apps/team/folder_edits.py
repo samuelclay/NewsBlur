@@ -411,8 +411,9 @@ def set_folder_read_mode(member, folder_id, read_mode):
         folder.read_mode = read_mode
         update_fields = ["read_mode", "updated_date"]
         if old_read_mode == TeamFolder.MODE_PERSONAL:
-            # folder_edits.py: reading in it teaches the team's relevance from now on, and nothing read while it was
-            # personal ever does (apps/team/folders.py TeamFolderTree.taught_since).
+            # folder_edits.py: its reading is recorded from now on, which Coverage counts its assignees' days from
+            # (apps/team/coverage.py). Its sites' reading teaches the team's relevance from the moment the task sees
+            # the change (apps/team/read_rows.py _settle_taught).
             folder.read_mode_since = datetime.datetime.now()
             update_fields.append("read_mode_since")
         folder.save(update_fields=update_fields)

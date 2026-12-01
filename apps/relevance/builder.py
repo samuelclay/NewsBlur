@@ -26,9 +26,9 @@ refresh_profile(key) rebuilds one profile, under a lease of its own, always from
 Whose reading, saves and training teach a profile: a person's own profile, theirs on their own sites; a team's, the
 team's on its sites, from each teammate who holds a seat now, with the team's training kept on its owner's account
 and none of the owner's global training. A team's profile learns from reading only in shared and read receipts
-folders: a site its people get only in personal folders has no reading measured (team_readers), and a site whose
-folder stopped being personal is measured only on its stories published since (_recent_reading). Presses stay with
-the profile whoever made them.
+folders: a site its people get only in personal folders has no reading measured (team_readers), and each read state
+of a site that read it only in personal folders for a time counts only on stories published since it began to teach
+(apps/team/models.py TeamSiteTaught, _recent_reading). Presses stay with the profile whoever made them.
 
 The rebuild writes only when what it learned differs from what the profile holds (its fingerprint), and then raises
 the revision by one, in one update that also checks the revision it started from, so two rebuilds of the same inputs
@@ -156,8 +156,8 @@ Example = namedtuple("Example", ["story_hash", "sign", "weight", "kind", "date"]
 # builder.py: the sites a profile ranks and what teaches it about them. readers is {feed id: [the accounts whose read
 # state of the site is the profile's reading]}, people the user ids whose signals count, context the training that
 # scores the sites' stories (apps/analyzer/models.py ClassifierContext), or None without sites, and taught_since
-# {feed id: the Unix time its reading began to teach the profile}, for a team site whose folder was personal before
-# (apps/team/folders.py TeamFolderTree.taught_since), or None when no site has one.
+# {(reader account id, feed id): the Unix time that reader's read state of the site began to teach the profile after a
+# time read only in personal folders} (team_taught_since), or None when no read state has one.
 ProfileSites = namedtuple(
     "ProfileSites",
     ["account", "feed_ids", "trained", "context", "readers", "people", "taught_since"],
@@ -387,8 +387,23 @@ def profile_sites(key):
                 "user_id", flat=True
             )
         ),
-        taught_since=site_map["taught_since"],
+        taught_since=team_taught_since(site_map, account.pk),
     )
+
+
+def team_taught_since(site_map, holder_id):
+    """{(reader account id, feed id): Unix time} of the moments each read state of a team's sites began to teach the
+    team's profile after a time read only in personal folders, from the team's site map (apps/team/folders.py
+    taught_since): the team's own read state's under the account holding the team's sites, which reads that read state
+    in every mode, and each teammate's own under theirs, leaving out any of the holding account's from before it held
+    them."""
+    since = {}
+    for (user_id, feed_id), when in site_map["taught_since"].items():
+        if user_id is None:
+            since[(holder_id, feed_id)] = when
+        elif user_id != holder_id:
+            since[(user_id, feed_id)] = when
+    return since
 
 
 def team_readers(site_map, holder_id, feed_ids):
@@ -658,33 +673,38 @@ def _recent_reading(sites, habit_since, until=None):
     given}, {feed id: (how many of them its reading is measured on, how many of those its readers read)}). A story
     counts as read when any account whose read state is the profile's reading of the site holds it, a story opened or
     scrolled past alike. Reading is measured only where it teaches the profile: not at all on a site without readers,
-    one a team's people get only in personal folders, and on a site in sites.taught_since only on those of its newest
-    stories published since then, which nobody can have read while it was personal."""
+    one a team's people get only in personal folders, and for each reader with a moment in sites.taught_since, when
+    its read state began to teach after a time read only in personal folders, only on stories published since, which
+    it cannot have read while it was personal. A site is measured on its stories from the earliest moment any of its
+    readers teaches from, so a reader that has taught all along measures every story."""
     dated = _newest_story_hashes(sites.feed_ids, habit_since, HABIT_STORIES_PER_SITE, until, dated=True)
     recent = {feed_id: [story_hash for story_hash, _ in stories] for feed_id, stories in dated.items()}
     taught_since = sites.taught_since or {}
     measured = {}
+    asked = []
     for feed_id, stories in dated.items():
-        if not sites.readers.get(feed_id):
+        readers = sites.readers.get(feed_id)
+        if not readers:
             continue
-        since = taught_since.get(feed_id)
-        measured[feed_id] = [story_hash for story_hash, score in stories if since is None or score >= since]
-    asked = [
-        (feed_id, user_id)
-        for feed_id in sorted(measured)
-        if measured[feed_id]
-        for user_id in sites.readers[feed_id]
-    ]
+        since = {user_id: taught_since.get((user_id, feed_id)) for user_id in readers}
+        floor = None if None in since.values() else min(since.values())
+        measured[feed_id] = [story_hash for story_hash, score in stories if floor is None or score >= floor]
+        for user_id in readers:
+            own = [
+                story_hash
+                for story_hash, score in stories
+                if since[user_id] is None or score >= since[user_id]
+            ]
+            if own:
+                asked.append((feed_id, user_id, own))
     read_by_any = defaultdict(set)
     r = relevance_redis()
-    for batch in chunks(asked, REDIS_BATCH):
+    for batch in chunks(sorted(asked), REDIS_BATCH):
         pipeline = r.pipeline(transaction=False)
-        for feed_id, user_id in batch:
-            pipeline.smismember("RS:%s:%s" % (user_id, feed_id), measured[feed_id])
-        for (feed_id, _), flags in zip(batch, pipeline.execute()):
-            read_by_any[feed_id].update(
-                story_hash for story_hash, is_read in zip(measured[feed_id], flags) if is_read
-            )
+        for feed_id, user_id, own in batch:
+            pipeline.smismember("RS:%s:%s" % (user_id, feed_id), own)
+        for (feed_id, _, own), flags in zip(batch, pipeline.execute()):
+            read_by_any[feed_id].update(story_hash for story_hash, is_read in zip(own, flags) if is_read)
     return recent, {
         feed_id: (len(story_hashes), len(read_by_any[feed_id])) for feed_id, story_hashes in measured.items()
     }

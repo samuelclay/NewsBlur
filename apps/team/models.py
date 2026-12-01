@@ -116,6 +116,9 @@ class Team(models.Model):
     # (TeamMember.can_edit_folders), which the owner and managers set (set_members_edit_folders). Empty on a team
     # made before it existed and on a new team, both of which let them (members_may_edit_folders).
     members_edit_folders = models.BooleanField(null=True, blank=True)
+    # models.py: whether the team keeps any TeamSiteTaught rows, which only a team with a personal folder, or one that
+    # had one lately, writes, so every other team reads and writes none (apps/team/read_rows.py _settle_taught).
+    keeps_taught_since = models.BooleanField(null=True, blank=True)
 
     def __str__(self):
         return "%s (%s)" % (self.name, self.slug)
@@ -1092,8 +1095,9 @@ class TeamFolder(models.Model):
     title = models.CharField(max_length=TITLE_MAX_LENGTH, blank=True)
     # models.py: a team folder acts as one account unless a manager picks another mode.
     read_mode = models.CharField(max_length=16, choices=MODE_CHOICES, default=MODE_SHARED)
-    # models.py: when the folder last stopped being a personal folder, from which its reading teaches the team's
-    # relevance (apps/team/folders.py TeamFolderTree.taught_since). None for a folder that was never personal.
+    # models.py: when the folder last stopped being a personal folder, from which Coverage counts its assignees' days
+    # without a read (apps/team/coverage.py), since reading in a personal folder is never recorded. None for a folder
+    # that was never personal.
     read_mode_since = models.DateTimeField(null=True, blank=True)
     # models.py: who sees the folder. A chosen audience is its TeamFolderMember rows, and a folder is seen only by
     # people who see its parent, so a child can narrow its parent's audience but never widen it. The team's top
@@ -1440,6 +1444,43 @@ class TeamReadRow(models.Model):
 
     def __str__(self):
         return "%s keeps its own read state of %s on team %s" % (self.user_id, self.feed_id, self.team_id)
+
+
+class TeamSiteTaught(models.Model):
+    """When a read state of a team site began to teach the team's relevance after a time it was read only in personal
+    folders: a teammate's own read state of it, or with no user the team's own read state on the account holding its
+    sites. taught_since is empty while the site is read that way only in personal folders, and the moment that ended
+    once it has, from which the team's profile measures how much of the site that read state read
+    (apps/relevance/builder.py _recent_reading). A teammate or a team read state with no row for a site has taught all
+    along, or never read it in a personal folder. Kept by the task as the team's folders change (apps/team/read_rows.py
+    _settle_taught), and gone once the person no longer gets the site or the moment is past what the profile measures
+    (KEPT)."""
+
+    # models.py: how long a moment is kept: as long as the team's profile measures a site's reading
+    # (apps/relevance/builder.py HABIT_DAYS), after which no story it would leave out is measured anyway.
+    KEPT = datetime.timedelta(days=30)
+
+    team = models.ForeignKey(Team, related_name="+", on_delete=models.CASCADE)
+    user = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.CASCADE)
+    feed = models.ForeignKey("rss_feeds.Feed", related_name="+", on_delete=models.CASCADE)
+    taught_since = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["team", "user", "feed"], name="team_site_taught_person"),
+            # models.py: a unique constraint lets many rows with no user through, so the team's own has its own.
+            models.UniqueConstraint(
+                fields=["team", "feed"], condition=Q(user=None), name="team_site_taught_team"
+            ),
+        ]
+
+    def __str__(self):
+        return "%s of %s on team %s taught since %s" % (
+            self.user_id or "the team",
+            self.feed_id,
+            self.team_id,
+            self.taught_since,
+        )
 
 
 class TeamReadRowSettling(models.Model):
