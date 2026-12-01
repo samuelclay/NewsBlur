@@ -93,8 +93,8 @@ struct DescribeTabView: View {
                 .accessibilityIdentifier("discover-describe-submit")
             }
 
-            if let usage = state.usage {
-                Text(usage.label)
+            if let usageLabel = state.usage?.label {
+                Text(usageLabel)
                     .font(.caption)
                     .foregroundColor(DiscoverColors.textSecondary)
                     .accessibilityIdentifier("discover-describe-usage")
@@ -197,15 +197,16 @@ struct DescribeTabView: View {
                 .font(.headline)
                 .foregroundColor(DiscoverColors.textPrimary)
             Text(state.upgradeMessage
-                 ?? NBLocalization.text("Describing the feeds you want is a premium feature. Upgrade to search by description."))
+                 ?? NBLocalization.text("Describing the feeds you want is a Premium Archive feature. Upgrade to search by description."))
                 .font(.subheadline)
                 .foregroundColor(DiscoverColors.textSecondary)
                 .multilineTextAlignment(.center)
             Button {
-                // DescribeTabView.swift opens the same premium sheet as the rest of the app (NewsBlurAppDelegate.m).
-                NewsBlurAppDelegate.shared()?.showPremiumDialog()
+                // DescribeTabView.swift opens the premium sheet at Premium Archive, like the other Archive prompts
+                // (AskAIView.swift, ListenPresenter.swift) do through NewsBlurAppDelegate.m.
+                NewsBlurAppDelegate.shared()?.showPremiumDialogForArchive()
             } label: {
-                Text(NBLocalization.text("Upgrade to Premium"))
+                Text(NBLocalization.text("Upgrade to Premium Archive"))
                     .font(.headline)
                     .padding(.horizontal, 16)
                     .frame(minHeight: 44)

@@ -937,7 +937,7 @@ class DiscoverSitesViewModel: ObservableObject {
                     beginDescribePolling()
                 } else if (json["upgrade"] as? NSNumber)?.boolValue == true {
                     describeState.upgradeMessage = json["message"] as? String
-                        ?? NBLocalization.text("Describing the feeds you want is a premium feature. Upgrade to search by description.")
+                        ?? NBLocalization.text("Describing the feeds you want is a Premium Archive feature. Upgrade to search by description.")
                 } else {
                     describeState.errorMessage = json["message"] as? String ?? NBLocalization.text("The search could not be started.")
                 }

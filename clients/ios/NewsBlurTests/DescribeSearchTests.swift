@@ -361,19 +361,26 @@ final class Test_DescribeSearchParsing: XCTestCase {
         XCTAssertNil(DescribeSearchSummary(dict: ["prompt": "no id"]))
     }
 
-    func test_usageSnapshotLabelsAndLock() throws {
-        let unlimited = try XCTUnwrap(DescribeUsage(dict: ["tier": "pro", "limit": NSNull(), "used": 3, "remaining": NSNull(), "resets_in": NSNull()]))
-        XCTAssertNil(unlimited.limit)
-        XCTAssertFalse(unlimited.isLocked)
-        XCTAssertEqual(unlimited.label, NBLocalization.text("Unlimited searches"))
+    // DescribeSearchTests.swift: Describe is for Premium Archive and Premium Pro (apps/describe/usage.py), so every other
+    // plan gets a zero limit and is locked. A reader who can search sees no count at all, even on their last search.
+    func test_usageLocksPlansWithoutDescribeAndShowsNoCount() throws {
+        for tier in ["free", "premium"] {
+            let locked = try XCTUnwrap(DescribeUsage(dict: ["tier": tier, "limit": 0, "used": 0, "remaining": 0]))
+            XCTAssertTrue(locked.isLocked, tier)
+            XCTAssertEqual(locked.label, NBLocalization.text("Premium Archive feature"), tier)
+        }
 
-        let premium = try XCTUnwrap(DescribeUsage(dict: ["tier": "premium", "limit": 10, "used": 3, "remaining": 7, "resets_in": "4 hours"]))
-        XCTAssertEqual(premium.label, "7 of 10 searches left today")
-        XCTAssertEqual(premium.resetsIn, "4 hours")
-
-        let free = try XCTUnwrap(DescribeUsage(dict: ["tier": "free", "limit": 0, "used": 0, "remaining": 0]))
-        XCTAssertTrue(free.isLocked)
-        XCTAssertEqual(free.label, NBLocalization.text("Premium feature"))
+        let searchable: [[String: Any]] = [
+            ["tier": "archive", "limit": 10, "used": 2, "remaining": 8, "resets_in": "4 hours"],
+            ["tier": "pro", "limit": 10, "used": 9, "remaining": 1],
+            ["tier": "archive", "limit": 10, "used": 10, "remaining": 0],
+            ["tier": "pro", "limit": NSNull(), "used": 3, "remaining": NSNull()],
+        ]
+        for dict in searchable {
+            let usage = try XCTUnwrap(DescribeUsage(dict: dict))
+            XCTAssertFalse(usage.isLocked, "\(dict)")
+            XCTAssertNil(usage.label, "\(dict)")
+        }
         XCTAssertNil(DescribeUsage(dict: nil))
         XCTAssertNil(DescribeUsage(dict: "usage"))
     }
@@ -438,7 +445,7 @@ final class Test_DescribeSearchPolling: XCTestCase {
                 let search = Test_DescribeSearchParsing.payload(status: "queued", phase: "queued",
                                                                 results: [Test_DescribeSearchParsing.pendingRow(feedId: 42)])
                 return try respond(request, ["code": 1, "search": search,
-                                             "usage": ["tier": "premium", "limit": 10, "used": 1, "remaining": 9, "resets_in": "20 hours"]])
+                                             "usage": ["tier": "archive", "limit": 10, "used": 1, "remaining": 9, "resets_in": "20 hours"]])
             case "/discover/describe/status":
                 statusCalls += 1
                 XCTAssertEqual(request.url?.query, "search_id=6720f0c1c3b2a4d5e6f70001")
@@ -466,7 +473,8 @@ final class Test_DescribeSearchPolling: XCTestCase {
         XCTAssertFalse(startBody.contains("search_id="))
         XCTAssertFalse(model.describeState.isStarting)
         XCTAssertEqual(model.describeState.prompt, "reviews of iOS App Store apps with lots of screenshots")
-        XCTAssertEqual(model.describeState.usage?.label, "9 of 10 searches left today")
+        XCTAssertEqual(model.describeState.usage?.limit, 10)
+        XCTAssertNil(model.describeState.usage?.label, "No count is shown to a reader who can search")
         XCTAssertEqual(model.describeState.search?.results.map(\.feedId), [42])
         XCTAssertEqual(model.describeState.history.map(\.id), ["6720f0c1c3b2a4d5e6f70001"])
         XCTAssertTrue(model.describeState.history[0].isRunning)
@@ -571,21 +579,44 @@ final class Test_DescribeSearchPolling: XCTestCase {
         XCTAssertFalse(requests.contains { $0.contains("-1") || $0.contains("feed_id") }, "The row key is never sent: \(requests)")
     }
 
+    // DescribeSearchTests.swift: free and plain Premium accounts are refused with the upgrade offer, and the tab shows
+    // the server's own words for it.
     func test_freeAccountsSeeTheUpgradeStateInsteadOfAnError() async throws {
+        let refusal = "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description."
+        for tier in ["free", "premium"] {
+            let model = makeModel()
+            DescribeURLProtocol.handler = { [self] request in
+                try respond(request, ["code": -1, "message": refusal, "upgrade": true,
+                                      "usage": ["tier": tier, "limit": 0, "used": 0, "remaining": 0, "resets_in": NSNull()]])
+            }
+
+            model.startDescribeSearch(prompt: "indie game developers")
+            await waitUntil { !model.describeState.isStarting }
+
+            XCTAssertEqual(model.describeState.upgradeMessage, refusal, tier)
+            XCTAssertTrue(model.describeState.showsUpgrade, tier)
+            XCTAssertNil(model.describeState.errorMessage, tier)
+            XCTAssertNil(model.describeState.search, tier)
+            XCTAssertTrue(model.describeState.usage?.isLocked == true, tier)
+        }
+    }
+
+    // DescribeSearchTests.swift: a reader who has used the day's searches is told so by the server when the next one is
+    // refused; the tab shows that message, since it shows no count of its own.
+    func test_spentAllowanceShowsTheServersRefusal() async throws {
+        let refusal = "You've used all 10 Describe searches today. Your limit resets in 5 hours."
         let model = makeModel()
         DescribeURLProtocol.handler = { [self] request in
-            try respond(request, ["code": -1, "message": "Describe is a premium feature.", "upgrade": true,
-                                  "usage": ["tier": "free", "limit": 0, "used": 0, "remaining": 0, "resets_in": NSNull()]])
+            try respond(request, ["code": -1, "message": refusal,
+                                  "usage": ["tier": "archive", "limit": 10, "used": 10, "remaining": 0, "resets_in": "5 hours"]])
         }
 
         model.startDescribeSearch(prompt: "indie game developers")
         await waitUntil { !model.describeState.isStarting }
 
-        XCTAssertEqual(model.describeState.upgradeMessage, "Describe is a premium feature.")
-        XCTAssertTrue(model.describeState.showsUpgrade)
-        XCTAssertNil(model.describeState.errorMessage)
-        XCTAssertNil(model.describeState.search)
-        XCTAssertTrue(model.describeState.usage?.isLocked == true)
+        XCTAssertEqual(model.describeState.errorMessage, refusal)
+        XCTAssertFalse(model.describeState.showsUpgrade)
+        XCTAssertNil(model.describeState.usage?.label)
     }
 
     // DescribeSearchTests.swift: the tab locks Find feeds while a search runs (DescribeTabState.canStartSearch), but the
@@ -660,7 +691,7 @@ final class Test_DescribeSearchPolling: XCTestCase {
             switch request.url?.path {
             case "/discover/describe/history":
                 return try respond(request, ["code": 1, "searches": history,
-                                             "usage": ["tier": "pro", "limit": NSNull(), "used": 0, "remaining": NSNull()]])
+                                             "usage": ["tier": "pro", "limit": 10, "used": 0, "remaining": 10]])
             case "/discover/describe/status":
                 var search = Test_DescribeSearchParsing.payload(status: "complete", phase: "complete",
                                                                 results: [Test_DescribeSearchParsing.judgedRow()])
@@ -681,7 +712,8 @@ final class Test_DescribeSearchPolling: XCTestCase {
         model.onTabSelected(.describe)
         await waitUntil { model.describeState.isHistoryLoaded }
         XCTAssertEqual(model.describeState.history.map(\.id), ["a1", "b2"])
-        XCTAssertEqual(model.describeState.usage?.label, NBLocalization.text("Unlimited searches"))
+        XCTAssertEqual(model.describeState.usage?.limit, 10)
+        XCTAssertNil(model.describeState.usage?.label)
 
         model.openDescribeSearch(id: "a1")
         XCTAssertTrue(model.describeState.isOpening)

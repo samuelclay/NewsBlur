@@ -531,28 +531,21 @@ struct DescribeSearch {
 struct DescribeUsage: Equatable {
     let tier: String
     let limit: Int?
-    let used: Int
-    let remaining: Int?
-    let resetsIn: String?
 
     init?(dict: Any?) {
         guard let dict = dict as? [String: Any] else { return nil }
         self.tier = dict["tier"] as? String ?? "free"
         self.limit = (dict["limit"] as? NSNumber)?.intValue
-        self.used = (dict["used"] as? NSNumber)?.intValue ?? 0
-        self.remaining = (dict["remaining"] as? NSNumber)?.intValue
-        let resetsIn = dict["resets_in"] as? String ?? ""
-        self.resetsIn = resetsIn.isEmpty ? nil : resetsIn
     }
 
-    // DiscoverSitesModels.swift: a zero limit means the account's tier cannot search at all (free accounts).
+    // DiscoverSitesModels.swift: Describe is for Premium Archive and Premium Pro, so a zero limit means the account's
+    // plan cannot search at all (free and Premium accounts).
     var isLocked: Bool { limit == 0 }
 
-    var label: String {
-        guard let limit else { return NBLocalization.text("Unlimited searches") }
-        if limit == 0 { return NBLocalization.text("Premium feature") }
-        return String(format: NBLocalization.text("%1$@ of %2$@ searches left today"),
-                      NBLocalization.formattedCount(remaining ?? max(0, limit - used)), NBLocalization.formattedCount(limit))
+    // DiscoverSitesModels.swift shows no count to a reader who can search. When the day's searches are spent, the
+    // server refuses the next one with a message that says so, and the tab shows that instead.
+    var label: String? {
+        isLocked ? NBLocalization.text("Premium Archive feature") : nil
     }
 }
 
