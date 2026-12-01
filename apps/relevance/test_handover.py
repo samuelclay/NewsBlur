@@ -1513,3 +1513,35 @@ class Test_RelevanceHandOverCarryAgain(CarryAroundMixin, TestCase):
             [(self.rosa.username, "relevance:ranked:%s" % team_list)],
         )
         self.everything_on(self.tomas, self.owner, self.marta, self.rosa)
+
+    def test_a_carry_of_its_own_that_moves_signals_where_no_profile_exists_makes_one_and_asks_for_its_rebuild(
+        self,
+    ):
+        from apps.relevance import tasks as relevance_tasks
+
+        add_relevance_account(self.owner.pk)
+        self.read(self.tomas, (self.fair, 40))
+        # apps/relevance/test_handover.py: the collection writes tomas's read as a signal and stops on a store before
+        # it counts the team's profile used, which is what makes the profile, so the team's signal has no profile on
+        # either account; and the hand over's carry of the signal fails at the flip and at the finish.
+        with patch.object(
+            relevance_tasks, "mark_profile_used", side_effect=AutoReconnect("the database is away")
+        ):
+            with self.assertRaises(AutoReconnect):
+                self.collect(self.old)
+        signal = {("tomas", "Harbor fair", "read"): (40, False)}
+        self.assertEqual(
+            (self.learned(self.owner, self.team_scope), self.profile(self.owner, self.team_scope)),
+            (signal, None),
+        )
+        with patch.object(handover, "_carry_signals", side_effect=AutoReconnect("the database is away")):
+            self.hand_over()
+        self.assertFalse(TeamStateMove.objects.filter(team=self.team).exists())
+
+        self.assertEqual(self.run_carries(), [(1, handover.CARRY_RETRY_SECONDS[0], handover.DONE)])
+
+        self.assertEqual(self.learned(self.marta, self.team_scope), signal)
+        self.assertIsNotNone(self.profile(self.marta, self.team_scope))
+        self.assertIsNotNone(self.relevance_redis.zscore(REFRESH_REQUESTS_KEY, profile_member(*self.new)))
+        self.assertNotEqual(builder.refresh_profile(self.new), builder.NO_PROFILE)
+        self.nothing_of_the_team_on_the_previous_account()

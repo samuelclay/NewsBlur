@@ -117,15 +117,16 @@ const RIVER_KEYS = {
 };
 
 // team_read_status.test.js: the banner over a team folder's river as views/story_titles_view.js places it, with the
-// reader on that folder's river reading these sites (reader.js open_list_feed_ids).
-function river_banner(flat_path, feed_ids) {
+// reader on that folder's river reading these sites (reader.js open_list_feed_ids), and the feed list's keys as
+// RIVER_KEYS gives them unless the test gives its own.
+function river_banner(flat_path, feed_ids, keys) {
     const read = file => fs.readFileSync(path.join(__dirname, '../..', file), 'utf8');
     const context = { NEWSBLUR: { Views: {}, team_read_status: rules }, gettext, ngettext, interpolate };
     vm.runInNewContext(read('media/js/vendor/underscore-1.4.3.js'), context);
     context.Backbone = { View: { extend: methods => ({ prototype: methods }) } };
     vm.runInNewContext(read('media/js/newsblur/views/story_titles_view.js'), context);
     const team = Object.assign({ team_name: 'Harbor Dispatch', members: MEMBERS, can_edit: false }, RIVER_FOLDERS['Harbor Dispatch']);
-    context.NEWSBLUR.assets = Object.assign({ team_folders: RIVER_FOLDERS, team_root: () => team }, RIVER_KEYS);
+    context.NEWSBLUR.assets = Object.assign({ team_folders: RIVER_FOLDERS, team_root: () => team }, keys || RIVER_KEYS);
     context.NEWSBLUR.reader = {
         flags: { river_view: true },
         active_folder: { team_folder: () => RIVER_FOLDERS[flat_path] },
@@ -188,6 +189,26 @@ function feed_list_mark(entry, items) {
     const mark = made.find(attributes => /NB-team-mode-mark/.test(attributes.className));
     return mark && mark['data-tip'];
 }
+
+test('a river whose sites are shared with different teammates names no number of readers, so it never understates who sees a read', () => {
+    // apps/reader/views.py _team_folder_keys: Transit's 70 is read with devon and priya, and a site of a second
+    // shared folder, 71, with priya and jordan. Both sit in Schools too, so priya, the viewer, is all they share.
+    const keys = {
+        team_sites: { 70: 'shared', 71: 'shared' },
+        team_site_readers: { 70: [24, 25], 71: [25, 26] },
+    };
+    const by_site = 'Reads, training and saved stories here are the team\'s, so a story read here is read for every teammate its site is shared with.';
+    assert.equal(river_banner('Harbor Dispatch - Schools', [70, 71], keys), by_site);
+    // A shared folder's sites read with different teammates say no number either; the same readers everywhere do.
+    assert.equal(river_banner('Harbor Dispatch - Transit', [70, 71], keys), by_site);
+    assert.match(river_banner('Harbor Dispatch - Schools', [70], keys), /a story either of you reads is read for both of you\.$/);
+});
+
+test('a team folder with no sites yet whose folders are read in different ways says so of its folders, with no count of sites', () => {
+    // The team's top level folder before any site is in it: its folders are shared, read receipts and personal.
+    assert.equal(river_banner('Harbor Dispatch', []),
+        'Training, saved stories and settings here are the team\'s. Reads are shared in some of its folders, and you each keep your own in others.');
+});
 
 test('a personal or read receipts folder\'s mark in the feed list says how many of its own sites the viewer reads in a more shared way because another folder holds them', () => {
     // Who is assigned is drawn after the mark, and isn't asked of here.
