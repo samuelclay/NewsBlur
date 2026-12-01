@@ -65,7 +65,9 @@ struct DiscoverFeedCardView: View {
             if let verdict {
                 verdictView(verdict)
             }
-            statisticsView
+            if hasStatistics {
+                statisticsView
+            }
 
             if let description = feed.rawFeedDict["description"] as? String, !description.isEmpty {
                 Text(description)
@@ -158,7 +160,7 @@ struct DiscoverFeedCardView: View {
                 if #available(iOS 16.0, *) {
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: 12) {
-                            countsView
+                            if hasCounts { countsView }
                             freshnessView(freshness)
                         }
                         .fixedSize(horizontal: true, vertical: false)
@@ -167,7 +169,7 @@ struct DiscoverFeedCardView: View {
                 } else {
                     stackedStatistics(freshness)
                 }
-            } else {
+            } else if hasCounts {
                 countsView
             }
         }
@@ -175,10 +177,22 @@ struct DiscoverFeedCardView: View {
         .foregroundColor(DiscoverColors.textSecondary)
     }
 
+    // DiscoverFeedCardView.swift leaves out a count with nothing to say, so a feed nobody subscribes to and that
+    // posts no stories a month shows only its freshness, with no empty slot or spacing before it.
+    private var hasCounts: Bool {
+        feed.subscriberLabel != nil || feed.averageStoriesPerMonth > 0
+    }
+
+    private var hasStatistics: Bool {
+        hasCounts || feed.freshness() != nil
+    }
+
     private var countsView: some View {
         HStack(spacing: 12) {
-            Label(subscriberLabel, systemImage: "person.2")
-                .accessibilityIdentifier("discover-subscribers-\(feed.id)")
+            if let subscriberLabel = feed.subscriberLabel {
+                Label(subscriberLabel, systemImage: "person.2")
+                    .accessibilityIdentifier("discover-subscribers-\(feed.id)")
+            }
             if feed.averageStoriesPerMonth > 0 {
                 Text(verbatim: NBLocalization.plural("%@ stories/month", groupedCount: feed.averageStoriesPerMonth))
                     .accessibilityIdentifier("discover-story-count-\(feed.id)")
@@ -189,7 +203,7 @@ struct DiscoverFeedCardView: View {
 
     private func stackedStatistics(_ freshness: DiscoverFeedFreshness) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            countsView
+            if hasCounts { countsView }
             freshnessView(freshness)
         }
     }
@@ -337,11 +351,6 @@ struct DiscoverFeedCardView: View {
         let formatter = RelativeDateTimeFormatter()
         formatter.unitsStyle = .abbreviated
         return formatter.localizedString(for: date, relativeTo: Date())
-    }
-
-    private var subscriberLabel: String {
-        // DiscoverFeedCardView.swift uses the language's plural rules instead of English singular and plural words.
-        NBLocalization.plural("%@ subscribers", groupedCount: feed.numSubscribers)
     }
 
     private var isSubscribed: Bool {

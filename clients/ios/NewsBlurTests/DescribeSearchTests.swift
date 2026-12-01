@@ -274,6 +274,39 @@ final class Test_DescribeSearchParsing: XCTestCase {
         }
     }
 
+    // DescribeSearchTests.swift: a site found on the web has no feed record, so no last_story_date. Its card dates it by
+    // the newest story the search read (describe_feeds_view.js make_card), read in UTC like every Describe date,
+    // instead of saying "No stories yet" above its own headlines. A feed NewsBlur has keeps its own date.
+    func test_webFindIsDatedByItsNewestStoryInUTC() throws {
+        let stories: [[String: Any]] = [
+            ["story_title": "Older", "story_date": "2026-11-20T09:00:00"],
+            ["story_title": "Newest", "story_date": "2026-11-27T12:00:00"],
+            ["story_title": "Middle", "story_date": "2026-11-25T08:00:00"],
+            ["story_title": "Undated", "story_date": NSNull()],
+        ]
+        var webRow = Self.unsavedWebRow()
+        webRow["stories"] = stories
+        let found = try XCTUnwrap(DescribeResult(dict: webRow))
+        let now = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-11-28T14:00:00Z"))
+        XCTAssertEqual(found.feed.freshness(now: now)?.label, "Updated 1 day ago",
+                       "26 hours after the newest story in UTC, not 21 hours after it read as New York time")
+
+        var indexRow = Self.judgedRow()
+        indexRow["stories"] = stories
+        let indexed = try XCTUnwrap(DescribeResult(dict: indexRow))
+        XCTAssertEqual(indexed.feed.freshness(now: now)?.label, "Updated 3 weeks ago")
+    }
+
+    // DescribeSearchTests.swift: add_site_view.js render_feed_card leaves the count out when nobody subscribes, so a
+    // web find is not introduced as "0 subscribers" on any Discover card.
+    func test_subscriberCountIsLeftOutWhenNobodySubscribes() throws {
+        let found = try XCTUnwrap(DescribeResult(dict: Self.unsavedWebRow()))
+        XCTAssertNil(found.feed.subscriberLabel)
+
+        let indexed = try XCTUnwrap(DescribeResult(dict: Self.judgedRow()))
+        XCTAssertNotNil(indexed.feed.subscriberLabel, "A feed with subscribers still shows its count")
+    }
+
     func test_historySummaryLabelsAndRelativeDates() throws {
         let now = ISO8601DateFormatter().date(from: "2026-11-04T12:00:00Z")!
         var dict: [String: Any] = ["id": "abc", "prompt": "indie games", "status": "complete", "phase": "complete",

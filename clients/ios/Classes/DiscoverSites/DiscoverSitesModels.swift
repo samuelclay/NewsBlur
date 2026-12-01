@@ -106,6 +106,13 @@ struct DiscoverPopularFeed: Identifiable {
                    timeZone: TimeZone = .current) -> DiscoverFeedFreshness? {
         DiscoverFeedFreshness(lastStoryDate: rawFeedDict["last_story_date"], now: now, locale: locale, timeZone: timeZone)
     }
+
+    // DiscoverSitesModels.swift leaves the count out when nobody subscribes, as add_site_view.js render_feed_card does,
+    // and uses the language's plural rules instead of English singular and plural words.
+    var subscriberLabel: String? {
+        guard numSubscribers > 0 else { return nil }
+        return NBLocalization.plural("%@ subscribers", groupedCount: numSubscribers)
+    }
 }
 
 struct DiscoverFeedFreshness: Equatable {
@@ -122,9 +129,7 @@ struct DiscoverFeedFreshness: Equatable {
     // plural rules, and writes a stale date in that language (NBLocalization.formattingLocale).
     init?(lastStoryDate: Any?, now: Date = Date(), showEmpty: Bool = true,
           locale: Locale = NBLocalization.formattingLocale, timeZone: TimeZone = .current) {
-        let missing = lastStoryDate == nil || lastStoryDate is NSNull ||
-            (lastStoryDate as? String) == "" || (lastStoryDate as? NSNumber)?.doubleValue == 0
-        if missing {
+        if Self.isMissingDate(lastStoryDate) {
             guard showEmpty else { return nil }
             status = .noStories
             label = NBLocalization.text("No stories yet")
@@ -151,6 +156,11 @@ struct DiscoverFeedFreshness: Equatable {
             formatter.setLocalizedDateFormatFromTemplate("yMMMd")
             label = String(format: NBLocalization.text("Stale — last story %@"), formatter.string(from: date))
         }
+    }
+
+    // DiscoverSitesModels.swift treats the values the web reads as false (no value, null, "", 0) as no date at all.
+    static func isMissingDate(_ value: Any?) -> Bool {
+        value == nil || value is NSNull || (value as? String) == "" || (value as? NSNumber)?.doubleValue == 0
     }
 
     // DiscoverSitesModels.swift also parses the ISO 8601 dates apps/describe/models.py writes for searches and stories.
@@ -397,6 +407,14 @@ struct DescribeResult: Identifiable {
         let savedFeedId = [(feedDict["id"] as? NSNumber)?.intValue, feedId].compactMap { $0 }.first { $0 > 0 }
         let address = feedDict["feed_address"] as? String ?? ""
         guard savedFeedId != nil || !address.isEmpty else { return nil }
+        let storiesArray = dict["stories"] as? [[String: Any]] ?? []
+        // DiscoverSitesModels.swift: a site found on the web has no feed record, so its card is dated by the newest
+        // story the search read, as describe_feeds_view.js make_card does. The UTC date is written with its zone so
+        // DiscoverFeedFreshness does not read it as local time, the way it reads a feed's own last_story_date.
+        if DiscoverFeedFreshness.isMissingDate(feedDict["last_story_date"]),
+           let newestStory = storiesArray.compactMap({ describeDate($0["story_date"]) }).max() {
+            feedDict["last_story_date"] = ISO8601DateFormatter().string(from: newestStory)
+        }
         self.feed = DiscoverPopularFeed(feedId: savedFeedId.map(String.init) ?? address, feedDict: feedDict)
         self.source = dict["source"] as? String ?? "index"
         self.matchedQuery = dict["matched_query"] as? String ?? ""
@@ -405,7 +423,6 @@ struct DescribeResult: Identifiable {
         let reason = dict["reason"] as? String ?? ""
         self.reason = reason.isEmpty ? nil : reason
         self.judged = (dict["judged"] as? NSNumber)?.boolValue ?? false
-        let storiesArray = dict["stories"] as? [[String: Any]] ?? []
         // DiscoverSitesModels.swift: an unsaved find's stories stay the plain text the search read, even once its feed
         // has been saved since, as describe_feeds_view.js card_stories reads them.
         let unsaved = (dict["unsaved"] as? NSNumber)?.boolValue ?? false
