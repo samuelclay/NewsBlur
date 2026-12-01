@@ -34166,6 +34166,33 @@ h5.NB-classifier-section-header {
     color: var(--nb-reorg-text);
 }
 
+/* reader_organizer_ai.js make_title_line: a dead site's title with its stale mark after it, on
+   one line while they fit and the mark under the title when they don't. The mark's dot and colors
+   are Discover's (.NB-freshness-stale and .NB-freshness-none, above, and each theme's), so the two
+   can't drift; only its size is the dialog's. */
+.NB-modal-organizer .NB-organizer-ai-title-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 8px;
+    min-width: 0;
+}
+
+.NB-modal-organizer .NB-organizer-ai-title-line > .NB-organizer-ai-row-title {
+    flex: 0 1 auto;
+    min-width: 0;
+}
+
+.NB-modal-organizer .NB-organizer-ai-freshness {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    line-height: 16px;
+    white-space: nowrap;
+}
+
 .NB-modal-organizer .NB-organizer-ai-row-stay .NB-organizer-ai-row-title {
     color: var(--nb-reorg-text-quiet);
 }

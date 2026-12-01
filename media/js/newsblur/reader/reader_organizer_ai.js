@@ -2373,6 +2373,11 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             moves_by_id: {},
             ops: [],
             dead: [],
+            // Dead sites by feed id, for their stale mark on every By folder row (make_stale_mark),
+            // and those the reader kept with a control of their own while the review is open
+            // (dead_kept_by_hand).
+            dead_by_feed: {},
+            hand_kept: {},
             adds: [],
             adds_by_id: {},
             suggested_feeds: {},
@@ -2526,6 +2531,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             }
         }, this));
         sort_by_title(review.dead);
+        _.each(review.dead, function (dead) { review.dead_by_feed[dead.entry.feed_id] = dead; });
 
         // Suggested sites are ones the reader doesn't follow, so each is drawn from what the proposal
         // says of it (suggested_feeds in apps/reorganize/views.py), as a model the site helpers read.
@@ -2790,6 +2796,40 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         return $.make('span', { className: 'NB-organizer-ai-folder-icon-box', 'aria-hidden': 'true' }, [$icon]);
     },
 
+    // A By folder row's title, and beside it the site's stale mark when it is a dead site
+    // (make_stale_mark); just the title for any other site.
+    make_title_line: function ($title, feed_id) {
+        var $mark = this.make_stale_mark(feed_id);
+        if (!$mark) return $title;
+        return $.make('div', { className: 'NB-organizer-ai-title-line' }, [$title, $mark]);
+    },
+
+    // Discover's freshness mark (make_freshness_indicator in reader_add_feed.js, with its words and
+    // its NB-freshness classes, so the two read alike in every theme) for a dead site: "Stale" and
+    // the month of its latest story in yellow, or "No stories" in grey for one that never had a
+    // story, from apps/reorganize/sites.py's `since`. Its tooltip is the full sentence (dead_cause).
+    // Null for a site that isn't dead.
+    make_stale_mark: function (feed_id) {
+        var dead = this.review.dead_by_feed[feed_id];
+        if (!dead) return null;
+        var parts = /^(\d{4})-(\d{2})$/.exec(dead.entry.since || '');
+        var label;
+        if (parts) {
+            var date = new Date(Date.UTC(parseInt(parts[1], 10), parseInt(parts[2], 10) - 1, 1));
+            var month = date.toLocaleDateString(document.documentElement.lang || undefined, { month: 'short', year: 'numeric', timeZone: 'UTC' });
+            label = interpolate(gettext("Stale %(date)s"), { date: month }, true);
+        } else {
+            label = gettext('No stories');
+        }
+        return $.make('span', {
+            className: 'NB-organizer-ai-freshness ' + (parts ? 'NB-freshness-stale' : 'NB-freshness-none'),
+            title: this.dead_cause(dead.entry)
+        }, [
+            $.make('span', { className: 'NB-freshness-dot', 'aria-hidden': 'true' }),
+            $.make('span', { className: 'NB-freshness-label' }, label)
+        ]);
+    },
+
     make_choice_button: function (kind, action, id, value) {
         return $.make('button', {
             type: 'button',
@@ -2835,7 +2875,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         row.$el = $.make('div', { className: 'NB-organizer-ai-row NB-organizer-ai-move-row' }, [
             this.make_site_icon(move.feed),
             $.make('div', { className: 'NB-organizer-ai-row-main' }, [
-                $.make('div', { className: 'NB-organizer-ai-row-title', dir: 'auto', title: move.title }).text(move.title),
+                this.make_title_line($.make('div', { className: 'NB-organizer-ai-row-title', dir: 'auto', title: move.title }).text(move.title), move.feed.id),
                 side == 'in' && row.$reason
             ]),
             $.make('span', { className: 'NB-organizer-ai-row-aside' }, [row.$jump, row.$pill]),
@@ -2895,9 +2935,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         ].concat($sections));
     },
 
-    // A dead site as a move row reads (make_move_row): its name on one line, why it was flagged
-    // under it, and its three choices. The pressed choice is quiet while it is the suggested one
-    // (fill_dead_row).
+    // A dead site as a move row reads (make_move_row): its name and its stale mark on one line
+    // (make_title_line), and its three choices. The pressed choice is quiet while it is the
+    // suggested one (fill_dead_row).
     make_dead_row: function (dead) {
         var row = { dead: dead, signature: null, visible: false, buttons: {} };
         _.each(NEWSBLUR.ReaderOrganizerAI.DEAD_ACTIONS, _.bind(function (action) {
@@ -2913,8 +2953,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         row.$el = $.make('div', { className: 'NB-organizer-ai-row NB-organizer-ai-dead-row' }, [
             this.make_site_icon(dead.feed),
             $.make('div', { className: 'NB-organizer-ai-row-main' }, [
-                $.make('div', { className: 'NB-organizer-ai-row-title', dir: 'auto', title: dead.title }).text(dead.title),
-                $.make('div', { className: 'NB-organizer-ai-row-reason' }).text(this.dead_cause(dead.entry))
+                this.make_title_line($.make('div', { className: 'NB-organizer-ai-row-title', dir: 'auto', title: dead.title }).text(dead.title), dead.entry.feed_id)
             ]),
             $.make('span', { className: 'NB-organizer-ai-choices NB-organizer-ai-choices-wide', role: 'group', 'aria-label': dead.title },
                 _.map(NEWSBLUR.ReaderOrganizerAI.DEAD_ACTIONS, function (action) { return row.buttons[action]; }))
@@ -3158,7 +3197,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 var off = site.off && [pgettext('a mark on a site in the preview of the folders after applying, whose extra copy in the named folder is taken away',
                     'No longer in %(folder)s'), { folder: site.off }];
                 row.$el.toggleClass('NB-organizer-ai-preview-site-muted', site.muted)
-                    .toggleClass('NB-organizer-ai-preview-site-declined', !!site.declined);
+                    // A dead site kept by hand is being kept, so its title isn't dimmed.
+                    .toggleClass('NB-organizer-ai-preview-site-declined', !!site.declined && site.declined.kind != 'dead');
                 row.$marks.empty().append(
                     site.muted && $.make('span', { className: 'NB-organizer-ai-preview-muted' }, gettext('Muted')),
                     site.from && this.make_preview_from(site),
@@ -3234,14 +3274,16 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             if (turned_down) declined_moves[stay_key] = { change: { kind: 'move', id: move.id }, kind: 'move' };
         }, this));
         // Muted sites, and the sites the reader keeps that muting was suggested for.
+        // Muted sites, and the dead sites the reader kept one by one (dead_kept_by_hand). A site kept
+        // with its group's Keep reads as the ordinary site it stays.
         var muted = {};
-        var unmuted = {};
-        _.each(review.dead, function (dead) {
+        var kept_by_hand = {};
+        _.each(review.dead, _.bind(function (dead) {
             var state = plan.dead[dead.id];
             if (!state.offered) return;
             if (state.action == 'mute') muted[dead.entry.feed_id] = dead.id;
-            if (state.action == 'keep' && dead.entry.suggest == 'mute') unmuted[dead.entry.feed_id] = dead.id;
-        });
+            if (this.dead_kept_by_hand(dead)) kept_by_hand[dead.entry.feed_id] = dead.id;
+        }, this));
         // Suggested sites added to each folder, and those turned down, by the folder they would join.
         var added_ids = {};
         var declined_adds = {};
@@ -3286,8 +3328,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 } else if (declined_moves[key]) {
                     site.change = declined_moves[key].change;
                     site.declined = { kind: 'move' };
-                } else if (_.has(unmuted, feed_id)) {
-                    site.change = { kind: 'dead', id: unmuted[feed_id] };
+                } else if (_.has(kept_by_hand, feed_id)) {
+                    site.change = { kind: 'dead', id: kept_by_hand[feed_id] };
                     site.declined = { kind: 'dead' };
                 }
                 sites.push(site);
@@ -3352,7 +3394,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         } else if (kind == 'add') {
             this.decide_add(id, pressed, anchor);
         } else if (kind == 'dead') {
-            this.decide_dead(id, pressed ? 'mute' : 'keep', anchor);
+            this.decide_dead_toggle(id, anchor);
         } else {
             return;
         }
@@ -4680,21 +4722,77 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         var changes = { dead: {} };
         var back_to_suggestion = action == dead.entry.suggest || this.decisions.dead[dead_id] == action;
         changes.dead[dead_id] = back_to_suggestion ? null : action;
+        this.note_hand_kept(dead, changes.dead[dead_id]);
         this.change_decisions(changes, anchor);
+    },
+
+    // A Final preview dead site's ✗: a muted site is kept by hand; a site kept by hand goes back to
+    // what the rest of its group is set to, or to its suggestion when they differ (dead_restore_action).
+    decide_dead_toggle: function (dead_id, anchor) {
+        var dead = _.find(this.review.dead, function (candidate) { return candidate.id == dead_id; });
+        if (!dead) return;
+        var action = this.review.plan.dead[dead.id].action == 'keep' ? this.dead_restore_action(dead) : 'keep';
+        var changes = { dead: {} };
+        changes.dead[dead_id] = action == dead.entry.suggest ? null : action;
+        this.note_hand_kept(dead, changes.dead[dead_id]);
+        this.change_decisions(changes, anchor);
+    },
+
+    // What a dead site kept by hand goes back to: the choice every other site of its group has, when
+    // they agree on one that isn't Keep, or else its own suggestion.
+    dead_restore_action: function (dead) {
+        var plan = this.review.plan;
+        var others = _.uniq(_.compact(_.map(this.review.dead, function (other) {
+            var state = plan.dead[other.id];
+            return other !== dead && other.group == dead.group && state.offered ? state.action : null;
+        })));
+        return others.length == 1 && others[0] != 'keep' ? others[0] : dead.entry.suggest;
+    },
+
+    // Whether a dead site set to keep was kept on its own rather than with its group's Keep, so the
+    // Final preview shows it with its ✗ pressed: kept with a control of its own while the review is
+    // open, or kept while another site of its group isn't. Stored decisions can't tell a group set
+    // to Keep site by site from one set with the switch, so a group all set to keep reads as the
+    // switch's, unless this review saw a site of it kept on its own.
+    dead_kept_by_hand: function (dead) {
+        var plan = this.review.plan;
+        if (plan.dead[dead.id].action != 'keep') return false;
+        if (this.review.hand_kept[dead.id]) return true;
+        return _.any(this.review.dead, function (other) {
+            var state = plan.dead[other.id];
+            return other.group == dead.group && state.offered && state.action != 'keep';
+        });
+    },
+
+    // Records a dead site's own decision for dead_kept_by_hand: `value` is what was saved for it,
+    // null for its suggestion, which is never Keep.
+    note_hand_kept: function (dead, value) {
+        if (value == 'keep') {
+            this.review.hand_kept[dead.id] = true;
+        } else {
+            delete this.review.hand_kept[dead.id];
+        }
     },
 
     // A Dead sites segment sets every site of its group the review offers to `action`, in one save.
     // A site whose suggestion that is goes back to its suggestion, and a site that already has it is
-    // left alone, so pressing the pressed segment sends nothing.
+    // left alone, so pressing the pressed segment sends nothing. Its sites are then the switch's, not
+    // kept one by one.
     decide_dead_group: function (group, action, anchor) {
         var plan = this.review.plan;
+        var review = this.review;
         var changes = { dead: {} };
-        _.each(this.review.dead, function (dead) {
+        _.each(review.dead, function (dead) {
             var state = plan.dead[dead.id];
-            if (dead.group != group || !state.offered || state.action == action) return;
+            if (dead.group != group || !state.offered) return;
+            delete review.hand_kept[dead.id];
+            if (state.action == action) return;
             changes.dead[dead.id] = action == dead.entry.suggest ? null : action;
         });
-        if (!_.size(changes.dead)) return;
+        if (!_.size(changes.dead)) {
+            this.refresh_review({ anchor: anchor });
+            return;
+        }
         this.change_decisions(changes, anchor);
     },
 
