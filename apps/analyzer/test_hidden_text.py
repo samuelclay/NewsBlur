@@ -4,6 +4,7 @@ test_hidden_text.py covers the removal rules in apps/analyzer/hidden_text.py and
 story endpoints that apply them for Premium Archive users.
 """
 
+import itertools
 import time
 import zlib
 from unittest.mock import patch
@@ -185,6 +186,18 @@ class Test_HiddenTextRemoval(SimpleTestCase):
         self.assertLess(time.monotonic() - started, 2)
         self.assertTrue(removed)
         self.assertNotIn("Sponsored", html)
+
+    def test_the_precheck_strips_share_one_time_limit(self):
+        # On this clock every strip takes 0.06s: under the limit alone, over it together. A
+        # precheck that gives up sends the story to parsing even though no pattern can match.
+        pattern = compile_hidden_text_pattern("Sponsored by *", is_regex=False)
+
+        with patch("apps.analyzer.hidden_text.time.monotonic", side_effect=itertools.count(0, 0.06)), patch(
+            "apps.analyzer.hidden_text.BeautifulSoup", wraps=BeautifulSoup
+        ) as soup:
+            remove_hidden_text("<p>Body</p>", [pattern])
+
+        soup.assert_called_once()
 
     def test_a_story_too_deeply_nested_to_write_back_loads_unchanged(self):
         original = "<div>" * 1200 + "<p>Body</p><p>Sponsored by Acme.</p>"
