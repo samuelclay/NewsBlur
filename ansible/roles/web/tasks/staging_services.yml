@@ -4,9 +4,17 @@
 #
 # hstaging shares production's databases and Celery broker but runs no worker, so anything it enqueues on the
 # usual queues is run by production workers on main, which don't have the branch's tasks. Reorganization runs
-# (apps/reorganize) go to a queue only staging's own worker reads instead.
+# (apps/reorganize) and Describe searches (apps/describe) go to queues only staging's own worker reads instead.
 
 - import_tasks: staging_settings.yml
+
+- name: Send staging's Describe searches to staging's own queue
+  blockinfile:
+    path: /srv/newsblur/newsblur_web/local_settings.py
+    marker: "# {mark} STAGING DESCRIBE QUEUE"
+    block: |
+      # ansible/roles/web/tasks/staging_services.yml: read by the task-staging worker below.
+      DESCRIBE_SEARCH_QUEUE = "staging_describe"
 
 - name: Restart staging's worker (task-staging)
   become: yes
@@ -19,7 +27,7 @@
       DOCKERBUILD: ""
     state: started
     restart: yes
-    command: celery worker -A newsblur_web --loglevel=INFO --concurrency=2 -Q staging_reorganize
+    command: celery worker -A newsblur_web --loglevel=INFO --concurrency=2 -Q staging_reorganize,staging_describe
     hostname: "{{ inventory_hostname }}"
     log_driver: json-file
     log_options:

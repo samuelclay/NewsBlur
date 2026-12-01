@@ -265,6 +265,12 @@ msgstr[0] "%(count)s feed"
 msgstr[1] "%(count)s feeds"
 
 #, python-format
+msgid "%(count)s feed so far"
+msgid_plural "%(count)s feeds so far"
+msgstr[0] "%(count)s feed hasta ahora"
+msgstr[1] "%(count)s feeds hasta ahora"
+
+#, python-format
 msgid "%(count)s flagged"
 msgid_plural "%(count)s flagged"
 msgstr[0] "%(count)s marcado"
@@ -2040,6 +2046,9 @@ msgstr "Debajo del artículo"
 msgid "Beside the story"
 msgstr "Junto al artículo"
 
+msgid "Bike touring and long-distance cycling trip reports"
+msgstr "Crónicas de viajes en bicicleta y rutas de larga distancia"
+
 msgid "Bio"
 msgstr "Biografía"
 
@@ -2091,6 +2100,9 @@ msgstr "Blurblogs"
 
 msgid "Blurblogs, shared stories and comments"
 msgstr "Blurblogs, artículos compartidos y comentarios"
+
+msgid "Book reviews of new science fiction and fantasy"
+msgstr "Reseñas de nuevos libros de ciencia ficción y fantasía"
 
 msgid "Bookmarklet"
 msgstr "Bookmarklet"
@@ -2926,11 +2938,25 @@ msgstr "Eliminando..."
 msgid "Delivery"
 msgstr "Locución"
 
+msgid "Describe"
+msgstr "Describir"
+
 msgid "Describe a story you're looking for and we'll re-analyze the page to find it."
 msgstr "Describe un artículo que estés buscando y reanalizaremos la página para encontrarlo."
 
+msgid "Describe the feeds you’re looking for"
+msgstr "Describe los feeds que buscas"
+
 msgid "Describe what to focus or hide"
 msgstr "Describe qué quieres enfocar u ocultar"
+
+msgid "Describe what you want to read and let NewsBlur find matching feeds"
+msgstr "Describe lo que quieres leer y deja que NewsBlur encuentre feeds que coincidan"
+
+msgid "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description."
+msgstr ""
+"Describir los feeds que quieres es una función de Premium Archive. Mejora a Premium Archive para buscar por"
+" descripción."
 
 msgctxt "summary length"
 msgid "Detailed"
@@ -3203,6 +3229,9 @@ msgstr "Activar funciones sociales"
 msgid "Enable the sites you want"
 msgstr "Habilita los sitios que quieras"
 
+msgid "Engineers writing about how large systems fail"
+msgstr "Ingenieros que escriben sobre cómo fallan los sistemas a gran escala"
+
 msgid "English"
 msgstr "Inglés"
 
@@ -3405,6 +3434,9 @@ msgstr "Caras"
 msgid "Fact check this story"
 msgstr "Verificar los datos de este artículo"
 
+msgid "Failed"
+msgstr "Error"
+
 msgid "Failed to connect to server"
 msgstr "No se pudo conectar con el servidor"
 
@@ -3588,6 +3620,9 @@ msgstr "Archivos"
 msgid "Filled Icons"
 msgstr "Iconos rellenos"
 
+msgid "Film photography with notes on cameras and film stocks"
+msgstr "Fotografía analógica con notas sobre cámaras y películas"
+
 msgid "Filter"
 msgstr "Filtrar"
 
@@ -3656,6 +3691,16 @@ msgstr "Buscar %(voice)s en la lista de voces"
 
 msgid "Find Friends"
 msgstr "Buscar amigos"
+
+msgid "Find feeds"
+msgstr "Buscar feeds"
+
+#, python-format
+msgid "Find feeds about “%(term)s”"
+msgstr "Encuentra feeds sobre «%(term)s»"
+
+msgid "Find feeds by describing them"
+msgstr "Encuentra feeds describiéndolos"
 
 msgid "Find your unique NewsBlur email address in the Email Newsletters dialog"
 msgstr ""
@@ -3827,6 +3872,12 @@ msgid "Forwarding email address"
 msgstr "Dirección de correo electrónico de reenvío"
 
 #, python-format
+msgid "Found %(count)s feed that matches your description"
+msgid_plural "Found %(count)s feeds that match your description"
+msgstr[0] "%(count)s feed coincide con tu descripción"
+msgstr[1] "%(count)s feeds coinciden con tu descripción"
+
+#, python-format
 msgid "Found %(count)s pattern. Select the one that best matches the stories you want."
 msgid_plural "Found %(count)s patterns. Select the one that best matches the stories you want."
 msgstr[0] "Se encontró %(count)s patrón. Selecciona el que mejor coincida con los artículos que quieres."
@@ -3834,6 +3885,9 @@ msgstr[1] "Se encontraron %(count)s patrones. Selecciona el que mejor coincida c
 
 msgid "Found in the Account dialog"
 msgstr "Disponible en el cuadro de diálogo Cuenta"
+
+msgid "Found on the web by this search. NewsBlur adds it when you try or subscribe."
+msgstr "Encontrado en la web con esta búsqueda. NewsBlur lo añade cuando lo pruebas o te suscribes."
 
 msgid "Free"
 msgstr "Gratis"
@@ -4106,6 +4160,9 @@ msgstr "Buenas lecturas"
 
 msgid "Good Reads on NewsBlur"
 msgstr "Buenas lecturas en NewsBlur"
+
+msgid "Good match"
+msgstr "Buena coincidencia"
 
 msgid "Goodies &amp; Extras"
 msgstr "Complementos &amp; extras"
@@ -4396,6 +4453,9 @@ msgstr "Indexando tus feeds para búsqueda"
 msgid "Indexing..."
 msgstr "Indexando..."
 
+msgid "Indie game developers writing about their work in progress"
+msgstr "Desarrolladores independientes de videojuegos que escriben sobre sus proyectos en curso"
+
 msgid "Infrequent Site Stories"
 msgstr "Artículos de sitios poco activos"
 
@@ -4486,6 +4546,12 @@ msgstr "enero"
 
 msgid "Japanese"
 msgstr "Japonés"
+
+msgid "Judging"
+msgstr "Evaluando"
+
+msgid "Judging…"
+msgstr "Evaluando…"
 
 msgid "July"
 msgstr "julio"
@@ -4745,8 +4811,17 @@ msgstr "Cargando voces..."
 msgid "Loading your blocklist settings..."
 msgstr "Cargando la configuración de tu lista de bloqueo..."
 
+msgid "Loading your search…"
+msgstr "Cargando tu búsqueda…"
+
 msgid "Loading..."
 msgstr "Cargando..."
+
+msgid "Loading…"
+msgstr "Cargando…"
+
+msgid "Local news and events in Portland, Oregon"
+msgstr "Noticias y eventos locales de Portland, Oregón"
 
 msgid "Location"
 msgstr "Ubicación"
@@ -4781,6 +4856,9 @@ msgstr "Lecturas largas"
 
 msgid "Long Reads on NewsBlur"
 msgstr "Lecturas largas en NewsBlur"
+
+msgid "Long essays about cities, housing and public transit"
+msgstr "Ensayos extensos sobre ciudades, vivienda y transporte público"
 
 msgid "Long reads for later"
 msgstr "Lecturas largas para más tarde"
@@ -4948,6 +5026,10 @@ msgstr "Coincidencia por título duplicado"
 
 msgid "Matched via related topics"
 msgstr "Coincidencia por temas relacionados"
+
+#, python-format
+msgid "Matched “%(query)s”"
+msgstr "Coincidencia con «%(query)s»"
 
 msgid "Matches story titles containing all keywords"
 msgstr "Coincide con títulos de artículos que contienen todas las palabras clave"
@@ -5225,6 +5307,9 @@ msgstr "Nunca caducará. ¡Felicidades!"
 msgid "Never reset."
 msgstr "No se restablece nunca."
 
+msgid "New"
+msgstr "Nuevo"
+
 msgid "New Arrivals"
 msgstr "Novedades"
 
@@ -5304,6 +5389,13 @@ msgstr "NewsBlur supervisa automáticamente los cambios en la página"
 
 msgid "NewsBlur on iOS with the full feature set"
 msgstr "NewsBlur en iOS con todas las funciones"
+
+msgid ""
+"NewsBlur reads your description, searches its index of feeds and the open web, then judges every match. It "
+"can take a minute."
+msgstr ""
+"NewsBlur lee tu descripción, busca en su índice de feeds y en la web abierta, y luego evalúa cada "
+"coincidencia. Puede tardar un minuto."
 
 msgid "NewsBlur will automatically find the RSS feed for this site."
 msgstr "NewsBlur encontrará automáticamente el feed RSS de este sitio."
@@ -5396,6 +5488,9 @@ msgstr "No se encontraron feeds"
 
 msgid "No feeds found in this category."
 msgstr "No se encontraron feeds en esta categoría."
+
+msgid "No feeds matched that description. Try describing it another way."
+msgstr "Ningún feed coincide con esa descripción. Prueba a describirlo de otra manera."
 
 msgid "No folders match"
 msgstr "No hay carpetas coincidentes"
@@ -6057,6 +6152,9 @@ msgstr "Por sitio"
 msgid "Per-feed notification settings"
 msgstr "Configuración de notificaciones por feed"
 
+msgid "Personal blogs about restoring old houses"
+msgstr "Blogs personales sobre la restauración de casas antiguas"
+
 msgid "Phrase to match in story text"
 msgstr "Frase que debe coincidir con el texto del artículo"
 
@@ -6189,6 +6287,9 @@ msgstr "Premium Archive"
 
 msgid "Premium Archive Extra"
 msgstr "Extra de Premium Archive"
+
+msgid "Premium Archive feature"
+msgstr "Función de Premium Archive"
 
 msgid "Premium Archive reads whole stories aloud."
 msgstr "Premium Archive lee artículos completos en voz alta."
@@ -6639,6 +6740,9 @@ msgstr "Quitar %(voice)s de la rotación"
 msgid "Remove from Up Next"
 msgstr "Quitar de A continuación"
 
+msgid "Remove from history"
+msgstr "Eliminar del historial"
+
 #, python-format
 msgid "Remove the folder %(folder)s"
 msgstr "Quitar la carpeta %(folder)s"
@@ -6768,6 +6872,9 @@ msgstr "Reintentar descarga y análisis"
 
 msgid "Review"
 msgstr "Revisar"
+
+msgid "Reviews of new iOS apps with lots of screenshots"
+msgstr "Reseñas de nuevas apps para iOS con muchas capturas de pantalla"
 
 msgid "Revise proposal"
 msgstr "Revisar propuesta"
@@ -6960,9 +7067,16 @@ msgstr ""
 msgid "Science"
 msgstr "Ciencia"
 
+msgid "Scientists explaining new research in plain language"
+msgstr "Científicos que explican nuevas investigaciones en lenguaje sencillo"
+
 #, python-format
 msgid "Scoped classifiers are only available to %(plan)s subscribers."
 msgstr "Los clasificadores de alcance limitado solo están disponibles para suscriptores de %(plan)s."
+
+#, python-format
+msgid "Scored %(score)s out of 10 for your description"
+msgstr "Puntuación de %(score)s sobre 10 para tu descripción"
 
 msgid "Scroll only"
 msgstr "Solo desplazamiento"
@@ -6994,6 +7108,9 @@ msgstr "Busca entre todos los artículos y etiquetas guardados"
 
 msgid "Search across all your subscriptions with Elasticsearch-powered full-text search."
 msgstr "Busca en todas tus suscripciones con la búsqueda de texto completo basada en Elasticsearch."
+
+msgid "Search again"
+msgstr "Buscar de nuevo"
 
 msgid "Search archives..."
 msgstr "Buscar en el archivo..."
@@ -7063,6 +7180,9 @@ msgstr "Busca en tus artículos"
 msgid "Search: \"%(value_1)s\""
 msgstr "Búsqueda: \"%(value_1)s\""
 
+msgid "Searches you run will be kept here."
+msgstr "Aquí se guardarán las búsquedas que hagas."
+
 #, python-format
 msgid "Searching <b>%(feed_title)s</b> for \"<b>%(query)s</b>\""
 msgstr "Buscando «<b>%(query)s</b>» en <b>%(feed_title)s</b>"
@@ -7070,11 +7190,23 @@ msgstr "Buscando «<b>%(query)s</b>» en <b>%(feed_title)s</b>"
 msgid "Searching RSS feeds..."
 msgstr "Buscando feeds RSS..."
 
+msgid "Searching feeds"
+msgstr "Buscando feeds"
+
+msgid "Searching for"
+msgstr "Buscando"
+
 msgid "Searching saved stories..."
 msgstr "Buscando artículos guardados..."
 
+msgid "Searching the web"
+msgstr "Buscando en la web"
+
 msgid "Searching your archive..."
 msgstr "Buscando en tu archivo..."
+
+msgid "Searching…"
+msgstr "Buscando…"
 
 msgid "Seconds to skip backward"
 msgstr "Segundos para retroceder"
@@ -7438,8 +7570,8 @@ msgstr "Notificaciones del sitio"
 msgid "Site Settings"
 msgstr "Configuración del sitio"
 
-msgid "Site URL or search by name..."
-msgstr "URL del sitio o buscar por nombre..."
+msgid "Site URL, name, or describe what you want to read"
+msgstr "URL o nombre del sitio, o describe qué quieres leer"
 
 msgid "Site by Site"
 msgstr "Sitio por sitio"
@@ -7526,6 +7658,9 @@ msgstr "Algunos"
 
 msgid "Something went wrong while making the proposal. Please try again."
 msgstr "Se produjo un error al crear la propuesta. Inténtalo de nuevo."
+
+msgid "Something went wrong while searching."
+msgstr "Algo salió mal durante la búsqueda."
 
 msgid "Something went wrong. Please try again."
 msgstr "Algo salió mal. Inténtalo de nuevo."
@@ -7681,6 +7816,12 @@ msgstr "Iniciando la categorización..."
 
 msgid "Starting trial..."
 msgstr "Iniciando prueba..."
+
+msgid "Starting your search…"
+msgstr "Iniciando tu búsqueda…"
+
+msgid "Starting…"
+msgstr "Iniciando…"
 
 msgid "Statistics"
 msgstr "Estadísticas"
@@ -7899,6 +8040,9 @@ msgstr "ID de Stripe:"
 
 msgid "Stripe has your card. Usage billing turns on in a moment."
 msgstr "Stripe tiene los datos de tu tarjeta. La facturación por uso se activará en un momento."
+
+msgid "Strong match"
+msgstr "Coincidencia fuerte"
 
 msgid "Style"
 msgstr "Estilo"
@@ -8173,6 +8317,12 @@ msgstr "¡Gracias! Tienes una %(bold_start)scuenta Premium Pro%(bold_end)s."
 msgid "That change could not be saved"
 msgstr "No se pudo guardar ese cambio"
 
+msgid "That search could not be loaded."
+msgstr "No se pudo cargar esa búsqueda."
+
+msgid "That search is no longer in your history."
+msgstr "Esa búsqueda ya no está en tu historial."
+
 #, python-format
 msgid "The %(count)s dead site it unsubscribed you from is not brought back."
 msgid_plural "The %(count)s dead sites it unsubscribed you from are not brought back."
@@ -8297,6 +8447,9 @@ msgstr "La propuesta tardó demasiado y se detuvo. Inténtalo de nuevo."
 
 msgid "The reorganization couldn't be undone. Please try again."
 msgstr "No se pudo deshacer la reorganización. Vuelve a intentarlo."
+
+msgid "The search could not be started."
+msgstr "No se pudo iniciar la búsqueda."
 
 msgid "The site itself, as you would see it in a browser"
 msgstr "El sitio tal como lo verías en un navegador"
@@ -8777,6 +8930,9 @@ msgstr "Prueba con otro término de búsqueda o pega una URL directamente."
 msgid "Try again"
 msgstr "Inténtalo de nuevo"
 
+msgid "Try describing something like"
+msgstr "Prueba a describir algo como"
+
 msgid "Try different keywords, or clear the search to see everything."
 msgstr "Prueba diferentes palabras clave o borra la búsqueda para ver todo."
 
@@ -9235,12 +9391,18 @@ msgstr "Ajustes de voz"
 msgid "Voices"
 msgstr "Voces"
 
+msgid "Waiting for a verdict…"
+msgstr "Esperando un veredicto…"
+
 msgctxt "theme"
 msgid "Warm"
 msgstr "Cálido"
 
 msgid "Warning: This is actually permanent"
 msgstr "Advertencia: Esto es realmente permanente"
+
+msgid "Weak match"
+msgstr "Coincidencia débil"
 
 msgid "Weather"
 msgstr "Clima"
@@ -9292,6 +9454,9 @@ msgstr "miércoles"
 
 msgid "Weekly"
 msgstr "Semanal"
+
+msgid "Weeknight vegetarian recipes with step-by-step photos"
+msgstr "Recetas vegetarianas para entre semana con fotos paso a paso"
 
 msgid "Welcome to NewsBlur"
 msgstr "Bienvenido a NewsBlur"
@@ -9512,6 +9677,9 @@ msgstr "Tú"
 
 msgid "You already follow this site."
 msgstr "Ya sigues este sitio."
+
+msgid "You already have a search running. Wait for it to finish first."
+msgstr "Ya tienes una búsqueda en curso. Espera a que termine primero."
 
 #, python-format
 msgid "You are followed by %(count)s person"
@@ -9833,6 +10001,9 @@ msgstr "Tu cuenta premium pasará a un plan inferior el:"
 
 msgid "Your profile"
 msgstr "Tu perfil"
+
+msgid "Your searches"
+msgstr "Tus búsquedas"
 
 msgid "Your subscription is no longer active."
 msgstr "Tu suscripción ya no está activa."

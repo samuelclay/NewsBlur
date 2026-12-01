@@ -285,6 +285,13 @@ msgstr[1] "%(count)s ленты"
 msgstr[2] "%(count)s лент"
 
 #, python-format
+msgid "%(count)s feed so far"
+msgid_plural "%(count)s feeds so far"
+msgstr[0] "Пока найдена %(count)s лента"
+msgstr[1] "Пока найдены %(count)s ленты"
+msgstr[2] "Пока найдено %(count)s лент"
+
+#, python-format
 msgid "%(count)s flagged"
 msgid_plural "%(count)s flagged"
 msgstr[0] "%(count)s помечен"
@@ -2165,6 +2172,9 @@ msgstr "Под статьёй"
 msgid "Beside the story"
 msgstr "Рядом со статьёй"
 
+msgid "Bike touring and long-distance cycling trip reports"
+msgstr "Отчёты о велопоходах и дальних поездках на велосипеде"
+
 msgid "Bio"
 msgstr "О себе"
 
@@ -2218,6 +2228,9 @@ msgstr "Blurblog"
 
 msgid "Blurblogs, shared stories and comments"
 msgstr "Blurblog, статьи, которыми поделились, и комментарии"
+
+msgid "Book reviews of new science fiction and fantasy"
+msgstr "Рецензии на новые научно-фантастические и фэнтези-книги"
 
 msgid "Bookmarklet"
 msgstr "Букмарклет"
@@ -3060,11 +3073,25 @@ msgstr "Удаление…"
 msgid "Delivery"
 msgstr "Подача"
 
+msgid "Describe"
+msgstr "Описать"
+
 msgid "Describe a story you're looking for and we'll re-analyze the page to find it."
 msgstr "Опишите нужную вам статью, и мы повторно проанализируем страницу, чтобы найти её."
 
+msgid "Describe the feeds you’re looking for"
+msgstr "Опишите, какие ленты вы ищете"
+
 msgid "Describe what to focus or hide"
 msgstr "Опишите, что выделять, а что скрывать"
+
+msgid "Describe what you want to read and let NewsBlur find matching feeds"
+msgstr "Опишите, что вы хотите читать, и NewsBlur найдёт подходящие ленты"
+
+msgid "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description."
+msgstr ""
+"Описание нужных вам лент доступно в подписке Premium Archive. Перейдите на Premium Archive, чтобы искать по"
+" описанию."
 
 msgctxt "summary length"
 msgid "Detailed"
@@ -3338,6 +3365,9 @@ msgstr "Включить социальные функции"
 msgid "Enable the sites you want"
 msgstr "Включите нужные сайты"
 
+msgid "Engineers writing about how large systems fail"
+msgstr "Инженеры рассказывают о сбоях крупных систем"
+
 msgid "English"
 msgstr "Английский"
 
@@ -3539,6 +3569,9 @@ msgstr "Лица"
 msgid "Fact check this story"
 msgstr "Проверить факты в этой статье"
 
+msgid "Failed"
+msgstr "Не удалось"
+
 msgid "Failed to connect to server"
 msgstr "Не удалось подключиться к серверу"
 
@@ -3723,6 +3756,9 @@ msgstr "Файлы"
 msgid "Filled Icons"
 msgstr "Залитые значки"
 
+msgid "Film photography with notes on cameras and film stocks"
+msgstr "Плёночная фотография с заметками о камерах и фотоплёнке"
+
 msgid "Filter"
 msgstr "Фильтр"
 
@@ -3789,6 +3825,16 @@ msgstr "Найти %(voice)s в списке голосов"
 
 msgid "Find Friends"
 msgstr "Найти друзей"
+
+msgid "Find feeds"
+msgstr "Найти ленты"
+
+#, python-format
+msgid "Find feeds about “%(term)s”"
+msgstr "Найти ленты о «%(term)s»"
+
+msgid "Find feeds by describing them"
+msgstr "Находите ленты, описывая их"
 
 msgid "Find your unique NewsBlur email address in the Email Newsletters dialog"
 msgstr "Найдите свой уникальный адрес электронной почты NewsBlur в окне «Рассылки по электронной почте»"
@@ -3959,6 +4005,13 @@ msgid "Forwarding email address"
 msgstr "Адрес для пересылки писем"
 
 #, python-format
+msgid "Found %(count)s feed that matches your description"
+msgid_plural "Found %(count)s feeds that match your description"
+msgstr[0] "Найдена %(count)s лента, соответствующая вашему описанию"
+msgstr[1] "Найдено %(count)s ленты, соответствующих вашему описанию"
+msgstr[2] "Найдено %(count)s лент, соответствующих вашему описанию"
+
+#, python-format
 msgid "Found %(count)s pattern. Select the one that best matches the stories you want."
 msgid_plural "Found %(count)s patterns. Select the one that best matches the stories you want."
 msgstr[0] "Найден %(count)s шаблон. Выберите тот, который лучше всего соответствует нужным вам статьям."
@@ -3967,6 +4020,9 @@ msgstr[2] "Найдено %(count)s шаблонов. Выберите тот, �
 
 msgid "Found in the Account dialog"
 msgstr "Находится в окне «Аккаунт»"
+
+msgid "Found on the web by this search. NewsBlur adds it when you try or subscribe."
+msgstr "Найдено в интернете с помощью этого поиска. NewsBlur добавляет его, когда вы пробуете или подписываетесь."
 
 msgid "Free"
 msgstr "Бесплатно"
@@ -4238,6 +4294,9 @@ msgstr "Хорошие статьи"
 
 msgid "Good Reads on NewsBlur"
 msgstr "Хорошие статьи на NewsBlur"
+
+msgid "Good match"
+msgstr "Хорошее совпадение"
 
 msgid "Goodies &amp; Extras"
 msgstr "Полезное &amp; дополнения"
@@ -4528,6 +4587,9 @@ msgstr "Индексация лент для поиска"
 msgid "Indexing..."
 msgstr "Индексация..."
 
+msgid "Indie game developers writing about their work in progress"
+msgstr "Независимые разработчики игр, рассказывающие о работе над своими проектами"
+
 msgid "Infrequent Site Stories"
 msgstr "Статьи с редко обновляемых сайтов"
 
@@ -4619,6 +4681,12 @@ msgstr "Январь"
 
 msgid "Japanese"
 msgstr "Японский"
+
+msgid "Judging"
+msgstr "Оценка"
+
+msgid "Judging…"
+msgstr "Оцениваем…"
 
 msgid "July"
 msgstr "Июль"
@@ -4879,8 +4947,17 @@ msgstr "Загрузка голосов..."
 msgid "Loading your blocklist settings..."
 msgstr "Загрузка настроек списка блокировки..."
 
+msgid "Loading your search…"
+msgstr "Загрузка поиска…"
+
 msgid "Loading..."
 msgstr "Загрузка..."
+
+msgid "Loading…"
+msgstr "Загрузка…"
+
+msgid "Local news and events in Portland, Oregon"
+msgstr "Местные новости и события в Портленде, штат Орегон"
 
 msgid "Location"
 msgstr "Местоположение"
@@ -4915,6 +4992,9 @@ msgstr "Длинные статьи"
 
 msgid "Long Reads on NewsBlur"
 msgstr "Длинные статьи в NewsBlur"
+
+msgid "Long essays about cities, housing and public transit"
+msgstr "Большие эссе о городах, жилье и общественном транспорте"
 
 msgid "Long reads for later"
 msgstr "Длинные статьи на потом"
@@ -5086,6 +5166,10 @@ msgstr "Совпадение найдено по дублирующемуся з
 
 msgid "Matched via related topics"
 msgstr "Подобрано по связанным темам"
+
+#, python-format
+msgid "Matched “%(query)s”"
+msgstr "Совпадение: «%(query)s»"
 
 msgid "Matches story titles containing all keywords"
 msgstr "Находит заголовки статей, содержащие все ключевые слова"
@@ -5366,6 +5450,9 @@ msgstr "Срок действия никогда не истечёт. Поздр
 msgid "Never reset."
 msgstr "Не сбрасывается."
 
+msgid "New"
+msgstr "Новая"
+
 msgid "New Arrivals"
 msgstr "Новинки"
 
@@ -5445,6 +5532,13 @@ msgstr "NewsBlur автоматически отслеживает измене�
 
 msgid "NewsBlur on iOS with the full feature set"
 msgstr "NewsBlur для iOS со всеми функциями"
+
+msgid ""
+"NewsBlur reads your description, searches its index of feeds and the open web, then judges every match. It "
+"can take a minute."
+msgstr ""
+"NewsBlur анализирует ваше описание, ищет ленты в своём индексе и в открытом интернете, а затем оценивает "
+"каждое совпадение. Это может занять минуту."
 
 msgid "NewsBlur will automatically find the RSS feed for this site."
 msgstr "NewsBlur автоматически найдёт RSS-ленту этого сайта."
@@ -5535,6 +5629,9 @@ msgstr "Ленты не найдены"
 
 msgid "No feeds found in this category."
 msgstr "В этой категории нет лент."
+
+msgid "No feeds matched that description. Try describing it another way."
+msgstr "По вашему описанию ничего не найдено. Попробуйте описать иначе."
 
 msgid "No folders match"
 msgstr "Подходящих папок нет"
@@ -6206,6 +6303,9 @@ msgstr "Для каждого сайта"
 msgid "Per-feed notification settings"
 msgstr "Настройки уведомлений для каждой ленты"
 
+msgid "Personal blogs about restoring old houses"
+msgstr "Личные блоги о восстановлении старых домов"
+
 msgid "Phrase to match in story text"
 msgstr "Фраза для поиска в тексте статьи"
 
@@ -6340,6 +6440,9 @@ msgstr "Premium Archive"
 
 msgid "Premium Archive Extra"
 msgstr "Premium Archive Extra"
+
+msgid "Premium Archive feature"
+msgstr "Функция Premium Archive"
 
 msgid "Premium Archive reads whole stories aloud."
 msgstr "Premium Archive озвучивает статьи целиком."
@@ -6795,6 +6898,9 @@ msgstr "Убрать %(voice)s из чередования"
 msgid "Remove from Up Next"
 msgstr "Убрать из очереди «Далее»"
 
+msgid "Remove from history"
+msgstr "Удалить из истории"
+
 #, python-format
 msgid "Remove the folder %(folder)s"
 msgstr "Удалить папку %(folder)s"
@@ -6925,6 +7031,9 @@ msgstr "Повторить загрузку и обработку"
 
 msgid "Review"
 msgstr "Проверить"
+
+msgid "Reviews of new iOS apps with lots of screenshots"
+msgstr "Обзоры новых приложений для iOS с множеством скриншотов"
 
 msgid "Revise proposal"
 msgstr "Изменить предложение"
@@ -7115,9 +7224,16 @@ msgstr ""
 msgid "Science"
 msgstr "Наука"
 
+msgid "Scientists explaining new research in plain language"
+msgstr "Учёные простым языком рассказывают о новых исследованиях"
+
 #, python-format
 msgid "Scoped classifiers are only available to %(plan)s subscribers."
 msgstr "Классификаторы с ограниченной областью действия доступны только подписчикам %(plan)s."
+
+#, python-format
+msgid "Scored %(score)s out of 10 for your description"
+msgstr "Оценка %(score)s из 10 за ваше описание"
 
 msgid "Scroll only"
 msgstr "Только прокрутка"
@@ -7149,6 +7265,9 @@ msgstr "Поиск по всем сохранённым статьям и тег
 
 msgid "Search across all your subscriptions with Elasticsearch-powered full-text search."
 msgstr "Ищите во всех подписках с помощью полнотекстового поиска на базе Elasticsearch."
+
+msgid "Search again"
+msgstr "Повторить поиск"
 
 msgid "Search archives..."
 msgstr "Поиск в архивах..."
@@ -7218,6 +7337,9 @@ msgstr "Поиск по вашим статьям"
 msgid "Search: \"%(value_1)s\""
 msgstr "Поиск: «%(value_1)s»"
 
+msgid "Searches you run will be kept here."
+msgstr "Выполненные вами поисковые запросы будут сохранены здесь."
+
 #, python-format
 msgid "Searching <b>%(feed_title)s</b> for \"<b>%(query)s</b>\""
 msgstr "Поиск в <b>%(feed_title)s</b> по запросу «<b>%(query)s</b>»"
@@ -7225,11 +7347,23 @@ msgstr "Поиск в <b>%(feed_title)s</b> по запросу «<b>%(query)s</
 msgid "Searching RSS feeds..."
 msgstr "Поиск RSS-лент..."
 
+msgid "Searching feeds"
+msgstr "Поиск лент"
+
+msgid "Searching for"
+msgstr "Поиск"
+
 msgid "Searching saved stories..."
 msgstr "Поиск сохранённых статей..."
 
+msgid "Searching the web"
+msgstr "Ищем в интернете"
+
 msgid "Searching your archive..."
 msgstr "Поиск в архиве..."
+
+msgid "Searching…"
+msgstr "Поиск…"
 
 msgid "Seconds to skip backward"
 msgstr "Секунд для перемотки назад"
@@ -7599,8 +7733,8 @@ msgstr "Уведомления сайта"
 msgid "Site Settings"
 msgstr "Настройки сайта"
 
-msgid "Site URL or search by name..."
-msgstr "URL сайта или поиск по названию..."
+msgid "Site URL, name, or describe what you want to read"
+msgstr "URL сайта, его название или опишите, что вы хотите читать"
 
 msgid "Site by Site"
 msgstr "По сайтам"
@@ -7688,6 +7822,9 @@ msgstr "Некоторые"
 
 msgid "Something went wrong while making the proposal. Please try again."
 msgstr "Не удалось создать предложение. Пожалуйста, попробуйте ещё раз."
+
+msgid "Something went wrong while searching."
+msgstr "При поиске произошла ошибка."
 
 msgid "Something went wrong. Please try again."
 msgstr "Что-то пошло не так. Попробуйте ещё раз."
@@ -7847,6 +7984,12 @@ msgstr "Начинаем распределение по категориям...
 
 msgid "Starting trial..."
 msgstr "Запуск пробного периода..."
+
+msgid "Starting your search…"
+msgstr "Запускаем поиск…"
+
+msgid "Starting…"
+msgstr "Запуск…"
 
 msgid "Statistics"
 msgstr "Статистика"
@@ -8065,6 +8208,9 @@ msgstr "Идентификатор Stripe:"
 
 msgid "Stripe has your card. Usage billing turns on in a moment."
 msgstr "Данные карты сохранены в Stripe. Оплата по факту использования включится через мгновение."
+
+msgid "Strong match"
+msgstr "Точное совпадение"
 
 msgid "Style"
 msgstr "Стиль"
@@ -8342,6 +8488,12 @@ msgstr "Спасибо! У вас %(bold_start)sаккаунт Premium Pro%(bold
 msgid "That change could not be saved"
 msgstr "Не удалось сохранить это изменение"
 
+msgid "That search could not be loaded."
+msgstr "Не удалось загрузить этот поиск."
+
+msgid "That search is no longer in your history."
+msgstr "Этого поиска больше нет в вашей истории."
+
 #, python-format
 msgid "The %(count)s dead site it unsubscribed you from is not brought back."
 msgid_plural "The %(count)s dead sites it unsubscribed you from are not brought back."
@@ -8468,6 +8620,9 @@ msgstr "Формирование предложения заняло слишк�
 
 msgid "The reorganization couldn't be undone. Please try again."
 msgstr "Не удалось отменить реорганизацию. Попробуйте ещё раз."
+
+msgid "The search could not be started."
+msgstr "Не удалось запустить поиск."
 
 msgid "The site itself, as you would see it in a browser"
 msgstr "Сам сайт — таким, каким вы увидели бы его в браузере"
@@ -8946,6 +9101,9 @@ msgstr "Попробуйте другой поисковый запрос или
 msgid "Try again"
 msgstr "Попробовать снова"
 
+msgid "Try describing something like"
+msgstr "Попробуйте описать, например:"
+
 msgid "Try different keywords, or clear the search to see everything."
 msgstr "Попробуйте другие ключевые слова или очистите поиск, чтобы увидеть всё."
 
@@ -9417,12 +9575,18 @@ msgstr "Настройки голоса"
 msgid "Voices"
 msgstr "Голоса"
 
+msgid "Waiting for a verdict…"
+msgstr "Ожидание вердикта…"
+
 msgctxt "theme"
 msgid "Warm"
 msgstr "Тёплая"
 
 msgid "Warning: This is actually permanent"
 msgstr "Внимание: это действие необратимо"
+
+msgid "Weak match"
+msgstr "Неточное совпадение"
 
 msgid "Weather"
 msgstr "Погода"
@@ -9472,6 +9636,9 @@ msgstr "Среда"
 
 msgid "Weekly"
 msgstr "Еженедельно"
+
+msgid "Weeknight vegetarian recipes with step-by-step photos"
+msgstr "Вегетарианские рецепты для будней с пошаговыми фотографиями"
 
 msgid "Welcome to NewsBlur"
 msgstr "Добро пожаловать в NewsBlur"
@@ -9692,6 +9859,9 @@ msgstr "Вы"
 
 msgid "You already follow this site."
 msgstr "Вы уже подписаны на этот сайт."
+
+msgid "You already have a search running. Wait for it to finish first."
+msgstr "Поиск уже выполняется. Дождитесь его завершения."
 
 #, python-format
 msgid "You are followed by %(count)s person"
@@ -10028,6 +10198,9 @@ msgstr "Срок действия вашего премиум-аккаунта �
 
 msgid "Your profile"
 msgstr "Ваш профиль"
+
+msgid "Your searches"
+msgstr "Ваши поисковые запросы"
 
 msgid "Your subscription is no longer active."
 msgstr "Ваша подписка больше не активна."
