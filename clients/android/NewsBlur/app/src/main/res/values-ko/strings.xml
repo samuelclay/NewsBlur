@@ -1308,6 +1308,9 @@
     <string name="ai_credits_resets">%1$s에 초기화</string>
     <string name="ai_credits_free">자연어 분류기는 저장되지만 프리미엄에서만 실행됩니다. 프리미엄은 월 %1$s크레딧, 아카이브는 %2$s크레딧, 프로는 %3$s크레딧을 제공합니다.</string>
     <string name="ai_credits_upgrade">업그레이드</string>
+    <plurals name="ai_credits_upgrade_archive">
+        <item quantity="other">월 %1$s크레딧을 이용하려면 프리미엄 아카이브로 업그레이드하세요.</item>
+    </plurals>
     <plurals name="ai_credits_text_estimate">
         <item quantity="other">이 사이트의 텍스트 분류기는 월 크레딧 약 %1$s개를 사용합니다</item>
     </plurals>

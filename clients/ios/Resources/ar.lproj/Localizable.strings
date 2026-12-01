@@ -683,9 +683,9 @@
 "Name your folder to continue" = "سمِّ مجلدك للمتابعة";
 "Natural" = "طبيعي";
 "Natural [listen delivery]" = "طبيعي";
-"Natural language classifiers are saved but only run on Premium. Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000." = "يتم حفظ مصنّفات اللغة الطبيعية، لكنها لا تعمل إلا مع Premium. يتضمن Premium رصيدًا شهريًا قدره 1,000، وArchive رصيدًا قدره 10,000، وPro رصيدًا قدره 100,000.";
+"Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, Archive 10,000 and Pro 100,000." = "يتم حفظ مصنّفات اللغة الطبيعية، لكنها لا تعمل إلا على Premium. تتضمن خطة Premium 100 رصيد شهريًا، وخطة Archive 10,000، وخطة Pro 100,000.";
 "Natural language text and image classifier" = "مصنّف النصوص والصور باللغة الطبيعية";
-"Natural language text and image classifiers, with 1,000 credits a month" = "مصنّفات النصوص باللغة الطبيعية والصور، مع 1,000 رصيد شهريًا";
+"Natural language text and image classifiers, with 100 credits a month" = "مصنّفات النصوص والصور باللغة الطبيعية، مع 100 رصيد شهريًا";
 "Nested" = "متداخل";
 "Never" = "أبدًا";
 "New Folder" = "مجلد جديد";
@@ -1256,6 +1256,7 @@
 "Upgrade to Archive" = "الترقية إلى Archive";
 "Upgrade to Premium" = "الترقية إلى Premium";
 "Upgrade to Premium Archive" = "الترقية إلى Premium Archive";
+"Upgrade to Premium Archive for %@ credits a month." = "رقِّ إلى Premium Archive مقابل %@ رصيد شهريًا.";
 "Upgrade to Premium Pro" = "الترقية إلى Premium Pro";
 "Usage billing" = "فوترة الاستخدام";
 "Usage billing is on. Credits cost 1¢ per 1,000: %@ so far this month." = "الفوترة حسب الاستخدام مفعّلة. تبلغ تكلفة الأرصدة 1¢ لكل 1,000 رصيد، وقد بلغت التكلفة حتى الآن هذا الشهر %@.";

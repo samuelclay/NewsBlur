@@ -3562,8 +3562,8 @@ msgstr "אפליקציה מקורית ל-Android"
 msgid "Natural language classifiers aren't available on this server"
 msgstr "מסווגי שפה טבעית אינם זמינים בשרת הזה"
 
-msgid "Natural language text and image classifiers, with 1,000 credits a month"
-msgstr "מסווגים לעיבוד שפה טבעית של טקסט ותמונות, עם 1,000 קרדיטים בחודש"
+msgid "Natural language text and image classifiers, with 100 credits a month"
+msgstr "מסווגי טקסט ותמונה בשפה טבעית, עם 100 קרדיטים בחודש"
 
 msgid "Navigate everything without touching the mouse"
 msgstr "נווט בכל מקום בלי לגעת בעכבר"

@@ -683,9 +683,9 @@
 "Name your folder to continue" = "Devam etmek için klasörünüze ad verin";
 "Natural" = "Doğal";
 "Natural [listen delivery]" = "Doğal";
-"Natural language classifiers are saved but only run on Premium. Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000." = "Doğal dil sınıflandırıcıları kaydedilir ancak yalnızca Premium'da çalışır. Premium ayda 1.000, Archive 10.000, Pro ise 100.000 kredi içerir.";
+"Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, Archive 10,000 and Pro 100,000." = "Doğal dil sınıflandırıcıları kaydedilir, ancak yalnızca Premium'da çalışır. Premium ayda 100, Archive 10.000, Pro ise 100.000 kredi içerir.";
 "Natural language text and image classifier" = "Doğal dil metin ve görsel sınıflandırıcısı";
-"Natural language text and image classifiers, with 1,000 credits a month" = "Doğal dil metin ve görsel sınıflandırıcıları, ayda 1.000 krediyle";
+"Natural language text and image classifiers, with 100 credits a month" = "Ayda 100 krediyle doğal dil metin ve görsel sınıflandırıcıları";
 "Nested" = "İç içe";
 "Never" = "Asla";
 "New Folder" = "Yeni Klasör";
@@ -1256,6 +1256,7 @@
 "Upgrade to Archive" = "Archive'a yükselt";
 "Upgrade to Premium" = "Premium'a yükselt";
 "Upgrade to Premium Archive" = "Premium Archive'a yükselt";
+"Upgrade to Premium Archive for %@ credits a month." = "Ayda %@ kredi karşılığında Premium Archive'a yükseltin.";
 "Upgrade to Premium Pro" = "Premium Pro'ya yükselt";
 "Usage billing" = "Kullanım başına faturalandırma";
 "Usage billing is on. Credits cost 1¢ per 1,000: %@ so far this month." = "Kullanım ücretlendirmesi açık. Her 1.000 kredi 1¢: bu ay şimdiye kadar %@.";

@@ -116,6 +116,18 @@
                         android:textSize="13sp"
                         android:visibility="gone" />
 
+                    <!-- Premium alone: a line offering Premium Archive's credits that opens the upgrade screen. -->
+                    <TextView
+                        android:id="@+id/credits_upgrade_line"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:background="?attr/selectableItemBackground"
+                        android:paddingVertical="6dp"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+
                 </LinearLayout>
 
                 <LinearLayout

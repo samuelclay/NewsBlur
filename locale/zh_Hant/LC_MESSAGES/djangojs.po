@@ -4406,9 +4406,9 @@ msgid "Natural language classifiers are saved but only run on %(tier_link)s."
 msgstr "自然語言分類器會儲存，但只會在 %(tier_link)s 上執行。"
 
 msgid ""
-"Natural language classifiers are saved but only run on Premium. Premium includes 1,000 credits a month, "
+"Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, "
 "Archive 10,000 and Pro 100,000."
-msgstr "自然語言分類器會儲存，但只會在 Premium 上執行。Premium 每月含 1,000 點，Archive 含 10,000 點，Pro 含 100,000 點。"
+msgstr "自然語言分類器會儲存，但只有 Premium 會執行。Premium 每月包含 100 點數，Archive 10,000 點數，Pro 100,000 點數。"
 
 msgid "Natural language classifiers run without credits on this server."
 msgstr "此伺服器上的自然語言分類器不需點數即可執行。"
@@ -4416,8 +4416,8 @@ msgstr "此伺服器上的自然語言分類器不需點數即可執行。"
 msgid "Natural language text and image classifier"
 msgstr "自然語言文字與圖片分類器"
 
-msgid "Natural language text and image classifiers, with 1,000 credits a month"
-msgstr "自然語言文字與圖片分類器，每月含 1,000 點數"
+msgid "Natural language text and image classifiers, with 100 credits a month"
+msgstr "自然語言文字與圖片分類器，每月 100 點數"
 
 msgid "Nature"
 msgstr "自然"
@@ -5368,8 +5368,8 @@ msgstr "Premium 詳情"
 msgid "Premium fonts require a %(link_start)spremium account%(link_end)s"
 msgstr "Premium 字型需要%(link_start)s進階帳戶%(link_end)s"
 
-msgid "Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000."
-msgstr "Premium 每月提供 1,000 點額度，Archive 提供 10,000 點，Pro 提供 100,000 點。"
+msgid "Premium includes 100 credits a month, Archive 10,000 and Pro 100,000."
+msgstr "Premium 每月包含 100 點數，Archive 10,000 點數，Pro 100,000 點數。"
 
 msgid "Premium renewal"
 msgstr "Premium 續訂"
@@ -7792,6 +7792,11 @@ msgstr "升級至 Premium"
 
 msgid "Upgrade to Premium Archive"
 msgstr "升級至 Premium Archive"
+
+#, python-format
+msgid "Upgrade to Premium Archive for %(count)s credit a month."
+msgid_plural "Upgrade to Premium Archive for %(count)s credits a month."
+msgstr[0] "升級至 Premium Archive，每月可享有 %(count)s 點數。"
 
 msgid "Upgrade to Premium Archive for classifier notifications"
 msgstr "升級至 Premium Archive 以取得分類器通知"

@@ -3579,8 +3579,8 @@ msgstr "แอปเนทีฟบน Android"
 msgid "Natural language classifiers aren't available on this server"
 msgstr "เซิร์ฟเวอร์นี้ไม่รองรับตัวจำแนกภาษาธรรมชาติ"
 
-msgid "Natural language text and image classifiers, with 1,000 credits a month"
-msgstr "ตัวจำแนกข้อความภาษาธรรมชาติและรูปภาพ พร้อมเครดิต 1,000 หน่วยต่อเดือน"
+msgid "Natural language text and image classifiers, with 100 credits a month"
+msgstr "ตัวจำแนกข้อความและรูปภาพด้วยภาษาธรรมชาติ พร้อมเครดิต 100 เครดิตต่อเดือน"
 
 msgid "Navigate everything without touching the mouse"
 msgstr "นำทางทุกอย่างโดยไม่ต้องใช้เมาส์"

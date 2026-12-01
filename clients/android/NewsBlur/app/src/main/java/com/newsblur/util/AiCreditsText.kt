@@ -88,6 +88,12 @@ class AiCreditsText(
             planCredits(AiCreditsStatus.PRO_CREDITS),
         )
 
+    /** "Upgrade to Premium Archive for 10,000 credits a month." on Premium alone, or null on any other plan. */
+    fun upgrade(credits: AiCredits?): String? =
+        AiCreditsStatus.upgradeCredits(credits)?.let {
+            resources.getQuantityString(R.plurals.ai_credits_upgrade_archive, it, planCredits(it))
+        }
+
     /** What a text or image filter on this site spends a month, or null without stories to estimate from. */
     fun estimate(
         creditsPerMonth: Double,

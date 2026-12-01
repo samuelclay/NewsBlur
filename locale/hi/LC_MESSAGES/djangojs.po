@@ -4567,11 +4567,11 @@ msgid "Natural language classifiers are saved but only run on %(tier_link)s."
 msgstr "प्राकृतिक भाषा क्लासिफ़ायर सहेजे जाते हैं, लेकिन केवल %(tier_link)s पर चलते हैं।"
 
 msgid ""
-"Natural language classifiers are saved but only run on Premium. Premium includes 1,000 credits a month, "
+"Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, "
 "Archive 10,000 and Pro 100,000."
 msgstr ""
-"प्राकृतिक भाषा के क्लासिफ़ायर सहेजे जाते हैं, लेकिन केवल Premium पर चलते हैं। Premium में हर महीने 1,000 "
-"क्रेडिट, Archive में 10,000 और Pro में 100,000 क्रेडिट शामिल हैं।"
+"प्राकृतिक भाषा के क्लासिफ़ायर सहेजे जाते हैं, लेकिन केवल Premium पर चलते हैं। Premium में प्रति माह 100 "
+"क्रेडिट, Archive में 10,000 और Pro में 100,000 क्रेडिट मिलते हैं।"
 
 msgid "Natural language classifiers run without credits on this server."
 msgstr "इस सर्वर पर प्राकृतिक भाषा क्लासिफ़ायर बिना क्रेडिट के चलते हैं।"
@@ -4579,8 +4579,8 @@ msgstr "इस सर्वर पर प्राकृतिक भाषा �
 msgid "Natural language text and image classifier"
 msgstr "प्राकृतिक भाषा का टेक्स्ट और छवि क्लासिफ़ायर"
 
-msgid "Natural language text and image classifiers, with 1,000 credits a month"
-msgstr "प्राकृतिक भाषा के टेक्स्ट और छवि क्लासिफ़ायर, हर महीने 1,000 क्रेडिट के साथ"
+msgid "Natural language text and image classifiers, with 100 credits a month"
+msgstr "प्राकृतिक भाषा के टेक्स्ट और छवि क्लासिफ़ायर, प्रति माह 100 क्रेडिट के साथ"
 
 msgid "Nature"
 msgstr "प्रकृति"
@@ -5554,8 +5554,8 @@ msgstr "Premium का विवरण"
 msgid "Premium fonts require a %(link_start)spremium account%(link_end)s"
 msgstr "प्रीमियम फ़ॉन्ट के लिए %(link_start)sप्रीमियम खाता%(link_end)s आवश्यक है"
 
-msgid "Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000."
-msgstr "Premium में हर महीने 1,000 क्रेडिट, Archive में 10,000 और Pro में 100,000 क्रेडिट शामिल हैं।"
+msgid "Premium includes 100 credits a month, Archive 10,000 and Pro 100,000."
+msgstr "Premium में प्रति माह 100 क्रेडिट, Archive में 10,000 और Pro में 100,000 क्रेडिट मिलते हैं।"
 
 msgid "Premium renewal"
 msgstr "Premium नवीनीकरण"
@@ -8051,6 +8051,12 @@ msgstr "Premium में अपग्रेड करें"
 
 msgid "Upgrade to Premium Archive"
 msgstr "Premium Archive में अपग्रेड करें"
+
+#, python-format
+msgid "Upgrade to Premium Archive for %(count)s credit a month."
+msgid_plural "Upgrade to Premium Archive for %(count)s credits a month."
+msgstr[0] "%(count)s क्रेडिट प्रति माह पाने के लिए Premium Archive में अपग्रेड करें।"
+msgstr[1] "%(count)s क्रेडिट प्रति माह पाने के लिए Premium Archive में अपग्रेड करें।"
 
 msgid "Upgrade to Premium Archive for classifier notifications"
 msgstr "क्लासिफ़ायर सूचनाओं के लिए Premium Archive में अपग्रेड करें"

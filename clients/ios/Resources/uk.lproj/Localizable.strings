@@ -683,9 +683,9 @@
 "Name your folder to continue" = "Назвіть папку, щоб продовжити";
 "Natural" = "Природний";
 "Natural [listen delivery]" = "Природний";
-"Natural language classifiers are saved but only run on Premium. Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000." = "Класифікатори природної мови зберігаються, але працюють лише з Premium. У Premium включено 1 000 кредитів на місяць, в Archive — 10 000, а в Pro — 100 000.";
+"Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, Archive 10,000 and Pro 100,000." = "Класифікатори тексту природною мовою зберігаються, але працюють лише з Premium. Premium включає 100 кредитів на місяць, Archive — 10 000, а Pro — 100 000.";
 "Natural language text and image classifier" = "Класифікатор тексту та зображень природною мовою";
-"Natural language text and image classifiers, with 1,000 credits a month" = "Класифікатори тексту природною мовою та зображень, 1 000 кредитів на місяць";
+"Natural language text and image classifiers, with 100 credits a month" = "Класифікатори тексту природною мовою та зображень, 100 кредитів на місяць";
 "Nested" = "Вкладений";
 "Never" = "Ніколи";
 "New Folder" = "Нова папка";
@@ -1256,6 +1256,7 @@
 "Upgrade to Archive" = "Перейти на Archive";
 "Upgrade to Premium" = "Перейдіть на Premium";
 "Upgrade to Premium Archive" = "Перейдіть на Premium Archive";
+"Upgrade to Premium Archive for %@ credits a month." = "Перейдіть на Premium Archive за %@ кредитів на місяць.";
 "Upgrade to Premium Pro" = "Перейти на Premium Pro";
 "Usage billing" = "Оплата за використання";
 "Usage billing is on. Credits cost 1¢ per 1,000: %@ so far this month." = "Оплату за використання ввімкнено. Вартість кредитів — 1¢ за 1 000: %@ за цей місяць.";

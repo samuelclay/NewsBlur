@@ -3679,8 +3679,8 @@ msgstr "Aplikasi native di Android"
 msgid "Natural language classifiers aren't available on this server"
 msgstr "Pengklasifikasi bahasa alami tidak tersedia di server ini"
 
-msgid "Natural language text and image classifiers, with 1,000 credits a month"
-msgstr "Pengklasifikasi teks dan gambar bahasa alami, dengan 1.000 kredit per bulan"
+msgid "Natural language text and image classifiers, with 100 credits a month"
+msgstr "Pengklasifikasi teks bahasa alami dan gambar, dengan 100 kredit per bulan"
 
 msgid "Navigate everything without touching the mouse"
 msgstr "Navigasikan semuanya tanpa menyentuh mouse"

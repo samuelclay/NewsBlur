@@ -3652,8 +3652,8 @@ msgstr "Android पर नेटिव"
 msgid "Natural language classifiers aren't available on this server"
 msgstr "इस सर्वर पर प्राकृतिक भाषा क्लासिफ़ायर उपलब्ध नहीं हैं"
 
-msgid "Natural language text and image classifiers, with 1,000 credits a month"
-msgstr "प्राकृतिक भाषा के टेक्स्ट और इमेज क्लासिफ़ायर, हर महीने 1,000 क्रेडिट के साथ"
+msgid "Natural language text and image classifiers, with 100 credits a month"
+msgstr "प्राकृतिक भाषा के टेक्स्ट और छवि क्लासिफ़ायर, प्रति माह 100 क्रेडिट के साथ"
 
 msgid "Navigate everything without touching the mouse"
 msgstr "माउस छुए बिना हर जगह नेविगेट करें"

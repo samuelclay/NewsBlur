@@ -100,6 +100,16 @@ class Test_AiCreditsStatus {
     }
 
     @Test
+    fun test_only_premium_alone_gets_the_upgrade_line() {
+        val premium = AiCredits(included = 100, used = 20.0, upgradeCredits = 10_000)
+        assertEquals(10_000, AiCreditsStatus.upgradeCredits(premium))
+        assertNull("Free, Archive and Pro send null", AiCreditsStatus.upgradeCredits(running))
+        assertNull("Nothing synced yet", AiCreditsStatus.upgradeCredits(null))
+        // ai_credits.py still sends upgrade_credits for Premium on a server that counts no credits.
+        assertNull(AiCreditsStatus.upgradeCredits(premium.copy(isUnlimited = true)))
+    }
+
+    @Test
     fun test_the_run_out_date_shows_only_while_credits_are_running_down() {
         assertEquals("2026-11-27", AiCreditsStatus.runsOutOn(warning))
         assertNull("Already paused", AiCreditsStatus.runsOutOn(pausedCredits))

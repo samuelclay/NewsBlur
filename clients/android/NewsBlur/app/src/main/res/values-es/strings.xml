@@ -1362,6 +1362,11 @@ a personas para hablar del mundo.</string>
     <string name="ai_credits_resets">Se restablece el %1$s</string>
     <string name="ai_credits_free">Los clasificadores por instrucciones se guardan, pero solo se ejecutan con Premium. Premium incluye %1$s créditos al mes, Archive %2$s y Pro %3$s.</string>
     <string name="ai_credits_upgrade">Mejorar de plan</string>
+    <plurals name="ai_credits_upgrade_archive">
+        <item quantity="many">Mejora al plan Archive por %1$s créditos al mes.</item>
+        <item quantity="one">Mejora al plan Archive por %1$s crédito al mes.</item>
+        <item quantity="other">Mejora al plan Archive por %1$s créditos al mes.</item>
+    </plurals>
     <plurals name="ai_credits_text_estimate">
         <item quantity="many">Un clasificador de texto de este sitio usa aproximadamente %1$s créditos al mes</item>
         <item quantity="one">Un clasificador de texto de este sitio usa aproximadamente %1$s crédito al mes</item>

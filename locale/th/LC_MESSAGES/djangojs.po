@@ -4452,11 +4452,11 @@ msgid "Natural language classifiers are saved but only run on %(tier_link)s."
 msgstr "บันทึกตัวจำแนกภาษาธรรมชาติไว้ แต่จะทำงานบน %(tier_link)s เท่านั้น"
 
 msgid ""
-"Natural language classifiers are saved but only run on Premium. Premium includes 1,000 credits a month, "
+"Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, "
 "Archive 10,000 and Pro 100,000."
 msgstr ""
-"บันทึกตัวจำแนกภาษาธรรมชาติไว้ แต่จะทำงานบน Premium เท่านั้น Premium มีเครดิต 1,000 หน่วยต่อเดือน, Archive "
-"มี 10,000 หน่วย และ Pro มี 100,000 หน่วย"
+"ตัวจำแนกภาษาธรรมชาติจะถูกบันทึกไว้ แต่ทำงานได้เฉพาะบน Premium เท่านั้น Premium มี 100 เครดิตต่อเดือน, "
+"Archive มี 10,000 เครดิต และ Pro มี 100,000 เครดิต"
 
 msgid "Natural language classifiers run without credits on this server."
 msgstr "ตัวจำแนกภาษาธรรมชาติทำงานบนเซิร์ฟเวอร์นี้ได้โดยไม่ใช้เครดิต"
@@ -4464,8 +4464,8 @@ msgstr "ตัวจำแนกภาษาธรรมชาติทำงา
 msgid "Natural language text and image classifier"
 msgstr "ตัวจำแนกข้อความภาษาธรรมชาติและรูปภาพ"
 
-msgid "Natural language text and image classifiers, with 1,000 credits a month"
-msgstr "ตัวจำแนกข้อความและรูปภาพด้วยภาษาธรรมชาติ พร้อมเครดิต 1,000 เครดิตต่อเดือน"
+msgid "Natural language text and image classifiers, with 100 credits a month"
+msgstr "ตัวจำแนกข้อความและรูปภาพด้วยภาษาธรรมชาติ พร้อมเครดิต 100 เครดิตต่อเดือน"
 
 msgid "Nature"
 msgstr "ธรรมชาติ"
@@ -5422,8 +5422,8 @@ msgstr "รายละเอียด Premium"
 msgid "Premium fonts require a %(link_start)spremium account%(link_end)s"
 msgstr "ฟอนต์พรีเมียมต้องใช้%(link_start)sบัญชีพรีเมียม%(link_end)s"
 
-msgid "Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000."
-msgstr "Premium มีเครดิต 1,000 ต่อเดือน Archive มี 10,000 และ Pro มี 100,000"
+msgid "Premium includes 100 credits a month, Archive 10,000 and Pro 100,000."
+msgstr "Premium มี 100 เครดิตต่อเดือน, Archive มี 10,000 เครดิต และ Pro มี 100,000 เครดิต"
 
 msgid "Premium renewal"
 msgstr "การต่ออายุ Premium"
@@ -7882,6 +7882,11 @@ msgstr "อัปเกรดเป็น Premium"
 
 msgid "Upgrade to Premium Archive"
 msgstr "อัปเกรดเป็น Premium Archive"
+
+#, python-format
+msgid "Upgrade to Premium Archive for %(count)s credit a month."
+msgid_plural "Upgrade to Premium Archive for %(count)s credits a month."
+msgstr[0] "อัปเกรดเป็น Premium Archive เพื่อรับ %(count)s เครดิตต่อเดือน"
 
 msgid "Upgrade to Premium Archive for classifier notifications"
 msgstr "อัปเกรดเป็น Premium Archive เพื่อรับการแจ้งเตือนจากตัวจัดประเภท"

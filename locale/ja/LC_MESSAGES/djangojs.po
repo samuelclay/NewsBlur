@@ -4406,9 +4406,9 @@ msgid "Natural language classifiers are saved but only run on %(tier_link)s."
 msgstr "自然言語分類器は保存されますが、%(tier_link)s でのみ実行されます。"
 
 msgid ""
-"Natural language classifiers are saved but only run on Premium. Premium includes 1,000 credits a month, "
+"Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, "
 "Archive 10,000 and Pro 100,000."
-msgstr "自然言語分類器は保存されますが、プレミアムでのみ実行されます。プレミアムには月1,000クレジット、アーカイブには10,000クレジット、Proには100,000クレジットが含まれます。"
+msgstr "自然言語分類器は保存されますが、プレミアムでのみ実行できます。プレミアムには月間100クレジット、アーカイブには10,000クレジット、Proには100,000クレジットが含まれます。"
 
 msgid "Natural language classifiers run without credits on this server."
 msgstr "このサーバーでは、自然言語分類器はクレジットを消費せずに動作します。"
@@ -4416,8 +4416,8 @@ msgstr "このサーバーでは、自然言語分類器はクレジットを消
 msgid "Natural language text and image classifier"
 msgstr "自然言語テキスト・画像分類器"
 
-msgid "Natural language text and image classifiers, with 1,000 credits a month"
-msgstr "自然言語テキスト・画像分類器（月1,000クレジット付き）"
+msgid "Natural language text and image classifiers, with 100 credits a month"
+msgstr "自然言語によるテキスト・画像分類器。月間100クレジット"
 
 msgid "Nature"
 msgstr "自然"
@@ -5368,8 +5368,8 @@ msgstr "プレミアムの詳細"
 msgid "Premium fonts require a %(link_start)spremium account%(link_end)s"
 msgstr "プレミアムフォントを使用するには、%(link_start)sプレミアムアカウント%(link_end)sが必要です"
 
-msgid "Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000."
-msgstr "プレミアムには月1,000クレジット、アーカイブには10,000クレジット、Proには100,000クレジットが含まれます。"
+msgid "Premium includes 100 credits a month, Archive 10,000 and Pro 100,000."
+msgstr "プレミアムには月間100クレジット、アーカイブには10,000クレジット、Proには100,000クレジットが含まれます。"
 
 msgid "Premium renewal"
 msgstr "プレミアムの更新"
@@ -7794,6 +7794,11 @@ msgstr "プレミアムにアップグレード"
 
 msgid "Upgrade to Premium Archive"
 msgstr "プレミアムアーカイブにアップグレード"
+
+#, python-format
+msgid "Upgrade to Premium Archive for %(count)s credit a month."
+msgid_plural "Upgrade to Premium Archive for %(count)s credits a month."
+msgstr[0] "月間 %(count)s クレジットのプレミアムアーカイブにアップグレード"
 
 msgid "Upgrade to Premium Archive for classifier notifications"
 msgstr "分類通知を利用するにはプレミアムアーカイブにアップグレード"

@@ -623,6 +623,32 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
         }
     }
 
+    /// Rule: a reader on Premium alone, whose credits carry apps/analyzer/ai_credits.py upgrade_credits, gets one line
+    /// under the credits row offering Premium Archive's credits, running or paused, and it opens the premium screen at
+    /// Premium Archive. An Archive reader, whose upgrade_credits is null, gets none.
+    func test_aPremiumReaderIsOfferedPremiumArchivesCredits() throws {
+        try withEnglishInterface {
+            var upgrades = 0
+            var archiveUpgrades = 0
+            let premiumCredits = creditsJSON(["included": 100, "used": 40, "upgrade_credits": 10_000])
+            let premium = makeModel(transport: RecordingAITransport(), profile: ["ai_credits": premiumCredits],
+                                    openUpgrade: { upgrades += 1 }, openArchiveUpgrade: { archiveUpgrades += 1 })
+            let notice = try XCTUnwrap(premium.creditsNotice)
+            XCTAssertEqual(notice.upgradeText, "Upgrade to Premium Archive for 10,000 credits a month.")
+            premium.perform(.upgradeToArchive)
+            XCTAssertEqual(archiveUpgrades, 1, "The line opens the premium screen at Premium Archive")
+            XCTAssertEqual(upgrades, 0)
+
+            let usedUp = credits(pausedCredits.merging(["included": 100, "used": 100, "upgrade_credits": 10_000]) { $1 })
+            XCTAssertEqual(AICreditsNotice.make(usedUp, offersBilling: false)?.upgradeText,
+                           "Upgrade to Premium Archive for 10,000 credits a month.", "Used up credits are when it matters most")
+
+            let archive = makeModel(transport: RecordingAITransport(),
+                                    profile: ["ai_credits": creditsJSON(["upgrade_credits": NSNull()])])
+            XCTAssertNil(try XCTUnwrap(archive.creditsNotice).upgradeText)
+        }
+    }
+
     /// Rule: the Text / Images switch keeps a draft for each mode, so a filter saves as the kind it was typed in,
     /// whichever mode is showing when it's added; another site or story starts in Text.
     func test_eachModeKeepsItsDraftAndSavesAsTheKindItWasTypedIn() {
@@ -879,6 +905,7 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
     private func makeModel(transport: RecordingAITransport, profile: [AnyHashable: Any],
                            storeCredits: @escaping ([String: Any]) -> Void = { _ in },
                            openUpgrade: @escaping () -> Void = {},
+                           openArchiveUpgrade: @escaping () -> Void = {},
                            openCredits: @escaping (Bool) -> Void = { _ in },
                            signedInAccount: @escaping () -> (username: String, host: String) = { ("samuel", "https://www.newsblur.com") })
         -> TrainerAIPromptModel {
@@ -886,6 +913,7 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
                              userProfile: { profile },
                              storeCredits: storeCredits,
                              openUpgrade: openUpgrade,
+                             openArchiveUpgrade: openArchiveUpgrade,
                              openCredits: openCredits,
                              signedInAccount: signedInAccount)
     }

@@ -48,7 +48,7 @@ data class AiCreditsForecast(
  * text filter; an image story is about 10.
  */
 data class AiCredits(
-    // Credits the plan includes each month: 0 free, 1,000 Premium, 10,000 Archive, 100,000 Pro.
+    // Credits the plan includes each month: 0 free, 100 Premium, 10,000 Archive, 100,000 Pro.
     @SerializedName("included")
     val included: Int = 0,
     @SerializedName("used")
@@ -95,6 +95,10 @@ data class AiCredits(
     val creditUsd: Double = 0.00001,
     @SerializedName("forecast")
     val forecast: AiCreditsForecast? = null,
+    // Premium Archive's monthly credits, 10,000, while the plan is Premium alone, for the line that
+    // offers the upgrade. null on a free, Archive or Pro account, and from a server that predates it.
+    @SerializedName("upgrade_credits")
+    val upgradeCredits: Int? = null,
 )
 
 /**

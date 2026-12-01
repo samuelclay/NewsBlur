@@ -4551,10 +4551,10 @@ msgid "Natural language classifiers are saved but only run on %(tier_link)s."
 msgstr "המסווגים לשפה טבעית נשמרים, אך פועלים רק ב־%(tier_link)s."
 
 msgid ""
-"Natural language classifiers are saved but only run on Premium. Premium includes 1,000 credits a month, "
+"Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, "
 "Archive 10,000 and Pro 100,000."
 msgstr ""
-"המסווגים לשפה טבעית נשמרים, אך פועלים רק ב־Premium. ‏Premium כולל 1,000 קרדיטים בחודש, Archive כולל 10,000 "
+"מסווגים בשפה טבעית נשמרים, אך פועלים רק ב־Premium. Premium כולל 100 קרדיטים בחודש, Archive כולל 10,000 "
 "ו־Pro כולל 100,000."
 
 msgid "Natural language classifiers run without credits on this server."
@@ -4563,8 +4563,8 @@ msgstr "מסווגי שפה טבעית פועלים בשרת הזה ללא שי�
 msgid "Natural language text and image classifier"
 msgstr "מסווג טקסט בשפה טבעית ותמונות"
 
-msgid "Natural language text and image classifiers, with 1,000 credits a month"
-msgstr "מסווגי טקסט ותמונות בשפה טבעית, עם 1,000 קרדיטים בחודש"
+msgid "Natural language text and image classifiers, with 100 credits a month"
+msgstr "מסווגי טקסט ותמונה בשפה טבעית, עם 100 קרדיטים בחודש"
 
 msgid "Nature"
 msgstr "טבע"
@@ -5532,8 +5532,8 @@ msgstr "פרטי Premium"
 msgid "Premium fonts require a %(link_start)spremium account%(link_end)s"
 msgstr "גופני Premium דורשים %(link_start)sחשבון Premium%(link_end)s"
 
-msgid "Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000."
-msgstr "Premium כולל 1,000 קרדיטים בחודש, Archive כולל 10,000 ו־Pro כולל 100,000."
+msgid "Premium includes 100 credits a month, Archive 10,000 and Pro 100,000."
+msgstr "Premium כולל 100 קרדיטים בחודש, Archive כולל 10,000 ו־Pro כולל 100,000."
 
 msgid "Premium renewal"
 msgstr "חידוש Premium"
@@ -8003,6 +8003,12 @@ msgstr "שדרוג ל-Premium"
 
 msgid "Upgrade to Premium Archive"
 msgstr "שדרוג ל־Premium Archive"
+
+#, python-format
+msgid "Upgrade to Premium Archive for %(count)s credit a month."
+msgid_plural "Upgrade to Premium Archive for %(count)s credits a month."
+msgstr[0] "שדרוג ל־Premium Archive תמורת %(count)s קרדיט בחודש."
+msgstr[1] "שדרוג ל־Premium Archive תמורת %(count)s קרדיטים בחודש."
 
 msgid "Upgrade to Premium Archive for classifier notifications"
 msgstr "שדרגו ל־Premium Archive כדי לקבל התראות מסיווגים"

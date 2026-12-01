@@ -1017,6 +1017,10 @@ _.extend(NEWSBLUR.ReaderAccount.prototype, {
             e.preventDefault();
             self.switch_tab('aicredits');
         });
+        $.targetIs(e, { tagSelector: '.NB-ai-credits-upgrade-link' }, function ($t) {
+            e.preventDefault();
+            self.close_and_load_premium({ highlight_feature: 'archive-credits' });
+        });
 
         $.targetIs(e, { tagSelector: '.NB-account-connect-provider' }, function ($t) {
             e.preventDefault();

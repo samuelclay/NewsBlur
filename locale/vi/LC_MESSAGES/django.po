@@ -3631,8 +3631,8 @@ msgstr "Ứng dụng Android gốc"
 msgid "Natural language classifiers aren't available on this server"
 msgstr "Bộ phân loại ngôn ngữ tự nhiên không khả dụng trên máy chủ này"
 
-msgid "Natural language text and image classifiers, with 1,000 credits a month"
-msgstr "Bộ phân loại văn bản và hình ảnh bằng ngôn ngữ tự nhiên, với 1.000 tín dụng mỗi tháng"
+msgid "Natural language text and image classifiers, with 100 credits a month"
+msgstr "Bộ phân loại văn bản và hình ảnh bằng ngôn ngữ tự nhiên, với 100 tín dụng mỗi tháng"
 
 msgid "Navigate everything without touching the mouse"
 msgstr "Điều hướng mọi thứ mà không cần dùng chuột"

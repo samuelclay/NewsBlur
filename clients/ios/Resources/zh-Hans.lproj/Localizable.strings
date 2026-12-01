@@ -683,9 +683,9 @@
 "Name your folder to continue" = "请为文件夹命名以继续";
 "Natural" = "自然";
 "Natural [listen delivery]" = "自然";
-"Natural language classifiers are saved but only run on Premium. Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000." = "自然语言分类器会保存，但仅在高级版及更高套餐上运行。高级版每月包含 1,000 个额度，归档版包含 10,000 个，专业版包含 100,000 个。";
+"Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, Archive 10,000 and Pro 100,000." = "自然语言分类器会保存，但只有高级版才能运行。高级版每月含 100 个积分，归档版含 10,000 个，专业版含 100,000 个。";
 "Natural language text and image classifier" = "自然语言文本和图片分类器";
-"Natural language text and image classifiers, with 1,000 credits a month" = "自然语言文本和图像分类器，每月含 1,000 个额度";
+"Natural language text and image classifiers, with 100 credits a month" = "自然语言文本和图像分类器，每月含 100 个积分";
 "Nested" = "嵌套";
 "Never" = "从不";
 "New Folder" = "新建文件夹";
@@ -1256,6 +1256,7 @@
 "Upgrade to Archive" = "升级到归档版";
 "Upgrade to Premium" = "升级到高级版";
 "Upgrade to Premium Archive" = "升级到高级归档版";
+"Upgrade to Premium Archive for %@ credits a month." = "升级到高级归档版，每月可获得 %@ 个积分。";
 "Upgrade to Premium Pro" = "升级到高级专业版";
 "Usage billing" = "按用量计费";
 "Usage billing is on. Credits cost 1¢ per 1,000: %@ so far this month." = "用量计费已开启。额度按每 1,000 个收费 1¢：本月迄今为止已产生 %@ 费用。";

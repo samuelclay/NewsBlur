@@ -4690,11 +4690,11 @@ msgid "Natural language classifiers are saved but only run on %(tier_link)s."
 msgstr "Класифікатори природною мовою збережено, але вони запускатимуться лише на %(tier_link)s."
 
 msgid ""
-"Natural language classifiers are saved but only run on Premium. Premium includes 1,000 credits a month, "
+"Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, "
 "Archive 10,000 and Pro 100,000."
 msgstr ""
-"Класифікатори природної мови зберігаються, але працюють лише з Premium. Premium включає 1 000 кредитів на "
-"місяць, Archive — 10 000, а Pro — 100 000."
+"Класифікатори тексту природною мовою зберігаються, але працюють лише з Premium. Premium включає 100 "
+"кредитів на місяць, Archive — 10 000, а Pro — 100 000."
 
 msgid "Natural language classifiers run without credits on this server."
 msgstr "Класифікатори природної мови працюють на цьому сервері без витрати кредитів."
@@ -4702,8 +4702,8 @@ msgstr "Класифікатори природної мови працюють 
 msgid "Natural language text and image classifier"
 msgstr "Текстовий класифікатор природної мови та класифікатор зображень"
 
-msgid "Natural language text and image classifiers, with 1,000 credits a month"
-msgstr "Класифікатори тексту й зображень природною мовою, 1 000 кредитів на місяць"
+msgid "Natural language text and image classifiers, with 100 credits a month"
+msgstr "Класифікатори тексту природною мовою та зображень, 100 кредитів на місяць"
 
 msgid "Nature"
 msgstr "Природа"
@@ -5690,8 +5690,8 @@ msgstr "Деталі Premium"
 msgid "Premium fonts require a %(link_start)spremium account%(link_end)s"
 msgstr "Для преміум-шрифтів потрібен %(link_start)sпреміум-акаунт%(link_end)s"
 
-msgid "Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000."
-msgstr "Premium включає 1 000 кредитів на місяць, Archive — 10 000, а Pro — 100 000."
+msgid "Premium includes 100 credits a month, Archive 10,000 and Pro 100,000."
+msgstr "Premium включає 100 кредитів на місяць, Archive — 10 000, а Pro — 100 000."
 
 msgid "Premium renewal"
 msgstr "Поновлення Premium"
@@ -8213,6 +8213,13 @@ msgstr "Перейдіть на Premium"
 
 msgid "Upgrade to Premium Archive"
 msgstr "Перейти на Premium Archive"
+
+#, python-format
+msgid "Upgrade to Premium Archive for %(count)s credit a month."
+msgid_plural "Upgrade to Premium Archive for %(count)s credits a month."
+msgstr[0] "Перейдіть на Premium Archive за %(count)s кредит на місяць."
+msgstr[1] "Перейдіть на Premium Archive за %(count)s кредити на місяць."
+msgstr[2] "Перейдіть на Premium Archive за %(count)s кредитів на місяць."
 
 msgid "Upgrade to Premium Archive for classifier notifications"
 msgstr "Перейдіть на Premium Archive, щоб отримувати сповіщення про класифікатори"
