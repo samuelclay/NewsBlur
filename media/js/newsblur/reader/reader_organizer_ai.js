@@ -38,6 +38,9 @@ NEWSBLUR.ReaderOrganizerAI = function (organizer) {
     this.decisions = null;
     this.decisions_for = null;
     this.pending_changes = null;
+    // The Suggested sites level the review shows (SUGGEST_LEVELS), and one chosen but not yet sent.
+    this.suggest_level = null;
+    this.pending_suggest_level = null;
     this.saving_decisions = false;
     this.save_waiters = [];
     this.review_view = 'folders';
@@ -89,6 +92,11 @@ _.extend(NEWSBLUR.ReaderOrganizerAI, {
     // SITES_PER_FOLDER in apps/reorganize/generate.py: how many new sites a proposal suggests for each
     // folder at each amount the reader can pick, in the order the setup screen offers them.
     SITES_PER_FOLDER: { few: 1, some: 3, many: 5 },
+
+    // The levels the review's Suggested sites switch offers ("site_amount" in a proposal's summary,
+    // apps/reorganize/views.py): none, or the amounts above. Every proposal holds each folder's best
+    // five, ranked, and a level keeps that many of each (review_data).
+    SUGGEST_LEVELS: ['none', 'few', 'some', 'many'],
 
     // SUGGEST_CALLS in apps/reorganize/generate.py: how many progress reports a run makes while it
     // picks new sites, which the progress screen needs to know where that step ends.
@@ -1572,29 +1580,42 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // Some) is the segment's title: a tooltip, and the description a screen reader reads once after
     // the name.
     make_site_amount: function () {
-        var labels = {
-            few: pgettext('how many new sites to suggest for each folder: the fewest', 'A few'),
-            some: pgettext('how many new sites to suggest for each folder: a middling number', 'Some'),
-            many: pgettext('how many new sites to suggest for each folder: the most', 'Many')
-        };
+        var label = _.bind(this.site_amount_label, this);
         var $switch = $.make('div', {
             className: 'NB-organizer-ai-switch NB-organizer-ai-amount-switch',
             role: 'group',
             'aria-labelledby': 'NB-organizer-ai-find-sites-label'
-        }, _.map(NEWSBLUR.ReaderOrganizerAI.SITES_PER_FOLDER, function (count, amount) {
-            var per_folder = interpolate(ngettext('%(count)s per folder', '%(count)s per folder', count),
-                { count: Inflector.commas(count) }, true);
+        }, _.map(NEWSBLUR.ReaderOrganizerAI.SITES_PER_FOLDER, _.bind(function (count, amount) {
             return $.make('button', {
                 type: 'button',
                 className: 'NB-organizer-ai-switch-option NB-organizer-ai-site-amount',
                 'data-value': amount,
                 'aria-pressed': 'false',
-                title: per_folder
-            }, labels[amount]);
-        }));
+                title: this.site_amount_title(amount)
+            }, label(amount));
+        }, this)));
         var $amount = $.make('div', { className: 'NB-organizer-ai-site-amount-box' }, [$switch]);
         this.fill_site_amount($amount);
         return $amount;
+    },
+
+    // An amount of suggested sites by its name, the same words on the setup screen's switch and the
+    // review's (make_suggest_module), which alone offers none.
+    site_amount_label: function (amount) {
+        return {
+            none: pgettext('how many new sites to suggest for each folder: none at all', 'None'),
+            few: pgettext('how many new sites to suggest for each folder: the fewest', 'A few'),
+            some: pgettext('how many new sites to suggest for each folder: a middling number', 'Some'),
+            many: pgettext('how many new sites to suggest for each folder: the most', 'Many')
+        }[amount];
+    },
+
+    // How many sites each folder gets at an amount ("3 per folder" for Some), each segment's title,
+    // or null for none.
+    site_amount_title: function (amount) {
+        var count = NEWSBLUR.ReaderOrganizerAI.SITES_PER_FOLDER[amount];
+        if (!count) return null;
+        return interpolate(ngettext('%(count)s per folder', '%(count)s per folder', count), { count: Inflector.commas(count) }, true);
     },
 
     fill_site_amount: function ($amount) {
@@ -2334,12 +2355,18 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             this.review_error = null;
             if (proposal.revises) this.revise_text = '';
             this.restore_failed_revision(proposal);
+            this.suggest_level = this.suggest_level_from(proposal);
+            this.pending_suggest_level = null;
         }
 
         var lang = document.documentElement.lang || undefined;
         var review = this.review = {
             proposal_id: proposal.id,
-            data: this.review_data(proposal),
+            // Every suggestion the proposal holds, which decisions are kept against so a site turned
+            // down stays turned down when the level drops and comes back, and the ones in play at the
+            // level, which the plan and everything counted from it see.
+            all_data: this.review_data(proposal),
+            data: this.review_data(proposal, this.suggest_level),
             tree: this.collect_tree(),
             collator: new Intl.Collator(lang, { sensitivity: 'base', numeric: true }),
             moves: [],
@@ -2388,13 +2415,33 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // left out: summary() in apps/reorganize/views.py drops one that was deleted or that subscribing
     // would now refuse, and an apply skips it as unavailable, so counting it would show a folder
     // with more sites than its rows.
-    review_data: function (proposal) {
+    //
+    // With a `level` (SUGGEST_LEVELS), only the suggestions in play at it, as apps/reorganize/views.py
+    // filters them before planning: each folder's best SITES_PER_FOLDER[level] by rank, and none at
+    // "none". A suggestion's rank is its own "rank", 1 for its folder's best, or, in a proposal stored
+    // before ranks, its place among that folder's suggestions, counted before anything is left out.
+    review_data: function (proposal, level) {
         var data = proposal.proposal || {};
         if (!_.isArray(data.adds)) return data;
         var described = proposal.suggested_feeds || {};
+        var keep = level ? NEWSBLUR.ReaderOrganizerAI.SITES_PER_FOLDER[level] || 0 : null;
+        var places = {};
         return _.extend({}, data, {
-            adds: _.filter(data.adds, function (entry) { return _.isObject(entry) && _.isObject(described[entry.feed_id]); })
+            adds: _.filter(data.adds, function (entry) {
+                if (!_.isObject(entry)) return false;
+                places[entry.to] = (places[entry.to] || 0) + 1;
+                var rank = _.isNumber(entry.rank) ? entry.rank : places[entry.to];
+                if (keep !== null && rank > keep) return false;
+                return _.isObject(described[entry.feed_id]);
+            })
         });
+    },
+
+    // The level the review opens on: the proposal's own (its summary's "site_amount", which starts
+    // at what setup chose), or Many, everything it holds, for one stored before levels.
+    suggest_level_from: function (proposal) {
+        var level = proposal && proposal.site_amount;
+        return _.contains(NEWSBLUR.ReaderOrganizerAI.SUGGEST_LEVELS, level) ? level : 'many';
     },
 
     // The reader's folders as NEWSBLUR.ReaderOrganizerAI.Rules reads them, from the client's own
@@ -2482,14 +2529,19 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
 
         // Suggested sites are ones the reader doesn't follow, so each is drawn from what the proposal
         // says of it (suggested_feeds in apps/reorganize/views.py), as a model the site helpers read.
-        // One the server no longer describes is left out.
+        // One the server no longer describes is left out. Every suggestion gets its rows whatever
+        // the level, worked out with all of them in play; those past the level hide (fill_add_row),
+        // so the level's switch only works the plan out again.
         _.each(this.proposal.suggested_feeds || {}, function (description, feed_id) {
             if (_.isObject(description)) review.suggested_feeds[feed_id] = new Backbone.Model(description);
         });
-        _.each(_.isArray(data.adds) ? data.adds : [], _.bind(function (entry) {
+        var all_adds = review.all_data.adds;
+        var all_plan = review.all_data === data ? plan :
+            NEWSBLUR.ReaderOrganizerAI.Rules.plan(review.all_data, this.decisions, review.tree, this.locks);
+        _.each(_.isArray(all_adds) ? all_adds : [], _.bind(function (entry) {
             var feed = review.suggested_feeds[entry.feed_id];
-            var destination_id = plan.folder_ids[entry.to];
-            if (!feed || !destination_id || !plan.adds[entry.id] || _.has(review.adds_by_id, entry.id)) return;
+            var destination_id = all_plan.folder_ids[entry.to];
+            if (!feed || !destination_id || !all_plan.adds[entry.id] || _.has(review.adds_by_id, entry.id)) return;
             review.adds.push({
                 id: entry.id,
                 entry: entry,
@@ -2530,8 +2582,17 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         _.each(review.dead, _.bind(function (dead) {
             dead.row = this.make_dead_row(dead);
         }, this));
-        // A folder that would only be there for its suggested sites gets a card too.
-        _.each(review.adds, _.bind(function (add) {
+        // A folder that would only be there for its suggested sites gets a card too. On a card they
+        // run best first, by the rank review_data reads, so a higher level adds rows at the bottom;
+        // All moves keeps them by title like its moves.
+        var ranks = {};
+        var places = {};
+        _.each(_.isArray((this.proposal.proposal || {}).adds) ? this.proposal.proposal.adds : [], function (entry) {
+            if (!_.isObject(entry)) return;
+            places[entry.to] = (places[entry.to] || 0) + 1;
+            if (!_.has(ranks, entry.id)) ranks[entry.id] = _.isNumber(entry.rank) ? entry.rank : places[entry.to];
+        });
+        _.each(_.sortBy(review.adds, function (add) { return ranks[add.id]; }), _.bind(function (add) {
             add.row = this.make_add_row(add, false);
             var card = card_for(add.destination_id);
             card.suggested.rows.push(add.row);
@@ -3336,25 +3397,23 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     },
 
     // The Suggested sites module, after Dead sites and built like one of its groups (make_dead_groups):
-    // its icon with how many suggestions there are as its words, a segmented control that adds or
-    // skips them all at once, named by the module's heading and that count, and, when the reader's
-    // plan can't take every site set to be added, how many it has room for. fill_suggest_module
+    // its icon with how many suggestions are in play as its words, a segmented control for the level
+    // (None, A few, Some, Many, the setup screen's words and titles) named by the module's heading and
+    // that count, and, when the reader's plan can't take every site set to be added, how many it has
+    // room for. Each segment is a button pressed or not, as on the setup screen. fill_suggest_module
     // writes it.
     make_suggest_module: function () {
         var control = this.review.suggest_control = { signature: null, buttons: {} };
-        var labels = {
-            add: pgettext('a choice for every suggested new site at once: subscribe to them', 'Add'),
-            skip: pgettext('a choice for every suggested new site at once: leave them out', 'Skip')
-        };
-        _.each(labels, function (label, action) {
-            control.buttons[action] = $.make('button', {
+        _.each(NEWSBLUR.ReaderOrganizerAI.SUGGEST_LEVELS, _.bind(function (level) {
+            control.buttons[level] = $.make('button', {
                 type: 'button',
                 className: 'NB-organizer-ai-switch-option',
-                'data-review': 'add_group',
-                'data-value': action,
-                'aria-pressed': 'false'
-            }, label);
-        });
+                'data-review': 'suggest_level',
+                'data-value': level,
+                'aria-pressed': 'false',
+                title: this.site_amount_title(level)
+            }, this.site_amount_label(level));
+        }, this));
         control.$count = $.make('span', { className: 'NB-organizer-ai-dead-group-label', id: 'NB-organizer-ai-suggest-count' });
         control.$split = $.make('div', { className: 'NB-organizer-ai-dead-group-split', id: 'NB-organizer-ai-suggest-split' });
         control.$room = $.make('p', { className: 'NB-organizer-ai-note NB-organizer-ai-suggest-room' });
@@ -3365,11 +3424,11 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                     control.$count
                 ]),
                 $.make('div', {
-                    className: 'NB-organizer-ai-switch NB-organizer-ai-dead-switch',
+                    className: 'NB-organizer-ai-switch NB-organizer-ai-dead-switch NB-organizer-ai-suggest-switch',
                     role: 'group',
                     'aria-labelledby': 'NB-organizer-ai-suggest-title NB-organizer-ai-suggest-count',
                     'aria-describedby': 'NB-organizer-ai-suggest-split'
-                }, [control.buttons.add, control.buttons.skip]),
+                }, _.map(NEWSBLUR.ReaderOrganizerAI.SUGGEST_LEVELS, function (level) { return control.buttons[level]; })),
                 control.$split
             ]),
             control.$room
@@ -3479,8 +3538,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // The server's proposal or locks arrived again for the proposal on screen. Decisions the server
     // holds replace the screen's, unless some of the screen's are still being sent.
     refresh_review_from_server: function () {
-        if (!this.saving_decisions && !this.pending_changes) {
-            this.decisions = NEWSBLUR.ReaderOrganizerAI.Rules.merge_decisions(this.proposal.decisions, {}, this.review.data);
+        if (!this.saving_decisions && !this.pending_changes && !this.pending_suggest_level) {
+            this.decisions = NEWSBLUR.ReaderOrganizerAI.Rules.merge_decisions(this.proposal.decisions, {}, this.review.all_data);
+            this.set_suggest_level(this.suggest_level_from(this.proposal));
         }
         this.review.tree = this.collect_tree();
         this.refresh_review();
@@ -3879,10 +3939,11 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.$review_dead_groups.toggleClass('NB-hidden', !any_site);
     },
 
-    // The Suggested sites module, from every suggestion the reader can choose for, whatever the
-    // filter shows: how many there are, the segment they all have, or, when they differ, no segment
-    // and how they split, as the Dead sites module shows a group (fill_dead_groups). Hidden when
-    // there are none, so a proposal without suggestions looks as it always has.
+    // The Suggested sites module, from the suggestions in play at the level, whatever the filter
+    // shows: how many there are (0 at None), the level's segment pressed, and, when some of them are
+    // turned down, how they split, as the Dead sites module shows a group (fill_dead_groups). Hidden
+    // when the proposal holds no suggestions at any level, so a proposal made without them looks as
+    // it always has; at None it stays, so they can be turned back on.
     fill_suggest_module: function (tally) {
         var review = this.review;
         var control = review.suggest_control;
@@ -3890,15 +3951,16 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         var counts = { add: 0, skip: 0 };
         _.each(review.adds, function (add) {
             var state = review.plan.adds[add.id];
-            if (!this.add_decidable(state)) return;
+            if (!state || !this.add_decidable(state)) return;
             counts[state.approved === false ? 'skip' : 'add'] += 1;
         }, this);
         var total = counts.add + counts.skip;
         var room = this.suggest_room();
         var view = {
+            shown: review.adds.length > 0,
             total: total,
             counts: counts,
-            pressed: !total ? null : !counts.skip ? 'add' : !counts.add ? 'skip' : null,
+            pressed: this.suggest_level,
             room: room,
             adding: tally.added
         };
@@ -3906,11 +3968,11 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         if (signature == control.signature) return;
         control.signature = signature;
 
-        this.$review_suggest_title.toggleClass('NB-hidden', !total);
-        this.$review_suggest.toggleClass('NB-hidden', !total);
+        this.$review_suggest_title.toggleClass('NB-hidden', !view.shown);
+        this.$review_suggest.toggleClass('NB-hidden', !view.shown);
         control.$count.text(interpolate(ngettext('%(count)s site', '%(count)s sites', total), { count: Inflector.commas(total) }, true));
-        _.each(control.buttons, function ($button, action) {
-            var pressed = action == view.pressed;
+        _.each(control.buttons, function ($button, level) {
+            var pressed = level == view.pressed;
             $button.toggleClass('NB-active', pressed).attr('aria-pressed', pressed ? 'true' : 'false');
         });
         var split = {
@@ -3919,7 +3981,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             skip: npgettext('how many suggested sites are currently chosen to be left out, a short status shown before anything is applied',
                 '%(count)s set to skip', '%(count)s set to skip', counts.skip)
         };
-        control.$split.toggleClass('NB-hidden', !total || !!view.pressed).empty().append(_.map(['add', 'skip'], function (action) {
+        control.$split.toggleClass('NB-hidden', !counts.skip).empty().append(_.map(['add', 'skip'], function (action) {
             return $.make('span', interpolate(split[action], { count: Inflector.commas(counts[action]) }, true));
         }));
         var room_text = this.suggest_room_sentence(room, tally.added);
@@ -4217,7 +4279,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         // Suggested filter shows.
         _.each(this.review.adds, function (add) {
             var state = plan.adds[add.id];
-            if (!state.offered) return;
+            // Past the Suggested sites level, a suggestion isn't in the review at all (review_data).
+            if (!state || !state.offered) return;
             tally.suggested += 1;
             if (state.approved === false) {
                 tally.rejected += 1;
@@ -4375,8 +4438,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             this.decide_dead_group(id, value, anchor);
         } else if (action == 'add') {
             this.decide_add(id, value == 'true', anchor);
-        } else if (action == 'add_group') {
-            this.decide_add_group(value, anchor);
+        } else if (action == 'suggest_level') {
+            this.decide_suggest_level(value, anchor);
         } else if (action == 'bulk') {
             this.decide_bulk(parseInt(id, 10), value, anchor);
         } else if (action == 'jump') {
@@ -4521,21 +4584,6 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.change_decisions(changes, anchor);
     },
 
-    // The Suggested sites module's segment sets every suggestion that can be added to "add" or
-    // "skip", in one save. Pressing the pressed segment sends nothing.
-    decide_add_group: function (action, anchor) {
-        var plan = this.review.plan;
-        var changes = { adds: {} };
-        _.each(this.review.adds, function (add) {
-            var state = plan.adds[add.id];
-            var rejected = state.approved === false;
-            if (!this.add_decidable(state) || rejected == (action == 'skip')) return;
-            changes.adds[add.id] = action == 'skip' ? false : null;
-        }, this);
-        if (!_.size(changes.adds)) return;
-        this.change_decisions(changes, anchor);
-    },
-
     // Whether the reader can choose for a suggested site: it is on offer, and it isn't one that can't
     // be added anyway (fill_add_row), unless they have already turned it down.
     add_decidable: function (state) {
@@ -4579,20 +4627,39 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
 
     // The screen changes first and the save follows, so a click is never kept waiting.
     change_decisions: function (changes, anchor) {
-        this.decisions = NEWSBLUR.ReaderOrganizerAI.Rules.merge_decisions(this.decisions, changes, this.review.data);
+        this.decisions = NEWSBLUR.ReaderOrganizerAI.Rules.merge_decisions(this.decisions, changes, this.review.all_data);
         this.pending_changes = NEWSBLUR.ReaderOrganizerAI.Rules.combine_changes(this.pending_changes, changes);
         this.refresh_review({ anchor: anchor });
         this.dismiss_revise_failure();
         this.send_decisions();
     },
 
-    // One save at a time, sending everything changed since the last one. When the last answer
-    // lands, the decisions the server holds are the screen's.
+    // The Suggested sites switch: the level the review shows, saved with the decisions. Sites past
+    // it leave every view and count, and their own decisions are kept for when they come back.
+    decide_suggest_level: function (level, anchor) {
+        if (!_.contains(NEWSBLUR.ReaderOrganizerAI.SUGGEST_LEVELS, level) || level == this.suggest_level) return;
+        this.set_suggest_level(level);
+        this.pending_suggest_level = level;
+        this.refresh_review({ anchor: anchor });
+        this.dismiss_revise_failure();
+        this.send_decisions();
+    },
+
+    set_suggest_level: function (level) {
+        this.suggest_level = level;
+        if (this.review) this.review.data = this.review_data(this.proposal, level);
+    },
+
+    // One save at a time, sending everything changed since the last one, with the Suggested sites
+    // level when that changed. When the last answer lands, the decisions the server holds are the
+    // screen's.
     send_decisions: function () {
-        if (this.saving_decisions || !this.pending_changes) return;
+        if (this.saving_decisions || (!this.pending_changes && !this.pending_suggest_level)) return;
         var proposal_id = this.decisions_for;
-        var changes = this.pending_changes;
+        var changes = this.pending_changes || {};
+        var level = this.pending_suggest_level;
         this.pending_changes = null;
+        this.pending_suggest_level = null;
         this.saving_decisions = true;
         this.model.reorganize_save_decisions(proposal_id, changes, _.bind(function (data) {
             this.saving_decisions = false;
@@ -4601,11 +4668,11 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 this.review_error = null;
                 this.update_review_error();
             }
-            if (this.pending_changes) {
+            if (this.pending_changes || this.pending_suggest_level) {
                 this.send_decisions();
                 return;
             }
-            var saved = NEWSBLUR.ReaderOrganizerAI.Rules.merge_decisions(data.decisions, {}, this.review ? this.review.data : {});
+            var saved = NEWSBLUR.ReaderOrganizerAI.Rules.merge_decisions(data.decisions, {}, this.review ? this.review.all_data : {});
             if (!_.isEqual(saved, this.decisions)) {
                 this.decisions = saved;
                 this.refresh_review();
@@ -4614,6 +4681,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         }, this), _.bind(function (data) {
             this.saving_decisions = false;
             this.pending_changes = null;
+            this.pending_suggest_level = null;
             this.cancel_save_waiters();
             if (this.closed || proposal_id != this.decisions_for) return;
             var reason = data && data.reason;
@@ -4622,12 +4690,12 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 : 'decisions_failed';
             this.update_review_error();
             this.load_status();
-        }, this));
+        }, this), level);
     },
 
     // Runs `callback` once every decision has been saved, or `cancelled` if a save fails first.
     after_saves: function (callback, cancelled) {
-        if (!this.saving_decisions && !this.pending_changes) {
+        if (!this.saving_decisions && !this.pending_changes && !this.pending_suggest_level) {
             callback();
             return;
         }

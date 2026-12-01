@@ -1552,10 +1552,6 @@ msgstr "Активність"
 msgid "Add"
 msgstr "Додати"
 
-msgctxt "a choice for every suggested new site at once: subscribe to them"
-msgid "Add"
-msgstr "Додати"
-
 #, python-format
 msgid "Add %(count)s story tag"
 msgid_plural "Add %(count)s story tags"
@@ -5827,6 +5823,10 @@ msgstr "Більше нікого не залишилося для рекоме�
 msgid "None"
 msgstr "Немає"
 
+msgctxt "how many new sites to suggest for each folder: none at all"
+msgid "None"
+msgstr "Жодного"
+
 #, python-format
 msgctxt "under the folder size slider: no folder holds more sites than the size, a number of sites"
 msgid "None of your folders is over %(size)s now."
@@ -7792,10 +7792,6 @@ msgstr "Сайти, на які ви підписалися відтоді, за
 
 msgid "Sketching folders"
 msgstr "Створення ескізу папок"
-
-msgctxt "a choice for every suggested new site at once: leave them out"
-msgid "Skip"
-msgstr "Пропустити"
 
 msgid "Skip Back"
 msgstr "Перемотування назад"

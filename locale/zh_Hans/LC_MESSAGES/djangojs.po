@@ -1323,10 +1323,6 @@ msgstr "动态"
 msgid "Add"
 msgstr "添加"
 
-msgctxt "a choice for every suggested new site at once: subscribe to them"
-msgid "Add"
-msgstr "添加"
-
 #, python-format
 msgid "Add %(count)s story tag"
 msgid_plural "Add %(count)s story tags"
@@ -5433,6 +5429,10 @@ msgstr "没有更多人可推荐了。做得好！"
 msgid "None"
 msgstr "无"
 
+msgctxt "how many new sites to suggest for each folder: none at all"
+msgid "None"
+msgstr "无"
+
 #, python-format
 msgctxt "under the folder size slider: no folder holds more sites than the size, a number of sites"
 msgid "None of your folders is over %(size)s now."
@@ -7318,10 +7318,6 @@ msgstr "此后订阅的网站会保留。"
 
 msgid "Sketching folders"
 msgstr "拟定文件夹结构"
-
-msgctxt "a choice for every suggested new site at once: leave them out"
-msgid "Skip"
-msgstr "跳过"
 
 msgid "Skip Back"
 msgstr "后退"

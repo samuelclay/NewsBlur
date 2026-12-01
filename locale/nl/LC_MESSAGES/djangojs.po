@@ -1439,10 +1439,6 @@ msgstr "Activiteiten"
 msgid "Add"
 msgstr "Toevoegen"
 
-msgctxt "a choice for every suggested new site at once: subscribe to them"
-msgid "Add"
-msgstr "Toevoegen"
-
 #, python-format
 msgid "Add %(count)s story tag"
 msgid_plural "Add %(count)s story tags"
@@ -5669,6 +5665,10 @@ msgstr "Niemand meer om aan te bevelen. Goed gedaan!"
 msgid "None"
 msgstr "Geen"
 
+msgctxt "how many new sites to suggest for each folder: none at all"
+msgid "None"
+msgstr "Geen"
+
 #, python-format
 msgctxt "under the folder size slider: no folder holds more sites than the size, a number of sites"
 msgid "None of your folders is over %(size)s now."
@@ -7614,10 +7614,6 @@ msgstr "Sites waarop je je sindsdien hebt geabonneerd, blijven staan."
 
 msgid "Sketching folders"
 msgstr "Mappen schetsen"
-
-msgctxt "a choice for every suggested new site at once: leave them out"
-msgid "Skip"
-msgstr "Overslaan"
 
 msgid "Skip Back"
 msgstr "Terugspoelen"

@@ -2090,11 +2090,14 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         }, callback, error_callback);
     },
 
-    reorganize_save_decisions: function (proposal_id, decisions, callback, error_callback) {
-        this.make_request('/reorganize/decisions', {
+    // `site_amount`, when given, is the review's Suggested sites level to save with the decisions.
+    reorganize_save_decisions: function (proposal_id, decisions, callback, error_callback, site_amount) {
+        var data = {
             'proposal_id': proposal_id,
             'decisions': $.toJSON(decisions)
-        }, callback, error_callback);
+        };
+        if (site_amount) data.site_amount = site_amount;
+        this.make_request('/reorganize/decisions', data, callback, error_callback);
     },
 
     reorganize_revise: function (proposal_id, request, callback, error_callback) {

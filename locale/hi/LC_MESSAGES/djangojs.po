@@ -1437,10 +1437,6 @@ msgstr "गतिविधियाँ"
 msgid "Add"
 msgstr "जोड़ें"
 
-msgctxt "a choice for every suggested new site at once: subscribe to them"
-msgid "Add"
-msgstr "जोड़ें"
-
 #, python-format
 msgid "Add %(count)s story tag"
 msgid_plural "Add %(count)s story tags"
@@ -5656,6 +5652,10 @@ msgstr "सुझाव देने के लिए अब कोई नही
 msgid "None"
 msgstr "कोई नहीं"
 
+msgctxt "how many new sites to suggest for each folder: none at all"
+msgid "None"
+msgstr "कोई नहीं"
+
 #, python-format
 msgctxt "under the folder size slider: no folder holds more sites than the size, a number of sites"
 msgid "None of your folders is over %(size)s now."
@@ -7589,10 +7589,6 @@ msgstr "उसके बाद आपने जिन साइटों की 
 
 msgid "Sketching folders"
 msgstr "फ़ोल्डर की रूपरेखा बनाई जा रही है"
-
-msgctxt "a choice for every suggested new site at once: leave them out"
-msgid "Skip"
-msgstr "छोड़ें"
 
 msgid "Skip Back"
 msgstr "पीछे जाएँ"

@@ -1331,10 +1331,6 @@ msgstr "Hoạt động"
 msgid "Add"
 msgstr "Thêm"
 
-msgctxt "a choice for every suggested new site at once: subscribe to them"
-msgid "Add"
-msgstr "Thêm"
-
 #, python-format
 msgid "Add %(count)s story tag"
 msgid_plural "Add %(count)s story tags"
@@ -5512,6 +5508,10 @@ msgstr "Không còn ai để đề xuất. Làm tốt lắm!"
 msgid "None"
 msgstr "Không có"
 
+msgctxt "how many new sites to suggest for each folder: none at all"
+msgid "None"
+msgstr "Không có"
+
 #, python-format
 msgctxt "under the folder size slider: no folder holds more sites than the size, a number of sites"
 msgid "None of your folders is over %(size)s now."
@@ -7427,10 +7427,6 @@ msgstr "Các trang web bạn đã đăng ký theo dõi kể từ đó sẽ đư�
 
 msgid "Sketching folders"
 msgstr "Phác thảo thư mục"
-
-msgctxt "a choice for every suggested new site at once: leave them out"
-msgid "Skip"
-msgstr "Bỏ qua"
 
 msgid "Skip Back"
 msgstr "Tua lùi"

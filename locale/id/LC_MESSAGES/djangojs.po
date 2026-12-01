@@ -1445,10 +1445,6 @@ msgstr "Aktivitas"
 msgid "Add"
 msgstr "Tambah"
 
-msgctxt "a choice for every suggested new site at once: subscribe to them"
-msgid "Add"
-msgstr "Tambahkan"
-
 #, python-format
 msgid "Add %(count)s story tag"
 msgid_plural "Add %(count)s story tags"
@@ -5675,6 +5671,10 @@ msgstr "Tidak ada lagi yang bisa direkomendasikan. Bagus!"
 msgid "None"
 msgstr "Tidak ada"
 
+msgctxt "how many new sites to suggest for each folder: none at all"
+msgid "None"
+msgstr "Tidak ada"
+
 #, python-format
 msgctxt "under the folder size slider: no folder holds more sites than the size, a number of sites"
 msgid "None of your folders is over %(size)s now."
@@ -7618,10 +7618,6 @@ msgstr "Situs yang Anda langgani sejak saat itu akan tetap ada."
 
 msgid "Sketching folders"
 msgstr "Menyusun rancangan folder"
-
-msgctxt "a choice for every suggested new site at once: leave them out"
-msgid "Skip"
-msgstr "Lewati"
 
 msgid "Skip Back"
 msgstr "Mundur"

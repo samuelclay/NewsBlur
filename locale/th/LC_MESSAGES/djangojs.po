@@ -1327,10 +1327,6 @@ msgstr "กิจกรรม"
 msgid "Add"
 msgstr "เพิ่ม"
 
-msgctxt "a choice for every suggested new site at once: subscribe to them"
-msgid "Add"
-msgstr "เพิ่ม"
-
 #, python-format
 msgid "Add %(count)s story tag"
 msgid_plural "Add %(count)s story tags"
@@ -5485,6 +5481,10 @@ msgstr "ไม่มีใครเหลือให้แนะนำแล้
 msgid "None"
 msgstr "ไม่มี"
 
+msgctxt "how many new sites to suggest for each folder: none at all"
+msgid "None"
+msgstr "ไม่มี"
+
 #, python-format
 msgctxt "under the folder size slider: no folder holds more sites than the size, a number of sites"
 msgid "None of your folders is over %(size)s now."
@@ -7386,10 +7386,6 @@ msgstr "เว็บไซต์ที่คุณสมัครรับข้
 
 msgid "Sketching folders"
 msgstr "กำลังร่างโครงสร้างโฟลเดอร์"
-
-msgctxt "a choice for every suggested new site at once: leave them out"
-msgid "Skip"
-msgstr "ข้าม"
 
 msgid "Skip Back"
 msgstr "ย้อนกลับ"

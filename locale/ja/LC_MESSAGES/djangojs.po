@@ -1323,10 +1323,6 @@ msgstr "アクティビティ"
 msgid "Add"
 msgstr "追加"
 
-msgctxt "a choice for every suggested new site at once: subscribe to them"
-msgid "Add"
-msgstr "追加"
-
 #, python-format
 msgid "Add %(count)s story tag"
 msgid_plural "Add %(count)s story tags"
@@ -5433,6 +5429,10 @@ msgstr "おすすめできる人はいません。よくできました！"
 msgid "None"
 msgstr "なし"
 
+msgctxt "how many new sites to suggest for each folder: none at all"
+msgid "None"
+msgstr "なし"
+
 #, python-format
 msgctxt "under the folder size slider: no folder holds more sites than the size, a number of sites"
 msgid "None of your folders is over %(size)s now."
@@ -7318,10 +7318,6 @@ msgstr "その後に購読したサイトはそのまま残ります。"
 
 msgid "Sketching folders"
 msgstr "フォルダーを作成中"
-
-msgctxt "a choice for every suggested new site at once: leave them out"
-msgid "Skip"
-msgstr "スキップ"
 
 msgid "Skip Back"
 msgstr "前へスキップ"

@@ -1331,10 +1331,6 @@ msgstr "Etkinlikler"
 msgid "Add"
 msgstr "Ekle"
 
-msgctxt "a choice for every suggested new site at once: subscribe to them"
-msgid "Add"
-msgstr "Ekle"
-
 #, python-format
 msgid "Add %(count)s story tag"
 msgid_plural "Add %(count)s story tags"
@@ -5527,6 +5523,10 @@ msgstr "Önerilecek kimse kalmadı. Harika iş!"
 msgid "None"
 msgstr "Hiçbiri"
 
+msgctxt "how many new sites to suggest for each folder: none at all"
+msgid "None"
+msgstr "Hiç"
+
 #, python-format
 msgctxt "under the folder size slider: no folder holds more sites than the size, a number of sites"
 msgid "None of your folders is over %(size)s now."
@@ -7452,10 +7452,6 @@ msgstr "O zamandan beri abone olduğunuz siteler kalır."
 
 msgid "Sketching folders"
 msgstr "Klasörler tasarlanıyor"
-
-msgctxt "a choice for every suggested new site at once: leave them out"
-msgid "Skip"
-msgstr "Atla"
 
 msgid "Skip Back"
 msgstr "Geri atla"

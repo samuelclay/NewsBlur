@@ -1323,10 +1323,6 @@ msgstr "활동"
 msgid "Add"
 msgstr "추가"
 
-msgctxt "a choice for every suggested new site at once: subscribe to them"
-msgid "Add"
-msgstr "추가"
-
 #, python-format
 msgid "Add %(count)s story tag"
 msgid_plural "Add %(count)s story tags"
@@ -5441,6 +5437,10 @@ msgstr "더 이상 추천할 사람이 없습니다. 잘하셨어요!"
 msgid "None"
 msgstr "없음"
 
+msgctxt "how many new sites to suggest for each folder: none at all"
+msgid "None"
+msgstr "없음"
+
 #, python-format
 msgctxt "under the folder size slider: no folder holds more sites than the size, a number of sites"
 msgid "None of your folders is over %(size)s now."
@@ -7326,10 +7326,6 @@ msgstr "그 이후에 구독한 사이트는 그대로 유지됩니다."
 
 msgid "Sketching folders"
 msgstr "폴더 구성안 작성 중"
-
-msgctxt "a choice for every suggested new site at once: leave them out"
-msgid "Skip"
-msgstr "건너뛰기"
 
 msgid "Skip Back"
 msgstr "뒤로 건너뛰기"

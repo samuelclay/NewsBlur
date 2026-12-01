@@ -34659,6 +34659,14 @@ h5.NB-classifier-section-header {
     outline-offset: -2px;
 }
 
+/* reader_organizer_ai.js make_suggest_module: the Suggested sites level, four short segments that
+   share the box's width in equal parts and keep to one row where their words allow, wrapping whole
+   like the Dead sites switch where they don't. */
+.NB-modal-organizer .NB-organizer-ai-suggest-switch .NB-organizer-ai-switch-option {
+    flex: 1 1 0;
+    padding-inline: 4px;
+}
+
 /* How a group splits when its sites differ, each count apart, with a dot between them. The Final
    preview's foot (.NB-organizer-ai-preview-foot) parts its lines the same way. */
 .NB-modal-organizer .NB-organizer-ai-dead-group-split {

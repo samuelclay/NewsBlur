@@ -1439,10 +1439,6 @@ msgstr "Atividades"
 msgid "Add"
 msgstr "Adicionar"
 
-msgctxt "a choice for every suggested new site at once: subscribe to them"
-msgid "Add"
-msgstr "Adicionar"
-
 #, python-format
 msgid "Add %(count)s story tag"
 msgid_plural "Add %(count)s story tags"
@@ -5670,6 +5666,10 @@ msgstr "Não há mais ninguém para recomendar. Bom trabalho!"
 msgid "None"
 msgstr "Nenhum"
 
+msgctxt "how many new sites to suggest for each folder: none at all"
+msgid "None"
+msgstr "Nenhum"
+
 #, python-format
 msgctxt "under the folder size slider: no folder holds more sites than the size, a number of sites"
 msgid "None of your folders is over %(size)s now."
@@ -7613,10 +7613,6 @@ msgstr "Os sites que você assinou desde então serão mantidos."
 
 msgid "Sketching folders"
 msgstr "Esboçando pastas"
-
-msgctxt "a choice for every suggested new site at once: leave them out"
-msgid "Skip"
-msgstr "Ignorar"
 
 msgid "Skip Back"
 msgstr "Voltar"
