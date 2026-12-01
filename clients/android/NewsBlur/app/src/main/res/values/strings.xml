@@ -1792,11 +1792,9 @@ people together to talk about the world.</string>
         <item quantity="other">%d feeds</item>
     </plurals>
     <string name="describe_remove_from_history">Remove from history</string>
-    <string name="describe_usage_unlimited">Unlimited searches</string>
-    <string name="describe_usage_remaining">%1$d of %2$d searches left today</string>
     <string name="describe_upgrade_title">Find feeds by describing them</string>
-    <string name="describe_upgrade_message">Describing the feeds you want is a premium feature. Upgrade to search by description.</string>
-    <string name="describe_upgrade_button">Upgrade to Premium</string>
+    <string name="describe_upgrade_message">Describing the feeds you want is a Premium Archive feature. Upgrade to search by description.</string>
+    <string name="describe_upgrade_button">Upgrade to Premium Archive</string>
     <string name="describe_examples_title">Try describing something like</string>
     <string name="describe_example_apps">Reviews of new iOS apps with lots of screenshots</string>
     <string name="describe_example_cities">Long essays about cities, housing and public transit</string>

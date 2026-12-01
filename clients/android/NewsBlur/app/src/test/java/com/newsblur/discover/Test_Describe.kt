@@ -342,6 +342,41 @@ class Test_Describe {
         coVerify(exactly = 0) { describe.status(any()) }
     }
 
+    // Test_Describe.kt: Describe is for Premium Archive and Pro. The server's daily limit decides who can search, never
+    // the tier name, so plain Premium (limit 0) gets the upgrade card and Archive (limit 10) gets the composer.
+    @Test fun test_limit_not_tier_decides_whether_the_composer_or_the_upgrade_card_shows() = runTest {
+        coEvery { describe.history() } returns DescribeHistory(emptyList(), DescribeUsage("premium", 0, 0, 0, ""))
+        val premium = model()
+        premium.selectTab(DiscoveryTab.DESCRIBE)
+        runCurrent()
+        assertTrue(premium.state.value.describe.locked)
+        assertTrue(premium.state.value.describe.showsUpgrade)
+
+        coEvery { describe.history() } returns DescribeHistory(emptyList(), DescribeUsage("archive", 10, 3, 7, "5 hours"))
+        val archive = model()
+        archive.selectTab(DiscoveryTab.DESCRIBE)
+        runCurrent()
+        assertFalse(archive.state.value.describe.locked)
+        assertFalse(archive.state.value.describe.showsUpgrade)
+    }
+
+    // Test_Describe.kt: an Archive account that used all 10 searches keeps the composer and reads the server's refusal;
+    // it must not be sent to an upgrade card for a plan it already has.
+    @Test fun test_used_up_daily_searches_show_the_server_refusal_not_the_upgrade_card() = runTest {
+        val usedUp = DescribeUsage("archive", 10, 10, 0, "5 hours")
+        val refusal = "You've used all 10 Describe searches today. Your limit resets in 5 hours."
+        coEvery { describe.history() } returns DescribeHistory(emptyList(), DescribeUsage("archive", 10, 9, 1, "5 hours"))
+        coEvery { describe.start("bike touring trip reports", null, any()) } returns DescribeStart.Denied(refusal, false, usedUp)
+        val model = model()
+        model.selectTab(DiscoveryTab.DESCRIBE)
+        model.describeStart("bike touring trip reports")
+        runCurrent()
+        assertEquals(DescribeError.Message(refusal), model.state.value.describe.error)
+        assertFalse(model.state.value.describe.showsUpgrade)
+        assertFalse(model.state.value.describe.starting)
+        assertEquals("bike touring trip reports", model.state.value.describe.prompt)
+    }
+
     @Test fun test_start_failure_reports_server_message_or_fallback() = runTest {
         coEvery { describe.history() } returns DescribeHistory(emptyList(), null)
         coEvery { describe.start("ab cd", null, any()) } returns

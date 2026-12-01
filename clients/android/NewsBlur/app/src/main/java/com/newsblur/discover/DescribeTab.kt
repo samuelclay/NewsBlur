@@ -154,13 +154,9 @@ private fun DescribeComposer(
                     ),
             )
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                describeUsageText(describe.usage),
-                Modifier.weight(1f),
-                color = colors.textSecondary,
-                style = MaterialTheme.typography.labelMedium,
-            )
+        // DescribeTab.kt shows no searches-left count. Once the daily limit is used up, the server refuses the next start
+        // and describeItems shows its message under this card.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             Button(
                 onClick = { model.describeStart() },
                 enabled = describe.prompt.isNotBlank() && !describe.starting,
@@ -172,14 +168,6 @@ private fun DescribeComposer(
         Text(stringResource(R.string.describe_composer_hint), color = colors.textSecondary, style = MaterialTheme.typography.bodySmall)
     }
 }
-
-@Composable
-private fun describeUsageText(usage: DescribeUsage?): String =
-    when {
-        usage == null || usage.locked -> ""
-        usage.limit == null -> stringResource(R.string.describe_usage_unlimited)
-        else -> stringResource(R.string.describe_usage_remaining, usage.remaining ?: 0, usage.limit)
-    }
 
 @Composable
 private fun DescribeUpgradeCard(
