@@ -110,7 +110,8 @@ def site_link_key(url):
         port = None
     key = host
     if port and port not in (80, 443):
-        key += f":{port}"
+        # A separator no hostname or IPv6 address contains, so a port never reads as part of the host.
+        key += f"|{port}"
     key += parsed.path.rstrip("/")
     if parsed.params:
         key += ";" + parsed.params
