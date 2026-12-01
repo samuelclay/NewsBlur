@@ -9,6 +9,7 @@ from django.test.client import Client
 
 from apps.profile.models import Profile
 from apps.reorganize import rollout, usage
+from apps.reorganize.generate import UNCHANGED
 from apps.reorganize.models import (
     APPLIED,
     APPLYING,
@@ -583,6 +584,28 @@ class Test_ReorganizeMonitor(ReorganizeGauges, TestCase):
         self.assertEqual(by_kind("cost_cents", "revision", stat="per_run"), 0.2)
         self.assertEqual(by_kind("sites_per_run", "proposal", stat="average"), 25)
         self.assertEqual(by_kind("sites_per_run", "revision", stat="average"), 10)
+
+    def test_a_revision_that_changed_nothing_has_an_outcome_of_its_own(self):
+        before = self.gauges()
+        first = MReorganizeProposal.objects.get(user_id=self.free.pk, status=REPLACED)
+        self.add_run(
+            self.free,
+            level="tidy",
+            status=FAILED,
+            error=UNCHANGED,
+            revises=first.id,
+            revisions=1,
+            created=ago(hours=3),
+            finished=ago(hours=3) + datetime.timedelta(seconds=8),
+        )
+
+        after = self.gauges()
+
+        def outcome(gauges, name):
+            return self.value(gauges, metric="runs_by_outcome", outcome=name)
+
+        self.assertEqual((outcome(before, "unchanged"), outcome(after, "unchanged")), (0, 1))
+        self.assertEqual(outcome(after, "other_error"), outcome(before, "other_error"))
 
     def test_acceptance_over_proposals_applied_in_30_days(self):
         gauges = self.gauges()

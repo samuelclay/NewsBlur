@@ -3,8 +3,10 @@
 model_view() is what the model may see: the open folders by key, and where each site it may file
 sits. The model answers with targets (the folders the result should have) and assignments (one
 folder per site); dead sites come from the rule in apps/reorganize/sites.py. build_proposal()
-resolves all of that against the stored folders into a proposal in plan.py's shape. The answer may
-be malformed or name folders and sites that do not exist; whatever cannot be used is dropped.
+resolves all of that against the stored folders into a proposal in plan.py's shape, and adds a move
+marked "removes_copy" that takes each site at the top level and in an open folder off the top level.
+The answer may be malformed or name folders and sites that do not exist; whatever cannot be used is
+dropped.
 
 Suggested sites come after: final_folders() is what the folders will be once the proposal applies,
 and with_adds() files the sites picked for them into the proposal.
@@ -52,15 +54,18 @@ def model_view(folders, locks):
     return {"folders": open_folders, "sites": _visible_sites(_placements(tree, locks))}
 
 
-def build_proposal(folders, locks, targets, assignments, dead, allow_folder_changes=True):
+def build_proposal(
+    folders, locks, targets, assignments, dead, allow_folder_changes=True, kept_at_top_level=()
+):
     """A proposal for `folders` from the model's targets, assignments and dead sites.
 
     The result has been through sanitize_proposal, and apply_plan with no decisions skips none of
     it. A target named like an open folder directly under its parent is that folder and keeps its
     name, unless it lists that folder first in its continues, which gives the folder the target's
     spelling of the name. With allow_folder_changes False the targets are ignored and no folder op
-    is proposed, so sites are only filed into folders the user already has. An answer with nothing
-    usable gives an empty proposal.
+    is proposed, so sites are only filed into folders the user already has. A site at the top level
+    and in an open folder is also taken off the top level (_copy_removals), unless its feed id is in
+    `kept_at_top_level`. An answer with nothing usable and no such site gives an empty proposal.
     """
     tree = FolderTree.from_list(folders)
     paths = tree.folder_keys()
@@ -70,15 +75,17 @@ def build_proposal(folders, locks, targets, assignments, dead, allow_folder_chan
     resolved = _resolve_targets(targets, paths, locks) if allow_folder_changes else []
     filed = _filed_sites(assignments, sites, _destinations(resolved, paths))
     dead_sites = _dead_sites(dead, sites)
-    if not (resolved or filed or dead_sites):
-        return {"folders": {}, "ops": [], "moves": [], "dead": [], "adds": []}
-
     new_folders, ops = _folder_ops(resolved, paths)
     merges = [entry for entry in ops if entry["type"] == "merge"]
+    moves = _site_moves(filed, placements, merges, tree, paths)
+    removals = _copy_removals(placements, moves, set(kept_at_top_level))
+    if not (resolved or filed or dead_sites or removals):
+        return {"folders": {}, "ops": [], "moves": [], "dead": [], "adds": []}
+
     proposal = {
         "folders": {**{key: {"path": path} for key, path in paths.items()}, **new_folders},
         "ops": _numbered(ops, "op"),
-        "moves": _numbered(_site_moves(filed, placements, merges, tree, paths), "m"),
+        "moves": _numbered(moves + removals, "m"),
         "dead": _numbered(dead_sites, "d"),
     }
     proposal = sanitize_proposal(proposal, folders, locks)
@@ -375,15 +382,23 @@ def _folder_ops(resolved, paths):
 
 
 def _site_moves(filed, placements, merges, tree, paths):
-    """A move for each filed site not yet in its destination, then the moves that empty merged folders."""
+    """A move for each filed site not yet in its destination, then the moves that empty merged folders.
+
+    A filed site leaves its first open folder, and leaves the top level only when it is in no open
+    folder, so a site in a folder and at the top level moves its folder copy and _copy_removals()
+    takes the top-level one."""
     moves = []
     for feed_id, (destination, reason) in filed.items():
         homes = placements[feed_id]
         if any(key == destination for key, _ in homes):
             continue
         open_homes = [key for key, lock in homes if lock is None]
+        open_folders = [key for key in open_homes if key != ROOT_KEY]
         # A site only in "keep" folders leaves its first one, which apply_plan offers as a copy.
-        source = open_homes[0] if open_homes else next(key for key, lock in homes if lock == "keep")
+        if open_homes:
+            source = (open_folders or open_homes)[0]
+        else:
+            source = next(key for key, lock in homes if lock == "keep")
         moves.append({"feed_id": feed_id, "from": source, "to": destination, "reason": reason})
 
     filed_moves = {(move["feed_id"], move["from"]) for move in moves}
@@ -392,6 +407,43 @@ def _site_moves(filed, placements, merges, tree, paths):
             if (feed_id, merge["folder"]) not in filed_moves:
                 moves.append({"feed_id": feed_id, "from": merge["folder"], "to": merge["into"], "reason": ""})
     return moves
+
+
+def _copy_removals(placements, moves, kept_at_top_level):
+    """A move off the top level, marked "removes_copy", for each site that is at the top level and
+    in an open folder, unless its feed id is in `kept_at_top_level` or one of `moves` already takes
+    it from or to the top level.
+
+    The move goes to the folder the site will be in once `moves` are made: the first open folder
+    that holds it now and keeps it, which is where apply_plan simply drops the top-level copy, or
+    else where the move of its folder copy goes. It never goes into a folder another move empties,
+    since apply_plan makes every move leave before any arrives and would put the site back there.
+    A site whose only folder copies are in locked folders keeps its top-level copy, since the
+    reader fenced those folders off. Sites in two folders, neither the top level, are left alone.
+    """
+    moves_by_site = {}
+    for move in moves:
+        moves_by_site.setdefault(move["feed_id"], []).append(move)
+
+    removals = []
+    for feed_id, homes in placements.items():
+        open_folders = [key for key, lock in homes if lock is None and key != ROOT_KEY]
+        at_top_level = any(key == ROOT_KEY for key, _ in homes)
+        if feed_id in kept_at_top_level or not at_top_level or not open_folders:
+            continue
+        own = moves_by_site.get(feed_id, [])
+        if any(ROOT_KEY in (move["from"], move["to"]) for move in own):
+            continue
+        leaving = {move["from"] for move in own}
+        staying = [key for key in open_folders if key not in leaving]
+        if staying:
+            destination = staying[0]
+        else:
+            destination = next(move["to"] for move in own if move["from"] in open_folders)
+        removals.append(
+            {"feed_id": feed_id, "from": ROOT_KEY, "to": destination, "reason": "", "removes_copy": True}
+        )
+    return removals
 
 
 def _with_removes(proposal, folders, locks, paths, next_op):

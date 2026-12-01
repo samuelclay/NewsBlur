@@ -416,6 +416,65 @@ END_TO_END_ASSIGNMENTS = [
 ]
 
 
+# Sites 1 and 2 are at the top level and in a folder, 3 is in two folders and 4 is at the top level
+# and in Archive, which test_a_site_at_the_top_level_and_in_a_folder_is_taken_off_the_top_level locks.
+COPIES = [1, 2, 4, {"Tech": [1, 3, 5]}, {"Blogs": [2, 3]}, {"Archive": [4]}]
+COPIES_TECH, COPIES_BLOGS = "e0", "e1"
+
+
+def copy_removals(proposal):
+    return [
+        (entry["feed_id"], entry["from"], entry["to"])
+        for entry in proposal["moves"]
+        if entry.get("removes_copy")
+    ]
+
+
+class Test_TopLevelCopies(unittest.TestCase):
+    def test_a_site_at_the_top_level_and_in_a_folder_is_taken_off_the_top_level(self):
+        guarded = locks(keep=[["Archive"]])
+        for tidy in (False, True):
+            proposal = build_proposal(COPIES, guarded, [], [], [], allow_folder_changes=not tidy)
+
+            # Site 3 is in two folders and neither is the top level, and site 4's only folder is
+            # locked, so both stay as they are.
+            self.assertEqual(
+                copy_removals(proposal), [(1, "root", COPIES_TECH), (2, "root", COPIES_BLOGS)], tidy
+            )
+            self.assertEqual(moves_of(proposal), copy_removals(proposal), tidy)
+            result = apply_plan(COPIES, proposal, {}, guarded)
+            self.assertEqual(result.skipped, [])
+            self.assertEqual(
+                [homes(result.folders, feed_id) for feed_id in (1, 2, 3, 4)],
+                [[["Tech"]], [["Blogs"]], [["Tech"], ["Blogs"]], [[], ["Archive"]]],
+            )
+
+    def test_a_site_the_reader_keeps_at_the_top_level_keeps_its_copy_there(self):
+        proposal = build_proposal(COPIES, NO_LOCKS, [], [], [], kept_at_top_level=[1, 4])
+
+        self.assertEqual(copy_removals(proposal), [(2, "root", COPIES_BLOGS)])
+
+    def test_a_site_filed_from_its_folder_takes_its_top_level_copy_to_the_same_folder(self):
+        proposal = build_proposal(COPIES, NO_LOCKS, [], [assign(1, COPIES_BLOGS)], [])
+
+        self.assertIn((1, COPIES_TECH, COPIES_BLOGS), moves_of(proposal))
+        self.assertIn((1, "root", COPIES_BLOGS), copy_removals(proposal))
+        result = apply_plan(COPIES, proposal, {}, NO_LOCKS)
+        self.assertEqual(result.skipped, [])
+        self.assertEqual(homes(result.folders, 1), [["Blogs"]])
+
+    def test_a_site_whose_folder_is_merged_away_takes_its_top_level_copy_to_the_folder_it_joins(self):
+        proposal = build_proposal(
+            COPIES, NO_LOCKS, [target("t1", "Tech", continues=[COPIES_TECH, COPIES_BLOGS])], [], []
+        )
+
+        self.assertEqual(ops_of(proposal, "merge")[0]["folder"], COPIES_BLOGS)
+        self.assertIn((2, "root", COPIES_TECH), copy_removals(proposal))
+        result = apply_plan(COPIES, proposal, {}, NO_LOCKS)
+        self.assertEqual(result.skipped, [])
+        self.assertEqual(homes(result.folders, 2), [["Tech"]])
+
+
 class Test_EndToEnd(unittest.TestCase):
     def test_model_answer_applies_to_exactly_the_tree_it_describes(self):
         proposal = build_proposal(TREE, NO_LOCKS, END_TO_END_TARGETS, END_TO_END_ASSIGNMENTS, [])

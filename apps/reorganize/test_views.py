@@ -28,7 +28,7 @@ from apps.reorganize.models import (
     MReorganizeProposal,
 )
 from apps.reorganize.tasks import GenerateReorganizeProposal
-from apps.reorganize.test_derive import assign, moves_of, target
+from apps.reorganize.test_derive import assign, homes, moves_of, target
 from apps.reorganize.test_generate import (
     TECH,
     DiscoverIndexMixin,
@@ -99,16 +99,15 @@ class ViewsTestCase(TestCase):
             target("t3", "Handsets"),
         ]
         self.assignments = [assign(self.gadgets, "t2"), assign(self.phones, "t3")]
-        # A revision keeps the design it is shown and moves these sites.
+        # A revision keeps the design it is shown and moves these sites, or with none, makes a change of
+        # its own (changing_revision).
         self.revision_moves = []
         self.model = FakeModel(
             design=lambda: answer({"targets": self.targets}),
             assign=lambda feed_ids: answer(
                 {"assignments": [entry for entry in self.assignments if entry["feed_id"] in feed_ids]}
             ),
-            revise=lambda content: answer(
-                {"targets": design_in(content), "assignments": self.revision_moves}
-            ),
+            revise=self.changing_revision,
         )
         model_call = patch.object(generate, "call_model", self.model)
         model_call.start()
@@ -131,6 +130,22 @@ class ViewsTestCase(TestCase):
         self.addCleanup(counters.stop)
         self.costs_before = set(self.cost_records().scalar("id"))
         self.addCleanup(self.delete_new_cost_records)
+
+    def changing_revision(self, content):
+        """A revise answer that keeps the design it is shown and moves the sites in revision_moves.
+        With none, it moves Field Notes into Handsets, or back to Sorted when the proposal already puts
+        it there (for a tidy proposal, the phone blog into Sorted or back to Tech), so that each revision
+        changes the proposal it revises, as one that changes nothing fails."""
+        moves = self.revision_moves
+        if not moves:
+            shown = sites_in(content)
+            if design_in(content):
+                moved = "Handsets" in shown[self.notes][1]
+                moves = [assign(self.notes, "t2" if moved else "t3")]
+            else:
+                moved = "Sorted" in shown[self.phones][1]
+                moves = [assign(self.phones, "e0" if moved else "e1")]
+        return answer({"targets": design_in(content), "assignments": moves})
 
     def make_user(self, username):
         user = User.objects.create_user(username=username, password="test")
@@ -854,6 +869,56 @@ class Test_Revise(ViewsTestCase):
 
         self.assertEqual(revision["proposal"]["dead"], [])
 
+    def assert_unchanged(self, original, request):
+        """Revise `original` as `request` asks and check the revision fails as unchanged, leaving
+        `original` the current, ready proposal."""
+        started = self.post("revise", proposal_id=original["id"], request=request)
+        self.run_queued()
+
+        revision = self.stored(started["proposal"])
+        self.assertEqual((revision.status, revision.error), ("failed", "unchanged"))
+        current = self.status()["proposal"]
+        self.assertEqual((current["id"], current["status"]), (original["id"], "ready"))
+
+    def test_a_revision_that_changes_nothing_fails_as_unchanged_and_leaves_the_proposal_current(self):
+        original = self.propose_ready()
+        # The same design and the same moves, only with other reasons.
+        self.model.revise = lambda content: answer(
+            {
+                "targets": [dict(entry, reason="Said another way") for entry in design_in(content)],
+                "assignments": [assign(self.gadgets, "t2", reason="Still fits")],
+            }
+        )
+
+        self.assert_unchanged(original, "Make it better.")
+
+    def test_a_revision_that_only_finds_a_dead_site_alive_again_is_unchanged(self):
+        # Field Notes fails to fetch, has never had a story and its feed is years old, so the proposal
+        # suggests unsubscribing from it, which would take it out of Sorted.
+        Feed.objects.filter(pk=self.notes).update(
+            creation=datetime.date(2020, 1, 1),
+            last_story_date=datetime.datetime.utcnow(),
+            has_feed_exception=True,
+        )
+        self.post("propose", level="reorganize", find_dead="true")
+        self.run_queued()
+        original = self.status()["proposal"]
+        [entry] = original["proposal"]["dead"]
+        self.assertEqual((entry["feed_id"], entry["suggest"]), (self.notes, "unsubscribe"))
+        story_hashes = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        self.addCleanup(story_hashes.delete, "F:%s" % self.notes, "zF:%s" % self.notes)
+        self.addCleanup(MStory.objects(story_feed_id=self.notes).delete)
+        MStory(
+            story_feed_id=self.notes,
+            story_date=datetime.datetime.utcnow() - datetime.timedelta(days=1),
+            story_title="Back again",
+            story_guid="field-notes-back-again",
+            story_permalink="https://example.com/field-notes/back-again",
+        ).save()
+        self.model.revise = lambda content: answer({"targets": design_in(content), "assignments": []})
+
+        self.assert_unchanged(original, "Make it better.")
+
     def test_a_dead_site_whose_feed_works_again_but_stays_quiet_is_suggested_for_muting(self):
         # Field Notes fails to fetch, has never had a story and its feed is years old.
         Feed.objects.filter(pk=self.notes).update(
@@ -1065,6 +1130,76 @@ class Test_Revise(ViewsTestCase):
         )
         self.assertEqual((self.proposal_count(), self.queued), (2, []))
         self.assertEqual(self.tree(), tree)
+
+
+def copy_removals(summary):
+    return [
+        (entry["feed_id"], entry["from"], entry["to"])
+        for entry in summary["proposal"]["moves"]
+        if entry.get("removes_copy")
+    ]
+
+
+class Test_TopLevelCopies(ViewsTestCase):
+    def setUp(self):
+        super().setUp()
+        # The laptop blog and the field notes are at the top level as well as in their folders.
+        self.set_tree(
+            [
+                self.laptops,
+                self.notes,
+                {"Tech": [self.gadgets, self.phones, self.laptops]},
+                {"Sorted": [self.notes]},
+            ]
+        )
+
+    def test_a_revision_keeps_a_site_at_the_top_level_through_later_revisions_until_asked_otherwise(self):
+        original = self.propose_ready()
+        self.assertEqual(copy_removals(original), [(self.laptops, "root", "e0"), (self.notes, "root", "e1")])
+
+        # "Why take the laptop blog off the top level? I like one thing there."
+        self.model.revise = lambda content: answer(
+            {"targets": design_in(content), "assignments": [], "stays": [self.laptops]}
+        )
+        kept = self.revise_ready(original["id"], "Leave the laptop blog at the top level.")
+
+        self.assertEqual(copy_removals(kept), [(self.notes, "root", "e1")])
+        self.assertEqual(
+            sorted(moves_of(kept["proposal"])),
+            sorted(entry for entry in moves_of(original["proposal"]) if entry[0] != self.laptops),
+        )
+
+        # A later revision about something else keeps it there.
+        self.model.revise = self.changing_revision
+        later = self.revise_ready(kept["id"], "Put the field notes with the handsets.")
+
+        self.assertNotIn(self.laptops, [move[0] for move in moves_of(later["proposal"])])
+
+        # Filed in another folder, it is still kept at the top level.
+        self.revision_moves = [assign(self.laptops, "t3")]
+        elsewhere = self.revise_ready(later["id"], "Put the laptop blog with the handsets.")
+
+        laptop_moves = [move for move in moves_of(elsewhere["proposal"]) if move[0] == self.laptops]
+        self.assertEqual(laptop_moves, [(self.laptops, "e0", "n0")])
+
+        # Filing it in the folder it is in now takes it off the top level.
+        self.revision_moves = [assign(self.laptops, "t1")]
+        again = self.revise_ready(elsewhere["id"], "Take the laptop blog off the top level after all.")
+
+        self.assertIn((self.laptops, "root", "e0"), copy_removals(again))
+
+    def test_a_reader_who_rejects_taking_a_site_off_the_top_level_keeps_it_there(self):
+        original = self.propose_ready()
+        laptops_copy = next(
+            entry["id"] for entry in original["proposal"]["moves"] if entry["feed_id"] == self.laptops
+        )
+        self.decide(original["id"], {"moves": {laptops_copy: {"arrive": False}}})
+
+        self.assertEqual(self.post("apply", proposal_id=original["id"])["code"], 1)
+
+        # The field notes' move off the top level was approved, as every move starts.
+        self.assertEqual(homes(self.tree(), self.laptops), [[], ["Tech"]])
+        self.assertEqual(homes(self.tree(), self.notes), [["Sorted"]])
 
 
 class Test_FolderSize(ViewsTestCase):

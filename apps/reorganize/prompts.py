@@ -312,7 +312,13 @@ one per line in the shape of your answer, each with the "path" it will have. """
 )
 
 REVISE_STAYS = """Then "stays": the ids of sites the proposal moves that should stay where they are now \
-instead. A site the change doesn't touch goes in neither list."""
+instead. A site the change doesn't touch goes in neither list.
+
+The proposal takes every site that is at the top level and also in a folder off the top level, so \
+such a site is listed only under its folders, with "(top level)" among its paths now. To keep one at \
+the top level as well, list it in "stays". A site listed both under "(top level)" and under a folder \
+is one the reader keeps in both places, and it stays at the top level wherever you file it; to take it \
+off the top level, assign it to the folder it is in now."""
 
 REVISE_ANSWER = (
     """Answer with "targets": every folder of the design as it should be after the change, \

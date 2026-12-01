@@ -13,8 +13,10 @@ into a proposal for apps/reorganize/plan.py.
 revise_proposal() makes the one change a reader asks for to a ready proposal, with a single call.
 The model sees the proposal's design and where the proposal puts every site, and answers with the
 design after the change and only the sites the change moves. Everything else carries over from the
-earlier proposal: its other assignments, its dead sites that still look dead, and its suggested sites
-for every folder that is still there. A whole new proposal is always a fresh generate_proposal() run.
+earlier proposal: its other assignments, the sites the reader keeps at the top level, its dead sites
+that still look dead, and its suggested sites for every folder that is still there. A revision that
+changes nothing the proposal does fails as UNCHANGED, and the earlier proposal stays current. A whole
+new proposal is always a fresh generate_proposal() run.
 
 When the reader asks for new sites, apps/reorganize/suggest.py then finds candidates for the folders
 the proposal leaves them, and suggest calls, SUGGEST_CALLS at most and through the same run, have
@@ -71,6 +73,7 @@ NO_API_KEY = "no_api_key"  # no Anthropic key is configured, so the model was ne
 NOTHING_TO_ORGANIZE = "nothing_to_organize"  # no site the model may see, or no folder to file into
 MODEL_DECLINED = "model_declined"  # the model declined or ran out of room before answering
 MODEL_FAILED = "model_failed"  # the call failed, or the answer was not in the expected shape
+UNCHANGED = "unchanged"  # a revision whose answer changes nothing the proposal does (_does_the_same)
 
 ASSIGN_BATCH_SIZE = 80
 # Assign calls out at once. One after another, a large account's batches outlast the task's
@@ -314,14 +317,18 @@ def revise_proposal(
     are, with the sites whose folder changes, and with the sites the proposal moves that should stay
     where they are now. Each of those overrides its site's earlier assignment, and a site that stays
     loses its assignment. An assignment, earlier or new, that names a folder the design no longer has
-    is dropped, so its site stays where it is. The model sees each site's title, hostname and folders
-    only, so the sites are gathered without the rest. The earlier proposal's dead sites carry over
-    while the rule in apps/reorganize/sites.py still finds them dead, as it finds them now
-    (_still_dead), and so do its suggested sites for every folder still there (_carried_adds). The
-    answer returned holds every assignment, so a revision of the revision starts from all of it.
-    Progress reports REVISE_STEPS, one each.
+    is dropped, so its site stays where it is. A site at the top level and in a folder that stays
+    keeps its top-level copy, which every proposal otherwise takes away (derive._copy_removals), and
+    keeps it in every later revision until an answer files it in a folder it is in now. The model
+    sees each site's title, hostname and folders only, so the sites are gathered without the rest.
+    The earlier proposal's dead sites carry over while the rule in apps/reorganize/sites.py still
+    finds them dead, as it finds them now (_still_dead), and so do its suggested sites for every
+    folder still there (_carried_adds). The answer returned holds every assignment and every site
+    kept at the top level, so a revision of the revision starts from all of it. Progress reports
+    REVISE_STEPS, one each.
 
-    Returns as generate_proposal() does.
+    Returns as generate_proposal() does, or {"code": UNCHANGED} when the revision would leave the
+    reader with the same folders holding the same sites as the earlier proposal (_does_the_same).
     """
     if not AnthropicProvider().is_configured():
         return {"code": NO_API_KEY}
@@ -387,14 +394,26 @@ def revise_proposal(
     # the proposal's moves, since a site the answer leaves out keeps its earlier assignment, and an
     # assignment to the top level is dropped.
     stays = result["data"].get("stays")
-    for feed_id in stays if isinstance(stays, list) else []:
-        if is_feed_id(feed_id):
-            by_site.pop(feed_id, None)
+    stays = {feed_id for feed_id in (stays if isinstance(stays, list) else []) if is_feed_id(feed_id)}
+    for feed_id in stays:
+        by_site.pop(feed_id, None)
     # build_proposal() would pass over one that names a folder the design no longer has, but the stored
     # answer must not keep it either, or a later revision that brings a folder back under that id would
     # move the site again.
     destination_ids = {destination["id"] for destination in destinations}
     assignments = [entry for entry in by_site.values() if entry["folder"] in destination_ids]
+    # A site the reader keeps at the top level as well as in a folder keeps that copy through every
+    # later revision, filed in another folder or not, until an answer files it in a folder it is in
+    # now, which is how the revise prompt says to take it off the top level.
+    keys_by_target = {} if tidy else target_folders(folders, locks, targets)[0]
+    released = {
+        feed_id
+        for feed_id, entry in changes.items()
+        if (entry["folder"] if tidy else keys_by_target.get(entry["folder"]))
+        in view["sites"][feed_id]["folders"]
+    }
+    kept = (set(_earlier_kept(earlier_answer)) - released) | stays
+    kept = sorted(feed_id for feed_id in kept if _at_top_level_and_in_a_folder(view, feed_id))
 
     proposal = build_proposal(
         folders,
@@ -403,19 +422,58 @@ def revise_proposal(
         assignments,
         _still_dead(earlier_proposal, sites),
         allow_folder_changes=not tidy,
+        kept_at_top_level=kept,
     )
     proposal = _carried_adds(earlier_proposal, proposal, folders, locks, earlier_targets, targets)
     run.report(PROPOSAL_STEP)
+    if _does_the_same(folders, locks, earlier_proposal, proposal):
+        return {"code": UNCHANGED}
     return {
         "code": READY,
         "proposal": proposal,
         "answer": {
             "targets": targets,
             "assignments": assignments,
+            "kept_at_top_level": kept,
             "folders": {folder["key"]: folder["path"] for folder in view["folders"]},
         },
         "stats": {"sites": len(sites), **run.spent()},
     }
+
+
+def _earlier_kept(answer):
+    """The feed ids of the sites an earlier revision's `answer` keeps at the top level as well as in
+    a folder."""
+    answer = answer if isinstance(answer, dict) else {}
+    kept = answer.get("kept_at_top_level")
+    return [feed_id for feed_id in kept if is_feed_id(feed_id)] if isinstance(kept, list) else []
+
+
+def _at_top_level_and_in_a_folder(view, feed_id):
+    """Whether the site is at the top level and in an open folder, the sites a proposal takes off the
+    top level (_copy_removals() in apps/reorganize/derive.py)."""
+    placement = view["sites"].get(feed_id)
+    keys = placement["folders"] if placement else []
+    return ROOT_KEY in keys and any(key != ROOT_KEY for key in keys)
+
+
+def _does_the_same(folders, locks, earlier_proposal, proposal):
+    """Whether `proposal` leaves the reader with the same folders, each holding the same sites, as
+    `earlier_proposal`, with every item as proposed and every dead site kept, so neither a reason
+    nor a refreshed list of dead sites counts as a change. A site's place within its folder doesn't
+    count either."""
+
+    def outcome(applied):
+        decisions = {
+            "dead": {
+                entry.get("id"): "keep" for entry in applied.get("dead") or [] if isinstance(entry, dict)
+            }
+        }
+        tree = FolderTree.from_list(apply_plan(folders, applied, decisions, locks).folders)
+        folder_paths = [[]] + list(tree.folder_keys().values())
+        return {tuple(path): sorted(tree.feeds_in(path)) for path in folder_paths}
+
+    return outcome(earlier_proposal) == outcome(proposal)
 
 
 def _site_groups(sites, folders, proposal, locks):

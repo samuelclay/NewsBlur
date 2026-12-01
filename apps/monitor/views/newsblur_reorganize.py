@@ -32,6 +32,7 @@ from apps.reorganize.generate import (
     MODEL_FAILED,
     NO_API_KEY,
     NOTHING_TO_ORGANIZE,
+    UNCHANGED,
 )
 from apps.reorganize.models import (
     APPLIED,
@@ -75,8 +76,10 @@ ERRORS = (
     ALREADY_APPLIED,
     NOT_FOUND,
 )
-# A run that made a proposal has the outcome "ready", even once it has been replaced or applied.
-OUTCOMES = ("working", "ready") + ERRORS + ("other_error",)
+# A run that made a proposal has the outcome "ready", even once it has been replaced or applied. A
+# revision whose answer changed nothing the proposal does fails as UNCHANGED, and is no error of the
+# model's or the run's, so it has an outcome of its own.
+OUTCOMES = ("working", "ready", UNCHANGED) + ERRORS + ("other_error",)
 # What acceptance() sums over the applied proposals, one value per proposal.
 ACCEPTANCE_FIELDS = (
     "moves",
@@ -279,7 +282,7 @@ class Reorganize(View):
         if status == WORKING:
             return "working"
         if status == FAILED:
-            return run.get("error") if run.get("error") in ERRORS else "other_error"
+            return run.get("error") if run.get("error") in ERRORS + (UNCHANGED,) else "other_error"
         return "ready"
 
     def acceptance(self, metric, since):
