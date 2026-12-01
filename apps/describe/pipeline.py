@@ -96,14 +96,24 @@ def site_link_key(url):
 
     apps/describe/pipeline.py: NewsBlur often keeps several Feed records for one site (an old
     feedburner address beside the site's own feed, say), and their links differ only in scheme,
-    www, letter case or a trailing slash. The path and query stay, so two sections of one host
-    (/toronto/ and /montreal/, or two YouTube channels) remain two sites.
+    www, letter case or a trailing slash. A port other than 80 or 443, the path, ;params and the
+    query stay, so two sections of one host (/toronto/ and /montreal/, or two YouTube channels)
+    remain two sites.
     """
     host = site_host(url)
     if not host:
         return ""
     parsed = urlparse(url)
-    key = host + parsed.path.rstrip("/")
+    try:
+        port = parsed.port
+    except ValueError:
+        port = None
+    key = host
+    if port and port not in (80, 443):
+        key += f":{port}"
+    key += parsed.path.rstrip("/")
+    if parsed.params:
+        key += ";" + parsed.params
     if parsed.query:
         key += "?" + parsed.query
     return key
@@ -374,11 +384,12 @@ class DescribeFeedSearch:
         # apps/describe/pipeline.py: one site can have several Feed records (see site_link_key), and a
         # reader should see it once. Only a strictly better row replaces the one already picked, so a full
         # tie keeps whichever sorts first. Repeats go before the MAX_RESULTS cap, so their places go to
-        # other feeds, and out in the same remove event as weak matches.
+        # other feeds, and out in the same remove event as weak matches. A weak match is never a site's
+        # pick, since it is dropped anyway and would take an unjudged feed for the same site down with it.
         best_for_site = {}
         for row in ordered:
             site = site_link_key(row.get("feed_link") or "")
-            if not site:
+            if not site or self.weak_match(row):
                 continue
             best = best_for_site.get(site)
             if best is None or self.site_preference(row) > self.site_preference(best):
@@ -386,9 +397,8 @@ class DescribeFeedSearch:
         keep = []
         removed = []
         for row in ordered:
-            score = row.get("score")
             site = site_link_key(row.get("feed_link") or "")
-            if row.get("judged") and score is not None and score < self.MIN_SCORE:
+            if self.weak_match(row):
                 removed.append(row["feed_id"])
             elif site and best_for_site[site] is not row:
                 removed.append(row["feed_id"])
@@ -402,6 +412,11 @@ class DescribeFeedSearch:
             self.persist_results()
             self.publish("remove", {"feed_ids": removed, "order": self.current_order()})
         return removed
+
+    def weak_match(self, row):
+        """True for a judged row scored below MIN_SCORE, which prune() drops."""
+        score = row.get("score")
+        return bool(row.get("judged")) and score is not None and score < self.MIN_SCORE
 
     def site_preference(self, row):
         """How prune() ranks rows for one site: judged first, then the score, still posting, subscribers."""

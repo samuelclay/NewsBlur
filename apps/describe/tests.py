@@ -338,6 +338,9 @@ class Test_DescribePipeline(DescribeMongoTestCase):
                 if f"feed_id={feed.pk}" not in user_text:
                     continue
                 score = self.judge_scores.get(self.feeds.index(feed) + 1 if feed in self.feeds else 0, 8)
+                if score is None:
+                    # A score of None stands for a feed the judge left out of its reply.
+                    continue
                 verdicts.append({"feed_id": feed.pk, "score": score, "reason": f"{feed.feed_title} matches"})
             return json.encode(verdicts)
         if step == "hunt":
@@ -466,6 +469,29 @@ class Test_DescribePipeline(DescribeMongoTestCase):
             sorted(row["feed_id"] for row in self.search.results),
             sorted([feed.pk for feed in self.feeds] + [self.web_feed.pk]),
         )
+
+    def test_feeds_whose_site_links_differ_only_by_port_are_both_listed(self):
+        Feed.objects.filter(pk=self.feeds[0].pk).update(feed_link="https://site1.example.com:8443/news")
+        Feed.objects.filter(pk=self.feeds[1].pk).update(feed_link="https://site1.example.com/news")
+        self.run_pipeline()
+
+        self.search.reload()
+        listed = [row["feed_id"] for row in self.search.results]
+        self.assertIn(self.feeds[0].pk, listed)
+        self.assertIn(self.feeds[1].pk, listed)
+
+    def test_a_weak_match_does_not_take_an_unjudged_feed_for_its_site_with_it(self):
+        # Sites 1 and 2 share a site. The judge scores Site 1 too low to list and leaves Site 2 out of its
+        # reply, so Site 2 stays unjudged. Site 1 being dropped is no reason to drop Site 2.
+        self.judge_scores[1] = 1
+        self.judge_scores[2] = None
+        Feed.objects.filter(pk=self.feeds[1].pk).update(feed_link=self.feeds[0].feed_link)
+        self.run_pipeline()
+
+        self.search.reload()
+        listed = [row["feed_id"] for row in self.search.results]
+        self.assertNotIn(self.feeds[0].pk, listed)
+        self.assertIn(self.feeds[1].pk, listed)
 
     def test_full_run_streams_candidates_verdicts_and_web_finds(self):
         embedded, resolve = self.run_pipeline()
