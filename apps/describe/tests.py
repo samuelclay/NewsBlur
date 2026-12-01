@@ -299,6 +299,8 @@ class Test_DescribePipeline(DescribeMongoTestCase):
         )
         self.events = []
         self.pipeline = DescribeFeedSearch(self.search, self.user, publish=self.capture)
+        # The stories below are dated November 2026; the pipeline's clock stays there with them.
+        self.pipeline.now = datetime.datetime(2026, 11, 30, 12, 0)
         self.stories_patch = patch.object(
             Feed,
             "get_stories",
@@ -371,6 +373,30 @@ class Test_DescribePipeline(DescribeMongoTestCase):
         ) as resolve:
             self.pipeline.run()
         return embedded, resolve
+
+    def test_a_feed_that_stopped_posting_loses_points_and_its_place(self):
+        # The judge reads headlines without their dates, so it scores Site 1 a 9 without knowing it stopped in 2017.
+        Feed.objects.filter(pk=self.feeds[0].pk).update(last_story_date=datetime.datetime(2017, 11, 13))
+        self.run_pipeline()
+
+        self.search.reload()
+        ordered = [(row["feed_id"], row["score"]) for row in self.search.results]
+        self.assertEqual(
+            ordered,
+            [
+                (self.web_feed.pk, 8),
+                (self.feeds[0].pk, 7),
+                (self.feeds[1].pk, 7),
+                (self.feeds[3].pk, 5),
+            ],
+        )
+        # What readers were sent while the search ran carries the same score as what was stored.
+        sent = {
+            verdict["feed_id"]: verdict["score"]
+            for extra in self.events_of("verdicts")
+            for verdict in extra["verdicts"]
+        }
+        self.assertEqual(sent[self.feeds[0].pk], 7)
 
     def test_full_run_streams_candidates_verdicts_and_web_finds(self):
         embedded, resolve = self.run_pipeline()
@@ -559,6 +585,16 @@ class Test_DescribeWebHunt(Test_DescribePipeline):
         ):
             self.pipeline.run()
         self.search.reload()
+
+    def test_a_site_found_on_the_web_that_stopped_posting_loses_points_too(self):
+        # A site the search read off the web has no feed record; its newest story says when it last posted.
+        quiet = dict(self.UNSAVED)
+        quiet["stories"] = [dict(self.UNSAVED["stories"][0], story_date=datetime.datetime(2021, 4, 2, 8, 0))]
+        self.run_hunt(["https://brandnew.example.com/"], lambda url: quiet)
+
+        self.search.reload()
+        scores = {bool(row.get("unsaved")): row["score"] for row in self.search.results}
+        self.assertEqual(scores, {True: 6, False: 8})
 
     def test_a_site_newsblur_has_never_seen_is_shown_without_creating_a_feed(self):
         feeds_before = Feed.objects.count()

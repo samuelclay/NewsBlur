@@ -16,6 +16,7 @@ status, sees the same state:
 5. finish  - weak matches are pruned, the list is capped at MAX_RESULTS.
 """
 
+import datetime
 import json
 import re
 import time
@@ -95,7 +96,19 @@ def chunks(items, size):
         yield items[start : start + size]
 
 
+def newest_story_date(stories):
+    """The latest story_date among `stories` (feed stories or a web preview's), or None when none is dated."""
+    dates = [story.get("story_date") for story in stories]
+    return max((date for date in dates if isinstance(date, datetime.datetime)), default=None)
+
+
 class DescribeFeedSearch:
+    # apps/describe/pipeline.py: the judge reads a feed's headlines without their dates, so it cannot tell a feed
+    # that stopped posting from one that posted yesterday. A feed with no story in STALE_AFTER_DAYS, the same line
+    # the Add Site card draws for its "Stale" label (add_site_view.js make_freshness_indicator), loses
+    # STALE_PENALTY points of its judged score, which puts it below feeds that match as well and still post.
+    STALE_AFTER_DAYS = 365
+    STALE_PENALTY = 2
     SUB_QUERY_LIMIT = 5
     CANDIDATES_PER_QUERY = 12
     CANDIDATE_POOL = 40
@@ -114,6 +127,8 @@ class DescribeFeedSearch:
         self.rows_by_feed_id = {}
         self.headlines = {}
         self.taglines = {}
+        self.last_posted = {}
+        self.now = datetime.datetime.utcnow()
         self.unsaved_count = 0
         self.started = time.time()
         self.stats = {
@@ -254,6 +269,7 @@ class DescribeFeedSearch:
         ]
         feed_data = getattr(feed, "data", None)
         self.taglines[feed.pk] = (getattr(feed_data, "feed_tagline", "") or "")[:200]
+        self.last_posted[feed.pk] = feed.last_story_date or newest_story_date(stories)
         self.results.append(row)
         self.rows_by_feed_id[feed.pk] = row
         return row
@@ -277,13 +293,20 @@ class DescribeFeedSearch:
                 verdict = verdicts.get(row["feed_id"])
                 if not verdict:
                     continue
-                row["score"] = verdict["score"]
+                row["score"] = self.score_after_staleness(row["feed_id"], verdict["score"])
                 row["reason"] = verdict["reason"]
                 row["judged"] = True
                 applied.append({"feed_id": row["feed_id"], "score": row["score"], "reason": row["reason"]})
             self.results = sort_results(self.results)
             self.persist_results()
             self.publish("verdicts", {"verdicts": applied, "order": self.current_order()})
+
+    def score_after_staleness(self, feed_id, score):
+        """The judged score, less STALE_PENALTY when the feed's last story is STALE_AFTER_DAYS old or older."""
+        last_posted = self.last_posted.get(feed_id)
+        if not last_posted or (self.now - last_posted).days < self.STALE_AFTER_DAYS:
+            return score
+        return max(0, score - self.STALE_PENALTY)
 
     def judge_batch(self, rows):
         candidates = [
@@ -447,6 +470,7 @@ class DescribeFeedSearch:
             story["story_title"] for story in preview.get("stories") or [] if story.get("story_title")
         ][:5]
         self.taglines[row["feed_id"]] = row["tagline"]
+        self.last_posted[row["feed_id"]] = newest_story_date(preview.get("stories") or [])
         self.results.append(row)
         self.rows_by_feed_id[row["feed_id"]] = row
         return row
