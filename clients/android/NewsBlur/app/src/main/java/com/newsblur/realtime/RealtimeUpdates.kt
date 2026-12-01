@@ -16,6 +16,8 @@ import com.newsblur.service.NbSyncManager
 import com.newsblur.service.NbSyncManager.UPDATE_METADATA
 import com.newsblur.service.NbSyncManager.UPDATE_STORY
 import com.newsblur.service.SyncServiceState
+import com.newsblur.team.TeamState
+import com.newsblur.team.TeamStateStore
 import com.newsblur.util.CursorFilters
 import com.newsblur.util.FeedSet
 import com.newsblur.util.FeedUtils
@@ -63,6 +65,7 @@ class RealtimeUpdates internal constructor(
     private val random: Random,
     private val requestSync: () -> Unit,
     private val submitUpdate: (Int) -> Unit,
+    private val team: () -> TeamState? = TeamStateStore::peek,
 ) {
     @Inject
     constructor(
@@ -160,6 +163,10 @@ class RealtimeUpdates internal constructor(
     private var starredJob: Job? = null
     private var reloadJob: Job? = null
 
+    private val teamSiteMessages = TeamSiteFollow.Messages()
+    private val pendingTeamSites = LinkedHashSet<String>()
+    private var teamFollowJob: Job? = null
+
     private val pendingNewStories = LinkedHashMap<String, Long>()
     // Announced stories that passed the open list's checks but aren't among the NEW_STORIES_CAP a tap would show, each
     // with its date in seconds. A refill (refillLocked) fetches some while they stay counted here until they land.
@@ -252,6 +259,10 @@ class RealtimeUpdates internal constructor(
             newStoryFetchJob?.cancel()
             newStoryFetchJob = null
             pendingNewStories.clear()
+            // A team site changed while the connection was down is followed by the next sync (UnreadsSubService.kt).
+            teamFollowJob?.cancel()
+            teamFollowJob = null
+            pendingTeamSites.clear()
         }
         // The catch-up after the next connection covers every count this batch would have refreshed.
         countBatcher.clear()
@@ -366,12 +377,23 @@ class RealtimeUpdates internal constructor(
 
     internal fun handle(message: RealtimeMessage) {
         when (message) {
-            is RealtimeMessage.StoryReadState -> queueRead(message.storyHash, message.read)
-            is RealtimeMessage.CountsChanged -> queueCountsForMessage(message.feedIds, message.skipOpenList)
+            is RealtimeMessage.StoryReadState -> {
+                noteTeamStoryMessage(message)
+                queueRead(message.storyHash, message.read)
+            }
+            is RealtimeMessage.CountsChanged -> {
+                queueCountsForMessage(message.feedIds, message.skipOpenList)
+                // RealtimeUpdates.kt: skipOpenList marks user:update feed: (and social:, never a team site), which a
+                // single read sends too; refresh: is always a change to whole sites.
+                followTeamSites(message.feedIds, feedMessage = message.skipOpenList)
+            }
             is RealtimeMessage.StarredChanged -> onStarredChanged(message)
             RealtimeMessage.InteractionNew -> Unit // No Android screen shows an unread interactions badge.
             is RealtimeMessage.TeamReader -> onTeamReader(message)
-            RealtimeMessage.ReloadFeeds -> scheduleFeedListReload()
+            RealtimeMessage.ReloadFeeds -> {
+                followTeamSites(null, feedMessage = false)
+                scheduleFeedListReload()
+            }
             is RealtimeMessage.FeedFetched ->
                 queueCounts(listOf(message.feedId), subscriberJitter(message.feedId, FETCH_JITTER_PER_SUBSCRIBER, FETCH_JITTER_CAP))
             is RealtimeMessage.NewStory -> onNewStory(message)
@@ -437,6 +459,100 @@ class RealtimeUpdates internal constructor(
                 submitUpdate(UPDATE_STORY)
             }
         }
+    }
+
+    // ===== Team sites changed as a whole =====
+
+    // RealtimeUpdates.kt: a team site's story:read or story:unread, kept so the feed: of the same single read isn't
+    // taken for a change to the whole site (TeamSiteFollow.kt).
+    private fun noteTeamStoryMessage(message: RealtimeMessage.StoryReadState) {
+        val feedId = message.storyHash.substringBefore(':')
+        if (team()?.isTeamSite(feedId) != true) return
+        synchronized(lock) { teamSiteMessages.heardStoryMessage(feedId, clock(), unread = !message.read) }
+    }
+
+    /**
+     * A team site the open list shows was marked read, marked unread by days or put back by an Undo, by a teammate or
+     * on another device: the server tells feed:, refresh: or reload:feeds (null feedIds), with no message per story. Its
+     * stored stories take the read state the server has now (followTeamSitesNow), so the open list follows the counts.
+     */
+    private fun followTeamSites(
+        feedIds: List<String>?,
+        feedMessage: Boolean,
+    ) {
+        val team = team() ?: return
+        synchronized(lock) {
+            val now = clock()
+            val candidates =
+                if (feedMessage && feedIds != null) {
+                    // Every feed: is noted, even for a site the open list doesn't show, so the next one pairs right.
+                    feedIds.filter { team.isTeamSite(it) && !teamSiteMessages.feedMessageIsSingleRead(it, now) }
+                } else {
+                    feedIds
+                }
+            val open = openList ?: return
+            val sites = TeamSiteFollow.sites(candidates, team) { open.coversApiId(it) }
+            if (sites.isEmpty()) return
+            pendingTeamSites += sites
+            if (teamFollowJob?.isActive == true) return
+            // A refresh: and the feed: beside it, or an Undo's several, are asked about together.
+            teamFollowJob =
+                scope.launch {
+                    delay(USER_UPDATE_DEBOUNCE_MILLIS)
+                    followTeamSitesNow()
+                }
+        }
+    }
+
+    private suspend fun followTeamSitesNow() {
+        val sites =
+            synchronized(lock) {
+                teamFollowJob = null
+                pendingTeamSites.toList().also { pendingTeamSites.clear() }
+            }
+        if (sites.isEmpty() || !isLive()) return
+        if (dbHelper.getUntriedActionCount() > 0) {
+            // RealtimeUpdates.kt: this device's own reads go first, as for counts, so the answer already holds them.
+            synchronized(lock) {
+                pendingTeamSites += sites
+                if (teamFollowJob?.isActive != true) {
+                    teamFollowJob =
+                        scope.launch {
+                            delay(PENDING_ACTION_RETRY_MILLIS)
+                            followTeamSitesNow()
+                        }
+                }
+            }
+            return
+        }
+        val account = currentAccount()
+        val requestStartedAt = clock()
+        val response = storyApi.getUnreadStoryHashes(sites)
+        val listed = response.unreadHashes
+        if (response.isError || !response.authenticated || listed == null) {
+            Log.w(this, "couldn't follow ${sites.size} team sites changed elsewhere")
+            return
+        }
+        val answer = TeamSiteFollow.Answer(sites, listed)
+        var turnedRead: Set<String> = emptySet()
+        val wrote =
+            writeForAccount(account) {
+                // BlurDatabaseHelper.java keeps any story this device changed after the request started, or still has
+                // queued, as this device left it: that change reaches the server after the answer.
+                dbHelper.reconcileServerUnreadHashes(
+                    answer.unread,
+                    requestStartedAt,
+                    { it in sites },
+                    { site, millis -> answer.speaksForUnlisted(site, millis) },
+                )
+                turnedRead = answer.turnedRead(dbHelper.getUnreadStoryTimestamps().filterKeys { it.substringBefore(':') in sites })
+                dbHelper.markStoryHashesRead(turnedRead, requestStartedAt)
+            }
+        if (!wrote) return
+        dropReadFromNewStories(turnedRead.toList())
+        submitUpdate(UPDATE_STORY or UPDATE_METADATA)
+        // The open list's own counts follow its story messages, and a site changed as a whole sends none.
+        queueCounts(sites, 0)
     }
 
     // ===== Counts =====

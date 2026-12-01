@@ -52,6 +52,40 @@ class TeamApi
             return TeamReadStatus.undoResult(code, message, restored, unchanged)
         }
 
+        /**
+         * One team folder request (TeamRequests.kt), off the main thread. Answers code 1 with the server's body, or the
+         * refusal's reason and its own message ({"code": -1, "reason", "message"}), or no answer at all.
+         */
+        suspend fun send(request: TeamRequests.Request): Answer =
+            withContext(Dispatchers.IO) {
+                val values = ValueMultimap().apply { request.params.forEach { (key, value) -> put(key, value) } }
+                val url = APIConstants.buildUrl(request.path)
+                val response = if (request.post) networkClient.post(url, values) else networkClient.get(url, values)
+                if (response.isError) return@withContext Answer(null, null, null, null)
+                val body =
+                    try {
+                        JsonParser.parseString(response.responseBody) as? JsonObject
+                    } catch (e: com.google.gson.JsonParseException) {
+                        null
+                    } ?: return@withContext Answer(null, null, null, null)
+                Answer(
+                    code = body.get("code")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asInt,
+                    reason = body.get("reason")?.takeIf { it.isJsonPrimitive }?.asString,
+                    message = body.get("message")?.takeIf { it.isJsonPrimitive }?.asString,
+                    body = body,
+                )
+            }
+
+        /** A team endpoint's answer: code null when none came. */
+        data class Answer(
+            val code: Int?,
+            val reason: String?,
+            val message: String?,
+            val body: JsonObject?,
+        ) {
+            val ok: Boolean get() = code != null && code >= 0
+        }
+
         private companion object {
             const val PATH_UNDO_MARK_READ = "/team/undo_mark_read"
         }
