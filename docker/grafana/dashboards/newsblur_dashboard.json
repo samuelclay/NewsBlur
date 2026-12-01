@@ -25131,7 +25131,7 @@
     "type": "prometheus",
     "uid": "U1-fPO3Mk"
    },
-   "description": "Site moves in the proposals applied in the last 30 days. Applied moved or copied the site. Rejected were turned down by the reader. Could not apply: the site had left its folder, or a lock or a folder change stood in the way. Never took effect: a copy the reader never accepted, a move into a new folder they rejected, or a site unsubscribed as dead.",
+   "description": "Site moves in the proposals applied in the last 30 days. Applied moved or copied the site, and Applied to a folder the reader chose counts the ones among them that went to a folder the reader picked in place of the proposal's. Rejected were turned down by the reader. Could not apply: the site had left its folder, or a lock or a folder change stood in the way. Never took effect: a copy the reader never accepted, a move into a new folder they rejected, or a site unsubscribed as dead.",
    "fieldConfig": {
     "defaults": {
      "color": {
@@ -25198,6 +25198,18 @@
      "interval": "",
      "legendFormat": "Applied",
      "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"moves_redirected\"}",
+     "instant": true,
+     "interval": "",
+     "legendFormat": "Applied to a folder the reader chose",
+     "refId": "F"
     },
     {
      "datasource": {
