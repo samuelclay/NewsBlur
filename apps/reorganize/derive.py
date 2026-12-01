@@ -150,7 +150,8 @@ def with_adds(proposal, folders, locks, picks):
             continue
         seen.add(feed_id)
         adds.append({"feed_id": feed_id, "to": key, "reason": _reason(entry.get("reason"))})
-        # A folder the proposal leaves alone has no entry yet, and an add names its folder by one.
+        # A proposal built from an answer with nothing usable has no folder entries, and an add names
+        # its folder by one.
         if key in paths and key not in proposal["folders"]:
             proposal["folders"][key] = {"path": paths[key]}
     proposal["adds"] = _numbered(adds, "a")

@@ -605,7 +605,8 @@ def _carried_adds(earlier_proposal, proposal, folders, locks, earlier_targets, t
     if not earlier_adds:
         return proposal
     earlier_identity = folder_identities(earlier_proposal)
-    # A folder the proposal leaves alone has no entry in it, and is known by its path now.
+    # A folder the proposal has no entry for (a locked one, or every folder when the answer gave
+    # nothing usable) is known by its path now.
     paths = FolderTree.from_list(folders).folder_keys()
     known = dict(
         proposal, folders={**{key: {"path": path} for key, path in paths.items()}, **proposal["folders"]}
