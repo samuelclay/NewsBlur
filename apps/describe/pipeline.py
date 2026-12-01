@@ -107,6 +107,7 @@ class DescribeFeedSearch:
     # that stopped posting from one that posted yesterday. A feed with no story in STALE_AFTER_DAYS, the same line
     # the Add Site card draws for its "Stale" label (add_site_view.js make_freshness_indicator), loses
     # STALE_PENALTY points of its judged score, which puts it below feeds that match as well and still post.
+    # The penalty stops at MIN_SCORE, so it moves a feed the judge kept down the list without removing it.
     STALE_AFTER_DAYS = 365
     STALE_PENALTY = 2
     SUB_QUERY_LIMIT = 5
@@ -306,7 +307,7 @@ class DescribeFeedSearch:
         last_posted = self.last_posted.get(feed_id)
         if not last_posted or (self.now - last_posted).days < self.STALE_AFTER_DAYS:
             return score
-        return max(0, score - self.STALE_PENALTY)
+        return max(min(score, self.MIN_SCORE), score - self.STALE_PENALTY)
 
     def judge_batch(self, rows):
         candidates = [
