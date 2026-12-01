@@ -557,6 +557,20 @@
       "note": "Sam asked for it as a Premium Archive trainer filter on web, iOS and Android. Server strips matching text from story bodies and the Text view; Show hidden text reveals it. Reply assumes deploy (make deploy_static + make celery); the app trainer sections ship with the next iOS and Android releases.",
       "reply": "This is now built in for Premium Archive. Open the trainer on one of those stories and there's a new Hide Text section right under Story Text. Type the text you want gone and use * for the parts that change, like `The post * appeared first on *` or `A lil somethin somethin:`. It shows you what it will remove from that story before you save, and you can apply it to one site, a folder, or all your sites. The story still shows up, just without that text, and a \"Show hidden text\" link at the top of the story brings it back. Premium Pro accounts can also use regex.",
       "question": null
+    },
+    "13995": {
+      "title": "Text is invisible in cutom css and javascript fields",
+      "url": "https://forum.newsblur.com/t/text-is-invisible-in-cutom-css-and-javascript-fields/13995",
+      "status": "reply-drafted",
+      "tier": 1,
+      "handled_at": "2026-12-01T18:31:48Z",
+      "last_posted_at": "2026-12-01T18:09:31.794Z",
+      "pr": null,
+      "branch": null,
+      "worktree": null,
+      "note": "Not reproducible, no code change. leonick is on Gray with about 80 lines of custom CSS and no custom JS (read from prod). The Custom CSS field reads #d6d6d6 on #2b2b2b in Chromium and Firefox under: local CSS, today's prod bundle, this morning's unclosed Describe bundle (Gray falls back to Dark, text still visible), every CSS commit on main since Gray shipped Nov 25, and with leonick's own stylesheet applied. The screenshot's colors (#2f2f2f dialog, #272727 field, no field border) match no NewsBlur palette and it lacks the Credits tab prod serves, so it points at a stale page or an extension or userstyle recoloring the page. Reply asks for a hard refresh, a private window and the browser.",
+      "reply": "I can't reproduce this one. I loaded your exact custom CSS into the Gray theme in both Chrome and Firefox and the text in those two fields shows up light gray on dark, and nothing in your stylesheet touches them. Your screenshot is also missing the Credits tab that sits between Payments and Emails now, so that page was running an older copy of the site. Can you do a hard refresh (Ctrl+Shift+R) and look again? If the text is still invisible, try a private window with extensions off, since the colors in your screenshot don't match the Gray theme and something like Dark Reader or a userstyle would explain that. If it still happens there, let me know which browser and OS you're on.",
+      "question": null
     }
   }
 }
