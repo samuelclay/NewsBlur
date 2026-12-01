@@ -325,7 +325,7 @@ Then "keeps_top_level": the ids of sites to keep at the top level. The proposal 
 is at the top level and also in a folder off the top level, so such a site is listed only under its \
 folders, with "(top level)" among its paths now. Listing it in "keeps_top_level" keeps it at the top \
 level as well, and "stays" never does: a site the reader wants kept in its folder and at the top level \
-goes in both.
+goes in both. A site whose only place is the top level stays there in either list.
 
 Then "leaves_top_level": the ids of sites to take off the top level that the reader has kept there. \
 Such a site is listed both under "(top level)" and under a folder, and it stays at the top level \

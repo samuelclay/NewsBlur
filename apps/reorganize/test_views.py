@@ -893,6 +893,13 @@ class Test_Revise(ViewsTestCase):
 
         revision = self.assert_unchanged(original, "Make it better.")
 
+        # Its call was made, so the run keeps what it cost.
+        self.assertEqual(
+            (revision.stats["sites"], revision.stats["input_tokens"], revision.stats["output_tokens"]),
+            (4, 100, 10),
+        )
+        self.assertIn("cost", revision.stats)
+
         # A dialog that polls, or opens again, learns why from the status.
         failed = self.status()["proposal"]["failed_revision"]
         self.assertEqual(
@@ -1233,6 +1240,24 @@ class Test_TopLevelCopies(ViewsTestCase):
         again = self.revise_ready(in_tech["id"], "Take the laptop blog off the top level after all.")
 
         self.assertIn((self.laptops, "root", "e0"), copy_removals(again))
+
+    def test_keeping_a_site_only_at_the_top_level_there_cancels_its_move(self):
+        loose = self.add_site("Loose Site")
+        self.set_tree(
+            [loose, self.laptops, self.notes]
+            + [{"Tech": [self.gadgets, self.phones, self.laptops]}, {"Sorted": [self.notes]}]
+        )
+        self.assignments.append(assign(loose, "t1"))
+        original = self.propose_ready()
+        self.assertIn((loose, "root", "e0"), moves_of(original["proposal"]))
+
+        # "Keep the loose site at the top level", answered with the top-level list alone.
+        self.model.revise = lambda content: answer(
+            {"targets": design_in(content), "assignments": [], "stays": [], "keeps_top_level": [loose]}
+        )
+        kept = self.revise_ready(original["id"], "Keep the loose site at the top level.")
+
+        self.assertNotIn(loose, [move[0] for move in moves_of(kept["proposal"])])
 
     def test_keeping_a_site_in_its_folder_still_takes_it_off_the_top_level(self):
         # The proposal files the laptop blog's Tech copy in Handsets, and its top-level copy with it.

@@ -6,8 +6,9 @@ apps/reorganize/models.py, one per run, so nothing is counted as it happens:
 - The funnel: distinct readers in the last 24 hours who asked for a proposal, got one, applied one
   and undid one, by plan, since applying needs Premium Archive or Pro (apps/reorganize/apply.py).
 - The runs started in the last 24 hours: by level, kind and outcome, with their batches, and by kind
-  (a first proposal or a revision) their tokens, cost and sites, their run time by whether they made
-  a proposal, changed nothing (a revision) or failed, and how readers set the folder size.
+  (a first proposal or a revision) the tokens, cost and sites of those that made a proposal or were
+  a revision that changed nothing, their run time by whether they made a proposal, changed nothing
+  or failed, and how readers set the folder size.
 - What readers accept: over the proposals applied in the last 30 days, what became of the proposed
   site moves, folder changes, dead sites and suggested sites.
 - The growth prompt that invites readers in: its rollout's share of readers today, and its daily
@@ -210,10 +211,11 @@ class Reorganize(View):
                 metric("prompt_events", totals.get(f"{event}_{plan}", 0), event=event, plan=plan)
 
     def run_counts(self, metric, runs):
-        """The runs started in the last 24 hours: how many of each level, kind and outcome, and for the
-        runs that made a proposal, their batches, tokens, cost and sites. Run time covers every
-        finished run, by whether it made a proposal ("ready"), was a revision that changed nothing
-        ("unchanged") or failed otherwise ("failed").
+        """The runs started in the last 24 hours: how many of each level, kind and outcome, for the
+        runs that made a proposal their batches, and for those and the revisions that changed nothing,
+        which made their full call, their tokens, cost and sites, in the totals and per run alike. Run
+        time covers every finished run, by whether it made a proposal ("ready"), was a revision that
+        changed nothing ("unchanged") or failed otherwise ("failed").
 
         A first proposal makes many model calls, and a revision one small call that edits a proposal
         (apps/reorganize/generate.py), so tokens, cost, sites and run time are given by kind, which
@@ -250,18 +252,18 @@ class Reorganize(View):
         failed = [run for run in runs if run.get("status") == FAILED and run.get("error") != UNCHANGED]
         for kind in KINDS:
             made_of_kind = [run for run in made if self.kind(run) == kind]
+            # A revision that changed nothing made its full call, so it counts in what runs cost.
+            answered = made_of_kind + [run for run in unchanged if self.kind(run) == kind]
             for direction in ("input", "output"):
-                tokens = sum(run.get(f"{direction}_tokens") or 0 for run in made_of_kind)
+                tokens = sum(run.get(f"{direction}_tokens") or 0 for run in answered)
                 metric("tokens", tokens, direction=direction, kind=kind, stat="total")
-                if made_of_kind:
-                    metric(
-                        "tokens", tokens / len(made_of_kind), direction=direction, kind=kind, stat="per_run"
-                    )
-            cost = sum(run.get("cost") or 0 for run in made_of_kind)
+                if answered:
+                    metric("tokens", tokens / len(answered), direction=direction, kind=kind, stat="per_run")
+            cost = sum(run.get("cost") or 0 for run in answered)
             metric("cost_cents", cost * 100, kind=kind, stat="total")
-            if made_of_kind:
-                metric("cost_cents", cost * 100 / len(made_of_kind), kind=kind, stat="per_run")
-                sites = [run.get("sites") or 0 for run in made_of_kind]
+            if answered:
+                metric("cost_cents", cost * 100 / len(answered), kind=kind, stat="per_run")
+                sites = [run.get("sites") or 0 for run in answered]
                 metric("sites_per_run", sum(sites) / len(sites), kind=kind, stat="average")
                 metric("sites_per_run", max(sites), kind=kind, stat="max")
 

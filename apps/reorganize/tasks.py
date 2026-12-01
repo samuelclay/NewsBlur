@@ -264,7 +264,7 @@ def GenerateReorganizeProposal(proposal_id):
         if outcome["code"] == GENERATED:
             run.ready(outcome, revised)
         else:
-            run.fail(outcome["code"])
+            run.fail(outcome["code"], outcome.get("stats"))
     except Exception:
         run.fail(RUN_FAILED)
         raise
@@ -314,7 +314,7 @@ class _Run:
             decisions = carry_decisions(revised.proposal, revised.decisions, outcome["proposal"])
             if not _replace(revised):
                 revised.reload()
-                self.fail(ready_refusal(revised) or ALREADY_APPLIED)
+                self.fail(ready_refusal(revised) or ALREADY_APPLIED, outcome["stats"])
                 return
 
         saved = self._save(
@@ -330,8 +330,13 @@ class _Run:
         elif revised is not None:
             _restore(revised)
 
-    def fail(self, code):
-        if self._save(set__status=FAILED, set__error=code, set__finished_date=usage.clock()):
+    def fail(self, code, stats=None):
+        """Store a failed run, with `stats` for one whose model calls answered, such as a revision
+        that changed nothing (UNCHANGED in apps/reorganize/generate.py)."""
+        updates = {"set__status": FAILED, "set__error": code, "set__finished_date": usage.clock()}
+        if stats:
+            updates["set__stats"] = stats
+        if self._save(**updates):
             self.publish("error", code=code)
 
     def publish(self, event_type, **fields):

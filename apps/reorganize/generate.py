@@ -328,8 +328,9 @@ def revise_proposal(
     kept at the top level, so a revision of the revision starts from all of it. Progress reports
     REVISE_STEPS, one each.
 
-    Returns as generate_proposal() does, or {"code": UNCHANGED} when the revision would leave the
-    reader with the same folders holding the same sites as the earlier proposal (_does_the_same).
+    Returns as generate_proposal() does, or {"code": UNCHANGED, "stats"} when the revision would
+    leave the reader with the same folders holding the same sites as the earlier proposal
+    (_does_the_same), with the same stats a revision that changed something has.
     """
     if not AnthropicProvider().is_configured():
         return {"code": NO_API_KEY}
@@ -396,6 +397,11 @@ def revise_proposal(
     # assignment to the top level is dropped.
     for feed_id in _answer_ids(result, "stays"):
         by_site.pop(feed_id, None)
+    # Keeping a site at the top level when that is its only place means not filing it in a folder,
+    # so "keeps_top_level" cancels its move as "stays" would, whichever list the answer reached for.
+    for feed_id in _answer_ids(result, "keeps_top_level"):
+        if feed_id in site_ids and view["sites"][feed_id]["folders"] == [ROOT_KEY]:
+            by_site.pop(feed_id, None)
     # build_proposal() would pass over one that names a folder the design no longer has, but the stored
     # answer must not keep it either, or a later revision that brings a folder back under that id would
     # move the site again.
@@ -422,7 +428,8 @@ def revise_proposal(
     proposal = _carried_adds(earlier_proposal, proposal, folders, locks, earlier_targets, targets)
     run.report(PROPOSAL_STEP)
     if _does_the_same(folders, locks, earlier_proposal, proposal):
-        return {"code": UNCHANGED}
+        # The call was made all the same, so what it cost is kept with the run.
+        return {"code": UNCHANGED, "stats": {"sites": len(sites), **run.spent()}}
     return {
         "code": READY,
         "proposal": proposal,

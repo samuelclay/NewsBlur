@@ -597,6 +597,7 @@ class Test_ReorganizeMonitor(ReorganizeGauges, TestCase):
             revisions=1,
             created=ago(hours=3),
             finished=ago(hours=3) + datetime.timedelta(seconds=8),
+            stats={"sites": 10, "input_tokens": 200, "output_tokens": 40, "cost": 0.004},
         )
 
         after = self.gauges()
@@ -612,6 +613,17 @@ class Test_ReorganizeMonitor(ReorganizeGauges, TestCase):
         # Its 8 seconds are timed as unchanged, and kept out of the failed revisions' times.
         self.assertEqual((seconds(after, "unchanged", "median"), seconds(after, "unchanged", "max")), (8, 8))
         self.assertEqual(seconds(after, "failed", "median"), seconds(before, "failed", "median"))
+
+        # Its call cost what a revision costs, so it counts with the revision that made a proposal.
+        def revisions(gauges, name, **labels):
+            return self.value(gauges, metric=name, kind="revision", **labels)
+
+        self.assertEqual(
+            (revisions(before, "cost_cents", stat="total"), revisions(after, "cost_cents", stat="total")),
+            (0.2, 0.6),
+        )
+        self.assertAlmostEqual(revisions(after, "cost_cents", stat="per_run"), 0.3)
+        self.assertEqual(revisions(after, "tokens", direction="input", stat="per_run"), 160)
 
     def test_acceptance_over_proposals_applied_in_30_days(self):
         gauges = self.gauges()
