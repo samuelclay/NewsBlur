@@ -22,6 +22,46 @@
 			<string>Nie udało się dodać %1$@ kanałów do %2$@.</string>
 		</dict>
 	</dict>
+	<key>%2$@ credits used, %3$@ past your plan's %4$@</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@ai_credits_past_plan@</string>
+		<key>ai_credits_past_plan</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Wykorzystano %2$@ kredytów, %3$@ ponad limit planu wynoszący %4$@</string>
+			<key>many</key>
+			<string>Wykorzystano %2$@ kredytów, %3$@ ponad limit planu wynoszący %4$@</string>
+			<key>one</key>
+			<string>Wykorzystano %2$@ kredyt, o %3$@ ponad limit planu %4$@</string>
+			<key>other</key>
+			<string>Wykorzystano %2$@ kredytów, o %3$@ więcej niż limit %4$@ w Twoim planie</string>
+		</dict>
+	</dict>
+	<key>%2$@ of %3$@ credits used</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@ai_credits_used@</string>
+		<key>ai_credits_used</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Wykorzystano %2$@ z %3$@ kredytów</string>
+			<key>many</key>
+			<string>Wykorzystano %2$@ z %3$@ kredytów</string>
+			<key>one</key>
+			<string>Wykorzystano %2$@ z %3$@ kredytu</string>
+			<key>other</key>
+			<string>Wykorzystano %2$@ z %3$@ kredytów</string>
+		</dict>
+	</dict>
 	<key>%@ Widget Sites</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -622,6 +662,26 @@
 			<string>+ jeszcze %@ witryn</string>
 		</dict>
 	</dict>
+	<key>A text classifier on this site uses about %2$@ credits a month</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@text_filter_monthly_credits@</string>
+		<key>text_filter_monthly_credits</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Klasyfikator tekstu w tej witrynie zużywa około %2$@ kredytów miesięcznie</string>
+			<key>many</key>
+			<string>Klasyfikator tekstu w tej witrynie zużywa około %2$@ kredytów miesięcznie</string>
+			<key>one</key>
+			<string>Klasyfikator tekstu w tej witrynie zużywa około %2$@ kredytów miesięcznie</string>
+			<key>other</key>
+			<string>Klasyfikator tekstu w tej witrynie zużywa około %2$@ kredytów miesięcznie</string>
+		</dict>
+	</dict>
 	<key>Add %1$@ feeds to “%2$@” folder</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -700,6 +760,46 @@
 			<string>Opublikowano również w %@ witrynie</string>
 			<key>other</key>
 			<string>Opublikowano również w %@ witrynach</string>
+		</dict>
+	</dict>
+	<key>An image classifier on this site uses about %2$@ credits a month</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@image_filter_monthly_credits@</string>
+		<key>image_filter_monthly_credits</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Klasyfikator obrazów w tej witrynie zużywa około %2$@ kredytów miesięcznie</string>
+			<key>many</key>
+			<string>Klasyfikator obrazów w tej witrynie zużywa około %2$@ kredytów miesięcznie</string>
+			<key>one</key>
+			<string>Klasyfikator obrazów w tej witrynie zużywa około %2$@ kredytów miesięcznie</string>
+			<key>other</key>
+			<string>Klasyfikator obrazów w tej witrynie zużywa około %2$@ kredytów miesięcznie</string>
+		</dict>
+	</dict>
+	<key>At this pace, this month will use about %2$@ credits.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@forecast_monthly_credits@</string>
+		<key>forecast_monthly_credits</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Przy takim tempie w tym miesiącu zostanie wykorzystanych około %2$@ kredytów.</string>
+			<key>many</key>
+			<string>Przy takim tempie w tym miesiącu zostanie wykorzystanych około %2$@ kredytów.</string>
+			<key>one</key>
+			<string>Przy takim tempie w tym miesiącu zostanie wykorzystanych około %2$@ kredytu.</string>
+			<key>other</key>
+			<string>Przy tym tempie w tym miesiącu zostanie wykorzystanych około %2$@ kredytów.</string>
 		</dict>
 	</dict>
 	<key>Back %@ seconds</key>
@@ -1002,6 +1102,26 @@
 			<string>Tekst sprzed %@ godzin</string>
 		</dict>
 	</dict>
+	<key>This month's %@ credits are used.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@monthly_ai_credits_used@</string>
+		<key>monthly_ai_credits_used</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Wykorzystano %@ kredyty z tego miesiąca.</string>
+			<key>many</key>
+			<string>Wykorzystano %@ kredytów z tego miesiąca.</string>
+			<key>one</key>
+			<string>Wykorzystano %@ kredyt z tego miesiąca.</string>
+			<key>other</key>
+			<string>Wykorzystano %@ kredytów z tego miesiąca.</string>
+		</dict>
+	</dict>
 	<key>Updated %@ days ago</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1062,6 +1182,46 @@
 			<string>Zaktualizowano %@ tygodni temu</string>
 		</dict>
 	</dict>
+	<key>Upgrade to Premium Archive for %@ credits a month.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@archive_upgrade_credits@</string>
+		<key>archive_upgrade_credits</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Przejdź na Premium Archive za %@ kredytów miesięcznie.</string>
+			<key>many</key>
+			<string>Przejdź na Premium Archive za %@ kredytów miesięcznie.</string>
+			<key>one</key>
+			<string>Przejdź na Premium Archive za %@ kredyt miesięcznie.</string>
+			<key>other</key>
+			<string>Przejdź na Premium Archive za %@ kredytów miesięcznie.</string>
+		</dict>
+	</dict>
+	<key>Usage billing is on. Credits past your %2$@ cost 1¢ per 1,000: %3$@ so far this month.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@usage_billing_included_credits@</string>
+		<key>usage_billing_included_credits</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Rozliczanie według użycia jest włączone. Kredyty powyżej limitu %2$@ kosztują 1¢ za 1 000: dotychczas w tym miesiącu %3$@.</string>
+			<key>many</key>
+			<string>Rozliczanie według użycia jest włączone. Kredyty ponad limit %2$@ kosztują 1¢ za 1000: %3$@ w tym miesiącu.</string>
+			<key>one</key>
+			<string>Rozliczanie według użycia jest włączone. Kredyty ponad limit %2$@ kosztują 1¢ za 1000: %3$@ w tym miesiącu.</string>
+			<key>other</key>
+			<string>Rozliczanie według użycia jest włączone. Kredyty ponad limit %2$@ kosztują 1¢ za 1000: %3$@ w tym miesiącu.</string>
+		</dict>
+	</dict>
 	<key>You are subscribed to %@ sites</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1082,7 +1242,7 @@
 			<string>Subskrybujesz %@ witryn</string>
 		</dict>
 	</dict>
-	<key>✓ %2$@ of %1$@ images match this filter</key>
+	<key>✓ %2$@ of %1$@ images match this classifier</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%1$#@image_filter_matches@</string>
@@ -1093,13 +1253,13 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>@</string>
 			<key>few</key>
-			<string>✓ %2$@ z %1$@ obrazów pasuje do tego filtra</string>
+			<string>✓ Do tego klasyfikatora pasuje %2$@ z %1$@ obrazów</string>
 			<key>many</key>
-			<string>✓ %2$@ z %1$@ obrazów pasuje do tego filtra</string>
+			<string>✓ %2$@ z %1$@ obrazów pasuje do tego klasyfikatora</string>
 			<key>one</key>
-			<string>✓ %2$@ z %1$@ obrazów pasuje do tego filtra</string>
+			<string>✓ Do tego klasyfikatora pasuje %2$@ z %1$@ obrazów</string>
 			<key>other</key>
-			<string>✓ %2$@ z %1$@ obrazów pasuje do tego filtra</string>
+			<string>✓ %2$@ z %1$@ obrazów pasuje do tego klasyfikatora</string>
 		</dict>
 	</dict>
 </dict>

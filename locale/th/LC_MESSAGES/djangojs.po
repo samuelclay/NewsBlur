@@ -162,10 +162,6 @@ msgid "%(comments)s and %(replies)s"
 msgstr "%(comments)s และ %(replies)s"
 
 #, python-format
-msgid "%(cost)s/story"
-msgstr "%(cost)s/บทความ"
-
-#, python-format
 msgid "%(count)s byte"
 msgid_plural "%(count)s bytes"
 msgstr[0] "%(count)s ไบต์"
@@ -194,11 +190,6 @@ msgstr[0] "ตัวจำแนกประเภท %(count)s รายกา�
 msgid "%(count)s comment"
 msgid_plural "%(count)s comments"
 msgstr[0] "%(count)s ความคิดเห็น"
-
-#, python-format
-msgid "%(count)s content filter"
-msgid_plural "%(count)s content filters"
-msgstr[0] "ตัวกรองเนื้อหา %(count)s รายการ"
 
 #, python-format
 msgid "%(count)s curated story"
@@ -311,11 +302,6 @@ msgid_plural "%(count)s hours ago"
 msgstr[0] "%(count)s ชั่วโมงที่แล้ว"
 
 #, python-format
-msgid "%(count)s image filter"
-msgid_plural "%(count)s image filters"
-msgstr[0] "ตัวกรองรูปภาพ %(count)s รายการ"
-
-#, python-format
 msgid "%(count)s like"
 msgid_plural "%(count)s likes"
 msgstr[0] "ชอบ %(count)s ครั้ง"
@@ -364,18 +350,6 @@ msgstr[0] "จดหมายข่าว %(count)s ฉบับ"
 msgid "%(count)s of %(limit)s site"
 msgid_plural "%(count)s of %(limit)s sites"
 msgstr[0] "%(count)s จาก %(limit)s เว็บไซต์"
-
-#, python-format
-msgid "%(count)s on all sites (%(stories)s)"
-msgstr "%(count)s ในเว็บไซต์ทั้งหมด (%(stories)s)"
-
-#, python-format
-msgid "%(count)s on folder (%(stories)s)"
-msgstr "%(count)s ในโฟลเดอร์ (%(stories)s)"
-
-#, python-format
-msgid "%(count)s on this site (%(stories)s)"
-msgstr "%(count)s บนเว็บไซต์นี้ (%(stories)s)"
 
 #, python-format
 msgid "%(count)s open"
@@ -545,11 +519,6 @@ msgid_plural "%(count)s stories will be deleted"
 msgstr[0] "จะลบบทความ %(count)s รายการ"
 
 #, python-format
-msgid "%(count)s story/mo"
-msgid_plural "%(count)s stories/mo"
-msgstr[0] "%(count)s บทความ/เดือน"
-
-#, python-format
 msgid "%(count)s story/month"
 msgid_plural "%(count)s stories/month"
 msgstr[0] "%(count)s เรื่อง/เดือน"
@@ -658,7 +627,7 @@ msgstr "%(date_from)s → %(date_to)s"
 
 #, python-format
 msgid "%(duration)s left this month"
-msgstr ""
+msgstr "เหลือ %(duration)s สำหรับเดือนนี้"
 
 #, python-format
 msgid "%(duration)s left this week"
@@ -712,15 +681,15 @@ msgstr "%(price)s · iPhone, iPad &amp; Mac"
 
 #, python-format
 msgid "%(price)s/year"
-msgstr ""
+msgstr "%(price)s/ปี"
 
 #, python-format
 msgid "%(seconds)s second preview"
-msgstr ""
+msgstr "ตัวอย่าง %(seconds)s วินาที"
 
 #, python-format
 msgid "%(seconds)ss preview"
-msgstr ""
+msgstr "ตัวอย่าง %(seconds)s"
 
 #, python-format
 msgid "%(shortcut)s to send"
@@ -739,10 +708,6 @@ msgstr[0] "%(start)s ถึง %(end)s ชั่วโมง"
 msgid "%(start)s to %(end)s minute"
 msgid_plural "%(start)s to %(end)s minutes"
 msgstr[0] "%(start)s ถึง %(end)s นาที"
-
-#, python-format
-msgid "%(start)s – %(end)s"
-msgstr "%(start)s – %(end)s"
 
 #, python-format
 msgid "%(submit_button)s or %(cancel_link)s"
@@ -784,6 +749,22 @@ msgstr "ซับเรดดิต %(topic)s"
 msgid "%(turned_on)s of %(total)s site turned on"
 msgid_plural "%(turned_on)s of %(total)s sites turned on"
 msgstr[0] "เปิดใช้งาน %(turned_on)s จาก %(total)s เว็บไซต์"
+
+#, python-format
+msgid ""
+"%(unbilled)s is waiting to be charged: at the start of next month if it's at least %(minimum)s, or right "
+"away at %(immediate)s."
+msgstr "%(unbilled)s รอเรียกเก็บเงินอยู่: ตอนต้นเดือนหน้าหากยอดถึง %(minimum)s หรือทันทีเมื่อถึง %(immediate)s"
+
+#, python-format
+msgid "%(used)s credits used, %(over)s past your plan's %(included)s"
+msgid_plural "%(used)s credits used, %(over)s past your plan's %(included)s"
+msgstr[0] "ใช้เครดิตไป %(used)s เกินขีดจำกัด %(included)s ของแพ็กเกจ %(over)s"
+
+#, python-format
+msgid "%(used)s of %(included)s credit used"
+msgid_plural "%(used)s of %(included)s credits used"
+msgstr[0] "ใช้เครดิตไปแล้ว %(used)s จาก %(included)s หน่วย"
 
 #, python-format
 msgid "%(value_1)s Back"
@@ -1097,9 +1078,6 @@ msgstr "(GMT-11:00) เกาะมิดเวย์, ซามัว"
 msgid "(no title)"
 msgstr "(ไม่มีชื่อเรื่อง)"
 
-msgid "(upcoming)"
-msgstr "(รอบถัดไป)"
-
 #, python-format
 msgid "+ %(value_1)s more site"
 msgid_plural "+ %(value_1)s more sites"
@@ -1109,12 +1087,6 @@ msgstr[0] "+ อีก %(value_1)s เว็บไซต์"
 msgid "+%(count)s"
 msgstr "+%(count)s"
 
-msgid "/day"
-msgstr "/วัน"
-
-msgid "/mo"
-msgstr "/เดือน"
-
 msgid "/month"
 msgstr "/เดือน"
 
@@ -1122,7 +1094,7 @@ msgid "/year"
 msgstr "/ปี"
 
 msgid "1 hour"
-msgstr ""
+msgstr "1 ชั่วโมง"
 
 msgid "1 month"
 msgstr "1 เดือน"
@@ -1131,10 +1103,23 @@ msgid "1 year"
 msgstr "1 ปี"
 
 msgid "10 hours"
-msgstr ""
+msgstr "10 ชั่วโมง"
+
+msgid "10,000 credits a month for natural language classifiers"
+msgstr "เครดิต 10,000 ต่อเดือนสำหรับตัวจำแนกภาษาธรรมชาติ"
+
+msgid "100,000 credits a month for natural language classifiers"
+msgstr "เครดิต 100,000 หน่วยต่อเดือนสำหรับตัวจำแนกภาษาธรรมชาติ"
 
 msgid "12-hour"
 msgstr "12 ชั่วโมง"
+
+#, python-format
+msgid "1¢ per 1,000 credits past your plan's, about %(cost)s this month."
+msgstr "คิดเครดิตละ 1¢ ต่อ 1,000 เครดิตที่เกินจากแพ็กเกจของคุณ ประมาณ %(cost)s ในเดือนนี้"
+
+msgid "1¢ per 1,000 credits past your plan's."
+msgstr "1¢ ต่อ 1,000 เครดิตที่เกินจากแพ็กเกจของคุณ"
 
 msgid "24-hour"
 msgstr "24 ชั่วโมง"
@@ -1188,6 +1173,11 @@ msgstr "Blurblog ของบทความที่แชร์"
 msgid "A clearer, closer sound"
 msgstr "เสียงชัดและใกล้ยิ่งขึ้น"
 
+msgid "A credit is about one story through a text classifier. An image classifier uses about 10 credits a story."
+msgstr ""
+"เครดิต 1 หน่วยใช้ประมวลผลบทความหนึ่งบทความผ่านตัวจำแนกข้อความโดยประมาณ ส่วนตัวจำแนกรูปภาพใช้เครดิตประมาณ 10"
+" หน่วยต่อบทความ"
+
 msgctxt "how many new sites to suggest for each folder: the fewest"
 msgid "A few"
 msgstr "ไม่กี่เว็บไซต์"
@@ -1232,18 +1222,19 @@ msgstr "บทความจะถูกทำเครื่องหมาย
 msgid "A story is read once it has been open for the time set below"
 msgstr "บทความจะถือว่าอ่านแล้วเมื่อเปิดไว้นานเท่าระยะเวลาที่กำหนดด้านล่าง"
 
+#, python-format
+msgid "A text classifier on this site uses about %(count)s credit a month."
+msgid_plural "A text classifier on this site uses about %(count)s credits a month."
+msgstr[0] "ตัวจำแนกข้อความบนเว็บไซต์นี้ใช้เครดิตประมาณ %(count)s หน่วยต่อเดือน"
+
+msgid "A text classifier on this site uses less than one credit a month."
+msgstr "ตัวจำแนกข้อความบนเว็บไซต์นี้ใช้เครดิตไม่ถึง 1 หน่วยต่อเดือน"
+
 msgid "A to Z"
 msgstr "ก ถึง ฮ"
 
-msgid "AI Filter"
-msgstr "ตัวกรอง AI"
-
 msgid "AI Model"
 msgstr "โมเดล AI"
-
-#, python-format
-msgid "AI filters are saved but won't run until you %(billing_link)s."
-msgstr "บันทึกตัวกรอง AI แล้ว แต่จะยังไม่ทำงานจนกว่าคุณจะ %(billing_link)s"
 
 msgid "AI finds the stories"
 msgstr "AI ค้นหาบทความให้"
@@ -1266,6 +1257,10 @@ msgstr "หมวดหมู่ทั้งหมด (%(value_1)s)"
 
 msgid "API requests"
 msgstr "คำขอ API"
+
+#, python-format
+msgid "About %(cost)s this month at your pace."
+msgstr "คาดว่าจะใช้ประมาณ %(cost)s ในเดือนนี้ตามอัตราการใช้งานของคุณ"
 
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "ได้แน่นอน เปิดเครื่องมือฝึก แล้วลบเครื่องหมายชอบหรือไม่ชอบเพื่อรีเซ็ต"
@@ -1564,6 +1559,14 @@ msgstr "เกิดข้อผิดพลาด"
 msgid "An error occurred. Please try again."
 msgstr "เกิดข้อผิดพลาด โปรดลองอีกครั้ง"
 
+#, python-format
+msgid "An image classifier on this site uses about %(count)s credit a month."
+msgid_plural "An image classifier on this site uses about %(count)s credits a month."
+msgstr[0] "ตัวจำแนกรูปภาพบนเว็บไซต์นี้ใช้ประมาณ %(count)s เครดิตต่อเดือน"
+
+msgid "An image classifier on this site uses less than one credit a month."
+msgstr "ตัวจำแนกรูปภาพบนเว็บไซต์นี้ใช้เครดิตไม่ถึง 1 เครดิตต่อเดือน"
+
 msgid "Analysis timed out. Please try again."
 msgstr "การวิเคราะห์หมดเวลา โปรดลองอีกครั้ง"
 
@@ -1765,6 +1768,19 @@ msgstr "ถามคำถามเกี่ยวกับทุกสิ่ง
 
 msgid "Ask questions, get summaries, or request key points"
 msgstr "ถามคำถาม รับสรุป หรือขอประเด็นสำคัญ"
+
+#, python-format
+msgid "At this pace you'll use about %(count)s credit this month."
+msgid_plural "At this pace you'll use about %(count)s credits this month."
+msgstr[0] "หากใช้งานในอัตรานี้ เดือนนี้จะใช้ประมาณ %(count)s เครดิต"
+
+#, python-format
+msgid "At this pace your credits run out around %(date)s."
+msgstr "หากใช้งานในอัตรานี้ เครดิตของคุณจะหมดประมาณ %(date)s"
+
+#, python-format
+msgid "At your pace, the month comes to about %(cost)s."
+msgstr "หากใช้งานในอัตรานี้ ค่าใช้จ่ายทั้งเดือนจะอยู่ที่ประมาณ %(cost)s"
 
 msgid "Audio"
 msgstr "เสียง"
@@ -2135,6 +2151,9 @@ msgstr "เปลี่ยนรายละเอียดการเรีย
 msgid "Change folders"
 msgstr "เปลี่ยนโฟลเดอร์"
 
+msgid "Change limit"
+msgstr "เปลี่ยนวงเงิน"
+
 msgid "Change password"
 msgstr "เปลี่ยนรหัสผ่าน"
 
@@ -2149,6 +2168,9 @@ msgstr "เปลี่ยนบัตรเครดิตของคุณ"
 
 msgid "Change your profile above"
 msgstr "เปลี่ยนโปรไฟล์ของคุณด้านบน"
+
+msgid "Charged at the end of the month, once it reaches $1. Smaller amounts wait for a later month."
+msgstr "เรียกเก็บเมื่อสิ้นเดือนเมื่อยอดถึง $1 ยอดที่น้อยกว่านั้นจะรอเรียกเก็บในเดือนถัดไป"
 
 msgid "Check back later for popular sites being added by NewsBlur users."
 msgstr "กลับมาตรวจสอบภายหลังเพื่อดูเว็บไซต์ยอดนิยมที่ผู้ใช้ NewsBlur เพิ่ม"
@@ -2247,6 +2269,9 @@ msgstr "ขอบเขตตัวจำแนกต้องมี %(tier_link
 
 msgid "Classifier type"
 msgstr "ประเภทตัวจำแนก"
+
+msgid "Classifiers pause when usage billing reaches it. Leave empty for no limit."
+msgstr "ตัวจำแนกจะหยุดทำงานเมื่อการเรียกเก็บเงินตามการใช้งานถึงจำนวนนี้ เว้นว่างไว้หากไม่จำกัด"
 
 msgid "Claude (Anthropic), GPT (OpenAI), Gemini (Google), and Grok (SpaceXSI). Switch between them at any time."
 msgstr "Claude (Anthropic), GPT (OpenAI), Gemini (Google) และ Grok (SpaceXSI) สลับใช้งานได้ทุกเมื่อ"
@@ -2444,8 +2469,8 @@ msgstr "ติดต่อ Samuel"
 msgid "Content"
 msgstr "เนื้อหา"
 
-msgid "Content Filter"
-msgstr "ตัวกรองเนื้อหา"
+msgid "Content Classifier"
+msgstr "ตัวจำแนกเนื้อหา"
 
 msgid "Control clustering per feed from the feed options popover, or globally in Preferences > Stories."
 msgstr "ควบคุมการจัดกลุ่มแยกตามฟีดได้จากเมนูตัวเลือกฟีด หรือควบคุมทั้งหมดได้ที่ การตั้งค่า > บทความ"
@@ -2516,7 +2541,10 @@ msgid "Couldn't load audio for this story."
 msgstr "โหลดเสียงสำหรับบทความนี้ไม่สำเร็จ"
 
 msgid "Couldn't load listening."
-msgstr ""
+msgstr "โหลดการฟังไม่สำเร็จ"
+
+msgid "Couldn't turn off usage billing. Please try again."
+msgstr "ปิดการเรียกเก็บเงินตามการใช้งานไม่สำเร็จ โปรดลองอีกครั้ง"
 
 msgid "Counting is difficult"
 msgstr "การนับเป็นเรื่องยาก"
@@ -2563,8 +2591,11 @@ msgstr "สร้างสรรค์"
 msgid "Credit"
 msgstr "เครดิต"
 
+msgid "Credits"
+msgstr "เครดิต"
+
 msgid "Current plan"
-msgstr ""
+msgstr "แพ็กเกจปัจจุบัน"
 
 msgid "Current voice"
 msgstr "เสียงปัจจุบัน"
@@ -2754,14 +2785,8 @@ msgstr "การนำเสนอ"
 msgid "Describe a story you're looking for and we'll re-analyze the page to find it."
 msgstr "อธิบายบทความที่คุณกำลังหา แล้วเราจะวิเคราะห์หน้าเว็บอีกครั้งเพื่อค้นหา"
 
-msgid "Describe a topic and AI will score each story against your prompt to focus or hide matches."
-msgstr "อธิบายหัวข้อ แล้ว AI จะให้คะแนนแต่ละเรื่องตามคำสั่งของคุณ เพื่อเน้นหรือซ่อนเรื่องที่ตรงกัน"
-
 msgid "Describe what to focus or hide"
 msgstr "อธิบายสิ่งที่ต้องการเน้นหรือซ่อน"
-
-msgid "Describe what to look for and AI will analyze each story’s images against your prompt."
-msgstr "อธิบายสิ่งที่ต้องการค้นหา แล้ว AI จะวิเคราะห์ภาพของแต่ละบทความตามคำสั่งของคุณ"
 
 msgctxt "summary length"
 msgid "Detailed"
@@ -3968,7 +3993,7 @@ msgstr "สุขภาพ"
 #, python-format
 msgid "Hear the first %(count)s second read aloud. Premium Archive reads whole stories."
 msgid_plural "Hear the first %(count)s seconds read aloud. Premium Archive reads whole stories."
-msgstr[0] ""
+msgstr[0] "ฟังเสียงอ่าน %(count)s วินาทีแรกได้ Premium Archive อ่านบทความได้ทั้งบท"
 
 msgid "Hearts"
 msgstr "หัวใจ"
@@ -4078,6 +4103,9 @@ msgstr "IFTTT และ Zapier"
 msgid "Identify key people and relationships"
 msgstr "ระบุบุคคลสำคัญและความสัมพันธ์"
 
+msgid "If it reaches $10 within a month, it's charged right away."
+msgstr "หากยอดถึง $10 ภายในหนึ่งเดือน ระบบจะเรียกเก็บทันที"
+
 msgid "If no RSS feed is found, NewsBlur offers to create a Web Feed"
 msgstr "หากไม่พบฟีด RSS NewsBlur จะเสนอให้สร้างฟีดเว็บ"
 
@@ -4097,8 +4125,8 @@ msgstr "ละเว้นแล้ว"
 msgid "Image"
 msgstr "รูปภาพ"
 
-msgid "Image Filter"
-msgstr "ตัวกรองรูปภาพ"
+msgid "Image Classifier"
+msgstr "ตัวจำแนกรูปภาพ"
 
 msgid "Image Preview"
 msgstr "ตัวอย่างรูปภาพ"
@@ -4111,6 +4139,9 @@ msgstr "ตัวอย่างรูปภาพ"
 
 msgid "Image prompt"
 msgstr "พรอมต์รูปภาพ"
+
+msgid "Images"
+msgstr "รูปภาพ"
 
 msgid "Immediately"
 msgstr "ทันที"
@@ -4175,9 +4206,6 @@ msgstr "อยู่ในสองโฟลเดอร์"
 
 msgid "Include read"
 msgstr "รวมที่อ่านแล้ว"
-
-msgid "Increase or remove your limit"
-msgstr "เพิ่มหรือลบขีดจำกัดของคุณ"
 
 msgid "Independent"
 msgstr "อิสระ"
@@ -4312,6 +4340,9 @@ msgstr "เก็บไว้"
 msgid "Keep all here"
 msgstr "เก็บทั้งหมดไว้ที่นี่"
 
+msgid "Keep classifiers running"
+msgstr "ให้ตัวจำแนกทำงานต่อ"
+
 msgid "Keep fades, without movement."
 msgstr "คงเอฟเฟกต์จางไว้ โดยไม่มีการเคลื่อนไหว"
 
@@ -4402,7 +4433,7 @@ msgstr "กิจกรรมล่าสุด"
 
 #, python-format
 msgid "Last manual reset: %(date)s."
-msgstr ""
+msgstr "รีเซ็ตด้วยตนเองครั้งล่าสุด: %(date)s"
 
 msgid "Last seen:"
 msgstr "พบเห็นล่าสุด:"
@@ -4492,10 +4523,10 @@ msgid "Listen timed out. Try again in a moment."
 msgstr "หมดเวลาในการฟัง โปรดลองอีกครั้งในอีกสักครู่"
 
 msgid "Listen to 1 hour of stories read aloud a month"
-msgstr ""
+msgstr "ฟังบทความที่อ่านออกเสียงได้ 1 ชั่วโมงต่อเดือน"
 
 msgid "Listen to 10 hours of stories read aloud a month"
-msgstr ""
+msgstr "ฟังเสียงอ่านบทความ 10 ชั่วโมงต่อเดือน"
 
 msgid "Listen to 10 hours of stories read aloud a week"
 msgstr "ฟังบทความที่อ่านออกเสียงได้ 10 ชั่วโมงต่อสัปดาห์"
@@ -4599,12 +4630,6 @@ msgstr "จัดการ NewsBlur"
 
 msgid "Manage Training"
 msgstr "จัดการการฝึก"
-
-msgid "Manage billing and limits"
-msgstr "จัดการการเรียกเก็บเงินและขีดจำกัด"
-
-msgid "Manage billing on Stripe"
-msgstr "จัดการการเรียกเก็บเงินบน Stripe"
 
 msgid "Manage email settings"
 msgstr "จัดการการตั้งค่าอีเมล"
@@ -4807,14 +4832,11 @@ msgstr "จ."
 msgid "Monday"
 msgstr "วันจันทร์"
 
+msgid "Monthly limit"
+msgstr "วงเงินรายเดือน"
+
 msgid "Monthly listening"
-msgstr ""
-
-msgid "Monthly spending limit"
-msgstr "วงเงินใช้จ่ายรายเดือน"
-
-msgid "Monthly spending limit reached. "
-msgstr "ถึงขีดจำกัดการใช้จ่ายรายเดือนแล้ว "
+msgstr "การฟังรายเดือน"
 
 msgid "Months Earned"
 msgstr "เดือนที่ได้รับ"
@@ -4952,23 +4974,28 @@ msgctxt "listen delivery"
 msgid "Natural"
 msgstr "เป็นธรรมชาติ"
 
-msgid "Natural Language Image Classifier"
-msgstr "ตัวจำแนกรูปภาพด้วยภาษาธรรมชาติ"
+msgid "Natural Language Classifier"
+msgstr "ตัวจำแนกภาษาธรรมชาติ"
 
-msgid "Natural Language Text Classifier"
-msgstr "ตัวจัดประเภทข้อความด้วยภาษาธรรมชาติ"
+#, python-format
+msgid "Natural language classifiers are saved but only run on %(tier_link)s."
+msgstr "บันทึกตัวจำแนกภาษาธรรมชาติไว้ แต่จะทำงานบน %(tier_link)s เท่านั้น"
 
-msgid "Natural language classifier billing"
-msgstr "การเรียกเก็บเงินสำหรับตัวจำแนกภาษาธรรมชาติ"
+msgid ""
+"Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, "
+"Archive 10,000 and Pro 100,000."
+msgstr ""
+"ตัวจำแนกภาษาธรรมชาติจะถูกบันทึกไว้ แต่ทำงานได้เฉพาะบน Premium เท่านั้น Premium มี 100 เครดิตต่อเดือน, "
+"Archive มี 10,000 เครดิต และ Pro มี 100,000 เครดิต"
 
-msgid "Natural language classifiers are paused until next billing cycle. "
-msgstr "ตัวจำแนกภาษาธรรมชาติหยุดทำงานชั่วคราวจนถึงรอบบิลถัดไป "
+msgid "Natural language classifiers run without credits on this server."
+msgstr "ตัวจำแนกภาษาธรรมชาติทำงานบนเซิร์ฟเวอร์นี้ได้โดยไม่ใช้เครดิต"
 
-msgid "Natural language classifiers are using your instance's API keys."
-msgstr "ตัวแยกประเภทภาษาธรรมชาติกำลังใช้คีย์ API ของอินสแตนซ์คุณ"
+msgid "Natural language text and image classifier"
+msgstr "ตัวจำแนกข้อความภาษาธรรมชาติและรูปภาพ"
 
-msgid "Natural language text and image classifiers"
-msgstr "ตัวจำแนกข้อความและรูปภาพด้วยภาษาธรรมชาติ"
+msgid "Natural language text and image classifiers, with 100 credits a month"
+msgstr "ตัวจำแนกข้อความและรูปภาพด้วยภาษาธรรมชาติ พร้อมเครดิต 100 เครดิตต่อเดือน"
 
 msgid "Nature"
 msgstr "ธรรมชาติ"
@@ -5005,7 +5032,7 @@ msgid "Never gonna expire. Congrats!"
 msgstr "ไม่มีวันหมดอายุ ยินดีด้วย!"
 
 msgid "Never reset."
-msgstr ""
+msgstr "ไม่รีเซ็ต"
 
 msgid "New Arrivals"
 msgstr "มาใหม่"
@@ -5325,11 +5352,8 @@ msgstr "ไม่พบรูปแบบบทความในหน้าน
 msgid "No trending sites available"
 msgstr "ไม่มีเว็บไซต์ที่กำลังเป็นกระแส"
 
-msgid "No usage billing invoices yet."
-msgstr "ยังไม่มีใบแจ้งหนี้ค่าบริการตามการใช้งาน"
-
-msgid "No usage billing set up."
-msgstr "ยังไม่ได้ตั้งค่าการเรียกเก็บเงินตามการใช้งาน"
+msgid "No usage billing charges yet."
+msgstr "ยังไม่มีค่าใช้จ่ายจากการเรียกเก็บเงินตามการใช้งาน"
 
 msgid "No valid merge groups to apply"
 msgstr "ไม่มีกลุ่มผสานที่ถูกต้องให้ใช้"
@@ -5702,9 +5726,6 @@ msgstr "ตัวเลือก 3:"
 msgid "Option 4:"
 msgstr "ตัวเลือก 4:"
 
-msgid "Optional. Classifiers pause when the limit is reached and resume next billing cycle."
-msgstr "ไม่บังคับ ตัวจำแนกจะหยุดชั่วคราวเมื่อถึงขีดจำกัด และกลับมาทำงานในรอบบิลถัดไป"
-
 msgid "Options"
 msgstr "ตัวเลือก"
 
@@ -5757,6 +5778,16 @@ msgstr "กำลังประมวลผล..."
 
 msgid "Part of a story URL"
 msgstr "ส่วนหนึ่งของ URL บทความ"
+
+msgid "Past your credits, classifiers keep running at 1¢ per 1,000 credits."
+msgstr "เมื่อใช้เครดิตเกินแล้ว ตัวจำแนกจะทำงานต่อในราคา 1¢ ต่อ 1,000 เครดิต"
+
+msgid ""
+"Past your plan's credits, classifiers pause until the 1st. Usage billing keeps them running at 1¢ per 1,000"
+" credits."
+msgstr ""
+"เมื่อใช้เครดิตเกินจำนวนในแพ็กเกจ ตัวจำแนกจะหยุดทำงานจนถึงวันที่ 1 "
+"การเรียกเก็บตามการใช้งานจะช่วยให้ทำงานต่อได้ในอัตรา 1¢ ต่อ 1,000 เครดิต"
 
 msgid "Paste any URL and NewsBlur creates a feed from the page, even without RSS."
 msgstr "วาง URL ใดก็ได้ แล้ว NewsBlur จะสร้างฟีดจากหน้าเว็บ แม้ไม่มี RSS"
@@ -5833,15 +5864,15 @@ msgstr "สถานที่"
 
 #, python-format
 msgid "Plan: %(tier)s. %(count)s stories previewed today."
-msgstr ""
+msgstr "แพ็กเกจ: %(tier)s. แสดงตัวอย่างบทความวันนี้แล้ว %(count)s บทความ"
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this month, resets %(resets)s."
-msgstr ""
+msgstr "แพ็กเกจ: %(tier)s ฟังเสียงใหม่เดือนนี้ได้ %(used)s จาก %(limit)s นาที รีเซ็ต %(resets)s"
 
 #, python-format
 msgid "Plan: %(tier)s. %(used)s of %(limit)s minutes of new audio this week, resets %(resets)s."
-msgstr ""
+msgstr "แพ็กเกจ: %(tier)s สัปดาห์นี้มีเสียงใหม่ %(used)s จาก %(limit)s นาที รีเซ็ต %(resets)s"
 
 msgid "Platform"
 msgstr "แพลตฟอร์ม"
@@ -5944,7 +5975,7 @@ msgid "Premium Archive"
 msgstr "Premium Archive"
 
 msgid "Premium Archive Extra"
-msgstr ""
+msgstr "Premium Archive Extra"
 
 msgid "Premium Archive reads whole stories aloud."
 msgstr "Premium Archive อ่านบทความเต็มทั้งหมดออกเสียง"
@@ -5972,6 +6003,9 @@ msgstr "รายละเอียด Premium"
 #, python-format
 msgid "Premium fonts require a %(link_start)spremium account%(link_end)s"
 msgstr "ฟอนต์พรีเมียมต้องใช้%(link_start)sบัญชีพรีเมียม%(link_end)s"
+
+msgid "Premium includes 100 credits a month, Archive 10,000 and Pro 100,000."
+msgstr "Premium มี 100 เครดิตต่อเดือน, Archive มี 10,000 เครดิต และ Pro มี 100,000 เครดิต"
 
 msgid "Premium renewal"
 msgstr "การต่ออายุ Premium"
@@ -6466,10 +6500,14 @@ msgid "Reset"
 msgstr "รีเซ็ต"
 
 msgid "Reset Listen usage"
-msgstr ""
+msgstr "รีเซ็ตการใช้งานฟัง"
 
 msgid "Reset to original favicon"
 msgstr "รีเซ็ตเป็นไอคอนเว็บไซต์เดิม"
+
+#, python-format
+msgid "Resets %(date)s"
+msgstr "รีเซ็ต %(date)s"
 
 #, python-format
 msgid "Resets %(day)s"
@@ -6607,6 +6645,9 @@ msgstr "บันทึกบทความใดก็ได้ด้วยค
 msgid "Save comments"
 msgstr "บันทึกความคิดเห็น"
 
+msgid "Save limit"
+msgstr "บันทึกวงเงิน"
+
 msgid "Save my profile"
 msgstr "บันทึกโปรไฟล์ของฉัน"
 
@@ -6653,6 +6694,13 @@ msgstr "จัดระเบียบบทความที่บันทึ
 
 msgid "Saved!"
 msgstr "บันทึกแล้ว!"
+
+#, python-format
+msgid "Saved. Classifiers pause at %(limit)s a month."
+msgstr "บันทึกแล้ว ตัวจำแนกจะหยุดชั่วคราวเมื่อถึง %(limit)s ต่อเดือน"
+
+msgid "Saved. No monthly limit."
+msgstr "บันทึกแล้ว ไม่มีขีดจำกัดรายเดือน"
 
 msgid "Saved:"
 msgstr "บันทึกแล้ว:"
@@ -6914,11 +6962,11 @@ msgstr "ข้อผิดพลาดของเซิร์ฟเวอร์
 msgid "Server error: %(status)s"
 msgstr "ข้อผิดพลาดของเซิร์ฟเวอร์: %(status)s"
 
+msgid "Set a monthly limit, or turn usage billing off any time."
+msgstr "ตั้งขีดจำกัดรายเดือน หรือปิดการเรียกเก็บเงินตามการใช้งานได้ทุกเมื่อ"
+
 msgid "Set up"
 msgstr "ตั้งค่า"
-
-msgid "Set up billing"
-msgstr "ตั้งค่าการเรียกเก็บเงิน"
 
 msgid "Set up newsletters"
 msgstr "ตั้งค่าจดหมายข่าว"
@@ -6926,8 +6974,8 @@ msgstr "ตั้งค่าจดหมายข่าว"
 msgid "Set up notifications"
 msgstr "ตั้งค่าการแจ้งเตือน"
 
-msgid "Set up usage-based billing to use natural language content and image filters."
-msgstr "ตั้งค่าการเรียกเก็บเงินตามการใช้งานเพื่อใช้ตัวกรองเนื้อหาและรูปภาพด้วยภาษาธรรมชาติ"
+msgid "Set up usage billing"
+msgstr "ตั้งค่าการเรียกเก็บเงินตามการใช้งาน"
 
 msgid "Set up your blurblog"
 msgstr "ตั้งค่า blurblog ของคุณ"
@@ -7311,9 +7359,6 @@ msgstr "โฟลเดอร์พิเศษ"
 msgid "Speed"
 msgstr "ความเร็ว"
 
-msgid "Spending limit reached. Classifiers paused until next cycle."
-msgstr "ถึงขีดจำกัดการใช้งานแล้ว ระบบหยุดตัวจำแนกชั่วคราวจนกว่าจะถึงรอบถัดไป"
-
 msgid "Split"
 msgstr "แยก"
 
@@ -7601,6 +7646,9 @@ msgstr "การเชื่อมต่อสตรีมถูกขัดจ
 
 msgid "Stripe Id:"
 msgstr "รหัส Stripe:"
+
+msgid "Stripe has your card. Usage billing turns on in a moment."
+msgstr "Stripe มีข้อมูลบัตรของคุณแล้ว การเรียกเก็บเงินตามการใช้งานจะเริ่มในอีกสักครู่"
 
 msgid "Style"
 msgstr "สไตล์"
@@ -8142,6 +8190,14 @@ msgstr ""
 msgid "This matches the entire title and will only match this exact story. Select a portion of the title instead."
 msgstr "ข้อความนี้ตรงกับชื่อเรื่องทั้งหมด และจะตรงกับบทความนี้เท่านั้น โปรดเลือกข้อความบางส่วนของชื่อเรื่องแทน"
 
+msgid "This month"
+msgstr "เดือนนี้"
+
+#, python-format
+msgid "This month's %(count)s credit is used."
+msgid_plural "This month's %(count)s credits are used."
+msgstr[0] "ใช้เครดิต %(count)s ของเดือนนี้แล้ว"
+
 msgid "This proposal can't be changed right now."
 msgstr "ขณะนี้เปลี่ยนข้อเสนอนี้ไม่ได้"
 
@@ -8458,13 +8514,22 @@ msgstr "วันอังคาร"
 msgid "Turn off automatic briefing generation"
 msgstr "ปิดการสร้างสรุปข่าวอัตโนมัติ"
 
+msgid "Turn off usage billing"
+msgstr "ปิดการเรียกเก็บเงินตามการใช้งาน"
+
 #, python-format
 msgid "Turn on this %(count)s site, please"
 msgid_plural "Turn on these %(count)s sites, please"
 msgstr[0] "โปรดเปิดใช้เว็บไซต์ %(count)s แห่งนี้"
 
+msgid "Turn on usage billing"
+msgstr "เปิดการเรียกเก็บเงินตามการใช้งาน"
+
 msgid "Turning any page into a feed"
 msgstr "เปลี่ยนหน้าเว็บใดๆ ให้เป็นฟีด"
+
+msgid "Turning off..."
+msgstr "กำลังปิด..."
 
 msgid ""
 "Two layers: title matching normalizes headlines for exact and fuzzy matches, and semantic matching uses "
@@ -8510,6 +8575,10 @@ msgstr "ไม่พร้อมใช้งาน"
 
 msgid "Uncategorized"
 msgstr "ไม่มีหมวดหมู่"
+
+#, python-format
+msgid "Understood as: %(description)s"
+msgstr "เข้าใจว่า: %(description)s"
 
 msgid "Undo"
 msgstr "เลิกทำ"
@@ -8627,11 +8696,14 @@ msgstr "ไม่มีชื่อ"
 msgid "Up Next"
 msgstr "ถัดไป"
 
-msgid "Upcoming charge: "
-msgstr "ยอดเรียกเก็บครั้งถัดไป: "
+msgid "Upcoming"
+msgstr "กำลังจะมาถึง"
 
 msgid "Update History"
 msgstr "ประวัติการอัปเดต"
+
+msgid "Update card on Stripe"
+msgstr "อัปเดตบัตรใน Stripe"
 
 msgid "Updated"
 msgstr "อัปเดตล่าสุด"
@@ -8697,6 +8769,11 @@ msgstr "อัปเกรดเป็น Premium"
 msgid "Upgrade to Premium Archive"
 msgstr "อัปเกรดเป็น Premium Archive"
 
+#, python-format
+msgid "Upgrade to Premium Archive for %(count)s credit a month."
+msgid_plural "Upgrade to Premium Archive for %(count)s credits a month."
+msgstr[0] "อัปเกรดเป็น Premium Archive เพื่อรับ %(count)s เครดิตต่อเดือน"
+
 msgid "Upgrade to Premium Archive for classifier notifications"
 msgstr "อัปเกรดเป็น Premium Archive เพื่อรับการแจ้งเตือนจากตัวจัดประเภท"
 
@@ -8739,11 +8816,18 @@ msgstr "อัปโหลดไม่สำเร็จ โปรดลอง�
 msgid "Uploaded!"
 msgstr "อัปโหลดแล้ว!"
 
-msgid "Usage billing history"
-msgstr "ประวัติการเรียกเก็บเงินตามการใช้งาน"
+msgid "Usage billing"
+msgstr "การเรียกเก็บเงินตามการใช้งาน"
 
-msgid "Usage-based billing is enabled for natural language classifiers."
-msgstr "เปิดใช้การเรียกเก็บเงินตามการใช้งานสำหรับตัวจำแนกภาษาธรรมชาติแล้ว"
+msgid "Usage billing charges"
+msgstr "ค่าใช้จ่ายจากการเรียกเก็บเงินตามการใช้งาน"
+
+#, python-format
+msgid "Usage billing is on. Credits past your %(count)s cost 1¢ per 1,000: %(cost)s so far this month."
+msgid_plural "Usage billing is on. Credits past your %(count)s cost 1¢ per 1,000: %(cost)s so far this month."
+msgstr[0] ""
+"เปิดการเรียกเก็บเงินตามการใช้งานแล้ว เครดิตส่วนที่เกิน %(count)s คิด 1¢ ต่อ 1,000 เครดิต: เดือนนี้ใช้ไปแล้ว"
+" %(cost)s"
 
 #, python-format
 msgid "Use %(language)s"
@@ -8839,7 +8923,7 @@ msgstr "เสียงพูด"
 
 #, python-format
 msgid "Voice previews today: %(used)s of %(limit)s."
-msgstr ""
+msgstr "ตัวอย่างเสียงวันนี้: %(used)s จาก %(limit)s"
 
 msgid "Voice recording failed. Please try again."
 msgstr "บันทึกเสียงไม่สำเร็จ โปรดลองอีกครั้ง"
@@ -9232,6 +9316,9 @@ msgstr "คุณต้องเข้าสู่ระบบก่อนจึ
 msgid "You need to be logged in to share a story."
 msgstr "คุณต้องเข้าสู่ระบบก่อนจึงจะแชร์บทความได้"
 
+msgid "You only pay for credits past your plan's."
+msgstr "คุณจ่ายเฉพาะเครดิตที่เกินจากแพ็กเกจเท่านั้น"
+
 #, python-format
 msgid "You subscribe to %(count)s new site"
 msgid_plural "You subscribe to %(count)s new sites"
@@ -9250,6 +9337,10 @@ msgstr "คุณจะเห็นแท็กและผู้เขียน
 
 msgid "You're being rate limited.<br> Try again soon, but not too soon."
 msgstr "คุณถูกจำกัดอัตราการใช้งาน<br> ลองอีกครั้งในอีกสักครู่ แต่อย่าเร็วเกินไป"
+
+#, python-format
+msgid "You're close to your %(limit)s monthly limit."
+msgstr "คุณใกล้ถึงวงเงินรายเดือน %(limit)s แล้ว"
 
 msgid "You're presented with multiple story pattern options to choose from."
 msgstr "มีรูปแบบบทความให้เลือกหลายแบบ"
@@ -9301,6 +9392,11 @@ msgstr "คุณใช้ข้อเสนอครบจำนวนที่
 #, python-format
 msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrade your account to add more."
 msgstr "คุณใช้เว็บไซต์ครบจำนวนจำกัดแล้ว (%(value_1)s) ปิดเสียงบางเว็บไซต์หรืออัปเกรดบัญชีเพื่อเพิ่มเว็บไซต์"
+
+#, python-format
+msgid "You've used %(used)s of your %(included)s credit this month."
+msgid_plural "You've used %(used)s of your %(included)s credits this month."
+msgstr[0] "คุณใช้เครดิตเดือนนี้ไปแล้ว %(used)s จาก %(included)s เครดิต"
 
 msgid "You:"
 msgstr "คุณ:"
@@ -9381,6 +9477,14 @@ msgstr "บันทึกโฟลเดอร์ที่ล็อกไว้
 
 msgid "Your name"
 msgstr "ชื่อของคุณ"
+
+#, python-format
+msgid "Your natural language classifiers are paused until %(date)s."
+msgstr "ตัวจำแนกภาษาธรรมชาติหยุดทำงานชั่วคราวจนถึง %(date)s"
+
+#, python-format
+msgid "Your natural language classifiers reached your %(limit)s monthly limit and are paused until %(date)s."
+msgstr "ตัวจำแนกภาษาธรรมชาติของคุณใช้ถึงขีดจำกัดรายเดือน %(limit)s แล้ว และหยุดทำงานชั่วคราวจนถึง %(date)s"
 
 msgid "Your plan has no room for more sites, so these won't be added."
 msgstr "แพ็กเกจของคุณไม่มีพื้นที่สำหรับเพิ่มเว็บไซต์ จึงจะไม่เพิ่มเว็บไซต์เหล่านี้"
@@ -9619,9 +9723,6 @@ msgstr "สิทธิในการซ่อม"
 msgid "separate multiple addresses with commas"
 msgstr "คั่นที่อยู่อีเมลหลายรายการด้วยเครื่องหมายจุลภาค"
 
-msgid "set up usage-based billing"
-msgstr "ตั้งค่าการเรียกเก็บเงินตามการใช้งาน"
-
 msgid "show hidden stories"
 msgstr "แสดงบทความที่ซ่อนอยู่"
 
@@ -9685,15 +9786,15 @@ msgid "−%(count)s"
 msgstr "−%(count)s"
 
 #, python-format
-msgid "✓ %(count)s of %(total)s image matches this filter"
-msgid_plural "✓ %(count)s of %(total)s images match this filter"
-msgstr[0] "✓ รูปภาพ %(count)s จาก %(total)s รูปตรงกับตัวกรองนี้"
+msgid "✓ %(count)s of %(total)s image matches this classifier"
+msgid_plural "✓ %(count)s of %(total)s images match this classifier"
+msgstr[0] "✓ รูปภาพ %(count)s จาก %(total)s รูปตรงกับตัวจำแนกนี้"
 
 msgid "✓ Found in story"
 msgstr "✓ พบในบทความ"
 
-msgid "✓ Image matches this filter"
-msgstr "✓ รูปภาพตรงกับตัวกรองนี้"
+msgid "✓ Image matches this classifier"
+msgstr "✓ รูปภาพตรงกับตัวจำแนกนี้"
 
 msgid "✓ Matches URL"
 msgstr "✓ URL ตรงกัน"
@@ -9710,18 +9811,18 @@ msgstr "✓ ตรงกับชื่อเรื่อง"
 msgid "✓ Sent"
 msgstr "✓ ส่งแล้ว"
 
-msgid "✓ Story matches this filter"
-msgstr "✓ บทความตรงกับตัวกรองนี้"
+msgid "✓ Story matches this classifier"
+msgstr "✓ บทความตรงกับตัวจำแนกนี้"
 
 msgid "✓ Valid"
 msgstr "✓ ถูกต้อง"
 
-msgid "✗ Image does not match this filter"
-msgstr "✗ รูปภาพไม่ตรงกับตัวกรองนี้"
+msgid "✗ Image does not match this classifier"
+msgstr "✗ รูปภาพไม่ตรงกับตัวจำแนกนี้"
 
-msgid "✗ No images match this filter"
-msgstr "✗ ไม่มีรูปภาพที่ตรงกับตัวกรองนี้"
+msgid "✗ No images match this classifier"
+msgstr "✗ ไม่มีรูปภาพที่ตรงกับตัวจำแนกนี้"
 
-msgid "✗ Story does not match this filter"
-msgstr "✗ บทความนี้ไม่ตรงกับตัวกรองนี้"
+msgid "✗ Story does not match this classifier"
+msgstr "✗ บทความไม่ตรงกับตัวจำแนกนี้"
 

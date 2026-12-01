@@ -2187,6 +2187,10 @@ body:where(.NB-sepia) {
     color: var(--nb-sepia-500);
 }
 
+:where(.NB-sepia) .NB-ai-filter-understood-as {
+    color: var(--nb-sepia-600);
+}
+
 :where(.NB-sepia) .NB-image-filter-status-match {
     background-color: var(--nb-sepia-150);
 }
@@ -6110,6 +6114,42 @@ body:where(.NB-sepia) {
 
 :where(.NB-sepia) .NB-growth-prompt-organize .NB-growth-prompt-cta:hover {
     box-shadow: 0 8px 20px rgba(120, 72, 40, 0.36);
+}
+
+
+
+
+/* ================== */
+/* = ai_credits.css = */
+/* ================== */
+
+:where(.NB-sepia) .NB-ai-credits-strip,
+:where(.NB-sepia) .NB-ai-credits-notice,
+:where(.NB-sepia) .NB-ai-credits-settings {
+    --ai-credits-track: var(--nb-sepia-200);
+    --ai-credits-ink: var(--nb-sepia-800);
+    --ai-credits-muted: var(--nb-sepia-700);
+}
+
+:where(.NB-sepia) .NB-classifier-ai-filter-card .NB-ai-filter-mode {
+    color: var(--nb-sepia-700);
+}
+
+:where(.NB-sepia) .NB-classifier-ai-filter-card .NB-ai-filter-mode:hover {
+    color: var(--nb-sepia-800);
+}
+
+:where(.NB-sepia) .NB-classifier-ai-filter-card .NB-ai-filter-mode.NB-active {
+    background-color: var(--nb-sepia-0);
+    color: var(--nb-sepia-900);
+}
+
+:where(.NB-sepia) .NB-ai-filter-estimate {
+    color: var(--nb-sepia-700);
+}
+
+:where(.NB-sepia) .NB-ai-credits-notice {
+    background-color: var(--nb-sepia-0);
 }
 
 

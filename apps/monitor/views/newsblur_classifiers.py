@@ -4,11 +4,13 @@ from django.views import View
 from apps.analyzer.models import (
     MClassifierAuthor,
     MClassifierFeed,
+    MClassifierPrompt,
     MClassifierTag,
     MClassifierText,
     MClassifierTitle,
     MClassifierUrl,
 )
+from apps.profile.models import Profile
 
 
 class Classifiers(View):
@@ -66,12 +68,52 @@ class Classifiers(View):
                 key = f"{name}_regex_{scope}"
                 formatted_data[key] = f'{chart_name}{{classifier="{name}_regex",scope="{scope}"}} {data[key]}'
 
+        formatted_data.update(self._natural_language_lines(chart_name))
+
         context = {
             "data": formatted_data,
             "chart_name": chart_name,
             "chart_type": chart_type,
         }
         return render(request, "monitor/prometheus_data.html", context, content_type="text/plain")
+
+    def _natural_language_lines(self, chart_name):
+        """Natural language text and image classifiers, and the accounts that have them by plan.
+
+        newsblur_classifiers.py: Their own scope label keeps them out of the dashboard's
+        Classifiers - Feeds panel, which also reads series without a scope. The collection holds a
+        few thousand documents at most, so these counts are cheap on every scrape.
+        """
+        coll = MClassifierPrompt.objects._collection
+        lines = {}
+        counts = {
+            "text": coll.count_documents({"include_images": {"$ne": True}}),
+            "image": coll.count_documents({"include_images": True}),
+        }
+        for kind, count in counts.items():
+            lines[
+                f"natural_language_{kind}"
+            ] = f'{chart_name}{{classifier="natural_language_{kind}",scope="natural_language"}} {count}'
+
+        accounts = {"free": 0, "premium": 0, "archive": 0, "pro": 0}
+        user_ids = [user_id for user_id in coll.distinct("user_id") if user_id]
+        plans = Profile.objects.filter(user_id__in=user_ids).values_list("is_premium", "is_archive", "is_pro")
+        for is_premium, is_archive, is_pro in plans:
+            # Premium Pro sets is_archive too, so it's told apart first.
+            if is_pro:
+                accounts["pro"] += 1
+            elif is_archive:
+                accounts["archive"] += 1
+            elif is_premium:
+                accounts["premium"] += 1
+            else:
+                accounts["free"] += 1
+        for plan, count in accounts.items():
+            lines[f"natural_language_accounts_{plan}"] = (
+                f'{chart_name}{{classifier="natural_language_accounts",scope="natural_language",plan="{plan}"}} '
+                f"{count}"
+            )
+        return lines
 
     def _count_by_scope(self, cls):
         """Count documents by scope using estimated total and indexed minority counts.

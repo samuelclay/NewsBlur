@@ -341,11 +341,17 @@ msgstr "1,024サイト、全文検索、ニュースの一覧表示、記事タ�
 msgid "1,024 sites, search, text view, river of news"
 msgstr "1,024サイト、検索、テキスト表示、ニュースの流れ"
 
+msgid "10,000 credits a month for natural language classifiers"
+msgstr "自然言語分類器用の月10,000クレジット"
+
 msgid "100 feeds"
 msgstr "100件のフィード"
 
 msgid "100 sources, 3 feeds"
 msgstr "100件のソース、3件のフィード"
+
+msgid "100,000 credits a month for natural language classifiers"
+msgstr "自然言語分類器用の月100,000クレジット"
 
 msgid "12 sites"
 msgstr "12件のサイト"
@@ -952,6 +958,28 @@ msgstr "アーカイブアシスタントAIに質問"
 msgid "Ask the community or try NewsBlur for yourself."
 msgstr "コミュニティに質問するか、NewsBlurをお試しください。"
 
+#, python-format
+msgid ""
+"At the pace they've been running, this month would use about %(credits_text)s credit. With usage billing, "
+"credits past your plan's cost 1 cent per 1,000, which comes to about $%(forecast_overage)s this month. You "
+"can set a monthly limit so it never costs more than you want."
+msgid_plural ""
+"At the pace they've been running, this month would use about %(credits_text)s credits. With usage billing, "
+"credits past your plan's cost 1 cent per 1,000, which comes to about $%(forecast_overage)s this month. You "
+"can set a monthly limit so it never costs more than you want."
+msgstr[0] "現在の利用ペースでは、今月は約%(credits_text)sクレジットを使う見込みです。従量課金では、プランのクレジットを超過した分は1,000クレジットあたり1セントで、今月は約$%(forecast_overage)sになります。月額上限を設定すれば、希望額を超えることはありません。"
+
+#, python-format
+msgid ""
+"At the pace they've been running, this month would use about %(credits_text)s credit. With usage billing, "
+"credits past your plan's cost 1 cent per 1,000, which comes to about <b>$%(forecast_overage)s</b> this "
+"month. You can set a monthly limit so it never costs more than you want."
+msgid_plural ""
+"At the pace they've been running, this month would use about %(credits_text)s credits. With usage billing, "
+"credits past your plan's cost 1 cent per 1,000, which comes to about <b>$%(forecast_overage)s</b> this "
+"month. You can set a monthly limit so it never costs more than you want."
+msgstr[0] "現在の利用ペースでは、今月は約%(credits_text)sクレジットを使う見込みです。従量課金では、プランのクレジットを超過した分は1,000クレジットあたり1セントで、今月は約<b>$%(forecast_overage)s</b>になります。月額上限を設定すれば、希望額を超えることはありません。"
+
 msgid "Authentication uses OAuth 2.0 &mdash; your client will handle the flow automatically."
 msgstr "認証にはOAuth 2.0を使用します&mdash;フローはクライアントが自動的に処理します。"
 
@@ -1421,6 +1449,9 @@ msgstr "記事を保存できませんでした。見つかりません。"
 msgid "Could not unsave story, not found"
 msgstr "記事を保存解除できませんでした。見つかりません。"
 
+msgid "Couldn't reach Stripe to charge what's due. Please try again."
+msgstr "請求額を決済するためにStripeに接続できませんでした。もう一度お試しください。"
+
 msgid "Couldn't reach Stripe. Please try again."
 msgstr "Stripeに接続できませんでした。もう一度お試しください。"
 
@@ -1459,6 +1490,9 @@ msgstr "OAuthアプリケーションの作成にはNewsBlurプレミアム Pro�
 
 msgid "Credit/debit cards via Stripe and PayPal."
 msgstr "StripeおよびPayPal経由のクレジットカード／デビットカード。"
+
+msgid "Credits"
+msgstr "クレジット"
 
 msgid "Crisp"
 msgstr "明瞭"
@@ -1569,6 +1603,13 @@ msgstr "デフォルト"
 
 msgid "Delete"
 msgstr "削除"
+
+msgid ""
+"Describe what to focus on or hide in plain language, for a story's text or its images. Natural language "
+"classifiers score stories just like the intelligence trainer. A credit is about one story through a text "
+"classifier, and an image classifier uses about 10 credits a story. Usage billing keeps filters running past"
+" your credits at 1 cent per 1,000 credits."
+msgstr "記事のテキストや画像について、注目する内容や非表示にする内容を自然な言葉で指定できます。自然言語分類器は、インテリジェンストレーナーと同様に記事をスコア付けします。テキスト分類器では記事1件につき約1クレジット、画像分類器では記事1件につき約10クレジットを使用します。従量課金を有効にすると、クレジットを使い切った後もフィルターが動作し、1,000クレジットあたり1セントが課金されます。"
 
 msgid "Description"
 msgstr "説明"
@@ -2991,7 +3032,7 @@ msgstr "読み上げ機能はサイトから記事全文を取得し、全文を
 msgid ""
 "Listen is included with Premium Archive ($99/year) and Premium Pro. On other plans you can hear the first "
 "60 seconds of any story."
-msgstr ""
+msgstr "Listenはプレミアムアーカイブ（$99/年）とプレミアム Proに含まれています。他のプランでは、記事の最初の60秒を聴くことができます。"
 
 msgid "Listen on the web, iPad, iPhone, and Android"
 msgstr "ウェブ、iPad、iPhone、Androidで読み上げ"
@@ -3000,7 +3041,7 @@ msgid "Listen playing on a MacBook, an iPad, an iPhone, and an Android phone"
 msgstr "MacBook、iPad、iPhone、Androidスマートフォンで読み上げを再生"
 
 msgid "Listen to 1 hour of stories read aloud a month"
-msgstr ""
+msgstr "記事の読み上げを月1時間利用"
 
 msgid "Listen to 10 hours of stories read aloud a week"
 msgstr "読み上げ記事を週10時間聴取"
@@ -3209,7 +3250,7 @@ msgid "Missing story_hash."
 msgstr "story_hashがありません。"
 
 msgid "Missing token."
-msgstr ""
+msgstr "トークンがありません。"
 
 msgid "Missing username."
 msgstr "ユーザー名がありません。"
@@ -3298,8 +3339,11 @@ msgstr "iOS・Androidネイティブアプリ"
 msgid "Native on Android"
 msgstr "Android版ネイティブアプリ"
 
-msgid "Natural language text and image classifiers"
-msgstr "自然言語テキスト・画像分類器"
+msgid "Natural language classifiers aren't available on this server"
+msgstr "このサーバーでは自然言語分類器を利用できません"
+
+msgid "Natural language text and image classifiers, with 100 credits a month"
+msgstr "自然言語によるテキスト・画像分類器。月間100クレジット"
 
 msgid "Navigate everything without touching the mouse"
 msgstr "マウスに触れずにすべてを操作"
@@ -3913,7 +3957,7 @@ msgid "Only premium users can share multiple stories per day from the same site.
 msgstr "同じサイトから1日に複数の記事を共有できるのは、プレミアムユーザーのみです。"
 
 msgid "Only staff can see or reset another account's listening."
-msgstr ""
+msgstr "他のアカウントの読み上げ状況を確認またはリセットできるのはスタッフのみです。"
 
 msgid "Open NewsBlur to register your application."
 msgstr "アプリケーションを登録するには、NewsBlurを開いてください。"
@@ -4129,7 +4173,7 @@ msgid "Premium Archive - NewsBlur Pricing"
 msgstr "プレミアムアーカイブ - NewsBlurの料金"
 
 msgid "Premium Archive Extra"
-msgstr ""
+msgstr "プレミアムアーカイブ Extra"
 
 msgid "Premium Archive keeps every story from every site you follow, forever. You get everything in Premium, plus:"
 msgstr "プレミアムアーカイブでは、フォローしているすべてのサイトの記事を永久に保存できます。プレミアムのすべての機能に加えて、次の機能をご利用いただけます："
@@ -4323,6 +4367,9 @@ msgstr "学習機能付きRSSリーダー"
 
 msgid "RSS/Atom only"
 msgstr "RSS/Atomのみ"
+
+msgid "Raise or remove the limit"
+msgstr "上限を引き上げる、または解除する"
 
 msgid "Re-analyzing page"
 msgstr "ページを再解析中"
@@ -5151,6 +5198,9 @@ msgid ""
 "minutes for breaking news."
 msgstr "記事の公開と同時にリアルタイム通知でお届けします。Proユーザーは、速報記事を逃さないよう、すべてのフィードを5〜15分ごとに取得できます。"
 
+msgid "Stories your classifiers already scored keep their scores, and the rest of your training keeps working."
+msgstr "分類器がすでにスコアを付けた記事のスコアはそのまま保持され、残りの学習も引き続き行われます。"
+
 msgid "Story"
 msgstr "記事"
 
@@ -5376,7 +5426,7 @@ msgid "Thanks!"
 msgstr "ありがとうございます！"
 
 msgid "That account doesn't exist."
-msgstr ""
+msgstr "そのアカウントは存在しません。"
 
 msgid "That folder has changed. Refresh your feeds and choose it again."
 msgstr "このフォルダーは変更されました。フィードを更新してからフォルダーを選び直してください。"
@@ -5790,6 +5840,12 @@ msgstr "無料で試す"
 msgid "Try out NewsBlur"
 msgstr "NewsBlurを試す"
 
+msgid "Turn on usage billing"
+msgstr "従量課金を有効にする"
+
+msgid "Turn on usage billing:"
+msgstr "従量課金を有効にする："
+
 msgid ""
 "Two different philosophies: NewsBlur is a dedicated RSS reader with intelligence training. Readwise Reader "
 "combines RSS, read-later, and highlights in one app."
@@ -5894,12 +5950,6 @@ msgstr "1日に2件以上の記事をメールで送信するには、プレミ�
 
 msgid "Upgrade to premium archive"
 msgstr "プレミアムアーカイブにアップグレード"
-
-msgid "Usage billing not enabled"
-msgstr "従量課金は有効になっていません"
-
-msgid "Usage billing required for AI classifiers"
-msgstr "AI分類器の利用には従量課金の設定が必要です"
 
 msgid "Usage-based billing isn't available right now."
 msgstr "従量課金は現在ご利用いただけません。"
@@ -6262,11 +6312,6 @@ msgid "Works with social media profiles, job boards, product pages, and more"
 msgstr "ソーシャルメディアのプロフィール、求人サイト、商品ページなどで利用できます"
 
 msgid ""
-"Write natural language prompts to filter stories by content or images. Natural language classifiers score "
-"stories just like the intelligence trainer, with usage-based billing."
-msgstr "自然言語のプロンプトを作成して、内容や画像で記事をフィルタリングできます。自然言語分類器は、インテリジェンストレーナーと同様に記事をスコアリングし、利用量に応じて課金されます。"
-
-msgid ""
 "Write regex patterns that match against titles, body text, and URLs. Precise, powerful filtering for "
 "professionals."
 msgstr "タイトル、本文、URLに一致する正規表現パターンを作成できます。プロ向けの精密で強力なフィルタリングです。"
@@ -6439,6 +6484,9 @@ msgstr "次のリンクからパスワードを変更できます。"
 msgid "You can only send %(count)s story per day by email."
 msgid_plural "You can only send %(count)s stories per day by email."
 msgstr[0] "メールで送信できる記事は1日%(count)s件までです。"
+
+msgid "You can raise or remove the limit in your account:"
+msgstr "アカウントで上限を引き上げる、または解除できます。"
 
 msgid "You can re-upload the attached file to NewsBlur and get all of your sites back."
 msgstr "添付ファイルをNewsBlurに再アップロードすると、すべてのサイトを復元できます。"
@@ -6719,13 +6767,13 @@ msgstr "NewsBlurを広めていただいたお礼として、無料の%(tier_nam
 msgid ""
 "You've listened to %(limit)s of stories this month. Listening resets on %(day)s, or switch to Premium "
 "Archive Extra for %(extra_limit)s a month."
-msgstr ""
+msgstr "今月は記事を %(limit)s 読み上げました。読み上げは %(day)s にリセットされます。または、月額 %(extra_limit)s でプレミアムアーカイブ追加に切り替えてください。"
 
 #, python-format
 msgid ""
 "You've listened to %(limit)s of stories this month. Listening resets on %(day)s, or upgrade to Premium Pro "
 "for %(pro_limit)s a week."
-msgstr ""
+msgstr "今月は記事を%(limit)s分読み上げました。読み上げ時間は%(day)sにリセットされます。または、週%(pro_limit)sでプレミアム Pro にアップグレードできます。"
 
 #, python-format
 msgid "You've listened to %(limit)s of stories this week. Listening resets on %(day)s."
@@ -6734,7 +6782,7 @@ msgstr "今週は記事を%(limit)s聴きました。聴取時間は%(day)sに�
 msgid ""
 "You've played all of today's story previews. They come back at midnight, or upgrade to Premium Archive to "
 "listen to full stories."
-msgstr ""
+msgstr "本日分の記事プレビューをすべて再生しました。プレビューは深夜に再び利用可能になります。プレミアムアーカイブにアップグレードすると、記事全文を聴けます。"
 
 msgid "You've played all your voice previews for today. They reset at midnight."
 msgstr "今日の音声試聴回数をすべて使い切りました。午前0時にリセットされます。"
@@ -6743,6 +6791,24 @@ msgid ""
 "You've recently been on NewsBlur, so maybe you didn't mean to transition back to the free account? Maybe "
 "you just need to renew your premium account. Let's help you do that."
 msgstr "最近NewsBlurをご利用だったようですので、無料アカウントへの切り替えは意図したものではないかもしれません。プレミアムアカウントを更新するだけでよい場合もあります。お手続きをご案内します。"
+
+#, python-format
+msgid ""
+"You've used today's %(count)s free natural language classifier test. It resets at midnight, and your "
+"credits reset on the 1st."
+msgid_plural ""
+"You've used today's %(count)s free natural language classifier tests. They reset at midnight, and your "
+"credits reset on the 1st."
+msgstr[0] "本日分の無料の自然言語分類器テスト %(count)s 件を使い切りました。テスト数は深夜にリセットされ、クレジットは毎月1日にリセットされます。"
+
+#, python-format
+msgid ""
+"You've used today's %(count)s free natural language classifier test. It resets at midnight. Premium "
+"includes monthly credits that run your classifiers on every new story."
+msgid_plural ""
+"You've used today's %(count)s free natural language classifier tests. They reset at midnight. Premium "
+"includes monthly credits that run your classifiers on every new story."
+msgstr[0] "今日の無料の自然言語分類器テスト%(count)s回を使い切りました。テストは午前0時にリセットされます。プレミアムでは、毎月付与されるクレジットを使って、新しい記事ごとに分類器を実行できます。"
 
 msgid "YouTube search request failed."
 msgstr "YouTubeの検索リクエストに失敗しました。"
@@ -6879,6 +6945,42 @@ msgstr "ギフトコードは12文字で入力してください。"
 
 msgid "Your inbox stays clean"
 msgstr "受信トレイをすっきり保てます"
+
+#, python-format
+msgid ""
+"Your natural language classifiers reached the $%(monthly_limit)s monthly limit you set for usage billing, "
+"so they've stopped scoring new stories. They start again on %(date)s."
+msgstr "自然言語分類器の利用料金が、設定した月間上限 $%(monthly_limit)s に達したため、新しい記事へのスコア付けを停止しました。%(date)s に再開します。"
+
+#, python-format
+msgid ""
+"Your natural language classifiers reached the <b>$%(monthly_limit)s</b> monthly limit you set for usage "
+"billing, so they've stopped scoring new stories. They start again on <b>%(date)s</b>."
+msgstr "自然言語分類器の利用料金が、設定した月間上限 <b>$%(monthly_limit)s</b> に達したため、新しい記事へのスコア付けを停止しました。<b>%(date)s</b> に再開します。"
+
+msgid "Your natural language classifiers reached your monthly limit"
+msgstr "自然言語分類器が月間上限に達しました"
+
+#, python-format
+msgid ""
+"Your natural language classifiers used this month's %(included_text)s credit, so they've stopped scoring "
+"new stories. They start again on %(date)s, when your credits reset."
+msgid_plural ""
+"Your natural language classifiers used all %(included_text)s of this month's credits, so they've stopped "
+"scoring new stories. They start again on %(date)s, when your credits reset."
+msgstr[0] "自然言語分類器が今月の%(included_text)sクレジットを使い切ったため、新しい記事の判定を停止しました。クレジットがリセットされる%(date)sに再開します。"
+
+#, python-format
+msgid ""
+"Your natural language classifiers used this month's <b>%(included_text)s</b> Credit, so they've stopped "
+"scoring new stories. They start again on <b>%(date)s</b>, when your credits reset."
+msgid_plural ""
+"Your natural language classifiers used all <b>%(included_text)s</b> of this month's credits, so they've "
+"stopped scoring new stories. They start again on <b>%(date)s</b>, when your credits reset."
+msgstr[0] "自然言語分類器は今月分の <b>%(included_text)s</b> クレジットを使用したため、新しい記事のスコア付けを停止しました。クレジットがリセットされる <b>%(date)s</b> に再開します。"
+
+msgid "Your natural language classifiers used this month's credits"
+msgstr "自然言語分類器が今月のクレジットを使い切りました"
 
 msgid "Your new password"
 msgstr "新しいパスワード"
