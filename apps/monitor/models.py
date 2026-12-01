@@ -8,8 +8,6 @@ from datetime import datetime
 
 import mongoengine as mongo
 
-from utils.analytics_degradation import skip_when_analytics_down
-
 
 class MLLMCost(mongo.Document):
     """
@@ -20,9 +18,11 @@ class MLLMCost(mongo.Document):
     """
 
     user_id = mongo.IntField()  # Optional - some features may be system-level
-    # models.py: whose usage billing paid for an AI classifier call when it was made, which is the team owner's
-    # for a teammate (Profile.usage_billing_profile). Only a teammate's row has it; every other row has only
-    # user_id, which is also who was billed.
+    # models.py: the account whose monthly credits a natural language classifier call spent when it was made
+    # (apps/analyzer/ai_credits.py spend), which is the team owner's for a teammate on an active team
+    # (Profile.credits_profile). Only a teammate's row has it; every other row has only user_id, which is also the
+    # account it spent. A team's per teammate breakdown is the rows with the owner here, by user_id, beside the
+    # owner's own rows.
     billed_user_id = mongo.IntField()
     timestamp = mongo.DateTimeField(default=datetime.utcnow, required=True)
 
@@ -63,38 +63,6 @@ class MLLMCost(mongo.Document):
 
     def __str__(self):
         return f"LLMCost({self.feature}/{self.model}: ${self.cost_usd:.4f})"
-
-    @classmethod
-    @skip_when_analytics_down(default=None)
-    def get_current_cycle_spend(cls, user_id):
-        """Get total classifier spend for a user in the current billing month.
-
-        Counts the calls billed to the user when they were made (billed_user_id),
-        which for a team's owner includes each teammate's while they held a seat.
-
-        Returns:
-            float: Total cost in USD for current month's classifier usage, or
-                None when the analytics DB is unavailable and spend is unknown.
-                Callers treat unknown spend as over-limit so that an analytics
-                outage can't hand out unmetered AI usage.
-        """
-        now = datetime.utcnow()
-        month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-
-        pipeline = [
-            {
-                "$match": {
-                    "$or": [{"billed_user_id": user_id}, {"billed_user_id": None, "user_id": user_id}],
-                    "feature": {"$in": ["story_classification", "vision_classification"]},
-                    "timestamp": {"$gte": month_start},
-                }
-            },
-            {"$group": {"_id": None, "total_cost": {"$sum": "$cost_usd"}}},
-        ]
-        result = list(cls._get_collection().aggregate(pipeline))
-        if result:
-            return result[0]["total_cost"]
-        return 0.0
 
     @classmethod
     def get_cost_summary(cls, feature=None, provider=None, model=None, days=1):

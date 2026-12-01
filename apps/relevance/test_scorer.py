@@ -589,11 +589,15 @@ class Test_RelevanceScoreCost(ScorerMixin, TestCase):
                 "search": asked,
             }
 
+        # apps/relevance/test_scorer.py: Premium Archive's monthly credits run natural language classifiers
+        # (apps/analyzer/ai_credits.py), so their verdicts are read too: a count of the account's prompts, then the
+        # prompts for these sites (apps/reader/views.py get_prompt_scores_or_queue).
         computing = {
             "sql": ["auth_user", "reader_usersubscription", "feeds"],
             "mongo": sorted(
                 ["relevance_profile.find", "relevance_feedback.find"]
                 + ["%s.find" % collection for collection in classifiers]
+                + ["prompt_classifier.count_documents", "prompt_classifier.find"]
             ),
         }
         # apps/relevance/test_scorer.py: the read is the site's score generations and its kept scores, and the write

@@ -1,0 +1,447 @@
+"""A team's natural language classifiers spend one account's monthly credits, its owner's (apps/profile/models.py
+Profile.credits_profile, apps/analyzer/ai_credits.py). A team is one Premium Pro account, so the month, the pause, usage
+billing past the plan and the email and charges that come with them are the owner's, and only the owner manages that
+billing. Each teammate's share stays recorded on the cost rows, and each person's free daily tests stay their own."""
+
+import datetime
+import uuid
+from decimal import Decimal
+from unittest.mock import MagicMock, call, patch
+
+import redis
+import stripe
+from django.conf import settings
+from django.db import connection
+from django.test import TestCase, override_settings
+from mongoengine.context_managers import switch_db
+
+from apps.analyzer import ai_credits
+from apps.analyzer.models import MClassifierPrompt
+from apps.analyzer.test_ai_credits import (
+    DEC_1,
+    NOV_10,
+    FakeStripeInvoices,
+    at,
+    isolate_ai_credits,
+)
+from apps.analyzer.test_jev import FakeJev, fake_jev
+from apps.analyzer.views import TEST_PROMPT_DAILY_LIMIT, _test_prompt_count_key
+from apps.monitor.models import MLLMCost
+from apps.profile.models import Profile
+from apps.profile.tasks import ChargeAICreditOverage, EmailAICreditsPaused
+from apps.reader.models import UserSubscription
+from apps.rss_feeds.models import Feed, MStory
+from apps.social.models import MSocialProfile
+from apps.statistics.rllm_costs import RLLMCosts
+from apps.team.grants import deactivate_team
+from apps.team.models import TeamMember
+from apps.team.tests import TeamProMixin
+from utils import json_functions as json
+from utils.llm_costs import LLMCostTracker
+
+# apps/team/test_credits.py: the ids these tests give accounts, sites and teams, a block no other test uses. Free test
+# counts and classifier verdicts are kept under these ids in the Redis the dev server and other test runs share.
+FIRST_USER_ID, LAST_USER_ID = 936000, 936999
+FIRST_FEED_ID, LAST_FEED_ID = 993006000, 993006999
+FIRST_IDS = (("auth_user", FIRST_USER_ID), ("feeds", FIRST_FEED_ID), ("team_team", FIRST_USER_ID))
+WRITTEN_REDIS_POOLS = ("REDIS_POOL", "REDIS_STORY_HASH_POOL", "REDIS_FEED_SUB_POOL")
+
+
+class Test_TeamCredits(TeamProMixin, TestCase):
+    """TeamProMixin's comped team, whose owner holds Premium Pro's 100,000 credits a month for everyone on it."""
+
+    def setUp(self):
+        # apps/team/test_credits.py: a sequence keeps its place through a test's rollback, so it goes back to where it
+        # was for the tests that follow.
+        with connection.cursor() as cursor:
+            for table, first_id in FIRST_IDS:
+                cursor.execute("SELECT pg_get_serial_sequence(%s, 'id')", [table])
+                sequence = cursor.fetchone()[0]
+                cursor.execute("SELECT last_value, is_called FROM %s" % sequence)
+                self.addCleanup(self.set_sequence, sequence, *cursor.fetchone())
+                self.set_sequence(sequence, first_id, False)
+        self.addCleanup(self.delete_written_state)
+        super().setUp()
+        isolate_ai_credits(self)
+        # apps/team/test_credits.py: cost rows go to the test database instead of the shared analytics one.
+        analytics = switch_db(MLLMCost, "default")
+        analytics.__enter__()
+        self.addCleanup(analytics.__exit__, None, None, None)
+        self.addCleanup(lambda: MLLMCost.objects.delete())
+        self.patch(RLLMCosts, "record")
+        self.paused_emails = self.patch(EmailAICreditsPaused, "delay")
+        self.immediate_charges = self.patch(ChargeAICreditOverage, "delay")
+        Profile.objects.filter(user=self.owner).update(stripe_id="cus_owner")
+
+    def set_sequence(self, sequence, value, is_called):
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT setval(%s, %s, %s)", [sequence, value, is_called])
+
+    def delete_written_state(self):
+        ids = {str(written_id) for written_id in range(FIRST_USER_ID, LAST_USER_ID + 1)}
+        ids |= {str(written_id) for written_id in range(FIRST_FEED_ID, LAST_FEED_ID + 1)}
+        for pool in WRITTEN_REDIS_POOLS:
+            r = redis.Redis(connection_pool=getattr(settings, pool))
+            # apps/team/test_credits.py: every key naming one of these ids after a colon, a person's free test count
+            # (AIT:<user id>:<day>) and a classifier's verdicts (AIC:<user id>:<prompt>:<feed id>) among them.
+            for key in r.scan_iter(match="*:9[0-9][0-9][0-9][0-9][0-9]*", count=1000):
+                if ids & set(key.split(":")):
+                    r.delete(key)
+        for document in (MClassifierPrompt, MSocialProfile):
+            document.objects(user_id__gte=FIRST_USER_ID, user_id__lte=LAST_USER_ID).delete()
+        MStory.objects(story_feed_id__gte=FIRST_FEED_ID, story_feed_id__lte=LAST_FEED_ID).delete()
+
+    def teammate(self, username, plan="free", role=TeamMember.ROLE_MEMBER):
+        """apps/team/test_credits.py: an account on a plan of its own, paid well past this test, that joins the team."""
+        user = self.reader(username, plan, premium_expire=self.now + self.days(200))
+        self.join(user)
+        if role != TeamMember.ROLE_MEMBER:
+            self.post(self.owner, "change_role", team_id=self.team.pk, user_id=user.pk, role=role)
+        return user
+
+    def spend(self, user, credits, feature="story_classification"):
+        """apps/team/test_credits.py: one request of user's costing this many credits, recorded as the server records
+        every model request (utils/llm_costs.py record_usage). Input to claude-sonnet-5-5 costs $2 a million tokens,
+        a credit for every 5 tokens."""
+        LLMCostTracker.record_usage(
+            provider="anthropic",
+            model="claude-sonnet-5-5",
+            feature=feature,
+            input_tokens=credits * 5,
+            user_id=user.pk,
+        )
+
+    def own_site(self, user):
+        """apps/team/test_credits.py: a site user follows on their own, with a natural language classifier on it."""
+        feed = Feed.objects.create(feed_address="https://%s.example/feed" % user.username)
+        UserSubscription.objects.create(user=user, feed=feed, active=True, is_trained=True)
+        MClassifierPrompt.objects.create(
+            user_id=user.pk, feed_id=feed.pk, prompt="sports", classifier_type="hidden"
+        )
+        return feed
+
+    def jev_requests(self, user, site):
+        """apps/team/test_credits.py: how many Jev requests a fetch with one new story on site makes for user's
+        classifiers (MClassifierPrompt.classify_stories, which the feed fetcher runs for each subscriber), each
+        request's cost recorded and spent as on the server (FakeJev answers about 2 credits' worth)."""
+        api = FakeJev(probability=0.02)
+        story = {
+            "story_hash": "%s:%s" % (site.pk, uuid.uuid4().hex[:6]),
+            "story_feed_id": site.pk,
+            "story_title": "Dodgers win in the 10th",
+            "story_content": "<p>Baseball.</p>",
+            "image_urls": [],
+        }
+        with override_settings(OPENROUTER_API_KEY="test-openrouter-key"), patch(
+            "apps.analyzer.jev.requests.post", side_effect=api.post
+        ), patch("apps.analyzer.jev.time.sleep"), patch(
+            "apps.analyzer.jev.describe_filter", side_effect=lambda text, *args, **kwargs: text
+        ):
+            MClassifierPrompt.classify_stories(user.pk, [story], feed_ids=[site.pk])
+        return len(api.requests)
+
+    def counted(self, *users):
+        """apps/team/test_credits.py: this month's credits counted on each account's own keys, by username."""
+        return {user.username: ai_credits.state(Profile.objects.get(user=user))["used"] for user in users}
+
+    def test_a_teammates_requests_spend_the_owners_month_and_never_their_own(self):
+        member = self.teammate("member", "premium")
+        manager = self.teammate("manager", role=TeamMember.ROLE_MANAGER)
+        outsider = self.reader("outsider", "premium", premium_expire=self.now + self.days(200))
+        site = self.own_site(member)
+
+        with at(NOV_10):
+            self.spend(member, 3_000)
+            self.spend(manager, 2_000, feature="classifier_description")
+            self.spend(self.owner, 1_000, feature="vision_classification")
+            self.spend(outsider, 400)
+            # apps/team/test_credits.py: Ask AI is no classifier request and spends no one's credits.
+            self.spend(member, 50, feature="ask_ai")
+            self.assertEqual(self.jev_requests(member, site), 1)
+            counted = self.counted(self.owner, member, manager, outsider)
+
+        self.assertEqual(counted, {"owner": 6_002, "member": 0, "manager": 0, "outsider": 400})
+        # apps/team/test_credits.py: each row keeps who made the request, and a teammate's names the owner whose
+        # credits it spent. Every other row has no billed_user_id at all, which the release before teams reads.
+        rows = [
+            (row["user_id"], row.get("billed_user_id", "none"), row["feature"])
+            for row in MLLMCost._get_collection().find().sort("_id", 1)
+        ]
+        self.assertEqual(
+            rows,
+            [
+                (member.pk, self.owner.pk, "story_classification"),
+                (manager.pk, self.owner.pk, "classifier_description"),
+                (self.owner.pk, "none", "vision_classification"),
+                (outsider.pk, "none", "story_classification"),
+                (member.pk, "none", "ask_ai"),
+                (member.pk, self.owner.pk, "story_classification"),
+            ],
+        )
+
+    def test_the_team_pauses_for_everyone_once_the_owners_credits_are_used(self):
+        member = self.teammate("member", "premium")
+        manager = self.teammate("manager", role=TeamMember.ROLE_MANAGER)
+        outsider = self.reader("outsider", "premium", premium_expire=self.now + self.days(200))
+        everyone = (self.owner, member, manager, outsider)
+        sites = {user.username: self.own_site(user) for user in everyone}
+
+        def requests():
+            return {user.username: self.jev_requests(user, sites[user.username]) for user in everyone}
+
+        with at(NOV_10):
+            # apps/team/test_credits.py: 100,000 credits a month for the whole team, not for each seat.
+            self.spend(member, 60_000)
+            self.spend(manager, 39_000)
+            self.assertEqual(requests(), {"owner": 1, "member": 1, "manager": 1, "outsider": 1})
+            self.spend(manager, 2_000)
+            self.assertEqual(requests(), {"owner": 0, "member": 0, "manager": 0, "outsider": 1})
+            self.assertEqual(
+                ai_credits.state(Profile.objects.get(user=self.owner))["pause_reason"], "credits"
+            )
+        self.assertEqual(self.paused_emails.call_args_list, [call(self.owner.pk, "credits")])
+        with at(DEC_1):
+            self.assertEqual(requests(), {"owner": 1, "member": 1, "manager": 1, "outsider": 1})
+
+    def test_with_the_owners_usage_billing_the_team_runs_past_the_plan_on_the_owners_card(self):
+        from apps.profile.tasks import ChargeMonthlyAICreditOverage
+
+        Profile.objects.filter(user=self.owner).update(
+            is_usage_billing=True, usage_billing_limit=Decimal("12.00")
+        )
+        member = self.reader("member", "premium", premium_expire=self.now + self.days(200))
+        Profile.objects.filter(user=member).update(stripe_id="cus_member", is_usage_billing=True)
+        site = self.own_site(member)
+        self.immediate_charges.side_effect = lambda user_id, minimum: ChargeAICreditOverage(user_id, minimum)
+
+        with FakeStripeInvoices().installed() as invoices:
+            with at(NOV_10):
+                # apps/team/test_credits.py: before joining, 150,000 credits past their own plan's on their own card.
+                self.spend(member, 1_000 + 150_000)
+                self.join(member)
+                # apps/team/test_credits.py: on the team, $10 past the owner's plan is charged to the owner right
+                # away, and the team keeps running.
+                self.spend(member, 100_000 + 1_000_000)
+                self.assertEqual(self.jev_requests(member, site), 1)
+                # apps/team/test_credits.py: the owner's $12 limit pauses the team and caps the owner's bill.
+                self.spend(member, 300_000)
+                self.assertEqual(self.jev_requests(member, site), 0)
+                owner = Profile.objects.get(user=self.owner)
+                self.assertEqual(ai_credits.state(owner)["pause_reason"], "limit")
+                unbilled = {
+                    "owner": ai_credits.unbilled_credits(owner),
+                    "member": ai_credits.unbilled_credits(Profile.objects.get(user=member)),
+                }
+            with at(DEC_1):
+                ChargeMonthlyAICreditOverage()
+
+        self.assertEqual(unbilled, {"owner": 200_000, "member": 150_000})
+        self.assertEqual(self.immediate_charges.call_args_list, [call(self.owner.pk, 1_000_000)])
+        self.assertEqual(self.paused_emails.call_args_list, [call(self.owner.pk, "limit")])
+        # apps/team/test_credits.py: what the team ran up is the owner's to pay, the member's own credits from before
+        # joining stay theirs, each on its own card.
+        self.assertEqual(
+            sorted(zip([invoice["customer"] for invoice in invoices.created], invoices.charged)),
+            [("cus_member", 150), ("cus_owner", 200), ("cus_owner", 1000)],
+        )
+
+    def test_only_the_owner_changes_usage_billing(self):
+        member = self.teammate("member", "premium")
+        Profile.objects.filter(user=member).update(
+            stripe_id="cus_member", is_usage_billing=True, usage_billing_limit=Decimal("5.00")
+        )
+        manager = self.teammate("manager", role=TeamMember.ROLE_MANAGER)
+        checkout = self.patch(
+            stripe.checkout.Session,
+            "create",
+            return_value=MagicMock(url="https://checkout.stripe.com/c/team"),
+        )
+        portal = self.patch(
+            stripe.billing_portal.Session,
+            "create",
+            return_value=MagicMock(url="https://billing.stripe.com/p/team"),
+        )
+        self.patch(stripe.Customer, "create", return_value=MagicMock(id="cus_manager"))
+
+        def billing_requests(user):
+            client = self.client_for(user)
+            answers = {}
+            for path in ("setup_usage_billing", "manage_usage_billing"):
+                web = client.post("/profile/%s/" % path)
+                answers[path + " web"] = web["Location"]
+                answers[path + " app"] = json.decode(
+                    client.post("/profile/%s/" % path, {"platform": "ios"}).content
+                )
+            answers["cancel"] = json.decode(client.post("/profile/cancel_usage_billing").content)
+            answers["limit"] = json.decode(
+                client.post("/profile/save_usage_billing_limit", {"limit": "50"}).content
+            )
+            return answers
+
+        for teammate in (member, manager):
+            answers = billing_requests(teammate)
+            for path in ("setup_usage_billing", "manage_usage_billing"):
+                self.assertIn("next=ai_credits&usage_billing=team_owner_only", answers.pop(path + " web"))
+            self.assertEqual(
+                {request: (answer["code"], answer["reason"]) for request, answer in answers.items()},
+                {request: (-1, "team_owner_only") for request in answers},
+            )
+        checkout.assert_not_called()
+        portal.assert_not_called()
+        self.assertEqual(
+            list(
+                Profile.objects.filter(user__in=[member, manager])
+                .order_by("user_id")
+                .values_list("is_usage_billing", "usage_billing_limit")
+            ),
+            [(True, Decimal("5.00")), (False, None)],
+        )
+
+        answers = billing_requests(self.owner)
+        self.assertEqual(answers["setup_usage_billing web"], "https://checkout.stripe.com/c/team")
+        self.assertEqual(answers["manage_usage_billing app"]["url"], "https://billing.stripe.com/p/team")
+        self.assertEqual((answers["cancel"]["code"], answers["limit"]["code"]), (0, 1))
+        self.assertEqual(Profile.objects.get(user=self.owner).usage_billing_limit, Decimal("50.00"))
+
+    def test_a_teammate_reads_the_teams_credits_and_that_its_owner_manages_them(self):
+        Profile.objects.filter(user=self.owner).update(
+            is_usage_billing=True, usage_billing_limit=Decimal("20.00")
+        )
+        member = self.teammate("member", "premium")
+        Profile.objects.filter(user=member).update(
+            stripe_id="cus_member", usage_billing_limit=Decimal("5.00")
+        )
+        outsider = self.reader("outsider", "premium", premium_expire=self.now + self.days(200))
+        invoices = self.patch(stripe.Invoice, "list", return_value=MagicMock(data=[]))
+
+        def seen(user):
+            """What every surface that shows credits answers this account: the trainer's, the credits tab's, the
+            apps' profile and the web page's globals, which all carry the same credits."""
+            client = self.client_for(user)
+            trainer = json.decode(client.get("/classifier/ai_classifier_usage").content)
+            history = json.decode(client.get("/profile/usage_billing_history").content)
+            profile = Profile.objects.get(user=user)
+            canonical = profile.canonical()
+            page = json.decode(profile.ai_credits_json)
+            self.assertEqual(
+                [history["ai_credits"], canonical["ai_credits"], page], [trainer["ai_credits"]] * 3
+            )
+            credits = trainer["ai_credits"]
+            return {
+                "used": credits["used"],
+                "included": credits["included"],
+                "is_usage_billing": (credits["is_usage_billing"], canonical["is_usage_billing"]),
+                "monthly_limit": (credits["monthly_limit"], canonical["usage_billing_limit"]),
+                "is_managed_by_team_owner": credits["is_managed_by_team_owner"],
+                "charges": len(history["invoices"]),
+            }
+
+        with at(NOV_10):
+            self.spend(member, 2_000)
+            self.spend(outsider, 300)
+            seen_by = {user.username: seen(user) for user in (self.owner, member, outsider)}
+
+        team = dict(
+            used=2_000, included=100_000, is_usage_billing=(True, True), monthly_limit=(20.0, 20.0), charges=0
+        )
+        self.assertEqual(
+            seen_by,
+            {
+                "owner": dict(team, is_managed_by_team_owner=False),
+                "member": dict(team, is_managed_by_team_owner=True),
+                "outsider": dict(
+                    used=300,
+                    included=1_000,
+                    is_usage_billing=(False, False),
+                    monthly_limit=(None, None),
+                    is_managed_by_team_owner=False,
+                    charges=0,
+                ),
+            },
+        )
+        # apps/team/test_credits.py: the charges are the owner's own, so only the owner's are looked up.
+        self.assertEqual([kwargs["customer"] for _, kwargs in invoices.call_args_list], ["cus_owner"])
+
+    def test_the_free_tests_are_each_persons_own_and_counted_while_the_team_is_paused(self):
+        member = self.teammate("member", "premium")
+        manager = self.teammate("manager", role=TeamMember.ROLE_MANAGER)
+        story = MStory(
+            story_feed_id=FIRST_FEED_ID,
+            story_date=datetime.datetime(2026, 11, 19, 12, 0),
+            story_title="Dodgers win the World Series",
+            story_content="<p>Baseball.</p>",
+            story_guid="team-credits-%s" % uuid.uuid4().hex,
+            story_permalink="https://example.com/dodgers",
+        )
+        story.save()
+
+        def test_prompt(user):
+            response = self.client_for(user).post(
+                "/classifier/test_prompt", {"story_hash": story.story_hash, "prompt": "sports"}
+            )
+            return json.decode(response.content)
+
+        def counts():
+            r = redis.Redis(connection_pool=settings.REDIS_POOL)
+            return {
+                user.username: int(r.get(_test_prompt_count_key(user)) or 0)
+                for user in (self.owner, member, manager)
+            }
+
+        with at(NOV_10):
+            with fake_jev(probability=0.9):
+                self.assertEqual(test_prompt(member)["code"], 0)
+            self.assertEqual(counts(), {"owner": 0, "member": 0, "manager": 0})
+
+            self.spend(manager, 100_000)
+            with fake_jev(probability=0.9):
+                answers = [test_prompt(member)["code"] for _ in range(TEST_PROMPT_DAILY_LIMIT)]
+                refused = test_prompt(member)
+                others = [test_prompt(manager)["code"], test_prompt(self.owner)["code"]]
+
+        self.assertEqual(answers, [0] * TEST_PROMPT_DAILY_LIMIT)
+        self.assertTrue(refused["test_limit_reached"])
+        self.assertEqual(others, [0, 0])
+        self.assertEqual(counts(), {"owner": 1, "member": TEST_PROMPT_DAILY_LIMIT, "manager": 1})
+
+    def test_a_seat_that_ends_spends_the_persons_own_credits_from_that_moment(self):
+        leaver = self.teammate("leaver", "pro")
+        removed = self.teammate("removed", "premium")
+        lapsed = self.teammate("lapsed", "premium")
+
+        with at(NOV_10):
+            for user in (leaver, removed, lapsed):
+                self.spend(user, 1_000)
+            self.leave(leaver)
+            self.post(self.owner, "remove_member", team_id=self.team.pk, user_id=removed.pk)
+            self.spend(leaver, 200)
+            self.spend(removed, 300)
+            deactivate_team(self.team)
+            self.spend(lapsed, 400)
+            counted = self.counted(self.owner, leaver, removed, lapsed)
+            included = {
+                user.username: ai_credits.state(Profile.objects.get(user=user).credits_profile)["included"]
+                for user in (leaver, removed, lapsed)
+            }
+
+        # apps/team/test_credits.py: what they spent on the team stays counted on the owner's account.
+        self.assertEqual(counted, {"owner": 3_000, "leaver": 200, "removed": 300, "lapsed": 400})
+        self.assertEqual(included, {"leaver": 100_000, "removed": 1_000, "lapsed": 1_000})
+
+    def test_after_a_hand_over_the_new_owners_credits_are_asked_and_spent(self):
+        heir = self.teammate("heir", "premium")
+        member = self.teammate("member")
+
+        with at(NOV_10):
+            self.spend(member, 4_000)
+            self.post(self.owner, "transfer_ownership", team_id=self.team.pk, user_id=heir.pk)
+            self.post(heir, "accept_transfer", team_id=self.team.pk)
+            self.spend(member, 600)
+            self.spend(heir, 100)
+            counted = self.counted(self.owner, heir, member)
+            member_sees = Profile.objects.get(user=member).ai_credits_state()
+
+        # apps/team/test_credits.py: nothing carries over at the flip. What the team spent before it stays on the
+        # previous owner's month.
+        self.assertEqual(counted, {"owner": 4_000, "heir": 700, "member": 0})
+        self.assertEqual((member_sees["used"], member_sees["included"]), (700, 100_000))

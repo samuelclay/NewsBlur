@@ -48,6 +48,20 @@ GENERATION = "<generation>"
 DUE = "<due>"
 
 
+def jev_answers(verdicts=None):
+    """apps/relevance/test_forgetting.py: Jev answering every AI filter it is asked about (apps/analyzer/jev.py
+    classify_stories) with verdicts, {story hash: score}, and 0 for any other story. The patch is what it returns, to
+    say whether Jev was asked at all."""
+    verdicts = verdicts or {}
+    return patch(
+        "apps.analyzer.jev.classify_stories",
+        side_effect=lambda prompts, stories, user_id=None: {
+            str(prompt.id): {story["story_hash"]: verdicts.get(story["story_hash"], 0) for story in stories}
+            for prompt in prompts
+        },
+    )
+
+
 class ForgettingMixin(ScorerMixin):
     """apps/relevance/test_forgetting.py: the scorer tests' team and accounts (apps/relevance/test_scorer.py), trained
     through the trainer's own endpoints."""
@@ -311,10 +325,7 @@ class Test_RelevanceVerdictsForget(ForgettingMixin, TestCase):
 
         # apps/relevance/test_forgetting.py: the fetch's classifying, which ran past the scoring of its stories.
         self.use_relevance()
-        with patch(
-            "apps.analyzer.models.classify_stories_with_ai",
-            return_value={closure.story_hash: -1, other.story_hash: 0},
-        ):
+        with jev_answers({closure.story_hash: -1, other.story_hash: 0}):
             MClassifierPrompt.classify_stories(user.pk, self.formatted(closure, other), feed_ids=[site.pk])
 
         self.assertIsNone(self.kept(key, site, closure))
@@ -337,10 +348,7 @@ class Test_RelevanceVerdictsForget(ForgettingMixin, TestCase):
         # apps/relevance/test_forgetting.py: the fetch's classifying, then a scoring of its stories that read the
         # verdicts it cached.
         self.use_relevance(user)
-        with patch(
-            "apps.analyzer.models.classify_stories_with_ai",
-            return_value={closure.story_hash: -1, other.story_hash: 0},
-        ):
+        with jev_answers({closure.story_hash: -1, other.story_hash: 0}):
             MClassifierPrompt.classify_stories(user.pk, self.formatted(closure, other), feed_ids=[site.pk])
         self.assertEqual(
             self.tiers(key, closure, other),
@@ -352,9 +360,7 @@ class Test_RelevanceVerdictsForget(ForgettingMixin, TestCase):
         # apps/relevance/test_forgetting.py: the notifications' call over the same stories, whose verdicts all come
         # from the cache.
         self.use_relevance(user)
-        with patch(
-            "apps.analyzer.models.classify_stories_with_ai"
-        ) as model, self.redis_commands() as commands:
+        with jev_answers() as model, self.redis_commands() as commands:
             MClassifierPrompt.classify_stories(user.pk, self.formatted(closure, other), feed_ids=[site.pk])
 
         model.assert_not_called()
@@ -381,10 +387,9 @@ class Test_RelevanceVerdictsForget(ForgettingMixin, TestCase):
         # apps/relevance/test_forgetting.py: the fetch's classifying keeps its verdicts and stops before the forgetting
         # is done.
         self.use_relevance()
-        with patch(
-            "apps.analyzer.models.classify_stories_with_ai",
-            return_value={closure.story_hash: -1, other.story_hash: 0},
-        ), patch.object(forgetting, "forget_trained_scores", side_effect=ConnectionError("stopped")):
+        with jev_answers({closure.story_hash: -1, other.story_hash: 0}), patch.object(
+            forgetting, "forget_trained_scores", side_effect=ConnectionError("stopped")
+        ):
             with self.assertRaises(ConnectionError):
                 MClassifierPrompt.classify_stories(
                     user.pk, self.formatted(closure, other), feed_ids=[site.pk]
@@ -394,7 +399,7 @@ class Test_RelevanceVerdictsForget(ForgettingMixin, TestCase):
         # apps/relevance/test_forgetting.py: the next call over the same stories reads every verdict from the cache
         # and finishes the forgetting the first began.
         self.use_relevance()
-        with patch("apps.analyzer.models.classify_stories_with_ai") as model:
+        with jev_answers() as model:
             MClassifierPrompt.classify_stories(user.pk, self.formatted(closure, other), feed_ids=[site.pk])
         model.assert_not_called()
         self.assertIsNone(self.kept(key, site, closure))
@@ -406,9 +411,7 @@ class Test_RelevanceVerdictsForget(ForgettingMixin, TestCase):
 
         # apps/relevance/test_forgetting.py: and a later one forgets nothing and sends nothing to relevance.
         self.use_relevance()
-        with patch(
-            "apps.analyzer.models.classify_stories_with_ai"
-        ) as model, self.redis_commands() as commands:
+        with jev_answers() as model, self.redis_commands() as commands:
             MClassifierPrompt.classify_stories(user.pk, self.formatted(closure, other), feed_ids=[site.pk])
         model.assert_not_called()
         self.assertIsNotNone(self.kept(key, site, closure))
@@ -575,7 +578,7 @@ class Test_RelevanceForgettingCost(ForgettingMixin, TestCase):
         )
         closure = self.story(site, "Pier closure")
 
-        with patch("apps.analyzer.models.classify_stories_with_ai", return_value={closure.story_hash: -1}):
+        with jev_answers({closure.story_hash: -1}):
             with self.forgetting_asks() as asks:
                 MClassifierPrompt.classify_stories(user.pk, self.formatted(closure), feed_ids=[site.pk])
 

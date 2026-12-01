@@ -147,8 +147,8 @@ public class BlurDatabase extends SQLiteOpenHelper {
             db.execSQL(DatabaseConstants.CUSTOM_ICON_SQL);
         }
         if (previousVersion < 12 && nextVersion >= 12) {
-            // Story.java keeps matched AI prompt classifiers for the reading header, and Feed.java
-            // keeps stories_last_month for the trainer's AI cost estimates.
+            // Story.java keeps matched AI prompt classifiers for the reading header. stories_last_month
+            // fed the trainer's AI cost estimates, now removed (DatabaseConstants.java).
             if (existing.contains(DatabaseConstants.STORY_TABLE)) {
                 db.execSQL("ALTER TABLE " + DatabaseConstants.STORY_TABLE + " ADD COLUMN " +
                         DatabaseConstants.STORY_PROMPT_CLASSIFIERS + " TEXT");

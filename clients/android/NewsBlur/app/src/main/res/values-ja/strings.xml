@@ -403,6 +403,7 @@
     <string name="main_menu_upgrade_premium">プレミアムにアップグレード</string>
     <string name="main_menu_upgrade_archive">アーカイブにアップグレード</string>
     <string name="main_menu_premium_archive">プレミアムアーカイブ</string>
+    <string name="main_menu_premium_archive_extra">プレミアムアーカイブ Extra</string>
     <string name="main_menu_premium_pro">プレミアム Pro</string>
     <string name="main_menu_support_forum">サポートフォーラム</string>
     <string name="newsblur_opml">NewsBlur OPML</string>
@@ -423,13 +424,16 @@
     <string name="premium_policies">詳細はNewsBlurの &lt;a href=\"https://newsblur.com/privacy\"&gt;プライバシーポリシー&lt;/a&gt; と &lt;a href=\"https://newsblur.com/tos\"&gt;利用規約&lt;/a&gt;をご覧ください。</string>
     <string name="premium_subscription_header">プレミアムサブスクリプション</string>
     <string name="archive_subscription_header">プレミアムアーカイブ</string>
+    <string name="archive_extra_subscription_header">プレミアムアーカイブ Extra</string>
     <string name="pro_subscription_header">プレミアム Pro</string>
     <string name="premium_subscription_title">NewsBlur プレミアムサブスクリプション</string>
     <string name="archive_subscription_title">NewsBlurプレミアムアーカイブ</string>
+    <string name="archive_extra_subscription_title">NewsBlur プレミアムアーカイブ追加</string>
     <string name="pro_subscription_title">NewsBlur プレミアム Pro</string>
     <string name="premium_subscription_price">年額35.99ドル（月額3.00ドル）</string>
     <string name="premium_subscription_active">プレミアムプランは有効です</string>
     <string name="archive_subscription_active">プレミアムアーカイブの購読は有効です</string>
+    <string name="archive_extra_subscription_active">プレミアムアーカイブ Extraのサブスクリプションは有効です</string>
     <string name="pro_subscription_active">プレミアム Proのサブスクリプションは有効です</string>
     <string name="subscription_manage">サブスクリプションを管理</string>
     <string name="subscription_details_error">サブスクリプション情報の取得エラー</string>
@@ -441,7 +445,10 @@
     <string name="subscription_price_yearly">%1$s/年（%2$s/月）</string>
     <string name="subscription_price_monthly">%1$s/月</string>
     <string name="subscription_price_generic">%1$s/%2$s</string>
+    <string name="subscription_price_per_year">%1$s/年</string>
+    <string name="subscription_current_plan">現在のプラン</string>
     <string name="premium_archive_includes_above">プレミアムアーカイブの購読には、上記のすべてが含まれます</string>
+    <string name="premium_archive_extra_includes_above">プレミアムアーカイブ追加サブスクリプションには、上記のすべてが含まれます</string>
     <string name="premium_pro_includes_above">プレミアムProサブスクリプションには、上記のすべてが含まれます</string>
     <string name="premium_enable_sites">最大1,024サイトをフォロー</string>
     <string name="premium_sync">サイトの更新頻度が最大5倍に</string>
@@ -452,7 +459,12 @@
     <string name="premium_custom_rss">保存した記事用のカスタムRSSフィード</string>
     <string name="premium_text_view">テキスト表示では記事の本文を手軽に抽出できます</string>
     <string name="premium_discover_related">関連する記事やサイトを見つける</string>
-    <string name="premium_natural_language_classifiers">自然言語テキスト・画像分類器</string>
+    <plurals name="premium_ai_credits">
+        <item quantity="other">自然言語テキスト分類器と画像分類器、月 %1$s クレジット</item>
+    </plurals>
+    <plurals name="plan_ai_credits">
+        <item quantity="other">自然言語分類器用の月 %1$s クレジット</item>
+    </plurals>
     <string name="premium_shiloh">NewsBlurの食いしん坊な看板犬Lyricに、6日分のごはんをあげられます</string>
     <string name="archive_everything_premium">もちろん、プレミアム購読のすべての機能</string>
     <string name="archive_enable_sites">最大4,096サイトをフォロー</string>
@@ -1252,100 +1264,125 @@
     <string name="story_list_exit_fullscreen">タブレットのカラムを表示</string>
     <string name="resize_feed_list">フィード一覧のサイズを変更</string>
     <string name="resize_story_list">記事タイトル一覧のサイズを変更</string>
-    <string name="ai_filter_content_label">コンテンツフィルター</string>
-    <string name="ai_filter_image_label">画像フィルター</string>
+    <string name="ai_filter_content_label">コンテンツ分類器</string>
+    <string name="ai_filter_image_label">画像分類器</string>
     <string name="ai_filter_chip">%1$s：%2$s</string>
-    <string name="ai_text_classifier_header">自然言語テキスト分類器</string>
-    <string name="ai_image_classifier_header">自然言語画像分類器</string>
-    <string name="ai_text_classifier_explainer">トピックを説明すると、AIが各記事をプロンプトに照らして評価し、一致する記事をフォーカスまたは非表示にします。</string>
-    <string name="ai_image_classifier_explainer">探したい内容を説明すると、AIが各記事の画像をプロンプトに照らして分析します。</string>
+    <string name="ai_filters_title">自然言語テキスト・画像分類器</string>
+    <string name="ai_filter_mode_text">テキスト</string>
+    <string name="ai_filter_mode_images">画像</string>
     <string name="ai_text_prompt_hint">例：「AIと機械学習」や「地域政治」</string>
     <string name="ai_image_prompt_hint">例：「料理の写真」や「チャートとグラフ」</string>
-    <string name="ai_prompt_placeholder">フォーカスまたは非表示にする内容を説明</string>
     <string name="ai_prompt_type_content">コンテンツ</string>
     <string name="ai_prompt_type_image">画像</string>
     <string name="ai_prompt_focus">一致する記事にフォーカス</string>
     <string name="ai_prompt_hide">一致する記事を非表示</string>
-    <string name="ai_prompt_remove">このフィルターを削除</string>
+    <string name="ai_prompt_remove">この分類器を削除</string>
     <string name="ai_test_story">この記事でテスト</string>
     <string name="ai_testing_story">この記事でテスト中…</string>
     <string name="ai_test_image">この画像でテスト</string>
     <string name="ai_test_images">これらの画像でテスト</string>
     <string name="ai_analyzing_images">画像を分析中…</string>
-    <string name="ai_story_matches">✓ 記事がこのフィルターに一致します</string>
-    <string name="ai_story_no_match">✗ 記事はこのフィルターに一致しません</string>
-    <string name="ai_image_matches">✓ 画像がこのフィルターに一致</string>
-    <string name="ai_image_no_match">✗ 画像がこのフィルターに一致しません</string>
-    <string name="ai_images_no_match">✗ このフィルターに一致する画像はありません</string>
+    <string name="ai_story_matches">✓ 記事がこの分類器に一致しました</string>
+    <string name="ai_story_no_match">✗ 記事はこの分類器に一致しません</string>
+    <string name="ai_image_matches">✓ 画像はこの分類器に一致します</string>
+    <string name="ai_image_no_match">✗ 画像がこの分類器に一致しません</string>
+    <string name="ai_images_no_match">✗ この分類器に一致する画像はありません</string>
     <plurals name="ai_images_match">
-        <item quantity="other">✓ %1$d / %2$d 枚の画像がこのフィルターに一致</item>
+        <item quantity="other">✓ %2$d枚中%1$d枚の画像がこの分類器に一致</item>
     </plurals>
     <string name="ai_test_failed">テストに失敗しました</string>
     <string name="ai_image_label_match">一致</string>
     <string name="ai_image_label_no_match">一致なし</string>
-    <string name="ai_cost_monthly">%1$s/月</string>
-    <string name="ai_cost_daily">%1$s/日</string>
-    <plurals name="ai_cost_stories_per_month">
-        <item quantity="other">%1$s件の記事/月</item>
-    </plurals>
-    <plurals name="ai_cost_content_filters">
-        <item quantity="other">%1$d件のコンテンツフィルター</item>
-    </plurals>
-    <plurals name="ai_cost_image_filters">
-        <item quantity="other">%1$d件の画像フィルター</item>
-    </plurals>
-    <string name="ai_cost_per_story">%1$s／記事</string>
-    <string name="ai_cost_scope_feed">このサイト（%2$s）で%1$d</string>
-    <string name="ai_cost_scope_folder">フォルダー（%2$s）で%1$d</string>
-    <string name="ai_cost_scope_global">すべてのサイトで%1$d（%2$s）</string>
-    <string name="ai_billing_manage_limits">請求と上限を管理</string>
-    <string name="ai_billing_set_up">請求を設定</string>
-    <string name="ai_billing_banner">AIフィルターは保存されましたが、%1$sまで実行されません。</string>
-    <string name="ai_billing_banner_link">従量課金を設定</string>
-    <string name="ai_limit_reached_title">月間利用上限に達しました。</string>
-    <string name="ai_limit_reached_body">自然言語分類器は、次の請求サイクルまで一時停止されています。</string>
-    <string name="ai_limit_reached_link">上限を引き上げる、または削除</string>
-    <string name="ai_filters_not_active">このアカウントでは自然言語フィルターが有効になっていません。</string>
     <string name="ai_scope_feed">このサイトのみ</string>
     <string name="ai_scope_folder">フォルダー内のすべてのサイト</string>
     <string name="ai_scope_global">すべてのサイト</string>
     <string name="ai_scope_folder_named">%1$s内のすべてのサイト</string>
     <string name="ai_scope_requires_archive">プレミアムアーカイブが必要です</string>
-    <string name="usage_billing_title">自然言語分類器の請求</string>
-    <string name="usage_billing_status_enabled">自然言語分類器の従量課金が有効になっています。</string>
-    <string name="usage_billing_status_self_hosted">自然言語分類器は、お使いのインスタンスのAPIキーを使用しています。</string>
-    <string name="usage_billing_status_off">自然言語によるコンテンツフィルターと画像フィルターを使うには、従量課金を設定してください。</string>
-    <string name="usage_billing_manage">Stripeで請求を管理</string>
-    <string name="usage_billing_period">%1$s – %2$s</string>
-    <string name="usage_billing_limit_progress">%1$s / %2$s</string>
-    <string name="usage_billing_limit_reached_note">利用上限に達しました。分類器は次のサイクルまで一時停止されます。</string>
-    <string name="usage_billing_upcoming_charge">次回の請求額：%1$s</string>
-    <string name="usage_billing_limit_label">月間利用上限</string>
+    <string name="ai_credits_title">クレジット</string>
+    <plurals name="ai_credits_meter">
+        <item quantity="other">%1$s / %2$s クレジットを使用済み</item>
+    </plurals>
+    <plurals name="ai_credits_meter_past">
+        <item quantity="other">%1$sクレジットを使用済み。プランの%3$sを%2$s超過しています</item>
+    </plurals>
+    <string name="ai_credits_resets">%1$sにリセット</string>
+    <string name="ai_credits_free">自然言語分類器は保存されていますが、プレミアムでのみ実行されます。プレミアムには月 %1$s クレジット、アーカイブには %2$s クレジット、Proには %3$s クレジットが含まれます。</string>
+    <string name="ai_credits_upgrade">アップグレード</string>
+    <plurals name="ai_credits_text_estimate">
+        <item quantity="other">このサイトのテキスト分類器は月に約%1$sクレジットを使用します</item>
+    </plurals>
+    <plurals name="ai_credits_image_estimate">
+        <item quantity="other">このサイトの画像分類器は、月に約 %1$s クレジットを使用します</item>
+    </plurals>
+    <string name="ai_credits_text_estimate_under_one">このサイトのテキスト分類器は、月に1クレジット未満を使用します</string>
+    <string name="ai_credits_image_estimate_under_one">このサイトの画像分類器は、月に1クレジット未満を使用します</string>
+    <string name="ai_credits_runs_out">このペースでは、%1$sごろにクレジットがなくなる見込みです。</string>
+    <plurals name="ai_credits_paused">
+        <item quantity="other">自然言語分類器は %1$s まで一時停止されます。今月の %2$s クレジットを使い切りました。</item>
+    </plurals>
+    <string name="ai_credits_paused_limit">自然言語分類器が月間上限の %1$s に達したため、%2$s まで一時停止しています。</string>
+    <plurals name="ai_credits_billing_on_rate">
+        <item quantity="other">従量課金は有効です。%1$sのクレジットを超過した分は%2$sあたり1¢です。今月の利用額：%3$s</item>
+    </plurals>
+    <string name="ai_credits_billing_on_rate_no_plan">従量課金が有効です。クレジットは %1$s あたり1¢です。今月の使用量：%2$s。</string>
+    <string name="ai_credits_unbilled">%1$sは請求待ちです。来月初めに%2$s以上であれば請求されるか、%3$sに達した時点ですぐに請求されます。</string>
+    <string name="ai_credits_keep_running">分類器を継続して実行</string>
+    <string name="ai_credits_billing_rate">クレジット超過後も分類器は動作を続けます。%1$sクレジットごとに1¢が請求されます。</string>
+    <string name="ai_credits_billing_forecast">現在のペースでは、今月は約%1$sになる見込みです。</string>
+    <string name="ai_credits_turn_on_billing">従量課金を有効にする</string>
+    <string name="ai_credits_turn_on_rate">プランのクレジットを超過した分は%1$sクレジットあたり1¢、今月は約%2$s</string>
+    <string name="ai_credits_turn_on_rate_no_forecast">プランの上限を超えると、%1$sクレジットあたり1¢</string>
+    <string name="ai_credits_or_wait">または%1$sまで待つ</string>
+    <string name="ai_credits_manage_billing">請求を管理</string>
+    <string name="ai_credits_change_limit">上限を変更</string>
+    <string name="ai_credits_open">クレジットを確認</string>
+    <plurals name="ai_credits_plan_includes">
+        <item quantity="other">プランには月 %1$s クレジットが含まれます。クレジット1つでテキスト分類器を使って記事1件を処理できます。画像分類器は記事1件あたり約10クレジットを使用します。クレジットは毎月1日にリセットされ、未使用分は繰り越されません。</item>
+    </plurals>
+    <plurals name="ai_credits_forecast_month">
+        <item quantity="other">このペースでは、今月は%2$sクレジットのうち約%1$sを使用する見込みです。</item>
+    </plurals>
+    <string name="ai_credits_unlimited">このサーバーではクレジットをカウントしないため、自然言語分類器は常に実行されます。</string>
+    <string name="ai_credits_load_failed">クレジットを読み込めませんでした。下に引っ張って再試行してください。</string>
+    <string name="usage_billing_title">従量課金</string>
+    <string name="usage_billing_terms">カードへの請求は、月初に請求額が%1$s以上になった時点で行われます。または、%2$sに達した時点で直ちに請求されます。それより少ない金額は翌月以降に繰り越されます。</string>
+    <string name="usage_billing_set_up">従量課金を設定</string>
+    <string name="usage_billing_manage">Stripeでカードを更新</string>
+    <string name="usage_billing_cancel">従量課金を停止</string>
+    <string name="usage_billing_cancel_confirm">従量課金をオフにしますか？プランのクレジットを超過した分は、%1$sに達した場合、今すぐ請求されます。また、今月のクレジットを使い切ると自然言語分類器は一時停止します。</string>
+    <string name="usage_billing_cancel_keep">有効のままにする</string>
+    <string name="usage_billing_cancelled">従量課金はオフです。</string>
+    <string name="usage_billing_cancel_failed">従量課金を停止できませんでした。もう一度お試しください。</string>
+    <string name="usage_billing_limit_label">月間上限</string>
     <string name="usage_billing_limit_hint">上限なし</string>
-    <string name="usage_billing_limit_per_month">/月</string>
-    <string name="usage_billing_limit_help">任意。上限に達すると分類器は一時停止し、次の請求期間に再開します。</string>
+    <string name="usage_billing_limit_help">従量課金がこの上限に達すると、分類器は一時停止します。上限なしにする場合は空欄にしてください。</string>
     <string name="usage_billing_limit_save">上限を保存</string>
-    <string name="usage_billing_limit_saved">利用上限を保存しました</string>
-    <string name="usage_billing_limit_cleared">利用上限を削除しました</string>
-    <string name="usage_billing_limit_failed">利用上限を保存できませんでした。もう一度お試しください。</string>
+    <string name="usage_billing_limit_saved">月間上限を保存しました</string>
+    <string name="usage_billing_limit_cleared">月間上限を削除しました</string>
+    <string name="usage_billing_limit_failed">月間上限を保存できませんでした。もう一度お試しください。</string>
     <string name="usage_billing_limit_invalid">上限をドルで入力してください（例：%1$s）。</string>
+    <string name="usage_billing_limit_read_only">月間上限：%1$s</string>
+    <string name="usage_billing_no_limit">月間上限なし</string>
     <string name="usage_billing_history_title">従量課金の履歴</string>
-    <string name="usage_billing_none">従量課金が設定されていません。</string>
     <string name="usage_billing_no_invoices">利用状況の請求書はまだありません。</string>
-    <string name="usage_billing_upcoming">（近日公開）</string>
+    <string name="usage_billing_upcoming">今後の請求</string>
     <string name="usage_billing_invoice">請求書</string>
-    <string name="usage_billing_quantity">×%1$s</string>
-    <string name="usage_billing_load_failed">利用状況の請求情報を読み込めませんでした。下に引っ張って再試行してください。</string>
+    <plurals name="usage_billing_quantity">
+        <item quantity="other">%1$sクレジット</item>
+    </plurals>
     <string name="usage_billing_stripe_failed">Stripeに接続できませんでした。もう一度お試しください。</string>
     <string name="usage_billing_already_active">従量課金はすでに設定されています。</string>
     <string name="usage_billing_activating">従量課金を有効にしています。Stripeがお支払い情報を確認すると、数秒で完了します。</string>
     <string name="usage_billing_activating_slow">Stripeで請求の確認中です。少し待ってから、下に引いて再確認してください。</string>
-    <string name="usage_billing_setup_complete">従量課金の設定が完了しました。AIフィルターは新しい記事で実行されます。</string>
-    <string name="usage_billing_no_browser">請求を設定するには、ウェブブラウザーをインストールしてください。</string>
+    <string name="usage_billing_setup_complete">従量課金が有効です。自然言語分類器はクレジットを超過しても実行を続けます。</string>
+    <string name="usage_billing_no_browser">従量課金を設定するには、ウェブブラウザーをインストールしてください。</string>
     <string name="listen_story_button">聴く</string>
     <string name="listen_resume">再開</string>
     <string name="listen_pause">一時停止</string>
     <string name="listen_play">再生</string>
+    <plurals name="listen_preview_pill_seconds">
+        <item quantity="other">%1$d秒のプレビュー</item>
+    </plurals>
     <string name="listen_open_player">プレーヤーを開く</string>
     <string name="listen_close">プレーヤーを閉じる</string>
     <string name="listen_loading">記事を準備しています…</string>
@@ -1399,6 +1436,9 @@
     <string name="listen_speed_exact">正確な再生速度</string>
     <string name="listen_speed_slider">再生速度スライダー</string>
     <string name="listen_speed_button">再生速度 %1$s×</string>
+    <plurals name="listen_preview_banner_seconds">
+        <item quantity="other">%1$d 秒間プレビューします。プレミアムアーカイブで記事全体を利用できます。</item>
+    </plurals>
     <plurals name="listen_preview_seconds_left">
         <item quantity="other">残り%1$d秒</item>
     </plurals>
@@ -1460,6 +1500,7 @@
     </plurals>
     <string name="listen_hours_and_minutes">%1$s %2$s</string>
     <string name="listen_time_left_this_week">今週の残り%1$s</string>
+    <string name="listen_time_left_this_month">今月の残り %1$s</string>
     <string name="listen_resets_on">%1$sにリセット</string>
     <plurals name="listen_story_previews_left">
         <item quantity="other">今日利用できる無料記事プレビューは残り%1$d件です</item>
@@ -1481,6 +1522,8 @@
     <string name="settings_listen_voices_summary">言語ごとに音声と読み上げ方を選択</string>
     <string name="settings_listen_delivery">話し方</string>
     <string name="settings_listen_speed">再生速度</string>
+    <string name="archive_listen">記事の読み上げを月1時間利用</string>
+    <string name="archive_extra_listen">記事の読み上げを月10時間聴く</string>
     <string name="pro_listen">読み上げ記事を週10時間聴取</string>
     <plurals name="new_stories_pill">
         <item quantity="other">新着記事：%d件</item>

@@ -530,7 +530,7 @@ open class SyncService :
             prefsRepo.setArchive(feedResponse.isArchive, feedResponse.premiumExpire)
             prefsRepo.setArchiveExtra(feedResponse.isArchiveExtra)
             prefsRepo.setPro(feedResponse.isPro, feedResponse.premiumExpire)
-            feedResponse.usageBillingState?.let(prefsRepo::setUsageBillingState)
+            feedResponse.aiCredits?.let(prefsRepo::setAiCredits)
             prefsRepo.setIsStaff(feedResponse.isStaff)
             prefsRepo.setExtToken(feedResponse.shareExtToken)
             feedResponse.storyClustering?.let {

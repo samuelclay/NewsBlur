@@ -4,17 +4,14 @@ import datetime
 import re
 import smtplib
 import threading
-from decimal import Decimal
 from unittest.mock import MagicMock, patch
 from urllib.parse import parse_qs, urlencode, urlparse
 
 import dateutil.parser
 import paypalrestsdk
-import redis
 import stripe
 from cryptography.hazmat.primitives.asymmetric import ec
 from dateutil.relativedelta import relativedelta
-from django.conf import settings
 from django.contrib.auth.models import User
 from django.core import mail
 from django.core.cache import cache
@@ -24,7 +21,6 @@ from django.test import Client, TestCase, TransactionTestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import dateformat
-from mongoengine.context_managers import switch_db
 from paypal.standard.ipn.models import PayPalIPN
 
 from apps.archive_assistant.models import MArchiveAssistantUsage
@@ -33,7 +29,6 @@ from apps.ask_ai.usage import AskAIUsageTracker, TranscriptionUsageTracker
 from apps.feed_import.models import OPMLImporter
 from apps.listen.models import MListenUsage
 from apps.listen.usage import ListenUsageTracker
-from apps.monitor.models import MLLMCost
 from apps.profile import apple_notifications
 from apps.profile import models as profile_models
 from apps.profile import views as profile_views
@@ -65,7 +60,6 @@ from apps.rss_feeds.models import Feed
 from apps.rss_feeds.tasks import ScheduleImmediateFetches, SchedulePremiumSetup
 from apps.social.models import MSocialProfile
 from apps.statistics.models import MStatistics
-from apps.statistics.rllm_costs import RLLMCosts
 from apps.team import play_billing, read_rows, state_move, stripe_billing
 from apps.team.billing import record_team_payment, start_comp_team
 from apps.team.grants import activate_team, deactivate_team, release_team_pro
@@ -103,7 +97,6 @@ from apps.team.tasks import (
 from apps.webfeed.models import MWebFeedConfig
 from utils import json_functions as json
 from utils import urlnorm
-from utils.llm_costs import LLMCostTracker
 
 # apps/team/tests.py: the Profile flags of each plan, written out here so the tests don't read them from the code
 # under test.
@@ -1783,177 +1776,6 @@ class Test_TeamProSeatEndsMidChange(TeamProMixin, TestCase):
         self.assertGreater(self.premium_expire(reader), self.now)
 
 
-@override_settings(**USAGE_PRICES)
-class Test_TeamAIFilterBilling(TeamProMixin, TestCase):
-    """AI filters are pay per use on the owner's Stripe customer, against the owner's spending limit."""
-
-    def setUp(self):
-        super().setUp()
-        # apps/team/tests.py: cost rows go to the test database instead of the shared analytics one.
-        analytics = switch_db(MLLMCost, "default")
-        analytics.__enter__()
-        self.addCleanup(analytics.__exit__, None, None, None)
-        self.addCleanup(lambda: MLLMCost.objects.delete())
-        self.patch(RLLMCosts, "record")
-        self.meter_events = self.patch(stripe.billing.MeterEvent, "create")
-        Profile.objects.filter(user=self.owner).update(stripe_id="cus_owner")
-        self.addCleanup(self.forget_cached_limit, self.owner)
-
-    def forget_cached_limit(self, user):
-        redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL).delete("usage_limit:%s" % user.pk)
-
-    def turn_on_owner_billing(self, limit=None):
-        Profile.objects.filter(user=self.owner).update(is_usage_billing=True, usage_billing_limit=limit)
-
-    def at(self, fraction):
-        """apps/team/tests.py: a moment between the start of this billing month and now."""
-        now = datetime.datetime.utcnow()
-        month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-        return month_start + (now - month_start) * fraction
-
-    def cost(self, user, cost_usd, timestamp, feature="story_classification"):
-        MLLMCost(
-            user_id=user.pk,
-            provider="anthropic",
-            model="claude-haiku-5-5",
-            feature=feature,
-            cost_usd=cost_usd,
-            timestamp=timestamp,
-        ).save()
-
-    def classify(self, user, input_tokens=1_000_000):
-        """apps/team/tests.py: one AI filter call, which costs $2.00 for a million input tokens."""
-        LLMCostTracker.record_usage(
-            provider="anthropic",
-            model="claude-sonnet-5-5",
-            feature="story_classification",
-            input_tokens=input_tokens,
-            user_id=user.pk,
-        )
-
-    def test_a_teammate_uses_ai_filters_only_once_the_owner_pays_for_them(self):
-        # The teammate's own usage billing from before joining doesn't carry onto the team.
-        reader = self.reader("reader", "free")
-        Profile.objects.filter(user=reader).update(stripe_id="cus_reader", is_usage_billing=True)
-        self.join(reader)
-        self.assertFalse(Profile.objects.get(user=reader).can_use_ai_classifiers)
-
-        self.turn_on_owner_billing()
-        self.assertTrue(Profile.objects.get(user=reader).can_use_ai_classifiers)
-        self.classify(reader)
-
-        self.assertEqual(
-            [call.kwargs["payload"]["stripe_customer_id"] for call in self.meter_events.call_args_list],
-            ["cus_owner"],
-        )
-        self.assertEqual(MLLMCost.objects(user_id=reader.pk).count(), 1)
-        # Only a teammate's cost row names who was billed, so the release before teams can read every other.
-        self.classify(self.owner)
-        self.assertEqual(
-            [("billed_user_id" in row) for row in MLLMCost._get_collection().find().sort("_id", 1)],
-            [True, False],
-        )
-
-        self.leave(reader)
-        self.assertTrue(Profile.objects.get(user=reader).can_use_ai_classifiers)
-        self.classify(reader)
-        self.assertEqual(
-            self.meter_events.call_args_list[-1].kwargs["payload"]["stripe_customer_id"], "cus_reader"
-        )
-
-    def test_the_owners_limit_counts_each_teammate_only_while_on_the_team(self):
-        self.turn_on_owner_billing(limit=Decimal("1.00"))
-        stayer = self.reader("stayer", "free")
-        leaver = self.reader("leaver", "free")
-        outsider = self.reader("outsider", "free")
-        # A cost row written before rows named who was billed counts for the account that used it.
-        self.cost(self.owner, 0.40, self.at(0.1))
-        self.cost(stayer, 3.00, self.at(0.1), feature="ask_ai")
-        for user in (stayer, leaver, outsider):
-            self.classify(user)
-        for user in (stayer, leaver):
-            self.join(user)
-
-        self.classify(stayer, input_tokens=100_000)
-        self.classify(leaver, input_tokens=100_000)
-        self.leave(leaver)
-        self.classify(leaver)
-        self.join(leaver)
-        self.classify(leaver, input_tokens=50_000)
-
-        spend, limit, reached = Profile.objects.get(user=stayer).get_usage_billing_spend()
-        self.assertAlmostEqual(spend, 0.90)
-        self.assertEqual((limit, reached), (1.0, False))
-        self.assertAlmostEqual(Profile.objects.get(user=self.owner).get_usage_billing_spend()[0], 0.90)
-        self.assertFalse(Profile.objects.get(user=stayer).is_usage_limit_reached)
-
-        # Another teammate's use past the owner's limit stops everyone at once.
-        teammate = self.reader("teammate", "free")
-        self.join(teammate)
-        self.classify(teammate)
-        self.assertTrue(Profile.objects.get(user=stayer).is_usage_limit_reached)
-        self.assertTrue(Profile.objects.get(user=self.owner).is_usage_limit_reached)
-
-    def test_what_a_teammate_uses_off_the_team_or_while_it_is_inactive_is_their_own(self):
-        self.turn_on_owner_billing()
-        reader = self.reader("reader", "free")
-        Profile.objects.filter(user=reader).update(stripe_id="cus_reader", is_usage_billing=True)
-        self.join(reader)
-        self.classify(reader, input_tokens=100_000)
-        self.leave(reader)
-        self.classify(reader)
-        self.join(reader)
-        deactivate_team(self.team)
-        self.classify(reader)
-        activate_team(self.team)
-        self.classify(reader, input_tokens=50_000)
-        self.leave(reader)
-
-        self.assertAlmostEqual(Profile.objects.get(user=self.owner).get_usage_billing_spend()[0], 0.30)
-        self.assertAlmostEqual(Profile.objects.get(user=reader).get_usage_billing_spend()[0], 4.00)
-
-    def test_after_a_hand_over_ai_filters_bill_the_new_owner(self):
-        self.turn_on_owner_billing()
-        heir, reader = self.reader("heir", "free"), self.reader("reader", "free")
-        for user in (heir, reader):
-            self.join(user)
-        self.classify(reader)
-        Profile.objects.filter(user=heir).update(stripe_id="cus_heir", is_usage_billing=True)
-        self.addCleanup(self.forget_cached_limit, heir)
-
-        self.post(self.owner, "transfer_ownership", team_id=self.team.pk, user_id=heir.pk)
-        self.post(heir, "accept_transfer", team_id=self.team.pk)
-        self.classify(reader, input_tokens=500_000)
-        self.classify(self.owner, input_tokens=250_000)
-
-        self.assertEqual(
-            [call.kwargs["payload"]["stripe_customer_id"] for call in self.meter_events.call_args_list],
-            ["cus_owner", "cus_heir", "cus_heir"],
-        )
-        # What was billed before the hand over stays with whoever it was billed to.
-        self.assertAlmostEqual(MLLMCost.get_current_cycle_spend(self.owner.pk), 2.00)
-        self.assertAlmostEqual(Profile.objects.get(user=reader).get_usage_billing_spend()[0], 1.50)
-
-    def test_only_the_owner_turns_on_usage_billing_for_the_team(self):
-        reader = self.reader("reader", "free")
-        self.join(reader)
-        self.patch(stripe.Subscription, "list", return_value=MagicMock(data=[]))
-        checkout = self.patch(
-            stripe.checkout.Session,
-            "create",
-            return_value=MagicMock(url="https://checkout.stripe.com/c/team"),
-        )
-
-        app_response = self.client_for(reader).post("/profile/setup_usage_billing/", {"platform": "ios"})
-        self.assertEqual(json.decode(app_response.content)["reason"], "team_owner_only")
-        web_response = self.client_for(reader).post("/profile/setup_usage_billing/")
-        self.assertIn("usage_billing=team_owner_only", web_response["Location"])
-        checkout.assert_not_called()
-
-        owner_response = self.client_for(self.owner).post("/profile/setup_usage_billing/")
-        self.assertEqual(owner_response["Location"], "https://checkout.stripe.com/c/team")
-
-
 class Test_TeamProUpkeep(TeamProMixin, TestCase):
     def test_paid_counts_leave_teammates_out_and_count_them_as_seats(self):
         MStatistics.objects(key__startswith="munin:users_").delete()
@@ -2727,7 +2549,7 @@ class Test_TeamBilling(TeamProMixin, TestCase):
         )
         for user in (solo_pro, free):
             self.assertEqual(set(payload(user)[0].values()), {None})
-        # The AI filter billing lookup (Profile.usage_billing_profile) and the plan's.
+        # The credits account lookup (Profile.credits_profile), once for every credits field, and the plan's.
         self.assertLessEqual(member_lookups, 2)
         self.assertEqual(payload(free)[1], 0)
 
@@ -3291,7 +3113,9 @@ class FakeStripeBilling:
         Profile.objects.filter(user=user).update(stripe_id=self.customer_id(user))
         StripeIds.objects.get_or_create(user=user, stripe_id=self.customer_id(user))
 
-    def _charges(self, customer, limit=None):
+    def _charges(self, customer, limit=None, expand=None, starting_after=None):
+        # tests.py: charges are listed with their invoices expanded to leave out credits charges
+        # (Profile.is_ai_credits_charge). These carry none, as a team's payments don't.
         return MagicMock(
             data=[charge for charge in self.charges[::-1] if charge.customer == customer][:limit]
         )

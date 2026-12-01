@@ -556,7 +556,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                             <span class="NB-middot">&middot;</span>\
                             <% _.each(prompt_classifiers, function(pc) { %>\
                                 <div class="NB-feed-story-ai-classifier NB-score-<%= pc.score %>" data-prompt-type="<%= pc.include_images ? \'image\' : \'content\' %>">\
-                                    <span class="NB-feed-story-ai-classifier-label"><%- pc.include_images ? gettext("Image Filter") : gettext("Content Filter") %></span>: <%= pc.prompt %>\
+                                    <span class="NB-feed-story-ai-classifier-label"><%- pc.include_images ? gettext("Image Classifier") : gettext("Content Classifier") %></span>: <%= pc.prompt %>\
                                 </div>\
                             <% }) %>\
                         </div>\
@@ -1496,7 +1496,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             var $thirdparty = $target.closest('.NB-sideoption-thirdparty-writerules');
 
             if ($thirdparty.length) {
-                $sideoption.find(".NB-sideoption-title").text(gettext("AI Filter"));
+                $sideoption.find(".NB-sideoption-title").text(gettext("Natural Language Classifier"));
                 $thirdparty.addClass("NB-hover");
                 $sideoption.find(".NB-sideoption-icon-train").addClass("NB-dimmed");
             } else {

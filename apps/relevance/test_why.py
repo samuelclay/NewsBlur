@@ -506,10 +506,15 @@ class Test_RelevanceWhyCost(WhyMixin, TestCase):
             }
 
         self.assertEqual(costs["small"], costs["big"])
+        # apps/relevance/test_why.py: Premium Archive's monthly credits run natural language classifiers
+        # (apps/analyzer/ai_credits.py), so the story's verdicts are read too: the account's prompts for its site and a
+        # count of them (apps/reader/views.py get_prompt_scores_or_queue).
         self.assertEqual(
             costs["big"]["mongo"],
             [
                 ("stories", "find"),
+                ("prompt_classifier", "find"),
+                ("prompt_classifier", "count_documents"),
                 ("relevance_profile", "find"),
                 ("relevance_feedback", "find"),
                 ("relevance_profile", "find"),
