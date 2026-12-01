@@ -71,6 +71,7 @@ from apps.team.models import (
     TeamMember,
     TeamReadRow,
     TeamReadRowSettling,
+    TeamSiteTaught,
 )
 from utils import log as logging
 
@@ -460,6 +461,138 @@ def _list_ended(team_id, pairs):
     pipeline.execute()
 
 
+def _settle_taught(team, tree, modes):
+    """Keep when each read state of each team site began to teach the team's relevance after a time read only in
+    personal folders (TeamSiteTaught): a teammate's own, from modes (wanted_read_rows), and the team's own, read by the
+    account holding its sites in the most shared mode of every folder holding the site (TeamFolderTree.team_site_modes).
+    One read that way only in personal folders keeps a row with no moment. One whose row has no moment and that teaches
+    now takes this moment, whatever change made it teach: a folder's mode, a site added to or moved into a shared or
+    read receipts folder, a folder shared with more people or moved under one that is. One that teaches with no row has
+    taught all along and is never bounded. A row goes once its person no longer gets the site, or its moment is older
+    than TeamSiteTaught.KEPT. Call it under the team row lock. Nothing is read or written for a team with no personal
+    folder that keeps no rows (Team.keeps_taught_since). Returns whether a moment the site map reads changed, for the
+    caller to raise the team's folders_version (apps/team/folders.py team_site_map)."""
+    if not team.keeps_taught_since and not tree.has_personal_folder():
+        return False
+    now = datetime.datetime.now()
+    cutoff = now - TeamSiteTaught.KEPT
+    current = dict(modes)
+    current.update({(None, feed_id): mode for feed_id, mode in tree.team_site_modes().items()})
+    rows = {
+        (user_id, feed_id): (row_id, since)
+        for row_id, user_id, feed_id, since in TeamSiteTaught.objects.filter(team_id=team.pk).values_list(
+            "pk", "user_id", "feed_id", "taught_since"
+        )
+    }
+    gone, now_personal, taught = [], [], []
+    for key, (row_id, since) in rows.items():
+        mode = current.get(key)
+        if mode is None:
+            gone.append(row_id)
+        elif mode == TeamFolder.MODE_PERSONAL:
+            if since is not None:
+                now_personal.append(row_id)
+        elif since is None:
+            taught.append(row_id)
+        elif since < cutoff:
+            gone.append(row_id)
+    made = [
+        TeamSiteTaught(team_id=team.pk, user_id=user_id, feed_id=feed_id)
+        for (user_id, feed_id), mode in current.items()
+        if mode == TeamFolder.MODE_PERSONAL and (user_id, feed_id) not in rows
+    ]
+    TeamSiteTaught.objects.filter(pk__in=gone).delete()
+    TeamSiteTaught.objects.filter(pk__in=now_personal).update(taught_since=None)
+    TeamSiteTaught.objects.filter(pk__in=taught).update(taught_since=now)
+    TeamSiteTaught.objects.bulk_create(made, ignore_conflicts=True)
+    _keeps_taught_since(team, bool(made) or len(rows) > len(gone))
+    return bool(taught or now_personal)
+
+
+def _keeps_taught_since(team, keeps):
+    if bool(team.keeps_taught_since) != keeps:
+        Team.objects.filter(pk=team.pk).update(keeps_taught_since=keeps or None)
+        team.keeps_taught_since = keeps or None
+
+
+def _note_started(team, recorded, modes):
+    """For own read states just started (start_read_rows), as their person reads them now (modes): one in a personal
+    folder keeps a row with no moment (TeamSiteTaught), so the moment it stops being personal is kept whatever change
+    and whichever run comes first, and one in a read receipts folder, started as a copy of the team's read state, takes
+    the team's own moment for the site when that is later than its own, since the copy holds what the team's read
+    state held. Call it under the team row lock. Nothing is asked of a team that keeps no rows and has no read state in
+    a personal folder among these."""
+    personal = [pair for pair in recorded if modes.get(pair) == TeamFolder.MODE_PERSONAL]
+    if not personal and not team.keeps_taught_since:
+        return
+    feeds = sorted({feed_id for _, feed_id in recorded})
+    rows = {
+        (user_id, feed_id): (row_id, since)
+        for row_id, user_id, feed_id, since in TeamSiteTaught.objects.filter(
+            team_id=team.pk, feed_id__in=feeds
+        ).values_list("pk", "user_id", "feed_id", "taught_since")
+    }
+    TeamSiteTaught.objects.filter(
+        pk__in=[rows[pair][0] for pair in personal if pair in rows and rows[pair][1] is not None]
+    ).update(taught_since=None)
+    made = [
+        TeamSiteTaught(team_id=team.pk, user_id=user_id, feed_id=feed_id)
+        for user_id, feed_id in personal
+        if (user_id, feed_id) not in rows
+    ]
+    for user_id, feed_id in sorted(set(recorded) - set(personal)):
+        team_since = rows.get((None, feed_id), (None, None))[1]
+        own = rows.get((user_id, feed_id))
+        if team_since is None or (own and (own[1] is None or own[1] >= team_since)):
+            continue
+        if own:
+            TeamSiteTaught.objects.filter(pk=own[0]).update(taught_since=team_since)
+        else:
+            made.append(
+                TeamSiteTaught(team_id=team.pk, user_id=user_id, feed_id=feed_id, taught_since=team_since)
+            )
+    TeamSiteTaught.objects.bulk_create(made, ignore_conflicts=True)
+    if made:
+        _keeps_taught_since(team, True)
+
+
+def _join_taught(team, rows):
+    """Own read states returning to shared (rows, (TeamReadRow id, user_id, feed_id) each) join the team's read state
+    (shared_state_on_return), so the team's own moment of each site becomes the latest of its own and theirs
+    (TeamSiteTaught): what any of them read before their moment joins the team's read state too. One whose row has no
+    moment yet, read only in personal folders until this return, counts as now. Call it under the team row lock.
+    Nothing is asked of a team that keeps no rows. Returns whether the team's moment of a site moved."""
+    if not team.keeps_taught_since:
+        return False
+    now = datetime.datetime.now()
+    feeds = sorted({feed_id for _, _, feed_id in rows})
+    stamps = {
+        (user_id, feed_id): (row_id, since)
+        for row_id, user_id, feed_id, since in TeamSiteTaught.objects.filter(
+            team_id=team.pk, feed_id__in=feeds
+        ).values_list("pk", "user_id", "feed_id", "taught_since")
+    }
+    moved = False
+    for feed_id in feeds:
+        theirs = [
+            stamps[(user_id, feed)][1] or now
+            for _, user_id, feed in rows
+            if feed == feed_id and (user_id, feed) in stamps
+        ]
+        if not theirs:
+            continue
+        latest = max(theirs)
+        team_row = stamps.get((None, feed_id))
+        if team_row and team_row[1] is not None and team_row[1] >= latest:
+            continue
+        if team_row:
+            TeamSiteTaught.objects.filter(pk=team_row[0]).update(taught_since=latest)
+        else:
+            TeamSiteTaught.objects.create(team_id=team.pk, user_id=None, feed_id=feed_id, taught_since=latest)
+        moved = True
+    return moved
+
+
 def _join_read_dates(team, returning):
     """The team's read date of each site in returning, {feed_id: [user ids]}, becomes the latest of its own and of
     theirs, since in a shared folder a mark by anyone is a mark for all. The update moves it only forward, decided by
@@ -597,13 +730,14 @@ def _settle_on_commit(team_id):
 
 
 def settle_read_rows(team_id, catching_up=False):
-    """Settle a team's own read states: end every one whose reason went, join to the team's every one whose site its
-    person now reads with the team and end it once the catch up has had RETURN_CATCH_UP (shared_state_on_return),
-    start every one the team's folders call for that hasn't started, SETTLE_PAGE_SIZE at a time, and clear what ended
-    ones held in Redis (_clean_ended). Whenever a join waits, this queues a run for the first moment one of the joins
-    waiting has had the whole interval, catching_up naming such a run, and every run catches up each join that is due
-    by then, whatever queued it. The team's TeamReadRowSettling is
-    forgotten once nothing waits, unless a change wrote it again meanwhile, and the hourly sweep queues a run for one
+    """Settle a team's own read states: keep when each read state of each site began to teach the team's relevance
+    after a time read only in personal folders (_settle_taught), end every one whose reason went, join to the team's
+    every one whose site its person now reads with the team and end it once the catch up has had RETURN_CATCH_UP
+    (shared_state_on_return), start every one the team's folders call for that hasn't started, SETTLE_PAGE_SIZE at a
+    time, and clear what ended ones held in Redis (_clean_ended). Whenever a join waits, this queues a run for the
+    first moment one of the joins waiting has had the whole interval, catching_up naming such a run, and every run
+    catches up each join that is due by then, whatever queued it. The team's TeamReadRowSettling is forgotten once
+    nothing waits, unless a change wrote it again meanwhile, and the hourly sweep queues a run for one
     whose task was lost (finish_left_read_rows). Each decision is made in a short transaction under the team row lock
     that reads the team, its folders and its people again and does only what they still call for, and the copies
     between are made a step at a time holding no lock, so a run can stop at any step and run again, and two runs at
@@ -624,7 +758,10 @@ def settle_read_rows(team_id, catching_up=False):
             end_team_read_rows(team.pk, settling=True)
             missing, returning_sites = [], []
         else:
-            modes = wanted_read_rows(team)
+            tree = TeamFolderTree(team)
+            modes = wanted_read_rows(team, tree=tree)
+            if _settle_taught(team, tree, modes):
+                Team.bump_folders_version(team.pk)
             existing = list(
                 TeamReadRow.objects.filter(team_id=team.pk).values_list("pk", "user_id", "feed_id")
             )
@@ -682,6 +819,8 @@ def _return_page(team_id, feed_ids):
         if not team or team.status != Team.STATUS_ACTIVE or not team.owner_id:
             return None, 0
         rows = _returning_rows(team, feed_ids)
+        if rows and _join_taught(team, rows):
+            Team.bump_folders_version(team.pk)
     if not rows:
         return None, 0
     progress = r.mget([return_key(team_id, user_id, feed_id) for _, user_id, feed_id in rows])
@@ -874,6 +1013,7 @@ def _start(team_id, holder_id, pairs):
                 pending, holder_id = wanted, team.state_holder_id
                 continue
             recorded, pending = _record_copied(team, holder_id, wanted) if wanted else ([], [])
+            _note_started(team, recorded, modes)
             started += recorded
     if pending:
         # read_rows.py: left for the task, as a run of it starts any read state that hasn't started.

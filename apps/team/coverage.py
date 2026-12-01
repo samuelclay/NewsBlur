@@ -125,7 +125,15 @@ def team_coverage(team, member, now=None):
 
     rows = {}
     if folder_ids:
-        for feed_id, active, positive, neutral, negative, last_story_date in UserSubscription.objects.filter(
+        for (
+            feed_id,
+            active,
+            positive,
+            neutral,
+            negative,
+            last_story_date,
+            waits,
+        ) in UserSubscription.objects.filter(
             user_id=team.state_holder_id,
             feed_id__in=Subquery(TeamFeed.objects.filter(team_id=team.pk).values("feed_id")),
         ).values_list(
@@ -135,8 +143,9 @@ def team_coverage(team, member, now=None):
             "unread_count_neutral",
             "unread_count_negative",
             "feed__last_story_date",
+            "needs_unread_recalc",
         ):
-            rows[feed_id] = (active, positive, neutral, negative, last_story_date)
+            rows[feed_id] = (active, positive, neutral, negative, last_story_date, waits)
     last_reads, reader_reads = coverage_reads(team.pk)
 
     def counted(sites):
@@ -178,9 +187,12 @@ def team_coverage(team, member, now=None):
                 positive, neutral, negative, waits = own_counts[(user_id, feed_id)]
                 recount_pending = recount_pending or waits
             else:
-                # coverage.py: the team's counts, for a site they read with the team, and for one whose own read
-                # state has yet to start, which they read the team's until it does (apps/team/read_rows.py).
-                _, positive, neutral, negative, _ = rows.get(feed_id, (True, 0, 0, 0, None))
+                # coverage.py: the team's counts, for a site they read with the team, for one whose own read state has
+                # yet to start, which they read the team's until it does (apps/team/read_rows.py), and for the account
+                # holding the team's sites, whose own reading the team's subscription is: waiting for a recount when
+                # that subscription is.
+                _, positive, neutral, negative, _, waits = rows.get(feed_id, (True, 0, 0, 0, None, False))
+                recount_pending = recount_pending or waits
             unread["ps"] += positive
             unread["nt"] += neutral
             unread["ng"] += negative
@@ -243,7 +255,7 @@ def team_coverage(team, member, now=None):
             sites = team_counted(sites_in[folder_id])
             unread = {"ps": 0, "nt": 0, "ng": 0}
             for feed_id in sites:
-                _, positive, neutral, negative, _ = rows.get(feed_id, (True, 0, 0, 0, None))
+                _, positive, neutral, negative, _, _ = rows.get(feed_id, (True, 0, 0, 0, None, False))
                 unread["ps"] += positive
                 unread["nt"] += neutral
                 unread["ng"] += negative

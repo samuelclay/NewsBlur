@@ -1094,6 +1094,24 @@ class Test_TeamReadModesCoverage(ReadModesMixin, TestCase):
             {"reading": "team", "shows_reading": True, "backlogs": None, "caught_up": None},
         )
 
+    def test_the_teams_count_waiting_for_a_recount_is_never_caught_up_for_its_holder_or_an_unstarted_read_state(
+        self,
+    ):
+        # test_read_modes.py: tomas's own read state of port has not started, so he reads the team's.
+        self.patch(SettleTeamReadRows, "delay")
+        self.assign(self.receipts, self.owner, self.tomas)
+        self.switch_modes()
+        UserSubscription.objects.filter(user=self.owner, feed=self.port).update(
+            unread_count_positive=0, unread_count_neutral=0, needs_unread_recalc=True
+        )
+
+        receipts = self.folders(self.marta)["Receipts"]
+
+        self.assertEqual(
+            self.backlogs(receipts), {"owner": (0, True, False, False), "tomas": (0, True, False, False)}
+        )
+        self.assertEqual(receipts["caught_up"], 0)
+
     def test_a_count_waiting_for_the_persons_feed_list_is_never_caught_up_and_each_assignee_is_called_out_alone(
         self,
     ):

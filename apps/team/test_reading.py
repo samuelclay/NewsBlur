@@ -46,6 +46,10 @@ SESSION_KEY = re.compile(r"^[a-z0-9]{32}$")
 WEEK = re.compile(r"\d{4}-\d{2}")
 # apps/team/test_reading.py: the day reading times are counted under (apps/statistics/rtrending.py add_read_time).
 DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
+# apps/team/test_reading.py: keys whose next part is the day they count, written without dashes, so a recording made
+# on one day compares equal on any other.
+COMPACT_DAY = re.compile(r"\d{8}")
+DAY_STAMPED_KEYS = ("emails_sent",)
 IN_LIST = re.compile(r"IN \(([^()]*)\)")
 # apps/team/test_reading.py: from here on a number in a command is a time, a score or an expiry date. The tests' unread
 # window is DAYS_OF_UNREAD, 9999 days, so its cutoff is a time in 1999.
@@ -211,6 +215,9 @@ class ReadingMixin(TeamFolderCallersMixin):
             elif WEEK.fullmatch(part):
                 part = "<week>"
             elif DAY.fullmatch(part):
+                part = "<day>"
+            elif parts and parts[-1] in DAY_STAMPED_KEYS and COMPACT_DAY.fullmatch(part):
+                # apps/team/test_reading.py: a key named for the day it counts, as emails_sent:<YYYYMMDD> is.
                 part = "<day>"
             elif SESSION_KEY.match(part):
                 part = "<session>"

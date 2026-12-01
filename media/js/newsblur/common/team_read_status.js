@@ -175,10 +175,14 @@
     // The sentence that says how reading is shared: in a shared folder or site, for people sharing the read state,
     // everyone a folder goes to, or everyone who reads a site with the team. In read receipts and personal ones each
     // keeps their own read state (apps/team/read_rows.py), and only training, saved stories and settings are the team's.
-    function read_sentence(mode, people) {
-        // team_read_status.js: a folder whose folders inside are read in different ways (folder_mode).
+    // shared counts the sites of a mixed river that are shared (river_reading).
+    function read_sentence(mode, people, shared) {
+        // team_read_status.js: a river whose sites are read in different ways, some of them shared (river_reading).
         if (mode == 'mixed') {
-            return gettext('Training, saved stories and settings here are the team\'s. Reads are shared in some of its folders, and you each keep your own in others.');
+            return interpolate(ngettext(
+                'Training, saved stories and settings here are the team\'s. Reads of %(count)s site here are shared with the team, and you each keep your own read status for the rest.',
+                'Training, saved stories and settings here are the team\'s. Reads of %(count)s sites here are shared with the team, and you each keep your own read status for the rest.',
+                shared || 0), { count: shared || 0 }, true);
         }
         if (mode == 'own') {
             return ngettext('Training, saved stories and settings here are the team\'s. You keep your own read status here.',
@@ -213,16 +217,19 @@
     // The banner at the top of a team folder's or a team site's stories, or null when there is none to show.
     //   kind: "folder" or "site"
     //   entry: the team folder entry (a site's: the team folder it is in), with root, read_mode, audience, assignees
-    //   mode: the read mode, the folder's or the site's most shared one
+    //   mode: the read mode, the site's most shared one, or for a folder how its river's sites are read (river_reading)
     //   people: for a site, everyone who reads it with the team (team_site_readers), whose reads the team records in
-    //     read receipts (team_site_receivers), or who gets its folder in personal mode; a folder counts its audience
+    //     read receipts (team_site_receivers), or who gets its folder in personal mode; a folder counts its audience,
+    //     unless river_reading counted who reads all of its sites with the team
+    //   shared: for a folder read in several ways, how many of its sites are shared
     //   team_name, folder_title, members, viewer_id, can_edit, language
     // sentences is a list, so a later part can add a clause about notifications after the one about reading.
     function banner(options) {
         var entry = options.entry;
         if (!entry) return null;
-        var people = options.kind == 'site' ? options.people : audience_count(entry, options.members);
-        var sentence = read_sentence(options.mode || entry.read_mode, people);
+        var counted = options.kind == 'site' || (options.people !== undefined && options.people !== null);
+        var people = counted ? options.people : audience_count(entry, options.members);
+        var sentence = read_sentence(options.mode || entry.read_mode, people, options.shared);
         if (!sentence) return null;
 
         var title;
@@ -252,9 +259,10 @@
         };
     }
 
-    // How a team folder's river is read, by its own read mode and those of the folders inside it (team_folders, each
-    // with its full path): that mode when they all agree, "mixed" when some share their reads and some don't, and
-    // "own" when none does but they differ, read receipts beside personal.
+    // How a team folder's folders are read, by its own read mode and those of the folders inside it (team_folders,
+    // each with its full path): that mode when they all agree, "mixed" when some share their reads and some don't,
+    // and "own" when none does but they differ, read receipts beside personal. Its river goes by its sites
+    // (river_reading), which can be read in a more shared way than any of these folders says.
     function folder_mode(entry, team_folders) {
         var modes = {};
         Object.keys(team_folders || {}).forEach(function (key) {
@@ -270,14 +278,71 @@
         return modes.shared ? 'mixed' : 'own';
     }
 
+    // How a team folder's river is read by the viewer, by the modes its sites are read in for them. A site they read
+    // with the team has its most shared mode in team_sites (apps/reader/views.py _team_folder_keys), and one that
+    // isn't there sits only in personal folders for them. A site of a personal folder that the viewer also gets in a
+    // shared folder elsewhere is read with the team here too, so the river is never said to be more private than its
+    // least private site. feed_ids are the river's sites (reader.js open_list_feed_ids). Answers:
+    //   mode: the one mode all of its sites are read in, "mixed" when some are shared and some aren't, "own" when none
+    //     is shared and they differ; for a folder with no sites, its folders' modes (folder_mode)
+    //   shared: how many of its sites are shared
+    //   people: when its sites are all shared though its folders aren't, how many teammates read every one of them
+    //     with the team (site_readers: team_site_readers), as its folders' audience doesn't say
+    function river_reading(entry, team_folders, feed_ids, team_sites, site_readers) {
+        var by_folders = folder_mode(entry, team_folders);
+        var counts = { shared: 0, receipts: 0, personal: 0 };
+        var seen = {};
+        var sites = (feed_ids || []).filter(function (feed_id) {
+            if (seen[feed_id]) return false;
+            seen[feed_id] = true;
+            var mode = (team_sites || {})[feed_id];
+            counts[mode == 'shared' || mode == 'receipts' ? mode : 'personal'] += 1;
+            return true;
+        });
+        var found = Object.keys(counts).filter(function (mode) { return counts[mode] > 0; });
+        if (!found.length) return { mode: by_folders, shared: 0 };
+        var reading = { mode: found.length == 1 ? found[0] : counts.shared ? 'mixed' : 'own', shared: counts.shared };
+        if (reading.mode == 'shared' && by_folders != 'shared') {
+            var everyone = null;
+            sites.forEach(function (feed_id) {
+                var readers = ((site_readers || {})[feed_id] || []).map(String);
+                everyone = everyone === null ? readers : everyone.filter(function (user_id) { return readers.indexOf(user_id) != -1; });
+            });
+            reading.people = everyone.length;
+        }
+        return reading;
+    }
+
+    // How many of a team folder's own sites the viewer reads in a more shared mode than the folder's, because a shared
+    // or read receipts folder they also get holds them too (team_sites).
+    function more_shared_count(mode, feed_ids, team_sites) {
+        var rank = { personal: 0, receipts: 1, shared: 2 };
+        var seen = {};
+        return (feed_ids || []).filter(function (feed_id) {
+            if (seen[feed_id]) return false;
+            seen[feed_id] = true;
+            var site_mode = (team_sites || {})[feed_id];
+            return !!site_mode && rank[site_mode] > rank[mode || 'shared'];
+        }).length;
+    }
+
     // The small mark after a team folder's name in the feed list, for a folder that isn't read as one: its glyph and a
-    // tip that says the mode. Shared, the default, carries none.
-    function mode_mark(mode) {
+    // tip that says the mode, and how many of its sites the viewer reads in a more shared way since another folder
+    // they get holds them too (more_shared_count). Shared, the default, carries none.
+    function mode_mark(mode, more_shared) {
         if (mode == 'receipts') {
-            return { icon: 'receipts', tip: gettext('Read receipts. You each keep your own read status and see who has read each story.') };
+            return { icon: 'receipts', tip: more_shared ? interpolate(ngettext(
+                'Read receipts. You each keep your own read status and see who has read each story, except on %(count)s site that is also in a shared folder.',
+                'Read receipts. You each keep your own read status and see who has read each story, except on %(count)s sites that are also in shared folders.',
+                more_shared), { count: more_shared }, true) :
+                gettext('Read receipts. You each keep your own read status and see who has read each story.') };
         }
         if (mode == 'personal') {
-            return { icon: 'personal', tip: gettext('Personal read status. You each keep your own read status and nobody sees what you read.') };
+            return { icon: 'personal', tip: more_shared ? interpolate(ngettext(
+                'Personal read status. You each keep your own read status and nobody sees what you read, except on %(count)s site that is also in a shared or read receipts folder.',
+                'Personal read status. You each keep your own read status and nobody sees what you read, except on %(count)s sites that are also in shared or read receipts folders.',
+                more_shared), { count: more_shared }, true) :
+                gettext('Personal read status. You each keep your own read status and nobody sees what you read.') };
         }
         return null;
     }
@@ -591,6 +656,8 @@
         audience_count: audience_count,
         banner: banner,
         folder_mode: folder_mode,
+        river_reading: river_reading,
+        more_shared_count: more_shared_count,
         mode_mark: mode_mark,
         mark_reach: mark_reach,
         mark_question: mark_question,

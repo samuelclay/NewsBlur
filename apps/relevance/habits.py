@@ -8,8 +8,9 @@ from the last HABIT_DAYS days, or from the profile's reset when that is later, t
 - stories: how many of the site's newest stories of those days its reading was measured on, at most the builder's
   HABIT_STORIES_PER_SITE, and read: how many of those the profile's reading holds, opened or scrolled past alike.
   measured says whether there were enough of them (READ_SHARE_MIN_STORIES) for how much is read to count. On a
-  team's profile a site its people get only in personal folders has none, and a site whose folder stopped being
-  personal counts only its stories published since (apps/relevance/builder.py _recent_reading);
+  team's profile a site its people get only in personal folders has none, and a read state that read the site only in
+  personal folders for a time counts only on stories published since it began to teach (apps/relevance/builder.py
+  _recent_reading);
 - long_reads, saves and shares: how many of its stories the profile's people read for 30 seconds or more, saved and
   shared, each story once a kind, leaving out what they removed from what relevance learns;
 - trained: the site's own training, 1 liked, -1 disliked, 0 none.
@@ -37,6 +38,7 @@ from apps.relevance.builder import (
     _recent_reading,
     measured_since,
     team_readers,
+    team_taught_since,
 )
 from apps.relevance.learned import learned_profile
 from apps.relevance.models import (
@@ -127,16 +129,16 @@ def site_facts(key, accounts, feed_ids, reset_date=None, now=None):
 
 def _readers_and_people(key, accounts, feed_ids):
     """({feed id: the accounts whose read state is the profile's reading of it}, the user ids whose long reads, saves
-    and shares count, {feed id: when its reading began to teach the profile} or None), as the builder takes them
-    (apps/relevance/builder.py profile_sites): for a person's own profile, their own; for a team's, those of
-    team_readers, everyone holding a seat, and the team site map's taught_since."""
+    and shares count, {(reader, feed id): when that reader's reading began to teach the profile} or None), as the
+    builder takes them (apps/relevance/builder.py profile_sites): for a person's own profile, their own; for a team's,
+    those of team_readers, everyone holding a seat, and team_taught_since."""
     if not is_team_scope(key.scope):
         return {feed_id: [key.account_id] for feed_id in feed_ids}, {key.account_id}, None
     site_map = team_site_map(accounts.team)
     return (
         team_readers(site_map, key.account_id, feed_ids),
         set(accounts.member_ids),
-        site_map["taught_since"],
+        team_taught_since(site_map, key.account_id),
     )
 
 

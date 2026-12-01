@@ -21,10 +21,11 @@ flip, when nobody reads the new account's scope and a copy would only have to be
 
 The hand over of a team never waits on its relevance nor fails because of it: neither moment raises, and the move
 finishes whatever they leave. What the final pass cannot do now, because a collection still holds the previous
-profile's lease, because the profile could not be carried, or because a store failed (reported with the team and the
-step), a carry of its own does later from the ids alone (carry_left_over, apps/relevance/tasks.py CarryTeamRelevance),
-the same pass again, asked for again while it still leaves something, CARRY_RETRY_SECONDS apart, and given up visibly
-after the last. Until it has run, nothing the remaining carry needs on the previous account is cleared, and nothing
+profile's lease, because the profile could not be carried, because a store failed (reported with the team and the
+step), or because a request still under way at the flip wrote an Undo entry again while the pass moved it, a carry of
+its own does later from the ids alone (carry_left_over, apps/relevance/tasks.py CarryTeamRelevance): the same moves
+again from each account that still holds something of the team, then the account holding the team settled once,
+asked for again while it still leaves something, CARRY_RETRY_SECONDS apart, and given up visibly after the last. Until it has run, nothing the remaining carry needs on the previous account is cleared, and nothing
 that depends on the profile moves before the profile; the team's relevance on the new account is what has arrived, so
 a team whose profile has not arrived ranks as a new team's would, then catches up and its lists are told to sort
 again. A reset of the team's relevance is refused while the move runs (reset_refusal) and allowed once it is done,
@@ -149,7 +150,8 @@ CARRY_RETRY_SECONDS = (60, 120, 240, 480, 960, 1920, 3840, 7680)
 # to carry; left because a collection still holds the previous profile's lease; left because a reset or a collection
 # holds the new profile's; left because the profile could not be carried; left because a store failed; left because
 # another hand over of the team is under way; carried, to an account a hand over has since moved the team from, which
-# a carry of its own takes on to the account holding the team now.
+# a carry of its own takes on to the account holding the team now; carried, all but the Undo entries a press wrote
+# again on the account carried from while the pass moved them (UNDO_PAGE_SCRIPT), which the next pass carries.
 DONE = "done"
 WAITING_FOR_COLLECTION = "waiting_for_collection"
 NEW_PROFILE_BUSY = "new_profile_busy"
@@ -157,6 +159,7 @@ PROFILE_NOT_CARRIED = "profile_not_carried"
 STORE_FAILED = "store_failed"
 MOVE_UNDER_WAY = "move_under_way"
 HANDED_ON = "handed_on"
+UNDO_WRITTEN_AGAIN = "undo_written_again"
 # handover.py: what _carry_profile answers when a press on the new account made its profile again each time it tried.
 PROFILE_LEFT = "profile_left"
 # handover.py: what the Undo of a cleared press keeps as the moment it was cleared (apps/relevance/feedback.py
@@ -200,19 +203,26 @@ return {moved, waiting}
 # handover.py: a page of Undo entries (cleared_presses_key, press_moves_key) a scan read, each moved or dropped in one
 # step only while it still holds what was read. KEYS: the hash they were read from, and the hash an entry moves to.
 # ARGV: for each entry its story hash, what was read of it, and "1" to move it, or "0" to drop it. An entry a press
-# wrote again since it was read stays where it is, for the next pass, and one the target holds for the same story
-# already stays there. Returns how many were taken out of the first hash.
+# wrote again since it was read stays where it is, for the next pass, one gone since stays gone, and one the target
+# holds for the same story already stays there. Returns {how many it took to move, how many it dropped, how many it
+# left because a press wrote them again}.
 UNDO_PAGE_SCRIPT = """
-local taken = 0
+local moved, dropped, written_again = 0, 0, 0
 for i = 1, #ARGV, 3 do
-  if redis.call('HGET', KEYS[1], ARGV[i]) == ARGV[i + 1] then
+  local held = redis.call('HGET', KEYS[1], ARGV[i])
+  if held == ARGV[i + 1] then
     if ARGV[i + 2] == '1' then
       redis.call('HSETNX', KEYS[2], ARGV[i], ARGV[i + 1])
+      moved = moved + 1
+    else
+      dropped = dropped + 1
     end
-    taken = taken + redis.call('HDEL', KEYS[1], ARGV[i])
+    redis.call('HDEL', KEYS[1], ARGV[i])
+  elseif held then
+    written_again = written_again + 1
   end
 end
-return taken
+return {moved, dropped, written_again}
 """
 # handover.py: the previous owner's account taken out of the accounts that use relevance (KEYS[1], RLVa), unless it has
 # used relevance since ARGV[2], its last use as the finish read it, or its own profile (ARGV[3]) has reads, saves or
@@ -266,9 +276,9 @@ def team_relevance_flipped(move):
 def team_relevance_finished(move):
     """At a hand over's finish, once its sites are all settled (apps/team/state_move.py run_state_move), the final
     pass (finish_carry). It never raises and never makes the move wait: whatever it leaves, because a collection still
-    holds the previous profile's lease, the profile could not be carried or a store failed, a carry of its own finishes
-    later (carry_left_over), asked for here. A hand over whose pass left nothing asks for nothing. Returns how the pass
-    ended (DONE and the others)."""
+    holds the previous profile's lease, the profile could not be carried, a store failed or a press wrote an Undo entry
+    again while the pass moved it, a carry of its own finishes later (carry_left_over), asked for here. A hand over
+    whose pass left nothing asks for nothing. Returns how the pass ended (DONE and the others)."""
     handover = HandOver(move.team_id, move.from_user_id, move.to_user_id)
     outcome = finish_carry(handover, "at the finish")
     if outcome != DONE:
@@ -278,18 +288,26 @@ def team_relevance_finished(move):
 
 def carry_left_over(team_id, from_user_id, to_user_id, attempt, written=None):
     """A hand over's carry of its own (apps/relevance/tasks.py CarryTeamRelevance), attempt number attempt: the final
-    pass again (finish_carry), from the ids alone, the move's row being gone. It carries to the account that holds the
-    team's sites now, the new owner's, or another's when the team has been handed on since, so nothing is left on an
-    account that no longer holds the team; and nothing when the team is back on the previous account, whose scope is
-    the team's own again, or gone. While the pass still leaves something it asks for itself again, CARRY_RETRY_SECONDS
-    later, and after the last attempt gives up visibly (_give_up). Returns how it ended.
+    pass again, from the ids alone, the move's row being gone. It carries to the account that holds the team's sites
+    now, the new owner's, or another's when the team has been handed on since, so nothing is left on an account that no
+    longer holds the team; and nothing when the team is back on the previous account, whose scope is the team's own
+    again, or gone. While the pass still leaves something it asks for itself again, CARRY_RETRY_SECONDS later, and
+    after the last attempt gives up visibly (_give_up). Returns how it ended.
+
+    Each account it carries from has the moving part of the pass (finish_carry with own), which passes over one that
+    holds nothing of the team, and the attempt then settles the holder once (settle_carry): what the holder holds from
+    before the reset that stands is forgotten, its kept scores too, every teammate's open list is told to sort again
+    and a rebuild is asked for, once however many accounts it carried from. An Undo entry a press wrote again on an
+    account while the attempt moved it stays there and the attempt answers UNDO_WRITTEN_AGAIN and asks again. Only a
+    request that read the holder before a hand over's flip writes to the account it flipped from, and such a request
+    ends within seconds, while the next attempt comes a minute or more later and finds the entry as it is.
 
     It carries only to a holder that is settled. While another hand over of the team is under way (apps/team/sites.py
     team_moving) it leaves everything and tries again later, MOVE_UNDER_WAY, since that move carries the team's scope
-    from the account it starts from, and that account changes only as the move ends. After its last write it reads
+    from the account it starts from, and that account changes only as the move ends. After its last move it reads
     who holds the team again: when a hand over has moved the team on since it read the holder, what it wrote follows
-    the team, in a carry of its own on to the one holding the team now, HANDED_ON. So the carry and any later hand over
-    agree, and nothing stays on an account in the middle.
+    the team, in a carry of its own on to the one holding the team now, which settles there, HANDED_ON. So the carry
+    and any later hand over agree, and nothing stays on an account in the middle.
 
     written lists the accounts an earlier attempt may have written the team's relevance to, in the order written: each
     holder a pass was run toward, whether it ended, stopped on a store or met a hand over afterwards. Each attempt
@@ -326,9 +344,13 @@ def carry_left_over(team_id, from_user_id, to_user_id, attempt, written=None):
     # handover.py: from here on a pass may write to the holder, which every later attempt carries from too.
     reached = list(dict.fromkeys(written + [holder_id]))
     handover = HandOver(team_id, from_user_id, holder_id)
+    written_again = False
     for source in sources:
         outcome = finish_carry(HandOver(team_id, source, holder_id), when, own=True)
-        if outcome != DONE:
+        if outcome == UNDO_WRITTEN_AGAIN:
+            # handover.py: everything else moved; the entries a press wrote again wait for the next attempt.
+            written_again = True
+        elif outcome != DONE:
             _ask_carry(handover, attempt + 1, reached)
             return outcome
     try:
@@ -346,7 +368,12 @@ def carry_left_over(team_id, from_user_id, to_user_id, attempt, written=None):
         )
         _ask_carry(HandOver(team_id, from_user_id, holder_now), 1, reached)
         return HANDED_ON
-    return DONE
+    outcome = settle_carry(handover, when)
+    if outcome == DONE and written_again:
+        outcome = UNDO_WRITTEN_AGAIN
+    if outcome != DONE:
+        _ask_carry(handover, attempt + 1, reached)
+    return outcome
 
 
 def _sources(from_user_id, written, holder_id):
@@ -358,7 +385,8 @@ def _sources(from_user_id, written, holder_id):
 def finish_carry(handover, when, own=False):
     """The final pass over a hand over's team relevance (_final_pass), which never raises: a store that fails is
     reported, with the team and the step, and the pass answers STORE_FAILED. when says where it ran, for the report
-    and the log, and own that it runs as a carry of its own (_team_relevance_use). Returns how it ended."""
+    and the log, and own that it runs for one of the accounts a carry of its own carries from, moving only what that
+    account holds (_final_pass). Returns how it ended."""
     step = _Step()
     try:
         outcome, done = _final_pass(relevance_redis(), handover, step, own)
@@ -367,8 +395,8 @@ def finish_carry(handover, when, own=False):
         # own, which goes through every step again.
         _report(handover, step.name, error, when)
         return STORE_FAILED
-    if outcome == DONE:
-        _log(handover, "finished moving", done)
+    if outcome in (DONE, UNDO_WRITTEN_AGAIN):
+        _log(handover, "finished moving %s" % when, done)
     else:
         logging.info(
             " ---> Team %s's relevance from %s to %s left for a carry of its own %s: %s"
@@ -386,15 +414,26 @@ def _final_pass(r, handover, step, own=False):
     relevance takes while it replaces the profile (apps/relevance/reset.py), and holds it from choosing the profile
     through the last write of what depends on it: a reset that meets the carry waits for it as for any lease, and a
     carry that meets a reset, or a collection of the new profile, leaves everything as it is and answers
-    NEW_PROFILE_BUSY, for a carry of its own. Under both leases everything moves (carry), unless the profile could not
-    be carried, when nothing that depends on it moves either; then the previous account's kept scores and generations
+    NEW_PROFILE_BUSY, for a carry of its own. Under both leases everything moves (carry) and what the new account holds
+    from before the reset that stands is forgotten (_forget_before_standing_reset), unless the profile could not be
+    carried, when nothing that depends on it moves either; then the previous account's kept scores and generations
     are cleared. Then the new account's kept scores are forgotten, every teammate's open list of a team site is told to
-    sort again, the new account's profile asks for a rebuild, and the previous owner's account leaves the accounts that
-    use relevance unless it uses relevance for itself. A team that never used relevance costs one Redis command.
-    """
+    sort again and the new account's profile asks for a rebuild (_settle_holder), and the previous owner's account
+    leaves the accounts that use relevance unless it uses relevance for itself. A team that never used relevance costs
+    one Redis command. A pass that left an Undo entry a press wrote again while it moved it answers UNDO_WRITTEN_AGAIN
+    once everything else is done, so a carry of its own carries it.
+
+    With own, it is one of the accounts a carry of its own carries from (carry_left_over), and moves only what that
+    account holds: one that holds nothing of the team (_team_relevance_use) takes no lease and writes nothing, and
+    only leaves the accounts that use relevance unless it uses relevance for itself (_leave_if_unused). The forgetting
+    and the new account's steps are left to the carry of its own, which runs them once for all its accounts
+    (_settle_carry)."""
     used = _team_relevance_use(r, handover, own=own)
     if used is None:
-        return DONE, Counter()
+        if not own:
+            return DONE, Counter()
+        step.name = "accounts that use relevance"
+        return DONE, _leave_if_unused(r, handover)
     step.name = "accounts that use relevance"
     _join(r, handover, used)
     old, new = _old_key(handover), _new_key(handover)
@@ -407,20 +446,74 @@ def _final_pass(r, handover, step, own=False):
             if not held_new:
                 return NEW_PROFILE_BUSY, Counter()
             done, carried_all = carry(r, handover, step, final=True)
+            if carried_all and not own:
+                step.name = "forgetting before the reset that stands"
+                done.update(_forget_before_standing_reset(r, handover))
         if not carried_all:
             return PROFILE_NOT_CARRIED, done
         step.name = "previous account's kept scores"
         done["previous_scores_forgotten"] = _forget_kept_scores(r, old, every_site=False)
         r.delete(score_generations_key(*old))
-    step.name = "new account's kept scores"
-    done["scores_forgotten"] = _forget_kept_scores(r, new, every_site=True)
-    step.name = "open lists"
-    done["lists_told"] = _tell_lists(r, handover)
-    step.name = "rebuild request"
-    request_refresh(new)
+    if not own:
+        done.update(_settle_holder(r, handover, step))
     step.name = "accounts that use relevance"
     done["previous_owner_left_relevance"] = _leave_unless_own_use(r, handover, used)
-    return DONE, done
+    return (UNDO_WRITTEN_AGAIN if done["undo_written_again"] else DONE), done
+
+
+def _settle_holder(r, handover, step):
+    """What the account holding the team needs once the team's relevance has arrived there: its kept scores forgotten,
+    computed before the profile and the team's training arrived, every teammate's open list of a team site told to
+    sort again, and a rebuild of its profile asked for. Returns a Counter."""
+    new = _new_key(handover)
+    settled = Counter()
+    step.name = "new account's kept scores"
+    settled["scores_forgotten"] = _forget_kept_scores(r, new, every_site=True)
+    step.name = "open lists"
+    settled["lists_told"] = _tell_lists(r, handover)
+    step.name = "rebuild request"
+    request_refresh(new)
+    return settled
+
+
+def _leave_if_unused(r, handover):
+    """For an account a carry of its own finds holding nothing of the team: the account out of the accounts that use
+    relevance unless it uses relevance for itself (_leave_unless_own_use), as the pass that emptied it would have done
+    had it ended. One Redis command when it is not among them. Returns a Counter."""
+    used = relevance_account_uses([handover.from_user_id]).get(handover.from_user_id)
+    if used is None:
+        return Counter()
+    return Counter(previous_owner_left_relevance=_leave_unless_own_use(r, handover, used))
+
+
+def settle_carry(handover, when):
+    """The end of an attempt of a carry of its own, once every account it carries from is done and the team is still
+    held where it carried to (_settle_carry), which never raises: a store that fails is reported, with the team and the
+    step, and it answers STORE_FAILED. Returns how it ended."""
+    step = _Step()
+    try:
+        settled = _settle_carry(relevance_redis(), handover, step)
+    except Exception as error:
+        # handover.py: reported and left for the next attempt, which settles again.
+        _report(handover, step.name, error, when)
+        return STORE_FAILED
+    _log(handover, "settled %s" % when, settled)
+    return DONE
+
+
+def _settle_carry(r, handover, step):
+    """Once for an attempt of a carry of its own, whatever it carried from how many accounts: what the account holding
+    the team holds from before the reset that stands is forgotten (_forget_before_standing_reset), and the holder's
+    steps follow (_settle_holder). Each can run again, and an attempt runs them whether or not it moved anything, since
+    the pass before may have stopped among them. Nothing when the holder has no profile of the team: the team's
+    relevance is not there to settle. Returns a Counter."""
+    step.name = "forgetting before the reset that stands"
+    standing = _standing_profile(handover)
+    if not standing:
+        return Counter()
+    settled = _forget_before_standing_reset(r, handover, standing)
+    settled.update(_settle_holder(r, handover, step))
+    return settled
 
 
 def _ask_carry(handover, attempt, written=()):
@@ -494,12 +587,16 @@ def _left_on_previous_account(handover):
     old = _old_key(handover)
     try:
         r = relevance_redis()
-        return "%s profile, %s presses, %s signals, %s waiting reads, collection lease %s" % (
-            MRelevanceProfile.objects(account_id=old.account_id, scope=old.scope).count(),
-            MRelevanceFeedback.objects(account_id=old.account_id, scope=old.scope).count(),
-            MRelevanceSignal.objects(account_id=old.account_id, scope=old.scope).count(),
-            r.llen(waiting_reads_key(*old)) + r.llen(draining_reads_key(*old)),
-            "held" if r.exists(drain_lease_key(*old)) else "free",
+        return (
+            "%s profile, %s presses, %s signals, %s waiting reads, %s undo entries, collection lease %s"
+            % (
+                MRelevanceProfile.objects(account_id=old.account_id, scope=old.scope).count(),
+                MRelevanceFeedback.objects(account_id=old.account_id, scope=old.scope).count(),
+                MRelevanceSignal.objects(account_id=old.account_id, scope=old.scope).count(),
+                r.llen(waiting_reads_key(*old)) + r.llen(draining_reads_key(*old)),
+                r.hlen(cleared_presses_key(*old)) + r.hlen(press_moves_key(*old)),
+                "held" if r.exists(drain_lease_key(*old)) else "free",
+            )
         )
     except Exception as error:
         # handover.py: the report goes out whether or not the stores answer.
@@ -533,11 +630,11 @@ def carry(r, move, step, final=False):
 
     With final the caller holds the previous profile's collection lease, so the list a drain left moves too and the
     previous profile leaves the profiles being collected, and the new profile's, so no reset replaces it but one that
-    went ahead after waiting; and the last step forgets what the new account holds from before the reset that stands,
-    whatever this pass or an earlier one moved (_forget_before_standing_reset). Without it, at the flip, while a reset
-    of the team's relevance is refused (reset_refusal), the previous lease is taken for the waiting reads' one script
-    when no collection holds it, and the new profile joins the profiles waiting whatever moved. Returns (Counter of
-    what moved, whether the profile and everything after it were carried)."""
+    went ahead after waiting, which the caller follows once the carry is done by forgetting what the new account holds
+    from before the reset that stands (_forget_before_standing_reset). Without it, at the flip, while a reset of the
+    team's relevance is refused (reset_refusal), the previous lease is taken for the waiting reads' one script when no
+    collection holds it, and the new profile joins the profiles waiting whatever moved. Returns (Counter of what moved,
+    whether the profile and everything after it were carried)."""
     carried = Counter()
     step.name = "waiting reads"
     if final:
@@ -561,29 +658,33 @@ def carry(r, move, step, final=False):
     carried.update(_carry_signals(move, reset_date))
     step.name = "undo records"
     carried.update(_carry_undo(r, move, reset_date))
-    if final:
-        step.name = "forgetting before the reset that stands"
-        carried.update(_forget_before_standing_reset(r, move))
     return +carried, True
 
 
-def _forget_before_standing_reset(r, move):
-    """The last step of every final pass, once its last write is made: the new account's profile read again, and when
-    a reset stands on it, what the new account holds of the team from before that reset is forgotten as the reset
-    forgets it: presses and signals dated before it, cleared presses' entries cleared before it, and the records of
-    what presses moved made before it. Whatever date the pass judged by, so it forgets what this pass moved before a
-    reset that went ahead after waiting for its lease (apps/relevance/reset.py), and what an earlier pass moved before
-    one and then stopped on a store before it could forget it: the step can run again, and finds nothing more to
-    forget once it has. A reset whose profile is replaced after this read forgets all of that itself, since its
-    forgetting comes after its replacing. When no reset stands on the new profile it costs the one find. Returns a
-    Counter."""
+def _standing_profile(move):
+    """The new account's profile of the team, as {"_id", "reset_date"}, or None when it has none. One find."""
     new = _new_key(move)
-    standing = (
+    return (
         MRelevanceProfile.objects(account_id=new.account_id, scope=new.scope)
         .only("reset_date")
         .as_pymongo()
         .first()
     )
+
+
+def _forget_before_standing_reset(r, move, standing=None):
+    """The last of the writes a pass makes to the new account, once everything has moved: when a reset stands on the
+    new account's profile (standing, or read again here), what the new account holds of the team from before that
+    reset is forgotten as the reset forgets it: presses and signals dated before it, cleared presses' entries cleared
+    before it, and the records of what presses moved made before it. Whatever date the pass judged by, so it forgets
+    what this pass moved before a reset that went ahead after waiting for its lease (apps/relevance/reset.py), and what
+    an earlier pass moved before one and then stopped on a store before it could forget it: the step can run again,
+    and finds nothing more to forget once it has. A reset whose profile is replaced after this read forgets all of that
+    itself, since its forgetting comes after its replacing. When no reset stands on the new profile it costs the one
+    find. Returns a Counter."""
+    new = _new_key(move)
+    if standing is None:
+        standing = _standing_profile(move)
     reset_date = (standing or {}).get("reset_date")
     if not reset_date:
         return Counter()
@@ -635,10 +736,12 @@ def _team_relevance_use(r, move, own=False):
     scope has reads waiting, kept scores or Undo records on the previous account, and then at most two finds whether
     it has a profile on either account or a signal on the previous one.
 
-    With own, for a carry of its own, which runs because something was left, the previous account may have left the
-    accounts that use relevance since, at the end of a later hand over's move from it, with what a carry wrote to it
-    after that move read it still there: the same pipeline and finds decide, and the use is the new account's, or
-    now."""
+    With own, for one of the accounts a carry of its own carries from, the question is whether that account alone
+    holds anything of the team, since the carry settles the account holding the team once for all of them
+    (_settle_carry): the same pipeline, then at most three finds whether it has a profile, a press or a signal of the
+    team. The account may have left the accounts that use relevance since, at the end of a later hand over's move from
+    it, with what a carry wrote to it after that move read it still there: the pipeline and the finds decide, and the
+    use is the new account's, or now."""
     accounts = [move.from_user_id, move.to_user_id] if own else [move.from_user_id]
     uses = relevance_account_uses(accounts)
     used = uses.get(move.from_user_id)
@@ -660,11 +763,13 @@ def _team_relevance_use(r, move, own=False):
     if any(pipeline.execute()):
         return used
     scope = old.scope
-    accounts = [move.from_user_id, move.to_user_id]
-    if MRelevanceProfile.objects(account_id__in=accounts, scope=scope).only("id").first():
+    either = [move.from_user_id, move.to_user_id]
+    if not own and MRelevanceProfile.objects(account_id__in=either, scope=scope).only("id").first():
         return used
-    if MRelevanceSignal.objects(account_id=move.from_user_id, scope=scope).only("id").first():
-        return used
+    held = (MRelevanceProfile, MRelevanceFeedback, MRelevanceSignal) if own else (MRelevanceSignal,)
+    for document in held:
+        if document.objects(account_id=move.from_user_id, scope=scope).only("id").first():
+            return used
     return None
 
 
@@ -923,8 +1028,9 @@ def _carry_undo(r, move, reset_date):
     (apps/relevance/reset.py): a cleared press's entry cleared before it, or whose time is not one a clear writes, and a
     record of what a press moved made before it, so no Undo puts back what the reset forgot. Each page moves or drops
     its entries in one script, each only while it still holds what the scan read (UNDO_PAGE_SCRIPT), so an entry a
-    press wrote again meanwhile is left for the next pass rather than lost. The new hash lives at least as long as the
-    previous one had left. Returns a Counter."""
+    press wrote again meanwhile is left where it is rather than lost, and counted as undo_written_again, for which the
+    pass asks for another (_final_pass). The counts are of what the script took. The new hash lives at least as long
+    as the previous one had left. Returns a Counter."""
     old, new = _old_key(move), _new_key(move)
     counted = Counter()
     page_script = r.register_script(UNDO_PAGE_SCRIPT)
@@ -941,10 +1047,11 @@ def _carry_undo(r, move, reset_date):
                 args = []
                 for story_hash, entry in entries.items():
                     forgotten = bool(reset_date) and _from_before(name, entry, reset_date)
-                    counted["%s_forgotten" % name] += int(forgotten)
-                    moved += int(not forgotten)
                     args.extend([story_hash, entry, "0" if forgotten else "1"])
-                page_script(keys=[previous, current], args=args)
+                taken, dropped, written_again = page_script(keys=[previous, current], args=args)
+                moved += int(taken)
+                counted["%s_forgotten" % name] += int(dropped)
+                counted["undo_written_again"] += int(written_again)
             if not int(cursor):
                 break
         counted[name] += moved
@@ -980,7 +1087,7 @@ def _drop_records_before(r, key, reset_date):
     """The records of what presses moved (press_moves_key) made before reset_date taken out of a profile's hash, HSCAN
     a page at a time, as a reset made then would have taken them, each in one script only while it still holds what
     the scan read (UNDO_PAGE_SCRIPT), so a press that writes the record of its story again meanwhile keeps its new
-    record. Returns how many went."""
+    record, which is the one to keep. Returns how many went."""
     page_script = r.register_script(UNDO_PAGE_SCRIPT)
     dropped = 0
     cursor = 0
@@ -991,7 +1098,7 @@ def _drop_records_before(r, key, reset_date):
             if _from_before("press_records", entry, reset_date):
                 args.extend([story_hash, entry, "0"])
         if args:
-            dropped += page_script(keys=[key, key], args=args)
+            dropped += int(page_script(keys=[key, key], args=args)[1])
         if not int(cursor):
             return dropped
 

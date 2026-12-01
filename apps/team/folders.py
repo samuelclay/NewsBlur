@@ -31,6 +31,7 @@ from apps.team.models import (
     TeamMember,
     TeamPathMove,
     TeamSiteMute,
+    TeamSiteTaught,
     profile_photos,
 )
 from utils import json_functions as json
@@ -39,8 +40,8 @@ from utils.languages import account_translation
 OVERLAY_CACHE_SECONDS = 60 * 60 * 24
 # folders.py: raised whenever what overlay_data or team_site_map caches changes shape or meaning, so no copy made by
 # an older release is read. 2: the owner is in every chosen audience, and site_readers. 3: site_receivers, and the
-# site map's receivers. 4: the site map's taught_since.
-OVERLAY_FORMAT = 4
+# site map's receivers. 4: the site map's taught_since. 5: taught_since by read state and site (TeamSiteTaught).
+OVERLAY_FORMAT = 5
 # folders.py: the modes that make a site a team site, in team_sites.
 TEAM_SITE_MODES = (TeamFolder.MODE_RECEIPTS, TeamFolder.MODE_SHARED)
 # folders.py: the owner's profile columns a seat leaves unread (active_seat). Reading team sites through the owner's
@@ -324,10 +325,12 @@ def team_site_map(team):
     """Who each team site concerns, for the changes that tell teammates about a site (apps/team/accounts.py
     read_channels and state_channels): {"viewers": {feed_id: [user ids who see it in a team folder]}, "readers":
     {feed_id: [user ids whose read state of it is the team's]}, "receivers": {feed_id: [user ids whose reads of it the
-    team records, who see it in a shared or read receipts folder]}, "taught_since": {feed_id: when reading it began to
-    teach the team's relevance (TeamFolderTree.taught_since)}, "usernames": {user_id: username}}, for everyone holding
-    a seat. Cached under the team's folders_version like each member's overlay_data, and three queries to build.
-    """
+    team records, who see it in a shared or read receipts folder]}, "taught_since": {(user_id, or None for the team's own
+    read state, feed_id): the Unix time that read state began to teach the team's relevance after a time read only in
+    personal folders (TeamSiteTaught), within the days the profile measures}, "usernames": {user_id: username}}, for
+    everyone holding a seat. Cached under the team's folders_version like each member's overlay_data, which the task
+    raises whenever such a moment is written, and three queries to build, and a fourth for a team that keeps any
+    (Team.keeps_taught_since)."""
     key = site_map_cache_key(team.pk, team.folders_version)
     site_map = cache.get(key)
     if site_map is None:
@@ -344,11 +347,26 @@ def team_site_map(team):
                 for feed_id, people in site_people.items()
                 if people.receivers
             },
-            "taught_since": tree.taught_since(),
+            "taught_since": taught_since(team),
             "usernames": usernames,
         }
         cache.set(key, site_map, OVERLAY_CACHE_SECONDS)
     return site_map
+
+
+def taught_since(team):
+    """{(user_id, or None for the team's own read state, feed_id): Unix time} of the team's TeamSiteTaught moments
+    within the days the team's profile measures (TeamSiteTaught.KEPT), in the time the story indexes are scored in, in
+    one query, and none asked of a team that keeps none."""
+    if not team.keeps_taught_since:
+        return {}
+    cutoff = datetime.datetime.now() - TeamSiteTaught.KEPT
+    return {
+        (user_id, feed_id): int(time.mktime(since.timetuple()))
+        for user_id, feed_id, since in TeamSiteTaught.objects.filter(
+            team_id=team.pk, taught_since__gte=cutoff
+        ).values_list("user_id", "feed_id", "taught_since")
+    }
 
 
 class TeamFolderTree:
@@ -511,22 +529,18 @@ class TeamFolderTree:
                     modes[key] = more_shared(modes.get(key), mode)
         return modes
 
-    def taught_since(self):
-        """{feed_id: Unix time} of the sites in a shared or read receipts folder that was a personal folder before,
-        when the latest of those folders stopped being personal (TeamFolder.read_mode_since), in the time the story
-        indexes are scored in. Reading in a personal folder teaches the team's relevance nothing
-        (apps/relevance/signals.py note_reads), and the read states read there keep what was read in it, so the
-        team's profile measures how much of such a site gets read only on its stories published since
-        (apps/relevance/builder.py _recent_reading)."""
-        since = {}
+    def has_personal_folder(self):
+        return any(folder["read_mode"] == TeamFolder.MODE_PERSONAL for folder in self.folders.values())
+
+    def team_site_modes(self):
+        """{feed_id: the most shared mode of every folder that holds it}: how the account holding the team's sites,
+        which sees every folder, reads each one."""
+        modes = {}
         for folder_id in self.walk():
-            folder = self.folders[folder_id]
-            if folder["read_mode"] not in TEAM_SITE_MODES or not folder["read_mode_since"]:
-                continue
-            left_personal = int(time.mktime(folder["read_mode_since"].timetuple()))
+            mode = self.folders[folder_id]["read_mode"]
             for feed_id in self.feeds_of()[folder_id]:
-                since[feed_id] = max(since.get(feed_id, 0), left_personal)
-        return since
+                modes[feed_id] = more_shared(modes.get(feed_id), mode)
+        return modes
 
 
 def narrowed(audience, own_audience):

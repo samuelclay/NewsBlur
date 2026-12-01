@@ -127,6 +127,34 @@ test('the callout names each folder that needs someone and why, counting days fr
     assert.equal(rules.all_clear(calm), 'Every folder has someone assigned, and none has gone unread for 7 days.');
 });
 
+test('the team\'s top level folder is called out and listed only when sites sit directly in it, as the grid shows it, and otherwise its folders speak for themselves', () => {
+    const { NEWSBLUR } = coverage_context();
+    const rules = NEWSBLUR.team_coverage;
+    const said = coverage => rules.needs(coverage).map(need => rules.need_sentences(coverage, need, 'en')
+        .map(sentence => sentence.message.replace(/%\((\w+)\)s/g, (match, name) => sentence.values[name])).join(' '));
+    const maya = coverage => plain(rules.person_rows(coverage, {}, 'neutral').find(row => row.person.username == 'maya'));
+
+    // apps/team/coverage.py: with the days low, the top level folder, holding only folders, has gone unread too, and
+    // maya is assigned to it.
+    const folders_only = coverage_answer(answer => {
+        Object.assign(answer.folders[0], { stale: true, assignees: [23] });
+        answer.people[0].assigned = [1, 2];
+    });
+    assert.deepEqual(said(folders_only), ['Labor has no one assigned.', 'Nobody has read Transit in 9 days. devon is assigned.']);
+    assert.deepEqual([maya(folders_only).folders.map(folder => folder.title), maya(folders_only).still_to_read], [['City Hall'], 22]);
+
+    // Sites put straight into the top level folder: a folder like any other, in the grid, the callout and her row,
+    // whose count holds the shared folders inside it.
+    const with_sites = coverage_answer(answer => {
+        Object.assign(answer.folders[0], { stale: true, assignees: [23], own_sites: 2, feed_ids: [12, 13] });
+        answer.people[0].assigned = [1, 2];
+    });
+    assert.equal(rules.columns(with_sites)[0].title, 'Harbor Dispatch');
+    assert.equal(said(with_sites)[0], 'Nobody has read Harbor Dispatch yet. maya is assigned.');
+    assert.deepEqual([maya(with_sites).folders.map(folder => folder.title), maya(with_sites).still_to_read],
+        [['Harbor Dispatch', 'City Hall'], 61]);
+});
+
 test('each cell says whether a teammate is assigned, gets the folder or doesn\'t, and only the owner and managers can press one', () => {
     const { NEWSBLUR } = coverage_context();
     const rules = NEWSBLUR.team_coverage;
@@ -199,23 +227,139 @@ test('a teammate\'s row lists their folders and sums what is still to read in th
     assert.equal(personal.find(item => item.person.username == 'priya').still_to_read, null);
 });
 
-test('the key under the grid names each read mode once, in the grid\'s order, and keys a mode as showing reading only when its folders do', () => {
+test('the key under the grid names each read mode once, in the grid\'s order, and keys what each shows: the team\'s count, each assignee\'s own, or only who is assigned', () => {
     const { NEWSBLUR } = coverage_context();
     const rules = NEWSBLUR.team_coverage;
-    // apps/team/coverage.py coverage_shows: today only a shared folder shows its reading.
+    // apps/team/coverage.py: a shared folder shows the team's reading, a read receipts one each assignee's backlog,
+    // a personal one nothing of anyone's reading.
     const coverage = coverage_answer(answer => {
-        Object.assign(answer.folders[2], { read_mode: 'receipts', shows_reading: false, unread: null });
-        Object.assign(answer.folders[4], { read_mode: 'personal', shows_reading: false, unread: null });
-        Object.assign(answer.folders[5], { read_mode: 'receipts', shows_reading: false, unread: null });
+        Object.assign(answer.folders[2], { read_mode: 'receipts', shows_reading: false, unread: null, reading: 'each', backlogs: [] });
+        Object.assign(answer.folders[4], { read_mode: 'personal', shows_reading: false, unread: null, reading: 'private', backlogs: null });
+        Object.assign(answer.folders[5], { read_mode: 'receipts', shows_reading: false, unread: null, reading: 'each', backlogs: [] });
     });
     assert.deepEqual(plain(rules.legend(rules.columns(coverage))), [
-        { mode: 'shared', shows_reading: true },
-        { mode: 'receipts', shows_reading: false },
-        { mode: 'personal', shows_reading: false },
+        { mode: 'shared', shows: 'team' },
+        { mode: 'receipts', shows: 'each' },
+        { mode: 'personal', shows: 'assigned' },
     ]);
-    // A grid of one mode keys that mode alone, and a read receipts folder that shows its reading is keyed so.
-    const receipts = coverage_answer(answer => answer.folders.forEach(folder => { folder.read_mode = 'receipts'; }));
-    assert.deepEqual(plain(rules.legend(rules.columns(receipts))), [{ mode: 'receipts', shows_reading: true }]);
+    // A grid of one mode keys that mode alone, and a read receipts folder from an answer without backlogs shows only
+    // who is assigned.
+    const receipts = coverage_answer(answer => answer.folders.forEach(folder => { Object.assign(folder, { read_mode: 'receipts', shows_reading: false }); }));
+    assert.deepEqual(plain(rules.legend(rules.columns(receipts))), [{ mode: 'receipts', shows: 'assigned' }]);
+});
+
+// team_coverage.test.js: Coverage with Courts in read receipts, assigned to priya, who is caught up, and devon, whose
+// own count waits for his next visit and who last read it 10 days ago, so Courts calls him out; Labor in read
+// receipts with nobody assigned; and Transit personal (apps/team/coverage.py backlogs, caught_up, stale_assignees,
+// reading).
+function read_modes_answer(changes) {
+    return coverage_answer(answer => {
+        const receipts = { read_mode: 'receipts', reading: 'each', shows_reading: false, unread: null, last_read: null, last_story_date: null, stale: false };
+        Object.assign(answer.folders[2], receipts, {
+            assignees: [25, 24],
+            backlogs: [
+                { user_id: 25, unread: { ps: 0, nt: 0, ng: 0 }, recount_pending: false, last_read: AS_OF - 7200, caught_up: true, stale: false },
+                { user_id: 24, unread: { ps: 1, nt: 11, ng: 2 }, recount_pending: true, last_read: AS_OF - 10 * DAY - 60, caught_up: false, stale: true },
+            ],
+            caught_up: 1,
+            stale_assignees: [24],
+        });
+        Object.assign(answer.folders[4], receipts, { backlogs: [], caught_up: 0, stale_assignees: [] });
+        Object.assign(answer.folders[5], {
+            read_mode: 'personal', reading: 'private', shows_reading: false, unread: null, last_read: null, last_story_date: null,
+            stale: false, backlogs: null, caught_up: null, stale_assignees: null,
+        });
+        answer.people[1].assigned = [2, 3, 4, 5, 6];
+        answer.people[2].assigned = [3];
+        if (changes) changes(answer);
+    });
+}
+
+test('a read receipts folder shows each assignee\'s own backlog, a count waiting for their next visit as such, and calls out by name only the assignee who hasn\'t read it', () => {
+    const { NEWSBLUR } = coverage_context();
+    const rules = NEWSBLUR.team_coverage;
+    const coverage = read_modes_answer();
+    const courts = rules.folder_by_id(coverage, 3);
+    const shown = user_id => plain(rules.backlog_view(rules.backlog(courts, user_id), 'neutral'));
+
+    assert.deepEqual(shown(25), { user_id: 25, count: 0, caught_up: true, pending: false, last_read: AS_OF - 7200, stale: false });
+    assert.deepEqual(shown(24), { user_id: 24, count: 12, caught_up: false, pending: true, last_read: AS_OF - 10 * DAY - 60, stale: true });
+    // A count of nothing that waits for a visit isn't caught up: newer stories may be missing from it.
+    const waiting = read_modes_answer(answer => Object.assign(answer.folders[2].backlogs[1], { unread: { ps: 0, nt: 0, ng: 0 }, caught_up: false }));
+    assert.equal(rules.backlog_view(rules.backlog(rules.folder_by_id(waiting, 3), 24), 'neutral').caught_up, false);
+    assert.deepEqual(plain(rules.caught_up_line(waiting.folders[2])), { count: 1, total: 2 });
+    // The reader's unread view counts it, as it counts a shared folder.
+    assert.equal(rules.backlog_view(rules.backlog(courts, 24), 'positive').count, 1);
+    assert.deepEqual(plain(rules.caught_up_line(courts)), { count: 1, total: 2 });
+    // Someone not assigned has no backlog, and nor does anyone in a personal folder.
+    assert.equal(rules.backlog(courts, 23), null);
+    assert.equal(rules.backlog(rules.folder_by_id(coverage, 6), 24), null);
+
+    // The callout: Labor has nobody assigned and shows no reading; Courts names devon alone, from his own last read.
+    const said = rules.needs(coverage).map(need => rules.need_sentences(coverage, need, 'en')
+        .map(sentence => sentence.message.replace(/%\((\w+)\)s/g, (match, name) => sentence.values[name])).join(' '));
+    assert.deepEqual(said, ['devon hasn\'t read Courts in 10 days.', 'Labor has no one assigned.']);
+    assert.deepEqual(plain(rules.needs(coverage).map(need => [need.folder.id, need.action])), [[3, 'change'], [5, 'assign']]);
+    assert.equal(rules.caught_up_line(rules.folder_by_id(coverage, 5)), null);
+    assert.equal(rules.still_to_read(rules.folder_by_id(coverage, 5), {}, 'neutral'), null);
+    // An assignee who never read it.
+    const never = read_modes_answer(answer => { answer.folders[2].backlogs[1].last_read = null; });
+    assert.deepEqual(rules.needs(never).map(need => rules.need_sentences(never, need, 'en')[0].message)[0], '%(name)s hasn\'t read %(folder)s yet.');
+    // Transit, personal, is never called out and shows nothing of anyone's reading.
+    const transit = rules.folder_by_id(coverage, 6);
+    assert.deepEqual([rules.flagged(transit), rules.still_to_read(transit, {}, 'neutral'), rules.caught_up_line(transit)], [false, null, null]);
+    assert.equal(rules.has_pending(rules.columns(coverage)), true);
+});
+
+test('by person, a teammate\'s still to read and last read take in their own read receipts backlogs, and a personal folder adds nothing of their reading', () => {
+    const { NEWSBLUR } = coverage_context();
+    const rules = NEWSBLUR.team_coverage;
+    const row = (coverage, name) => plain(rules.person_rows(coverage, {}, 'neutral').find(item => item.person.username == name));
+
+    // devon: City Hall 22, Port and Shipping 15, his own 12 in Courts, nothing from Labor (nobody's backlog yet) or
+    // Transit (personal). His count in Courts waits for his visit, and Courts calls him out.
+    const devon = row(read_modes_answer(), 'devon');
+    assert.deepEqual([devon.still_to_read, devon.pending, devon.stale], [49, true, [3]]);
+    // priya, caught up in Courts, read it 2 hours ago though the answer's people last_read keeps to shared folders.
+    const priya = row(read_modes_answer(), 'priya');
+    assert.deepEqual([priya.still_to_read, priya.pending, priya.last_read, priya.stale], [0, false, AS_OF - 7200, []]);
+    // maya's own later read of a shared folder stays her last read.
+    assert.equal(row(read_modes_answer(answer => { answer.people[0].assigned = [2, 3]; }), 'maya').last_read, AS_OF - 600);
+    // Courts inside a read receipts folder priya is assigned to is in that folder's backlog already; inside a shared
+    // one it isn't, since a shared folder counts only its shared sites.
+    const nested = parent_mode => row(read_modes_answer(answer => {
+        answer.folders[2].parent_id = 4;
+        answer.people[2].assigned = [3, 4];
+        if (parent_mode == 'receipts') {
+            Object.assign(answer.folders[3], { read_mode: 'receipts', shows_reading: false, unread: null, backlogs: [
+                { user_id: 25, unread: { ps: 0, nt: 30, ng: 0 }, recount_pending: false, last_read: null, caught_up: false, stale: false },
+            ] });
+        }
+    }), 'priya').still_to_read;
+    assert.deepEqual([nested('shared'), nested('receipts')], [15, 30]);
+    // Someone assigned only to the personal folder: no count and no last read from it.
+    const noor = row(read_modes_answer(answer => { answer.people[3].assigned = [6]; }), 'noor');
+    assert.deepEqual([noor.still_to_read, noor.last_read, noor.pending], [null, null, false]);
+});
+
+test('an assignment in a read receipts folder keeps the backlogs of who stays on it, calls out only them, and reads Coverage again for someone newly assigned', () => {
+    const { dialog, sent, coverage_reads, rules } = coverage_dialog();
+    dialog.coverage.data = read_modes_answer();
+    const courts = () => rules.folder_by_id(dialog.coverage.data, 3);
+
+    // devon, the one Courts calls out, taken off it: priya stays caught up, and nothing is called out in Courts.
+    dialog.coverage_assign(3, 24, false);
+    sent[0].answered(folder_listing(result => { result.folders[2].assignees = [25]; }));
+    assert.deepEqual(plain(courts().backlogs.map(entry => entry.user_id)), [25]);
+    assert.deepEqual(plain([courts().stale_assignees, rules.caught_up_line(courts())]), [[], { count: 1, total: 1 }]);
+    assert.deepEqual(rules.needs(dialog.coverage.data).map(need => need.folder.id), [5]);
+    assert.equal(coverage_reads.length, 0);
+
+    // maya assigned: her backlog only Coverage answers, so it is read again.
+    dialog.coverage_assign(3, 23, true);
+    sent[1].answered(folder_listing(result => { result.folders[2].assignees = [25, 23]; }));
+    assert.equal(rules.backlog(courts(), 23), null);
+    assert.equal(coverage_reads.length, 1);
 });
 
 test('a reader who has left is named as the answer names them, and an account since deleted in plain words', () => {

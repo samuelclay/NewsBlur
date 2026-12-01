@@ -220,22 +220,28 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
             var folder = reader.active_folder;
             var entry = folder && folder.team_folder && folder.team_folder();
             if (!entry) return null;
-            // story_titles_view.js: a folder's river holds the stories of the folders inside it, so it is read as they
-            // all are (common/team_read_status.js folder_mode).
-            return { kind: 'folder', entry: entry, team: team, mode: NEWSBLUR.team_read_status.folder_mode(entry, assets.team_folders) };
+            // story_titles_view.js: a folder's river holds the stories of the folders inside it, so it is read as its
+            // sites are, a site that is also in a more shared folder the viewer gets read that way here too
+            // (common/team_read_status.js river_reading).
+            var reading = NEWSBLUR.team_read_status.river_reading(entry, assets.team_folders, reader.open_list_feed_ids(),
+                assets.team_sites, assets.team_site_readers);
+            return { kind: 'folder', entry: entry, team: team, mode: reading.mode, people: reading.people, shared: reading.shared };
         }
         var feed_id = reader.active_feed;
         if (!feed_id || reader.flags.social_view || reader.flags.starred_view) return null;
         var feed = assets.get_feed(feed_id);
         var root_title = assets.team_root_title();
-        // story_titles_view.js: the team folder the site is in, by the feed list's folders that hold it.
+        // story_titles_view.js: the team folder the site is in, by the feed list's folders that hold it, which the
+        // banner names and whose assignees it shows.
         var placed_in = _.compact(_.map((feed && feed.folders) || [], function (folder_collection) {
             var path = _.compact(folder_collection.parent_folder_names()).reverse();
             return path[0] === root_title ? assets.team_folder_for_path(path) : null;
         }))[0];
-        // story_titles_view.js: a site read with the team has its most shared mode in team_sites; one in personal
-        // folders only is in none of the team's keys (apps/reader/views.py _team_folder_keys), so its folder says it.
-        var mode = assets.team_sites[feed_id] || (placed_in && placed_in.read_mode == 'personal' ? 'personal' : null);
+        // story_titles_view.js: the site's read mode for the viewer, personal included (assetmodel.js
+        // team_site_mode). A feed list from before team_site_modes leaves a site in personal folders out of the
+        // team's keys, so there its folder says it.
+        var mode = assets.team_site_modes ? assets.team_site_mode(feed_id) :
+            assets.team_sites[feed_id] || (placed_in && placed_in.read_mode == 'personal' ? 'personal' : null);
         if (!mode) return null;
         var site_entry = placed_in || team;
         var people = mode == 'shared' ? (assets.team_site_readers[feed_id] || []).length :
@@ -269,6 +275,7 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
             entry: entry,
             mode: place.mode,
             people: place.people,
+            shared: place.shared,
             team_name: team.team_name,
             folder_title: entry.path && entry.path[entry.path.length - 1],
             members: team.members,

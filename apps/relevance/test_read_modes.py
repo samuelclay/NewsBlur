@@ -32,7 +32,7 @@ from apps.relevance.management.commands import relevance_measure
 from apps.relevance.models import add_relevance_account, snapshot_info_key
 from apps.relevance.test_learned_sites import SitesMixin
 from apps.relevance.test_metrics import CountersMixin
-from apps.team.models import Team, TeamFolder
+from apps.team.models import Team, TeamFolder, TeamSiteTaught
 
 PERSONAL, RECEIPTS = TeamFolder.MODE_PERSONAL, TeamFolder.MODE_RECEIPTS
 
@@ -78,6 +78,14 @@ class ReadModesRelevanceMixin(CountersMixin, SitesMixin):
         self.start(self.owner, self.team_scope)
         self.assertIn(builder.refresh_profile(self.team_key), (builder.REBUILT, builder.UNCHANGED))
         return self.facts(self.sites(user, scope="team"))
+
+    def taught_days_ago(self, days):
+        """Every moment the team keeps of a read state beginning to teach (TeamSiteTaught) moved back to days ago, as
+        if it had come then."""
+        TeamSiteTaught.objects.filter(team=self.team, taught_since__isnull=False).update(
+            taught_since=datetime.datetime.now() - datetime.timedelta(days=days)
+        )
+        Team.bump_folders_version(self.team.pk)
 
 
 class Test_TeamRelevanceReading(ReadModesRelevanceMixin, TestCase):
@@ -146,10 +154,7 @@ class Test_TeamRelevanceReading(ReadModesRelevanceMixin, TestCase):
 
         # apps/relevance/test_read_modes.py: as if the folder stopped being personal three days ago, after the old
         # stories and before the new ones were published.
-        TeamFolder.objects.filter(pk=self.personal.pk).update(
-            read_mode_since=datetime.datetime.now() - datetime.timedelta(days=3)
-        )
-        Team.bump_folders_version(self.team.pk)
+        self.taught_days_ago(3)
         self.read(self.rosa, *((story, 45) for story in new[:2]), story_hash=new[:2])
         self.collect()
 
@@ -167,6 +172,66 @@ class Test_TeamRelevanceReading(ReadModesRelevanceMixin, TestCase):
 
 class Test_TeamRelevanceHabits(ReadModesRelevanceMixin, TestCase):
     first_ids = (("auth_user", 934400), ("feeds", 993004400), ("team_team", 934400))
+
+    def test_a_site_moved_out_of_a_personal_folder_counts_its_reading_only_from_the_move(self):
+        old = [self.story(self.schools, "Old %s" % number, days_ago=4 + number) for number in range(6)]
+        new = [self.story(self.schools, "New %s" % number, days_ago=1 + number * 0.3) for number in range(6)]
+        self.train_site(self.owner, self.schools, 1)
+        self.set_mode(self.receipts, RECEIPTS)
+        self.set_mode(self.personal, PERSONAL)
+        self.mark_read(self.rosa, *old[:4])
+
+        # apps/relevance/test_read_modes.py: schools moves into Receipts, neither folder's mode changing, as if three
+        # days ago, after the old stories and before the new ones were published.
+        moved = self.post(
+            self.owner,
+            "folders/move_site",
+            team_id=self.team.pk,
+            feed_id=self.schools.pk,
+            from_folder_id=self.personal.pk,
+            to_folder_id=self.receipts.pk,
+        )
+        self.assertEqual(moved["code"], 1, moved)
+        self.taught_days_ago(3)
+        self.mark_read(self.rosa, *new[:2])
+
+        schools = self.rebuilt_sites(self.marta)["schools"]
+
+        self.assertEqual((schools["stories"], schools["read"], schools["measured"]), (6, 2, True))
+
+    def test_each_read_state_of_a_site_counts_from_the_moment_its_own_reading_began_to_teach(self):
+        old = [self.story(self.rival, "Old %s" % number, days_ago=4 + number) for number in range(6)]
+        new = [self.story(self.rival, "New %s" % number, days_ago=1 + number * 0.3) for number in range(6)]
+        self.train_site(self.owner, self.rival, 1)
+        # apps/relevance/test_read_modes.py: rival is in Competitors, shared, for marta and the owner, and in
+        # Personal for everyone, so rosa reads it on her own.
+        self.add_sites(self.personal, self.rival)
+        self.set_mode(self.personal, PERSONAL)
+        self.mark_read(self.marta, old[0])
+        self.mark_read(self.rosa, *old[1:5])
+
+        self.set_mode(self.personal, RECEIPTS)
+        self.taught_days_ago(3)
+        self.mark_read(self.rosa, *new[:2])
+
+        # apps/relevance/test_read_modes.py: the team's read state has taught all along, so every story is measured
+        # and marta's read counts, while rosa's counts only since her reading began to teach.
+        rival = self.rebuilt_sites(self.marta)["rival"]
+        self.assertEqual((rival["stories"], rival["read"], rival["measured"]), (12, 3, True))
+
+    def test_a_site_a_shared_folder_has_held_all_along_keeps_its_reading_when_another_folder_leaves_personal(
+        self,
+    ):
+        dock = [self.story(self.dock, "Dock %s" % number, days_ago=1 + number) for number in range(6)]
+        self.train_site(self.owner, self.dock, 1)
+        self.set_mode(self.personal, PERSONAL)
+        # apps/relevance/test_read_modes.py: dock is in City Hall too, shared, so rosa's reads are the team's.
+        self.mark_read(self.rosa, *dock[:3])
+
+        self.set_mode(self.personal, RECEIPTS)
+
+        dock_facts = self.rebuilt_sites(self.marta)["dock"]
+        self.assertEqual((dock_facts["stories"], dock_facts["read"], dock_facts["measured"]), (6, 3, True))
 
     def test_the_teams_habits_read_nobodys_reading_of_a_site_held_only_in_personal_folders(self):
         schools = [self.story(self.schools, "School %s" % number, days_ago=1 + number) for number in range(6)]
