@@ -3,6 +3,8 @@
 import datetime
 import json
 import re
+from contextlib import contextmanager
+from types import SimpleNamespace
 from unittest.mock import patch
 from xml.etree import ElementTree
 
@@ -10,7 +12,7 @@ import redis
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core import mail
-from django.db import DatabaseError, connection
+from django.db import DatabaseError, connection, transaction
 from django.db.models.query import QuerySet
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
@@ -190,6 +192,33 @@ class Test_ApplyProposal(TestCase):
             for callback in callbacks:
                 callback()
         return publish
+
+    def committing(self):
+        """Run the commit callbacks apply_proposal() or undo_proposal() registers as its outermost
+        atomic block exits, before it goes on to move the proposal along, which is when Django runs
+        them once that block commits. A TestCase never commits, so otherwise they wait until
+        callbacks_of() collects them, once the function has returned."""
+        depth = []
+
+        @contextmanager
+        def atomic(*args, **kwargs):
+            outermost = not depth
+            depth.append(True)
+            start = len(connection.run_on_commit)
+            try:
+                with transaction.atomic(*args, **kwargs):
+                    yield
+            finally:
+                depth.pop()
+            if outermost:
+                callbacks = [callback for _, callback in connection.run_on_commit[start:]]
+                del connection.run_on_commit[start:]
+                for callback in callbacks:
+                    callback()
+
+        return patch.object(
+            apply, "transaction", SimpleNamespace(atomic=atomic, on_commit=transaction.on_commit)
+        )
 
     def refusing_broker(self):
         return patch(
@@ -743,6 +772,45 @@ class Test_ApplyProposal(TestCase):
         self.assertTrue(self.is_active(self.silent))
         publish.assert_called_once_with(self.user.username, "reload:feeds")
         self.assertEqual(self.stored(proposal).status, "undone")
+
+    def test_an_apply_whose_added_sites_cannot_be_queued_for_setup_still_ends_applied(self):
+        """The setup of the new subscriptions is queued among the commit callbacks, after the change
+        has committed, so a broker that refuses it is logged and the apply still finishes."""
+        suggested = self.suggested_site("suggested")
+        proposal = self.propose(self.user, adds=[add("a1", suggested, TECH)])
+        refusing = patch(
+            "apps.reader.tasks.MaintainFeedSubscriptions.delay", side_effect=OperationalError("down")
+        )
+
+        with self.committing(), refusing, patch.object(redis.Redis, "publish") as publish:
+            applied = apply_proposal(self.user, proposal)
+
+        self.assertEqual((applied["code"], applied["result"]["added"]), ("applied", 1))
+        stored = self.stored(proposal)
+        self.assertEqual((stored.status, stored.result["added"]), ("applied", 1))
+        self.assertTrue(self.follows(suggested))
+        publish.assert_called_once_with(self.user.username, "reload:feeds")
+
+    def test_an_apply_or_undo_whose_reload_cannot_be_published_still_finishes(self):
+        """The other clients are told to reload among the commit callbacks, after the change has
+        committed, so a Redis that refuses the message is logged and the apply and the undo still
+        finish."""
+        suggested = self.suggested_site("suggested")
+        proposal = self.propose(self.user, adds=[add("a1", suggested, TECH)])
+        refusing = patch.object(redis.Redis, "publish", side_effect=redis.ConnectionError("down"))
+
+        with self.committing(), refusing, patch("apps.reader.tasks.MaintainFeedSubscriptions.delay"):
+            applied = apply_proposal(self.user, proposal)
+            stored = self.stored(proposal)
+            self.assertEqual(
+                (applied["code"], stored.status, stored.result["added"]), ("applied", "applied", 1)
+            )
+            self.assertTrue(self.follows(suggested))
+
+            undone = undo_proposal(self.user, stored)
+
+        self.assertEqual((undone["code"], self.stored(proposal).status), ("undone", "undone"))
+        self.assertFalse(self.follows(suggested))
 
     def test_a_rename_carries_folder_settings_and_undo_puts_them_back(self):
         # The web names a folder icon by the folder's own name and a folder rule by its full path.

@@ -41,9 +41,9 @@ from apps.reader.subscription_batch import (
     _access_error,
     at_site_limit,
     public_catalog_ids,
-    queue_maintenance,
     subscribe,
 )
+from apps.reader.tasks import MaintainFeedSubscriptions
 from apps.reorganize.models import (
     APPLIED,
     APPLYING,
@@ -485,7 +485,14 @@ def _subscribe(user, added):
         feed_ids.append(feed_id)
         subscription_ids.append(subscription.pk)
     if feed_ids:
-        queue_maintenance(user, changed, feed_ids)
+        # What queue_maintenance() in apps/reader/subscription_batch.py registers for add_feed_ids(),
+        # though a broker that refuses the task is logged here rather than raised.
+        _on_commit_logged(
+            user,
+            "queue the setup of %s new subscriptions" % len(feed_ids),
+            OperationalError,
+            lambda: MaintainFeedSubscriptions.delay(user.pk, changed, feed_ids),
+        )
     return subscription_ids
 
 
@@ -595,7 +602,32 @@ def _recount_without_raising(user, feed):
 
 
 def _reload_feeds_on_commit(user):
-    """Tell the user's other open clients to reload their feeds, as the web's folder actions do."""
-    transaction.on_commit(
-        lambda: redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL).publish(user.username, "reload:feeds")
+    """Once the change commits, tell the user's other open clients to reload their feeds, as the
+    web's folder actions do. A Redis that refuses the message is logged (_on_commit_logged)."""
+    _on_commit_logged(
+        user,
+        "tell the other clients to reload their feeds",
+        redis.RedisError,
+        lambda: redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL).publish(
+            user.username, "reload:feeds"
+        ),
     )
+
+
+def _on_commit_logged(user, action, errors, function):
+    """Run `function` once the change commits, logging any of `errors` it raises as "could not
+    `action`" rather than raising it.
+
+    It runs among the commit callbacks apply_proposal() and undo_proposal() register, after the
+    change has committed. Django stops at the first callback that raises and the error leaves the
+    apply or undo before it moves the proposal on, so one failure would skip the callbacks after it,
+    leave the proposal "applying" with no result, or not undone, and answer with an error for a
+    change that went through (_settle_subscriber_counts)."""
+
+    def run():
+        try:
+            function()
+        except errors as error:
+            logging.user(user, "~FBReorganize: ~FRcould not %s: %s" % (action, error))
+
+    transaction.on_commit(run)
