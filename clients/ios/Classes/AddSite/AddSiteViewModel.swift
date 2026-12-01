@@ -49,7 +49,18 @@ struct AutocompleteResult: Identifiable {
 class AddSiteViewModel: ObservableObject {
     @Published var searchText: String = ""
     @Published var autocompleteResults: [AutocompleteResult] = []
-    @Published var selectedFolder: String = ""
+    @Published var selectedFolder: String = "" {
+        didSet {
+            // AddSiteViewModel.swift: a team folder is known as the team's when it is picked, and stays the
+            // destination by its ids whatever the feed list says by the time the site is added.
+            guard selectedFolder != oldValue else { return }
+            teamDestination = teamFeedList.entry(forNativeFolder: selectedFolder).flatMap { entry in
+                teamFeedList.root?.teamId.map { TeamAddDestination(teamId: $0, folder: entry) }
+            }
+        }
+    }
+    /// The team folder picked, or nil for one of the person's own folders.
+    @Published private(set) var teamDestination: TeamAddDestination?
     @Published var newFolderName: String = ""
     @Published var showAddFolder: Bool = false
     @Published var isSearching: Bool = false
@@ -76,6 +87,12 @@ class AddSiteViewModel: ObservableObject {
         self.appEnvironment = appEnvironment
         self.session = session
         self.cookieStorage = cookieStorage
+    }
+
+    /// Picks a team folder the feed list may not list yet, such as one just made (TeamMenuActions.swift).
+    func pick(_ destination: TeamAddDestination) {
+        selectedFolder = TeamFeedList.nativeName(destination.folder.path)
+        teamDestination = destination
     }
 
     var displayFolder: String {
@@ -209,8 +226,8 @@ class AddSiteViewModel: ObservableObject {
         // AddSiteViewModel.swift: a team folder picked, the site goes into it for everyone through the team's own
         // endpoint, named by the folder's id so a folder of the person's own with its title can't be meant
         // (apps/team/views.py add_site, the web's reader_add_feed.js).
-        if let teamFolder = teamFeedList.entry(forNativeFolder: selectedFolder), let teamId = teamFeedList.root?.teamId {
-            addSiteToTeam(url: urlText, folder: teamFolder, teamId: teamId)
+        if let teamDestination {
+            addSiteToTeam(url: urlText, destination: teamDestination)
             return
         }
 
@@ -276,19 +293,24 @@ class AddSiteViewModel: ObservableObject {
         }.resume()
     }
 
-    /// A site added to a team folder, or to a new folder made inside it first when one is named.
-    private func addSiteToTeam(url: String, folder: TeamFolderEntry, teamId: Int) {
+    /// A site added to a team folder, or to a new folder made inside it first when one is named. A folder made is
+    /// picked at once and the new folder field let go, so trying again after the site is refused only adds the site.
+    private func addSiteToTeam(url: String, destination: TeamAddDestination) {
         let newTitle = newFolderName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard showAddFolder && !newTitle.isEmpty else {
-            postToTeam(TeamMenus.request(.addSite(to: folder, url: url), teamId: teamId)) { [weak self] _ in
+            postToTeam(TeamMenus.request(.addSite(to: destination.folder, url: url), teamId: destination.teamId)) { [weak self] _ in
                 self?.addedSuccess = true
             }
             return
         }
-        postToTeam(TeamMenus.request(.create(parent: folder, title: newTitle), teamId: teamId)) { [weak self] folderId in
+        postToTeam(TeamMenus.request(.create(parent: destination.folder, title: newTitle), teamId: destination.teamId)) { [weak self] folderId in
             guard let self, let folderId else { return }
-            let made = TeamFolderEntry(id: folderId, path: folder.path + [newTitle])
-            self.postToTeam(TeamMenus.request(.addSite(to: made, url: url), teamId: teamId)) { _ in
+            let made = TeamAddDestination(teamId: destination.teamId,
+                                          folder: TeamFolderEntry(id: folderId, path: destination.folder.path + [newTitle]))
+            self.pick(made)
+            self.showAddFolder = false
+            self.newFolderName = ""
+            self.postToTeam(TeamMenus.request(.addSite(to: made.folder, url: url), teamId: made.teamId)) { _ in
                 self.addedSuccess = true
             }
         }

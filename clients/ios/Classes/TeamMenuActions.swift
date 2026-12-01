@@ -346,8 +346,9 @@ import UIKit
     /// Add a site to a team folder: the app's own Add Site sheet with the team folder picked, which adds through the
     /// team's endpoint while that folder stays picked (AddSiteViewModel.swift).
     static func openAddSite(into entry: TeamFolderEntry) {
+        guard let teamId = TeamFeedList.shared.root?.teamId else { return }
         let controller = AddSiteSheetViewController()
-        controller.initialFolder = TeamFeedList.nativeName(entry.path)
+        controller.initialTeamDestination = TeamAddDestination(teamId: teamId, folder: entry)
         let navigation = UINavigationController(rootViewController: controller)
         navigation.modalPresentationStyle = .pageSheet
         navigation.isNavigationBarHidden = true
@@ -431,12 +432,12 @@ import UIKit
     static func chooseOwnFolder(feedID: String, folder: String, in context: TeamMenuContext) {
         let app = context.app
         let siteTitle = feed(feedID, in: context)?["feed_title"] as? String ?? ""
-        let fromFolder = app.extractFolderName(folder) ?? ""
+        let atTopLevel = TeamMenus.ownFolderPath(folder).isEmpty
         let model = TeamFolderPickerModel(title: NBLocalization.text("Change folders"), subtitle: siteTitle) {
             let team = TeamFeedList.shared
             let own = (app.dictFoldersArray as? [String] ?? []).filter { RowActionMenus.isUserFolder($0) && !team.isTeamFolder($0) }
             let top = TeamFolderPickerRow(id: "own:", title: NBLocalization.text("Top Level"), depth: 0, symbol: "tray",
-                                          current: fromFolder.isEmpty, team: nil, own: "")
+                                          current: atTopLevel, team: nil, own: "")
             return [top] + own.map { name in
                 let depth = name.components(separatedBy: TeamFeedList.nativeSeparator).count - 1
                 return TeamFolderPickerRow(id: "own:\(name)", title: app.extractFolderName(name) ?? name, depth: depth,
@@ -447,8 +448,7 @@ import UIKit
             guard let model, let own = row.own else { return }
             if row.current { return model.close() }
             model.sending = true
-            let request = TeamMenus.ownChangeFoldersRequest(feedId: feedID, fromFolder: fromFolder,
-                                                            toFolder: app.extractFolderName(own) ?? "")
+            let request = TeamMenus.ownChangeFoldersRequest(feedId: feedID, fromFolder: folder, toFolder: own)
             send(request, reader: true, in: context) { outcome in
                 model.finished(outcome)
             }
