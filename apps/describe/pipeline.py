@@ -91,6 +91,24 @@ def site_host(url):
     return host[4:] if host.startswith("www.") else host
 
 
+def site_link_key(url):
+    """A feed's site link reduced to what tells sites apart, or "" when it has no host.
+
+    apps/describe/pipeline.py: NewsBlur often keeps several Feed records for one site (an old
+    feedburner address beside the site's own feed, say), and their links differ only in scheme,
+    www, letter case or a trailing slash. The path and query stay, so two sections of one host
+    (/toronto/ and /montreal/, or two YouTube channels) remain two sites.
+    """
+    host = site_host(url)
+    if not host:
+        return ""
+    parsed = urlparse(url)
+    key = host + parsed.path.rstrip("/")
+    if parsed.query:
+        key += "?" + parsed.query
+    return key
+
+
 def chunks(items, size):
     for start in range(0, len(items), size):
         yield items[start : start + size]
@@ -129,6 +147,7 @@ class DescribeFeedSearch:
         self.headlines = {}
         self.taglines = {}
         self.last_posted = {}
+        self.subscribers = {}
         self.now = datetime.datetime.utcnow()
         self.unsaved_count = 0
         self.started = time.time()
@@ -271,6 +290,7 @@ class DescribeFeedSearch:
         feed_data = getattr(feed, "data", None)
         self.taglines[feed.pk] = (getattr(feed_data, "feed_tagline", "") or "")[:200]
         self.last_posted[feed.pk] = feed.last_story_date or newest_story_date(stories)
+        self.subscribers[feed.pk] = feed.num_subscribers or 0
         self.results.append(row)
         self.rows_by_feed_id[feed.pk] = row
         return row
@@ -304,10 +324,14 @@ class DescribeFeedSearch:
 
     def score_after_staleness(self, feed_id, score):
         """The judged score, less STALE_PENALTY when the feed's last story is STALE_AFTER_DAYS old or older."""
-        last_posted = self.last_posted.get(feed_id)
-        if not last_posted or (self.now - last_posted).days < self.STALE_AFTER_DAYS:
+        if not self.stopped_posting(feed_id):
             return score
         return max(min(score, self.MIN_SCORE), score - self.STALE_PENALTY)
+
+    def stopped_posting(self, feed_id):
+        """True when the feed's last story is STALE_AFTER_DAYS old or older. An undated feed is not stale."""
+        last_posted = self.last_posted.get(feed_id)
+        return bool(last_posted) and (self.now - last_posted).days >= self.STALE_AFTER_DAYS
 
     def judge_batch(self, rows):
         candidates = [
@@ -345,12 +369,28 @@ class DescribeFeedSearch:
         return verdicts
 
     def prune(self):
-        """Drop judged feeds below MIN_SCORE and anything past MAX_RESULTS."""
+        """Drop judged feeds below MIN_SCORE, all but one feed per site, and anything past MAX_RESULTS."""
+        ordered = sort_results(self.results)
+        # apps/describe/pipeline.py: one site can have several Feed records (see site_link_key), and a
+        # reader should see it once. Only a strictly better row replaces the one already picked, so a full
+        # tie keeps whichever sorts first. Repeats go before the MAX_RESULTS cap, so their places go to
+        # other feeds, and out in the same remove event as weak matches.
+        best_for_site = {}
+        for row in ordered:
+            site = site_link_key(row.get("feed_link") or "")
+            if not site:
+                continue
+            best = best_for_site.get(site)
+            if best is None or self.site_preference(row) > self.site_preference(best):
+                best_for_site[site] = row
         keep = []
         removed = []
-        for row in sort_results(self.results):
+        for row in ordered:
             score = row.get("score")
+            site = site_link_key(row.get("feed_link") or "")
             if row.get("judged") and score is not None and score < self.MIN_SCORE:
+                removed.append(row["feed_id"])
+            elif site and best_for_site[site] is not row:
                 removed.append(row["feed_id"])
             elif len(keep) >= MAX_RESULTS:
                 removed.append(row["feed_id"])
@@ -362,6 +402,17 @@ class DescribeFeedSearch:
             self.persist_results()
             self.publish("remove", {"feed_ids": removed, "order": self.current_order()})
         return removed
+
+    def site_preference(self, row):
+        """How prune() ranks rows for one site: judged first, then the score, still posting, subscribers."""
+        feed_id = row["feed_id"]
+        score = row.get("score")
+        return (
+            bool(row.get("judged")),
+            score if score is not None else -1,
+            not self.stopped_posting(feed_id),
+            self.subscribers.get(feed_id, 0),
+        )
 
     # Phase 4: hunt the web ----------------------------------------------------
 
@@ -472,6 +523,7 @@ class DescribeFeedSearch:
         ][:5]
         self.taglines[row["feed_id"]] = row["tagline"]
         self.last_posted[row["feed_id"]] = newest_story_date(preview.get("stories") or [])
+        self.subscribers[row["feed_id"]] = 0
         self.results.append(row)
         self.rows_by_feed_id[row["feed_id"]] = row
         return row

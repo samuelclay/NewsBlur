@@ -409,6 +409,64 @@ class Test_DescribePipeline(DescribeMongoTestCase):
             (self.feeds[3].pk, DescribeFeedSearch.MIN_SCORE),
         )
 
+    def test_one_site_is_listed_once_by_its_best_judged_feed(self):
+        # Sites 1 and 2 are two feed records for one site, its link written two ways. The judge likes
+        # Site 1 better, so Site 1 stays even though Site 2 has far more subscribers.
+        Feed.objects.filter(pk=self.feeds[0].pk).update(
+            feed_link="https://www.Site1.example.com/", num_subscribers=59
+        )
+        Feed.objects.filter(pk=self.feeds[1].pk).update(
+            feed_link="http://site1.example.com", num_subscribers=2283
+        )
+        self.run_pipeline()
+
+        self.search.reload()
+        self.assertEqual(
+            [row["feed_id"] for row in self.search.results],
+            [self.feeds[0].pk, self.web_feed.pk, self.feeds[3].pk],
+        )
+        # Clients already showing Site 2 take it away on the remove event, the same as a weak match.
+        removed = [feed_id for extra in self.events_of("remove") for feed_id in extra["feed_ids"]]
+        self.assertIn(self.feeds[1].pk, removed)
+
+    def test_feeds_for_one_site_that_tie_keep_the_one_still_posting_then_the_most_subscribed(self):
+        # Sites 1 and 2 share a site and both end up at 7, Site 1 because it is judged a 9 but stopped
+        # posting in 2017. Site 2 stays, though Site 1 sorts first and has more subscribers.
+        Feed.objects.filter(pk=self.feeds[0].pk).update(
+            last_story_date=datetime.datetime(2017, 11, 13), num_subscribers=500
+        )
+        Feed.objects.filter(pk=self.feeds[1].pk).update(feed_link=self.feeds[0].feed_link)
+        # Sites 3 and 4 share another site, are both judged 5 and both still post. Site 3 sorts first,
+        # but Site 4 has more subscribers, so Site 4 stays.
+        self.judge_scores[3] = 5
+        Feed.objects.filter(pk=self.feeds[2].pk).update(num_subscribers=62)
+        Feed.objects.filter(pk=self.feeds[3].pk).update(
+            feed_link=self.feeds[2].feed_link, num_subscribers=191
+        )
+        self.run_pipeline()
+
+        self.search.reload()
+        self.assertEqual(
+            [(row["feed_id"], row["score"]) for row in self.search.results],
+            [(self.web_feed.pk, 8), (self.feeds[1].pk, 7), (self.feeds[3].pk, 5)],
+        )
+
+    def test_sections_of_one_host_and_feeds_without_a_site_link_are_all_listed(self):
+        # apps/describe/pipeline.py prune compares whole site links, not hosts: a publication's Toronto
+        # and Montreal sections are two sites. A feed with no site link matches nothing, not every
+        # other feed without one.
+        self.judge_scores[3] = 5
+        Feed.objects.filter(pk=self.feeds[0].pk).update(feed_link="https://spacing.example.com/toronto/")
+        Feed.objects.filter(pk=self.feeds[1].pk).update(feed_link="https://spacing.example.com/montreal/")
+        Feed.objects.filter(pk__in=[self.feeds[2].pk, self.feeds[3].pk]).update(feed_link="")
+        self.run_pipeline()
+
+        self.search.reload()
+        self.assertEqual(
+            sorted(row["feed_id"] for row in self.search.results),
+            sorted([feed.pk for feed in self.feeds] + [self.web_feed.pk]),
+        )
+
     def test_full_run_streams_candidates_verdicts_and_web_finds(self):
         embedded, resolve = self.run_pipeline()
 
