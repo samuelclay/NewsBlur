@@ -293,6 +293,15 @@ msgstr[0] "%(count)s folder akan digabung dengan folder lain"
 msgstr[1] "%(count)s folder akan digabung dengan folder lain"
 
 #, python-format
+msgctxt ""
+"under the folder size slider: how many folders hold more sites than the size, a number of sites, before "
+"their names"
+msgid "%(count)s folder is over %(size)s now:"
+msgid_plural "%(count)s folders are over %(size)s now:"
+msgstr[0] "%(count)s folder sekarang melebihi %(size)s:"
+msgstr[1] "%(count)s folder sekarang melebihi %(size)s:"
+
+#, python-format
 msgid "%(count)s folder is renamed"
 msgid_plural "%(count)s folders are renamed"
 msgstr[0] "%(count)s folder akan diganti namanya"
@@ -381,6 +390,13 @@ msgid "%(count)s month"
 msgid_plural "%(count)s months"
 msgstr[0] "%(count)s bulan"
 msgstr[1] "%(count)s bulan"
+
+#, python-format
+msgctxt "the last item of a list of folders, after the folders it names: how many more there are"
+msgid "%(count)s more"
+msgid_plural "%(count)s more"
+msgstr[0] "%(count)s lagi"
+msgstr[1] "%(count)s lagi"
 
 #, python-format
 msgid "%(count)s new story"
@@ -742,6 +758,11 @@ msgid "%(feed_title)s notifications are set up"
 msgstr "Notifikasi %(feed_title)s telah disiapkan"
 
 #, python-format
+msgctxt "a folder in a list: its name, then how many sites are directly in it"
+msgid "%(folder)s (%(count)s)"
+msgstr "%(folder)s (%(count)s)"
+
+#, python-format
 msgid "%(icon)s are stories you don't like"
 msgstr "%(icon)s adalah artikel yang tidak Anda sukai"
 
@@ -804,6 +825,13 @@ msgstr "Pratinjau %(seconds)s"
 #, python-format
 msgid "%(shortcut)s to send"
 msgstr "%(shortcut)s untuk mengirim"
+
+#, python-format
+msgctxt ""
+"what a screen reader says for the folder size slider: the size it is set to, then which folders are over "
+"that size now"
+msgid "%(size)s. %(folders)s"
+msgstr "%(size)s. %(folders)s"
 
 #, python-format
 msgid "%(slot)s — %(date)s"
@@ -5647,6 +5675,11 @@ msgstr "Tidak ada lagi yang bisa direkomendasikan. Bagus!"
 msgid "None"
 msgstr "Tidak ada"
 
+#, python-format
+msgctxt "under the folder size slider: no folder holds more sites than the size, a number of sites"
+msgid "None of your folders is over %(size)s now."
+msgstr "Tidak ada folder Anda yang sekarang melebihi %(size)s."
+
 msgid "Not active"
 msgstr "Tidak aktif"
 
@@ -9944,6 +9977,13 @@ msgstr "Folder Anda akan dikembalikan seperti semula sebelum penataan ulang ini.
 
 msgid "Your inbox stays clean"
 msgstr "Kotak masuk Anda tetap rapi"
+
+#, python-format
+msgctxt ""
+"under the folder size slider when folders have no size limit; the folder is its name, then how many sites "
+"are in it"
+msgid "Your largest folder is %(folder)s."
+msgstr "Folder terbesar Anda adalah %(folder)s."
 
 msgid "Your last choice couldn't be saved, so this shows the choices that are saved. Please try again."
 msgstr ""

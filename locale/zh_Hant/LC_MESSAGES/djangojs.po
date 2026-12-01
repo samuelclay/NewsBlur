@@ -267,6 +267,14 @@ msgid_plural "%(count)s folders are merged into others"
 msgstr[0] "將有 %(count)s 個資料夾合併到其他資料夾"
 
 #, python-format
+msgctxt ""
+"under the folder size slider: how many folders hold more sites than the size, a number of sites, before "
+"their names"
+msgid "%(count)s folder is over %(size)s now:"
+msgid_plural "%(count)s folders are over %(size)s now:"
+msgstr[0] "目前有 %(count)s 個資料夾超過 %(size)s："
+
+#, python-format
 msgid "%(count)s folder is renamed"
 msgid_plural "%(count)s folders are renamed"
 msgstr[0] "將有 %(count)s 個資料夾重新命名"
@@ -340,6 +348,12 @@ msgstr[0] "%(count)s 分鐘前"
 msgid "%(count)s month"
 msgid_plural "%(count)s months"
 msgstr[0] "%(count)s 個月"
+
+#, python-format
+msgctxt "the last item of a list of folders, after the folders it names: how many more there are"
+msgid "%(count)s more"
+msgid_plural "%(count)s more"
+msgstr[0] "另外 %(count)s 個"
 
 #, python-format
 msgid "%(count)s new story"
@@ -643,6 +657,11 @@ msgid "%(feed_title)s notifications are set up"
 msgstr "已設定 %(feed_title)s 通知"
 
 #, python-format
+msgctxt "a folder in a list: its name, then how many sites are directly in it"
+msgid "%(folder)s (%(count)s)"
+msgstr "%(folder)s（%(count)s）"
+
+#, python-format
 msgid "%(icon)s are stories you don't like"
 msgstr "%(icon)s 是你不喜歡的文章"
 
@@ -699,6 +718,13 @@ msgstr "%(seconds)s 秒預覽"
 #, python-format
 msgid "%(shortcut)s to send"
 msgstr "按 %(shortcut)s 傳送"
+
+#, python-format
+msgctxt ""
+"what a screen reader says for the folder size slider: the size it is set to, then which folders are over "
+"that size now"
+msgid "%(size)s. %(folders)s"
+msgstr "%(size)s。%(folders)s"
 
 #, python-format
 msgid "%(slot)s — %(date)s"
@@ -5407,6 +5433,11 @@ msgstr "沒有更多可推薦的人了。做得好！"
 msgid "None"
 msgstr "無"
 
+#, python-format
+msgctxt "under the folder size slider: no folder holds more sites than the size, a number of sites"
+msgid "None of your folders is over %(size)s now."
+msgstr "現在沒有任何資料夾超過 %(size)s。"
+
 msgid "Not active"
 msgstr "未啟用"
 
@@ -9525,6 +9556,13 @@ msgstr "你的資料夾會恢復成重新整理前的樣子。"
 
 msgid "Your inbox stays clean"
 msgstr "讓你的收件匣保持整潔"
+
+#, python-format
+msgctxt ""
+"under the folder size slider when folders have no size limit; the folder is its name, then how many sites "
+"are in it"
+msgid "Your largest folder is %(folder)s."
+msgstr "最大的資料夾是 %(folder)s。"
 
 msgid "Your last choice couldn't be saved, so this shows the choices that are saved. Please try again."
 msgstr "無法儲存你上次的選擇，因此這裡顯示的是已儲存的選擇。請再試一次。"

@@ -320,6 +320,16 @@ msgstr[1] "%(count)s папки буде об’єднано з іншими"
 msgstr[2] "%(count)s папок буде об’єднано з іншими"
 
 #, python-format
+msgctxt ""
+"under the folder size slider: how many folders hold more sites than the size, a number of sites, before "
+"their names"
+msgid "%(count)s folder is over %(size)s now:"
+msgid_plural "%(count)s folders are over %(size)s now:"
+msgstr[0] "Тепер %(count)s папка перевищує %(size)s:"
+msgstr[1] "Тепер %(count)s папки перевищують %(size)s:"
+msgstr[2] "Тепер %(count)s папок перевищують %(size)s:"
+
+#, python-format
 msgid "%(count)s folder is renamed"
 msgid_plural "%(count)s folders are renamed"
 msgstr[0] "%(count)s папку буде перейменовано"
@@ -423,6 +433,14 @@ msgid_plural "%(count)s months"
 msgstr[0] "%(count)s місяць"
 msgstr[1] "%(count)s місяці"
 msgstr[2] "%(count)s місяців"
+
+#, python-format
+msgctxt "the last item of a list of folders, after the folders it names: how many more there are"
+msgid "%(count)s more"
+msgid_plural "%(count)s more"
+msgstr[0] "ще %(count)s"
+msgstr[1] "ще %(count)s"
+msgstr[2] "ще %(count)s"
 
 #, python-format
 msgid "%(count)s new story"
@@ -834,6 +852,11 @@ msgid "%(feed_title)s notifications are set up"
 msgstr "Сповіщення %(feed_title)s налаштовано"
 
 #, python-format
+msgctxt "a folder in a list: its name, then how many sites are directly in it"
+msgid "%(folder)s (%(count)s)"
+msgstr "%(folder)s (%(count)s)"
+
+#, python-format
 msgid "%(icon)s are stories you don't like"
 msgstr "%(icon)s — це статті, які вам не подобаються"
 
@@ -898,6 +921,13 @@ msgstr "Попередній перегляд %(seconds)s"
 #, python-format
 msgid "%(shortcut)s to send"
 msgstr "%(shortcut)s — надіслати"
+
+#, python-format
+msgctxt ""
+"what a screen reader says for the folder size slider: the size it is set to, then which folders are over "
+"that size now"
+msgid "%(size)s. %(folders)s"
+msgstr "%(size)s. %(folders)s"
 
 #, python-format
 msgid "%(slot)s — %(date)s"
@@ -5797,6 +5827,11 @@ msgstr "Більше нікого не залишилося для рекоме�
 msgid "None"
 msgstr "Немає"
 
+#, python-format
+msgctxt "under the folder size slider: no folder holds more sites than the size, a number of sites"
+msgid "None of your folders is over %(size)s now."
+msgstr "Тепер жодна з ваших папок не перевищує %(size)s."
+
 msgid "Not active"
 msgstr "Неактивно"
 
@@ -10146,6 +10181,13 @@ msgstr "Ваші папки повернуться до стану, у яком�
 
 msgid "Your inbox stays clean"
 msgstr "У вашій поштовій скриньці буде лад"
+
+#, python-format
+msgctxt ""
+"under the folder size slider when folders have no size limit; the folder is its name, then how many sites "
+"are in it"
+msgid "Your largest folder is %(folder)s."
+msgstr "Найбільша ваша папка — %(folder)s."
 
 msgid "Your last choice couldn't be saved, so this shows the choices that are saved. Please try again."
 msgstr "Не вдалося зберегти ваш останній вибір, тому тут показано збережені варіанти. Спробуйте ще раз."

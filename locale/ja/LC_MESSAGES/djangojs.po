@@ -267,6 +267,14 @@ msgid_plural "%(count)s folders are merged into others"
 msgstr[0] "%(count)s個のフォルダーを別のフォルダーに統合"
 
 #, python-format
+msgctxt ""
+"under the folder size slider: how many folders hold more sites than the size, a number of sites, before "
+"their names"
+msgid "%(count)s folder is over %(size)s now:"
+msgid_plural "%(count)s folders are over %(size)s now:"
+msgstr[0] "現在、%(size)sを超えるフォルダーは%(count)s個あります："
+
+#, python-format
 msgid "%(count)s folder is renamed"
 msgid_plural "%(count)s folders are renamed"
 msgstr[0] "%(count)s個のフォルダー名を変更"
@@ -340,6 +348,12 @@ msgstr[0] "%(count)s 分前"
 msgid "%(count)s month"
 msgid_plural "%(count)s months"
 msgstr[0] "%(count)sか月"
+
+#, python-format
+msgctxt "the last item of a list of folders, after the folders it names: how many more there are"
+msgid "%(count)s more"
+msgid_plural "%(count)s more"
+msgstr[0] "ほかに%(count)s件"
 
 #, python-format
 msgid "%(count)s new story"
@@ -643,6 +657,11 @@ msgid "%(feed_title)s notifications are set up"
 msgstr "%(feed_title)sの通知を設定しました"
 
 #, python-format
+msgctxt "a folder in a list: its name, then how many sites are directly in it"
+msgid "%(folder)s (%(count)s)"
+msgstr "%(folder)s（%(count)s）"
+
+#, python-format
 msgid "%(icon)s are stories you don't like"
 msgstr "%(icon)sは好みではない記事です"
 
@@ -699,6 +718,13 @@ msgstr "%(seconds)s 秒のプレビュー"
 #, python-format
 msgid "%(shortcut)s to send"
 msgstr "%(shortcut)sで送信"
+
+#, python-format
+msgctxt ""
+"what a screen reader says for the folder size slider: the size it is set to, then which folders are over "
+"that size now"
+msgid "%(size)s. %(folders)s"
+msgstr "%(size)s。%(folders)s"
 
 #, python-format
 msgid "%(slot)s — %(date)s"
@@ -5407,6 +5433,11 @@ msgstr "おすすめできる人はいません。よくできました！"
 msgid "None"
 msgstr "なし"
 
+#, python-format
+msgctxt "under the folder size slider: no folder holds more sites than the size, a number of sites"
+msgid "None of your folders is over %(size)s now."
+msgstr "現在、%(size)sを超えるフォルダーはありません。"
+
 msgid "Not active"
 msgstr "無効"
 
@@ -9527,6 +9558,13 @@ msgstr "フォルダーはこの再編成の前の状態に戻ります。"
 
 msgid "Your inbox stays clean"
 msgstr "受信トレイをすっきり保てます"
+
+#, python-format
+msgctxt ""
+"under the folder size slider when folders have no size limit; the folder is its name, then how many sites "
+"are in it"
+msgid "Your largest folder is %(folder)s."
+msgstr "最大のフォルダーは%(folder)sです。"
 
 msgid "Your last choice couldn't be saved, so this shows the choices that are saved. Please try again."
 msgstr "最後の選択を保存できなかったため、保存済みの選択肢を表示しています。もう一度お試しください。"

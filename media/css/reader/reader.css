@@ -32837,6 +32837,76 @@ h5.NB-classifier-section-header {
     color: var(--nb-reorg-link);
 }
 
+/* reader_organizer_ai.js fill_folder_size_context: under the slider, which of the reader's folders
+   are over the size now. What it says at every other stop shares its grid cell out of sight, so the
+   box keeps its height as the slider moves. The names have three rows here, kept on purpose since
+   naming the folders is the line's point, and the script gives them any more the box keeps under
+   the sentence. Each folder keeps its count while a name too long for a row gives way with an
+   ellipsis. */
+.NB-modal-organizer .NB-organizer-ai-folder-size-context {
+    display: grid;
+    margin-top: 4px;
+    font-size: 11px;
+    line-height: 14px;
+    color: var(--nb-reorg-text-quiet);
+}
+
+.NB-modal-organizer .NB-organizer-ai-folder-size-context > * {
+    grid-area: 1 / 1;
+    min-width: 0;
+}
+
+.NB-modal-organizer .NB-organizer-ai-folder-size-context-room {
+    visibility: hidden;
+}
+
+.NB-modal-organizer .NB-organizer-ai-folder-size-names {
+    height: 42px;
+    overflow: hidden;
+    color: var(--nb-reorg-text-muted);
+}
+
+/* An item leaves room on its row for the mark that follows it (list_nodes). */
+.NB-modal-organizer .NB-organizer-ai-folder-size-item {
+    display: inline-flex;
+    max-width: calc(100% - 1em);
+    vertical-align: top;
+}
+
+/* Full names first: each wraps over the rows like the words around it, its count kept after its
+   last word. */
+.NB-modal-organizer .NB-organizer-ai-folder-size-wrap .NB-organizer-ai-folder-size-item {
+    display: inline;
+}
+
+.NB-modal-organizer .NB-organizer-ai-folder-size-wrap .NB-organizer-ai-folder-size-item-name {
+    overflow: visible;
+    white-space: normal;
+}
+
+/* Names that don't fit the rows at full length share them before the line names fewer. */
+.NB-modal-organizer .NB-organizer-ai-folder-size-names-tight .NB-organizer-ai-folder-size-item {
+    max-width: 50%;
+}
+
+/* A joining word or mark written without a space, kept with its item (list_nodes). */
+.NB-modal-organizer .NB-organizer-ai-folder-size-unit {
+    white-space: nowrap;
+}
+
+.NB-modal-organizer .NB-organizer-ai-folder-size-item-words {
+    flex: none;
+    white-space: pre;
+}
+
+.NB-modal-organizer .NB-organizer-ai-folder-size-item-name {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .NB-modal-organizer .NB-organizer-ai-folder-size-input {
     display: block;
     width: 100%;

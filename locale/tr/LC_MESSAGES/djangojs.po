@@ -269,6 +269,14 @@ msgid_plural "%(count)s folders are merged into others"
 msgstr[0] "%(count)s klasör başka bir klasörle birleştirilecek"
 
 #, python-format
+msgctxt ""
+"under the folder size slider: how many folders hold more sites than the size, a number of sites, before "
+"their names"
+msgid "%(count)s folder is over %(size)s now:"
+msgid_plural "%(count)s folders are over %(size)s now:"
+msgstr[0] "Şu anda %(size)s sınırını aşan %(count)s klasör:"
+
+#, python-format
 msgid "%(count)s folder is renamed"
 msgid_plural "%(count)s folders are renamed"
 msgstr[0] "%(count)s klasör yeniden adlandırılacak"
@@ -342,6 +350,12 @@ msgstr[0] "%(count)s dakika önce"
 msgid "%(count)s month"
 msgid_plural "%(count)s months"
 msgstr[0] "%(count)s ay"
+
+#, python-format
+msgctxt "the last item of a list of folders, after the folders it names: how many more there are"
+msgid "%(count)s more"
+msgid_plural "%(count)s more"
+msgstr[0] "%(count)s tane daha"
 
 #, python-format
 msgid "%(count)s new story"
@@ -645,6 +659,11 @@ msgid "%(feed_title)s notifications are set up"
 msgstr "%(feed_title)s bildirimleri ayarlandı"
 
 #, python-format
+msgctxt "a folder in a list: its name, then how many sites are directly in it"
+msgid "%(folder)s (%(count)s)"
+msgstr "%(folder)s (%(count)s)"
+
+#, python-format
 msgid "%(icon)s are stories you don't like"
 msgstr "%(icon)s, beğenmediğiniz haberlerdir"
 
@@ -703,6 +722,13 @@ msgstr "%(seconds)s sn. önizleme"
 #, python-format
 msgid "%(shortcut)s to send"
 msgstr "Göndermek için %(shortcut)s"
+
+#, python-format
+msgctxt ""
+"what a screen reader says for the folder size slider: the size it is set to, then which folders are over "
+"that size now"
+msgid "%(size)s. %(folders)s"
+msgstr "%(size)s. %(folders)s"
 
 #, python-format
 msgid "%(slot)s — %(date)s"
@@ -5501,6 +5527,11 @@ msgstr "Önerilecek kimse kalmadı. Harika iş!"
 msgid "None"
 msgstr "Hiçbiri"
 
+#, python-format
+msgctxt "under the folder size slider: no folder holds more sites than the size, a number of sites"
+msgid "None of your folders is over %(size)s now."
+msgstr "Klasörlerinizin hiçbiri şu anda %(size)s sınırını aşmıyor."
+
 msgid "Not active"
 msgstr "Etkin değil"
 
@@ -9728,6 +9759,13 @@ msgstr "Klasörleriniz bu düzenlemeden önceki hâline dönecek."
 
 msgid "Your inbox stays clean"
 msgstr "Gelen kutunuz düzenli kalsın"
+
+#, python-format
+msgctxt ""
+"under the folder size slider when folders have no size limit; the folder is its name, then how many sites "
+"are in it"
+msgid "Your largest folder is %(folder)s."
+msgstr "En büyük klasörünüz: %(folder)s."
 
 msgid "Your last choice couldn't be saved, so this shows the choices that are saved. Please try again."
 msgstr "Son seçiminiz kaydedilemedi; burada kayıtlı seçimleriniz gösteriliyor. Lütfen yeniden deneyin."

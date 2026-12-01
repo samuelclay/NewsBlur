@@ -99,6 +99,10 @@ _.extend(NEWSBLUR.ReaderOrganizerAI, {
     // when the reader hasn't chosen. The setup slider's last stop, one step past max, means no limit.
     FOLDER_SIZE: { min: 20, max: 200, step: 10, fallback: 50 },
 
+    // The most folders the line under the folder size slider names before "and N more". Fewer when
+    // they don't fit its rows (fill_folder_size_context).
+    FOLDER_SIZE_NAMES: 3,
+
     // The progress reports a revision makes in apps/reorganize/generate.py: "sites", "revise" and
     // "proposal". The progress screen uses it as the total until the first report brings the real one.
     REVISION_STEPS: 3,
@@ -1233,6 +1237,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         };
         this.screen = screen;
         this.$screen.empty().append(makers[screen].call(this));
+        // The line under the folder size slider can only tell how many names fit once it is on the
+        // page (fill_folder_size_context).
+        if (screen == 'setup') this.fill_folder_size();
         // In the same turn as the screen arrives, so the dialog never paints without either.
         this.release_height();
         this.update_steps();
@@ -1635,6 +1642,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         // The sentence is the slider's value text (aria-valuetext), so screen readers hear it there
         // once. Under it, out of sight, sit the longest two it can be, the largest size and no limit,
         // so the box is as tall as the longer of them and doesn't change height as the slider moves.
+        // The line under the slider, which folders are over the size now, is read with it the same
+        // way (fill_folder_size_context).
         var size_words = this.folder_size_words(size.max);
         var $box = $.make('div', { className: 'NB-organizer-ai-folder-size' }, [
             $.make('div', { className: 'NB-organizer-ai-folder-size-words', 'aria-hidden': 'true' }, [
@@ -1642,13 +1651,16 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 $.make('span', { className: 'NB-organizer-ai-folder-size-room' }, size_words.nodes),
                 $.make('span', { className: 'NB-organizer-ai-folder-size-room' }, this.folder_size_words(0).nodes)
             ]),
-            $input
+            $input,
+            $.make('div', { className: 'NB-organizer-ai-folder-size-context', 'aria-hidden': 'true' }, [
+                $.make('div', { className: 'NB-organizer-ai-folder-size-now' })
+            ])
         ]);
         this.fill_folder_size($box);
         return $box;
     },
 
-    // The slider's place, words and fill, from the form. Hidden at Tidy.
+    // The slider's place, words, fill and the line under it, from the form. Hidden at Tidy.
     fill_folder_size: function ($box) {
         $box = $box || this.$folder_size;
         if (!$box) return;
@@ -1658,9 +1670,203 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         var words = this.folder_size_words(sites);
         var $input = $box.find('.NB-organizer-ai-folder-size-input');
         if (parseInt($input.val(), 10) !== position) $input.val(position);
-        $input.attr('aria-valuetext', words.text);
         $box.find('.NB-organizer-ai-folder-size-text').empty().append(words.nodes);
         $box.toggleClass('NB-hidden', this.form.level == 'tidy');
+        var context = this.fill_folder_size_context($box, sites);
+        $input.attr('aria-valuetext', context ? interpolate(pgettext(
+            'what a screen reader says for the folder size slider: the size it is set to, then which folders are over that size now',
+            '%(size)s. %(folders)s'), { size: words.text, folders: context }, true) : words.text);
+    },
+
+    // The line under the slider: which of the reader's folders are over the size now, largest first,
+    // naming up to FOLDER_SIZE_NAMES. Out of sight in the same grid cell sit what it says at every
+    // other stop, each with three rows for names (two on a phone; reader.css and mobile.css), so the
+    // box keeps the height of the tallest and doesn't change as the slider moves. The names take
+    // every row the box keeps under this stop's sentence; only when they still don't fit do long
+    // names give way with an ellipsis, and then it names fewer. It can only measure once the box is
+    // on the page and showing (show_screen fills it again then), and until then the names have the
+    // stylesheets' rows. Returns the line as text, for the slider's value text.
+    fill_folder_size_context: function ($box, sites) {
+        var $context = $box.find('.NB-organizer-ai-folder-size-context');
+        var $now = $context.children('.NB-organizer-ai-folder-size-now');
+
+        var size = NEWSBLUR.ReaderOrganizerAI.FOLDER_SIZE;
+        var stops = _.range(size.min, size.max + 1, size.step).concat([0]);
+        var others = _.compact(_.map(stops, _.bind(function (stop) { return this.folder_size_context(stop, 1); }, this)));
+        var rooms = _.uniq(others, false, function (other) { return other.head + (other.names ? ' …' : ''); });
+        var signature = _.map(rooms, function (room) { return room.head + (room.names ? ' …' : ''); }).join('\n');
+        if (signature != $context.data('rooms')) {
+            $context.data('rooms', signature).children('.NB-organizer-ai-folder-size-context-room').remove();
+            _.each(rooms, _.bind(function (room) {
+                $context.append($.make('div', { className: 'NB-organizer-ai-folder-size-context-room' }, this.make_folder_size_context(room)));
+            }, this));
+        }
+        var reserved = _.max(_.map($context.children('.NB-organizer-ai-folder-size-context-room').get(), function (room) {
+            return room.getBoundingClientRect().height;
+        }).concat([0]));
+
+        // The names grow into the rows left under the sentence, which is never fewer than they had in
+        // the room for this stop (three, or two on a phone, by the stylesheets).
+        var fill_rows = function ($names) {
+            var names = $names[0];
+            var line = names && parseFloat(window.getComputedStyle(names).lineHeight);
+            if (!line || !reserved) return;
+            var head = $names.prev('.NB-organizer-ai-folder-size-head')[0];
+            var rows = Math.floor((reserved - head.getBoundingClientRect().height + 1) / line);
+            if (rows > Math.round(names.clientHeight / line)) names.style.height = rows * line + 'px';
+        };
+        // The names overflow their rows, or a sentence that names a folder ("Your largest folder is")
+        // the height the box keeps.
+        var overflows = function ($names) {
+            var names = $names[0];
+            if (names) return names.clientHeight > 0 && names.scrollHeight > names.clientHeight + 1;
+            return reserved > 0 && $now[0].getBoundingClientRect().height > reserved + 1;
+        };
+        // Full names first, wrapping over the rows; then each name kept to a row, cut when it is
+        // longer; then to half a row; and only then fewer names.
+        var context = null;
+        for (var shown = NEWSBLUR.ReaderOrganizerAI.FOLDER_SIZE_NAMES; shown >= 1; shown--) {
+            context = this.folder_size_context(sites, shown);
+            $now.empty().append(context ? this.make_folder_size_context(context) : []);
+            var $names = $now.find('.NB-organizer-ai-folder-size-names');
+            fill_rows($names);
+            $now.addClass('NB-organizer-ai-folder-size-wrap');
+            if (!overflows($names)) break;
+            $now.removeClass('NB-organizer-ai-folder-size-wrap');
+            if (!overflows($names) || !$names.length) break;
+            $names.addClass('NB-organizer-ai-folder-size-names-tight');
+            if (!overflows($names) || context.listed <= 1) break;
+        }
+        return context && context.text;
+    },
+
+    // The line's nodes: its sentence, then for folders over the size a block that names them, three
+    // rows tall (two on a phone) unless fill_folder_size_context gives it more.
+    make_folder_size_context: function (context) {
+        return [
+            $.make('div', { className: 'NB-organizer-ai-folder-size-head' }, context.head_nodes),
+            context.names && $.make('div', { className: 'NB-organizer-ai-folder-size-names' }, context.names)
+        ];
+    },
+
+    // What the line under the slider says for `sites` (0 is no limit), naming at most `shown`
+    // folders, as {head, head_nodes, names, listed, text}, or null for nothing to say. It counts the
+    // folders as the lock list does: the sites directly in each, as they are now, leaving out locked
+    // folders and those inside them, since the AI won't touch them.
+    folder_size_context: function (sites, shown) {
+        var open = _.reject(this.folder_rows || [], _.bind(function (row) { return this.lock_for(row.path); }, this));
+        open = _.sortBy(open, function (row) { return -row.site_count; });
+        if (!open.length) return null;
+
+        var head;
+        if (!sites) {
+            if (!open[0].site_count) return null;
+            var largest = pgettext('under the folder size slider when folders have no size limit; the folder is its name, then how many sites are in it',
+                'Your largest folder is %(folder)s.');
+            var item = this.folder_size_item(open[0]);
+            return {
+                head: interpolate(largest, { folder: item.text }, true),
+                head_nodes: NEWSBLUR.utils.interpolate_nodes(largest, { folder: item.node }),
+                names: null,
+                listed: 1,
+                text: interpolate(largest, { folder: item.text }, true)
+            };
+        }
+
+        var over = _.filter(open, function (row) { return row.site_count > sites; });
+        var size_text = Inflector.commas(sites);
+        if (!over.length) {
+            head = interpolate(pgettext('under the folder size slider: no folder holds more sites than the size, a number of sites',
+                'None of your folders is over %(size)s now.'), { size: size_text }, true);
+            return { head: head, head_nodes: [document.createTextNode(head)], names: null, listed: 0, text: head };
+        }
+        head = interpolate(npgettext('under the folder size slider: how many folders hold more sites than the size, a number of sites, before their names',
+            '%(count)s folder is over %(size)s now:', '%(count)s folders are over %(size)s now:', over.length),
+            { count: Inflector.commas(over.length), size: size_text }, true);
+        var items = _.map(over.slice(0, shown), _.bind(this.folder_size_item, this));
+        var more = over.length - items.length;
+        if (more) {
+            var more_text = interpolate(npgettext('the last item of a list of folders, after the folders it names: how many more there are',
+                '%(count)s more', '%(count)s more', more), { count: Inflector.commas(more) }, true);
+            items.push({ text: more_text, node: $.make('span', { className: 'NB-organizer-ai-folder-size-more' }).text(more_text)[0] });
+        }
+        var list = this.list_parts(_.pluck(items, 'text'));
+        return {
+            head: head,
+            head_nodes: [document.createTextNode(head)],
+            names: this.list_nodes(list, _.pluck(items, 'node')),
+            listed: items.length - (more ? 1 : 0),
+            text: head + ' ' + _.map(list, function (part) { return part.value; }).join('')
+        };
+    },
+
+    // A folder in the line under the slider: its name, as the review writes a nested folder's path,
+    // and how many sites are directly in it, as the lock list counts them. A name too long for a row
+    // gives way with an ellipsis, never its count.
+    folder_size_item: function (row) {
+        var message = pgettext('a folder in a list: its name, then how many sites are directly in it', '%(folder)s (%(count)s)');
+        var name = row.path.join(' › ');
+        var count = Inflector.commas(row.site_count);
+        var words = function (part) { return $.make('span', { className: 'NB-organizer-ai-folder-size-item-words' }, part)[0]; };
+        return {
+            text: interpolate(message, { folder: name, count: count }, true),
+            node: $.make('span', { className: 'NB-organizer-ai-folder-size-item', title: name }, NEWSBLUR.utils.interpolate_nodes(message, {
+                folder: $.make('bdi', { className: 'NB-organizer-ai-folder-size-item-name' }).text(name)[0],
+                count: words(count)
+            }, words))[0]
+        };
+    },
+
+    // list_parts' list as nodes, each item one of `nodes`, so a row never starts or ends with a joining
+    // mark or word alone: the punctuation a joining piece starts with ("," and "、") stays with the
+    // item before it, and a joining word written without a space after it ("و" in Arabic, "และ" in
+    // Thai, "和" in Chinese) with the item after it. Rows break only at the spaces between.
+    list_nodes: function (parts, nodes) {
+        var out = [];
+        var carry = null;
+        var unit = function (children) {
+            return $.make('span', { className: 'NB-organizer-ai-folder-size-unit' }, children)[0];
+        };
+        _.each(parts, function (part) {
+            if (part.type == 'element') {
+                out.push(carry ? unit([carry, nodes[part.index]]) : nodes[part.index]);
+                carry = null;
+                return;
+            }
+            var pieces = part.value.match(/^(\s*)(\p{P}*)(.*?)(\s*)$/u);
+            var lead = pieces[1], marks = pieces[2], word = pieces[3], trail = pieces[4];
+            if (marks && out.length) {
+                out.push(unit([out.pop(), document.createTextNode(lead + marks)]));
+            } else if (lead + marks) {
+                out.push(document.createTextNode(lead + marks));
+            }
+            if (word && !trail) {
+                carry = document.createTextNode(word);
+            } else if (word + trail) {
+                out.push(document.createTextNode(word + trail));
+            }
+        });
+        if (carry) out.push(carry);
+        return out;
+    },
+
+    // `texts` joined the way the page's language joins a list ("A, B and C"), as Intl.ListFormat's
+    // parts: {type: "element", index, value} for each text and {type: "literal", value} between
+    // them. Commas where the browser can't say.
+    list_parts: function (texts) {
+        var lang = document.documentElement.lang || undefined;
+        if (typeof Intl.ListFormat != 'function') {
+            return _.flatten(_.map(texts, function (text, index) {
+                var element = { type: 'element', index: index, value: text };
+                return index ? [{ type: 'literal', value: ', ' }, element] : [element];
+            }));
+        }
+        var keys = _.map(texts, function (text, index) { return String(index); });
+        return _.map(new Intl.ListFormat(lang, { style: 'long', type: 'conjunction' }).formatToParts(keys), function (part) {
+            if (part.type != 'element') return { type: 'literal', value: part.value };
+            var index = parseInt(part.value, 10);
+            return { type: 'element', index: index, value: texts[index] };
+        });
     },
 
     // A folder size in words, as plain text and as nodes with the count in bold, the way the value
@@ -1995,6 +2201,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         if (focus_index != null) {
             $('.NB-organizer-ai-folder[data-index="' + focus_index + '"] button.NB-organizer-ai-lock-toggle', $list).focus();
         }
+        // Locked folders don't count toward the line under the folder size slider.
+        this.fill_folder_size();
         this.update_setup_notes();
     },
 

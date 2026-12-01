@@ -293,6 +293,15 @@ msgstr[0] "%(count)s फ़ोल्डर दूसरे फ़ोल्डर
 msgstr[1] "%(count)s फ़ोल्डर दूसरे फ़ोल्डरों में मर्ज किए जाएँगे"
 
 #, python-format
+msgctxt ""
+"under the folder size slider: how many folders hold more sites than the size, a number of sites, before "
+"their names"
+msgid "%(count)s folder is over %(size)s now:"
+msgid_plural "%(count)s folders are over %(size)s now:"
+msgstr[0] "अब %(count)s फ़ोल्डर %(size)s से बड़ा है:"
+msgstr[1] "अब %(count)s फ़ोल्डर %(size)s से बड़े हैं:"
+
+#, python-format
 msgid "%(count)s folder is renamed"
 msgid_plural "%(count)s folders are renamed"
 msgstr[0] "%(count)s फ़ोल्डर का नाम बदला जाएगा"
@@ -381,6 +390,13 @@ msgid "%(count)s month"
 msgid_plural "%(count)s months"
 msgstr[0] "%(count)s महीना"
 msgstr[1] "%(count)s महीने"
+
+#, python-format
+msgctxt "the last item of a list of folders, after the folders it names: how many more there are"
+msgid "%(count)s more"
+msgid_plural "%(count)s more"
+msgstr[0] "%(count)s अन्य"
+msgstr[1] "%(count)s अन्य"
 
 #, python-format
 msgid "%(count)s new story"
@@ -738,6 +754,11 @@ msgid "%(feed_title)s notifications are set up"
 msgstr "%(feed_title)s की सूचनाएँ सेट अप हो गई हैं"
 
 #, python-format
+msgctxt "a folder in a list: its name, then how many sites are directly in it"
+msgid "%(folder)s (%(count)s)"
+msgstr "%(folder)s (%(count)s)"
+
+#, python-format
 msgid "%(icon)s are stories you don't like"
 msgstr "%(icon)s ऐसे लेख हैं जो आपको पसंद नहीं हैं"
 
@@ -796,6 +817,13 @@ msgstr "%(seconds)s सेकंड का पूर्वावलोकन"
 #, python-format
 msgid "%(shortcut)s to send"
 msgstr "भेजने के लिए %(shortcut)s"
+
+#, python-format
+msgctxt ""
+"what a screen reader says for the folder size slider: the size it is set to, then which folders are over "
+"that size now"
+msgid "%(size)s. %(folders)s"
+msgstr "%(size)s। %(folders)s"
 
 #, python-format
 msgid "%(slot)s — %(date)s"
@@ -5628,6 +5656,11 @@ msgstr "सुझाव देने के लिए अब कोई नही
 msgid "None"
 msgstr "कोई नहीं"
 
+#, python-format
+msgctxt "under the folder size slider: no folder holds more sites than the size, a number of sites"
+msgid "None of your folders is over %(size)s now."
+msgstr "अब आपके किसी भी फ़ोल्डर में %(size)s से ज़्यादा साइटें नहीं हैं।"
+
 msgid "Not active"
 msgstr "सक्रिय नहीं"
 
@@ -9898,6 +9931,13 @@ msgstr "आपके फ़ोल्डर इस पुनर्गठन स�
 
 msgid "Your inbox stays clean"
 msgstr "आपका इनबॉक्स साफ़-सुथरा रहता है"
+
+#, python-format
+msgctxt ""
+"under the folder size slider when folders have no size limit; the folder is its name, then how many sites "
+"are in it"
+msgid "Your largest folder is %(folder)s."
+msgstr "आपका सबसे बड़ा फ़ोल्डर %(folder)s है।"
 
 msgid "Your last choice couldn't be saved, so this shows the choices that are saved. Please try again."
 msgstr "आपका पिछला विकल्प सहेजा नहीं जा सका, इसलिए यहाँ सहेजे गए विकल्प दिख रहे हैं। कृपया फिर से कोशिश करें।"

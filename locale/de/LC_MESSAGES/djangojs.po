@@ -295,6 +295,15 @@ msgstr[0] "%(count)s Ordner wird mit einem anderen zusammengeführt"
 msgstr[1] "%(count)s Ordner werden mit anderen zusammengeführt"
 
 #, python-format
+msgctxt ""
+"under the folder size slider: how many folders hold more sites than the size, a number of sites, before "
+"their names"
+msgid "%(count)s folder is over %(size)s now:"
+msgid_plural "%(count)s folders are over %(size)s now:"
+msgstr[0] "%(count)s Ordner ist jetzt größer als %(size)s:"
+msgstr[1] "%(count)s Ordner sind jetzt größer als %(size)s:"
+
+#, python-format
 msgid "%(count)s folder is renamed"
 msgid_plural "%(count)s folders are renamed"
 msgstr[0] "%(count)s Ordner wird umbenannt"
@@ -383,6 +392,13 @@ msgid "%(count)s month"
 msgid_plural "%(count)s months"
 msgstr[0] "%(count)s Monat"
 msgstr[1] "%(count)s Monate"
+
+#, python-format
+msgctxt "the last item of a list of folders, after the folders it names: how many more there are"
+msgid "%(count)s more"
+msgid_plural "%(count)s more"
+msgstr[0] "%(count)s weitere"
+msgstr[1] "%(count)s weitere"
 
 #, python-format
 msgid "%(count)s new story"
@@ -744,6 +760,11 @@ msgid "%(feed_title)s notifications are set up"
 msgstr "Benachrichtigungen für %(feed_title)s sind eingerichtet"
 
 #, python-format
+msgctxt "a folder in a list: its name, then how many sites are directly in it"
+msgid "%(folder)s (%(count)s)"
+msgstr "%(folder)s (%(count)s)"
+
+#, python-format
 msgid "%(icon)s are stories you don't like"
 msgstr "%(icon)s sind Artikel, die dir nicht gefallen"
 
@@ -806,6 +827,13 @@ msgstr "%(seconds)s s Vorschau"
 #, python-format
 msgid "%(shortcut)s to send"
 msgstr "%(shortcut)s zum Senden"
+
+#, python-format
+msgctxt ""
+"what a screen reader says for the folder size slider: the size it is set to, then which folders are over "
+"that size now"
+msgid "%(size)s. %(folders)s"
+msgstr "%(size)s. %(folders)s"
 
 #, python-format
 msgid "%(slot)s — %(date)s"
@@ -5683,6 +5711,11 @@ msgstr "Niemand mehr zum Empfehlen. Gut gemacht!"
 msgid "None"
 msgstr "Keine"
 
+#, python-format
+msgctxt "under the folder size slider: no folder holds more sites than the size, a number of sites"
+msgid "None of your folders is over %(size)s now."
+msgstr "Keiner deiner Ordner ist jetzt größer als %(size)s."
+
 msgid "Not active"
 msgstr "Nicht aktiv"
 
@@ -10003,6 +10036,13 @@ msgstr "Deine Ordner werden auf den Stand vor dieser Neuordnung zurückgesetzt."
 
 msgid "Your inbox stays clean"
 msgstr "Dein Posteingang bleibt übersichtlich"
+
+#, python-format
+msgctxt ""
+"under the folder size slider when folders have no size limit; the folder is its name, then how many sites "
+"are in it"
+msgid "Your largest folder is %(folder)s."
+msgstr "Dein größter Ordner ist %(folder)s."
 
 msgid "Your last choice couldn't be saved, so this shows the choices that are saved. Please try again."
 msgstr ""

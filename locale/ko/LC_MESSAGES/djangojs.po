@@ -267,6 +267,14 @@ msgid_plural "%(count)s folders are merged into others"
 msgstr[0] "폴더 %(count)s개를 다른 폴더에 병합합니다"
 
 #, python-format
+msgctxt ""
+"under the folder size slider: how many folders hold more sites than the size, a number of sites, before "
+"their names"
+msgid "%(count)s folder is over %(size)s now:"
+msgid_plural "%(count)s folders are over %(size)s now:"
+msgstr[0] "현재 %(size)s개를 초과하는 폴더가 %(count)s개 있습니다:"
+
+#, python-format
 msgid "%(count)s folder is renamed"
 msgid_plural "%(count)s folders are renamed"
 msgstr[0] "폴더 %(count)s개 이름을 변경합니다"
@@ -340,6 +348,12 @@ msgstr[0] "%(count)s분 전"
 msgid "%(count)s month"
 msgid_plural "%(count)s months"
 msgstr[0] "%(count)s개월"
+
+#, python-format
+msgctxt "the last item of a list of folders, after the folders it names: how many more there are"
+msgid "%(count)s more"
+msgid_plural "%(count)s more"
+msgstr[0] "%(count)s개 더"
 
 #, python-format
 msgid "%(count)s new story"
@@ -643,6 +657,11 @@ msgid "%(feed_title)s notifications are set up"
 msgstr "%(feed_title)s 알림이 설정되었습니다"
 
 #, python-format
+msgctxt "a folder in a list: its name, then how many sites are directly in it"
+msgid "%(folder)s (%(count)s)"
+msgstr "%(folder)s (%(count)s)"
+
+#, python-format
 msgid "%(icon)s are stories you don't like"
 msgstr "%(icon)s은(는) 좋아하지 않는 스토리입니다"
 
@@ -699,6 +718,13 @@ msgstr "%(seconds)s초 미리 듣기"
 #, python-format
 msgid "%(shortcut)s to send"
 msgstr "%(shortcut)s 키로 보내기"
+
+#, python-format
+msgctxt ""
+"what a screen reader says for the folder size slider: the size it is set to, then which folders are over "
+"that size now"
+msgid "%(size)s. %(folders)s"
+msgstr "%(size)s. %(folders)s"
 
 #, python-format
 msgid "%(slot)s — %(date)s"
@@ -5415,6 +5441,11 @@ msgstr "더 이상 추천할 사람이 없습니다. 잘하셨어요!"
 msgid "None"
 msgstr "없음"
 
+#, python-format
+msgctxt "under the folder size slider: no folder holds more sites than the size, a number of sites"
+msgid "None of your folders is over %(size)s now."
+msgstr "현재 %(size)s개를 초과하는 폴더가 없습니다."
+
 msgid "Not active"
 msgstr "활성화되지 않음"
 
@@ -9537,6 +9568,13 @@ msgstr "폴더가 재구성 전 상태로 돌아갑니다."
 
 msgid "Your inbox stays clean"
 msgstr "받은편지함을 깔끔하게 유지하세요"
+
+#, python-format
+msgctxt ""
+"under the folder size slider when folders have no size limit; the folder is its name, then how many sites "
+"are in it"
+msgid "Your largest folder is %(folder)s."
+msgstr "가장 큰 폴더는 %(folder)s입니다."
 
 msgid "Your last choice couldn't be saved, so this shows the choices that are saved. Please try again."
 msgstr "마지막 선택을 저장하지 못해 저장된 선택을 표시하고 있습니다. 다시 시도해 주세요."

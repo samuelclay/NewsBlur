@@ -295,6 +295,15 @@ msgstr[0] "%(count)s pasta será mesclada a outra"
 msgstr[1] "%(count)s pastas serão mescladas a outras"
 
 #, python-format
+msgctxt ""
+"under the folder size slider: how many folders hold more sites than the size, a number of sites, before "
+"their names"
+msgid "%(count)s folder is over %(size)s now:"
+msgid_plural "%(count)s folders are over %(size)s now:"
+msgstr[0] "%(count)s pasta tem mais de %(size)s agora:"
+msgstr[1] "%(count)s pastas têm mais de %(size)s agora:"
+
+#, python-format
 msgid "%(count)s folder is renamed"
 msgid_plural "%(count)s folders are renamed"
 msgstr[0] "%(count)s pasta será renomeada"
@@ -383,6 +392,13 @@ msgid "%(count)s month"
 msgid_plural "%(count)s months"
 msgstr[0] "%(count)s mês"
 msgstr[1] "%(count)s meses"
+
+#, python-format
+msgctxt "the last item of a list of folders, after the folders it names: how many more there are"
+msgid "%(count)s more"
+msgid_plural "%(count)s more"
+msgstr[0] "mais %(count)s"
+msgstr[1] "mais %(count)s"
 
 #, python-format
 msgid "%(count)s new story"
@@ -740,6 +756,11 @@ msgid "%(feed_title)s notifications are set up"
 msgstr "As notificações de %(feed_title)s estão configuradas"
 
 #, python-format
+msgctxt "a folder in a list: its name, then how many sites are directly in it"
+msgid "%(folder)s (%(count)s)"
+msgstr "%(folder)s (%(count)s)"
+
+#, python-format
 msgid "%(icon)s are stories you don't like"
 msgstr "%(icon)s são artigos de que você não gosta"
 
@@ -798,6 +819,13 @@ msgstr "Prévia de %(seconds)ss"
 #, python-format
 msgid "%(shortcut)s to send"
 msgstr "%(shortcut)s para enviar"
+
+#, python-format
+msgctxt ""
+"what a screen reader says for the folder size slider: the size it is set to, then which folders are over "
+"that size now"
+msgid "%(size)s. %(folders)s"
+msgstr "%(size)s. %(folders)s"
 
 #, python-format
 msgid "%(slot)s — %(date)s"
@@ -5642,6 +5670,11 @@ msgstr "Não há mais ninguém para recomendar. Bom trabalho!"
 msgid "None"
 msgstr "Nenhum"
 
+#, python-format
+msgctxt "under the folder size slider: no folder holds more sites than the size, a number of sites"
+msgid "None of your folders is over %(size)s now."
+msgstr "Nenhuma das suas pastas tem mais de %(size)s agora."
+
 msgid "Not active"
 msgstr "Inativo"
 
@@ -9934,6 +9967,13 @@ msgstr "Suas pastas voltarão a ser como eram antes desta reorganização."
 
 msgid "Your inbox stays clean"
 msgstr "Sua caixa de entrada fica organizada"
+
+#, python-format
+msgctxt ""
+"under the folder size slider when folders have no size limit; the folder is its name, then how many sites "
+"are in it"
+msgid "Your largest folder is %(folder)s."
+msgstr "Sua maior pasta é %(folder)s."
 
 msgid "Your last choice couldn't be saved, so this shows the choices that are saved. Please try again."
 msgstr "Não foi possível salvar sua última escolha, então estas são as escolhas salvas. Tente novamente."

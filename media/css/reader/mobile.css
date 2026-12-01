@@ -2659,6 +2659,13 @@ body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-folde
     height: 26px;
 }
 
+/* mobile.css: the names under the slider keep two rows rather than reader.css's three. The full-width
+   column's rows are half again as wide, so two hold the folders three do in the dialog's narrow
+   column, and a third stayed empty. */
+body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-folder-size-names {
+    height: 28px;
+}
+
 /* mobile.css: the lock toggle is as wide as it is tall even with only its icon. */
 body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-lock-toggle {
     min-width: 40px;

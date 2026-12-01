@@ -398,6 +398,19 @@ msgstr[4] "سيتم دمج %(count)s من المجلدات في مجلدات أ�
 msgstr[5] "سيتم دمج %(count)s من المجلدات في مجلدات أخرى"
 
 #, python-format
+msgctxt ""
+"under the folder size slider: how many folders hold more sites than the size, a number of sites, before "
+"their names"
+msgid "%(count)s folder is over %(size)s now:"
+msgid_plural "%(count)s folders are over %(size)s now:"
+msgstr[0] "%(count)s مجلدًا يتجاوز %(size)s الآن:"
+msgstr[1] "%(count)s مجلد يتجاوز %(size)s الآن:"
+msgstr[2] "%(count)s مجلدان يتجاوزان %(size)s الآن:"
+msgstr[3] "%(count)s مجلدات تتجاوز %(size)s الآن:"
+msgstr[4] "%(count)s مجلدًا يتجاوز %(size)s الآن:"
+msgstr[5] "%(count)s مجلد يتجاوز %(size)s الآن:"
+
+#, python-format
 msgid "%(count)s folder is renamed"
 msgid_plural "%(count)s folders are renamed"
 msgstr[0] "ستتم إعادة تسمية %(count)s من المجلدات"
@@ -546,6 +559,17 @@ msgstr[2] "%(count)s شهرين"
 msgstr[3] "%(count)s أشهر"
 msgstr[4] "%(count)s شهرًا"
 msgstr[5] "%(count)s شهر"
+
+#, python-format
+msgctxt "the last item of a list of folders, after the folders it names: how many more there are"
+msgid "%(count)s more"
+msgid_plural "%(count)s more"
+msgstr[0] "%(count)s أخرى"
+msgstr[1] "%(count)s آخر"
+msgstr[2] "%(count)s آخران"
+msgstr[3] "%(count)s أخرى"
+msgstr[4] "%(count)s أخرى"
+msgstr[5] "%(count)s أخرى"
 
 #, python-format
 msgid "%(count)s new story"
@@ -1119,6 +1143,11 @@ msgid "%(feed_title)s notifications are set up"
 msgstr "تم إعداد إشعارات %(feed_title)s"
 
 #, python-format
+msgctxt "a folder in a list: its name, then how many sites are directly in it"
+msgid "%(folder)s (%(count)s)"
+msgstr "%(folder)s (%(count)s)"
+
+#, python-format
 msgid "%(icon)s are stories you don't like"
 msgstr "%(icon)s هي قصص لا تعجبك"
 
@@ -1185,6 +1214,13 @@ msgstr "معاينة %(seconds)s"
 #, python-format
 msgid "%(shortcut)s to send"
 msgstr "%(shortcut)s للإرسال"
+
+#, python-format
+msgctxt ""
+"what a screen reader says for the folder size slider: the size it is set to, then which folders are over "
+"that size now"
+msgid "%(size)s. %(folders)s"
+msgstr "%(size)s. %(folders)s"
 
 #, python-format
 msgid "%(slot)s — %(date)s"
@@ -6201,6 +6237,11 @@ msgstr "لا يوجد مزيد من الأشخاص لاقتراحهم. أحسن�
 msgid "None"
 msgstr "لا شيء"
 
+#, python-format
+msgctxt "under the folder size slider: no folder holds more sites than the size, a number of sites"
+msgid "None of your folders is over %(size)s now."
+msgstr "لا يحتوي أيّ من مجلداتك الآن على أكثر من %(size)s."
+
 msgid "Not active"
 msgstr "غير نشط"
 
@@ -10691,6 +10732,13 @@ msgstr "ستعود مجلداتك إلى حالتها قبل إعادة التن
 
 msgid "Your inbox stays clean"
 msgstr "يبقى صندوق الوارد مرتبًا"
+
+#, python-format
+msgctxt ""
+"under the folder size slider when folders have no size limit; the folder is its name, then how many sites "
+"are in it"
+msgid "Your largest folder is %(folder)s."
+msgstr "أكبر مجلد لديك هو %(folder)s."
 
 msgid "Your last choice couldn't be saved, so this shows the choices that are saved. Please try again."
 msgstr "تعذّر حفظ اختيارك الأخير، لذا يعرض هذا الاختيارات المحفوظة. يُرجى المحاولة مرة أخرى."

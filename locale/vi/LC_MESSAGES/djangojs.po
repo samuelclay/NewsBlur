@@ -267,6 +267,14 @@ msgid_plural "%(count)s folders are merged into others"
 msgstr[0] "%(count)s thư mục sẽ được gộp vào một thư mục khác"
 
 #, python-format
+msgctxt ""
+"under the folder size slider: how many folders hold more sites than the size, a number of sites, before "
+"their names"
+msgid "%(count)s folder is over %(size)s now:"
+msgid_plural "%(count)s folders are over %(size)s now:"
+msgstr[0] "%(count)s thư mục hiện vượt quá %(size)s:"
+
+#, python-format
 msgid "%(count)s folder is renamed"
 msgid_plural "%(count)s folders are renamed"
 msgstr[0] "%(count)s thư mục sẽ được đổi tên"
@@ -340,6 +348,12 @@ msgstr[0] "%(count)s phút trước"
 msgid "%(count)s month"
 msgid_plural "%(count)s months"
 msgstr[0] "%(count)s tháng"
+
+#, python-format
+msgctxt "the last item of a list of folders, after the folders it names: how many more there are"
+msgid "%(count)s more"
+msgid_plural "%(count)s more"
+msgstr[0] "%(count)s thư mục khác"
 
 #, python-format
 msgid "%(count)s new story"
@@ -643,6 +657,11 @@ msgid "%(feed_title)s notifications are set up"
 msgstr "Đã thiết lập thông báo %(feed_title)s"
 
 #, python-format
+msgctxt "a folder in a list: its name, then how many sites are directly in it"
+msgid "%(folder)s (%(count)s)"
+msgstr "%(folder)s (%(count)s)"
+
+#, python-format
 msgid "%(icon)s are stories you don't like"
 msgstr "%(icon)s là những bài viết bạn không thích"
 
@@ -701,6 +720,13 @@ msgstr "Bản xem trước %(seconds)s giây"
 #, python-format
 msgid "%(shortcut)s to send"
 msgstr "%(shortcut)s để gửi"
+
+#, python-format
+msgctxt ""
+"what a screen reader says for the folder size slider: the size it is set to, then which folders are over "
+"that size now"
+msgid "%(size)s. %(folders)s"
+msgstr "%(size)s. %(folders)s"
 
 #, python-format
 msgid "%(slot)s — %(date)s"
@@ -5486,6 +5512,11 @@ msgstr "Không còn ai để đề xuất. Làm tốt lắm!"
 msgid "None"
 msgstr "Không có"
 
+#, python-format
+msgctxt "under the folder size slider: no folder holds more sites than the size, a number of sites"
+msgid "None of your folders is over %(size)s now."
+msgstr "Hiện không có thư mục nào của bạn vượt quá %(size)s."
+
 msgid "Not active"
 msgstr "Không hoạt động"
 
@@ -9704,6 +9735,13 @@ msgstr "Các thư mục của bạn sẽ trở lại như trước khi sắp x�
 
 msgid "Your inbox stays clean"
 msgstr "Hộp thư đến luôn gọn gàng"
+
+#, python-format
+msgctxt ""
+"under the folder size slider when folders have no size limit; the folder is its name, then how many sites "
+"are in it"
+msgid "Your largest folder is %(folder)s."
+msgstr "Thư mục lớn nhất của bạn là %(folder)s."
 
 msgid "Your last choice couldn't be saved, so this shows the choices that are saved. Please try again."
 msgstr "Không thể lưu lựa chọn gần nhất của bạn, nên đây là các lựa chọn đã lưu. Vui lòng thử lại."
