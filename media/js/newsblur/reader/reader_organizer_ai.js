@@ -46,6 +46,7 @@ NEWSBLUR.ReaderOrganizerAI = function (organizer) {
     this.revise_text = '';
     this.revise_error = null;
     this.revise_refusal = null;
+    this.revise_failed = false;
     this.revising = false;
 
     // Applying and undoing: the confirm screen, the requests in flight, and the applied screen's state.
@@ -101,6 +102,10 @@ _.extend(NEWSBLUR.ReaderOrganizerAI, {
     // The progress reports a revision makes in apps/reorganize/generate.py: "sites", "revise" and
     // "proposal". The progress screen uses it as the total until the first report brings the real one.
     REVISION_STEPS: 3,
+
+    // How long after a revision failed (the summary's "failed_revision" in apps/reorganize/views.py)
+    // a reopened dialog still says why and puts its request back in the box. Later, it opens clean.
+    RECENT_FAILURE_MINUTES: 10,
 
     // The skip reasons of apps/reorganize/plan.py and apply.py that the applied screen counts in a
     // line of its own for suggested sites (skipped_add_lines). A suggested site skipped for any other
@@ -224,6 +229,12 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
         return [];
     };
 
+    // _removes_copy() in apps/reorganize/plan.py: a move that only takes away a site's extra copy, and
+    // adds it to no folder.
+    var removes_copy = function (entry) {
+        return entry.removes_copy === true;
+    };
+
     var move_outcome = function (arrive, leave, source_lock) {
         if (arrive === false || source_lock == 'skip') return 'stay';
         // A copy only ever happens on an explicit accept.
@@ -321,7 +332,8 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
         var moves = {};
         _.each(entries(proposal, 'moves'), function (entry) {
             var decision = as_dict(move_decisions[entry.id]);
-            if (_.isString(entry.to) && rejected_folders[entry.to]) {
+            // A removal of an extra copy adds its site nowhere, so its "to" folder decides nothing.
+            if (_.isString(entry.to) && rejected_folders[entry.to] && !removes_copy(entry)) {
                 moves[entry.id] = 'stay';
                 return;
             }
@@ -621,14 +633,17 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
         };
         _.each(_.keys(create_ops), function (key) { create(key, {}); });
 
-        // Moves: every placement leaves before any arrives.
+        // Moves: every placement leaves before any arrives. A removal of an extra copy takes its site
+        // out of its source and adds it to no folder, so its "to" is never looked up (_apply_moves in
+        // plan.py).
         var move_results = {};
         var planned = [];
         var placements = {};
         _.each(section_entries.moves, function (entry) {
             var feed_id = entry.feed_id;
+            var removes = removes_copy(entry);
             var source_found = node_for(entry.from);
-            var destination_found = node_for(entry.to);
+            var destination_found = removes ? [null, null] : node_for(entry.to);
             var source = source_found[0];
             var destination = destination_found[0];
             move_results[entry.id] = false;
@@ -638,18 +653,41 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
             }
             var outcome = resolved.moves[entry.id];
             if (outcome != 'move' && outcome != 'both') return;
-            if (!source || !destination) return;
+            if (!source || (!destination && !removes)) return;
             if (source === destination || placements[feed_id + ':' + source.id]) return;
             if (!_.contains(source.feeds, feed_id)) return;
-            if (is_locked(destination) || (outcome == 'move' && is_locked(source))) return;
+            if ((destination && is_locked(destination)) || (outcome == 'move' && is_locked(source))) return;
             placements[feed_id + ':' + source.id] = true;
-            planned.push({ id: entry.id, feed_id: feed_id, source: source, destination: destination, outcome: outcome });
+            planned.push({ id: entry.id, feed_id: feed_id, source: source, destination: destination, outcome: outcome, removes: removes });
+        });
+        // _placed_after() in plan.py: whether the site is in some folder once every planned move has
+        // left and arrived. A removal that would leave its site in no folder is dropped, in proposal
+        // order, before the next removal is looked at.
+        var placed_after = function (feed_id) {
+            var holders = [];
+            root.walk(function (folder) {
+                if (_.contains(folder.feeds, feed_id)) holders.push(folder);
+            });
+            var mine = _.filter(planned, function (placement) { return placement.feed_id === feed_id; });
+            holders = _.difference(holders, _.pluck(_.where(mine, { outcome: 'move' }), 'source'));
+            _.each(mine, function (placement) {
+                if (placement.removes || (placement.outcome != 'move' && placement.outcome != 'both')) return;
+                if (!_.contains(holders, placement.destination)) holders.push(placement.destination);
+            });
+            return holders.length > 0;
+        };
+        _.each(_.filter(planned, function (placement) { return placement.removes && placement.outcome == 'move'; }), function (placement) {
+            if (!placed_after(placement.feed_id)) planned = _.without(planned, placement);
         });
         _.each(planned, function (placement) {
             if (placement.outcome == 'move') placement.source.feeds = _.without(placement.source.feeds, placement.feed_id);
         });
         var arrivals = {};
         _.each(planned, function (placement) {
+            if (placement.removes) {
+                move_results[placement.id] = placement.outcome == 'move';
+                return;
+            }
             var already_there = _.contains(placement.destination.feeds, placement.feed_id);
             if (!already_there) {
                 placement.destination.feeds.push(placement.feed_id);
@@ -841,11 +879,20 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
         });
 
         var result = { resolved: resolved, moves: {}, ops: {}, dead: {}, adds: {}, folders: [], folder_ids: {} };
+        // A removal of an extra copy never looks at its "to", and is on offer while the site has
+        // another copy to keep, since without one plan.py skips it rather than leave the site in no
+        // folder.
+        var held_elsewhere = function (feed_id, source) {
+            return _.any(info, function (folder_info, folder_id) {
+                return folder_id != source.id && _.contains(folder_info.feeds, feed_id);
+            });
+        };
         _.each(entries(proposal, 'moves'), function (entry) {
             var source = start_node(entry.from);
             var offered = is_feed_id(entry.feed_id) && !!source && locked[source.id] != 'skip' &&
-                _.contains(info[source.id].feeds, entry.feed_id) && placeable(entry.to) &&
-                start_node(entry.to) !== source;
+                _.contains(info[source.id].feeds, entry.feed_id) &&
+                (removes_copy(entry) ? held_elsewhere(entry.feed_id, source) :
+                    placeable(entry.to) && start_node(entry.to) !== source);
             result.moves[entry.id] = {
                 outcome: resolved.moves[entry.id],
                 offered: offered,
@@ -1084,10 +1131,13 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 this.form.max_folder_sites = this.folder_size_from(proposal);
             }
             // A revision that fails leaves the proposal it revised as the current one, so its error
-            // belongs beside the revise box.
+            // belongs beside the revise box. The proposal names its latest failed revision, which
+            // gives the reason however the failure was learned of: the socket's error event, or a poll.
             if (previous && previous.revises && previous.status == 'working' && proposal &&
                 proposal.id == previous.revises && proposal.status == 'ready') {
-                this.set_revise_error(this.error_code || 'run_failed');
+                var failed = proposal.failed_revision;
+                var failed_code = failed && failed.id == previous.id ? failed.error : null;
+                this.set_revise_error(failed_code || this.error_code || 'run_failed', null, true);
                 this.error_code = null;
             }
         }
@@ -2037,6 +2087,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             this.review_filter = 'all';
             this.review_error = null;
             if (proposal.revises) this.revise_text = '';
+            this.restore_failed_revision(proposal);
         }
 
         var lang = document.documentElement.lang || undefined;
@@ -2145,17 +2196,19 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             var feed = this.model.get_feed(entry.feed_id);
             var source_id = plan.folder_ids[entry.from];
             var destination_id = plan.folder_ids[entry.to];
-            if (!feed || !source_id || !destination_id || _.has(review.moves_by_id, entry.id)) return;
+            // A move that only takes away a site's extra copy at the top level, from a folder that
+            // already holds it (apps/reorganize/generate.py): nothing arrives anywhere, and its "to"
+            // only names where the site should end up, so it counts even when that folder is unknown.
+            var removes_copy = entry.removes_copy === true;
+            if (!feed || !source_id || (!destination_id && !removes_copy) || _.has(review.moves_by_id, entry.id)) return;
             review.moves.push({
                 id: entry.id,
                 entry: entry,
                 feed: feed,
                 title: this.site_title(feed),
                 source_id: source_id,
-                destination_id: destination_id,
-                // A move that only takes away a site's extra copy at the top level, from a folder
-                // that already holds it (apps/reorganize/generate.py): nothing arrives anywhere.
-                removes_copy: entry.removes_copy === true
+                destination_id: destination_id || null,
+                removes_copy: removes_copy
             });
             review.moves_by_id[entry.id] = _.last(review.moves);
         }, this));
@@ -2827,6 +2880,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         _.each(review.moves, function (move) {
             var state = plan.moves[move.id];
             var key = move.destination_id + ' ' + move.entry.feed_id;
+            // A removal of an extra copy brings its site nowhere, so it never marks where one came from.
+            if (move.removes_copy) return;
             if (!state.happens || (state.outcome != 'move' && state.outcome != 'both') || _.has(sources, key)) return;
             sources[key] = { from: move.source_id, copy: state.outcome == 'both' };
         });
@@ -3194,12 +3249,12 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         var decision = this.decisions.moves[move.id] || {};
         var source = this.review_folder(move.source_id);
         var destination = this.review_folder(move.destination_id);
-        if (!source || !destination) return this.hide_review_row(row);
+        if (!source || (!destination && !move.removes_copy)) return this.hide_review_row(row);
         var source_name = this.review_folder_name(source);
         var destination_name = this.review_folder_name(destination);
         var locked_source = source.lock == 'keep';
         var copy = locked_source || decision.leave === false;
-        var no_folder = destination.fate == 'rejected';
+        var no_folder = !!destination && destination.fate == 'rejected';
         var outcome = state.outcome;
         var view = {
             visible: state.offered && this.review_filter_matches(outcome),
@@ -3232,13 +3287,14 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             view.jump_label = this.sentence_text(locked_source ? gettext('Copy offered to %(folder)s') : gettext('To %(folder)s'),
                 { folder: destination_name });
             view.jump_title = interpolate(gettext('Show this move in %(folder)s'), { folder: destination_name }, true);
-            view.jump_locked = !!destination.lock;
+            view.jump_locked = !!destination && !!destination.lock;
             // The card's own merge row already names the folder its sites go to.
             view.jump = !this.merge_governs(move);
             if (move.removes_copy) {
                 // Nothing arrives, so there is no row to go to: the pill says where the site stays.
                 view.jump = false;
-                view.pill = ['copy', [gettext('Also in %(folder)s'), { folder: destination_name }]];
+                var kept_in = this.copy_kept_in(move);
+                view.pill = kept_in && ['copy', [gettext('Also in %(folder)s'), { folder: this.review_folder_name(kept_in) }]];
             } else if (locked_source) {
                 view.choices = false;
                 if (outcome == 'both') {
@@ -3304,6 +3360,20 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         });
     },
 
+    // Where a site whose extra top-level copy is taken away has its other copy once the decisions as
+    // they stand are made: the folder the move names when the site is there, which is where it ends
+    // up with everything approved (apps/reorganize/derive.py), or else the first folder the plan
+    // leaves it in, as when the move that would have filed its folder copy is turned down. The folder
+    // the move names when no folder holds it, as when the site is unsubscribed.
+    copy_kept_in: function (move) {
+        var named = this.review_folder(move.destination_id);
+        var holds = function (folder) {
+            return !!folder && folder.exists && folder.id != move.source_id && _.contains(folder.feeds, move.entry.feed_id);
+        };
+        if (holds(named)) return named;
+        return _.find(this.review.plan.folders, holds) || named;
+    },
+
     // A folder deleted by hand since the proposal was made takes its rows with it.
     hide_review_row: function (row) {
         row.visible = false;
@@ -3328,13 +3398,14 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         var state = this.review.plan.moves[move.id];
         var source = this.review_folder(move.source_id);
         var destination = this.review_folder(move.destination_id);
-        if (!source || !destination) return this.hide_review_row(row);
+        if (!source || (!destination && !move.removes_copy)) return this.hide_review_row(row);
         var view = {
             visible: state.offered && this.review_filter_matches(state.outcome),
             outcome: state.outcome,
             locked: source.lock == 'keep',
             source: this.review_folder_name(source),
             destination: this.review_folder_name(destination),
+            kept_in: move.removes_copy ? this.review_folder_name(this.copy_kept_in(move)) : null,
             reason: this.move_reason(move)
         };
         row.visible = view.visible;
@@ -3349,8 +3420,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         row.$source.text(view.source);
         row.$destination.text(view.destination);
         if (row.$pill) {
-            var pill = [gettext('Also in %(folder)s'), { folder: view.destination }];
-            this.write_text(row.$pill, pill).attr('title', this.sentence_text(pill[0], pill[1]));
+            var pill = [gettext('Also in %(folder)s'), { folder: view.kept_in }];
+            this.write_text(row.$pill, pill).attr('title', this.sentence_text(pill[0], pill[1]))
+                .toggleClass('NB-hidden', !view.kept_in);
         }
         this.write_text(row.$reason, view.reason).toggleClass('NB-hidden', !view.reason);
         _.each(row.buttons, function ($button, route) {
@@ -4264,6 +4336,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.decisions = NEWSBLUR.ReaderOrganizerAI.Rules.merge_decisions(this.decisions, changes, this.review.data);
         this.pending_changes = NEWSBLUR.ReaderOrganizerAI.Rules.combine_changes(this.pending_changes, changes);
         this.refresh_review({ anchor: anchor });
+        this.dismiss_revise_failure();
         this.send_decisions();
     },
 
@@ -4497,7 +4570,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             if ($branch.length) return $branch.children('.NB-organizer-ai-preview-folder-row').attr('data-id');
         } else if (view == 'list') {
             var move = review.moves_by_id[$hit.closest('.NB-organizer-ai-route-row').attr('data-id')];
-            if (move) return review.plan.moves[move.id].happens ? move.destination_id : move.source_id;
+            // A removal of an extra copy only changes the top level it leaves.
+            if (move) return review.plan.moves[move.id].happens && !move.removes_copy ? move.destination_id : move.source_id;
             var add = review.adds_by_id[$hit.closest('.NB-organizer-ai-add-row').attr('data-add')];
             if (add) return add.destination_id;
         } else {
@@ -4611,10 +4685,32 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
 
     // The revise box's error, by its code, with what the refusal said about it (`next_date` and
     // `limit` from apps/reorganize/views.py) when it came in one, so revise_error_text can say when
-    // the next revision is possible. Clearing the code clears those too.
-    set_revise_error: function (code, refusal) {
+    // the next revision is possible. Clearing the code clears those too. `failed` marks the reason a
+    // revision that ran gave for failing, which goes once the reader edits the box or changes a
+    // decision (dismiss_revise_failure); a refusal says when to try again, so it stays until the
+    // next revision is sent.
+    set_revise_error: function (code, refusal, failed) {
         this.revise_error = code;
         this.revise_refusal = code && refusal ? _.pick(refusal, 'next_date', 'limit') : null;
+        this.revise_failed = !!(code && failed);
+    },
+
+    dismiss_revise_failure: function () {
+        if (!this.revise_failed) return;
+        this.set_revise_error(null);
+        this.fill_revise_box();
+    },
+
+    // A reopened dialog says why the last revision of the proposal on screen failed, with its request
+    // back in the box to try again, while that failure is recent (RECENT_FAILURE_MINUTES). The
+    // summary names it as "failed_revision" (apps/reorganize/views.py). A dialog reopened while that
+    // revision was still running has the reason already (set_proposal), and only lacks the request.
+    restore_failed_revision: function (proposal) {
+        var failed = proposal.failed_revision;
+        var finished = failed && Date.parse(failed.finished_date);
+        if (!finished || Date.now() - finished > NEWSBLUR.ReaderOrganizerAI.RECENT_FAILURE_MINUTES * 60 * 1000) return;
+        if (!this.revise_error) this.set_revise_error(failed.error || 'run_failed', null, true);
+        if (!this.revise_text) this.revise_text = failed.request || '';
     },
 
     // The revise box's error in words. The ceiling on revisions counts the last 24 hours, so its
@@ -5397,6 +5493,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 this.set_revise_error(null);
                 this.fill_revise_box();
             }
+            this.dismiss_revise_failure();
         }, this));
     },
 
