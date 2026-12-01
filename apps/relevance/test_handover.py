@@ -13,6 +13,7 @@ import json as stdlib_json
 import time
 from unittest.mock import patch
 
+import redis
 from django.contrib.auth.models import User
 from django.test import TestCase
 from pymongo.collection import Collection
@@ -40,6 +41,7 @@ from apps.relevance.models import (
     MRelevanceSignal,
     add_relevance_account,
     cleared_presses_key,
+    drain_lease_key,
     press_moves_key,
     profile_member,
     relevance_account_uses,
@@ -1034,12 +1036,17 @@ class CarryAroundMixin(HandOverMixin):
         self.assertEqual(accepted["code"], 1, accepted)
 
     def everything_on_rosa_and_nothing_on_the_two_before(self):
-        last = self.key(self.rosa, self.team_scope)
+        self.everything_on(self.rosa, self.owner, self.marta)
+
+    def everything_on(self, holder, *before):
+        """The team's presses, its signal and the profile it learned on holder's account, and nothing of the team on
+        the accounts before."""
+        last = self.key(holder, self.team_scope)
         self.assertEqual(
             (
                 self.presses_on(last),
-                self.learned(self.rosa, self.team_scope),
-                self.profile(self.rosa, self.team_scope).id,
+                self.learned(holder, self.team_scope),
+                self.profile(holder, self.team_scope).id,
             ),
             (
                 {("Council vote", 1, "rosa"), ("Ferry delays", -1, "tomas")},
@@ -1047,7 +1054,7 @@ class CarryAroundMixin(HandOverMixin):
                 self.made.id,
             ),
         )
-        for account in (self.owner, self.marta):
+        for account in before:
             with self.subTest(account=account.username):
                 self.assertEqual(
                     (
@@ -1418,3 +1425,91 @@ class Test_RelevanceHandOverCarryAgain(CarryAroundMixin, TestCase):
             self.relevance_redis.hget(press_moves_key(*self.new), self.vote.story_hash), pressed_again[0]
         )
         self.nothing_of_the_team_on_the_previous_account()
+
+    def test_an_undo_record_written_again_on_the_previous_account_while_a_pass_moves_it_reaches_the_new_owner(
+        self,
+    ):
+        add_relevance_account(self.owner.pk)
+        self.pressed(self.rosa, self.vote, 1)
+        self.hand_over_to_the_finish()
+        # apps/relevance/test_handover.py: a press of rosa's in a list, under way at the flip, writes its record on
+        # the previous account after it, and writes it again just after the finish's scan reads it, and again just
+        # after the carry of its own's first attempt reads it.
+        old_records = press_moves_key(*self.old)
+        records = [self.press_record(self.rosa, time.time() + seconds) for seconds in range(3)]
+        self.relevance_redis.hset(old_records, self.ferry.story_hash, records[0])
+        scan, written = redis.Redis.hscan, [records[0]]
+
+        def write_again_once_read(client, name, *args, **kwargs):
+            read = scan(client, name, *args, **kwargs)
+            if name == old_records and len(written) < len(records):
+                written.append(records[len(written)])
+                self.relevance_redis.hset(old_records, self.ferry.story_hash, written[-1])
+            return read
+
+        with patch.object(redis.Redis, "hscan", write_again_once_read):
+            self.finish()
+            ran = self.run_carries()
+
+        self.assertEqual(
+            ran,
+            [
+                (1, handover.CARRY_RETRY_SECONDS[0], handover.UNDO_WRITTEN_AGAIN),
+                (2, handover.CARRY_RETRY_SECONDS[1], handover.DONE),
+            ],
+        )
+        self.assertEqual(
+            self.relevance_redis.hget(press_moves_key(*self.new), self.ferry.story_hash), records[-1]
+        )
+        self.nothing_of_the_team_on_the_previous_account()
+
+    def test_an_attempt_from_three_accounts_two_holding_nothing_takes_no_lease_of_theirs_and_tells_lists_once(
+        self,
+    ):
+        self.leave_presses_behind()
+        # apps/relevance/test_handover.py: a collection of the owner's team profile holds its lease through two
+        # attempts of the carry of its own, while marta hands the team to rosa and rosa to tomas, so the third attempt
+        # carries from the owner's account, which still holds the presses and the signal, and from marta's and rosa's,
+        # which their own hand overs emptied.
+        self.patch(handover, "COLLECTION_WAIT_SECONDS", new=0.2)
+        with relevance_signals.profile_lease(self.old) as held:
+            self.assertTrue(held)
+            self.assertEqual(
+                self.run_carries(asked_by_now=True),
+                [(1, handover.CARRY_RETRY_SECONDS[0], handover.WAITING_FOR_COLLECTION)],
+            )
+            self.hand_over_from(self.marta, self.rosa)
+            self.assertEqual(
+                self.run_carries(asked_by_now=True),
+                [(2, handover.CARRY_RETRY_SECONDS[1], handover.WAITING_FOR_COLLECTION)],
+            )
+            self.hand_over_from(self.rosa, self.tomas)
+        # apps/relevance/test_handover.py: rosa's page sorts her list again each time it is told to, opening it anew,
+        # as a page does.
+        team_list = self.open_list(self.rosa, self.city, self.harbor)
+        tell, reopened = handover._tell_lists, []
+
+        def tell_and_reopen(r, move):
+            told = tell(r, move)
+            reopened.append(self.open_list(self.rosa, self.city, self.harbor))
+            return told
+
+        with self.round_trips() as trips, patch.object(handover, "_tell_lists", side_effect=tell_and_reopen):
+            ran = self.run_carries()
+
+        self.assertEqual(ran, [(3, handover.CARRY_RETRY_SECONDS[2], handover.DONE)])
+        commands = [command for trip in trips for command in trip]
+        team_leases = {
+            command[1]
+            for command in commands
+            if command[0] == "SET" and command[1].startswith("RLVl:") and command[1].endswith(self.team_scope)
+        }
+        self.assertEqual(
+            team_leases,
+            {drain_lease_key(*self.old), drain_lease_key(*self.key(self.tomas, self.team_scope))},
+        )
+        self.assertEqual(
+            [(command[1], command[2]) for command in commands if command[0] == "PUBLISH"],
+            [(self.rosa.username, "relevance:ranked:%s" % team_list)],
+        )
+        self.everything_on(self.tomas, self.owner, self.marta, self.rosa)
