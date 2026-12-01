@@ -42,24 +42,37 @@ object TeamStateStore {
     @JvmStatic
     fun peek(): TeamState? = state
 
-    /** A feed list sync's team, or null for none. Called by SyncService.kt after it saved the feed list. */
+    /**
+     * The team as last read while it is still the team with this id, or null: a dialog opened for one team
+     * (TeamActionDialogFragment.kt, MoveToTeamDialogFragment.kt) never acts for another a feed list sync brought in.
+     */
+    @JvmStatic
+    fun peek(teamId: Long): TeamState? = state?.takeIf { it.teamId == teamId }
+
+    /**
+     * A feed list sync's team, or null for none. Called by SyncService.kt after it saved the feed list. The database lock
+     * comes first, as in BlurDatabaseHelper.java dropAndRecreateTables, which clears this store while holding it: taking
+     * them in the other order lets a sign-out during a sync wait on each other for ever.
+     */
     @JvmStatic
     fun replace(
         team: TeamState?,
         dbHelper: BlurDatabaseHelper,
         prefsRepo: PrefsRepo,
     ) {
-        synchronized(this) {
-            val wasStored = prefsRepo.hasStoredTeamState()
-            if (team != null) {
-                dbHelper.setTeamStateJson(team.toStoredJson())
-                if (!wasStored) prefsRepo.setHasStoredTeamState(true)
-            } else if (wasStored) {
-                dbHelper.setTeamStateJson(null)
-                prefsRepo.setHasStoredTeamState(false)
+        synchronized(BlurDatabaseHelper.RW_MUTEX) {
+            synchronized(this) {
+                val wasStored = prefsRepo.hasStoredTeamState()
+                if (team != null) {
+                    dbHelper.setTeamStateJson(team.toStoredJson())
+                    if (!wasStored) prefsRepo.setHasStoredTeamState(true)
+                } else if (wasStored) {
+                    dbHelper.setTeamStateJson(null)
+                    prefsRepo.setHasStoredTeamState(false)
+                }
+                state = team
+                loaded = true
             }
-            state = team
-            loaded = true
         }
     }
 

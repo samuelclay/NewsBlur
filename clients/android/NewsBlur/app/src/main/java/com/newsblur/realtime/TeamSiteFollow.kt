@@ -79,13 +79,15 @@ object TeamSiteFollow {
      * include_timestamps, newest first): each listed story is unread. A list shorter than [UNREAD_HASHES_PER_SITE]
      * holds every unread story of its site, so a stored story it leaves out is read. A full one holds only those down
      * to its oldest story, its edge, so it speaks only for a story strictly newer than the edge (one with the edge's
-     * own time may have been cut off with others of that second). A site the answer leaves out has no unread stories.
+     * own time may have been cut off with others of that second). A site the answer leaves out says nothing: asked
+     * among others, the server leaves out a site whose unread stories are all hidden by training, or that has none
+     * (UserSubscription.subs_for_feeds), so the answer speaks only for the sites it lists.
      */
     class Answer(
         sites: Collection<String>,
         listed: Map<String, List<Array<String>>>,
     ) {
-        private val followed = sites.toSet()
+        private val followed = sites.filter { it in listed }.toSet()
 
         /** Every story the answer lists unread. */
         val unread: Set<String> =
@@ -122,6 +124,48 @@ object TeamSiteFollow {
                 oldest = minOf(oldest ?: Long.MAX_VALUE, (seconds * 1000).toLong())
             }
             return oldest
+        }
+    }
+
+    /**
+     * Whether a follow answer is still the newest word on each of its sites. Each request for a site starts a newer
+     * generation, so an answer that comes back after a newer request for the same site went out (a mark, then its Undo)
+     * is dropped for that site and the newer one stores. A story message for a site heard after the request went out
+     * (a teammate's single read or unread) means the answer may not hold it, so the site is asked about again.
+     */
+    class Generations {
+        enum class Verdict { STORE, SUPERSEDED, ASK_AGAIN }
+
+        private var counter = 0L
+        private val asked = HashMap<String, Long>()
+        private val heard = HashMap<String, Long>()
+
+        /** A follow request for these sites goes out: its generation. */
+        fun asking(sites: Collection<String>): Long {
+            counter += 1
+            sites.forEach { asked[it] = counter }
+            return counter
+        }
+
+        /** A story of the site was read or unread by its own message. */
+        fun heardStory(site: String) {
+            counter += 1
+            heard[site] = counter
+        }
+
+        fun verdict(
+            generation: Long,
+            site: String,
+        ): Verdict =
+            when {
+                (asked[site] ?: 0L) > generation -> Verdict.SUPERSEDED
+                (heard[site] ?: 0L) > generation -> Verdict.ASK_AGAIN
+                else -> Verdict.STORE
+            }
+
+        fun clear() {
+            asked.clear()
+            heard.clear()
         }
     }
 }

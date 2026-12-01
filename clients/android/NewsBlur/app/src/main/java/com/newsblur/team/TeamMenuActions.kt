@@ -184,6 +184,7 @@ object TeamMenuActions {
                     TeamActionDialogFragment.show(
                         manager,
                         TeamActionDialogFragment.Action.ADD_SITE,
+                        team.teamId,
                         it,
                     )
                 }
@@ -192,30 +193,46 @@ object TeamMenuActions {
                     TeamActionDialogFragment.show(
                         manager,
                         TeamActionDialogFragment.Action.ADD_FOLDER,
+                        team.teamId,
                         it,
                     )
                 }
             R.id.menu_team_folder_settings ->
-                teamPath?.let { TeamActionDialogFragment.show(manager, TeamActionDialogFragment.Action.FOLDER_SETTINGS, it) }
+                teamPath?.let { TeamActionDialogFragment.show(manager, TeamActionDialogFragment.Action.FOLDER_SETTINGS, team.teamId, it) }
             R.id.menu_team_move_folder ->
                 teamPath?.let {
                     TeamActionDialogFragment.show(
                         manager,
                         TeamActionDialogFragment.Action.MOVE_FOLDER,
+                        team.teamId,
                         it,
                     )
                 }
             R.id.menu_team_rename_folder ->
-                teamPath?.let { TeamActionDialogFragment.show(manager, TeamActionDialogFragment.Action.RENAME_FOLDER, it) }
+                teamPath?.let { TeamActionDialogFragment.show(manager, TeamActionDialogFragment.Action.RENAME_FOLDER, team.teamId, it) }
             R.id.menu_team_delete_folder ->
-                teamPath?.let { TeamActionDialogFragment.show(manager, TeamActionDialogFragment.Action.DELETE_FOLDER, it) }
+                teamPath?.let { TeamActionDialogFragment.show(manager, TeamActionDialogFragment.Action.DELETE_FOLDER, team.teamId, it) }
             R.id.menu_team_change_folders ->
                 if (teamPath != null && feed != null) {
-                    TeamActionDialogFragment.show(manager, TeamActionDialogFragment.Action.MOVE_SITE, teamPath, feed.feedId, feed.title)
+                    TeamActionDialogFragment.show(
+                        manager,
+                        TeamActionDialogFragment.Action.MOVE_SITE,
+                        team.teamId,
+                        teamPath,
+                        feed.feedId,
+                        feed.title,
+                    )
                 }
             R.id.menu_team_remove_site ->
                 if (teamPath != null && feed != null) {
-                    TeamActionDialogFragment.show(manager, TeamActionDialogFragment.Action.REMOVE_SITE, teamPath, feed.feedId, feed.title)
+                    TeamActionDialogFragment.show(
+                        manager,
+                        TeamActionDialogFragment.Action.REMOVE_SITE,
+                        team.teamId,
+                        teamPath,
+                        feed.feedId,
+                        feed.title,
+                    )
                 }
             R.id.menu_team_rename_site ->
                 feed?.let {
@@ -238,9 +255,9 @@ object TeamMenuActions {
                 }
             R.id.menu_move_to_team ->
                 if (feed != null) {
-                    MoveToTeamDialogFragment.showForSite(manager, feed.feedId, feed.title)
+                    MoveToTeamDialogFragment.showForSite(manager, team.teamId, feed.feedId, feed.title)
                 } else if (folder != null) {
-                    MoveToTeamDialogFragment.showForFolder(manager, TeamFeedList.path(folder))
+                    MoveToTeamDialogFragment.showForFolder(manager, team.teamId, TeamFeedList.path(folder))
                 }
         }
     }

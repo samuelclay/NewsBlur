@@ -239,6 +239,7 @@ public class BlurDatabaseHelper {
             readingSessionVersion.incrementAndGet();
             resetCustomIcons();
             com.newsblur.team.TeamStateStore.clear();
+            com.newsblur.team.TeamMarkNotices.clear();
             dbWrapper.dropAndRecreateTables();
         }
         com.newsblur.viewModel.AllFoldersViewModel.forgetLastPublished();

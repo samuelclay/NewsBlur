@@ -164,6 +164,7 @@ class RealtimeUpdates internal constructor(
     private var reloadJob: Job? = null
 
     private val teamSiteMessages = TeamSiteFollow.Messages()
+    private val teamGenerations = TeamSiteFollow.Generations()
     private val pendingTeamSites = LinkedHashSet<String>()
     private var teamFollowJob: Job? = null
 
@@ -263,6 +264,7 @@ class RealtimeUpdates internal constructor(
             teamFollowJob?.cancel()
             teamFollowJob = null
             pendingTeamSites.clear()
+            teamGenerations.clear()
         }
         // The catch-up after the next connection covers every count this batch would have refreshed.
         countBatcher.clear()
@@ -468,7 +470,10 @@ class RealtimeUpdates internal constructor(
     private fun noteTeamStoryMessage(message: RealtimeMessage.StoryReadState) {
         val feedId = message.storyHash.substringBefore(':')
         if (team()?.isTeamSite(feedId) != true) return
-        synchronized(lock) { teamSiteMessages.heardStoryMessage(feedId, clock(), unread = !message.read) }
+        synchronized(lock) {
+            teamSiteMessages.heardStoryMessage(feedId, clock(), unread = !message.read)
+            teamGenerations.heardStory(feedId)
+        }
     }
 
     /**
@@ -526,14 +531,33 @@ class RealtimeUpdates internal constructor(
             return
         }
         val account = currentAccount()
+        val generation = synchronized(lock) { teamGenerations.asking(sites) }
         val requestStartedAt = clock()
-        val response = storyApi.getUnreadStoryHashes(sites)
-        val listed = response.unreadHashes
-        if (response.isError || !response.authenticated || listed == null) {
-            Log.w(this, "couldn't follow ${sites.size} team sites changed elsewhere")
-            return
+        val listed = unreadHashesOf(sites) ?: return
+        val answered = LinkedHashMap(listed)
+        // RealtimeUpdates.kt: a site left out of an answer about several (TeamSiteFollow.kt Answer) is asked about on
+        // its own, where the server lists it even with nothing unread; still left out, its stories stay as they are.
+        for (site in sites.filter { it !in listed }) {
+            unreadHashesOf(listOf(site))?.get(site)?.let { answered[site] = it }
         }
-        val answer = TeamSiteFollow.Answer(sites, listed)
+        val askAgain = mutableListOf<String>()
+        val stored =
+            synchronized(lock) {
+                sites.filter { site ->
+                    when (teamGenerations.verdict(generation, site)) {
+                        TeamSiteFollow.Generations.Verdict.STORE -> true
+                        TeamSiteFollow.Generations.Verdict.SUPERSEDED -> false
+                        TeamSiteFollow.Generations.Verdict.ASK_AGAIN -> {
+                            askAgain += site
+                            false
+                        }
+                    }
+                }
+            }
+        // RealtimeUpdates.kt: a story message heard while the answer was on its way may be newer than the answer, so
+        // its site is asked about again and keeps what the message did meanwhile.
+        if (askAgain.isNotEmpty()) followTeamSites(askAgain, feedMessage = false)
+        val answer = TeamSiteFollow.Answer(stored, answered)
         var turnedRead: Set<String> = emptySet()
         val wrote =
             writeForAccount(account) {
@@ -542,10 +566,10 @@ class RealtimeUpdates internal constructor(
                 dbHelper.reconcileServerUnreadHashes(
                     answer.unread,
                     requestStartedAt,
-                    { it in sites },
+                    { it in stored && it in answered },
                     { site, millis -> answer.speaksForUnlisted(site, millis) },
                 )
-                turnedRead = answer.turnedRead(dbHelper.getUnreadStoryTimestamps().filterKeys { it.substringBefore(':') in sites })
+                turnedRead = answer.turnedRead(dbHelper.getUnreadStoryTimestamps().filterKeys { it.substringBefore(':') in stored })
                 dbHelper.markStoryHashesRead(turnedRead, requestStartedAt)
             }
         if (!wrote) return
@@ -553,6 +577,17 @@ class RealtimeUpdates internal constructor(
         submitUpdate(UPDATE_STORY or UPDATE_METADATA)
         // The open list's own counts follow its story messages, and a site changed as a whole sends none.
         queueCounts(sites, 0)
+    }
+
+    // RealtimeUpdates.kt: the unread stories of these sites by site, or null when the request failed.
+    private suspend fun unreadHashesOf(sites: List<String>): Map<String, List<Array<String>>>? {
+        val response = storyApi.getUnreadStoryHashes(sites)
+        val listed = response.unreadHashes
+        if (response.isError || !response.authenticated || listed == null) {
+            Log.w(this, "couldn't follow ${sites.size} team sites changed elsewhere")
+            return null
+        }
+        return listed
     }
 
     // ===== Counts =====

@@ -71,6 +71,10 @@ sealed interface ReadingAction : Serializable {
         // every other mark, which shows no notice.
         val teamTitle: String? = null,
         val teamScope: String? = null,
+        // ReadingAction.kt: the team and the account (user id) the mark was asked for, so its notice keeps to them when
+        // the mark reaches the server in a later run of the app or after an account change (TeamMarkNotices.kt).
+        val teamId: Long? = null,
+        val teamUserId: String? = null,
     ) : ReadingAction
 
     data class ShareStory(

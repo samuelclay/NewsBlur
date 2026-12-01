@@ -234,6 +234,12 @@ class Test_RealtimeUpdates {
         }
     }
 
+    private fun unreadAnswer(vararg sites: Pair<String, List<Array<String>>>) =
+        UnreadStoryHashesResponse().apply {
+            authenticated = true
+            unreadHashes = mapOf(*sites)
+        }
+
     private fun seconds(secondsAgo: Long) = (EPOCH / 1000 - secondsAgo).toString()
 
     private fun millis(secondsAgo: Long) = EPOCH - secondsAgo * 1000
@@ -262,7 +268,7 @@ class Test_RealtimeUpdates {
     @Test
     fun test_a_single_reads_own_feed_message_ones_own_sites_and_no_team_ask_nothing() =
         runTest {
-            answerUnread()
+            answerUnread("84" to emptyList())
             val realtime = realtime(team = team)
             realtime.setOpenStoryList(openRiver)
             realtime.send("user:update", "maya", "story:read:84:one")
@@ -315,7 +321,7 @@ class Test_RealtimeUpdates {
     fun test_a_whole_site_change_waits_for_this_devices_queued_reads_to_reach_the_server() =
         runTest {
             every { db.getUntriedActionCount() } returnsMany listOf(1, 0)
-            answerUnread()
+            answerUnread("84" to emptyList())
             val realtime = realtime(team = team)
             realtime.setOpenStoryList(openRiver)
             realtime.send("user:update", "maya", "feed:84")
@@ -324,6 +330,88 @@ class Test_RealtimeUpdates {
 
             settle()
             assertEquals(listOf(listOf("84")), unreadAsked)
+        }
+
+    @Test
+    fun test_a_site_the_answer_leaves_out_is_asked_about_alone_and_kept_as_it_is_while_still_left_out() =
+        runTest {
+            // Test_RealtimeUpdates.kt: asked with 84, the server leaves 113 out, as it does a site whose unread stories
+            // training all hides or that has none (UserSubscription.subs_for_feeds). Asked alone, it lists 113.
+            var listsAlone = true
+            coEvery { storyApi.getUnreadStoryHashes(any(), any()) } answers {
+                val asked = firstArg<Collection<String>>().toList()
+                unreadAsked += asked
+                when {
+                    asked != listOf("113") -> unreadAnswer("84" to listOf(arrayOf("84:kept", seconds(30))))
+                    listsAlone -> unreadAnswer("113" to emptyList())
+                    else -> unreadAnswer()
+                }
+            }
+            every { db.getUnreadStoryTimestamps() } returns mapOf("84:kept" to millis(30), "113:quiet" to millis(60))
+            val realtime = realtime(team = team)
+            realtime.setOpenStoryList(openRiver)
+            realtime.send("user:update", "maya", "refresh:84,113")
+            settle()
+
+            assertEquals(listOf(listOf("84", "113"), listOf("113")), unreadAsked)
+            verify(exactly = 1) { db.markStoryHashesRead(setOf("113:quiet"), any()) }
+
+            // Test_RealtimeUpdates.kt: left out even alone, 113 says nothing, so its stories stay as they are.
+            listsAlone = false
+            realtime.send("user:update", "maya", "refresh:84,113")
+            settle()
+            verify(exactly = 1) { db.markStoryHashesRead(setOf("113:quiet"), any()) }
+        }
+
+    @Test
+    fun test_an_older_answer_never_overwrites_a_newer_one() =
+        runTest {
+            // Test_RealtimeUpdates.kt: devon marks MakeUseOf (84) read for the team, then presses Undo. The mark's
+            // answer (nothing unread) is held on its way until after the Undo's answer (84:restored unread) is stored.
+            every { db.getUnreadStoryTimestamps() } returns mapOf("84:restored" to millis(60))
+            val markAnswer = CompletableDeferred<UnreadStoryHashesResponse>()
+            coEvery { storyApi.getUnreadStoryHashes(any(), any()) } coAnswers {
+                unreadAsked += firstArg<Collection<String>>().toList()
+                if (unreadAsked.size == 1) markAnswer.await() else unreadAnswer("84" to listOf(arrayOf("84:restored", seconds(60))))
+            }
+            val realtime = realtime(team = team)
+            realtime.setOpenStoryList(openRiver)
+            realtime.send("user:update", "maya", "feed:84")
+            advanceTimeBy(1_500)
+            runCurrent()
+            realtime.send("user:update", "maya", "feed:84")
+            advanceTimeBy(1_500)
+            runCurrent()
+            markAnswer.complete(unreadAnswer("84" to emptyList()))
+            settle()
+
+            assertEquals(listOf(listOf("84"), listOf("84")), unreadAsked)
+            verify(exactly = 0) { db.markStoryHashesRead(setOf("84:restored"), any()) }
+        }
+
+    @Test
+    fun test_a_story_message_heard_while_an_answer_is_on_its_way_asks_about_its_site_again() =
+        runTest {
+            // Test_RealtimeUpdates.kt: while the answer to a whole-site change is on its way, a teammate reads one of
+            // 84's stories. The held answer may not hold that read, so 84 is asked about again and the new answer stores.
+            every { db.getUnreadStoryTimestamps() } returns mapOf("84:restored" to millis(60))
+            val firstAnswer = CompletableDeferred<UnreadStoryHashesResponse>()
+            coEvery { storyApi.getUnreadStoryHashes(any(), any()) } coAnswers {
+                unreadAsked += firstArg<Collection<String>>().toList()
+                if (unreadAsked.size == 1) firstAnswer.await() else unreadAnswer("84" to listOf(arrayOf("84:restored", seconds(60))))
+            }
+            val realtime = realtime(team = team)
+            realtime.setOpenStoryList(openRiver)
+            realtime.send("user:update", "maya", "feed:84")
+            advanceTimeBy(1_500)
+            runCurrent()
+            realtime.send("user:update", "maya", "story:read:84:other")
+            runCurrent()
+            firstAnswer.complete(unreadAnswer("84" to emptyList()))
+            settle()
+
+            assertEquals(listOf(listOf("84"), listOf("84")), unreadAsked)
+            verify(exactly = 0) { db.markStoryHashesRead(setOf("84:restored"), any()) }
         }
 
     @Test

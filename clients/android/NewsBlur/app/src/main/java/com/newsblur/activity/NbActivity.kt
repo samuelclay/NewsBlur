@@ -119,7 +119,7 @@ open class NbActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenc
         startSyncObservers()
         // NbActivity.kt: the notice after a mark as read that reached teammates, with its Undo, shows on whichever
         // screen is in front (TeamMarkNotices.kt). It waits idle for an account on no team, which never has one.
-        TeamMarkNoticeBar(this, teamApi, syncServiceState).start()
+        TeamMarkNoticeBar(this, teamApi, syncServiceState, prefsRepo).start()
     }
 
     override fun onRequestPermissionsResult(

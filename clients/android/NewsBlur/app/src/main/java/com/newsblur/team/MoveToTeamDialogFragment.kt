@@ -74,7 +74,7 @@ class MoveToTeamDialogFragment : DialogFragment() {
         val arguments = requireArguments()
         folderPath = arguments.getStringArrayList(ARG_FOLDER_PATH)
         feedId = arguments.getString(ARG_FEED_ID)
-        val team = TeamStateStore.peek()
+        val team = team()
         val builder = AlertDialog.Builder(requireActivity())
         if (team == null) {
             dismissAllowingStateLoss()
@@ -198,8 +198,14 @@ class MoveToTeamDialogFragment : DialogFragment() {
             destinations.getOrNull(pickedIndex)?.let { TeamRequests.Destination.Existing(it) }
         }
 
+    // MoveToTeamDialogFragment.kt: the team the sheet was opened for, or null once a sync made the person's team
+    // another one (TeamStateStore.kt), when the sheet closes rather than move anything to a team it doesn't name.
+    private fun team(): TeamState? = TeamStateStore.peek(requireArguments().getLong(ARG_TEAM_ID))
+
+    private fun teamOrClose(): TeamState? = team() ?: null.also { dismissAllowingStateLoss() }
+
     private fun params(): List<Pair<String, String>>? {
-        val team = TeamStateStore.peek() ?: return null
+        val team = team() ?: return null
         val destination = destination() ?: return null
         return TeamRequests.moveToTeamParams(team, folderPath, feedId, destination)
     }
@@ -234,7 +240,7 @@ class MoveToTeamDialogFragment : DialogFragment() {
     }
 
     private fun loadPreview() {
-        val team = TeamStateStore.peek() ?: return
+        val team = teamOrClose() ?: return
         val destination = destination() ?: return
         val sequence = ++previewSequence
         val params = TeamRequests.moveToTeamParams(team, folderPath, feedId, destination)
@@ -264,7 +270,7 @@ class MoveToTeamDialogFragment : DialogFragment() {
 
     private fun move() {
         if (!canMove()) return
-        val team = TeamStateStore.peek() ?: return
+        val team = teamOrClose() ?: return
         val destination = destination() ?: return
         moving = true
         error = null
@@ -365,6 +371,7 @@ class MoveToTeamDialogFragment : DialogFragment() {
         }
 
     companion object {
+        private const val ARG_TEAM_ID = "team_id"
         private const val ARG_FOLDER_PATH = "folder_path"
         private const val ARG_FEED_ID = "feed_id"
         private const val ARG_FEED_TITLE = "feed_title"
@@ -378,17 +385,24 @@ class MoveToTeamDialogFragment : DialogFragment() {
         @JvmStatic
         fun showForFolder(
             manager: FragmentManager,
+            teamId: Long,
             folderPath: List<String>,
         ) {
             MoveToTeamDialogFragment()
-                .apply { arguments = Bundle().apply { putStringArrayList(ARG_FOLDER_PATH, ArrayList(folderPath)) } }
-                .show(manager, TAG)
+                .apply {
+                    arguments =
+                        Bundle().apply {
+                            putLong(ARG_TEAM_ID, teamId)
+                            putStringArrayList(ARG_FOLDER_PATH, ArrayList(folderPath))
+                        }
+                }.show(manager, TAG)
         }
 
         /** Opens the sheet for one of the person's own sites. */
         @JvmStatic
         fun showForSite(
             manager: FragmentManager,
+            teamId: Long,
             feedId: String,
             feedTitle: String?,
         ) {
@@ -396,6 +410,7 @@ class MoveToTeamDialogFragment : DialogFragment() {
                 .apply {
                     arguments =
                         Bundle().apply {
+                            putLong(ARG_TEAM_ID, teamId)
                             putString(ARG_FEED_ID, feedId)
                             putString(ARG_FEED_TITLE, feedTitle)
                         }

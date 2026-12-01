@@ -13,10 +13,17 @@ import kotlinx.coroutines.flow.asStateFlow
  * the action runs, now or once the device is online again. The notice waits here for whichever screen is in front
  * (NbActivity.kt), so a mark that also left the story list still shows it on the feed list. A mark that reached no
  * teammate, failed, or changed no team story leaves nothing here, nor does any mark of an account on no team.
+ *
+ * The notice belongs to the moment the mark reaches teammates. A mark queued offline carries its team and account
+ * (ReadingAction.kt), so when it reaches the server in a later run of the app, its notice waits here for the first screen
+ * of that run. The notice lives only in memory: if the app ends before any screen shows it, the team's Activity tab keeps
+ * the Undo for 7 days. Signing out wipes it, and a notice is only ever shown to, or undone by, the account that marked.
  */
 object TeamMarkNotices {
     data class Pending(
         val teamId: Long,
+        // TeamMarkNotices.kt: the user id of the account that marked, or null for a mark queued by an older build.
+        val userId: String?,
         val notice: TeamReadStatus.Notice,
     )
 
@@ -30,12 +37,26 @@ object TeamMarkNotices {
         response: NewsBlurResponse,
     ) {
         if (action !is ReadingAction.MarkFeedRead || action.teamScope == null) return
-        val team = TeamStateStore.peek() ?: return
+        // TeamMarkNotices.kt: the team the mark was asked for; only a mark queued by an older build reads the team now.
+        val teamId = action.teamId ?: TeamStateStore.peek()?.teamId ?: return
         val scope = TeamReadStatus.Scope.entries.firstOrNull { it.name == action.teamScope } ?: TeamReadStatus.Scope.ALL
         val notice =
             TeamReadStatus.markNotice(response.code, response.teamUndoId, response.teammates, scope, action.teamTitle)
                 ?: return
-        pending.value = Pending(team.teamId, notice)
+        pending.value = Pending(teamId, action.teamUserId, notice)
+    }
+
+    /** Whether the account signed in now (its user id) made the mark, so its notice may show and undo. */
+    @JvmStatic
+    fun isFor(
+        shown: Pending,
+        userId: String?,
+    ): Boolean = shown.userId == null || shown.userId == userId
+
+    /** The account's data was wiped (BlurDatabaseHelper.java dropAndRecreateTables): no notice outlives it. */
+    @JvmStatic
+    fun clear() {
+        pending.value = null
     }
 
     /** The notice was closed, by Undo, by being swiped away or by its time running out. */

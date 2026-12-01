@@ -57,7 +57,7 @@ class TeamActionDialogFragment : DialogFragment() {
         val arguments = requireArguments()
         action = Action.valueOf(arguments.getString(ARG_ACTION) ?: Action.FOLDER_SETTINGS.name)
         val path = arguments.getStringArrayList(ARG_FOLDER_PATH).orEmpty()
-        val team = TeamStateStore.peek()
+        val team = TeamStateStore.peek(arguments.getLong(ARG_TEAM_ID))
         val folder = team?.folderAtPath(path)
         val context = requireContext()
         val builder = AlertDialog.Builder(requireActivity())
@@ -166,7 +166,7 @@ class TeamActionDialogFragment : DialogFragment() {
     private fun send() {
         if (sending) return
         val arguments = requireArguments()
-        val team = TeamStateStore.peek()
+        val team = TeamStateStore.peek(arguments.getLong(ARG_TEAM_ID))
         val folder = team?.folderAtPath(arguments.getStringArrayList(ARG_FOLDER_PATH).orEmpty())
         if (team == null || folder == null) {
             dismissAllowingStateLoss()
@@ -288,6 +288,7 @@ class TeamActionDialogFragment : DialogFragment() {
 
     companion object {
         private const val ARG_ACTION = "team_action"
+        private const val ARG_TEAM_ID = "team_id"
         private const val ARG_FOLDER_PATH = "team_folder_path"
         private const val ARG_FEED_ID = "feed_id"
         private const val ARG_FEED_TITLE = "feed_title"
@@ -299,6 +300,7 @@ class TeamActionDialogFragment : DialogFragment() {
         fun show(
             manager: FragmentManager,
             action: Action,
+            teamId: Long,
             folderPath: List<String>,
             feedId: String? = null,
             feedTitle: String? = null,
@@ -308,6 +310,7 @@ class TeamActionDialogFragment : DialogFragment() {
                     arguments =
                         Bundle().apply {
                             putString(ARG_ACTION, action.name)
+                            putLong(ARG_TEAM_ID, teamId)
                             putStringArrayList(ARG_FOLDER_PATH, ArrayList(folderPath))
                             putString(ARG_FEED_ID, feedId)
                             putString(ARG_FEED_TITLE, feedTitle)

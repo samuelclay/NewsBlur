@@ -1,7 +1,10 @@
 package com.newsblur.team
 
+import com.newsblur.database.BlurDatabaseHelper
+import com.newsblur.preference.PrefsRepo
 import com.newsblur.team.TeamFixture.DEVON
 import com.newsblur.team.TeamFixture.MAYA
+import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -79,10 +82,11 @@ class Test_TeamState {
             TeamFixture.team(
                 TeamFixture.feedList(
                     teamFolders =
-                        TeamFixture.TEAM_FOLDERS.replace(
-                            "\"assignees\": [23, 24]",
-                            "\"assignees\": [23, \"devon\", null]",
-                        ).replace("\"read_mode\": \"personal\",", ""),
+                        TeamFixture.TEAM_FOLDERS
+                            .replace(
+                                "\"assignees\": [23, 24]",
+                                "\"assignees\": [23, \"devon\", null]",
+                            ).replace("\"read_mode\": \"personal\",", ""),
                 ),
             )
         assertEquals(listOf(MAYA), odd.folders.getValue("Harbor Dispatch - City Hall").assignees)
@@ -105,5 +109,23 @@ class Test_TeamState {
         assertEquals(team.folderFeeds, restored.folderFeeds)
         assertNull(TeamState.fromStoredJson("not json"))
         assertNull(TeamState.fromStoredJson(null))
+    }
+
+    @Test
+    fun test_a_dialog_opened_for_one_team_finds_no_team_once_a_sync_brings_in_another() {
+        val db = mockk<BlurDatabaseHelper>(relaxed = true)
+        val prefs = mockk<PrefsRepo>(relaxed = true)
+        try {
+            TeamStateStore.replace(TeamFixture.team(), db, prefs)
+            assertEquals(1L, TeamStateStore.peek(1L)?.teamId)
+
+            // Test_TeamState.kt: the person's feed list now roots another team (id 2) under the same title.
+            val other = TeamFixture.feedList().replace("\"team_id\": 1", "\"team_id\": 2")
+            TeamStateStore.replace(TeamFixture.team(other), db, prefs)
+            assertNull(TeamStateStore.peek(1L))
+            assertEquals(2L, TeamStateStore.peek(2L)?.teamId)
+        } finally {
+            TeamStateStore.clear()
+        }
     }
 }

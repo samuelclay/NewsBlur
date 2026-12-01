@@ -360,8 +360,9 @@ class FeedUtils(
             doImmediate = false
             optionalOverrideMessage = activity.resources.getString(R.string.search_mark_read_warning)
         }
-        // FeedUtils.kt: a mark that reaches teammates asks the team's question instead, whatever the preference says.
-        if (optionalOverrideMessage == null && askTeamFirst(activity, ra, fs, olderThan != null || newerThan != null, callback)) return
+        // FeedUtils.kt: a mark that reaches teammates asks the team's question instead, whatever the preference says,
+        // and inside a search too: the mark covers the whole site or folder, which the question names.
+        if (askTeamFirst(activity, ra, fs, olderThan != null || newerThan != null, callback)) return
         if (doImmediate) {
             doAction(ra, activity)
             callback?.onReadingActionCompleted()
@@ -418,7 +419,7 @@ class FeedUtils(
                 fs.isAllNormal -> TeamReadStatus.Scope.EVERYTHING
                 else -> TeamReadStatus.Scope.ALL
             }
-        val asked = ra.copy(teamTitle = title, teamScope = scope.name)
+        val asked = ra.copy(teamTitle = title, teamScope = scope.name, teamId = team.teamId, teamUserId = prefsRepo.getUserId())
         TeamMarkReadDialogFragment
             .newInstance(asked, TeamText(activity).markQuestion(question), callback != null)
             .show(activity.supportFragmentManager, "team_mark_read")

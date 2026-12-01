@@ -463,7 +463,7 @@ class StoryViewAdapter(
 
         return buildList {
             visibleStories.forEachIndexed { storyIndex, story ->
-                add(DisplayItem.StoryRow(story, storyIndex))
+                add(DisplayItem.StoryRow(story, storyIndex, teamPillFor(story)))
 
                 if (!showClusterRows || story.isBriefingSummary) return@forEachIndexed
 
@@ -1675,9 +1675,12 @@ class StoryViewAdapter(
      */
     @Synchronized
     fun setTeam(team: TeamState?) {
+        val sameTeam = team === this.team
         this.team = team
         val banner = teamBannerFor(team, fs)
-        if (banner == teamBanner) return
+        // StoryViewAdapter.kt: a team read again (TeamStateStore.kt replaces it on each feed list sync) can change
+        // the rows' pills even when the banner stays, so the rows are diffed again; only rows whose pill changed redraw.
+        if (sameTeam && banner == teamBanner) return
         teamBanner = banner
         val pending = latestSubmission
         invalidateStoryDiffs()
@@ -1704,25 +1707,26 @@ class StoryViewAdapter(
         return TeamBanners.content(context, team, banner)
     }
 
+    // StoryViewAdapter.kt: a story's "Read by" pill under the team the list holds now, or null when it shows none.
+    private fun teamPillFor(story: Story): TeamReadStatus.Pill? {
+        val team = team
+        if (team == null || story.teamReads == null) return null
+        return TeamReadStatus.pill(
+            TeamReads.toList(story.teamReads),
+            team.members,
+            userId?.toLongOrNull(),
+            team.siteMode(story.feedId),
+            team.siteReceivers[story.feedId],
+            TeamStateStore.formerReaders(),
+        )
+    }
+
     private fun bindTeamPill(
         vh: StoryViewHolder,
         story: Story,
     ) {
         val view = vh.teamRead ?: return
-        val team = team
-        val pill =
-            if (team == null || story.teamReads == null) {
-                null
-            } else {
-                TeamReadStatus.pill(
-                    TeamReads.toList(story.teamReads),
-                    team.members,
-                    userId?.toLongOrNull(),
-                    team.siteMode(story.feedId),
-                    team.siteReceivers[story.feedId],
-                    TeamStateStore.formerReaders(),
-                )
-            }
+        val pill = teamPillFor(story)
         if (pill == null) {
             view.visibility = View.GONE
             view.text = null
@@ -2082,13 +2086,16 @@ class StoryViewAdapter(
         data class StoryRow(
             val story: Story,
             val storyIndex: Int,
+            // StoryViewAdapter.kt: the row's "Read by" pill, which reads the team as well as the story, so a change to
+            // the team (a folder's read mode, who gets a site, who is on the team) redraws the rows it changes.
+            val teamPill: TeamReadStatus.Pill? = null,
         ) : DisplayItem {
             override val stableId: Long = story.storyHash.hashCode().toLong()
             override val read = story.read
             private val content = StoryRowContent(story)
 
             override fun presentationMatches(other: DisplayItem): Boolean =
-                other is StoryRow && content == other.content
+                other is StoryRow && content == other.content && teamPill == other.teamPill
         }
 
         data class ClusterRow(

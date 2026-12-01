@@ -10,6 +10,7 @@ import com.google.android.material.color.MaterialColors
 import com.google.android.material.snackbar.BaseTransientBottomBar
 import com.google.android.material.snackbar.Snackbar
 import com.newsblur.R
+import com.newsblur.preference.PrefsRepo
 import com.newsblur.service.SyncServiceState
 import com.newsblur.util.FeedUtils
 import kotlinx.coroutines.launch
@@ -24,6 +25,7 @@ class TeamMarkNoticeBar(
     private val activity: AppCompatActivity,
     private val teamApi: TeamApi,
     private val syncServiceState: SyncServiceState,
+    private val prefsRepo: PrefsRepo,
 ) {
     private var shown: Snackbar? = null
 
@@ -48,6 +50,11 @@ class TeamMarkNoticeBar(
 
     private fun show(pending: TeamMarkNotices.Pending) {
         hide()
+        // TeamMarkNoticeBar.kt: a notice another account's mark left behind is dropped unseen.
+        if (!TeamMarkNotices.isFor(pending, prefsRepo.getUserId())) {
+            TeamMarkNotices.dismiss(pending)
+            return
+        }
         val bar = Snackbar.make(content(), TeamText(activity).markNotice(pending.notice), NOTICE_MILLIS)
         bar.setAction(R.string.team_undo) { undo(pending) }
         bar.setActionTextColor(MaterialColors.getColor(activity, R.attr.teamAccentTextColor, 0))
@@ -70,6 +77,7 @@ class TeamMarkNoticeBar(
 
     private fun undo(pending: TeamMarkNotices.Pending) {
         TeamMarkNotices.dismiss(pending)
+        if (!TeamMarkNotices.isFor(pending, prefsRepo.getUserId())) return
         activity.lifecycleScope.launch {
             val result = teamApi.undoMarkRead(pending.teamId, pending.notice.undoId)
             if (result is TeamReadStatus.UndoResult.Undone || result is TeamReadStatus.UndoResult.UndoneExcept) {
