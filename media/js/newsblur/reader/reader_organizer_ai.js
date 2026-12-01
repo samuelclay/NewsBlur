@@ -512,6 +512,9 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
             for (var i = 0; i < path.length && folder; i++) folder = folder.subfolder_named(path[i]);
             return folder;
         };
+        // Each folder's sites as a set too, while they are as loaded, so a top level holding most of
+        // the reader's sites isn't searched once per site (_load_items, and the moves below).
+        var loaded_feeds = {};
         _.each(tree, function (entry) {
             var folder = root;
             _.each(entry.path, function (name) {
@@ -523,10 +526,17 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
                 }
                 folder = child;
             });
+            var placed = loaded_feeds[folder.id] || (loaded_feeds[folder.id] = new Set());
             _.each(entry.feed_ids, function (feed_id) {
-                if (!_.contains(folder.feeds, feed_id)) folder.feeds.push(feed_id);
+                if (placed.has(feed_id)) return;
+                placed.add(feed_id);
+                folder.feeds.push(feed_id);
             });
         });
+        // Whether a folder holds a site as loaded. A folder made by a create holds none.
+        var holds_loaded = function (folder, feed_id) {
+            return _.has(loaded_feeds, folder.id) && loaded_feeds[folder.id].has(feed_id);
+        };
 
         var info = {};
         var feeds_before = {};
@@ -655,32 +665,53 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
             if (outcome != 'move' && outcome != 'both') return;
             if (!source || (!destination && !removes)) return;
             if (source === destination || placements[feed_id + ':' + source.id]) return;
-            if (!_.contains(source.feeds, feed_id)) return;
+            if (!holds_loaded(source, feed_id)) return;
             if ((destination && is_locked(destination)) || (outcome == 'move' && is_locked(source))) return;
             placements[feed_id + ':' + source.id] = true;
             planned.push({ id: entry.id, feed_id: feed_id, source: source, destination: destination, outcome: outcome, removes: removes });
         });
-        // _placed_after() in plan.py: whether the site is in some folder once every planned move has
-        // left and arrived. A removal that would leave its site in no folder is dropped, in proposal
-        // order, before the next removal is looked at.
-        var placed_after = function (feed_id) {
-            var holders = [];
+        // _placed_after() in plan.py: a removal is dropped, in proposal order, when its site would be in
+        // no folder once every planned move has left and arrived. The folders holding each such site,
+        // the folders its planned moves leave and whether any of them arrives somewhere are gathered
+        // once, so each removal only looks at its own site. A dropped removal no longer leaves its
+        // source, which the next removal of the same site sees. Each (site, source) is planned at
+        // most once, so a source names one leave.
+        var removals = _.filter(planned, function (placement) { return placement.removes && placement.outcome == 'move'; });
+        if (removals.length) {
+            var guarded = {};
+            _.each(removals, function (placement) {
+                guarded[placement.feed_id] = { holders: [], leaves: {}, arrives: false };
+            });
             root.walk(function (folder) {
-                if (_.contains(folder.feeds, feed_id)) holders.push(folder);
+                _.each(folder.feeds, function (feed_id) {
+                    if (_.has(guarded, feed_id)) guarded[feed_id].holders.push(folder.id);
+                });
             });
-            var mine = _.filter(planned, function (placement) { return placement.feed_id === feed_id; });
-            holders = _.difference(holders, _.pluck(_.where(mine, { outcome: 'move' }), 'source'));
-            _.each(mine, function (placement) {
-                if (placement.removes || (placement.outcome != 'move' && placement.outcome != 'both')) return;
-                if (!_.contains(holders, placement.destination)) holders.push(placement.destination);
+            _.each(planned, function (placement) {
+                var site = guarded[placement.feed_id];
+                if (!site) return;
+                if (placement.outcome == 'move') site.leaves[placement.source.id] = true;
+                if (!placement.removes && (placement.outcome == 'move' || placement.outcome == 'both')) site.arrives = true;
             });
-            return holders.length > 0;
-        };
-        _.each(_.filter(planned, function (placement) { return placement.removes && placement.outcome == 'move'; }), function (placement) {
-            if (!placed_after(placement.feed_id)) planned = _.without(planned, placement);
-        });
+            var dropped = {};
+            _.each(removals, function (placement) {
+                var site = guarded[placement.feed_id];
+                var kept = site.arrives || _.any(site.holders, function (folder_id) { return !site.leaves[folder_id]; });
+                if (kept) return;
+                dropped[placement.id] = true;
+                delete site.leaves[placement.source.id];
+            });
+            planned = _.reject(planned, function (placement) { return _.has(dropped, placement.id); });
+        }
+        // Every site a folder lets go leaves it in one pass over that folder.
+        var leaving = {};
         _.each(planned, function (placement) {
-            if (placement.outcome == 'move') placement.source.feeds = _.without(placement.source.feeds, placement.feed_id);
+            if (placement.outcome != 'move') return;
+            var source = placement.source;
+            (leaving[source.id] || (leaving[source.id] = { folder: source, feeds: new Set() })).feeds.add(placement.feed_id);
+        });
+        _.each(leaving, function (leave) {
+            leave.folder.feeds = _.reject(leave.folder.feeds, function (feed_id) { return leave.feeds.has(feed_id); });
         });
         var arrivals = {};
         _.each(planned, function (placement) {
@@ -881,17 +912,23 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
         var result = { resolved: resolved, moves: {}, ops: {}, dead: {}, adds: {}, folders: [], folder_ids: {} };
         // A removal of an extra copy never looks at its "to", and is on offer while the site has
         // another copy to keep, since without one plan.py skips it rather than leave the site in no
-        // folder.
-        var held_elsewhere = function (feed_id, source) {
-            return _.any(info, function (folder_info, folder_id) {
-                return folder_id != source.id && _.contains(folder_info.feeds, feed_id);
-            });
+        // folder. It is only asked once its source holds the site, so another folder holds it when
+        // more than one folder did as loaded.
+        var holder_counts = null;
+        var held_elsewhere = function (feed_id) {
+            if (!holder_counts) {
+                holder_counts = new Map();
+                _.each(loaded_feeds, function (feeds) {
+                    feeds.forEach(function (held) { holder_counts.set(held, (holder_counts.get(held) || 0) + 1); });
+                });
+            }
+            return (holder_counts.get(feed_id) || 0) > 1;
         };
         _.each(entries(proposal, 'moves'), function (entry) {
             var source = start_node(entry.from);
             var offered = is_feed_id(entry.feed_id) && !!source && locked[source.id] != 'skip' &&
-                _.contains(info[source.id].feeds, entry.feed_id) &&
-                (removes_copy(entry) ? held_elsewhere(entry.feed_id, source) :
+                holds_loaded(source, entry.feed_id) &&
+                (removes_copy(entry) ? held_elsewhere(entry.feed_id) :
                     placeable(entry.to) && start_node(entry.to) !== source);
             result.moves[entry.id] = {
                 outcome: resolved.moves[entry.id],
