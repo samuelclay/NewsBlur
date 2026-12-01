@@ -229,7 +229,7 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
         return [];
     };
 
-    // _removes_copy() in apps/reorganize/plan.py: a move that only takes away a site's extra copy, and
+    // removes_copy() in apps/reorganize/plan.py: a move that only takes away a site's extra copy, and
     // adds it to no folder.
     var removes_copy = function (entry) {
         return entry.removes_copy === true;
@@ -670,8 +670,9 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
             placements[feed_id + ':' + source.id] = true;
             planned.push({ id: entry.id, feed_id: feed_id, source: source, destination: destination, outcome: outcome, removes: removes });
         });
-        // _placed_after() in plan.py: a removal is dropped, in proposal order, when its site would be in
-        // no folder once every planned move has left and arrived. The folders holding each such site,
+        // _without_removals_leaving_sites_nowhere() in plan.py: a removal is dropped, in proposal
+        // order, when its site would be in no folder once every planned move has left and arrived.
+        // The folders holding each such site,
         // the folders its planned moves leave and whether any of them arrives somewhere are gathered
         // once, so each removal only looks at its own site. A dropped removal no longer leaves its
         // source, which the next removal of the same site sees. Each (site, source) is planned at
