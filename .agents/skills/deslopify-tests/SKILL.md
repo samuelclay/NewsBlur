@@ -87,7 +87,7 @@ The unit is the test case: one `test_*` method. `subTest` rows belong to their c
 ### 2. Run the mutations
 
 - Split the test modules into shards of about 150 to 250 cases, keeping each app together.
-- Shards run **one at a time**: every checkout shares the same test databases, so mutation runs cannot overlap. Subagents can write the spec lines for several shards at once (reading tests and naming bugs needs no test run), but only one `mutate.py run` may be in flight. Each subagent returns counts and paths, never raw test output.
+- Shards run **one at a time**, machine-wide: each worktree's runs share its test databases, and every checkout shares Redis and Elasticsearch, so mutation runs cannot overlap. Subagents can write the spec lines for several shards at once (reading tests and naming bugs needs no test run), but only one `mutate.py run` may be in flight. Each subagent returns counts and paths, never raw test output.
 - Then run a separate skeptic over each shard's deletion verdicts. For slop, it asks whether a stronger realistic bug would make the case fail, and whether the probe really sits where the bug changes behavior. For redundant, it asks whether another realistic bug would fail this case but not the tests that caught the first one: a different branch, input, or field. The bar keeps a test when *any* such bug exists. If an answer is yes, it writes a `-c` spec line, and that result replaces the original. A wrongly chosen bug is the main way a good test gets deleted.
 - Keep each `related_cmd` a single `django_junit.py` command. A chain (`a && b`) can't take an `--exclude`, so its redundant verdicts can't be isolated.
 
