@@ -5,6 +5,24 @@ import XCTest
 @testable import NewsBlur
 
 final class Test_DescribeSearchParsing: XCTestCase {
+    private var savedTZ: String?
+
+    // DescribeSearchTests.swift: the device sits west of UTC, so a Describe date only lands on the expected instant
+    // when it is read as UTC, the zone apps/describe/models.py writes it in without saying so. TimeZone.current
+    // follows the TZ variable once the system zone is reset, and not NSTimeZone.default.
+    override func setUp() {
+        super.setUp()
+        savedTZ = getenv("TZ").map { String(cString: $0) }
+        setenv("TZ", "America/New_York", 1)
+        NSTimeZone.resetSystemTimeZone()
+    }
+
+    override func tearDown() {
+        if let savedTZ { setenv("TZ", savedTZ, 1) } else { unsetenv("TZ") }
+        NSTimeZone.resetSystemTimeZone()
+        super.tearDown()
+    }
+
     static func feedDict(id: Int, title: String, subscribers: Int) -> [String: Any] {
         [
             "id": id, "feed_title": title, "feed_address": "https://\(title.lowercased()).example/feed",
@@ -55,7 +73,11 @@ final class Test_DescribeSearchParsing: XCTestCase {
         XCTAssertEqual(search.phase, "judging")
         XCTAssertTrue(search.isRunning)
         XCTAssertFalse(search.isFinished)
-        XCTAssertNotNil(search.summary.createdDate)
+        let iso = ISO8601DateFormatter()
+        iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        XCTAssertEqual(try XCTUnwrap(search.summary.createdDate).timeIntervalSince1970,
+                       try XCTUnwrap(iso.date(from: "2026-11-04T09:15:00.123Z")).timeIntervalSince1970, accuracy: 0.001,
+                       "created_date is UTC")
         XCTAssertNil(search.summary.completedDate)
         XCTAssertEqual(search.summary.resultCount, 2)
         XCTAssertEqual(search.subQueries, ["iOS app reviews", "App Store screenshots"])
@@ -78,7 +100,7 @@ final class Test_DescribeSearchParsing: XCTestCase {
         XCTAssertEqual(judged.reasonLabel, "Long-form iOS app reviews with screenshots.")
         XCTAssertEqual(judged.stories.count, 1, "Stories without a title are dropped")
         XCTAssertEqual(judged.stories.first?.title, "Review: Things 4")
-        XCTAssertNotNil(judged.stories.first?.date)
+        XCTAssertEqual(judged.stories.first?.date, ISO8601DateFormatter().date(from: "2026-11-03T18:00:00Z"), "story_date is UTC")
 
         let pending = search.results[1]
         XCTAssertEqual(pending.scoreTone, .pending)
@@ -107,7 +129,7 @@ final class Test_DescribeSearchParsing: XCTestCase {
         let link = "https://\(title.lowercased().replacingOccurrences(of: " ", with: "")).example"
         return [
             "feed_id": rowKey, "feed_title": title, "feed_address": address, "feed_link": link, "source": "web",
-            "matched_query": "", "similarity": NSNull(), "score": NSNull(), "reason": NSNull(), "judged": false,
+            "unsaved": true, "matched_query": "", "similarity": NSNull(), "score": NSNull(), "reason": NSNull(), "judged": false,
             "stories": [["story_title": "A week with the new iPad", "story_permalink": "\(link)/ipad", "story_date": NSNull()]],
             "feed": ["feed_title": title, "feed_address": address, "feed_link": link, "num_subscribers": 0,
                      "tagline": "Design and technology commentary."] as [String: Any],
@@ -214,6 +236,37 @@ final class Test_DescribeSearchParsing: XCTestCase {
         XCTAssertEqual(errored.summary.metaLabel, NBLocalization.text("Failed"))
     }
 
+    // DescribeSearchTests.swift: a story title NewsBlur stores can hold character references and tags. A site the web
+    // hunt read without saving it (unsaved) sends its titles as plain text (apps/describe/web_preview.py clean_text),
+    // and they stay that way once the feed is saved, as describe_feeds_view.js card_stories reads them.
+    func test_storyTitlesAreTextWhetherStoredOrReadOffTheWeb() throws {
+        var stored = Self.judgedRow()
+        stored["stories"] = [
+            ["story_title": "Labs &amp; Notes", "story_permalink": "https://macstories.example/labs", "story_date": NSNull()],
+            ["story_title": "It&#8217;s <em>finally</em> here", "story_permalink": "https://macstories.example/here",
+             "story_date": NSNull()],
+            ["story_title": "Why x < 10 and y > 5", "story_permalink": "https://macstories.example/math", "story_date": NSNull()],
+        ]
+        let webStories: [[String: Any]] = [
+            ["story_title": "Using <video> & <audio> on the web", "story_permalink": "https://pixelenvy.example/media",
+             "story_date": NSNull()],
+        ]
+        var found = Self.unsavedWebRow(rowKey: -1)
+        found["stories"] = webStories
+        var savedSince = Self.unsavedWebRow(rowKey: -2, title: "Six Colors")
+        savedSince["stories"] = webStories
+        var savedFeed = try XCTUnwrap(savedSince["feed"] as? [String: Any])
+        savedFeed["id"] = 9001
+        savedSince["feed"] = savedFeed
+
+        let search = try XCTUnwrap(DescribeSearch(dict: Self.payload(results: [stored, found, savedSince])))
+
+        XCTAssertEqual(search.results.map(\.feedId), [42, -1, -2])
+        XCTAssertEqual(search.results[0].stories.map(\.title), ["Labs & Notes", "It\u{2019}s finally here", "Why x < 10 and y > 5"])
+        XCTAssertEqual(search.results[1].stories.map(\.title), ["Using <video> & <audio> on the web"])
+        XCTAssertEqual(search.results[2].stories.map(\.title), ["Using <video> & <audio> on the web"])
+    }
+
     func test_scoreTonesFollowTheWebThresholds() throws {
         for (score, tone) in [(10, DescribeResult.ScoreTone.high), (8, .high), (7, .medium), (5, .medium), (4, .low), (0, .low)] {
             let result = try XCTUnwrap(DescribeResult(dict: Self.judgedRow(score: score)))
@@ -238,6 +291,14 @@ final class Test_DescribeSearchParsing: XCTestCase {
         dict["created_date"] = "2026-10-20T09:00:00Z"
         summary = try XCTUnwrap(DescribeSearchSummary(dict: dict))
         XCTAssertEqual(summary.relativeDateLabel(now: now), "2w ago")
+
+        // apps/describe/models.py sends created_date in UTC without a zone; a date that names its zone keeps it.
+        dict["created_date"] = "2026-11-03T10:00:00"
+        summary = try XCTUnwrap(DescribeSearchSummary(dict: dict))
+        XCTAssertEqual(summary.relativeDateLabel(now: now), "1d ago", "26 hours before now")
+        dict["created_date"] = "2026-11-03T10:00:00-05:00"
+        summary = try XCTUnwrap(DescribeSearchSummary(dict: dict))
+        XCTAssertEqual(summary.relativeDateLabel(now: now), NBLocalization.text("Today"), "21 hours before now")
 
         dict["status"] = "running"
         dict["phase"] = "searching"

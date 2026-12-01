@@ -42,7 +42,7 @@ struct DiscoverStory: Identifiable {
         }
     }
 
-    private static func previewText(from html: String) -> String {
+    static func previewText(from html: String) -> String {
         guard !html.isEmpty else { return "" }
 
         // DiscoverFeedsModels.swift bounds preview parsing and reuses NSString+HTML's non-rendering scanner.

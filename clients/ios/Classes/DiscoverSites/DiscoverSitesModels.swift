@@ -176,7 +176,8 @@ struct DiscoverFeedFreshness: Equatable {
         formatter.calendar = Calendar(identifier: .gregorian)
         formatter.timeZone = timeZone
         formatter.isLenient = false
-        // DiscoverSitesModels.swift treats unzoned timestamps as local time, as JavaScript Date does.
+        // DiscoverSitesModels.swift reads unzoned timestamps in the zone it is given: local time for a feed's
+        // last_story_date, as JavaScript Date does, and UTC for Describe's own dates (describeDate).
         for format in ["yyyy-MM-dd'T'HH:mm:ss.SSSSSS", "yyyy-MM-dd'T'HH:mm:ss"] {
             formatter.dateFormat = format
             if let date = formatter.date(from: normalized) { return date }
@@ -288,6 +289,12 @@ struct SearchTabState {
 
 // MARK: - Describe
 
+// DiscoverSitesModels.swift: apps/describe/models.py writes a search's created_date and completed_date and a story's
+// story_date from UTC datetimes with no zone, so Describe reads a date without a zone as UTC. One with a zone keeps it.
+private func describeDate(_ value: Any?) -> Date? {
+    DiscoverFeedFreshness.parseDate(value, timeZone: TimeZone(secondsFromGMT: 0)!)
+}
+
 // DiscoverSitesModels.swift: mirrors MDescribeSearch.summary() in apps/describe/models.py, the light shape of a history entry.
 struct DescribeSearchSummary: Identifiable, Equatable {
     let id: String
@@ -298,14 +305,14 @@ struct DescribeSearchSummary: Identifiable, Equatable {
     var completedDate: Date?
     var resultCount: Int
 
-    init?(dict: [String: Any], timeZone: TimeZone = .current) {
+    init?(dict: [String: Any]) {
         guard let id = dict["id"] as? String, !id.isEmpty else { return nil }
         self.id = id
         self.prompt = dict["prompt"] as? String ?? ""
         self.status = dict["status"] as? String ?? "queued"
         self.phase = dict["phase"] as? String ?? self.status
-        self.createdDate = DiscoverFeedFreshness.parseDate(dict["created_date"], timeZone: timeZone)
-        self.completedDate = DiscoverFeedFreshness.parseDate(dict["completed_date"], timeZone: timeZone)
+        self.createdDate = describeDate(dict["created_date"])
+        self.completedDate = describeDate(dict["completed_date"])
         self.resultCount = (dict["result_count"] as? NSNumber)?.intValue ?? 0
     }
 
@@ -339,13 +346,17 @@ struct DescribeResultStory: Identifiable {
     let permalink: String
     let date: Date?
 
-    init?(dict: [String: Any], index: Int, timeZone: TimeZone = .current) {
-        let title = dict["story_title"] as? String ?? ""
+    // DiscoverSitesModels.swift: a title as NewsBlur stores it can hold character references and tags, so it is made
+    // text the way DiscoverStory makes one. A plain text title (an unsaved web find's, apps/describe/web_preview.py
+    // clean_text) is kept as sent, so a literal "<" or "&" in it survives.
+    init?(dict: [String: Any], index: Int, isPlainText: Bool) {
+        let rawTitle = dict["story_title"] as? String ?? ""
+        let title = isPlainText ? rawTitle : DiscoverStory.previewText(from: rawTitle)
         guard !title.isEmpty else { return nil }
         self.title = title
         self.permalink = dict["story_permalink"] as? String ?? ""
         self.id = permalink.isEmpty ? "\(index):\(title)" : permalink
-        self.date = DiscoverFeedFreshness.parseDate(dict["story_date"], timeZone: timeZone)
+        self.date = describeDate(dict["story_date"])
     }
 }
 
@@ -373,7 +384,7 @@ struct DescribeResult: Identifiable {
 
     var id: Int { feedId }
 
-    init?(dict: [String: Any], timeZone: TimeZone = .current) {
+    init?(dict: [String: Any]) {
         guard let feedId = (dict["feed_id"] as? NSNumber)?.intValue, feedId != 0 else { return nil }
         self.feedId = feedId
         var feedDict = dict["feed"] as? [String: Any] ?? [:]
@@ -395,7 +406,10 @@ struct DescribeResult: Identifiable {
         self.reason = reason.isEmpty ? nil : reason
         self.judged = (dict["judged"] as? NSNumber)?.boolValue ?? false
         let storiesArray = dict["stories"] as? [[String: Any]] ?? []
-        self.stories = storiesArray.enumerated().compactMap { DescribeResultStory(dict: $1, index: $0, timeZone: timeZone) }
+        // DiscoverSitesModels.swift: an unsaved find's stories stay the plain text the search read, even once its feed
+        // has been saved since, as describe_feeds_view.js card_stories reads them.
+        let unsaved = (dict["unsaved"] as? NSNumber)?.boolValue ?? false
+        self.stories = storiesArray.enumerated().compactMap { DescribeResultStory(dict: $1, index: $0, isPlainText: unsaved) }
     }
 
     var isFromWeb: Bool { source == "web" }
@@ -436,8 +450,8 @@ struct DescribeSearch {
     var statsNote: String?
     var results: [DescribeResult]
 
-    init?(dict: [String: Any], timeZone: TimeZone = .current) {
-        guard let summary = DescribeSearchSummary(dict: dict, timeZone: timeZone) else { return nil }
+    init?(dict: [String: Any]) {
+        guard let summary = DescribeSearchSummary(dict: dict) else { return nil }
         self.summary = summary
         self.requestId = dict["request_id"] as? String ?? ""
         self.phaseMessage = dict["phase_message"] as? String ?? ""
@@ -450,7 +464,7 @@ struct DescribeSearch {
         let rows = dict["results"] as? [[String: Any]] ?? []
         var seen = Set<Int>()
         // DiscoverSitesModels.swift keeps server order and one card per feed, like describe_feeds_view.js rows.
-        self.results = rows.compactMap { DescribeResult(dict: $0, timeZone: timeZone) }.filter { seen.insert($0.feedId).inserted }
+        self.results = rows.compactMap { DescribeResult(dict: $0) }.filter { seen.insert($0.feedId).inserted }
     }
 
     var id: String { summary.id }
