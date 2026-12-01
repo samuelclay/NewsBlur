@@ -45,6 +45,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -226,10 +230,17 @@ private fun DescribeHistoryRail(
         }
         // DescribeTab.kt: a keyed row holds its place when a card is added in front of it, which would leave a
         // search that was just started off the left edge. The rail goes back to its start whenever its first card
-        // changes.
+        // changes. The last first card is saved, so a rail that scrolls off screen and comes back keeps the
+        // place the reader left it in.
         val railState = rememberLazyListState()
         val firstSearchId = describe.history.firstOrNull()?.id
-        LaunchedEffect(firstSearchId) { railState.scrollToItem(0) }
+        var shownFirstSearchId by rememberSaveable { mutableStateOf(firstSearchId) }
+        LaunchedEffect(firstSearchId) {
+            if (firstSearchId != shownFirstSearchId) {
+                shownFirstSearchId = firstSearchId
+                railState.scrollToItem(0)
+            }
+        }
         LazyRow(state = railState, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(describe.history, key = { it.id }) { entry ->
                 DescribeHistoryCard(
