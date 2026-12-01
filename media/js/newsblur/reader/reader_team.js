@@ -3004,8 +3004,10 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         return NEWSBLUR.reader && NEWSBLUR.reader.get_unread_view_name ? NEWSBLUR.reader.get_unread_view_name() : 'neutral';
     },
 
+    // reader_team.js: a read mode's name in Coverage, translated as a read mode as the folder's cards translate it
+    // (make_folder_read_mode_group).
     coverage_mode_name: function (read_mode) {
-        var names = { shared: gettext('Shared'), receipts: gettext('Read receipts'), personal: gettext('Personal') };
+        var names = { shared: pgettext('read mode', 'Shared'), receipts: pgettext('read mode', 'Read receipts'), personal: pgettext('read mode', 'Personal') };
         return names[read_mode] || names.shared;
     },
 
@@ -3092,24 +3094,67 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         ]);
     },
 
-    // reader_team.js: the key under the grid and the list, saying what a count means in each read mode the
-    // folders use, and for a mode whose folders show no reading, as personal and read receipts folders don't today,
-    // that only who is assigned shows (common/team_coverage.js legend).
+    // reader_team.js: the key under the grid and the list, saying what a count means in each read mode the folders
+    // use: one count for the team in shared folders, each assignee's own in read receipts ones, and in a personal
+    // folder, whose reading is each teammate's own, only who is assigned (common/team_coverage.js legend). A count
+    // that waits for an assignee's next visit is drawn in italics, and the key says so when one is drawn.
     make_coverage_legend: function (columns) {
+        var rules = NEWSBLUR.team_coverage;
         var texts = {
-            shared: gettext('one unread count for the team, the same for everyone.'),
-            receipts: gettext('what nobody has read yet.')
+            team: gettext('one unread count for the team, the same for everyone.'),
+            each: gettext('each assignee\'s own unread count, and when they last read.')
         };
-        var assigned_only = gettext('only who is assigned.');
+        var assigned_only = {
+            personal: gettext('reading is each teammate\'s own and isn\'t shown, only who is assigned.'),
+            other: gettext('only who is assigned.')
+        };
         var labels = { shared: gettext('Shared:'), receipts: gettext('Read receipts:'), personal: gettext('Personal:') };
-        return $.make('div', { className: 'NB-team-coverage-legend' }, _.map(NEWSBLUR.team_coverage.legend(columns), function (line) {
+        var lines = _.map(rules.legend(columns), function (line) {
             return $.make('span', [
                 this.make_glyph(this.coverage_mode_glyph(line.mode)),
                 $.make('b', labels[line.mode] || labels.shared),
                 ' ',
-                line.shows_reading ? (texts[line.mode] || texts.shared) : assigned_only
+                texts[line.shows] || assigned_only[line.mode] || assigned_only.other
             ]);
-        }, this));
+        }, this);
+        if (rules.has_pending(columns)) {
+            lines.push($.make('span', { className: 'NB-team-coverage-legend-pending' },
+                gettext('A count in italics is from that teammate\'s last visit, so newer stories may not be in it yet.')));
+        }
+        return $.make('div', { className: 'NB-team-coverage-legend' }, lines);
+    },
+
+    // reader_team.js: what Coverage says of one assignee's backlog in a read receipts folder, in full, for the tip on
+    // their count in the grid and by person (common/team_coverage.js backlog_view).
+    coverage_backlog_tip: function (data, person, shown) {
+        var values = { username: person.username, count: shown.count };
+        var count = shown.caught_up ? interpolate(gettext('%(username)s is caught up.'), values, true) :
+            shown.pending ? interpolate(ngettext('%(username)s has %(count)s story still to read, counted on their last visit.',
+                '%(username)s has %(count)s stories still to read, counted on their last visit.', shown.count), values, true) :
+                interpolate(ngettext('%(username)s has %(count)s story still to read.',
+                    '%(username)s has %(count)s stories still to read.', shown.count), values, true);
+        var read = shown.last_read ?
+            interpolate(gettext('Last read %(when)s.'), { when: NEWSBLUR.team_read_status.relative_time(data.as_of - shown.last_read) }, true) :
+            gettext('Not read yet.');
+        return count + ' ' + read;
+    },
+
+    // reader_team.js: an assignee's own backlog beside their face in a read receipts folder's column of the grid:
+    // what they still have to read by the reader's unread view, or a check once they are caught up, over how long
+    // since they last read, amber when the folder calls them out, and in italics while it waits for their next visit.
+    make_coverage_backlog_mark: function (data, person, folder, unread_view) {
+        var rules = NEWSBLUR.team_coverage;
+        var entry = rules.backlog(folder, person.user_id);
+        if (!entry) return null;
+        var shown = rules.backlog_view(entry, unread_view);
+        return $.make('span', {
+            className: 'NB-team-matrix-backlog' + (shown.stale ? ' NB-team-matrix-flag-cell' : '') + (shown.pending ? ' NB-team-coverage-pending' : ''),
+            'data-tip': this.coverage_backlog_tip(data, person, shown)
+        }, [
+            shown.caught_up ? this.make_glyph('check') : $.make('b').text(String(shown.count)),
+            $.make('span', { className: 'NB-team-matrix-kind' },
+                shown.last_read ? rules.short_ago(data.as_of - shown.last_read) : gettext('Not yet'))
+        ]);
     },
 
     // reader_team.js: the message of a refused assignment, beside what was pressed: under the grid, naming the
@@ -3128,10 +3173,14 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     make_coverage_grid: function (data, columns, fresh, unread_view) {
         var rules = NEWSBLUR.team_coverage;
         var viewer_id = NEWSBLUR.Globals.user_id;
-        var flagged = function (folder) { return folder.unassigned || folder.stale; };
+        var language = document.documentElement.lang || 'en';
+        var flagged = rules.flagged;
         var head = $.make('tr', [$.make('th', { className: 'NB-team-matrix-who' })].concat(_.map(columns, function (folder) {
+            var behind = folder.stale_assignees || [];
             var tip = folder.unassigned ? gettext('No one is assigned') :
                 folder.stale ? gettext('Nobody has read it lately') :
+                behind.length ? interpolate(ngettext('%(names)s hasn\'t read it lately', '%(names)s haven\'t read it lately', behind.length),
+                    { names: rules.names(data, behind, null, language) }, true) :
                 folder.parent_id !== null && rules.folder_by_id(data, folder.parent_id) && rules.folder_by_id(data, folder.parent_id).parent_id !== null ?
                     interpolate(gettext('%(mode)s, inside %(parent)s'), { mode: this.coverage_mode_name(folder.read_mode), parent: rules.folder_by_id(data, folder.parent_id).title }, true) :
                     this.coverage_mode_name(folder.read_mode);
@@ -3142,7 +3191,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                     'data-folder-id': folder.id,
                     'data-tip': interpolate(gettext('%(about)s. Opens its settings.'), { about: tip }, true)
                 }, [
-                    this.make_glyph(folder.unassigned ? 'nobody' : folder.stale ? 'clock' : this.coverage_mode_glyph(folder.read_mode)),
+                    this.make_glyph(folder.unassigned ? 'nobody' : folder.stale || behind.length ? 'clock' : this.coverage_mode_glyph(folder.read_mode)),
                     this.make_text('NB-team-matrix-folder-title', folder.title)
                 ])
             ]);
@@ -3157,12 +3206,26 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                     ]))
                 ])
             ].concat(_.map(columns, function (folder) {
-                return $.make('td', { className: flagged(folder) ? 'NB-team-flagged' : '' }, [this.make_coverage_cell(data, person, folder)]);
+                // reader_team.js: in a read receipts folder each assignee's own backlog sits beside their face.
+                var mark = this.make_coverage_backlog_mark(data, person, folder, unread_view);
+                return $.make('td', { className: flagged(folder) ? 'NB-team-flagged' : '' }, mark ?
+                    [$.make('span', { className: 'NB-team-matrix-each' }, [this.make_coverage_cell(data, person, folder), mark])] :
+                    [this.make_coverage_cell(data, person, folder)]);
             }, this)));
         }, this);
+        // reader_team.js: under a read receipts folder, how many of its assignees are caught up, their own counts and
+        // last reads being in their rows; under a personal one, and one with nobody assigned, nothing of anyone's
+        // reading.
         var foot = [
             $.make('tr', [$.make('th', { className: 'NB-team-matrix-who' }, gettext('Still to read'))].concat(_.map(columns, function (folder) {
                 var count = rules.still_to_read(folder, fresh, unread_view);
+                var caught_up = rules.caught_up_line(folder);
+                if (caught_up) {
+                    return $.make('td', { className: flagged(folder) ? 'NB-team-flagged' : '' }, [
+                        $.make('span', { className: 'NB-team-matrix-caught-up' }).text(interpolate(ngettext('%(count)s of %(total)s caught up',
+                            '%(count)s of %(total)s caught up', caught_up.total), caught_up, true))
+                    ]);
+                }
                 return $.make('td', {
                     className: flagged(folder) ? 'NB-team-flagged' : '',
                     'data-tip': count === null ? null : gettext('Unread, one count for the whole team')
@@ -3172,6 +3235,11 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                 ]);
             }, this))),
             $.make('tr', [$.make('th', { className: 'NB-team-matrix-who' }, gettext('Last read'))].concat(_.map(columns, function (folder) {
+                if (rules.caught_up_line(folder)) {
+                    return $.make('td', { className: flagged(folder) ? 'NB-team-flagged' : '', 'data-tip': gettext('Each assignee\'s own last read is in their row') }, [
+                        $.make('span', { className: 'NB-team-coverage-private' }, gettext('By assignee'))
+                    ]);
+                }
                 var reader = rules.last_reader(folder, viewer_id);
                 var text = !folder.shows_reading ? gettext('Not shown') : folder.last_read ?
                     rules.short_ago(data.as_of - folder.last_read.date) : gettext('Not yet');
@@ -3265,8 +3333,41 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         ]);
     },
 
+    // reader_team.js: one assignee's line of a read receipts folder in the list by folder: who, what they still have
+    // to read on their own read status, and when they last read it, amber with a clock when the folder calls them
+    // out. A count that waits for their next visit says so. Someone assigned since Coverage was read has no count
+    // until it is read again (coverage_assign).
+    make_coverage_backlog_line: function (data, folder, user_id, unread_view, $assign) {
+        var rules = NEWSBLUR.team_coverage;
+        var entry = rules.backlog(folder, user_id);
+        var shown = entry && rules.backlog_view(entry, unread_view);
+        var unread = [];
+        var last = [];
+        if (shown) {
+            unread = shown.caught_up ? [$.make('div', { className: 'NB-team-coverage-caught-up' }, [this.make_glyph('check'), gettext('Caught up')])] : _.compact([
+                $.make('div', { className: 'NB-team-coverage-unread-line' + (shown.pending ? ' NB-team-coverage-pending' : '') }, [
+                    $.make('span', { className: 'NB-team-coverage-unread-count' }).text(String(shown.count)),
+                    ' ',
+                    gettext('unread')
+                ]),
+                shown.pending && $.make('div', { className: 'NB-team-coverage-pending-note' }, gettext('counted on their last visit'))
+            ]);
+            last = [$.make('div', { className: shown.stale ? 'NB-team-flag-text' : 'NB-team-coverage-last-when' }, _.compact([
+                shown.stale && this.make_glyph('clock'),
+                shown.last_read ? NEWSBLUR.team_read_status.relative_time(data.as_of - shown.last_read) : gettext('Not read yet')
+            ]))];
+        }
+        return $.make('div', { className: 'NB-team-coverage-line' }, [
+            $.make('div', { className: 'NB-team-coverage-assigned' }, _.compact([this.make_coverage_person(data, user_id), $assign])),
+            $.make('div', { className: 'NB-team-coverage-unread-cell' }, unread),
+            $.make('div', { className: 'NB-team-coverage-last' }, last)
+        ]);
+    },
+
     // reader_team.js: the list by folder: who is assigned, how much is still to read and who last read it. A
-    // folder that needs someone gets an amber edge and amber words, nothing louder.
+    // folder that needs someone gets an amber edge and amber words, nothing louder. A read receipts folder has a line
+    // for each assignee, with their own backlog, under its own "1 of 2 caught up"; a personal folder says in one calm
+    // line that its reading is each teammate's own and isn't shown.
     make_coverage_folders: function (data, columns, fresh, unread_view) {
         var rules = NEWSBLUR.team_coverage;
         var viewer_id = NEWSBLUR.Globals.user_id;
@@ -3278,6 +3379,8 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             var count = rules.still_to_read(folder, fresh, unread_view);
             var parent = folder.parent_id !== null && rules.folder_by_id(data, folder.parent_id);
             var icon = this.coverage_folder_icon(folder);
+            var each = _.isArray(folder.backlogs) && assignees.length > 0;
+            var caught_up = rules.caught_up_line(folder);
             var assigned = assignees.length ?
                 _.compact(_.map(assignees, function (user_id) { return this.make_coverage_person(data, user_id); }, this)) :
                 [$.make('span', { className: 'NB-team-flag-text' }, [this.make_glyph('nobody'), gettext('No one assigned')])];
@@ -3301,43 +3404,62 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                 ];
             }
             var picker_open = can_assign && this.coverage_view.picker === folder.id;
-            return $.make('div', { className: 'NB-team-coverage-row' + (folder.unassigned || folder.stale ? ' NB-team-flagged' : '') }, _.compact([
+            var $assign = can_assign && $.make('button', {
+                type: 'button',
+                className: 'NB-team-coverage-assign NB-team-coverage-folder-assign',
+                'data-folder-id': folder.id,
+                'data-tip': interpolate(gettext('Assign teammates to %(folder)s'), { folder: folder.title }, true),
+                'aria-label': interpolate(gettext('Assign teammates to %(folder)s'), { folder: folder.title }, true),
+                'aria-expanded': picker_open ? 'true' : 'false'
+            }, [this.make_glyph('plus')]);
+            var cells;
+            if (each) {
+                cells = _.map(assignees, function (user_id, index) {
+                    return this.make_coverage_backlog_line(data, folder, user_id, unread_view, index == assignees.length - 1 && $assign);
+                }, this);
+            } else {
+                cells = [$.make('div', { className: 'NB-team-coverage-assigned' }, assigned.concat(_.compact([$assign])))];
+                if (folder.read_mode == 'personal') {
+                    cells.push($.make('div', { className: 'NB-team-coverage-own-line' }, [
+                        this.make_glyph('personal'),
+                        $.make('span', gettext('Reading here is each teammate\'s own and isn\'t shown.'))
+                    ]));
+                } else {
+                    cells.push(count === null ? $.make('div', { className: 'NB-team-coverage-private' }, gettext('Not shown')) :
+                        $.make('div', { className: 'NB-team-coverage-unread-cell', 'data-tip': gettext('Unread, one count for the whole team') }, [
+                            $.make('div', { className: 'NB-team-coverage-unread-line' }, [
+                                $.make('span', { className: 'NB-team-coverage-unread-count' }).text(String(count)),
+                                ' ',
+                                gettext('unread')
+                            ]),
+                            $.make('span', { className: 'NB-team-coverage-bar' }, [
+                                $.make('span', { className: 'NB-team-coverage-bar-fill', style: 'width: ' + Math.max(count ? 4 : 0, Math.round(count / max * 100)) + '%' })
+                            ])
+                        ]));
+                    cells.push($.make('div', { className: 'NB-team-coverage-last' }, last));
+                }
+            }
+            return $.make('div', {
+                className: 'NB-team-coverage-row' + (each ? ' NB-team-coverage-row-each' : '') + (rules.flagged(folder) ? ' NB-team-flagged' : ''),
+                style: each ? '--nb-team-coverage-lines: ' + assignees.length : null
+            }, _.compact([
                 $.make('button', { type: 'button', className: 'NB-team-folder-name NB-team-folder-name-link NB-team-coverage-open', 'data-folder-id': folder.id,
                     'data-tip': can_assign ? gettext('Folder settings') : gettext('About this folder') }, [
                     this.make_folder_icon(folder, icon),
-                    $.make('div', { className: 'NB-team-folder-name-text' }, [
+                    $.make('div', { className: 'NB-team-folder-name-text' }, _.compact([
                         $.make('div', { className: 'NB-team-folder-name-title' }, _.compact([
                             parent && parent.parent_id !== null && $.make('span', { className: 'NB-team-coverage-parent', dir: 'auto' }).text(parent.title + ' / '),
                             $.make('span', { dir: 'auto' }).text(folder.title)
                         ])),
-                        $.make('div', { className: 'NB-team-folder-name-sub' }, this.coverage_mode_name(folder.read_mode))
-                    ])
-                ]),
-                $.make('div', { className: 'NB-team-coverage-assigned' }, assigned.concat(_.compact([
-                    can_assign && $.make('button', {
-                        type: 'button',
-                        className: 'NB-team-coverage-assign NB-team-coverage-folder-assign',
-                        'data-folder-id': folder.id,
-                        'data-tip': interpolate(gettext('Assign teammates to %(folder)s'), { folder: folder.title }, true),
-                        'aria-label': interpolate(gettext('Assign teammates to %(folder)s'), { folder: folder.title }, true),
-                        'aria-expanded': picker_open ? 'true' : 'false'
-                    }, [this.make_glyph('plus')])
-                ]))),
-                count === null ? $.make('div', { className: 'NB-team-coverage-private' }, gettext('Not shown')) :
-                    $.make('div', { className: 'NB-team-coverage-unread-cell', 'data-tip': gettext('Unread, one count for the whole team') }, [
-                        $.make('div', { className: 'NB-team-coverage-unread-line' }, [
-                            $.make('span', { className: 'NB-team-coverage-unread-count' }).text(String(count)),
-                            ' ',
-                            gettext('unread')
-                        ]),
-                        $.make('span', { className: 'NB-team-coverage-bar' }, [
-                            $.make('span', { className: 'NB-team-coverage-bar-fill', style: 'width: ' + Math.max(count ? 4 : 0, Math.round(count / max * 100)) + '%' })
-                        ])
-                    ]),
-                $.make('div', { className: 'NB-team-coverage-last' }, last),
+                        $.make('div', { className: 'NB-team-folder-name-sub' }, this.coverage_mode_name(folder.read_mode)),
+                        caught_up && $.make('div', { className: 'NB-team-folder-name-sub NB-team-coverage-caught-up-line' },
+                            interpolate(ngettext('%(count)s of %(total)s caught up', '%(count)s of %(total)s caught up', caught_up.total), caught_up, true))
+                    ]))
+                ])
+            ].concat(cells, [
                 picker_open && this.make_coverage_folder_picker(data, folder, assignees),
                 !picker_open && this.coverage_refusal(folder)
-            ]));
+            ])));
         }, this);
         return $.make('div', { className: 'NB-preference-group' }, [
             $.make('div', { className: 'NB-preference-group-title' }, gettext('By folder')),
@@ -3382,15 +3504,22 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             var person = row.person;
             var chips = row.folders.length ? _.map(row.folders, function (folder) {
                 var stale = _.contains(row.stale, folder.id);
-                var days = stale && folder.last_read ? rules.days_between(data.as_of, folder.last_read.date) : null;
+                // reader_team.js: a read receipts folder calls out the assignee who hasn't read it, from their own
+                // last read; a shared one the whole team, from the team's.
+                var own = rules.backlog(folder, person.user_id);
+                var read = own ? own.last_read : folder.last_read && folder.last_read.date;
+                var days = stale && read ? rules.days_between(data.as_of, read) : null;
                 var label = days !== null ?
                     interpolate(ngettext('%(folder)s, %(days)s day', '%(folder)s, %(days)s days', days), { folder: folder.title, days: days }, true) :
                     folder.title;
+                var tip = !stale ? gettext('Opens its settings') : own ?
+                    interpolate(gettext('%(username)s hasn\'t read it lately. Opens its settings.'), { username: person.username }, true) :
+                    gettext('Nobody has read it lately. Opens its settings.');
                 return $.make('button', {
                     type: 'button',
                     className: 'NB-team-folder-chip NB-team-coverage-open' + (stale ? ' NB-team-flagged' : ''),
                     'data-folder-id': folder.id,
-                    'data-tip': stale ? gettext('Nobody has read it lately. Opens its settings.') : gettext('Opens its settings')
+                    'data-tip': tip
                 }, [this.make_glyph(stale ? 'clock' : this.coverage_mode_glyph(folder.read_mode)), $.make('span', { dir: 'auto' }).text(label)]);
             }, this) : [$.make('span', { className: 'NB-team-coverage-none' }, gettext('Not assigned to any folder'))];
             var picker_open = can_assign && this.coverage_view.person_picker === person.user_id;
@@ -3416,7 +3545,10 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                     }, [this.make_glyph('plus')])
                 ]))),
                 $.make('div', { className: 'NB-team-coverage-unread' }, [
-                    $.make('span', { className: 'NB-team-coverage-unread-count' }).text(row.still_to_read === null ? '' : String(row.still_to_read))
+                    $.make('span', {
+                        className: 'NB-team-coverage-unread-count' + (row.pending ? ' NB-team-coverage-pending' : ''),
+                        'data-tip': row.pending ? gettext('Some of it was counted on their last visit') : null
+                    }).text(row.still_to_read === null ? '' : String(row.still_to_read))
                 ]),
                 $.make('div', { className: 'NB-team-coverage-last' }, [
                     $.make('div', { className: 'NB-team-coverage-last-when' }, row.last_read ?
@@ -3596,6 +3728,9 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             success: function (response) {
                 this.coverage_view.refused = null;
                 this.coverage.data = NEWSBLUR.team_coverage.after_assign(this.coverage.data, this.listing_of(response), folder_id);
+                // reader_team.js: a read receipts folder shows each assignee's own backlog, which only Coverage
+                // answers, so someone newly assigned gets theirs from Coverage read again.
+                if (_.isArray(folder.backlogs) && assign) this.reload_coverage_after_changes();
             }
         });
     },

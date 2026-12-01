@@ -78,6 +78,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         this.playback_state = null;
         this.team_folders = null;
         this.team_sites = {};
+        this.team_site_modes = null;
         this.team_site_readers = {};
         this.team_site_receivers = {};
         // assetmodel.js: the usernames of readers of team stories who have left the team, by user id as a string, as
@@ -3036,12 +3037,15 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
     },
 
     // assetmodel.js: the team folders the feed list shows this person (apps/reader/views.py _team_folder_keys), the
-    // team sites among them with their read mode, who shares each shared one's read state, and whose reads of each
-    // read receipts one the team records, for its "3 of 5 read" (common/team_read_status.js). An account on no team
-    // has none of them (common/team_feed_list.js).
+    // team sites they read with the team with their read mode (team_sites, shared and read receipts), every team
+    // site they get in any mode, personal ones among them (team_site_modes), who shares each shared one's read
+    // state, and whose reads of each read receipts one the team records, for its "3 of 5 read"
+    // (common/team_read_status.js). An account on no team has none of them (common/team_feed_list.js), and a feed
+    // list from before team_site_modes leaves it null (team_site_mode).
     set_team_folders: function (subscriptions) {
         this.team_folders = subscriptions.team_folders || null;
         this.team_sites = subscriptions.team_sites || {};
+        this.team_site_modes = subscriptions.team_site_modes || null;
         this.team_site_readers = subscriptions.team_site_readers || {};
         this.team_site_receivers = subscriptions.team_site_receivers || {};
     },
@@ -3100,8 +3104,21 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         return NEWSBLUR.team_feed_list.entry_for_path(this.team_folders, path);
     },
 
+    // assetmodel.js: the read mode of a team site this person gets, "shared", "receipts" or "personal", in whichever
+    // team folders they get it (team_site_modes), or null for a site that isn't the team's. A feed list without
+    // team_site_modes, from an older server or a cached page, answers from team_sites as before, which leaves a site
+    // they get only in personal folders out.
+    team_site_mode: function (feed_id) {
+        var modes = this.team_site_modes || this.team_sites || {};
+        return modes[feed_id] || null;
+    },
+
+    // assetmodel.js: whether a site is the team's in any read mode, so that its training, mute, name, notifications
+    // and view settings are the team's, the team's relevance profile ranks it and More and Less on it are the team's
+    // (apps/team/site_settings.py, apps/relevance). Whether it is read with the team, for its read pill, "Read by",
+    // a mark's question to the team and its Undo, is team_sites, which leaves personal sites out.
     is_team_site: function (feed_id) {
-        return !!this.team_sites[feed_id];
+        return !!this.team_site_mode(feed_id);
     },
 
     // assetmodel.js: one change to the team's folders or their sites, named by its path under /team/folders/

@@ -7007,8 +7007,10 @@
                 team: team,
                 folder: team_folder,
                 folder_path: path,
-                // reader.js: a row placed in a team folder is the team's site there, a personal folder's included,
-                // whose sites are in none of the team's read keys (apps/reader/views.py _team_folder_keys).
+                // reader.js: a team site in any read mode, wherever this row places it (assetmodel.js
+                // is_team_site), so a private placement of a site the team keeps in a personal folder gets the
+                // team's menu too. The team folder found above answers only for a row placed in one, which a feed
+                // list from before team_site_modes still needs for a personal folder's sites.
                 team_site: this.model.is_team_site(feed.id) || !!team_folder,
                 exception: !!(feed.get('has_exception') && feed.get('exception_type') == 'feed'),
                 feed_view: feed_view

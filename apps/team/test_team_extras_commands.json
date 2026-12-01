@@ -1961,20 +1961,20 @@
     [
      "db3",
      "HINCRBY",
-     "emails_sent:20261130",
+     "emails_sent:<day>",
      "user:solo-archive",
      "1"
     ],
     [
      "db3",
      "EXPIRE",
-     "emails_sent:20261130",
+     "emails_sent:<day>",
      "86400"
     ],
     [
      "db3",
      "HGET",
-     "emails_sent:20261130",
+     "emails_sent:<day>",
      "user:solo-archive"
     ],
     [
@@ -2034,20 +2034,20 @@
     [
      "db3",
      "HINCRBY",
-     "emails_sent:20261130",
+     "emails_sent:<day>",
      "user:solo-archive",
      "1"
     ],
     [
      "db3",
      "EXPIRE",
-     "emails_sent:20261130",
+     "emails_sent:<day>",
      "86400"
     ],
     [
      "db3",
      "HGET",
-     "emails_sent:20261130",
+     "emails_sent:<day>",
      "user:solo-archive"
     ],
     [
@@ -4182,20 +4182,20 @@
     [
      "db3",
      "HINCRBY",
-     "emails_sent:20261130",
+     "emails_sent:<day>",
      "user:solo-pro",
      "1"
     ],
     [
      "db3",
      "EXPIRE",
-     "emails_sent:20261130",
+     "emails_sent:<day>",
      "86400"
     ],
     [
      "db3",
      "HGET",
-     "emails_sent:20261130",
+     "emails_sent:<day>",
      "user:solo-pro"
     ],
     [
@@ -4255,20 +4255,20 @@
     [
      "db3",
      "HINCRBY",
-     "emails_sent:20261130",
+     "emails_sent:<day>",
      "user:solo-pro",
      "1"
     ],
     [
      "db3",
      "EXPIRE",
-     "emails_sent:20261130",
+     "emails_sent:<day>",
      "86400"
     ],
     [
      "db3",
      "HGET",
-     "emails_sent:20261130",
+     "emails_sent:<day>",
      "user:solo-pro"
     ],
     [

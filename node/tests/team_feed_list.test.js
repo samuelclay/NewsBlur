@@ -544,3 +544,129 @@ test('a change to a place the team set is the team\'s, so once the team\'s setti
     page.load(null);
     assert.deepEqual([page.opens(134, 'order'), page.opens(134, 'layout'), page.opens(134, 'read_filter')], ['newest', 'split', 'all']);
 });
+
+// team_feed_list.test.js: devon, a manager of Harbor Dispatch, with the feed list's team keys as
+// common/assetmodel.js takes them (set_team_folders): City Hall is shared, and Schools, personal, holds Slate
+// Magazine (103), which devon also follows in his own Reading folder. MakeUseOf (84) is in City Hall. The reader's
+// feed list menu (reader/reader.js team_menu_place, make_team_menu_item) and a row's team marks
+// (views/feed_title_view.js render_team_marks) run as the reader ships them; $.make gives a plain description of
+// what it would make, and a row keeps the tip set on its favicon and what is put after it.
+const HARBOR_FOLDERS = {
+    'Harbor Dispatch': {
+        id: 1, root: true, path: ['Harbor Dispatch'], read_mode: 'shared', audience: 'everyone', assignees: [],
+        can_edit: true, team_id: 1, team_name: 'Harbor Dispatch', role: 'manager',
+        members: [{ user_id: 23, username: 'maya' }, { user_id: 24, username: 'devon' }, { user_id: 25, username: 'priya' }],
+    },
+    'Harbor Dispatch - City Hall': { id: 2, path: ['Harbor Dispatch', 'City Hall'], read_mode: 'shared', audience: 'everyone', assignees: [23, 24], can_edit: true },
+    'Harbor Dispatch - Schools': { id: 7, path: ['Harbor Dispatch', 'Schools'], read_mode: 'personal', audience: 'everyone', assignees: [], can_edit: true },
+};
+
+function team_rows(answer) {
+    const made = (tag, attributes, children) => {
+        if (typeof attributes == 'string' || Array.isArray(attributes)) return { tag, attributes: {}, children: attributes };
+        return { tag, attributes: attributes || {}, children };
+    };
+    const $ = Object.assign(() => ({}), {
+        make: made, extend: Object.assign, isFunction: fn => typeof fn === 'function', toJSON: JSON.stringify,
+        manageAjax: { create: () => ({ add() {} }) },
+    });
+    const context = {
+        NEWSBLUR: {
+            Views: { Folder: { list_names: names => names.join(' and ') } }, Globals: { user_id: 24 },
+            Preferences: { view_settings: {} }, utils: { format_mute_button_label: days => 'Mute for ' + days + ' days' },
+        },
+        $, jQuery: $, window: { addEventListener() {} },
+        gettext: text => text,
+        ngettext: (singular, plural, count) => (count == 1 ? singular : plural),
+        interpolate: (format, values) => format.replace(/%\((\w+)\)s/g, (match, name) => String(values[name])),
+        Backbone: { Router: { extend: methods => methods }, View: { extend: methods => methods } },
+    };
+    vm.runInNewContext(read('media/js/vendor/underscore-1.4.3.js'), context);
+    for (const file of ['common/team_feed_list.js', 'common/team_read_status.js', 'common/assetmodel.js',
+        'reader/reader.js', 'views/feed_title_view.js']) {
+        vm.runInNewContext(read('media/js/newsblur/' + file), context);
+    }
+    const app = context.NEWSBLUR;
+    const folder = path => ({ parent_folder_names: () => path.slice().reverse() });
+    const reading = folder(['Reading']);
+    const schools = folder(['Harbor Dispatch', 'Schools']);
+    const city_hall = folder(['Harbor Dispatch', 'City Hall']);
+    const site = (id, title, folders) => ({
+        id, folders, is_feed: () => true,
+        get: name => ({ active: true, feed_title: title })[name],
+        get_view: () => ({ options: { folder: folders[0] } }),
+    });
+    const feeds = { 103: site(103, 'Slate Magazine', [reading, schools]), 84: site(84, 'MakeUseOf', [city_hall]) };
+    const assets = Object.create(app.AssetModel);
+    assets.set_team_folders(answer);
+    assets.get_feed = id => feeds[id];
+    app.assets = assets;
+    const reader = Object.assign(Object.create(app.Reader), { model: assets });
+    app.reader = reader;
+    const text = node => (node === null || node === undefined || node === false ? '' :
+        typeof node == 'string' ? node : Array.isArray(node) ? node.map(text).join(' ') : text(node.children));
+    return {
+        // team_feed_list.test.js: a site row's menu from its own row, here its first placement: the team's items
+        // and what each says, or null for the reader's own menu.
+        menu(feed_id) {
+            const place = reader.team_menu_place('feed', feed_id, {});
+            const menu = app.team_feed_list.menu('feed', place);
+            if (!menu || !menu.items) return { place: plain(place.team_site), menu: plain(menu) };
+            return {
+                place: place.team_site,
+                items: plain(menu.items),
+                // team_feed_list.test.js: an item that comes with the row its confirmation opens is read by its own row.
+                said: Object.fromEntries(['mark_read', 'train', 'mute', 'rename', 'team_note'].map(key => {
+                    const made = reader.make_team_menu_item(key, 'feed', feed_id, place);
+                    return [key, text(Array.isArray(made) ? made[0] : made).replace(/\s+/g, ' ').trim()];
+                })),
+            };
+        },
+        question: feed_ids => reader.team_mark_read_question(feed_ids, 'this'),
+        // team_feed_list.test.js: a private placement's row, outside the team's band.
+        marks(feed_id) {
+            const after = [];
+            const favicon = { attributes: {}, attr(name, value) { this.attributes[name] = value; return this; }, after(node) { after.push(node); return this; } };
+            const row = {
+                model: feeds[feed_id], options: { team_folder: false },
+                $el: { addClass() {} },
+                $: selector => (selector == '.feed_favicon' ? { eq: () => favicon } : { after() {} }),
+                team_folder_titles: app.Views.FeedTitleView.team_folder_titles,
+            };
+            app.Views.FeedTitleView.render_team_marks.call(row);
+            return { tip: favicon.attributes['data-tip'] || null, badge: after.length > 0 };
+        },
+    };
+}
+
+test('a site the team keeps in a personal folder is the team\'s wherever the feed list shows it, its menu and its private row acting for the team, while marking it stays the person\'s own, and a feed list without team_site_modes keeps today\'s answers', () => {
+    const rows = team_rows({
+        team_folders: HARBOR_FOLDERS, team_sites: { 84: 'shared' }, team_site_readers: { 84: [23, 24, 25] },
+        team_site_modes: { 84: 'shared', 103: 'personal' },
+    });
+    // Slate Magazine from devon's own Reading folder: the team's site menu, its folders his own.
+    const slate = rows.menu(103);
+    assert.equal(slate.place, true);
+    assert.deepEqual(slate.items.slice(-2), ['change_folders', 'delete']);
+    assert.deepEqual(slate.said, {
+        mark_read: 'Mark as read',
+        train: 'Train &amp; filter What the team likes and dislikes',
+        mute: 'Mute for the team',
+        rename: 'Rename for the team',
+        team_note: 'Training, muting and renaming act for the whole team',
+    });
+    // Marking it read asks the team nothing, so no notice and no Undo follow; MakeUseOf, shared, asks.
+    assert.equal(rows.question([103]), null);
+    assert.equal(rows.question([84]).teammates, 2);
+    // Its private row carries the team's mark, whose tip doesn't say reading it counts for the team.
+    assert.deepEqual(rows.marks(103), {
+        tip: 'Also in the team folder Schools. Saving, training or muting it here counts for the whole team, and what you read stays your own.',
+        badge: true,
+    });
+
+    // A feed list from before team_site_modes: the private row is devon's own, as it was, with Move to team.
+    const before = team_rows({ team_folders: HARBOR_FOLDERS, team_sites: { 84: 'shared' }, team_site_readers: { 84: [23, 24, 25] } });
+    assert.deepEqual(before.menu(103), { place: false, menu: { extra: ['move_to_team'] } });
+    assert.deepEqual(before.marks(103), { tip: null, badge: false });
+    assert.equal(before.menu(84).said.mark_read, 'Mark as read for the team');
+});

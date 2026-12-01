@@ -252,8 +252,9 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
 
     // feed_title_view.js: what a team site's row says beyond the reader's own. A site muted for the team says who
     // muted it on a second line (apps/reader/views.py _add_team_mutes). A private placement of a team site, outside
-    // the team's band, carries a small team dot on its favicon, since reading, training or muting it there is the
-    // team's too. Rows on no team, and team sites inside the band, show neither.
+    // the team's band, carries a small team dot on its favicon, since saving, training or muting it there is the
+    // team's too in every read mode, and reading it is too where the site's read mode shares it
+    // (assetmodel.js team_site_mode). Rows on no team, and team sites inside the band, show neither.
     render_team_marks: function () {
         var feed = this.model;
         if (!feed.is_feed() || !NEWSBLUR.assets.is_team_site(feed.id)) return;
@@ -267,12 +268,27 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
 
         if (this.options.team_folder === false) {
             var folders = this.team_folder_titles();
+            var mode = NEWSBLUR.assets.team_site_mode(feed.id);
+            var tip;
+            if (mode == 'personal') {
+                tip = ngettext(
+                    'Also in the team folder %(folders)s. Saving, training or muting it here counts for the whole team, and what you read stays your own.',
+                    'Also in the team folders %(folders)s. Saving, training or muting it here counts for the whole team, and what you read stays your own.',
+                    folders.length);
+            } else if (mode == 'receipts') {
+                tip = ngettext(
+                    'Also in the team folder %(folders)s. Saving, training or muting it here counts for the whole team, and your teammates see which stories you read.',
+                    'Also in the team folders %(folders)s. Saving, training or muting it here counts for the whole team, and your teammates see which stories you read.',
+                    folders.length);
+            } else {
+                tip = ngettext(
+                    'Also in the team folder %(folders)s. Reading, saving, training or muting it here counts for the whole team.',
+                    'Also in the team folders %(folders)s. Reading, saving, training or muting it here counts for the whole team.',
+                    folders.length);
+            }
             // feed_title_view.js: the favicon carries the tooltip, so a click on it still opens the site's menu.
-            this.$('.feed_favicon').eq(0).attr('data-tip', interpolate(ngettext(
-                'Also in the team folder %(folders)s. Reading, saving, training or muting it here counts for the whole team.',
-                'Also in the team folders %(folders)s. Reading, saving, training or muting it here counts for the whole team.',
-                folders.length
-            ), { folders: NEWSBLUR.Views.Folder.list_names(folders) }, true)).after(
+            this.$('.feed_favicon').eq(0).attr('data-tip', interpolate(tip,
+                { folders: NEWSBLUR.Views.Folder.list_names(folders) }, true)).after(
                 $.make('span', { className: 'NB-team-site-mark', 'aria-hidden': 'true' }, [
                     $.make('span', { className: 'NB-team-badge' })
                 ])
