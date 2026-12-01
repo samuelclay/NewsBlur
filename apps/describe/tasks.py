@@ -74,7 +74,7 @@ def DescribeFeedsSearch(user_id, search_id, request_id=None):
             raise
 
         tracker = DescribeUsageTracker(user)
-        publish("usage", {"message": tracker.get_usage_message(), "usage": tracker.snapshot()})
+        publish("usage", {"usage": tracker.snapshot()})
         logging.user(
             user,
             f"~FBDescribe: ~FGfinished~SN search ~SB{search.id}~SN with ~SB{len(pipeline.results)}~SN feeds "

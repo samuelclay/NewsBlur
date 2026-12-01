@@ -19,7 +19,7 @@ from django.views.decorators.http import require_http_methods
 
 from apps.describe.models import MDescribeSearch
 from apps.describe.tasks import DescribeFeedsSearch
-from apps.describe.usage import TIER_FREE, DescribeUsageTracker
+from apps.describe.usage import DescribeUsageTracker
 from utils import json_functions as json
 from utils import log as logging
 from utils.user_functions import ajax_login_required
@@ -92,7 +92,7 @@ def start_search_locked(request, prompt, search_id, request_id, already_running)
         return {
             "code": -1,
             "message": limit_message,
-            "upgrade": tracker.plan_tier == TIER_FREE,
+            "upgrade": tracker.daily_limit == 0,
             "usage": tracker.snapshot(),
         }
 

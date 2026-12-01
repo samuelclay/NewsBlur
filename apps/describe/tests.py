@@ -73,59 +73,45 @@ class DescribeMongoTestCase(TestCase):
 
 
 class Test_DescribeUsageTracker(DescribeMongoTestCase):
-    def test_free_users_are_denied_with_an_upgrade_message(self):
-        tracker = DescribeUsageTracker(make_user("free_user"))
-        allowed, message = tracker.can_use()
-        self.assertFalse(allowed)
-        self.assertIn("premium", message.lower())
-        self.assertEqual(tracker.plan_tier, TIER_FREE)
-        self.assertEqual(tracker.snapshot()["limit"], 0)
+    def test_free_and_premium_plans_do_not_include_describe(self):
+        # Describe is part of Premium Archive and Premium Pro.
+        for name, kwargs, tier in (
+            ("free_user", {}, TIER_FREE),
+            ("premium_user", {"premium": True}, TIER_PREMIUM),
+        ):
+            with self.subTest(tier=tier):
+                tracker = DescribeUsageTracker(make_user(name, **kwargs))
+                allowed, message = tracker.can_use()
+                self.assertFalse(allowed)
+                self.assertIn("Premium Archive", message)
+                self.assertEqual(tracker.plan_tier, tier)
+                self.assertEqual(tracker.snapshot()["limit"], 0)
 
-    def test_premium_users_get_ten_searches_a_day(self):
-        tracker = DescribeUsageTracker(make_user("premium_user", premium=True))
-        self.assertEqual(tracker.plan_tier, TIER_PREMIUM)
-        for _ in range(10):
-            self.assertTrue(tracker.can_use()[0])
-            tracker.record_usage(search_id="abc", request_id="req")
-        allowed, message = tracker.can_use()
-        self.assertFalse(allowed)
-        self.assertIn("10", message)
-        self.assertEqual(tracker.snapshot()["remaining"], 0)
+    def test_archive_and_pro_plans_stop_at_ten_searches_a_day(self):
+        for name, kwargs, tier in (
+            ("archive_user", {"archive": True}, TIER_ARCHIVE),
+            ("pro_user", {"pro": True}, TIER_PRO),
+        ):
+            with self.subTest(tier=tier):
+                tracker = DescribeUsageTracker(make_user(name, **kwargs))
+                self.assertEqual(tracker.plan_tier, tier)
+                for _ in range(10):
+                    self.assertTrue(tracker.can_use()[0])
+                    tracker.record_usage(search_id="abc", request_id="req")
+                allowed, message = tracker.can_use()
+                self.assertFalse(allowed)
+                self.assertIn("10", message)
+                self.assertEqual(tracker.snapshot()["remaining"], 0)
 
     def test_denied_attempts_do_not_count_against_the_quota(self):
-        tracker = DescribeUsageTracker(make_user("premium_denied", premium=True))
+        tracker = DescribeUsageTracker(make_user("archive_denied", archive=True))
         tracker.record_denied(search_id="abc", request_id="req")
         self.assertEqual(tracker.daily_count(), 0)
-
-    def test_archive_and_pro_tiers(self):
-        archive = DescribeUsageTracker(make_user("archive_user", archive=True))
-        self.assertEqual(archive.plan_tier, TIER_ARCHIVE)
-        self.assertEqual(archive.daily_limit, 30)
-        pro = DescribeUsageTracker(make_user("pro_user", pro=True))
-        self.assertEqual(pro.plan_tier, TIER_PRO)
-        self.assertEqual(pro.daily_limit, 100)
-        self.assertTrue(pro.can_use()[0])
-        self.assertEqual(pro.snapshot()["remaining"], 100)
-
-    def test_pro_users_stop_at_the_sanity_limit(self):
-        tracker = DescribeUsageTracker(make_user("pro_heavy", pro=True))
-        for index in range(100):
-            tracker.record_usage(search_id=str(index), request_id=f"req-{index}")
-        allowed, message = tracker.can_use()
-        self.assertFalse(allowed)
-        self.assertIn("100", message)
-
-    def test_usage_message_only_when_running_low(self):
-        tracker = DescribeUsageTracker(make_user("premium_low", premium=True))
-        self.assertIsNone(tracker.get_usage_message())
-        for _ in range(8):
-            tracker.record_usage()
-        self.assertIn("2", tracker.get_usage_message())
 
 
 class Test_DescribeSearchHistory(DescribeMongoTestCase):
     def test_history_is_capped_at_the_limit(self):
-        user = make_user("history_user", premium=True)
+        user = make_user("history_user", archive=True)
         for index in range(HISTORY_LIMIT + 5):
             MDescribeSearch.start(user.pk, f"prompt {index}", f"request-{index:03d}")
         self.assertEqual(MDescribeSearch.objects(user_id=user.pk).count(), HISTORY_LIMIT)
@@ -134,7 +120,7 @@ class Test_DescribeSearchHistory(DescribeMongoTestCase):
         self.assertNotIn("prompt 0", prompts)
 
     def test_rerun_replaces_the_entry_in_place(self):
-        user = make_user("rerun_user", premium=True)
+        user = make_user("rerun_user", archive=True)
         first = MDescribeSearch.start(user.pk, "ios app reviews", "request-0001")
         first.results = [{"feed_id": 1, "judged": True, "score": 9}]
         first.mark_complete()
@@ -148,8 +134,8 @@ class Test_DescribeSearchHistory(DescribeMongoTestCase):
         self.assertEqual(MDescribeSearch.history_for_user(user.pk)[0]["id"], str(first.id))
 
     def test_for_user_rejects_other_users_and_bad_ids(self):
-        owner = make_user("owner_user", premium=True)
-        other = make_user("other_user", premium=True)
+        owner = make_user("owner_user", archive=True)
+        other = make_user("other_user", archive=True)
         search = MDescribeSearch.start(owner.pk, "prompt", "request-0001")
         self.assertIsNone(MDescribeSearch.for_user(other.pk, str(search.id)))
         self.assertIsNone(MDescribeSearch.for_user(owner.pk, "not-an-id"))
@@ -168,7 +154,7 @@ class Test_DescribeSearchHistory(DescribeMongoTestCase):
 class Test_DescribeViews(DescribeMongoTestCase):
     def setUp(self):
         super().setUp()
-        self.user = make_user("views_user", premium=True)
+        self.user = make_user("views_user", archive=True)
         self.client.login(username="views_user", password="pw")
 
     @patch("apps.describe.views.DescribeFeedsSearch.apply_async")
@@ -204,6 +190,20 @@ class Test_DescribeViews(DescribeMongoTestCase):
         apply_async.assert_not_called()
 
     @patch("apps.describe.views.DescribeFeedsSearch.apply_async")
+    def test_premium_users_are_told_to_upgrade_to_premium_archive(self, apply_async):
+        self.client.logout()
+        make_user("premium_views_user", premium=True)
+        self.client.login(username="premium_views_user", password="pw")
+        payload = json.decode(
+            self.client.post("/discover/describe/start", {"prompt": "ios app reviews"}).content
+        )
+        self.assertEqual(payload["code"], -1)
+        self.assertTrue(payload["upgrade"])
+        self.assertIn("Premium Archive", payload["message"])
+        self.assertEqual(payload["usage"]["limit"], 0)
+        apply_async.assert_not_called()
+
+    @patch("apps.describe.views.DescribeFeedsSearch.apply_async")
     def test_status_history_and_delete(self, apply_async):
         started = json.decode(
             self.client.post("/discover/describe/start", {"prompt": "ios app reviews"}).content
@@ -217,7 +217,7 @@ class Test_DescribeViews(DescribeMongoTestCase):
 
         history = json.decode(self.client.get("/discover/describe/history").content)
         self.assertEqual([search["id"] for search in history["searches"]], [search_id])
-        self.assertEqual(history["usage"]["tier"], TIER_PREMIUM)
+        self.assertEqual(history["usage"]["tier"], TIER_ARCHIVE)
 
         deleted = json.decode(self.client.post("/discover/describe/delete", {"search_id": search_id}).content)
         self.assertEqual(deleted["code"], 1)
@@ -273,7 +273,7 @@ class Test_DescribeViews(DescribeMongoTestCase):
         self.assertIsNone(MDescribeSearch.for_user(self.user.pk, str(search.id)))
 
     def test_other_users_searches_are_invisible(self):
-        other = make_user("other_views_user", premium=True)
+        other = make_user("other_views_user", archive=True)
         search = MDescribeSearch.start(other.pk, "their prompt", "request-0001")
         status = json.decode(
             self.client.get("/discover/describe/status", {"search_id": str(search.id)}).content
@@ -291,13 +291,14 @@ class Test_DescribePipeline(DescribeMongoTestCase):
 
     def setUp(self):
         super().setUp()
-        self.user = make_user("pipeline_user", premium=True)
+        self.user = make_user("pipeline_user", archive=True)
         self.feeds = [make_feed(index) for index in range(1, 5)]
         self.web_feed = make_feed(9, title="Web Found Weekly", link="https://webfound.example.com/")
         self.search = MDescribeSearch.start(
             self.user.pk, "reviews of iOS apps with screenshots", "request-0001"
         )
         self.events = []
+        self.judge_scores = {1: 9, 2: 7, 3: 1, 4: 5}
         self.pipeline = DescribeFeedSearch(self.search, self.user, publish=self.capture)
         # The stories below are dated November 2026; the pipeline's clock stays there with them.
         self.pipeline.now = datetime.datetime(2026, 11, 30, 12, 0)
@@ -336,9 +337,7 @@ class Test_DescribePipeline(DescribeMongoTestCase):
             for feed in self.feeds + [self.web_feed]:
                 if f"feed_id={feed.pk}" not in user_text:
                     continue
-                score = {1: 9, 2: 7, 3: 1, 4: 5}.get(
-                    self.feeds.index(feed) + 1 if feed in self.feeds else 0, 8
-                )
+                score = self.judge_scores.get(self.feeds.index(feed) + 1 if feed in self.feeds else 0, 8)
                 verdicts.append({"feed_id": feed.pk, "score": score, "reason": f"{feed.feed_title} matches"})
             return json.encode(verdicts)
         if step == "hunt":
@@ -397,6 +396,18 @@ class Test_DescribePipeline(DescribeMongoTestCase):
             for verdict in extra["verdicts"]
         }
         self.assertEqual(sent[self.feeds[0].pk], 7)
+
+    def test_a_weak_match_that_stopped_posting_is_kept_at_the_bottom(self):
+        # Site 4 is a weak match the judge kept. Having stopped posting moves it down, never out of the results.
+        self.judge_scores[4] = 4
+        Feed.objects.filter(pk=self.feeds[3].pk).update(last_story_date=datetime.datetime(2019, 3, 8))
+        self.run_pipeline()
+
+        self.search.reload()
+        self.assertEqual(
+            [(row["feed_id"], row["score"]) for row in self.search.results][-1],
+            (self.feeds[3].pk, DescribeFeedSearch.MIN_SCORE),
+        )
 
     def test_full_run_streams_candidates_verdicts_and_web_finds(self):
         embedded, resolve = self.run_pipeline()
@@ -1362,7 +1373,7 @@ class Test_DescribeStuckSearches(DescribeMongoTestCase):
 
     def setUp(self):
         super().setUp()
-        self.user = make_user("stuck_user", premium=True)
+        self.user = make_user("stuck_user", archive=True)
         self.client.login(username="stuck_user", password="pw")
 
     def start(self, prompt="ios app reviews", **extra):
@@ -1464,7 +1475,7 @@ class Test_DescribeTask(DescribeMongoTestCase):
     def test_stale_task_does_not_run_a_replaced_search(self, pipeline_class):
         from apps.describe.tasks import DescribeFeedsSearch
 
-        user = make_user("task_user", premium=True)
+        user = make_user("task_user", archive=True)
         search = MDescribeSearch.start(user.pk, "ios app reviews", "request-0001")
         MDescribeSearch.start(user.pk, "ios app reviews", "request-0002", search_id=str(search.id))
         result = DescribeFeedsSearch(user.pk, str(search.id), request_id="request-0001")
@@ -1478,7 +1489,7 @@ class Test_DescribeTask(DescribeMongoTestCase):
     ):
         from apps.describe.tasks import DescribeFeedsSearch
 
-        user = make_user("crash_user", premium=True)
+        user = make_user("crash_user", archive=True)
         self.client.login(username="crash_user", password="pw")
         started = json.decode(
             self.client.post("/discover/describe/start", {"prompt": "ios app reviews"}).content

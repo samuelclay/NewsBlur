@@ -19,13 +19,15 @@ TIER_PRO = "pro"
 
 
 class DescribeUsageTracker:
-    # apps/describe/usage.py: searches per day by tier. None would mean unlimited; no tier is, since
-    # every search spends real API calls. Pro's limit is a ceiling against runaway use, not a plan feature.
+    # apps/describe/usage.py: Describe is part of Premium Archive and Premium Pro; a limit of 0 means the plan
+    # does not include it. None would mean unlimited; no tier is, since every search spends real API calls.
+    # The ten a day is a ceiling against runaway use, not a plan feature: the clients show no count, and the
+    # number is only said when a search is refused for reaching it.
     DAILY_LIMITS = {
         TIER_FREE: 0,
-        TIER_PREMIUM: 10,
-        TIER_ARCHIVE: 30,
-        TIER_PRO: 100,
+        TIER_PREMIUM: 0,
+        TIER_ARCHIVE: 10,
+        TIER_PRO: 10,
     }
 
     def __init__(self, user):
@@ -41,7 +43,8 @@ class DescribeUsageTracker:
             return True, None
         if limit == 0:
             return False, gettext(
-                "Describing the feeds you want is a premium feature. " "Upgrade to search by description."
+                "Describing the feeds you want is a Premium Archive feature. "
+                "Upgrade to search by description."
             )
         used = self.daily_count()
         if used >= limit:
@@ -81,25 +84,6 @@ class DescribeUsageTracker:
             "remaining": remaining,
             "resets_in": self._format_time_until_reset() if limit else None,
         }
-
-    def get_usage_message(self):
-        """A short note after a search finishes, only when searches are running low."""
-        limit = self.daily_limit
-        if not limit:
-            return None
-        remaining = max(0, limit - self.daily_count())
-        if remaining > 3:
-            return None
-        time_remaining = self._format_time_until_reset()
-        if remaining == 0:
-            return gettext(
-                "You've used all %(limit)s Describe searches today. Your limit resets in %(time)s."
-            ) % {"limit": limit, "time": time_remaining}
-        return ngettext(
-            "You have %(count)s Describe search left today (resets in %(time)s).",
-            "You have %(count)s Describe searches left today (resets in %(time)s).",
-            remaining,
-        ) % {"count": remaining, "time": time_remaining}
 
     # Tiers and windows ------------------------------------------------------
 

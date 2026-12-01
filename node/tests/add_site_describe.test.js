@@ -243,14 +243,27 @@ test('a refused search leaves the results on screen in place', function () {
 test('a search refused for the plan shows the allowance from the refusal', function () {
     const h = popover_fixture('describe');
     const describe_view = h.add_site_view.describe_view;
-    const usage = { plan: 'free', limit: 0, used: 0, remaining: 0 };
+    const usage = { tier: 'premium', limit: 0, used: 0, remaining: 0 };
     h.respond('/discover/describe/start', function (params, callback, error_callback) {
-        error_callback({ code: -1, upgrade: true, usage: usage, message: 'Describing feeds is a premium feature.' });
+        error_callback({ code: -1, upgrade: true, usage: usage, message: 'Describing the feeds you want is a Premium Archive feature.' });
     });
 
     describe_view.start_search('ham radio operators');
 
     assert.deepEqual(describe_view.usage, usage);
+    // A plan without Describe is told which plan has it.
+    assert.equal(describe_view.usage_label(), 'Premium Archive feature');
+});
+
+test('a plan that includes Describe is shown no count of searches', function () {
+    const h = popover_fixture('describe');
+    const describe_view = h.add_site_view.describe_view;
+    // apps/describe/usage.py caps Premium Archive and Pro at ten a day; the number is only said when a search
+    // is refused for reaching it.
+    describe_view.usage = { tier: 'archive', limit: 10, used: 3, remaining: 7 };
+    assert.equal(describe_view.usage_label(), '');
+    describe_view.usage = { tier: 'pro', limit: 10, used: 10, remaining: 0 };
+    assert.equal(describe_view.usage_label(), '');
 });
 
 // A result row as /discover/describe/status stores it, without stories so the card draws no story rows.
@@ -330,7 +343,7 @@ test('a search opened from history before New was clicked stays closed', functio
 test('a search that starts after another was picked still counts against the allowance', function () {
     const h = popover_fixture('describe');
     const describe_view = h.add_site_view.describe_view;
-    const usage = { tier: 'archive', limit: 30, used: 3, remaining: 27 };
+    const usage = { tier: 'archive', limit: 10, used: 3, remaining: 7 };
     const answers = [];
     h.respond('/discover/describe/start', function (params, callback) {
         answers.push(function () {

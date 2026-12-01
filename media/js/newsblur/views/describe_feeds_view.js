@@ -159,8 +159,8 @@ NEWSBLUR.Views.DescribeFeedsView = Backbone.View.extend({
         this.$('.NB-describe-body').html($.make('div', { className: 'NB-describe-upgrade-card' }, [
             $.make('img', { src: '/media/img/icons/lucide/sparkles.svg', className: 'NB-describe-upgrade-icon' }),
             $.make('div', { className: 'NB-describe-upgrade-title' }, gettext('Find feeds by describing them')),
-            $.make('div', { className: 'NB-describe-upgrade-desc' }, message || gettext('Describing the feeds you want is a premium feature. Upgrade to search by description.')),
-            $.make('div', { className: 'NB-describe-upgrade NB-modal-submit-button NB-modal-submit-green', role: 'button' }, gettext('Upgrade to Premium'))
+            $.make('div', { className: 'NB-describe-upgrade-desc' }, message || gettext('Describing the feeds you want is a Premium Archive feature. Upgrade to search by description.')),
+            $.make('div', { className: 'NB-describe-upgrade NB-modal-submit-button NB-modal-submit-green', role: 'button' }, gettext('Upgrade to Premium Archive'))
         ]));
     },
 
@@ -221,23 +221,15 @@ NEWSBLUR.Views.DescribeFeedsView = Backbone.View.extend({
     },
 
     render_usage: function () {
-        var $usage = this.$('.NB-describe-usage');
-        if (!this.usage) {
-            $usage.empty();
-            return;
-        }
-        var text;
-        if (this.usage.limit === null || this.usage.limit === undefined) {
-            text = gettext('Unlimited searches');
-        } else if (this.usage.limit === 0) {
-            text = gettext('Premium feature');
-        } else {
-            text = interpolate(gettext('%(remaining)s of %(limit)s searches left today'), {
-                remaining: this.usage.remaining,
-                limit: this.usage.limit
-            }, true);
-        }
-        $usage.text(text);
+        this.$('.NB-describe-usage').text(this.usage_label());
+    },
+
+    // describe_feeds_view.js: the line under the composer. Describe is part of Premium Archive and Premium Pro,
+    // so a plan without it (a limit of 0, apps/describe/usage.py) is told so. A plan with it shows no count:
+    // the daily ceiling is only mentioned by the server when a search is refused for reaching it.
+    usage_label: function () {
+        if (this.usage && this.usage.limit === 0) return gettext('Premium Archive feature');
+        return '';
     },
 
     update_history_entry: function (search) {
@@ -620,10 +612,6 @@ NEWSBLUR.Views.DescribeFeedsView = Backbone.View.extend({
                     this.usage = data.usage;
                     this.render_usage();
                 }
-                if (data.message) {
-                    this.search.usage_message = data.message;
-                    this.render_status();
-                }
                 break;
         }
     },
@@ -882,9 +870,6 @@ NEWSBLUR.Views.DescribeFeedsView = Backbone.View.extend({
             ].concat(_.map(search.sub_queries, function (query) {
                 return $.make('span', { className: 'NB-describe-query', dir: 'auto' }, self.plain(query));
             }))));
-        }
-        if (search.usage_message) {
-            $extra.push($.make('div', { className: 'NB-describe-usage-message' }, this.plain(search.usage_message)));
         }
         if (search.stats && search.stats.note) {
             $extra.push($.make('div', { className: 'NB-describe-usage-message' }, this.plain(search.stats.note)));
