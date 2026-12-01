@@ -3128,7 +3128,11 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     // their count in the grid and by person (common/team_coverage.js backlog_view).
     coverage_backlog_tip: function (data, person, shown) {
         var values = { username: person.username, count: shown.count };
-        var count = shown.caught_up ? interpolate(gettext('%(username)s is caught up.'), values, true) :
+        // reader_team.js: caught up is the server's word, which leaves out hidden stories, so in the unread view that
+        // counts them a caught up assignee's count is their hidden stories (common/team_coverage.js backlog_view).
+        var count = shown.caught_up ? (shown.count ? interpolate(ngettext('%(username)s is caught up, with %(count)s hidden story still unread.',
+            '%(username)s is caught up, with %(count)s hidden stories still unread.', shown.count), values, true) :
+            interpolate(gettext('%(username)s is caught up.'), values, true)) :
             shown.pending ? interpolate(ngettext('%(username)s has %(count)s story still to read, counted on their last visit.',
                 '%(username)s has %(count)s stories still to read, counted on their last visit.', shown.count), values, true) :
                 interpolate(ngettext('%(username)s has %(count)s story still to read.',
@@ -3344,7 +3348,14 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         var unread = [];
         var last = [];
         if (shown) {
-            unread = shown.caught_up ? [$.make('div', { className: 'NB-team-coverage-caught-up' }, [this.make_glyph('check'), gettext('Caught up')])] : _.compact([
+            // reader_team.js: a caught up assignee's hidden stories, in the unread view that counts them, go under
+            // "Caught up" as what they are (common/team_coverage.js backlog_view).
+            unread = shown.caught_up ? _.compact([
+                $.make('div', { className: 'NB-team-coverage-caught-up' }, [this.make_glyph('check'), gettext('Caught up')]),
+                shown.count > 0 && $.make('div', { className: 'NB-team-coverage-pending-note NB-team-coverage-hidden-note' },
+                    interpolate(ngettext('%(count)s hidden story still unread', '%(count)s hidden stories still unread', shown.count),
+                        { count: shown.count }, true))
+            ]) : _.compact([
                 $.make('div', { className: 'NB-team-coverage-unread-line' + (shown.pending ? ' NB-team-coverage-pending' : '') }, [
                     $.make('span', { className: 'NB-team-coverage-unread-count' }).text(String(shown.count)),
                     ' ',

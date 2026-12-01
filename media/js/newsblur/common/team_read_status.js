@@ -178,7 +178,12 @@
     // shared counts the sites of a mixed river that are shared (river_reading).
     function read_sentence(mode, people, shared) {
         // team_read_status.js: a river whose sites are read in different ways, some of them shared (river_reading).
+        // A folder with no sites yet, whose folders are read in different ways (folder_mode), has no sites to count,
+        // so it says so of its folders.
         if (mode == 'mixed') {
+            if (!shared) {
+                return gettext('Training, saved stories and settings here are the team\'s. Reads are shared in some of its folders, and you each keep your own in others.');
+            }
             return interpolate(ngettext(
                 'Training, saved stories and settings here are the team\'s. Reads of %(count)s site here are shared with the team, and you each keep your own read status for the rest.',
                 'Training, saved stories and settings here are the team\'s. Reads of %(count)s sites here are shared with the team, and you each keep your own read status for the rest.',
@@ -200,6 +205,11 @@
                 'Training, saved stories and settings here are the team\'s. You keep your own read status here, and nobody sees what you read.',
                 'Training, saved stories and settings here are the team\'s. You each keep your own read status here, and nobody sees what you read.',
                 Math.max(people || 0, 1));
+        }
+        // team_read_status.js: a river whose sites are all shared, each with different teammates (river_reading), so
+        // no one number says who sees its reads.
+        if (mode == 'shared_by_site') {
+            return gettext('Reads, training and saved stories here are the team\'s, so a story read here is read for every teammate its site is shared with.');
         }
         if (mode != 'shared') return null;
         if (people <= 1) {
@@ -284,10 +294,12 @@
     // shared folder elsewhere is read with the team here too, so the river is never said to be more private than its
     // least private site. feed_ids are the river's sites (reader.js open_list_feed_ids). Answers:
     //   mode: the one mode all of its sites are read in, "mixed" when some are shared and some aren't, "own" when none
-    //     is shared and they differ; for a folder with no sites, its folders' modes (folder_mode)
+    //     is shared and they differ, "shared_by_site" when all are shared but not with the same teammates; for a
+    //     folder with no sites, its folders' modes (folder_mode)
     //   shared: how many of its sites are shared
-    //   people: when its sites are all shared though its folders aren't, how many teammates read every one of them
-    //     with the team (site_readers: team_site_readers), as its folders' audience doesn't say
+    //   people: when its sites are all shared with the same teammates, how many they are (site_readers:
+    //     team_site_readers), which the folders' audience can understate when a site is also shared through a folder
+    //     that goes to others
     function river_reading(entry, team_folders, feed_ids, team_sites, site_readers) {
         var by_folders = folder_mode(entry, team_folders);
         var counts = { shared: 0, receipts: 0, personal: 0 };
@@ -302,13 +314,15 @@
         var found = Object.keys(counts).filter(function (mode) { return counts[mode] > 0; });
         if (!found.length) return { mode: by_folders, shared: 0 };
         var reading = { mode: found.length == 1 ? found[0] : counts.shared ? 'mixed' : 'own', shared: counts.shared };
-        if (reading.mode == 'shared' && by_folders != 'shared') {
-            var everyone = null;
-            sites.forEach(function (feed_id) {
-                var readers = ((site_readers || {})[feed_id] || []).map(String);
-                everyone = everyone === null ? readers : everyone.filter(function (user_id) { return readers.indexOf(user_id) != -1; });
+        if (reading.mode == 'shared') {
+            // team_read_status.js: a number is said only when every site is read with the same teammates. Where they
+            // differ, any one number understates who sees the reads of some site, so none is said.
+            var readers = sites.map(function (feed_id) {
+                return ((site_readers || {})[feed_id] || []).map(String).sort().join(',');
             });
-            reading.people = everyone.length;
+            var same = readers.every(function (list) { return list === readers[0]; });
+            if (!same) reading.mode = 'shared_by_site';
+            else if (readers[0]) reading.people = readers[0].split(',').length;
         }
         return reading;
     }

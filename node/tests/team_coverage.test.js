@@ -311,6 +311,21 @@ test('a read receipts folder shows each assignee\'s own backlog, a count waiting
     assert.equal(rules.has_pending(rules.columns(coverage)), true);
 });
 
+test('a caught up assignee\'s hidden stories still count in the unread view that counts hidden stories, by folder and by person, and they stay caught up as the server says', () => {
+    const { NEWSBLUR } = coverage_context();
+    const rules = NEWSBLUR.team_coverage;
+    // apps/team/coverage.py: priya has nothing in Focus or unscored left in Courts, only 3 hidden stories, so the
+    // server calls her caught up.
+    const coverage = read_modes_answer(answer => Object.assign(answer.folders[2].backlogs[0], { unread: { ps: 0, nt: 0, ng: 3 } }));
+    const shown = unread_view => plain(rules.backlog_view(rules.backlog(rules.folder_by_id(coverage, 3), 25), unread_view));
+    const priya = unread_view => rules.person_rows(coverage, {}, unread_view).find(row => row.person.username == 'priya').still_to_read;
+
+    assert.deepEqual(['positive', 'neutral', 'negative'].map(view => [shown(view).count, shown(view).caught_up]),
+        [[0, true], [0, true], [3, true]]);
+    assert.deepEqual(['positive', 'neutral', 'negative'].map(priya), [0, 0, 3]);
+    assert.deepEqual(plain(rules.caught_up_line(rules.folder_by_id(coverage, 3))), { count: 1, total: 2 });
+});
+
 test('by person, a teammate\'s still to read and last read take in their own read receipts backlogs, and a personal folder adds nothing of their reading', () => {
     const { NEWSBLUR } = coverage_context();
     const rules = NEWSBLUR.team_coverage;

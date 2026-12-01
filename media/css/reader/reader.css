@@ -31606,6 +31606,12 @@ h5.NB-classifier-section-header {
     opacity: 0.6;
 }
 
+/* reader.css: a caught up assignee's hidden stories, on the pending note's line but upright, since italics mean a
+ * count from their last visit. */
+.NB-team-coverage-pending-note.NB-team-coverage-hidden-note {
+    font-style: normal;
+}
+
 /* reader.css: a personal folder's one calm line where the counts would be. */
 .NB-team-coverage-own-line {
     grid-column: 3 / -1;
