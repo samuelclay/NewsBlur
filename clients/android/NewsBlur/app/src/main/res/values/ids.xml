@@ -4,4 +4,6 @@
     <item name="story_list_back_swipe_original_layer_type" type="id" />
     <item name="listen_mini_player" type="id" />
     <item name="listen_mini_player_inset" type="id" />
+    <!-- ids.xml: a feed list row's own background, kept while TeamFeedListRows.kt draws the team's band over it. -->
+    <item name="team_row_background" type="id" />
 </resources>

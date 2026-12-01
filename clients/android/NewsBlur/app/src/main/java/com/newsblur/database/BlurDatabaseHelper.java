@@ -238,6 +238,7 @@ public class BlurDatabaseHelper {
         synchronized (RW_MUTEX) {
             readingSessionVersion.incrementAndGet();
             resetCustomIcons();
+            com.newsblur.team.TeamStateStore.clear();
             dbWrapper.dropAndRecreateTables();
         }
         com.newsblur.viewModel.AllFoldersViewModel.forgetLastPublished();
@@ -441,6 +442,67 @@ public class BlurDatabaseHelper {
         }
     }
 
+    /**
+     * The feed list's team keys as TeamState.kt keeps them, or null to forget them (TeamStateStore.kt), in the
+     * sync_metadata table, so the team's folders read offline.
+     */
+    public void setTeamStateJson(@Nullable String json) {
+        synchronized (RW_MUTEX) {
+            if (json == null) {
+                dbRW.delete(DatabaseConstants.SYNC_METADATA_TABLE, DatabaseConstants.SYNC_METADATA_KEY + " = ?",
+                        new String[]{DatabaseConstants.SYNC_METADATA_KEY_TEAM_STATE});
+                return;
+            }
+            ContentValues values = new ContentValues();
+            values.put(DatabaseConstants.SYNC_METADATA_KEY, DatabaseConstants.SYNC_METADATA_KEY_TEAM_STATE);
+            values.put(DatabaseConstants.SYNC_METADATA_VALUE, json);
+            dbRW.insertWithOnConflict(DatabaseConstants.SYNC_METADATA_TABLE, null, values, SQLiteDatabase.CONFLICT_REPLACE);
+        }
+    }
+
+    @Nullable
+    public String getTeamStateJson() {
+        try (Cursor c = dbRO.query(DatabaseConstants.SYNC_METADATA_TABLE, new String[]{DatabaseConstants.SYNC_METADATA_VALUE},
+                DatabaseConstants.SYNC_METADATA_KEY + " = ?", new String[]{DatabaseConstants.SYNC_METADATA_KEY_TEAM_STATE},
+                null, null, null, "1")) {
+            return c.moveToFirst() ? c.getString(0) : null;
+        }
+    }
+
+    /**
+     * A teammate, or this person on another device, read these team stories at this Unix time (the realtime team:read
+     * message, RealtimeUpdates.kt). Each stored copy that is a team story lists them as a reader, keeping an earlier
+     * read of theirs (TeamReadStatus.kt withReader). Stories that aren't stored, or aren't team stories, are left alone.
+     * Returns whether any story changed.
+     */
+    public boolean addStoryTeamReader(@NonNull Collection<String> storyHashes, long userId, long time) {
+        if (storyHashes.isEmpty()) return false;
+        boolean changed = false;
+        synchronized (RW_MUTEX) {
+            dbRW.beginTransaction();
+            try {
+                for (String storyHash : storyHashes) {
+                    String json;
+                    try (Cursor c = dbRW.query(DatabaseConstants.STORY_TABLE, new String[]{DatabaseConstants.STORY_TEAM_READS},
+                            DatabaseConstants.STORY_HASH + " = ?", new String[]{storyHash}, null, null, null, "1")) {
+                        if (!c.moveToFirst()) continue;
+                        json = c.getString(0);
+                    }
+                    long[][] withReader = com.newsblur.team.TeamReads.withReader(Story.teamReadsFromJson(json), userId, time);
+                    if (withReader == null) continue;
+                    ContentValues values = new ContentValues();
+                    values.put(DatabaseConstants.STORY_TEAM_READS, Story.teamReadsToJson(withReader));
+                    dbRW.update(DatabaseConstants.STORY_TABLE, values, DatabaseConstants.STORY_HASH + " = ?", new String[]{storyHash});
+                    changed = true;
+                }
+                dbRW.setTransactionSuccessful();
+            } finally {
+                dbRW.endTransaction();
+            }
+        }
+        return changed;
+    }
+
     /** UnreadsSubService.kt needs story ages to interpret capped unread-hash responses safely. */
     @NonNull
     public Map<String, Long> getUnreadStoryTimestamps() {
@@ -523,6 +585,7 @@ public class BlurDatabaseHelper {
     }
 
     public void insertStories(@NonNull StoriesResponse apiResponse, @NonNull StateFilter stateFilter, boolean forImmediateReading) {
+        com.newsblur.team.TeamStateStore.addFormerReaders(apiResponse.teamFormerReaders);
         synchronized (RW_MUTEX) {
             // do not attempt to use beginTransactionNonExclusive() to reduce lock time for this very heavy set
             // of calls. most versions of Android incorrectly implement the underlying SQLite calls and will

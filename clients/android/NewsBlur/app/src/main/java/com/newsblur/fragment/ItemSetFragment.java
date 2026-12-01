@@ -302,6 +302,7 @@ public class ItemSetFragment extends NbFragment {
                 switch (adapter.getItemViewType(position)) {
                     case StoryViewAdapter.VIEW_TYPE_FOOTER:
                     case StoryViewAdapter.VIEW_TYPE_NEW_STORIES_ROW:
+                    case StoryViewAdapter.VIEW_TYPE_TEAM_BANNER:
                         return columnCount;
                     default:
                         return 1;
@@ -393,6 +394,8 @@ public class ItemSetFragment extends NbFragment {
                 realtimeOpenList = currentFeedSet;
                 realtimeUpdates.setOpenStoryList(currentFeedSet);
             }
+            // ItemSetFragment.java: the team the stories were read with draws their pills and the list's banner.
+            adapter.setTeam(storyBatch.getTeam());
             updateAdapter(storyBatch.getStories(), storyBatch.getLoadId(), storyBatch.getIndexOfLastUnread(),
                     storyBatch.getPinnedStoryHashes());
             if (storyBatch.getStories().isEmpty()) {

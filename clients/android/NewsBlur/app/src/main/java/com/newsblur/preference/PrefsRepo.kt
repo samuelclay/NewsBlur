@@ -316,6 +316,14 @@ class PrefsRepo(
 
     fun getUserName(): String? = prefs.getString(PrefConstants.USER_USERNAME, null)
 
+    // PrefsRepo.kt: whether the last feed list described a team that TeamStateStore.kt kept in the database, so an
+    // account on no team never reads the database for one. Cleared with every preference on logout.
+    fun hasStoredTeamState(): Boolean = prefs.getBoolean(PrefConstants.TEAM_STATE_STORED, false)
+
+    fun setHasStoredTeamState(stored: Boolean) {
+        prefs.edit { putBoolean(PrefConstants.TEAM_STATE_STORED, stored) }
+    }
+
     fun getUserDetails(): UserDetails =
         UserDetails().apply {
             averageStoriesPerMonth = prefs.getInt(PrefConstants.USER_AVERAGE_STORIES_PER_MONTH, 0)

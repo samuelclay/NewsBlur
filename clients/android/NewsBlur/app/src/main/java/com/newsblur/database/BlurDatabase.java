@@ -11,7 +11,7 @@ import java.util.Set;
 public class BlurDatabase extends SQLiteOpenHelper {
 
 	public final static String DB_NAME = "blur.db";
-	static final int VERSION = 13;
+	static final int VERSION = 14;
 
 	public BlurDatabase(Context context) {
 		this(context, DB_NAME);
@@ -158,6 +158,24 @@ public class BlurDatabase extends SQLiteOpenHelper {
                         DatabaseConstants.FEED_STORIES_LAST_MONTH + " INTEGER");
             }
         }
+        if (previousVersion < 14 && nextVersion >= 14 && existing.contains(DatabaseConstants.STORY_TABLE) &&
+                !hasColumn(db, DatabaseConstants.STORY_TABLE, DatabaseConstants.STORY_TEAM_READS)) {
+            // Story.java keeps who on the team read a team story (team_reads) so story rows and the reading view can
+            // say it offline. Cached stories keep their rows with no readers until the next sync fills them in. A
+            // table a repair above already made at the latest schema has the column.
+            db.execSQL("ALTER TABLE " + DatabaseConstants.STORY_TABLE + " ADD COLUMN " +
+                    DatabaseConstants.STORY_TEAM_READS + " TEXT");
+        }
+    }
+
+    private static boolean hasColumn(SQLiteDatabase db, String table, String column) {
+        try (Cursor columns = db.query("pragma_table_info('" + table + "')", new String[]{"name"}, null,
+                null, null, null, null)) {
+            while (columns.moveToNext()) {
+                if (column.equals(columns.getString(0))) return true;
+            }
+        }
+        return false;
     }
 
     @Override

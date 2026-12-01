@@ -18,6 +18,8 @@ import com.newsblur.preference.PrefsRepo
 import com.newsblur.service.NBSync
 import com.newsblur.service.NbSyncManager
 import com.newsblur.service.SyncServiceState
+import com.newsblur.team.TeamApi
+import com.newsblur.team.TeamMarkNoticeBar
 import com.newsblur.util.DeviceNotifications
 import com.newsblur.util.EdgeToEdgeUtil.applyTheme
 import com.newsblur.util.FeedUtils
@@ -49,6 +51,9 @@ open class NbActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenc
 
     @Inject
     lateinit var listenManager: ListenManager
+
+    @Inject
+    lateinit var teamApi: TeamApi
 
     private var listenMiniPlayerHost: ListenMiniPlayerHost? = null
 
@@ -112,6 +117,9 @@ open class NbActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenc
         finishIfNotLoggedIn()
 
         startSyncObservers()
+        // NbActivity.kt: the notice after a mark as read that reached teammates, with its Undo, shows on whichever
+        // screen is in front (TeamMarkNotices.kt). It waits idle for an account on no team, which never has one.
+        TeamMarkNoticeBar(this, teamApi, syncServiceState).start()
     }
 
     override fun onRequestPermissionsResult(

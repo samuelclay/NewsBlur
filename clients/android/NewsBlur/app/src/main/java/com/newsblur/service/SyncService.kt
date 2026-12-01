@@ -33,6 +33,8 @@ import com.newsblur.service.NbSyncManager.UPDATE_STORY
 import com.newsblur.service.NbSyncManager.submitError
 import com.newsblur.service.NbSyncManager.submitUpdate
 import com.newsblur.service.SyncServiceUtil.isStoryResponseGood
+import com.newsblur.team.TeamMarkNotices
+import com.newsblur.team.TeamStateStore
 import com.newsblur.util.AppConstants
 import com.newsblur.util.CursorFilters
 import com.newsblur.util.FeedSet
@@ -426,6 +428,8 @@ open class SyncService :
                 } else {
                     // success!
                     dbHelper.clearAction(id)
+                    // SyncService.kt: a mark as read that reached teammates gets its notice with Undo (TeamMarkNotices.kt).
+                    TeamMarkNotices.offer(ra, response)
                     syncServiceState.addFollowupAction(ra)
                     sendSyncUpdate(response.impactCode)
                 }
@@ -619,6 +623,8 @@ open class SyncService :
             starredCountValues.add(totalStarred.getValues())
 
             dbHelper.setFeedsFolders(folderValues, feedValues, socialFeedValues, starredCountValues, savedSearchesValues)
+            // SyncService.kt keeps the team the feed list describes, or forgets one it no longer does (TeamStateStore.kt).
+            TeamStateStore.replace(feedResponse.teamState, dbHelper, prefsRepo)
 
             // Store custom icons in memory and SQLite
             dbHelper.setFolderIcons(feedResponse.folderIcons)

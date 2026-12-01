@@ -99,6 +99,12 @@ public class Story implements Serializable {
     @SerializedName("story_hash")
     public String storyHash;
 
+    // Who on the team read this story and when, [[user id, Unix time], ...], first reader first (apps/team/reads.py,
+    // TeamReadStatus.kt). Null when the story isn't a team story for this reader, which is every story of an account on
+    // no team; empty when nobody on the team has read it yet.
+    @SerializedName("team_reads")
+    public long[][] teamReads;
+
     // NOTE: declared as HashMap (not Map) so Gson creates a java.util.HashMap instead of
     // its internal LinkedTreeMap. LinkedTreeMap is not Serializable, which caused a
     // NotSerializableException when Android tried to save a Story into an activity's
@@ -184,6 +190,7 @@ public class Story implements Serializable {
         values.put(DatabaseConstants.STORY_HAS_MODIFICATIONS, hasModifications);
         values.put(DatabaseConstants.STORY_CLUSTER_STORIES, DatabaseConstants.JsonHelper.toJson(clusterStories));
         values.put(DatabaseConstants.STORY_PROMPT_CLASSIFIERS, PromptClassifierMatch.toJson(promptClassifiers));
+        values.put(DatabaseConstants.STORY_TEAM_READS, teamReadsToJson(teamReads));
 		return values;
 	}
 
@@ -224,6 +231,8 @@ public class Story implements Serializable {
         story.promptClassifiers = promptClassifiersIndex < 0
                 ? PromptClassifierMatch.EMPTY
                 : PromptClassifierMatch.fromJson(cursor.getString(promptClassifiersIndex));
+        int teamReadsIndex = cursor.getColumnIndex(DatabaseConstants.STORY_TEAM_READS);
+        story.teamReads = teamReadsIndex < 0 ? null : teamReadsFromJson(cursor.getString(teamReadsIndex));
 		return story;
 	}
 
@@ -260,6 +269,7 @@ public class Story implements Serializable {
         copy.intelligence = intelligence;
         copy.promptClassifiers = promptClassifiers;
         copy.storyHash = storyHash;
+        copy.teamReads = teamReads;
         copy.hasModifications = hasModifications;
         copy.lastReadTimestamp = lastReadTimestamp;
         copy.searchHit = searchHit;
@@ -277,6 +287,23 @@ public class Story implements Serializable {
         // deliberately skipped: content, shortContent, imageUrls, secureImageUrls,
         // secureImageThumbnails, publicComments, friendsComments, friendsShares, clusterStories
         return copy;
+    }
+
+    /** Story.java stores team_reads as JSON text, or null for a story that isn't a team story. */
+    @Nullable
+    public static String teamReadsToJson(@Nullable long[][] teamReads) {
+        if (teamReads == null) return null;
+        return new com.google.gson.Gson().toJson(teamReads);
+    }
+
+    @Nullable
+    public static long[][] teamReadsFromJson(@Nullable String json) {
+        if (TextUtils.isEmpty(json)) return null;
+        try {
+            return new com.google.gson.Gson().fromJson(json, long[][].class);
+        } catch (com.google.gson.JsonParseException e) {
+            return null;
+        }
     }
 
     public void bindExternValues(Cursor cursor) {

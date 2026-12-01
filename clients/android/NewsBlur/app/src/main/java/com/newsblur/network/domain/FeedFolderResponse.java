@@ -56,6 +56,9 @@ public class FeedFolderResponse {
     public JsonObject preferences;
 
     public String shareExtToken;
+
+    /** The person's team, from the feed list's team keys, or null on no team (TeamState.kt). */
+    public com.newsblur.team.TeamState teamState;
 	
 	public FeedFolderResponse(String json, Gson gson) {
         long startTime = System.currentTimeMillis();
@@ -204,6 +207,15 @@ public class FeedFolderResponse {
                     feedIcons.put(entry.getKey(), icon);
                 }
             }
+        }
+
+        // FeedFolderResponse.java: the team keys are read apart from everything above, so a team key the app can't
+        // read leaves the person's own feed list as it is.
+        try {
+            this.teamState = com.newsblur.team.TeamState.fromFeedList(asJsonObject);
+        } catch (RuntimeException e) {
+            Log.w(this.getClass().getName(), "could not read the feed list's team keys", e);
+            this.teamState = null;
         }
 
         parseTime = System.currentTimeMillis() - startTime;

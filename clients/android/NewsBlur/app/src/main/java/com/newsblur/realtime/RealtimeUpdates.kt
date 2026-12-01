@@ -370,6 +370,7 @@ class RealtimeUpdates internal constructor(
             is RealtimeMessage.CountsChanged -> queueCountsForMessage(message.feedIds, message.skipOpenList)
             is RealtimeMessage.StarredChanged -> onStarredChanged(message)
             RealtimeMessage.InteractionNew -> Unit // No Android screen shows an unread interactions badge.
+            is RealtimeMessage.TeamReader -> onTeamReader(message)
             RealtimeMessage.ReloadFeeds -> scheduleFeedListReload()
             is RealtimeMessage.FeedFetched ->
                 queueCounts(listOf(message.feedId), subscriberJitter(message.feedId, FETCH_JITTER_PER_SUBSCRIBER, FETCH_JITTER_CAP))
@@ -420,6 +421,22 @@ class RealtimeUpdates internal constructor(
         if (!applied) return
         dropReadFromNewStories(readHashes)
         submitUpdate(UPDATE_STORY or UPDATE_METADATA)
+    }
+
+    // ===== Team readers =====
+
+    // RealtimeUpdates.kt: a teammate read team stories (TeamReadStatus.kt). Each stored copy lists them as a reader, so
+    // the open list's "Read by" pill and "3 of 5 read", and the open story's "Read by" line, follow at once. Whether the
+    // story turned read is the story:read beside it, for a shared site only. A story not stored here gets its readers
+    // with the story when it is next fetched. team:unread changes nothing: a story keeps who has read it.
+    private fun onTeamReader(message: RealtimeMessage.TeamReader) {
+        if (message.unread) return
+        val account = currentAccount()
+        writeForAccount(account) {
+            if (dbHelper.addStoryTeamReader(message.storyHashes, message.userId, message.timeSeconds)) {
+                submitUpdate(UPDATE_STORY)
+            }
+        }
     }
 
     // ===== Counts =====

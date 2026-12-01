@@ -6,6 +6,8 @@ import android.graphics.Color
 import android.os.Parcelable
 import android.os.SystemClock
 import android.text.TextUtils
+import android.text.SpannableStringBuilder
+import android.text.Spanned
 import android.text.SpannedString
 import android.view.ContextMenu
 import android.view.ContextMenu.ContextMenuInfo
@@ -45,7 +47,15 @@ import com.newsblur.util.BidiText
 import com.newsblur.util.CustomIconRenderer
 import com.newsblur.fragment.ReturnedStoryScrollDecider
 import com.newsblur.fragment.StoryIntelTrainerFragment
+import com.newsblur.network.FolderPath
 import com.newsblur.preference.PrefsRepo
+import com.newsblur.team.TeamBanners
+import com.newsblur.team.TeamFaces
+import com.newsblur.team.TeamReadStatus
+import com.newsblur.team.TeamReads
+import com.newsblur.team.TeamState
+import com.newsblur.team.TeamStateStore
+import com.newsblur.team.TeamText
 import com.newsblur.util.FeedSet
 import com.newsblur.util.FeedUtils
 import com.newsblur.util.GestureAction
@@ -281,6 +291,7 @@ class StoryViewAdapter(
         displayItems.clear()
         storyDisplayPositions.clear()
         newStoriesRow = null
+        teamBanner = null
         notifyDataSetChanged()
     }
 
@@ -313,6 +324,7 @@ class StoryViewAdapter(
         return when (displayItems.getOrNull(position)) {
             is DisplayItem.ClusterRow -> VIEW_TYPE_CLUSTER_ROW
             is DisplayItem.NewStoriesRow -> VIEW_TYPE_NEW_STORIES_ROW
+            is DisplayItem.TeamBanner -> VIEW_TYPE_TEAM_BANNER
             else ->
                 if (listStyle == StoryListStyle.LIST) {
                     VIEW_TYPE_STORY_ROW
@@ -374,7 +386,7 @@ class StoryViewAdapter(
         if (BuildConfig.DEBUG) android.util.Log.d("NB.StoryDiff", "start id=${submission.loadId} rows=${submission.stories.size}")
         activeFeedIds = null
         val filtered = applySkipBackfill(submission.stories, submission.skipBackfill, submission.pinnedStoryHashes)
-        val newItems = withNewStoriesRow(buildDisplayItems(filtered), newStoriesRow)
+        val newItems = withTeamBanner(withNewStoriesRow(buildDisplayItems(filtered), newStoriesRow), teamBanner)
         val oldItems = synchronized(this) { displayItems.toList() }
         val diff = DiffUtil.calculateDiff(DisplayItemDiffer(oldItems, newItems), false)
         if (BuildConfig.DEBUG) android.util.Log.d("NB.StoryDiff", "end id=${submission.loadId} rows=${newItems.size} elapsedMs=${SystemClock.elapsedRealtime() - startedAt}")
@@ -535,7 +547,7 @@ class StoryViewAdapter(
             when (val item = displayItems[position]) {
                 is DisplayItem.StoryRow -> item.story
                 is DisplayItem.ClusterRow -> stories.getOrNull(item.parentStoryIndex)
-                is DisplayItem.NewStoriesRow -> null
+                is DisplayItem.NewStoriesRow, is DisplayItem.TeamBanner -> null
             }
         }
 
@@ -551,7 +563,7 @@ class StoryViewAdapter(
             when (val item = displayItems[position]) {
                 is DisplayItem.StoryRow -> item.story.storyHash
                 is DisplayItem.ClusterRow -> item.parentStoryHash
-                is DisplayItem.NewStoriesRow -> null
+                is DisplayItem.NewStoriesRow, is DisplayItem.TeamBanner -> null
             }
         }
 
@@ -571,7 +583,7 @@ class StoryViewAdapter(
             when (item) {
                 is DisplayItem.StoryRow -> if (item.story.storyHash in added) motionSeen.add(item.story.storyHash)
                 is DisplayItem.ClusterRow -> if (item.parentStoryHash in added) motionSeen.add(item.clusterStory.storyHash)
-                is DisplayItem.NewStoriesRow -> Unit
+                is DisplayItem.NewStoriesRow, is DisplayItem.TeamBanner -> Unit
             }
         }
     }
@@ -584,7 +596,7 @@ class StoryViewAdapter(
             when (item) {
                 is DisplayItem.StoryRow -> if (item.story.storyHash == storyHash) return index
                 is DisplayItem.ClusterRow -> if (item.clusterStory.storyHash == storyHash) return index
-                is DisplayItem.NewStoriesRow -> Unit
+                is DisplayItem.NewStoriesRow, is DisplayItem.TeamBanner -> Unit
             }
         }
 
@@ -830,6 +842,8 @@ class StoryViewAdapter(
             return ClusterRowViewHolder(v)
         } else if (viewType == VIEW_TYPE_NEW_STORIES_ROW) {
             return NewStoriesRowViewHolder(LayoutInflater.from(viewGroup.context).inflate(R.layout.row_new_stories, viewGroup, false))
+        } else if (viewType == VIEW_TYPE_TEAM_BANNER) {
+            return TeamBannerViewHolder(LayoutInflater.from(viewGroup.context).inflate(R.layout.row_team_banner, viewGroup, false))
         } else if (viewType == VIEW_TYPE_STORY_ROW) {
             val v = LayoutInflater.from(viewGroup.context).inflate(R.layout.view_story_row, viewGroup, false)
             if (useHardwareRowLayers) v.setLayerType(View.LAYER_TYPE_HARDWARE, null)
@@ -878,6 +892,7 @@ class StoryViewAdapter(
         val storyDate: TextView = view.findViewById(R.id.story_item_date)
         val savedView: View = view.findViewById(R.id.story_item_saved_icon)
         val sharedView: View = view.findViewById(R.id.story_item_shared_icon)
+        val teamRead: TextView? = view.findViewById(R.id.story_item_team_read)
 
         var story: Story? = null
         private var storyMenu: PopupWindow? = null
@@ -1223,7 +1238,7 @@ class StoryViewAdapter(
                     bindClusterReadState(viewHolder, item.clusterStory, animated = true)
                     return
                 }
-                is DisplayItem.NewStoriesRow, null -> Unit
+                is DisplayItem.NewStoriesRow, is DisplayItem.TeamBanner, null -> Unit
             }
         }
         onBindViewHolder(viewHolder, position)
@@ -1287,6 +1302,7 @@ class StoryViewAdapter(
                 com.newsblur.view.NewStoriesPill.style(label)
                 label.setOnClickListener { onNewStoriesRowClick?.run() }
             }
+            is DisplayItem.TeamBanner -> bindTeamBanner(viewHolder as TeamBannerViewHolder, item.content)
         }
         retainedHighlight?.afterRebind()
     }
@@ -1318,6 +1334,7 @@ class StoryViewAdapter(
 
         vh.storyTitleView.text = titleCache.get(story.title)
         vh.storyDate.text = StoryUtils.formatShortDate(context, story.timestamp)
+        bindTeamPill(vh, story)
 
         // lists with mixed feeds get added info, but single feeds do not
         if (!singleFeed) {
@@ -1394,6 +1411,8 @@ class StoryViewAdapter(
             textColors += vh.storySnippet to metadataColor
         }
         textColors.forEach { it.first.alpha = 1f }
+        // StoryViewAdapter.kt: a read story's "Read by" pill steps back as the web's does.
+        vh.teamRead?.alpha = if (isRead) TEAM_PILL_READ_ALPHA else 1f
         val imageAlpha = if (isRead) READ_STORY_ALPHA_B255 else 255
         val images = listOfNotNull(vh.intelDot, vh.feedIconView, vh.thumbViewLeft, vh.thumbViewRight, vh.thumbTileView)
         vh.readStateAnimator.update(
@@ -1638,6 +1657,113 @@ class StoryViewAdapter(
             }
         }
 
+    }
+
+    // StoryViewAdapter.kt: the person's team (TeamState.kt) as the list's last batch read it, for the rows' "Read by"
+    // pills and the banner, or null on no team, when the list draws nothing of a team.
+    @Volatile
+    private var team: TeamState? = null
+
+    // StoryViewAdapter.kt reads this while diffing off the main thread.
+    @Volatile
+    private var teamBanner: TeamBanners.Content? = null
+
+    /**
+     * The team the list's stories were read with (StoriesViewModel.kt), which decides the rows' pills and the banner
+     * over a team folder's or team site's stories. Like the "N new stories" row, the banner is no story: next and
+     * previous, mark-read-on-scroll, selection and the story positions all pass over it.
+     */
+    @Synchronized
+    fun setTeam(team: TeamState?) {
+        this.team = team
+        val banner = teamBannerFor(team, fs)
+        if (banner == teamBanner) return
+        teamBanner = banner
+        val pending = latestSubmission
+        invalidateStoryDiffs()
+        val before = displayItems.toList()
+        rebuildDisplayItemsFromCurrentStories()
+        DiffUtil.calculateDiff(DisplayItemDiffer(before, displayItems.toList()), false).dispatchUpdatesTo(this)
+        pending?.let {
+            submitStories(it.stories, it.loadId, it.grid, null, it.skipBackfill, it.onCommitted, it.pinnedStoryHashes)
+        }
+    }
+
+    private fun teamBannerFor(
+        team: TeamState?,
+        fs: FeedSet?,
+    ): TeamBanners.Content? {
+        if (team == null || fs == null || fs.isFilterSaved || fs.searchQuery != null) return null
+        val viewerId = userId?.toLongOrNull()
+        val banner =
+            when {
+                fs.isFolder -> TeamBanners.forFolder(team, FolderPath.parts(fs.folderName), viewerId)
+                fs.isSingleNormal -> TeamBanners.forSite(team, fs.singleFeed, viewerId)
+                else -> null
+            } ?: return null
+        return TeamBanners.content(context, team, banner)
+    }
+
+    private fun bindTeamPill(
+        vh: StoryViewHolder,
+        story: Story,
+    ) {
+        val view = vh.teamRead ?: return
+        val team = team
+        val pill =
+            if (team == null || story.teamReads == null) {
+                null
+            } else {
+                TeamReadStatus.pill(
+                    TeamReads.toList(story.teamReads),
+                    team.members,
+                    userId?.toLongOrNull(),
+                    team.siteMode(story.feedId),
+                    team.siteReceivers[story.feedId],
+                    TeamStateStore.formerReaders(),
+                )
+            }
+        if (pill == null) {
+            view.visibility = View.GONE
+            view.text = null
+            view.contentDescription = null
+            return
+        }
+        val text = TeamText(context)
+        view.text = text.pill(pill)
+        view.contentDescription = text.pillDescription(pill)
+        view.setCompoundDrawablesRelativeWithIntrinsicBounds(
+            if (pill is TeamReadStatus.Pill.Receipts) R.drawable.ic_team_receipts_small else R.drawable.ic_team_shared_small,
+            0,
+            0,
+            0,
+        )
+        view.visibility = View.VISIBLE
+    }
+
+    private fun bindTeamBanner(
+        vh: TeamBannerViewHolder,
+        content: TeamBanners.Content,
+    ) {
+        val text = SpannableStringBuilder(content.title)
+        text.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        text.append(' ').append(content.sentence)
+        vh.text.text = text
+        vh.assignedRow.visibility = if (content.assigned == null) View.GONE else View.VISIBLE
+        vh.assigned.text = content.assigned
+        val theme = prefsRepo.getResolvedTheme(context)
+        TeamFaces.bind(vh.faces, content.assignees, 16, theme == ThemeValue.DARK || theme == ThemeValue.BLACK, iconLoader)
+        vh.itemView.contentDescription = listOfNotNull(content.title, content.sentence, content.assigned).joinToString(" ")
+    }
+
+    /** The banner over a team folder's or team site's stories. */
+    class TeamBannerViewHolder(
+        view: View,
+    ) : RecyclerView.ViewHolder(view) {
+        val text: TextView = view.findViewById(R.id.team_banner_text)
+        val assignedRow: View = view.findViewById(R.id.team_banner_assigned_row)
+        val faces: android.widget.LinearLayout = view.findViewById(R.id.team_banner_faces)
+        val assigned: TextView = view.findViewById(R.id.team_banner_assigned)
     }
 
     /** The "N new stories" row standing in for NewStoriesPill.kt once it steps aside (ItemSetFragment.java). */
@@ -1902,7 +2028,7 @@ class StoryViewAdapter(
     private fun rebuildDisplayItemsFromCurrentStories() {
         activeFeedIds = null
         displayItems.clear()
-        displayItems.addAll(withNewStoriesRow(buildDisplayItems(stories), newStoriesRow))
+        displayItems.addAll(withTeamBanner(withNewStoriesRow(buildDisplayItems(stories), newStoriesRow), teamBanner))
         rebuildStoryDisplayPositions()
     }
 
@@ -1987,6 +2113,16 @@ class StoryViewAdapter(
 
             override fun presentationMatches(other: DisplayItem): Boolean = other is NewStoriesRow && other.count == count
         }
+
+        /** The banner over a team folder's or team site's stories (TeamBanners.kt), the list's first row. */
+        data class TeamBanner(
+            val content: TeamBanners.Content,
+        ) : DisplayItem {
+            override val stableId: Long = "team-banner".hashCode().toLong()
+            override val read = false
+
+            override fun presentationMatches(other: DisplayItem): Boolean = other is TeamBanner && other.content == content
+        }
     }
 
     private object ReadStatePayload
@@ -1997,6 +2133,17 @@ class StoryViewAdapter(
         const val VIEW_TYPE_FOOTER: Int = 3
         const val VIEW_TYPE_CLUSTER_ROW: Int = 4
         const val VIEW_TYPE_NEW_STORIES_ROW: Int = 6
+        const val VIEW_TYPE_TEAM_BANNER: Int = 7
+        private const val TEAM_PILL_READ_ALPHA = 0.75f
+
+        // StoryViewAdapter.kt puts a team folder's or team site's banner above everything else in its list.
+        private fun withTeamBanner(
+            items: List<DisplayItem>,
+            banner: TeamBanners.Content?,
+        ): List<DisplayItem> {
+            if (banner == null || items.isEmpty()) return items
+            return listOf<DisplayItem>(DisplayItem.TeamBanner(banner)) + items
+        }
 
         // StoryViewAdapter.kt puts the "N new stories" row first in a newest-first list and last in an oldest-first one.
         private fun withNewStoriesRow(

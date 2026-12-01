@@ -51,4 +51,9 @@ public class StoriesResponse extends NewsBlurResponse {
     @SerializedName("feed_authors")
     public String[][] feedAuthors;
 
+    // usernames of people who read team stories in this answer and have since left the team, by user id, so a "Read by"
+    // can still name them (apps/reader/views.py team_former_readers). Absent for every account on no team.
+    @SerializedName("team_former_readers")
+    public Map<String, String> teamFormerReaders;
+
 }

@@ -1776,6 +1776,132 @@ people together to talk about the world.</string>
     <string name="archive_extra_listen">Listen to 10 hours of stories read aloud a month</string>
     <string name="pro_listen">Listen to 10 hours of stories read aloud a week</string>
     <!-- NewStoriesPill.kt: stories that arrived for the open story list while it was on screen. -->
+    <!-- strings.xml: Premium Team, reading on a team (com.newsblur.team). The web's wording, media/js/newsblur/common/team_read_status.js. -->
+    <plurals name="team_member_count">
+        <item quantity="one">%d teammate</item>
+        <item quantity="other">%d teammates</item>
+    </plurals>
+    <string name="team_root_description">The team folders of %1$s.</string>
+    <string name="team_muted_by">Muted for the team by %1$s</string>
+    <string name="team_assigned_to">Assigned to %1$s</string>
+    <plurals name="team_private_copy_shared">
+        <item quantity="one">Also in the team folder %1$s. Reading, saving, training or muting it here counts for the whole team.</item>
+        <item quantity="other">Also in the team folders %1$s. Reading, saving, training or muting it here counts for the whole team.</item>
+    </plurals>
+    <plurals name="team_private_copy_receipts">
+        <item quantity="one">Also in the team folder %1$s. Saving, training or muting it here counts for the whole team, and your teammates see which stories you read.</item>
+        <item quantity="other">Also in the team folders %1$s. Saving, training or muting it here counts for the whole team, and your teammates see which stories you read.</item>
+    </plurals>
+    <plurals name="team_private_copy_personal">
+        <item quantity="one">Also in the team folder %1$s. Saving, training or muting it here counts for the whole team, and what you read stays your own.</item>
+        <item quantity="other">Also in the team folders %1$s. Saving, training or muting it here counts for the whole team, and what you read stays your own.</item>
+    </plurals>
+    <string name="team_mode_receipts">Read receipts. You each keep your own read status and see who has read each story.</string>
+    <plurals name="team_mode_receipts_except">
+        <item quantity="one">Read receipts. You each keep your own read status and see who has read each story, except on %d site that is also in a shared folder.</item>
+        <item quantity="other">Read receipts. You each keep your own read status and see who has read each story, except on %d sites that are also in shared folders.</item>
+    </plurals>
+    <string name="team_mode_personal">Personal read status. You each keep your own read status and nobody sees what you read.</string>
+    <plurals name="team_mode_personal_except">
+        <item quantity="one">Personal read status. You each keep your own read status and nobody sees what you read, except on %d site that is also in a shared or read receipts folder.</item>
+        <item quantity="other">Personal read status. You each keep your own read status and nobody sees what you read, except on %d sites that are also in shared or read receipts folders.</item>
+    </plurals>
+    <string name="team_reader_you">you</string>
+    <string name="team_reader_former">a former teammate</string>
+    <plurals name="team_former_teammates">
+        <item quantity="one">%d former teammate</item>
+        <item quantity="other">%d former teammates</item>
+    </plurals>
+    <string name="team_read_by_label">Read by</string>
+    <string name="team_read_by">Read by %1$s</string>
+    <plurals name="team_read_by_others">
+        <item quantity="one">Read by %1$s and %2$d other</item>
+        <item quantity="other">Read by %1$s and %2$d others</item>
+    </plurals>
+    <plurals name="team_receipts_count">
+        <item quantity="one">%1$d of %2$d read</item>
+        <item quantity="other">%1$d of %2$d read</item>
+    </plurals>
+    <string name="team_read_by_entry">%1$s, %2$s</string>
+    <string name="team_read_just_now">just now</string>
+    <plurals name="team_read_minutes_ago">
+        <item quantity="one">%d minute ago</item>
+        <item quantity="other">%d minutes ago</item>
+    </plurals>
+    <plurals name="team_read_hours_ago">
+        <item quantity="one">%d hour ago</item>
+        <item quantity="other">%d hours ago</item>
+    </plurals>
+    <plurals name="team_read_days_ago">
+        <item quantity="one">%d day ago</item>
+        <item quantity="other">%d days ago</item>
+    </plurals>
+    <string name="team_banner_top_folder">The team folders of %1$s.</string>
+    <string name="team_banner_folder">Team folder of %1$s.</string>
+    <string name="team_banner_site_in">Team site of %1$s, in %2$s.</string>
+    <string name="team_banner_site">Team site of %1$s.</string>
+    <string name="team_banner_assigned">Assigned to %1$s.</string>
+    <string name="team_banner_shared_alone">Reads, training and saved stories here are the team\'s. You\'re the only one reading here for now, and a teammate who gets it later sees what you\'ve read.</string>
+    <string name="team_banner_shared_two">Reads, training and saved stories here are the team\'s, so a story either of you reads is read for both of you.</string>
+    <plurals name="team_banner_shared_many">
+        <item quantity="one">Reads, training and saved stories here are the team\'s, so a story read by any of you is read for all %d of you.</item>
+        <item quantity="other">Reads, training and saved stories here are the team\'s, so a story read by any of you is read for all %d of you.</item>
+    </plurals>
+    <string name="team_banner_shared_by_site">Reads, training and saved stories here are the team\'s, so a story read here is read for every teammate its site is shared with.</string>
+    <string name="team_banner_receipts_alone">Training, saved stories and settings here are the team\'s. You keep your own read status here, and anyone who gets it later sees who has read each story.</string>
+    <string name="team_banner_receipts">Training, saved stories and settings here are the team\'s. You each keep your own read status here, and see who has read each story.</string>
+    <string name="team_banner_personal_alone">Training, saved stories and settings here are the team\'s. You keep your own read status here, and nobody sees what you read.</string>
+    <string name="team_banner_personal">Training, saved stories and settings here are the team\'s. You each keep your own read status here, and nobody sees what you read.</string>
+    <string name="team_banner_own_alone">Training, saved stories and settings here are the team\'s. You keep your own read status here.</string>
+    <string name="team_banner_own">Training, saved stories and settings here are the team\'s. You each keep your own read status here.</string>
+    <plurals name="team_banner_mixed">
+        <item quantity="one">Training, saved stories and settings here are the team\'s. Reads of %d site here are shared with the team, and you each keep your own read status for the rest.</item>
+        <item quantity="other">Training, saved stories and settings here are the team\'s. Reads of %d sites here are shared with the team, and you each keep your own read status for the rest.</item>
+    </plurals>
+    <string name="team_banner_mixed_folders">Training, saved stories and settings here are the team\'s. Reads are shared in some of its folders, and you each keep your own in others.</string>
+    <plurals name="team_mark_question_whole">
+        <item quantity="one">Mark %1$s read for you and the %2$d teammate who reads it? You can undo it for %3$d days.</item>
+        <item quantity="other">Mark %1$s read for you and the %2$d teammates who read it? You can undo it for %3$d days.</item>
+    </plurals>
+    <plurals name="team_mark_question_whole_mixed">
+        <item quantity="one">Mark %1$s read? Team sites in it are read for the %2$d teammate who reads them too, and you can undo that for %3$d days.</item>
+        <item quantity="other">Mark %1$s read? Team sites in it are read for the %2$d teammates who read them too, and you can undo that for %3$d days.</item>
+    </plurals>
+    <plurals name="team_mark_question_some">
+        <item quantity="one">Mark these stories read for you and the %1$d teammate who reads them? You can undo it for %2$d days.</item>
+        <item quantity="other">Mark these stories read for you and the %1$d teammates who read them? You can undo it for %2$d days.</item>
+    </plurals>
+    <plurals name="team_mark_question_some_mixed">
+        <item quantity="one">Mark these stories read? Team sites among them are read for the %1$d teammate who reads them too, and you can undo that for %2$d days.</item>
+        <item quantity="other">Mark these stories read? Team sites among them are read for the %1$d teammates who read them too, and you can undo that for %2$d days.</item>
+    </plurals>
+    <plurals name="team_marked_whole">
+        <item quantity="one">Marked %1$s read for you and %2$d teammate</item>
+        <item quantity="other">Marked %1$s read for you and %2$d teammates</item>
+    </plurals>
+    <plurals name="team_marked_some">
+        <item quantity="one">Marked stories in %1$s read for you and %2$d teammate</item>
+        <item quantity="other">Marked stories in %1$s read for you and %2$d teammates</item>
+    </plurals>
+    <plurals name="team_marked_everything">
+        <item quantity="one">Marked everything read for you and %d teammate</item>
+        <item quantity="other">Marked everything read for you and %d teammates</item>
+    </plurals>
+    <plurals name="team_marked_later">
+        <item quantity="one">Anyone on the team can undo it from the team\'s Activity tab for %d day.</item>
+        <item quantity="other">Anyone on the team can undo it from the team\'s Activity tab for %d days.</item>
+    </plurals>
+    <string name="team_undo">Undo</string>
+    <string name="team_undo_try_again">Try again</string>
+    <string name="team_undone">Undone. Those stories are unread again for everyone.</string>
+    <plurals name="team_undone_except">
+        <item quantity="one">Undone, except on %d site someone read again since.</item>
+        <item quantity="other">Undone, except on %d sites someone read again since.</item>
+    </plurals>
+    <string name="team_nothing_undone">Nothing was undone: someone read those sites again since.</string>
+    <string name="team_undo_refused">That couldn\'t be undone.</string>
+    <string name="team_undo_no_answer">That didn\'t go through. Check your connection and try again.</string>
+
     <plurals name="new_stories_pill">
         <item quantity="one">%d new story</item>
         <item quantity="other">%d new stories</item>

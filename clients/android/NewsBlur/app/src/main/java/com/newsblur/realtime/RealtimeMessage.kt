@@ -25,6 +25,19 @@ sealed interface RealtimeMessage {
 
     data object InteractionNew : RealtimeMessage
 
+    /**
+     * user:update team:read:<user id>:<Unix time>:<story hash>[,<story hash>...] (apps/team/reads.py reader_message):
+     * a teammate, or this person on another device, read these team stories. It comes beside the read's story:read where
+     * the read changes this person's read state (a shared site) and alone where it doesn't (read receipts). team:unread
+     * comes the same way and changes nothing here: a story keeps who has read it.
+     */
+    data class TeamReader(
+        val userId: Long,
+        val timeSeconds: Long,
+        val storyHashes: List<String>,
+        val unread: Boolean,
+    ) : RealtimeMessage
+
     /** user:update reload:feeds or reload:<feed_id>: subscriptions or folders changed elsewhere. */
     data object ReloadFeeds : RealtimeMessage
 
@@ -72,10 +85,27 @@ sealed interface RealtimeMessage {
                 message.startsWith("feed:") -> ids(message.removePrefix("feed:"))?.let { CountsChanged(it, skipOpenList = true) }
                 message.startsWith(SOCIAL_PREFIX) -> CountsChanged(listOf(message), skipOpenList = true)
                 message.startsWith("refresh:") -> ids(message.removePrefix("refresh:"))?.let { CountsChanged(it, skipOpenList = false) }
+                message.startsWith("team:read:") || message.startsWith("team:unread:") -> teamReader(message)
                 message == "interaction:new" -> InteractionNew
                 message.startsWith("reload:") -> ReloadFeeds
                 else -> null
             }
+
+        // RealtimeMessage.kt: a story hash holds a colon, so the hashes are everything after the time.
+        private val TEAM_READER = Regex("^team:(read|unread):(\\d+):(\\d+):(.+)$")
+
+        private fun teamReader(message: String): RealtimeMessage? {
+            val match = TEAM_READER.matchEntire(message) ?: return null
+            val (kind, userId, time, hashes) = match.destructured
+            val storyHashes = hashes.split(',').map(String::trim).filter(String::isNotEmpty)
+            if (storyHashes.isEmpty()) return null
+            return TeamReader(
+                userId = userId.toLongOrNull() ?: return null,
+                timeSeconds = time.toLongOrNull() ?: return null,
+                storyHashes = storyHashes,
+                unread = kind == "unread",
+            )
+        }
 
         private fun parseFeedUpdate(channel: String): RealtimeMessage? =
             when {

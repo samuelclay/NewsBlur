@@ -117,6 +117,10 @@ public class DatabaseConstants {
     public static final String STORY_CLUSTER_STORIES = "cluster_stories";
     // JSON list of PromptClassifierMatch.kt entries, added in BlurDatabase.java version 12.
     public static final String STORY_PROMPT_CLASSIFIERS = "prompt_classifiers";
+    // JSON list of [user id, Unix time] pairs, who on the team read a team story and when (the story API's team_reads,
+    // apps/team/reads.py), or null for a story that isn't a team story for this reader. Added in BlurDatabase.java
+    // version 14.
+    public static final String STORY_TEAM_READS = "team_reads";
 
     public static final String READING_SESSION_TABLE = "reading_session";
     public static final String READING_SESSION_STORY_HASH = "session_story_hash";
@@ -297,7 +301,8 @@ public class DatabaseConstants {
         STORY_THUMBNAIL_URL + TEXT + ", " +
         STORY_HAS_MODIFICATIONS + INTEGER + ", " +
         STORY_CLUSTER_STORIES + TEXT + ", " +
-        STORY_PROMPT_CLASSIFIERS + TEXT +
+        STORY_PROMPT_CLASSIFIERS + TEXT + ", " +
+        STORY_TEAM_READS + TEXT +
         ")";
 
     static final String READING_SESSION_SQL = CREATE_TABLE + READING_SESSION_TABLE + " (" +
@@ -380,7 +385,7 @@ public class DatabaseConstants {
         STORY_INTELLIGENCE_TITLE, STORY_PERMALINK, STORY_READ, STORY_STARRED, STORY_STARRED_DATE, STORY_TAGS, STORY_HIGHLIGHTS, STORY_USER_TAGS, STORY_TITLE,
         STORY_SOCIAL_USER_ID, STORY_SOURCE_USER_ID, STORY_SHARED_USER_IDS, STORY_FRIEND_USER_IDS, STORY_HASH,
         STORY_LAST_READ_DATE, STORY_THUMBNAIL_URL, STORY_HAS_MODIFICATIONS, STORY_CLUSTER_STORIES,
-        STORY_PROMPT_CLASSIFIERS,
+        STORY_PROMPT_CLASSIFIERS, STORY_TEAM_READS,
 	};
 
     private static final String STORY_COLUMNS = 
@@ -549,4 +554,6 @@ public class DatabaseConstants {
     }
 
     public static final String SYNC_METADATA_KEY_SESSION_FEED_SET = "session_feed_set";
+    // DatabaseConstants.java: the feed list's team keys as TeamState.kt keeps them (TeamStateStore.kt).
+    public static final String SYNC_METADATA_KEY_TEAM_STATE = "team_state";
 }

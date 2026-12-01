@@ -1,0 +1,58 @@
+package com.newsblur.team
+
+import com.google.gson.JsonArray
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
+import com.newsblur.domain.ValueMultimap
+import com.newsblur.network.APIConstants
+import com.newsblur.network.NetworkClient
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** TeamApi.kt: the team endpoints reading on a team calls (apps/team/urls.py). */
+@Singleton
+class TeamApi
+    @Inject
+    constructor(
+        private val networkClient: NetworkClient,
+    ) {
+        /**
+         * Puts back a bulk mark as read of team sites (POST /team/undo_mark_read, apps/team/views.py undo_mark_read):
+         * {"code": 1, "restored_feed_ids": [...], "unchanged_feed_ids": [...]}, or {"code": -1, "reason", "message"}.
+         * Returns what Undo says, TeamReadStatus.UndoResult.NoAnswer when no answer came.
+         */
+        suspend fun undoMarkRead(
+            teamId: Long,
+            undoId: Long,
+        ): TeamReadStatus.UndoResult = withContext(Dispatchers.IO) { undo(teamId, undoId) }
+
+        private suspend fun undo(
+            teamId: Long,
+            undoId: Long,
+        ): TeamReadStatus.UndoResult {
+            val values =
+                ValueMultimap().apply {
+                    put("team_id", teamId.toString())
+                    put("undo_id", undoId.toString())
+                }
+            val response = networkClient.post(APIConstants.buildUrl(PATH_UNDO_MARK_READ), values)
+            if (response.isError) return TeamReadStatus.undoResult(null, null, 0, 0)
+            val answer =
+                try {
+                    JsonParser.parseString(response.responseBody) as? JsonObject
+                } catch (e: com.google.gson.JsonParseException) {
+                    null
+                } ?: return TeamReadStatus.undoResult(null, null, 0, 0)
+            val code = answer.get("code")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asInt
+            val message = answer.get("message")?.takeIf { it.isJsonPrimitive }?.asString
+            val restored = (answer.get("restored_feed_ids") as? JsonArray)?.size() ?: 0
+            val unchanged = (answer.get("unchanged_feed_ids") as? JsonArray)?.size() ?: 0
+            return TeamReadStatus.undoResult(code, message, restored, unchanged)
+        }
+
+        private companion object {
+            const val PATH_UNDO_MARK_READ = "/team/undo_mark_read"
+        }
+    }

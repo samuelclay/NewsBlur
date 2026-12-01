@@ -15,6 +15,7 @@ import com.newsblur.fragment.ReadingActionConfirmationFragment
 import com.newsblur.network.APIConstants
 import com.newsblur.network.APIConstants.NULL_STORY_TEXT
 import com.newsblur.network.FolderApi
+import com.newsblur.network.FolderPath
 import com.newsblur.network.StoryApi
 import com.newsblur.network.domain.NewsBlurResponse
 import com.newsblur.preference.PrefsRepo
@@ -25,6 +26,10 @@ import com.newsblur.service.NbSyncManager.UPDATE_STATUS
 import com.newsblur.service.NbSyncManager.UPDATE_STORY
 import com.newsblur.service.SyncService
 import com.newsblur.service.SyncServiceState
+import com.newsblur.team.TeamMarkReadDialogFragment
+import com.newsblur.team.TeamReadStatus
+import com.newsblur.team.TeamStateStore
+import com.newsblur.team.TeamText
 import com.newsblur.util.FeedExt.disableNotification
 import com.newsblur.util.FeedExt.setNotifyFocus
 import com.newsblur.util.FeedExt.setNotifyUnread
@@ -206,6 +211,13 @@ class FeedUtils(
         // update unread state and unread counts in the local DB
         val readHashes = if (read) ClusterReadSelection.hashes(story, prefsRepo) else listOf(story.storyHash)
         val impactedFeeds = dbHelper.applyStoryReadHashes(readHashes, read, true)
+        // FeedUtils.kt: a team story lists its reader at once, as the server will (TeamReadStatus.kt withReader), online
+        // or not. Only a team's member reads team stories, so an account on no team does nothing more here.
+        if (read && TeamStateStore.peek() != null) {
+            prefsRepo.getUserId()?.toLongOrNull()?.let { viewerId ->
+                dbHelper.addStoryTeamReader(readHashes, viewerId, actionTime / 1000L)
+            }
+        }
         syncUpdateStatus(UPDATE_STORY or UPDATE_METADATA)
         syncServiceState.addRecountCandidates(impactedFeeds)
 
@@ -348,6 +360,8 @@ class FeedUtils(
             doImmediate = false
             optionalOverrideMessage = activity.resources.getString(R.string.search_mark_read_warning)
         }
+        // FeedUtils.kt: a mark that reaches teammates asks the team's question instead, whatever the preference says.
+        if (optionalOverrideMessage == null && askTeamFirst(activity, ra, fs, olderThan != null || newerThan != null, callback)) return
         if (doImmediate) {
             doAction(ra, activity)
             callback?.onReadingActionCompleted()
@@ -373,6 +387,42 @@ class FeedUtils(
             val dialog = ReadingActionConfirmationFragment.newInstance(ra, title, optionalOverrideMessage, choicesRid, callback)
             dialog.show(activity.supportFragmentManager, "dialog")
         }
+    }
+
+    /**
+     * Asks before a mark as read that reaches teammates (TeamMarkReadDialogFragment.kt) and returns true, or returns
+     * false when it reaches none: no team site among its sites, or nobody but the reader reads them with the team. The
+     * mark asked about carries what it marked, for the notice after it (TeamMarkNotices.kt). On no team it asks nothing.
+     */
+    fun askTeamFirst(
+        activity: NbActivity,
+        ra: ReadingAction,
+        fs: FeedSet,
+        range: Boolean,
+        callback: ReadingActionListener?,
+    ): Boolean {
+        val team = TeamStateStore.peek() ?: return false
+        if (ra !is ReadingAction.MarkFeedRead) return false
+        val feedIds = if (ra.feedSet.isAllNormal) dbHelper.allActiveFeeds else ra.feedSet.allFeeds.orEmpty()
+        val title =
+            when {
+                range -> null
+                fs.isAllNormal -> activity.getString(R.string.all_stories)
+                fs.isFolder -> FolderPath.leaf(fs.folderName)
+                else -> dbHelper.getFeed(fs.singleFeed)?.title
+            }
+        val question = TeamReadStatus.markQuestion(feedIds, team.siteReaders, prefsRepo.getUserId()?.toLongOrNull(), title) ?: return false
+        val scope =
+            when {
+                range -> TeamReadStatus.Scope.SOME
+                fs.isAllNormal -> TeamReadStatus.Scope.EVERYTHING
+                else -> TeamReadStatus.Scope.ALL
+            }
+        val asked = ra.copy(teamTitle = title, teamScope = scope.name)
+        TeamMarkReadDialogFragment
+            .newInstance(asked, TeamText(activity).markQuestion(question), callback != null)
+            .show(activity.supportFragmentManager, "team_mark_read")
+        return true
     }
 
     fun disableNotifications(
