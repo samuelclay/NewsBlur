@@ -141,12 +141,15 @@
 
     // What Coverage shows of one backlog, by the reader's unread view. A count that waits for the assignee's next
     // visit (recount_pending) is the one their last feed list or mark counted, so newer stories may be missing from
-    // it: it is shown as pending, and never as caught up, which the server never says of it either.
+    // it: it is shown as pending, and never as caught up, which the server never says of it either. The count is
+    // always their unread counts by the reader's unread view, and caught up is the server's word, which leaves out
+    // hidden stories: in the view that counts those, a caught up assignee can still have some (reader_team.js says
+    // them beside "Caught up").
     function backlog_view(entry, unread_view) {
         var caught_up = !!entry.caught_up && !entry.recount_pending;
         return {
             user_id: entry.user_id,
-            count: caught_up ? 0 : unread_total(entry.unread, unread_view) || 0,
+            count: unread_total(entry.unread, unread_view) || 0,
             caught_up: caught_up,
             pending: !!entry.recount_pending,
             last_read: entry.last_read || null,

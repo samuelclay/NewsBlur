@@ -58,9 +58,9 @@ Every step finds what has already moved gone from where it was, or writes the sa
 any batch is picked up from the batch it was in, by its task's retry or the hourly sweep (finish_left_state_moves), and
 a move run again changes nothing. A run holds the team's move lock (a PostgreSQL advisory lock), so two never run at
 once, and nothing holds a row lock across a long Mongo loop: the team row is locked only for the flip, which writes
-Postgres and, for the sites the previous owner reads on their own from then on, one more catch up of their read state
-(_flip), and the accounts' classifier locks only for one site's training at a time, or for one batch's deletes of the
-new owner's own training. Redis is sent one script a site, at most MOVE_BATCH_SIZE of them in
+Postgres and catches up once more those of the sites the previous owner reads on their own from then on whose read
+state changed since the catch up before it, usually none (_flip), and the accounts' classifier locks only for one site's
+training at a time, or for one batch's deletes of the new owner's own training. Redis is sent one script a site, at most MOVE_BATCH_SIZE of them in
 one round trip, and saved stories are read SAVES_PAGE_SIZE at a time.
 
 Until the move is done, changes to the team's folders and their sites, a second hand over and deleting either owner's
@@ -79,6 +79,7 @@ account as their own."""
 
 import datetime
 import secrets
+import time
 from contextlib import contextmanager
 
 import redis
@@ -110,6 +111,7 @@ from apps.team.models import (
     TeamMember,
     TeamParkedSite,
     TeamReadRow,
+    TeamSiteTaught,
     TeamStateMove,
 )
 from apps.team.move_to_team import SITE_TRAINING_CLASSES, _classifier_locks
@@ -344,7 +346,9 @@ return #members
 # snapshot is kept, "1" for a site the previous owner keeps, "1" once the move has recorded their seat's end, "1" for a
 # site read on a read state of one's own. Returns {how, stories carried}, how being 1 for a site caught up against its
 # snapshot, 0 for one caught up without, -1 for one left, -2 for one left with its snapshot while only the mark is set,
-# -3 for one read on a read state of one's own.
+# -3 for one read on a read state of one's own. A site caught up (1 or 0) also answers the previous account's read state
+# of it as the script leaves it, its signature: when its read set expires (PEXPIRETIME), how many stories it holds and
+# how many manual unreads (_signature).
 CATCH_UP_SITE = """
 local has_snapshot = redis.call('SISMEMBER', KEYS[4], ARGV[2]) == 1
 local read_on_their_own = ARGV[8] == '1'
@@ -485,7 +489,13 @@ end
 if read_on_their_own then
   return {-3, 0}
 end
-return {has_snapshot and 1 or 0, carried}
+return {
+  has_snapshot and 1 or 0,
+  carried,
+  redis.call('PEXPIRETIME', KEYS[1]),
+  redis.call('SCARD', KEYS[1]),
+  redis.call('ZCARD', KEYS[5]),
+}
 """ % {
     "batch": LUA_BATCH
 }
@@ -823,16 +833,61 @@ def _captured_key(team_id):
     return "tmF:%s" % team_id
 
 
+def _signatures_key(team_id):
+    """The signature of the previous account's read state of each site the catch up before the flip caught up, a hash
+    of feed id to signature (_catch_up_before_the_flip, _signature)."""
+    return "tmS:%s" % team_id
+
+
+def _signature(expires_at, read_count, unread_count):
+    """A site's read state on one account as one string: when its read set expires, in milliseconds (PEXPIRETIME, -1
+    for none and -2 for no set), how many stories it holds, and how many manual unreads. A write to a site's read set
+    either sets its lifetime again, which puts its expiry at that millisecond plus the lifetime (apps/reader/models.py
+    RUserStory.mark_read, mark_unread, UserSubscription.mark_stories_as_unread), or only removes stories, which
+    changes their count (UserSubscription.trim_read_stories), and a manual unread is added beside a write to the read
+    set (RUserUnreadStory.mark_unread). So the signature moves with every change but one that leaves both counts where
+    they were and the expiry where it was: writes all within the millisecond of the last one it saw, or manual unreads
+    added while the site has no read set, or put back by a team Undo (apps/team/reads.py), as others go."""
+    return "%s:%s:%s" % (expires_at, read_count, unread_count)
+
+
+def _changed_since_the_catch_up(r, move, sites):
+    """Of these sites, those whose signature of the previous account's read state (_signature) moved since the catch
+    up before the flip recorded it (_catch_up_before_the_flip), and any it recorded none of: the signature read again,
+    MOVE_BATCH_SIZE sites a round trip, three commands a site that each take the same time however many stories it
+    holds, and no story compared."""
+    sites = sorted(sites)
+    changed = []
+    old = move.from_user_id
+    for start in range(0, len(sites), MOVE_BATCH_SIZE):
+        batch = sites[start : start + MOVE_BATCH_SIZE]
+        pipeline = r.pipeline(transaction=False)
+        pipeline.hmget(_signatures_key(move.team_id), batch)
+        for feed_id in batch:
+            read_key, unread_key = _site_keys(old, feed_id)
+            pipeline.execute_command("PEXPIRETIME", read_key)
+            pipeline.scard(read_key)
+            pipeline.zcard(unread_key)
+        answers = pipeline.execute()
+        recorded, sizes = answers[0], answers[1:]
+        for index, feed_id in enumerate(batch):
+            if recorded[index] != _signature(*sizes[index * 3 : index * 3 + 3]):
+                changed.append(feed_id)
+    return changed
+
+
 def _keep_snapshots(team_id):
-    """Every site's snapshot of a move that still exists, and the capture of its folder state, kept SNAPSHOT_KEPT from
-    now, MOVE_BATCH_SIZE sites a round trip in pipelines that are not transactions, with no lock held, for the hourly
-    sweep to call on a move whose first snapshots near their end (finish_left_state_moves): a move keeps what its catch
-    up compares against and what its folder pass moves from for as long as it lasts, and once it is gone what is left of
-    a site it never finished lapses. The mark of the previous owner's leaving keeps its own short lifetime: once their
-    seat's end has committed, the move's record carries it.
+    """Every site's snapshot of a move that still exists, the capture of its folder state, and the signatures the catch
+    up before the flip recorded (_signatures_key), kept SNAPSHOT_KEPT from now, MOVE_BATCH_SIZE sites a round trip in
+    pipelines that are not transactions, with no lock held, for the hourly sweep to call on a move whose first
+    snapshots near their end (finish_left_state_moves): a move keeps what its catch up compares against and what its
+    folder pass moves from for as long as it lasts, and once it is gone what is left of a site it never finished
+    lapses. The mark of the previous owner's leaving keeps its own short lifetime: once their seat's end has committed,
+    the move's record carries it.
     """
     r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
     r.expire(_captured_key(team_id), SNAPSHOT_KEPT)
+    r.expire(_signatures_key(team_id), SNAPSHOT_KEPT)
     after = None
     while True:
         sites = TeamFeed.objects.filter(team_id=team_id)
@@ -951,9 +1006,11 @@ def _catch_up_before_the_flip(r, move):
     each site the previous owner reads in a read receipts or personal folder and whose own read state the new owner
     hasn't started: from the flip on, the previous account's read state of such a site is the previous owner's own and
     no pass carries it (CATCH_UP_SITE), so the team's read state the new owner takes must have what the previous
-    account took as the team's until then. The flip catches the same sites up once more as its last step, under the
-    lock (_flip), which then carries only what arrived since this. A run that stops before the flip does it again,
-    which carries nothing more."""
+    account took as the team's until then. Each site's script answers the signature of the previous account's read
+    state of it as it leaves it (_signature), and the signatures are kept in one hash of the move's own
+    (_signatures_key, SNAPSHOT_KEPT, cleared with the move), replacing what an earlier run kept. The flip's last step,
+    under the lock, reads them again and catches up only the sites whose signature moved since (_flip). A run that
+    stops before the flip does it again, which carries nothing more."""
     team = Team.objects.filter(pk=move.team_id).first()
     if not team:
         return
@@ -967,9 +1024,17 @@ def _catch_up_before_the_flip(r, move):
             team_id=team.pk, user_id=move.to_user_id, feed_id__in=sorted(read_alone)
         ).values_list("feed_id", flat=True)
     )
-    _catch_up_until_the_flip(
-        r, move, read_alone - (recorded & _own_read_sites(tree, [move.to_user_id], recorded))
-    )
+    sites = sorted(read_alone - (recorded & _own_read_sites(tree, [move.to_user_id], recorded)))
+    signatures = {}
+    for start in range(0, len(sites), MOVE_BATCH_SIZE):
+        _catch_up_read_state(r, move, sites[start : start + MOVE_BATCH_SIZE], signatures=signatures)
+    key = _signatures_key(move.team_id)
+    pipeline = r.pipeline()
+    pipeline.delete(key)
+    if signatures:
+        pipeline.hset(key, mapping=signatures)
+        pipeline.expire(key, SNAPSHOT_KEPT)
+    pipeline.execute()
 
 
 def _catch_up_until_the_flip(r, move, sites):
@@ -988,7 +1053,7 @@ def _settle_read_rows(team_id):
         settle_read_rows_on_commit(team)
 
 
-def _catch_up_read_state(r, move, sites, finishing=False, own_reading=False):
+def _catch_up_read_state(r, move, sites, finishing=False, own_reading=False, signatures=None):
     """What was written to the previous account's read state of these sites since the last pass over each carried to
     the new account, but for the stories the new account changed since the move last wrote them, which stay as the new
     account has them for the rest of the move, and each site's snapshot and changed stories kept SNAPSHOT_KEPT from now
@@ -1003,7 +1068,8 @@ def _catch_up_read_state(r, move, sites, finishing=False, own_reading=False):
     the flip (_catch_up_before_the_flip), and on the previous account the previous owner's own, which a seat's end leaves
     to the lifetime every read set has (apps/team/read_rows.py). Folders don't change during the move, so it is so at
     every pass. One round trip for the batch. Returns {feed_id: (how, stories carried)}, how as CATCH_UP_SITE answers
-    it, and logs the sites caught up without a snapshot or left."""
+    it, puts the signature of each site caught up in signatures when given (_signature), and logs the sites caught up
+    without a snapshot or left."""
     if not sites:
         return {}
     catch_up_site = r.register_script(CATCH_UP_SITE)
@@ -1032,9 +1098,11 @@ def _catch_up_read_state(r, move, sites, finishing=False, own_reading=False):
             ],
             client=pipeline,
         )
-    answers = {
-        feed_id: (int(how), int(carried)) for feed_id, (how, carried) in zip(sites, pipeline.execute())
-    }
+    answers = {}
+    for feed_id, answer in zip(sites, pipeline.execute()):
+        answers[feed_id] = (int(answer[0]), int(answer[1]))
+        if signatures is not None and len(answer) > 2:
+            signatures[feed_id] = _signature(*answer[2:])
     without_snapshot = sorted(
         feed_id for feed_id, (how, _) in answers.items() if how == CAUGHT_UP_WITHOUT_SNAPSHOT
     )
@@ -1344,18 +1412,22 @@ def _flip(move, own_reading=False):
     own read state joined the team's at the copy takes the later read date of the two; both are counted again. The
     previous owner, holding a seat on the active team, reads each site they see in a read receipts or personal folder
     on a read state of their own from now on: the subscription that held it for the team stays theirs with the read
-    state it holds, recorded as their own, and the new owner gets a copy where they hold none. Once the flip commits,
+    state it holds, recorded as their own, and the new owner gets a copy where they hold none. The moments those read
+    states began to teach after a time read only in personal folders follow them (_move_taught). Once the flip commits,
     the teammates' own read states are settled as the new owner holds the team's sites (settle_read_rows_on_commit).
 
     The flip's last step, under the lock and just before the commit that sends everyone's reads and marks to the new
-    owner's account, catches up once more each site the previous owner reads on their own from now on and whose own
-    read state the new owner hasn't started (_catch_up_until_the_flip), so what the previous account took as the
-    team's since the catch up before the flip (_catch_up_before_the_flip) reaches the team's read state on the new
-    account: one round trip for every MOVE_BATCH_SIZE such sites. The lock holds back no mark, which takes none, so a
-    mark that a request which read the team before the commit writes to the previous account after this step lands in
-    what is the previous owner's own read state by then. It is a mark of theirs, the only account that marks such a
-    site for the team, and no pass can tell it from what they read on their own after the flip, so it stays theirs,
-    and none carries it (CATCH_UP_SITE).
+    owner's account, catches up once more the sites the previous owner reads on their own from now on and whose own
+    read state the new owner hasn't started, where the previous account's read state changed since the catch up before
+    the flip (_catch_up_before_the_flip), as its signature shows (_signature): what it took as the team's since then
+    reaches the team's read state on the new account, whatever wrote it, a request built before the hand over or a
+    task included. The step reads each such site's signature again (_changed_since_the_catch_up), MOVE_BATCH_SIZE
+    sites a round trip and no story compared, catches up only the sites whose signature moved, usually none, and logs
+    how many it caught up and how long it took.
+    The lock holds back no mark, which takes none, so a mark that a request which read the team before the commit
+    writes to the previous account after this step lands in what is the previous owner's own read state by then. It
+    is a mark of theirs, the only account that marks such a site for the team, and no pass can tell it from what they
+    read on their own after the flip, so it stays theirs, and none carries it (CATCH_UP_SITE).
     """
     with transaction.atomic():
         team = Team.objects.select_for_update().filter(pk=move.team_id).first()
@@ -1414,6 +1486,7 @@ def _flip(move, own_reading=False):
                     needs_unread_recalc=True
                 )
             settle_read_rows_on_commit(team)
+        _move_taught(team, move, own_new, joined_new, own_old)
         TeamParkedSite.objects.filter(team_id=team.pk, user_id=old).update(user_id=new)
         Team.objects.filter(pk=team.pk).update(state_user=None)
         Team.bump_folders_version(team.pk)
@@ -1433,9 +1506,84 @@ def _flip(move, own_reading=False):
         team_id = team.pk
         transaction.on_commit(lambda: _publish_to_seats(team_id))
         if read_alone - own_new:
-            _catch_up_until_the_flip(
-                redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL), move, read_alone - own_new
+            started = time.monotonic()
+            r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+            caught_up = _changed_since_the_catch_up(r, move, read_alone - own_new)
+            _catch_up_until_the_flip(r, move, caught_up)
+            logging.info(
+                " ---> Team %s's flip caught up %s of %s sites the previous owner reads on their own, under the team"
+                " row lock, in %.3fs"
+                % (team.pk, len(caught_up), len(read_alone - own_new), time.monotonic() - started)
             )
+
+
+def _move_taught(team, move, own_new, joined_new, own_old):
+    """At the flip, under the team row lock: the moments read states of the team's sites began to teach the team's
+    relevance after a time read only in personal folders (TeamSiteTaught, apps/team/read_rows.py) follow the read states
+    the flip moves, as nobody's reading changes with it (_owners_reading_at_the_flip gives the sites):
+    - a site whose own read state of the new owner's becomes the team's (own_new): the team's row takes theirs, moment
+      or none, and goes where they have none, their reading having taught all along;
+    - a site whose own read state of theirs joined the team's at the copy (joined_new): the team's moment becomes the
+      later of its own and theirs, one with no moment counting as now, as a return to shared joins its readers;
+    - a site the previous owner reads on their own from now on (own_old): their read state was the team's, so their
+      row takes the team's as it was before the flip, moment or none, and they have none where the team had none;
+    - the new owner, who holds the team's sites now, keeps no row of their own.
+    A site whose own read state the new owner hadn't started keeps the team's row: the team's read state goes on. Every
+    row is read before any is written, so the previous owner's takes the team's from before the flip. Nothing is asked
+    of a team that keeps no rows (Team.keeps_taught_since, on the row the flip holds). One query to read, and a write
+    for each row that changes; the flip raises the team's folders_version, which the site map follows."""
+    if not team.keeps_taught_since:
+        return
+    new, old = move.to_user_id, move.from_user_id
+    rows = {
+        (user_id, feed_id): (row_id, since)
+        for row_id, user_id, feed_id, since in TeamSiteTaught.objects.filter(team_id=team.pk)
+        .filter(Q(user_id__isnull=True) | Q(user_id__in=[new, old]))
+        .values_list("pk", "user_id", "feed_id", "taught_since")
+    }
+    teams = {feed_id: row for (user_id, feed_id), row in rows.items() if user_id is None}
+    news = {feed_id: row for (user_id, feed_id), row in rows.items() if user_id == new}
+    olds = {feed_id: row for (user_id, feed_id), row in rows.items() if user_id == old}
+    now = datetime.datetime.now()
+    gone = [row_id for row_id, _ in news.values()]
+    moments, made = {}, []
+    for feed_id in sorted(own_new):
+        theirs, team_row = news.get(feed_id), teams.get(feed_id)
+        if theirs is None:
+            if team_row:
+                gone.append(team_row[0])
+        elif team_row:
+            moments[team_row[0]] = theirs[1]
+        else:
+            made.append(
+                TeamSiteTaught(team_id=team.pk, user_id=None, feed_id=feed_id, taught_since=theirs[1])
+            )
+    for feed_id in sorted(joined_new):
+        theirs, team_row = news.get(feed_id), teams.get(feed_id)
+        if theirs is None:
+            continue
+        latest = theirs[1] or now
+        if team_row and team_row[1] is not None and team_row[1] >= latest:
+            continue
+        if team_row:
+            moments[team_row[0]] = latest
+        else:
+            made.append(TeamSiteTaught(team_id=team.pk, user_id=None, feed_id=feed_id, taught_since=latest))
+    for feed_id in sorted(own_old):
+        team_row, own = teams.get(feed_id), olds.get(feed_id)
+        if team_row is None:
+            if own:
+                gone.append(own[0])
+        elif own:
+            moments[own[0]] = team_row[1]
+        else:
+            made.append(
+                TeamSiteTaught(team_id=team.pk, user_id=old, feed_id=feed_id, taught_since=team_row[1])
+            )
+    TeamSiteTaught.objects.filter(pk__in=gone).delete()
+    for row_id, since in moments.items():
+        TeamSiteTaught.objects.filter(pk=row_id).update(taught_since=since)
+    TeamSiteTaught.objects.bulk_create(made, ignore_conflicts=True)
 
 
 def _owners_reading_at_the_flip(team, move, held):
@@ -1784,7 +1932,7 @@ def _finished(move):
     for start in range(0, len(dropped), RECOUNT_BATCH_SIZE):
         RecountTeamSites.delay(feed_ids=dropped[start : start + RECOUNT_BATCH_SIZE])
     redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL).delete(
-        _left_key(move.team_id), _captured_key(move.team_id)
+        _left_key(move.team_id), _captured_key(move.team_id), _signatures_key(move.team_id)
     )
     # state_move.py: last, so a run that stops before it does all of the above again, which counts the same.
     TeamStateMove.objects.filter(pk=move.pk).delete()

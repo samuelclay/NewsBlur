@@ -1513,3 +1513,71 @@ class Test_RelevanceHandOverCarryAgain(CarryAroundMixin, TestCase):
             [(self.rosa.username, "relevance:ranked:%s" % team_list)],
         )
         self.everything_on(self.tomas, self.owner, self.marta, self.rosa)
+
+    def leave_a_signal_without_a_profile(self):
+        """tomas's read of Harbor fair as the team's signal on the owner's account with no profile of the team on
+        either account, and a hand over that leaves it there for a carry of its own."""
+        from apps.relevance import tasks as relevance_tasks
+
+        add_relevance_account(self.owner.pk)
+        self.read(self.tomas, (self.fair, 40))
+        # apps/relevance/test_handover.py: the collection writes tomas's read as a signal and stops on a store before
+        # it counts the team's profile used, which is what makes the profile; and the hand over's carry of the signal
+        # fails at the flip and at the finish.
+        with patch.object(
+            relevance_tasks, "mark_profile_used", side_effect=AutoReconnect("the database is away")
+        ):
+            with self.assertRaises(AutoReconnect):
+                self.collect(self.old)
+        self.signal = {("tomas", "Harbor fair", "read"): (40, False)}
+        self.assertEqual(
+            (self.learned(self.owner, self.team_scope), self.profile(self.owner, self.team_scope)),
+            (self.signal, None),
+        )
+        with patch.object(handover, "_carry_signals", side_effect=AutoReconnect("the database is away")):
+            self.hand_over()
+        self.assertFalse(TeamStateMove.objects.filter(team=self.team).exists())
+
+    def the_signal_teaches_a_profile_on_marta(self):
+        """The signal on marta's account with a profile of the team there and its rebuild asked for, which finds the
+        profile, and nothing of the team on the owner's account."""
+        self.assertEqual(self.learned(self.marta, self.team_scope), self.signal)
+        self.assertIsNotNone(self.profile(self.marta, self.team_scope))
+        self.assertIsNotNone(self.relevance_redis.zscore(REFRESH_REQUESTS_KEY, profile_member(*self.new)))
+        self.assertNotEqual(builder.refresh_profile(self.new), builder.NO_PROFILE)
+        self.nothing_of_the_team_on_the_previous_account()
+
+    def test_a_carry_of_its_own_that_moves_signals_where_no_profile_exists_makes_one_and_asks_for_its_rebuild(
+        self,
+    ):
+        self.leave_a_signal_without_a_profile()
+
+        self.assertEqual(self.run_carries(), [(1, handover.CARRY_RETRY_SECONDS[0], handover.DONE)])
+
+        self.the_signal_teaches_a_profile_on_marta()
+
+    def test_a_carry_of_its_own_whose_making_of_the_profile_fails_makes_it_when_run_again_from_an_emptied_account(
+        self,
+    ):
+        self.leave_a_signal_without_a_profile()
+        # apps/relevance/test_handover.py: the first attempt moves the signal to marta's account, which empties the
+        # owner's, and fails on a store as it makes the profile; the second finds nothing of the team to move.
+        make, failed = handover.mark_profile_used, []
+
+        def fail_once(key):
+            if not failed:
+                failed.append(key)
+                raise AutoReconnect("the database is away")
+            return make(key)
+
+        with patch.object(handover, "mark_profile_used", side_effect=fail_once):
+            ran = self.run_carries()
+
+        self.assertEqual(
+            ran,
+            [
+                (1, handover.CARRY_RETRY_SECONDS[0], handover.STORE_FAILED),
+                (2, handover.CARRY_RETRY_SECONDS[1], handover.DONE),
+            ],
+        )
+        self.the_signal_teaches_a_profile_on_marta()
