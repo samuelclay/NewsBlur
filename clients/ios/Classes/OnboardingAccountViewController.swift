@@ -27,7 +27,11 @@ import SwiftUI
         setLoginBackgroundActive(true)
         account.lastUsed = UserDefaults.standard.string(forKey: "last_auth_method")
         account.refreshCustomServer()
-        if !account.needsUsername && !account.needsLink { account.signup = account.lastUsed == nil }
+        // OnboardingAccountViewController.swift: the screen opens on Sign in, on a first launch too. Creating an
+        // account is one tap away on the link under the form. NewsBlurAppDelegate keeps one login controller and
+        // presents it for each signed-out session, so the mode goes back to Sign in only when the screen is
+        // presented, not when something shown over it closes and the same form comes back.
+        if isBeingPresented && !account.needsUsername && !account.needsLink { account.signup = false }
     }
     @objc func customServerDidChange() { account.refreshCustomServer() }
     override func viewDidAppear(_ animated: Bool) {
@@ -54,7 +58,7 @@ import SwiftUI
 }
 
 @MainActor final class OnboardingAccountModel: NSObject, ObservableObject, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding, ASWebAuthenticationPresentationContextProviding {
-    @Published var signup = UserDefaults.standard.string(forKey: "last_auth_method") == nil
+    @Published var signup = false
     @Published var email = ""
     @Published var username = ""
     @Published var password = ""

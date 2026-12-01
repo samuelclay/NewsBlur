@@ -38,6 +38,7 @@
 "%@ feeds added." = "%@ Feeds hinzugefügt.";
 "%@ feeds couldn’t be added." = "%@ Feeds konnten nicht hinzugefügt werden.";
 "%@ feeds selected" = "%@ Feeds ausgewählt";
+"%@ feeds so far" = "Bisher %@ Feeds";
 "%@ focused stories" = "%@ Fokus-Artikel";
 "%@ folder" = "Ordner %@";
 "%@ free story previews left today" = "Heute noch %@ kostenlose Artikelvorschauen";
@@ -59,8 +60,11 @@
 "%@ subscribers" = "%@ Abonnenten";
 "%@ unread stories" = "%@ ungelesene Artikel";
 "%@ voice previews left" = "Noch %@ Sprachvorschauen übrig";
+"%@/10" = "%@/10";
 "%@/year" = "%@/Jahr";
+"%@d ago" = "vor %@ Tagen";
 "%@s preview" = "Vorschau für %@s";
+"%@w ago" = "vor %@ Wo.";
 "%@×" = "%@×";
 "%ldd ago" = "vor %ld Tg.";
 "%ldh ago" = "vor %ld Std.";
@@ -210,7 +214,9 @@
 "Back %@ seconds" = "%@ Sekunden zurück";
 "Back to story titles" = "Zurück zu den Artikeltiteln";
 "Based on your interests" = "Basierend auf deinen Interessen";
+"Bike touring and long-distance cycling trip reports" = "Berichte über Radtouren und mehrtägige Fernradreisen";
 "Black" = "Schwarz";
+"Book reviews of new science fiction and fantasy" = "Buchrezensionen zu neuer Science-Fiction und Fantasy";
 "Bottom" = "Unten";
 "Brightness Override" = "Helligkeitskorrektur";
 "Brightness threshold" = "Helligkeitsschwellenwert";
@@ -332,6 +338,10 @@
 "Deleting your account permanently removes your feeds, saved stories, and account data. This cannot be undone." = "Wenn du dein Konto löschst, werden deine Feeds, gespeicherten Artikel und Kontodaten dauerhaft entfernt. Dieser Vorgang kann nicht rückgängig gemacht werden.";
 "Deleting..." = "Wird gelöscht...";
 "Delivery" = "Sprechweise";
+"Describe" = "Beschreiben";
+"Describe the feeds you’re looking for, like “reviews of new iOS apps with screenshots”" = "Beschreibe die Feeds, nach denen du suchst, zum Beispiel „Rezensionen neuer iOS-Apps mit Screenshots“";
+"Describe what you want to read and NewsBlur finds matching feeds" = "Beschreibe, was du lesen möchtest, und NewsBlur findet passende Feeds";
+"Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "Feeds zu beschreiben ist eine Premium-Funktion von Premium Archive. Upgrade, um nach Beschreibungen zu suchen.";
 "Discover" = "Entdecken";
 "Discover more to read" = "Weitere Leseempfehlungen entdecken";
 "Discover related sites" = "Ähnliche Websites entdecken";
@@ -363,6 +373,7 @@
 "Email" = "E-Mail";
 "Ember Orange" = "Glutorange";
 "Enabled" = "Aktiviert";
+"Engineers writing about how large systems fail" = "Ingenieure schreiben darüber, wie große Systeme versagen";
 "Enter URL phrase..." = "URL-Ausdruck eingeben...";
 "Enter a custom search query..." = "Benutzerdefinierte Suchanfrage eingeben …";
 "Enter a valid custom server URL." = "Gib eine gültige URL für den benutzerdefinierten Server ein.";
@@ -394,6 +405,7 @@
 "Extra Small" = "Extra klein";
 "Extra Tall" = "Sehr hoch";
 "Extra small" = "Extra klein";
+"Failed" = "Fehlgeschlagen";
 "Faster" = "Schneller";
 "Favorited" = "Zu Favoriten hinzugefügt";
 "Favoriting" = "Wird favorisiert";
@@ -408,10 +420,14 @@
 "Fetching recent stories..." = "Aktuelle Artikel werden abgerufen …";
 "Fetching stories from this site..." = "Artikel dieser Website werden abgerufen …";
 "Fetching text..." = "Text wird abgerufen…";
+"Film photography with notes on cameras and film stocks" = "Analoge Fotografie mit Notizen zu Kameras und Filmsorten";
 "Filter" = "Filtern";
 "Filter stories by date range" = "Artikel nach Zeitraum filtern";
 "Find %@ in the voice list" = "%@ in der Stimmenliste finden";
 "Find Friends" = "Freunde finden";
+"Find feeds" = "Feeds finden";
+"Find feeds about “%@”" = "Feeds zu „%@“ finden";
+"Find feeds by describing them" = "Feeds durch Beschreibung finden";
 "Find in Feed" = "Im Feed suchen";
 "Find in Sites" = "In Websites suchen";
 "Find in feed" = "Im Feed suchen";
@@ -451,6 +467,8 @@
 "Forgot Password?" = "Passwort vergessen?";
 "Forgot your password?" = "Passwort vergessen?";
 "Forward %@ seconds" = "%@ Sekunden vorspulen";
+"Found %@ feeds that match your description" = "%@ Feeds gefunden, die zu deiner Beschreibung passen";
+"Found on the web" = "Im Web gefunden";
 "Frequency" = "Häufigkeit";
 "Friday" = "Freitag";
 "Friends" = "Freunde";
@@ -511,6 +529,7 @@
 "Import or upload sites" = "Websites importieren oder hochladen";
 "Imported %@ sites" = "%@ Websites importiert";
 "Importing sites..." = "Websites werden importiert...";
+"In progress" = "Wird verarbeitet";
 "In-app Safari" = "Safari in der App";
 "In-app browser" = "In-App-Browser";
 "Include" = "Einschließen";
@@ -518,6 +537,7 @@
 "Include already-read stories" = "Bereits gelesene Artikel einschließen";
 "Include in bundle" = "Ins Paket aufnehmen";
 "Included in bundle" = "Im Paket enthalten";
+"Indie game developers writing about their work in progress" = "Indie-Spieleentwickler, die über ihre laufenden Projekte schreiben";
 "Infrequent Site Stories" = "Artikel selten aktiver Websites";
 "Infrequent Stories" = "Artikel selten aktiver Websites";
 "Infrequent stories per month" = "Grenze für selten aktive Websites";
@@ -529,6 +549,8 @@
 "Invalid regex" = "Ungültiger regulärer Ausdruck";
 "Invalid: %@" = "Ungültig: %@";
 "Invoice" = "Rechnung";
+"Judging" = "Wird beurteilt";
+"Judging…" = "Wird beurteilt…";
 "Keep Previous, Next, and the other reading buttons visible while scrolling." = "Vorherigen, Nächsten und die anderen Leseschaltflächen beim Scrollen sichtbar lassen.";
 "Keep classifiers running" = "Klassifikatoren weiterlaufen lassen";
 "Keep fades, without movement." = "Überblendungen beibehalten, ohne Bewegung.";
@@ -572,8 +594,10 @@
 "Loading sources" = "Quellen werden geladen";
 "Loading voices…" = "Stimmen werden geladen…";
 "Loading your feeds…" = "Deine Feeds werden geladen …";
+"Loading your search…" = "Deine Suche wird geladen…";
 "Loading..." = "Wird geladen …";
 "Loading…" = "Wird geladen…";
+"Local news and events in Portland, Oregon" = "Lokale Nachrichten und Veranstaltungen in Portland, Oregon";
 "Log In" = "Anmelden";
 "Log Out" = "Abmelden";
 "Logged in as %@" = "Angemeldet als %@";
@@ -585,6 +609,7 @@
 "Logout" = "Abmelden";
 "Long Reads" = "Lange Artikel";
 "Long [preview length]" = "Lang";
+"Long essays about cities, housing and public transit" = "Lange Essays über Städte, Wohnraum und öffentlichen Nahverkehr";
 "Long press" = "Lange drücken";
 "Long press on feeds and folders" = "Feeds und Ordner lange drücken";
 "Long press on story titles" = "Artikeltitel lange drücken";
@@ -639,6 +664,8 @@
 "Mark this site as read" = "Diese Website als gelesen markieren";
 "Mark this story as read" = "Diesen Artikel als gelesen markieren";
 "Match" = "Übereinstimmung";
+"Match score %@" = "Übereinstimmungswert %@";
+"Matched “%@”" = "„%@“ gefunden";
 "Matches story" = "Passt zum Artikel";
 "Meadow Sage" = "Wiesensalbei";
 "Medium [grid height]" = "Mittel";
@@ -694,6 +721,7 @@
 "Natural language text and image classifiers, with 100 credits a month" = "Klassifikatoren für Texte in natürlicher Sprache und Bilder, mit 100 Credits pro Monat";
 "Nested" = "Verschachtelt";
 "Never" = "Nie";
+"New" = "Neu";
 "New Folder" = "Neuer Ordner";
 "New Site" = "Neue Website";
 "New folder name" = "Name des neuen Ordners";
@@ -704,7 +732,9 @@
 "NewsBlur Premium" = "NewsBlur Premium";
 "NewsBlur checks for changes and delivers new stories to your feed." = "NewsBlur prüft auf Änderungen und liefert neue Artikel in deinen Feed.";
 "NewsBlur detected %@ from your device." = "NewsBlur hat %@ auf deinem Gerät erkannt.";
+"NewsBlur index" = "NewsBlur-Index";
 "NewsBlur password" = "NewsBlur-Passwort";
+"NewsBlur reads your description, searches its index of feeds and the open web, then judges every match. It can take a minute." = "NewsBlur liest deine Beschreibung, durchsucht seinen Feed-Index und das offene Web und bewertet anschließend jeden Treffer. Das kann eine Minute dauern.";
 "Next" = "Weiter";
 "Next Folder" = "Nächster Ordner";
 "Next Site" = "Nächste Website";
@@ -721,6 +751,7 @@
 "No Story Lists" = "Keine Artikellisten";
 "No Widget Sites" = "Keine Widget-Websites";
 "No briefings yet" = "Noch keine Briefings";
+"No feeds matched that description. Try describing it another way." = "Keine Feeds passen zu dieser Beschreibung. Versuch, es anders zu beschreiben.";
 "No feeds to show yet. Try another interest or search all sites." = "Noch keine Feeds vorhanden. Wähle ein anderes Interesse oder durchsuche alle Websites.";
 "No friends to suggest." = "Keine Freunde zum Vorschlagen.";
 "No interests or sites found. Try another search." = "Keine Interessen oder Websites gefunden. Versuche es mit einer anderen Suche.";
@@ -802,6 +833,7 @@
 "Pause Listening" = "Wiedergabe pausieren";
 "Percentage of the visible story scrolled by Space or Shift-Space" = "Prozentsatz des sichtbaren Artikels, um den die Leertaste oder Umschalt+Leertaste scrollt";
 "Permanently delete account" = "Konto dauerhaft löschen";
+"Personal blogs about restoring old houses" = "Persönliche Blogs über die Restaurierung alter Häuser";
 "Pick the language you'd like NewsBlur to use. You can change this anytime in Preferences." = "Wähle die Sprache aus, die NewsBlur verwenden soll. Du kannst dies jederzeit in den Einstellungen ändern.";
 "Pick the language you'd like NewsBlur to use. You can change this anytime in the NewsBlur menu." = "Wähle die Sprache, die NewsBlur verwenden soll. Du kannst sie jederzeit im NewsBlur-Menü ändern.";
 "Pick which model writes your Daily Briefing" = "Wähle aus, welches Modell dein Tagesbriefing erstellt";
@@ -828,6 +860,7 @@
 "Premium" = "Premium";
 "Premium Archive" = "Premium Archive";
 "Premium Archive Extra" = "Premium Archive Extra";
+"Premium Archive feature" = "Premium-Funktion von Premium Archive";
 "Premium Pro" = "Premium Pro";
 "Premium Subscription" = "Premium-Abonnement";
 "Premium subscribers can choose a custom NewsBlur icon. Each flavor includes light and dark variants." = "Premium-Abonnenten können ein benutzerdefiniertes NewsBlur-Symbol auswählen. Jede Variante gibt es in einer hellen und einer dunklen Ausführung.";
@@ -868,6 +901,7 @@
 "Read Widely Read Stories" = "Viel gelesene Artikel lesen";
 "Read Widget Site Stories" = "Artikel der Widget-Websites lesen";
 "Read by %@" = "Vorgelesen von %@";
+"Reading" = "Wird gelesen";
 "Reading Stories" = "Artikel lesen";
 "Reading a story" = "Einen Artikel lesen";
 "Reading by folder is only available to" = "Das Lesen nach Ordnern ist nur verfügbar für";
@@ -893,6 +927,7 @@
 "Remove %@ from rotation" = "%@ aus der Rotation entfernen";
 "Remove This List" = "Diese Liste entfernen";
 "Remove from Up Next" = "Aus der Wiedergabeliste entfernen";
+"Remove from history" = "Aus dem Verlauf entfernen";
 "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "Entfernt wiederholten Text aus Artikeltexten, ohne den Artikel auszublenden. Verwende *, um beliebigen Text innerhalb eines Absatzes zu finden.";
 "Removed from Up Next" = "Aus der Wiedergabeliste entfernt";
 "Rename" = "Umbenennen";
@@ -920,6 +955,7 @@
 "Retry" = "Erneut versuchen";
 "Retry Google Reader" = "Google Reader erneut versuchen";
 "Retry icons" = "Symbole erneut laden";
+"Reviews of new iOS apps with lots of screenshots" = "Rezensionen zu neuen iOS-Apps mit vielen Screenshots";
 "River of News (reading by folder)" = "Nachrichtenstrom (Lesen nach Ordnern)";
 "Rows" = "Zeilen";
 "Ruby Red" = "Rubinrot";
@@ -947,10 +983,12 @@
 "Saving search..." = "Suche wird gespeichert …";
 "Saving..." = "Wird gespeichert …";
 "Schedule" = "Zeitplan";
+"Scientists explaining new research in plain language" = "Wissenschaftler erklären neue Forschung in verständlicher Sprache";
 "Scroll horizontally" = "Horizontal scrollen";
 "Scroll to Comments" = "Zu den Kommentaren scrollen";
 "Scroll to comments" = "Zu den Kommentaren scrollen";
 "Search YouTube channels..." = "YouTube-Kanäle durchsuchen …";
+"Search again" = "Erneut suchen";
 "Search feeds" = "Feeds suchen";
 "Search interests and sites" = "Interessen und Websites durchsuchen";
 "Search newsletters..." = "Newsletter durchsuchen …";
@@ -959,6 +997,10 @@
 "Search stories" = "Artikel durchsuchen";
 "Search subreddits..." = "Subreddits durchsuchen …";
 "Search voices" = "Stimmen suchen";
+"Searches you run will be kept here." = "Deine Suchanfragen werden hier gespeichert.";
+"Searching feeds" = "Feeds werden durchsucht";
+"Searching for" = "Suche nach";
+"Searching the web" = "Im Web suchen";
 "Searching…" = "Suche läuft …";
 "Sections" = "Abschnitte";
 "Select All" = "Alle auswählen";
@@ -1050,6 +1092,7 @@
 "Small Right" = "Klein rechts";
 "Small [text size]" = "Klein";
 "Some feed icons couldn’t load." = "Einige Feed-Symbole konnten nicht geladen werden.";
+"Something went wrong while searching." = "Bei der Suche ist etwas schiefgelaufen.";
 "Sources" = "Quellen";
 "Space and Shift-Space scroll by this percentage of the visible story. At the bottom, Space opens the next unread story. At the top, Shift-Space opens the previous story." = "Leertaste und Umschalt+Leertaste scrollen um diesen Prozentsatz des sichtbaren Artikels. Am unteren Rand öffnet die Leertaste den nächsten ungelesenen Artikel. Am oberen Rand öffnet Umschalt+Leertaste den vorherigen Artikel.";
 "Space scroll amount" = "Scrollweite der Leertaste";
@@ -1062,6 +1105,8 @@
 "Standard" = "Standard";
 "Start music in the Music app or Spotify and Listen reads over it. That app's controls take over the lock screen." = "Starte Musik in der Musik-App oder Spotify. Listen liest darüber. Die Steuerung dieser App wird auf dem Sperrbildschirm angezeigt.";
 "Start reading" = "Mit dem Lesen beginnen";
+"Starting your search…" = "Suche wird gestartet…";
+"Starting…" = "Wird gestartet…";
 "Statistics" = "Statistiken";
 "Statistics…" = "Statistiken…";
 "Stay connected" = "In Verbindung bleiben";
@@ -1153,6 +1198,7 @@
 "Text from yesterday" = "Text von gestern";
 "Text view" = "Textansicht";
 "Text view conveniently extracts the story" = "Die Textansicht extrahiert den Artikel bequem";
+"That search could not be loaded." = "Diese Suche konnte nicht geladen werden.";
 "That was a %@ second preview. Premium Archive unlocks full stories." = "Das war eine Vorschau von %@ Sekunden. Mit Premium Archive kannst du vollständige Artikel lesen.";
 "The audio couldn't be loaded. Try again in a moment." = "Der Ton konnte nicht geladen werden. Versuch es gleich noch einmal.";
 "The full Text view is a <a href=\"http://ios.newsblur.com/premium\">premium feature</a>" = "Die vollständige Textansicht ist eine <a href=\"http://ios.newsblur.com/premium\">Premium-Funktion</a>";
@@ -1160,6 +1206,9 @@
 "The icon follows your device's light and dark appearance." = "Das Symbol passt sich dem hellen oder dunklen Erscheinungsbild deines Geräts an.";
 "The most important stories from your feeds" = "Die wichtigsten Artikel aus deinen Feeds";
 "The request failed. Please try again." = "Die Anfrage ist fehlgeschlagen. Bitte versuche es erneut.";
+"The search could not be started." = "Die Suche konnte nicht gestartet werden.";
+"The search could not be started: %@" = "Die Suche konnte nicht gestartet werden: %@";
+"The search is taking too long. Try searching again." = "Die Suche dauert zu lange. Versuche es noch einmal.";
 "The story doesn't link anywhere." = "Der Artikel verweist nirgendwohin.";
 "Theme" = "Design";
 "Theme variant for dark mode" = "Design-Variante für den Dunkelmodus";
@@ -1186,6 +1235,7 @@
 "Title only" = "Nur Titel";
 "Titles in grid" = "Titel im Raster";
 "Titles in list" = "Titel in der Liste";
+"Today" = "Heute";
 "Toggle Full Screen" = "Vollbildmodus umschalten";
 "Toggle Read/Unread" = "Gelesen/Ungelesen umschalten";
 "Toggle read/unread" = "Gelesen/ungelesen umschalten";
@@ -1211,6 +1261,7 @@
 "Try %@" = "%@ ausprobieren";
 "Try again" = "Erneut versuchen";
 "Try another name, or paste a site URL in Search." = "Versuche einen anderen Namen oder füge eine Website-URL in die Suche ein.";
+"Try describing something like" = "Versuche, etwas zu beschreiben, zum Beispiel";
 "Try search again" = "Erneut suchen";
 "Trying Feed" = "Feed wird geladen";
 "Tuesday" = "Dienstag";
@@ -1296,11 +1347,13 @@
 "Voice and music balance" = "Balance zwischen Sprache und Musik";
 "Voice rotation" = "Stimmenrotation";
 "Voice settings" = "Spracheinstellungen";
+"Waiting for a verdict…" = "Warte auf ein Urteil…";
 "Warm" = "Warm";
 "Web" = "Web";
 "Web Feeds from any website, even without RSS" = "Web-Feeds von jeder Website, auch ohne RSS";
 "Wednesday" = "Mittwoch";
 "Weekly" = "Wöchentlich";
+"Weeknight vegetarian recipes with step-by-step photos" = "Vegetarische Rezepte für unter der Woche mit Schritt-für-Schritt-Fotos";
 "Welcome back" = "Willkommen zurück";
 "What do you 👍 %1$@ and 👎 %2$@ about this site?" = "Was 👍 %1$@ dir und was 👎 %2$@ dir an dieser Website?";
 "What do you 👍 %1$@ and 👎 %2$@ about this story?" = "Was 👍 %1$@ dir und was 👎 %2$@ dir an diesem Artikel?";
@@ -1345,6 +1398,7 @@
 "Your premium subscription is active" = "Dein Premium-Abo ist aktiv";
 "Your reading list" = "Deine Leseliste";
 "Your saved card is charged at the start of the month once it's at least %1$@, or right away at %2$@." = "Deine gespeicherte Karte wird zu Monatsbeginn belastet, sobald der Betrag mindestens %1$@ erreicht, oder sofort bei %2$@.";
+"Your searches" = "Deine Suchen";
 "You’re all set up." = "Alles ist eingerichtet.";
 "at %@" = "um %@";
 "by %@" = "von %@";

@@ -15,6 +15,7 @@ enum DiscoverSitesFeedViewMode: String {
 
 enum DiscoverTab: String, CaseIterable, Identifiable {
     case search
+    case describe
     case webFeed
     case popular
     case youtube
@@ -28,6 +29,7 @@ enum DiscoverTab: String, CaseIterable, Identifiable {
     var label: String {
         switch self {
         case .search: return "Search"
+        case .describe: return NBLocalization.text("Describe")
         case .webFeed: return "Web Feed"
         case .popular: return "Popular"
         case .youtube: return "YouTube"
@@ -41,6 +43,7 @@ enum DiscoverTab: String, CaseIterable, Identifiable {
     var sfSymbol: String {
         switch self {
         case .search: return "magnifyingglass"
+        case .describe: return "sparkles"
         case .webFeed: return "globe"
         case .popular: return "flame.fill"
         case .youtube: return "play.rectangle.fill"
@@ -103,6 +106,13 @@ struct DiscoverPopularFeed: Identifiable {
                    timeZone: TimeZone = .current) -> DiscoverFeedFreshness? {
         DiscoverFeedFreshness(lastStoryDate: rawFeedDict["last_story_date"], now: now, locale: locale, timeZone: timeZone)
     }
+
+    // DiscoverSitesModels.swift leaves the count out when nobody subscribes, as add_site_view.js render_feed_card does,
+    // and uses the language's plural rules instead of English singular and plural words.
+    var subscriberLabel: String? {
+        guard numSubscribers > 0 else { return nil }
+        return NBLocalization.plural("%@ subscribers", groupedCount: numSubscribers)
+    }
 }
 
 struct DiscoverFeedFreshness: Equatable {
@@ -119,9 +129,7 @@ struct DiscoverFeedFreshness: Equatable {
     // plural rules, and writes a stale date in that language (NBLocalization.formattingLocale).
     init?(lastStoryDate: Any?, now: Date = Date(), showEmpty: Bool = true,
           locale: Locale = NBLocalization.formattingLocale, timeZone: TimeZone = .current) {
-        let missing = lastStoryDate == nil || lastStoryDate is NSNull ||
-            (lastStoryDate as? String) == "" || (lastStoryDate as? NSNumber)?.doubleValue == 0
-        if missing {
+        if Self.isMissingDate(lastStoryDate) {
             guard showEmpty else { return nil }
             status = .noStories
             label = NBLocalization.text("No stories yet")
@@ -150,7 +158,13 @@ struct DiscoverFeedFreshness: Equatable {
         }
     }
 
-    private static func parseDate(_ value: Any?, timeZone: TimeZone) -> Date? {
+    // DiscoverSitesModels.swift treats the values the web reads as false (no value, null, "", 0) as no date at all.
+    static func isMissingDate(_ value: Any?) -> Bool {
+        value == nil || value is NSNull || (value as? String) == "" || (value as? NSNumber)?.doubleValue == 0
+    }
+
+    // DiscoverSitesModels.swift also parses the ISO 8601 dates apps/describe/models.py writes for searches and stories.
+    static func parseDate(_ value: Any?, timeZone: TimeZone) -> Date? {
         if let number = value as? NSNumber {
             let milliseconds = number.doubleValue
             guard milliseconds.isFinite, abs(milliseconds) <= 8_640_000_000_000_000 else { return nil }
@@ -172,7 +186,8 @@ struct DiscoverFeedFreshness: Equatable {
         formatter.calendar = Calendar(identifier: .gregorian)
         formatter.timeZone = timeZone
         formatter.isLenient = false
-        // DiscoverSitesModels.swift treats unzoned timestamps as local time, as JavaScript Date does.
+        // DiscoverSitesModels.swift reads unzoned timestamps in the zone it is given: local time for a feed's
+        // last_story_date, as JavaScript Date does, and UTC for Describe's own dates (describeDate).
         for format in ["yyyy-MM-dd'T'HH:mm:ss.SSSSSS", "yyyy-MM-dd'T'HH:mm:ss"] {
             formatter.dateFormat = format
             if let date = formatter.date(from: normalized) { return date }
@@ -280,6 +295,317 @@ struct SearchTabState {
     var isTrendingLoaded: Bool = false
     var errorMessage: String?
     var trendingErrorMessage: String?
+}
+
+// MARK: - Describe
+
+// DiscoverSitesModels.swift: apps/describe/models.py writes a search's created_date and completed_date and a story's
+// story_date from UTC datetimes with no zone, so Describe reads a date without a zone as UTC. One with a zone keeps it.
+private func describeDate(_ value: Any?) -> Date? {
+    DiscoverFeedFreshness.parseDate(value, timeZone: TimeZone(secondsFromGMT: 0)!)
+}
+
+// DiscoverSitesModels.swift: mirrors MDescribeSearch.summary() in apps/describe/models.py, the light shape of a history entry.
+struct DescribeSearchSummary: Identifiable, Equatable {
+    let id: String
+    var prompt: String
+    var status: String
+    var phase: String
+    var createdDate: Date?
+    var completedDate: Date?
+    var resultCount: Int
+
+    init?(dict: [String: Any]) {
+        guard let id = dict["id"] as? String, !id.isEmpty else { return nil }
+        self.id = id
+        self.prompt = dict["prompt"] as? String ?? ""
+        self.status = dict["status"] as? String ?? "queued"
+        self.phase = dict["phase"] as? String ?? self.status
+        self.createdDate = describeDate(dict["created_date"])
+        self.completedDate = describeDate(dict["completed_date"])
+        self.resultCount = (dict["result_count"] as? NSNumber)?.intValue ?? 0
+    }
+
+    var isRunning: Bool { status == "queued" || status == "running" }
+    var isFinished: Bool { status == "complete" || status == "error" }
+
+    // DiscoverSitesModels.swift words the history meta like describe_feeds_view.js render_history.
+    var metaLabel: String {
+        if status == "error" { return NBLocalization.text("Failed") }
+        if isRunning { return NBLocalization.text("Searching…") }
+        return NBLocalization.plural("%@ feeds", groupedCount: resultCount)
+    }
+
+    func relativeDateLabel(now: Date = Date(), locale: Locale = NBLocalization.formattingLocale) -> String {
+        guard let createdDate else { return "" }
+        let days = Int(floor(now.timeIntervalSince(createdDate) / 86400))
+        if days < 1 { return NBLocalization.text("Today") }
+        if days < 7 { return String(format: NBLocalization.text("%@d ago"), NBLocalization.formattedCount(days)) }
+        if days < 30 { return String(format: NBLocalization.text("%@w ago"), NBLocalization.formattedCount(days / 7)) }
+        let formatter = DateFormatter()
+        formatter.locale = locale
+        formatter.setLocalizedDateFormatFromTemplate("MMMd")
+        return formatter.string(from: createdDate)
+    }
+}
+
+// DiscoverSitesModels.swift: one of the three story titles stored with a result row (make_result_row in apps/describe/models.py).
+struct DescribeResultStory: Identifiable {
+    let id: String
+    let title: String
+    let permalink: String
+    let date: Date?
+
+    // DiscoverSitesModels.swift: a title as NewsBlur stores it can hold character references and tags, so it is made
+    // text the way DiscoverStory makes one. A plain text title (an unsaved web find's, apps/describe/web_preview.py
+    // clean_text) is kept as sent, so a literal "<" or "&" in it survives.
+    init?(dict: [String: Any], index: Int, isPlainText: Bool) {
+        let rawTitle = dict["story_title"] as? String ?? ""
+        let title = isPlainText ? rawTitle : DiscoverStory.previewText(from: rawTitle)
+        guard !title.isEmpty else { return nil }
+        self.title = title
+        self.permalink = dict["story_permalink"] as? String ?? ""
+        self.id = permalink.isEmpty ? "\(index):\(title)" : permalink
+        self.date = describeDate(dict["story_date"])
+    }
+}
+
+// DiscoverSitesModels.swift: a feed found by the pipeline, hydrated with its canonical feed dictionary (hydrate_results).
+struct DescribeResult: Identifiable {
+    enum ScoreTone {
+        case high
+        case medium
+        case low
+        case pending
+    }
+
+    // DiscoverSitesModels.swift: feedId is the row's key within its search, not always a NewsBlur feed id. A feed
+    // found on the web is not saved until someone subscribes, so its key is negative (make_result_row in
+    // apps/describe/models.py). Only feed.id may be sent to the server or looked up among the user's feeds.
+    let feedId: Int
+    let feed: DiscoverPopularFeed
+    let source: String
+    let matchedQuery: String
+    let similarity: Double?
+    let score: Int?
+    let reason: String?
+    let judged: Bool
+    let stories: [DescribeResultStory]
+
+    var id: Int { feedId }
+
+    init?(dict: [String: Any]) {
+        guard let feedId = (dict["feed_id"] as? NSNumber)?.intValue, feedId != 0 else { return nil }
+        self.feedId = feedId
+        var feedDict = dict["feed"] as? [String: Any] ?? [:]
+        // DiscoverSitesModels.swift keeps the row's own feed fields when a feed was not hydrated.
+        for key in ["feed_title", "feed_address", "feed_link"] where (feedDict[key] as? String ?? "").isEmpty {
+            feedDict[key] = dict[key] as? String ?? ""
+        }
+        // DiscoverSitesModels.swift keys an unsaved feed by its address, like parsePopularFeedEntry in
+        // DiscoverSitesViewModel.swift, so resolvePreviewFeed links it by URL and the card subscribes by URL.
+        let savedFeedId = [(feedDict["id"] as? NSNumber)?.intValue, feedId].compactMap { $0 }.first { $0 > 0 }
+        let address = feedDict["feed_address"] as? String ?? ""
+        guard savedFeedId != nil || !address.isEmpty else { return nil }
+        let storiesArray = dict["stories"] as? [[String: Any]] ?? []
+        // DiscoverSitesModels.swift: a site found on the web has no feed record, so its card is dated by the newest
+        // story the search read, as describe_feeds_view.js make_card does. The UTC date is written with its zone so
+        // DiscoverFeedFreshness does not read it as local time, the way it reads a feed's own last_story_date.
+        if DiscoverFeedFreshness.isMissingDate(feedDict["last_story_date"]),
+           let newestStory = storiesArray.compactMap({ describeDate($0["story_date"]) }).max() {
+            feedDict["last_story_date"] = ISO8601DateFormatter().string(from: newestStory)
+        }
+        let unsaved = (dict["unsaved"] as? NSNumber)?.boolValue ?? false
+        // DiscoverSitesModels.swift: a Describe row carries the site's tagline, and the shared card shows a feed's
+        // description, so the tagline is handed over as one. As describe_feeds_view.js make_card does, a web find
+        // nobody has saved yet shows its tagline as the plain text it was sent as (feed's, else the row's); any other
+        // tagline is text as NewsBlur stores it, cleaned the way story titles are.
+        if (feedDict["description"] as? String ?? "").isEmpty {
+            let isPlainText = unsaved && ((feedDict["id"] as? NSNumber)?.intValue ?? 0) == 0
+            let rawTagline = [feedDict["tagline"], isPlainText ? dict["tagline"] : nil]
+                .compactMap { $0 as? String }.first { !$0.isEmpty } ?? ""
+            let tagline = isPlainText ? rawTagline : DiscoverStory.previewText(from: rawTagline)
+            if !tagline.isEmpty { feedDict["description"] = tagline }
+        }
+        self.feed = DiscoverPopularFeed(feedId: savedFeedId.map(String.init) ?? address, feedDict: feedDict)
+        self.source = dict["source"] as? String ?? "index"
+        self.matchedQuery = dict["matched_query"] as? String ?? ""
+        self.similarity = (dict["similarity"] as? NSNumber)?.doubleValue
+        self.score = (dict["score"] as? NSNumber)?.intValue
+        let reason = dict["reason"] as? String ?? ""
+        self.reason = reason.isEmpty ? nil : reason
+        self.judged = (dict["judged"] as? NSNumber)?.boolValue ?? false
+        // DiscoverSitesModels.swift: an unsaved find's stories stay the plain text the search read, even once its feed
+        // has been saved since, as describe_feeds_view.js card_stories reads them.
+        self.stories = storiesArray.enumerated().compactMap { DescribeResultStory(dict: $1, index: $0, isPlainText: unsaved) }
+    }
+
+    var isFromWeb: Bool { source == "web" }
+
+    // DiscoverSitesModels.swift uses the describe_feeds_view.js thresholds: 8 and up high, 5 to 7 medium, below grey.
+    var scoreTone: ScoreTone {
+        guard judged, let score else { return .pending }
+        if score >= 8 { return .high }
+        if score >= 5 { return .medium }
+        return .low
+    }
+
+    var scoreLabel: String {
+        guard judged, let score else { return NBLocalization.text("Judging…") }
+        return String(format: NBLocalization.text("%@/10"), NBLocalization.formattedCount(score))
+    }
+
+    var sourceLabel: String {
+        isFromWeb ? NBLocalization.text("Found on the web") : NBLocalization.text("NewsBlur index")
+    }
+
+    var reasonLabel: String {
+        if judged, let reason { return reason }
+        if !matchedQuery.isEmpty { return String(format: NBLocalization.text("Matched “%@”"), matchedQuery) }
+        return NBLocalization.text("Waiting for a verdict…")
+    }
+
+    var hasVerdict: Bool { judged && reason != nil }
+}
+
+// DiscoverSitesModels.swift: mirrors MDescribeSearch.to_payload() in apps/describe/models.py.
+struct DescribeSearch {
+    var summary: DescribeSearchSummary
+    var requestId: String
+    var phaseMessage: String
+    var subQueries: [String]
+    var error: String?
+    var statsNote: String?
+    var results: [DescribeResult]
+
+    init?(dict: [String: Any]) {
+        guard let summary = DescribeSearchSummary(dict: dict) else { return nil }
+        self.summary = summary
+        self.requestId = dict["request_id"] as? String ?? ""
+        self.phaseMessage = dict["phase_message"] as? String ?? ""
+        self.subQueries = (dict["sub_queries"] as? [String] ?? []).filter { !$0.isEmpty }
+        let error = dict["error"] as? String ?? ""
+        self.error = error.isEmpty ? nil : error
+        let stats = dict["stats"] as? [String: Any] ?? [:]
+        let note = stats["note"] as? String ?? ""
+        self.statsNote = note.isEmpty ? nil : note
+        let rows = dict["results"] as? [[String: Any]] ?? []
+        var seen = Set<Int>()
+        // DiscoverSitesModels.swift keeps server order and one card per feed, like describe_feeds_view.js rows.
+        self.results = rows.compactMap { DescribeResult(dict: $0) }.filter { seen.insert($0.feedId).inserted }
+    }
+
+    var id: String { summary.id }
+    var prompt: String { summary.prompt }
+    var status: String { summary.status }
+    var phase: String { summary.phase }
+    var isRunning: Bool { summary.isRunning }
+    var isFinished: Bool { summary.isFinished }
+
+    // DiscoverSitesModels.swift matches describe_feeds_view.js results_signature so an unchanged poll is ignored.
+    var resultsSignature: String {
+        results.map { "\($0.feedId):\($0.judged ? String($0.score ?? -1) : "-")" }.joined(separator: ",")
+    }
+
+    func differs(from other: DescribeSearch) -> Bool {
+        status != other.status || phase != other.phase || phaseMessage != other.phaseMessage ||
+            error != other.error || subQueries != other.subQueries || statsNote != other.statsNote ||
+            resultsSignature != other.resultsSignature
+    }
+
+    // DiscoverSitesModels.swift words the status line like describe_feeds_view.js render_status.
+    var statusMessage: String {
+        if status == "error" {
+            return error ?? NBLocalization.text("Something went wrong while searching.")
+        }
+        if status == "complete" {
+            if results.isEmpty { return NBLocalization.text("No feeds matched that description. Try describing it another way.") }
+            return NBLocalization.plural("Found %@ feeds that match your description", groupedCount: results.count)
+        }
+        if !phaseMessage.isEmpty { return phaseMessage }
+        return NBLocalization.text("Starting your search…")
+    }
+}
+
+// DiscoverSitesModels.swift: mirrors DescribeUsageTracker.snapshot() in apps/describe/usage.py.
+struct DescribeUsage: Equatable {
+    let tier: String
+    let limit: Int?
+
+    init?(dict: Any?) {
+        guard let dict = dict as? [String: Any] else { return nil }
+        self.tier = dict["tier"] as? String ?? "free"
+        self.limit = (dict["limit"] as? NSNumber)?.intValue
+    }
+
+    // DiscoverSitesModels.swift: Describe is for Premium Archive and Premium Pro, so a zero limit means the account's
+    // plan cannot search at all (free and Premium accounts).
+    var isLocked: Bool { limit == 0 }
+
+    // DiscoverSitesModels.swift shows no count to a reader who can search. When the day's searches are spent, the
+    // server refuses the next one with a message that says so, and the tab shows that instead.
+    var label: String? {
+        isLocked ? NBLocalization.text("Premium Archive feature") : nil
+    }
+}
+
+struct DescribeTabState {
+    var prompt: String = ""
+    var search: DescribeSearch?
+    var history: [DescribeSearchSummary] = []
+    var usage: DescribeUsage?
+    var isHistoryLoaded: Bool = false
+    var isHistoryLoading: Bool = false
+    var isStarting: Bool = false
+    var isOpening: Bool = false
+    var errorMessage: String?
+    var upgradeMessage: String?
+    var historyErrorMessage: String?
+    var deletingSearchIDs: Set<String> = []
+
+    // DiscoverSitesModels.swift: the composer gives way to the upgrade card once the server reports a locked tier.
+    var showsUpgrade: Bool { upgradeMessage != nil || (usage?.isLocked == true && search == nil) }
+
+    // DiscoverSitesModels.swift: one search runs per reader (apps/describe/views.py start_search), so Find feeds and
+    // Return start nothing from the moment a search starts until the one on screen finishes or fails, as
+    // describe_feeds_view.js start_search refuses a new description while its search is unfinished.
+    var canStartSearch: Bool { !isStarting && search?.isRunning != true }
+}
+
+// DiscoverSitesModels.swift: the pipeline phases in order, as the progress stepper labels them (describe_feeds_view.js PHASES).
+enum DescribePhase: String, CaseIterable {
+    case expanding
+    case searching
+    case judging
+    case hunting
+    case complete
+
+    var label: String {
+        switch self {
+        case .expanding: return NBLocalization.text("Reading")
+        case .searching: return NBLocalization.text("Searching feeds")
+        case .judging: return NBLocalization.text("Judging")
+        case .hunting: return NBLocalization.text("Searching the web")
+        case .complete: return NBLocalization.text("Done")
+        }
+    }
+
+    // DiscoverSitesModels.swift: the same eleven examples as describe_feeds_view.js EXAMPLES, in the same order.
+    static var examplePrompts: [String] {
+        [
+            NBLocalization.text("Reviews of new iOS apps with lots of screenshots"),
+            NBLocalization.text("Long essays about cities, housing and public transit"),
+            NBLocalization.text("Indie game developers writing about their work in progress"),
+            NBLocalization.text("Weeknight vegetarian recipes with step-by-step photos"),
+            NBLocalization.text("Scientists explaining new research in plain language"),
+            NBLocalization.text("Personal blogs about restoring old houses"),
+            NBLocalization.text("Film photography with notes on cameras and film stocks"),
+            NBLocalization.text("Local news and events in Portland, Oregon"),
+            NBLocalization.text("Book reviews of new science fiction and fantasy"),
+            NBLocalization.text("Engineers writing about how large systems fail"),
+            NBLocalization.text("Bike touring and long-distance cycling trip reports"),
+        ]
+    }
 }
 
 struct WebFeedTabState {
