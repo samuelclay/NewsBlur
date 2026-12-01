@@ -3734,11 +3734,12 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         row.signature = signature;
 
         // A move left "to decide" (a copy offered by an earlier version of this screen) reads as the
-        // turned-down move it is when applied, crossed out like one.
+        // turned-down move it is when applied, crossed out like one. The red wash goes with a pressed
+        // ✗, so a "keep"-locked folder's leaving row, which has none, says it with its pill alone.
         row.$el.toggleClass('NB-hidden', !view.visible)
             .removeClass(NEWSBLUR.ReaderOrganizerAI.OUTCOME_CLASSES)
             .addClass('NB-organizer-ai-row-' + (outcome == 'ask' ? 'stay' : outcome))
-            .toggleClass('NB-organizer-ai-row-declined', view.no);
+            .toggleClass('NB-organizer-ai-row-declined', view.no && view.choices);
         row.$jump.attr({ title: view.jump_title, 'aria-label': view.jump_label })
             .toggleClass('NB-organizer-ai-jump-locked', view.jump_locked)
             .toggleClass('NB-hidden', !view.jump);
@@ -3756,10 +3757,6 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             });
         }
         row.$choices.toggleClass('NB-hidden', !view.choices);
-        if (row.$yes) {
-            row.$yes.toggleClass('NB-hidden', !view.offer)
-                .attr({ 'aria-pressed': view.yes ? 'true' : 'false', title: view.yes_label, 'aria-label': view.yes_label });
-        }
         row.$no.attr({ 'aria-pressed': view.no ? 'true' : 'false', title: view.no_label, 'aria-label': view.no_label });
         return row.visible;
     },
@@ -4591,19 +4588,24 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         return outcome == 'stay' || outcome == 'ask';
     },
 
+    // How a turned-down move comes back: as a copy when it was a copy that was turned down, or when
+    // its source is locked with "keep", from which nothing leaves, so a copy is all it can give
+    // (move_outcome in apps/reorganize/plan.py makes anything else "ask", which changes nothing);
+    // otherwise as the move proposed. A stored proposal keeps the "keep" locks it was made with,
+    // though the dialog no longer offers them.
+    move_back_route: function (move) {
+        var decision = this.decisions.moves[move.id] || {};
+        var keep_locked = (this.review_folder(move.source_id) || {}).lock == 'keep';
+        return keep_locked || (decision.arrive === false && decision.leave === false) ? 'both' : 'move';
+    },
+
     // A move row's ✗, on either side, and a Final preview site's for a move: it turns the move down,
-    // so the site stays where it is ({arrive: false}), or, pressed, brings it back. A copy that was
-    // turned down comes back as the copy it was; anything else comes back as the move proposed,
+    // so the site stays where it is ({arrive: false}), or, pressed, brings it back (move_back_route),
     // with its new folder if that was turned down too (decide_route, reopen_folder).
     decide_move_toggle: function (move_id, anchor) {
         var move = this.review.moves_by_id[move_id];
         if (!move) return;
-        if (!this.move_turned_down(move)) {
-            this.decide_route(move_id, 'stay', anchor);
-            return;
-        }
-        var decision = this.decisions.moves[move_id] || {};
-        this.decide_route(move_id, decision.arrive === false && decision.leave === false ? 'both' : 'move', anchor);
+        this.decide_route(move_id, this.move_turned_down(move) ? this.move_back_route(move) : 'stay', anchor);
     },
 
     decide_route: function (move_id, route, anchor) {
@@ -4738,9 +4740,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 changes.moves[move.id] = { arrive: false };
                 return;
             }
-            var decision = this.decisions.moves[move.id] || {};
-            var copy = decision.arrive === false && decision.leave === false;
-            changes.moves[move.id] = copy ? { arrive: true, leave: false } : { arrive: null, leave: null };
+            changes.moves[move.id] = this.move_back_route(move) == 'both' ? { arrive: true, leave: false } : { arrive: null, leave: null };
             this.reopen_folder(move, changes);
         }, this));
         if (!_.size(changes.moves)) return;
@@ -4886,7 +4886,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.scroll_review_to(row.$el, 90);
         this.flash_review_row(row.$el);
         // A row under its folder's merge shows no link back, so the focus lands on its first button.
-        var $focus = _.find(_.compact([row.$jump, row.$yes, row.$no]), function ($el) { return $el.is(':visible'); });
+        var $focus = _.find([row.$jump, row.$no], function ($el) { return $el.is(':visible'); });
         if ($focus) $focus.focus();
     },
 
