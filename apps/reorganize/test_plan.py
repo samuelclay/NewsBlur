@@ -233,6 +233,133 @@ class Test_CopyRemovals(unittest.TestCase):
         self.assertEqual(result.skipped, [{"id": "m1", "reason": "feed_not_in_folder"}])
 
 
+def chose(move_id, key, **sides):
+    """Decisions sending one move to the folder `key` the reader chose instead."""
+    return {"moves": {move_id: {"to": key, **sides}}}
+
+
+class Test_ChosenFolders(unittest.TestCase):
+    """A move goes to the folder its decision's "to" names, the reader's choice, when it can."""
+
+    def test_a_move_goes_to_the_folder_the_reader_chose_or_the_top_level(self):
+        proposal = make_proposal(moves=[move("m1", 31, TECH, BLOGS)])
+
+        science = apply_plan(TREE, proposal, chose("m1", SCIENCE), NO_LOCKS)
+        top = apply_plan(TREE, proposal, chose("m1", "root"), NO_LOCKS)
+
+        self.assertEqual(science.moved, [(31, ["Tech"], ["Science"])])
+        self.assertEqual((science.redirected, skips(science)), (1, {}))
+        self.assertNotIn(31, tree_of(science).feeds_in(["Blogs"]))
+        self.assertIn(31, tree_of(top).feeds_in([]))
+        self.assertNotIn(31, tree_of(top).feeds_in(["Tech"]))
+
+    def test_a_choice_that_cannot_be_honoured_leaves_the_site_where_it_is_unreported(self):
+        cases = {
+            "its own source": (make_proposal(moves=[move("m1", 31, TECH, BLOGS)]), TECH, {}, NO_LOCKS),
+            "a new folder turned down": (
+                make_proposal(
+                    moves=[move("m1", 31, TECH, BLOGS)],
+                    ops=[op("op1", "create", "n0")],
+                    new_folders={"n0": new_folder("Apple")},
+                ),
+                "n0",
+                {"ops": {"op1": False}},
+                NO_LOCKS,
+            ),
+            "a folder the proposal removes": (
+                make_proposal(moves=[move("m1", 31, TECH, BLOGS)], ops=[op("op1", "remove", WOOD)]),
+                WOOD,
+                {},
+                NO_LOCKS,
+            ),
+            "a folder merged away": (
+                make_proposal(
+                    moves=[move("m1", 31, TECH, BLOGS), move("m2", 81, BOSTON, NEW_YORK)],
+                    ops=[op("op1", "merge", BOSTON, into=NEW_YORK)],
+                ),
+                BOSTON,
+                {},
+                NO_LOCKS,
+            ),
+            "a locked folder": (
+                make_proposal(moves=[move("m1", 31, TECH, SCIENCE)]),
+                BLOGS,
+                {},
+                locks(keep=[["Blogs"]]),
+            ),
+            "a folder gone since": (
+                make_proposal(moves=[move("m1", 31, TECH, BLOGS)], new_folders={"e11": {"path": ["Gone"]}}),
+                "e11",
+                {},
+                NO_LOCKS,
+            ),
+        }
+        for name, (proposal, key, decisions, guarded) in cases.items():
+            with self.subTest(name):
+                decisions = dict(decisions, **chose("m1", key))
+
+                result = apply_plan(TREE, proposal, decisions, guarded)
+
+                self.assertEqual(tree_of(result).feeds_in(["Tech"]), [30, 31, 32, 33])
+                self.assertNotIn("m1", skips(result))
+                self.assertEqual(result.redirected, 0)
+                # Each but a folder gone since can be known before the apply, so the review shows it.
+                if name != "a folder gone since":
+                    resolved = resolve_decisions(proposal, decisions, TREE, guarded)
+                    self.assertEqual(resolved["moves"]["m1"], "stay")
+
+    def test_a_folder_whose_remove_the_reader_turned_down_can_be_chosen(self):
+        proposal = make_proposal(moves=[move("m1", 31, TECH, BLOGS)], ops=[op("op1", "remove", WOOD)])
+
+        result = apply_plan(TREE, proposal, dict(chose("m1", WOOD), ops={"op1": False}), NO_LOCKS)
+
+        self.assertEqual(tree_of(result).feeds_in(["Wood"]), [31])
+
+    def test_a_site_already_in_the_chosen_folder_only_leaves_its_source(self):
+        # Site 30 is in Any Broken Feeds and in Tech.
+        proposal = make_proposal(moves=[move("m1", 30, ABF, BLOGS)])
+
+        result = apply_plan(TREE, proposal, chose("m1", TECH), NO_LOCKS)
+
+        self.assertEqual(folder_items(result.folders, "Tech"), [30, 31, 32, 33])
+        self.assertNotIn(30, tree_of(result).feeds_in(["Any Broken Feeds"]))
+        self.assertNotIn(30, tree_of(result).feeds_in(["Blogs"]))
+
+    def test_a_removal_of_an_extra_copy_ignores_a_chosen_folder(self):
+        tree = [31] + TREE
+        proposal = make_proposal(moves=[dict(move("m1", 31, "root", TECH), removes_copy=True)])
+
+        result = apply_plan(tree, proposal, chose("m1", BLOGS), NO_LOCKS)
+
+        self.assertEqual([tree_of(result).feeds_in(path) for path in ([], ["Blogs"])], [[1, 2], [40, 41, 42]])
+
+    def test_a_copy_out_of_a_keep_folder_goes_to_the_chosen_folder(self):
+        proposal = make_proposal(moves=[move("m1", 60, BLOGLETS, TECH)])
+
+        result = apply_plan(TREE, proposal, chose("m1", SCIENCE, arrive=True), locks(keep=[["Bloglets"]]))
+
+        self.assertEqual(
+            [tree_of(result).feeds_in(path) for path in (["Bloglets"], ["Science"], ["Tech"])],
+            [[60, 61], [21, 22, 60], [30, 31, 32, 33]],
+        )
+
+    def test_folders_emptied_or_merged_away_still_go_when_their_sites_are_sent_elsewhere(self):
+        proposal = make_proposal(
+            moves=[move("m1", 70, MOBILITY, TECH), move("m2", 81, BOSTON, NEW_YORK)],
+            ops=[op("op1", "remove", MOBILITY), op("op2", "merge", BOSTON, into=NEW_YORK)],
+        )
+        decisions = {"moves": {"m1": {"to": SCIENCE}, "m2": {"to": TECH}}}
+
+        result = apply_plan(TREE, proposal, decisions, NO_LOCKS)
+
+        self.assertEqual(skips(result), {})
+        self.assertEqual(
+            (result.removed, [merge["old"] for merge in result.merged]), ([["mobility"]], [["Boston"]])
+        )
+        self.assertEqual(tree_of(result).feeds_in(["Science"]), [21, 22, 70])
+        self.assertEqual(tree_of(result).feeds_in(["Tech"]), [30, 31, 32, 33, 81])
+
+
 class Test_FolderOps(unittest.TestCase):
     def test_rejected_create_leaves_its_sites_in_place(self):
         proposal = make_proposal(
@@ -528,7 +655,8 @@ class Test_SuggestedSites(unittest.TestCase):
         # malformed id are dropped. A new folder that only an add fills is kept with it.
         self.assertEqual([entry["id"] for entry in clean["adds"]], ["a1", "a7"])
         self.assertEqual([entry["id"] for entry in clean["ops"]], ["op1"])
-        self.assertEqual(set(clean["folders"]), {TECH, "n0"})
+        # Every existing folder stays in the map, which a reader can choose as a move's folder.
+        self.assertEqual(set(clean["folders"]), set(PATHS) | {"n0"})
         result = apply_plan(TREE, clean, {}, NO_LOCKS)
         self.assertEqual((skips(result), tree_of(result).feeds_in(["Podcasts"])), ({}, [905]))
 
@@ -574,10 +702,11 @@ class Test_SanitizeProposal(unittest.TestCase):
 
         self.assertEqual([item["id"] for item in clean["moves"]], ["m3", "m7", "m9"])
         self.assertEqual([item["id"] for item in clean["ops"]], ["op10", "op13"])
-        self.assertEqual(
-            clean["folders"],
-            {key: {"path": PATHS[key]} for key in (PEOPLE, TECH, WOOD, NEW_YORK, BOSTON)},
-        )
+        # Every open folder stays in the map for a reader to choose as a move's folder. Of the locked
+        # ones only People stays, which a kept move leaves, and neither new folder, which nothing
+        # kept names.
+        open_or_named = (ABF, ABF_SCIENCE, PEOPLE, TECH, SCIENCE, MOBILITY, WOOD, NEW_YORK, BOSTON)
+        self.assertEqual(clean["folders"], {key: {"path": PATHS[key]} for key in open_or_named})
         self.assertEqual(apply_plan(TREE, clean, {}, guarded).skipped, [])
 
     def test_create_matching_an_existing_folder_points_at_that_folder(self):

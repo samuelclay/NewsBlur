@@ -1,9 +1,10 @@
 """Merge a user's decisions on a reorganization proposal, and carry them into a revision of it.
 
 Decisions take the shape apps/reorganize/plan.py reads: {"ops": {op id: False}, "moves": {move id:
-{"arrive": bool, "leave": bool}}, "dead": {dead id: "keep" | "mute" | "unsubscribe"}, "adds": {add
-id: False}}. Every item without a decision is approved, so stored decisions hold only the choices a
-user made, and both functions here return every section.
+{"arrive": bool, "leave": bool, "to": the key of a folder the reader chose instead}}, "dead": {dead id:
+"keep" | "mute" | "unsubscribe"}, "adds": {add id: False}}. Every item without a decision is
+approved, so stored decisions hold only the choices a user made, and both functions here return every
+section.
 
 When a proposal is revised its items get new ids and its folders new keys, so carry_decisions()
 matches items by what they change. Folders are matched by identity: an existing folder by the path
@@ -28,26 +29,39 @@ REJECTABLE_SECTIONS = ("ops", "adds")
 def merge_decisions(stored, changes, proposal):
     """The stored decisions with `changes`, which holds only what the user just changed, merged in.
 
-    A move change is {"arrive": ..., "leave": ...} with either key optional, each true, false, or
-    null to clear that side. An op or add change is false to reject, or null or true to clear the
-    rejection. A dead site change is one of DEAD_ACTIONS, or null to clear. Ids that are not in
-    `proposal` and values of the wrong type are dropped, and an entry left with nothing set is
-    removed.
+    A move change is {"arrive": ..., "leave": ..., "to": ...} with every key optional: arrive and
+    leave each true, false, or null to clear that side, and "to" the key of the folder the reader
+    chose for the site, one in the proposal's folder map or the top level's, or null to go back to
+    the proposal's own. A move that removes an extra copy takes no "to". An op or add change is
+    false to reject, or null or true to clear the rejection. A dead site change is one of
+    DEAD_ACTIONS, or null to clear. Ids that are not in `proposal` and values of the wrong type are
+    dropped, and an entry left with nothing set is removed.
     """
     ids = {section: _entry_ids(proposal, section) for section in SECTIONS}
+    choosable = _choosable_folders(proposal)
     merged = {section: {} for section in SECTIONS}
     stored = _as_dict(stored)
     for section in SECTIONS:
         for entry_id, value in _as_dict(stored.get(section)).items():
             if entry_id in ids[section]:
-                _set_choice(merged[section], section, entry_id, value)
+                _set_choice(merged[section], section, entry_id, value, choosable.get(entry_id, ()))
 
     changes = _as_dict(changes)
     for section in SECTIONS:
         for entry_id, change in _as_dict(changes.get(section)).items():
             if entry_id in ids[section]:
-                _change_choice(merged[section], section, entry_id, change)
+                _change_choice(merged[section], section, entry_id, change, choosable.get(entry_id, ()))
     return merged
+
+
+def _choosable_folders(proposal):
+    """{move id: the folder keys a reader can choose for it}: every key in the proposal's folder map
+    and the top level's, and none for a move that removes an extra copy, which adds its site
+    nowhere (chosen_folder() in apps/reorganize/plan.py)."""
+    keys = frozenset(_as_dict(_as_dict(proposal).get("folders"))) | {ROOT_KEY}
+    return {
+        entry["id"]: (frozenset() if removes_copy(entry) else keys) for entry in _entries(proposal, "moves")
+    }
 
 
 def carry_decisions(old_proposal, old_decisions, new_proposal):
@@ -55,10 +69,11 @@ def carry_decisions(old_proposal, old_decisions, new_proposal):
     moves to the item of the new proposal that makes the same change, and the rest are dropped.
 
     Moves are the same with the same site, source folder and destination folder, and a move that
-    removes an extra copy with the same site and source folder, whatever its "to". Ops are the same
-    with the same type and folder, and for a rename the same new name, for a merge the same folder
-    merged into, for a nest the same new parent. Dead sites are the same with the same site, and
-    adds with the same site and destination folder.
+    removes an extra copy with the same site and source folder, whatever its "to". A folder the
+    reader chose for a move is carried by its identity, and dropped when the revision has no folder
+    with that identity. Ops are the same with the same type and folder, and for a rename the same
+    new name, for a merge the same folder merged into, for a nest the same new parent. Dead sites
+    are the same with the same site, and adds with the same site and destination folder.
     """
     old_decisions = merge_decisions(old_decisions, {}, old_proposal)
     old_change = _change_identities(old_proposal)
@@ -69,20 +84,38 @@ def carry_decisions(old_proposal, old_decisions, new_proposal):
             if identity is not None:
                 decided.setdefault((section, identity), value)
 
+    old_folder = folder_identities(old_proposal)
+    new_folder = folder_identities(new_proposal)
+    new_keys = {}
+    for key in list(_as_dict(_as_dict(new_proposal).get("folders"))) + [ROOT_KEY]:
+        if new_folder(key) is not None:
+            new_keys.setdefault(new_folder(key), key)
+
     carried = {section: {} for section in SECTIONS}
     for section, identities in _change_identities(new_proposal).items():
         for entry_id, identity in identities.items():
-            if (section, identity) in decided:
-                carried[section][entry_id] = decided[(section, identity)]
+            if (section, identity) not in decided:
+                continue
+            value = decided[(section, identity)]
+            if section == "moves" and "to" in value:
+                # The folder the reader chose follows its identity, and goes when the revision has no
+                # such folder.
+                value = {side: choice for side, choice in value.items() if side != "to"}
+                chosen = new_keys.get(old_folder(decided[(section, identity)]["to"]))
+                if chosen is not None:
+                    value["to"] = chosen
+            carried[section][entry_id] = value
     return merge_decisions({}, carried, new_proposal)
 
 
-def _set_choice(entries, section, entry_id, value):
-    """Store an already merged choice, if it is one."""
+def _set_choice(entries, section, entry_id, value, choosable):
+    """Store an already merged choice, if it is one. `choosable` holds the folder keys a move's
+    "to" may name."""
     if section == "moves":
-        sides = {
-            side: value[side] for side in MOVE_SIDES if isinstance(value, dict) and _is_bool(value.get(side))
-        }
+        value = _as_dict(value)
+        sides = {side: value[side] for side in MOVE_SIDES if _is_bool(value.get(side))}
+        if isinstance(value.get("to"), str) and value["to"] in choosable:
+            sides["to"] = value["to"]
         if sides:
             entries[entry_id] = sides
     elif section in REJECTABLE_SECTIONS:
@@ -92,7 +125,7 @@ def _set_choice(entries, section, entry_id, value):
         entries[entry_id] = value
 
 
-def _change_choice(entries, section, entry_id, change):
+def _change_choice(entries, section, entry_id, change, choosable):
     if section == "moves":
         if not isinstance(change, dict):
             return
@@ -104,6 +137,11 @@ def _change_choice(entries, section, entry_id, change):
                 sides.pop(side, None)
             elif _is_bool(change[side]):
                 sides[side] = change[side]
+        if "to" in change:
+            if change["to"] is None:
+                sides.pop("to", None)
+            elif isinstance(change["to"], str) and change["to"] in choosable:
+                sides["to"] = change["to"]
         if sides:
             entries[entry_id] = sides
         else:

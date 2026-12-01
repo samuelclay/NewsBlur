@@ -80,6 +80,39 @@ class Test_MergeDecisions(unittest.TestCase):
         self.assertEqual(stored, decided(ops={"op1": False}, moves={"m1": {"leave": False}}))
 
 
+class Test_ChosenFolders(unittest.TestCase):
+    """A move's decision can name the folder the reader chose for it, as "to"."""
+
+    def test_a_chosen_folder_is_a_key_in_the_folder_map_or_the_top_level_and_null_clears_it(self):
+        reviewed = dict(
+            REVIEWED, moves=REVIEWED["moves"] + [dict(move("m3", TABLETS, "root", "e0"), removes_copy=True)]
+        )
+
+        for key in ("e0", "n0", "root"):
+            stored = merge_decisions({}, {"moves": {"m1": {"to": key}}}, reviewed)
+            self.assertEqual(stored, decided(moves={"m1": {"to": key}}), key)
+        stored = merge_decisions({}, {"moves": {"m1": {"to": "n0", "arrive": True}}}, reviewed)
+        stored = merge_decisions(stored, {"moves": {"m1": {"to": None}}}, reviewed)
+        self.assertEqual(stored, decided(moves={"m1": {"arrive": True}}))
+        # An unknown key, a key of the wrong type, and any folder for a removal of an extra copy.
+        for change in ({"m1": {"to": "e9"}}, {"m1": {"to": 0}}, {"m3": {"to": "e1"}}):
+            self.assertEqual(merge_decisions({}, {"moves": change}, reviewed), decided(), change)
+
+    def test_a_chosen_folder_follows_its_identity_into_a_revision_and_goes_with_it(self):
+        old_decisions = decided(moves={"m1": {"to": "n0"}, "m2": {"to": "e1", "leave": False}})
+        # The keys are renumbered, Handsets is still made and Sorted is gone.
+        revised = proposal(
+            {"e1": {"path": ["Tech"]}, "n3": {"name": "Handsets", "parent": "root"}},
+            ops=[op("op1", "create", "n3")],
+            moves=[move("m5", GADGETS, "e1", "n3"), move("m6", PHONES, "e1", "n3")],
+        )
+        old = dict(REVIEWED, moves=[move("m1", GADGETS, "e0", "n0"), move("m2", PHONES, "e0", "n0")])
+
+        carried = carry_decisions(old, old_decisions, revised)
+
+        self.assertEqual(carried["moves"], {"m5": {"to": "n3"}, "m6": {"leave": False}})
+
+
 class Test_CarryDecisions(unittest.TestCase):
     def test_a_turned_down_site_stays_turned_down_while_the_revision_suggests_it_for_that_folder(self):
         old = proposal(

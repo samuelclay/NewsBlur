@@ -187,6 +187,9 @@ def apply_proposal(user, proposal_doc):
         # which /monitor/reorganize counts as what was suggested.
         "suggested": len(proposal.get("adds") or []),
         "suggested_rejected": _turned_down(proposal, proposal_doc.decisions),
+        # The moves made into a folder the reader chose instead of the proposal's, which "moved" and
+        # "copied" also count.
+        "redirected": plan.redirected,
     }
     _finish(proposal_doc, [APPLYING], set__status=APPLIED, set__result=result)
     return {"code": APPLIED_CODE, "result": result, "folders": plan.folders}

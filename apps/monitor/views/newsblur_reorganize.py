@@ -88,6 +88,7 @@ ACCEPTANCE_FIELDS = (
     "moves_applied",
     "moves_rejected",
     "moves_skipped",
+    "moves_redirected",
     "ops",
     "ops_rejected",
     "ops_skipped",
@@ -301,10 +302,12 @@ class Reorganize(View):
         once, by what the reader decided (apps/reorganize/plan.py resolve_decisions) and what the apply
         did (the result apps/reorganize/apply.py stores):
 
-        - Site moves: "applied" moved or copied the site. "rejected" is a move the reader turned down.
-          "skipped" is one the apply could not make, such as a site no longer in its folder.
-          "other" is the rest, which changed nothing: a copy the reader never accepted, a move into
-          a new folder whose creation the reader turned down, or a site unsubscribed as dead.
+        - Site moves: "applied" moved or copied the site, into the proposal's folder or one the
+          reader chose instead, and "moves_redirected" counts the latter apart. "rejected" is a
+          move the reader turned down. "skipped" is one the apply could not make, such as a site no
+          longer in its folder. "other" is the rest, which changed nothing: a copy the reader never
+          accepted, a move into a new folder whose creation the reader turned down, or a site
+          unsubscribed as dead.
         - Folder changes (create, rename, nest, merge, remove): "rejected" is one the reader turned
           down, "skipped" one the apply could not make, and "accepted" the rest, which the reader let
           stand. The result does not record which of those took effect, so "accepted" includes a new
@@ -340,6 +343,7 @@ class Reorganize(View):
                                 {"$eq": ["$$item.v.arrive", False]},
                             ),
                             "moves_skipped": _skipped_from("moves"),
+                            "moves_redirected": {"$ifNull": ["$result.redirected", 0]},
                             "ops": _size("$proposal.ops"),
                             "ops_rejected": _count_where(
                                 {"$objectToArray": {"$ifNull": ["$decisions.ops", {}]}},
@@ -392,6 +396,8 @@ class Reorganize(View):
         metric("moves", totals["moves_rejected"], state="rejected")
         metric("moves", totals["moves_skipped"], state="skipped")
         metric("moves", max(0, moves_other), state="other")
+        # A count of its own rather than a state, since these are among the applied moves.
+        metric("moves_redirected", totals["moves_redirected"])
 
         ops_accepted = totals["ops"] - totals["ops_rejected"] - totals["ops_skipped"]
         metric("folder_changes", totals["ops"], state="proposed")

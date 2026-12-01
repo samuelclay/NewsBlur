@@ -653,6 +653,27 @@ class Test_ReorganizeMonitor(ReorganizeGauges, TestCase):
         self.assertAlmostEqual(revisions(after, "cost_cents", stat="per_run"), 0.8 / 3, places=2)
         self.assertEqual(revisions(after, "tokens", direction="input", stat="per_run"), 140)
 
+    def test_moves_sent_to_a_folder_the_reader_chose_count_as_applied_and_apart(self):
+        before = self.gauges()
+        self.add_run(
+            self.archive,
+            level="reorganize",
+            status=APPLIED,
+            created=ago(hours=1),
+            finished=ago(hours=1) + datetime.timedelta(seconds=60),
+            applied_date=ago(minutes=30),
+            proposal={"folders": {}, "moves": entries("m", 3), "ops": [], "dead": []},
+            decisions={"moves": {"m1": {"to": "e4"}, "m2": {"to": "root"}}},
+            result={"moved": 3, "copied": 0, "skipped": [], "redirected": 2},
+        )
+
+        after = self.gauges()
+
+        def change(name, **labels):
+            return self.value(after, metric=name, **labels) - self.value(before, metric=name, **labels)
+
+        self.assertEqual((change("moves", state="applied"), change("moves_redirected")), (3, 2))
+
     def test_suggested_sites_count_what_the_readers_level_offered(self):
         before = self.gauges()
         # Five suggestions a folder were fetched, the reader applied at "some", which offered three,

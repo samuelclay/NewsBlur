@@ -65,7 +65,8 @@ class ApplyResult:
     """The new stored list and what changed on the way to it.
 
     `moved` and `copied` hold (feed_id, from_path, to_path) with each folder's final path, and
-    to_path None for a move that removed an extra copy, which adds its site nowhere.
+    to_path None for a move that removed an extra copy, which adds its site nowhere. `redirected`
+    counts those of them made into a folder the reader chose instead of the proposal's.
     `path_changes` lists {"old", "new"} for every existing folder whose path ended up different,
     `merged` lists {"old", "into"} and `removed` lists old paths. `added` holds (add id, feed_id,
     to_path) for each site added, in proposal order. `skipped` lists {"id", "reason"}.
@@ -85,6 +86,7 @@ class ApplyResult:
     unsubscribe_feed_ids: list = field(default_factory=list)
     added: list = field(default_factory=list)
     skipped: list = field(default_factory=list)
+    redirected: int = 0
     final_paths: dict = field(default_factory=dict)
 
 
@@ -268,11 +270,27 @@ def resolve_decisions(proposal, decisions, folders, locks):
     }
     rejected_folders = _rejected_new_folders(proposal, ops)
 
+    # Folders an approved op takes away, which a reader's choice of folder cannot send a site to.
+    taken_away = {
+        entry.get("folder")
+        for entry in _entries(proposal, "ops", unique=True)
+        if entry.get("type") in ("remove", "merge") and ops[entry["id"]]
+    }
     moves = {}
     for entry in _entries(proposal, "moves", unique=True):
         decision = _as_dict(move_decisions.get(entry["id"]))
+        chosen = chosen_folder(entry, decision)
+        if chosen is not None:
+            if (
+                chosen == entry.get("from")
+                or chosen in rejected_folders
+                or chosen in taken_away
+                or lock_for(_made_in(folder_entries, chosen), locks) is not None
+            ):
+                moves[entry["id"]] = "stay"
+                continue
         # A removal of an extra copy adds its site nowhere, so its "to" folder decides nothing.
-        if entry.get("to") in rejected_folders and not removes_copy(entry):
+        elif entry.get("to") in rejected_folders and not removes_copy(entry):
             moves[entry["id"]] = "stay"
             continue
         source_lock = lock_for(_recorded_path(folder_entries, entry.get("from")), locks)
@@ -322,6 +340,14 @@ def _made_in(folder_entries, key):
 def removes_copy(entry):
     """Whether a move only removes an extra copy of its site (_Applier._apply_moves)."""
     return entry.get("removes_copy") is True
+
+
+def chosen_folder(entry, decision):
+    """The key of the folder the reader chose for a move instead of the proposal's (its decision's
+    "to"), or None to go where the proposal says. A removal of an extra copy adds its site nowhere,
+    so a choice there means nothing and is ignored."""
+    key = _as_dict(decision).get("to")
+    return key if isinstance(key, str) and not removes_copy(entry) else None
 
 
 def _move_outcome(arrive, leave, source_lock):
@@ -453,7 +479,7 @@ def sanitize_proposal(proposal, folders, locks):
         for section in SECTIONS:
             clean[section] = [entry for entry in clean[section] if (section, entry["id"]) not in dropped]
 
-    clean["folders"] = _referenced_folders(clean)
+    clean["folders"] = _kept_folders(clean, tree, locks)
     return clean
 
 
@@ -579,7 +605,25 @@ def _parents_first(keys, folders):
     return ordered
 
 
+def _kept_folders(proposal, tree, locks):
+    """The proposal's folder entries worth keeping: every one an item names, with the new folders
+    around them, and every open existing folder the tree has, which a reader can choose as a move's
+    folder (its decision's "to") though the proposal leaves it alone."""
+    referenced = _referenced_folders(proposal)
+    return {
+        key: entry
+        for key, entry in proposal["folders"].items()
+        if key in referenced
+        or (
+            _is_existing_key(key)
+            and lock_for(entry.get("path"), locks) is None
+            and tree._find(entry.get("path")) is not None
+        )
+    }
+
+
 def _referenced_folders(proposal):
+    """The folder keys an item of `proposal` names, with the new folders around them."""
     referenced = set()
     for entry in proposal["ops"]:
         referenced.update(entry.get(field_name) for field_name in ("folder", "parent", "into"))
@@ -595,8 +639,7 @@ def _referenced_folders(proposal):
             referenced.add(parent)
             if _is_new_key(parent):
                 pending.append(parent)
-
-    return {key: entry for key, entry in proposal["folders"].items() if key in referenced}
+    return referenced
 
 
 class _FeedSets:
@@ -641,6 +684,7 @@ class _Applier:
         self.skipped = []  # (section, id, reason)
         self.no_ops = set()  # (section, id) of approved ops that would change nothing
         self.moved, self.copied = [], []  # (feed id, source folder, destination folder)
+        self.redirected = 0  # moves and copies made into a folder the reader chose
         self.merged, self.removed = [], []
         self.mute, self.unsubscribe = [], []
         self.added = []  # (add id, feed id, destination folder)
@@ -682,6 +726,7 @@ class _Applier:
                 for feed_id, source, destination in self.copied
                 if feed_id not in unsubscribed
             ],
+            redirected=self.redirected,
             created=[folder.path() for _, folder in self.created_folders if self.attached(folder)],
             path_changes=[
                 {"old": old_path, "new": folder.path()}
@@ -855,6 +900,15 @@ class _Applier:
         skipped as any move is when its source is unknown, gone or locked or no longer holds the
         site, and with FEED_NOT_IN_FOLDER when, once every other move has left and arrived, the site
         would be in no folder.
+
+        Any other move goes to the folder the reader chose for it (chosen_folder()), when they chose
+        one, instead of its "to". resolve_decisions() makes it stay when that folder is its own
+        source, a new folder whose create the reader turned down, one an approved remove or merge
+        takes away, or a locked one. A chosen folder the apply cannot find, or that is locked by
+        then, also leaves the site where it is, and none of these is reported as skipped, as a move
+        into a turned-down new folder is not. The top level can be chosen. A site already in the
+        chosen folder leaves its source and is not added twice, and a move out of a "keep" folder
+        copies the site into the chosen folder when the reader accepts the copy.
         """
         planned, placements = [], set()
         # Each folder's sites as a set, so checking a move costs the same however big its folder is.
@@ -862,17 +916,28 @@ class _Applier:
         for entry in self.entries["moves"]:
             feed_id, source_key = entry.get("feed_id"), entry.get("from")
             removes = removes_copy(entry)
+            chosen = chosen_folder(entry, self.move_decisions.get(entry["id"]))
             source, source_reason = self._node(source_key)
-            destination, destination_reason = (None, None) if removes else self._node(entry.get("to"))
+            if not is_feed_id(feed_id) or _is_new_key(source_key) or source_reason == INVALID:
+                self._skip("moves", entry, INVALID)
+                continue
+            if removes:
+                destination, destination_reason = None, None
+            else:
+                destination, destination_reason = self._node(entry.get("to") if chosen is None else chosen)
+            outcome = self.resolved["moves"].get(entry["id"])
             if (
-                not is_feed_id(feed_id)
-                or _is_new_key(source_key)
-                or INVALID in (source_reason, destination_reason)
+                chosen is not None
+                and outcome in ("move", "both")
+                and (destination is None or self._is_locked(destination))
             ):
+                # A folder the reader chose that the apply cannot use leaves the site where it is, as
+                # a move into a new folder the reader turned down does.
+                continue
+            if destination_reason == INVALID and chosen is None:
                 self._skip("moves", entry, INVALID)
                 continue
 
-            outcome = self.resolved["moves"].get(entry["id"])
             if outcome not in ("move", "both"):
                 decision = _as_dict(self.move_decisions.get(entry["id"]))
                 wanted = _move_outcome(decision.get("arrive"), decision.get("leave"), None)
@@ -921,10 +986,10 @@ class _Applier:
             if not already_there:
                 destination.append(feed_id)
                 held_after.of(destination).add(feed_id)
-            if outcome == "move":
-                self.moved.append((feed_id, source, destination))
-            elif not already_there:
-                self.copied.append((feed_id, source, destination))
+            if outcome == "move" or not already_there:
+                (self.moved if outcome == "move" else self.copied).append((feed_id, source, destination))
+                if chosen_folder(entry, self.move_decisions.get(entry["id"])) is not None:
+                    self.redirected += 1
 
     def _without_removals_leaving_sites_nowhere(self, planned):
         """`planned` without each removal that would leave its site in no folder once every move in

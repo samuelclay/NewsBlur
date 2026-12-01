@@ -1378,6 +1378,40 @@ def copy_removals(summary):
     ]
 
 
+class Test_ChosenFolder(ViewsTestCase):
+    def test_a_move_the_reader_sends_to_a_folder_the_proposal_leaves_alone_lands_there(self):
+        # Reading holds a site of its own, so the proposal leaves it alone.
+        loose = self.add_site("Loose Site")
+        self.set_tree(
+            [
+                {"Tech": [self.gadgets, self.phones, self.laptops]},
+                {"Sorted": [self.notes]},
+                {"Reading": [loose]},
+            ]
+        )
+        proposal = self.propose_ready()
+        self.assertEqual(proposal["proposal"]["folders"]["e2"], {"path": ["Reading"]})
+        gadgets_move = move_id(proposal, self.gadgets)
+
+        unknown = self.decide(proposal["id"], {"moves": {gadgets_move: {"to": "e9"}}})
+        self.assertEqual(unknown["decisions"]["moves"], {})
+        chosen = self.decide(proposal["id"], {"moves": {gadgets_move: {"to": "e2"}}})
+        self.assertEqual(chosen["decisions"]["moves"], {gadgets_move: {"to": "e2"}})
+
+        applied = self.post("apply", proposal_id=proposal["id"])
+
+        self.assertEqual(applied["proposal"]["result"]["redirected"], 1)
+        self.assertEqual(
+            self.tree(),
+            [
+                {"Tech": [self.laptops]},
+                {"Sorted": [self.notes]},
+                {"Reading": [loose, self.gadgets]},
+                {"Handsets": [self.phones]},
+            ],
+        )
+
+
 class Test_TopLevelCopies(ViewsTestCase):
     def setUp(self):
         super().setUp()
