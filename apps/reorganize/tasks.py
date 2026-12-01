@@ -81,7 +81,9 @@ def start_proposal(
     """Start making a proposal for `user` in the background.
 
     `site_amount` is one of SITE_AMOUNTS, or None or "" for DEFAULT_SITE_AMOUNT, which is what a
-    client too old to send one gets. `max_folder_sites` is one of FOLDER_SIZES, as a number or the
+    client too old to send one gets. It is only the level the review starts at: a proposal with
+    `find_sites` always fetches SITES_FETCHED_PER_FOLDER for each folder, so the review can offer
+    more or fewer with no new run. `max_folder_sites` is one of FOLDER_SIZES, as a number or the
     text of one, or None or "" for DEFAULT_FOLDER_SIZE, likewise. Returns {"code": STARTED,
     "proposal": the new working MReorganizeProposal}, or a refusal that starts nothing: {"code":
     UNKNOWN_LEVEL, UNKNOWN_SITE_AMOUNT or UNKNOWN_FOLDER_SIZE}, or {"code": a refusal from
@@ -244,6 +246,7 @@ def GenerateReorganizeProposal(proposal_id):
                 instructions=proposal_doc.instructions,
                 language=proposal_doc.language or "en",
                 max_folder_sites=proposal_doc.folder_size(),
+                site_amount=revised.site_amount or DEFAULT_SITE_AMOUNT,
                 progress=run.progress,
                 deadline=deadline,
             )
@@ -258,7 +261,6 @@ def GenerateReorganizeProposal(proposal_id):
                 progress=run.progress,
                 deadline=deadline,
                 find_sites=bool(proposal_doc.find_sites),
-                site_amount=proposal_doc.site_amount or DEFAULT_SITE_AMOUNT,
                 max_folder_sites=proposal_doc.folder_size(),
             )
         if outcome["code"] == GENERATED:
@@ -307,11 +309,13 @@ class _Run:
 
     def ready(self, outcome, revised=None):
         """Store a finished proposal. For a revision, the proposal it revises is replaced first, and a
-        revision whose proposal stopped being ready while it worked fails instead."""
-        decisions = {}
+        revision whose proposal stopped being ready while it worked fails instead. A revision takes the
+        decisions and the level of suggested sites the reader has on that proposal by then."""
+        decisions, levels = {}, {}
         if revised is not None:
             revised.reload()
             decisions = carry_decisions(revised.proposal, revised.decisions, outcome["proposal"])
+            levels = {"set__site_amount": revised.site_amount} if revised.site_amount else {}
             if not _replace(revised):
                 revised.reload()
                 self.fail(ready_refusal(revised) or ALREADY_APPLIED, outcome["stats"])
@@ -324,6 +328,7 @@ class _Run:
             set__stats=outcome["stats"],
             set__decisions=decisions,
             set__finished_date=usage.clock(),
+            **levels,
         )
         if saved:
             self.publish("ready")

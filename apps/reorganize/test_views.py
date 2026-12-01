@@ -528,6 +528,117 @@ class Test_SuggestedSites(DiscoverIndexMixin, ViewsTestCase):
         self.index_feed(self.suggested, "Ars Technica", self.topic(TECH), "https://www.arstechnica.com/", 40)
         self.refresh()
 
+    def add_suggestable(self, title, domain):
+        """A site near Tech's subject that the reader does not follow, which a proposal can suggest."""
+        feed_id = self.next_feed_id
+        self.next_feed_id += 1
+        Feed.objects.create(
+            pk=feed_id,
+            feed_address="https://www.%s/rss" % domain,
+            feed_link="https://www.%s/" % domain,
+            feed_title=title,
+            num_subscribers=40,
+            fetched_once=True,
+            last_story_date=datetime.datetime.utcnow(),
+            stories_last_month=90,
+            average_stories_per_month=90,
+        )
+        self.index_feed(feed_id, title, self.topic(TECH), "https://www.%s/" % domain, 40)
+        return feed_id
+
+    def propose_with_candidates(self, site_amount):
+        """A ready proposal asked at `site_amount` for Tech, which has six candidates, Ars Technica
+        and five more. Returns its summary."""
+        for index, name in enumerate(("Verge", "Engadget", "Wired", "Gizmodo", "Register")):
+            self.add_suggestable(name, "%s-%d.example.com" % (name.lower(), index))
+        self.refresh()
+        started = self.post("propose", level="reorganize", find_sites="true", site_amount=site_amount)
+        self.assertEqual(started["code"], 1, started)
+        self.run_queued()
+        return self.status()["proposal"]
+
+    def adds_by_rank(self, summary):
+        return {entry["rank"]: entry for entry in summary["proposal"]["adds"]}
+
+    def follows(self, feed_id):
+        return UserSubscription.objects.filter(user=self.user, feed_id=feed_id).exists()
+
+    def test_a_proposal_fetches_five_a_folder_and_offers_and_applies_only_its_level(self):
+        proposal = self.propose_with_candidates("few")
+
+        # Five of Tech's six candidates are fetched, best first, though the reader asked for few.
+        self.assertEqual(proposal["site_amount"], "few")
+        self.assertEqual(
+            [(entry["to"], entry["rank"]) for entry in proposal["proposal"]["adds"]],
+            [("e0", rank) for rank in range(1, 6)],
+        )
+        self.assertEqual(len(proposal["suggested_feeds"]), 5)
+        best = self.adds_by_rank(proposal)[1]["feed_id"]
+
+        applied = self.post("apply", proposal_id=proposal["id"])
+
+        self.assertEqual(applied["proposal"]["result"]["added"], 1)
+        added = set(UserSubscription.objects.filter(user=self.user).values_list("feed_id", flat=True))
+        self.assertEqual(added & {entry["feed_id"] for entry in proposal["proposal"]["adds"]}, {best})
+
+    def test_the_level_changes_through_the_decisions_request_and_none_adds_nothing(self):
+        proposal = self.propose_with_candidates("some")
+
+        refused = self.post("decisions", proposal_id=proposal["id"], site_amount="lots")
+        self.assertEqual((refused["code"], refused["reason"]), (-1, "unknown_site_amount"))
+        changed = self.post("decisions", proposal_id=proposal["id"], site_amount="none")
+        self.assertEqual(changed["code"], 1, changed)
+        self.assertEqual(self.status()["proposal"]["site_amount"], "none")
+
+        applied = self.post("apply", proposal_id=proposal["id"])
+
+        self.assertEqual(applied["proposal"]["result"]["added"], 0)
+        refused = self.post("decisions", proposal_id=proposal["id"], site_amount="many")
+        self.assertEqual((refused["code"], refused["reason"]), (-1, "already_applied"))
+
+    def test_a_turned_down_suggestion_stays_turned_down_when_the_level_drops_and_comes_back(self):
+        proposal = self.propose_with_candidates("some")
+        second = self.adds_by_rank(proposal)[2]
+        self.decide(proposal["id"], {"adds": {second["id"]: False}})
+
+        for level in ("few", "some"):
+            self.assertEqual(self.post("decisions", proposal_id=proposal["id"], site_amount=level)["code"], 1)
+            self.assertEqual(self.status()["proposal"]["decisions"]["adds"], {second["id"]: False}, level)
+        applied = self.post("apply", proposal_id=proposal["id"])
+
+        # Ranks 1 and 3 of the three offered at "some".
+        self.assertEqual(applied["proposal"]["result"]["added"], 2)
+        self.assertFalse(self.follows(second["feed_id"]))
+
+    def test_a_revision_keeps_the_level_and_the_ranks(self):
+        proposal = self.propose_with_candidates("few")
+        self.revision_moves = [assign(self.notes, "t1")]
+        started = self.post("revise", proposal_id=proposal["id"], request="Put the field notes in Tech.")
+        self.assertEqual(started["code"], 1, started)
+        # The reader changes the level while the revision works.
+        self.assertEqual(self.post("decisions", proposal_id=proposal["id"], site_amount="many")["code"], 1)
+
+        self.run_queued()
+
+        revision = self.status()["proposal"]
+        self.assertEqual((revision["id"], revision["status"]), (started["proposal"]["id"], "ready"))
+        self.assertEqual(revision["site_amount"], "many")
+        ranks = [(entry["feed_id"], entry["rank"]) for entry in revision["proposal"]["adds"]]
+        self.assertEqual(ranks, [(entry["feed_id"], entry["rank"]) for entry in proposal["proposal"]["adds"]])
+
+    def test_a_proposal_stored_before_adds_had_ranks_ranks_them_in_order(self):
+        proposal = self.propose_with_candidates("few")
+        stored = self.stored(proposal)
+        adds = [
+            {key: value for key, value in entry.items() if key != "rank"} for entry in stored.proposal["adds"]
+        ]
+        MReorganizeProposal.objects(id=stored.id).update_one(set__proposal__adds=adds)
+
+        applied = self.post("apply", proposal_id=proposal["id"])
+
+        self.assertEqual(applied["proposal"]["result"]["added"], 1)
+        self.assertTrue(self.follows(adds[0]["feed_id"]))
+
     def test_a_proposal_suggests_sites_the_dialog_can_show_decide_on_and_apply(self):
         started = self.post("propose", level="reorganize", find_sites="true", site_amount="few")
         self.assertEqual(

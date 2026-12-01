@@ -26,6 +26,7 @@ from apps.reorganize.models import (
     PROMPT_EVENTS,
     READY,
     REPLACED,
+    SITE_AMOUNTS,
     UNDONE,
     MReorganizeLocks,
     MReorganizePromptDay,
@@ -123,12 +124,20 @@ def propose(request):
 @require_http_methods(["POST"])
 @json.json_view
 def save_decisions(request):
-    """Merge `decisions`, a JSON object of only what changed, into a ready proposal's decisions."""
+    """Merge `decisions`, a JSON object of only what changed, into a ready proposal's decisions, and
+    save `site_amount`, the reader's level of suggested sites, when it is sent. A request with only
+    the level may leave `decisions` out. The reader's choices about suggested sites are kept for
+    every one, offered at that level or not, so one turned down stays turned down when the level
+    drops and comes back up."""
     proposal_doc = _users_proposal(request)
     if proposal_doc is None:
         return {"code": -1, "reason": apply.NOT_FOUND}
+    site_amount = request.POST.get("site_amount")
+    if site_amount is not None and site_amount not in SITE_AMOUNTS:
+        return {"code": -1, "reason": tasks.UNKNOWN_SITE_AMOUNT}
+    raw = request.POST.get("decisions")
     try:
-        changes = json.decode(request.POST.get("decisions") or "")
+        changes = {} if site_amount is not None and not raw else json.decode(raw or "")
     except ValueError:
         changes = None
     if not isinstance(changes, dict):
@@ -139,7 +148,10 @@ def save_decisions(request):
 
     before = decisions.merge_decisions(proposal_doc.decisions, {}, proposal_doc.proposal)
     after = decisions.merge_decisions(proposal_doc.decisions, changes, proposal_doc.proposal)
-    if not MReorganizeProposal.change_decisions(proposal_doc.id, before, after):
+    saved = MReorganizeProposal.change_decisions(proposal_doc.id, before, after)
+    if saved and site_amount is not None:
+        saved = MReorganizeProposal.change_site_amount(proposal_doc.id, site_amount)
+    if not saved:
         proposal_doc.reload()
         return {"code": -1, "reason": tasks.ready_refusal(proposal_doc) or apply.NOT_READY}
     proposal_doc.reload()

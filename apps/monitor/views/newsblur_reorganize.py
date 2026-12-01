@@ -10,7 +10,8 @@ apps/reorganize/models.py, one per run, so nothing is counted as it happens:
   calls' usage, whatever its outcome, their run time by whether they made a proposal, changed nothing
   or failed, and how readers set the folder size.
 - What readers accept: over the proposals applied in the last 30 days, what became of the proposed
-  site moves, folder changes, dead sites and suggested sites.
+  site moves, folder changes, dead sites and suggested sites, counting the suggested sites the
+  reader's level offered.
 - The growth prompt that invites readers in: its rollout's share of readers today, and its daily
   counts in MReorganizePromptDay, totalled.
 
@@ -311,10 +312,12 @@ class Reorganize(View):
         - Dead sites: "suggested" is what the AI suggested for each, mute or unsubscribe. "done" is
           what the apply did: muted, unsubscribed, or kept, which covers the reader's choice to keep
           a site, a site in a locked folder and one that was muted already.
-        - Suggested sites: "added" is a site the apply subscribed the reader to. "rejected" is one
-          the reader turned down. "skipped" is one the apply could not add, such as one past the
-          plan's site limit. "other" is the rest, which added nothing: a site for a new folder whose
-          creation the reader turned down.
+        - Suggested sites: "proposed" counts the ones the reader's level offered when they applied,
+          not every one fetched, since the review shows no others (adds_in_play() in
+          apps/reorganize/models.py). "added" is a site the apply subscribed the reader to.
+          "rejected" is one offered that the reader turned down. "skipped" is one the apply could
+          not add, such as one past the plan's site limit. "other" is the rest, which added
+          nothing: a site for a new folder whose creation the reader turned down.
         """
         rows = list(
             MReorganizeProposal._get_collection().aggregate(
@@ -352,12 +355,19 @@ class Reorganize(View):
                             ),
                             "muted": {"$ifNull": ["$result.muted", 0]},
                             "unsubscribed": {"$ifNull": ["$result.unsubscribed", 0]},
-                            "adds": _size("$proposal.adds"),
+                            # An apply stores the suggested sites the reader's level offered and
+                            # those turned down. One stored before it had levels offered them all.
+                            "adds": {"$ifNull": ["$result.suggested", _size("$proposal.adds")]},
                             "adds_added": {"$ifNull": ["$result.added", 0]},
-                            "adds_rejected": _count_where(
-                                {"$objectToArray": {"$ifNull": ["$decisions.adds", {}]}},
-                                {"$eq": ["$$item.v", False]},
-                            ),
+                            "adds_rejected": {
+                                "$ifNull": [
+                                    "$result.suggested_rejected",
+                                    _count_where(
+                                        {"$objectToArray": {"$ifNull": ["$decisions.adds", {}]}},
+                                        {"$eq": ["$$item.v", False]},
+                                    ),
+                                ]
+                            },
                             "adds_skipped": _skipped_from("adds"),
                         }
                     },

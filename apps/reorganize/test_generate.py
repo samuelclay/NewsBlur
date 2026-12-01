@@ -1513,7 +1513,7 @@ class Test_SuggestedSites(SuggestTestCase):
         self.refresh()
         model = FakeModel()
 
-        result = self.generate("tidy", model, find_sites=True, site_amount="many")
+        result = self.generate("tidy", model, find_sites=True)
 
         self.assertEqual(result["code"], generate.READY)
         # The model is shown only these, and the sites it picks from them are the suggestions. A site
@@ -1627,7 +1627,9 @@ class Test_SuggestedSites(SuggestTestCase):
                 }
             )
 
-        result = self.generate("tidy", FakeModel(suggest=overeager), find_sites=True, site_amount="few")
+        # One a folder, so the second pick each folder makes is more than asked.
+        with patch.object(generate, "SITES_FETCHED_PER_FOLDER", 1):
+            result = self.generate("tidy", FakeModel(suggest=overeager), find_sites=True)
 
         self.assertEqual(self.adds_of(result["proposal"]), [(second_cook, "e0"), (first_tech, "e1")])
 

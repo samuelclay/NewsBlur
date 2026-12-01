@@ -54,7 +54,12 @@ from apps.reorganize.derive import (
     target_folders,
     with_adds,
 )
-from apps.reorganize.models import DEFAULT_FOLDER_SIZE
+from apps.reorganize.models import (
+    DEFAULT_FOLDER_SIZE,
+    DEFAULT_SITE_AMOUNT,
+    SITES_FETCHED_PER_FOLDER,
+    adds_in_play,
+)
 from apps.reorganize.plan import (
     ROOT_KEY,
     FolderTree,
@@ -92,9 +97,6 @@ ASSIGN_EFFORT = "low"
 SUGGEST_EFFORT = "low"
 REVISE_EFFORT = "medium"
 
-# Sites suggested per folder at each amount a reader can ask for (SITE_AMOUNTS in
-# apps/reorganize/models.py).
-SITES_PER_FOLDER = {"few": 1, "some": 3, "many": 5}
 # Suggest calls per run, each about an even share of the folders, and the most folders one call is
 # about. Progress counts every one of the SUGGEST_CALLS whether it is needed or not, so the run's
 # total is known before its folders are.
@@ -164,7 +166,6 @@ def generate_proposal(
     deadline=None,
     clock=time.monotonic,
     find_sites=False,
-    site_amount="some",
     max_folder_sites=DEFAULT_FOLDER_SIZE,
 ):
     """Ask the model to reorganize `user`'s sites and folders at `level` and return its proposal.
@@ -173,8 +174,9 @@ def generate_proposal(
     apps/reorganize/plan.py takes it. `progress(step, done, total)`, when given, is called as the work
     goes, with `done` rising to `total`, one step name of the *_STEP names above per report.
     `model_call(system, content, schema, effort, timeout, retries)` is call_model() unless a caller
-    passes its own. With `find_sites` the proposal also suggests up to SITES_PER_FOLDER[`site_amount`]
-    new sites for each of its folders. The design call splits a folder that would hold more than
+    passes its own. With `find_sites` the proposal also suggests up to SITES_FETCHED_PER_FOLDER new
+    sites for each of its folders, best first, whatever the reader's level, which only decides how
+    many of them the review offers (adds_in_play() in apps/reorganize/models.py). The design call splits a folder that would hold more than
     `max_folder_sites` sites, or none for size alone when it is NO_FOLDER_LIMIT (apps/reorganize/
     models.py); "tidy" keeps the folders as they are, so it has no use for it.
 
@@ -268,9 +270,7 @@ def generate_proposal(
     proposal = build_proposal(folders, locks, targets, assignments, dead, allow_folder_changes=not tidy)
     suggested = {}
     if find_sites:
-        proposal, suggested = _suggest_sites(
-            run, user, folders, locks, proposal, site_amount, instructions, language
-        )
+        proposal, suggested = _suggest_sites(run, user, folders, locks, proposal, instructions, language)
     run.report(PROPOSAL_STEP)
     return {
         "code": READY,
@@ -302,6 +302,7 @@ def revise_proposal(
     instructions="",
     language="en",
     max_folder_sites=DEFAULT_FOLDER_SIZE,
+    site_amount=DEFAULT_SITE_AMOUNT,
     progress=None,
     model_call=None,
     deadline=None,
@@ -324,13 +325,15 @@ def revise_proposal(
     sees each site's title, hostname and folders only, so the sites are gathered without the rest.
     The earlier proposal's dead sites carry over while the rule in apps/reorganize/sites.py still
     finds them dead, as it finds them now (_still_dead), and so do its suggested sites for every
-    folder still there (_carried_adds). The answer returned holds every assignment and every site
-    kept at the top level, so a revision of the revision starts from all of it. Progress reports
-    REVISE_STEPS, one each.
+    folder still there (_carried_adds), every one of them at every rank, so the reader's level
+    `site_amount` can still change. What the call is shown and whether the revision changed anything
+    count only the suggested sites that level offers (adds_in_play() in apps/reorganize/models.py).
+    The answer returned holds every assignment and every site kept at the top level, so a revision
+    of the revision starts from all of it. Progress reports REVISE_STEPS, one each.
 
     Returns as generate_proposal() does, or {"code": UNCHANGED, "stats"} when the revision would
-    leave the reader with the same folders holding the same sites as the earlier proposal
-    (_does_the_same), with the same stats a revision that changed something has.
+    leave the reader with the same folders holding the same sites as the earlier proposal at that
+    level (_does_the_same), with the same stats a revision that changed something has.
     """
     if not AnthropicProvider().is_configured():
         return {"code": NO_API_KEY}
@@ -356,7 +359,9 @@ def revise_proposal(
             (
                 prompts.revise_system(tidy, request, instructions, language, max_folder_sites),
                 prompts.revise_content(
-                    view["folders"], design, _site_groups(sites, folders, earlier_proposal, locks)
+                    view["folders"],
+                    design,
+                    _site_groups(sites, folders, adds_in_play(earlier_proposal, site_amount), locks),
                 ),
                 prompts.REVISE_TIDY_SCHEMA if tidy else prompts.REVISE_SCHEMA,
                 REVISE_EFFORT,
@@ -427,7 +432,9 @@ def revise_proposal(
     )
     proposal = _carried_adds(earlier_proposal, proposal, folders, locks, earlier_targets, targets)
     run.report(PROPOSAL_STEP)
-    if _does_the_same(folders, locks, earlier_proposal, proposal):
+    if _does_the_same(
+        folders, locks, adds_in_play(earlier_proposal, site_amount), adds_in_play(proposal, site_amount)
+    ):
         # The call was made all the same, so what it cost is kept with the run.
         return {"code": UNCHANGED, "stats": {"sites": len(sites), **run.spent()}}
     return {
@@ -672,8 +679,9 @@ def pin_newsletters(targets, view):
     return entries
 
 
-def _suggest_sites(run, user, folders, locks, proposal, amount, instructions, language):
-    """`proposal` with the new sites the model picked for its folders, and what to add to the stats.
+def _suggest_sites(run, user, folders, locks, proposal, instructions, language):
+    """`proposal` with the new sites the model picked for its folders, up to SITES_FETCHED_PER_FOLDER
+    each and best first, and what to add to the stats.
 
     The folders are the open ones the proposal leaves the reader with every item approved, so a
     folder it creates can get sites and one it removes or merges away gets none. The Newsletters
@@ -686,7 +694,7 @@ def _suggest_sites(run, user, folders, locks, proposal, amount, instructions, la
     since the reads of Elasticsearch, Redis and MongoDB that find them are not bound by the run's
     deadline. Every step is still reported, so progress reaches its total.
     """
-    count = SITES_PER_FOLDER[amount]
+    count = SITES_FETCHED_PER_FOLDER
     out_of_time = run.limits() is None
     found = {"folders": [], "queried": 0, "removed": {}}
     if not out_of_time:

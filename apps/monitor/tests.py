@@ -653,6 +653,41 @@ class Test_ReorganizeMonitor(ReorganizeGauges, TestCase):
         self.assertAlmostEqual(revisions(after, "cost_cents", stat="per_run"), 0.8 / 3, places=2)
         self.assertEqual(revisions(after, "tokens", direction="input", stat="per_run"), 140)
 
+    def test_suggested_sites_count_what_the_readers_level_offered(self):
+        before = self.gauges()
+        # Five suggestions a folder were fetched, the reader applied at "some", which offered three,
+        # turned one of them down, and the apply added the other two.
+        self.add_run(
+            self.archive,
+            level="reorganize",
+            status=APPLIED,
+            find_sites=True,
+            site_amount="some",
+            created=ago(hours=1),
+            finished=ago(hours=1) + datetime.timedelta(seconds=60),
+            applied_date=ago(minutes=30),
+            proposal={"folders": {}, "moves": [], "ops": [], "dead": [], "adds": entries("a", 5)},
+            decisions={"adds": {"a2": False, "a5": False}},
+            result={
+                "moved": 0,
+                "copied": 0,
+                "added": 2,
+                "skipped": [],
+                "suggested": 3,
+                "suggested_rejected": 1,
+            },
+        )
+
+        after = self.gauges()
+
+        def change(state):
+            return self.value(after, metric="suggested_sites", state=state) - self.value(
+                before, metric="suggested_sites", state=state
+            )
+
+        # Not the two past the level, nor the turned-down one among them.
+        self.assertEqual([change(state) for state in ("proposed", "added", "rejected")], [3, 2, 1])
+
     def test_acceptance_over_proposals_applied_in_30_days(self):
         gauges = self.gauges()
 

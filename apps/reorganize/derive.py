@@ -133,11 +133,13 @@ def final_folders(folders, proposal, locks):
 
 def with_adds(proposal, folders, locks, picks):
     """`proposal` with an add for each of `picks`, a list of {"feed_id", "to": a key from
-    final_folders(), "reason"}, numbered in their order.
+    final_folders(), "reason"} with each folder's best first, numbered in their order.
 
     A site picked twice keeps its first pick. sanitize_proposal in apps/reorganize/plan.py then drops
     any add the proposal cannot make, such as one of a site the user follows or into a folder that
-    will not be there.
+    will not be there. Each add left gets its "rank" among its folder's: 1 for the best, counted over
+    the adds the proposal keeps, which the reader's level offers by (adds_in_play() in
+    apps/reorganize/models.py).
     """
     paths = FolderTree.from_list(folders).folder_keys()
     proposal = dict(proposal, folders=dict(proposal.get("folders") or {}))
@@ -152,7 +154,12 @@ def with_adds(proposal, folders, locks, picks):
         if key in paths and key not in proposal["folders"]:
             proposal["folders"][key] = {"path": paths[key]}
     proposal["adds"] = _numbered(adds, "a")
-    return sanitize_proposal(proposal, folders, locks)
+    proposal = sanitize_proposal(proposal, folders, locks)
+    ranks = {}
+    for entry in proposal["adds"]:
+        ranks[entry["to"]] = ranks.get(entry["to"], 0) + 1
+        entry["rank"] = ranks[entry["to"]]
+    return proposal
 
 
 @dataclass

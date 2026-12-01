@@ -4,7 +4,9 @@ apply_proposal() claims the proposal, then runs apps/reorganize/plan.py with its
 against the stored tree and the user's locks as they are at that moment, saves the new tree,
 carries folder settings with apps/reorganize/state.py, mutes or unsubscribes the sites the plan
 names, and subscribes the user to the suggested sites it adds, by the rules add_feed_ids() in
-apps/reader/subscription_batch.py follows and up to the plan's site limit. undo_proposal()
+apps/reader/subscription_batch.py follows and up to the plan's site limit. Only the suggested sites
+the reader's level offers take part (MReorganizeProposal.in_play() in apps/reorganize/models.py).
+undo_proposal()
 unsubscribes from the sites the apply added, puts the tree and those settings back and unmutes what
 the apply muted. Sites the apply unsubscribed from stay unsubscribed. Both mark for recounting the
 subscriptions whose sites changed folders.
@@ -121,14 +123,15 @@ def apply_proposal(user, proposal_doc):
             proposal_doc.reload()
             folders_before = json.decode(stored_before) or []
             locks = MReorganizeLocks.for_user(user.pk)
-            plan = apply_plan(folders_before, proposal_doc.proposal, proposal_doc.decisions, locks)
+            # Only the suggested sites the reader's level offers are applied, or counted against the
+            # plan's site limit.
+            proposal = proposal_doc.in_play()
+            plan = apply_plan(folders_before, proposal, proposal_doc.decisions, locks)
             refused = _refused_adds(user, plan)
             if refused:
                 # Adds come after every other change in the plan, so leaving some out changes
                 # nothing else it does, only which new folders end up empty.
-                plan = apply_plan(
-                    folders_before, proposal_doc.proposal, proposal_doc.decisions, locks, refused=refused
-                )
+                plan = apply_plan(folders_before, proposal, proposal_doc.decisions, locks, refused=refused)
 
             carried = plan_folder_state(user, plan.path_changes, folders_before, plan.folders)
             # A MongoDB write outlasts a Postgres rollback, so the moves are recorded before any is made.
@@ -180,9 +183,19 @@ def apply_proposal(user, proposal_doc):
         "unsubscribed": len(unsubscribed_feed_ids),
         "added": len(added_subscription_ids),
         "skipped": plan.skipped,
+        # The suggested sites the reader's level offered, and those of them the reader turned down,
+        # which /monitor/reorganize counts as what was suggested.
+        "suggested": len(proposal.get("adds") or []),
+        "suggested_rejected": _turned_down(proposal, proposal_doc.decisions),
     }
     _finish(proposal_doc, [APPLYING], set__status=APPLIED, set__result=result)
     return {"code": APPLIED_CODE, "result": result, "folders": plan.folders}
+
+
+def _turned_down(proposal, decisions):
+    """How many of `proposal`'s adds the reader turned down in `decisions`."""
+    rejected = (decisions or {}).get("adds") or {}
+    return sum(1 for entry in proposal.get("adds") or [] if rejected.get(entry.get("id")) is False)
 
 
 def undo_proposal(user, proposal_doc):

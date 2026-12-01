@@ -24,10 +24,13 @@ REPLACED = "replaced"  # a revision of it became ready, so it can no longer be d
 STATUSES = (WORKING, READY, FAILED, APPLYING, APPLIED, UNDONE, REPLACED)
 
 LEVELS = ("tidy", "reorganize", "fresh")
-# How many new sites a reader asks to have suggested for each folder, SITES_PER_FOLDER in
-# apps/reorganize/generate.py.
-SITE_AMOUNTS = ("few", "some", "many")
+# How many of the new sites suggested for each folder the review offers, the reader's level: none,
+# each folder's best pick, its best three, or every pick. A proposal always fetches
+# SITES_FETCHED_PER_FOLDER, so the level can change in the review with no new run (adds_in_play()).
+SITE_AMOUNTS = ("none", "few", "some", "many")
 DEFAULT_SITE_AMOUNT = "some"
+SITES_PER_FOLDER = {"none": 0, "few": 1, "some": 3, "many": 5}
+SITES_FETCHED_PER_FOLDER = SITES_PER_FOLDER["many"]
 # The most sites a reader wants in one folder before it is split, from 20 to 200 in tens, or
 # NO_FOLDER_LIMIT. The design call in apps/reorganize/generate.py splits folders that would hold more.
 NO_FOLDER_LIMIT = 0
@@ -46,7 +49,9 @@ class MReorganizeProposal(mongo.Document):
     what the apply did and lists the items plan.py skipped. `undo` is {"folders": the stored tree
     before, as its JSON text, "carried": what apps/reorganize/state.py moved, "muted_feed_ids": the
     sites the apply muted, "added_subscription_ids": the ids of the subscriptions it made}. With
-    `find_sites` the proposal suggests new sites, as many a folder as `site_amount` says.
+    `find_sites` the proposal suggests up to SITES_FETCHED_PER_FOLDER new sites for each folder, and
+    `site_amount`, the reader's level, says how many of each folder's best the review offers and an
+    apply adds (in_play()).
     `max_folder_sites` is one of FOLDER_SIZES; a proposal made before there was a choice has none,
     which means DEFAULT_FOLDER_SIZE (folder_size()).
 
@@ -132,6 +137,19 @@ class MReorganizeProposal(mongo.Document):
         """The most sites the reader wants in one folder, NO_FOLDER_LIMIT for no limit."""
         return DEFAULT_FOLDER_SIZE if self.max_folder_sites is None else self.max_folder_sites
 
+    def in_play(self):
+        """The proposal with only the suggested sites its level offers (adds_in_play())."""
+        return adds_in_play(self.proposal, self.site_amount)
+
+    @classmethod
+    def change_site_amount(cls, proposal_id, site_amount):
+        """Save the reader's level of suggested sites, one of SITE_AMOUNTS, on a ready proposal.
+        Returns whether it was ready."""
+        changed = cls.objects(id=proposal_id, status=READY).update_one(
+            set__site_amount=site_amount, set__updated_date=datetime.datetime.now()
+        )
+        return bool(changed)
+
     @classmethod
     def change_decisions(cls, proposal_id, before, after):
         """Save the decisions `after` over `before` on a ready proposal. Returns whether it was ready.
@@ -154,6 +172,34 @@ class MReorganizeProposal(mongo.Document):
         if removed:
             update["$unset"] = removed
         return cls.objects(id=proposal_id, status=READY).update_one(__raw__=update) == 1
+
+
+def adds_in_play(proposal, site_amount):
+    """`proposal` with only the adds the level `site_amount` offers: each folder's best
+    SITES_PER_FOLDER[site_amount] by "rank", none at "none". A proposal stored before adds had ranks
+    ranks each by its place among its folder's adds, which is the order they were picked in. An
+    unknown level is DEFAULT_SITE_AMOUNT.
+
+    Everything that acts on a proposal reads it through this, the apply and the plan engine
+    (apps/reorganize/plan.py) among them, so the engine never learns about levels, and adds past the
+    level are not offered, counted or applied. The proposal keeps every add, so the level can go up
+    again."""
+    proposal = proposal if isinstance(proposal, dict) else {}
+    adds = proposal.get("adds")
+    if not isinstance(adds, list) or not adds:
+        return proposal
+    limit = SITES_PER_FOLDER.get(site_amount, SITES_PER_FOLDER[DEFAULT_SITE_AMOUNT])
+    places, in_play = {}, []
+    for entry in adds:
+        if not isinstance(entry, dict):
+            continue
+        places[entry.get("to")] = places.get(entry.get("to"), 0) + 1
+        rank = entry.get("rank")
+        if not isinstance(rank, int) or isinstance(rank, bool):
+            rank = places[entry.get("to")]
+        if rank <= limit:
+            in_play.append(entry)
+    return dict(proposal, adds=in_play)
 
 
 def _decision_fields(decisions):
