@@ -19,7 +19,6 @@
 @property (nonatomic, strong) NSMutableDictionary *recentlyReadHashes;
 
 - (BOOL)isClusterMarkReadEnabledForStory:(NSDictionary *)story;
-- (NSDictionary *)activeFeedStoryWithHash:(NSString *)storyHash;
 - (void)markStoryRead:(NSString *)storyId feedId:(id)feedId fallbackStory:(NSDictionary *)fallbackStory;
 - (void)markStoryUnread:(NSString *)storyId feedId:(id)feedId fallbackStory:(NSDictionary *)fallbackStory;
 
@@ -578,6 +577,8 @@
         return;
     }
     self.recentlyReadHashes[hash] = [NSString stringWithFormat:@"IN PROGRESS - %@", title];
+    [self addOwnTeamReadToStoryWithHash:hash];
+    [TeamStoryList noteLocalReadChange:hash];
     
     NSString *urlString = [NSString stringWithFormat:@"%@/reader/mark_story_hashes_as_read",
                            self.appDelegate.url];
@@ -605,6 +606,21 @@
     }];
 }
 
+// StoriesCollection.m lists the reader among a team story's readers as soon as they read it here, as the web does
+// (TeamReading.swift). Only a read made on this device is sent from here; a read heard from a teammate or another
+// device names its reader through team:read.
+- (void)addOwnTeamReadToStoryWithHash:(NSString *)hash {
+    if (!TeamFeedList.shared.isOnTeam) return;
+    NSDictionary *loaded = [self activeFeedStoryWithHash:hash];
+    NSDictionary *withOwnRead = loaded ? [TeamStoryList storyAddingOwnRead:loaded] : nil;
+    if (withOwnRead) [self replaceStory:withOwnRead withId:hash];
+    NSDictionary *active = appDelegate.activeStory;
+    if ([[active objectForKey:@"story_hash"] isEqualToString:hash]) {
+        NSDictionary *activeWithOwnRead = [TeamStoryList storyAddingOwnRead:active];
+        if (activeWithOwnRead) appDelegate.activeStory = activeWithOwnRead;
+    }
+}
+
 - (void)finishMarkAsRead:(NSDictionary *)results {
 
 }
@@ -618,6 +634,9 @@
 
 - (void)syncStoryAsUnread:(NSDictionary *)story {
     NSString *hash = story[@"story_hash"];
+    // StoriesCollection.m: an open list following a teammate's bulk mark leaves a story changed here a moment ago as
+    // it is (TeamReading.swift).
+    [TeamStoryList noteLocalReadChange:hash];
     NSString *urlString = [NSString stringWithFormat:@"%@/reader/mark_story_as_unread",
                            self.appDelegate.url];
     NSMutableDictionary *params = [NSMutableDictionary dictionary];

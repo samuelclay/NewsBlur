@@ -882,5 +882,309 @@
 			<string>%@ new stories</string>
 		</dict>
 	</dict>
+	<key>Read by %2$@ and %1$@ others</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_read_by_others@</string>
+		<key>team_read_by_others</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Read by %2$@ and %1$@ other</string>
+			<key>other</key>
+			<string>Read by %2$@ and %1$@ others</string>
+		</dict>
+	</dict>
+	<key>%@ former teammates</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_former_teammates@</string>
+		<key>team_former_teammates</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ former teammate</string>
+			<key>other</key>
+			<string>%@ former teammates</string>
+		</dict>
+	</dict>
+	<key>%2$@ of %1$@ read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_receipts_read@</string>
+		<key>team_receipts_read</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ of %1$@ read</string>
+			<key>other</key>
+			<string>%2$@ of %1$@ read</string>
+		</dict>
+	</dict>
+	<key>%@ minutes ago</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_minutes_ago@</string>
+		<key>team_minutes_ago</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ minute ago</string>
+			<key>other</key>
+			<string>%@ minutes ago</string>
+		</dict>
+	</dict>
+	<key>%@ hours ago</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_hours_ago@</string>
+		<key>team_hours_ago</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ hour ago</string>
+			<key>other</key>
+			<string>%@ hours ago</string>
+		</dict>
+	</dict>
+	<key>%@ days ago</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_days_ago@</string>
+		<key>team_days_ago</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ day ago</string>
+			<key>other</key>
+			<string>%@ days ago</string>
+		</dict>
+	</dict>
+	<key>%@ teammates</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_teammates@</string>
+		<key>team_teammates</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ teammate</string>
+			<key>other</key>
+			<string>%@ teammates</string>
+		</dict>
+	</dict>
+	<key>Training, saved stories and settings here are the team's. Reads of %@ sites here are shared with the team, and you each keep your own read status for the rest.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_banner_shared_sites@</string>
+		<key>team_banner_shared_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Training, saved stories and settings here are the team's. Reads of %@ site here are shared with the team, and you each keep your own read status for the rest.</string>
+			<key>other</key>
+			<string>Training, saved stories and settings here are the team's. Reads of %@ sites here are shared with the team, and you each keep your own read status for the rest.</string>
+		</dict>
+	</dict>
+	<key>Reads, training and saved stories here are the team's, so a story read by any of you is read for all %@ of you.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_banner_shared_people@</string>
+		<key>team_banner_shared_people</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Reads, training and saved stories here are the team's, so a story read by any of you is read for all %@ of you.</string>
+			<key>other</key>
+			<string>Reads, training and saved stories here are the team's, so a story read by any of you is read for all %@ of you.</string>
+		</dict>
+	</dict>
+	<key>Read receipts. You each keep your own read status and see who has read each story, except on %@ sites that are also in shared folders.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_receipts_except@</string>
+		<key>team_receipts_except</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Read receipts. You each keep your own read status and see who has read each story, except on %@ site that is also in a shared folder.</string>
+			<key>other</key>
+			<string>Read receipts. You each keep your own read status and see who has read each story, except on %@ sites that are also in shared folders.</string>
+		</dict>
+	</dict>
+	<key>Personal read status. You each keep your own read status and nobody sees what you read, except on %@ sites that are also in shared or read receipts folders.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_personal_except@</string>
+		<key>team_personal_except</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Personal read status. You each keep your own read status and nobody sees what you read, except on %@ site that is also in a shared or read receipts folder.</string>
+			<key>other</key>
+			<string>Personal read status. You each keep your own read status and nobody sees what you read, except on %@ sites that are also in shared or read receipts folders.</string>
+		</dict>
+	</dict>
+	<key>Mark %2$@ read? Team sites in it are read for the %1$@ teammates who read them too, and you can undo that for %3$@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_mark_titled_mixed@</string>
+		<key>team_mark_titled_mixed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Mark %2$@ read? Team sites in it are read for the %1$@ teammate who reads them too, and you can undo that for %3$@ days.</string>
+			<key>other</key>
+			<string>Mark %2$@ read? Team sites in it are read for the %1$@ teammates who read them too, and you can undo that for %3$@ days.</string>
+		</dict>
+	</dict>
+	<key>Mark %2$@ read for you and the %1$@ teammates who read it? You can undo it for %3$@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_mark_titled@</string>
+		<key>team_mark_titled</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Mark %2$@ read for you and the %1$@ teammate who reads it? You can undo it for %3$@ days.</string>
+			<key>other</key>
+			<string>Mark %2$@ read for you and the %1$@ teammates who read it? You can undo it for %3$@ days.</string>
+		</dict>
+	</dict>
+	<key>Mark these stories read? Team sites among them are read for the %1$@ teammates who read them too, and you can undo that for %2$@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_mark_stories_mixed@</string>
+		<key>team_mark_stories_mixed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Mark these stories read? Team sites among them are read for the %1$@ teammate who reads them too, and you can undo that for %2$@ days.</string>
+			<key>other</key>
+			<string>Mark these stories read? Team sites among them are read for the %1$@ teammates who read them too, and you can undo that for %2$@ days.</string>
+		</dict>
+	</dict>
+	<key>Mark these stories read for you and the %1$@ teammates who read them? You can undo it for %2$@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_mark_stories@</string>
+		<key>team_mark_stories</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Mark these stories read for you and the %1$@ teammate who reads them? You can undo it for %2$@ days.</string>
+			<key>other</key>
+			<string>Mark these stories read for you and the %1$@ teammates who read them? You can undo it for %2$@ days.</string>
+		</dict>
+	</dict>
+	<key>Marked everything read for you and %@ teammates</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_marked_everything@</string>
+		<key>team_marked_everything</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Marked everything read for you and %@ teammate</string>
+			<key>other</key>
+			<string>Marked everything read for you and %@ teammates</string>
+		</dict>
+	</dict>
+	<key>Marked stories in %2$@ read for you and %1$@ teammates</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_marked_stories_in@</string>
+		<key>team_marked_stories_in</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Marked stories in %2$@ read for you and %1$@ teammate</string>
+			<key>other</key>
+			<string>Marked stories in %2$@ read for you and %1$@ teammates</string>
+		</dict>
+	</dict>
+	<key>Marked %2$@ read for you and %1$@ teammates</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_marked_title@</string>
+		<key>team_marked_title</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Marked %2$@ read for you and %1$@ teammate</string>
+			<key>other</key>
+			<string>Marked %2$@ read for you and %1$@ teammates</string>
+		</dict>
+	</dict>
+	<key>Undone, except on %@ sites someone read again since.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_undone_except@</string>
+		<key>team_undone_except</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Undone, except on %@ site someone read again since.</string>
+			<key>other</key>
+			<string>Undone, except on %@ sites someone read again since.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

@@ -15,6 +15,10 @@
 
 static UIFont *textFont = nil;
 
+@interface FeedTableCell ()
+@property (nonatomic, strong) UIView *teamStripe;
+@end
+
 @implementation FeedTableCell
 
 @synthesize appDelegate;
@@ -67,9 +71,28 @@ static UIFont *textFont = nil;
     return self;
 }
 
+// FeedTableCell.m: the team band's leading stripe runs the row's full height in the indentation, which cellContent
+// never covers, so it is a view of its own beside cellContent.
+- (void)layoutTeamStripe {
+    if (!self.inTeamBand) {
+        self.teamStripe.hidden = YES;
+        return;
+    }
+    if (!self.teamStripe) {
+        self.teamStripe = [[UIView alloc] init];
+        self.teamStripe.userInteractionEnabled = NO;
+        [self.contentView addSubview:self.teamStripe];
+    }
+    self.teamStripe.hidden = NO;
+    self.teamStripe.backgroundColor = TeamFeedListLook.accent;
+    CGRect bounds = self.contentView.bounds;
+    self.teamStripe.frame = [self nb_directionalRect:CGRectMake(0, 0, 3, CGRectGetHeight(bounds)) within:bounds];
+}
+
 #if TARGET_OS_MACCATALYST
 - (void)layoutSubviews {
     [super layoutSubviews];
+    [self layoutTeamStripe];
     // FeedTableCell.m establishes outer margins and indentation before first paint, within UIKit's actual content area.
     CGRect contentBounds = self.contentView.bounds;
     // FeedTableCell.m measures the stable row, so swiping contentView cannot change its outer margins.
@@ -92,6 +115,7 @@ static UIFont *textFont = nil;
     // FeedTableCell.m indents nested feeds from the right edge in a right-to-left feed list.
     cellContent.frame = [self nb_directionalRect:rect within:cellRect];
     [cellContent setNeedsDisplay];
+    [self layoutTeamStripe];
 }
 #endif
 
@@ -216,6 +240,10 @@ static UIFont *textFont = nil;
                       cell.isSaved ? UIColorFromLightSepiaMediumDarkRGB(0xDFDCD6, 0xE0D8D0, 0x3A3A3C, 0x2C2C2E) :
                       UIColorFromLightSepiaMediumDarkRGB(0xF7F8F5, 0xF8ECD8, 0x48484A, 0x000000);
 #endif
+    if (cell.inTeamBand) {
+        // FeedTableCell.m lays the team's band over the whole row, its indentation included (TeamFeedList.swift).
+        backgroundColor = [TeamFeedListLook bandOver:backgroundColor];
+    }
     self.backgroundColor = backgroundColor;
     cell.backgroundColor = backgroundColor;
     
@@ -255,6 +283,14 @@ static UIFont *textFont = nil;
         font = [UIFont fontWithName:@"WhitneySSm-Book" size:fontDescriptor.pointSize];
     }
     NSInteger titleOffsetY = ((r.size.height - font.pointSize) / 2) - 1;
+    // FeedTableCell.m: a site a teammate muted for the team says who on a second line, so the two lines are
+    // centered together (FeedsObjCViewController.m gives that row the height for both).
+    UIFont *teamNoteFont = nil;
+    if (cell.teamMutedText.length) {
+        teamNoteFont = [UIFont fontWithName:@"WhitneySSm-Book" size:MAX(9.0, font.pointSize * 0.85)];
+        CGFloat linesHeight = font.pointSize * 1.3 + teamNoteFont.pointSize * 1.3;
+        titleOffsetY = (r.size.height - linesHeight) / 2;
+    }
     NSMutableParagraphStyle *paragraphStyle = [[NSMutableParagraphStyle defaultParagraphStyle] mutableCopy];
     paragraphStyle.lineBreakMode = NSLineBreakByTruncatingTail;
     // FeedTableCell.m keeps a feed title beside its favicon; the title's own script still orders its characters.
@@ -281,18 +317,24 @@ static UIFont *textFont = nil;
     } else {
         faviconSize = CGSizeMake(16, 16);
         UIImage *feedIcon = cell.feedFaviconPrepared ? cell.feedFavicon : [Utilities roundCorneredImage:cell.feedFavicon radius:4 convertToSize:faviconSize];
-        if (!cell.appDelegate.isPhone) {
-            [feedIcon drawInRect:[self nb_directionalRect:CGRectMake(12.0, CGRectGetMidY(r)-faviconSize.height/2, faviconSize.width, faviconSize.height) within:r]];
-            [cell.feedTitle drawInRect:[self nb_directionalRect:CGRectMake(36.0, titleOffsetY, r.size.width - ([cell.unreadCount offsetWidth] + 36) - 10, font.pointSize*1.4) within:r]
-                   withAttributes:@{NSFontAttributeName: font,
-                                    NSForegroundColorAttributeName: textColor,
-                                    NSParagraphStyleAttributeName: paragraphStyle}];
-        } else {
-            [feedIcon drawInRect:[self nb_directionalRect:CGRectMake(9.0, CGRectGetMidY(r)-faviconSize.height/2, faviconSize.width, faviconSize.height) within:r]];
-            [cell.feedTitle drawInRect:[self nb_directionalRect:CGRectMake(34.0, titleOffsetY, r.size.width - ([cell.unreadCount offsetWidth] + 36) - 10, font.pointSize*1.4) within:r]
-                   withAttributes:@{NSFontAttributeName: font,
-                                    NSForegroundColorAttributeName: textColor,
-                                    NSParagraphStyleAttributeName: paragraphStyle}];
+        CGFloat faviconX = cell.appDelegate.isPhone ? 9.0 : 12.0;
+        CGFloat titleX = cell.appDelegate.isPhone ? 34.0 : 36.0;
+        CGFloat titleWidth = r.size.width - ([cell.unreadCount offsetWidth] + 36) - 10;
+        CGRect faviconRect = [self nb_directionalRect:CGRectMake(faviconX, CGRectGetMidY(r)-faviconSize.height/2, faviconSize.width, faviconSize.height) within:r];
+        [feedIcon drawInRect:faviconRect];
+        if (cell.isTeamPrivateCopy) {
+            // FeedTableCell.m marks a private copy of a team site with the team badge on its favicon (TeamFeedList.swift).
+            [TeamFeedListLook drawPrivateCopyBadgeOnFavicon:faviconRect ring:backgroundColor];
+        }
+        [cell.feedTitle drawInRect:[self nb_directionalRect:CGRectMake(titleX, titleOffsetY, titleWidth, font.pointSize*1.4) within:r]
+               withAttributes:@{NSFontAttributeName: font,
+                                NSForegroundColorAttributeName: textColor,
+                                NSParagraphStyleAttributeName: paragraphStyle}];
+        if (teamNoteFont) {
+            [cell.teamMutedText drawInRect:[self nb_directionalRect:CGRectMake(titleX, titleOffsetY + font.pointSize * 1.3, titleWidth, teamNoteFont.pointSize * 1.4) within:r]
+                            withAttributes:@{NSFontAttributeName: teamNoteFont,
+                                             NSForegroundColorAttributeName: UIColorFromLightSepiaMediumDarkRGB(0x8F918B, 0x8B7B6B, 0xA0A0A0, 0x8F918B),
+                                             NSParagraphStyleAttributeName: paragraphStyle}];
         }
     }
 }

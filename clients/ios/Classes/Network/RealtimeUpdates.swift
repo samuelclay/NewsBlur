@@ -25,6 +25,9 @@ enum RealtimeUserMessage: Equatable {
     case interactionNew
     /// `reload:feeds` or `reload:<feed_id>`: subscriptions or folders changed on another device.
     case reloadFeeds
+    /// `team:read:<user_id>:<unix time>:<story hashes>` and `team:unread:...`: who on the team read team stories
+    /// (apps/team/reads.py reader_message), heard beside the read's own story:read (TeamReadStatus.swift).
+    case teamReader(message: String)
     case ignored
 
     init(_ message: String) {
@@ -55,6 +58,8 @@ enum RealtimeUserMessage: Equatable {
             self = .interactionNew
         } else if message.hasPrefix("reload:") {
             self = .reloadFeeds
+        } else if message.hasPrefix("team:read:") || message.hasPrefix("team:unread:") {
+            self = .teamReader(message: message)
         } else {
             self = .ignored
         }
@@ -688,19 +693,29 @@ struct RealtimeNewStoryBuffer {
         Self.log("user:update \(message)")
         switch RealtimeUserMessage(message) {
         case .storyRead(let hash):
+            noteTeamStoryMessage(hash, unread: false)
             applyRemoteReadState(storyHash: hash, read: true)
         case .storyUnread(let hash):
+            noteTeamStoryMessage(hash, unread: true)
             applyRemoteReadState(storyHash: hash, read: false)
         case .feedCounts(let feedIds):
             // Like the web, the open list's feeds are left to story:read and story:unread, which keeps our own
             // reads' echoes from racing the reads still on their way to the server.
             let openFeeds = openStoryList()?.feedIds ?? []
             countRefreshQueue.enqueue(feedIds.filter { !openFeeds.contains($0) }, delay: Self.userUpdateDebounce)
+            // A team site of the open list marked or put back as a whole by a teammate is followed instead: its count
+            // and its loaded stories take the team's state.
+            if TeamFeedList.shared.isOnTeam {
+                let now = Date()
+                let wholeSites = feedIds.filter { !teamSiteMessages.feedIsSingleRead(feedId: $0, now: now) }
+                followTeamBulkChange(wholeSites)
+            }
         case .socialCounts(let feedId):
             guard appDelegate?.storiesCollection.activeFeedIdStr != feedId else { return }
             countRefreshQueue.enqueue([feedId], delay: Self.userUpdateDebounce)
         case .refreshCounts(let feedIds):
             countRefreshQueue.enqueue(feedIds, delay: Self.userUpdateDebounce)
+            followTeamBulkChange(feedIds)
         case .starred(let hash):
             applyRemoteSavedState(storyHash: hash, saved: true)
             scheduleStarredCountsRefresh()
@@ -711,6 +726,9 @@ struct RealtimeNewStoryBuffer {
             refreshInteractionsIfVisible()
         case .reloadFeeds:
             scheduleFeedListReload()
+            followTeamBulkChange(nil)
+        case .teamReader(let message):
+            TeamStoryList.heardReaderMessage(message)
         case .ignored:
             break
         }
@@ -728,6 +746,67 @@ struct RealtimeNewStoryBuffer {
     private static func subscriberCount(feedId: String, appDelegate: NewsBlurAppDelegate?) -> Int {
         guard let feed = appDelegate?.dictFeeds?[feedId] as? [AnyHashable: Any] else { return 0 }
         return (feed["num_subscribers"] as? NSNumber)?.intValue ?? 0
+    }
+
+    // MARK: - A teammate's bulk mark
+
+    /// Single reads and whole-site changes of team sites, told apart by their messages (TeamReadStatus.swift).
+    private var teamSiteMessages = TeamSiteMessages()
+
+    private func noteTeamStoryMessage(_ storyHash: String, unread: Bool) {
+        guard TeamFeedList.shared.isOnTeam, let feedId = storyHash.split(separator: ":").first.map(String.init) else { return }
+        teamSiteMessages.heardStory(feedId: feedId, unread: unread, now: Date())
+    }
+
+    /// A teammate marked team sites of the open list read, unread by days, or undid such a mark, which tells this
+    /// device feed:, refresh: or reload:feeds and no message per story (apps/team/reads.py publish_sites_changed). The
+    /// loaded stories of those sites take the team's state from /reader/unread_story_hashes, and their counts are
+    /// asked again. Sites of one's own are never followed, so an account on no team asks nothing new. nil follows
+    /// every team site of the open list.
+    private func followTeamBulkChange(_ feedIds: [String]?) {
+        let team = TeamFeedList.shared
+        guard team.isOnTeam, let appDelegate, let host = appDelegate.url, let collection = appDelegate.storiesCollection,
+              !collection.isSavedView, !collection.isReadView, !collection.isSocialView, !collection.isSocialRiverView,
+              let openFeeds = Self.feedIds(of: collection, appDelegate: appDelegate) else { return }
+        let sites = TeamReadStatus.bulkChangeSites(feedIds, openFeedIds: openFeeds.sorted(), teamSites: team.teamSites)
+        guard !sites.isEmpty else { return }
+        countRefreshQueue.enqueue(sites, delay: Self.userUpdateDebounce)
+        let account = username
+        let oldestFirst = collection.activeOrder == "oldest"
+        Self.log("following a team change to \(sites.joined(separator: ","))")
+        appDelegate.get("\(host)/reader/unread_story_hashes",
+                        parameters: ["feed_id": sites, "include_timestamps": "true", "order": oldestFirst ? "oldest" : "newest"],
+                        success: { [weak self] _, response in
+            MainActor.assumeIsolated {
+                guard let self, self.username == account,
+                      let byFeed = (response as? [String: Any])?["unread_feed_story_hashes"] as? [String: Any] else { return }
+                self.applyTeamBulkChange(sites: sites, byFeed: byFeed, oldestFirst: oldestFirst)
+            }
+        }, failure: { _, _ in
+            // A failed follow leaves the loaded stories as they are; the counts are asked again regardless.
+        })
+    }
+
+    private func applyTeamBulkChange(sites: [String], byFeed: [String: Any], oldestFirst: Bool) {
+        guard let collection = appDelegate?.storiesCollection else { return }
+        let followed = Set(sites)
+        var answers: [String: TeamUnreadAnswer] = [:]
+        for site in sites {
+            answers[site] = TeamReadStatus.unreadAnswer(byFeed[site] as? [Any] ?? [], oldestFirst: oldestFirst)
+        }
+        let now = Date()
+        for item in collection.activeFeedStories ?? [] {
+            guard let story = item as? [AnyHashable: Any], let hash = story["story_hash"] as? String,
+                  let feedId = TeamReadStatus.feedKey(story["story_feed_id"]), followed.contains(feedId),
+                  let answer = answers[feedId] else { continue }
+            let timestamp = TeamReadStatus.intValue(story["story_timestamp"]) ?? 0
+            if let read = TeamReadStatus.followedReadStatus(storyHash: hash, timestamp: timestamp,
+                                                            isRead: !collection.isStoryUnread(story),
+                                                            changedLocallyAt: TeamStoryList.localReadChange(hash),
+                                                            answer: answer, now: now) {
+                applyRemoteReadState(storyHash: hash, read: read)
+            }
+        }
     }
 
     // MARK: - Unread counts

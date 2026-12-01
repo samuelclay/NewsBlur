@@ -75,6 +75,8 @@ import SwiftUI
     @Published var after = [Story]()
     /// NewStoriesPill.swift's inline "N new stories" row, standing in for a tucked-away pill.
     @Published var newStoriesRow: NewStoriesRowState?
+    /// The team's banner above a team folder's or site's cards (TeamReading.swift), or nil.
+    @Published var teamBanner: TeamBanner?
     @Published var openSwipeStoryID: String?
     
     static private(set) var cachedDashboard = [DashList]()

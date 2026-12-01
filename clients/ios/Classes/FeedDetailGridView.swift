@@ -127,6 +127,20 @@ struct FeedDetailGridView: View {
 
     @ViewBuilder
     func makeCardLayout(reader: GeometryProxy) -> some View {
+        // FeedDetailGridView.swift puts the team's banner above a team folder's or site's cards, scrolling with them.
+        // Any other list keeps its layout exactly as it was.
+        if let banner = cache.teamBanner {
+            VStack(spacing: cache.isGrid ? 16 : 0) {
+                TeamBannerCard(banner: banner)
+                makeCards(reader: reader)
+            }
+        } else {
+            makeCards(reader: reader)
+        }
+    }
+
+    @ViewBuilder
+    func makeCards(reader: GeometryProxy) -> some View {
         if cache.isGrid {
             LazyVGrid(columns: columns, spacing: 20) {
                 makeCardSections(reader: reader)

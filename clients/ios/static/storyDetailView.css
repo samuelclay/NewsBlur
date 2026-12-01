@@ -2447,3 +2447,52 @@ html[dir="rtl"] .NB-cluster-feed-border-inner {
 #NB-story .NB-media-card-queued::before {
     content: "\2713\00a0";
 }
+
+/* storyDetailView.css: under a team story's date, who on the team has read it and when (TeamReading.swift
+ * readByHTMLForStory), on the team's tint, as the web draws it (media/css/reader/reader.css .NB-team-read-by). */
+.NB-team-read-by {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    margin: 10px 0 0;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background-color: rgba(92, 137, 201, 0.11);
+    color: #333333;
+    font-size: 12px;
+    line-height: 16px;
+    font-variant-numeric: tabular-nums;
+}
+.NB-team-read-by-label {
+    font-weight: bold;
+    color: #3F6AA6;
+}
+.NB-team-read-by-person {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+.NB-team-read-by .NB-team-face {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    color: #FFFFFF;
+    font-size: 10px;
+    font-weight: bold;
+    line-height: 18px;
+}
+.NB-team-read-by-name {
+    font-weight: bold;
+}
+.NB-team-read-by-time {
+    color: #818776;
+}
+.NB-team-read-by-former .NB-team-read-by-name {
+    font-style: italic;
+    font-weight: normal;
+}

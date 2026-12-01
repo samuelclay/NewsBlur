@@ -143,6 +143,9 @@ static UIFont *indicatorFont = nil;
     }
     
     [output appendFormat:@", %@", [NSString stringWithFormat:[NBLocalization text:@"at %@"], storyDate]];
+    if (self.teamReadDetail.length) {
+        [output appendFormat:@", %@", self.teamReadDetail];
+    }
     [output appendFormat:@". %@", self.storyContent ?: [NBLocalization text:@"no content"]];
     
     return output;
@@ -881,11 +884,44 @@ static UIFont *indicatorFont = nil;
     paragraphStyle.alignment = NSTextAlignmentLeft;
     // FeedDetailTableCell.m orders the date before the author in the interface's direction.
     leadingParagraphStyle.baseWritingDirection = self.nb_interfaceWritingDirection;
-    [[NSString stringWithFormat:@"%@%@", date, author]
-     drawInRect:[self nb_directionalRect:CGRectMake(leftMargin, storyAuthorDateY, dateRect.size.width - 12, 15.0) within:r]
-     withAttributes:@{NSFontAttributeName: font,
-                      NSForegroundColorAttributeName: textColor,
-                      NSParagraphStyleAttributeName: rightToLeft ? leadingParagraphStyle : paragraphStyle}];
+    if (cell.teamReadText.length) {
+        // FeedDetailTableCell.m puts who on the team read the story right after its date, so the line stays one line
+        // and a long author is the part that gives way (TeamReading.swift).
+        NSDictionary *dateAttributes = @{NSFontAttributeName: font, NSForegroundColorAttributeName: textColor};
+        CGFloat lineWidth = dateRect.size.width - 12;
+        CGFloat dateWidth = MIN(ceil([date sizeWithAttributes:dateAttributes].width), lineWidth);
+        [date drawInRect:[self nb_directionalRect:CGRectMake(leftMargin, storyAuthorDateY, dateWidth, 15.0) within:r]
+          withAttributes:dateAttributes];
+        NSAttributedString *pill = [TeamStoryList pillAttributedText:cell.teamReadText isReceipts:cell.teamReadIsReceipts font:font];
+        CGFloat pillTextWidth = ceil(pill.size.width);
+        CGFloat pillX = leftMargin + dateWidth + 6;
+        CGFloat pillWidth = MIN(pillTextWidth + 12, MAX(0, leftMargin + lineWidth - pillX));
+        if (pillWidth > 12) {
+            CGRect pillRect = [self nb_directionalRect:CGRectMake(pillX, storyAuthorDateY - 1.5, pillWidth, 15.0) within:r];
+            CGContextSaveGState(context);
+            if (cell.isRead) CGContextSetAlpha(context, 0.75);
+            [[TeamStoryList pillBackgroundColor] setFill];
+            [[UIBezierPath bezierPathWithRoundedRect:pillRect cornerRadius:7.5] fill];
+            [pill drawWithRect:[self nb_directionalRect:CGRectMake(pillX + 6, storyAuthorDateY - 0.5, pillWidth - 12, 15.0) within:r]
+                       options:NSStringDrawingTruncatesLastVisibleLine | NSStringDrawingUsesLineFragmentOrigin context:nil];
+            CGContextRestoreGState(context);
+        }
+        CGFloat authorX = pillX + pillWidth + 2;
+        if (author.length && authorX < leftMargin + lineWidth - 12) {
+            NSMutableParagraphStyle *authorStyle = [(rightToLeft ? leadingParagraphStyle : paragraphStyle) mutableCopy];
+            authorStyle.lineBreakMode = NSLineBreakByTruncatingTail;
+            [author drawInRect:[self nb_directionalRect:CGRectMake(authorX, storyAuthorDateY, leftMargin + lineWidth - authorX, 15.0) within:r]
+                withAttributes:@{NSFontAttributeName: font,
+                                 NSForegroundColorAttributeName: textColor,
+                                 NSParagraphStyleAttributeName: authorStyle}];
+        }
+    } else {
+        [[NSString stringWithFormat:@"%@%@", date, author]
+         drawInRect:[self nb_directionalRect:CGRectMake(leftMargin, storyAuthorDateY, dateRect.size.width - 12, 15.0) within:r]
+         withAttributes:@{NSFontAttributeName: font,
+                          NSForegroundColorAttributeName: textColor,
+                          NSParagraphStyleAttributeName: rightToLeft ? leadingParagraphStyle : paragraphStyle}];
+    }
     
     // feed bar
     CGFloat feedBarOffset = isHighlighted ? 2 : 0;

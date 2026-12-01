@@ -217,6 +217,23 @@ typedef NS_ENUM(NSUInteger, MarkReadMenuOlderNewerMode)
         
         if (days < 0) {
             [self.appDelegate.feedsViewController markVisibleStoriesRead];
+        } else if ([TeamMarkRead needsQuestionForFeedIds:self.feedIds wholeSites:days == 0]) {
+            // MarkReadMenuViewController.m closes the menu as not yet marked, asks whether to mark the team's sites
+            // (TeamMarkRead.swift), and only once they agree marks them and tells its caller, which may move on.
+            self.marked = NO;
+            void (^completionHandler)(BOOL) = self.completionHandler;
+            NSArray *feedIds = self.feedIds;
+            NewsBlurAppDelegate *appDelegate = self.appDelegate;
+            [self dismissViewControllerAnimated:YES completion:^{
+                [TeamMarkRead askBeforeMarkingFeedIds:feedIds wholeSites:days == 0 confirmed:^{
+                    [appDelegate.feedsViewController markFeedsReadWithoutAsking:feedIds cutoffDays:days];
+                    [appDelegate.feedsViewController reloadFeedTitlesTable];
+                    [appDelegate.feedsViewController refreshHeaderCounts];
+                    if (completionHandler) completionHandler(YES);
+                }];
+            }];
+            [tableView deselectRowAtIndexPath:indexPath animated:YES];
+            return;
         } else {
             [self.appDelegate.feedsViewController markFeedsRead:self.feedIds cutoffDays:days];
         }

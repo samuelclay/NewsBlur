@@ -2118,7 +2118,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     [self reload];
     
     if (self.isLegacyTable) {
-        [storyTitlesTable scrollRectToVisible:CGRectMake(0, CGRectGetHeight(self.storyTitlesTable.tableHeaderView.frame), 1, 1) animated:YES];
+        [storyTitlesTable scrollRectToVisible:CGRectMake(0, [self storyTitlesHiddenHeaderHeight], 1, 1) animated:YES];
     }
 }
 
@@ -3220,7 +3220,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         });
     }
     if (self.isLegacyTable && !storiesCollection.inSearch && storiesCollection.feedPage == 1 && !self.firstPageLoad.displayedSnapshot) {
-        [self.storyTitlesTable setContentOffset:CGPointMake(0, CGRectGetHeight(self.storyTitlesTable.tableHeaderView.frame))];
+        [self.storyTitlesTable setContentOffset:CGPointMake(0, [self storyTitlesHiddenHeaderHeight])];
     }
     
     if (!self.isOnline) {
@@ -3400,12 +3400,12 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         self.messageView.hidden = YES;
         [self reload];
         if (self.isLegacyTable) {
-            [storyTitlesTable scrollRectToVisible:CGRectMake(0, 0, CGRectGetHeight(self.storyTitlesTable.tableHeaderView.frame), 1) animated:YES];
+            [storyTitlesTable scrollRectToVisible:CGRectMake(0, 0, [self storyTitlesHiddenHeaderHeight], 1) animated:YES];
         }
     }
     
     if (self.isLegacyTable && !storiesCollection.inSearch && storiesCollection.feedPage == 1 && !self.firstPageLoad.displayedSnapshot) {
-        [self.storyTitlesTable setContentOffset:CGPointMake(0, CGRectGetHeight(self.storyTitlesTable.tableHeaderView.frame))];
+        [self.storyTitlesTable setContentOffset:CGPointMake(0, [self storyTitlesHiddenHeaderHeight])];
     }
     
     if (storiesCollection.feedPage == 1) {
@@ -4903,6 +4903,11 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     cell.isSaved = !isClusterRow && [[story objectForKey:@"starred"] boolValue];
     cell.isShared = !isClusterRow && [[story objectForKey:@"shared"] boolValue];
     cell.storyHash = story[@"story_hash"];
+    // FeedDetailObjCViewController.m gives a team story its own site's pill, "Read by devon" or "3 of 5 read"
+    // (TeamReading.swift). Stories without team_reads, every story of an account on no team among them, get none.
+    cell.teamReadText = isClusterRow ? nil : [TeamStoryList pillTextForStory:story];
+    cell.teamReadIsReceipts = cell.teamReadText && [TeamStoryList pillIsReceiptsForStory:story];
+    cell.teamReadDetail = cell.teamReadText ? [TeamStoryList pillAccessibilityForStory:story] : nil;
     cell.clusterTier = isClusterRow ? [StoryClusterDisplayDecision normalizedClusterTierValue:story[@"cluster_tier"]] : nil;
     NSString *storyIdentifier = [story[@"story_hash"] isKindOfClass:[NSString class]] ? story[@"story_hash"] : [NSString stringWithFormat:@"%@", @(location)];
     cell.accessibilityIdentifier = [NSString stringWithFormat:@"story-row-%@", storyIdentifier];
@@ -6000,6 +6005,14 @@ finish_height_measurement:
     return fontDescriptor;
 }
 
+// FeedDetailObjCViewController.m scrolls the story table past a header it keeps out of sight. The team's banner
+// (TeamReading.swift) is meant to be read, so a list opens with it showing and it scrolls away with the stories.
+- (CGFloat)storyTitlesHiddenHeaderHeight {
+    UIView *header = self.storyTitlesTable.tableHeaderView;
+    if (!header || [header isKindOfClass:[TeamBannerView class]]) return 0;
+    return CGRectGetHeight(header.frame);
+}
+
 - (BOOL)isLegacyTable {
     return appDelegate.detailViewController.storyTitlesInLegacyTable;
 }
@@ -6461,6 +6474,18 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
 
 // FeedDetailObjCViewController.m: footerDays is the age chosen in the phone footer's mark read menu, or 0 for the story row menu.
 - (void)markFeedsReadFromTimestamp:(NSInteger)cutoffTimestamp andOlder:(BOOL)older footerDays:(NSInteger)footerDays {
+    // FeedDetailObjCViewController.m asks first when marking these stories reaches teammates (TeamMarkRead.swift).
+    NSArray *askedFeedIds = storiesCollection.isRiverView ?
+        ([appDelegate feedIdsForFolderTitle:storiesCollection.activeFolder] ?: @[]) :
+        (storiesCollection.activeFeed[@"id"] ? @[storiesCollection.activeFeed[@"id"]] : @[]);
+    BOOL asked = [TeamMarkRead askBeforeMarkingFeedIds:askedFeedIds wholeSites:NO confirmed:^{
+        [self markFeedsReadWithoutAskingFromTimestamp:cutoffTimestamp andOlder:older footerDays:footerDays];
+    }];
+    if (asked) return;
+    [self markFeedsReadWithoutAskingFromTimestamp:cutoffTimestamp andOlder:older footerDays:footerDays];
+}
+
+- (void)markFeedsReadWithoutAskingFromTimestamp:(NSInteger)cutoffTimestamp andOlder:(BOOL)older footerDays:(NSInteger)footerDays {
     BOOL queueOffline = footerDays > 0;
     NSString *account = [appDelegate.activeUsername copy] ?: @"";
     NSString *host = [appDelegate.url copy] ?: @"";
@@ -6518,11 +6543,17 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
     // FeedDetailObjCViewController.m owns one progress view per request, including replies after navigation or account changes.
     MBProgressHUD *progressHUD = self.viewIfLoaded ? [MBProgressHUD showHUDAddedTo:self.viewIfLoaded animated:YES] : nil;
     progressHUD.removeFromSuperViewOnHide = YES;
+    NSString *teamTitle = [TeamMarkRead titleForFeedIds:storiesCollection.isRiverView ? @[storiesCollection.activeFolder ?: @""] : feedIds];
+    if (storiesCollection.isRiverView && !everything) {
+        teamTitle = [storiesCollection.activeFolder componentsSeparatedByString:@" ▸ "].lastObject;
+    }
     [appDelegate POST:urlString parameters:params success:^(NSURLSessionTask *task, id responseObject) {
         [progressHUD hide:NO];
         [[StoryFirstPageCache shared] invalidateSnapshotsForAccount:account host:host];
         if (![(self.appDelegate.activeUsername ?: @"") isEqualToString:account] ||
             ![(self.appDelegate.url ?: @"") isEqualToString:host]) return;
+        // FeedDetailObjCViewController.m offers Undo when marking these stories reached teammates (TeamMarkRead.swift).
+        [TeamMarkRead showNoticeAfterMark:responseObject scope:TeamMarkRead.scopeSome title:teamTitle];
         // FeedDetailObjCViewController.m leaves infrequent-feed filtering to the server; the reply does not identify the filtered feeds.
         if (!infrequent) [self.appDelegate markFeedReadInCache:feedIds cutoffTimestamp:cutoffTimestamp older:older];
         if (queueOffline) {
@@ -6576,13 +6607,18 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
     NSArray *feedIds = storiesCollection.isRiverView ? [self.appDelegate feedIdsForFolderTitle:storiesCollection.activeFolder] : @[storiesCollection.activeFeed[@"id"]];
     NSString *confirmPref = [[NSUserDefaults standardUserDefaults] stringForKey:@"default_confirm_read_filter"];
     
-    if (showMenu == MarkReadShowMenuNever) {
-        [self.appDelegate.feedsViewController markFeedsRead:feedIds cutoffDays:0];
-        pop();
-        return;
-    } else if (showMenu == MarkReadShowMenuBasedOnPref && ([confirmPref isEqualToString:@"never"] || ([confirmPref isEqualToString:@"folders"] && !storiesCollection.isRiverView))) {
-        [self.appDelegate.feedsViewController markFeedsRead:feedIds cutoffDays:0];
-        pop();
+    if (showMenu == MarkReadShowMenuNever ||
+        (showMenu == MarkReadShowMenuBasedOnPref && ([confirmPref isEqualToString:@"never"] || ([confirmPref isEqualToString:@"folders"] && !storiesCollection.isRiverView)))) {
+        // FeedDetailObjCViewController.m asks first when the mark reaches teammates, and only then moves on
+        // (TeamMarkRead.swift). Any other mark is sent and moves on at once, as it always has.
+        BOOL asked = [TeamMarkRead askBeforeMarkingFeedIds:feedIds wholeSites:YES confirmed:^{
+            [self.appDelegate.feedsViewController markFeedsReadWithoutAsking:feedIds cutoffDays:0];
+            pop();
+        }];
+        if (!asked) {
+            [self.appDelegate.feedsViewController markFeedsRead:feedIds cutoffDays:0];
+            pop();
+        }
         return;
     }
     
@@ -7817,7 +7853,7 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
     [self reload];
     
     if (self.isLegacyTable) {
-        [storyTitlesTable scrollRectToVisible:CGRectMake(0, CGRectGetHeight(self.storyTitlesTable.tableHeaderView.frame), 1, 1) animated:YES];
+        [storyTitlesTable scrollRectToVisible:CGRectMake(0, [self storyTitlesHiddenHeaderHeight], 1, 1) animated:YES];
     }
 }
 
