@@ -414,11 +414,10 @@ def _copy_removals(placements, moves, kept_at_top_level):
     in an open folder, unless its feed id is in `kept_at_top_level` or one of `moves` already takes
     it from or to the top level.
 
-    The move goes to the folder the site will be in once `moves` are made: the first open folder
-    that holds it now and keeps it, which is where apply_plan simply drops the top-level copy, or
-    else where the move of its folder copy goes. It never goes into a folder another move empties,
-    since apply_plan makes every move leave before any arrives and would put the site back there.
-    A site whose only folder copies are in locked folders keeps its top-level copy, since the
+    apply_plan adds the site nowhere for such a move, and "to" only names the folder the dialog
+    shows the site staying in: the one it is in once `moves` are made with everything approved, so
+    the first open folder that holds it now and keeps it, or else where the move of its folder copy
+    goes. A site whose only folder copies are in locked folders keeps its top-level copy, since the
     reader fenced those folders off. Sites in two folders, neither the top level, are left alone.
     """
     moves_by_site = {}

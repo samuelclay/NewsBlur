@@ -22,6 +22,7 @@ from apps.reorganize.models import (
     APPLIED,
     APPLYING,
     DEFAULT_SITE_AMOUNT,
+    FAILED,
     PROMPT_EVENTS,
     READY,
     REPLACED,
@@ -222,7 +223,9 @@ def prompt_event(request):
 def summary(user, proposal_doc):
     """What the dialog shows of one proposal. Site titles and icons are left out, since the web
     client already has every subscription by feed id, except for the suggested sites the reader
-    does not follow yet, which "suggested_feeds" describes."""
+    does not follow yet, which "suggested_feeds" describes. "failed_revision" is the proposal's
+    latest revision that failed (_failed_revision), so the dialog can say why however it learns of
+    the failure."""
     can_undo = proposal_doc.status in (APPLYING, APPLIED) and apply.undo_refusal(user, proposal_doc) is None
     data = {
         "id": str(proposal_doc.id),
@@ -242,6 +245,7 @@ def summary(user, proposal_doc):
         "sites": (proposal_doc.stats or {}).get("sites"),
         "can_undo": can_undo,
         "undo_until": None,
+        "failed_revision": _failed_revision(proposal_doc),
     }
     if proposal_doc.status in REVIEWED_STATUSES:
         data["proposal"] = proposal_doc.proposal
@@ -253,6 +257,26 @@ def summary(user, proposal_doc):
         if can_undo:
             data["undo_until"] = _iso(proposal_doc.applied_date + datetime.timedelta(days=apply.UNDO_DAYS))
     return data
+
+
+def _failed_revision(proposal_doc):
+    """{"id", "error", "request", "finished_date"} for the newest revision of `proposal_doc` that
+    failed, or None. A revision that succeeds replaces the proposal it revises, so the proposal the
+    dialog shows is only ever named by revisions that failed or are still working."""
+    failed = (
+        MReorganizeProposal.objects(user_id=proposal_doc.user_id, revises=proposal_doc.id, status=FAILED)
+        .read_preference(ReadPreference.PRIMARY)
+        .order_by("-created_date", "-id")
+        .first()
+    )
+    if failed is None:
+        return None
+    return {
+        "id": str(failed.id),
+        "error": failed.error or None,
+        "request": failed.revision_request or "",
+        "finished_date": _iso(failed.finished_date),
+    }
 
 
 def suggested_feeds(user, proposal):

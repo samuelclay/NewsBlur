@@ -879,6 +879,7 @@ class Test_Revise(ViewsTestCase):
         self.assertEqual((revision.status, revision.error), ("failed", "unchanged"))
         current = self.status()["proposal"]
         self.assertEqual((current["id"], current["status"]), (original["id"], "ready"))
+        return revision
 
     def test_a_revision_that_changes_nothing_fails_as_unchanged_and_leaves_the_proposal_current(self):
         original = self.propose_ready()
@@ -890,7 +891,20 @@ class Test_Revise(ViewsTestCase):
             }
         )
 
-        self.assert_unchanged(original, "Make it better.")
+        revision = self.assert_unchanged(original, "Make it better.")
+
+        # A dialog that polls, or opens again, learns why from the status.
+        failed = self.status()["proposal"]["failed_revision"]
+        self.assertEqual(
+            (failed["id"], failed["error"], failed["request"]),
+            (str(revision.id), "unchanged", "Make it better."),
+        )
+        self.assertIsNotNone(failed["finished_date"])
+
+        self.model.revise = self.changing_revision
+        changed = self.revise_ready(original["id"], "Put the field notes with the handsets.")
+
+        self.assertIsNone(changed["failed_revision"])
 
     def test_a_revision_that_only_finds_a_dead_site_alive_again_is_unchanged(self):
         # Field Notes fails to fetch, has never had a story and its feed is years old, so the proposal

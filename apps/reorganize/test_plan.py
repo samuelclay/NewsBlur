@@ -149,6 +149,79 @@ class Test_SiteMoves(unittest.TestCase):
         self.assertEqual(result.moved, [(30, ["Any Broken Feeds"], ["Tech"])])
 
 
+def copies_proposal(moves, ops=(), new_folders=None):
+    """A proposal for a tree of its own: site 1 at the top level and in A, site 2 in A, site 3 in B."""
+    folders = {"e0": {"path": ["A"]}, "e1": {"path": ["B"]}, **(new_folders or {})}
+    return {"folders": folders, "ops": list(ops), "moves": list(moves), "dead": [], "adds": []}
+
+
+COPIES_TREE = [1, {"A": [1, 2]}, {"B": [3]}]
+
+
+def removal(move_id, feed_id, destination):
+    return dict(move(move_id, feed_id, "root", destination), reason="", removes_copy=True)
+
+
+class Test_CopyRemovals(unittest.TestCase):
+    """A move marked "removes_copy" takes its site out of its source and adds it nowhere."""
+
+    def test_an_approved_removal_drops_the_copy_and_a_turned_down_one_keeps_it(self):
+        proposal = copies_proposal([removal("m1", 1, "e0")])
+
+        approved = apply_plan(COPIES_TREE, proposal, {}, NO_LOCKS)
+        rejected = apply_plan(COPIES_TREE, proposal, {"moves": {"m1": {"arrive": False}}}, NO_LOCKS)
+
+        self.assertEqual(approved.folders, [{"A": [1, 2]}, {"B": [3]}])
+        self.assertEqual(approved.moved, [(1, [], None)])
+        self.assertEqual(rejected.folders, COPIES_TREE)
+
+    def test_a_removal_kept_while_the_merge_it_expects_is_turned_down_adds_the_site_nowhere(self):
+        # A merges into B, and the site's top-level copy is expected to end up in B with it.
+        proposal = copies_proposal(
+            [move("m1", 1, "e0", "e1"), move("m2", 2, "e0", "e1"), removal("m3", 1, "e1")],
+            ops=[op("op1", "merge", "e0", into="e1")],
+        )
+        turned_down = {"ops": {"op1": False}, "moves": {"m1": {"arrive": False}, "m2": {"arrive": False}}}
+
+        everything = apply_plan(COPIES_TREE, proposal, {}, NO_LOCKS)
+        merge_rejected = apply_plan(COPIES_TREE, proposal, turned_down, NO_LOCKS)
+
+        self.assertEqual(everything.folders, [{"B": [3, 1, 2]}])
+        self.assertEqual(merge_rejected.folders, [{"A": [1, 2]}, {"B": [3]}])
+        self.assertEqual(merge_rejected.skipped, [])
+
+    def test_a_removal_kept_while_the_filed_move_it_expects_is_turned_down_adds_the_site_nowhere(self):
+        # The site's copy in A is filed in B, and its top-level copy is expected to end up there too.
+        proposal = copies_proposal([move("m1", 1, "e0", "e1"), removal("m2", 1, "e1")])
+
+        everything = apply_plan(COPIES_TREE, proposal, {}, NO_LOCKS)
+        filing_rejected = apply_plan(COPIES_TREE, proposal, {"moves": {"m1": {"arrive": False}}}, NO_LOCKS)
+
+        self.assertEqual(everything.folders, [{"A": [2]}, {"B": [3, 1]}])
+        self.assertEqual(filing_rejected.folders, [{"A": [1, 2]}, {"B": [3]}])
+
+    def test_a_removal_expected_in_a_new_folder_the_reader_turned_down_still_drops_the_copy(self):
+        proposal = copies_proposal(
+            [move("m1", 1, "e0", "n0"), removal("m2", 1, "n0")],
+            ops=[op("op1", "create", "n0")],
+            new_folders={"n0": new_folder("C")},
+        )
+
+        result = apply_plan(COPIES_TREE, proposal, {"ops": {"op1": False}}, NO_LOCKS)
+
+        self.assertEqual(result.folders, [{"A": [1, 2]}, {"B": [3]}])
+
+    def test_a_removal_that_would_leave_the_site_in_no_folder_is_skipped(self):
+        # Since the proposal was made, the reader took the site out of A by hand.
+        proposal = copies_proposal([removal("m1", 1, "e0")])
+        tree = [1, {"A": [2]}, {"B": [3]}]
+
+        result = apply_plan(tree, proposal, {}, NO_LOCKS)
+
+        self.assertEqual(result.folders, tree)
+        self.assertEqual(result.skipped, [{"id": "m1", "reason": "feed_not_in_folder"}])
+
+
 class Test_FolderOps(unittest.TestCase):
     def test_rejected_create_leaves_its_sites_in_place(self):
         proposal = make_proposal(

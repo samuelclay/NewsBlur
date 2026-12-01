@@ -64,7 +64,8 @@ class PlanError(Exception):
 class ApplyResult:
     """The new stored list and what changed on the way to it.
 
-    `moved` and `copied` hold (feed_id, from_path, to_path) with each folder's final path.
+    `moved` and `copied` hold (feed_id, from_path, to_path) with each folder's final path, and
+    to_path None for a move that removed an extra copy, which adds its site nowhere.
     `path_changes` lists {"old", "new"} for every existing folder whose path ended up different,
     `merged` lists {"old", "into"} and `removed` lists old paths. `added` holds (add id, feed_id,
     to_path) for each site added, in proposal order. `skipped` lists {"id", "reason"}.
@@ -267,7 +268,8 @@ def resolve_decisions(proposal, decisions, folders, locks):
     moves = {}
     for entry in _entries(proposal, "moves", unique=True):
         decision = _as_dict(move_decisions.get(entry["id"]))
-        if entry.get("to") in rejected_folders:
+        # A removal of an extra copy adds its site nowhere, so its "to" folder decides nothing.
+        if entry.get("to") in rejected_folders and not _removes_copy(entry):
             moves[entry["id"]] = "stay"
             continue
         source_lock = lock_for(_recorded_path(folder_entries, entry.get("from")), locks)
@@ -312,6 +314,11 @@ def _made_in(folder_entries, key):
         seen.add(key)
         key = _as_dict(folder_entries.get(key)).get("parent")
     return _recorded_path(folder_entries, key)
+
+
+def _removes_copy(entry):
+    """Whether a move only removes an extra copy of its site (_Applier._apply_moves)."""
+    return entry.get("removes_copy") is True
 
 
 def _move_outcome(arrive, leave, source_lock):
@@ -646,7 +653,11 @@ class _Applier:
         return ApplyResult(
             folders=self.tree.to_list(),
             moved=[
-                (feed_id, self._final_path(source), self._final_path(destination))
+                (
+                    feed_id,
+                    self._final_path(source),
+                    self._final_path(destination) if destination is not None else None,
+                )
                 for feed_id, source, destination in self.moved
                 if feed_id not in unsubscribed
             ],
@@ -819,11 +830,22 @@ class _Applier:
         return folder, None
 
     def _apply_moves(self):
+        """Every move, with every placement leaving before any arrives.
+
+        A move marked "removes_copy" (_removes_copy) takes its site out of its source and adds it to
+        no folder. Its "to" names the folder the site is expected to end up in, for the dialog to
+        show, and is never looked up, so nothing that becomes of that folder changes the removal.
+        Resolved as "move" it removes the copy, and any other outcome leaves the copy as it is. It is
+        skipped as any move is when its source is unknown, gone or locked or no longer holds the
+        site, and with FEED_NOT_IN_FOLDER when, once every other move has left and arrived, the site
+        would be in no folder.
+        """
         planned, placements = [], set()
         for entry in self.entries["moves"]:
             feed_id, source_key = entry.get("feed_id"), entry.get("from")
+            removes = _removes_copy(entry)
             source, source_reason = self._node(source_key)
-            destination, destination_reason = self._node(entry.get("to"))
+            destination, destination_reason = (None, None) if removes else self._node(entry.get("to"))
             if (
                 not is_feed_id(feed_id)
                 or _is_new_key(source_key)
@@ -845,23 +867,34 @@ class _Applier:
                     self._skip("moves", entry, LOCKED)
                 continue
 
-            if source is None or destination is None:
+            if source is None or (destination is None and not removes):
                 self._skip("moves", entry, source_reason or destination_reason)
             elif source is destination or (feed_id, source) in placements:
                 self._skip("moves", entry, INVALID)
             elif feed_id not in source.items:
                 self._skip("moves", entry, FEED_NOT_IN_FOLDER)
-            elif self._is_locked(destination) or (outcome == "move" and self._is_locked(source)):
+            elif (destination is not None and self._is_locked(destination)) or (
+                outcome == "move" and self._is_locked(source)
+            ):
                 self._skip("moves", entry, LOCKED)
             else:
                 placements.add((feed_id, source))
-                planned.append((feed_id, source, destination, outcome))
+                planned.append((entry, feed_id, source, destination, outcome))
+
+        for item in [item for item in planned if _removes_copy(item[0]) and item[4] == "move"]:
+            if not self._placed_after(item[1], planned):
+                planned.remove(item)
+                self._skip("moves", item[0], FEED_NOT_IN_FOLDER)
 
         # Every placement leaves before any arrives, so the result does not depend on move order.
-        for feed_id, source, destination, outcome in planned:
+        for entry, feed_id, source, destination, outcome in planned:
             if outcome == "move":
                 source.items.remove(feed_id)
-        for feed_id, source, destination, outcome in planned:
+        for entry, feed_id, source, destination, outcome in planned:
+            if _removes_copy(entry):
+                if outcome == "move":
+                    self.moved.append((feed_id, source, None))
+                continue
             already_there = feed_id in destination.items
             if not already_there:
                 destination.append(feed_id)
@@ -869,6 +902,18 @@ class _Applier:
                 self.moved.append((feed_id, source, destination))
             elif not already_there:
                 self.copied.append((feed_id, source, destination))
+
+    def _placed_after(self, feed_id, planned):
+        """Whether the site is in some folder once every move in `planned` has left and arrived."""
+        holders = {folder for folder in self.tree.root.walk() if feed_id in folder.items}
+        mine = [item for item in planned if item[1] == feed_id]
+        holders -= {source for _, _, source, _, outcome in mine if outcome == "move"}
+        holders |= {
+            destination
+            for entry, _, _, destination, outcome in mine
+            if not _removes_copy(entry) and outcome in ("move", "both")
+        }
+        return bool(holders)
 
     def _apply_dead_sites(self):
         seen_feeds = set()
