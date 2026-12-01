@@ -2082,6 +2082,48 @@ class Test_TeamStateMoveOwnReading(OwnReadingMixin, TestCase):
         self.assertEqual(self.site_states(self.marta, self.tides), {"High tide": 1, "Low tide": 1})
         self.assertEqual(self.site_states(self.owner, self.tides), {"High tide": 1, "Low tide": 1})
 
+    def test_the_flips_last_step_catches_up_only_the_sites_the_previous_account_read_or_marked_during_the_move(
+        self,
+    ):
+        # Besides tides, the previous owner will read buoys and ferries on their own, and marta hasn't started either.
+        buoys, ferries = self.site("buoys"), self.site("ferries")
+        self.add_sites(self.receipts, buoys, ferries)
+        TeamReadRow.objects.filter(user=self.marta, feed__in=[buoys, ferries]).delete()
+        UserSubscription.objects.filter(user=self.marta, feed__in=[buoys, ferries]).delete()
+        with patch.object(MoveTeamState, "delay"):
+            self.hand_over()
+        flip, catch_up = state_move._flip, state_move._catch_up_until_the_flip
+        flipping, compared = [], []
+
+        def in_the_flip(*args):
+            flipping.append(True)
+            try:
+                return flip(*args)
+            finally:
+                flipping.pop()
+
+        def counting(r, move, sites):
+            if flipping:
+                compared.append(sorted(sites))
+                if len(compared) == 1:
+                    raise RuntimeError("the flip rolled back")
+            return catch_up(r, move, sites)
+
+        with patch.object(state_move, "_flip", side_effect=in_the_flip), patch.object(
+            state_move, "_catch_up_until_the_flip", side_effect=counting
+        ):
+            # Nothing reached the previous account since the catch up before the flip, and the flip rolls back.
+            with self.assertRaises(RuntimeError):
+                run_state_move(self.team.pk)
+            self.assertEqual(TeamStateMove.objects.get(team=self.team).phase, TeamStateMove.PHASE_FLIP)
+            # The previous owner, holding the team's sites still, marks High tide for the team, and the flip runs again.
+            self.mark_read(self.owner, self.high)
+            self.assertTrue(self.committed(run_state_move, self.team.pk))
+
+        # The flip's last step compared no site the first time, and tides alone the second.
+        self.assertEqual(compared, [[], [self.tides.pk]])
+        self.assertEqual(self.site_states(self.marta, self.tides), {"High tide": 1, "Low tide": 1})
+
     def hand_over_and_flip(self):
         """The hand over, and a move that flips and stops before it settles anything."""
         with patch.object(MoveTeamState, "delay"):

@@ -58,9 +58,9 @@ Every step finds what has already moved gone from where it was, or writes the sa
 any batch is picked up from the batch it was in, by its task's retry or the hourly sweep (finish_left_state_moves), and
 a move run again changes nothing. A run holds the team's move lock (a PostgreSQL advisory lock), so two never run at
 once, and nothing holds a row lock across a long Mongo loop: the team row is locked only for the flip, which writes
-Postgres and, for the sites the previous owner reads on their own from then on, one more catch up of their read state
-(_flip), and the accounts' classifier locks only for one site's training at a time, or for one batch's deletes of the
-new owner's own training. Redis is sent one script a site, at most MOVE_BATCH_SIZE of them in
+Postgres and catches up once more those of the sites the previous owner reads on their own from then on that their
+account read or marked during the move, usually none (_flip), and the accounts' classifier locks only for one site's
+training at a time, or for one batch's deletes of the new owner's own training. Redis is sent one script a site, at most MOVE_BATCH_SIZE of them in
 one round trip, and saved stories are read SAVES_PAGE_SIZE at a time.
 
 Until the move is done, changes to the team's folders and their sites, a second hand over and deleting either owner's
@@ -79,6 +79,7 @@ account as their own."""
 
 import datetime
 import secrets
+import time
 from contextlib import contextmanager
 
 import redis
@@ -823,16 +824,36 @@ def _captured_key(team_id):
     return "tmF:%s" % team_id
 
 
+def _moving_reads_key(team_id):
+    """The team's sites in read receipts and personal folders that the account holding them read or marked while its
+    state moves, before the flip, a set of their ids (note_moving_reads)."""
+    return "tmM:%s" % team_id
+
+
+def note_moving_reads(team_id, feed_ids):
+    """The account holding the team's sites read or marked these, in read receipts or personal folders, before the
+    flip (apps/team/accounts.py TeamAccounts._note_moving_reads, which asks it before the read or mark is written). The
+    flip catches up only these, as its last step under the team row lock (_flip). Kept SNAPSHOT_KEPT, cleared with the
+    move. One round trip."""
+    key = _moving_reads_key(team_id)
+    pipeline = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL).pipeline()
+    pipeline.sadd(key, *sorted(feed_ids))
+    pipeline.expire(key, SNAPSHOT_KEPT)
+    pipeline.execute()
+
+
 def _keep_snapshots(team_id):
-    """Every site's snapshot of a move that still exists, and the capture of its folder state, kept SNAPSHOT_KEPT from
-    now, MOVE_BATCH_SIZE sites a round trip in pipelines that are not transactions, with no lock held, for the hourly
-    sweep to call on a move whose first snapshots near their end (finish_left_state_moves): a move keeps what its catch
-    up compares against and what its folder pass moves from for as long as it lasts, and once it is gone what is left of
-    a site it never finished lapses. The mark of the previous owner's leaving keeps its own short lifetime: once their
-    seat's end has committed, the move's record carries it.
+    """Every site's snapshot of a move that still exists, the capture of its folder state, and the sites its previous
+    owner read on their own before the flip (note_moving_reads), kept SNAPSHOT_KEPT from now, MOVE_BATCH_SIZE sites a
+    round trip in pipelines that are not transactions, with no lock held, for the hourly sweep to call on a move whose
+    first snapshots near their end (finish_left_state_moves): a move keeps what its catch up compares against and what
+    its folder pass moves from for as long as it lasts, and once it is gone what is left of a site it never finished
+    lapses. The mark of the previous owner's leaving keeps its own short lifetime: once their seat's end has committed,
+    the move's record carries it.
     """
     r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
     r.expire(_captured_key(team_id), SNAPSHOT_KEPT)
+    r.expire(_moving_reads_key(team_id), SNAPSHOT_KEPT)
     after = None
     while True:
         sites = TeamFeed.objects.filter(team_id=team_id)
@@ -1348,14 +1369,16 @@ def _flip(move, own_reading=False):
     the teammates' own read states are settled as the new owner holds the team's sites (settle_read_rows_on_commit).
 
     The flip's last step, under the lock and just before the commit that sends everyone's reads and marks to the new
-    owner's account, catches up once more each site the previous owner reads on their own from now on and whose own
-    read state the new owner hasn't started (_catch_up_until_the_flip), so what the previous account took as the
-    team's since the catch up before the flip (_catch_up_before_the_flip) reaches the team's read state on the new
-    account: one round trip for every MOVE_BATCH_SIZE such sites. The lock holds back no mark, which takes none, so a
-    mark that a request which read the team before the commit writes to the previous account after this step lands in
-    what is the previous owner's own read state by then. It is a mark of theirs, the only account that marks such a
-    site for the team, and no pass can tell it from what they read on their own after the flip, so it stays theirs,
-    and none carries it (CATCH_UP_SITE).
+    owner's account, catches up once more the sites the previous owner reads on their own from now on, whose own read
+    state the new owner hasn't started, and that the previous account read or marked while the move ran
+    (note_moving_reads): what it took as the team's since the catch up before the flip (_catch_up_before_the_flip)
+    reaches the team's read state on the new account. A read or mark notes its site before it is written, so one
+    written before this step reads the set is in it. The step reads that set in one round trip and catches up only
+    the sites in it, usually none, in one more for every MOVE_BATCH_SIZE of them, and logs how many it caught up and
+    how long it took. The lock holds back no mark, which takes none, so a mark that a request which read the team
+    before the commit writes to the previous account after this step lands in what is the previous owner's own read
+    state by then. It is a mark of theirs, the only account that marks such a site for the team, and no pass can tell
+    it from what they read on their own after the flip, so it stays theirs, and none carries it (CATCH_UP_SITE).
     """
     with transaction.atomic():
         team = Team.objects.select_for_update().filter(pk=move.team_id).first()
@@ -1433,8 +1456,15 @@ def _flip(move, own_reading=False):
         team_id = team.pk
         transaction.on_commit(lambda: _publish_to_seats(team_id))
         if read_alone - own_new:
-            _catch_up_until_the_flip(
-                redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL), move, read_alone - own_new
+            started = time.monotonic()
+            r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+            noted = {int(feed_id) for feed_id in r.smembers(_moving_reads_key(team.pk))}
+            caught_up = noted & (read_alone - own_new)
+            _catch_up_until_the_flip(r, move, caught_up)
+            logging.info(
+                " ---> Team %s's flip caught up %s of %s sites the previous owner reads on their own, under the team"
+                " row lock, in %.3fs"
+                % (team.pk, len(caught_up), len(read_alone - own_new), time.monotonic() - started)
             )
 
 
@@ -1784,7 +1814,7 @@ def _finished(move):
     for start in range(0, len(dropped), RECOUNT_BATCH_SIZE):
         RecountTeamSites.delay(feed_ids=dropped[start : start + RECOUNT_BATCH_SIZE])
     redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL).delete(
-        _left_key(move.team_id), _captured_key(move.team_id)
+        _left_key(move.team_id), _captured_key(move.team_id), _moving_reads_key(move.team_id)
     )
     # state_move.py: last, so a run that stops before it does all of the above again, which counts the same.
     TeamStateMove.objects.filter(pk=move.pk).delete()
