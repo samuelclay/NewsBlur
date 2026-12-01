@@ -17,7 +17,10 @@ class StoryGridLayoutManagerTest {
         instrumentation.runOnMainSync {
             val list = RecyclerView(instrumentation.targetContext)
             lateinit var layout: StoryGridLayoutManager
-            layout = StoryGridLayoutManager(list.context, 1) { layout.findFirstVisibleItemPosition() }
+            var markOnScroll = true
+            layout = StoryGridLayoutManager(list.context, 1) {
+                if (markOnScroll) layout.findFirstVisibleItemPosition() else RecyclerView.NO_POSITION
+            }
             list.layoutManager = layout
             var storyCount = 12
             val rows =
@@ -43,13 +46,16 @@ class StoryGridLayoutManagerTest {
             layoutList()
             storyCount += 2
             rows.notifyItemRangeInserted(0, 2)
-            layoutList()
-            assertEquals(4, layout.findFirstVisibleItemPosition())
 
             list.scrollBy(0, 200)
 
             assertEquals(4, layout.firstMarkableBeforeScroll)
             assertEquals(6, layout.findFirstVisibleItemPosition())
+
+            markOnScroll = false
+            list.scrollBy(0, 100)
+            assertEquals(7, layout.findFirstVisibleItemPosition())
+            assertEquals(RecyclerView.NO_POSITION, layout.firstMarkableBeforeScroll)
         }
     }
 }
