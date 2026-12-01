@@ -139,7 +139,8 @@ struct TeamMoveSiteStatus: Equatable {
     static let movePath = "/team/folders/move_to_team"
 
     let subject: Subject
-    private(set) var teamId: Int
+    /// The team the sheet moves into, fixed for its life: the name it shows is this team's.
+    let teamId: Int
     let teamName: String
     @Published private(set) var destinations: [TeamMenuDestination] = []
     @Published private(set) var choice: Choice
@@ -280,15 +281,14 @@ struct TeamMoveSiteStatus: Equatable {
     }
 
     /// The feed list's team keys changed while the sheet is open: the folders it offers follow, a folder picked that
-    /// is gone gives way to the first one left, and the preview is asked for again. A viewer no longer on the team, or
-    /// no longer able to change its folders, has nothing left to do here.
+    /// is gone gives way to the first one left, and the preview is asked for again. A viewer no longer on this team
+    /// (on no team, or on another one now), or no longer able to change its folders, has nothing left to do here.
     func teamFoldersChanged(_ entries: [TeamFolderEntry], root: TeamFolderEntry?) {
-        guard let root, root.canEdit, let teamId = root.teamId else {
+        guard let root, root.canEdit, root.teamId == teamId else {
             sequence += 1
             gone?()
             return
         }
-        self.teamId = teamId
         destinations = Self.destinations(entries, folder: isFolder)
         if case let .existing(entry) = choice {
             let current = entry.isRoot ? destinations.first { $0.entry.isRoot }?.entry : destinations.first { $0.entry.id == entry.id }?.entry

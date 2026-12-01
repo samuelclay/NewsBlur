@@ -532,15 +532,21 @@ enum TeamReadStatus {
 
     /// What a bulk mark as read asks first, or nil when it asks nothing new: no team site among these sites, or
     /// nobody but the viewer reads them. title names the site or folder when all of it is marked; a mark of some of
-    /// its stories (by days, newer or older) says "these stories".
-    static func markQuestion(feedIds: [String], siteReaders: [String: [Int]], viewerId: Int?, title: String?) -> TeamMarkQuestion? {
+    /// its stories (by days, newer or older) says "these stories". undo is false for a mark that keeps no undo
+    /// record, the chosen stories one by one (/reader/mark_feed_stories_as_read), whose question promises none.
+    static func markQuestion(feedIds: [String], siteReaders: [String: [Int]], viewerId: Int?, title: String?,
+                             undo: Bool = true) -> TeamMarkQuestion? {
         let teammates = markReach(feedIds: feedIds, siteReaders: siteReaders, viewerId: viewerId)
         guard teammates > 0 else { return nil }
         let mixed = feedIds.contains { siteReaders[$0] == nil }
         let count = NSNumber(value: teammates)
         let days = countText(undoDays)
         let text: String
-        if let title, !title.isEmpty {
+        if !undo {
+            text = mixed ?
+                plural(NBLocalization.text("Mark these stories read? Team sites among them are read for the %@ teammates who read them too."), [count]) :
+                plural(NBLocalization.text("Mark these stories read for you and the %@ teammates who read them?"), [count])
+        } else if let title, !title.isEmpty {
             text = mixed ?
                 plural(NBLocalization.text("Mark %2$@ read? Team sites in it are read for the %1$@ teammates who read them too, and you can undo that for %3$@ days."), [count, title, days]) :
                 plural(NBLocalization.text("Mark %2$@ read for you and the %1$@ teammates who read it? You can undo it for %3$@ days."), [count, title, days])
@@ -650,6 +656,66 @@ enum TeamReadStatus {
             read = true
         }
         return read == isRead ? nil : read
+    }
+}
+
+/// TeamReadStatus.swift: an open list following teammates' whole-site changes (RealtimeUpdates.swift
+/// followTeamBulkChange). Each request for a site's unread stories supersedes the ones before it for that site, so an
+/// answer that comes back after a newer one is let go; a story whose own message (story:read, story:unread) set its
+/// state after a request went out keeps that state; and a site an answer leaves out is asked about again rather than
+/// taken as having nothing unread.
+struct TeamBulkFollow {
+    private var lastToken = 0
+    private var newest: [String: Int] = [:]
+    private var storyMessages: [String: Date] = [:]
+
+    /// A request for these sites goes out. Returns its token.
+    mutating func begin(_ sites: [String]) -> Int {
+        lastToken += 1
+        for site in sites { newest[site] = lastToken }
+        return lastToken
+    }
+
+    /// The sites of a request whose answer is still the newest asked for them.
+    func current(_ sites: [String], token: Int) -> [String] {
+        sites.filter { newest[$0] == token }
+    }
+
+    /// A story's own read or unread message, heard at this time. Messages older than a minute are let go.
+    mutating func heardStory(_ storyHash: String, at now: Date) {
+        storyMessages = storyMessages.filter { now.timeIntervalSince($0.value) < 60 }
+        storyMessages[storyHash] = now
+    }
+
+    /// Whether a story's own message set its state after a request went out.
+    func storyChanged(_ storyHash: String, since start: Date) -> Bool {
+        storyMessages[storyHash].map { $0 >= start } ?? false
+    }
+
+    /// An answer's sites: the ones it lists, with their stories, and the ones it leaves out. The server leaves out a
+    /// site it counts no unread stories for when other sites are asked with it, even one whose unread stories
+    /// training hides, and lists every site asked when it would leave them all out.
+    static func split(sites: [String], byFeed: [String: Any]) -> (answered: [String: [Any]], missing: [String]) {
+        var answered: [String: [Any]] = [:]
+        var missing: [String] = []
+        for site in sites {
+            if let stories = byFeed[site] as? [Any] {
+                answered[site] = stories
+            } else {
+                missing.append(site)
+            }
+        }
+        return (answered, missing)
+    }
+
+    /// Applies a whole-site change's stories as one batch and redraws once: apply sets one story's state and says
+    /// whether it changed a story on screen.
+    static func applyBatch(_ changes: [(storyHash: String, read: Bool)], apply: (String, Bool) -> Bool, redraw: () -> Void) {
+        var changed = false
+        for change in changes where apply(change.storyHash, change.read) {
+            changed = true
+        }
+        if changed { redraw() }
     }
 }
 

@@ -884,6 +884,104 @@ final class AddSiteViewModelTests: XCTestCase {
         XCTAssertEqual(sent.all.map(\.path), ["/reader/add_url"])
     }
 
+    private func teamWithCityHall() -> TeamFeedList {
+        let team = TeamFeedList()
+        team.update(fromFeedList: ["user_id": 24, "team_folders": [
+            "Harbor Dispatch": ["id": 1, "path": ["Harbor Dispatch"], "root": true, "team_id": 7, "team_name": "Harbor Dispatch",
+                                "can_edit": true],
+            "Harbor Dispatch - City Hall": ["id": 2, "path": ["Harbor Dispatch", "City Hall"], "can_edit": true],
+        ]])
+        return team
+    }
+
+    private func answering(_ answers: @escaping (String) -> [String: Any], into sent: SentRequests) {
+        MockURLProtocol.requestHandler = { request in
+            let url = try XCTUnwrap(request.url)
+            sent.record(url.path, Self.formFields(from: try XCTUnwrap(Self.requestBody(for: request))))
+            let response = try XCTUnwrap(HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil))
+            return (response, try JSONSerialization.data(withJSONObject: answers(url.path)))
+        }
+    }
+
+    func test_aTeamFolderTheFeedListDoesNotListYetStaysTheDestination_andOneThatIsGoneIsRefusedNeverAddedAsOnesOwn() async throws {
+        // AddSiteViewModelTests.swift: a folder just made from a team folder's menu, before the feed list's reload lands.
+        let viewModel = AddSiteViewModel(appEnvironment: MockAppEnvironment(url: "https://example.com", folders: []),
+                                         session: makeSession())
+        viewModel.teamFeedList = TeamFeedList()
+        let sent = SentRequests()
+        answering({ _ in ["code": 1, "feed_id": 99] }, into: sent)
+        viewModel.pick(TeamAddDestination(teamId: 7, folder: TeamFolderEntry(id: 31, path: ["Harbor Dispatch", "Zz iOS check"])))
+        viewModel.searchText = "https://example.com/feed"
+        viewModel.addSite()
+        await waitUntil { viewModel.addedSuccess && !viewModel.isAdding }
+        XCTAssertEqual(sent.all.map(\.path), ["/team/folders/add_site"])
+        XCTAssertEqual(sent.all.last?.fields, ["team_id": "7", "folder_id": "31", "url": "https://example.com/feed"])
+
+        sent.clear()
+        viewModel.addedSuccess = false
+        answering({ _ in ["code": -1, "reason": "not_found", "message": "That team folder or site wasn't found."] }, into: sent)
+        viewModel.addSite()
+        await waitUntil { !viewModel.isAdding && viewModel.errorMessage != nil }
+        XCTAssertEqual(viewModel.errorMessage, "That team folder or site wasn't found.")
+        XCTAssertEqual(sent.all.map(\.path), ["/team/folders/add_site"], "Nothing goes to the person's own folders")
+        XCTAssertFalse(viewModel.addedSuccess)
+    }
+
+    func test_aFolderMadeBeforeTheSiteWasRefusedIsKept_soTryingAgainOnlyAddsTheSite() async throws {
+        let viewModel = AddSiteViewModel(appEnvironment: MockAppEnvironment(url: "https://example.com", folders: []),
+                                         session: makeSession())
+        viewModel.teamFeedList = teamWithCityHall()
+        let sent = SentRequests()
+        answering({ path in path == "/team/folders/create" ? ["code": 1, "folder_id": 31] :
+                    ["code": -1, "reason": "site_not_found", "message": "No site there."] }, into: sent)
+        viewModel.selectedFolder = "Harbor Dispatch \u{25B8} City Hall"
+        viewModel.showAddFolder = true
+        viewModel.newFolderName = "Zz iOS check"
+        viewModel.searchText = "https://example.com/wrong"
+        viewModel.addSite()
+        await waitUntil { !viewModel.isAdding && viewModel.errorMessage != nil }
+        XCTAssertEqual(sent.all.map(\.path), ["/team/folders/create", "/team/folders/add_site"])
+        XCTAssertEqual(viewModel.errorMessage, "No site there.")
+        XCTAssertFalse(viewModel.showAddFolder)
+        XCTAssertEqual(viewModel.teamDestination?.folder.id, 31)
+
+        sent.clear()
+        answering({ _ in ["code": 1, "feed_id": 99] }, into: sent)
+        viewModel.searchText = "https://example.com/feed"
+        viewModel.addSite()
+        await waitUntil { viewModel.addedSuccess && !viewModel.isAdding }
+        XCTAssertEqual(sent.all.map(\.path), ["/team/folders/add_site"])
+        XCTAssertEqual(sent.all.last?.fields["folder_id"], "31")
+    }
+
+    func test_addSiteOpenedOnItsOwnAfterATeamFolderOpeningThatAddedNothing_addsToOnesOwnFolders() async throws {
+        let viewModel = AddSiteViewModel(appEnvironment: MockAppEnvironment(url: "https://example.com", folders: []),
+                                         session: makeSession())
+        viewModel.teamFeedList = teamWithCityHall()
+        let previous = AddSiteSheetViewController.sharedViewModel
+        AddSiteSheetViewController.sharedViewModel = viewModel
+        defer { AddSiteSheetViewController.sharedViewModel = previous }
+
+        let fromTeamMenu = AddSiteSheetViewController()
+        fromTeamMenu.shouldReloadFeedsOnSuccess = false
+        fromTeamMenu.initialTeamDestination = TeamAddDestination(
+            teamId: 7, folder: TeamFolderEntry(id: 2, path: ["Harbor Dispatch", "City Hall"]))
+        fromTeamMenu.loadViewIfNeeded()
+        XCTAssertEqual(viewModel.teamDestination?.folder.id, 2)
+        // AddSiteViewModelTests.swift: that sheet is closed without adding; Add Site is opened again on its own.
+        let plain = AddSiteSheetViewController()
+        plain.shouldReloadFeedsOnSuccess = false
+        plain.loadViewIfNeeded()
+        XCTAssertNil(viewModel.teamDestination)
+
+        let sent = SentRequests()
+        answering({ _ in ["code": 1] }, into: sent)
+        viewModel.searchText = "https://example.com/feed"
+        viewModel.addSite()
+        await waitUntil { viewModel.addedSuccess && !viewModel.isAdding }
+        XCTAssertEqual(sent.all.map(\.path), ["/reader/add_url"])
+    }
+
     func test_expiredWaitStillChecksCompletedState() async {
         // AddSiteViewModelTests.swift may resume after its deadline when the hosted main actor is busy; completed work must still be observed.
         await waitUntil(timeout: 0) { true }

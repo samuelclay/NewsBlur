@@ -120,6 +120,13 @@ enum TeamMenuOutcome: Equatable {
     case refused(message: String, notThere: Bool)
 }
 
+/// A team folder picked to add a site to, with its team, held from the moment it is picked until the site is added, so
+/// the add never depends on finding the folder again by name (AddSiteViewModel.swift).
+struct TeamAddDestination: Equatable {
+    let teamId: Int
+    let folder: TeamFolderEntry
+}
+
 /// A team folder Move to folder, Change folders or Move to team can choose.
 struct TeamMenuDestination: Equatable {
     let entry: TeamFolderEntry
@@ -327,10 +334,25 @@ enum TeamMenus {
         TeamMenuRequest(path: "/reader/rename_feed", parameters: ["feed_id": feedId, "feed_title": title])
     }
 
-    /// A private placement of a team site moves between the person's own folders as any site of theirs does.
+    /// A private placement of a team site moves between the person's own folders, each named by its whole path from
+    /// their top level down (apps/reader/views.py move_feed_to_folders, utils/folder_paths.py), so two folders with one
+    /// title are never mistaken for each other. Folders are given by their feed list names; "" and "everything" are
+    /// the top level.
     static func ownChangeFoldersRequest(feedId: String, fromFolder: String, toFolder: String) -> TeamMenuRequest {
-        TeamMenuRequest(path: "/reader/move_feed_to_folder",
-                        parameters: ["feed_id": feedId, "in_folder": fromFolder, "to_folder": toFolder])
+        TeamMenuRequest(path: "/reader/move_feed_to_folders",
+                        parameters: ["feed_id": feedId, "in_folder_paths": pathsJSON([ownFolderPath(fromFolder)]),
+                                     "to_folder_paths": pathsJSON([ownFolderPath(toFolder)])])
+    }
+
+    /// One of the person's own folders as its titles from their top level down, [] for the top level.
+    static func ownFolderPath(_ nativeName: String) -> [String] {
+        guard !nativeName.isEmpty, nativeName != "everything" else { return [] }
+        return nativeName.components(separatedBy: TeamFeedList.nativeSeparator)
+    }
+
+    private static func pathsJSON(_ paths: [[String]]) -> String {
+        let data = try? JSONSerialization.data(withJSONObject: paths, options: [.withoutEscapingSlashes])
+        return data.flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
     }
 
     /// What an answer from a team endpoint means. A request that never got an answer is said in the app's own words.

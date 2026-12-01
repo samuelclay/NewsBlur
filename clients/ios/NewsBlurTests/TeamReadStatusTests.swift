@@ -314,4 +314,85 @@ final class Test_TeamReadStatus: XCTestCase {
         XCTAssertEqual(team.mutedText(forFeed: ["team_muted_by": ["user_id": 24, "username": "devon"]]), "Muted for the team by devon")
         XCTAssertEqual(team.assignedText(forNativeFolder: "Harbor Dispatch ▸ City Hall"), "Assigned to maya.")
     }
+
+    // MARK: - Marks of visible stories, and following a teammate's whole-site change
+
+    @MainActor func test_markingTheVisibleStoriesAsksFirstWhenItReachesTeammates_withoutPromisingAnUndo() throws {
+        defer { TeamFeedList.shared.update(fromFeedList: nil) }
+        TeamFeedList.shared.update(fromFeedList: [
+            "user_id": 23,
+            "team_folders": ["Harbor Dispatch": ["id": 1, "path": ["Harbor Dispatch"], "root": true, "team_id": 1, "can_edit": true]],
+            "team_sites": ["84": "shared"], "team_site_readers": ["84": [23, 24, 25]],
+        ])
+        // TeamReadStatusTests.swift: the open list's unread stories name the sites the mark reaches, each once.
+        let visible = TeamMarkRead.visibleUnreadFeedIds([
+            ["story_hash": "84:a", "story_feed_id": 84, "read_status": 0],
+            ["story_hash": "84:b", "story_feed_id": 84, "read_status": 0],
+            ["story_hash": "12:c", "story_feed_id": 12, "read_status": 0],
+            ["story_hash": "9:d", "story_feed_id": 9, "read_status": 1],
+        ])
+        XCTAssertEqual(visible, ["84", "12"])
+        let question = try XCTUnwrap(TeamMarkRead.storiesQuestion(feedIds: visible))
+        XCTAssertEqual(question.text, "Mark these stories read? Team sites among them are read for the 2 teammates who read them too.")
+        XCTAssertEqual(TeamMarkRead.storiesQuestion(feedIds: ["84"])?.text,
+                       "Mark these stories read for you and the 2 teammates who read them?")
+        XCTAssertFalse(question.text.contains("undo"), "Stories marked one by one keep no undo record")
+        XCTAssertNil(TeamMarkRead.storiesQuestion(feedIds: ["12"]), "Stories of one's own sites ask nothing")
+    }
+
+    func test_aSiteTheUnreadAnswerLeavesOutIsAskedAgain_neverTakenAsHavingNothingUnread() {
+        let answer = TeamBulkFollow.split(sites: ["84", "12", "9"], byFeed: ["84": [["84:a", 100]], "9": []])
+        XCTAssertEqual(answer.answered.keys.sorted(), ["84", "9"])
+        XCTAssertEqual(answer.answered["9"]?.count, 0, "A site listed with no stories has nothing unread")
+        XCTAssertEqual(answer.missing, ["12"])
+    }
+
+    func test_anOlderUnreadAnswerNeverOverwritesANewerChange() {
+        var follow = TeamBulkFollow()
+        let mark = follow.begin(["84", "12"])
+        let undo = follow.begin(["84"])
+        XCTAssertEqual(follow.current(["84", "12"], token: mark), ["12"], "The mark's answer still speaks for 12, not for 84")
+        XCTAssertEqual(follow.current(["84"], token: undo), ["84"])
+
+        // TeamReadStatusTests.swift: a story's own message after the request went out keeps the state it set.
+        let sent = Date(timeIntervalSince1970: 1000)
+        follow.heardStory("84:a", at: sent.addingTimeInterval(-1))
+        follow.heardStory("84:b", at: sent.addingTimeInterval(1))
+        XCTAssertFalse(follow.storyChanged("84:a", since: sent))
+        XCTAssertTrue(follow.storyChanged("84:b", since: sent))
+    }
+
+    func test_aWholeSiteChangeRedrawsTheListOnce() {
+        var applied: [String] = []
+        var redraws = 0
+        TeamBulkFollow.applyBatch([("84:a", true), ("84:b", true), ("84:c", false)], apply: { hash, _ in
+            applied.append(hash)
+            return hash != "84:c"
+        }, redraw: { redraws += 1 })
+        XCTAssertEqual(applied, ["84:a", "84:b", "84:c"])
+        XCTAssertEqual(redraws, 1)
+        TeamBulkFollow.applyBatch([("84:c", false)], apply: { _, _ in false }, redraw: { redraws += 1 })
+        XCTAssertEqual(redraws, 1, "Nothing changed on screen, nothing redrawn")
+    }
+
+    @MainActor func test_theUndoNoticeActsOnlyForTheAccountThatMadeTheMark() throws {
+        let notice = TeamMarkNotice(undoId: 41, text: "Marked City Hall read for you and 4 teammates", later: "")
+        let target = TeamUndoTarget(account: "maya", host: "https://localhost:8586", teamId: 1)
+        XCTAssertEqual(TeamMarkRead.undoRequest(notice, target: target, account: "maya", host: "https://localhost:8586"),
+                       TeamMenuRequest(path: "/team/undo_mark_read", parameters: ["team_id": "1", "undo_id": "41"]))
+        XCTAssertNil(TeamMarkRead.undoRequest(notice, target: target, account: "devon", host: "https://localhost:8586"))
+        XCTAssertNil(TeamMarkRead.undoRequest(notice, target: target, account: "maya", host: "https://other.example"))
+    }
+
+    @MainActor func test_markingInfrequentSiteStoriesCountsOnlyTheInfrequentSites() {
+        let feeds: [AnyHashable: Any] = ["84": ["average_stories_per_month": 12], "12": ["average_stories_per_month": 90],
+                                         "9": ["average_stories_per_month": 30]]
+        let infrequent = RealtimeUpdates.infrequentFeedIds(["84", "12", "9"], feeds: feeds, threshold: 30)
+        XCTAssertEqual(infrequent, ["84", "9"])
+        XCTAssertEqual(TeamMarkRead.markedFeedIds(["infrequent"], allFeedIds: ["84", "12", "9"], infrequentFeedIds: infrequent),
+                       ["84", "9"])
+        XCTAssertEqual(TeamMarkRead.markedFeedIds(["everything"], allFeedIds: ["84", "12", "9"], infrequentFeedIds: infrequent),
+                       ["84", "12", "9"])
+        XCTAssertEqual(TeamMarkRead.markedFeedIds(["12"], allFeedIds: ["84", "12", "9"], infrequentFeedIds: infrequent), ["12"])
+    }
 }

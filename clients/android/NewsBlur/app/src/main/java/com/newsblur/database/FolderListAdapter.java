@@ -1129,6 +1129,12 @@ public synchronized Feed getGestureFeed(int group, int child) {
         return theme == PrefConstants.ThemeValue.DARK || theme == PrefConstants.ThemeValue.BLACK;
     }
 
+    /** The person's team as the feed list last drew it, or null on no team (TeamMenuActions.kt). */
+    @Nullable
+    public synchronized com.newsblur.team.TeamState getTeam() {
+        return team;
+    }
+
     private int zeroForNull(Integer i) {
         if (i == null) return 0;
         return i;

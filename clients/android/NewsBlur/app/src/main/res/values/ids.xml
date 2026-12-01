@@ -6,4 +6,19 @@
     <item name="listen_mini_player_inset" type="id" />
     <!-- ids.xml: a feed list row's own background, kept while TeamFeedListRows.kt draws the team's band over it. -->
     <item name="team_row_background" type="id" />
+    <!-- ids.xml: the team's feed list menu items (TeamMenus.kt, TeamMenuActions.kt). -->
+    <item name="menu_team_add_site" type="id" />
+    <item name="menu_team_add_folder" type="id" />
+    <item name="menu_team_folder_settings" type="id" />
+    <item name="menu_team_move_folder" type="id" />
+    <item name="menu_team_rename_folder" type="id" />
+    <item name="menu_team_delete_folder" type="id" />
+    <item name="menu_team_managed" type="id" />
+    <item name="menu_team_note" type="id" />
+    <item name="menu_team_mute" type="id" />
+    <item name="menu_team_unmute" type="id" />
+    <item name="menu_team_rename_site" type="id" />
+    <item name="menu_team_change_folders" type="id" />
+    <item name="menu_team_remove_site" type="id" />
+    <item name="menu_move_to_team" type="id" />
 </resources>

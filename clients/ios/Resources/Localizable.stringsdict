@@ -1314,5 +1314,37 @@
 			<string>%@ team folders</string>
 		</dict>
 	</dict>
+	<key>Mark these stories read for you and the %@ teammates who read them?</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_mark_chosen@</string>
+		<key>team_mark_chosen</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Mark these stories read for you and the %@ teammate who reads them?</string>
+			<key>other</key>
+			<string>Mark these stories read for you and the %@ teammates who read them?</string>
+		</dict>
+	</dict>
+	<key>Mark these stories read? Team sites among them are read for the %@ teammates who read them too.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_mark_chosen_mixed@</string>
+		<key>team_mark_chosen_mixed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Mark these stories read? Team sites among them are read for the %@ teammate who reads them too.</string>
+			<key>other</key>
+			<string>Mark these stories read? Team sites among them are read for the %@ teammates who read them too.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

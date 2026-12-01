@@ -129,7 +129,14 @@ object ActionMenuPopover {
                     text = item.title
                     setSingleLine(false)
                     ellipsize = null
-                    setTextColor(if (destructive) ReaderSheetPalette.destructiveArgb(theme) else ReaderSheetPalette.textPrimaryArgb(theme))
+                    // ActionMenuPopover.kt: an item that can't be pressed, such as a team menu's note, reads as a note.
+                    setTextColor(
+                        when {
+                            destructive -> ReaderSheetPalette.destructiveArgb(theme)
+                            !item.isEnabled -> ReaderSheetPalette.textSecondaryArgb(theme)
+                            else -> ReaderSheetPalette.textPrimaryArgb(theme)
+                        },
+                    )
                 }
                 row.iconMenu.apply {
                     setImageDrawable(item.icon)

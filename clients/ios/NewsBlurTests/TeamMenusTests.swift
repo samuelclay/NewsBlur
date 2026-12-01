@@ -273,6 +273,36 @@ import XCTest
         XCTAssertTrue(gone, "Someone who may no longer change the team's folders has nothing left to do here")
     }
 
+    func test_aRefreshThatPutsTheViewerOnAnotherTeamClosesTheMoveSheet_neverMovingIntoThatTeam() throws {
+        let requests = Requests()
+        let owner = root(canEdit: true, role: "owner")
+        let model = TeamMoveToTeamModel(subject: .folder(path: ["Reading"]), teamId: 1, teamName: "Harbor Dispatch",
+                                        entries: [owner, cityHall], requests: requests)
+        var gone = false
+        model.gone = { gone = true }
+        model.loadPreview()
+        let asked = requests.sent.count
+
+        let otherTeam = TeamFolderEntry(id: 90, path: ["Night Desk"], canEdit: true, isRoot: true, teamId: 2,
+                                        teamName: "Night Desk", role: "owner")
+        model.teamFoldersChanged([otherTeam], root: otherTeam)
+        XCTAssertTrue(gone, "A sheet showing one team's name never moves into another")
+        XCTAssertEqual(model.teamId, 1)
+        XCTAssertEqual(requests.sent.count, asked, "Nothing is asked of the other team")
+        try XCTUnwrap(requests.sent.last).done(preview(["moves"]))
+        XCTAssertFalse(model.canMove, "An answer for the team it showed no longer moves anything")
+    }
+
+    func test_aPrivatePlacementMovesBetweenOwnFoldersByTheirWholePaths() {
+        XCTAssertEqual(TeamMenus.ownChangeFoldersRequest(feedId: "103", fromFolder: "Work \u{25B8} News", toFolder: "Home \u{25B8} News"),
+                       TeamMenuRequest(path: "/reader/move_feed_to_folders",
+                                       parameters: ["feed_id": "103", "in_folder_paths": #"[["Work","News"]]"#,
+                                                    "to_folder_paths": #"[["Home","News"]]"#]))
+        XCTAssertEqual(TeamMenus.ownChangeFoldersRequest(feedId: "103", fromFolder: "everything", toFolder: "Reading").parameters["in_folder_paths"],
+                       "[[]]", "The top level is the empty path")
+        XCTAssertEqual(TeamMenus.ownChangeFoldersRequest(feedId: "103", fromFolder: "Reading", toFolder: "").parameters["to_folder_paths"], "[[]]")
+    }
+
     func test_eachSiteInThePreviewSaysWhatHappensToIt() throws {
         let answer = try XCTUnwrap(TeamMovePreview(json: [
             "code": 1, "problem": ["reason": "folder_title_taken", "message": "Taken."],

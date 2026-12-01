@@ -107,6 +107,9 @@ public class FolderListFragment extends NbFragment implements OnCreateContextMen
     @Inject
     TryFeedStore tryFeedStore;
 
+    @Inject
+    com.newsblur.service.SyncServiceState syncServiceState;
+
     private AllFoldersViewModel allFoldersViewModel;
 	private FolderListAdapter adapter;
 	public StateFilter currentState = StateFilter.SOME;
@@ -123,6 +126,9 @@ public class FolderListFragment extends NbFragment implements OnCreateContextMen
     // it can be accessed during the sub-menu tap
     private Feed lastMenuFeed;
     private android.widget.PopupWindow feedMenuPopup;
+    // FolderListFragment.java: the team's menu put into the last menu populated, which the popover draws in its order.
+    @Nullable
+    private com.newsblur.team.TeamMenuActions.Built lastTeamMenu;
 
 	@Override
 	public void onCreate(Bundle savedInstanceState) {
@@ -341,6 +347,7 @@ public void checkOpenFolderPreferences() {
     }
 
     private void populateFeedMenu(android.view.Menu menu, long packedPosition) {
+        lastTeamMenu = null;
         if (!isMenuPositionValid(packedPosition)) return;
         MenuInflater inflater = requireActivity().getMenuInflater();
 		int type = ExpandableListView.getPackedPositionType(packedPosition);
@@ -365,6 +372,11 @@ public void checkOpenFolderPreferences() {
                 menu.removeItem(R.id.menu_unmute_folder);
                 menu.removeItem(R.id.menu_delete_folder);
                 menu.removeItem(R.id.menu_rename_folder);
+            } else {
+                // FolderListFragment.java: a team folder gets the team's menu, and an editor's own folder Move to team
+                // (TeamMenuActions.kt). On no team the menu stays exactly as it is.
+                lastTeamMenu = com.newsblur.team.TeamMenuActions.decorate(requireContext(), menu, adapter.getTeam(),
+                        adapter.getGroupFolder(groupPosition), null);
             }
 
 			break;
@@ -423,6 +435,10 @@ public void checkOpenFolderPreferences() {
                     menu.findItem(R.id.menu_notifications_unread).setChecked(false);
                     menu.findItem(R.id.menu_notifications_focus).setChecked(false);
                 }
+                // FolderListFragment.java: a team site gets the team's menu wherever it is placed, and an editor's own
+                // site Move to team (TeamMenuActions.kt). On no team the menu stays exactly as it is.
+                lastTeamMenu = com.newsblur.team.TeamMenuActions.decorate(requireContext(), menu, adapter.getTeam(),
+                        adapter.isRowAllStories(groupPosition) ? null : adapter.getGroupFolder(groupPosition), feed);
             }
 			break;
 		}
@@ -467,6 +483,13 @@ public void checkOpenFolderPreferences() {
         if (!isMenuPositionValid(packedPosition)) return true;
         int childPosition = ExpandableListView.getPackedPositionChild(packedPosition);
         int groupPosition = ExpandableListView.getPackedPositionGroup(packedPosition);
+        if (com.newsblur.team.TeamMenuActions.handles(item.getItemId())) {
+            Folder teamMenuFolder = adapter.isRowAllStories(groupPosition) ? null : adapter.getGroupFolder(groupPosition);
+            Feed teamMenuFeed = childPosition >= 0 ? adapter.getFeed(groupPosition, childPosition) : null;
+            com.newsblur.team.TeamMenuActions.perform(requireContext(), getParentFragmentManager(), item.getItemId(),
+                    teamMenuFolder, teamMenuFeed, feedUtils, syncServiceState);
+            return true;
+        }
         Folder folderForMenuAction = null;
         if (requiresLiveFolderContextMenuRow(item.getItemId())) {
             folderForMenuAction = adapter.getGroupFolder(groupPosition);
@@ -577,8 +600,12 @@ public void checkOpenFolderPreferences() {
         int child = ExpandableListView.getPackedPositionChild(packed);
         Feed notificationFeed = child >= 0 && !adapter.isRowAllSharedStories(group) && !adapter.isRowSavedSearches(group)
                 ? adapter.getFeed(group, child) : null;
-        feedMenuPopup = com.newsblur.delegate.FeedMenuPopover.show((NbActivity) requireActivity(), anchor,
-                model.getMenu(), prefsRepo.getResolvedTheme(requireContext()), item -> {
+        // FolderListFragment.java: a team row's menu is drawn in the team's order (TeamMenus.kt), every other in the
+        // feed list's own.
+        java.util.List<com.newsblur.delegate.FeedMenuPopover.Action> popoverActions = lastTeamMenu != null && lastTeamMenu.getReplaced()
+                ? lastTeamMenu.popoverActions() : com.newsblur.delegate.FeedMenuPopover.INSTANCE.getActions();
+        feedMenuPopup = com.newsblur.delegate.FeedMenuPopover.INSTANCE.showWithActions((NbActivity) requireActivity(), anchor,
+                model.getMenu(), prefsRepo.getResolvedTheme(requireContext()), popoverActions, item -> {
             // FolderListFragment.java rejects an old row position after a sync or filter changes the list.
             if (!isAdded() || !isMenuPositionValid(packed) || !originalScope.equals(menuFeedSet(packed))) return true;
             lastMenuFeed = notificationFeed;

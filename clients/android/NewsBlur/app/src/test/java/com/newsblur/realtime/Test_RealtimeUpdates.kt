@@ -20,6 +20,9 @@ import com.newsblur.service.NbSyncManager.UPDATE_METADATA
 import com.newsblur.service.DefaultSyncServiceState
 import com.newsblur.service.NbSyncManager.UPDATE_STORY
 import com.newsblur.service.SyncServiceState
+import com.newsblur.network.domain.UnreadStoryHashesResponse
+import com.newsblur.team.TeamFixture
+import com.newsblur.team.TeamState
 import com.newsblur.util.FeedSet
 import com.newsblur.util.ReadingAction
 import com.newsblur.util.doLocal
@@ -90,6 +93,7 @@ class Test_RealtimeUpdates {
     private fun TestScope.realtime(
         dbHelper: BlurDatabaseHelper = db,
         state: SyncServiceState = syncState,
+        team: TeamState? = null,
     ): RealtimeUpdates {
         val clock = { EPOCH + currentTime }
         every { prefs.getLastSyncTime() } answers { clock() }
@@ -109,6 +113,7 @@ class Test_RealtimeUpdates {
             random = random,
             requestSync = {},
             submitUpdate = { updates += it },
+            team = { team },
         ).also { it.onLiveChanged(true) }
     }
 
@@ -209,6 +214,116 @@ class Test_RealtimeUpdates {
             verify(exactly = 1) { db.applyRemoteStoryReadHashes(listOf("1:elsewhere"), true) }
             verify(exactly = 1) { db.applyRemoteStoryReadHashes(listOf("1:restored"), false) }
             assertEquals(listOf(UPDATE_STORY or UPDATE_METADATA), updates)
+        }
+
+    // ===== Team sites changed as a whole (TeamSiteFollow.kt) =====
+
+    // Test_RealtimeUpdates.kt: the demo team's feed list (TeamFixture.kt): City Hall's 84 and 113 are shared team sites,
+    // 373 is maya's own. Every follow below runs with the City Hall river and maya's own site open.
+    private val team = TeamFixture.team()
+    private val openRiver = FeedSet.folder("City Hall", setOf("84", "113", "373"))
+    private val unreadAsked = mutableListOf<List<String>>()
+
+    private fun answerUnread(vararg sites: Pair<String, List<Array<String>>>) {
+        coEvery { storyApi.getUnreadStoryHashes(any(), any()) } answers {
+            unreadAsked += firstArg<Collection<String>>().toList()
+            UnreadStoryHashesResponse().apply {
+                authenticated = true
+                unreadHashes = mapOf(*sites)
+            }
+        }
+    }
+
+    private fun seconds(secondsAgo: Long) = (EPOCH / 1000 - secondsAgo).toString()
+
+    private fun millis(secondsAgo: Long) = EPOCH - secondsAgo * 1000
+
+    @Test
+    fun test_a_teammates_whole_site_mark_reads_the_open_lists_stories_the_server_no_longer_lists() =
+        runTest {
+            answerUnread("84" to listOf(arrayOf("84:kept", seconds(30))), "113" to listOf(arrayOf("113:other", seconds(30))))
+            every { db.getUnreadStoryTimestamps() } returns
+                mapOf("84:marked" to millis(60), "84:kept" to millis(30), "113:other" to millis(30), "373:own" to millis(60))
+            val realtime = realtime(team = team)
+            realtime.setOpenStoryList(openRiver)
+
+            // A whole-site mark sends feed: with no story message before it (apps/team/reads.py publish_sites_changed).
+            realtime.send("user:update", "maya", "feed:84")
+            settle()
+
+            assertEquals(listOf(listOf("84")), unreadAsked)
+            verify { db.reconcileServerUnreadHashes(setOf("84:kept"), any(), any(), any()) }
+            verify { db.markStoryHashesRead(setOf("84:marked"), any()) }
+            assertTrue(UPDATE_STORY or UPDATE_METADATA in updates)
+            // The open list's own count waits for story messages, which a whole-site mark never sends.
+            assertTrue(countRequests.any { "84" in it.second })
+        }
+
+    @Test
+    fun test_a_single_reads_own_feed_message_ones_own_sites_and_no_team_ask_nothing() =
+        runTest {
+            answerUnread()
+            val realtime = realtime(team = team)
+            realtime.setOpenStoryList(openRiver)
+            realtime.send("user:update", "maya", "story:read:84:one")
+            realtime.send("user:update", "maya", "feed:84")
+            realtime.send("user:update", "maya", "feed:373")
+            realtime.send("user:update", "maya", "refresh:373")
+            settle()
+            assertTrue(unreadAsked.isEmpty())
+
+            // Test_RealtimeUpdates.kt: the next feed: pairs with no story message, so it is a change to the whole site.
+            realtime.send("user:update", "maya", "feed:84")
+            settle()
+            assertEquals(listOf(listOf("84")), unreadAsked)
+
+            val casey = realtime(team = null)
+            casey.setOpenStoryList(openRiver)
+            casey.send("user:update", "casey", "refresh:84,113")
+            casey.send("user:update", "casey", "reload:feeds")
+            settle()
+            assertEquals(listOf(listOf("84")), unreadAsked)
+        }
+
+    @Test
+    fun test_an_undo_or_reload_follows_every_open_team_site_and_a_full_answer_speaks_only_inside_its_edge() =
+        runTest {
+            // Test_RealtimeUpdates.kt: 113's answer is full (500 stories, the newest 2 minutes old down to the oldest
+            // listed), so a stored unread story older than its oldest listed one may simply have been cut off.
+            val full = (0 until TeamSiteFollow.UNREAD_HASHES_PER_SITE).map { arrayOf("113:listed$it", seconds(120L + it)) }
+            answerUnread("84" to listOf(arrayOf("84:restored", seconds(60))), "113" to full)
+            every { db.getUnreadStoryTimestamps() } returns
+                mapOf("113:newer" to millis(30), "113:beyond" to millis(5_000), "84:read-elsewhere" to millis(90))
+            val realtime = realtime(team = team)
+            realtime.setOpenStoryList(openRiver)
+            realtime.send("user:update", "maya", "reload:feeds")
+            settle()
+
+            assertEquals(setOf("84", "113"), unreadAsked.single().toSet())
+            verify { db.markStoryHashesRead(setOf("113:newer", "84:read-elsewhere"), any()) }
+            verify {
+                db.reconcileServerUnreadHashes(
+                    match { "84:restored" in it && it.size == 1 + TeamSiteFollow.UNREAD_HASHES_PER_SITE },
+                    any(),
+                    any(),
+                    match { it.test("113", millis(30)) && !it.test("113", millis(5_000)) && it.test("84", millis(5_000)) },
+                )
+            }
+        }
+
+    @Test
+    fun test_a_whole_site_change_waits_for_this_devices_queued_reads_to_reach_the_server() =
+        runTest {
+            every { db.getUntriedActionCount() } returnsMany listOf(1, 0)
+            answerUnread()
+            val realtime = realtime(team = team)
+            realtime.setOpenStoryList(openRiver)
+            realtime.send("user:update", "maya", "feed:84")
+            advanceTimeBy(1_500)
+            assertTrue(unreadAsked.isEmpty())
+
+            settle()
+            assertEquals(listOf(listOf("84")), unreadAsked)
         }
 
     @Test

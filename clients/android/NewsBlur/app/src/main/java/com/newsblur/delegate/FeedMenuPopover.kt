@@ -22,6 +22,8 @@ object FeedMenuPopover {
         Action(R.id.menu_notifications, R.drawable.nb_menu_notifications, 2),
         Action(R.id.menu_intel, R.drawable.ic_feed_train, 2),
         Action(R.id.menu_discover_related_sites, R.drawable.ic_discover, 2),
+        // FeedMenuPopover.kt: Move to team, on an editor's own folders and sites only (TeamMenuActions.kt).
+        Action(R.id.menu_move_to_team, R.drawable.ic_team_people, 3),
         Action(R.id.menu_choose_folders, R.drawable.ic_folder, 3),
         Action(R.id.menu_rename_feed, R.drawable.ic_file_edit, 3),
         Action(R.id.menu_rename_folder, R.drawable.ic_file_edit, 3),
