@@ -149,8 +149,13 @@ class Test_LanguageAnalytics(TestCase):
         request = self.factory.get("/reader/feeds", HTTP_ACCEPT_LANGUAGE="ja")
         request.user = user
         NewsBlurLocaleMiddleware(lambda request: None).process_request(request)
+        # A receipt can activate Premium while the feed request is in flight.
+        expiration = self.now + datetime.timedelta(days=365)
+        Profile.objects.filter(user=user).update(is_premium=True, premium_expire=expiration)
         LastSeenMiddleware().process_response(request, HttpResponse())
         user.profile.refresh_from_db()
+        self.assertTrue(user.profile.is_premium)
+        self.assertEqual(user.profile.premium_expire, expiration)
         self.assertEqual(user.profile.last_read_language, "ja")
         self.assertEqual(user.profile.signup_language, "es")
 
