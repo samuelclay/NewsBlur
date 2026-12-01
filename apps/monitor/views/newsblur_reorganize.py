@@ -6,8 +6,8 @@ apps/reorganize/models.py, one per run, so nothing is counted as it happens:
 - The funnel: distinct readers in the last 24 hours who asked for a proposal, got one, applied one
   and undid one, by plan, since applying needs Premium Archive or Pro (apps/reorganize/apply.py).
 - The runs started in the last 24 hours: by level, kind and outcome, with their batches, and by kind
-  (a first proposal or a revision) their run time, tokens, cost and sites, and how readers set the
-  folder size.
+  (a first proposal or a revision) their tokens, cost and sites, their run time by whether they made
+  a proposal, changed nothing (a revision) or failed, and how readers set the folder size.
 - What readers accept: over the proposals applied in the last 30 days, what became of the proposed
   site moves, folder changes, dead sites and suggested sites.
 - The growth prompt that invites readers in: its rollout's share of readers today, and its daily
@@ -212,7 +212,8 @@ class Reorganize(View):
     def run_counts(self, metric, runs):
         """The runs started in the last 24 hours: how many of each level, kind and outcome, and for the
         runs that made a proposal, their batches, tokens, cost and sites. Run time covers every
-        finished run, by whether it made a proposal.
+        finished run, by whether it made a proposal ("ready"), was a revision that changed nothing
+        ("unchanged") or failed otherwise ("failed").
 
         A first proposal makes many model calls, and a revision one small call that edits a proposal
         (apps/reorganize/generate.py), so tokens, cost, sites and run time are given by kind, which
@@ -244,7 +245,9 @@ class Reorganize(View):
         metric("batches", sum(run.get("batches") or 0 for run in made))
         metric("skipped_batches", sum(run.get("skipped_batches") or 0 for run in made))
         metric("runs_with_skipped_batches", sum(1 for run in made if run.get("skipped_batches")))
-        failed = [run for run in runs if run.get("status") == FAILED]
+        # A revision that changed nothing is stored as failed, but it is timed apart from real failures.
+        unchanged = [run for run in runs if run.get("status") == FAILED and run.get("error") == UNCHANGED]
+        failed = [run for run in runs if run.get("status") == FAILED and run.get("error") != UNCHANGED]
         for kind in KINDS:
             made_of_kind = [run for run in made if self.kind(run) == kind]
             for direction in ("input", "output"):
@@ -262,7 +265,7 @@ class Reorganize(View):
                 metric("sites_per_run", sum(sites) / len(sites), kind=kind, stat="average")
                 metric("sites_per_run", max(sites), kind=kind, stat="max")
 
-            for outcome, finished in (("ready", made_of_kind), ("failed", failed)):
+            for outcome, finished in (("ready", made_of_kind), ("failed", failed), (UNCHANGED, unchanged)):
                 seconds = [
                     run["seconds"]
                     for run in finished

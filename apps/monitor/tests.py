@@ -604,8 +604,14 @@ class Test_ReorganizeMonitor(ReorganizeGauges, TestCase):
         def outcome(gauges, name):
             return self.value(gauges, metric="runs_by_outcome", outcome=name)
 
+        def seconds(gauges, name, stat):
+            return self.value(gauges, metric="run_seconds", outcome=name, kind="revision", stat=stat)
+
         self.assertEqual((outcome(before, "unchanged"), outcome(after, "unchanged")), (0, 1))
         self.assertEqual(outcome(after, "other_error"), outcome(before, "other_error"))
+        # Its 8 seconds are timed as unchanged, and kept out of the failed revisions' times.
+        self.assertEqual((seconds(after, "unchanged", "median"), seconds(after, "unchanged", "max")), (8, 8))
+        self.assertEqual(seconds(after, "failed", "median"), seconds(before, "failed", "median"))
 
     def test_acceptance_over_proposals_applied_in_30_days(self):
         gauges = self.gauges()
