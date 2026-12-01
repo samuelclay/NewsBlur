@@ -180,7 +180,7 @@ struct DiscoverFeedCardView: View {
     // DiscoverFeedCardView.swift leaves out a count with nothing to say, so a feed nobody subscribes to and that
     // posts no stories a month shows only its freshness, with no empty slot or spacing before it.
     private var hasCounts: Bool {
-        feed.subscriberLabel != nil || feed.averageStoriesPerMonth > 0
+        feed.numSubscribers > 0 || feed.averageStoriesPerMonth > 0
     }
 
     private var hasStatistics: Bool {

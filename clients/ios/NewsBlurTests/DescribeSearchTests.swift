@@ -297,6 +297,26 @@ final class Test_DescribeSearchParsing: XCTestCase {
         XCTAssertEqual(indexed.feed.freshness(now: now)?.label, "Updated 3 weeks ago")
     }
 
+    // DescribeSearchTests.swift: a Describe row carries the site's tagline where other Discover feeds carry a
+    // description, and the card shows it in the same place. A saved feed's tagline is text as NewsBlur stores it, so its
+    // markup and character references are cleaned; an unsaved web find's arrives as plain text and is shown as sent.
+    func test_cardsShowTheTaglineAsTheirDescription() throws {
+        var indexRow = Self.judgedRow()
+        var feed = try XCTUnwrap(indexRow["feed"] as? [String: Any])
+        feed["tagline"] = "Reviews &amp; <em>hands-on</em> notes"
+        indexRow["feed"] = feed
+        let indexed = try XCTUnwrap(DescribeResult(dict: indexRow))
+        XCTAssertEqual(indexed.feed.rawFeedDict["description"] as? String, "Reviews & hands-on notes")
+
+        var webRow = Self.unsavedWebRow()
+        var webFeed = try XCTUnwrap(webRow["feed"] as? [String: Any])
+        webFeed["tagline"] = nil
+        webRow["feed"] = webFeed
+        webRow["tagline"] = "Tips on <canvas> & WebGL"
+        let found = try XCTUnwrap(DescribeResult(dict: webRow))
+        XCTAssertEqual(found.feed.rawFeedDict["description"] as? String, "Tips on <canvas> & WebGL")
+    }
+
     // DescribeSearchTests.swift: add_site_view.js render_feed_card leaves the count out when nobody subscribes, so a
     // web find is not introduced as "0 subscribers" on any Discover card.
     func test_subscriberCountIsLeftOutWhenNobodySubscribes() throws {
@@ -474,6 +494,42 @@ final class Test_DescribeSearchPolling: XCTestCase {
 
     // DescribeSearchTests.swift: the negative row key of an unsaved web find never reaches the server. Previewing links
     // the feed by its address (/discover/link_popular_feed) and subscribing posts the address to /reader/add_url.
+    // DescribeSearchTests.swift: one search runs per reader (apps/describe/views.py start_search), so the tab offers no
+    // new search from the moment one starts until it finishes or fails, as describe_feeds_view.js start_search refuses.
+    func test_newSearchIsLockedUntilTheRunningSearchEnds() async throws {
+        for ending in ["complete", "error"] {
+            let model = makeModel()
+            var finished = false
+            DescribeURLProtocol.handler = { [self] request in
+                switch request.url?.path {
+                case "/discover/describe/start":
+                    let search = Test_DescribeSearchParsing.payload(status: "queued", phase: "queued", results: [])
+                    return try respond(request, ["code": 1, "search": search])
+                case "/discover/describe/status":
+                    let search = finished
+                        ? Test_DescribeSearchParsing.payload(status: ending, phase: ending, results: [])
+                        : Test_DescribeSearchParsing.payload(results: [Test_DescribeSearchParsing.pendingRow(feedId: 42)])
+                    return try respond(request, ["code": 1, "search": search])
+                default:
+                    XCTFail("Unexpected request \(request.url?.absoluteString ?? "")")
+                    return try respond(request, ["code": -1])
+                }
+            }
+            XCTAssertTrue(model.describeState.canStartSearch)
+
+            model.startDescribeSearch(prompt: "film photography")
+            XCTAssertFalse(model.describeState.canStartSearch, "Locked while the search starts")
+            await waitUntil { model.describeState.search?.results.count == 1 }
+            XCTAssertEqual(model.describeState.search?.isRunning, true)
+            XCTAssertFalse(model.describeState.canStartSearch, "Locked while the search runs")
+
+            finished = true
+            await waitUntil { model.describeState.search?.isFinished == true }
+            XCTAssertTrue(model.describeState.canStartSearch, "Unlocked once the search ends: \(ending)")
+            model.stopDescribePolling()
+        }
+    }
+
     func test_unsavedWebResultPreviewsAndSubscribesByAddress() async throws {
         let model = makeModel()
         let address = "https://pixelenvy.example/feed.xml"
@@ -532,8 +588,9 @@ final class Test_DescribeSearchPolling: XCTestCase {
         XCTAssertTrue(model.describeState.usage?.isLocked == true)
     }
 
-    // DescribeSearchTests.swift: the composer stays enabled while a search runs, and the server allows one search per
-    // user. A second start it turns down must leave the running search polling, or the tab shows it unfinished forever.
+    // DescribeSearchTests.swift: the tab locks Find feeds while a search runs (DescribeTabState.canStartSearch), but the
+    // server allows one search per user and has the last word. A second start it turns down must leave the running
+    // search polling, or the tab shows it unfinished forever.
     func test_rejectedStartKeepsPollingTheRunningSearch() async throws {
         try await assertRunningSearchSurvivesSecondStart(failsInTransport: false)
     }

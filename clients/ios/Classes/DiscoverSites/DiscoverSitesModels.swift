@@ -415,6 +415,18 @@ struct DescribeResult: Identifiable {
            let newestStory = storiesArray.compactMap({ describeDate($0["story_date"]) }).max() {
             feedDict["last_story_date"] = ISO8601DateFormatter().string(from: newestStory)
         }
+        let unsaved = (dict["unsaved"] as? NSNumber)?.boolValue ?? false
+        // DiscoverSitesModels.swift: a Describe row carries the site's tagline, and the shared card shows a feed's
+        // description, so the tagline is handed over as one. As describe_feeds_view.js make_card does, a web find
+        // nobody has saved yet shows its tagline as the plain text it was sent as (feed's, else the row's); any other
+        // tagline is text as NewsBlur stores it, cleaned the way story titles are.
+        if (feedDict["description"] as? String ?? "").isEmpty {
+            let isPlainText = unsaved && ((feedDict["id"] as? NSNumber)?.intValue ?? 0) == 0
+            let rawTagline = [feedDict["tagline"], isPlainText ? dict["tagline"] : nil]
+                .compactMap { $0 as? String }.first { !$0.isEmpty } ?? ""
+            let tagline = isPlainText ? rawTagline : DiscoverStory.previewText(from: rawTagline)
+            if !tagline.isEmpty { feedDict["description"] = tagline }
+        }
         self.feed = DiscoverPopularFeed(feedId: savedFeedId.map(String.init) ?? address, feedDict: feedDict)
         self.source = dict["source"] as? String ?? "index"
         self.matchedQuery = dict["matched_query"] as? String ?? ""
@@ -425,7 +437,6 @@ struct DescribeResult: Identifiable {
         self.judged = (dict["judged"] as? NSNumber)?.boolValue ?? false
         // DiscoverSitesModels.swift: an unsaved find's stories stay the plain text the search read, even once its feed
         // has been saved since, as describe_feeds_view.js card_stories reads them.
-        let unsaved = (dict["unsaved"] as? NSNumber)?.boolValue ?? false
         self.stories = storiesArray.enumerated().compactMap { DescribeResultStory(dict: $1, index: $0, isPlainText: unsaved) }
     }
 
@@ -561,6 +572,11 @@ struct DescribeTabState {
 
     // DiscoverSitesModels.swift: the composer gives way to the upgrade card once the server reports a locked tier.
     var showsUpgrade: Bool { upgradeMessage != nil || (usage?.isLocked == true && search == nil) }
+
+    // DiscoverSitesModels.swift: one search runs per reader (apps/describe/views.py start_search), so Find feeds and
+    // Return start nothing from the moment a search starts until the one on screen finishes or fails, as
+    // describe_feeds_view.js start_search refuses a new description while its search is unfinished.
+    var canStartSearch: Bool { !isStarting && search?.isRunning != true }
 }
 
 // DiscoverSitesModels.swift: the pipeline phases in order, as the progress stepper labels them (describe_feeds_view.js PHASES).

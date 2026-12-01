@@ -89,7 +89,7 @@ struct DescribeTabView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(DiscoverColors.accent)
-                .disabled(state.isStarting || trimmedPrompt.isEmpty)
+                .disabled(!state.canStartSearch || trimmedPrompt.isEmpty)
                 .accessibilityIdentifier("discover-describe-submit")
             }
 
@@ -103,6 +103,8 @@ struct DescribeTabView: View {
     }
 
     private func submit() {
+        // DescribeTabView.swift locks Return with Find feeds while a search starts or runs (DescribeTabState.canStartSearch).
+        guard state.canStartSearch else { return }
         guard !trimmedPrompt.isEmpty else {
             composerFocused = true
             return
@@ -178,7 +180,7 @@ struct DescribeTabView: View {
                     .contentShape(RoundedRectangle(cornerRadius: 12))
                 }
                 .buttonStyle(.plain)
-                .disabled(state.isStarting)
+                .disabled(!state.canStartSearch)
                 .accessibilityIdentifier("discover-describe-example-\(index)")
             }
         }
@@ -234,10 +236,24 @@ struct DescribePromptField: View {
     var body: some View {
         Group {
             if #available(iOS 16.0, *) {
-                TextField(Self.placeholder, text: $text, axis: .vertical)
-                    .lineLimit(1...6)
-                    .submitLabel(.search)
-                    .onSubmit(onSubmit)
+                // DescribeTabView.swift draws the placeholder itself so it wraps onto the lines it needs: a vertical
+                // TextField cuts its own off after one line. The field keeps the text as its accessibility label, and a
+                // tap on the placeholder's lower lines, below the one-line field, still focuses it.
+                ZStack(alignment: .topLeading) {
+                    if text.isEmpty {
+                        Text(Self.placeholder)
+                            .foregroundColor(Color(UIColor.placeholderText))
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                            .onTapGesture { isFocused.wrappedValue = true }
+                            .accessibilityHidden(true)
+                    }
+                    TextField(Self.placeholder, text: $text, prompt: Text(verbatim: ""), axis: .vertical)
+                        .lineLimit(1...6)
+                        .submitLabel(.search)
+                        .onSubmit(onSubmit)
+                }
             } else {
                 ZStack(alignment: .topLeading) {
                     if text.isEmpty {
