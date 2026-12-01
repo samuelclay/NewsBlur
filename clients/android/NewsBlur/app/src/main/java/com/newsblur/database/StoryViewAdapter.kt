@@ -50,6 +50,7 @@ import com.newsblur.fragment.StoryIntelTrainerFragment
 import com.newsblur.network.FolderPath
 import com.newsblur.preference.PrefsRepo
 import com.newsblur.team.TeamBanners
+import com.newsblur.team.TeamDialogActivity
 import com.newsblur.team.TeamFaces
 import com.newsblur.team.TeamReadStatus
 import com.newsblur.team.TeamReads
@@ -1704,7 +1705,7 @@ class StoryViewAdapter(
                 fs.isSingleNormal -> TeamBanners.forSite(team, fs.singleFeed, viewerId)
                 else -> null
             } ?: return null
-        return TeamBanners.content(context, team, banner)
+        return TeamBanners.content(context, team, banner, FolderPath.parts(fs.folderName).takeIf { fs.isFolder })
     }
 
     // StoryViewAdapter.kt: a story's "Read by" pill under the team the list holds now, or null when it shows none.
@@ -1758,6 +1759,12 @@ class StoryViewAdapter(
         val theme = prefsRepo.getResolvedTheme(context)
         TeamFaces.bind(vh.faces, content.assignees, 16, theme == ThemeValue.DARK || theme == ThemeValue.BLACK, iconLoader)
         vh.itemView.contentDescription = listOfNotNull(content.title, content.sentence, content.assigned).joinToString(" ")
+        // StoryViewAdapter.kt: someone who may edit the team's folders opens this folder's settings from its banner.
+        val folder = content.settingsFolder
+        vh.settings.visibility = if (folder == null) View.GONE else View.VISIBLE
+        vh.settings.setOnClickListener {
+            TeamDialogActivity.open(context, TeamDialogActivity.Tab.FOLDERS, folder?.takeIf { it.isNotEmpty() })
+        }
     }
 
     /** The banner over a team folder's or team site's stories. */
@@ -1768,6 +1775,7 @@ class StoryViewAdapter(
         val assignedRow: View = view.findViewById(R.id.team_banner_assigned_row)
         val faces: android.widget.LinearLayout = view.findViewById(R.id.team_banner_faces)
         val assigned: TextView = view.findViewById(R.id.team_banner_assigned)
+        val settings: TextView = view.findViewById(R.id.team_banner_settings)
     }
 
     /** The "N new stories" row standing in for NewStoriesPill.kt once it steps aside (ItemSetFragment.java). */

@@ -197,8 +197,13 @@ object TeamMenuActions {
                         it,
                     )
                 }
-            R.id.menu_team_folder_settings ->
-                teamPath?.let { TeamActionDialogFragment.show(manager, TeamActionDialogFragment.Action.FOLDER_SETTINGS, team.teamId, it) }
+            // TeamMenuActions.kt: a team folder's settings, and who manages the team's folders, are the team dialog's.
+            R.id.menu_team_folder_settings, R.id.menu_team_managed ->
+                TeamDialogActivity.open(
+                    context,
+                    TeamDialogActivity.Tab.FOLDERS,
+                    TeamFeedList.teamFolder(team, folder)?.takeIf { !it.root }?.title,
+                )
             R.id.menu_team_move_folder ->
                 teamPath?.let {
                     TeamActionDialogFragment.show(

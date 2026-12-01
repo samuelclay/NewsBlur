@@ -201,7 +201,6 @@ object TeamMenus {
                     subtitle = if (kind == Kind.FOLDER) R.string.team_menu_managed_folders else R.string.team_menu_managed_sites,
                     icon = R.drawable.ic_team_people,
                     group = group,
-                    enabled = false,
                 )
             Key.RELOAD -> Entry(key, R.string.menu_instafetch_feed, icon = R.drawable.ic_cloud_download, group = group)
             Key.STATS -> Entry(key, R.string.menu_statistics, icon = R.drawable.ic_burst, group = group)

@@ -102,7 +102,8 @@ class Test_TeamMenus {
                     null,
                 ).last()
         assertEquals(R.string.team_menu_managed_folders, managed.subtitle)
-        assertEquals(false, managed.enabled)
+        // Test_TeamMenus.kt: it opens the team dialog, which says who manages the team's folders.
+        assertEquals(true, managed.enabled)
     }
 
     @Test

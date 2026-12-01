@@ -58,7 +58,15 @@ class TeamMarkNoticeBar(
         val bar = Snackbar.make(content(), TeamText(activity).markNotice(pending.notice), NOTICE_MILLIS)
         bar.setAction(R.string.team_undo) { undo(pending) }
         bar.setActionTextColor(MaterialColors.getColor(activity, R.attr.teamAccentTextColor, 0))
-        bar.view.findViewById<TextView>(com.google.android.material.R.id.snackbar_text)?.maxLines = MAX_LINES
+        bar.view.findViewById<TextView>(com.google.android.material.R.id.snackbar_text)?.apply {
+            maxLines = MAX_LINES
+            // TeamMarkNoticeBar.kt: the notice's second line names the team's Activity tab, which a press on it opens.
+            setOnClickListener {
+                TeamMarkNotices.dismiss(pending)
+                bar.dismiss()
+                TeamDialogActivity.open(activity, TeamDialogActivity.Tab.ACTIVITY)
+            }
+        }
         bar.addCallback(
             object : BaseTransientBottomBar.BaseCallback<Snackbar>() {
                 override fun onDismissed(

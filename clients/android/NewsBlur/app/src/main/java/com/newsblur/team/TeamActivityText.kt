@@ -1,0 +1,372 @@
+package com.newsblur.team
+
+import androidx.annotation.PluralsRes
+import androidx.annotation.StringRes
+import com.google.gson.JsonArray
+import com.google.gson.JsonObject
+import com.newsblur.R
+
+/**
+ * TeamActivityText.kt: one entry of the team's Activity log as a sentence in the reader's language, the web's
+ * reader_team.js activity_message for every action the server logs (apps/team, TeamActivity.log and
+ * Team._end_transfer). A sentence is a string or plural resource and its arguments in order (%1$s, %2$s...), the
+ * names set in bold where TeamText.kt draws it. Changes staff make are NewsBlur staff's, whoever on staff made them. A
+ * member's log counts only the sites they see (apps/team/reads.py as_seen_by_member).
+ */
+object TeamActivityText {
+    sealed interface Arg {
+        /** A name or other value as the server sent it. */
+        data class Text(
+            val value: String,
+            val bold: Boolean = true,
+        ) : Arg
+
+        /** Words of the app's own, such as "a site" where the server sent no title. */
+        data class Res(
+            @StringRes val id: Int,
+            val bold: Boolean = true,
+        ) : Arg
+
+        /** A count with its noun, such as "3 stories", inside a longer sentence. */
+        data class Plural(
+            @PluralsRes val id: Int,
+            val quantity: Int,
+        ) : Arg
+    }
+
+    /** A string resource, or a plural resource with its quantity, and its arguments in order. */
+    data class Sentence(
+        @StringRes val text: Int = 0,
+        @PluralsRes val plural: Int = 0,
+        val quantity: Int = 0,
+        val args: List<Arg> = emptyList(),
+    )
+
+    // TeamActivityText.kt: the bulk reads that can be undone from Activity (apps/team/reads.py UNDOABLE_ACTIONS).
+    val UNDOABLE_ACTIONS = setOf("sites_marked_read", "sites_marked_unread", "stories_marked_read")
+
+    /** Whether an entry offers Undo: a bulk read whose undo record lasts (team_read_status.js activity_offers_undo). */
+    fun offersUndo(entry: TeamActivityEntry): Boolean = undoId(entry) != null && entry.undoable == true
+
+    /** The undo record of a bulk read entry, or null for any other entry. */
+    fun undoId(entry: TeamActivityEntry): Long? =
+        if (entry.action in UNDOABLE_ACTIONS) entry.details?.long("undo_id")?.takeIf { it > 0 } else null
+
+    /** What Activity asks before it undoes a bulk read (reader_team.js activity_undo_question). */
+    @StringRes
+    fun undoQuestion(entry: TeamActivityEntry): Int =
+        if (entry.action ==
+            "sites_marked_unread"
+        ) {
+            R.string.team_activity_undo_question_unread
+        } else {
+            R.string.team_activity_undo_question_read
+        }
+
+    fun sentence(
+        entry: TeamActivityEntry,
+        members: List<TeamPayloadMember>,
+        viewerRole: String,
+    ): Sentence {
+        val details = entry.details ?: JsonObject()
+        val actor: Arg = entry.actor?.takeIf { it.isNotBlank() }?.let { Arg.Text(it) } ?: Arg.Res(R.string.team_activity_someone)
+        val path = details.strings("folder_path")
+        val parentPath = path.dropLast(1)
+        val folder = folderArg(path)
+        val site: Arg = details.string("feed_title")?.let { Arg.Text(it) } ?: Arg.Res(R.string.team_activity_a_site)
+        val named = named(details, members)
+        val teammate: Arg = named?.let { Arg.Text(it) } ?: Arg.Res(R.string.team_activity_a_teammate)
+        val plan = Arg.Res(TeamDialogRules.planName(details.string("plan")))
+
+        fun text(
+            @StringRes id: Int,
+            vararg args: Arg,
+        ) = Sentence(text = id, args = args.toList())
+
+        fun plural(
+            @PluralsRes id: Int,
+            quantity: Int,
+            vararg args: Arg,
+        ) = Sentence(plural = id, quantity = quantity, args = args.toList())
+
+        return when (entry.action) {
+            "folder_created" ->
+                if (parentPath.isNotEmpty()) {
+                    text(R.string.team_activity_folder_created_inside, actor, folder, folderArg(parentPath))
+                } else {
+                    text(R.string.team_activity_folder_created, actor, folder)
+                }
+            "folder_renamed" -> text(R.string.team_activity_folder_renamed, actor, folderArg(details.strings("old_path")), folder)
+            "folder_moved" ->
+                if (parentPath.isNotEmpty()) {
+                    text(R.string.team_activity_folder_moved_into, actor, folder, folderArg(parentPath))
+                } else {
+                    text(R.string.team_activity_folder_moved_top, actor, folder)
+                }
+            "folder_deleted" -> text(R.string.team_activity_folder_deleted, actor, folder)
+            "folder_audience_changed" ->
+                if (details.string("audience") == "chosen") {
+                    text(
+                        R.string.team_activity_folder_shared_with,
+                        actor,
+                        folder,
+                        Arg.Text(details.strings("usernames").joinToString(", ")),
+                    )
+                } else {
+                    text(R.string.team_activity_folder_shared_everyone, actor, folder)
+                }
+            "folder_assignees_changed" -> {
+                val usernames = details.strings("usernames")
+                if (usernames.isNotEmpty()) {
+                    text(R.string.team_activity_folder_assigned, actor, folder, Arg.Text(usernames.joinToString(", ")))
+                } else {
+                    text(R.string.team_activity_folder_unassigned, actor, folder)
+                }
+            }
+            "folder_icon_changed" ->
+                if (details.string("icon_type") == "none") {
+                    text(R.string.team_activity_folder_icon_removed, actor, folder)
+                } else {
+                    text(R.string.team_activity_folder_icon_changed, actor, folder)
+                }
+            "folder_read_mode_changed" ->
+                when (details.string("read_mode")) {
+                    "receipts" -> text(R.string.team_activity_folder_mode_receipts, actor, folder)
+                    "personal" -> text(R.string.team_activity_folder_mode_personal, actor, folder)
+                    else -> text(R.string.team_activity_folder_mode_shared, actor, folder)
+                }
+            "site_added" -> text(R.string.team_activity_site_added, actor, site, folder)
+            "site_removed" -> text(R.string.team_activity_site_removed, actor, site, folder)
+            "site_moved" -> text(R.string.team_activity_site_moved, actor, site, folderArg(details.strings("from_path")), folder)
+            "site_muted" -> {
+                val days = details.int("days")
+                if (days != null && days > 0) {
+                    plural(R.plurals.team_activity_site_muted_days, days, actor, site, Arg.Text(days.toString(), bold = false))
+                } else {
+                    text(R.string.team_activity_site_muted, actor, site)
+                }
+            }
+            "site_unmuted" -> text(R.string.team_activity_site_unmuted, actor, site)
+            "site_renamed" ->
+                details.string("title")?.let { text(R.string.team_activity_site_renamed_to, actor, site, Arg.Text(it)) }
+                    ?: text(R.string.team_activity_site_renamed, actor, site)
+            "moved_to_team" ->
+                when {
+                    details.string("kind") == "site" -> text(R.string.team_activity_moved_site_to_team, actor, site, folder)
+                    details.bool("joined") -> text(R.string.team_activity_moved_folder_into, actor, folder)
+                    else -> text(R.string.team_activity_moved_folder_to_team, actor, folder)
+                }
+            "team_created" -> text(R.string.team_activity_team_created, actor, Arg.Text(details.string("name").orEmpty()), plan)
+            "team_renamed" ->
+                text(
+                    R.string.team_activity_team_renamed,
+                    actor,
+                    Arg.Text(details.string("old_name").orEmpty()),
+                    Arg.Text(details.string("name").orEmpty()),
+                )
+            "invite_sent" ->
+                text(
+                    if (details.string("role") ==
+                        TeamDialogRules.ROLE_MANAGER
+                    ) {
+                        R.string.team_activity_invited_manager
+                    } else {
+                        R.string.team_activity_invited_member
+                    },
+                    actor,
+                    Arg.Text(details.string("email").orEmpty()),
+                )
+            "invite_revoked" -> text(R.string.team_activity_invite_revoked, actor, Arg.Text(details.string("email").orEmpty()))
+            "join_link_created" ->
+                text(
+                    if (details.bool("replaced")) R.string.team_activity_join_link_replaced else R.string.team_activity_join_link_created,
+                    actor,
+                )
+            "join_link_revoked" -> text(R.string.team_activity_join_link_revoked, actor)
+            "member_joined" ->
+                when {
+                    details.string("via") == "link" -> text(R.string.team_activity_joined_link, actor)
+                    details.string("role") == TeamDialogRules.ROLE_MANAGER -> text(R.string.team_activity_joined_email_manager, actor)
+                    else -> text(R.string.team_activity_joined_email, actor)
+                }
+            "member_left" -> text(R.string.team_activity_member_left, actor)
+            "member_removed" -> text(R.string.team_activity_member_removed, actor, teammate)
+            "role_changed" ->
+                text(
+                    if (details.string("role") ==
+                        TeamDialogRules.ROLE_MANAGER
+                    ) {
+                        R.string.team_activity_made_manager
+                    } else {
+                        R.string.team_activity_made_member
+                    },
+                    actor,
+                    teammate,
+                )
+            "transfer_requested" -> text(R.string.team_activity_transfer_requested, actor, teammate)
+            "transfer_cancelled" ->
+                if (named != null) {
+                    text(R.string.team_activity_transfer_cancelled_named, actor, Arg.Text(named))
+                } else {
+                    text(R.string.team_activity_transfer_cancelled, actor)
+                }
+            "transfer_declined" -> text(R.string.team_activity_transfer_declined, actor)
+            "transfer_expired" ->
+                if (named !=
+                    null
+                ) {
+                    text(R.string.team_activity_transfer_expired_named, Arg.Text(named))
+                } else {
+                    text(R.string.team_activity_transfer_expired)
+                }
+            "ownership_transferred" -> text(R.string.team_activity_ownership_transferred, actor, teammate)
+            "seat_limit_changed" -> {
+                val limit = details.int("seat_limit") ?: 0
+                val old = details.int("old_seat_limit") ?: 0
+                text(
+                    if (limit < old) R.string.team_activity_seats_lowered else R.string.team_activity_seats_raised,
+                    Arg.Text(limit.toString(), bold = false),
+                )
+            }
+            "plan_changed" -> text(R.string.team_activity_plan_changed, plan)
+            "comp_started" -> text(R.string.team_activity_comp_started, plan)
+            "comp_ended" -> text(R.string.team_activity_comp_ended)
+            "team_deactivated" -> text(R.string.team_activity_team_deactivated)
+            "team_activated" -> text(R.string.team_activity_team_activated)
+            "sites_marked_read" ->
+                if (details.string("feed_title") != null) {
+                    text(R.string.team_activity_marked_site_read, actor, site)
+                } else {
+                    val sites = details.int("sites") ?: 0
+                    plural(R.plurals.team_activity_marked_sites_read, sites, actor, Arg.Text(sites.toString(), bold = false))
+                }
+            "sites_marked_unread" ->
+                if (details.string("feed_title") != null) {
+                    text(R.string.team_activity_marked_site_unread, actor, site)
+                } else {
+                    val sites = details.int("sites") ?: 0
+                    plural(R.plurals.team_activity_marked_sites_unread, sites, actor, Arg.Text(sites.toString(), bold = false))
+                }
+            "stories_marked_read" -> {
+                val stories = details.int("stories") ?: 0
+                val sites = details.int("sites") ?: 0
+                when {
+                    details.string("feed_title") != null ->
+                        plural(
+                            R.plurals.team_activity_marked_stories_in_site,
+                            stories,
+                            actor,
+                            site,
+                            Arg.Text(stories.toString(), bold = false),
+                        )
+                    sites > 0 ->
+                        text(
+                            R.string.team_activity_marked_stories_in_sites,
+                            actor,
+                            Arg.Plural(R.plurals.team_activity_story_count, stories),
+                            Arg.Plural(R.plurals.team_activity_site_count, sites),
+                        )
+                    else -> text(R.string.team_activity_marked_chosen_stories, actor)
+                }
+            }
+            "sites_read_undone" -> undone(details, actor, site, viewerRole)
+            "more_seats_requested" -> {
+                val seats = details.int("seats") ?: 0
+                plural(R.plurals.team_activity_more_seats, seats, actor, Arg.Text(seats.toString(), bold = false))
+            }
+            "coverage_stale_days_changed" -> {
+                val days = details.int("days")
+                if (days != null && days > 0) {
+                    plural(R.plurals.team_activity_coverage_days, days, actor, Arg.Text(days.toString(), bold = false))
+                } else {
+                    text(R.string.team_activity_coverage_changed, actor)
+                }
+            }
+            "relevance_reset" -> text(R.string.team_activity_relevance_reset, actor)
+            "members_edit_folders_changed" ->
+                text(
+                    if (details.bool("allowed")) R.string.team_activity_members_edit_on else R.string.team_activity_members_edit_off,
+                    actor,
+                )
+            else ->
+                if (entry.actor.isNullOrBlank()) {
+                    text(
+                        R.string.team_activity_changed_unnamed,
+                    )
+                } else {
+                    text(R.string.team_activity_changed, actor)
+                }
+        }
+    }
+
+    // TeamActivityText.kt: an undo of a bulk read (apps/team/reads.py sites_read_undone), by the kind it undid.
+    private fun undone(
+        details: JsonObject,
+        actor: Arg,
+        site: Arg,
+        viewerRole: String,
+    ): Sentence {
+        val kind = details.string("kind")
+        val unread = kind == "unread_days"
+        val stories = kind == "read_stories"
+        val sites = details.int("sites") ?: 0
+        val left = details.int("left") ?: 0
+        return when {
+            details.string("feed_title") != null ->
+                Sentence(
+                    text =
+                        when {
+                            unread -> R.string.team_activity_undid_site_unread
+                            stories -> R.string.team_activity_undid_site_stories
+                            else -> R.string.team_activity_undid_site_read
+                        },
+                    args = listOf(actor, site),
+                )
+            sites > 0 ->
+                Sentence(
+                    plural =
+                        when {
+                            unread -> R.plurals.team_activity_undid_sites_unread
+                            stories -> R.plurals.team_activity_undid_sites_stories
+                            else -> R.plurals.team_activity_undid_sites_read
+                        },
+                    quantity = sites,
+                    args = listOf(actor, Arg.Text(sites.toString(), bold = false)),
+                )
+            // TeamActivityText.kt: for a member, sites and left count only the sites they see, so an undo that put back
+            // only sites they don't see says what it did to theirs: nothing, since each had changed again since.
+            viewerRole == TeamDialogRules.ROLE_MEMBER && left > 0 ->
+                Sentence(
+                    plural = if (unread) R.plurals.team_activity_undid_member_unread else R.plurals.team_activity_undid_member_read,
+                    quantity = left,
+                    args = listOf(actor, Arg.Text(left.toString(), bold = false)),
+                )
+            else -> Sentence(text = R.string.team_activity_undid_nothing, args = listOf(actor))
+        }
+    }
+
+    // TeamActivityText.kt: a team folder is logged by its titles below the team's top level folder
+    // (apps/team/folder_edits.py) and named by its own title.
+    private fun folderArg(path: List<String>): Arg = path.lastOrNull()?.let { Arg.Text(it) } ?: Arg.Res(R.string.team_activity_top_folder)
+
+    private fun named(
+        details: JsonObject,
+        members: List<TeamPayloadMember>,
+    ): String? {
+        details.string("username")?.let { return it }
+        val userId = details.long("user_id") ?: return null
+        return members.firstOrNull { it.userId == userId }?.username
+    }
+
+    private fun JsonObject.string(key: String): String? = get(key)?.takeIf { it.isJsonPrimitive }?.asString?.takeIf { it.isNotEmpty() }
+
+    private fun JsonObject.int(key: String): Int? = get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asInt
+
+    private fun JsonObject.long(key: String): Long? = get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asLong
+
+    private fun JsonObject.bool(key: String): Boolean =
+        get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.asBoolean == true
+
+    private fun JsonObject.strings(key: String): List<String> =
+        (get(key) as? JsonArray)?.mapNotNull { element -> element.takeIf { it.isJsonPrimitive }?.asString } ?: emptyList()
+}

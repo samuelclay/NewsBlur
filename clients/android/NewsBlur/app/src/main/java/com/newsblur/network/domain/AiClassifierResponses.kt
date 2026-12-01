@@ -99,6 +99,11 @@ data class AiCredits(
     // offers the upgrade. null on a free, Archive or Pro account, and from a server that predates it.
     @SerializedName("upgrade_credits")
     val upgradeCredits: Int? = null,
+    // On a team these are the team owner's credits (apps/profile/models.py ai_credits_state), and only the owner turns
+    // usage billing on or off, changes its card or sets its limit: the server refuses a teammate with
+    // reason team_owner_only. False on no team, for the owner, and from a server that predates it.
+    @SerializedName("is_managed_by_team_owner")
+    val isManagedByTeamOwner: Boolean = false,
 )
 
 /**

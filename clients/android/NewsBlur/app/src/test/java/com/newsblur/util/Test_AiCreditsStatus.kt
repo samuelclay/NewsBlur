@@ -146,4 +146,15 @@ class Test_AiCreditsStatus {
         assertFalse(AiCreditsStatus.isUnderOneCredit(0.0))
         assertNull("No stories last month, no estimate", AiCreditsStatus.estimateCredits(0.0))
     }
+
+    @Test
+    fun test_a_teammate_s_trainer_says_who_manages_usage_billing_instead_of_its_button() {
+        val teammatePaused = pausedLimit.copy(isManagedByTeamOwner = true)
+        assertNull(AiCreditsStatus.trainerAction(teammatePaused, billingEnabled = true))
+        assertTrue(AiCreditsStatus.trainerSaysTeamOwner(teammatePaused, billingEnabled = true))
+        assertEquals(AiCreditsAction.CHANGE_LIMIT, AiCreditsStatus.trainerAction(pausedLimit, billingEnabled = true))
+        assertFalse(AiCreditsStatus.trainerSaysTeamOwner(pausedLimit, billingEnabled = true))
+        // Test_AiCreditsStatus.kt: with usage billing held there is no button, so there is nothing to say instead.
+        assertFalse(AiCreditsStatus.trainerSaysTeamOwner(teammatePaused, billingEnabled = false))
+    }
 }

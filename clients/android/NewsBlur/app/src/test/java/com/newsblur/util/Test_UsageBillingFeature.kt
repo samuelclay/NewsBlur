@@ -46,4 +46,35 @@ class Test_UsageBillingFeature {
         assertTrue(UsageBillingFeature.linksInvoices(enabled = true))
         assertFalse("A self-hosted server has no billing", UsageBillingFeature.showsBillingSection(selfHosted, enabled = true))
     }
+
+    @Test
+    fun test_a_teammate_reads_who_manages_usage_billing_in_place_of_every_control() {
+        // Test_UsageBillingFeature.kt: devon's credits on maya's team, as /profile/usage_billing_history sends them.
+        val teammate =
+            com.google.gson.Gson().fromJson(
+                """{"included": 10000, "is_billing_available": true, "is_usage_billing": true, "monthly_limit": 5.0,
+                "is_managed_by_team_owner": true}""",
+                AiCredits::class.java,
+            )
+        for (enabled in listOf(true, false)) {
+            assertEquals(UsageBillingAction.NONE, UsageBillingFeature.action(teammate, enabled))
+            assertFalse(UsageBillingFeature.editsLimit(teammate, enabled))
+            assertFalse(UsageBillingFeature.cancels(teammate, enabled))
+            assertTrue("The section stays, as the owner's line", UsageBillingFeature.showsBillingSection(teammate, enabled))
+        }
+        assertTrue(UsageBillingFeature.managedByTeamOwner(teammate))
+        assertFalse("A teammate's charges are the owner's own", UsageBillingFeature.showsInvoices(teammate))
+        // Test_UsageBillingFeature.kt: with the owner's usage billing off, a teammate still reads who manages it.
+        val teammateOff = teammate.copy(isUsageBilling = false, monthlyLimit = null)
+        assertTrue(UsageBillingFeature.showsBillingSection(teammateOff, enabled = false))
+        assertFalse(
+            "The owner sees nothing offered while purchases are held",
+            UsageBillingFeature.showsBillingSection(offered, enabled = false),
+        )
+
+        // Test_UsageBillingFeature.kt: the owner, with the same credits, keeps every control.
+        assertEquals(UsageBillingAction.MANAGE, UsageBillingFeature.action(billing, enabled = true))
+        assertFalse(UsageBillingFeature.managedByTeamOwner(billing))
+        assertTrue(UsageBillingFeature.showsInvoices(billing))
+    }
 }

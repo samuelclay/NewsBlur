@@ -66,6 +66,19 @@
 
         </LinearLayout>
 
+        <TextView
+            android:id="@+id/team_banner_settings"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:background="?attr/selectableItemBackground"
+            android:paddingVertical="4dp"
+            android:text="@string/team_banner_settings"
+            android:textColor="?attr/teamAccentTextColor"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
     </LinearLayout>
 
 </LinearLayout>

@@ -28,6 +28,9 @@ import com.newsblur.fragment.LogoutDialogFragment
 import com.newsblur.fragment.NewslettersFragment
 import com.newsblur.keyboard.KeyboardManager
 import com.newsblur.preference.PrefsRepo
+import com.newsblur.team.TeamDialogActivity
+import com.newsblur.team.TeamJoinActivity
+import com.newsblur.team.TeamStateStore
 import com.newsblur.util.PopupMenuTextScaler
 import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.SpacingStyle
@@ -146,6 +149,23 @@ class MainFeedListMenuPopup(
                         activity.startActivity(Intent(activity, SubscriptionActivity::class.java))
                     },
                 )
+                // MainFeedListMenuPopup.kt: the team dialog for an account on a team; for one on no team, the way in
+                // for an invite link (team/TeamJoinActivity.kt), which asks nothing of the server until it's used.
+                if (TeamStateStore.peek() != null) {
+                    add(
+                        MainMenuRow(title = activity.getString(R.string.main_menu_team), iconRes = R.drawable.ic_team_people) {
+                            popupWindow.dismiss()
+                            TeamDialogActivity.open(activity)
+                        },
+                    )
+                } else {
+                    add(
+                        MainMenuRow(title = activity.getString(R.string.team_invite_link_entry), iconRes = R.drawable.ic_team_people) {
+                            popupWindow.dismiss()
+                            TeamJoinActivity.askForLink(activity, prefsRepo)
+                        },
+                    )
+                }
                 add(
                     MainMenuRow(
                         title = activity.getString(R.string.main_menu_import_feed_bundles),

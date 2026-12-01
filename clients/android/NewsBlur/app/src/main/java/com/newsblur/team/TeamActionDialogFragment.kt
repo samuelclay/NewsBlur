@@ -31,7 +31,7 @@ import javax.inject.Inject
 /**
  * TeamActionDialogFragment.kt: one change to the team's folders from the feed list's team menu (TeamMenus.kt), asked
  * and sent from one dialog: add a site to a team folder, create a subfolder, rename, move or delete a team folder, move
- * a team site between team folders or remove it from one, and the team folder settings that arrive later. The request
+ * a team site between team folders or remove it from one. Team folder settings open the team dialog (TeamDialogActivity.kt). The request
  * is TeamRequests.kt's. The dialog stays open while it is out, and a refusal shows the server's own words in it, where
  * the person asked. Afterwards the feed list is read again. The team and the folder are found again by path whenever
  * the dialog is drawn, so a folder a teammate deleted or stopped giving this person meanwhile closes it quietly.
@@ -44,7 +44,7 @@ class TeamActionDialogFragment : DialogFragment() {
     @Inject
     lateinit var syncServiceState: SyncServiceState
 
-    enum class Action { ADD_SITE, ADD_FOLDER, RENAME_FOLDER, DELETE_FOLDER, MOVE_FOLDER, MOVE_SITE, REMOVE_SITE, FOLDER_SETTINGS }
+    enum class Action { ADD_SITE, ADD_FOLDER, RENAME_FOLDER, DELETE_FOLDER, MOVE_FOLDER, MOVE_SITE, REMOVE_SITE }
 
     private lateinit var action: Action
     private var input: EditText? = null
@@ -55,7 +55,7 @@ class TeamActionDialogFragment : DialogFragment() {
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val arguments = requireArguments()
-        action = Action.valueOf(arguments.getString(ARG_ACTION) ?: Action.FOLDER_SETTINGS.name)
+        action = Action.valueOf(arguments.getString(ARG_ACTION) ?: Action.ADD_SITE.name)
         val path = arguments.getStringArrayList(ARG_FOLDER_PATH).orEmpty()
         val team = TeamStateStore.peek(arguments.getLong(ARG_TEAM_ID))
         val folder = team?.folderAtPath(path)
@@ -117,13 +117,6 @@ class TeamActionDialogFragment : DialogFragment() {
                 val current = choices.indexOfFirst { it.path == folder.path }
                 body.addView(makeChoices(context, team, choices, current, disabled = current))
             }
-            Action.FOLDER_SETTINGS -> {
-                builder.setTitle(R.string.team_menu_folder_settings)
-                body.addView(makeText(context, getString(R.string.team_menu_folder_settings_coming)))
-                builder.setView(body)
-                builder.setPositiveButton(android.R.string.ok, null)
-                return builder.create()
-            }
         }
         errorView =
             makeText(context, "").apply {
@@ -143,7 +136,7 @@ class TeamActionDialogFragment : DialogFragment() {
         super.onStart()
         val dialog = dialog as? AlertDialog ?: return
         dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setOnClickListener {
-            if (action == Action.FOLDER_SETTINGS) dismiss() else send()
+            send()
         }
     }
 
@@ -160,7 +153,6 @@ class TeamActionDialogFragment : DialogFragment() {
                 )
             Action.DELETE_FOLDER -> getString(R.string.team_menu_delete)
             Action.REMOVE_SITE -> getString(R.string.team_menu_remove)
-            Action.FOLDER_SETTINGS -> getString(android.R.string.ok)
         }
 
     private fun send() {
@@ -192,7 +184,6 @@ class TeamActionDialogFragment : DialogFragment() {
                 Action.MOVE_FOLDER -> picked?.let { TeamRequests.moveFolder(team, folder, it) }
                 Action.MOVE_SITE -> picked?.let { TeamRequests.moveSite(team, feedId, folder, it) }
                 Action.REMOVE_SITE -> TeamRequests.removeSite(team, folder, feedId)
-                Action.FOLDER_SETTINGS -> null
             } ?: return
         sending = true
         setButtonsEnabled(false)

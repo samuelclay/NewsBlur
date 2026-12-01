@@ -841,6 +841,40 @@
             android:theme="@style/Theme.Translucent" />
 
         <activity android:name=".activity.SubscriptionActivity" />
+        <activity android:name=".team.TeamDialogActivity" />
+        <!-- AndroidManifest.xml: an invite to a team (team/TeamJoinActivity.kt), from the app's own
+             newsblur://team/join/<token> and from the site's invite links, which templates/static/assetlinks.json
+             already lets the app open on newsblur.com. -->
+        <activity
+            android:name=".team.TeamJoinActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:scheme="newsblur"
+                    android:host="team"
+                    android:pathPrefix="/join/" />
+            </intent-filter>
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:scheme="https"
+                    android:host="newsblur.com"
+                    android:pathPrefix="/team/join/" />
+                <data
+                    android:scheme="https"
+                    android:host="www.newsblur.com"
+                    android:pathPrefix="/team/join/" />
+            </intent-filter>
+        </activity>
 
         <!-- AiCreditsActivity.kt: Stripe returns the Custom Tab to <socialCallbackScheme>://usage-billing, and
              singleTask closes the tab and hands the result to the open AI credits screen. While util/UsageBillingFeature.kt
