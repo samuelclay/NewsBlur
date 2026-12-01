@@ -188,11 +188,12 @@ class Test_HiddenTextRemoval(SimpleTestCase):
         self.assertNotIn("Sponsored", html)
 
     def test_the_precheck_strips_share_one_time_limit(self):
-        # On this clock every strip takes 0.06s: under the limit alone, over it together. A
+        # On this clock every strip takes 60% of the limit: under it alone, over it together. A
         # precheck that gives up sends the story to parsing even though no pattern can match.
         pattern = compile_hidden_text_pattern("Sponsored by *", is_regex=False)
+        clock = itertools.count(0, STORY_TIME_BUDGET_SECONDS * 0.6)
 
-        with patch("apps.analyzer.hidden_text.time.monotonic", side_effect=itertools.count(0, 0.06)), patch(
+        with patch("apps.analyzer.hidden_text.time.monotonic", side_effect=clock), patch(
             "apps.analyzer.hidden_text.BeautifulSoup", wraps=BeautifulSoup
         ) as soup:
             remove_hidden_text("<p>Body</p>", [pattern])
