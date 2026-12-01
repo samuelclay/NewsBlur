@@ -157,10 +157,10 @@ class Test_HiddenTextRemoval(SimpleTestCase):
     def test_a_regex_with_a_lookahead_still_matches_the_end_of_its_paragraph(self):
         pattern = compile_hidden_text_pattern(r"Footer(?!.)", is_regex=True)
 
-        html, removed = remove_hidden_text("<p>Body</p><p>Footer</p>", [pattern])
+        html, removed = remove_hidden_text("<p>Body</p><p>Footer</p><p>After</p>", [pattern])
 
         self.assertTrue(removed)
-        self.assertEqual(html, "<p>Body</p>")
+        self.assertEqual(html, "<p>Body</p><p>After</p>")
 
     def test_an_empty_block_inside_a_line_does_not_split_it(self):
         html, removed = hide("<div>Spon<p></p>sored by Acme.</div><p>Body</p>", "Sponsored by *")
@@ -169,14 +169,18 @@ class Test_HiddenTextRemoval(SimpleTestCase):
         self.assertNotIn("Spon", html)
 
     def test_style_text_inside_a_line_is_not_part_of_it(self):
-        pattern = compile_hidden_text_pattern(r"Sponsored by Acme$", is_regex=True)
-
-        html, removed = remove_hidden_text(
-            "<p>Sponsored by Acme<style>.x{}</style></p><p>Body</p>", [pattern]
-        )
+        html, removed = hide("<p>Sponsored<style>.x{}</style> by Acme</p><p>Body</p>", "Sponsored by Acme")
 
         self.assertTrue(removed)
         self.assertNotIn("Sponsored", html)
+
+    def test_a_story_too_deeply_nested_to_write_back_loads_unchanged(self):
+        original = "<div>" * 1200 + "<p>Body</p><p>Sponsored by Acme.</p>"
+
+        html, removed = hide(original, "Sponsored by *")
+
+        self.assertFalse(removed)
+        self.assertEqual(html, original)
 
     def test_a_story_the_parser_chokes_on_loads_unchanged(self):
         original = "<p>Body</p><p>Sponsored by Acme.</p>"

@@ -19,7 +19,7 @@ from collections import namedtuple
 
 import regex
 from bs4 import BeautifulSoup, NavigableString, Tag
-from sentry_sdk import capture_exception
+from sentry_sdk import capture_message
 
 from apps.analyzer.models import MClassifierHiddenText, ScopedClassifiers, load_folder_feed_ids
 from utils import log as logging
@@ -141,13 +141,12 @@ def remove_hidden_text(html, patterns, show_hidden_text=False):
     # is an unbroken run of the story's text with every tag stripped, and a pattern that doesn't
     # look past its own match (every plain pattern, and regexes without anchors or lookarounds,
     # see compile_hidden_text_pattern) matches that run wherever it sits. So a pattern that
-    # misses this text misses every line.
-    story_text = html_lib.unescape(
-        TAG_PATTERN.sub("", SKIPPED_ELEMENT_PATTERN.sub("", COMMENT_PATTERN.sub("", html)))
-    )
+    # misses this text misses every line. The stripping is regex based, not a parser, so rare
+    # malformed markup (a "<style>" inside an attribute value) can still hide a match from it.
+    story_text = _story_text(html)
     candidates = []
     for pattern in patterns:
-        if pattern.precheck is None:
+        if pattern.precheck is None or story_text is None:
             candidates.append(pattern)
             continue
         try:
@@ -165,8 +164,7 @@ def remove_hidden_text(html, patterns, show_hidden_text=False):
     try:
         soup = BeautifulSoup(html, "html.parser")
     except Exception as e:
-        logging.info(" ---> Hide Text couldn't parse a story, showing it unchanged: %s" % type(e).__name__)
-        capture_exception(e)
+        _report_unreadable_story(e)
         return html, False
 
     removals = _find_removals(soup, candidates, budgets)
@@ -182,7 +180,35 @@ def remove_hidden_text(html, patterns, show_hidden_text=False):
             emptied_parents.append(parent)
     for parent in emptied_parents:
         _remove_if_empty(parent)
-    return str(soup), True
+    # BeautifulSoup 4.9.3 writes a story back out recursively, once per nesting level, so a
+    # story with hundreds of unclosed tags can run out of stack here.
+    try:
+        return str(soup), True
+    except RecursionError as e:
+        _report_unreadable_story(e)
+        return html, False
+
+
+def _story_text(html):
+    """The precheck text: html without comments, SKIPPED_TAGS elements and tags, entities decoded.
+
+    None when stripping runs past STORY_TIME_BUDGET_SECONDS (unclosed "<!--" openers can make the
+    regexes rescan the rest of the story), and then every pattern goes on to parsing.
+    """
+    try:
+        text = COMMENT_PATTERN.sub("", html, timeout=STORY_TIME_BUDGET_SECONDS)
+        text = SKIPPED_ELEMENT_PATTERN.sub("", text, timeout=STORY_TIME_BUDGET_SECONDS)
+        text = TAG_PATTERN.sub("", text, timeout=STORY_TIME_BUDGET_SECONDS)
+    except TimeoutError:
+        return None
+    return html_lib.unescape(text)
+
+
+def _report_unreadable_story(error):
+    # Only the exception's type: capture_exception would send the frame's locals, which hold the
+    # story and the reader's patterns.
+    logging.info(" ---> Hide Text couldn't read a story, showing it unchanged: %s" % type(error).__name__)
+    capture_message("Hide Text couldn't read a story: %s" % type(error).__name__, level="warning")
 
 
 def _text_lines(soup):
