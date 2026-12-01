@@ -3703,8 +3703,8 @@ msgstr "Native app op Android"
 msgid "Natural language classifiers aren't available on this server"
 msgstr "Classifiers voor natuurlijke taal zijn niet beschikbaar op deze server"
 
-msgid "Natural language text and image classifiers, with 1,000 credits a month"
-msgstr "Classifiers in natuurlijke taal voor tekst en afbeeldingen, met 1.000 credits per maand"
+msgid "Natural language text and image classifiers, with 100 credits a month"
+msgstr "Classifiers in natuurlijke taal voor tekst en afbeeldingen, met 100 credits per maand"
 
 msgid "Navigate everything without touching the mouse"
 msgstr "Navigeer overal naartoe zonder de muis aan te raken"

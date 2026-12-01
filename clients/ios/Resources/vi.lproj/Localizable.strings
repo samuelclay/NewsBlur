@@ -710,9 +710,9 @@
 "Name your folder to continue" = "Đặt tên thư mục để tiếp tục";
 "Natural" = "Tự nhiên";
 "Natural [listen delivery]" = "Tự nhiên";
-"Natural language classifiers are saved but only run on Premium. Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000." = "Bộ phân loại ngôn ngữ tự nhiên được lưu nhưng chỉ hoạt động với Premium. Premium có 1.000 tín dụng mỗi tháng, Archive có 10.000 và Pro có 100.000.";
+"Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, Archive 10,000 and Pro 100,000." = "Bộ phân loại bằng ngôn ngữ tự nhiên được lưu nhưng chỉ chạy trên Premium. Premium bao gồm 100 tín dụng mỗi tháng, Archive 10.000 và Pro 100.000.";
 "Natural language text and image classifier" = "Bộ phân loại văn bản và hình ảnh bằng ngôn ngữ tự nhiên";
-"Natural language text and image classifiers, with 1,000 credits a month" = "Bộ phân loại văn bản bằng ngôn ngữ tự nhiên và hình ảnh, kèm 1.000 tín dụng mỗi tháng";
+"Natural language text and image classifiers, with 100 credits a month" = "Bộ phân loại văn bản và hình ảnh bằng ngôn ngữ tự nhiên, với 100 tín dụng mỗi tháng";
 "Nested" = "Lồng nhau";
 "Never" = "Không bao giờ";
 "New" = "Mới";
@@ -1307,6 +1307,7 @@
 "Upgrade to Archive" = "Nâng cấp lên Archive";
 "Upgrade to Premium" = "Nâng cấp lên Premium";
 "Upgrade to Premium Archive" = "Nâng cấp lên Premium Archive";
+"Upgrade to Premium Archive for %@ credits a month." = "Nâng cấp lên gói Premium Archive để nhận %@ tín dụng mỗi tháng.";
 "Upgrade to Premium Pro" = "Nâng cấp lên Premium Pro";
 "Usage billing" = "Tính phí theo mức sử dụng";
 "Usage billing is on. Credits cost 1¢ per 1,000: %@ so far this month." = "Đã bật tính phí theo mức sử dụng. Tín dụng có giá 1¢ cho mỗi 1.000 tín dụng: %@ tính đến thời điểm này trong tháng.";

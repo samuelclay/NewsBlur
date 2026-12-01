@@ -4669,11 +4669,11 @@ msgid "Natural language classifiers are saved but only run on %(tier_link)s."
 msgstr "Pengklasifikasi bahasa alami disimpan, tetapi hanya dijalankan di %(tier_link)s."
 
 msgid ""
-"Natural language classifiers are saved but only run on Premium. Premium includes 1,000 credits a month, "
+"Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, "
 "Archive 10,000 and Pro 100,000."
 msgstr ""
-"Pengklasifikasi bahasa alami disimpan, tetapi hanya dijalankan pada paket Premium. Premium mencakup 1.000 "
-"kredit per bulan, Archive 10.000, dan Pro 100.000."
+"Pengklasifikasi bahasa alami disimpan, tetapi hanya berjalan di Premium. Premium mencakup 100 kredit per "
+"bulan, Archive 10.000, dan Pro 100.000."
 
 msgid "Natural language classifiers run without credits on this server."
 msgstr "Pengklasifikasi bahasa alami berjalan tanpa menggunakan kredit di server ini."
@@ -4681,8 +4681,8 @@ msgstr "Pengklasifikasi bahasa alami berjalan tanpa menggunakan kredit di server
 msgid "Natural language text and image classifier"
 msgstr "Pengklasifikasi teks bahasa alami dan gambar"
 
-msgid "Natural language text and image classifiers, with 1,000 credits a month"
-msgstr "Pengklasifikasi teks dan gambar bahasa alami, dengan 1.000 kredit per bulan"
+msgid "Natural language text and image classifiers, with 100 credits a month"
+msgstr "Pengklasifikasi teks bahasa alami dan gambar, dengan 100 kredit per bulan"
 
 msgid "Nature"
 msgstr "Alam"
@@ -5679,8 +5679,8 @@ msgstr "Detail Premium"
 msgid "Premium fonts require a %(link_start)spremium account%(link_end)s"
 msgstr "Font premium memerlukan %(link_start)sakun premium%(link_end)s"
 
-msgid "Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000."
-msgstr "Premium mencakup 1.000 kredit per bulan, Archive 10.000, dan Pro 100.000."
+msgid "Premium includes 100 credits a month, Archive 10,000 and Pro 100,000."
+msgstr "Premium mencakup 100 kredit per bulan, Archive 10.000, dan Pro 100.000."
 
 msgid "Premium renewal"
 msgstr "Perpanjangan Premium"
@@ -8242,6 +8242,12 @@ msgstr "Upgrade ke Premium"
 
 msgid "Upgrade to Premium Archive"
 msgstr "Tingkatkan ke Premium Archive"
+
+#, python-format
+msgid "Upgrade to Premium Archive for %(count)s credit a month."
+msgid_plural "Upgrade to Premium Archive for %(count)s credits a month."
+msgstr[0] "Tingkatkan ke Premium Archive untuk %(count)s kredit per bulan."
+msgstr[1] "Tingkatkan ke Premium Archive untuk %(count)s kredit per bulan."
 
 msgid "Upgrade to Premium Archive for classifier notifications"
 msgstr "Upgrade ke Premium Archive untuk notifikasi pengklasifikasi"

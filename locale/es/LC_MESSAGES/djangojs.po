@@ -4680,11 +4680,11 @@ msgid "Natural language classifiers are saved but only run on %(tier_link)s."
 msgstr "Los clasificadores de lenguaje natural se guardan, pero solo se ejecutan en %(tier_link)s."
 
 msgid ""
-"Natural language classifiers are saved but only run on Premium. Premium includes 1,000 credits a month, "
+"Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, "
 "Archive 10,000 and Pro 100,000."
 msgstr ""
-"Los clasificadores de lenguaje natural se guardan, pero solo se ejecutan con Premium. Premium incluye 1.000"
-" créditos al mes, Archive 10.000 y Pro 100.000."
+"Los clasificadores en lenguaje natural se guardan, pero solo se ejecutan con Premium. Premium incluye 100 "
+"créditos al mes, Archive 10.000 y Pro 100.000."
 
 msgid "Natural language classifiers run without credits on this server."
 msgstr "Los clasificadores de lenguaje natural funcionan sin créditos en este servidor."
@@ -4692,8 +4692,8 @@ msgstr "Los clasificadores de lenguaje natural funcionan sin créditos en este s
 msgid "Natural language text and image classifier"
 msgstr "Clasificador de texto e imágenes con lenguaje natural"
 
-msgid "Natural language text and image classifiers, with 1,000 credits a month"
-msgstr "Clasificadores de texto e imágenes en lenguaje natural, con 1.000 créditos al mes"
+msgid "Natural language text and image classifiers, with 100 credits a month"
+msgstr "Clasificadores de texto e imágenes en lenguaje natural, con 100 créditos al mes"
 
 msgid "Nature"
 msgstr "Naturaleza"
@@ -5690,8 +5690,8 @@ msgstr "Detalles Premium"
 msgid "Premium fonts require a %(link_start)spremium account%(link_end)s"
 msgstr "Las fuentes premium requieren una %(link_start)scuenta premium%(link_end)s"
 
-msgid "Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000."
-msgstr "Premium incluye 1.000 créditos al mes, Archive 10.000 y Pro 100.000."
+msgid "Premium includes 100 credits a month, Archive 10,000 and Pro 100,000."
+msgstr "Premium incluye 100 créditos al mes, Archive 10.000 y Pro 100.000."
 
 msgid "Premium renewal"
 msgstr "Renovación premium"
@@ -8263,6 +8263,12 @@ msgstr "Actualizar a Premium"
 
 msgid "Upgrade to Premium Archive"
 msgstr "Mejorar a Premium Archive"
+
+#, python-format
+msgid "Upgrade to Premium Archive for %(count)s credit a month."
+msgid_plural "Upgrade to Premium Archive for %(count)s credits a month."
+msgstr[0] "Mejora al plan Archive por %(count)s crédito al mes."
+msgstr[1] "Mejora al plan Archive por %(count)s créditos al mes."
 
 msgid "Upgrade to Premium Archive for classifier notifications"
 msgstr "Mejora a Premium Archive para notificaciones del clasificador"

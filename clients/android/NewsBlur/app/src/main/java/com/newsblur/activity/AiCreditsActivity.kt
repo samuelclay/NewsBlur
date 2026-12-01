@@ -102,6 +102,7 @@ class AiCreditsActivity : NbActivity() {
 
         binding.refresh.setOnRefreshListener { load() }
         binding.creditsUpgrade.setOnClickListener { UIUtils.startSubscriptionActivity(this) }
+        binding.creditsUpgradeLine.setOnClickListener { UIUtils.startSubscriptionActivity(this) }
         binding.billingButton.setOnClickListener {
             when (UsageBillingFeature.action(credits)) {
                 UsageBillingAction.SET_UP -> startStripeSession(setup = true)
@@ -335,8 +336,14 @@ class AiCreditsActivity : NbActivity() {
     private fun render() {
         val credits = credits
         if (credits == null || credits.isUnlimited) {
-            listOf(binding.creditsMeter, binding.creditsForecast, binding.creditsNotice, binding.creditsUpgrade, binding.creditsPlan)
-                .forEach { it.isVisible = false }
+            listOf(
+                binding.creditsMeter,
+                binding.creditsForecast,
+                binding.creditsNotice,
+                binding.creditsUpgrade,
+                binding.creditsPlan,
+                binding.creditsUpgradeLine,
+            ).forEach { it.isVisible = false }
             binding.billingCard.isVisible = false
             binding.historyCard.isVisible = false
             binding.creditsMessage.isVisible = true
@@ -395,6 +402,10 @@ class AiCreditsActivity : NbActivity() {
 
         binding.creditsPlan.isVisible = credits.included > 0
         if (credits.included > 0) binding.creditsPlan.text = text.planSummary(credits)
+
+        val upgrade = text.upgrade(credits)
+        binding.creditsUpgradeLine.text = upgrade
+        binding.creditsUpgradeLine.isVisible = upgrade != null
     }
 
     private fun renderBilling(credits: AiCredits) {
@@ -572,6 +583,8 @@ class AiCreditsActivity : NbActivity() {
             binding.limitHelp,
             binding.historyMessage,
         ).forEach { it.setTextColor(colors.textSecondary) }
+        // The upgrade line reads as a link, like the invoice links in the history card.
+        binding.creditsUpgradeLine.setTextColor(colors.accent)
         binding.billingForecast.setTextColor(colors.billingText)
         binding.billingForecast.setTypeface(binding.billingForecast.typeface, Typeface.BOLD)
         binding.billingForecast.background = rounded(colors.billingBackground, colors.billingBorder, radiusDp = 8)

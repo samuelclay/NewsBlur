@@ -4495,9 +4495,9 @@ msgid "Natural language classifiers are saved but only run on %(tier_link)s."
 msgstr "자연어 분류기는 저장되지만 %(tier_link)s에서만 실행됩니다."
 
 msgid ""
-"Natural language classifiers are saved but only run on Premium. Premium includes 1,000 credits a month, "
+"Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, "
 "Archive 10,000 and Pro 100,000."
-msgstr "자연어 분류기는 저장되지만 프리미엄에서만 실행됩니다. 프리미엄은 월 1,000크레딧, 아카이브는 10,000크레딧, 프로는 100,000크레딧을 제공합니다."
+msgstr "자연어 분류기는 저장되지만 프리미엄에서만 실행됩니다. 프리미엄에는 월 100크레딧, 아카이브 요금제에는 10,000크레딧, 프로 요금제에는 100,000크레딧이 포함됩니다."
 
 msgid "Natural language classifiers run without credits on this server."
 msgstr "이 서버에서는 자연어 분류기를 크레딧 없이 사용할 수 있습니다."
@@ -4505,8 +4505,8 @@ msgstr "이 서버에서는 자연어 분류기를 크레딧 없이 사용할 �
 msgid "Natural language text and image classifier"
 msgstr "자연어 텍스트 및 이미지 분류기"
 
-msgid "Natural language text and image classifiers, with 1,000 credits a month"
-msgstr "자연어 텍스트 및 이미지 분류기, 월 1,000크레딧 포함"
+msgid "Natural language text and image classifiers, with 100 credits a month"
+msgstr "월 100크레딧이 제공되는 자연어 텍스트 및 이미지 분류기"
 
 msgid "Nature"
 msgstr "자연"
@@ -5474,8 +5474,8 @@ msgstr "프리미엄 상세 정보"
 msgid "Premium fonts require a %(link_start)spremium account%(link_end)s"
 msgstr "프리미엄 글꼴을 사용하려면 %(link_start)s프리미엄 계정%(link_end)s이 필요합니다."
 
-msgid "Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000."
-msgstr "프리미엄은 월 1,000크레딧, 아카이브는 10,000크레딧, 프로는 100,000크레딧을 제공합니다."
+msgid "Premium includes 100 credits a month, Archive 10,000 and Pro 100,000."
+msgstr "프리미엄에는 월 100크레딧, 아카이브 요금제에는 10,000크레딧, 프로 요금제에는 100,000크레딧이 포함됩니다."
 
 msgid "Premium renewal"
 msgstr "프리미엄 갱신"
@@ -7957,6 +7957,11 @@ msgstr "프리미엄으로 업그레이드"
 
 msgid "Upgrade to Premium Archive"
 msgstr "프리미엄 아카이브로 업그레이드"
+
+#, python-format
+msgid "Upgrade to Premium Archive for %(count)s credit a month."
+msgid_plural "Upgrade to Premium Archive for %(count)s credits a month."
+msgstr[0] "월 %(count)s크레딧을 이용하려면 프리미엄 아카이브로 업그레이드하세요."
 
 msgid "Upgrade to Premium Archive for classifier notifications"
 msgstr "분류기 알림을 받으려면 프리미엄 아카이브로 업그레이드하세요"

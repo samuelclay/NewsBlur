@@ -710,9 +710,9 @@
 "Name your folder to continue" = "Beri nama folder Anda untuk melanjutkan";
 "Natural" = "Alami";
 "Natural [listen delivery]" = "Alami";
-"Natural language classifiers are saved but only run on Premium. Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000." = "Pengklasifikasi bahasa alami tersimpan, tetapi hanya berjalan dengan Premium. Premium mencakup 1.000 kredit per bulan, Archive 10.000, dan Pro 100.000.";
+"Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, Archive 10,000 and Pro 100,000." = "Pengklasifikasi bahasa alami disimpan, tetapi hanya berjalan di Premium. Premium mencakup 100 kredit per bulan, Archive 10.000, dan Pro 100.000.";
 "Natural language text and image classifier" = "Pengklasifikasi teks dan gambar bahasa alami";
-"Natural language text and image classifiers, with 1,000 credits a month" = "Pengklasifikasi teks dan gambar bahasa alami, dengan 1.000 kredit per bulan";
+"Natural language text and image classifiers, with 100 credits a month" = "Pengklasifikasi teks bahasa alami dan gambar, dengan 100 kredit per bulan";
 "Nested" = "Bertingkat";
 "Never" = "Tidak pernah";
 "New" = "Baru";
@@ -1307,6 +1307,7 @@
 "Upgrade to Archive" = "Tingkatkan ke Archive";
 "Upgrade to Premium" = "Tingkatkan ke Premium";
 "Upgrade to Premium Archive" = "Tingkatkan ke Premium Archive";
+"Upgrade to Premium Archive for %@ credits a month." = "Tingkatkan ke Premium Archive untuk %@ kredit per bulan.";
 "Upgrade to Premium Pro" = "Tingkatkan ke Premium Pro";
 "Usage billing" = "Penagihan berdasarkan penggunaan";
 "Usage billing is on. Credits cost 1¢ per 1,000: %@ so far this month." = "Penagihan berdasarkan penggunaan aktif. Biaya kredit adalah 1¢ per 1.000: %@ sejauh ini bulan ini.";

@@ -856,6 +856,20 @@
 			<string>%@주 전에 업데이트됨</string>
 		</dict>
 	</dict>
+	<key>Upgrade to Premium Archive for %@ credits a month.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@archive_upgrade_credits@</string>
+		<key>archive_upgrade_credits</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>other</key>
+			<string>월 %@크레딧을 이용하려면 프리미엄 아카이브로 업그레이드하세요.</string>
+		</dict>
+	</dict>
 	<key>Usage billing is on. Credits past your %2$@ cost 1¢ per 1,000: %3$@ so far this month.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

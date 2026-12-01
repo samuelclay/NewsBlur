@@ -1466,6 +1466,30 @@
 			<string>تم التحديث قبل %@ أسبوع</string>
 		</dict>
 	</dict>
+	<key>Upgrade to Premium Archive for %@ credits a month.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@archive_upgrade_credits@</string>
+		<key>archive_upgrade_credits</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>رقِّ إلى Premium Archive مقابل %@ رصيدًا شهريًا.</string>
+			<key>many</key>
+			<string>رقِّ إلى Premium Archive مقابل %@ رصيدًا شهريًا.</string>
+			<key>one</key>
+			<string>رقِّ إلى Premium Archive مقابل %@ رصيد شهريًا.</string>
+			<key>other</key>
+			<string>رقِّ إلى Premium Archive مقابل %@ رصيدًا شهريًا.</string>
+			<key>two</key>
+			<string>رقِّ إلى Premium Archive مقابل %@ رصيدين شهريًا.</string>
+			<key>zero</key>
+			<string>رقِّ إلى Premium Archive مقابل %@ رصيد شهريًا.</string>
+		</dict>
+	</dict>
 	<key>Usage billing is on. Credits past your %2$@ cost 1¢ per 1,000: %3$@ so far this month.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

@@ -5045,11 +5045,11 @@ msgid "Natural language classifiers are saved but only run on %(tier_link)s."
 msgstr "تُحفَظ المصنّفات اللغوية الطبيعية، لكنها لا تعمل إلا على %(tier_link)s."
 
 msgid ""
-"Natural language classifiers are saved but only run on Premium. Premium includes 1,000 credits a month, "
+"Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, "
 "Archive 10,000 and Pro 100,000."
 msgstr ""
-"تُحفَظ المصنّفات اللغوية الطبيعية، لكنها لا تعمل إلا مع Premium. يتضمن Premium رصيدًا شهريًا قدره 1,000، "
-"وArchive رصيدًا قدره 10,000، وPro رصيدًا قدره 100,000."
+"يتم حفظ مصنّفات اللغة الطبيعية، لكنها لا تعمل إلا على Premium. تتضمن خطة Premium 100 رصيد شهريًا، وخطة "
+"Archive 10,000، وخطة Pro 100,000."
 
 msgid "Natural language classifiers run without credits on this server."
 msgstr "تعمل مصنّفات اللغة الطبيعية دون استخدام أرصدة على هذا الخادم."
@@ -5057,8 +5057,8 @@ msgstr "تعمل مصنّفات اللغة الطبيعية دون استخدا�
 msgid "Natural language text and image classifier"
 msgstr "مصنّف النصوص باللغة الطبيعية والصور"
 
-msgid "Natural language text and image classifiers, with 1,000 credits a month"
-msgstr "مصنّفات النصوص والصور باللغة الطبيعية، مع 1,000 رصيد شهريًا"
+msgid "Natural language text and image classifiers, with 100 credits a month"
+msgstr "مصنّفات النصوص والصور باللغة الطبيعية، مع 100 رصيد شهريًا"
 
 msgid "Nature"
 msgstr "الطبيعة"
@@ -6083,8 +6083,8 @@ msgstr "تفاصيل Premium"
 msgid "Premium fonts require a %(link_start)spremium account%(link_end)s"
 msgstr "خطوط Premium تتطلب %(link_start)sحساب Premium%(link_end)s"
 
-msgid "Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000."
-msgstr "يتضمن Premium عدد 1,000 رصيد شهريًا، وArchive عدد 10,000، وPro عدد 100,000."
+msgid "Premium includes 100 credits a month, Archive 10,000 and Pro 100,000."
+msgstr "تتضمن خطة Premium 100 رصيد شهريًا، وخطة Archive 10,000، وخطة Pro 100,000."
 
 msgid "Premium renewal"
 msgstr "تجديد اشتراك Premium"
@@ -8695,6 +8695,16 @@ msgstr "الترقية إلى Premium"
 
 msgid "Upgrade to Premium Archive"
 msgstr "الترقية إلى Premium Archive"
+
+#, python-format
+msgid "Upgrade to Premium Archive for %(count)s credit a month."
+msgid_plural "Upgrade to Premium Archive for %(count)s credits a month."
+msgstr[0] "رقِّ إلى Premium Archive مقابل %(count)s رصيد شهريًا."
+msgstr[1] "رقِّ إلى Premium Archive مقابل %(count)s رصيد شهريًا."
+msgstr[2] "رقِّ إلى Premium Archive مقابل %(count)s رصيدين شهريًا."
+msgstr[3] "رقِّ إلى Premium Archive مقابل %(count)s أرصدة شهريًا."
+msgstr[4] "رقِّ إلى Premium Archive مقابل %(count)s رصيدًا شهريًا."
+msgstr[5] "رقِّ إلى Premium Archive مقابل %(count)s رصيدًا شهريًا."
 
 msgid "Upgrade to Premium Archive for classifier notifications"
 msgstr "رقِّ إلى Premium Archive لتلقي إشعارات التصنيف"

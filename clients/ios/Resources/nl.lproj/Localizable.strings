@@ -710,9 +710,9 @@
 "Name your folder to continue" = "Geef je map een naam om door te gaan";
 "Natural" = "Natuurlijk";
 "Natural [listen delivery]" = "Natuurlijk";
-"Natural language classifiers are saved but only run on Premium. Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000." = "Classifiers voor natuurlijke taal worden opgeslagen, maar werken alleen met Premium. Premium bevat 1.000 credits per maand, Archive 10.000 en Pro 100.000.";
+"Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, Archive 10,000 and Pro 100,000." = "Classifiers in natuurlijke taal worden opgeslagen, maar werken alleen met Premium. Premium bevat 100 credits per maand, Archive 10.000 en Pro 100.000.";
 "Natural language text and image classifier" = "Classifiers in natuurlijke taal voor tekst en afbeeldingen";
-"Natural language text and image classifiers, with 1,000 credits a month" = "Classifiers voor tekst en afbeeldingen in natuurlijke taal, met 1.000 credits per maand";
+"Natural language text and image classifiers, with 100 credits a month" = "Classifiers in natuurlijke taal voor tekst en afbeeldingen, met 100 credits per maand";
 "Nested" = "Genest";
 "Never" = "Nooit";
 "New" = "Nieuw";
@@ -1307,6 +1307,7 @@
 "Upgrade to Archive" = "Upgraden naar Archive";
 "Upgrade to Premium" = "Upgraden naar Premium";
 "Upgrade to Premium Archive" = "Upgraden naar Premium Archive";
+"Upgrade to Premium Archive for %@ credits a month." = "Upgrade naar Premium Archive voor %@ credits per maand.";
 "Upgrade to Premium Pro" = "Upgraden naar Premium Pro";
 "Usage billing" = "Betalen op basis van gebruik";
 "Usage billing is on. Credits cost 1¢ per 1,000: %@ so far this month." = "Betalen naar gebruik is ingeschakeld. Tegoed kost 1¢ per 1.000: tot nu toe deze maand %@.";

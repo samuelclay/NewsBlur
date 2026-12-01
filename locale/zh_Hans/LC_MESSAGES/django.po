@@ -3392,8 +3392,8 @@ msgstr "Android 原生应用"
 msgid "Natural language classifiers aren't available on this server"
 msgstr "此服务器不提供自然语言分类器"
 
-msgid "Natural language text and image classifiers, with 1,000 credits a month"
-msgstr "自然语言文本和图像分类器，每月 1,000 点数"
+msgid "Natural language text and image classifiers, with 100 credits a month"
+msgstr "自然语言文本和图像分类器，每月含 100 个积分"
 
 msgid "Navigate everything without touching the mouse"
 msgstr "无需触碰鼠标即可浏览所有内容"

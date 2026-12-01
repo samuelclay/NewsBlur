@@ -3395,8 +3395,8 @@ msgstr "Android 原生應用程式"
 msgid "Natural language classifiers aren't available on this server"
 msgstr "此伺服器不支援自然語言分類器"
 
-msgid "Natural language text and image classifiers, with 1,000 credits a month"
-msgstr "自然語言文字與圖片分類器，每月 1,000 點"
+msgid "Natural language text and image classifiers, with 100 credits a month"
+msgstr "自然語言文字與圖片分類器，每月 100 點數"
 
 msgid "Navigate everything without touching the mouse"
 msgstr "不碰滑鼠也能瀏覽所有內容"

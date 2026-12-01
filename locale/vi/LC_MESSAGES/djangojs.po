@@ -4556,10 +4556,10 @@ msgid "Natural language classifiers are saved but only run on %(tier_link)s."
 msgstr "Bộ phân loại ngôn ngữ tự nhiên được lưu nhưng chỉ chạy trên %(tier_link)s."
 
 msgid ""
-"Natural language classifiers are saved but only run on Premium. Premium includes 1,000 credits a month, "
+"Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, "
 "Archive 10,000 and Pro 100,000."
 msgstr ""
-"Bộ phân loại ngôn ngữ tự nhiên được lưu nhưng chỉ chạy trên Premium. Premium bao gồm 1.000 tín dụng mỗi "
+"Bộ phân loại bằng ngôn ngữ tự nhiên được lưu nhưng chỉ chạy trên Premium. Premium bao gồm 100 tín dụng mỗi "
 "tháng, Archive 10.000 và Pro 100.000."
 
 msgid "Natural language classifiers run without credits on this server."
@@ -4568,8 +4568,8 @@ msgstr "Bộ phân loại ngôn ngữ tự nhiên hoạt động trên máy ch�
 msgid "Natural language text and image classifier"
 msgstr "Bộ phân loại văn bản ngôn ngữ tự nhiên và hình ảnh"
 
-msgid "Natural language text and image classifiers, with 1,000 credits a month"
-msgstr "Bộ phân loại văn bản và hình ảnh ngôn ngữ tự nhiên, với 1.000 tín dụng mỗi tháng"
+msgid "Natural language text and image classifiers, with 100 credits a month"
+msgstr "Bộ phân loại văn bản và hình ảnh bằng ngôn ngữ tự nhiên, với 100 tín dụng mỗi tháng"
 
 msgid "Nature"
 msgstr "Thiên nhiên"
@@ -5555,8 +5555,8 @@ msgstr "Thông tin gói Premium"
 msgid "Premium fonts require a %(link_start)spremium account%(link_end)s"
 msgstr "Phông chữ Premium yêu cầu %(link_start)stài khoản Premium%(link_end)s"
 
-msgid "Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000."
-msgstr "Premium bao gồm 1.000 tín dụng mỗi tháng, Archive 10.000 và Pro 100.000."
+msgid "Premium includes 100 credits a month, Archive 10,000 and Pro 100,000."
+msgstr "Premium bao gồm 100 tín dụng mỗi tháng, Archive 10.000 và Pro 100.000."
 
 msgid "Premium renewal"
 msgstr "Gia hạn Premium"
@@ -8086,6 +8086,11 @@ msgstr "Nâng cấp lên Premium"
 
 msgid "Upgrade to Premium Archive"
 msgstr "Nâng cấp lên Premium Archive"
+
+#, python-format
+msgid "Upgrade to Premium Archive for %(count)s credit a month."
+msgid_plural "Upgrade to Premium Archive for %(count)s credits a month."
+msgstr[0] "Nâng cấp lên gói Premium Archive để nhận %(count)s tín dụng mỗi tháng."
 
 msgid "Upgrade to Premium Archive for classifier notifications"
 msgstr "Nâng cấp lên Premium Archive để nhận thông báo từ bộ phân loại"

@@ -230,7 +230,22 @@ NEWSBLUR.AICredits = {
             _.map(description.lines, function (line) {
                 return $.make('div', { className: 'NB-ai-credits-line' }).text(line);
             }),
+            this.make_upgrade_line(state),
             this.make_action(description)
+        ]);
+    },
+
+    // reader_ai_credits.js: For a reader on Premium alone, Premium Archive's monthly credits
+    // (apps/analyzer/ai_credits.py upgrade_credits), linking to the upgrade dialog. The trainer,
+    // the account dialog and the notice each open that dialog from .NB-ai-credits-upgrade-link.
+    make_upgrade_line: function (state) {
+        if (!state.upgrade_credits) return null;
+        return $.make('div', { className: 'NB-ai-credits-line NB-ai-credits-upgrade' }, [
+            $.make('a', { href: '#', className: 'NB-ai-credits-upgrade-link' }).text(interpolate(ngettext(
+                "Upgrade to Premium Archive for %(count)s credit a month.",
+                "Upgrade to Premium Archive for %(count)s credits a month.",
+                state.upgrade_credits
+            ), { count: this.format_credits(state.upgrade_credits) }, true))
         ]);
     },
 
@@ -261,7 +276,7 @@ NEWSBLUR.AICredits = {
                 { tier_link: $tier_link },
                 function (text) { return $.make('b').text(text); }
             ),
-            document.createTextNode(' ' + gettext("Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000."))
+            document.createTextNode(' ' + gettext("Premium includes 100 credits a month, Archive 10,000 and Pro 100,000."))
         ]);
     },
 
@@ -293,8 +308,9 @@ NEWSBLUR.AICredits = {
                 this.make_month_bar(state, { large: true }),
                 (description.title && $.make('div', { className: 'NB-ai-credits-title' }).text(description.title)),
                 (forecast_line && !state.is_usage_billing && $.make('div', { className: 'NB-ai-credits-line' }).text(forecast_line)),
+                this.make_upgrade_line(state),
                 (state.pause_reason === 'plan' && $.make('div', { className: 'NB-ai-credits-line' }, [
-                    document.createTextNode(gettext("Natural language classifiers are saved but only run on Premium. Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000.") + ' '),
+                    document.createTextNode(gettext("Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, Archive 10,000 and Pro 100,000.") + ' '),
                     $.make('a', { href: '#', className: 'NB-account-premium-modal' }, gettext("Upgrade"))
                 ]))
             ]),
@@ -504,6 +520,7 @@ NEWSBLUR.AICredits = {
             _.map(description.lines, function (line) {
                 return $.make('div', { className: 'NB-ai-credits-line' }).text(line);
             }),
+            this.make_upgrade_line(state),
             this.make_action(description)
         ]);
 
@@ -517,6 +534,11 @@ NEWSBLUR.AICredits = {
             e.preventDefault();
             close();
             NEWSBLUR.reader.open_account_modal({ tab: 'aicredits' });
+        });
+        $notice.on('click', '.NB-ai-credits-upgrade-link', function (e) {
+            e.preventDefault();
+            close();
+            NEWSBLUR.reader.open_premium_upgrade_modal({ highlight_feature: 'archive-credits' });
         });
         $('body').append($notice);
     }

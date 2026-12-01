@@ -3794,8 +3794,8 @@ msgstr "تطبيق أصلي على Android"
 msgid "Natural language classifiers aren't available on this server"
 msgstr "مصنّفات اللغة الطبيعية غير متاحة على هذا الخادم"
 
-msgid "Natural language text and image classifiers, with 1,000 credits a month"
-msgstr "مصنّفات النصوص والصور اللغوية الطبيعية، مع 1,000 رصيد شهريًا"
+msgid "Natural language text and image classifiers, with 100 credits a month"
+msgstr "مصنّفات النصوص والصور باللغة الطبيعية، مع 100 رصيد شهريًا"
 
 msgid "Navigate everything without touching the mouse"
 msgstr "تنقّل في كل شيء دون لمس الفأرة"

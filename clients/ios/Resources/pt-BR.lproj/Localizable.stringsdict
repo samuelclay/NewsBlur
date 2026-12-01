@@ -1100,6 +1100,24 @@
 			<string>Atualizado há %@ semanas</string>
 		</dict>
 	</dict>
+	<key>Upgrade to Premium Archive for %@ credits a month.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@archive_upgrade_credits@</string>
+		<key>archive_upgrade_credits</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>Faça upgrade para o Premium Archive e receba %@ créditos por mês.</string>
+			<key>one</key>
+			<string>Faça upgrade para o Premium Archive e receba %@ crédito por mês.</string>
+			<key>other</key>
+			<string>Faça upgrade para o Premium Archive e receba %@ créditos por mês.</string>
+		</dict>
+	</dict>
 	<key>Usage billing is on. Credits past your %2$@ cost 1¢ per 1,000: %3$@ so far this month.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

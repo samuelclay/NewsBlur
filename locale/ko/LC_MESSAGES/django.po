@@ -3458,8 +3458,8 @@ msgstr "Android 네이티브 앱"
 msgid "Natural language classifiers aren't available on this server"
 msgstr "이 서버에서는 자연어 분류기를 사용할 수 없습니다"
 
-msgid "Natural language text and image classifiers, with 1,000 credits a month"
-msgstr "자연어 텍스트 및 이미지 분류기, 월 1,000크레딧 제공"
+msgid "Natural language text and image classifiers, with 100 credits a month"
+msgstr "월 100크레딧이 제공되는 자연어 텍스트 및 이미지 분류기"
 
 msgid "Navigate everything without touching the mouse"
 msgstr "마우스를 만지지 않고 모든 기능 탐색"

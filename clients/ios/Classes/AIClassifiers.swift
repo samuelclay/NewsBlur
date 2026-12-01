@@ -240,6 +240,9 @@ struct AICredits: Equatable {
     var pauseReason: PauseReason?
     var isWarning: Bool
     var forecast: Forecast?
+    /// Premium Archive's monthly credits, offered as an upgrade to a reader whose plan is Premium alone
+    /// (apps/analyzer/ai_credits.py upgrade_credits), or nil for every other plan.
+    var upgradeCredits: Int?
 
     init?(json: Any?) {
         guard let json = json as? [AnyHashable: Any], json["included"] != nil || json["is_unlimited"] != nil else { return nil }
@@ -263,6 +266,7 @@ struct AICredits: Equatable {
         } else {
             forecast = nil
         }
+        upgradeCredits = AIClassifierValue.double(json["upgrade_credits"]).flatMap { $0 > 0 ? Int($0) : nil }
     }
 
     init?(profile: [AnyHashable: Any]?) {
@@ -333,7 +337,15 @@ struct AICredits: Equatable {
     }
 
     static var freeText: String {
-        NBLocalization.text("Natural language classifiers are saved but only run on Premium. Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000.")
+        NBLocalization.text("Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, Archive 10,000 and Pro 100,000.")
+    }
+
+    /// "Upgrade to Premium Archive for 10,000 credits a month.", the line that opens PremiumView.swift at Premium
+    /// Archive wherever a Premium reader sees their credits, or nil when the server offers no upgrade or counts no
+    /// credits at all.
+    var upgradeText: String? {
+        guard !isUnlimited, let upgradeCredits else { return nil }
+        return NBLocalization.plural("Upgrade to Premium Archive for %@ credits a month.", groupedCount: upgradeCredits)
     }
 
     var runsOutText: String? {
@@ -497,6 +509,8 @@ struct AICreditsNotice: Equatable {
     enum Action: Equatable {
         /// PremiumView.swift, through NewsBlurAppDelegate.m showPremiumDialog.
         case upgrade
+        /// PremiumView.swift at Premium Archive, through NewsBlurAppDelegate.m showPremiumDialogForArchive.
+        case upgradeToArchive
         /// AICreditsView.swift, starting Stripe checkout for usage billing.
         case setUpBilling
         /// AICreditsView.swift, with the billing portal and the monthly limit.
@@ -523,11 +537,20 @@ struct AICreditsNotice: Equatable {
     let messages: [String]
     let button: ActionButton?
     let footnote: String?
+    /// AICredits.upgradeText, the tappable line under the rest that opens Premium Archive (Action.upgradeToArchive).
+    var upgradeText: String? = nil
 
     /// offersBilling is UsageBillingFeature.swift's switch. While it's off the notice never offers Stripe or points
     /// anywhere to pay: a paused reader learns when filters run again and nothing more, and a reader who turned usage
-    /// billing on elsewhere sees what it has cost and their limit.
+    /// billing on elsewhere sees what it has cost and their limit. Every notice for a Premium reader also offers
+    /// Premium Archive's credits.
     static func make(_ credits: AICredits, offersBilling: Bool) -> AICreditsNotice? {
+        var notice = makeForStatus(credits, offersBilling: offersBilling)
+        notice?.upgradeText = credits.upgradeText
+        return notice
+    }
+
+    private static func makeForStatus(_ credits: AICredits, offersBilling: Bool) -> AICreditsNotice? {
         let offersSetup = offersBilling && credits.isBillingAvailable && !credits.isUsageBilling
         let meter = credits.usedText.map { Meter(fraction: credits.usedFraction, usedText: $0) }
         switch credits.status {

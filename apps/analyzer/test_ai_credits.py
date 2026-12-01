@@ -272,6 +272,28 @@ class Test_AICredits(TransactionTestCase):
             self.assertFalse(ai_credits.can_run(self.profile(free)))
         self.assertNotIn(free.pk, MClassifierPrompt.feed_has_prompt_subscribers(self.feed.pk))
 
+    def test_premium_runs_on_100_credits_after_its_first_month_of_1000(self):
+        """Premium included 1,000 credits in November 2026, when credits began, and 100 after."""
+        with at(NOV_10):
+            self.spend(500)
+            self.assertTrue(ai_credits.can_run(self.profile()))
+        with at(DEC_10):
+            self.spend(99)
+            self.assertTrue(ai_credits.can_run(self.profile()))
+            self.spend(2)
+            self.assertFalse(ai_credits.can_run(self.profile()))
+
+    def test_only_premium_alone_is_offered_premium_archives_credits(self):
+        """Premium Pro and Archive Extra set is_archive, so neither is offered Archive."""
+        archive = self.make_user("upgradearchive", is_premium=True, is_archive=True)
+        extra = self.make_user("upgradeextra", is_premium=True, is_archive=True, is_archive_extra=True)
+        pro = self.make_user("upgradepro", is_premium=True, is_archive=True, is_pro=True)
+        free = self.make_user("upgradefree")
+        with at(DEC_10):
+            self.assertEqual(ai_credits.state(self.profile())["upgrade_credits"], 10_000)
+            for user in (archive, extra, pro, free):
+                self.assertIsNone(ai_credits.state(self.profile(user))["upgrade_credits"], user.username)
+
     def test_archive_extra_runs_on_premium_archives_credits(self):
         """Premium Archive Extra is Premium Archive with more Listen time, so it gets Archive's credits."""
         extra = self.make_user("creditextra", is_premium=True, is_archive=True, is_archive_extra=True)
@@ -351,11 +373,11 @@ class Test_AICredits(TransactionTestCase):
         self.turn_on_usage_billing()
         with FakeStripeInvoices().installed() as invoices, self.run_immediate_charges():
             with at(DEC_10):
-                self.spend(1000 + 60_000)
+                self.spend(ai_credits.MONTHLY_CREDITS_PREMIUM + 60_000)
             with at(JAN_1):
                 ai_credits.charge_last_month(self.profile())
                 self.assertEqual(invoices.charged, [])
-                self.spend(1000 + 45_000)
+                self.spend(ai_credits.MONTHLY_CREDITS_PREMIUM + 45_000)
                 self.assertEqual(ai_credits.state(self.profile())["unbilled_usd"], 1.05)
             with at(FEB_1):
                 ai_credits.charge_last_month(self.profile())

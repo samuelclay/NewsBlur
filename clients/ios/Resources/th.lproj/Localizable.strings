@@ -710,9 +710,9 @@
 "Name your folder to continue" = "ตั้งชื่อโฟลเดอร์เพื่อดำเนินการต่อ";
 "Natural" = "เป็นธรรมชาติ";
 "Natural [listen delivery]" = "เป็นธรรมชาติ";
-"Natural language classifiers are saved but only run on Premium. Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000." = "บันทึกตัวจำแนกภาษาธรรมชาติได้ แต่ใช้งานได้เฉพาะบน Premium เท่านั้น Premium ให้เครดิต 1,000 เครดิตต่อเดือน ส่วน Archive ให้ 10,000 และ Pro ให้ 100,000";
+"Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, Archive 10,000 and Pro 100,000." = "ตัวจำแนกภาษาธรรมชาติจะถูกบันทึกไว้ แต่ทำงานได้เฉพาะบน Premium เท่านั้น Premium มี 100 เครดิตต่อเดือน, Archive มี 10,000 เครดิต และ Pro มี 100,000 เครดิต";
 "Natural language text and image classifier" = "ตัวจำแนกข้อความและรูปภาพภาษาธรรมชาติ";
-"Natural language text and image classifiers, with 1,000 credits a month" = "ตัวจำแนกข้อความภาษาธรรมชาติและรูปภาพ พร้อมเครดิต 1,000 ต่อเดือน";
+"Natural language text and image classifiers, with 100 credits a month" = "ตัวจำแนกข้อความและรูปภาพด้วยภาษาธรรมชาติ พร้อมเครดิต 100 เครดิตต่อเดือน";
 "Nested" = "ซ้อนกัน";
 "Never" = "ไม่เลย";
 "New" = "ใหม่";
@@ -1307,6 +1307,7 @@
 "Upgrade to Archive" = "อัปเกรดเป็น Archive";
 "Upgrade to Premium" = "อัปเกรดเป็น Premium";
 "Upgrade to Premium Archive" = "อัปเกรดเป็น Premium Archive";
+"Upgrade to Premium Archive for %@ credits a month." = "อัปเกรดเป็น Premium Archive เพื่อรับ %@ เครดิตต่อเดือน";
 "Upgrade to Premium Pro" = "อัปเกรดเป็น Premium Pro";
 "Usage billing" = "การเรียกเก็บเงินตามการใช้งาน";
 "Usage billing is on. Credits cost 1¢ per 1,000: %@ so far this month." = "เปิดการเรียกเก็บเงินตามการใช้งานแล้ว ค่าเครดิตอยู่ที่ 1¢ ต่อ 1,000 เครดิต: เดือนนี้ใช้ไปแล้ว %@";

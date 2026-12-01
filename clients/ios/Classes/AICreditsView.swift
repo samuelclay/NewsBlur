@@ -79,6 +79,8 @@ import SwiftUI
     var refreshProfile: () -> Void
     /// Opens PremiumView.swift through NewsBlurAppDelegate.m showPremiumDialog.
     var openUpgrade: () -> Void
+    /// Opens PremiumView.swift at Premium Archive through NewsBlurAppDelegate.m showPremiumDialogForArchive.
+    var openArchiveUpgrade: () -> Void
     /// The region whose decimal separator the decimal pad types, such as the comma in German and French.
     let locale: Locale
 
@@ -97,6 +99,7 @@ import SwiftUI
          storeCredits: (([String: Any]) -> Void)? = nil,
          refreshProfile: (() -> Void)? = nil,
          openUpgrade: (() -> Void)? = nil,
+         openArchiveUpgrade: (() -> Void)? = nil,
          locale: Locale = .current) {
         let readCredits = readCredits ?? { AICredits.current }
         self.api = api ?? AIClassifierAPI()
@@ -105,6 +108,7 @@ import SwiftUI
         self.storeCredits = storeCredits ?? { AICreditsStore.save($0) }
         self.refreshProfile = refreshProfile ?? { NewsBlurAppDelegate.shared?.reloadFeedsView(false) }
         self.openUpgrade = openUpgrade ?? { NewsBlurAppDelegate.shared?.showPremiumDialog() }
+        self.openArchiveUpgrade = openArchiveUpgrade ?? { NewsBlurAppDelegate.shared?.showPremiumDialogForArchive() }
         self.locale = locale
         credits = readCredits()
         limitText = Self.limitString(credits?.monthlyLimit, locale: locale)
@@ -486,6 +490,21 @@ struct AICreditsView: View {
                 callout(credits.pausedText)
             } else if credits.status == .pausedAtLimit {
                 callout([credits.limitReachedText])
+            }
+            if let upgradeText = credits.upgradeText {
+                // AICreditsView.swift offers a Premium reader Premium Archive's credits, as the trainer's credits row does.
+                Button(action: model.openArchiveUpgrade) {
+                    Text(upgradeText)
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundColor(AICreditsPalette.link)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 4)
+                .accessibilityIdentifier("ai-credits-upgrade-archive")
             }
         }
     }

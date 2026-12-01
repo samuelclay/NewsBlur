@@ -710,9 +710,9 @@
 "Name your folder to continue" = "Name your folder to continue";
 "Natural" = "Natural";
 "Natural [listen delivery]" = "Natural";
-"Natural language classifiers are saved but only run on Premium. Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000." = "Natural language classifiers are saved but only run on Premium. Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000.";
+"Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, Archive 10,000 and Pro 100,000." = "Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, Archive 10,000 and Pro 100,000.";
 "Natural language text and image classifier" = "Natural language text and image classifier";
-"Natural language text and image classifiers, with 1,000 credits a month" = "Natural language text and image classifiers, with 1,000 credits a month";
+"Natural language text and image classifiers, with 100 credits a month" = "Natural language text and image classifiers, with 100 credits a month";
 "Nested" = "Nested";
 "Never" = "Never";
 "New" = "New";
@@ -1307,6 +1307,7 @@
 "Upgrade to Archive" = "Upgrade to Archive";
 "Upgrade to Premium" = "Upgrade to Premium";
 "Upgrade to Premium Archive" = "Upgrade to Premium Archive";
+"Upgrade to Premium Archive for %@ credits a month." = "Upgrade to Premium Archive for %@ credits a month.";
 "Upgrade to Premium Pro" = "Upgrade to Premium Pro";
 "Usage billing" = "Usage billing";
 "Usage billing is on. Credits cost 1¢ per 1,000: %@ so far this month." = "Usage billing is on. Credits cost 1¢ per 1,000: %@ so far this month.";

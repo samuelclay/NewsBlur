@@ -710,9 +710,9 @@
 "Name your folder to continue" = "תנו שם לתיקייה כדי להמשיך";
 "Natural" = "טבעי";
 "Natural [listen delivery]" = "טבעי";
-"Natural language classifiers are saved but only run on Premium. Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000." = "מסווגי שפה טבעית נשמרים, אך פועלים רק עם Premium. מינוי Premium כולל 1,000 קרדיטים בחודש, Archive כולל 10,000 ו-Pro כולל 100,000.";
+"Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, Archive 10,000 and Pro 100,000." = "מסווגים בשפה טבעית נשמרים, אך פועלים רק ב־Premium. Premium כולל 100 קרדיטים בחודש, Archive כולל 10,000 ו־Pro כולל 100,000.";
 "Natural language text and image classifier" = "מסווג טקסט ותמונות בשפה טבעית";
-"Natural language text and image classifiers, with 1,000 credits a month" = "מסווגים לעיבוד שפה טבעית של טקסט ותמונות, עם 1,000 קרדיטים בחודש";
+"Natural language text and image classifiers, with 100 credits a month" = "מסווגי טקסט ותמונה בשפה טבעית, עם 100 קרדיטים בחודש";
 "Nested" = "מקונן";
 "Never" = "אף פעם";
 "New" = "חדש";
@@ -1307,6 +1307,7 @@
 "Upgrade to Archive" = "שדרוג ל־Archive";
 "Upgrade to Premium" = "שדרוג ל-Premium";
 "Upgrade to Premium Archive" = "שדרגו ל-Premium Archive";
+"Upgrade to Premium Archive for %@ credits a month." = "שדרוג ל־Premium Archive תמורת %@ קרדיטים בחודש.";
 "Upgrade to Premium Pro" = "שדרוג ל־Premium Pro";
 "Usage billing" = "חיוב לפי שימוש";
 "Usage billing is on. Credits cost 1¢ per 1,000: %@ so far this month." = "חיוב לפי שימוש מופעל. נקודות זכות עולות 1¢ לכל 1,000: %@ עד כה החודש.";

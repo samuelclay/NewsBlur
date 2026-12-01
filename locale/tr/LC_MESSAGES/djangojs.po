@@ -4571,11 +4571,11 @@ msgid "Natural language classifiers are saved but only run on %(tier_link)s."
 msgstr "Doğal dil sınıflandırıcıları kaydedildi ancak yalnızca %(tier_link)s tarihinde çalışır."
 
 msgid ""
-"Natural language classifiers are saved but only run on Premium. Premium includes 1,000 credits a month, "
+"Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, "
 "Archive 10,000 and Pro 100,000."
 msgstr ""
-"Doğal dil sınıflandırıcıları kaydedilir ancak yalnızca Premium'da çalışır. Premium ayda 1.000, Archive "
-"10.000 ve Pro 100.000 kredi içerir."
+"Doğal dil sınıflandırıcıları kaydedilir, ancak yalnızca Premium'da çalışır. Premium ayda 100, Archive "
+"10.000, Pro ise 100.000 kredi içerir."
 
 msgid "Natural language classifiers run without credits on this server."
 msgstr "Bu sunucudaki doğal dil sınıflandırıcıları kredi kullanmadan çalışır."
@@ -4583,8 +4583,8 @@ msgstr "Bu sunucudaki doğal dil sınıflandırıcıları kredi kullanmadan çal
 msgid "Natural language text and image classifier"
 msgstr "Doğal dil metin ve görüntü sınıflandırıcısı"
 
-msgid "Natural language text and image classifiers, with 1,000 credits a month"
-msgstr "Doğal dil metin ve görsel sınıflandırıcıları, ayda 1.000 krediyle"
+msgid "Natural language text and image classifiers, with 100 credits a month"
+msgstr "Ayda 100 krediyle doğal dil metin ve görsel sınıflandırıcıları"
 
 msgid "Nature"
 msgstr "Doğa"
@@ -5576,8 +5576,8 @@ msgstr "Premium ayrıntıları"
 msgid "Premium fonts require a %(link_start)spremium account%(link_end)s"
 msgstr "Premium yazı tipleri için %(link_start)spremium hesap%(link_end)s gerekir"
 
-msgid "Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000."
-msgstr "Premium ayda 1.000 kredi, Archive 10.000 ve Pro 100.000 kredi içerir."
+msgid "Premium includes 100 credits a month, Archive 10,000 and Pro 100,000."
+msgstr "Premium ayda 100, Archive 10.000, Pro ise 100.000 kredi içerir."
 
 msgid "Premium renewal"
 msgstr "Premium yenileme"
@@ -8112,6 +8112,11 @@ msgstr "Premium'a yükselt"
 
 msgid "Upgrade to Premium Archive"
 msgstr "Premium Archive'a yükselt"
+
+#, python-format
+msgid "Upgrade to Premium Archive for %(count)s credit a month."
+msgid_plural "Upgrade to Premium Archive for %(count)s credits a month."
+msgstr[0] "Ayda %(count)s kredi karşılığında Premium Archive'a yükseltin."
 
 msgid "Upgrade to Premium Archive for classifier notifications"
 msgstr "Sınıflandırıcı bildirimleri için Premium Archive'a yükseltin"

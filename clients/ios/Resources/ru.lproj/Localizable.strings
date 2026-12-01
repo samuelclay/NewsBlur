@@ -710,9 +710,9 @@
 "Name your folder to continue" = "Назовите папку, чтобы продолжить";
 "Natural" = "Естественный";
 "Natural [listen delivery]" = "Естественный";
-"Natural language classifiers are saved but only run on Premium. Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000." = "Классификаторы естественного языка сохраняются, но работают только на Premium. В Premium включено 1 000 кредитов в месяц, в Archive — 10 000, а в Pro — 100 000.";
+"Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, Archive 10,000 and Pro 100,000." = "Классификаторы текста на естественном языке сохраняются, но работают только с Premium. Premium включает 100 кредитов в месяц, Archive — 10 000, а Pro — 100 000.";
 "Natural language text and image classifier" = "Классификатор текста и изображений на естественном языке";
-"Natural language text and image classifiers, with 1,000 credits a month" = "Классификаторы текста на естественном языке и изображений, 1 000 кредитов в месяц";
+"Natural language text and image classifiers, with 100 credits a month" = "Классификаторы текста на естественном языке и изображений, 100 кредитов в месяц";
 "Nested" = "Вложенный";
 "Never" = "Никогда";
 "New" = "Новое";
@@ -1307,6 +1307,7 @@
 "Upgrade to Archive" = "Перейти на Archive";
 "Upgrade to Premium" = "Перейти на Premium";
 "Upgrade to Premium Archive" = "Перейти на Premium Archive";
+"Upgrade to Premium Archive for %@ credits a month." = "Перейдите на Premium Archive за %@ кредитов в месяц.";
 "Upgrade to Premium Pro" = "Перейти на Premium Pro";
 "Usage billing" = "Оплата за использование";
 "Usage billing is on. Credits cost 1¢ per 1,000: %@ so far this month." = "Оплата по использованию включена. Стоимость кредитов — 1¢ за 1 000: за этот месяц использовано %@.";

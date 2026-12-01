@@ -128,7 +128,7 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
                         ]),
                         $.make('li', { className: 'NB-10 NB-feature-classifiers' }, [
                             $.make('div', { className: 'NB-premium-bullet-image' }),
-                            gettext('Natural language text and image classifiers, with 1,000 credits a month')
+                            gettext('Natural language text and image classifiers, with 100 credits a month')
                         ])
                     ]),
                     $.make('div', { className: 'NB-premium-tier-actions' }, [
@@ -163,7 +163,7 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
                             $.make('div', { className: 'NB-premium-bullet-image' }),
                             gettext('Ask AI questions about stories')
                         ]),
-                        $.make('li', { className: 'NB-20 NB-feature-classifiers' }, [
+                        $.make('li', { className: 'NB-20 NB-feature-classifiers NB-feature-archive-credits' }, [
                             $.make('div', { className: 'NB-premium-bullet-image' }),
                             gettext('10,000 credits a month for natural language classifiers')
                         ]),

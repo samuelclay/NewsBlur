@@ -710,9 +710,9 @@
 "Name your folder to continue" = "Nommez votre dossier pour continuer";
 "Natural" = "Naturel";
 "Natural [listen delivery]" = "Naturelle";
-"Natural language classifiers are saved but only run on Premium. Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000." = "Les classificateurs en langage naturel sont enregistrés, mais ne fonctionnent qu’avec Premium. Premium comprend 1 000 crédits par mois, Archive 10 000 et Pro 100 000.";
+"Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, Archive 10,000 and Pro 100,000." = "Les classificateurs en langage naturel sont enregistrés, mais ne fonctionnent qu’avec Premium. Premium inclut 100 crédits par mois, Archive 10 000 et Pro 100 000.";
 "Natural language text and image classifier" = "Classificateur de texte et d’images en langage naturel";
-"Natural language text and image classifiers, with 1,000 credits a month" = "Classificateurs de texte et d’images en langage naturel, avec 1 000 crédits par mois";
+"Natural language text and image classifiers, with 100 credits a month" = "Classificateurs de texte en langage naturel et d’images, avec 100 crédits par mois";
 "Nested" = "Imbriqué";
 "Never" = "Jamais";
 "New" = "Nouveau";
@@ -1307,6 +1307,7 @@
 "Upgrade to Archive" = "Passer à Archive";
 "Upgrade to Premium" = "Passer à Premium";
 "Upgrade to Premium Archive" = "Passer à Premium Archive";
+"Upgrade to Premium Archive for %@ credits a month." = "Passez à Premium Archive pour %@ crédits par mois.";
 "Upgrade to Premium Pro" = "Passer à Premium Pro";
 "Usage billing" = "Facturation à l’utilisation";
 "Usage billing is on. Credits cost 1¢ per 1,000: %@ so far this month." = "La facturation à l’usage est activée. Les crédits coûtent 1 ¢ pour 1 000 : %@ depuis le début du mois.";

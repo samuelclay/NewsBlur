@@ -710,9 +710,9 @@
 "Name your folder to continue" = "जारी रखने के लिए अपने फ़ोल्डर का नाम दें";
 "Natural" = "स्वाभाविक";
 "Natural [listen delivery]" = "स्वाभाविक";
-"Natural language classifiers are saved but only run on Premium. Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000." = "प्राकृतिक भाषा वाले क्लासिफ़ायर सहेजे जाते हैं, लेकिन केवल Premium पर चलते हैं। Premium में महीने के 1,000 क्रेडिट, Archive में 10,000 और Pro में 100,000 क्रेडिट शामिल हैं।";
+"Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, Archive 10,000 and Pro 100,000." = "प्राकृतिक भाषा के क्लासिफ़ायर सहेजे जाते हैं, लेकिन केवल Premium पर चलते हैं। Premium में प्रति माह 100 क्रेडिट, Archive में 10,000 और Pro में 100,000 क्रेडिट मिलते हैं।";
 "Natural language text and image classifier" = "प्राकृतिक भाषा टेक्स्ट और छवि क्लासिफ़ायर";
-"Natural language text and image classifiers, with 1,000 credits a month" = "प्राकृतिक भाषा के टेक्स्ट और छवि क्लासिफ़ायर, हर महीने 1,000 क्रेडिट के साथ";
+"Natural language text and image classifiers, with 100 credits a month" = "प्राकृतिक भाषा के टेक्स्ट और छवि क्लासिफ़ायर, प्रति माह 100 क्रेडिट के साथ";
 "Nested" = "नेस्टेड";
 "Never" = "कभी नहीं";
 "New" = "नया";
@@ -1307,6 +1307,7 @@
 "Upgrade to Archive" = "Archive में अपग्रेड करें";
 "Upgrade to Premium" = "Premium में अपग्रेड करें";
 "Upgrade to Premium Archive" = "Premium Archive में अपग्रेड करें";
+"Upgrade to Premium Archive for %@ credits a month." = "%@ क्रेडिट प्रति माह पाने के लिए Premium Archive में अपग्रेड करें।";
 "Upgrade to Premium Pro" = "Premium Pro में अपग्रेड करें";
 "Usage billing" = "उपयोग-आधारित बिलिंग";
 "Usage billing is on. Credits cost 1¢ per 1,000: %@ so far this month." = "उपयोग के आधार पर बिलिंग चालू है। क्रेडिट की लागत प्रति 1,000 क्रेडिट पर 1¢ है: इस महीने अब तक %@।";

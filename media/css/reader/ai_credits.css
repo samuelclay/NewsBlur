@@ -127,6 +127,16 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* reader_ai_credits.js make_upgrade_line: Premium Archive's credits, offered to Premium readers. */
+.NB-ai-credits-upgrade a.NB-ai-credits-upgrade-link {
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.NB-ai-credits-upgrade a.NB-ai-credits-upgrade-link:hover {
+    text-decoration: underline;
+}
+
 .NB-ai-credits-action {
     display: flex;
     align-items: center;

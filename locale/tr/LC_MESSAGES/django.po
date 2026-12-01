@@ -3669,8 +3669,8 @@ msgstr "Android'de yerel uygulama"
 msgid "Natural language classifiers aren't available on this server"
 msgstr "Bu sunucuda doğal dil sınıflandırıcıları kullanılamıyor"
 
-msgid "Natural language text and image classifiers, with 1,000 credits a month"
-msgstr "Doğal dil metin ve görsel sınıflandırıcıları, ayda 1.000 krediyle"
+msgid "Natural language text and image classifiers, with 100 credits a month"
+msgstr "Ayda 100 krediyle doğal dil metin ve görsel sınıflandırıcıları"
 
 msgid "Navigate everything without touching the mouse"
 msgstr "Fareye dokunmadan her yerde gezinin"

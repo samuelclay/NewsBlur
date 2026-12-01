@@ -4665,10 +4665,10 @@ msgid "Natural language classifiers are saved but only run on %(tier_link)s."
 msgstr "Classifiers in natuurlijke taal worden opgeslagen, maar draaien alleen op %(tier_link)s."
 
 msgid ""
-"Natural language classifiers are saved but only run on Premium. Premium includes 1,000 credits a month, "
+"Natural language classifiers are saved but only run on Premium. Premium includes 100 credits a month, "
 "Archive 10,000 and Pro 100,000."
 msgstr ""
-"Classifiers voor natuurlijke taal worden opgeslagen, maar werken alleen met Premium. Premium bevat 1.000 "
+"Classifiers in natuurlijke taal worden opgeslagen, maar werken alleen met Premium. Premium bevat 100 "
 "credits per maand, Archive 10.000 en Pro 100.000."
 
 msgid "Natural language classifiers run without credits on this server."
@@ -4677,8 +4677,8 @@ msgstr "Classifiers voor natuurlijke taal werken op deze server zonder credits t
 msgid "Natural language text and image classifier"
 msgstr "Classifier voor natuurlijke taal, tekst en afbeeldingen"
 
-msgid "Natural language text and image classifiers, with 1,000 credits a month"
-msgstr "Classifiers voor tekst en afbeeldingen in natuurlijke taal, met 1.000 credits per maand"
+msgid "Natural language text and image classifiers, with 100 credits a month"
+msgstr "Classifiers in natuurlijke taal voor tekst en afbeeldingen, met 100 credits per maand"
 
 msgid "Nature"
 msgstr "Natuur"
@@ -5677,8 +5677,8 @@ msgstr "Premiumdetails"
 msgid "Premium fonts require a %(link_start)spremium account%(link_end)s"
 msgstr "Premiumlettertypen vereisen een %(link_start)spremiumaccount%(link_end)s"
 
-msgid "Premium includes 1,000 credits a month, Archive 10,000 and Pro 100,000."
-msgstr "Premium bevat 1.000 credits per maand, Archive 10.000 en Pro 100.000."
+msgid "Premium includes 100 credits a month, Archive 10,000 and Pro 100,000."
+msgstr "Premium bevat 100 credits per maand, Archive 10.000 en Pro 100.000."
 
 msgid "Premium renewal"
 msgstr "Verlenging van Premium"
@@ -8242,6 +8242,12 @@ msgstr "Upgrade naar Premium"
 
 msgid "Upgrade to Premium Archive"
 msgstr "Upgraden naar Premium Archive"
+
+#, python-format
+msgid "Upgrade to Premium Archive for %(count)s credit a month."
+msgid_plural "Upgrade to Premium Archive for %(count)s credits a month."
+msgstr[0] "Upgrade naar Premium Archive voor %(count)s credit per maand."
+msgstr[1] "Upgrade naar Premium Archive voor %(count)s credits per maand."
 
 msgid "Upgrade to Premium Archive for classifier notifications"
 msgstr "Upgrade naar Premium Archive voor meldingen van classifiers"

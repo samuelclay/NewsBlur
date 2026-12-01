@@ -275,6 +275,18 @@
                 android:visibility="gone"
                 app:cornerRadius="6dp" />
 
+            <!-- Premium alone: a line offering Premium Archive's credits that opens the upgrade screen (util/AiCreditsText.kt upgrade). -->
+            <TextView
+                android:id="@+id/ai_credits_upgrade_line"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:background="?attr/selectableItemBackground"
+                android:paddingVertical="6dp"
+                android:saveEnabled="false"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
         </LinearLayout>
 
     </LinearLayout>

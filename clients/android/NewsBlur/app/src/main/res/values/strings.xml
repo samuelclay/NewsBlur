@@ -459,7 +459,7 @@ people together to talk about the world.</string>
     <string name="premium_custom_rss">Custom RSS feeds for saved stories</string>
     <string name="premium_text_view">Text view conveniently extracts the story</string>
     <string name="premium_discover_related">Discover related stories and sites</string>
-    <!-- SubscriptionActivity.kt: Premium's AI filter line. %1$s is the monthly AI credits Premium includes, 1,000. -->
+    <!-- SubscriptionActivity.kt: Premium's AI filter line. %1$s is the monthly AI credits Premium includes, 100. -->
     <plurals name="premium_ai_credits">
         <item quantity="one">Natural language text and image classifiers, with %1$s credit a month</item>
         <item quantity="other">Natural language text and image classifiers, with %1$s credits a month</item>
@@ -1568,9 +1568,14 @@ people together to talk about the world.</string>
     </plurals>
     <!-- AiCreditsText.kt: beside the credit meter. %1$s is the 1st of next month, such as Dec 1. -->
     <string name="ai_credits_resets">Resets %1$s</string>
-    <!-- AiCreditsText.kt: a free account that has or is typing an AI filter. %1$s, %2$s and %3$s are the monthly credits of Premium, Premium Archive and Premium Pro: 1,000, 10,000 and 100,000. -->
+    <!-- AiCreditsText.kt: a free account that has or is typing an AI filter. %1$s, %2$s and %3$s are the monthly credits of Premium, Premium Archive and Premium Pro: 100, 10,000 and 100,000. -->
     <string name="ai_credits_free">Natural language classifiers are saved but only run on Premium. Premium includes %1$s credits a month, Archive %2$s and Pro %3$s.</string>
     <string name="ai_credits_upgrade">Upgrade</string>
+    <!-- AiCreditsText.kt: a tappable line under a Premium reader's credits, in the trainer and on the credits screen, that opens the upgrade screen. %1$s is the monthly credits Premium Archive includes, 10,000. The plural follows %1$s. -->
+    <plurals name="ai_credits_upgrade_archive">
+        <item quantity="one">Upgrade to Premium Archive for %1$s credit a month.</item>
+        <item quantity="other">Upgrade to Premium Archive for %1$s credits a month.</item>
+    </plurals>
     <!-- AiCreditsText.kt: %1$s is about how many credits one filter on this site uses a month, such as 1,400, from the stories it published last month. The plural follows %1$s. -->
     <plurals name="ai_credits_text_estimate">
         <item quantity="one">A text classifier on this site uses about %1$s credit a month</item>

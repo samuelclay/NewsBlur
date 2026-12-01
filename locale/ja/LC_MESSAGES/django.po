@@ -3370,8 +3370,8 @@ msgstr "Android版ネイティブアプリ"
 msgid "Natural language classifiers aren't available on this server"
 msgstr "このサーバーでは自然言語分類器を利用できません"
 
-msgid "Natural language text and image classifiers, with 1,000 credits a month"
-msgstr "自然言語テキスト分類器と画像分類器を利用可能。月1,000クレジット"
+msgid "Natural language text and image classifiers, with 100 credits a month"
+msgstr "自然言語によるテキスト・画像分類器。月間100クレジット"
 
 msgid "Navigate everything without touching the mouse"
 msgstr "マウスに触れずにすべてを操作"

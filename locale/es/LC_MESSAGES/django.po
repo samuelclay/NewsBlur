@@ -3732,8 +3732,8 @@ msgstr "Nativo en Android"
 msgid "Natural language classifiers aren't available on this server"
 msgstr "Los clasificadores de lenguaje natural no están disponibles en este servidor"
 
-msgid "Natural language text and image classifiers, with 1,000 credits a month"
-msgstr "Clasificadores de texto e imágenes por instrucciones, con 1.000 créditos al mes"
+msgid "Natural language text and image classifiers, with 100 credits a month"
+msgstr "Clasificadores de texto e imágenes en lenguaje natural, con 100 créditos al mes"
 
 msgid "Navigate everything without touching the mouse"
 msgstr "Navega por todo sin tocar el ratón"
