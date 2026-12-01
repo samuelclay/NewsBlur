@@ -256,7 +256,7 @@ struct TrainerHiddenTextSection: View {
             .padding(.vertical, 3)
             .background(Capsule().fill(style == .error ? TrainerAIPalette.errorBackground
                                        : style == .match ? TrainerAIPalette.matchBackground
-                                       : TrainerAIPalette.costBackground))
+                                       : TrainerAIPalette.subtleBackground))
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier("trainer-hidden-text-status")
     }
