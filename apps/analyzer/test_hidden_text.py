@@ -146,13 +146,37 @@ class Test_HiddenTextRemoval(SimpleTestCase):
         self.assertIn("The rest of a long paragraph.", html)
 
     def test_a_story_no_regex_can_match_is_never_parsed(self):
-        pattern = compile_hidden_text_pattern(r"^Sponsored by \w+", is_regex=True)
+        pattern = compile_hidden_text_pattern(r"Sponsored by \w+", is_regex=True)
 
         with patch("apps.analyzer.hidden_text.BeautifulSoup") as soup:
             html, removed = remove_hidden_text("<p>Body</p><p>Nothing to hide here.</p>", [pattern])
 
         soup.assert_not_called()
         self.assertFalse(removed)
+
+    def test_a_regex_with_a_lookahead_still_matches_the_end_of_its_paragraph(self):
+        pattern = compile_hidden_text_pattern(r"Footer(?!.)", is_regex=True)
+
+        html, removed = remove_hidden_text("<p>Body</p><p>Footer</p>", [pattern])
+
+        self.assertTrue(removed)
+        self.assertEqual(html, "<p>Body</p>")
+
+    def test_an_empty_block_inside_a_line_does_not_split_it(self):
+        html, removed = hide("<div>Spon<p></p>sored by Acme.</div><p>Body</p>", "Sponsored by *")
+
+        self.assertTrue(removed)
+        self.assertNotIn("Spon", html)
+
+    def test_style_text_inside_a_line_is_not_part_of_it(self):
+        pattern = compile_hidden_text_pattern(r"Sponsored by Acme$", is_regex=True)
+
+        html, removed = remove_hidden_text(
+            "<p>Sponsored by Acme<style>.x{}</style></p><p>Body</p>", [pattern]
+        )
+
+        self.assertTrue(removed)
+        self.assertNotIn("Sponsored", html)
 
     def test_a_story_the_parser_chokes_on_loads_unchanged(self):
         original = "<p>Body</p><p>Sponsored by Acme.</p>"

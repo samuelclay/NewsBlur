@@ -19,6 +19,7 @@ from collections import namedtuple
 
 import regex
 from bs4 import BeautifulSoup, NavigableString, Tag
+from sentry_sdk import capture_exception
 
 from apps.analyzer.models import MClassifierHiddenText, ScopedClassifiers, load_folder_feed_ids
 from utils import log as logging
@@ -72,16 +73,20 @@ MEDIA_TAGS = {"audio", "canvas", "embed", "iframe", "img", "object", "picture", 
 # Emptied table cells stay so the table keeps its shape.
 KEPT_WHEN_EMPTY_TAGS = {"table", "tbody", "td", "tfoot", "th", "thead", "tr"}
 
-TAG_PATTERN = regex.compile(r"<[^>]*>")
-# Tags that start a new line for matching (BLOCK_TAGS and LINE_BREAK_TAGS), opening or closing.
-LINE_TAG_PATTERN = regex.compile(
-    r"</?(?:%s)\b[^>]*>" % "|".join(sorted(BLOCK_TAGS | LINE_BREAK_TAGS)), regex.IGNORECASE
+# remove_hidden_text's precheck text: comments and SKIPPED_TAGS elements go first, with what's in
+# them, then every tag (quoted attribute values can hold a ">").
+COMMENT_PATTERN = regex.compile(r"<!--.*?-->", regex.DOTALL)
+SKIPPED_ELEMENT_PATTERN = regex.compile(
+    r"<(%s)\b[^>]*>.*?</\1\s*>" % "|".join(sorted(SKIPPED_TAGS)), regex.IGNORECASE | regex.DOTALL
 )
-# Anchors to the start or end of the whole text, which remove_hidden_text's precheck can't test.
-WHOLE_TEXT_ANCHOR_PATTERN = regex.compile(r"\\[AZz]")
+TAG_PATTERN = regex.compile(r"""<(?:[^>"']|"[^"]*"|'[^']*')*>""")
+# A regex that looks at what surrounds its match (anchors, word boundaries, lookarounds) can match
+# a line but not the same text in the whole story, so it gets no precheck. Conservative: "[^x]"
+# also counts.
+CONTEXT_SENSITIVE_REGEX = regex.compile(r"\^|\$|\\[AZzbBGmM]|\(\?<?[=!]|\(\?<")
 
-# A compiled pattern, whether the reader wrote it as a regex, and the version remove_hidden_text
-# runs over the whole story before parsing it (None when that check can't be trusted).
+# A compiled pattern, whether the reader wrote it as a regex, and the pattern remove_hidden_text
+# may run over the whole story before parsing it (None when that check can't be trusted).
 HiddenTextPattern = namedtuple("HiddenTextPattern", ["regex", "is_regex", "precheck"])
 
 
@@ -98,12 +103,7 @@ def compile_hidden_text_pattern(pattern, is_regex):
             compiled = regex.compile(pattern, PATTERN_FLAGS)
         except regex.error:
             return None
-        # Multi-line, so ^ and $ still find the edges of each line in the precheck text.
-        precheck = (
-            None
-            if WHOLE_TEXT_ANCHOR_PATTERN.search(pattern)
-            else regex.compile(pattern, PATTERN_FLAGS | regex.MULTILINE)
-        )
+        precheck = None if CONTEXT_SENSITIVE_REGEX.search(pattern) else compiled
         return HiddenTextPattern(compiled, True, precheck)
 
     parts = pattern.split("*")
@@ -137,11 +137,14 @@ def remove_hidden_text(html, patterns, show_hidden_text=False):
         True: _MatchingBudget(STORY_TIME_BUDGET_SECONDS),
     }
 
-    # Cheap check before parsing. The story's text with a line break at every block boundary
-    # holds each line's text unbroken, so a pattern that misses it misses every line, and most
-    # stories never get parsed. Regexes run multi-line here (see compile_hidden_text_pattern);
-    # one anchored to the whole text has no precheck and always goes on to parsing.
-    line_text = html_lib.unescape(TAG_PATTERN.sub("", LINE_TAG_PATTERN.sub("\n", html)))
+    # Cheap check before parsing, so most stories never get parsed. Each line's text (_text_lines)
+    # is an unbroken run of the story's text with every tag stripped, and a pattern that doesn't
+    # look past its own match (every plain pattern, and regexes without anchors or lookarounds,
+    # see compile_hidden_text_pattern) matches that run wherever it sits. So a pattern that
+    # misses this text misses every line.
+    story_text = html_lib.unescape(
+        TAG_PATTERN.sub("", SKIPPED_ELEMENT_PATTERN.sub("", COMMENT_PATTERN.sub("", html)))
+    )
     candidates = []
     for pattern in patterns:
         if pattern.precheck is None:
@@ -149,7 +152,7 @@ def remove_hidden_text(html, patterns, show_hidden_text=False):
             continue
         try:
             if budgets[pattern.is_regex].run(
-                lambda timeout: pattern.precheck.search(line_text, timeout=timeout)
+                lambda timeout: pattern.precheck.search(story_text, timeout=timeout)
             ):
                 candidates.append(pattern)
         except TimeoutError:
@@ -157,27 +160,29 @@ def remove_hidden_text(html, patterns, show_hidden_text=False):
     if not candidates:
         return html, False
 
-    # This only filters what a story shows, so a story the parser or a pattern can't handle loads
-    # unchanged instead of failing the whole story list, Listen or the Text view.
+    # This only filters what a story shows, so a story the parser can't read loads unchanged
+    # instead of failing the whole story list, Listen or the Text view. Sentry still hears of it.
     try:
         soup = BeautifulSoup(html, "html.parser")
-        removals = _find_removals(soup, candidates, budgets)
-        if not removals:
-            return html, False
-
-        emptied_parents = []
-        for node, ranges in removals:
-            parent = node.parent
-            if show_hidden_text:
-                _mark_ranges(soup, node, ranges)
-            elif _cut_ranges(node, ranges):
-                emptied_parents.append(parent)
-        for parent in emptied_parents:
-            _remove_if_empty(parent)
-        return str(soup), True
     except Exception as e:
         logging.info(" ---> Hide Text couldn't parse a story, showing it unchanged: %s" % type(e).__name__)
+        capture_exception(e)
         return html, False
+
+    removals = _find_removals(soup, candidates, budgets)
+    if not removals:
+        return html, False
+
+    emptied_parents = []
+    for node, ranges in removals:
+        parent = node.parent
+        if show_hidden_text:
+            _mark_ranges(soup, node, ranges)
+        elif _cut_ranges(node, ranges):
+            emptied_parents.append(parent)
+    for parent in emptied_parents:
+        _remove_if_empty(parent)
+    return str(soup), True
 
 
 def _text_lines(soup):
