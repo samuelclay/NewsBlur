@@ -2802,8 +2802,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     },
 
     // A site on one line: its name, the folder at the other end of the move, a pill when the row is
-    // anything but a plain approved move, and its two buttons. An arriving site's reason for coming
-    // sits under its name.
+    // anything but a plain approved move, and its ✗, which turns the whole move down from either side
+    // (decide_move_toggle). An arriving site's reason for coming sits under its name.
     //
     // The link to the other folder is an arrow, that folder's icon and its name, read the way All
     // moves reads a route, from the old folder to the new one: a leaving row shows "→ Tech", where
@@ -2828,12 +2828,10 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         }, side == 'in' ? $folder.concat([$arrow]) : [$arrow].concat($folder));
         row.$reason = $.make('div', { className: 'NB-organizer-ai-row-reason', dir: 'auto' });
         row.$pill = $.make('span', { className: 'NB-organizer-ai-pill' });
-        // Keeping an extra top-level copy is turning the move down, not offering a copy: its ✗ says
-        // "don't put it there", which leaves the site in both places (Rules.move_outcome).
-        var action = side == 'in' || move.removes_copy ? 'arrive' : 'leave';
-        row.$yes = this.make_choice_button('yes', action, move.id, 'true');
-        row.$no = this.make_choice_button('no', action, move.id, 'false');
-        row.$choices = $.make('span', { className: 'NB-organizer-ai-choices' }, [row.$yes, row.$no]);
+        // Either side's ✗ turns the move down and the site stays where it is, and an extra top-level
+        // copy's ✗ keeps that copy: no copy is ever offered from here, only from All moves' Both.
+        row.$no = this.make_choice_button('no', 'move', move.id, '');
+        row.$choices = $.make('span', { className: 'NB-organizer-ai-choices' }, [row.$no]);
         row.$el = $.make('div', { className: 'NB-organizer-ai-row NB-organizer-ai-move-row' }, [
             this.make_site_icon(move.feed),
             $.make('div', { className: 'NB-organizer-ai-row-main' }, [
@@ -2852,7 +2850,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         line.$detail = $.make('span', { className: 'NB-organizer-ai-op-detail' });
         line.$reason = $.make('span', { className: 'NB-organizer-ai-op-reason', dir: 'auto' });
         line.$note = $.make('div', { className: 'NB-organizer-ai-op-note' });
-        line.$yes = this.make_choice_button('yes', 'op', op.id, 'true');
+        // Only a ✗, which toggles (decide_op), as a site row has (fill_move_row).
         line.$no = this.make_choice_button('no', 'op', op.id, 'false');
         line.$el = $.make('div', { className: 'NB-organizer-ai-op' }, [
             $.make('div', { className: 'NB-organizer-ai-op-main' }, [
@@ -2860,7 +2858,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 line.$reason,
                 line.$note
             ]),
-            $.make('span', { className: 'NB-organizer-ai-choices' }, [line.$yes, line.$no])
+            $.make('span', { className: 'NB-organizer-ai-choices' }, [line.$no])
         ]);
         return line;
     },
@@ -2925,7 +2923,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     },
 
     // A suggested site, read like an arriving row (make_move_row): its icon, its name, which opens the
-    // site in a new tab so the reader can look before deciding, the AI's reason under it, and ✓ and ✗.
+    // site in a new tab so the reader can look before deciding, the AI's reason under it, and its ✗.
     // How many follow it and how often it publishes sit muted after its name, in the room a short
     // name leaves, and wrap under it when there is none; the name's tooltip adds its address and
     // tagline. In All moves (`in_list`) the folder it would join sits before the reason. A suggestion
@@ -2955,9 +2953,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 ])
             ])
         ]);
-        row.$yes = this.make_choice_button('yes', 'add', add.id, 'true');
         row.$no = this.make_choice_button('no', 'add', add.id, 'false');
-        row.$choices = $.make('span', { className: 'NB-organizer-ai-choices' }, [row.$yes, row.$no]);
+        row.$choices = $.make('span', { className: 'NB-organizer-ai-choices' }, [row.$no]);
         row.$el = $.make('div', { className: 'NB-organizer-ai-row NB-organizer-ai-move-row NB-organizer-ai-add-row', 'data-add': add.id }, [
             this.make_site_icon(feed),
             $.make('div', { className: 'NB-organizer-ai-row-main' }, [$head, $route, row.$reason, row.$note]),
@@ -3145,23 +3142,41 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 var title = this.site_title(feed);
                 row = review.preview_rows[key] = { signature: null };
                 row.$marks = $.make('span', { className: 'NB-organizer-ai-preview-marks' });
+                // One ✗ per site that is part of a change, a toggle like By folder's (fill_move_row).
+                row.$reject = this.make_choice_button('no', 'preview_reject', '', '').addClass('NB-organizer-ai-preview-reject');
                 row.$el = $.make('li', { className: 'NB-organizer-ai-preview-site' }, [
                     this.make_site_icon(feed),
                     $.make('span', { className: 'NB-organizer-ai-preview-site-title', dir: 'auto', title: title }).text(title),
-                    row.$marks
+                    row.$marks,
+                    row.$reject
                 ]);
             }
             var signature = JSON.stringify(site);
             if (signature != row.signature) {
                 row.signature = signature;
-                row.$el.toggleClass('NB-organizer-ai-preview-site-muted', site.muted);
+                var declined = site.declined && this.preview_declined_text(site.declined);
+                var off = site.off && [pgettext('a mark on a site in the preview of the folders after applying, whose extra copy in the named folder is taken away',
+                    'No longer in %(folder)s'), { folder: site.off }];
+                row.$el.toggleClass('NB-organizer-ai-preview-site-muted', site.muted)
+                    .toggleClass('NB-organizer-ai-preview-site-declined', !!site.declined);
                 row.$marks.empty().append(
                     site.muted && $.make('span', { className: 'NB-organizer-ai-preview-muted' }, gettext('Muted')),
                     site.from && this.make_preview_from(site),
                     site.suggested && $.make('span', { className: 'NB-organizer-ai-preview-from NB-organizer-ai-preview-suggested' },
                         pgettext('a mark on a site the AI suggested adding, in the preview of the folders after applying', 'Suggested'))
-                        .prepend(this.make_suggest_icon())
+                        .prepend(this.make_suggest_icon()),
+                    off && this.write_text($.make('span', { className: 'NB-organizer-ai-preview-off' }), off),
+                    declined && this.write_text($.make('span', { className: 'NB-organizer-ai-preview-declined' }), declined)
                 );
+                var label = pgettext('a button on a site in the preview of the folders after applying: turns down the change that brings or marks it',
+                    'Turn down this change');
+                row.$reject.toggleClass('NB-hidden', !site.change).attr({
+                    'data-id': site.change ? site.change.id : '',
+                    'data-value': site.change ? site.change.kind : '',
+                    'aria-pressed': site.declined ? 'true' : 'false',
+                    title: label,
+                    'aria-label': label
+                });
             }
             return row.$el;
         }, this);
@@ -3177,25 +3192,67 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // What the Final preview shows, as plain data: the folders in the outline's order and nested as
     // they will be, each with its sites in the feed list's order and what marks them, and the lines
     // for what leaves the tree. The top level's own sites come first, under a row of their own.
+    //
+    // A site that is part of a change carries `change`, {kind, id}, the change its ✗ turns down
+    // (decide_preview_change). One whose change the reader turned down shows where it stays, the
+    // way Apply leaves it, with `declined` saying what was turned down, so its pressed ✗ brings the
+    // change back: a move's site in the folder it stays in, a suggested site in the folder it would
+    // have joined, a muted site unmuted, and an extra top-level copy still at the top level.
     describe_preview: function () {
         var review = this.review;
         var plan = review.plan;
         var Rules = NEWSBLUR.ReaderOrganizerAI.Rules;
 
-        // Where a site that arrives in a folder comes from, by the moves that happen.
+        // Where a site that arrives in a folder comes from, by the moves that happen; where one whose
+        // move was turned down stays; and which folder keeps a site whose extra top-level copy goes.
         var sources = {};
-        _.each(review.moves, function (move) {
+        var declined_moves = {};
+        var removals = {};
+        _.each(review.moves, _.bind(function (move) {
             var state = plan.moves[move.id];
-            var key = move.destination_id + ' ' + move.entry.feed_id;
+            if (!state.offered) return;
+            var feed_id = move.entry.feed_id;
+            var source_name = this.review_folder_name(this.review_folder(move.source_id));
             // A removal of an extra copy brings its site nowhere, so it never marks where one came from.
-            if (move.removes_copy) return;
-            if (!state.happens || (state.outcome != 'move' && state.outcome != 'both') || _.has(sources, key)) return;
-            sources[key] = { from: move.source_id, copy: state.outcome == 'both' };
-        });
+            // Turned down as By folder reads it (move_turned_down), so the site stays in its source.
+            var stay_key = move.source_id + ' ' + feed_id;
+            var turned_down = !state.happens && this.move_turned_down(move) && !_.has(declined_moves, stay_key);
+            if (move.removes_copy) {
+                var kept_in = state.happens && this.copy_kept_in(move);
+                if (kept_in) {
+                    removals[kept_in.id + ' ' + feed_id] = { change: move.id, folder: source_name };
+                } else if (turned_down) {
+                    declined_moves[stay_key] = { change: { kind: 'move', id: move.id }, kind: 'move' };
+                }
+                return;
+            }
+            var key = move.destination_id + ' ' + feed_id;
+            if (state.happens && (state.outcome == 'move' || state.outcome == 'both')) {
+                if (!_.has(sources, key)) sources[key] = { from: move.source_id, copy: state.outcome == 'both', change: move.id };
+                return;
+            }
+            if (turned_down) declined_moves[stay_key] = { change: { kind: 'move', id: move.id }, kind: 'move' };
+        }, this));
+        // Muted sites, and the sites the reader keeps that muting was suggested for.
         var muted = {};
+        var unmuted = {};
         _.each(review.dead, function (dead) {
             var state = plan.dead[dead.id];
-            if (state.offered && state.action == 'mute') muted[dead.entry.feed_id] = true;
+            if (!state.offered) return;
+            if (state.action == 'mute') muted[dead.entry.feed_id] = dead.id;
+            if (state.action == 'keep' && dead.entry.suggest == 'mute') unmuted[dead.entry.feed_id] = dead.id;
+        });
+        // Suggested sites added to each folder, and those turned down, by the folder they would join.
+        var added_ids = {};
+        var declined_adds = {};
+        _.each(review.adds, function (add) {
+            var state = plan.adds[add.id];
+            if (!state || !state.offered) return;
+            if (state.happens) {
+                added_ids[add.destination_id + ' ' + add.entry.feed_id] = add.id;
+            } else if (state.approved === false) {
+                (declined_adds[add.destination_id] = declined_adds[add.destination_id] || []).push(add);
+            }
         });
         var compare_sites = this.preview_site_order();
 
@@ -3211,10 +3268,33 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             var sites = [];
             _.each(folder.feeds, _.bind(function (feed_id) {
                 if (!this.review_feed(feed_id)) return;
-                var source = arrived[feed_id] ? sources[folder.id + ' ' + feed_id] : null;
-                var site = { feed_id: feed_id, from: source ? source.from : null, copy: !!(source && source.copy), muted: !!muted[feed_id] };
+                var key = folder.id + ' ' + feed_id;
+                var source = arrived[feed_id] ? sources[key] : null;
+                var site = { feed_id: feed_id, from: source ? source.from : null, copy: !!(source && source.copy), muted: _.has(muted, feed_id) };
                 if (added[feed_id]) site.suggested = true;
+                // The change a site's ✗ turns down: the one that brings it here, or else the one that
+                // marks it. A site with nothing that happens to it may show one turned down instead.
+                if (source) {
+                    site.change = { kind: 'move', id: source.change };
+                } else if (added[feed_id] && added_ids[key]) {
+                    site.change = { kind: 'add', id: added_ids[key] };
+                } else if (site.muted) {
+                    site.change = { kind: 'dead', id: muted[feed_id] };
+                } else if (removals[key]) {
+                    site.change = { kind: 'move', id: removals[key].change };
+                    site.off = removals[key].folder;
+                } else if (declined_moves[key]) {
+                    site.change = declined_moves[key].change;
+                    site.declined = { kind: 'move' };
+                } else if (_.has(unmuted, feed_id)) {
+                    site.change = { kind: 'dead', id: unmuted[feed_id] };
+                    site.declined = { kind: 'dead' };
+                }
                 sites.push(site);
+            }, this));
+            _.each(declined_adds[folder.id] || [], _.bind(function (add) {
+                if (_.contains(folder.feeds, add.entry.feed_id)) return;
+                sites.push({ feed_id: add.entry.feed_id, change: { kind: 'add', id: add.id }, declined: { kind: 'add' } });
             }, this));
             sites.sort(compare_sites);
             var path = this.review_folder_path(folder.id);
@@ -3248,6 +3328,38 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             return interpolate(line[1], { count: Inflector.commas(line[0]) }, true);
         });
         return { folders: roots, foot: foot };
+    },
+
+    // What a site in the Final preview had turned down, in a word beside its pressed ✗
+    // (describe_preview): a move, a copy or an extra top-level copy's removal leaves it staying where
+    // it is, a suggested site is skipped, and a dead site is kept as it is.
+    preview_declined_text: function (declined) {
+        if (declined.kind == 'add') {
+            return pgettext('a state shown on a site in the preview of the folders after applying: the reader turned down this suggested site, so it is not added', 'Skipped');
+        }
+        if (declined.kind == 'dead') {
+            return pgettext('a state shown on a site in the preview of the folders after applying: the reader turned down muting this dead site, so it stays as it is', 'Kept');
+        }
+        return pgettext('a state shown on a site in the preview of the folders after applying: the reader turned down its move, so it stays in this folder', 'Staying');
+    },
+
+    // A Final preview site's ✗ (describe_preview's `change`): pressed, it brings the change back;
+    // otherwise it turns the change down, the same decisions By folder's buttons write. The site's
+    // row may move to another folder, so the focus follows it to its new ✗.
+    decide_preview_change: function (kind, id, pressed, anchor) {
+        if (kind == 'move') {
+            this.decide_move_toggle(id, anchor);
+        } else if (kind == 'add') {
+            this.decide_add(id, pressed, anchor);
+        } else if (kind == 'dead') {
+            this.decide_dead(id, pressed ? 'mute' : 'keep', anchor);
+        } else {
+            return;
+        }
+        var $reject = this.$review_preview.find('.NB-organizer-ai-preview-reject').filter(function () {
+            return $(this).attr('data-id') == id && $(this).attr('data-value') == kind;
+        }).first();
+        if ($reject.length) $reject.focus();
     },
 
     // The feed list's own order for the sites in a folder (NEWSBLUR.Collections.Folders.comparator
@@ -3560,33 +3672,28 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         var destination_name = this.review_folder_name(destination);
         var locked_source = source.lock == 'keep';
         var copy = locked_source || decision.leave === false;
-        var no_folder = !!destination && destination.fate == 'rejected';
         var outcome = state.outcome;
         var view = {
             visible: state.offered && this.review_filter_matches(outcome),
             outcome: outcome,
             choices: true,
             jump: true,
-            pill: null
+            pill: null,
+            // Turned down (move_turned_down), on both of its rows alike.
+            no: this.move_turned_down(move)
         };
 
-        // A plain approved move has no pill: its pressed ✓ already says so. A rejected one has none
-        // either: its pressed ✗ says so, and reader.css crosses out the folder it would have gone to.
-        // The pill is kept for a site in two folders and for a copy on offer.
+        // A row has only its ✗, which toggles: everything starts approved, so an approved move needs
+        // no button to say so. A turned-down one has no pill: its pressed ✗ says so, and reader.css
+        // marks the row and crosses out the folder it would have gone to. The pill is kept for a site
+        // in two folders, which All moves' Both makes, the one place a copy is made.
         if (row.side == 'in') {
             view.jump_name = source_name;
             view.jump_label = this.sentence_text(copy ? gettext('Copy from %(folder)s') : gettext('From %(folder)s'), { folder: source_name });
             view.jump_title = interpolate(gettext('Show this move in %(folder)s'), { folder: source_name }, true);
             view.jump_locked = !!source.lock;
             view.reason = this.move_reason(move);
-            if (outcome == 'both') {
-                view.pill = ['both', gettext('In both folders')];
-            } else if (outcome == 'ask') {
-                view.pill = ['ask', gettext('Copy?')];
-            }
-            view.no = no_folder || decision.arrive === false;
-            view.yes = !view.no && outcome != 'ask';
-            view.yes_label = copy ? gettext('Add a copy here') : gettext('Accept into this folder');
+            if (outcome == 'both') view.pill = ['both', gettext('In both folders')];
             view.no_label = gettext('Do not put it here');
         } else {
             view.jump_name = destination_name;
@@ -3613,26 +3720,25 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             } else if (outcome == 'both') {
                 view.pill = ['both', gettext('In both folders')];
             }
-            // An extra copy's ✗ turns the move down on its arriving side (make_move_row).
-            view.no = move.removes_copy ? decision.arrive === false : decision.leave === false;
-            view.yes = !view.no && outcome == 'move';
-            view.yes_label = gettext('Let it go');
             view.no_label = gettext('Keep it here');
         }
 
-        // What section_bulk reads to offer only the bulk choices that would change something. Letting
-        // a site go changes only one this side kept; accepting one changes any not yet accepted.
+        // What section_bulk reads to offer only the bulk choices that would change something: bringing
+        // back changes only a turned-down move, turning down any other.
         row.visible = view.visible;
-        row.can_approve = row.side == 'in' ? !view.yes : view.no;
+        row.can_approve = view.no;
         row.can_reject = !view.no;
         row.can_decline = decision.arrive !== false;
         var signature = JSON.stringify(view);
         if (signature == row.signature) return row.visible;
         row.signature = signature;
 
+        // A move left "to decide" (a copy offered by an earlier version of this screen) reads as the
+        // turned-down move it is when applied, crossed out like one.
         row.$el.toggleClass('NB-hidden', !view.visible)
             .removeClass(NEWSBLUR.ReaderOrganizerAI.OUTCOME_CLASSES)
-            .addClass('NB-organizer-ai-row-' + outcome);
+            .addClass('NB-organizer-ai-row-' + (outcome == 'ask' ? 'stay' : outcome))
+            .toggleClass('NB-organizer-ai-row-declined', view.no);
         row.$jump.attr({ title: view.jump_title, 'aria-label': view.jump_label })
             .toggleClass('NB-organizer-ai-jump-locked', view.jump_locked)
             .toggleClass('NB-hidden', !view.jump);
@@ -3650,7 +3756,10 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             });
         }
         row.$choices.toggleClass('NB-hidden', !view.choices);
-        row.$yes.attr({ 'aria-pressed': view.yes ? 'true' : 'false', title: view.yes_label, 'aria-label': view.yes_label });
+        if (row.$yes) {
+            row.$yes.toggleClass('NB-hidden', !view.offer)
+                .attr({ 'aria-pressed': view.yes ? 'true' : 'false', title: view.yes_label, 'aria-label': view.yes_label });
+        }
         row.$no.attr({ 'aria-pressed': view.no ? 'true' : 'false', title: view.no_label, 'aria-label': view.no_label });
         return row.visible;
     },
@@ -3767,7 +3876,6 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.write_text(line.$detail, view.detail).toggleClass('NB-hidden', !view.detail);
         line.$reason.text(view.reason).toggleClass('NB-hidden', !view.reason);
         line.$note.text(view.note).toggleClass('NB-hidden', !view.note);
-        line.$yes.attr({ 'aria-pressed': view.approved ? 'true' : 'false', title: gettext('Approve'), 'aria-label': gettext('Approve') });
         line.$no.attr({ 'aria-pressed': view.approved ? 'false' : 'true', title: gettext('Reject'), 'aria-label': gettext('Reject') });
         return line.visible;
     },
@@ -3831,8 +3939,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     },
 
     // Writes a suggested site's row, on its folder's card or in All moves, and returns whether it is
-    // shown. Every suggestion starts approved, so none is ever to decide. One the reader turned down
-    // is crossed out with its ✗ pressed; one that can't be added has no buttons and says why.
+    // shown. Every suggestion starts approved, so none is ever to decide, and its ✗ alone toggles it.
+    // One the reader turned down is crossed out with its ✗ pressed; one that can't be added has no
+    // button and says why.
     fill_add_row: function (row) {
         var add = row.add;
         var state = this.review.plan.adds[add.id];
@@ -3859,14 +3968,13 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
 
         row.$el.toggleClass('NB-hidden', !view.visible)
             .toggleClass('NB-organizer-ai-row-stay', rejected)
+            .toggleClass('NB-organizer-ai-row-declined', rejected)
             .toggleClass('NB-organizer-ai-add-blocked', blocked);
         if (row.$destination) row.$destination.text(view.destination);
         row.$reason.text(view.reason).toggleClass('NB-hidden', !view.reason);
         row.$note.text(view.note).toggleClass('NB-hidden', !view.note);
         row.$choices.toggleClass('NB-hidden', blocked);
-        var yes_label = gettext('Add this site');
         var no_label = gettext('Skip this site');
-        row.$yes.attr({ 'aria-pressed': rejected ? 'false' : 'true', title: yes_label, 'aria-label': yes_label });
         row.$no.attr({ 'aria-pressed': rejected ? 'true' : 'false', title: no_label, 'aria-label': no_label });
         return row.visible;
     },
@@ -4426,8 +4534,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         var value = $target.attr('data-value');
         var anchor = $target[0];
 
-        if (action == 'arrive' || action == 'leave') {
-            this.decide_side(id, action, value == 'true', anchor);
+        if (action == 'move') {
+            this.decide_move_toggle(id, anchor);
         } else if (action == 'route') {
             this.decide_route(id, value, anchor);
         } else if (action == 'op') {
@@ -4448,6 +4556,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             this.go_to_folder(id);
         } else if (action == 'preview_folder') {
             this.toggle_preview_folder(id, anchor);
+        } else if (action == 'preview_reject') {
+            this.decide_preview_change(value, id, $target.attr('aria-pressed') == 'true', anchor);
         } else if (action == 'view') {
             this.set_review_view(value);
         } else if (action == 'filter') {
@@ -4472,17 +4582,28 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.render();
     },
 
-    // Pressing a side's pressed button clears that side's decision, so it goes back to the default.
-    decide_side: function (move_id, side, value, anchor) {
+    // Whether a move is turned down: its site stays where it is, because the reader turned it down,
+    // its new folder was turned down, or it was left "to decide" with a copy on offer, which an
+    // earlier version of this screen made and which applying leaves where it is. A copy made with
+    // All moves' Both is not turned down: the site arrives.
+    move_turned_down: function (move) {
+        var outcome = this.review.plan.moves[move.id].outcome;
+        return outcome == 'stay' || outcome == 'ask';
+    },
+
+    // A move row's ✗, on either side, and a Final preview site's for a move: it turns the move down,
+    // so the site stays where it is ({arrive: false}), or, pressed, brings it back. A copy that was
+    // turned down comes back as the copy it was; anything else comes back as the move proposed,
+    // with its new folder if that was turned down too (decide_route, reopen_folder).
+    decide_move_toggle: function (move_id, anchor) {
         var move = this.review.moves_by_id[move_id];
         if (!move) return;
-        var current = (this.decisions.moves[move_id] || {})[side];
-        var next = current === value ? null : value;
-        var changes = { moves: {} };
-        changes.moves[move_id] = {};
-        changes.moves[move_id][side] = next;
-        if (side == 'arrive' && next === true) this.reopen_folder(move, changes);
-        this.change_decisions(changes, anchor);
+        if (!this.move_turned_down(move)) {
+            this.decide_route(move_id, 'stay', anchor);
+            return;
+        }
+        var decision = this.decisions.moves[move_id] || {};
+        this.decide_route(move_id, decision.arrive === false && decision.leave === false ? 'both' : 'move', anchor);
     },
 
     decide_route: function (move_id, route, anchor) {
@@ -4605,23 +4726,24 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         var section = choice == 'accept' || choice == 'reject' ? card.arriving : card.leaving;
         var rows = this.bulk_rows(section);
         var changes = { moves: {} };
-        if (choice == 'accept') {
-            _.each(rows, _.bind(function (row) { this.reopen_folder(row.move, changes); }, this));
-        }
-        var sides = {
-            accept: { arrive: true },
-            reject: { arrive: false },
-            let_go: { leave: true },
-            keep: { leave: false },
-            decline: { arrive: false }
-        }[choice];
-        if (!sides) return;
-        // An extra top-level copy is kept by turning its move down, and let go by approving it again
-        // (make_move_row), never by offering a copy.
-        var copy_sides = { let_go: { arrive: null }, keep: { arrive: false } }[choice];
-        _.each(rows, function (row) {
-            changes.moves[row.move.id] = _.clone(row.move.removes_copy && copy_sides ? copy_sides : sides);
-        });
+        // Each row as its own ✗ would have it (decide_move_toggle): "Reject all" and "Keep all here"
+        // turn down every move not yet turned down, "Accept all" and "Move these sites" bring back
+        // every one that is, and "Decline all copies" turns down the copies on offer.
+        var bring_back = choice == 'accept' || choice == 'let_go';
+        if (!bring_back && !_.contains(['reject', 'keep', 'decline'], choice)) return;
+        _.each(rows, _.bind(function (row) {
+            var move = row.move;
+            if (choice != 'decline' && this.move_turned_down(move) != bring_back) return;
+            if (!bring_back) {
+                changes.moves[move.id] = { arrive: false };
+                return;
+            }
+            var decision = this.decisions.moves[move.id] || {};
+            var copy = decision.arrive === false && decision.leave === false;
+            changes.moves[move.id] = copy ? { arrive: true, leave: false } : { arrive: null, leave: null };
+            this.reopen_folder(move, changes);
+        }, this));
+        if (!_.size(changes.moves)) return;
         this.change_decisions(changes, anchor);
     },
 
@@ -4764,7 +4886,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.scroll_review_to(row.$el, 90);
         this.flash_review_row(row.$el);
         // A row under its folder's merge shows no link back, so the focus lands on its first button.
-        var $focus = _.find([row.$jump, row.$yes], function ($el) { return $el.is(':visible'); });
+        var $focus = _.find(_.compact([row.$jump, row.$yes, row.$no]), function ($el) { return $el.is(':visible'); });
         if ($focus) $focus.focus();
     },
 

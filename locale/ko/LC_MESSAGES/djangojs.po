@@ -1299,9 +1299,6 @@ msgstr "억양"
 msgid "Accept all"
 msgstr "모두 수락"
 
-msgid "Accept into this folder"
-msgstr "이 폴더에 추가"
-
 msgid "Account"
 msgstr "계정"
 
@@ -1344,9 +1341,6 @@ msgstr "사이트 추가 &amp; 스토리 공유 북마클릿"
 
 msgid "Add a classifier"
 msgstr "분류기 추가"
-
-msgid "Add a copy here"
-msgstr "여기에 복사 추가"
 
 msgid "Add a forwarding address"
 msgstr "전달 주소 추가"
@@ -1398,9 +1392,6 @@ msgstr "폴더 %(folder)s 추가"
 msgid "Add this %(count)s site"
 msgid_plural "Add these %(count)s sites"
 msgstr[0] "이 사이트 %(count)s개 추가"
-
-msgid "Add this site"
-msgstr "이 사이트 추가"
 
 msgid "Add to Chrome"
 msgstr "Chrome에 추가"
@@ -2521,9 +2512,6 @@ msgstr "복사 여부 미정"
 
 msgid "Copy your client secret now. You will only see it once."
 msgstr "클라이언트 시크릿을 지금 복사하세요. 이 값은 한 번만 볼 수 있습니다."
-
-msgid "Copy?"
-msgstr "복사할까요?"
 
 msgid "Could not add this classifier. Try again."
 msgstr "이 분류기를 추가할 수 없습니다. 다시 시도하세요."
@@ -4424,6 +4412,12 @@ msgstr "읽지 않은 스토리 수를 창 제목에 표시하지 않기"
 msgid "Keep up-to-date with NewsBlur"
 msgstr "NewsBlur의 최신 소식을 받아보세요"
 
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down muting this "
+"dead site, so it stays as it is"
+msgid "Kept"
+msgstr "유지됨"
+
 msgid "Keyboard"
 msgstr "키보드"
 
@@ -4505,9 +4499,6 @@ msgstr "제외되었습니다. 이 폴더에는 아무런 변경도 적용되지
 
 msgid "Let NewsBlur organize your sites"
 msgstr "NewsBlur에서 사이트 정리하기"
-
-msgid "Let it go"
-msgstr "내보내기"
 
 msgid "Let's Get Started "
 msgstr "시작해 볼까요 "
@@ -5289,6 +5280,13 @@ msgstr "아직 추가된 항목이 없습니다."
 
 msgid "No limit"
 msgstr "제한 없음"
+
+#, python-format
+msgctxt ""
+"a mark on a site in the preview of the folders after applying, whose extra copy in the named folder is "
+"taken away"
+msgid "No longer in %(folder)s"
+msgstr "%(folder)s에서 제거됨"
 
 msgid "No match"
 msgstr "일치하는 항목 없음"
@@ -7344,6 +7342,12 @@ msgstr "이 사이트 건너뛰기"
 msgid "Skip this step "
 msgstr "이 단계 건너뛰기 "
 
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down this suggested"
+" site, so it is not added"
+msgid "Skipped"
+msgstr "건너뜀"
+
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "구독자 수가 가장 빠르게 증가하는 소규모 피드"
 
@@ -7558,6 +7562,12 @@ msgstr "같은 피드/폴더에 머무르기"
 
 msgid "Stay put"
 msgstr "현재 위치 유지"
+
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down its move, so "
+"it stays in this folder"
+msgid "Staying"
+msgstr "그대로 유지"
 
 #, python-format
 msgid "Stays, because %(count)s site stays in it."
@@ -8606,6 +8616,12 @@ msgstr "화"
 
 msgid "Tuesday"
 msgstr "화요일"
+
+msgctxt ""
+"a button on a site in the preview of the folders after applying: turns down the change that brings or marks"
+" it"
+msgid "Turn down this change"
+msgstr "이 변경 거부"
 
 msgid "Turn off automatic briefing generation"
 msgstr "자동 브리핑 생성 끄기"

@@ -1299,9 +1299,6 @@ msgstr "口音"
 msgid "Accept all"
 msgstr "全部接受"
 
-msgid "Accept into this folder"
-msgstr "接受並移入此資料夾"
-
 msgid "Account"
 msgstr "帳戶"
 
@@ -1344,9 +1341,6 @@ msgstr "新增網站 &amp; 分享文章書籤小工具"
 
 msgid "Add a classifier"
 msgstr "新增分類器"
-
-msgid "Add a copy here"
-msgstr "在此新增副本"
 
 msgid "Add a forwarding address"
 msgstr "新增轉寄地址"
@@ -1398,9 +1392,6 @@ msgstr "新增資料夾 %(folder)s"
 msgid "Add this %(count)s site"
 msgid_plural "Add these %(count)s sites"
 msgstr[0] "新增這 %(count)s 個網站"
-
-msgid "Add this site"
-msgstr "新增此網站"
 
 msgid "Add to Chrome"
 msgstr "新增至 Chrome"
@@ -2517,9 +2508,6 @@ msgstr "複製未決定"
 
 msgid "Copy your client secret now. You will only see it once."
 msgstr "請立即複製用戶端密鑰。你只有一次機會查看。"
-
-msgid "Copy?"
-msgstr "要複製？"
 
 msgid "Could not add this classifier. Try again."
 msgstr "無法新增此分類器。請再試一次。"
@@ -4416,6 +4404,12 @@ msgstr "視窗標題不顯示未讀數量"
 msgid "Keep up-to-date with NewsBlur"
 msgstr "掌握 NewsBlur 的最新消息"
 
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down muting this "
+"dead site, so it stays as it is"
+msgid "Kept"
+msgstr "保留"
+
 msgid "Keyboard"
 msgstr "鍵盤"
 
@@ -4497,9 +4491,6 @@ msgstr "略過。此資料夾中的內容不會變更。"
 
 msgid "Let NewsBlur organize your sites"
 msgstr "讓 NewsBlur 整理你的網站"
-
-msgid "Let it go"
-msgstr "移出"
 
 msgid "Let's Get Started "
 msgstr "開始使用"
@@ -5281,6 +5272,13 @@ msgstr "尚未新增任何項目。"
 
 msgid "No limit"
 msgstr "不限"
+
+#, python-format
+msgctxt ""
+"a mark on a site in the preview of the folders after applying, whose extra copy in the named folder is "
+"taken away"
+msgid "No longer in %(folder)s"
+msgstr "不再位於 %(folder)s"
 
 msgid "No match"
 msgstr "沒有相符項目"
@@ -7336,6 +7334,12 @@ msgstr "略過此網站"
 msgid "Skip this step "
 msgstr "略過此步驟 "
 
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down this suggested"
+" site, so it is not added"
+msgid "Skipped"
+msgstr "略過"
+
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "訂閱者人數成長最快的小型訂閱來源"
 
@@ -7550,6 +7554,12 @@ msgstr "停留在同一個訂閱來源／資料夾"
 
 msgid "Stay put"
 msgstr "保持原位"
+
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down its move, so "
+"it stays in this folder"
+msgid "Staying"
+msgstr "留在原資料夾"
 
 #, python-format
 msgid "Stays, because %(count)s site stays in it."
@@ -8596,6 +8606,12 @@ msgstr "週二"
 
 msgid "Tuesday"
 msgstr "星期二"
+
+msgctxt ""
+"a button on a site in the preview of the folders after applying: turns down the change that brings or marks"
+" it"
+msgid "Turn down this change"
+msgstr "拒絕這項變更"
 
 msgid "Turn off automatic briefing generation"
 msgstr "關閉自動產生簡報"

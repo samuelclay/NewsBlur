@@ -1852,9 +1852,6 @@ msgstr "اللهجة"
 msgid "Accept all"
 msgstr "قبول الكل"
 
-msgid "Accept into this folder"
-msgstr "قبول في هذا المجلد"
-
 msgid "Account"
 msgstr "الحساب"
 
@@ -1902,9 +1899,6 @@ msgstr "أداة الإشارات المرجعية لإضافة موقع &amp; �
 
 msgid "Add a classifier"
 msgstr "إضافة مصنّف"
-
-msgid "Add a copy here"
-msgstr "إضافة نسخة هنا"
 
 msgid "Add a forwarding address"
 msgstr "إضافة عنوان لإعادة التوجيه"
@@ -1961,9 +1955,6 @@ msgstr[2] "إضافة هذين الموقعين (%(count)s)"
 msgstr[3] "إضافة %(count)s من هذه المواقع"
 msgstr[4] "إضافة %(count)s موقعًا من هذه المواقع"
 msgstr[5] "إضافة %(count)s موقع من هذه المواقع"
-
-msgid "Add this site"
-msgstr "إضافة هذا الموقع"
 
 msgid "Add to Chrome"
 msgstr "أضف إلى Chrome"
@@ -3183,9 +3174,6 @@ msgstr "النسخة غير محسومة"
 
 msgid "Copy your client secret now. You will only see it once."
 msgstr "انسخ سر العميل الآن. لن تتمكن من رؤيته إلا مرة واحدة."
-
-msgid "Copy?"
-msgstr "نسخة؟"
 
 msgid "Could not add this classifier. Try again."
 msgstr "تعذّر إضافة هذا المصنّف. حاول مرة أخرى."
@@ -5150,6 +5138,12 @@ msgstr "إبقاء أعداد القصص غير المقروءة خارج عنو
 msgid "Keep up-to-date with NewsBlur"
 msgstr "ابقَ على اطلاع بآخر أخبار NewsBlur"
 
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down muting this "
+"dead site, so it stays as it is"
+msgid "Kept"
+msgstr "تم الإبقاء عليه"
+
 msgid "Keyboard"
 msgstr "لوحة المفاتيح"
 
@@ -5236,9 +5230,6 @@ msgstr "تم الاستبعاد. لن يتغير شيء في هذا المجلد
 
 msgid "Let NewsBlur organize your sites"
 msgstr "دع NewsBlur ينظّم مواقعك"
-
-msgid "Let it go"
-msgstr "السماح له بالمغادرة"
 
 msgid "Let's Get Started "
 msgstr "هيا نبدأ "
@@ -6075,6 +6066,13 @@ msgstr "لم تُضف أي عناصر بعد."
 
 msgid "No limit"
 msgstr "بلا حد"
+
+#, python-format
+msgctxt ""
+"a mark on a site in the preview of the folders after applying, whose extra copy in the named folder is "
+"taken away"
+msgid "No longer in %(folder)s"
+msgstr "لم يعد في %(folder)s"
 
 msgid "No match"
 msgstr "لا توجد نتائج مطابقة"
@@ -8261,6 +8259,12 @@ msgstr "تخطّي هذا الموقع"
 msgid "Skip this step "
 msgstr "تخطَّ هذه الخطوة "
 
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down this suggested"
+" site, so it is not added"
+msgid "Skipped"
+msgstr "تم التخطي"
+
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "خلاصات صغيرة ذات أسرع قاعدة مشتركين نموًا"
 
@@ -8495,6 +8499,12 @@ msgstr "ابقَ في الخلاصة/المجلد نفسه"
 
 msgid "Stay put"
 msgstr "ابقَ في مكانك"
+
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down its move, so "
+"it stays in this folder"
+msgid "Staying"
+msgstr "سيبقى هنا"
 
 #, python-format
 msgid "Stays, because %(count)s site stays in it."
@@ -9613,6 +9623,12 @@ msgstr "الثلاثاء"
 
 msgid "Tuesday"
 msgstr "الثلاثاء"
+
+msgctxt ""
+"a button on a site in the preview of the folders after applying: turns down the change that brings or marks"
+" it"
+msgid "Turn down this change"
+msgstr "رفض هذا التغيير"
 
 msgid "Turn off automatic briefing generation"
 msgstr "إيقاف إنشاء الموجز تلقائيًا"

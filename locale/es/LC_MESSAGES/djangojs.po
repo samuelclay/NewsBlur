@@ -1415,9 +1415,6 @@ msgstr "Acento"
 msgid "Accept all"
 msgstr "Aceptar todo"
 
-msgid "Accept into this folder"
-msgstr "Aceptar en esta carpeta"
-
 msgid "Account"
 msgstr "Cuenta"
 
@@ -1461,9 +1458,6 @@ msgstr "Bookmarklet para añadir sitios &amp; compartir artículos"
 
 msgid "Add a classifier"
 msgstr "Añadir un clasificador"
-
-msgid "Add a copy here"
-msgstr "Añadir una copia aquí"
 
 msgid "Add a forwarding address"
 msgstr "Añadir una dirección de reenvío"
@@ -1518,9 +1512,6 @@ msgid "Add this %(count)s site"
 msgid_plural "Add these %(count)s sites"
 msgstr[0] "Añadir %(count)s sitio"
 msgstr[1] "Añadir %(count)s sitios"
-
-msgid "Add this site"
-msgstr "Añadir este sitio"
 
 msgid "Add to Chrome"
 msgstr "Añadir a Chrome"
@@ -2690,9 +2681,6 @@ msgstr "Copia sin decidir"
 
 msgid "Copy your client secret now. You will only see it once."
 msgstr "Copia ahora el secreto de cliente. Solo podrás verlo una vez."
-
-msgid "Copy?"
-msgstr "¿Copiar?"
 
 msgid "Could not add this classifier. Try again."
 msgstr "No se pudo añadir este clasificador. Inténtalo de nuevo."
@@ -4643,6 +4631,12 @@ msgstr "Mantener los recuentos de artículos sin leer fuera del título de la ve
 msgid "Keep up-to-date with NewsBlur"
 msgstr "Mantente al día con NewsBlur"
 
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down muting this "
+"dead site, so it stays as it is"
+msgid "Kept"
+msgstr "Se mantiene"
+
 msgid "Keyboard"
 msgstr "Teclado"
 
@@ -4725,9 +4719,6 @@ msgstr "Se omitió. No se cambiará nada en esta carpeta."
 
 msgid "Let NewsBlur organize your sites"
 msgstr "Deja que NewsBlur organice tus sitios"
-
-msgid "Let it go"
-msgstr "Dejar que se vaya"
 
 msgid "Let's Get Started "
 msgstr "Empecemos "
@@ -5534,6 +5525,13 @@ msgstr "Aún no se han añadido elementos."
 
 msgid "No limit"
 msgstr "Sin límite"
+
+#, python-format
+msgctxt ""
+"a mark on a site in the preview of the folders after applying, whose extra copy in the named folder is "
+"taken away"
+msgid "No longer in %(folder)s"
+msgstr "Ya no está en %(folder)s"
 
 msgid "No match"
 msgstr "Sin coincidencias"
@@ -7654,6 +7652,12 @@ msgstr "Omitir este sitio"
 msgid "Skip this step "
 msgstr "Saltar este paso "
 
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down this suggested"
+" site, so it is not added"
+msgid "Skipped"
+msgstr "Omitido"
+
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "Feeds pequeños con la base de suscriptores de más rápido crecimiento"
 
@@ -7872,6 +7876,12 @@ msgstr "Permanecer en el mismo feed/carpeta"
 
 msgid "Stay put"
 msgstr "Quedarse en el sitio"
+
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down its move, so "
+"it stays in this folder"
+msgid "Staying"
+msgstr "Se queda"
 
 #, python-format
 msgid "Stays, because %(count)s site stays in it."
@@ -8976,6 +8986,12 @@ msgstr "Mar"
 
 msgid "Tuesday"
 msgstr "martes"
+
+msgctxt ""
+"a button on a site in the preview of the folders after applying: turns down the change that brings or marks"
+" it"
+msgid "Turn down this change"
+msgstr "Rechazar este cambio"
 
 msgid "Turn off automatic briefing generation"
 msgstr "Desactivar la generación automática de resúmenes"

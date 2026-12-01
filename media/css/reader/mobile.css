@@ -2538,6 +2538,24 @@ body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-previ
     margin-inline-start: 0;
 }
 
+/* mobile.css: a site's ✗ takes a third column beside its name and marks, as large as the review's
+   other buttons for a finger. */
+body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-preview-site:has(> .NB-organizer-ai-preview-reject:not(.NB-hidden)) {
+    grid-template-columns: 16px minmax(0, 1fr) auto;
+}
+
+body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-choice.NB-organizer-ai-preview-reject {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    width: 44px;
+    height: 40px;
+}
+
+body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-choice.NB-organizer-ai-preview-reject .NB-organizer-ai-choice-icon {
+    width: 11px;
+    height: 11px;
+}
+
 body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-apply {
     position: sticky;
     bottom: 0;

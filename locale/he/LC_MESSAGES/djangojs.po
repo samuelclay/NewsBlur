@@ -1411,9 +1411,6 @@ msgstr "מבטא"
 msgid "Accept all"
 msgstr "אישור הכול"
 
-msgid "Accept into this folder"
-msgstr "אישור ההוספה לתיקייה הזו"
-
 msgid "Account"
 msgstr "חשבון"
 
@@ -1457,9 +1454,6 @@ msgstr "סימניית הוספת אתר &amp; שיתוף כתבה"
 
 msgid "Add a classifier"
 msgstr "הוספת מסווג"
-
-msgid "Add a copy here"
-msgstr "הוספת עותק כאן"
 
 msgid "Add a forwarding address"
 msgstr "הוספת כתובת להעברה"
@@ -1512,9 +1506,6 @@ msgid "Add this %(count)s site"
 msgid_plural "Add these %(count)s sites"
 msgstr[0] "הוספת %(count)s האתר הזה"
 msgstr[1] "הוספת %(count)s האתרים האלה"
-
-msgid "Add this site"
-msgstr "הוספת האתר הזה"
 
 msgid "Add to Chrome"
 msgstr "הוספה ל-Chrome"
@@ -2668,9 +2659,6 @@ msgstr "ההעתקה טרם הוחלטה"
 
 msgid "Copy your client secret now. You will only see it once."
 msgstr "העתיקו עכשיו את הסוד של הלקוח. תוכלו לראות אותו רק פעם אחת."
-
-msgid "Copy?"
-msgstr "להעתיק?"
 
 msgid "Could not add this classifier. Try again."
 msgstr "לא ניתן להוסיף את המסווג הזה. נסו שוב."
@@ -4595,6 +4583,12 @@ msgstr "לא לכלול את מספר הכתבות שלא נקראו בכותר�
 msgid "Keep up-to-date with NewsBlur"
 msgstr "הישארו מעודכנים עם NewsBlur"
 
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down muting this "
+"dead site, so it stays as it is"
+msgid "Kept"
+msgstr "נשמר"
+
 msgid "Keyboard"
 msgstr "מקלדת"
 
@@ -4677,9 +4671,6 @@ msgstr "הושארו בחוץ. שום דבר בתיקייה הזו לא ישתנ
 
 msgid "Let NewsBlur organize your sites"
 msgstr "תנו ל־NewsBlur לארגן את האתרים שלך"
-
-msgid "Let it go"
-msgstr "לאפשר יציאה"
 
 msgid "Let's Get Started "
 msgstr "בואו נתחיל "
@@ -5480,6 +5471,13 @@ msgstr "עדיין לא נוספו פריטים."
 
 msgid "No limit"
 msgstr "ללא הגבלה"
+
+#, python-format
+msgctxt ""
+"a mark on a site in the preview of the folders after applying, whose extra copy in the named folder is "
+"taken away"
+msgid "No longer in %(folder)s"
+msgstr "כבר לא ב־%(folder)s"
 
 msgid "No match"
 msgstr "אין התאמה"
@@ -7572,6 +7570,12 @@ msgstr "דילוג על האתר הזה"
 msgid "Skip this step "
 msgstr "דלג על שלב זה "
 
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down this suggested"
+" site, so it is not added"
+msgid "Skipped"
+msgstr "דולג"
+
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "פידים קטנים עם בסיס המנויים שצומח הכי מהר"
 
@@ -7790,6 +7794,12 @@ msgstr "להישאר באותו פיד/תיקייה"
 
 msgid "Stay put"
 msgstr "להישאר במקום"
+
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down its move, so "
+"it stays in this folder"
+msgid "Staying"
+msgstr "נשאר"
 
 #, python-format
 msgid "Stays, because %(count)s site stays in it."
@@ -8860,6 +8870,12 @@ msgstr "ג׳"
 
 msgid "Tuesday"
 msgstr "יום שלישי"
+
+msgctxt ""
+"a button on a site in the preview of the folders after applying: turns down the change that brings or marks"
+" it"
+msgid "Turn down this change"
+msgstr "דחיית השינוי הזה"
 
 msgid "Turn off automatic briefing generation"
 msgstr "כיבוי היצירה האוטומטית של תדריכים"

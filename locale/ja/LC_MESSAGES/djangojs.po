@@ -1299,9 +1299,6 @@ msgstr "アクセント"
 msgid "Accept all"
 msgstr "すべて承認"
 
-msgid "Accept into this folder"
-msgstr "このフォルダーに追加"
-
 msgid "Account"
 msgstr "アカウント"
 
@@ -1344,9 +1341,6 @@ msgstr "サイト追加 &amp; 記事共有ブックマークレット"
 
 msgid "Add a classifier"
 msgstr "分類器を追加"
-
-msgid "Add a copy here"
-msgstr "ここにコピーを追加"
 
 msgid "Add a forwarding address"
 msgstr "転送先アドレスを追加"
@@ -1398,9 +1392,6 @@ msgstr "フォルダー%(folder)sを追加"
 msgid "Add this %(count)s site"
 msgid_plural "Add these %(count)s sites"
 msgstr[0] "この%(count)s件のサイトを追加"
-
-msgid "Add this site"
-msgstr "このサイトを追加"
 
 msgid "Add to Chrome"
 msgstr "Chromeに追加"
@@ -2517,9 +2508,6 @@ msgstr "コピー未定"
 
 msgid "Copy your client secret now. You will only see it once."
 msgstr "クライアントシークレットを今すぐコピーしてください。この情報は一度しか表示されません。"
-
-msgid "Copy?"
-msgstr "コピー？"
 
 msgid "Could not add this classifier. Try again."
 msgstr "この分類器を追加できませんでした。もう一度お試しください。"
@@ -4416,6 +4404,12 @@ msgstr "未読数をウィンドウタイトルに表示しない"
 msgid "Keep up-to-date with NewsBlur"
 msgstr "NewsBlurの最新情報をチェック"
 
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down muting this "
+"dead site, so it stays as it is"
+msgid "Kept"
+msgstr "維持"
+
 msgid "Keyboard"
 msgstr "キーボード"
 
@@ -4497,9 +4491,6 @@ msgstr "対象外です。このフォルダーには変更はありません。
 
 msgid "Let NewsBlur organize your sites"
 msgstr "NewsBlurにサイトを整理してもらう"
-
-msgid "Let it go"
-msgstr "移動を許可"
 
 msgid "Let's Get Started "
 msgstr "さっそく始めましょう"
@@ -5281,6 +5272,13 @@ msgstr "まだアイテムは追加されていません。"
 
 msgid "No limit"
 msgstr "上限なし"
+
+#, python-format
+msgctxt ""
+"a mark on a site in the preview of the folders after applying, whose extra copy in the named folder is "
+"taken away"
+msgid "No longer in %(folder)s"
+msgstr "%(folder)sから削除"
 
 msgid "No match"
 msgstr "一致なし"
@@ -7336,6 +7334,12 @@ msgstr "このサイトをスキップ"
 msgid "Skip this step "
 msgstr "この手順をスキップ"
 
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down this suggested"
+" site, so it is not added"
+msgid "Skipped"
+msgstr "スキップ"
+
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "購読者数が最も急速に増えている小規模フィード"
 
@@ -7550,6 +7554,12 @@ msgstr "同じフィード／フォルダーにとどまる"
 
 msgid "Stay put"
 msgstr "そのままにする"
+
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down its move, so "
+"it stays in this folder"
+msgid "Staying"
+msgstr "このまま維持"
 
 #, python-format
 msgid "Stays, because %(count)s site stays in it."
@@ -8598,6 +8608,12 @@ msgstr "火"
 
 msgid "Tuesday"
 msgstr "火曜日"
+
+msgctxt ""
+"a button on a site in the preview of the folders after applying: turns down the change that brings or marks"
+" it"
+msgid "Turn down this change"
+msgstr "この変更を却下"
 
 msgid "Turn off automatic briefing generation"
 msgstr "自動ブリーフィング生成をオフにする"

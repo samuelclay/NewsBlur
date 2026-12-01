@@ -1303,9 +1303,6 @@ msgstr "สำเนียง"
 msgid "Accept all"
 msgstr "ยอมรับทั้งหมด"
 
-msgid "Accept into this folder"
-msgstr "ยอมรับลงในโฟลเดอร์นี้"
-
 msgid "Account"
 msgstr "บัญชี"
 
@@ -1348,9 +1345,6 @@ msgstr "บุ๊กมาร์กเล็ตเพิ่มเว็บไซ
 
 msgid "Add a classifier"
 msgstr "เพิ่มตัวจำแนก"
-
-msgid "Add a copy here"
-msgstr "เพิ่มสำเนาที่นี่"
 
 msgid "Add a forwarding address"
 msgstr "เพิ่มที่อยู่สำหรับส่งต่อ"
@@ -1402,9 +1396,6 @@ msgstr "เพิ่มโฟลเดอร์ %(folder)s"
 msgid "Add this %(count)s site"
 msgid_plural "Add these %(count)s sites"
 msgstr[0] "เพิ่มเว็บไซต์นี้ %(count)s แห่ง"
-
-msgid "Add this site"
-msgstr "เพิ่มเว็บไซต์นี้"
 
 msgid "Add to Chrome"
 msgstr "เพิ่มใน Chrome"
@@ -2545,9 +2536,6 @@ msgstr "ยังไม่ตัดสินใจเรื่องสำเน
 
 msgid "Copy your client secret now. You will only see it once."
 msgstr "คัดลอกรหัสลับไคลเอนต์ตอนนี้ คุณจะดูได้เพียงครั้งเดียว"
-
-msgid "Copy?"
-msgstr "เพิ่มสำเนา?"
 
 msgid "Could not add this classifier. Try again."
 msgstr "เพิ่มตัวจำแนกนี้ไม่ได้ โปรดลองอีกครั้ง"
@@ -4460,6 +4448,12 @@ msgstr "ไม่นำจำนวนบทความที่ยังไม
 msgid "Keep up-to-date with NewsBlur"
 msgstr "ติดตามข่าวสารล่าสุดจาก NewsBlur"
 
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down muting this "
+"dead site, so it stays as it is"
+msgid "Kept"
+msgstr "คงไว้"
+
 msgid "Keyboard"
 msgstr "แป้นพิมพ์"
 
@@ -4541,9 +4535,6 @@ msgstr "ไม่นำมาพิจารณา ไม่มีอะไร�
 
 msgid "Let NewsBlur organize your sites"
 msgstr "ให้ NewsBlur จัดระเบียบเว็บไซต์"
-
-msgid "Let it go"
-msgstr "ยอมให้ออกไป"
 
 msgid "Let's Get Started "
 msgstr "เริ่มกันเลย "
@@ -5333,6 +5324,13 @@ msgstr "ยังไม่มีการเพิ่มรายการ"
 
 msgid "No limit"
 msgstr "ไม่จำกัด"
+
+#, python-format
+msgctxt ""
+"a mark on a site in the preview of the folders after applying, whose extra copy in the named folder is "
+"taken away"
+msgid "No longer in %(folder)s"
+msgstr "ไม่มีใน %(folder)s อีกต่อไป"
 
 msgid "No match"
 msgstr "ไม่พบรายการที่ตรงกัน"
@@ -7404,6 +7402,12 @@ msgstr "ข้ามเว็บไซต์นี้"
 msgid "Skip this step "
 msgstr "ข้ามขั้นตอนนี้ "
 
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down this suggested"
+" site, so it is not added"
+msgid "Skipped"
+msgstr "ข้ามแล้ว"
+
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "ฟีดขนาดเล็กที่มีฐานผู้ติดตามเติบโตเร็วที่สุด"
 
@@ -7618,6 +7622,12 @@ msgstr "อยู่ที่ฟีด/โฟลเดอร์เดิม"
 
 msgid "Stay put"
 msgstr "อยู่กับที่"
+
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down its move, so "
+"it stays in this folder"
+msgid "Staying"
+msgstr "คงอยู่ในโฟลเดอร์นี้"
 
 #, python-format
 msgid "Stays, because %(count)s site stays in it."
@@ -8690,6 +8700,12 @@ msgstr "อ."
 
 msgid "Tuesday"
 msgstr "วันอังคาร"
+
+msgctxt ""
+"a button on a site in the preview of the folders after applying: turns down the change that brings or marks"
+" it"
+msgid "Turn down this change"
+msgstr "ปฏิเสธการเปลี่ยนแปลงนี้"
 
 msgid "Turn off automatic briefing generation"
 msgstr "ปิดการสร้างสรุปข่าวอัตโนมัติ"

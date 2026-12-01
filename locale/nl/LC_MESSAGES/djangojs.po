@@ -1415,9 +1415,6 @@ msgstr "Accent"
 msgid "Accept all"
 msgstr "Alles accepteren"
 
-msgid "Accept into this folder"
-msgstr "Accepteren in deze map"
-
 msgid "Account"
 msgstr "Account"
 
@@ -1461,9 +1458,6 @@ msgstr "Bookmarklet voor site toevoegen &amp; artikel delen"
 
 msgid "Add a classifier"
 msgstr "Een classifier toevoegen"
-
-msgid "Add a copy here"
-msgstr "Hier een kopie toevoegen"
 
 msgid "Add a forwarding address"
 msgstr "Een doorstuuradres toevoegen"
@@ -1516,9 +1510,6 @@ msgid "Add this %(count)s site"
 msgid_plural "Add these %(count)s sites"
 msgstr[0] "Deze %(count)s site toevoegen"
 msgstr[1] "Deze %(count)s sites toevoegen"
-
-msgid "Add this site"
-msgstr "Deze site toevoegen"
 
 msgid "Add to Chrome"
 msgstr "Toevoegen aan Chrome"
@@ -2686,9 +2677,6 @@ msgstr "Kopie nog open"
 
 msgid "Copy your client secret now. You will only see it once."
 msgstr "Kopieer nu je clientgeheim. Je kunt het maar één keer bekijken."
-
-msgid "Copy?"
-msgstr "Kopie?"
 
 msgid "Could not add this classifier. Try again."
 msgstr "Deze classifier kan niet worden toegevoegd. Probeer het opnieuw."
@@ -4626,6 +4614,12 @@ msgstr "Ongelezen aantallen niet in de venstertitel tonen"
 msgid "Keep up-to-date with NewsBlur"
 msgstr "Blijf op de hoogte van NewsBlur"
 
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down muting this "
+"dead site, so it stays as it is"
+msgid "Kept"
+msgstr "Behouden"
+
 msgid "Keyboard"
 msgstr "Toetsenbord"
 
@@ -4708,9 +4702,6 @@ msgstr "Overgeslagen. Er verandert niets in deze map."
 
 msgid "Let NewsBlur organize your sites"
 msgstr "Laat NewsBlur je sites indelen"
-
-msgid "Let it go"
-msgstr "Laten gaan"
 
 msgid "Let's Get Started "
 msgstr "Aan de slag "
@@ -5515,6 +5506,13 @@ msgstr "Er zijn nog geen items toegevoegd."
 
 msgid "No limit"
 msgstr "Geen limiet"
+
+#, python-format
+msgctxt ""
+"a mark on a site in the preview of the folders after applying, whose extra copy in the named folder is "
+"taken away"
+msgid "No longer in %(folder)s"
+msgstr "Niet langer in %(folder)s"
 
 msgid "No match"
 msgstr "Geen overeenkomst"
@@ -7633,6 +7631,12 @@ msgstr "Deze site overslaan"
 msgid "Skip this step "
 msgstr "Deze stap overslaan "
 
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down this suggested"
+" site, so it is not added"
+msgid "Skipped"
+msgstr "Overgeslagen"
+
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "Kleine feeds met het snelst groeiende aantal abonnees"
 
@@ -7853,6 +7857,12 @@ msgstr "Op dezelfde feed/map blijven"
 
 msgid "Stay put"
 msgstr "Op dezelfde plek blijven"
+
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down its move, so "
+"it stays in this folder"
+msgid "Staying"
+msgstr "Blijft staan"
 
 #, python-format
 msgid "Stays, because %(count)s site stays in it."
@@ -8952,6 +8962,12 @@ msgstr "di"
 
 msgid "Tuesday"
 msgstr "dinsdag"
+
+msgctxt ""
+"a button on a site in the preview of the folders after applying: turns down the change that brings or marks"
+" it"
+msgid "Turn down this change"
+msgstr "Deze wijziging afwijzen"
 
 msgid "Turn off automatic briefing generation"
 msgstr "Automatische briefinggeneratie uitschakelen"

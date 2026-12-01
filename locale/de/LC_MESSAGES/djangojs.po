@@ -1427,9 +1427,6 @@ msgstr "Akzent"
 msgid "Accept all"
 msgstr "Alle akzeptieren"
 
-msgid "Accept into this folder"
-msgstr "In diesen Ordner übernehmen"
-
 msgid "Account"
 msgstr "Konto"
 
@@ -1473,9 +1470,6 @@ msgstr "Bookmarklet zum Hinzufügen von Websites &amp; Teilen von Artikeln"
 
 msgid "Add a classifier"
 msgstr "Klassifikator hinzufügen"
-
-msgid "Add a copy here"
-msgstr "Hier eine Kopie hinzufügen"
 
 msgid "Add a forwarding address"
 msgstr "Weiterleitungsadresse hinzufügen"
@@ -1532,9 +1526,6 @@ msgid "Add this %(count)s site"
 msgid_plural "Add these %(count)s sites"
 msgstr[0] "Diese %(count)s Website hinzufügen"
 msgstr[1] "Diese %(count)s Websites hinzufügen"
-
-msgid "Add this site"
-msgstr "Diese Website hinzufügen"
 
 msgid "Add to Chrome"
 msgstr "Zu Chrome hinzufügen"
@@ -2710,9 +2701,6 @@ msgstr "Kopie unentschieden"
 
 msgid "Copy your client secret now. You will only see it once."
 msgstr "Kopiere jetzt dein Client-Secret. Du kannst es nur einmal ansehen."
-
-msgid "Copy?"
-msgstr "Kopie?"
 
 msgid "Could not add this classifier. Try again."
 msgstr "Dieser Klassifikator konnte nicht hinzugefügt werden. Versuch es noch einmal."
@@ -4667,6 +4655,12 @@ msgstr "Ungelesene Artikel nicht im Fenstertitel anzeigen"
 msgid "Keep up-to-date with NewsBlur"
 msgstr "Bleib mit NewsBlur auf dem Laufenden"
 
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down muting this "
+"dead site, so it stays as it is"
+msgid "Kept"
+msgstr "Beibehalten"
+
 msgid "Keyboard"
 msgstr "Tastatur"
 
@@ -4749,9 +4743,6 @@ msgstr "Ausgelassen. In diesem Ordner wird nichts geändert."
 
 msgid "Let NewsBlur organize your sites"
 msgstr "Lass NewsBlur deine Websites organisieren"
-
-msgid "Let it go"
-msgstr "Verschieben lassen"
 
 msgid "Let's Get Started "
 msgstr "Los geht’s "
@@ -5557,6 +5548,13 @@ msgstr "Noch keine Elemente hinzugefügt."
 
 msgid "No limit"
 msgstr "Unbegrenzt"
+
+#, python-format
+msgctxt ""
+"a mark on a site in the preview of the folders after applying, whose extra copy in the named folder is "
+"taken away"
+msgid "No longer in %(folder)s"
+msgstr "Nicht mehr in %(folder)s"
 
 msgid "No match"
 msgstr "Keine Übereinstimmung"
@@ -7683,6 +7681,12 @@ msgstr "Diese Website überspringen"
 msgid "Skip this step "
 msgstr "Diesen Schritt überspringen "
 
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down this suggested"
+" site, so it is not added"
+msgid "Skipped"
+msgstr "Übersprungen"
+
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "Kleine Feeds mit der am schnellsten wachsenden Abonnentenbasis"
 
@@ -7903,6 +7907,12 @@ msgstr "Im selben Feed/Ordner bleiben"
 
 msgid "Stay put"
 msgstr "An Ort und Stelle bleiben"
+
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down its move, so "
+"it stays in this folder"
+msgid "Staying"
+msgstr "Bleibt hier"
 
 #, python-format
 msgid "Stays, because %(count)s site stays in it."
@@ -9006,6 +9016,12 @@ msgstr "Di"
 
 msgid "Tuesday"
 msgstr "Dienstag"
+
+msgctxt ""
+"a button on a site in the preview of the folders after applying: turns down the change that brings or marks"
+" it"
+msgid "Turn down this change"
+msgstr "Diese Änderung ablehnen"
 
 msgid "Turn off automatic briefing generation"
 msgstr "Automatische Erstellung von Briefings deaktivieren"

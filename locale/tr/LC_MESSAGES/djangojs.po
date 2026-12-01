@@ -1307,9 +1307,6 @@ msgstr "Aksan"
 msgid "Accept all"
 msgstr "Tümünü kabul et"
 
-msgid "Accept into this folder"
-msgstr "Bu klasöre ekle"
-
 msgid "Account"
 msgstr "Hesap"
 
@@ -1352,9 +1349,6 @@ msgstr "Site Ekle &amp; Haber Paylaş Yer İmi Uygulaması"
 
 msgid "Add a classifier"
 msgstr "Sınıflandırıcı ekle"
-
-msgid "Add a copy here"
-msgstr "Buraya bir kopya ekle"
 
 msgid "Add a forwarding address"
 msgstr "Yönlendirme adresi ekle"
@@ -1406,9 +1400,6 @@ msgstr "%(folder)s klasörünü ekle"
 msgid "Add this %(count)s site"
 msgid_plural "Add these %(count)s sites"
 msgstr[0] "Bu %(count)s siteyi ekle"
-
-msgid "Add this site"
-msgstr "Bu siteyi ekle"
 
 msgid "Add to Chrome"
 msgstr "Chrome'a ekle"
@@ -2561,9 +2552,6 @@ msgstr "Kopyalama kararı verilmedi"
 
 msgid "Copy your client secret now. You will only see it once."
 msgstr "İstemci gizli anahtarınızı şimdi kopyalayın. Bu anahtarı yalnızca bir kez görebilirsiniz."
-
-msgid "Copy?"
-msgstr "Kopyalansın mı?"
 
 msgid "Could not add this classifier. Try again."
 msgstr "Bu sınıflandırıcı eklenemedi. Yeniden deneyin."
@@ -4498,6 +4486,12 @@ msgstr "Okunmamış sayılarını pencere başlığında gösterme"
 msgid "Keep up-to-date with NewsBlur"
 msgstr "NewsBlur ile güncel kalın"
 
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down muting this "
+"dead site, so it stays as it is"
+msgid "Kept"
+msgstr "Tutuldu"
+
 msgid "Keyboard"
 msgstr "Klavye"
 
@@ -4579,9 +4573,6 @@ msgstr "Dışarıda bırakıldı. Bu klasörde hiçbir şey değişmez."
 
 msgid "Let NewsBlur organize your sites"
 msgstr "Sitelerinizi NewsBlur düzenlesin"
-
-msgid "Let it go"
-msgstr "Bırak"
 
 msgid "Let's Get Started "
 msgstr "Hadi başlayalım "
@@ -5375,6 +5366,13 @@ msgstr "Henüz öğe eklenmedi."
 
 msgid "No limit"
 msgstr "Sınır yok"
+
+#, python-format
+msgctxt ""
+"a mark on a site in the preview of the folders after applying, whose extra copy in the named folder is "
+"taken away"
+msgid "No longer in %(folder)s"
+msgstr "Artık %(folder)s içinde değil"
 
 msgid "No match"
 msgstr "Eşleşme yok"
@@ -7470,6 +7468,12 @@ msgstr "Bu siteyi atla"
 msgid "Skip this step "
 msgstr "Bu adımı atla "
 
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down this suggested"
+" site, so it is not added"
+msgid "Skipped"
+msgstr "Atlandı"
+
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "Abone sayısı en hızlı artan küçük yayın akışları"
 
@@ -7686,6 +7690,12 @@ msgstr "Aynı akışta/klasörde kal"
 
 msgid "Stay put"
 msgstr "Olduğu yerde kalsın"
+
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down its move, so "
+"it stays in this folder"
+msgid "Staying"
+msgstr "Yerinde kalıyor"
 
 #, python-format
 msgid "Stays, because %(count)s site stays in it."
@@ -8771,6 +8781,12 @@ msgstr "Sal"
 
 msgid "Tuesday"
 msgstr "Salı"
+
+msgctxt ""
+"a button on a site in the preview of the folders after applying: turns down the change that brings or marks"
+" it"
+msgid "Turn down this change"
+msgstr "Bu değişikliği reddet"
 
 msgid "Turn off automatic briefing generation"
 msgstr "Otomatik özet oluşturmayı kapat"

@@ -33508,9 +33508,47 @@ h5.NB-classifier-section-header {
     white-space: nowrap;
 }
 
-/* A site the plan mutes stays in its folder, dimmed, with the word for it. */
-.NB-modal-organizer .NB-organizer-ai-preview-site-muted > :is(.NB-organizer-ai-site-icon-wrap, .NB-organizer-ai-preview-site-title) {
+/* A site the plan mutes stays in its folder, dimmed, with the word for it. So does a site whose
+   change the reader turned down (reader_organizer_ai.js describe_preview), where it stays. */
+.NB-modal-organizer :is(.NB-organizer-ai-preview-site-muted, .NB-organizer-ai-preview-site-declined) > :is(.NB-organizer-ai-site-icon-wrap, .NB-organizer-ai-preview-site-title) {
     opacity: .45;
+}
+
+/* The ✗ that turns a site's change down (fill_review_preview), By folder's toggle sized to the
+   preview's shorter rows, after the marks at the line's end. */
+.NB-modal-organizer .NB-organizer-ai-choice.NB-organizer-ai-preview-reject {
+    flex: none;
+    width: 20px;
+    height: 20px;
+}
+
+.NB-modal-organizer .NB-organizer-ai-choice.NB-organizer-ai-preview-reject .NB-organizer-ai-choice-icon {
+    width: 9px;
+    height: 9px;
+}
+
+/* What was turned down, in the red of the pressed ✗ beside it, as a From mark is in green, and for a
+   site whose extra top-level copy goes, the folder it leaves, on the quiet fill rather than an
+   arrival's green, since nothing arrives. Plain text in a block, so the space before the folder's
+   name stays. */
+.NB-modal-organizer :is(.NB-organizer-ai-preview-declined, .NB-organizer-ai-preview-off) {
+    display: inline-block;
+    flex: none;
+    padding: 0 7px;
+    border-radius: 9px;
+    font-size: 11px;
+    line-height: 17px;
+    white-space: nowrap;
+}
+
+.NB-modal-organizer .NB-organizer-ai-preview-declined {
+    background-color: var(--nb-reorg-red-wash);
+    color: var(--nb-reorg-red);
+}
+
+.NB-modal-organizer .NB-organizer-ai-preview-off {
+    background-color: var(--nb-reorg-fill);
+    color: var(--nb-reorg-text-muted);
 }
 
 .NB-modal-organizer .NB-organizer-ai-preview-muted {
@@ -33688,8 +33726,8 @@ h5.NB-classifier-section-header {
     background-color: var(--nb-reorg-wash);
 }
 
-/* Two lines: the change, then the AI's reason for it, quieter and smaller. The ✓ and ✗ end the row
-   in the same column as the site rows' buttons. */
+/* Two lines: the change, then the AI's reason for it, quieter and smaller. The ✗ ends the row in the
+   same column as the site rows' buttons. */
 .NB-modal-organizer .NB-organizer-ai-op-main {
     display: flex;
     flex: 1 1 auto;
@@ -33824,6 +33862,17 @@ h5.NB-classifier-section-header {
 
 .NB-modal-organizer .NB-organizer-ai-row:hover {
     background-color: var(--nb-reorg-wash);
+}
+
+/* reader_organizer_ai.js fill_move_row, fill_add_row and fill_op_line: a row's only button is its ✗,
+   so a turned-down row has no ✓ beside it to contrast with. The whole row takes the red tint of its
+   pressed ✗ and its name goes quiet, so turned-down rows stand out down a long card. */
+.NB-modal-organizer :is(.NB-organizer-ai-row-declined, .NB-organizer-ai-row-declined:hover, .NB-organizer-ai-op-rejected) {
+    background-color: var(--nb-reorg-red-wash);
+}
+
+.NB-modal-organizer .NB-organizer-ai-row-declined .NB-organizer-ai-row-title {
+    color: var(--nb-reorg-text-quiet);
 }
 
 .NB-modal-organizer .NB-organizer-ai-row.NB-organizer-ai-flash {
@@ -34270,29 +34319,13 @@ h5.NB-classifier-section-header {
     mask-size: contain;
 }
 
-.NB-modal-organizer .NB-organizer-ai-choice-yes .NB-organizer-ai-choice-icon {
-    -webkit-mask-image: url('/media/embed/icons/nouns/check-fat.svg');
-    mask-image: url('/media/embed/icons/nouns/check-fat.svg');
-}
-
 .NB-modal-organizer .NB-organizer-ai-choice-no .NB-organizer-ai-choice-icon {
     -webkit-mask-image: url('/media/embed/icons/nouns/close.svg');
     mask-image: url('/media/embed/icons/nouns/close.svg');
 }
 
-/* Everything starts approved, so a pressed ✓ is the quiet default: a green check on the green tint.
-   A pressed ✗ is the exception, and stays solid red. */
-.NB-modal-organizer .NB-organizer-ai-choice-yes[aria-pressed="true"] {
-    border-color: var(--nb-reorg-green-wash);
-    background-color: var(--nb-reorg-green-wash);
-    color: var(--nb-reorg-green);
-}
-
-.NB-modal-organizer .NB-organizer-ai-choice-yes[aria-pressed="true"]:hover {
-    border-color: var(--nb-reorg-green);
-    color: var(--nb-reorg-green);
-}
-
+/* Everything starts approved, so a row's only button is its ✗, quiet until pressed. A pressed ✗ is
+   the exception, and stays solid red. */
 .NB-modal-organizer .NB-organizer-ai-choice-no[aria-pressed="true"] {
     border-color: var(--nb-reorg-red-solid);
     background-color: var(--nb-reorg-red-solid);

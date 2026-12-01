@@ -1421,9 +1421,6 @@ msgstr "Aksen"
 msgid "Accept all"
 msgstr "Terima semua"
 
-msgid "Accept into this folder"
-msgstr "Terima ke folder ini"
-
 msgid "Account"
 msgstr "Akun"
 
@@ -1467,9 +1464,6 @@ msgstr "Bookmarklet Tambahkan Situs &amp; Bagikan Artikel"
 
 msgid "Add a classifier"
 msgstr "Tambahkan pengklasifikasi"
-
-msgid "Add a copy here"
-msgstr "Tambahkan salinan di sini"
 
 msgid "Add a forwarding address"
 msgstr "Tambahkan alamat penerusan"
@@ -1522,9 +1516,6 @@ msgid "Add this %(count)s site"
 msgid_plural "Add these %(count)s sites"
 msgstr[0] "Tambahkan %(count)s situs ini"
 msgstr[1] "Tambahkan %(count)s situs ini"
-
-msgid "Add this site"
-msgstr "Tambahkan situs ini"
 
 msgid "Add to Chrome"
 msgstr "Tambahkan ke Chrome"
@@ -2688,9 +2679,6 @@ msgstr "Salinan belum diputuskan"
 
 msgid "Copy your client secret now. You will only see it once."
 msgstr "Salin rahasia klien Anda sekarang. Anda hanya dapat melihatnya sekali."
-
-msgid "Copy?"
-msgstr "Salin?"
 
 msgid "Could not add this classifier. Try again."
 msgstr "Tidak dapat menambahkan pengklasifikasi ini. Coba lagi."
@@ -4634,6 +4622,12 @@ msgstr "Jangan tampilkan jumlah artikel belum dibaca di judul jendela"
 msgid "Keep up-to-date with NewsBlur"
 msgstr "Ikuti perkembangan terbaru NewsBlur"
 
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down muting this "
+"dead site, so it stays as it is"
+msgid "Kept"
+msgstr "Dipertahankan"
+
 msgid "Keyboard"
 msgstr "Papan ketik"
 
@@ -4716,9 +4710,6 @@ msgstr "Dikecualikan. Tidak ada yang berubah di folder ini."
 
 msgid "Let NewsBlur organize your sites"
 msgstr "Biarkan NewsBlur mengatur situs Anda"
-
-msgid "Let it go"
-msgstr "Biarkan pindah"
 
 msgid "Let's Get Started "
 msgstr "Mari Mulai "
@@ -5521,6 +5512,13 @@ msgstr "Belum ada item yang ditambahkan."
 
 msgid "No limit"
 msgstr "Tanpa batas"
+
+#, python-format
+msgctxt ""
+"a mark on a site in the preview of the folders after applying, whose extra copy in the named folder is "
+"taken away"
+msgid "No longer in %(folder)s"
+msgstr "Tidak lagi di %(folder)s"
 
 msgid "No match"
 msgstr "Tidak ada yang cocok"
@@ -7637,6 +7635,12 @@ msgstr "Lewati situs ini"
 msgid "Skip this step "
 msgstr "Lewati langkah ini "
 
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down this suggested"
+" site, so it is not added"
+msgid "Skipped"
+msgstr "Dilewati"
+
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "Feed kecil dengan basis pelanggan yang tumbuh paling cepat"
 
@@ -7855,6 +7859,12 @@ msgstr "Tetap di feed/folder yang sama"
 
 msgid "Stay put"
 msgstr "Tetap di tempat"
+
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down its move, so "
+"it stays in this folder"
+msgid "Staying"
+msgstr "Tetap di sini"
 
 #, python-format
 msgid "Stays, because %(count)s site stays in it."
@@ -8955,6 +8965,12 @@ msgstr "Sel"
 
 msgid "Tuesday"
 msgstr "Selasa"
+
+msgctxt ""
+"a button on a site in the preview of the folders after applying: turns down the change that brings or marks"
+" it"
+msgid "Turn down this change"
+msgstr "Tolak perubahan ini"
 
 msgid "Turn off automatic briefing generation"
 msgstr "Nonaktifkan pembuatan ringkasan otomatis"

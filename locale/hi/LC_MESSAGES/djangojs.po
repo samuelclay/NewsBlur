@@ -1413,9 +1413,6 @@ msgstr "लहजा"
 msgid "Accept all"
 msgstr "सभी स्वीकार करें"
 
-msgid "Accept into this folder"
-msgstr "इस फ़ोल्डर में स्वीकार करें"
-
 msgid "Account"
 msgstr "खाता"
 
@@ -1459,9 +1456,6 @@ msgstr "साइट जोड़ने &amp; लेख साझा करन�
 
 msgid "Add a classifier"
 msgstr "एक क्लासिफ़ायर जोड़ें"
-
-msgid "Add a copy here"
-msgstr "यहाँ एक कॉपी जोड़ें"
 
 msgid "Add a forwarding address"
 msgstr "एक फ़ॉरवर्डिंग पता जोड़ें"
@@ -1514,9 +1508,6 @@ msgid "Add this %(count)s site"
 msgid_plural "Add these %(count)s sites"
 msgstr[0] "यह %(count)s साइट जोड़ें"
 msgstr[1] "ये %(count)s साइटें जोड़ें"
-
-msgid "Add this site"
-msgstr "यह साइट जोड़ें"
 
 msgid "Add to Chrome"
 msgstr "Chrome में जोड़ें"
@@ -2678,9 +2669,6 @@ msgstr "कॉपी का फ़ैसला नहीं"
 
 msgid "Copy your client secret now. You will only see it once."
 msgstr "अपना क्लाइंट सीक्रेट अभी कॉपी करें। यह आपको केवल एक बार दिखेगा।"
-
-msgid "Copy?"
-msgstr "कॉपी?"
 
 msgid "Could not add this classifier. Try again."
 msgstr "यह क्लासिफ़ायर जोड़ा नहीं जा सका। फिर से कोशिश करें।"
@@ -4615,6 +4603,12 @@ msgstr "अपठित लेखों की संख्या विंड�
 msgid "Keep up-to-date with NewsBlur"
 msgstr "NewsBlur की ताज़ा जानकारी पाते रहें"
 
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down muting this "
+"dead site, so it stays as it is"
+msgid "Kept"
+msgstr "बनाए रखा"
+
 msgid "Keyboard"
 msgstr "कीबोर्ड"
 
@@ -4697,9 +4691,6 @@ msgstr "छोड़ दिया गया। इस फ़ोल्डर म�
 
 msgid "Let NewsBlur organize your sites"
 msgstr "NewsBlur को अपनी साइटें व्यवस्थित करने दें"
-
-msgid "Let it go"
-msgstr "जाने दें"
 
 msgid "Let's Get Started "
 msgstr "चलिए शुरू करें "
@@ -5502,6 +5493,13 @@ msgstr "अभी तक कोई आइटम नहीं जोड़ा ग
 
 msgid "No limit"
 msgstr "कोई सीमा नहीं"
+
+#, python-format
+msgctxt ""
+"a mark on a site in the preview of the folders after applying, whose extra copy in the named folder is "
+"taken away"
+msgid "No longer in %(folder)s"
+msgstr "अब %(folder)s में नहीं"
 
 msgid "No match"
 msgstr "कोई मेल नहीं"
@@ -7608,6 +7606,12 @@ msgstr "इस साइट को छोड़ें"
 msgid "Skip this step "
 msgstr "यह चरण छोड़ें "
 
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down this suggested"
+" site, so it is not added"
+msgid "Skipped"
+msgstr "छोड़ दिया गया"
+
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "सबसे तेज़ी से बढ़ते सब्सक्राइबर वाली छोटी फ़ीड"
 
@@ -7826,6 +7830,12 @@ msgstr "उसी फ़ीड/फ़ोल्डर पर बने रहे�
 
 msgid "Stay put"
 msgstr "यहीं रहें"
+
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down its move, so "
+"it stays in this folder"
+msgid "Staying"
+msgstr "यहीं रहेगा"
 
 #, python-format
 msgid "Stays, because %(count)s site stays in it."
@@ -8918,6 +8928,12 @@ msgstr "मंगल"
 
 msgid "Tuesday"
 msgstr "मंगलवार"
+
+msgctxt ""
+"a button on a site in the preview of the folders after applying: turns down the change that brings or marks"
+" it"
+msgid "Turn down this change"
+msgstr "यह बदलाव अस्वीकार करें"
 
 msgid "Turn off automatic briefing generation"
 msgstr "स्वचालित ब्रीफ़िंग बनाना बंद करें"

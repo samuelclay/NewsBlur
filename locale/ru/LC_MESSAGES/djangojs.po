@@ -1532,9 +1532,6 @@ msgstr "Акцент"
 msgid "Accept all"
 msgstr "Принять всё"
 
-msgid "Accept into this folder"
-msgstr "Добавить в эту папку"
-
 msgid "Account"
 msgstr "Аккаунт"
 
@@ -1579,9 +1576,6 @@ msgstr "Букмарклет для добавления сайтов &amp; пу
 
 msgid "Add a classifier"
 msgstr "Добавить классификатор"
-
-msgid "Add a copy here"
-msgstr "Добавить копию сюда"
 
 msgid "Add a forwarding address"
 msgstr "Добавить адрес для пересылки"
@@ -1637,9 +1631,6 @@ msgid_plural "Add these %(count)s sites"
 msgstr[0] "Добавить этот сайт (%(count)s)"
 msgstr[1] "Добавить эти сайты (%(count)s)"
 msgstr[2] "Добавить эти сайты (%(count)s)"
-
-msgid "Add this site"
-msgstr "Добавить этот сайт"
 
 msgid "Add to Chrome"
 msgstr "Добавить в Chrome"
@@ -2826,9 +2817,6 @@ msgstr "Копия не решена"
 
 msgid "Copy your client secret now. You will only see it once."
 msgstr "Скопируйте секретный ключ клиента сейчас. Вы увидите его только один раз."
-
-msgid "Copy?"
-msgstr "Добавить копию?"
 
 msgid "Could not add this classifier. Try again."
 msgstr "Не удалось добавить этот классификатор. Попробуйте ещё раз."
@@ -4780,6 +4768,12 @@ msgstr "Не показывать количество непрочитанны�
 msgid "Keep up-to-date with NewsBlur"
 msgstr "Будьте в курсе новостей NewsBlur"
 
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down muting this "
+"dead site, so it stays as it is"
+msgid "Kept"
+msgstr "Оставлен"
+
 msgid "Keyboard"
 msgstr "Клавиатура"
 
@@ -4863,9 +4857,6 @@ msgstr "Пропустить. В этой папке ничего не изме�
 
 msgid "Let NewsBlur organize your sites"
 msgstr "Поручить NewsBlur организовать ваши сайты"
-
-msgid "Let it go"
-msgstr "Разрешить уйти"
 
 msgid "Let's Get Started "
 msgstr "Приступим "
@@ -5677,6 +5668,13 @@ msgstr "Пока ничего не добавлено."
 
 msgid "No limit"
 msgstr "Без ограничений"
+
+#, python-format
+msgctxt ""
+"a mark on a site in the preview of the folders after applying, whose extra copy in the named folder is "
+"taken away"
+msgid "No longer in %(folder)s"
+msgstr "Больше не в %(folder)s"
 
 msgid "No match"
 msgstr "Совпадений нет"
@@ -7820,6 +7818,12 @@ msgstr "Пропустить этот сайт"
 msgid "Skip this step "
 msgstr "Пропустить этот шаг "
 
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down this suggested"
+" site, so it is not added"
+msgid "Skipped"
+msgstr "Пропущен"
+
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "Небольшие ленты с самой быстрорастущей аудиторией подписчиков"
 
@@ -8042,6 +8046,12 @@ msgstr "Оставаться в той же ленте/папке"
 
 msgid "Stay put"
 msgstr "Оставаться на месте"
+
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down its move, so "
+"it stays in this folder"
+msgid "Staying"
+msgstr "Остаётся"
 
 #, python-format
 msgid "Stays, because %(count)s site stays in it."
@@ -9149,6 +9159,12 @@ msgstr "Вт"
 
 msgid "Tuesday"
 msgstr "Вторник"
+
+msgctxt ""
+"a button on a site in the preview of the folders after applying: turns down the change that brings or marks"
+" it"
+msgid "Turn down this change"
+msgstr "Отклонить это изменение"
 
 msgid "Turn off automatic briefing generation"
 msgstr "Отключить автоматическое создание сводок"

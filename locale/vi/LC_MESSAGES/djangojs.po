@@ -1307,9 +1307,6 @@ msgstr "Giọng vùng miền"
 msgid "Accept all"
 msgstr "Chấp nhận tất cả"
 
-msgid "Accept into this folder"
-msgstr "Chấp nhận vào thư mục này"
-
 msgid "Account"
 msgstr "Tài khoản"
 
@@ -1352,9 +1349,6 @@ msgstr "Bookmarklet Thêm trang web &amp; Chia sẻ bài viết"
 
 msgid "Add a classifier"
 msgstr "Thêm bộ phân loại"
-
-msgid "Add a copy here"
-msgstr "Thêm bản sao vào đây"
 
 msgid "Add a forwarding address"
 msgstr "Thêm địa chỉ chuyển tiếp"
@@ -1406,9 +1400,6 @@ msgstr "Thêm thư mục %(folder)s"
 msgid "Add this %(count)s site"
 msgid_plural "Add these %(count)s sites"
 msgstr[0] "Thêm %(count)s trang web này"
-
-msgid "Add this site"
-msgstr "Thêm trang web này"
 
 msgid "Add to Chrome"
 msgstr "Thêm vào Chrome"
@@ -2553,9 +2544,6 @@ msgstr "Chưa quyết định sao chép"
 
 msgid "Copy your client secret now. You will only see it once."
 msgstr "Hãy sao chép khóa bí mật của ứng dụng ngay bây giờ. Bạn chỉ xem được khóa này một lần."
-
-msgid "Copy?"
-msgstr "Thêm bản sao?"
 
 msgid "Could not add this classifier. Try again."
 msgstr "Không thể thêm bộ phân loại này. Hãy thử lại."
@@ -4481,6 +4469,12 @@ msgstr "Không hiển thị số bài chưa đọc trên tiêu đề cửa sổ"
 msgid "Keep up-to-date with NewsBlur"
 msgstr "Theo dõi tin tức mới về NewsBlur"
 
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down muting this "
+"dead site, so it stays as it is"
+msgid "Kept"
+msgstr "Giữ lại"
+
 msgid "Keyboard"
 msgstr "Bàn phím"
 
@@ -4562,9 +4556,6 @@ msgstr "Bị bỏ qua. Không có gì trong thư mục này thay đổi."
 
 msgid "Let NewsBlur organize your sites"
 msgstr "Để NewsBlur sắp xếp các trang web của bạn"
-
-msgid "Let it go"
-msgstr "Để chuyển đi"
 
 msgid "Let's Get Started "
 msgstr "Bắt đầu thôi "
@@ -5360,6 +5351,13 @@ msgstr "Chưa có mục nào được thêm."
 
 msgid "No limit"
 msgstr "Không giới hạn"
+
+#, python-format
+msgctxt ""
+"a mark on a site in the preview of the folders after applying, whose extra copy in the named folder is "
+"taken away"
+msgid "No longer in %(folder)s"
+msgstr "Không còn trong %(folder)s"
 
 msgid "No match"
 msgstr "Không khớp"
@@ -7445,6 +7443,12 @@ msgstr "Bỏ qua trang web này"
 msgid "Skip this step "
 msgstr "Bỏ qua bước này "
 
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down this suggested"
+" site, so it is not added"
+msgid "Skipped"
+msgstr "Đã bỏ qua"
+
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "Các nguồn cấp nhỏ có lượng người đăng ký tăng nhanh nhất"
 
@@ -7661,6 +7665,12 @@ msgstr "Ở lại nguồn cấp dữ liệu/thư mục hiện tại"
 
 msgid "Stay put"
 msgstr "Giữ nguyên vị trí"
+
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down its move, so "
+"it stays in this folder"
+msgid "Staying"
+msgstr "Giữ nguyên"
 
 #, python-format
 msgid "Stays, because %(count)s site stays in it."
@@ -8741,6 +8751,12 @@ msgstr "T3"
 
 msgid "Tuesday"
 msgstr "Thứ Ba"
+
+msgctxt ""
+"a button on a site in the preview of the folders after applying: turns down the change that brings or marks"
+" it"
+msgid "Turn down this change"
+msgstr "Từ chối thay đổi này"
 
 msgid "Turn off automatic briefing generation"
 msgstr "Tắt tính năng tự động tạo bản tin tóm tắt"
