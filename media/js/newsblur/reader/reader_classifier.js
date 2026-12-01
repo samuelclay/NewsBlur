@@ -3569,7 +3569,8 @@ var classifier_prototype = {
                 interpolate(ngettext('✓ Hides %(count)s passage in this story', '✓ Hides %(count)s passages in this story', matches.length), {count: matches.length}, true)));
             $validation.append($pro_note);
             _.each(_.first(matches, 3), function (match) {
-                $preview.append($.make('del', { className: 'NB-hidden-text' }, match));
+                // The match is story text, so it's set as text: $.make would parse it as HTML.
+                $preview.append($.make('del', { className: 'NB-hidden-text' }).text(match));
             });
         };
 

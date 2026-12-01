@@ -138,12 +138,32 @@ class Test_HiddenTextRemoval(SimpleTestCase):
 
         html, removed = remove_hidden_text(
             "<p>Sponsored by Acme. The rest of a long paragraph.</p>",
-            [HiddenTextPattern(TimesOutAfterOneMatch(), True)],
+            [HiddenTextPattern(TimesOutAfterOneMatch(), True, None)],
         )
 
         self.assertTrue(removed)
         self.assertNotIn("Sponsored", html)
         self.assertIn("The rest of a long paragraph.", html)
+
+    def test_a_story_no_regex_can_match_is_never_parsed(self):
+        pattern = compile_hidden_text_pattern(r"^Sponsored by \w+", is_regex=True)
+
+        with patch("apps.analyzer.hidden_text.BeautifulSoup") as soup:
+            html, removed = remove_hidden_text("<p>Body</p><p>Nothing to hide here.</p>", [pattern])
+
+        soup.assert_not_called()
+        self.assertFalse(removed)
+
+    def test_a_story_the_parser_chokes_on_loads_unchanged(self):
+        original = "<p>Body</p><p>Sponsored by Acme.</p>"
+
+        with patch(
+            "apps.analyzer.hidden_text.BeautifulSoup", side_effect=AssertionError("unknown declaration")
+        ):
+            html, removed = hide(original, "Sponsored by *")
+
+        self.assertFalse(removed)
+        self.assertEqual(html, original)
 
     def test_a_slow_parse_leaves_patterns_their_matching_time(self):
         def slow_soup(*args, **kwargs):

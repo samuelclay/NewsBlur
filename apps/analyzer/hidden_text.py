@@ -23,9 +23,10 @@ from bs4 import BeautifulSoup, NavigableString, Tag
 from apps.analyzer.models import MClassifierHiddenText, ScopedClassifiers, load_folder_feed_ids
 from utils import log as logging
 
-# All of a story's patterns share this much matching time; parsing the story doesn't count.
-# Wildcard patterns finish in microseconds; the budget stops a runaway regex, or a long
-# story, from holding a request.
+# A story's plain patterns share this much matching time, and its regexes get the same again
+# separately, so a runaway regex can never use up the time a plain footer pattern needs.
+# Parsing the story doesn't count. Wildcard patterns finish in microseconds; the budget stops
+# a runaway regex, or a long story, from holding a request.
 STORY_TIME_BUDGET_SECONDS = 0.1
 
 PATTERN_FLAGS = regex.IGNORECASE | regex.DOTALL
@@ -72,9 +73,16 @@ MEDIA_TAGS = {"audio", "canvas", "embed", "iframe", "img", "object", "picture", 
 KEPT_WHEN_EMPTY_TAGS = {"table", "tbody", "td", "tfoot", "th", "thead", "tr"}
 
 TAG_PATTERN = regex.compile(r"<[^>]*>")
+# Tags that start a new line for matching (BLOCK_TAGS and LINE_BREAK_TAGS), opening or closing.
+LINE_TAG_PATTERN = regex.compile(
+    r"</?(?:%s)\b[^>]*>" % "|".join(sorted(BLOCK_TAGS | LINE_BREAK_TAGS)), regex.IGNORECASE
+)
+# Anchors to the start or end of the whole text, which remove_hidden_text's precheck can't test.
+WHOLE_TEXT_ANCHOR_PATTERN = regex.compile(r"\\[AZz]")
 
-# A compiled pattern and whether the reader wrote it as a regex (see remove_hidden_text).
-HiddenTextPattern = namedtuple("HiddenTextPattern", ["regex", "is_regex"])
+# A compiled pattern, whether the reader wrote it as a regex, and the version remove_hidden_text
+# runs over the whole story before parsing it (None when that check can't be trusted).
+HiddenTextPattern = namedtuple("HiddenTextPattern", ["regex", "is_regex", "precheck"])
 
 
 def compile_hidden_text_pattern(pattern, is_regex):
@@ -87,9 +95,16 @@ def compile_hidden_text_pattern(pattern, is_regex):
         return None
     if is_regex:
         try:
-            return HiddenTextPattern(regex.compile(pattern, PATTERN_FLAGS), True)
+            compiled = regex.compile(pattern, PATTERN_FLAGS)
         except regex.error:
             return None
+        # Multi-line, so ^ and $ still find the edges of each line in the precheck text.
+        precheck = (
+            None
+            if WHOLE_TEXT_ANCHOR_PATTERN.search(pattern)
+            else regex.compile(pattern, PATTERN_FLAGS | regex.MULTILINE)
+        )
+        return HiddenTextPattern(compiled, True, precheck)
 
     parts = pattern.split("*")
     if not any(part.strip() for part in parts):
@@ -104,7 +119,8 @@ def compile_hidden_text_pattern(pattern, is_regex):
             # the least text that lets the rest of the pattern match.
             is_edge = index == 0 and not words or index == len(parts) - 2 and not parts[-1].split()
             pieces.append(r"\s*.*\s*" if is_edge else r"\s*.*?\s*")
-    return HiddenTextPattern(regex.compile("".join(pieces), PATTERN_FLAGS), False)
+    compiled = regex.compile("".join(pieces), PATTERN_FLAGS)
+    return HiddenTextPattern(compiled, False, compiled)
 
 
 def remove_hidden_text(html, patterns, show_hidden_text=False):
@@ -116,41 +132,52 @@ def remove_hidden_text(html, patterns, show_hidden_text=False):
     patterns = [p for p in patterns if p is not None]
     if not html or not patterns:
         return html, False
-    budget = _MatchingBudget(STORY_TIME_BUDGET_SECONDS)
+    budgets = {
+        False: _MatchingBudget(STORY_TIME_BUDGET_SECONDS),
+        True: _MatchingBudget(STORY_TIME_BUDGET_SECONDS),
+    }
 
-    # Cheap check before parsing: a line's text is a contiguous run of the tag-stripped
-    # story, and a plain pattern has no anchors, word boundaries or lookarounds, so one that
-    # misses the whole story misses every line. A regex can match a line but not the glued
-    # text ("\bFooter" in "BodyFooter"), so regexes skip this check.
-    plain_text = html_lib.unescape(TAG_PATTERN.sub("", html))
+    # Cheap check before parsing. The story's text with a line break at every block boundary
+    # holds each line's text unbroken, so a pattern that misses it misses every line, and most
+    # stories never get parsed. Regexes run multi-line here (see compile_hidden_text_pattern);
+    # one anchored to the whole text has no precheck and always goes on to parsing.
+    line_text = html_lib.unescape(TAG_PATTERN.sub("", LINE_TAG_PATTERN.sub("\n", html)))
     candidates = []
     for pattern in patterns:
-        if pattern.is_regex:
+        if pattern.precheck is None:
             candidates.append(pattern)
             continue
         try:
-            if budget.run(lambda timeout: pattern.regex.search(plain_text, timeout=timeout)):
+            if budgets[pattern.is_regex].run(
+                lambda timeout: pattern.precheck.search(line_text, timeout=timeout)
+            ):
                 candidates.append(pattern)
         except TimeoutError:
             _log_timeout()
     if not candidates:
         return html, False
 
-    soup = BeautifulSoup(html, "html.parser")
-    removals = _find_removals(soup, candidates, budget)
-    if not removals:
-        return html, False
+    # This only filters what a story shows, so a story the parser or a pattern can't handle loads
+    # unchanged instead of failing the whole story list, Listen or the Text view.
+    try:
+        soup = BeautifulSoup(html, "html.parser")
+        removals = _find_removals(soup, candidates, budgets)
+        if not removals:
+            return html, False
 
-    emptied_parents = []
-    for node, ranges in removals:
-        parent = node.parent
-        if show_hidden_text:
-            _mark_ranges(soup, node, ranges)
-        elif _cut_ranges(node, ranges):
-            emptied_parents.append(parent)
-    for parent in emptied_parents:
-        _remove_if_empty(parent)
-    return str(soup), True
+        emptied_parents = []
+        for node, ranges in removals:
+            parent = node.parent
+            if show_hidden_text:
+                _mark_ranges(soup, node, ranges)
+            elif _cut_ranges(node, ranges):
+                emptied_parents.append(parent)
+        for parent in emptied_parents:
+            _remove_if_empty(parent)
+        return str(soup), True
+    except Exception as e:
+        logging.info(" ---> Hide Text couldn't parse a story, showing it unchanged: %s" % type(e).__name__)
+        return html, False
 
 
 def _text_lines(soup):
@@ -202,14 +229,13 @@ def _log_timeout():
     logging.info(" ---> Hide Text pattern ran out of time, skipped for this story")
 
 
-def _find_removals(soup, patterns, budget):
+def _find_removals(soup, patterns, budgets):
     """List (text node, ranges) pairs: the (start, end) ranges of each node's text that match.
 
     A list, not a dict: text nodes hash and compare by their text, so two identical
-    paragraphs would collapse into one key. Plain patterns run over the whole story before
-    any regex, so a runaway regex can't spend the time a footer pattern on a later line
-    needs. A pattern that runs out of time is skipped for the rest of the story; what the
-    others matched still counts.
+    paragraphs would collapse into one key. budgets holds the plain patterns' and the
+    regexes' time separately (STORY_TIME_BUDGET_SECONDS). A pattern that runs out of time is
+    skipped for the rest of the story; what the others matched still counts.
     """
     lines = []
     for nodes in _text_lines(soup):
@@ -231,7 +257,7 @@ def _find_removals(soup, patterns, budget):
                         line_spans.append((match.start(), match.end()))
 
             try:
-                budget.run(collect_spans)
+                budgets[pattern.is_regex].run(collect_spans)
             except TimeoutError:
                 _log_timeout()
                 break
