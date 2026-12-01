@@ -174,6 +174,18 @@ class Test_HiddenTextRemoval(SimpleTestCase):
         self.assertTrue(removed)
         self.assertNotIn("Sponsored", html)
 
+    def test_a_story_too_slow_to_precheck_is_still_matched(self):
+        # Each "<!--" in the attribute makes the comment stripping rescan the rest of the story
+        # for a "-->": about ten seconds here without a time limit. The parser reads it in one pass.
+        story = '<p title="' + "<!--" * 100000 + '">Body</p><p>Sponsored by Acme.</p>'
+
+        started = time.monotonic()
+        html, removed = hide(story, "Sponsored by *")
+
+        self.assertLess(time.monotonic() - started, 2)
+        self.assertTrue(removed)
+        self.assertNotIn("Sponsored", html)
+
     def test_a_story_too_deeply_nested_to_write_back_loads_unchanged(self):
         original = "<div>" * 1200 + "<p>Body</p><p>Sponsored by Acme.</p>"
 

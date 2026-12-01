@@ -192,13 +192,15 @@ def remove_hidden_text(html, patterns, show_hidden_text=False):
 def _story_text(html):
     """The precheck text: html without comments, SKIPPED_TAGS elements and tags, entities decoded.
 
-    None when stripping runs past STORY_TIME_BUDGET_SECONDS (unclosed "<!--" openers can make the
-    regexes rescan the rest of the story), and then every pattern goes on to parsing.
+    None when the three strips together run past STORY_TIME_BUDGET_SECONDS (unclosed "<!--" or
+    "<" openers make the regexes rescan the rest of the story from each one), and then every
+    pattern goes on to parsing, which reads those openers in one pass.
     """
+    budget = _MatchingBudget(STORY_TIME_BUDGET_SECONDS)
+    text = html
     try:
-        text = COMMENT_PATTERN.sub("", html, timeout=STORY_TIME_BUDGET_SECONDS)
-        text = SKIPPED_ELEMENT_PATTERN.sub("", text, timeout=STORY_TIME_BUDGET_SECONDS)
-        text = TAG_PATTERN.sub("", text, timeout=STORY_TIME_BUDGET_SECONDS)
+        for pattern in (COMMENT_PATTERN, SKIPPED_ELEMENT_PATTERN, TAG_PATTERN):
+            text = budget.run(lambda timeout: pattern.sub("", text, timeout=timeout))
     except TimeoutError:
         return None
     return html_lib.unescape(text)
