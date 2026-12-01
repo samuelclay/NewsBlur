@@ -1601,11 +1601,9 @@
         <item quantity="other">%d kanałów</item>
     </plurals>
     <string name="describe_remove_from_history">Usuń z historii</string>
-    <string name="describe_usage_unlimited">Nieograniczona liczba wyszukiwań</string>
-    <string name="describe_usage_remaining">Pozostało dziś wyszukiwań: %1$d z %2$d</string>
     <string name="describe_upgrade_title">Znajdź kanały, opisując je</string>
-    <string name="describe_upgrade_message">Opisywanie kanałów, których szukasz, to funkcja Premium. Przejdź na Premium, aby wyszukiwać według opisu.</string>
-    <string name="describe_upgrade_button">Przejdź na Premium</string>
+    <string name="describe_upgrade_message">Opisywanie kanałów, których szukasz, jest dostępne w planie Premium Archive. Przejdź na Premium Archive, aby wyszukiwać według opisu.</string>
+    <string name="describe_upgrade_button">Przejdź na Premium Archive</string>
     <string name="describe_examples_title">Spróbuj opisać coś w rodzaju</string>
     <string name="describe_example_apps">Recenzje nowych aplikacji na iOS z dużą liczbą zrzutów ekranu</string>
     <string name="describe_example_cities">Długie eseje o miastach, mieszkalnictwie i transporcie publicznym</string>

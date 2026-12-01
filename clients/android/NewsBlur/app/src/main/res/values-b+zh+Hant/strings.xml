@@ -1496,11 +1496,9 @@
         <item quantity="other">%d 個訂閱來源</item>
     </plurals>
     <string name="describe_remove_from_history">從記錄中移除</string>
-    <string name="describe_usage_unlimited">不限搜尋次數</string>
-    <string name="describe_usage_remaining">今天還能搜尋 %1$d 次，共 %2$d 次</string>
     <string name="describe_upgrade_title">透過描述尋找訂閱來源</string>
-    <string name="describe_upgrade_message">依描述尋找訂閱來源是進階功能。升級即可依描述搜尋。</string>
-    <string name="describe_upgrade_button">升級至 Premium</string>
+    <string name="describe_upgrade_message">描述你想要的訂閱來源是 Premium Archive 功能。升級即可依描述搜尋。</string>
+    <string name="describe_upgrade_button">升級至 Premium Archive</string>
     <string name="describe_examples_title">試著描述類似這樣的內容</string>
     <string name="describe_example_apps">新 iOS App 的評測，附有大量螢幕截圖</string>
     <string name="describe_example_cities">關於城市、住宅與大眾運輸的長篇文章</string>

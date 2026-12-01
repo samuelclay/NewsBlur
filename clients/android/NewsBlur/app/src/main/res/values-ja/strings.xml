@@ -1496,11 +1496,9 @@
         <item quantity="other">%d件のフィード</item>
     </plurals>
     <string name="describe_remove_from_history">履歴から削除</string>
-    <string name="describe_usage_unlimited">検索回数無制限</string>
-    <string name="describe_usage_remaining">本日の検索残り %1$d 件／%2$d 件</string>
     <string name="describe_upgrade_title">説明からフィードを検索</string>
-    <string name="describe_upgrade_message">希望するフィードを説明して検索する機能はプレミアム機能です。アップグレードすると、説明から検索できます。</string>
-    <string name="describe_upgrade_button">プレミアムにアップグレード</string>
+    <string name="describe_upgrade_message">希望するフィードを説明で探す機能は、プレミアムアーカイブの機能です。説明で検索するにはアップグレードしてください。</string>
+    <string name="describe_upgrade_button">プレミアムアーカイブにアップグレード</string>
     <string name="describe_examples_title">次のように説明してみてください</string>
     <string name="describe_example_apps">スクリーンショットが豊富な新しいiOSアプリのレビュー</string>
     <string name="describe_example_cities">都市、住宅、公共交通についての長いエッセイ</string>

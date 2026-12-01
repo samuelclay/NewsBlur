@@ -12,7 +12,6 @@
 "%1$@ followed %2$@." = "%1$@ começou a seguir %2$@.";
 "%1$@ of %2$@ of listening left this month" = "Restam %1$@ de %2$@ de tempo de escuta neste mês";
 "%1$@ of %2$@ of listening left this week" = "Restam %1$@ de %2$@ de escuta nesta semana";
-"%1$@ of %2$@ searches left today" = "Restam %1$@ de %2$@ pesquisas hoje";
 "%1$@ of %2$@ sites indexed" = "%1$@ de %2$@ sites indexados";
 "%1$@ of %2$@ story previews used today" = "%1$@ de %2$@ prévias de artigos usadas hoje";
 "%1$@ on all sites (%2$@)" = "%1$@ em todos os sites (%2$@)";
@@ -329,7 +328,7 @@
 "Describe what to focus or hide" = "Descreva o que você quer destacar ou ocultar";
 "Describe what to look for and AI will analyze each story’s images against your prompt." = "Descreva o que você quer encontrar, e a IA analisará as imagens de cada artigo com base no seu prompt.";
 "Describe what you want to read and NewsBlur finds matching feeds" = "Descreva o que você quer ler e NewsBlur encontrará feeds correspondentes";
-"Describing the feeds you want is a premium feature. Upgrade to search by description." = "Descrever os feeds que você quer é um recurso Premium. Faça upgrade para pesquisar por descrição.";
+"Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "Descrever os feeds que você quer é um recurso do Premium Archive. Faça upgrade para pesquisar por descrição.";
 "Discover" = "Descobrir";
 "Discover more to read" = "Descubra mais para ler";
 "Discover related sites" = "Descobrir sites relacionados";
@@ -842,9 +841,9 @@
 "Preferred time" = "Horário preferido";
 "Premium" = "Premium";
 "Premium Archive" = "Premium Archive";
+"Premium Archive feature" = "recurso do Premium Archive";
 "Premium Pro" = "Premium Pro";
 "Premium Subscription" = "Assinatura Premium";
-"Premium feature" = "Recurso Premium";
 "Premium subscribers can choose a custom NewsBlur icon. Each flavor includes light and dark variants." = "Assinantes Premium podem escolher um ícone personalizado do NewsBlur. Cada estilo inclui variantes claras e escuras.";
 "Preparing audio…" = "Preparando o áudio…";
 "Preview ended. Premium Archive unlocks full stories" = "A prévia terminou. O Premium Archive libera artigos completos";
@@ -1261,7 +1260,6 @@
 "Unable to save notification settings." = "Não foi possível salvar as configurações de notificação.";
 "Understand" = "Entendi";
 "Unfavorited" = "Curtida removida";
-"Unlimited searches" = "Buscas ilimitadas";
 "Unlock full discovery" = "Desbloquear descoberta completa";
 "Unmute All" = "Reativar todos";
 "Unmute site" = "Reativar site";

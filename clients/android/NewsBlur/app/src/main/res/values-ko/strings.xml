@@ -1496,11 +1496,9 @@
         <item quantity="other">%d개 피드</item>
     </plurals>
     <string name="describe_remove_from_history">기록에서 삭제</string>
-    <string name="describe_usage_unlimited">무제한 검색</string>
-    <string name="describe_usage_remaining">오늘 남은 검색 횟수: %1$d/%2$d</string>
     <string name="describe_upgrade_title">설명으로 피드 찾기</string>
-    <string name="describe_upgrade_message">원하는 피드를 설명해 검색하는 기능은 프리미엄 기능입니다. 설명으로 검색하려면 업그레이드하세요.</string>
-    <string name="describe_upgrade_button">프리미엄으로 업그레이드</string>
+    <string name="describe_upgrade_message">원하는 피드를 설명하는 기능은 프리미엄 아카이브 기능입니다. 설명으로 검색하려면 업그레이드하세요.</string>
+    <string name="describe_upgrade_button">프리미엄 아카이브로 업그레이드</string>
     <string name="describe_examples_title">다음과 같이 설명해 보세요</string>
     <string name="describe_example_apps">스크린샷이 많은 신규 iOS 앱 리뷰</string>
     <string name="describe_example_cities">도시, 주택, 대중교통에 관한 긴 에세이</string>

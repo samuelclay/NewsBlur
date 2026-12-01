@@ -1772,8 +1772,10 @@ msgstr "Usuń"
 msgid "Describe what you'd like to read in a few words."
 msgstr "Opisz w kilku słowach, co chcesz czytać."
 
-msgid "Describing the feeds you want is a premium feature. Upgrade to search by description."
-msgstr "Opisywanie kanałów, których szukasz, to funkcja Premium. Przejdź na Premium, aby wyszukiwać według opisu."
+msgid "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description."
+msgstr ""
+"Opisywanie kanałów, których szukasz, jest dostępne w planie Premium Archive. Przejdź na Premium Archive, "
+"aby wyszukiwać według opisu."
 
 msgid "Description"
 msgstr "Opis"
@@ -7347,13 +7349,6 @@ msgid ""
 msgstr ""
 "Obserwujesz <span class=\"NB-interaction-username NB-splash-link\" data-user-"
 "id=\"%(user_id)s\">%(other_username)s</span>."
-
-#, python-format
-msgid "You have %(count)s Describe search left today (resets in %(time)s)."
-msgid_plural "You have %(count)s Describe searches left today (resets in %(time)s)."
-msgstr[0] "Pozostało Ci dziś %(count)s wyszukiwanie opisowe (limit odnowi się za %(time)s)."
-msgstr[1] "Pozostały Ci dziś %(count)s wyszukiwania opisowe (limit odnowi się za %(time)s)."
-msgstr[2] "Pozostało Ci dziś %(count)s wyszukiwań opisowych (limit odnowi się za %(time)s)."
 
 msgid "You have a follow request:"
 msgstr "Masz prośbę o możliwość obserwowania:"

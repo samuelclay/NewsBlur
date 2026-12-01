@@ -1496,11 +1496,9 @@ orang-orang untuk membicarakan dunia.</string>
         <item quantity="other">%d feed</item>
     </plurals>
     <string name="describe_remove_from_history">Hapus dari riwayat</string>
-    <string name="describe_usage_unlimited">Pencarian tanpa batas</string>
-    <string name="describe_usage_remaining">%1$d dari %2$d pencarian tersisa hari ini</string>
     <string name="describe_upgrade_title">Temukan feed dengan mendeskripsikannya</string>
-    <string name="describe_upgrade_message">Menjelaskan feed yang Anda inginkan adalah fitur premium. Upgrade ke fitur pencarian berdasarkan deskripsi.</string>
-    <string name="describe_upgrade_button">Tingkatkan ke Premium</string>
+    <string name="describe_upgrade_message">Mendeskripsikan feed yang Anda inginkan adalah fitur Premium Archive. Tingkatkan ke Premium Archive untuk mencari berdasarkan deskripsi.</string>
+    <string name="describe_upgrade_button">Tingkatkan ke Premium Archive</string>
     <string name="describe_examples_title">Coba deskripsikan sesuatu seperti</string>
     <string name="describe_example_apps">Ulasan aplikasi iOS baru dengan banyak tangkapan layar</string>
     <string name="describe_example_cities">Esai panjang tentang kota, perumahan, dan transportasi umum</string>

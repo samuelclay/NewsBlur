@@ -12,7 +12,6 @@
 "%1$@ followed %2$@." = "%1$@ 关注了 %2$@。";
 "%1$@ of %2$@ of listening left this month" = "本月还可收听 %1$@ / %2$@";
 "%1$@ of %2$@ of listening left this week" = "本周还剩 %1$@，共 %2$@ 收听时长";
-"%1$@ of %2$@ searches left today" = "今天还剩 %1$@ / %2$@ 次搜索";
 "%1$@ of %2$@ sites indexed" = "已索引 %1$@ / %2$@ 个网站";
 "%1$@ of %2$@ story previews used today" = "今天已使用 %1$@ / %2$@ 次文章试听";
 "%1$@ on all sites (%2$@)" = "%1$@（所有网站，%2$@）";
@@ -329,7 +328,7 @@
 "Describe what to focus or hide" = "描述要聚焦或隐藏的内容";
 "Describe what to look for and AI will analyze each story’s images against your prompt." = "描述你要查找的内容，AI 会根据你的提示分析每篇文章中的图片。";
 "Describe what you want to read and NewsBlur finds matching feeds" = "描述你想读的内容，NewsBlur 会找到匹配的订阅源";
-"Describing the feeds you want is a premium feature. Upgrade to search by description." = "描述你想要的订阅源是高级版功能。升级后即可按描述搜索。";
+"Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "描述你想要的订阅源是高级归档版的一项功能。升级后即可按描述搜索。";
 "Discover" = "发现";
 "Discover more to read" = "发现更多可阅读内容";
 "Discover related sites" = "发现相关网站";
@@ -842,9 +841,9 @@
 "Preferred time" = "首选时间";
 "Premium" = "高级版";
 "Premium Archive" = "高级归档版";
+"Premium Archive feature" = "高级归档版功能";
 "Premium Pro" = "高级专业版";
 "Premium Subscription" = "高级订阅";
-"Premium feature" = "高级版功能";
 "Premium subscribers can choose a custom NewsBlur icon. Each flavor includes light and dark variants." = "高级版订阅者可以选择自定义的 NewsBlur 图标。每种样式都包含浅色和深色版本。";
 "Preparing audio…" = "正在准备音频…";
 "Preview ended. Premium Archive unlocks full stories" = "试听已结束。高级归档版可解锁完整文章";
@@ -1261,7 +1260,6 @@
 "Unable to save notification settings." = "无法保存通知设置。";
 "Understand" = "了解";
 "Unfavorited" = "已取消点赞";
-"Unlimited searches" = "不限次数搜索";
 "Unlock full discovery" = "解锁完整发现功能";
 "Unmute All" = "全部取消屏蔽";
 "Unmute site" = "取消屏蔽网站";

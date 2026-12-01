@@ -12,7 +12,6 @@
 "%1$@ followed %2$@." = "%1$@님이 %2$@님을 팔로우했습니다.";
 "%1$@ of %2$@ of listening left this month" = "이번 달 남은 듣기 시간 %1$@ / %2$@";
 "%1$@ of %2$@ of listening left this week" = "이번 주 청취 가능 시간 %1$@ 중 %2$@ 남음";
-"%1$@ of %2$@ searches left today" = "오늘 검색 %1$@회 중 %2$@회 남음";
 "%1$@ of %2$@ sites indexed" = "%1$@ / %2$@개 사이트 색인 완료";
 "%1$@ of %2$@ story previews used today" = "오늘 사용한 스토리 미리보기 %1$@/%2$@회";
 "%1$@ on all sites (%2$@)" = "모든 사이트에서 %1$@ (%2$@)";
@@ -329,7 +328,7 @@
 "Describe what to focus or hide" = "집중하거나 숨길 항목을 설명하세요";
 "Describe what to look for and AI will analyze each story’s images against your prompt." = "찾으려는 내용을 설명하면 AI가 각 스토리의 이미지를 프롬프트와 비교해 분석합니다.";
 "Describe what you want to read and NewsBlur finds matching feeds" = "읽고 싶은 내용을 설명하면 NewsBlur에서 일치하는 피드를 찾습니다";
-"Describing the feeds you want is a premium feature. Upgrade to search by description." = "원하는 피드를 설명하는 기능은 프리미엄 기능입니다. 설명으로 검색하려면 업그레이드하세요.";
+"Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "원하는 피드를 설명하는 기능은 프리미엄 아카이브 기능입니다. 설명으로 검색하려면 업그레이드하세요.";
 "Discover" = "둘러보기";
 "Discover more to read" = "더 읽을거리 찾아보기";
 "Discover related sites" = "관련 사이트 찾기";
@@ -842,9 +841,9 @@
 "Preferred time" = "희망 시간";
 "Premium" = "프리미엄";
 "Premium Archive" = "프리미엄 아카이브";
+"Premium Archive feature" = "프리미엄 아카이브 기능";
 "Premium Pro" = "프리미엄 프로";
 "Premium Subscription" = "프리미엄 구독";
-"Premium feature" = "프리미엄 기능";
 "Premium subscribers can choose a custom NewsBlur icon. Each flavor includes light and dark variants." = "프리미엄 구독자는 NewsBlur 아이콘을 직접 선택할 수 있습니다. 각 스타일에는 밝은 테마와 어두운 테마가 포함됩니다.";
 "Preparing audio…" = "오디오를 준비하는 중…";
 "Preview ended. Premium Archive unlocks full stories" = "미리보기가 끝났습니다. 프리미엄 아카이브에서 전체 스토리를 이용할 수 있습니다.";
@@ -1261,7 +1260,6 @@
 "Unable to save notification settings." = "알림 설정을 저장할 수 없습니다.";
 "Understand" = "이해하기";
 "Unfavorited" = "즐겨찾기 해제됨";
-"Unlimited searches" = "무제한 검색";
 "Unlock full discovery" = "전체 탐색 기능 이용";
 "Unmute All" = "모두 음소거 해제";
 "Unmute site" = "사이트 음소거 해제";

@@ -1808,8 +1808,8 @@ msgstr "حذف"
 msgid "Describe what you'd like to read in a few words."
 msgstr "صِف باختصار ما تود قراءته."
 
-msgid "Describing the feeds you want is a premium feature. Upgrade to search by description."
-msgstr "وصف الخلاصات التي تريدها ميزة مدفوعة. رقِّ للبحث حسب الوصف."
+msgid "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description."
+msgstr "يُعد وصف الخلاصات التي تريدها ميزة في Premium Archive. رقِّ للبحث حسب الوصف."
 
 msgid "Description"
 msgstr "الوصف"
@@ -7264,16 +7264,6 @@ msgid ""
 msgstr ""
 "تابعت <span class=\"NB-interaction-username NB-splash-link\" data-user-"
 "id=\"%(user_id)s\">%(other_username)s</span>."
-
-#, python-format
-msgid "You have %(count)s Describe search left today (resets in %(time)s)."
-msgid_plural "You have %(count)s Describe searches left today (resets in %(time)s)."
-msgstr[0] "لديك %(count)s من عمليات البحث الوصفية المتبقية اليوم (تُعاد التهيئة بعد %(time)s)."
-msgstr[1] "لديك %(count)s عملية بحث وصفية متبقية اليوم (تُعاد التهيئة بعد %(time)s)."
-msgstr[2] "لديك %(count)s عمليتا بحث وصفيتان متبقيتان اليوم (تُعاد التهيئة بعد %(time)s)."
-msgstr[3] "لديك %(count)s عمليات بحث وصفية متبقية اليوم (تُعاد التهيئة بعد %(time)s)."
-msgstr[4] "لديك %(count)s عملية بحث وصفية متبقية اليوم (تُعاد التهيئة بعد %(time)s)."
-msgstr[5] "لديك %(count)s عملية بحث وصفية متبقية اليوم (تُعاد التهيئة بعد %(time)s)."
 
 msgid "You have a follow request:"
 msgstr "لديك طلب متابعة:"

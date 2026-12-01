@@ -12,7 +12,6 @@
 "%1$@ followed %2$@." = "%1$@ подписывается на обновления %2$@.";
 "%1$@ of %2$@ of listening left this month" = "Осталось %1$@ из %2$@ прослушивания в этом месяце";
 "%1$@ of %2$@ of listening left this week" = "На этой неделе осталось %1$@ из %2$@ прослушивания";
-"%1$@ of %2$@ searches left today" = "Сегодня осталось %1$@ из %2$@ поисковых запросов";
 "%1$@ of %2$@ sites indexed" = "Проиндексировано %1$@ из %2$@ сайтов";
 "%1$@ of %2$@ story previews used today" = "Сегодня использовано %1$@ из %2$@ предпрослушиваний статей";
 "%1$@ on all sites (%2$@)" = "%1$@ на всех сайтах (%2$@)";
@@ -329,7 +328,7 @@
 "Describe what to focus or hide" = "Опишите, что выделять или скрывать";
 "Describe what to look for and AI will analyze each story’s images against your prompt." = "Опишите, что нужно искать, и ИИ будет анализировать изображения в каждой статье с учётом вашего запроса.";
 "Describe what you want to read and NewsBlur finds matching feeds" = "Опишите, что вы хотите читать, и NewsBlur найдёт подходящие ленты";
-"Describing the feeds you want is a premium feature. Upgrade to search by description." = "Поиск нужных вам лент по описанию — функция Premium. Перейдите на Premium, чтобы искать ленты по описанию.";
+"Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "Описание нужных вам лент доступно в подписке Premium Archive. Перейдите на Premium Archive, чтобы искать по описанию.";
 "Discover" = "Обзор";
 "Discover more to read" = "Найдите, что ещё почитать";
 "Discover related sites" = "Найти похожие сайты";
@@ -842,9 +841,9 @@
 "Preferred time" = "Предпочтительное время";
 "Premium" = "Premium";
 "Premium Archive" = "Premium Archive";
+"Premium Archive feature" = "Функция Premium Archive";
 "Premium Pro" = "Premium Pro";
 "Premium Subscription" = "Подписка Premium";
-"Premium feature" = "Функция Premium";
 "Premium subscribers can choose a custom NewsBlur icon. Each flavor includes light and dark variants." = "Подписчики Premium могут выбрать собственный значок NewsBlur. Для каждого варианта доступны светлая и тёмная версии.";
 "Preparing audio…" = "Подготовка аудио…";
 "Preview ended. Premium Archive unlocks full stories" = "Предварительный просмотр завершён. Premium Archive открывает полный текст статей";
@@ -1261,7 +1260,6 @@
 "Unable to save notification settings." = "Не удалось сохранить настройки уведомлений.";
 "Understand" = "Понятно";
 "Unfavorited" = "Убрано из избранного";
-"Unlimited searches" = "Неограниченное количество поисков";
 "Unlock full discovery" = "Откройте все возможности поиска";
 "Unmute All" = "Включить всё";
 "Unmute site" = "Включить сайт";

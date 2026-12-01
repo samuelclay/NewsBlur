@@ -1591,8 +1591,8 @@ msgstr "刪除"
 msgid "Describe what you'd like to read in a few words."
 msgstr "用幾個字描述你想看的內容。"
 
-msgid "Describing the feeds you want is a premium feature. Upgrade to search by description."
-msgstr "依描述尋找訂閱來源是進階功能。升級即可依描述搜尋。"
+msgid "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description."
+msgstr "描述你想要的訂閱來源是 Premium Archive 功能。升級即可依描述搜尋。"
 
 msgid "Description"
 msgstr "說明"
@@ -6603,11 +6603,6 @@ msgid ""
 msgstr ""
 "你已追蹤 <span class=\"NB-interaction-username NB-splash-link\" data-user-"
 "id=\"%(user_id)s\">%(other_username)s</span>。"
-
-#, python-format
-msgid "You have %(count)s Describe search left today (resets in %(time)s)."
-msgid_plural "You have %(count)s Describe searches left today (resets in %(time)s)."
-msgstr[0] "你今天還能進行 %(count)s 次描述搜尋（於 %(time)s 重設）。"
 
 msgid "You have a follow request:"
 msgstr "你收到一個追蹤請求："

@@ -12,7 +12,6 @@
 "%1$@ followed %2$@." = "%1$@ đã theo dõi %2$@.";
 "%1$@ of %2$@ of listening left this month" = "Còn %1$@ trên tổng %2$@ thời lượng nghe trong tháng này";
 "%1$@ of %2$@ of listening left this week" = "Còn %1$@ trong tổng số %2$@ thời lượng nghe của tuần này";
-"%1$@ of %2$@ searches left today" = "Hôm nay bạn còn %1$@ trên %2$@ lượt tìm kiếm";
 "%1$@ of %2$@ sites indexed" = "Đã lập chỉ mục %1$@ trên %2$@ trang web";
 "%1$@ of %2$@ story previews used today" = "Đã dùng %1$@ trên %2$@ lượt nghe thử bài viết hôm nay";
 "%1$@ on all sites (%2$@)" = "%1$@ trên mọi trang web (%2$@)";
@@ -329,7 +328,7 @@
 "Describe what to focus or hide" = "Mô tả nội dung cần tập trung hoặc ẩn";
 "Describe what to look for and AI will analyze each story’s images against your prompt." = "Mô tả nội dung cần tìm, AI sẽ phân tích hình ảnh của từng bài viết dựa trên nội dung bạn nhập.";
 "Describe what you want to read and NewsBlur finds matching feeds" = "Mô tả nội dung bạn muốn đọc và NewsBlur sẽ tìm các nguồn cấp phù hợp";
-"Describing the feeds you want is a premium feature. Upgrade to search by description." = "Mô tả nguồn cấp bạn muốn tìm là một tính năng Premium. Nâng cấp để tìm kiếm bằng mô tả.";
+"Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "Mô tả nguồn cấp bạn muốn là tính năng của gói Premium Archive. Nâng cấp để tìm kiếm theo mô tả.";
 "Discover" = "Khám phá";
 "Discover more to read" = "Khám phá thêm nội dung để đọc";
 "Discover related sites" = "Khám phá các trang web liên quan";
@@ -842,9 +841,9 @@
 "Preferred time" = "Thời gian ưu tiên";
 "Premium" = "Premium";
 "Premium Archive" = "Premium Archive";
+"Premium Archive feature" = "Tính năng của gói Premium Archive";
 "Premium Pro" = "Premium Pro";
 "Premium Subscription" = "Gói đăng ký Premium";
-"Premium feature" = "Tính năng Premium";
 "Premium subscribers can choose a custom NewsBlur icon. Each flavor includes light and dark variants." = "Người đăng ký Premium có thể chọn biểu tượng NewsBlur tùy chỉnh. Mỗi kiểu có phiên bản sáng và tối.";
 "Preparing audio…" = "Đang chuẩn bị âm thanh…";
 "Preview ended. Premium Archive unlocks full stories" = "Đã hết phần nghe thử. Premium Archive mở khóa toàn bộ bài viết";
@@ -1261,7 +1260,6 @@
 "Unable to save notification settings." = "Không thể lưu cài đặt thông báo.";
 "Understand" = "Tìm hiểu";
 "Unfavorited" = "Đã bỏ yêu thích";
-"Unlimited searches" = "Tìm kiếm không giới hạn";
 "Unlock full discovery" = "Mở khóa toàn bộ tính năng khám phá";
 "Unmute All" = "Bật tiếng tất cả";
 "Unmute site" = "Bật tiếng trang web";

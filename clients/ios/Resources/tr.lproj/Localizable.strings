@@ -12,7 +12,6 @@
 "%1$@ followed %2$@." = "%1$@, %2$@ kişisini takip etti.";
 "%1$@ of %2$@ of listening left this month" = "Bu ayki dinleme hakkınızdan %2$@ üzerinden %1$@ kaldı";
 "%1$@ of %2$@ of listening left this week" = "Bu hafta dinleme sürenizin %1$@ / %2$@ kadarı kaldı";
-"%1$@ of %2$@ searches left today" = "Bugün %1$@ aramadan %2$@ tanesi kaldı";
 "%1$@ of %2$@ sites indexed" = "%2$@ siteden %1$@ tanesi dizine eklendi";
 "%1$@ of %2$@ story previews used today" = "Bugün kullanılan haber önizlemelerinin %1$@ / %2$@ kadarı";
 "%1$@ on all sites (%2$@)" = "Tüm sitelerde %1$@ (%2$@)";
@@ -329,7 +328,7 @@
 "Describe what to focus or hide" = "Neyi öne çıkarmak veya gizlemek istediğinizi açıklayın";
 "Describe what to look for and AI will analyze each story’s images against your prompt." = "Neye bakılması gerektiğini açıklayın; yapay zekâ her haberin görsellerini isteminize göre analiz eder.";
 "Describe what you want to read and NewsBlur finds matching feeds" = "Okumak istediklerinizi tarif edin, eşleşen akışları NewsBlur bulsun";
-"Describing the feeds you want is a premium feature. Upgrade to search by description." = "İstediğiniz akışları açıklama özelliği Premium'a özeldir. Açıklamaya göre arama yapmak için yükseltin.";
+"Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "İstediğiniz akışları açıklama özelliği Premium Archive'a özeldir. Açıklamaya göre arama yapmak için Premium Archive'a yükseltin.";
 "Discover" = "Keşfet";
 "Discover more to read" = "Okuyacak daha fazla şey keşfedin";
 "Discover related sites" = "İlgili siteleri keşfet";
@@ -842,9 +841,9 @@
 "Preferred time" = "Tercih edilen saat";
 "Premium" = "Premium";
 "Premium Archive" = "Premium Archive";
+"Premium Archive feature" = "Premium Archive özelliği";
 "Premium Pro" = "Premium Pro";
 "Premium Subscription" = "Premium Abonelik";
-"Premium feature" = "Premium özellik";
 "Premium subscribers can choose a custom NewsBlur icon. Each flavor includes light and dark variants." = "Premium aboneleri özel bir NewsBlur simgesi seçebilir. Her tasarımın açık ve koyu sürümleri vardır.";
 "Preparing audio…" = "Ses hazırlanıyor…";
 "Preview ended. Premium Archive unlocks full stories" = "Önizleme sona erdi. Premium Archive, haberlerin tamamının kilidini açar";
@@ -1261,7 +1260,6 @@
 "Unable to save notification settings." = "Bildirim ayarları kaydedilemedi.";
 "Understand" = "Anladım";
 "Unfavorited" = "Favorilerden çıkarıldı";
-"Unlimited searches" = "Sınırsız arama";
 "Unlock full discovery" = "Keşfin tüm özelliklerini açın";
 "Unmute All" = "Tümünün sesini aç";
 "Unmute site" = "Sitenin sesini aç";

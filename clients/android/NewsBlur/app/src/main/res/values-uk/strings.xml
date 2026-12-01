@@ -1601,11 +1601,9 @@
         <item quantity="other">%d стрічок</item>
     </plurals>
     <string name="describe_remove_from_history">Видалити з історії</string>
-    <string name="describe_usage_unlimited">Необмежена кількість пошуків</string>
-    <string name="describe_usage_remaining">Сьогодні залишилося пошуків: %1$d із %2$d</string>
     <string name="describe_upgrade_title">Знаходьте стрічки за описом</string>
-    <string name="describe_upgrade_message">Пошук стрічок за описом доступний у Premium. Перейдіть на вищий план, щоб шукати за описом.</string>
-    <string name="describe_upgrade_button">Перейти на Premium</string>
+    <string name="describe_upgrade_message">Опис стрічок, які вас цікавлять, — це функція Premium Archive. Перейдіть на Premium Archive, щоб шукати за описом.</string>
+    <string name="describe_upgrade_button">Перейти на Premium Archive</string>
     <string name="describe_examples_title">Спробуйте описати щось на кшталт</string>
     <string name="describe_example_apps">Огляди нових програм для iOS із великою кількістю знімків екрана</string>
     <string name="describe_example_cities">Розлогі есе про міста, житло та громадський транспорт</string>

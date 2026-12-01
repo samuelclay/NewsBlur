@@ -538,10 +538,6 @@ msgid "%(price)s/year"
 msgstr ""
 
 #, python-format
-msgid "%(remaining)s of %(limit)s searches left today"
-msgstr "今天還能搜尋 %(remaining)s 次，共 %(limit)s 次"
-
-#, python-format
 msgid "%(seconds)s second preview"
 msgstr ""
 
@@ -2409,8 +2405,8 @@ msgstr "描述你要尋找的內容，AI 會根據你的提示分析每篇文章
 msgid "Describe what you want to read and let NewsBlur find matching feeds"
 msgstr "描述你想閱讀的內容，讓 NewsBlur 找出符合條件的訂閱來源"
 
-msgid "Describing the feeds you want is a premium feature. Upgrade to search by description."
-msgstr "描述你想找的訂閱來源是進階功能。升級後即可透過描述搜尋。"
+msgid "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description."
+msgstr "描述你想要的訂閱來源是 Premium Archive 功能。升級即可依描述搜尋。"
 
 msgctxt "summary length"
 msgid "Detailed"
@@ -5415,6 +5411,9 @@ msgstr "Premium Archive"
 msgid "Premium Archive Extra"
 msgstr ""
 
+msgid "Premium Archive feature"
+msgstr "Premium Archive 功能"
+
 msgid "Premium Archive reads whole stories aloud."
 msgstr "Premium Archive 可朗讀完整文章。"
 
@@ -5437,9 +5436,6 @@ msgstr[0] "Premium 試用期（%(count)s 天）"
 
 msgid "Premium details"
 msgstr "Premium 詳情"
-
-msgid "Premium feature"
-msgstr "進階功能"
 
 #, python-format
 msgid "Premium fonts require a %(link_start)spremium account%(link_end)s"
@@ -7762,9 +7758,6 @@ msgstr "未知錯誤"
 
 msgid "Unknown question"
 msgstr "未知問題"
-
-msgid "Unlimited searches"
-msgstr "無限次搜尋"
 
 msgid "Unlock"
 msgstr "解鎖"

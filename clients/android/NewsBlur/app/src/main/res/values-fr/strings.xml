@@ -1566,11 +1566,9 @@ les gens pour parler du monde.</string>
         <item quantity="other">%d flux</item>
     </plurals>
     <string name="describe_remove_from_history">Supprimer de l’historique</string>
-    <string name="describe_usage_unlimited">Recherches illimitées</string>
-    <string name="describe_usage_remaining">%1$d recherche sur %2$d restantes aujourd’hui</string>
     <string name="describe_upgrade_title">Trouver des flux en les décrivant</string>
-    <string name="describe_upgrade_message">Décrire les flux que vous recherchez est une fonctionnalité Premium. Passez à une offre supérieure pour effectuer une recherche par description.</string>
-    <string name="describe_upgrade_button">Passer à Premium</string>
+    <string name="describe_upgrade_message">Décrire les flux que vous recherchez est une fonctionnalité Premium Archive. Passez à Premium Archive pour effectuer une recherche par description.</string>
+    <string name="describe_upgrade_button">Passer à Premium Archive</string>
     <string name="describe_examples_title">Essayez de décrire quelque chose comme</string>
     <string name="describe_example_apps">Critiques de nouvelles apps iOS avec de nombreuses captures d’écran</string>
     <string name="describe_example_cities">Longs essais sur les villes, le logement et les transports en commun</string>

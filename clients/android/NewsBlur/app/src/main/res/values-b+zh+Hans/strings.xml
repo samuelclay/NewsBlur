@@ -1496,11 +1496,9 @@
         <item quantity="other">%d 个订阅源</item>
     </plurals>
     <string name="describe_remove_from_history">从历史记录中移除</string>
-    <string name="describe_usage_unlimited">无限次搜索</string>
-    <string name="describe_usage_remaining">今天还可搜索 %1$d 次，共 %2$d 次</string>
     <string name="describe_upgrade_title">描述内容，查找订阅源</string>
-    <string name="describe_upgrade_message">描述你想要的订阅源是高级版功能。升级后即可按描述搜索。</string>
-    <string name="describe_upgrade_button">升级到高级版</string>
+    <string name="describe_upgrade_message">描述你想要的订阅源是高级归档版的一项功能。升级后即可按描述搜索。</string>
+    <string name="describe_upgrade_button">升级到高级归档版</string>
     <string name="describe_examples_title">试着描述类似这样的内容</string>
     <string name="describe_example_apps">配有大量截图的新 iOS 应用评测</string>
     <string name="describe_example_cities">关于城市、住房和公共交通的长篇文章</string>

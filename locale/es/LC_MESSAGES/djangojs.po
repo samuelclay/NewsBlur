@@ -605,10 +605,6 @@ msgid "%(price)s/year"
 msgstr ""
 
 #, python-format
-msgid "%(remaining)s of %(limit)s searches left today"
-msgstr "Te quedan %(remaining)s de %(limit)s búsquedas hoy"
-
-#, python-format
 msgid "%(seconds)s second preview"
 msgstr ""
 
@@ -2531,8 +2527,10 @@ msgstr "Describe qué quieres buscar y la IA analizará las imágenes de cada ar
 msgid "Describe what you want to read and let NewsBlur find matching feeds"
 msgstr "Describe lo que quieres leer y deja que NewsBlur encuentre feeds que coincidan"
 
-msgid "Describing the feeds you want is a premium feature. Upgrade to search by description."
-msgstr "Describir los feeds que buscas es una función premium. Mejora tu plan para buscar mediante descripciones."
+msgid "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description."
+msgstr ""
+"Describir los feeds que quieres es una función de Premium Archive. Mejora a Premium Archive para buscar por"
+" descripción."
 
 msgctxt "summary length"
 msgid "Detailed"
@@ -5626,6 +5624,9 @@ msgstr "Premium Archive"
 msgid "Premium Archive Extra"
 msgstr ""
 
+msgid "Premium Archive feature"
+msgstr "Función de Premium Archive"
+
 msgid "Premium Archive reads whole stories aloud."
 msgstr "Premium Archive lee artículos completos en voz alta."
 
@@ -5649,9 +5650,6 @@ msgstr[1] "Prueba Premium (%(count)s días)"
 
 msgid "Premium details"
 msgstr "Detalles Premium"
-
-msgid "Premium feature"
-msgstr "Función premium"
 
 #, python-format
 msgid "Premium fonts require a %(link_start)spremium account%(link_end)s"
@@ -8063,9 +8061,6 @@ msgstr "Error desconocido"
 
 msgid "Unknown question"
 msgstr "Pregunta desconocida"
-
-msgid "Unlimited searches"
-msgstr "Búsquedas ilimitadas"
 
 msgid "Unlock"
 msgstr "Desbloquear"

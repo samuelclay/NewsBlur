@@ -1671,11 +1671,9 @@
         <item quantity="zero">%d من الخلاصات</item>
     </plurals>
     <string name="describe_remove_from_history">إزالة من السجل</string>
-    <string name="describe_usage_unlimited">عمليات بحث غير محدودة</string>
-    <string name="describe_usage_remaining">تبقّى لك %1$d من أصل %2$d عملية بحث اليوم</string>
     <string name="describe_upgrade_title">اعثر على الخلاصات بوصفها</string>
-    <string name="describe_upgrade_message">وصف الخلاصات التي تريدها ميزة Premium. رقِّ إلى خطة أعلى للبحث حسب الوصف.</string>
-    <string name="describe_upgrade_button">الترقية إلى Premium</string>
+    <string name="describe_upgrade_message">يُعد وصف الخلاصات التي تريدها ميزة في Premium Archive. رقِّ للبحث حسب الوصف.</string>
+    <string name="describe_upgrade_button">الترقية إلى Premium Archive</string>
     <string name="describe_examples_title">جرّب وصف شيء مثل</string>
     <string name="describe_example_apps">مراجعات لتطبيقات iOS الجديدة مع الكثير من لقطات الشاشة</string>
     <string name="describe_example_cities">مقالات مطوّلة عن المدن والإسكان والنقل العام</string>

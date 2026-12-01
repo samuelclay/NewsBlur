@@ -12,7 +12,6 @@
 "%1$@ followed %2$@." = "%1$@ ติดตาม %2$@";
 "%1$@ of %2$@ of listening left this month" = "เหลือเวลาฟังเดือนนี้ %1$@ จาก %2$@";
 "%1$@ of %2$@ of listening left this week" = "สัปดาห์นี้เหลือเวลาฟัง %1$@ จาก %2$@";
-"%1$@ of %2$@ searches left today" = "วันนี้เหลือการค้นหาอีก %1$@ จาก %2$@ ครั้ง";
 "%1$@ of %2$@ sites indexed" = "จัดทำดัชนีแล้ว %1$@ จาก %2$@ เว็บไซต์";
 "%1$@ of %2$@ story previews used today" = "ใช้ตัวอย่างบทความไปแล้ว %1$@ จาก %2$@ รายการในวันนี้";
 "%1$@ on all sites (%2$@)" = "%1$@ ในทุกเว็บไซต์ (%2$@)";
@@ -329,7 +328,7 @@
 "Describe what to focus or hide" = "อธิบายสิ่งที่ต้องการให้โฟกัสหรือซ่อน";
 "Describe what to look for and AI will analyze each story’s images against your prompt." = "อธิบายสิ่งที่ต้องการค้นหา แล้ว AI จะวิเคราะห์ภาพในแต่ละบทความตามข้อความที่ระบุ";
 "Describe what you want to read and NewsBlur finds matching feeds" = "อธิบายสิ่งที่คุณต้องการอ่าน แล้ว NewsBlur จะค้นหาฟีดที่ตรงกัน";
-"Describing the feeds you want is a premium feature. Upgrade to search by description." = "การอธิบายฟีดที่ต้องการเป็นฟีเจอร์สำหรับสมาชิก Premium อัปเกรดเพื่อค้นหาด้วยคำอธิบาย";
+"Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "การระบุฟีดที่ต้องการเป็นฟีเจอร์ของ Premium Archive อัปเกรดเพื่อค้นหาด้วยคำอธิบาย";
 "Discover" = "ค้นพบ";
 "Discover more to read" = "ค้นพบเรื่องใหม่น่าอ่าน";
 "Discover related sites" = "ค้นพบเว็บไซต์ที่เกี่ยวข้อง";
@@ -842,9 +841,9 @@
 "Preferred time" = "เวลาที่ต้องการ";
 "Premium" = "Premium";
 "Premium Archive" = "Premium Archive";
+"Premium Archive feature" = "ฟีเจอร์ Premium Archive";
 "Premium Pro" = "Premium Pro";
 "Premium Subscription" = "การสมัครสมาชิก Premium";
-"Premium feature" = "ฟีเจอร์ Premium";
 "Premium subscribers can choose a custom NewsBlur icon. Each flavor includes light and dark variants." = "สมาชิก Premium เลือกไอคอน NewsBlur แบบกำหนดเองได้ แต่ละแบบมีทั้งเวอร์ชันสว่างและมืด";
 "Preparing audio…" = "กำลังเตรียมเสียง…";
 "Preview ended. Premium Archive unlocks full stories" = "ตัวอย่างสิ้นสุดแล้ว Premium Archive ปลดล็อกบทความฉบับเต็ม";
@@ -1261,7 +1260,6 @@
 "Unable to save notification settings." = "บันทึกการตั้งค่าการแจ้งเตือนไม่ได้";
 "Understand" = "ทำความเข้าใจ";
 "Unfavorited" = "เลิกถูกใจ";
-"Unlimited searches" = "ค้นหาได้ไม่จำกัด";
 "Unlock full discovery" = "ปลดล็อกการค้นพบแบบเต็มรูปแบบ";
 "Unmute All" = "เปิดเสียงทั้งหมด";
 "Unmute site" = "เปิดเสียงเว็บไซต์";

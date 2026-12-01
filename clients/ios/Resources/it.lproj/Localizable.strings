@@ -12,7 +12,6 @@
 "%1$@ followed %2$@." = "%1$@ ha iniziato a seguire %2$@.";
 "%1$@ of %2$@ of listening left this month" = "Sono rimasti %1$@ su %2$@ di ascolto questo mese";
 "%1$@ of %2$@ of listening left this week" = "Ti restano %1$@ di %2$@ di ascolto questa settimana";
-"%1$@ of %2$@ searches left today" = "%1$@ di %2$@ ricerche rimaste per oggi";
 "%1$@ of %2$@ sites indexed" = "%1$@ siti indicizzati su %2$@";
 "%1$@ of %2$@ story previews used today" = "%1$@ di %2$@ anteprime di articoli utilizzate oggi";
 "%1$@ on all sites (%2$@)" = "%1$@ su tutti i siti (%2$@)";
@@ -329,7 +328,7 @@
 "Describe what to focus or hide" = "Descrivi cosa mettere in evidenza o nascondere";
 "Describe what to look for and AI will analyze each story’s images against your prompt." = "Descrivi cosa cercare e l'AI analizzerà le immagini di ogni articolo in base al tuo prompt.";
 "Describe what you want to read and NewsBlur finds matching feeds" = "Descrivi cosa vuoi leggere e NewsBlur troverà i feed corrispondenti";
-"Describing the feeds you want is a premium feature. Upgrade to search by description." = "Descrivere i feed che vuoi è una funzionalità Premium. Passa a Premium per cercare tramite descrizione.";
+"Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "Descrivere i feed che vuoi è una funzionalità di Premium Archive. Passa a Premium Archive per cercare per descrizione.";
 "Discover" = "Scopri";
 "Discover more to read" = "Scopri altri contenuti da leggere";
 "Discover related sites" = "Scopri siti correlati";
@@ -842,9 +841,9 @@
 "Preferred time" = "Orario preferito";
 "Premium" = "Premium";
 "Premium Archive" = "Premium Archive";
+"Premium Archive feature" = "Funzionalità di Premium Archive";
 "Premium Pro" = "Premium Pro";
 "Premium Subscription" = "Abbonamento Premium";
-"Premium feature" = "Funzionalità Premium";
 "Premium subscribers can choose a custom NewsBlur icon. Each flavor includes light and dark variants." = "Gli abbonati Premium possono scegliere un'icona personalizzata di NewsBlur. Ogni variante include versioni chiare e scure.";
 "Preparing audio…" = "Preparazione dell’audio…";
 "Preview ended. Premium Archive unlocks full stories" = "Anteprima terminata. Premium Archive sblocca gli articoli completi";
@@ -1261,7 +1260,6 @@
 "Unable to save notification settings." = "Impossibile salvare le impostazioni delle notifiche.";
 "Understand" = "Capire";
 "Unfavorited" = "Rimosso dai preferiti";
-"Unlimited searches" = "Ricerche illimitate";
 "Unlock full discovery" = "Sblocca tutte le opzioni di scoperta";
 "Unmute All" = "Riattiva tutto";
 "Unmute site" = "Riattiva sito";

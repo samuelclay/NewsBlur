@@ -1620,8 +1620,8 @@ msgstr "삭제"
 msgid "Describe what you'd like to read in a few words."
 msgstr "읽고 싶은 내용을 몇 단어로 설명해 주세요."
 
-msgid "Describing the feeds you want is a premium feature. Upgrade to search by description."
-msgstr "원하는 피드를 설명해 검색하는 기능은 프리미엄 기능입니다. 설명으로 검색하려면 업그레이드하세요."
+msgid "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description."
+msgstr "원하는 피드를 설명하는 기능은 프리미엄 아카이브 기능입니다. 설명으로 검색하려면 업그레이드하세요."
 
 msgid "Description"
 msgstr "설명"
@@ -6738,11 +6738,6 @@ msgid ""
 msgstr ""
 "<span class=\"NB-interaction-username NB-splash-link\" data-user-"
 "id=\"%(user_id)s\">%(other_username)s</span>을(를) 팔로우했습니다."
-
-#, python-format
-msgid "You have %(count)s Describe search left today (resets in %(time)s)."
-msgid_plural "You have %(count)s Describe searches left today (resets in %(time)s)."
-msgstr[0] "오늘 설명 검색을 %(count)s회 더 할 수 있습니다(초기화: %(time)s)."
 
 msgid "You have a follow request:"
 msgstr "팔로우 요청이 있습니다:"

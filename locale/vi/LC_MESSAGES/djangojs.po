@@ -540,10 +540,6 @@ msgid "%(price)s/year"
 msgstr ""
 
 #, python-format
-msgid "%(remaining)s of %(limit)s searches left today"
-msgstr "Hôm nay bạn còn %(remaining)s trên %(limit)s lượt tìm kiếm"
-
-#, python-format
 msgid "%(seconds)s second preview"
 msgstr ""
 
@@ -2444,8 +2440,8 @@ msgstr "Mô tả những gì cần tìm, AI sẽ phân tích hình ảnh trong t
 msgid "Describe what you want to read and let NewsBlur find matching feeds"
 msgstr "Mô tả nội dung bạn muốn đọc để NewsBlur tìm các nguồn cấp phù hợp"
 
-msgid "Describing the feeds you want is a premium feature. Upgrade to search by description."
-msgstr "Mô tả nguồn cấp bạn muốn tìm là một tính năng Premium. Nâng cấp để tìm kiếm bằng mô tả."
+msgid "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description."
+msgstr "Mô tả nguồn cấp bạn muốn là tính năng của gói Premium Archive. Nâng cấp để tìm kiếm theo mô tả."
 
 msgctxt "summary length"
 msgid "Detailed"
@@ -5498,6 +5494,9 @@ msgstr "Premium Archive"
 msgid "Premium Archive Extra"
 msgstr ""
 
+msgid "Premium Archive feature"
+msgstr "Tính năng của gói Premium Archive"
+
 msgid "Premium Archive reads whole stories aloud."
 msgstr "Premium Archive đọc toàn bộ bài viết thành tiếng."
 
@@ -5520,9 +5519,6 @@ msgstr[0] "Dùng thử Premium (%(count)s ngày)"
 
 msgid "Premium details"
 msgstr "Thông tin gói Premium"
-
-msgid "Premium feature"
-msgstr "Tính năng Premium"
 
 #, python-format
 msgid "Premium fonts require a %(link_start)spremium account%(link_end)s"
@@ -7897,9 +7893,6 @@ msgstr "Lỗi không xác định"
 
 msgid "Unknown question"
 msgstr "Câu hỏi không xác định"
-
-msgid "Unlimited searches"
-msgstr "Tìm kiếm không giới hạn"
 
 msgid "Unlock"
 msgstr "Mở khóa"

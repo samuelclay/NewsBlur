@@ -1531,11 +1531,9 @@ bir araya getiren kişisel haber okuyucusu.</string>
         <item quantity="other">%d akış</item>
     </plurals>
     <string name="describe_remove_from_history">Geçmişten kaldır</string>
-    <string name="describe_usage_unlimited">Sınırsız arama</string>
-    <string name="describe_usage_remaining">Bugün %2$d arama hakkınızdan %1$d kaldı</string>
     <string name="describe_upgrade_title">Açıklayarak akış bulun</string>
-    <string name="describe_upgrade_message">İstediğiniz akışları tarif etme özelliği Premium\'a özeldir. Açıklamaya göre arama yapmak için yükseltin.</string>
-    <string name="describe_upgrade_button">Premium\'a yükselt</string>
+    <string name="describe_upgrade_message">İstediğiniz akışları açıklama özelliği Premium Archive\'a özeldir. Açıklamaya göre arama yapmak için Premium Archive\'a yükseltin.</string>
+    <string name="describe_upgrade_button">Premium Archive\'a yükselt</string>
     <string name="describe_examples_title">Şuna benzer bir şey açıklamayı deneyin:</string>
     <string name="describe_example_apps">Ekran görüntüsü bol yeni iOS uygulamalarının incelemeleri</string>
     <string name="describe_example_cities">Şehirler, konut ve toplu taşıma hakkında uzun yazılar</string>

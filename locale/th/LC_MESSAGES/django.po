@@ -1682,8 +1682,8 @@ msgstr "ลบ"
 msgid "Describe what you'd like to read in a few words."
 msgstr "อธิบายสั้นๆ ว่าคุณอยากอ่านอะไร"
 
-msgid "Describing the feeds you want is a premium feature. Upgrade to search by description."
-msgstr "การอธิบายฟีดที่ต้องการเป็นฟีเจอร์พรีเมียม อัปเกรดเพื่อค้นหาด้วยคำอธิบาย"
+msgid "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description."
+msgstr "การระบุฟีดที่ต้องการเป็นฟีเจอร์ของ Premium Archive อัปเกรดเพื่อค้นหาด้วยคำอธิบาย"
 
 msgid "Description"
 msgstr "คำอธิบาย"
@@ -7056,11 +7056,6 @@ msgid ""
 msgstr ""
 "คุณได้ติดตาม <span class=\"NB-interaction-username NB-splash-link\" data-user-"
 "id=\"%(user_id)s\">%(other_username)s</span>"
-
-#, python-format
-msgid "You have %(count)s Describe search left today (resets in %(time)s)."
-msgid_plural "You have %(count)s Describe searches left today (resets in %(time)s)."
-msgstr[0] "วันนี้คุณค้นหาแบบอธิบายได้อีก %(count)s ครั้ง (รีเซ็ตในอีก %(time)s)"
 
 msgid "You have a follow request:"
 msgstr "คุณได้รับคำขอติดตาม:"

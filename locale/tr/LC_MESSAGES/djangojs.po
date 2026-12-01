@@ -542,10 +542,6 @@ msgid "%(price)s/year"
 msgstr ""
 
 #, python-format
-msgid "%(remaining)s of %(limit)s searches left today"
-msgstr "Bugün %(limit)s arama hakkınızdan %(remaining)s kaldı"
-
-#, python-format
 msgid "%(seconds)s second preview"
 msgstr ""
 
@@ -2449,8 +2445,10 @@ msgstr "Neye bakılacağını açıklayın; yapay zekâ her haberin görsellerin
 msgid "Describe what you want to read and let NewsBlur find matching feeds"
 msgstr "Okumak istediklerinizi açıklayın, eşleşen akışları NewsBlur bulsun"
 
-msgid "Describing the feeds you want is a premium feature. Upgrade to search by description."
-msgstr "İstediğiniz akışları açıklama özelliği Premium'a özeldir. Açıklamaya göre arama yapmak için yükseltin."
+msgid "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description."
+msgstr ""
+"İstediğiniz akışları açıklama özelliği Premium Archive'a özeldir. Açıklamaya göre arama yapmak için Premium"
+" Archive'a yükseltin."
 
 msgctxt "summary length"
 msgid "Detailed"
@@ -5513,6 +5511,9 @@ msgstr "Premium Archive"
 msgid "Premium Archive Extra"
 msgstr ""
 
+msgid "Premium Archive feature"
+msgstr "Premium Archive özelliği"
+
 msgid "Premium Archive reads whole stories aloud."
 msgstr "Premium Archive, haberlerin tamamını sesli okur."
 
@@ -5535,9 +5536,6 @@ msgstr[0] "Premium deneme (%(count)s gün)"
 
 msgid "Premium details"
 msgstr "Premium ayrıntıları"
-
-msgid "Premium feature"
-msgstr "Premium özellik"
 
 #, python-format
 msgid "Premium fonts require a %(link_start)spremium account%(link_end)s"
@@ -7917,9 +7915,6 @@ msgstr "Bilinmeyen hata"
 
 msgid "Unknown question"
 msgstr "Bilinmeyen soru"
-
-msgid "Unlimited searches"
-msgstr "Sınırsız arama"
 
 msgid "Unlock"
 msgstr "Kilidi aç"

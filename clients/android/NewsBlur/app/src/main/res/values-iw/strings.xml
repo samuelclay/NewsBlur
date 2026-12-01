@@ -1566,11 +1566,9 @@
         <item quantity="two">%d פידים</item>
     </plurals>
     <string name="describe_remove_from_history">הסרה מההיסטוריה</string>
-    <string name="describe_usage_unlimited">חיפושים ללא הגבלה</string>
-    <string name="describe_usage_remaining">נותרו %1$d מתוך %2$d חיפושים להיום</string>
     <string name="describe_upgrade_title">מציאת פידים לפי תיאור</string>
-    <string name="describe_upgrade_message">תיאור הפידים הרצויים הוא תכונה למשתמשי Premium. שדרגו כדי לחפש לפי תיאור.</string>
-    <string name="describe_upgrade_button">שדרוג ל־Premium</string>
+    <string name="describe_upgrade_message">תיאור הפידים הרצויים הוא תכונה של Premium Archive. שדרגו כדי לחפש לפי תיאור.</string>
+    <string name="describe_upgrade_button">שדרוג ל־Premium Archive</string>
     <string name="describe_examples_title">נסו לתאר משהו כמו</string>
     <string name="describe_example_apps">ביקורות על אפליקציות iOS חדשות עם הרבה צילומי מסך</string>
     <string name="describe_example_cities">מסות ארוכות על ערים, דיור ותחבורה ציבורית</string>

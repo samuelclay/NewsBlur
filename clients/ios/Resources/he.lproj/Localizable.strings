@@ -12,7 +12,6 @@
 "%1$@ followed %2$@." = "%1$@ התחיל/ה לעקוב אחרי %2$@.";
 "%1$@ of %2$@ of listening left this month" = "נותרו %1$@ מתוך %2$@ להאזנה החודש";
 "%1$@ of %2$@ of listening left this week" = "נותרו %1$@ מתוך %2$@ להאזנה השבוע";
-"%1$@ of %2$@ searches left today" = "נותרו %1$@ מתוך %2$@ חיפושים להיום";
 "%1$@ of %2$@ sites indexed" = "אונדקסו %1$@ מתוך %2$@ אתרים";
 "%1$@ of %2$@ story previews used today" = "נעשה שימוש היום בתצוגות מקדימות של %1$@ מתוך %2$@ כתבות";
 "%1$@ on all sites (%2$@)" = "%1$@ בכל האתרים (%2$@)";
@@ -329,7 +328,7 @@
 "Describe what to focus or hide" = "תארו מה למקד או להסתיר";
 "Describe what to look for and AI will analyze each story’s images against your prompt." = "תארו מה לחפש, ו-AI ינתח את תמונות כל כתבה בהתאם להנחיה שלך.";
 "Describe what you want to read and NewsBlur finds matching feeds" = "תארו מה תרצו לקרוא ו־NewsBlur ימצא פידים מתאימים";
-"Describing the feeds you want is a premium feature. Upgrade to search by description." = "תיאור הפידים הרצויים הוא תכונת Premium. שדרגו כדי לחפש לפי תיאור.";
+"Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "תיאור הפידים הרצויים הוא תכונה של Premium Archive. שדרגו כדי לחפש לפי תיאור.";
 "Discover" = "גילוי";
 "Discover more to read" = "גלו עוד דברים לקריאה";
 "Discover related sites" = "גילוי אתרים קשורים";
@@ -842,9 +841,9 @@
 "Preferred time" = "שעה מועדפת";
 "Premium" = "Premium";
 "Premium Archive" = "Premium Archive";
+"Premium Archive feature" = "תכונה של Premium Archive";
 "Premium Pro" = "Premium Pro";
 "Premium Subscription" = "מינוי Premium";
-"Premium feature" = "תכונת Premium";
 "Premium subscribers can choose a custom NewsBlur icon. Each flavor includes light and dark variants." = "מנויי Premium יכולים לבחור סמל NewsBlur מותאם אישית. כל סגנון כולל גרסה בהירה וכהה.";
 "Preparing audio…" = "מכינים את השמע…";
 "Preview ended. Premium Archive unlocks full stories" = "התצוגה המקדימה הסתיימה. Premium Archive פותח גישה לכתבות המלאות";
@@ -1261,7 +1260,6 @@
 "Unable to save notification settings." = "לא ניתן לשמור את הגדרות ההתראות.";
 "Understand" = "הבנתי";
 "Unfavorited" = "הוסר מהמועדפים";
-"Unlimited searches" = "חיפושים ללא הגבלה";
 "Unlock full discovery" = "פתחו את כל אפשרויות הגילוי";
 "Unmute All" = "בטל השתקה של הכול";
 "Unmute site" = "ביטול השתקת אתר";

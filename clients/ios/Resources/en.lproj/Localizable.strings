@@ -12,7 +12,6 @@
 "%1$@ followed %2$@." = "%1$@ followed %2$@.";
 "%1$@ of %2$@ of listening left this month" = "%1$@ of %2$@ of listening left this month";
 "%1$@ of %2$@ of listening left this week" = "%1$@ of %2$@ of listening left this week";
-"%1$@ of %2$@ searches left today" = "%1$@ of %2$@ searches left today";
 "%1$@ of %2$@ sites indexed" = "%1$@ of %2$@ sites indexed";
 "%1$@ of %2$@ story previews used today" = "%1$@ of %2$@ story previews used today";
 "%1$@ on all sites (%2$@)" = "%1$@ on all sites (%2$@)";
@@ -335,7 +334,7 @@
 "Describe what to focus or hide" = "Describe what to focus or hide";
 "Describe what to look for and AI will analyze each story’s images against your prompt." = "Describe what to look for and AI will analyze each story’s images against your prompt.";
 "Describe what you want to read and NewsBlur finds matching feeds" = "Describe what you want to read and NewsBlur finds matching feeds";
-"Describing the feeds you want is a premium feature. Upgrade to search by description." = "Describing the feeds you want is a premium feature. Upgrade to search by description.";
+"Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description.";
 "Discover" = "Discover";
 "Discover more to read" = "Discover more to read";
 "Discover related sites" = "Discover related sites";
@@ -852,9 +851,9 @@
 "Premium" = "Premium";
 "Premium Archive" = "Premium Archive";
 "Premium Archive Extra" = "Premium Archive Extra";
+"Premium Archive feature" = "Premium Archive feature";
 "Premium Pro" = "Premium Pro";
 "Premium Subscription" = "Premium Subscription";
-"Premium feature" = "Premium feature";
 "Premium subscribers can choose a custom NewsBlur icon. Each flavor includes light and dark variants." = "Premium subscribers can choose a custom NewsBlur icon. Each flavor includes light and dark variants.";
 "Preparing audio…" = "Preparing audio…";
 "Preview ended. Premium Archive unlocks full stories" = "Preview ended. Premium Archive unlocks full stories";
@@ -1273,7 +1272,6 @@
 "Unable to save notification settings." = "Unable to save notification settings.";
 "Understand" = "Understand";
 "Unfavorited" = "Unfavorited";
-"Unlimited searches" = "Unlimited searches";
 "Unlock full discovery" = "Unlock full discovery";
 "Unmute All" = "Unmute All";
 "Unmute site" = "Unmute site";

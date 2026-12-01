@@ -538,10 +538,6 @@ msgid "%(price)s/year"
 msgstr ""
 
 #, python-format
-msgid "%(remaining)s of %(limit)s searches left today"
-msgstr "วันนี้เหลือการค้นหา %(remaining)s จาก %(limit)s ครั้ง"
-
-#, python-format
 msgid "%(seconds)s second preview"
 msgstr ""
 
@@ -2435,8 +2431,8 @@ msgstr "อธิบายสิ่งที่ต้องการค้นห
 msgid "Describe what you want to read and let NewsBlur find matching feeds"
 msgstr "อธิบายสิ่งที่คุณต้องการอ่าน แล้วให้ NewsBlur ค้นหาฟีดที่ตรงกัน"
 
-msgid "Describing the feeds you want is a premium feature. Upgrade to search by description."
-msgstr "การอธิบายฟีดที่ต้องการเป็นฟีเจอร์สำหรับสมาชิก Premium อัปเกรดเพื่อค้นหาด้วยคำอธิบาย"
+msgid "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description."
+msgstr "การระบุฟีดที่ต้องการเป็นฟีเจอร์ของ Premium Archive อัปเกรดเพื่อค้นหาด้วยคำอธิบาย"
 
 msgctxt "summary length"
 msgid "Detailed"
@@ -5463,6 +5459,9 @@ msgstr "Premium Archive"
 msgid "Premium Archive Extra"
 msgstr ""
 
+msgid "Premium Archive feature"
+msgstr "ฟีเจอร์ Premium Archive"
+
 msgid "Premium Archive reads whole stories aloud."
 msgstr "Premium Archive อ่านบทความเต็มทั้งหมดออกเสียง"
 
@@ -5485,9 +5484,6 @@ msgstr[0] "ทดลองใช้ Premium (%(count)s วัน)"
 
 msgid "Premium details"
 msgstr "รายละเอียด Premium"
-
-msgid "Premium feature"
-msgstr "ฟีเจอร์ Premium"
 
 #, python-format
 msgid "Premium fonts require a %(link_start)spremium account%(link_end)s"
@@ -7846,9 +7842,6 @@ msgstr "ข้อผิดพลาดที่ไม่ทราบสาเห
 
 msgid "Unknown question"
 msgstr "ไม่ทราบคำถาม"
-
-msgid "Unlimited searches"
-msgstr "ค้นหาได้ไม่จำกัด"
 
 msgid "Unlock"
 msgstr "ปลดล็อก"

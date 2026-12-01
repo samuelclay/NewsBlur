@@ -1496,11 +1496,9 @@
         <item quantity="other">ฟีด %d รายการ</item>
     </plurals>
     <string name="describe_remove_from_history">นำออกจากประวัติ</string>
-    <string name="describe_usage_unlimited">ค้นหาได้ไม่จำกัด</string>
-    <string name="describe_usage_remaining">วันนี้เหลือการค้นหา %1$d จาก %2$d ครั้ง</string>
     <string name="describe_upgrade_title">ค้นหาฟีดด้วยการอธิบาย</string>
-    <string name="describe_upgrade_message">การอธิบายฟีดที่ต้องการเป็นฟีเจอร์พรีเมียม อัปเกรดเพื่อค้นหาด้วยคำอธิบาย</string>
-    <string name="describe_upgrade_button">อัปเกรดเป็น Premium</string>
+    <string name="describe_upgrade_message">การระบุฟีดที่ต้องการเป็นฟีเจอร์ของ Premium Archive อัปเกรดเพื่อค้นหาด้วยคำอธิบาย</string>
+    <string name="describe_upgrade_button">อัปเกรดเป็น Premium Archive</string>
     <string name="describe_examples_title">ลองอธิบายสิ่งที่ต้องการ เช่น</string>
     <string name="describe_example_apps">รีวิวแอป iOS ใหม่ที่มีภาพหน้าจอจำนวนมาก</string>
     <string name="describe_example_cities">บทความยาวเกี่ยวกับเมือง ที่อยู่อาศัย และระบบขนส่งสาธารณะ</string>

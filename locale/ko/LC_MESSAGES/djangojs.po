@@ -538,10 +538,6 @@ msgid "%(price)s/year"
 msgstr ""
 
 #, python-format
-msgid "%(remaining)s of %(limit)s searches left today"
-msgstr "오늘 남은 검색 횟수: %(remaining)s/%(limit)s"
-
-#, python-format
 msgid "%(seconds)s second preview"
 msgstr ""
 
@@ -2413,8 +2409,8 @@ msgstr "찾을 내용을 설명하면 AI가 프롬프트에 따라 각 스토리
 msgid "Describe what you want to read and let NewsBlur find matching feeds"
 msgstr "읽고 싶은 내용을 설명하면 NewsBlur에서 일치하는 피드를 찾아드립니다"
 
-msgid "Describing the feeds you want is a premium feature. Upgrade to search by description."
-msgstr "원하는 피드를 설명하는 기능은 프리미엄 기능입니다. 설명으로 검색하려면 업그레이드하세요."
+msgid "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description."
+msgstr "원하는 피드를 설명하는 기능은 프리미엄 아카이브 기능입니다. 설명으로 검색하려면 업그레이드하세요."
 
 msgctxt "summary length"
 msgid "Detailed"
@@ -5423,6 +5419,9 @@ msgstr "프리미엄 아카이브"
 msgid "Premium Archive Extra"
 msgstr ""
 
+msgid "Premium Archive feature"
+msgstr "프리미엄 아카이브 기능"
+
 msgid "Premium Archive reads whole stories aloud."
 msgstr "프리미엄 아카이브는 스토리 전체를 소리 내어 읽어 줍니다."
 
@@ -5445,9 +5444,6 @@ msgstr[0] "프리미엄 체험판 (%(count)s일)"
 
 msgid "Premium details"
 msgstr "프리미엄 상세 정보"
-
-msgid "Premium feature"
-msgstr "프리미엄 기능"
 
 #, python-format
 msgid "Premium fonts require a %(link_start)spremium account%(link_end)s"
@@ -7774,9 +7770,6 @@ msgstr "알 수 없는 오류"
 
 msgid "Unknown question"
 msgstr "알 수 없는 질문"
-
-msgid "Unlimited searches"
-msgstr "무제한 검색"
 
 msgid "Unlock"
 msgstr "잠금 해제"

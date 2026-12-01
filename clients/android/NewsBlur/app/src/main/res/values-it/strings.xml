@@ -1566,11 +1566,9 @@ le persone per parlare del mondo.</string>
         <item quantity="other">%d feed</item>
     </plurals>
     <string name="describe_remove_from_history">Rimuovi dalla cronologia</string>
-    <string name="describe_usage_unlimited">Ricerche illimitate</string>
-    <string name="describe_usage_remaining">Oggi ti restano %1$d ricerche su %2$d</string>
     <string name="describe_upgrade_title">Trova feed descrivendoli</string>
-    <string name="describe_upgrade_message">Descrivere i feed che cerchi è una funzionalità Premium. Passa a Premium per cercare in base alla descrizione.</string>
-    <string name="describe_upgrade_button">Passa a Premium</string>
+    <string name="describe_upgrade_message">Descrivere i feed che vuoi è una funzionalità di Premium Archive. Passa a Premium Archive per cercare per descrizione.</string>
+    <string name="describe_upgrade_button">Passa a Premium Archive</string>
     <string name="describe_examples_title">Prova a descrivere qualcosa come</string>
     <string name="describe_example_apps">Recensioni di nuove app iOS con molte schermate</string>
     <string name="describe_example_cities">Saggi approfonditi su città, alloggi e trasporti pubblici</string>

@@ -1531,11 +1531,9 @@ om over de wereld te praten.</string>
         <item quantity="other">%d feeds</item>
     </plurals>
     <string name="describe_remove_from_history">Uit geschiedenis verwijderen</string>
-    <string name="describe_usage_unlimited">Onbeperkt zoeken</string>
-    <string name="describe_usage_remaining">Je kunt vandaag nog %1$d van de %2$d zoekopdrachten uitvoeren</string>
     <string name="describe_upgrade_title">Feeds vinden door ze te beschrijven</string>
-    <string name="describe_upgrade_message">Beschrijven welke feeds je zoekt is een Premium-functie. Upgrade om op beschrijving te zoeken.</string>
-    <string name="describe_upgrade_button">Upgraden naar Premium</string>
+    <string name="describe_upgrade_message">Feeds beschrijven die je zoekt is een functie van Premium Archive. Upgrade om op beschrijving te zoeken.</string>
+    <string name="describe_upgrade_button">Upgraden naar Premium Archive</string>
     <string name="describe_examples_title">Probeer iets te beschrijven, zoals</string>
     <string name="describe_example_apps">Recensies van nieuwe iOS-apps met veel schermafbeeldingen</string>
     <string name="describe_example_cities">Lange essays over steden, huisvesting en openbaar vervoer</string>

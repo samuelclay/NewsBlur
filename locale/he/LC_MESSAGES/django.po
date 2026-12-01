@@ -1685,8 +1685,8 @@ msgstr "מחיקה"
 msgid "Describe what you'd like to read in a few words."
 msgstr "תארו בכמה מילים מה תרצו לקרוא."
 
-msgid "Describing the feeds you want is a premium feature. Upgrade to search by description."
-msgstr "תיאור הפידים הרצויים הוא תכונה למשתמשי Premium. שדרגו כדי לחפש לפי תיאור."
+msgid "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description."
+msgstr "תיאור הפידים הרצויים הוא תכונה של Premium Archive. שדרגו כדי לחפש לפי תיאור."
 
 msgid "Description"
 msgstr "תיאור"
@@ -6995,12 +6995,6 @@ msgid ""
 msgstr ""
 "התחלת לעקוב אחרי <span class=\"NB-interaction-username NB-splash-link\" data-user-"
 "id=\"%(user_id)s\">%(other_username)s</span>."
-
-#, python-format
-msgid "You have %(count)s Describe search left today (resets in %(time)s)."
-msgid_plural "You have %(count)s Describe searches left today (resets in %(time)s)."
-msgstr[0] "נותרה לך %(count)s חיפוש תיאור אחד להיום (האיפוס בעוד %(time)s)."
-msgstr[1] "נותרו לך %(count)s חיפושי תיאור להיום (האיפוס בעוד %(time)s)."
 
 msgid "You have a follow request:"
 msgstr "קיבלת בקשת מעקב:"

@@ -1745,9 +1745,9 @@ msgstr "Supprimer"
 msgid "Describe what you'd like to read in a few words."
 msgstr "Décrivez en quelques mots ce que vous aimeriez lire."
 
-msgid "Describing the feeds you want is a premium feature. Upgrade to search by description."
+msgid "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description."
 msgstr ""
-"Décrire les flux que vous recherchez est une fonctionnalité Premium. Passez à une offre supérieure pour "
+"Décrire les flux que vous recherchez est une fonctionnalité Premium Archive. Passez à Premium Archive pour "
 "effectuer une recherche par description."
 
 msgid "Description"
@@ -7391,12 +7391,6 @@ msgid ""
 msgstr ""
 "Vous avez suivi <span class=\"NB-interaction-username NB-splash-link\" data-user-"
 "id=\"%(user_id)s\">%(other_username)s</span>."
-
-#, python-format
-msgid "You have %(count)s Describe search left today (resets in %(time)s)."
-msgid_plural "You have %(count)s Describe searches left today (resets in %(time)s)."
-msgstr[0] "Il vous reste %(count)s recherche Describe aujourd’hui (réinitialisation dans %(time)s)."
-msgstr[1] "Il vous reste %(count)s recherches Describe aujourd’hui (réinitialisation dans %(time)s)."
 
 msgid "You have a follow request:"
 msgstr "Vous avez reçu une demande d’abonnement :"

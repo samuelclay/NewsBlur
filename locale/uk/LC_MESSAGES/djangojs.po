@@ -673,10 +673,6 @@ msgid "%(price)s/year"
 msgstr ""
 
 #, python-format
-msgid "%(remaining)s of %(limit)s searches left today"
-msgstr "Сьогодні залишилося пошуків: %(remaining)s із %(limit)s"
-
-#, python-format
 msgid "%(seconds)s second preview"
 msgstr ""
 
@@ -2623,8 +2619,10 @@ msgstr "Опишіть, що потрібно шукати, і ШІ проана
 msgid "Describe what you want to read and let NewsBlur find matching feeds"
 msgstr "Опишіть, що ви хочете читати, і NewsBlur знайде відповідні стрічки"
 
-msgid "Describing the feeds you want is a premium feature. Upgrade to search by description."
-msgstr "Пошук стрічок за описом — це функція Premium. Перейдіть на вищий план, щоб шукати за описом."
+msgid "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description."
+msgstr ""
+"Опис стрічок, які вас цікавлять, — це функція Premium Archive. Перейдіть на Premium Archive, щоб шукати за "
+"описом."
 
 msgctxt "summary length"
 msgid "Detailed"
@@ -5727,6 +5725,9 @@ msgstr "Premium Archive"
 msgid "Premium Archive Extra"
 msgstr ""
 
+msgid "Premium Archive feature"
+msgstr "Функція Premium Archive"
+
 msgid "Premium Archive reads whole stories aloud."
 msgstr "Premium Archive читає статті повністю вголос."
 
@@ -5751,9 +5752,6 @@ msgstr[2] "Пробний період Premium (%(count)s днів)"
 
 msgid "Premium details"
 msgstr "Деталі Premium"
-
-msgid "Premium feature"
-msgstr "Функція Premium"
 
 #, python-format
 msgid "Premium fonts require a %(link_start)spremium account%(link_end)s"
@@ -8165,9 +8163,6 @@ msgstr "Невідома помилка"
 
 msgid "Unknown question"
 msgstr "Невідоме запитання"
-
-msgid "Unlimited searches"
-msgstr "Необмежена кількість пошуків"
 
 msgid "Unlock"
 msgstr "Розблокувати"

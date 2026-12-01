@@ -1587,8 +1587,8 @@ msgstr "削除"
 msgid "Describe what you'd like to read in a few words."
 msgstr "読みたい内容を簡単に説明してください。"
 
-msgid "Describing the feeds you want is a premium feature. Upgrade to search by description."
-msgstr "希望するフィードを説明して検索する機能はプレミアム機能です。アップグレードすると、説明から検索できます。"
+msgid "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description."
+msgstr "希望するフィードを説明で探す機能は、プレミアムアーカイブの機能です。説明で検索するにはアップグレードしてください。"
 
 msgid "Description"
 msgstr "説明"
@@ -6557,11 +6557,6 @@ msgid ""
 msgstr ""
 "<span class=\"NB-interaction-username NB-splash-link\" data-user-"
 "id=\"%(user_id)s\">%(other_username)s</span>をフォローしました。"
-
-#, python-format
-msgid "You have %(count)s Describe search left today (resets in %(time)s)."
-msgid_plural "You have %(count)s Describe searches left today (resets in %(time)s)."
-msgstr[0] "本日あと%(count)s回、検索内容の説明を検索できます（%(time)sにリセット）。"
 
 msgid "You have a follow request:"
 msgstr "フォローリクエストがあります："
