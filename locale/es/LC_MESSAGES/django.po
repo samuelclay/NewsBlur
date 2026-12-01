@@ -127,6 +127,18 @@ msgstr[0] "%(count)s día"
 msgstr[1] "%(count)s días"
 
 #, python-format
+msgid "%(count)s hour"
+msgid_plural "%(count)s hours"
+msgstr[0] "%(count)s hora"
+msgstr[1] "%(count)s horas"
+
+#, python-format
+msgid "%(count)s minute"
+msgid_plural "%(count)s minutes"
+msgstr[0] "%(count)s minuto"
+msgstr[1] "%(count)s minutos"
+
+#, python-format
 msgid "%(count)s month"
 msgid_plural "%(count)s months"
 msgstr[0] "%(count)s mes"
@@ -1379,6 +1391,10 @@ msgstr "Plan de pago más barato"
 msgid "Check the FAQ"
 msgstr "Consulta las preguntas frecuentes"
 
+#, python-format
+msgid "Checking %(site)s for a feed"
+msgstr "Comprobando si %(site)s tiene un feed"
+
 msgid "Chief Morale Officer"
 msgstr "Director de Moral"
 
@@ -1776,8 +1792,20 @@ msgstr ""
 "y un clasificador de imágenes usa unos 10 créditos por artículo. La facturación por uso mantiene los "
 "filtros en funcionamiento aunque superes tus créditos, a 1 centavo por cada 1.000 créditos."
 
+msgid "Describe what you'd like to read in a few words."
+msgstr "Describe en pocas palabras lo que te gustaría leer."
+
+msgid "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description."
+msgstr ""
+"Describir los feeds que quieres es una función de Premium Archive. Mejora a Premium Archive para buscar por"
+" descripción."
+
 msgid "Description"
 msgstr "Descripción"
+
+#, python-format
+msgid "Descriptions are limited to %(limit)d characters"
+msgstr "Las descripciones tienen un límite de %(limit)d caracteres"
 
 msgid "Developer"
 msgstr "Desarrollador"
@@ -3264,6 +3292,10 @@ msgstr[1] ""
 "nuevo NewsBlur."
 
 #, python-format
+msgid "Judging %(count)s feeds against your description"
+msgstr "Evaluando %(count)s feeds según tu descripción"
+
+#, python-format
 msgid "Just go to <a href=\"https://%(domain)s/?next=opml\">Manage NewsBlur > Import or upload sites</a>."
 msgstr "Solo ve a <a href=\"https://%(domain)s/?next=opml\">Gestionar NewsBlur > Importar o subir sitios</a>."
 
@@ -3700,8 +3732,8 @@ msgstr "Nativo en Android"
 msgid "Natural language classifiers aren't available on this server"
 msgstr "Los clasificadores de lenguaje natural no están disponibles en este servidor"
 
-msgid "Natural language text and image classifiers, with 1,000 credits a month"
-msgstr "Clasificadores de texto e imágenes por instrucciones, con 1.000 créditos al mes"
+msgid "Natural language text and image classifiers, with 100 credits a month"
+msgstr "Clasificadores de texto e imágenes en lenguaje natural, con 100 créditos al mes"
 
 msgid "Navigate everything without touching the mouse"
 msgstr "Navega por todo sin tocar el ratón"
@@ -5016,6 +5048,9 @@ msgstr "Leer noticias es mejor con amigos. Comparte artículos en tu blurblog p�
 msgid "Reading stories across folders with River of News"
 msgstr "Leer artículos de varias carpetas con Río de noticias"
 
+msgid "Reading your description"
+msgstr "Leyendo tu descripción"
+
 msgid ""
 "Readwise Reader is an all-in-one reading app that combines RSS feeds, read-later articles, PDFs, EPUBs, and"
 " email newsletters with deep highlighting and annotation. It's built for people who want everything in one "
@@ -5401,6 +5436,12 @@ msgstr "Busca en tu archivo de lectura"
 msgid "Search your entire archive with full-text search"
 msgstr "Busca en todo tu archivo con búsqueda de texto completo"
 
+msgid "Searching NewsBlur's feeds"
+msgstr "Buscando en los feeds de NewsBlur"
+
+msgid "Searching the web for feeds NewsBlur hasn't seen"
+msgstr "Buscando en la web feeds que NewsBlur aún no conoce"
+
 msgid "Searching your sites and saved stories"
 msgstr "Buscar en tus sitios y artículos guardados"
 
@@ -5680,6 +5721,9 @@ msgstr "Alguien ya está usando esa dirección de correo electrónico."
 
 msgid "Someone is already using that username."
 msgstr "Alguien ya está usando ese nombre de usuario."
+
+msgid "Something went wrong while searching. Please try again."
+msgstr "Se produjo un error durante la búsqueda. Inténtalo de nuevo."
 
 msgid "Something went wrong..."
 msgstr "Algo salió mal..."
@@ -6038,6 +6082,12 @@ msgstr "Ese elemento no se está reproduciendo"
 msgid "That part of the story doesn't exist."
 msgstr "Esa parte del artículo no existe."
 
+msgid "That search is no longer in your history."
+msgstr "Esa búsqueda ya no está en tu historial."
+
+msgid "That search is still running. Wait for it to finish first."
+msgstr "Esa búsqueda todavía está en curso. Espera a que termine."
+
 msgid "That story has been removed from the feed, no need to mark it unread."
 msgstr "Ese artículo se ha eliminado del feed; no hace falta marcarlo como no leído."
 
@@ -6189,6 +6239,12 @@ msgstr "El propietario de esta aplicación OAuth necesita una suscripción activ
 msgid "The same as regular feeds. Premium and Pro users get faster update frequencies."
 msgstr "Igual que los feeds normales. Los usuarios Premium y Pro obtienen frecuencias de actualización más rápidas."
 
+msgid "The search couldn't reach the services it relies on. Please try again."
+msgstr "La búsqueda no pudo conectarse a los servicios que necesita. Inténtalo de nuevo."
+
+msgid "The search ran out of time, so this is what was found so far."
+msgstr "La búsqueda agotó el tiempo, así que esto es lo que se encontró hasta ahora."
+
 msgid "The shared comment cannot be found."
 msgstr "No se encuentra el comentario compartido."
 
@@ -6311,6 +6367,9 @@ msgstr "Esto está tardando más de lo habitual. Tu cuenta pasará al nuevo plan
 
 msgid "This payment has been refunded."
 msgstr "Este pago ha sido reembolsado."
+
+msgid "This search stopped before it finished. Search again to retry."
+msgstr "Esta búsqueda se detuvo antes de terminar. Vuelve a buscar para intentarlo de nuevo."
 
 msgid "This story has no text to read aloud."
 msgstr "Este artículo no tiene texto para leer en voz alta."
@@ -7159,6 +7218,9 @@ msgstr "Ayer, %(date)s %(time)s"
 msgid "Yesterday, %(time)s"
 msgstr "Ayer, %(time)s"
 
+msgid "You already have a search running. Wait for it to finish first."
+msgstr "Ya tienes una búsqueda en curso. Espera a que termine primero."
+
 #, python-format
 msgid "You and %(username)s both follow %(counter)s person:"
 msgid_plural "You and %(username)s both follow %(counter)s people:"
@@ -7575,6 +7637,10 @@ msgid ""
 msgstr ""
 "Hace poco estuviste en NewsBlur, así que quizá no querías volver a la cuenta gratuita. Tal vez solo tengas "
 "que renovar tu cuenta premium. Vamos a ayudarte."
+
+#, python-format
+msgid "You've used all %(limit)s Describe searches today. Your limit resets in %(time)s."
+msgstr "Ya usaste todas tus búsquedas con Describir de hoy (%(limit)s). Tu límite se restablecerá en %(time)s."
 
 #, python-format
 msgid ""

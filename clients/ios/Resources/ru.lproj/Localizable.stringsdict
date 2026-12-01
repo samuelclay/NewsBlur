@@ -282,6 +282,26 @@
 			<string>Выбрано %@ лент</string>
 		</dict>
 	</dict>
+	<key>%@ feeds so far</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@describe_feeds_so_far@</string>
+		<key>describe_feeds_so_far</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Пока найдено %@ ленты</string>
+			<key>many</key>
+			<string>Пока найдено %@ лент</string>
+			<key>one</key>
+			<string>Пока найдено %@ лента</string>
+			<key>other</key>
+			<string>Пока найдено лент: %@</string>
+		</dict>
+	</dict>
 	<key>%@ focused stories</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -882,6 +902,26 @@
 			<string>Вперёд на %@ секунд</string>
 		</dict>
 	</dict>
+	<key>Found %@ feeds that match your description</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@describe_found_feeds@</string>
+		<key>describe_found_feeds</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Найдено %@ ленты, соответствующих вашему описанию</string>
+			<key>many</key>
+			<string>По вашему описанию найдено лент: %@</string>
+			<key>one</key>
+			<string>Найдена %@ лента, соответствующая вашему описанию</string>
+			<key>other</key>
+			<string>По вашему описанию найдено лент: %@</string>
+		</dict>
+	</dict>
 	<key>Images from %@ days ago</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1180,6 +1220,26 @@
 			<string>Обновлено %@ неделю назад</string>
 			<key>other</key>
 			<string>Обновлено %@ недель назад</string>
+		</dict>
+	</dict>
+	<key>Upgrade to Premium Archive for %@ credits a month.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@archive_upgrade_credits@</string>
+		<key>archive_upgrade_credits</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Перейдите на Premium Archive за %@ кредитов в месяц.</string>
+			<key>many</key>
+			<string>Перейдите на Premium Archive за %@ кредитов в месяц.</string>
+			<key>one</key>
+			<string>Перейдите на Premium Archive за %@ кредит в месяц.</string>
+			<key>other</key>
+			<string>Перейдите на Premium Archive за %@ кредитов в месяц.</string>
 		</dict>
 	</dict>
 	<key>Usage billing is on. Credits past your %2$@ cost 1¢ per 1,000: %3$@ so far this month.</key>

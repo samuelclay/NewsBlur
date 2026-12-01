@@ -136,7 +136,7 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
                         ]),
                         $.make('li', { className: 'NB-10 NB-feature-classifiers' }, [
                             $.make('div', { className: 'NB-premium-bullet-image' }),
-                            gettext('Natural language text and image classifiers, with 1,000 credits a month')
+                            gettext('Natural language text and image classifiers, with 100 credits a month')
                         ])
                     ]),
                     $.make('div', { className: 'NB-premium-tier-actions' }, [
@@ -162,13 +162,17 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
                             $.make('div', { className: 'NB-premium-bullet-image' }),
                             gettext('Web Feeds from any website, even without RSS')
                         ]),
+                        $.make('li', { className: 'NB-21 NB-feature-describe' }, [
+                            $.make('div', { className: 'NB-premium-bullet-image' }),
+                            gettext('Find feeds by describing them')
+                        ]),
                         this.make_archive_listen_feature(),
                         $.make('li', { className: 'NB-14 NB-feature-ask-ai' }, [
                             $.make('div', { className: 'NB-premium-bullet-image' }),
                             gettext('Ask AI questions about stories')
                         ]),
                         this.make_relevance_feature(),
-                        $.make('li', { className: 'NB-20 NB-feature-classifiers' }, [
+                        $.make('li', { className: 'NB-20 NB-feature-classifiers NB-feature-archive-credits' }, [
                             $.make('div', { className: 'NB-premium-bullet-image' }),
                             gettext('10,000 credits a month for natural language classifiers')
                         ]),

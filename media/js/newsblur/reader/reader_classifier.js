@@ -3656,6 +3656,13 @@ var classifier_prototype = {
             });
         });
 
+        $.targetIs(e, { tagSelector: '.NB-ai-credits-upgrade-link' }, function ($t, $p) {
+            e.preventDefault();
+            self.close(function () {
+                NEWSBLUR.reader.open_premium_upgrade_modal({ highlight_feature: 'archive-credits' });
+            });
+        });
+
         // Tab switching
         $.targetIs(e, { tagSelector: '.NB-modal-tab-sitebyside' }, function ($t, $p) {
             e.preventDefault();

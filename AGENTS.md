@@ -146,6 +146,9 @@ adb -s emulator-5554 exec-out screencap -p > /tmp/newsblur-launch-02.png
 - `make lint` - Run linting (isort, black, flake8)
 - `make test` - Run all tests (defaults: SCOPE=apps, ARGS="--noinput -v 1 --failfast")
 - `make test SCOPE=apps.rss_feeds ARGS="-v 2"`
+- Each worktree has its own Postgres and Mongo test databases, named from its directory (`newsblur_web/test_databases.py`); the main checkout and CI use `test_newsblur` and `nb_test`. Only the Postgres one is kept between runs, since dropping and recreating it is slow: `make test` passes `--keepdb`, and so should any `manage.py test` you run by hand. The Mongo one is dropped at the end of every run. Redis and Elasticsearch are shared by every checkout, so tests that write fixed keys or a fixed index there can still disturb a run in another checkout.
+- `make test-reset` drops this checkout's test databases. Use it only when a branch rewrote migrations its kept test database already applied, because dropping is the slow step.
+- `make test-prune` lists the kept Postgres test databases of worktrees that no longer exist, and `make test-prune CONFIRM=1` drops them.
 
 **IMPORTANT: Do NOT run `make rebuild` or `make nb` during development!**
 - Web and Node servers restart automatically when code changes
@@ -161,7 +164,7 @@ Note: All docker commands must use `-t` instead of `-it` to avoid interactive mo
 - **Main repo**: `docker exec -t newsblur_web python manage.py <command>`
 - **Worktree**: `docker exec -t newsblur_web_<worktree-name> python manage.py <command>`
 - Example (main): `docker exec -t newsblur_web python manage.py shell -c "<python code>"`
-- Example (worktree): `docker exec -t newsblur_web_search-by-phrase python manage.py test apps`
+- Example (worktree): `docker exec -t newsblur_web_search-by-phrase python manage.py test apps --keepdb`
 
 ## Deployment Commands
 **Standard code deploys (use these):**
@@ -257,6 +260,14 @@ Server names are defined in `ansible/inventories/hetzner.ini`. Common server pre
 - Provider implementations are in `apps/ask_ai/providers.py`
 - **Frontend model selectors**: Search for `data-model="gemini` to find all dropdown locations
 - **CSS for model pills**: Search for `NB-provider-` to find pill styles
+
+## Describe Feeds Development
+- Describe (search for feeds by written description) lives in `apps/describe/`: `pipeline.py` runs the expand → vector search → judge → web hunt phases, `tasks.py` streams them over Redis pubsub (`describe:` prefix, relayed by `node/describe.coffee`), and `views.py` serves `/discover/describe/{start,status,history,delete}` for the web tab (`media/js/newsblur/views/describe_feeds_view.js`), iOS and Android.
+- **Restart Celery after changes** to anything under `apps/describe/`: `docker restart newsblur_celery` (or `newsblur_celery_<worktree-name>`).
+- A real search costs about five cents (Claude Haiku calls plus up to four Anthropic web searches) and takes 60 to 90 seconds; `apps/describe/tests.py` mocks every external call.
+- Describe is part of Premium Archive and Premium Pro. Quotas live in `apps/describe/usage.py` (free 0, premium 0, archive 10, pro 10 per day as a ceiling against runaway use); a search that fails is refunded. No client shows the count: a reader only hears about the ceiling when they reach it. History is capped at 20 searches per user in `apps/describe/models.py`.
+- One search runs per user at a time. A search that writes no progress for `STALE_AFTER_SECONDS` (ten minutes) is marked failed the next time it is read, so a lost task never leaves it running.
+- The web hunt never creates feeds. `apps/describe/web_preview.py` reads a found site's feed in memory; its result row has a negative `feed_id` (a row key, not a feed id) and a `feed` dict without `id`. The Feed is created by `/reader/add_url` on subscribe or `/discover/link_popular_feed` on Try.
 
 ## Sentry
 - **Projects**: `web`, `task`, `node`, `monitor` (auth token in `~/.sentryclirc`)

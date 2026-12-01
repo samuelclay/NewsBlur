@@ -1308,6 +1308,9 @@
     <string name="ai_credits_resets">%1$sにリセット</string>
     <string name="ai_credits_free">自然言語分類器は保存されていますが、プレミアムでのみ実行されます。プレミアムには月 %1$s クレジット、アーカイブには %2$s クレジット、Proには %3$s クレジットが含まれます。</string>
     <string name="ai_credits_upgrade">アップグレード</string>
+    <plurals name="ai_credits_upgrade_archive">
+        <item quantity="other">月間 %1$s クレジットのプレミアムアーカイブにアップグレード</item>
+    </plurals>
     <plurals name="ai_credits_text_estimate">
         <item quantity="other">このサイトのテキスト分類器は月に約%1$sクレジットを使用します</item>
     </plurals>
@@ -1525,6 +1528,63 @@
     <string name="archive_listen">記事の読み上げを月1時間利用</string>
     <string name="archive_extra_listen">記事の読み上げを月10時間聴く</string>
     <string name="pro_listen">読み上げ記事を週10時間聴取</string>
+    <string name="discover_tab_describe">説明から検索</string>
+    <string name="describe_placeholder">探しているフィードについて説明してください。例：「スクリーンショット付きの新しい iOS アプリのレビュー」</string>
+    <string name="describe_find_feeds">フィードを探す</string>
+    <string name="describe_starting">開始中…</string>
+    <string name="describe_composer_hint">NewsBlurが説明を読み、フィードのインデックスとウェブ全体を検索し、一致した候補を評価します。1分ほどかかる場合があります。</string>
+    <string name="describe_your_searches">検索履歴</string>
+    <string name="describe_new_search">新規</string>
+    <string name="describe_history_empty">実行した検索はここに保存されます。</string>
+    <string name="describe_history_searching">検索中…</string>
+    <string name="describe_history_failed">失敗しました</string>
+    <plurals name="describe_history_feeds">
+        <item quantity="other">%d件のフィード</item>
+    </plurals>
+    <string name="describe_remove_from_history">履歴から削除</string>
+    <string name="describe_upgrade_title">説明からフィードを検索</string>
+    <string name="describe_upgrade_message">希望するフィードを説明で探す機能は、プレミアムアーカイブの機能です。説明で検索するにはアップグレードしてください。</string>
+    <string name="describe_upgrade_button">プレミアムアーカイブにアップグレード</string>
+    <string name="describe_examples_title">次のように説明してみてください</string>
+    <string name="describe_example_apps">スクリーンショットが豊富な新しいiOSアプリのレビュー</string>
+    <string name="describe_example_cities">都市、住宅、公共交通についての長いエッセイ</string>
+    <string name="describe_example_games">開発中の作品について発信するインディーゲーム開発者</string>
+    <string name="describe_example_recipes">手順ごとの写真付き、平日の夜に作るベジタリアンレシピ</string>
+    <string name="describe_example_research">新しい研究をわかりやすく解説する科学者</string>
+    <string name="describe_example_houses">古い家の修復について書く個人ブログ</string>
+    <string name="describe_example_film">カメラやフィルムの種類についてのメモを添えたフィルム写真</string>
+    <string name="describe_example_local">オレゴン州ポートランドの地域ニュースとイベント</string>
+    <string name="describe_example_books">新作のSF・ファンタジー小説の書評</string>
+    <string name="describe_example_systems">大規模システムの障害について書くエンジニア</string>
+    <string name="describe_example_cycling">自転車ツーリングや長距離サイクリングの旅行記</string>
+    <string name="describe_phase_reading">読み取り中</string>
+    <string name="describe_phase_searching">フィードを検索中</string>
+    <string name="describe_phase_judging">判定中</string>
+    <string name="describe_phase_hunting">ウェブを検索中</string>
+    <string name="describe_phase_done">完了</string>
+    <string name="describe_status_starting">検索を開始しています…</string>
+    <string name="describe_status_error">検索中に問題が発生しました。</string>
+    <plurals name="describe_status_found">
+        <item quantity="other">説明に一致するフィードが%d件見つかりました</item>
+    </plurals>
+    <string name="describe_status_none">説明に一致するフィードがありません。別の表現でお試しください。</string>
+    <plurals name="describe_status_so_far">
+        <item quantity="other">現在までに %d 件のフィード</item>
+    </plurals>
+    <string name="describe_search_again">もう一度検索</string>
+    <string name="describe_searching_for">検索対象</string>
+    <string name="describe_loading_search">検索を読み込み中…</string>
+    <string name="describe_start_failed">検索を開始できませんでした。</string>
+    <string name="describe_load_failed">検索を読み込めませんでした。</string>
+    <string name="describe_delete_failed">この検索を削除できませんでした。</string>
+    <string name="describe_score">%d/10</string>
+    <string name="describe_score_description">このフィードが説明にどれほど一致するか</string>
+    <string name="describe_judging">判定中…</string>
+    <string name="describe_source_web">ウェブで見つかったフィード</string>
+    <string name="describe_source_index">NewsBlurのインデックス</string>
+    <string name="describe_matched_query">「%1$s」に一致</string>
+    <string name="describe_waiting_verdict">判定を待っています…</string>
+    <string name="add_site_describe_row">「%1$s」に関するフィードを検索</string>
     <plurals name="new_stories_pill">
         <item quantity="other">新着記事：%d件</item>
     </plurals>

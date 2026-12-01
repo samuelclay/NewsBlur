@@ -9,7 +9,7 @@ Tests run inside a web container, never a local Python. Each checkout has its ow
 - **Review mode** runs in the checkout that holds the diff, against its container.
 - **Prune mode** runs in its own worktree (`make worktree` from `.worktree/<branch>`), so the mutations never touch the main checkout. The web server in that stack reloads on every edit; that is harmless.
 
-**One run at a time, machine-wide.** Every checkout shares one Postgres test database (`test_newsblur`) and one Mongo test database (`nb_test`). Two test runs at once, even from different worktrees, collide and the second stalls. So shards run one after another, and nothing else may run tests while a prune is going. Stop other worktree stacks, or at least confirm nobody is testing in them.
+**One run at a time, machine-wide.** Each checkout has its own Postgres and Mongo test databases: `test_newsblur` and `nb_test` in the main checkout, a pair named from the worktree in each worktree (`newsblur_web/test_databases.py`). Redis and Elasticsearch are shared by every checkout, and tests write fixed keys there (the bounded prefetch tests clear `RS:<user>` and `zF:<feed>`), so two test runs at once, even from different worktrees, can still disturb each other. So shards run one after another, and nothing else may run tests while a prune is going. Stop other worktree stacks, or at least confirm nobody is testing in them.
 
 ## Command
 
@@ -22,7 +22,7 @@ python3 $SKILL/scripts/django_junit.py --container newsblur_web_<worktree> \
 
 Run `mutate.py` from the checkout root, so the `edits` paths and the command resolve there. The report's classname is `apps.<app>.<module>.<Class>` and the name is the test method, so a candidate is `{"file": "apps/reader/test_views.py", "name": "Test_Class::test_method"}`.
 
-`isolate_cmd` is the same command with `--exclude apps.<app>.<module>.<Class>.<test_method>` for the candidate. `mutate.py isolate-spec <shard dir>` writes those lines for results that ran without one. The wrapper keeps the test databases between runs, as CI does with `--keepdb`; tests that leave rows behind can still fail a neighbour, which is what `isolate_cmd` is for.
+`isolate_cmd` is the same command with `--exclude apps.<app>.<module>.<Class>.<test_method>` for the candidate. `mutate.py isolate-spec <shard dir>` writes those lines for results that ran without one. The wrapper keeps the Postgres test database between runs, as CI does with `--keepdb`; tests that leave rows behind can still fail a neighbour, which is what `isolate_cmd` is for.
 
 A `SimpleTestCase` module runs in about four seconds, most of it container start-up; modules that use the database take longer. The full `apps` suite takes 3 to 4 minutes; never use it as a `related_cmd`.
 

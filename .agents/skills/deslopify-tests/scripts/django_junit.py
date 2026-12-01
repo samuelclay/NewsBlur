@@ -15,9 +15,11 @@ It reruns itself inside the container (which mounts the checkout at
 test run's status. --exclude drops single tests from the run, which is what
 mutate.py's isolate_cmd needs.
 
-The test databases are kept between runs, as CI does with --keepdb. Postgres
-(`test_newsblur`) and Mongo (`nb_test`) are shared by every checkout and
-worktree on the machine, so only one run may be in flight at a time.
+Each checkout has its own Postgres and Mongo test databases
+(newsblur_web/test_databases.py). Only the Postgres one is kept between runs,
+as CI does with --keepdb; the Mongo one is dropped at the end of every run.
+Redis and Elasticsearch are shared by every checkout and worktree on the
+machine, so only one run may be in flight at a time.
 """
 
 import argparse

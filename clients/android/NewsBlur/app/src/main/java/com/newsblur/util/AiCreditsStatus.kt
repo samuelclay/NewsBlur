@@ -63,7 +63,7 @@ object AiCreditsStatus {
     // The credits each paid plan includes a month (apps/analyzer/ai_credits.py MONTHLY_CREDITS_*),
     // for the plan lists and the free account's explanation, which name every plan's. A credit is
     // about one story through a text filter.
-    const val PREMIUM_CREDITS = 1_000
+    const val PREMIUM_CREDITS = 100
     const val ARCHIVE_CREDITS = 10_000
     const val PRO_CREDITS = 100_000
 
@@ -148,6 +148,13 @@ object AiCreditsStatus {
             AiCreditsStage.RUNNING, AiCreditsStage.WARNING -> credits?.forecast?.runsOutOn
             else -> null
         }
+
+    /**
+     * The monthly credits of the plan to upgrade to, which the server sends only while the plan is
+     * Premium alone (apps/analyzer/ai_credits.py upgrade_credits), or null for no upgrade line.
+     */
+    @JvmStatic
+    fun upgradeCredits(credits: AiCredits?): Int? = credits?.takeUnless { it.isUnlimited }?.upgradeCredits?.takeIf { it > 0 }
 
     /** What usage billing would cost this month at the reader's pace, or null when it's nothing. */
     @JvmStatic

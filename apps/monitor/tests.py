@@ -86,6 +86,51 @@ class Test_ScrapingBeeMonitor(TestCase):
         self.assertNotIn('metric="credits_used"', body)
 
 
+class Test_ClassifiersMonitor(TestCase):
+    """The /monitor/classifiers Prometheus endpoint in apps/monitor/views/newsblur_classifiers.py."""
+
+    def setUp(self):
+        from apps.analyzer.models import MClassifierPrompt
+        from apps.profile.models import Profile
+
+        self.client = Client()
+        MClassifierPrompt.objects.delete()
+        self.addCleanup(MClassifierPrompt.objects.delete)
+        plans = {
+            "nlfree": {},
+            "nlpremium": dict(is_premium=True),
+            "nlarchive": dict(is_premium=True, is_archive=True),
+            "nlpro": dict(is_premium=True, is_archive=True, is_pro=True),
+        }
+        for username, flags in plans.items():
+            user = User.objects.create_user(
+                username=username, password="x", email="%s@example.com" % username
+            )
+            Profile.objects.filter(user=user).update(
+                **dict(dict(is_premium=False, is_archive=False, is_pro=False), **flags)
+            )
+            MClassifierPrompt.objects.create(
+                user_id=user.pk, feed_id=1, prompt="sports", classifier_type="focus"
+            )
+            if username == "nlpro":
+                MClassifierPrompt.objects.create(
+                    user_id=user.pk, feed_id=2, prompt="cats", classifier_type="focus", include_images=True
+                )
+
+    def test_natural_language_classifiers_and_their_accounts_by_plan(self):
+        """Pro sets is_archive too, and an account with two classifiers is one account."""
+        body = self.client.get("/monitor/classifiers").content.decode("utf-8")
+        for line in (
+            'classifiers{classifier="natural_language_text",scope="natural_language"} 4',
+            'classifiers{classifier="natural_language_image",scope="natural_language"} 1',
+            'classifiers{classifier="natural_language_accounts",scope="natural_language",plan="free"} 1',
+            'classifiers{classifier="natural_language_accounts",scope="natural_language",plan="premium"} 1',
+            'classifiers{classifier="natural_language_accounts",scope="natural_language",plan="archive"} 1',
+            'classifiers{classifier="natural_language_accounts",scope="natural_language",plan="pro"} 1',
+        ):
+            self.assertIn(line, body)
+
+
 class Test_LLMCostsMonitor(TestCase):
     """The /monitor/llm-costs Prometheus endpoint in apps/monitor/views/newsblur_llm_costs.py."""
 

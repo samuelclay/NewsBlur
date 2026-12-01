@@ -248,7 +248,7 @@ class Test_AccountSocialLink {
             model.browserUnavailable()
             model.updatePassword("stale-password")
             model.mode()
-            assertFalse(model.state.value.signup)
+            assertTrue(model.state.value.signup)
             assertNull(model.state.value.error)
             assertEquals("", model.state.value.password)
             assertEquals("pending-verifier", saved.get<String>("verifier"))

@@ -37,6 +37,11 @@ final class Test_DiscoverStoryPreview: XCTestCase {
         ]))
         XCTAssertEqual(story.title, "1 < 2 & 3 > 2")
         XCTAssertEqual(story.excerpt, "Values satisfy 1 < 2 & 3 > 2.")
+
+        // AddSiteViewModelTests.swift: only a "<" that could open a tag (a letter, "/", "!" or "?") starts one, as in
+        // describe_feeds_view.js stored_text, so a comparison glued to its operands keeps the rest of the title.
+        XCTAssertEqual(DiscoverStory.previewText(from: "Why x<=y matters"), "Why x<=y matters")
+        XCTAssertEqual(DiscoverStory.previewText(from: "Why <em>x</em><=y matters"), "Why x<=y matters")
     }
 
     func test_missingAndImageOnlyContentHaveNoExcerpt() throws {

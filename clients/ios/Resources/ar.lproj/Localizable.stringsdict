@@ -338,6 +338,30 @@
 			<string>تم تحديد %@ من الخلاصات</string>
 		</dict>
 	</dict>
+	<key>%@ feeds so far</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@describe_feeds_so_far@</string>
+		<key>describe_feeds_so_far</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ خلاصة حتى الآن</string>
+			<key>many</key>
+			<string>%@ خلاصة حتى الآن</string>
+			<key>one</key>
+			<string>حتى الآن: %@ من الخلاصات</string>
+			<key>other</key>
+			<string>%@ خلاصة حتى الآن</string>
+			<key>two</key>
+			<string>حتى الآن: %@ من الخلاصات</string>
+			<key>zero</key>
+			<string>حتى الآن: %@ من الخلاصات</string>
+		</dict>
+	</dict>
 	<key>%@ focused stories</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1058,6 +1082,30 @@
 			<string>تقديم %@ ثانية</string>
 		</dict>
 	</dict>
+	<key>Found %@ feeds that match your description</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@describe_found_feeds@</string>
+		<key>describe_found_feeds</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>عُثر على %@ خلاصات مطابقة لوصفك</string>
+			<key>many</key>
+			<string>عُثر على %@ خلاصات مطابقة لوصفك</string>
+			<key>one</key>
+			<string>تم العثور على %@ خلاصة تطابق وصفك</string>
+			<key>other</key>
+			<string>عُثر على %@ من الخلاصات التي تطابق وصفك</string>
+			<key>two</key>
+			<string>عُثر على %@ خلاصتين تطابقان وصفك</string>
+			<key>zero</key>
+			<string>عُثر على %@ من الخلاصات المطابقة لوصفك</string>
+		</dict>
+	</dict>
 	<key>Images from %@ days ago</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1416,6 +1464,30 @@
 			<string>حُدّث قبل %@ أسبوعين</string>
 			<key>zero</key>
 			<string>تم التحديث قبل %@ أسبوع</string>
+		</dict>
+	</dict>
+	<key>Upgrade to Premium Archive for %@ credits a month.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@archive_upgrade_credits@</string>
+		<key>archive_upgrade_credits</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>رقِّ إلى Premium Archive مقابل %@ رصيدًا شهريًا.</string>
+			<key>many</key>
+			<string>رقِّ إلى Premium Archive مقابل %@ رصيدًا شهريًا.</string>
+			<key>one</key>
+			<string>رقِّ إلى Premium Archive مقابل %@ رصيد شهريًا.</string>
+			<key>other</key>
+			<string>رقِّ إلى Premium Archive مقابل %@ رصيدًا شهريًا.</string>
+			<key>two</key>
+			<string>رقِّ إلى Premium Archive مقابل %@ رصيدين شهريًا.</string>
+			<key>zero</key>
+			<string>رقِّ إلى Premium Archive مقابل %@ رصيد شهريًا.</string>
 		</dict>
 	</dict>
 	<key>Usage billing is on. Credits past your %2$@ cost 1¢ per 1,000: %3$@ so far this month.</key>

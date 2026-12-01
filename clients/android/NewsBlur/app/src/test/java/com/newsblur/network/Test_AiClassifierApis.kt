@@ -3,6 +3,7 @@ package com.newsblur.network
 import com.google.gson.Gson
 import com.newsblur.domain.ValueMultimap
 import com.newsblur.network.domain.FeedFolderResponse
+import com.newsblur.util.AiCreditsStatus
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -96,6 +97,9 @@ class Test_AiClassifierApis {
            "immediate_charge_usd": 10.0, "is_paused": false, "pause_reason": null, "is_warning": true, "credit_usd": 0.00001,
            "forecast": {"credits": 12100, "credits_per_day": 420, "runs_out_on": "2026-11-25", "overage_usd": 0.12}}"""
 
+    // creditsJson with the upgrade_credits that ai_credits.py state() adds: 10,000 on Premium alone, null otherwise.
+    private fun creditsWithUpgrade(value: String) = creditsJson.removeSuffix("}") + """, "upgrade_credits": $value}"""
+
     @Test
     fun test_ai_usage_reads_the_credits_and_the_site_estimates() =
         runTest {
@@ -136,7 +140,28 @@ class Test_AiClassifierApis {
         assertEquals("2026-12-01", credits.resetsOn)
         assertEquals(8420.0, credits.used, 0.0)
         assertNull("A server from before credits sends none", profile("").aiCredits)
+        val premium = profile(""", "ai_credits": ${creditsWithUpgrade("10000")}""").aiCredits!!
+        assertEquals(10000, AiCreditsStatus.upgradeCredits(premium))
     }
+
+    @Test
+    fun test_upgrade_credits_bring_the_upgrade_line_only_while_set() =
+        runTest {
+            respond("""{"code": 0, "can_use_ai": true, "ai_credits": ${creditsWithUpgrade("10000")}}""")
+            assertEquals(10000, AiCreditsStatus.upgradeCredits(classifierApi.getAiClassifierUsage("42").aiCredits))
+
+            respond("""{"code": 0, "can_use_ai": true, "ai_credits": ${creditsWithUpgrade("null")}}""")
+            assertNull(
+                "Free, Archive and Pro send null",
+                AiCreditsStatus.upgradeCredits(classifierApi.getAiClassifierUsage("42").aiCredits),
+            )
+
+            respond("""{"code": 0, "can_use_ai": true, "ai_credits": $creditsJson}""")
+            assertNull(
+                "A server from before upgrade_credits sends none",
+                AiCreditsStatus.upgradeCredits(classifierApi.getAiClassifierUsage("42").aiCredits),
+            )
+        }
 
     @Test
     fun test_billing_setup_posts_platform_and_reads_stripe_url() =

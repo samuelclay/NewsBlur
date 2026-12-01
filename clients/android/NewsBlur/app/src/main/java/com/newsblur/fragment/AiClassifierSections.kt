@@ -460,6 +460,10 @@ class AiClassifierSections(
         binding.aiCreditsMeter.contentDescription = context.getString(R.string.ai_credits_open)
         binding.aiCreditsMeter.setOnClickListener { openCredits() }
         styleButton(binding.aiCreditsAction)
+        // The upgrade line reads as a link, like AiCreditsActivity.kt's invoice links.
+        binding.aiCreditsUpgradeLine.setTextColor(colors.accent)
+        binding.aiCreditsUpgradeLine.typeface = medium
+        binding.aiCreditsUpgradeLine.setOnClickListener { openCredits(AiCreditsAction.UPGRADE) }
 
         binding.aiUpgradeNotice.background = rounded(colors.upgradeBackground, colors.upgradeBorder, radiusDp = 8)
         binding.aiUpgradeMessage.setTextColor(colors.upgradeText)
@@ -476,7 +480,8 @@ class AiClassifierSections(
         // The paused, low and usage billing statement as one plain line, without its explanation
         // or a second line, which the AI credits screen has room for.
         val notice = credits?.takeIf { stage != AiCreditsStage.FREE && stage != AiCreditsStage.HIDDEN }?.let { creditsText.notice(it) }
-        binding.aiCreditsRow.isVisible = credits != null && (showsMeter || notice != null)
+        val upgrade = creditsText.upgrade(credits)
+        binding.aiCreditsRow.isVisible = credits != null && (showsMeter || notice != null || upgrade != null)
         if (credits == null) return
 
         binding.aiCreditsMeter.isVisible = showsMeter
@@ -485,6 +490,8 @@ class AiClassifierSections(
             binding.aiCreditsUsed.text = creditsText.meter(credits)
             binding.aiCreditsBar.bind(credits, colors)
         }
+        binding.aiCreditsUpgradeLine.text = upgrade
+        binding.aiCreditsUpgradeLine.isVisible = upgrade != null
 
         binding.aiCreditsState.isVisible = notice != null
         binding.aiCreditsAction.isVisible = notice?.action != null && notice.actionLabel != null

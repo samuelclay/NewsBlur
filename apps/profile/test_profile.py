@@ -3178,8 +3178,9 @@ class Test_UsageBillingWebhooks(TestCase):
 
         isolate_ai_credits(self)
         Profile.objects.filter(pk=self.profile.pk).update(is_premium=True, is_archive=False, is_pro=False)
-        # Premium's 1,000 credits, then 60,000 past them (60 cents), then 90,000 more.
-        for credits, charged in ((1000 + 60_000, []), (90_000, [150])):
+        included = ai_credits.monthly_credits(Profile.objects.get(pk=self.profile.pk))
+        # Premium's credits, then 60,000 past them (60 cents), then 90,000 more.
+        for credits, charged in ((included + 60_000, []), (90_000, [150])):
             Profile.objects.filter(pk=self.profile.pk).update(is_usage_billing=True, stripe_id="cus_hooks")
             ai_credits.spend(self.user.pk, "story_classification", credits * ai_credits.CREDIT_USD)
             with FakeStripeInvoices().installed() as invoices:
@@ -3198,7 +3199,8 @@ class Test_UsageBillingWebhooks(TestCase):
         Profile.objects.filter(pk=self.profile.pk).update(
             is_premium=True, is_archive=False, is_pro=False, is_usage_billing=True, stripe_id="cus_hooks"
         )
-        ai_credits.spend(self.user.pk, "story_classification", (1000 + 150_000) * ai_credits.CREDIT_USD)
+        included = ai_credits.monthly_credits(Profile.objects.get(pk=self.profile.pk))
+        ai_credits.spend(self.user.pk, "story_classification", (included + 150_000) * ai_credits.CREDIT_USD)
         with FakeStripeInvoices().installed() as invoices:
             invoices.fail_create = True
             response = json.decode(self.client.post(reverse("cancel-usage-billing")).content)
@@ -3218,7 +3220,8 @@ class Test_UsageBillingWebhooks(TestCase):
         Profile.objects.filter(pk=self.profile.pk).update(
             is_premium=True, is_archive=False, is_pro=False, is_usage_billing=True, stripe_id="cus_hooks"
         )
-        ai_credits.spend(self.user.pk, "story_classification", (1000 + 150_000) * ai_credits.CREDIT_USD)
+        included = ai_credits.monthly_credits(Profile.objects.get(pk=self.profile.pk))
+        ai_credits.spend(self.user.pk, "story_classification", (included + 150_000) * ai_credits.CREDIT_USD)
         with FakeStripeInvoices().installed() as invoices:
             invoices.fail_item = True
             invoices.fail_retrieve = 1
@@ -3239,7 +3242,8 @@ class Test_UsageBillingWebhooks(TestCase):
         Profile.objects.filter(pk=self.profile.pk).update(
             is_premium=True, is_archive=False, is_pro=False, is_usage_billing=True, stripe_id="cus_hooks"
         )
-        ai_credits.spend(self.user.pk, "story_classification", (1000 + 150_000) * ai_credits.CREDIT_USD)
+        included = ai_credits.monthly_credits(Profile.objects.get(pk=self.profile.pk))
+        ai_credits.spend(self.user.pk, "story_classification", (included + 150_000) * ai_credits.CREDIT_USD)
         with FakeStripeInvoices().installed() as invoices:
             invoices.fail_item = True
             invoices.lose_delete_response = True

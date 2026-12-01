@@ -60,6 +60,8 @@ import SwiftUI
                       _ scope: ClassifierScope, _ folderName: String) -> Void
     /// Opens PremiumView.swift through NewsBlurAppDelegate.m showPremiumDialog.
     var openUpgrade: () -> Void
+    /// Opens PremiumView.swift at Premium Archive through NewsBlurAppDelegate.m showPremiumDialogForArchive.
+    var openArchiveUpgrade: () -> Void
     /// Opens AICreditsView.swift through NewsBlurAppDelegate.m showAICreditsDialogStartingSetup, going straight on
     /// to Stripe checkout when startingSetup is set.
     var openCredits: (_ startingSetup: Bool) -> Void
@@ -71,6 +73,7 @@ import SwiftUI
          userProfile: (() -> [AnyHashable: Any]?)? = nil,
          storeCredits: (([String: Any]) -> Void)? = nil,
          openUpgrade: (() -> Void)? = nil,
+         openArchiveUpgrade: (() -> Void)? = nil,
          openCredits: ((Bool) -> Void)? = nil,
          signedInAccount: (() -> (username: String, host: String))? = nil) {
         self.api = api ?? AIClassifierAPI()
@@ -80,6 +83,7 @@ import SwiftUI
             (NewsBlurAppDelegate.shared?.activeUsername ?? "", NewsBlurAppDelegate.shared?.url ?? "")
         }
         self.openUpgrade = openUpgrade ?? { NewsBlurAppDelegate.shared?.showPremiumDialog() }
+        self.openArchiveUpgrade = openArchiveUpgrade ?? { NewsBlurAppDelegate.shared?.showPremiumDialogForArchive() }
         self.openCredits = openCredits ?? { NewsBlurAppDelegate.shared?.showAICreditsDialogStartingSetup($0) }
         savePrompt = { prompt, kind, feedId, score, scope, folderName in
             NewsBlurAppDelegate.shared?.savePromptClassifier(prompt, feedId: feedId, score: score,
@@ -334,6 +338,7 @@ import SwiftUI
     func perform(_ action: AICreditsNotice.Action) {
         switch action {
         case .upgrade: openUpgrade()
+        case .upgradeToArchive: openArchiveUpgrade()
         case .setUpBilling: openCredits(true)
         case .manageBilling, .openCredits: openCredits(false)
         }
@@ -622,7 +627,8 @@ struct TrainerAIFilterHeader: View {
 
 /// TrainerAIPromptSection.swift's credits row at the bottom of the AI filter card (AIClassifiers.swift
 /// AICreditsNotice): the month's summary with a chevron to the AI credits screen, a thin meter, and at most one short
-/// state line in the meter's color, with its action under it while UsageBillingFeature.swift offers one.
+/// state line in the meter's color, with its action under it while UsageBillingFeature.swift offers one. A Premium
+/// reader also gets a link to Premium Archive's credits at the bottom.
 struct TrainerAICreditsRow: View {
     let notice: AICreditsNotice
     let fontBuilder: (String, CGFloat) -> Font
@@ -670,6 +676,21 @@ struct TrainerAICreditsRow: View {
                 Text(footnote)
                     .font(fontBuilder("WhitneySSm-Medium", 11))
                     .foregroundColor(TrainerAIPalette.secondaryText)
+            }
+
+            if let upgradeText = notice.upgradeText {
+                Button { perform(.upgradeToArchive) } label: {
+                    Text(upgradeText)
+                        .font(fontBuilder("WhitneySSm-Medium", 11))
+                        .foregroundColor(TrainerAIPalette.link)
+                        // TrainerAIPromptSection.swift reads a wrapped upgrade line from the leading edge too.
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(BorderlessButtonStyle())
+                .accessibilityIdentifier("trainer-ai-credits-upgrade")
             }
         }
         .accessibilityElement(children: .contain)

@@ -34,7 +34,12 @@ from vendor.timezones.utilities import localtime_for_timezone
 # sets is_archive and is_premium too, then Premium Archive, then Premium.
 MONTHLY_CREDITS_PRO = 100_000
 MONTHLY_CREDITS_ARCHIVE = 10_000
-MONTHLY_CREDITS_PREMIUM = 1_000
+MONTHLY_CREDITS_PREMIUM = 100
+
+# ai_credits.py: Premium included 1,000 credits a month when credits began in November 2026, and
+# 100 from December on. Premium readers keep the 1,000 they started with until November ends.
+PREMIUM_LAUNCH_MONTH = "2026-11"
+MONTHLY_CREDITS_PREMIUM_LAUNCH_MONTH = 1_000
 
 CREDIT_USD = 0.00001
 MICRODOLLARS_PER_CREDIT = 10
@@ -177,8 +182,18 @@ def monthly_credits(profile):
     if profile.is_archive:
         return MONTHLY_CREDITS_ARCHIVE
     if profile.is_premium:
+        if _month(_now_local(profile)) == PREMIUM_LAUNCH_MONTH:
+            return MONTHLY_CREDITS_PREMIUM_LAUNCH_MONTH
         return MONTHLY_CREDITS_PREMIUM
     return 0
+
+
+def upgrade_credits(profile):
+    """Premium Archive's monthly credits, for a reader whose plan is Premium alone, which the
+    web, iOS and Android offer as an upgrade wherever they show the reader's credits."""
+    if profile.is_premium and not profile.is_archive and not profile.is_pro:
+        return MONTHLY_CREDITS_ARCHIVE
+    return None
 
 
 def has_usage_billing(profile):
@@ -651,4 +666,5 @@ def state(profile):
         "is_warning": is_warning,
         "credit_usd": CREDIT_USD,
         "forecast": forecast,
+        "upgrade_credits": None if unlimited else upgrade_credits(profile),
     }
