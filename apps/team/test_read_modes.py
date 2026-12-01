@@ -32,12 +32,26 @@ Ways this can fail, listed before the code:
   copy got to;
 - an ended read state leaves the team's reads in the person's read sets, or Read stories lists reads that were never
   theirs;
+- a start's copy reaches someone's read sets before it is published, so one refused at its publish, as a seat that
+  ended while it was staged, leaves the team's reads with a person who then follows the site on their own, or waits
+  for a clearing that never comes;
+- a return joins someone's reads to the team's after the site stopped being shared for them, between the join's
+  staging and its publish;
+- a later record of the same person and site takes the progress of an earlier one's return, so it skips its own join
+  or ends before its own interval;
+- a catch up's interval runs from before the first join was whole, so a join that took longer than the interval ends
+  as soon as it is whole, while a request from before can still mark the person's own read state;
+- clearing an ended read state, or forgetting a return, frees a large set on the story Redis's main thread (DEL);
 - the feed lists name no mode for a site a person gets only in personal folders."""
 
 import datetime
+import threading
 import time
+import uuid
 from unittest.mock import patch
 
+import redis
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import connection, reset_queries
 from django.test import TestCase
@@ -48,7 +62,7 @@ from apps.feed_import.models import OPMLExporter
 from apps.reader.models import RUserStory, UserSubscription, UserSubscriptionFolders
 from apps.team import read_rows, reads
 from apps.team.accounts import TeamAccounts, site_accounts
-from apps.team.folder_edits import set_folder_audience
+from apps.team.folder_edits import set_folder_audience, set_folder_read_mode
 from apps.team.grants import activate_team, deactivate_team
 from apps.team.models import (
     Team,
@@ -718,6 +732,7 @@ class Test_TeamReadModesReturningToShared(ReadModesMixin, TestCase):
             cutoff_date=datetime.datetime.now() - datetime.timedelta(days=1.25), force=True
         )
         rosa_date = self.sub(self.rosa, self.port).mark_read_date
+        rosa_row = TeamReadRow.objects.get(user=self.rosa, feed=self.port).pk
 
         settle_read_rows(self.team.pk, catching_up=True)
 
@@ -728,7 +743,7 @@ class Test_TeamReadModesReturningToShared(ReadModesMixin, TestCase):
         )
         self.assertEqual(self.sub(self.owner, self.port).mark_read_date, rosa_date)
         self.assertFalse({pair for pair in self.own_reads() if pair[1] == "port"})
-        self.assertFalse(self.r.exists(read_rows.returned_key(self.team.pk, self.rosa.pk, self.port.pk)))
+        self.assertFalse(self.r.exists(read_rows.returned_key(self.team.pk, rosa_row)))
 
     def test_a_return_stopped_after_any_page_and_run_again_ends_as_one_that_never_stopped(self):
         self.patch(read_rows, "RETURN_PAGE_SIZE", new=1)
@@ -807,6 +822,95 @@ class Test_TeamReadModesReturningToShared(ReadModesMixin, TestCase):
         # test_read_modes.py: each run asks for the next when the earliest join left waiting has had the interval.
         self.assertEqual([call.kwargs["countdown"] for call in queued.call_args_list], [120, 10, 105])
 
+    def port_reads(self):
+        return {pair for pair in self.own_reads() if pair[1] == "port"}
+
+    def test_a_join_staged_while_the_site_was_shared_for_its_people_is_never_published_once_it_is_not(self):
+        # test_read_modes.py: rosa reads Port opens and marta the whole site to a day and a half ago, on their own.
+        self.mark_read(self.rosa, self.opens)
+        cutoff = int((datetime.datetime.now() - datetime.timedelta(days=1.5)).timestamp())
+        self.reader_post(self.marta, "mark_feed_as_read", feed_id=[self.port.pk], cutoff_timestamp=cutoff)
+        team_date = self.sub(self.owner, self.port).mark_read_date
+        owner_seat = TeamMember.objects.get(team=self.team, user=self.owner)
+        stage_returns = read_rows._stage_returns
+
+        def read_receipts_again_once_staged(*args):
+            stage_returns(*args)
+            # test_read_modes.py: Receipts is read receipts again after the task staged the joins of port and before
+            # their publish.
+            if TeamFolder.objects.get(pk=self.receipts.pk).read_mode == SHARED:
+                self.assertIsNone(set_folder_read_mode(owner_seat, self.receipts.pk, RECEIPTS))
+
+        with patch.object(read_rows, "_stage_returns", side_effect=read_receipts_again_once_staged):
+            self.set_mode(self.owner, self.receipts, SHARED)
+
+        self.assertEqual(self.site_states(self.owner, self.port)["Port opens"], 0)
+        self.assertNotIn(self.opens.story_hash, self.read_set(self.owner, self.port))
+        self.assertEqual(self.sub(self.owner, self.port).mark_read_date, team_date)
+        self.assertEqual(self.port_reads(), {(user, "port") for user in ("marta", "rosa", "tomas")})
+        self.assertEqual(self.site_states(self.rosa, self.port)["Port opens"], 1)
+
+    def test_a_read_state_recorded_again_during_a_return_has_its_own_join_and_its_own_interval(self):
+        self.patch(read_rows, "RETURN_CATCH_UP", new=datetime.timedelta(minutes=2))
+        self.patch(SettleTeamReadRows, "apply_async")
+        clock = self.patch(read_rows, "time")
+        clock.time.return_value = 1000
+        self.set_mode(self.owner, self.receipts, SHARED)
+        # test_read_modes.py: while the joins of port wait for their catch up, tomas's own read state of it ends with
+        # his place in Receipts, and once Receipts is read receipts again and his again, a new one starts.
+        chosen = self.team_post(
+            self.owner,
+            "folders/audience",
+            folder_id=self.receipts.pk,
+            audience=TeamFolder.AUDIENCE_CHOSEN,
+            user_ids=[self.marta.pk, self.rosa.pk],
+        )
+        self.assertEqual(chosen["code"], 1, chosen)
+        self.set_mode(self.owner, self.receipts, RECEIPTS)
+        everyone = self.team_post(
+            self.owner, "folders/audience", folder_id=self.receipts.pk, audience=TeamFolder.AUDIENCE_EVERYONE
+        )
+        self.assertEqual(everyone["code"], 1, everyone)
+        self.assertIn(("tomas", "port"), self.own_reads())
+        self.mark_read(self.tomas, self.news)
+
+        clock.time.return_value = 1100
+        self.set_mode(self.owner, self.receipts, SHARED)
+
+        # test_read_modes.py: the new read state joined the team's with a join of its own.
+        self.assertEqual(self.site_states(self.owner, self.port)["Port news"], 1)
+        clock.time.return_value = 1150
+        settle_read_rows(self.team.pk, catching_up=True)
+        self.assertEqual(self.port_reads(), {(user, "port") for user in ("marta", "rosa", "tomas")})
+        # test_read_modes.py: each waits the interval from its own join, which the first return's never shortens.
+        clock.time.return_value = 1220
+        settle_read_rows(self.team.pk, catching_up=True)
+        self.assertEqual(self.port_reads(), set())
+
+    def test_a_first_join_that_takes_longer_than_the_interval_waits_the_interval_from_when_it_was_whole(self):
+        self.patch(read_rows, "RETURN_CATCH_UP", new=datetime.timedelta(minutes=2))
+        queued = self.patch(SettleTeamReadRows, "apply_async")
+        clock = self.patch(read_rows, "time")
+        clock.time.return_value = 1000
+        run_steps = read_rows._run_steps
+
+        def taking_two_and_a_half_minutes(*args):
+            # test_read_modes.py: each pass of steps over a large page takes two and a half minutes.
+            clock.time.return_value += 150
+            return run_steps(*args)
+
+        with patch.object(read_rows, "_run_steps", side_effect=taking_two_and_a_half_minutes):
+            self.set_mode(self.owner, self.receipts, SHARED)
+
+        # test_read_modes.py: the joins were staged by 1150 and whole at 1300, so their catch up waits until 1420.
+        clock.time.return_value = 1400
+        settle_read_rows(self.team.pk, catching_up=True)
+        self.assertEqual(self.port_reads(), {(user, "port") for user in ("marta", "rosa", "tomas")})
+        clock.time.return_value = 1420
+        settle_read_rows(self.team.pk, catching_up=True)
+        self.assertEqual(self.port_reads(), set())
+        self.assertEqual([call.kwargs["countdown"] for call in queued.call_args_list], [120, 20])
+
 
 class Test_TeamReadModesStartedByAMark(ReadModesMixin, TestCase):
     """apps/team/test_read_modes.py: a mark that starts the person's own read state (apps/team/accounts.py
@@ -846,7 +950,7 @@ class Test_TeamReadModesStartedByAMark(ReadModesMixin, TestCase):
 
 class Test_TeamReadModesStartingInSteps(ReadModesMixin, TestCase):
     """apps/team/test_read_modes.py: starting own read states a few stories at a time (apps/team/read_rows.py
-    START_STEP), with the team's read state of port holding a thousand stories more than the story index does.
+    STAGE_STEP), with the team's read state of port holding a thousand stories more than the story index does.
     """
 
     def setUp(self):
@@ -884,9 +988,12 @@ class Test_TeamReadModesStartingInSteps(ReadModesMixin, TestCase):
             with self.assertRaises(RuntimeError):
                 self.set_mode(self.owner, self.receipts, RECEIPTS)
 
-        # test_read_modes.py: a few steps copied part of the team's read stories into each, and nothing is recorded.
+        # test_read_modes.py: a few steps staged part of the team's read stories for each where nothing reads them, and
+        # nothing is recorded or reaches anyone's read set.
         self.assertEqual(self.own_reads(), set())
-        self.assertTrue(0 < len(self.read_set(self.marta, self.port)) < len(self.team_reads))
+        self.assertEqual(self.read_set(self.marta, self.port), set())
+        staged = self.r.scard(read_rows.copy_reads_key(self.team.pk, self.marta.pk, self.port.pk))
+        self.assertTrue(0 < staged < len(self.team_reads))
 
         self.mark_read(self.tomas, self.opens)
 
@@ -911,6 +1018,34 @@ class Test_TeamReadModesStartingInSteps(ReadModesMixin, TestCase):
             self.read_set(self.owner, self.port),
             self.team_reads | {self.opens.story_hash, self.closes.story_hash},
         )
+
+    def test_a_copy_refused_at_its_publish_leaves_nothing_of_the_teams_with_someone_who_then_follows_the_site(
+        self,
+    ):
+        stage_copies = read_rows._stage_copies
+        tomas_seat = TeamMember.objects.get(team=self.team, user=self.tomas)
+
+        def tomas_leaves_once_his_copy_is_staged(team_id, holder_id, pairs):
+            stage_copies(team_id, holder_id, pairs)
+            # test_read_modes.py: tomas's seat ends after the task staged his copy of port and before its publish.
+            if TeamMember.objects.filter(pk=tomas_seat.pk, status=TeamMember.STATUS_ACTIVE).exists():
+                self.assertIsNone(tomas_seat.leave())
+
+        with patch.object(read_rows, "_stage_copies", side_effect=tomas_leaves_once_his_copy_is_staged):
+            self.set_mode(self.owner, self.receipts, RECEIPTS)
+
+        self.assertEqual(self.own_reads(), {("marta", "port"), ("rosa", "port")})
+        # test_read_modes.py: tomas follows port on his own, and the task runs again, clearing whatever waits.
+        self.own_folders(self.tomas, [{"Later": [self.port.pk]}])
+        UserSubscription.objects.filter(user=self.tomas, feed=self.port).update(needs_unread_recalc=True)
+        settle_read_rows(self.team.pk)
+
+        self.assertEqual(self.read_set(self.tomas, self.port), set())
+        self.assertFalse(self.team_reads & self.read_set(self.tomas))
+        self.assertEqual(
+            self.site_states(self.tomas, self.port), {"Port opens": 0, "Port closes": 0, "Port fees": 0}
+        )
+        self.assertFalse(self.r.exists(read_rows.copy_reads_key(self.team.pk, self.tomas.pk, self.port.pk)))
 
 
 class Test_TeamReadModesEnded(ReadModesMixin, TestCase):
@@ -953,6 +1088,57 @@ class Test_TeamReadModesEnded(ReadModesMixin, TestCase):
         self.assertEqual(
             self.site_states(self.rosa, self.port), {"Port opens": 1, "Port closes": 1, "Port fees": 1}
         )
+
+    def freed_while(self, change):
+        """{"UNLINK": keys, "DEL": keys} the story Redis was told to remove while change ran, by any client or script,
+        as its MONITOR showed them."""
+        marker = "test_read_modes-%s" % uuid.uuid4().hex
+        commands = []
+        with redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL).monitor() as monitor:
+
+            def listen():
+                for seen in monitor.listen():
+                    if marker in seen["command"]:
+                        return
+                    commands.append(seen["command"].split())
+
+            listener = threading.Thread(target=listen)
+            listener.start()
+            change()
+            self.r.echo(marker)
+            listener.join(timeout=60)
+        freed = {"UNLINK": set(), "DEL": set()}
+        for words in commands:
+            if words and words[0].upper() in freed:
+                freed[words[0].upper()].update(words[1:])
+        return freed
+
+    def test_clearing_an_ended_read_state_and_forgetting_a_return_unlink_what_they_free(self):
+        self.switch_modes()
+        self.mark_read(self.tomas, self.opens)
+        tomas_port = "RS:%s:%s" % (self.tomas.pk, self.port.pk)
+
+        freed = self.freed_while(
+            lambda: self.team_post(
+                self.owner,
+                "folders/audience",
+                folder_id=self.receipts.pk,
+                audience=TeamFolder.AUDIENCE_CHOSEN,
+                user_ids=[self.marta.pk],
+            )
+        )
+
+        self.assertEqual(self.read_set(self.tomas, self.port), set())
+        self.assertIn(tomas_port, freed["UNLINK"])
+        self.assertNotIn(tomas_port, freed["DEL"])
+
+        marta_row = TeamReadRow.objects.get(user=self.marta, feed=self.port).pk
+        freed = self.freed_while(lambda: self.set_mode(self.owner, self.receipts, SHARED))
+
+        self.assertFalse({pair for pair in self.own_reads() if pair[1] == "port"})
+        record = read_rows.returned_key(self.team.pk, marta_row)
+        self.assertIn(record, freed["UNLINK"])
+        self.assertNotIn(record, freed["DEL"])
 
 
 class Test_TeamReadModesCoverage(ReadModesMixin, TestCase):
