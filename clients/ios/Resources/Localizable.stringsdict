@@ -1394,5 +1394,277 @@
 			<string>Found %@ feeds that match your description</string>
 		</dict>
 	</dict>
+	<key>%2$@ muted %3$@ for the team for %1$@ days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_muted_days@</string>
+		<key>team_activity_muted_days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ muted %3$@ for the team for %1$@ day</string>
+			<key>other</key>
+			<string>%2$@ muted %3$@ for the team for %1$@ days</string>
+		</dict>
+	</dict>
+	<key>%2$@ marked %1$@ team sites as read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_marked_sites@</string>
+		<key>team_activity_marked_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ marked %1$@ team site as read</string>
+			<key>other</key>
+			<string>%2$@ marked %1$@ team sites as read</string>
+		</dict>
+	</dict>
+	<key>%2$@ marked recent stories in %1$@ team sites as unread</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_unread_sites@</string>
+		<key>team_activity_unread_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ marked recent stories in %1$@ team site as unread</string>
+			<key>other</key>
+			<string>%2$@ marked recent stories in %1$@ team sites as unread</string>
+		</dict>
+	</dict>
+	<key>%2$@ marked %1$@ stories in %3$@ as read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_marked_stories@</string>
+		<key>team_activity_marked_stories</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ marked %1$@ story in %3$@ as read</string>
+			<key>other</key>
+			<string>%2$@ marked %1$@ stories in %3$@ as read</string>
+		</dict>
+	</dict>
+	<key>%@ team sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_site_count@</string>
+		<key>team_site_count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ team site</string>
+			<key>other</key>
+			<string>%@ team sites</string>
+		</dict>
+	</dict>
+	<key>%2$@ undid marking recent stories in %1$@ team sites as unread</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_undid_unread@</string>
+		<key>team_activity_undid_unread</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ undid marking recent stories in %1$@ team site as unread</string>
+			<key>other</key>
+			<string>%2$@ undid marking recent stories in %1$@ team sites as unread</string>
+		</dict>
+	</dict>
+	<key>%2$@ undid marking stories in %1$@ team sites as read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_undid_stories@</string>
+		<key>team_activity_undid_stories</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ undid marking stories in %1$@ team site as read</string>
+			<key>other</key>
+			<string>%2$@ undid marking stories in %1$@ team sites as read</string>
+		</dict>
+	</dict>
+	<key>%2$@ undid marking %1$@ team sites as read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_undid_read@</string>
+		<key>team_activity_undid_read</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ undid marking %1$@ team site as read</string>
+			<key>other</key>
+			<string>%2$@ undid marking %1$@ team sites as read</string>
+		</dict>
+	</dict>
+	<key>%2$@ undid marking recent stories unread, but the %1$@ team sites you see had changed again since, so they stayed as they were</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_undid_unread_left@</string>
+		<key>team_activity_undid_unread_left</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ undid marking recent stories unread, but the team site you see had changed again since, so it stayed as it was</string>
+			<key>other</key>
+			<string>%2$@ undid marking recent stories unread, but the %1$@ team sites you see had changed again since, so they stayed as they were</string>
+		</dict>
+	</dict>
+	<key>%2$@ undid a mark as read, but the %1$@ team sites you see were read again since, so they stayed read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_undid_read_left@</string>
+		<key>team_activity_undid_read_left</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ undid a mark as read, but the team site you see was read again since, so it stayed read</string>
+			<key>other</key>
+			<string>%2$@ undid a mark as read, but the %1$@ team sites you see were read again since, so they stayed read</string>
+		</dict>
+	</dict>
+	<key>%2$@ asked NewsBlur for a team of %1$@ seats</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_more_seats@</string>
+		<key>team_activity_more_seats</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ asked NewsBlur for a team of %1$@ seat</string>
+			<key>other</key>
+			<string>%2$@ asked NewsBlur for a team of %1$@ seats</string>
+		</dict>
+	</dict>
+	<key>%2$@ set Coverage to call out folders nobody has read in %1$@ days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_stale_days@</string>
+		<key>team_activity_stale_days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ set Coverage to call out folders nobody has read in %1$@ day</string>
+			<key>other</key>
+			<string>%2$@ set Coverage to call out folders nobody has read in %1$@ days</string>
+		</dict>
+	</dict>
+	<key>%2$@ of %1$@ seats used</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_seats_used@</string>
+		<key>team_seats_used</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ of %1$@ seat used</string>
+			<key>other</key>
+			<string>%2$@ of %1$@ seats used</string>
+		</dict>
+	</dict>
+	<key>%@ seats are open</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_open_seats@</string>
+		<key>team_open_seats</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ seat is open</string>
+			<key>other</key>
+			<string>%@ seats are open</string>
+		</dict>
+	</dict>
+	<key>%@ invites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_invite_count@</string>
+		<key>team_invite_count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ invite</string>
+			<key>other</key>
+			<string>%@ invites</string>
+		</dict>
+	</dict>
+	<key>%@ people are on the team now.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_join_people@</string>
+		<key>team_join_people</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ person is on the team now.</string>
+			<key>other</key>
+			<string>%@ people are on the team now.</string>
+		</dict>
+	</dict>
+	<key>Invites sent</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_invites_sent@</string>
+		<key>team_invites_sent</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Invite sent</string>
+			<key>other</key>
+			<string>Invites sent</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

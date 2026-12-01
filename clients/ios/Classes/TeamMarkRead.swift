@@ -155,6 +155,11 @@ import UIKit
         TeamMarkNoticeView.removeCurrent()
     }
 
+    /// The notice of a mark undone from the team dialog's Activity tab goes, since its Undo has nothing left to do.
+    static func removeNotice(undoId: Int) {
+        TeamMarkNoticeView.removeCurrent(undoId: undoId)
+    }
+
     /// The Undo request a notice sends: to the host, for the team, of the account that made the mark, and only while
     /// that account is still the one signed in.
     static func undoRequest(_ notice: TeamMarkNotice, target: TeamUndoTarget, account: String?, host: String?) -> TeamMenuRequest? {
@@ -180,19 +185,26 @@ import UIKit
                 let result = TeamReadStatus.undoResult(answer)
                 view.show(result: result)
                 guard result.ok else { return }
-                let restored = Set((answer?["restored_feed_ids"] as? [Any] ?? []).compactMap(TeamReadStatus.feedKey))
-                appDelegate.feedsViewController?.refreshFeedList()
-                if let collection = appDelegate.storiesCollection,
-                   let openFeeds = RealtimeUpdates.feedIds(of: collection, appDelegate: appDelegate),
-                   !openFeeds.isDisjoint(with: restored) {
-                    appDelegate.feedDetailViewController?.reloadStories()
-                }
+                followUndo(answer)
             }
         }, failure: { _, _ in
             MainActor.assumeIsolated {
                 view.show(result: TeamReadStatus.undoResult(nil))
             }
         })
+    }
+
+    /// After an undo went through, from the notice or the team dialog's Activity tab (TeamDialogView.swift): the
+    /// counts are read again, and the open list too when it shows a site the undo put back.
+    static func followUndo(_ answer: [String: Any]?) {
+        guard let appDelegate else { return }
+        let restored = Set((answer?["restored_feed_ids"] as? [Any] ?? []).compactMap(TeamReadStatus.feedKey))
+        appDelegate.feedsViewController?.refreshFeedList()
+        if let collection = appDelegate.storiesCollection,
+           let openFeeds = RealtimeUpdates.feedIds(of: collection, appDelegate: appDelegate),
+           !openFeeds.isDisjoint(with: restored) {
+            appDelegate.feedDetailViewController?.reloadStories()
+        }
     }
 }
 
@@ -213,11 +225,16 @@ final class TeamMarkNoticeView: UIView {
     private let target: TeamUndoTarget
     private let textLabel = UILabel()
     private let laterLabel = UILabel()
+    private let activityButton = UIButton(type: .system)
     private let undoButton = UIButton(type: .system)
     private var result: TeamUndoResult?
 
     static func removeCurrent() {
         current?.removeFromSuperview()
+    }
+
+    static func removeCurrent(undoId: Int) {
+        if current?.notice.undoId == undoId { current?.removeFromSuperview() }
     }
 
     static func show(_ notice: TeamMarkNotice, target: TeamUndoTarget) {
@@ -271,6 +288,15 @@ final class TeamMarkNoticeView: UIView {
         laterLabel.textColor = TeamBannerView.detailColor
         laterLabel.text = notice.later
 
+        // TeamMarkRead.swift: the Activity tab the later line names, where the mark's Undo stays for 7 days.
+        activityButton.setTitle(NBLocalization.text("Open Activity"), for: .normal)
+        activityButton.titleLabel?.font = TeamBannerView.font(name: "WhitneySSm-Medium", size: 12, style: .caption1)
+        activityButton.titleLabel?.adjustsFontForContentSizeCategory = true
+        activityButton.tintColor = TeamFeedListLook.accentText
+        activityButton.contentHorizontalAlignment = .leading
+        activityButton.accessibilityIdentifier = "team-mark-notice-activity"
+        activityButton.addTarget(self, action: #selector(activityTapped), for: .touchUpInside)
+
         undoButton.setTitle(NBLocalization.text("Undo"), for: .normal)
         undoButton.titleLabel?.font = TeamBannerView.font(name: "WhitneySSm-Medium", size: 14, style: .subheadline)
         undoButton.titleLabel?.adjustsFontForContentSizeCategory = true
@@ -287,7 +313,8 @@ final class TeamMarkNoticeView: UIView {
         close.setContentHuggingPriority(.required, for: .horizontal)
         close.addTarget(self, action: #selector(closeTapped), for: .touchUpInside)
 
-        let texts = UIStackView(arrangedSubviews: [textLabel, laterLabel])
+        let texts = UIStackView(arrangedSubviews: [textLabel, laterLabel, activityButton])
+        texts.alignment = .leading
         texts.axis = .vertical
         texts.spacing = 3
         let row = UIStackView(arrangedSubviews: [icon, texts, undoButton, close])
@@ -320,6 +347,10 @@ final class TeamMarkNoticeView: UIView {
         removeFromSuperview()
     }
 
+    @objc private func activityTapped() {
+        TeamDialogPresenter.present(tab: .activity)
+    }
+
     func showUndoing() {
         undoButton.isEnabled = false
         undoButton.setTitle(NBLocalization.text("Undoing..."), for: .normal)
@@ -329,6 +360,7 @@ final class TeamMarkNoticeView: UIView {
         self.result = result
         textLabel.text = result.text
         laterLabel.isHidden = true
+        activityButton.isHidden = true
         undoButton.isEnabled = result.retry
         undoButton.isHidden = !result.retry
         undoButton.setTitle(NBLocalization.text("Try again"), for: .normal)

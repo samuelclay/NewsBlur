@@ -1,0 +1,1431 @@
+//
+//  TeamDialogView.swift
+//  NewsBlur
+//
+//  Copyright © 2026 NewsBlur. All rights reserved.
+//
+
+import SwiftUI
+import UIKit
+
+/// TeamDialogView.swift: the team dialog, a sheet with the web dialog's five tabs (media/js/newsblur/reader/reader_team.js):
+/// Members, with roles, invites, the join link, handing the team over and leaving; Folders and Coverage, which come to
+/// the app in a coming update; Activity, the team's log with Undo on a bulk mark for 7 days; and Billing, which comes with
+/// the team plans in the App Store. It is drawn from GET /team/ (apps/team/views.py load_team), each control sends its
+/// own change and the dialog draws the team the server answers with. It reads the team again whenever the feed list
+/// loads (TeamFeedList.didUpdateNotification), which a teammate's change reaches through the realtime reload:feeds. The
+/// rules it follows are in TeamDialog.swift and TeamActivityLog.swift.
+
+/// What the dialog asks before a change that can't be taken back by the same person: removing a teammate, leaving,
+/// asking a teammate to take the team over, and undoing a bulk mark.
+struct TeamDialogQuestion: Identifiable, Equatable {
+    let title: String
+    let message: String?
+    let button: String
+    let destructive: Bool
+    let change: TeamDialogChange
+
+    var id: String { change.key }
+}
+
+@MainActor final class TeamDialogModel: ObservableObject {
+    enum Load: Equatable {
+        case loading
+        case failed(String)
+        case loaded
+        /// GET /team/ says the account is on no team, after leaving it here or elsewhere.
+        case noTeam
+    }
+
+    @Published private(set) var load: Load = .loading
+    @Published private(set) var team: TeamDialogTeam?
+    @Published private(set) var tab: TeamDialogTab
+    @Published private(set) var busy: Set<String> = []
+    @Published private(set) var errors: [String: String] = [:]
+    /// The pill beside the title: what a change is doing, or what it did.
+    @Published private(set) var status: String?
+    @Published private(set) var leftTeam: String?
+    /// A role picked while its change is out, shown at once.
+    @Published private(set) var pendingRoles: [Int: String] = [:]
+    @Published var question: TeamDialogQuestion?
+    @Published var nameDraft = ""
+    @Published var inviteEmails = ""
+    @Published var inviteRole = "member"
+    @Published var handOverTo: Int?
+    @Published var moreSeatsOpen = false
+    @Published var moreSeatsName = ""
+    @Published var moreSeatsCount = ""
+    @Published var moreSeatsNote = ""
+    @Published private(set) var moreSeatsSent: String?
+
+    @Published private(set) var activity: [TeamActivityEntry] = []
+    @Published private(set) var activityHasMore = false
+    @Published private(set) var activityLoading = false
+    @Published private(set) var activityError: String?
+    /// What each Undo pressed in the log said, by its undo record.
+    @Published private(set) var undoResults: [Int: TeamUndoResult] = [:]
+
+    /// The folder whose settings opened the dialog, for the Folders tab.
+    let folderId: Int?
+    let viewer: TeamDialogViewer
+    let requests: TeamRequesting
+    /// What the app does once a change went through (TeamDialogPresenter): the feed list after leaving, renaming or
+    /// taking the team over, and the counts and open stories after an undo.
+    var after: ((TeamDialogChange, Any?) -> Void)?
+    var observer: NSObjectProtocol?
+
+    private var loadsSent = 0
+    private var changesSent = 0
+    private var changesOut = 0
+    private var overlapped = false
+    private var activityPage = 0
+    private var activitySent = 0
+    private var activityStale = true
+
+    init(tab: TeamDialogTab, folderId: Int? = nil, viewer: TeamDialogViewer, requests: TeamRequesting) {
+        self.tab = tab
+        self.folderId = folderId
+        self.viewer = viewer
+        self.requests = requests
+    }
+
+    deinit {
+        if let observer { NotificationCenter.default.removeObserver(observer) }
+    }
+
+    var abilities: TeamDialogAbilities { team.map(TeamDialogRules.abilities) ?? TeamDialogAbilities() }
+
+    // MARK: - Reading the team
+
+    /// GET /team/. Only the newest read is drawn, and a failed one leaves the team that is shown.
+    func reload() {
+        loadsSent += 1
+        let sent = loadsSent
+        requests.get("/team/", [:]) { [weak self] response in
+            guard let self, sent == self.loadsSent else { return }
+            guard let answer = response as? [String: Any], TeamReadStatus.intValue(answer["code"]) == 1 else {
+                if self.team == nil, self.leftTeam == nil {
+                    self.load = .failed(TeamDialogRules.refusalMessage(response as? [String: Any] ?? [:]))
+                }
+                return
+            }
+            self.take(TeamDialogTeam(json: answer["team"]))
+            if self.tab == .activity, self.activityStale { self.loadActivity(page: 1) }
+        }
+    }
+
+    /// The feed list loaded again: a teammate's change, or the viewer's own, may have changed the team.
+    func teamFeedListChanged() {
+        activityStale = true
+        reload()
+    }
+
+    private func take(_ fresh: TeamDialogTeam?) {
+        let before = team
+        team = fresh
+        load = fresh == nil ? .noTeam : .loaded
+        guard let fresh else { return }
+        // TeamDialogView.swift: a name being typed stays; one nobody touched follows a rename made elsewhere.
+        if nameDraft.isEmpty || nameDraft == before?.name { nameDraft = fresh.name }
+        let candidates = TeamDialogRules.handOverCandidates(fresh)
+        if !candidates.contains(where: { $0.userId == handOverTo }) { handOverTo = candidates.first?.userId }
+    }
+
+    func select(_ tab: TeamDialogTab) {
+        self.tab = tab
+        if tab == .activity, activityStale, team != nil { loadActivity(page: 1) }
+    }
+
+    // MARK: - Changes
+
+    /// Asks first where the web asks, in its words, and sends anything else at once.
+    func ask(_ change: TeamDialogChange) {
+        guard let team else { return }
+        switch change {
+        case let .remove(userId):
+            guard let member = team.members.first(where: { $0.userId == userId }) else { return }
+            question = TeamDialogQuestion(title: TeamDialogText.removeQuestion(member), message: nil,
+                                          button: NBLocalization.text("Remove"), destructive: true, change: change)
+        case .leave:
+            question = TeamDialogQuestion(title: TeamDialogText.leaveQuestion(team), message: TeamDialogText.leaveHint,
+                                          button: NBLocalization.text("Leave"), destructive: true, change: change)
+        case let .handOver(userId):
+            guard let member = team.members.first(where: { $0.userId == userId }) else { return }
+            question = TeamDialogQuestion(title: TeamDialogText.handOverQuestion(member, team: team),
+                                          message: TeamDialogText.handOverNote(team),
+                                          button: NBLocalization.text("Ask them to take over"), destructive: false, change: change)
+        case let .undo(undoId):
+            guard let entry = activity.first(where: { $0.undoId == undoId && $0.isUndoEntry }) else { return }
+            question = TeamDialogQuestion(title: TeamActivityLog.undoQuestion(entry), message: nil,
+                                          button: NBLocalization.text("Undo"), destructive: false, change: change)
+        default:
+            send(change)
+        }
+    }
+
+    func confirm() {
+        guard let question else { return }
+        self.question = nil
+        send(question.change)
+    }
+
+    func cancelQuestion() {
+        question = nil
+    }
+
+    /// Sends one change. Its control shows its own refusal and stays off while it is out. Two changes can be out at once
+    /// and answer in either order, so only the newest change's answer is drawn, and once every change is in after an
+    /// overlap the team is read again (reader_team.js act and settle_changes).
+    func send(_ change: TeamDialogChange) {
+        guard let team, !busy.contains(change.key) else { return }
+        if let problem = problem(change) {
+            errors[change.key] = problem
+            return
+        }
+        if case let .changeRole(userId, role) = change { pendingRoles[userId] = role }
+        if case let .invite(emails, role) = change {
+            send(.invite(emails: emails.trimmingCharacters(in: .whitespacesAndNewlines),
+                         role: TeamDialogRules.inviteRole(team, picked: role)), checked: team)
+            return
+        }
+        send(change, checked: team)
+    }
+
+    private func send(_ change: TeamDialogChange, checked team: TeamDialogTeam) {
+        let key = change.key
+        busy.insert(key)
+        errors[key] = nil
+        status = NBLocalization.text("Saving...")
+        changesSent += 1
+        changesOut += 1
+        if changesOut > 1 { overlapped = true }
+        let sent = changesSent
+        let request = TeamDialogRules.request(change, teamId: team.id)
+        requests.post(request.path, request.parameters) { [weak self] response in
+            self?.answered(change, response: response, sent: sent)
+        }
+    }
+
+    private func problem(_ change: TeamDialogChange) -> String? {
+        switch change {
+        case let .rename(name): return TeamDialogRules.nameProblem(name)
+        case let .invite(emails, _): return TeamDialogRules.inviteProblem(emails)
+        case let .moreSeats(teamName, seats, note): return TeamDialogRules.moreSeatsProblem(teamName: teamName, seats: seats, note: note)
+        default: return nil
+        }
+    }
+
+    private func answered(_ change: TeamDialogChange, response: Any?, sent: Int) {
+        busy.remove(change.key)
+        changesOut -= 1
+        if case let .changeRole(userId, _) = change { pendingRoles[userId] = nil }
+        if case let .undo(undoId) = change {
+            undone(undoId, response: response)
+        } else {
+            switch TeamDialogRules.answer(response) {
+            case let .refused(message):
+                errors[change.key] = message
+                status = nil
+            case let .done(fresh):
+                activityStale = true
+                if change == .leave {
+                    leftTeam = team?.name
+                    team = nil
+                    load = .noTeam
+                } else if let fresh, sent == changesSent {
+                    take(fresh)
+                }
+                followSent(change, response: response)
+                showStatus(savedMessage(change))
+                after?(change, response)
+            }
+        }
+        if changesOut == 0, overlapped {
+            overlapped = false
+            reload()
+        }
+    }
+
+    /// What a change that went through leaves in the fields that sent it.
+    private func followSent(_ change: TeamDialogChange, response: Any?) {
+        switch change {
+        case let .invite(emails, _):
+            // TeamDialogView.swift: what was typed while the invites were out stays.
+            if inviteEmails.trimmingCharacters(in: .whitespacesAndNewlines) == emails { inviteEmails = "" }
+        case .moreSeats:
+            moreSeatsSent = (response as? [String: Any])?["message"] as? String
+            moreSeatsOpen = false
+        default:
+            break
+        }
+    }
+
+    private func undone(_ undoId: Int, response: Any?) {
+        let kind = activity.first { $0.undoId == undoId && $0.isUndoEntry }?.undoKind
+        let result = TeamReadStatus.undoResult(response as? [String: Any], kind: kind)
+        undoResults[undoId] = result
+        status = nil
+        if result.ok {
+            showStatus(NBLocalization.text("Undone"))
+            after?(.undo(undoId: undoId), response)
+        }
+        // TeamDialogView.swift: the log is read again either way, so the entry stops offering Undo and the entry saying
+        // it was undone appears.
+        loadActivity(page: 1)
+    }
+
+    private func savedMessage(_ change: TeamDialogChange) -> String {
+        switch change {
+        case let .invite(emails, _):
+            return NBLocalization.plural("Invites sent", count: NSNumber(value: TeamDialogRules.inviteCount(emails)))
+        case .handOver: return NBLocalization.text("Request sent")
+        case .acceptHandOver: return NBLocalization.text("The team is yours")
+        case .leave: return NBLocalization.text("You left the team")
+        case .moreSeats: return NBLocalization.text("Sent")
+        default: return NBLocalization.text("Saved")
+        }
+    }
+
+    func showStatus(_ text: String) {
+        status = text
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in
+            if self?.status == text { self?.status = nil }
+        }
+    }
+
+    // MARK: - Activity
+
+    /// A page of the log (GET /team/activity), PAGE_SIZE entries at a time. Reading the first page again supersedes any
+    /// page still out.
+    func loadActivity(page: Int) {
+        guard let team else { return }
+        if page > 1, activityLoading { return }
+        activitySent += 1
+        let sent = activitySent
+        activityLoading = true
+        activityError = nil
+        if page == 1 { activityStale = false }
+        let request = TeamDialogRules.activityRequest(teamId: team.id, page: page)
+        requests.get(request.path, request.parameters) { [weak self] response in
+            guard let self, sent == self.activitySent else { return }
+            self.activityLoading = false
+            guard let answer = response as? [String: Any], TeamReadStatus.intValue(answer["code"]) == 1 else {
+                self.activityError = TeamDialogRules.refusalMessage(response as? [String: Any] ?? [:])
+                return
+            }
+            let entries = (answer["activities"] as? [Any] ?? []).compactMap(TeamActivityEntry.init(json:))
+            self.activity = page == 1 ? entries : self.activity + entries
+            self.activityPage = page
+            self.activityHasMore = (answer["has_more"] as? NSNumber)?.boolValue == true
+        }
+    }
+
+    func loadMoreActivity() {
+        loadActivity(page: activityPage + 1)
+    }
+
+    /// Whether an entry offers Undo now: its record lasts, and it hasn't been pressed, or the press got no answer.
+    func offersUndo(_ entry: TeamActivityEntry) -> Bool {
+        guard entry.offersUndo, let undoId = entry.undoId else { return false }
+        return undoResults[undoId].map(\.retry) ?? true
+    }
+}
+
+// MARK: - The dialog
+
+struct TeamDialogView: View {
+    @ObservedObject var model: TeamDialogModel
+    var close: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            if model.team != nil {
+                tabBar
+            }
+            Rectangle().fill(TeamSheetLook.separator).frame(height: 0.5)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    content
+                }
+                .padding(20)
+                .frame(maxWidth: 700, alignment: .leading)
+                .frame(maxWidth: .infinity)
+            }
+            // TeamDialogView.swift: scrolling puts the keyboard away, since a multi-line field keeps it up otherwise.
+            .scrollDismissesKeyboard(.immediately)
+        }
+        .background(TeamSheetLook.background.ignoresSafeArea())
+        .alert(Text(verbatim: model.question?.title ?? ""), isPresented: Binding(
+            get: { model.question != nil }, set: { if !$0 { model.cancelQuestion() } }), presenting: model.question) { question in
+            Button(NBLocalization.text("Cancel"), role: .cancel) { model.cancelQuestion() }
+            Button(question.button, role: question.destructive ? .destructive : nil) { model.confirm() }
+        } message: { question in
+            if let message = question.message { Text(verbatim: message) }
+        }
+    }
+
+    private var header: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: "person.3.fill")
+                .foregroundColor(TeamSheetLook.accent)
+                .padding(.top, 4)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(NBLocalization.text("Team"))
+                    .font(TeamSheetLook.font("WhitneySSm-Book", 13, .caption))
+                    .foregroundColor(TeamSheetLook.detail)
+                if let team = model.team {
+                    Text(verbatim: team.name)
+                        .font(TeamSheetLook.font("WhitneySSm-Medium", 20, .title3))
+                        .foregroundColor(TeamSheetLook.text)
+                        .lineLimit(2)
+                    HStack(spacing: 8) {
+                        Text(verbatim: TeamDialogText.planName(team.plan))
+                            .font(TeamSheetLook.font("WhitneySSm-Book", 13, .caption))
+                            .foregroundColor(TeamSheetLook.detail)
+                        // TeamDialogView.swift: the pill that says what a change is doing or did, beside the plan so
+                        // the team's name keeps its width.
+                        if let status = model.status {
+                            Text(verbatim: status)
+                                .font(TeamSheetLook.font("WhitneySSm-Medium", 12, .caption))
+                                .foregroundColor(TeamSheetLook.accent)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 2)
+                                .background(Capsule().fill(TeamSheetLook.rowBackground))
+                                .accessibilityAddTraits(.updatesFrequently)
+                        }
+                    }
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 8)
+            Button(NBLocalization.text("Close"), action: close)
+                .font(TeamSheetLook.font("WhitneySSm-Medium", 16, .body))
+                .foregroundColor(TeamSheetLook.accent)
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 18)
+        .padding(.bottom, 12)
+    }
+
+    private var tabBar: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(TeamDialogTab.allCases) { tab in
+                    let selected = tab == model.tab
+                    Button { model.select(tab) } label: {
+                        Text(verbatim: tab.title)
+                            .font(TeamSheetLook.font(selected ? "WhitneySSm-Medium" : "WhitneySSm-Book", 15, .subheadline))
+                            .foregroundColor(selected ? TeamSheetLook.onAccent : TeamSheetLook.text)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 7)
+                            .background(Capsule().fill(selected ? TeamSheetLook.accent : TeamSheetLook.rowBackground))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(selected ? [.isSelected, .isButton] : .isButton)
+                    .accessibilityIdentifier("team-tab-\(tab.rawValue)")
+                }
+            }
+            .padding(.horizontal, 20)
+        }
+        .padding(.bottom, 12)
+    }
+
+    @ViewBuilder private var content: some View {
+        switch model.load {
+        case .loading:
+            ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
+        case let .failed(message):
+            TeamNotice(kind: .error, title: nil, text: message)
+            TeamButton(title: NBLocalization.text("Try again"), style: .primary, action: model.reload)
+        case .noTeam:
+            if let left = model.leftTeam {
+                TeamNotice(kind: .info, title: nil, text: TeamDialogText.leftNotice(left))
+            }
+            TeamGroup(title: NBLocalization.text("Premium Team")) {
+                TeamRow(title: NBLocalization.text("Joining a team?"),
+                        text: NBLocalization.text("Open the invite email or the join link a teammate sent you."))
+            }
+        case .loaded:
+            if let team = model.team {
+                switch model.tab {
+                case .members: TeamMembersTab(model: model, team: team)
+                case .activity: TeamActivityTab(model: model, team: team)
+                default: TeamComingTab(tab: model.tab, folderId: model.folderId)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Members
+
+struct TeamMembersTab: View {
+    @ObservedObject var model: TeamDialogModel
+    let team: TeamDialogTeam
+
+    private var abilities: TeamDialogAbilities { TeamDialogRules.abilities(team) }
+
+    var body: some View {
+        if let transfer = team.transfer, transfer.isPendingOwner {
+            transferRequest(transfer)
+        }
+        if !team.isActive {
+            TeamNotice(kind: .warning, title: nil, text: TeamDialogText.endedNotice(team))
+        }
+        if abilities.rename && team.nameNeedsConfirming {
+            TeamGroup(title: NBLocalization.text("Name your team")) {
+                TeamRow(title: NBLocalization.text("Team name"),
+                        text: NBLocalization.text("Your team is named after you until you pick a name. Teammates and everyone you invite see it.")) {
+                    nameField(saveTitle: NBLocalization.text("Save name"), always: true)
+                }
+            }
+        }
+        teamGroup
+        TeamGroup(title: NBLocalization.text("Teammates")) {
+            ForEach(Array(team.members.enumerated()), id: \.element.id) { index, member in
+                if index > 0 { TeamRowDivider() }
+                memberRow(member)
+            }
+        }
+        if abilities.invite {
+            inviteGroup
+        }
+        if abilities.handOver {
+            handOverGroup
+        }
+        if abilities.leave {
+            TeamGroup(title: NBLocalization.text("Leave")) {
+                TeamRow(title: NBLocalization.text("Leave the team"), text: TeamDialogText.leaveHint) {
+                    TeamButton(title: NBLocalization.text("Leave the team"), style: .destructive,
+                               disabled: model.busy.contains("leave")) { model.ask(.leave) }
+                        .accessibilityIdentifier("team-leave")
+                    TeamErrorText(text: model.errors["leave"])
+                }
+            }
+        }
+    }
+
+    // MARK: The team
+
+    private var teamGroup: some View {
+        TeamGroup(title: NBLocalization.text("Team")) {
+            if !(abilities.rename && team.nameNeedsConfirming) {
+                TeamRow(title: NBLocalization.text("Name")) {
+                    if abilities.rename {
+                        nameField(saveTitle: NBLocalization.text("Save"), always: false)
+                    } else {
+                        Text(verbatim: team.name)
+                            .font(TeamSheetLook.font("WhitneySSm-Book", 16, .body))
+                            .foregroundColor(TeamSheetLook.text)
+                    }
+                }
+                TeamRowDivider()
+            }
+            TeamRow(title: NBLocalization.text("Seats"), text: TeamDialogText.openSeats(team)) {
+                Text(verbatim: TeamDialogText.seatsUsed(team))
+                    .font(TeamSheetLook.font("WhitneySSm-Medium", 15, .body))
+                    .foregroundColor(TeamSheetLook.text)
+                TeamSeatsMeter(used: team.seatsUsed, limit: team.seatLimit)
+            }
+            if abilities.moreSeats {
+                TeamRowDivider()
+                moreSeatsRow
+            }
+        }
+    }
+
+    private func nameField(saveTitle: String, always: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                TextField(NBLocalization.text("Team name"), text: $model.nameDraft)
+                    .submitLabel(.done)
+                    .onSubmit { model.send(.rename(name: model.nameDraft.trimmingCharacters(in: .whitespacesAndNewlines))) }
+                    .teamField()
+                    .accessibilityIdentifier("team-name")
+                if always || model.nameDraft.trimmingCharacters(in: .whitespacesAndNewlines) != team.name {
+                    TeamButton(title: model.busy.contains("name") ? NBLocalization.text("Saving...") : saveTitle, style: .primary,
+                               disabled: model.busy.contains("name")) {
+                        model.send(.rename(name: model.nameDraft.trimmingCharacters(in: .whitespacesAndNewlines)))
+                    }
+                }
+            }
+            TeamErrorText(text: model.errors["name"])
+        }
+    }
+
+    /// "More than 10 teammates? Get in touch": a short form that emails staff (apps/team/views.py contact).
+    private var moreSeatsRow: some View {
+        TeamRow(title: TeamDialogText.moreSeatsTitle(team),
+                text: NBLocalization.text("Say how many seats you need and you'll get a reply by email.")) {
+            if let sent = model.moreSeatsSent {
+                Text(verbatim: sent)
+                    .font(TeamSheetLook.font("WhitneySSm-Book", 15, .body))
+                    .foregroundColor(TeamSheetLook.text)
+            } else if !model.moreSeatsOpen {
+                TeamButton(title: NBLocalization.text("Get in touch"), style: .secondary) {
+                    if model.moreSeatsName.isEmpty { model.moreSeatsName = team.name }
+                    model.moreSeatsOpen = true
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 8) {
+                    TeamFieldLabel(text: NBLocalization.text("Team name"))
+                    TextField(NBLocalization.text("Team name"), text: $model.moreSeatsName).teamField()
+                    TeamFieldLabel(text: NBLocalization.text("Seats wanted"))
+                    TextField(NBLocalization.text("Seats wanted"), text: $model.moreSeatsCount)
+                        .keyboardType(.numberPad)
+                        .teamField()
+                        .frame(maxWidth: 160)
+                    TeamFieldLabel(text: NBLocalization.text("Note, if you like"))
+                    TeamTextEditor(text: $model.moreSeatsNote, placeholder: "", height: 70)
+                    HStack(spacing: 10) {
+                        TeamButton(title: model.busy.contains("contact") ? NBLocalization.text("Sending...") : NBLocalization.text("Send"),
+                                   style: .primary, disabled: model.busy.contains("contact")) {
+                            model.send(.moreSeats(teamName: model.moreSeatsName, seats: model.moreSeatsCount, note: model.moreSeatsNote))
+                        }
+                        TeamButton(title: NBLocalization.text("Cancel"), style: .plain) { model.moreSeatsOpen = false }
+                    }
+                    TeamErrorText(text: model.errors["contact"])
+                }
+            }
+        }
+    }
+
+    // MARK: Teammates
+
+    private func memberRow(_ member: TeamDialogMember) -> some View {
+        let controls = TeamDialogRules.seatControls(team, viewer: model.viewer, member: member)
+        let role = model.pendingRoles[member.userId] ?? member.role
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 12) {
+                TeamAvatar(username: member.username, photoURL: member.photoURL)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        Text(verbatim: member.username)
+                            .font(TeamSheetLook.font("WhitneySSm-Medium", 16, .body))
+                            .foregroundColor(TeamSheetLook.text)
+                            .lineLimit(1)
+                        if model.viewer.isSelf(member) {
+                            Text(NBLocalization.text("You"))
+                                .font(TeamSheetLook.font("WhitneySSm-Medium", 11, .caption2))
+                                .foregroundColor(TeamSheetLook.accent)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 1)
+                                .background(Capsule().stroke(TeamSheetLook.accent, lineWidth: 1))
+                        }
+                    }
+                    Text(verbatim: TeamDialogText.joined(member))
+                        .font(TeamSheetLook.font("WhitneySSm-Book", 13, .caption))
+                        .foregroundColor(TeamSheetLook.detail)
+                }
+                Spacer(minLength: 8)
+                if !controls.changeRole {
+                    Text(verbatim: TeamDialogText.roleName(member.role))
+                        .font(TeamSheetLook.font("WhitneySSm-Medium", 14, .subheadline))
+                        .foregroundColor(TeamSheetLook.detail)
+                }
+            }
+            if controls.changeRole {
+                TeamChoice(options: [("member", TeamDialogText.roleName("member")), ("manager", TeamDialogText.roleName("manager"))],
+                           selected: role, disabled: model.busy.contains("role:\(member.userId)")) { picked in
+                    model.send(.changeRole(userId: member.userId, role: picked))
+                }
+                .accessibilityIdentifier("team-role-\(member.username)")
+            }
+            if let explanation = TeamDialogText.roleExplanation(role) {
+                Text(verbatim: explanation)
+                    .font(TeamSheetLook.font("WhitneySSm-Book", 13, .caption))
+                    .foregroundColor(TeamSheetLook.detail)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if controls.remove {
+                TeamButton(title: NBLocalization.text("Remove"), style: .destructive,
+                           disabled: model.busy.contains("remove:\(member.userId)")) { model.ask(.remove(userId: member.userId)) }
+                    .accessibilityIdentifier("team-remove-\(member.username)")
+            }
+            TeamErrorText(text: model.errors["role:\(member.userId)"] ?? model.errors["remove:\(member.userId)"])
+        }
+        .padding(14)
+    }
+
+    // MARK: Invites
+
+    private var inviteGroup: some View {
+        TeamGroup(title: NBLocalization.text("Invite")) {
+            TeamRow(title: NBLocalization.text("Invite by email"), text: abilities.inviteManagers ?
+                        NBLocalization.text("Put commas or new lines between addresses. Invites last 14 days.") :
+                        NBLocalization.text("Put commas or new lines between addresses. Everyone you invite joins as a member, and invites last 14 days.")) {
+                TeamTextEditor(text: $model.inviteEmails, placeholder: NBLocalization.text("name@example.com"), height: 76, isEmail: true)
+                    .accessibilityIdentifier("team-invite-emails")
+                if abilities.inviteManagers {
+                    TeamFieldLabel(text: NBLocalization.text("They join as"))
+                    TeamChoice(options: [("member", TeamDialogText.roleName("member")), ("manager", TeamDialogText.roleName("manager"))],
+                               selected: model.inviteRole, disabled: false) { model.inviteRole = $0 }
+                    if let explanation = TeamDialogText.roleExplanation(model.inviteRole) {
+                        Text(verbatim: explanation)
+                            .font(TeamSheetLook.font("WhitneySSm-Book", 13, .caption))
+                            .foregroundColor(TeamSheetLook.detail)
+                    }
+                }
+                if team.seatsUsed >= team.seatLimit {
+                    Text(NBLocalization.text("Every seat is taken, so nobody can join until a seat opens."))
+                        .font(TeamSheetLook.font("WhitneySSm-Book", 14, .callout))
+                        .foregroundColor(TeamSheetLook.detail)
+                }
+                TeamButton(title: model.busy.contains("invite") ? NBLocalization.text("Sending...") : NBLocalization.text("Send invites"),
+                           style: .primary, disabled: model.busy.contains("invite")) {
+                    model.send(.invite(emails: model.inviteEmails, role: model.inviteRole))
+                }
+                .accessibilityIdentifier("team-send-invites")
+                TeamErrorText(text: model.errors["invite"])
+            }
+            if let invites = team.invites, !invites.isEmpty {
+                TeamRowDivider()
+                TeamRow(title: NBLocalization.text("Waiting to join"), text: TeamDialogText.invitesWaiting(invites.count)) {
+                    ForEach(invites) { invite in
+                        inviteRow(invite)
+                    }
+                }
+            }
+            TeamRowDivider()
+            joinLinkRow
+        }
+    }
+
+    private func inviteRow(_ invite: TeamDialogInvite) -> some View {
+        let key = TeamDialogChange.revokeInvite(inviteId: invite.id).key
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: invite.email)
+                        .font(TeamSheetLook.font("WhitneySSm-Medium", 15, .body))
+                        .foregroundColor(TeamSheetLook.text)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Text(verbatim: TeamDialogText.inviteMeta(invite))
+                        .font(TeamSheetLook.font("WhitneySSm-Book", 13, .caption))
+                        .foregroundColor(TeamSheetLook.detail)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 8)
+                TeamButton(title: model.busy.contains(key) ? NBLocalization.text("Cancelling...") : NBLocalization.text("Cancel invite"),
+                           style: .plain, disabled: model.busy.contains(key)) { model.send(.revokeInvite(inviteId: invite.id)) }
+                    .accessibilityIdentifier("team-revoke-\(invite.id)")
+            }
+            TeamErrorText(text: model.errors[key])
+        }
+        .padding(.vertical, 4)
+    }
+
+    private var joinLinkRow: some View {
+        TeamRow(title: NBLocalization.text("Join link"), text: NBLocalization.text("Anyone with the link can join, until it's turned off.")) {
+            if let address = team.joinLinkURL {
+                Text(verbatim: address)
+                    .font(.system(size: 13, design: .monospaced))
+                    .foregroundColor(TeamSheetLook.text)
+                    .textSelection(.enabled)
+                    .lineLimit(2)
+                    .environment(\.layoutDirection, .leftToRight)
+                    .padding(10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(TeamSheetLook.background))
+                    .accessibilityIdentifier("team-join-url")
+                HStack(spacing: 10) {
+                    TeamButton(title: NBLocalization.text("Copy"), style: .secondary) {
+                        UIPasteboard.general.string = address
+                        model.showStatus(NBLocalization.text("Link copied"))
+                    }
+                    .accessibilityIdentifier("team-copy-link")
+                    if let url = URL(string: address) {
+                        ShareLink(item: url) {
+                            Label(NBLocalization.text("Share"), systemImage: "square.and.arrow.up")
+                                .font(TeamSheetLook.font("WhitneySSm-Medium", 15, .body))
+                                .foregroundColor(TeamSheetLook.accent)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 8)
+                                .background(RoundedRectangle(cornerRadius: 8).stroke(TeamSheetLook.accent, lineWidth: 1))
+                        }
+                    }
+                }
+                TeamLinkAction(title: NBLocalization.text("Make a new link"), note: NBLocalization.text("The link above stops working"),
+                               disabled: model.busy.contains("join_link")) { model.send(.makeJoinLink) }
+                TeamLinkAction(title: NBLocalization.text("Turn the link off"),
+                               note: NBLocalization.text("Nobody can join with it until you make a new one"),
+                               disabled: model.busy.contains("join_link")) { model.send(.turnOffJoinLink) }
+                    .accessibilityIdentifier("team-link-off")
+            } else {
+                Text(NBLocalization.text("The team has no join link right now."))
+                    .font(TeamSheetLook.font("WhitneySSm-Book", 14, .callout))
+                    .foregroundColor(TeamSheetLook.detail)
+                TeamButton(title: NBLocalization.text("Make a join link"), style: .secondary,
+                           disabled: model.busy.contains("join_link")) { model.send(.makeJoinLink) }
+                    .accessibilityIdentifier("team-make-link")
+            }
+            TeamErrorText(text: model.errors["join_link"])
+        }
+    }
+
+    // MARK: Handing the team over
+
+    private func transferRequest(_ transfer: TeamDialogTransfer) -> some View {
+        TeamNotice(kind: .accent, title: TeamDialogText.transferTitle(team), text: TeamDialogText.transferText(team, transfer)) {
+            if TeamDialogRules.acceptsHandOverInApp(transfer) {
+                HStack(spacing: 10) {
+                    TeamButton(title: NBLocalization.text("Accept"), style: .primary, disabled: model.busy.contains("transfer")) {
+                        model.send(.acceptHandOver)
+                    }
+                    TeamButton(title: NBLocalization.text("Decline"), style: .secondary, disabled: model.busy.contains("transfer")) {
+                        model.send(.declineHandOver)
+                    }
+                }
+            } else {
+                Text(verbatim: TeamDialogText.transferPaysOnTheWeb)
+                    .font(TeamSheetLook.font("WhitneySSm-Book", 14, .callout))
+                    .foregroundColor(TeamSheetLook.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                TeamButton(title: NBLocalization.text("Decline"), style: .secondary, disabled: model.busy.contains("transfer")) {
+                    model.send(.declineHandOver)
+                }
+            }
+            TeamErrorText(text: model.errors["transfer"])
+        }
+    }
+
+    private var handOverGroup: some View {
+        let candidates = TeamDialogRules.handOverCandidates(team)
+        return TeamGroup(title: NBLocalization.text("Hand over the team")) {
+            if let transfer = team.transfer, !transfer.isPendingOwner {
+                TeamRow(title: TeamDialogText.waitingFor(transfer), text: TeamDialogText.waitingUntil(transfer)) {
+                    TeamButton(title: model.busy.contains("hand_over") ? NBLocalization.text("Cancelling...") : NBLocalization.text("Cancel the request"),
+                               style: .secondary, disabled: model.busy.contains("hand_over")) { model.send(.cancelHandOver) }
+                    TeamErrorText(text: model.errors["hand_over"])
+                }
+            } else if candidates.isEmpty {
+                TeamRow(title: NBLocalization.text("New owner"), text: TeamDialogText.handOverNote(team)) {
+                    Text(NBLocalization.text("Invite a teammate first, then you can hand the team over to them."))
+                        .font(TeamSheetLook.font("WhitneySSm-Book", 14, .callout))
+                        .foregroundColor(TeamSheetLook.detail)
+                }
+            } else {
+                TeamRow(title: NBLocalization.text("New owner"), text: TeamDialogText.handOverNote(team)) {
+                    HStack(spacing: 10) {
+                        Picker(NBLocalization.text("New owner"), selection: Binding(
+                            get: { model.handOverTo ?? candidates[0].userId }, set: { model.handOverTo = $0 })) {
+                            ForEach(candidates) { member in
+                                Text(verbatim: member.username).tag(member.userId)
+                            }
+                        }
+                        .pickerStyle(.menu)
+                        .tint(TeamSheetLook.accent)
+                        .accessibilityIdentifier("team-hand-over-to")
+                        TeamButton(title: model.busy.contains("hand_over") ? NBLocalization.text("Asking...") : NBLocalization.text("Ask them to take over"),
+                                   style: .secondary, disabled: model.busy.contains("hand_over")) {
+                            model.ask(.handOver(userId: model.handOverTo ?? candidates[0].userId))
+                        }
+                        .accessibilityIdentifier("team-hand-over")
+                    }
+                    TeamErrorText(text: model.errors["hand_over"])
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Activity
+
+struct TeamActivityTab: View {
+    @ObservedObject var model: TeamDialogModel
+    let team: TeamDialogTeam
+
+    var body: some View {
+        let fullLog = TeamDialogRules.abilities(team).fullActivity
+        TeamGroup(title: NBLocalization.text("Activity")) {
+            if !fullLog {
+                Text(verbatim: TeamActivityLog.memberIntro)
+                    .font(TeamSheetLook.font("WhitneySSm-Book", 14, .callout))
+                    .foregroundColor(TeamSheetLook.detail)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(14)
+                TeamRowDivider()
+            }
+            if model.activity.isEmpty {
+                VStack(alignment: .leading, spacing: 10) {
+                    if let error = model.activityError {
+                        TeamErrorText(text: error)
+                        TeamButton(title: NBLocalization.text("Try again"), style: .secondary) { model.loadActivity(page: 1) }
+                    } else if model.activityLoading {
+                        ProgressView().frame(maxWidth: .infinity)
+                    } else {
+                        Text(verbatim: TeamActivityLog.emptyText(fullLog: fullLog))
+                            .font(TeamSheetLook.font("WhitneySSm-Book", 15, .body))
+                            .foregroundColor(TeamSheetLook.detail)
+                    }
+                }
+                .padding(14)
+            } else {
+                ForEach(Array(model.activity.enumerated()), id: \.element.id) { index, entry in
+                    if index > 0 { TeamRowDivider() }
+                    entryRow(entry)
+                }
+                if model.activityHasMore || model.activityError != nil {
+                    TeamRowDivider()
+                    VStack(alignment: .leading, spacing: 8) {
+                        TeamErrorText(text: model.activityError)
+                        TeamButton(title: model.activityLoading ? NBLocalization.text("Loading...") : NBLocalization.text("Show more"),
+                                   style: .secondary, disabled: model.activityLoading, action: model.loadMoreActivity)
+                    }
+                    .padding(14)
+                }
+            }
+        }
+    }
+
+    private func entryRow(_ entry: TeamActivityEntry) -> some View {
+        let sentence = TeamActivityLog.sentence(entry, members: team.members, viewerRole: team.role)
+        let undoKey = entry.undoId.map { TeamDialogChange.undo(undoId: $0).key }
+        return VStack(alignment: .leading, spacing: 6) {
+            Text(sentence.attributed(regular: TeamSheetLook.font("WhitneySSm-Book", 15, .body),
+                                     bold: TeamSheetLook.font("WhitneySSm-Medium", 15, .body)))
+                .foregroundColor(TeamSheetLook.text)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Text(verbatim: TeamDialogDates.moment(entry.date))
+                    .font(TeamSheetLook.font("WhitneySSm-Book", 12, .caption))
+                    .foregroundColor(TeamSheetLook.detail)
+                Spacer()
+                if model.offersUndo(entry), let undoId = entry.undoId, let undoKey {
+                    TeamButton(title: model.busy.contains(undoKey) ? NBLocalization.text("Undoing...") : NBLocalization.text("Undo"),
+                               style: .secondary, disabled: model.busy.contains(undoKey)) { model.ask(.undo(undoId: undoId)) }
+                        .accessibilityIdentifier("team-undo-\(undoId)")
+                }
+            }
+            if entry.isUndoEntry, let undoId = entry.undoId, let result = model.undoResults[undoId] {
+                Text(verbatim: result.text)
+                    .font(TeamSheetLook.font("WhitneySSm-Book", 13, .caption))
+                    .foregroundColor(result.ok ? TeamSheetLook.accent : TeamSheetLook.refusal)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(14)
+        .accessibilityElement(children: .contain)
+    }
+}
+
+// MARK: - Folders, Coverage and Billing
+
+/// The tabs that come to the app in a coming update, until then in the team dialog on the web.
+struct TeamComingTab: View {
+    let tab: TeamDialogTab
+    let folderId: Int?
+
+    var body: some View {
+        TeamGroup(title: tab.title) {
+            VStack(alignment: .leading, spacing: 10) {
+                if tab == .folders, let folder = folderId.flatMap({ TeamFeedList.shared.entry(withId: $0) }) {
+                    HStack(spacing: 8) {
+                        Image(systemName: folder.isRoot ? "person.3.fill" : "folder.fill")
+                            .foregroundColor(TeamSheetLook.accent)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(NBLocalization.text("Team folder settings"))
+                                .font(TeamSheetLook.font("WhitneySSm-Medium", 15, .body))
+                                .foregroundColor(TeamSheetLook.text)
+                            Text(verbatim: folder.title)
+                                .font(TeamSheetLook.font("WhitneySSm-Book", 14, .subheadline))
+                                .foregroundColor(TeamSheetLook.detail)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+                Text(verbatim: TeamDialogText.comingText(tab))
+                    .font(TeamSheetLook.font("WhitneySSm-Book", 15, .body))
+                    .foregroundColor(TeamSheetLook.text)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(14)
+        }
+    }
+}
+
+// MARK: - Pieces
+
+/// A titled group of rows, as the app's settings draw them.
+struct TeamGroup<Content: View>: View {
+    let title: String
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(verbatim: title.uppercased())
+                .font(TeamSheetLook.font("WhitneySSm-Medium", 12, .caption))
+                .foregroundColor(TeamSheetLook.detail)
+                .padding(.horizontal, 4)
+                .accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: 0) {
+                content()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 12).fill(TeamSheetLook.rowBackground))
+        }
+    }
+}
+
+/// One row: its name, a line saying what it is, and its controls under them.
+struct TeamRow<Controls: View>: View {
+    let title: String
+    var text: String? = nil
+    @ViewBuilder var controls: () -> Controls
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(verbatim: title)
+                .font(TeamSheetLook.font("WhitneySSm-Medium", 15, .body))
+                .foregroundColor(TeamSheetLook.text)
+            if let text {
+                Text(verbatim: text)
+                    .font(TeamSheetLook.font("WhitneySSm-Book", 14, .callout))
+                    .foregroundColor(TeamSheetLook.detail)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            controls()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+    }
+}
+
+extension TeamRow where Controls == EmptyView {
+    init(title: String, text: String? = nil) {
+        self.init(title: title, text: text) { EmptyView() }
+    }
+}
+
+struct TeamRowDivider: View {
+    var body: some View {
+        Rectangle().fill(TeamSheetLook.separator).frame(height: 0.5).padding(.leading, 14)
+    }
+}
+
+/// A callout above the groups, for what the reader has to know first.
+struct TeamNotice<Extra: View>: View {
+    enum Kind { case info, accent, warning, error }
+
+    let kind: Kind
+    let title: AttributedString?
+    let text: String?
+    @ViewBuilder var extra: () -> Extra
+
+    init(kind: Kind, title: String?, text: String?, @ViewBuilder extra: @escaping () -> Extra) {
+        self.kind = kind
+        self.title = title.map { Self.titled($0) }
+        self.text = text
+        self.extra = extra
+    }
+
+    init(kind: Kind, sentence: TeamSentence, text: String?, @ViewBuilder extra: @escaping () -> Extra) {
+        self.kind = kind
+        self.title = sentence.attributed(regular: TeamSheetLook.font("WhitneySSm-Book", 16, .body),
+                                         bold: TeamSheetLook.font("WhitneySSm-Medium", 16, .body))
+        self.text = text
+        self.extra = extra
+    }
+
+    private static func titled(_ title: String) -> AttributedString {
+        var text = AttributedString(title)
+        text.font = TeamSheetLook.font("WhitneySSm-Medium", 16, .body)
+        return text
+    }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Rectangle().fill(stripe).frame(width: 3)
+            VStack(alignment: .leading, spacing: 8) {
+                if let title {
+                    Text(title)
+                        .foregroundColor(TeamSheetLook.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let text {
+                    Text(verbatim: text)
+                        .font(TeamSheetLook.font("WhitneySSm-Book", 14, .callout))
+                        .foregroundColor(TeamSheetLook.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                extra()
+            }
+            .padding(14)
+            Spacer(minLength: 0)
+        }
+        .background(fill)
+        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .accessibilityElement(children: .contain)
+    }
+
+    private var stripe: Color {
+        switch kind {
+        case .info, .accent: return TeamSheetLook.accent
+        case .warning: return Color(ThemeManager.shared.color(fromLightRGB: 0xD49A1F, sepiaRGB: 0xB9801A, mediumRGB: 0xE0B04A, darkRGB: 0xD9A441))
+        case .error: return TeamSheetLook.refusal
+        }
+    }
+
+    private var fill: Color {
+        switch kind {
+        case .info, .accent:
+            return Color(TeamFeedListLook.band(over: UIColor(TeamSheetLook.background)))
+        case .warning:
+            return Color(ThemeManager.shared.color(fromLightRGB: 0xFFF5DD, sepiaRGB: 0xF6E5C3, mediumRGB: 0x47402F, darkRGB: 0x2B2515))
+        case .error:
+            return Color(ThemeManager.shared.color(fromLightRGB: 0xFDECEA, sepiaRGB: 0xF5DCD2, mediumRGB: 0x4A3434, darkRGB: 0x2D1A1A))
+        }
+    }
+}
+
+extension TeamNotice where Extra == EmptyView {
+    init(kind: Kind, title: String?, text: String?) {
+        self.init(kind: kind, title: title, text: text) { EmptyView() }
+    }
+
+    init(kind: Kind, sentence: TeamSentence, text: String?) {
+        self.init(kind: kind, sentence: sentence, text: text) { EmptyView() }
+    }
+}
+
+struct TeamButton: View {
+    enum Style { case primary, secondary, plain, destructive }
+
+    let title: String
+    let style: Style
+    var disabled = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(verbatim: title)
+                .font(TeamSheetLook.font("WhitneySSm-Medium", 15, .body))
+                .foregroundColor(foreground)
+                .padding(.horizontal, style == .plain ? 4 : 14)
+                .padding(.vertical, 8)
+                .background(background)
+        }
+        .buttonStyle(.plain)
+        .disabled(disabled)
+        .opacity(disabled ? 0.5 : 1)
+    }
+
+    private var foreground: Color {
+        switch style {
+        case .primary: return TeamSheetLook.onAccent
+        case .secondary, .plain: return TeamSheetLook.accent
+        case .destructive: return TeamSheetLook.refusal
+        }
+    }
+
+    @ViewBuilder private var background: some View {
+        switch style {
+        case .primary: RoundedRectangle(cornerRadius: 8).fill(TeamSheetLook.accent)
+        case .secondary: RoundedRectangle(cornerRadius: 8).stroke(TeamSheetLook.accent, lineWidth: 1)
+        case .destructive: RoundedRectangle(cornerRadius: 8).stroke(TeamSheetLook.refusal, lineWidth: 1)
+        case .plain: Color.clear
+        }
+    }
+}
+
+/// A text link of the join link row, with what it does under it.
+struct TeamLinkAction: View {
+    let title: String
+    let note: String
+    var disabled = false
+    let action: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            TeamButton(title: title, style: .plain, disabled: disabled, action: action)
+            Text(verbatim: note)
+                .font(TeamSheetLook.font("WhitneySSm-Book", 12, .caption))
+                .foregroundColor(TeamSheetLook.detail)
+                .padding(.leading, 4)
+        }
+    }
+}
+
+/// Two or more choices as option chips, the app's form of the web's option cards.
+struct TeamChoice: View {
+    let options: [(value: String, title: String)]
+    let selected: String
+    let disabled: Bool
+    let picked: (String) -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ForEach(Array(options.enumerated()), id: \.offset) { _, option in
+                let isSelected = option.value == selected
+                Button { if !isSelected { picked(option.value) } } label: {
+                    Text(verbatim: option.title)
+                        .font(TeamSheetLook.font(isSelected ? "WhitneySSm-Medium" : "WhitneySSm-Book", 14, .subheadline))
+                        .foregroundColor(isSelected ? TeamSheetLook.onAccent : TeamSheetLook.text)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 6)
+                        .background(Capsule().fill(isSelected ? TeamSheetLook.accent : TeamSheetLook.background))
+                        .overlay(Capsule().stroke(isSelected ? TeamSheetLook.accent : TeamSheetLook.separator, lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                .disabled(disabled)
+                .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)
+            }
+        }
+        .opacity(disabled ? 0.6 : 1)
+    }
+}
+
+struct TeamFieldLabel: View {
+    let text: String
+
+    var body: some View {
+        Text(verbatim: text)
+            .font(TeamSheetLook.font("WhitneySSm-Medium", 13, .caption))
+            .foregroundColor(TeamSheetLook.detail)
+    }
+}
+
+struct TeamErrorText: View {
+    let text: String?
+
+    var body: some View {
+        if let text {
+            Text(verbatim: text)
+                .font(TeamSheetLook.font("WhitneySSm-Book", 14, .callout))
+                .foregroundColor(TeamSheetLook.refusal)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.updatesFrequently)
+        }
+    }
+}
+
+struct TeamTextEditor: View {
+    @Binding var text: String
+    let placeholder: String
+    let height: CGFloat
+    var isEmail = false
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            TextEditor(text: $text)
+                .font(TeamSheetLook.font("WhitneySSm-Book", 15, .body))
+                .foregroundColor(TeamSheetLook.text)
+                .scrollContentBackground(.hidden)
+                .textInputAutocapitalization(isEmail ? .never : .sentences)
+                .autocorrectionDisabled(isEmail)
+                .keyboardType(isEmail ? .emailAddress : .default)
+                .padding(6)
+            if text.isEmpty, !placeholder.isEmpty {
+                Text(verbatim: placeholder)
+                    .font(TeamSheetLook.font("WhitneySSm-Book", 15, .body))
+                    .foregroundColor(TeamSheetLook.detail.opacity(0.7))
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 14)
+                    .allowsHitTesting(false)
+            }
+        }
+        .frame(height: height)
+        .background(RoundedRectangle(cornerRadius: 8).fill(TeamSheetLook.background))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(TeamSheetLook.separator, lineWidth: 1))
+    }
+}
+
+extension View {
+    /// A text field as the team's sheets draw one, in each theme.
+    func teamField() -> some View {
+        self
+            .font(TeamSheetLook.font("WhitneySSm-Book", 16, .body))
+            .foregroundColor(TeamSheetLook.text)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .background(RoundedRectangle(cornerRadius: 8).fill(TeamSheetLook.background))
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(TeamSheetLook.separator, lineWidth: 1))
+    }
+}
+
+/// A teammate's photo, or their initial in the color the feed list gives them.
+struct TeamAvatar: View {
+    let username: String
+    let photoURL: String?
+
+    var body: some View {
+        ZStack {
+            Circle().fill(Color(TeamFeedListLook.faceColor(for: username)))
+            Text(verbatim: String(username.prefix(1)).uppercased())
+                .font(TeamSheetLook.font("WhitneySSm-Medium", 15, .body))
+                .foregroundColor(.white)
+            if let photoURL, let url = URL(string: photoURL) {
+                AsyncImage(url: url) { image in
+                    image.resizable().scaledToFill()
+                } placeholder: {
+                    Color.clear
+                }
+                .clipShape(Circle())
+            }
+        }
+        .frame(width: 34, height: 34)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Seats used out of the limit, one mark a seat, as the web's meter (reader_team.js make_seats_meter).
+struct TeamSeatsMeter: View {
+    let used: Int
+    let limit: Int
+
+    var body: some View {
+        if limit > 20 {
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(TeamSheetLook.separator)
+                    Capsule().fill(TeamSheetLook.accent).frame(width: proxy.size.width * min(1, CGFloat(used) / CGFloat(max(1, limit))))
+                }
+            }
+            .frame(height: 8)
+            .accessibilityHidden(true)
+        } else {
+            HStack(spacing: 4) {
+                ForEach(0..<max(0, limit), id: \.self) { seat in
+                    RoundedRectangle(cornerRadius: 3)
+                        .fill(seat < used ? TeamSheetLook.accent : TeamSheetLook.separator)
+                        .frame(width: 18, height: 10)
+                }
+            }
+            .accessibilityHidden(true)
+        }
+    }
+}
+
+// MARK: - Opening it
+
+/// TeamDialogView.swift: where the team dialog opens from. The settings menu and the Mac's File menu offer it to an
+/// account on a team (an account on no team gets "Have an invite link?" instead, and nothing is asked of the server);
+/// "Team folder settings" and "Managed by your team" in the team's menus and the folder banner's Folder settings open
+/// its Folders tab; the notice after a bulk mark opens Activity.
+@MainActor @objcMembers final class TeamDialogPresenter: NSObject {
+    private static weak var current: TeamSheetHost<TeamDialogView>?
+    private static weak var currentModel: TeamDialogModel?
+
+    /// Whether an account is signed in with its reader on screen. After logging out the app keeps the last account's
+    /// name, and its team, until the next account signs in, while the login screen is up (NewsBlurAppDelegate.m
+    /// showLogin, finishAuthentication).
+    static var readerIsShowing: Bool {
+        guard let app = NewsBlurAppDelegate.shared, app.activeUsername?.isEmpty == false else { return false }
+        return app.loginViewController?.view.window == nil && TeamMarkRead.topPresenter()?.view.window != nil
+    }
+
+    static func present(tab: TeamDialogTab = .members, folderId: Int? = nil) {
+        guard TeamFeedList.shared.isOnTeam, readerIsShowing, let app = NewsBlurAppDelegate.shared else { return }
+        if let current, current.presentingViewController != nil, let currentModel {
+            currentModel.select(tab)
+            return
+        }
+        let account = app.activeUsername
+        let model = TeamDialogModel(tab: tab, folderId: folderId,
+                                    viewer: TeamDialogViewer(userId: TeamFeedList.shared.viewerId, username: account),
+                                    requests: AppTeamRequests())
+        model.after = { change, response in
+            switch change {
+            case .leave, .rename, .acceptHandOver:
+                NewsBlurAppDelegate.shared?.reloadFeedsView(false)
+            case let .undo(undoId):
+                TeamMarkRead.removeNotice(undoId: undoId)
+                TeamMarkRead.followUndo(response as? [String: Any])
+            default:
+                break
+            }
+        }
+        var controller: TeamSheetHost<TeamDialogView>?
+        let host = TeamSheetHost(rootView: TeamDialogView(model: model, close: { controller?.dismiss(animated: true) }))
+        controller = host
+        model.observer = NotificationCenter.default.addObserver(forName: TeamFeedList.didUpdateNotification, object: nil,
+                                                                queue: .main) { [weak model, weak host] _ in
+            MainActor.assumeIsolated {
+                guard let model else { return }
+                // TeamDialogView.swift: another account signed in, so this account's team isn't the one to show.
+                guard NewsBlurAppDelegate.shared?.activeUsername == account else {
+                    host?.dismiss(animated: true)
+                    return
+                }
+                model.teamFeedListChanged()
+            }
+        }
+        prepareSheet(host)
+        TeamMarkRead.topPresenter()?.present(host, animated: true)
+        current = host
+        currentModel = model
+        model.reload()
+    }
+
+    @objc static func presentTeam() {
+        present()
+    }
+
+    @objc static func presentActivity() {
+        present(tab: .activity)
+    }
+
+    /// A page sheet on a phone, and a form sheet sized for the dialog on an iPad and the Mac.
+    static func prepareSheet(_ controller: UIViewController) {
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            controller.modalPresentationStyle = .pageSheet
+            controller.sheetPresentationController?.detents = [.large()]
+            controller.sheetPresentationController?.prefersGrabberVisible = true
+        } else {
+            controller.modalPresentationStyle = .formSheet
+            controller.preferredContentSize = CGSize(width: 660, height: 780)
+        }
+    }
+
+    /// The settings menu's entry (FeedsObjCViewController.m showSettingsPopover): Team on a team, and "Have an invite
+    /// link?" on no team, which takes a pasted link.
+    @objc(addSettingsMenuItemsTo:) static func addSettingsMenuItems(to menu: MenuViewController) {
+        guard readerIsShowing else { return }
+        if TeamFeedList.shared.isOnTeam {
+            menu.addTitle(NBLocalization.text("Team"), iconImage: menuIcon, destructive: false, selectionShouldDismiss: true) {
+                present()
+            }
+        } else {
+            menu.addTitle(NBLocalization.text("Have an invite link?"), iconImage: menuIcon, destructive: false,
+                          selectionShouldDismiss: true) {
+                TeamJoinScreen.presentPasteEntry()
+            }
+        }
+    }
+
+    /// The team glyph at the settings menu's icon size, tinted as the menu tints its own icons (MenuViewController.m).
+    private static var menuIcon: UIImage {
+        let side: CGFloat = 18
+        guard let symbol = UIImage(systemName: "person.3.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .semibold)) else {
+            return UIImage()
+        }
+        let scale = min(side / symbol.size.width, side / symbol.size.height, 1)
+        let size = CGSize(width: symbol.size.width * scale, height: symbol.size.height * scale)
+        let image = UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { _ in
+            symbol.draw(in: CGRect(x: (side - size.width) / 2, y: (side - size.height) / 2, width: size.width, height: size.height))
+        }
+        return image.withRenderingMode(.alwaysTemplate)
+    }
+
+    /// The Mac menu bar's File menu entry (AppMenuHelper.swift), read as the menu opens.
+    static func menuBarElement() -> UIMenuElement {
+        UIDeferredMenuElement.uncached { completion in
+            MainActor.assumeIsolated { completion(menuBarActions()) }
+        }
+    }
+
+    static func menuBarActions() -> [UIMenuElement] {
+        guard readerIsShowing else { return [] }
+        if TeamFeedList.shared.isOnTeam {
+            return [UIAction(title: NBLocalization.text("Team…"), image: UIImage(systemName: "person.3")) { _ in present() }]
+        }
+        return [UIAction(title: NBLocalization.text("Have an invite link?"), image: UIImage(systemName: "person.3")) { _ in
+            TeamJoinScreen.presentPasteEntry()
+        }]
+    }
+}

@@ -764,6 +764,8 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
 
 - (BOOL)openURL:(NSURL *)url {
     if ([self handleFeedSubscriptionURL:url]) return YES;
+    // NewsBlurAppDelegate.m opens newsblur://team/join/<token> on the team join screen (TeamJoin.swift).
+    if ([TeamJoinScreen openLink:url]) return YES;
     if ([url.scheme isEqualToString:@"newsblurwidget"]) {
         NSMutableDictionary *query = [NSMutableDictionary dictionary];
         
@@ -3645,6 +3647,8 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
 - (void)handleUniversalLink:(NSURL *)url {
     if (!url) return;
 
+    // NewsBlurAppDelegate.m opens an invite link, /team/join/<token>, on the team join screen (TeamJoin.swift).
+    if ([TeamJoinScreen openLink:url]) return;
     NSString *path = url.path;
     if ([path hasPrefix:@"/briefing"]) {
         // Extract story hash from query parameter: /briefing?story=hash

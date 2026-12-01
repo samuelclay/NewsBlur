@@ -222,6 +222,8 @@ final class TeamBannerView: UIView {
     private let label = UILabel()
     private let assignedRow = UIStackView()
     private let assignedLabel = UILabel()
+    private let settingsButton = UIButton(type: .system)
+    private static let settingsHeight: CGFloat = 20
     private var facesWidth: CGFloat = 0
     /// The width it was measured at. A table stretches its header to its own width without measuring it again, so a
     /// width of its own that differs from the table's means it needs measuring.
@@ -269,6 +271,26 @@ final class TeamBannerView: UIView {
             assignedRow.addArrangedSubview(assignedLabel)
             textColumn.addArrangedSubview(assignedRow)
         }
+        if banner.canOpenSettings {
+            // TeamReading.swift: those who may change the team's folders get the folder's settings, as on the web.
+            var configuration = UIButton.Configuration.plain()
+            configuration.title = NBLocalization.text("Folder settings")
+            configuration.image = UIImage(systemName: "gearshape.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 11))
+            configuration.imagePadding = 4
+            configuration.contentInsets = .zero
+            configuration.baseForegroundColor = TeamFeedListLook.accentText
+            configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+                var attributes = attributes
+                attributes.font = TeamBannerView.font(name: "WhitneySSm-Medium", size: 12, style: .caption1)
+                return attributes
+            }
+            settingsButton.configuration = configuration
+            settingsButton.contentHorizontalAlignment = .leading
+            settingsButton.accessibilityIdentifier = "team-banner-settings"
+            settingsButton.addTarget(self, action: #selector(openSettings), for: .touchUpInside)
+            settingsButton.heightAnchor.constraint(equalToConstant: Self.settingsHeight).isActive = true
+            textColumn.addArrangedSubview(settingsButton)
+        }
 
         stack.axis = .horizontal
         stack.alignment = .top
@@ -304,6 +326,10 @@ final class TeamBannerView: UIView {
 
     required init?(coder: NSCoder) {
         fatalError("TeamBannerView is made in code")
+    }
+
+    @objc private func openSettings() {
+        TeamDialogPresenter.present(tab: .folders, folderId: banner.folderId)
     }
 
     static var detailColor: UIColor {
@@ -343,6 +369,9 @@ final class TeamBannerView: UIView {
                 with: CGSize(width: assignedWidth, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin, .usesFontLeading],
                 attributes: [.font: assignedLabel.font as Any], context: nil).height)
             height += 6 + max(20, assignedHeight)
+        }
+        if banner.canOpenSettings {
+            height += 6 + Self.settingsHeight
         }
         measuredWidth = width
         frame = CGRect(x: 0, y: 0, width: width, height: ceil(height))
@@ -411,6 +440,17 @@ struct TeamBannerCard: View {
                             .foregroundColor(Color(TeamBannerView.detailColor))
                     }
                 }
+                if banner.canOpenSettings {
+                    Button {
+                        TeamDialogPresenter.present(tab: .folders, folderId: banner.folderId)
+                    } label: {
+                        Label(NBLocalization.text("Folder settings"), systemImage: "gearshape.fill")
+                            .font(.custom("WhitneySSm-Medium", size: 12, relativeTo: .caption))
+                            .foregroundColor(Color(TeamFeedListLook.accentText))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("team-banner-settings")
+                }
             }
             Spacer(minLength: 0)
         }
@@ -421,7 +461,7 @@ struct TeamBannerCard: View {
         .overlay(alignment: .leading) {
             Rectangle().fill(Color(TeamFeedListLook.accent)).frame(width: 3)
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: banner.canOpenSettings ? .contain : .combine)
         .accessibilityIdentifier("team-banner")
     }
 }

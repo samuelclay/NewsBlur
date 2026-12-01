@@ -376,12 +376,10 @@ import UIKit
         }
     }
 
+    /// Team folder settings and Managed by your team: the team dialog's Folders tab, for this folder
+    /// (TeamDialogView.swift).
     static func showTeamFolderSettings(_ entry: TeamFolderEntry?) {
-        let controller = TeamSheetHost(rootView: TeamFolderSettingsComingView(folderTitle: entry?.title ?? TeamFeedList.shared.teamName))
-        controller.modalPresentationStyle = .formSheet
-        controller.sheetPresentationController?.detents = [.medium(), .large()]
-        controller.sheetPresentationController?.prefersGrabberVisible = true
-        present(controller)
+        TeamDialogPresenter.present(tab: .folders, folderId: entry?.id ?? TeamFeedList.shared.root?.id)
     }
 
     /// Move to folder: the team's folders, but never the folder itself or one inside it.
@@ -482,6 +480,10 @@ enum TeamSheetLook {
     }
     static var detail: Color { Color(TeamBannerView.detailColor) }
     static var accent: Color { Color(TeamFeedListLook.accentText) }
+    /// Text on an accent fill: white on the light themes' blue, near black on the dark themes' light blue.
+    static var onAccent: Color {
+        Color(ThemeManager.shared.color(fromLightRGB: 0xFFFFFF, sepiaRGB: 0xFFFFFF, mediumRGB: 0x1C1C1C, darkRGB: 0x111111))
+    }
     static var refusal: Color {
         Color(ThemeManager.shared.color(fromLightRGB: 0xB3261E, sepiaRGB: 0xA0321E, mediumRGB: 0xFF8A80, darkRGB: 0xFF8A80))
     }
@@ -505,45 +507,6 @@ final class TeamSheetHost<Content: View>: UIHostingController<Content> {
 
     @MainActor required dynamic init?(coder: NSCoder) {
         fatalError("TeamSheetHost is made in code")
-    }
-}
-
-/// The screen Team folder settings opens until the team dialog's Folders tab arrives in the app.
-struct TeamFolderSettingsComingView: View {
-    let folderTitle: String
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 10) {
-                Image(systemName: "person.3.fill")
-                    .foregroundColor(TeamSheetLook.accent)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(NBLocalization.text("Team folder settings"))
-                        .font(TeamSheetLook.font("WhitneySSm-Medium", 18, .headline))
-                        .foregroundColor(TeamSheetLook.text)
-                    Text(verbatim: folderTitle)
-                        .font(TeamSheetLook.font("WhitneySSm-Book", 14, .subheadline))
-                        .foregroundColor(TeamSheetLook.detail)
-                }
-                .accessibilityElement(children: .combine)
-            }
-            Text(NBLocalization.text("Who gets this folder, who is assigned to it and how its stories are read are set in the team dialog on the web. Team folder settings arrive in a coming update of the app."))
-                .font(TeamSheetLook.font("WhitneySSm-Book", 15, .body))
-                .foregroundColor(TeamSheetLook.text)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-            HStack {
-                Spacer()
-                Button(NBLocalization.text("Close")) { dismiss() }
-                    .font(TeamSheetLook.font("WhitneySSm-Medium", 16, .body))
-                    .foregroundColor(TeamSheetLook.accent)
-            }
-        }
-        .padding(24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(TeamSheetLook.background.ignoresSafeArea())
     }
 }
 

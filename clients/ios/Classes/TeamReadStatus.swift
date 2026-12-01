@@ -130,6 +130,8 @@ struct TeamBanner: Equatable {
     let assigned: String?
     let assigneeIds: [Int]
     let canOpenSettings: Bool
+    /// The team folder whose settings the banner's Folder settings link opens.
+    var folderId: Int? = nil
 }
 
 /// How a team folder's river is read by the viewer (river_reading).
@@ -445,7 +447,7 @@ enum TeamReadStatus {
         }
         return TeamBanner(title: title, sentences: [sentence],
                           assigned: names.isEmpty ? nil : String(format: NBLocalization.text("Assigned to %@."), listNames(names)),
-                          assigneeIds: entry.assignees, canOpenSettings: canEdit && entry.id != nil)
+                          assigneeIds: entry.assignees, canOpenSettings: canEdit && entry.id != nil, folderId: entry.id)
     }
 
     /// How a team folder's folders are read, by its own mode and those of the folders inside it: that mode when they
@@ -586,8 +588,8 @@ enum TeamReadStatus {
     }
 
     /// What the notice says after Undo (POST /team/undo_mark_read). A refusal shows the server's own message; an
-    /// answer that never came offers Undo again.
-    static func undoResult(_ response: [String: Any]?) -> TeamUndoResult {
+    /// answer that never came offers Undo again. kind is "unread_days" for a mark unread, which comes back read.
+    static func undoResult(_ response: [String: Any]?, kind: String? = nil) -> TeamUndoResult {
         guard let response, let code = intValue(response["code"]) else {
             return TeamUndoResult(ok: false, retry: true,
                                   text: NBLocalization.text("That didn't go through. Check your connection and try again."))
@@ -606,7 +608,9 @@ enum TeamReadStatus {
             return TeamUndoResult(ok: true, retry: false,
                                   text: plural(NBLocalization.text("Undone, except on %@ sites someone read again since."), [NSNumber(value: unchanged)]))
         }
-        return TeamUndoResult(ok: true, retry: false, text: NBLocalization.text("Undone. Those stories are unread again for everyone."))
+        return TeamUndoResult(ok: true, retry: false, text: kind == "unread_days" ?
+                                NBLocalization.text("Undone. Those stories are read again for everyone.") :
+                                NBLocalization.text("Undone. Those stories are unread again for everyone."))
     }
 
     // MARK: - Following a teammate's bulk change

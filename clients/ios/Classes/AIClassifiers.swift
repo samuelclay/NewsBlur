@@ -243,6 +243,9 @@ struct AICredits: Equatable {
     /// Premium Archive's monthly credits, offered as an upgrade to a reader whose plan is Premium alone
     /// (apps/analyzer/ai_credits.py upgrade_credits), or nil for every other plan.
     var upgradeCredits: Int?
+    /// On a team the credits are the owner's, and only the owner manages usage billing (apps/profile/models.py
+    /// Profile.credits_profile), so a teammate reads who does in place of every billing control.
+    var isManagedByTeamOwner: Bool
 
     init?(json: Any?) {
         guard let json = json as? [AnyHashable: Any], json["included"] != nil || json["is_unlimited"] != nil else { return nil }
@@ -267,6 +270,7 @@ struct AICredits: Equatable {
             forecast = nil
         }
         upgradeCredits = AIClassifierValue.double(json["upgrade_credits"]).flatMap { $0 > 0 ? Int($0) : nil }
+        isManagedByTeamOwner = AIClassifierValue.bool(json["is_managed_by_team_owner"])
     }
 
     init?(profile: [AnyHashable: Any]?) {
@@ -334,6 +338,12 @@ struct AICredits: Equatable {
     /// The day credits come back, for sentences that need one even if the server left it out.
     private var resetDay: String {
         resetsOn.map(AICreditsFormat.day) ?? ""
+    }
+
+    /// What a teammate reads where the owner's billing controls would be (media/js/newsblur/reader/reader_ai_credits.js
+    /// team_owner_text).
+    static var teamOwnerText: String {
+        NBLocalization.text("Your team's owner manages usage billing for the team's credits.")
     }
 
     static var freeText: String {
@@ -547,6 +557,13 @@ struct AICreditsNotice: Equatable {
     static func make(_ credits: AICredits, offersBilling: Bool) -> AICreditsNotice? {
         var notice = makeForStatus(credits, offersBilling: offersBilling)
         notice?.upgradeText = credits.upgradeText
+        // AIClassifiers.swift: on a team only the owner turns usage billing on or changes its limit, so a teammate's
+        // billing button gives way to who does (apps/profile/views.py _team_billing_refusal).
+        if let current = notice, credits.isManagedByTeamOwner,
+           let action = current.button?.action, action == .setUpBilling || action == .manageBilling {
+            notice = AICreditsNotice(tone: current.tone, meter: current.meter, messages: current.messages + [AICredits.teamOwnerText],
+                                     button: nil, footnote: nil, upgradeText: current.upgradeText)
+        }
         return notice
     }
 
@@ -857,15 +874,15 @@ enum UsageBillingCallback: Equatable {
     }
 
     /// /profile/cancel_usage_billing turns usage billing off and answers with the credits that leaves, or nil when the
-    /// request fails.
-    func cancelUsageBilling(completion: @escaping ([String: Any]?) -> Void) {
+    /// request fails, with the server's message when it refused, such as a teammate's (team_owner_only).
+    func cancelUsageBilling(completion: @escaping (_ credits: [String: Any]?, _ refusal: String?) -> Void) {
         transport.post("/profile/cancel_usage_billing", parameters: [:]) { result in
             guard case .success(let json) = result, AIClassifierValue.int(json["code"]) == 0,
                   let credits = json["ai_credits"] as? [String: Any] else {
-                completion(nil)
+                if case .success(let json) = result { completion(nil, json["message"] as? String) } else { completion(nil, nil) }
                 return
             }
-            completion(credits)
+            completion(credits, nil)
         }
     }
 

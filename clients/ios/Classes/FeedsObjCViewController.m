@@ -2095,6 +2095,9 @@ static BOOL NBBoolPreferenceValue(id value) {
     
     [viewController startNewSection];
 
+    // FeedsObjCViewController.m lists Team on a team, or "Have an invite link?" on none (TeamDialogView.swift).
+    [TeamDialogPresenter addSettingsMenuItemsTo:viewController];
+
     if (appDelegate.isPremium && appDelegate.isPremiumArchiveExtra) {
         [viewController addFeedListTitle:[NBLocalization text:@"Premium Archive Extra"] iconName:@"feed-menu-subscription" selectionShouldDismiss:YES handler:^{
             [self.appDelegate showPremiumDialog];

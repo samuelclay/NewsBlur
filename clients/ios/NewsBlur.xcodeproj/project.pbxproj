@@ -1747,6 +1747,16 @@
 		9A7BFC419542410886755A64 /* TeamMoveToTeam.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA6D6F8850930FD022D34081 /* TeamMoveToTeam.swift */; };
 		92BC50F37A5EB3D83039735D /* TeamMenusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11FB952BDDCC02C911BF7ECE /* TeamMenusTests.swift */; };
 		2EE360904A499E538436CC7A /* TeamMenusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11FB952BDDCC02C911BF7ECE /* TeamMenusTests.swift */; };
+		76E1B239EBABC9A87BCFE6A4 /* TeamDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40C22F5C5B88F7949A54E2CA /* TeamDialog.swift */; };
+		5C74115A2C93D3CA3F0D1460 /* TeamDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40C22F5C5B88F7949A54E2CA /* TeamDialog.swift */; };
+		CF0EA6E9C1D614EF4232C86F /* TeamActivityLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25FADF754CB268FF2C85999B /* TeamActivityLog.swift */; };
+		58253B23F428FC1EFEA034EE /* TeamActivityLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25FADF754CB268FF2C85999B /* TeamActivityLog.swift */; };
+		65244F22DB201B0EDC03A21A /* TeamJoin.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6848E3F179035AB9209D0CD /* TeamJoin.swift */; };
+		C62B55E2DD72945F9EDF5CB1 /* TeamJoin.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6848E3F179035AB9209D0CD /* TeamJoin.swift */; };
+		F7CB1754CE4D19F50308D2E8 /* TeamDialogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19E69DAF0AE6690A97F0FC1D /* TeamDialogView.swift */; };
+		E910769351A44CD45DCF7BB9 /* TeamDialogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19E69DAF0AE6690A97F0FC1D /* TeamDialogView.swift */; };
+		E0A5673001CE7024E92047B5 /* TeamDialogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73EAC5A03977CAA38AC8C2B8 /* TeamDialogTests.swift */; };
+		79DBBB4B49063955BE39181C /* TeamDialogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73EAC5A03977CAA38AC8C2B8 /* TeamDialogTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -2967,6 +2977,11 @@
 		59E94B35DD92BF3BBD9A46C3 /* TeamMenuActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamMenuActions.swift; sourceTree = "<group>"; };
 		EA6D6F8850930FD022D34081 /* TeamMoveToTeam.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamMoveToTeam.swift; sourceTree = "<group>"; };
 		11FB952BDDCC02C911BF7ECE /* TeamMenusTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamMenusTests.swift; sourceTree = "<group>"; };
+		40C22F5C5B88F7949A54E2CA /* TeamDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamDialog.swift; sourceTree = "<group>"; };
+		25FADF754CB268FF2C85999B /* TeamActivityLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamActivityLog.swift; sourceTree = "<group>"; };
+		E6848E3F179035AB9209D0CD /* TeamJoin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamJoin.swift; sourceTree = "<group>"; };
+		19E69DAF0AE6690A97F0FC1D /* TeamDialogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamDialogView.swift; sourceTree = "<group>"; };
+		73EAC5A03977CAA38AC8C2B8 /* TeamDialogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamDialogTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -3625,6 +3640,10 @@
 		431B857415A1324200DCE497 /* Story */ = {
 			isa = PBXGroup;
 			children = (
+				19E69DAF0AE6690A97F0FC1D /* TeamDialogView.swift */,
+				E6848E3F179035AB9209D0CD /* TeamJoin.swift */,
+				25FADF754CB268FF2C85999B /* TeamActivityLog.swift */,
+				40C22F5C5B88F7949A54E2CA /* TeamDialog.swift */,
 				EA6D6F8850930FD022D34081 /* TeamMoveToTeam.swift */,
 				59E94B35DD92BF3BBD9A46C3 /* TeamMenuActions.swift */,
 				CC7A9C09EB6B9FE92A9074E8 /* TeamMenus.swift */,
@@ -4232,6 +4251,7 @@
 		C1D2E3F40516273849A00001 /* NewsBlurTests */ = {
 			isa = PBXGroup;
 			children = (
+				73EAC5A03977CAA38AC8C2B8 /* TeamDialogTests.swift */,
 				11FB952BDDCC02C911BF7ECE /* TeamMenusTests.swift */,
 				691D6DC3C0E9F1C7D3F84D81 /* TeamReadStatusTests.swift */,
 				C14A3559D053D2CD5D339238 /* AIClassifierTests.swift */,
@@ -6120,6 +6140,10 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F7CB1754CE4D19F50308D2E8 /* TeamDialogView.swift in Sources */,
+				65244F22DB201B0EDC03A21A /* TeamJoin.swift in Sources */,
+				CF0EA6E9C1D614EF4232C86F /* TeamActivityLog.swift in Sources */,
+				76E1B239EBABC9A87BCFE6A4 /* TeamDialog.swift in Sources */,
 				B5A683DD633C35B5C3A4FE0A /* TeamMoveToTeam.swift in Sources */,
 				7664F37C433B42E25755A09D /* TeamMenuActions.swift in Sources */,
 				33C6073699649E987EDC94BB /* TeamMenus.swift in Sources */,
@@ -6438,6 +6462,10 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E910769351A44CD45DCF7BB9 /* TeamDialogView.swift in Sources */,
+				C62B55E2DD72945F9EDF5CB1 /* TeamJoin.swift in Sources */,
+				58253B23F428FC1EFEA034EE /* TeamActivityLog.swift in Sources */,
+				5C74115A2C93D3CA3F0D1460 /* TeamDialog.swift in Sources */,
 				9A7BFC419542410886755A64 /* TeamMoveToTeam.swift in Sources */,
 				24981762919F1CA81A5F0A26 /* TeamMenuActions.swift in Sources */,
 				710CDE501135FDA3CA9036EA /* TeamMenus.swift in Sources */,
@@ -6737,6 +6765,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E0A5673001CE7024E92047B5 /* TeamDialogTests.swift in Sources */,
 				92BC50F37A5EB3D83039735D /* TeamMenusTests.swift in Sources */,
 				097CFAB87D6CB22BDE8AA46D /* TeamReadStatusTests.swift in Sources */,
 				5EC04B2113D03D9B6EDD69CD /* AIClassifierTests.swift in Sources */,
@@ -6810,6 +6839,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				79DBBB4B49063955BE39181C /* TeamDialogTests.swift in Sources */,
 				2EE360904A499E538436CC7A /* TeamMenusTests.swift in Sources */,
 				6F488632C76B04333D237B6A /* TeamReadStatusTests.swift in Sources */,
 				E91820260918000100000001 /* DuoPresentationTests.swift in Sources */,
