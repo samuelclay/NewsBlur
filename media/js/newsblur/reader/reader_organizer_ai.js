@@ -2152,7 +2152,10 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 feed: feed,
                 title: this.site_title(feed),
                 source_id: source_id,
-                destination_id: destination_id
+                destination_id: destination_id,
+                // A move that only takes away a site's extra copy at the top level, from a folder
+                // that already holds it (apps/reorganize/generate.py): nothing arrives anywhere.
+                removes_copy: entry.removes_copy === true
             });
             review.moves_by_id[entry.id] = _.last(review.moves);
         }, this));
@@ -2211,13 +2214,17 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             op.line = this.make_op_line(op);
             card_for(op.folder_id).$ops.append(op.line.$el);
         }, this));
+        // A site taken off the top level, where it was an extra copy, only leaves: the folder that
+        // holds it gets no Arriving row, and no card of its own for it.
         _.each(review.moves, _.bind(function (move) {
-            move.row_in = this.make_move_row(move, 'in');
+            move.row_in = move.removes_copy ? null : this.make_move_row(move, 'in');
             move.row_out = this.make_move_row(move, 'out');
-            var destination = card_for(move.destination_id);
+            if (move.row_in) {
+                var destination = card_for(move.destination_id);
+                destination.arriving.rows.push(move.row_in);
+                destination.arriving.$rows.append(move.row_in.$el);
+            }
             var source = card_for(move.source_id);
-            destination.arriving.rows.push(move.row_in);
-            destination.arriving.$rows.append(move.row_in.$el);
             source.leaving.rows.push(move.row_out);
             source.leaving.$rows.append(move.row_out.$el);
         }, this));
@@ -2461,7 +2468,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         }, side == 'in' ? $folder.concat([$arrow]) : [$arrow].concat($folder));
         row.$reason = $.make('div', { className: 'NB-organizer-ai-row-reason', dir: 'auto' });
         row.$pill = $.make('span', { className: 'NB-organizer-ai-pill' });
-        var action = side == 'in' ? 'arrive' : 'leave';
+        // Keeping an extra top-level copy is turning the move down, not offering a copy: its ✗ says
+        // "don't put it there", which leaves the site in both places (Rules.move_outcome).
+        var action = side == 'in' || move.removes_copy ? 'arrive' : 'leave';
         row.$yes = this.make_choice_button('yes', action, move.id, 'true');
         row.$no = this.make_choice_button('no', action, move.id, 'false');
         row.$choices = $.make('span', { className: 'NB-organizer-ai-choices' }, [row.$yes, row.$no]);
@@ -2681,17 +2690,26 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 ])
             ]);
             row.$reason = $.make('span', { className: 'NB-organizer-ai-row-reason', dir: 'auto' });
+            // A site's extra top-level copy names only the top level it leaves, with the folder that
+            // keeps it in a pill as its leaving row has (fill_move_row). Both would leave everything
+            // as it is, the same as Stay, so it isn't offered.
+            if (move.removes_copy) {
+                row.$route.children('.NB-organizer-ai-route-arrow').remove();
+                row.$route.children('.NB-organizer-ai-route-folder').last().remove();
+                row.$pill = $.make('span', { className: 'NB-organizer-ai-pill NB-organizer-ai-pill-copy' });
+            }
             row.$el = $.make('div', { className: 'NB-organizer-ai-row NB-organizer-ai-route-row', 'data-id': move.id }, [
                 this.make_site_icon(move.feed),
                 $.make('div', { className: 'NB-organizer-ai-row-main' }, [
                     $.make('div', { className: 'NB-organizer-ai-row-title', dir: 'auto' }).text(move.title),
                     $.make('div', { className: 'NB-organizer-ai-row-sub' }, [
                         row.$route,
+                        row.$pill,
                         row.$reason
                     ])
                 ]),
                 $.make('span', { className: 'NB-organizer-ai-choices NB-organizer-ai-choices-wide' }, [
-                    row.buttons.move, row.buttons.both, row.buttons.stay
+                    row.buttons.move, !move.removes_copy && row.buttons.both, row.buttons.stay
                 ])
             ]);
             review.list_rows[move.id] = row;
@@ -3078,7 +3096,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         });
 
         _.each(review.moves, _.bind(function (move) {
-            if (this.fill_move_row(move.row_in)) counts[review.cards_by_folder[move.destination_id].index].arriving += 1;
+            if (move.row_in && this.fill_move_row(move.row_in)) counts[review.cards_by_folder[move.destination_id].index].arriving += 1;
             var source_count = counts[review.cards_by_folder[move.source_id].index];
             if (this.fill_move_row(move.row_out)) source_count.leaving += 1;
             if (review.plan.moves[move.id].offered) source_count.leaving_feeds[move.entry.feed_id] = true;
@@ -3217,7 +3235,11 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             view.jump_locked = !!destination.lock;
             // The card's own merge row already names the folder its sites go to.
             view.jump = !this.merge_governs(move);
-            if (locked_source) {
+            if (move.removes_copy) {
+                // Nothing arrives, so there is no row to go to: the pill says where the site stays.
+                view.jump = false;
+                view.pill = ['copy', [gettext('Also in %(folder)s'), { folder: destination_name }]];
+            } else if (locked_source) {
                 view.choices = false;
                 if (outcome == 'both') {
                     view.pill = ['both', [gettext('Also in %(folder)s'), { folder: destination_name }]];
@@ -3229,7 +3251,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             } else if (outcome == 'both') {
                 view.pill = ['both', gettext('In both folders')];
             }
-            view.no = decision.leave === false;
+            // An extra copy's ✗ turns the move down on its arriving side (make_move_row).
+            view.no = move.removes_copy ? decision.arrive === false : decision.leave === false;
             view.yes = !view.no && outcome == 'move';
             view.yes_label = gettext('Let it go');
             view.no_label = gettext('Keep it here');
@@ -3325,6 +3348,10 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         row.$route.toggleClass('NB-organizer-ai-route-locked', !!view.locked);
         row.$source.text(view.source);
         row.$destination.text(view.destination);
+        if (row.$pill) {
+            var pill = [gettext('Also in %(folder)s'), { folder: view.destination }];
+            this.write_text(row.$pill, pill).attr('title', this.sentence_text(pill[0], pill[1]));
+        }
         this.write_text(row.$reason, view.reason).toggleClass('NB-hidden', !view.reason);
         _.each(row.buttons, function ($button, route) {
             $button.attr('aria-pressed', route == view.outcome ? 'true' : 'false');
@@ -4223,7 +4250,12 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             decline: { arrive: false }
         }[choice];
         if (!sides) return;
-        _.each(rows, function (row) { changes.moves[row.move.id] = _.clone(sides); });
+        // An extra top-level copy is kept by turning its move down, and let go by approving it again
+        // (make_move_row), never by offering a copy.
+        var copy_sides = { let_go: { arrive: null }, keep: { arrive: false } }[choice];
+        _.each(rows, function (row) {
+            changes.moves[row.move.id] = _.clone(row.move.removes_copy && copy_sides ? copy_sides : sides);
+        });
         this.change_decisions(changes, anchor);
     },
 
@@ -4341,7 +4373,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             this.refresh_review();
         }
         var row = side == 'in' ? move.row_in : move.row_out;
-        if (!row.visible) return;
+        if (!row || !row.visible) return;
         this.scroll_review_to(row.$el, 90);
         this.flash_review_row(row.$el);
         // A row under its folder's merge shows no link back, so the focus lands on its first button.
@@ -5230,6 +5262,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             'model_declined': gettext("The AI couldn't finish a proposal for your sites. Please try again."),
             'model_failed': gettext('The AI had trouble answering. Please try again.'),
             'run_failed': gettext('Something went wrong while making the proposal. Please try again.'),
+            // A revision whose answer left the proposal exactly as it was ends like a failed one.
+            'unchanged': gettext("That didn't change the proposal. Try saying it another way."),
             'stalled': gettext('The proposal took too long and was stopped. Please try again.'),
             'already_applied': gettext('This proposal has already been applied.'),
             'already_running': gettext('A proposal is already being made.'),

@@ -8269,6 +8269,9 @@ msgstr "धन्यवाद! आपके पास %(bold_start)sPremium Pro 
 msgid "That change could not be saved"
 msgstr "वह बदलाव सहेजा नहीं जा सका"
 
+msgid "That didn't change the proposal. Try saying it another way."
+msgstr "इससे प्रस्ताव नहीं बदला। इसे किसी और तरह से कहकर देखें।"
+
 msgid "That search could not be loaded."
 msgstr "वह खोज लोड नहीं हो सकी।"
 

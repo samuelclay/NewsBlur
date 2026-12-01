@@ -8126,6 +8126,9 @@ msgstr "Teşekkürler! %(bold_start)sPremium Pro hesabınız%(bold_end)s var."
 msgid "That change could not be saved"
 msgstr "Bu değişiklik kaydedilemedi"
 
+msgid "That didn't change the proposal. Try saying it another way."
+msgstr "Bu, öneriyi değiştirmedi. Başka bir şekilde ifade etmeyi deneyin."
+
 msgid "That search could not be loaded."
 msgstr "Bu arama yüklenemedi."
 

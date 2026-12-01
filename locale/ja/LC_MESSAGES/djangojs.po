@@ -7988,6 +7988,9 @@ msgstr "ありがとうございます！%(bold_start)sプレミアム Proアカ
 msgid "That change could not be saved"
 msgstr "変更を保存できませんでした"
 
+msgid "That didn't change the proposal. Try saying it another way."
+msgstr "提案は変更されませんでした。別の言い方をお試しください。"
+
 msgid "That search could not be loaded."
 msgstr "検索を読み込めませんでした。"
 

@@ -7988,6 +7988,9 @@ msgstr "謝謝！你擁有 %(bold_start)sPremium Pro 帳戶%(bold_end)s。"
 msgid "That change could not be saved"
 msgstr "無法儲存這項變更"
 
+msgid "That didn't change the proposal. Try saying it another way."
+msgstr "這並沒有改變提案。試著換個方式說。"
+
 msgid "That search could not be loaded."
 msgstr "無法載入這項搜尋。"
 

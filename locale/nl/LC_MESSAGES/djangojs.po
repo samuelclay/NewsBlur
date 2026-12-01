@@ -8296,6 +8296,9 @@ msgstr "Bedankt! Je hebt een %(bold_start)sPremium Pro-account%(bold_end)s."
 msgid "That change could not be saved"
 msgstr "Die wijziging kon niet worden opgeslagen"
 
+msgid "That didn't change the proposal. Try saying it another way."
+msgstr "Dat heeft het voorstel niet veranderd. Probeer het eens anders te zeggen."
+
 msgid "That search could not be loaded."
 msgstr "Deze zoekopdracht kon niet worden geladen."
 

@@ -8101,6 +8101,9 @@ msgstr "Cảm ơn bạn! Bạn có %(bold_start)stài khoản Premium Pro%(bold_
 msgid "That change could not be saved"
 msgstr "Không thể lưu thay đổi đó"
 
+msgid "That didn't change the proposal. Try saying it another way."
+msgstr "Điều đó không làm thay đổi đề xuất. Hãy thử diễn đạt theo cách khác."
+
 msgid "That search could not be loaded."
 msgstr "Không thể tải tìm kiếm đó."
 

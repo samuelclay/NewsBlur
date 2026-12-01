@@ -8480,6 +8480,9 @@ msgstr "Дякуємо! У вас %(bold_start)sобліковий запис Pr
 msgid "That change could not be saved"
 msgstr "Не вдалося зберегти цю зміну"
 
+msgid "That didn't change the proposal. Try saying it another way."
+msgstr "Це не змінило пропозицію. Спробуйте сказати це інакше."
+
 msgid "That search could not be loaded."
 msgstr "Не вдалося завантажити цей пошук."
 

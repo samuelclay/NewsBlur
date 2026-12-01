@@ -8488,6 +8488,9 @@ msgstr "Спасибо! У вас %(bold_start)sаккаунт Premium Pro%(bold
 msgid "That change could not be saved"
 msgstr "Не удалось сохранить это изменение"
 
+msgid "That didn't change the proposal. Try saying it another way."
+msgstr "Это не изменило предложение. Попробуйте сказать иначе."
+
 msgid "That search could not be loaded."
 msgstr "Не удалось загрузить этот поиск."
 

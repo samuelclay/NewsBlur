@@ -8352,6 +8352,9 @@ msgstr "Merci ! Vous avez un %(bold_start)scompte Premium Pro%(bold_end)s."
 msgid "That change could not be saved"
 msgstr "Cette modification n’a pas pu être enregistrée"
 
+msgid "That didn't change the proposal. Try saying it another way."
+msgstr "Cela n’a pas changé la proposition. Essayez de le formuler autrement."
+
 msgid "That search could not be loaded."
 msgstr "Impossible de charger cette recherche."
 

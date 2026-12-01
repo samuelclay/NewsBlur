@@ -7988,6 +7988,9 @@ msgstr "谢谢！你拥有一个%(bold_start)s高级专业版账户%(bold_end)s�
 msgid "That change could not be saved"
 msgstr "无法保存此更改"
 
+msgid "That didn't change the proposal. Try saying it another way."
+msgstr "这并没有改变提议。试着换种说法。"
+
 msgid "That search could not be loaded."
 msgstr "无法加载该搜索。"
 

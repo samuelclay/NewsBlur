@@ -8056,6 +8056,9 @@ msgstr "ขอบคุณ! คุณมีบัญชี %(bold_start)sPremium
 msgid "That change could not be saved"
 msgstr "บันทึกการเปลี่ยนแปลงนั้นไม่ได้"
 
+msgid "That didn't change the proposal. Try saying it another way."
+msgstr "ข้อเสนอยังเหมือนเดิม ลองพูดอีกแบบ"
+
 msgid "That search could not be loaded."
 msgstr "โหลดการค้นหานี้ไม่ได้"
 

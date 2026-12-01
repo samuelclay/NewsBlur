@@ -8300,6 +8300,9 @@ msgstr "Terima kasih! Anda memiliki %(bold_start)sakun Premium Pro%(bold_end)s."
 msgid "That change could not be saved"
 msgstr "Perubahan tersebut tidak dapat disimpan"
 
+msgid "That didn't change the proposal. Try saying it another way."
+msgstr "Itu tidak mengubah usulan. Coba sampaikan dengan cara lain."
+
 msgid "That search could not be loaded."
 msgstr "Pencarian tersebut tidak dapat dimuat."
 

@@ -8948,6 +8948,9 @@ msgstr "شكرًا لك! لديك %(bold_start)sحساب Premium Pro%(bold_end)s
 msgid "That change could not be saved"
 msgstr "تعذّر حفظ هذا التغيير"
 
+msgid "That didn't change the proposal. Try saying it another way."
+msgstr "لم يغيّر ذلك الاقتراح. حاول صياغته بطريقة أخرى."
+
 msgid "That search could not be loaded."
 msgstr "تعذّر تحميل هذا البحث."
 

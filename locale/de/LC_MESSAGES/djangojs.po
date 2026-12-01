@@ -8344,6 +8344,9 @@ msgstr "Vielen Dank! Du hast ein %(bold_start)sPremium-Pro-Konto%(bold_end)s."
 msgid "That change could not be saved"
 msgstr "Diese Änderung konnte nicht gespeichert werden"
 
+msgid "That didn't change the proposal. Try saying it another way."
+msgstr "Das hat den Vorschlag nicht geändert. Versuche, es anders zu formulieren."
+
 msgid "That search could not be loaded."
 msgstr "Diese Suche konnte nicht geladen werden."
 
