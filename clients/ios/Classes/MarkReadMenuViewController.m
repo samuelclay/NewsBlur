@@ -210,13 +210,34 @@ typedef NS_ENUM(NSUInteger, MarkReadMenuOlderNewerMode)
             NSInteger timestamp = [[self.olderNewerStory objectForKey:@"story_timestamp"] integerValue];
             BOOL older = mode == MarkReadMenuOlderNewerModeOlder;
             
-            [self.appDelegate.feedDetailViewController markFeedsReadFromTimestamp:timestamp andOlder:older];
+            // MarkReadMenuViewController.m closes the menu before marking, so a question the mark asks first
+            // (TeamMarkRead.swift) is not closed along with the menu.
+            FeedDetailViewController *feedDetail = self.appDelegate.feedDetailViewController;
+            [self dismissViewControllerAnimated:YES completion:^{
+                [feedDetail markFeedsReadFromTimestamp:timestamp andOlder:older];
+            }];
+            [tableView deselectRowAtIndexPath:indexPath animated:YES];
+            return;
         }
     } else {
         NSInteger days = [options[MarkReadMenuDays] integerValue];
         
-        if (days < 0) {
-            [self.appDelegate.feedsViewController markVisibleStoriesRead];
+        if (days < 0 && [TeamMarkRead needsQuestionForStoriesOfFeedIds:[TeamMarkRead visibleUnreadFeedIds]]) {
+            // MarkReadMenuViewController.m closes the menu as not yet marked and asks whether to mark the visible
+            // stories, which reaches teammates (TeamMarkRead.swift); only once they agree are the stories marked.
+            self.marked = NO;
+            void (^completionHandler)(BOOL) = self.completionHandler;
+            FeedsViewController *feeds = self.appDelegate.feedsViewController;
+            [self dismissViewControllerAnimated:YES completion:^{
+                [TeamMarkRead askBeforeMarkingStoriesOfFeedIds:[TeamMarkRead visibleUnreadFeedIds] confirmed:^{
+                    [feeds markVisibleStoriesReadWithoutAsking];
+                    if (completionHandler) completionHandler(YES);
+                }];
+            }];
+            [tableView deselectRowAtIndexPath:indexPath animated:YES];
+            return;
+        } else if (days < 0) {
+            [self.appDelegate.feedsViewController markVisibleStoriesReadWithoutAsking];
         } else if ([TeamMarkRead needsQuestionForFeedIds:self.feedIds wholeSites:days == 0]) {
             // MarkReadMenuViewController.m closes the menu as not yet marked, asks whether to mark the team's sites
             // (TeamMarkRead.swift), and only once they agree marks them and tells its caller, which may move on.

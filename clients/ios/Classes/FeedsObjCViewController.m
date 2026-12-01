@@ -1356,6 +1356,7 @@ static BOOL NBBoolPreferenceValue(id value) {
 - (void)resetForAccountChange {
     [appDelegate resetFeedSubscriptionForAccountChange];
     [TeamFeedList.shared reset];
+    [TeamMarkRead removeNotice];
     self.feedListAccountGeneration++;
     self.feedListRequestGeneration++;
     self.loadingFeedList = NO;
@@ -4123,6 +4124,16 @@ heightForHeaderInSection:(NSInteger)section {
 }
 
 - (void)markVisibleStoriesRead {
+    // FeedsObjCViewController.m: marking the visible stories read marks them read for teammates on shared team sites,
+    // so it asks first when it reaches them (TeamMarkRead.swift), and nothing changes until they agree.
+    BOOL asked = [TeamMarkRead askBeforeMarkingStoriesOfFeedIds:[TeamMarkRead visibleUnreadFeedIds] confirmed:^{
+        [self markVisibleStoriesReadWithoutAsking];
+    }];
+    if (asked) return;
+    [self markVisibleStoriesReadWithoutAsking];
+}
+
+- (void)markVisibleStoriesReadWithoutAsking {
     NSDictionary *feedsStories = [appDelegate markVisibleStoriesRead];
     NSString *urlString = [NSString stringWithFormat:@"%@/reader/mark_feed_stories_as_read",
                            self.appDelegate.url];

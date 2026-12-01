@@ -21,12 +21,22 @@ import UIKit
     static let scopeSome = 1
     static let scopeEverything = 2
 
-    /// The sites a mark covers, as feed ids: "everything", "infrequent" and "dashboard" stand for every site in the
-    /// feed list, which is what the server marks for them.
+    /// The sites a mark covers, as feed ids: "everything" and "dashboard" stand for every site in the feed list and
+    /// "infrequent" for the sites Infrequent Site Stories holds, which is what the server marks for them.
     static func feedIds(_ ids: [Any]) -> [String] {
         let keys = ids.compactMap(TeamReadStatus.feedKey)
         guard keys.contains(where: { ["everything", "infrequent", "dashboard"].contains($0) }) else { return keys }
-        return (appDelegate?.allFeedIds() ?? []).compactMap(TeamReadStatus.feedKey)
+        let all = (appDelegate?.allFeedIds() ?? []).compactMap(TeamReadStatus.feedKey)
+        let threshold = UserDefaults.standard.integer(forKey: "infrequent_stories_per_month")
+        let infrequent = RealtimeUpdates.infrequentFeedIds(Set(all), feeds: appDelegate?.dictFeeds as? [AnyHashable: Any],
+                                                           threshold: threshold)
+        return markedFeedIds(keys, allFeedIds: all, infrequentFeedIds: infrequent)
+    }
+
+    static func markedFeedIds(_ keys: [String], allFeedIds: [String], infrequentFeedIds: Set<String>) -> [String] {
+        if keys.contains(where: { ["everything", "dashboard"].contains($0) }) { return allFeedIds }
+        if keys.contains("infrequent") { return allFeedIds.filter { infrequentFeedIds.contains($0) } }
+        return keys
     }
 
     /// What names the marked sites in the question and the notice: a site's title, a folder's name when the sites
@@ -54,12 +64,46 @@ import UIKit
     }
 
     /// The question a mark of these sites asks first, or nil when it asks nothing new. A mark of some of their
-    /// stories (by days, newer or older) asks about "these stories".
-    static func question(feedIds ids: [Any], wholeSites: Bool) -> TeamMarkQuestion? {
+    /// stories (by days, newer or older) asks about "these stories". undo is false for chosen stories marked one by
+    /// one, which keeps no undo record.
+    static func question(feedIds ids: [Any], wholeSites: Bool, undo: Bool = true) -> TeamMarkQuestion? {
         let team = TeamFeedList.shared
         guard team.isOnTeam else { return nil }
         return TeamReadStatus.markQuestion(feedIds: feedIds(ids), siteReaders: team.siteReaders, viewerId: team.viewerId,
-                                           title: wholeSites ? title(forFeedIds: ids) : nil)
+                                           title: wholeSites ? title(forFeedIds: ids) : nil, undo: undo)
+    }
+
+    /// The sites of the open list's unread stories, which "Mark visible stories read" marks one by one
+    /// (NewsBlurAppDelegate.m markVisibleStoriesRead).
+    static func visibleUnreadFeedIds(_ stories: [Any]) -> [String] {
+        var seen = Set<String>()
+        return stories.compactMap { item in
+            guard let story = item as? [AnyHashable: Any], TeamReadStatus.intValue(story["read_status"]) == 0,
+                  let feedId = TeamReadStatus.feedKey(story["story_feed_id"]), seen.insert(feedId).inserted else { return nil }
+            return feedId
+        }
+    }
+
+    @objc static func visibleUnreadFeedIds() -> [String] {
+        visibleUnreadFeedIds(appDelegate?.storiesCollection?.activeFeedStories ?? [])
+    }
+
+    /// The question before chosen stories of these sites are marked read one by one, which keeps no undo record, so
+    /// it promises none.
+    static func storiesQuestion(feedIds ids: [Any]) -> TeamMarkQuestion? {
+        question(feedIds: ids, wholeSites: false, undo: false)
+    }
+
+    /// Whether marking the open list's visible stories read would ask first.
+    @objc(needsQuestionForStoriesOfFeedIds:) static func needsQuestion(forStoriesOfFeedIds ids: [Any]) -> Bool {
+        storiesQuestion(feedIds: ids) != nil
+    }
+
+    /// Asks before marking chosen stories of these sites read when that reaches teammates.
+    @objc(askBeforeMarkingStoriesOfFeedIds:confirmed:)
+    static func ask(storiesOfFeedIds ids: [Any], confirmed: @escaping () -> Void) -> Bool {
+        guard let question = storiesQuestion(feedIds: ids) else { return false }
+        return present(question, confirmed: confirmed)
     }
 
     /// Whether a mark of these sites would ask first, so a caller that moves on after marking can wait for the answer.
@@ -72,6 +116,10 @@ import UIKit
     @objc(askBeforeMarkingFeedIds:wholeSites:confirmed:)
     static func ask(feedIds ids: [Any], wholeSites: Bool, confirmed: @escaping () -> Void) -> Bool {
         guard let question = question(feedIds: ids, wholeSites: wholeSites) else { return false }
+        return present(question, confirmed: confirmed)
+    }
+
+    private static func present(_ question: TeamMarkQuestion, confirmed: @escaping () -> Void) -> Bool {
         let alert = UIAlertController(title: nil, message: question.text, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: NBLocalization.text("Cancel"), style: .cancel))
         alert.addAction(UIAlertAction(title: NBLocalization.text("Mark as read"), style: .default) { _ in confirmed() })
@@ -96,17 +144,36 @@ import UIKit
     static func showNotice(afterMark response: Any?, scope: Int, title: String?) {
         let context = TeamMarkContext(scope: scope == scopeEverything ? .everything : scope == scopeSome ? .some : .all,
                                       title: title, reach: 0)
-        guard TeamFeedList.shared.isOnTeam,
+        guard TeamFeedList.shared.isOnTeam, let teamId = TeamFeedList.shared.root?.teamId,
+              let account = appDelegate?.activeUsername, let host = appDelegate?.url,
               let notice = TeamReadStatus.markNotice(response as? [String: Any], context: context) else { return }
-        TeamMarkNoticeView.show(notice)
+        TeamMarkNoticeView.show(notice, target: TeamUndoTarget(account: account, host: host, teamId: teamId))
+    }
+
+    /// The notice goes when the account changes, since it names the previous account's sites and its Undo is theirs.
+    @objc static func removeNotice() {
+        TeamMarkNoticeView.removeCurrent()
+    }
+
+    /// The Undo request a notice sends: to the host, for the team, of the account that made the mark, and only while
+    /// that account is still the one signed in.
+    static func undoRequest(_ notice: TeamMarkNotice, target: TeamUndoTarget, account: String?, host: String?) -> TeamMenuRequest? {
+        guard account == target.account, host == target.host else { return nil }
+        return TeamMenuRequest(path: "/team/undo_mark_read",
+                               parameters: ["team_id": String(target.teamId), "undo_id": String(notice.undoId)])
     }
 
     /// Undo from the notice: the server puts the marked stories back, then the counts and the open list are read again.
-    static func undo(_ notice: TeamMarkNotice, from view: TeamMarkNoticeView) {
-        guard let appDelegate, let host = appDelegate.url, let teamId = TeamFeedList.shared.root?.teamId else { return }
+    static func undo(_ notice: TeamMarkNotice, target: TeamUndoTarget, from view: TeamMarkNoticeView) {
+        guard let appDelegate,
+              let request = undoRequest(notice, target: target, account: appDelegate.activeUsername, host: appDelegate.url) else {
+            view.removeFromSuperview()
+            return
+        }
         let account = appDelegate.activeUsername
+        let host = target.host
         view.showUndoing()
-        appDelegate.post("\(host)/team/undo_mark_read", parameters: ["team_id": teamId, "undo_id": notice.undoId], success: { _, response in
+        appDelegate.post("\(host)\(request.path)", parameters: request.parameters, success: { _, response in
             MainActor.assumeIsolated {
                 guard appDelegate.activeUsername == account else { return }
                 let answer = response as? [String: Any]
@@ -129,6 +196,13 @@ import UIKit
     }
 }
 
+/// TeamMarkRead.swift: who a notice's Undo belongs to: the account, host and team of the mark it follows.
+struct TeamUndoTarget: Equatable {
+    let account: String
+    let host: String
+    let teamId: Int
+}
+
 /// TeamMarkRead.swift: the notice after a bulk mark that reached teammates, along the bottom of the window above the
 /// toolbars. It stays until it is closed or a newer mark replaces it, since Undo works for 7 days and a notice that
 /// went away on its own could take Undo away before anyone saw it. Once Undo has answered, it goes after 8 seconds.
@@ -136,15 +210,20 @@ final class TeamMarkNoticeView: UIView {
     private static weak var current: TeamMarkNoticeView?
 
     private let notice: TeamMarkNotice
+    private let target: TeamUndoTarget
     private let textLabel = UILabel()
     private let laterLabel = UILabel()
     private let undoButton = UIButton(type: .system)
     private var result: TeamUndoResult?
 
-    static func show(_ notice: TeamMarkNotice) {
+    static func removeCurrent() {
+        current?.removeFromSuperview()
+    }
+
+    static func show(_ notice: TeamMarkNotice, target: TeamUndoTarget) {
         current?.removeFromSuperview()
         guard let window = NewsBlurAppDelegate.shared?.splitViewController?.view.window else { return }
-        let view = TeamMarkNoticeView(notice: notice)
+        let view = TeamMarkNoticeView(notice: notice, target: target)
         view.translatesAutoresizingMaskIntoConstraints = false
         window.addSubview(view)
         NSLayoutConstraint.activate([
@@ -161,8 +240,9 @@ final class TeamMarkNoticeView: UIView {
         UIAccessibility.post(notification: .announcement, argument: notice.text)
     }
 
-    init(notice: TeamMarkNotice) {
+    init(notice: TeamMarkNotice, target: TeamUndoTarget) {
         self.notice = notice
+        self.target = target
         super.init(frame: .zero)
         accessibilityIdentifier = "team-mark-notice"
         backgroundColor = ThemeManager.shared.color(fromLightRGB: 0xFFFFFF, sepiaRGB: 0xFAF5ED, mediumRGB: 0x3A3A3C, darkRGB: 0x2C2C2E)
@@ -233,7 +313,7 @@ final class TeamMarkNoticeView: UIView {
     @objc private func undoTapped() {
         if result?.retry == true { result = nil }
         guard result == nil else { return }
-        TeamMarkRead.undo(notice, from: self)
+        TeamMarkRead.undo(notice, target: target, from: self)
     }
 
     @objc private func closeTapped() {
