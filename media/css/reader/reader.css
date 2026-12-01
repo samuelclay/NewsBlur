@@ -26240,6 +26240,13 @@ h5.NB-classifier-section-header {
     /* blue */
 }
 
+/* reader.css: Describe's line carries the same sparkles the Describe tab uses (describe_feeds_view.js). */
+.NB-premium-tier-features-archive li.NB-21 .NB-premium-bullet-image {
+    background-image: url('/media/img/icons/lucide/sparkles.svg');
+    filter: invert(55%) sepia(75%) saturate(1500%) hue-rotate(140deg) brightness(95%) contrast(95%);
+    /* teal */
+}
+
 /* Pro tier icons with individual vivid colors */
 .NB-premium-tier-features-pro li.NB-1 .NB-premium-bullet-image {
     background-image: url('/media/embed/icons/nouns/stack.svg');
