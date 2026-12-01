@@ -314,12 +314,13 @@ def revise_proposal(
     does `max_folder_sites`, for the folders the change creates or fills only.
     One call, sent with REVISE_EFFORT and bound by `deadline` as generate_proposal()'s calls are,
     answers with the design after the change, unless the level is "tidy", whose folders stay as they
-    are, with the sites whose folder changes, and with the sites the proposal moves that should stay
-    where they are now. Each of those overrides its site's earlier assignment, and a site that stays
-    loses its assignment. An assignment, earlier or new, that names a folder the design no longer has
-    is dropped, so its site stays where it is. A site at the top level and in a folder that stays
-    keeps its top-level copy, which every proposal otherwise takes away (derive._copy_removals), and
-    keeps it in every later revision until an answer files it in a folder it is in now. The model
+    are, with the sites whose folder changes, with the sites the proposal files in another folder
+    that should stay where they are now, and with the sites to keep at the top level or take off it
+    again. Each change overrides its site's earlier assignment, and a site that stays loses its
+    assignment. An assignment, earlier or new, that names a folder the design no longer has is
+    dropped, so its site stays where it is. A site at the top level and in a folder that the answer
+    keeps at the top level keeps that copy, which every proposal otherwise takes away
+    (derive._copy_removals), and keeps it in every later revision until an answer takes it off. The model
     sees each site's title, hostname and folders only, so the sites are gathered without the rest.
     The earlier proposal's dead sites carry over while the rule in apps/reorganize/sites.py still
     finds them dead, as it finds them now (_still_dead), and so do its suggested sites for every
@@ -393,26 +394,20 @@ def revise_proposal(
     # A site without an assignment stays where it is now. "stays" is the only way to cancel one of
     # the proposal's moves, since a site the answer leaves out keeps its earlier assignment, and an
     # assignment to the top level is dropped.
-    stays = result["data"].get("stays")
-    stays = {feed_id for feed_id in (stays if isinstance(stays, list) else []) if is_feed_id(feed_id)}
-    for feed_id in stays:
+    for feed_id in _answer_ids(result, "stays"):
         by_site.pop(feed_id, None)
     # build_proposal() would pass over one that names a folder the design no longer has, but the stored
     # answer must not keep it either, or a later revision that brings a folder back under that id would
     # move the site again.
     destination_ids = {destination["id"] for destination in destinations}
     assignments = [entry for entry in by_site.values() if entry["folder"] in destination_ids]
-    # A site the reader keeps at the top level as well as in a folder keeps that copy through every
-    # later revision, filed in another folder or not, until an answer files it in a folder it is in
-    # now, which is how the revise prompt says to take it off the top level.
-    keys_by_target = {} if tidy else target_folders(folders, locks, targets)[0]
-    released = {
-        feed_id
-        for feed_id, entry in changes.items()
-        if (entry["folder"] if tidy else keys_by_target.get(entry["folder"]))
-        in view["sites"][feed_id]["folders"]
-    }
-    kept = (set(_earlier_kept(earlier_answer)) - released) | stays
+    # A site the answer keeps at the top level as well as in a folder keeps that copy through every
+    # later revision, filed in another folder or not, until an answer lists it in "leaves_top_level".
+    # Neither "stays" nor an assignment touches it, since keeping a site in its folder or filing it
+    # says nothing about the top level.
+    kept = (set(_earlier_kept(earlier_answer)) - _answer_ids(result, "leaves_top_level")) | _answer_ids(
+        result, "keeps_top_level"
+    )
     kept = sorted(feed_id for feed_id in kept if _at_top_level_and_in_a_folder(view, feed_id))
 
     proposal = build_proposal(
@@ -439,6 +434,12 @@ def revise_proposal(
         },
         "stats": {"sites": len(sites), **run.spent()},
     }
+
+
+def _answer_ids(result, key):
+    """The feed ids a revise answer lists under `key`, an empty set when it lists none."""
+    ids = result["data"].get(key)
+    return {feed_id for feed_id in (ids if isinstance(ids, list) else []) if is_feed_id(feed_id)}
 
 
 def _earlier_kept(answer):

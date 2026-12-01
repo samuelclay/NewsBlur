@@ -12,7 +12,13 @@ the proposal recorded for it, a new folder by its name and its parent's identity
 This module imports only the standard library and apps/reorganize/plan.py.
 """
 
-from apps.reorganize.plan import DEAD_ACTIONS, ROOT_KEY, SECTIONS, is_feed_id
+from apps.reorganize.plan import (
+    DEAD_ACTIONS,
+    ROOT_KEY,
+    SECTIONS,
+    is_feed_id,
+    removes_copy,
+)
 
 MOVE_SIDES = ("arrive", "leave")
 # Sections whose only decision is a rejection.
@@ -48,7 +54,8 @@ def carry_decisions(old_proposal, old_decisions, new_proposal):
     """Decisions for `new_proposal`, a revision of `old_proposal`: each decision in `old_decisions`
     moves to the item of the new proposal that makes the same change, and the rest are dropped.
 
-    Moves are the same with the same site, source folder and destination folder. Ops are the same
+    Moves are the same with the same site, source folder and destination folder, and a move that
+    removes an extra copy with the same site and source folder, whatever its "to". Ops are the same
     with the same type and folder, and for a rename the same new name, for a merge the same folder
     merged into, for a nest the same new parent. Dead sites are the same with the same site, and
     adds with the same site and destination folder.
@@ -122,7 +129,12 @@ def _change_identities(proposal):
 
     for entry in _entries(proposal, "moves"):
         source, destination = folder(entry.get("from")), folder(entry.get("to"))
-        if is_feed_id(entry.get("feed_id")) and source is not None and destination is not None:
+        if removes_copy(entry):
+            # Its "to" decides nothing (plan.py), so a revision that files the site's folder copy
+            # elsewhere still makes the same removal.
+            if is_feed_id(entry.get("feed_id")) and source is not None:
+                identities["moves"][entry["id"]] = ("removes_copy", entry["feed_id"], source)
+        elif is_feed_id(entry.get("feed_id")) and source is not None and destination is not None:
             identities["moves"][entry["id"]] = (entry["feed_id"], source, destination)
 
     for entry in _entries(proposal, "ops"):

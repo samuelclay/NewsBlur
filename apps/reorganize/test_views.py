@@ -906,6 +906,30 @@ class Test_Revise(ViewsTestCase):
 
         self.assertIsNone(changed["failed_revision"])
 
+    def test_a_revision_that_stalled_is_reported_with_when_it_was_failed(self):
+        with self.at(datetime.datetime(2026, 11, 10, 12, 0)):
+            original = self.propose_ready()
+        # A revision whose worker went away, so it is still working half an hour later.
+        MReorganizeProposal(
+            user_id=self.user.pk,
+            status="working",
+            level=original["level"],
+            revises=original["id"],
+            revision_request="Fewer folders.",
+            created_date=datetime.datetime(2026, 11, 10, 12, 1),
+            updated_date=datetime.datetime(2026, 11, 10, 12, 1),
+        ).save()
+
+        with self.at(datetime.datetime(2026, 11, 10, 12, 30)):
+            current = self.status()["proposal"]
+
+        failed = current["failed_revision"]
+        self.assertEqual(current["id"], original["id"])
+        self.assertEqual(
+            (failed["error"], failed["request"], failed["finished_date"]),
+            ("stalled", "Fewer folders.", "2026-11-10T12:30:00Z"),
+        )
+
     def test_a_revision_that_only_finds_a_dead_site_alive_again_is_unchanged(self):
         # Field Notes fails to fetch, has never had a story and its feed is years old, so the proposal
         # suggests unsubscribing from it, which would take it out of Sorted.
@@ -1173,7 +1197,7 @@ class Test_TopLevelCopies(ViewsTestCase):
 
         # "Why take the laptop blog off the top level? I like one thing there."
         self.model.revise = lambda content: answer(
-            {"targets": design_in(content), "assignments": [], "stays": [self.laptops]}
+            {"targets": design_in(content), "assignments": [], "stays": [], "keeps_top_level": [self.laptops]}
         )
         kept = self.revise_ready(original["id"], "Leave the laptop blog at the top level.")
 
@@ -1196,11 +1220,54 @@ class Test_TopLevelCopies(ViewsTestCase):
         laptop_moves = [move for move in moves_of(elsewhere["proposal"]) if move[0] == self.laptops]
         self.assertEqual(laptop_moves, [(self.laptops, "e0", "n0")])
 
-        # Filing it in the folder it is in now takes it off the top level.
+        # Kept in Tech after all, as a model answers "keep it in Tech", it is still kept at the top level.
         self.revision_moves = [assign(self.laptops, "t1")]
-        again = self.revise_ready(elsewhere["id"], "Take the laptop blog off the top level after all.")
+        in_tech = self.revise_ready(elsewhere["id"], "Keep the laptop blog in Tech.")
+
+        self.assertNotIn(self.laptops, [move[0] for move in moves_of(in_tech["proposal"])])
+
+        # Only an answer that takes it off the top level does.
+        self.model.revise = lambda content: answer(
+            {"targets": design_in(content), "assignments": [], "leaves_top_level": [self.laptops]}
+        )
+        again = self.revise_ready(in_tech["id"], "Take the laptop blog off the top level after all.")
 
         self.assertIn((self.laptops, "root", "e0"), copy_removals(again))
+
+    def test_keeping_a_site_in_its_folder_still_takes_it_off_the_top_level(self):
+        # The proposal files the laptop blog's Tech copy in Handsets, and its top-level copy with it.
+        self.assignments.append(assign(self.laptops, "t3"))
+        original = self.propose_ready()
+        self.assertIn((self.laptops, "e0", "n0"), moves_of(original["proposal"]))
+        self.assertIn((self.laptops, "root", "n0"), copy_removals(original))
+
+        # "Keep the laptop blog in Tech."
+        self.model.revise = lambda content: answer(
+            {"targets": design_in(content), "assignments": [], "stays": [self.laptops], "keeps_top_level": []}
+        )
+        kept_in_tech = self.revise_ready(original["id"], "Keep the laptop blog in Tech.")
+
+        laptop_moves = [move for move in moves_of(kept_in_tech["proposal"]) if move[0] == self.laptops]
+        self.assertEqual(laptop_moves, [(self.laptops, "root", "e0")])
+        self.assertEqual(self.stored(kept_in_tech).answer["kept_at_top_level"], [])
+
+    def test_a_rejected_removal_stays_rejected_when_a_revision_files_the_site_elsewhere(self):
+        original = self.propose_ready()
+        laptops_copy = next(
+            entry["id"] for entry in original["proposal"]["moves"] if entry["feed_id"] == self.laptops
+        )
+        self.decide(original["id"], {"moves": {laptops_copy: {"arrive": False}}})
+        self.revision_moves = [assign(self.laptops, "t3")]
+
+        revision = self.revise_ready(original["id"], "Put the laptop blog with the handsets.")
+
+        removal = next(
+            entry
+            for entry in revision["proposal"]["moves"]
+            if entry["feed_id"] == self.laptops and entry.get("removes_copy")
+        )
+        self.assertEqual(removal["to"], "n0")
+        self.assertEqual(revision["decisions"]["moves"].get(removal["id"]), {"arrive": False})
 
     def test_a_reader_who_rejects_taking_a_site_off_the_top_level_keeps_it_there(self):
         original = self.propose_ready()

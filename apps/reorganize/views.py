@@ -275,7 +275,10 @@ def _failed_revision(proposal_doc):
         "id": str(failed.id),
         "error": failed.error or None,
         "request": failed.revision_request or "",
-        "finished_date": _iso(failed.finished_date),
+        # A run failed as stale (apps/reorganize/usage.py) has no finished_date, since it never
+        # finished its work, but updated_date is when it was failed, and a failed run is never
+        # updated after.
+        "finished_date": _iso(failed.finished_date or failed.updated_date),
     }
 
 

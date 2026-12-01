@@ -211,6 +211,17 @@ class Test_CopyRemovals(unittest.TestCase):
 
         self.assertEqual(result.folders, [{"A": [1, 2]}, {"B": [3]}])
 
+    def test_of_two_removals_that_would_leave_a_site_nowhere_only_the_first_is_skipped(self):
+        # Each takes away one of the site's two places. The first is checked while the second still
+        # leaves, so it is dropped, and once it no longer leaves the top level, the second can.
+        from_a = dict(move("m2", 1, "e0", "root"), reason="", removes_copy=True)
+        proposal = copies_proposal([removal("m1", 1, "e0"), from_a])
+
+        result = apply_plan(COPIES_TREE, proposal, {}, NO_LOCKS)
+
+        self.assertEqual(result.folders, [1, {"A": [2]}, {"B": [3]}])
+        self.assertEqual(result.skipped, [{"id": "m1", "reason": "feed_not_in_folder"}])
+
     def test_a_removal_that_would_leave_the_site_in_no_folder_is_skipped(self):
         # Since the proposal was made, the reader took the site out of A by hand.
         proposal = copies_proposal([removal("m1", 1, "e0")])

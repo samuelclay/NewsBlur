@@ -98,15 +98,22 @@ REVISE_SCHEMA = {
         "targets": DESIGN_SCHEMA["properties"]["targets"],
         "assignments": ASSIGN_SCHEMA["properties"]["assignments"],
         "stays": SITE_IDS,
+        "keeps_top_level": SITE_IDS,
+        "leaves_top_level": SITE_IDS,
     },
-    "required": ["targets", "assignments", "stays"],
+    "required": ["targets", "assignments", "stays", "keeps_top_level", "leaves_top_level"],
     "additionalProperties": False,
 }
 # A tidy proposal's folders stay as they are, so a revision of one answers with no design.
 REVISE_TIDY_SCHEMA = {
     "type": "object",
-    "properties": {"assignments": ASSIGN_SCHEMA["properties"]["assignments"], "stays": SITE_IDS},
-    "required": ["assignments", "stays"],
+    "properties": {
+        "assignments": ASSIGN_SCHEMA["properties"]["assignments"],
+        "stays": SITE_IDS,
+        "keeps_top_level": SITE_IDS,
+        "leaves_top_level": SITE_IDS,
+    },
+    "required": ["assignments", "stays", "keeps_top_level", "leaves_top_level"],
     "additionalProperties": False,
 }
 
@@ -311,14 +318,20 @@ one per line in the shape of your answer, each with the "path" it will have. """
     + REVISE_SITES
 )
 
-REVISE_STAYS = """Then "stays": the ids of sites the proposal moves that should stay where they are now \
-instead. A site the change doesn't touch goes in neither list.
+REVISE_STAYS = """Then "stays": the ids of sites the proposal files in another folder that should stay \
+where they are now instead.
 
-The proposal takes every site that is at the top level and also in a folder off the top level, so \
-such a site is listed only under its folders, with "(top level)" among its paths now. To keep one at \
-the top level as well, list it in "stays". A site listed both under "(top level)" and under a folder \
-is one the reader keeps in both places, and it stays at the top level wherever you file it; to take it \
-off the top level, assign it to the folder it is in now."""
+Then "keeps_top_level": the ids of sites to keep at the top level. The proposal takes every site that \
+is at the top level and also in a folder off the top level, so such a site is listed only under its \
+folders, with "(top level)" among its paths now. Listing it in "keeps_top_level" keeps it at the top \
+level as well, and "stays" never does: a site the reader wants kept in its folder and at the top level \
+goes in both.
+
+Then "leaves_top_level": the ids of sites to take off the top level that the reader has kept there. \
+Such a site is listed both under "(top level)" and under a folder, and it stays at the top level \
+wherever you file it until it is listed here.
+
+A site the change doesn't touch goes in none of these lists."""
 
 REVISE_ANSWER = (
     """Answer with "targets": every folder of the design as it should be after the change, \
