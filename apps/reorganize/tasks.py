@@ -311,32 +311,46 @@ class _Run:
         """Store a finished proposal. For a revision, the proposal it revises is replaced first, and a
         revision whose proposal stopped being ready while it worked fails instead. A revision takes the
         decisions and the level of suggested sites that proposal held the moment it was replaced
-        (_replace), so none the server accepted is lost."""
-        decisions, levels = {}, {}
-        if revised is not None:
-            replaced = _replace(revised)
-            if replaced is None:
-                revised.reload()
-                self.fail(ready_refusal(revised) or ALREADY_APPLIED, outcome["stats"])
-                return
+        (_replace), so none the server accepted is lost.
+
+        Once the proposal is replaced, anything that keeps the revision from being stored, a save that
+        finds the run no longer working or anything that raises, makes the proposal ready again
+        (_restore) before the run ends. A raise goes on to the task, which fails the revision."""
+        if revised is None:
+            if self._save(**self._ready_fields(outcome)):
+                self.publish("ready")
+            return
+
+        replaced = _replace(revised)
+        if replaced is None:
+            revised.reload()
+            self.fail(ready_refusal(revised) or ALREADY_APPLIED, outcome["stats"])
+            return
+        try:
             decisions = carry_decisions(
                 replaced.get("proposal") or {}, replaced.get("decisions") or {}, outcome["proposal"]
             )
             levels = {"set__site_amount": replaced["site_amount"]} if replaced.get("site_amount") else {}
-
-        saved = self._save(
-            set__status=READY,
-            set__proposal=outcome["proposal"],
-            set__answer=outcome["answer"],
-            set__stats=outcome["stats"],
-            set__decisions=decisions,
-            set__finished_date=usage.clock(),
-            **levels,
-        )
+            saved = self._save(**self._ready_fields(outcome, set__decisions=decisions, **levels))
+        except Exception:
+            _restore(revised)
+            raise
         if saved:
             self.publish("ready")
-        elif revised is not None:
+        else:
             _restore(revised)
+
+    def _ready_fields(self, outcome, **more):
+        """The update that stores `outcome` as a ready proposal, with `more` fields."""
+        return {
+            "set__status": READY,
+            "set__proposal": outcome["proposal"],
+            "set__answer": outcome["answer"],
+            "set__stats": outcome["stats"],
+            "set__decisions": {},
+            "set__finished_date": usage.clock(),
+            **more,
+        }
 
     def fail(self, code, stats=None):
         """Store a failed run, with `stats` for one whose model calls answered, such as a revision
@@ -389,7 +403,12 @@ def _replace(proposal_doc):
 
 
 def _restore(proposal_doc):
-    """Make a proposal ready again after the revision that replaced it could not be stored."""
+    """Make a proposal ready again after the revision that replaced it could not be stored.
+
+    Its decisions and level are the ones it held when it was replaced, since _replace() changed only
+    its status and nothing is saved to a replaced proposal: change_decisions() and an apply both
+    need it ready, and no other revision of it can start while this one's run is the user's one
+    working run."""
     MReorganizeProposal.objects(id=proposal_doc.id, status=REPLACED).update_one(
         set__status=READY, set__updated_date=usage.clock()
     )

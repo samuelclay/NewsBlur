@@ -1284,6 +1284,32 @@ class Test_Revise(ViewsTestCase):
         )
         self.assertEqual(self.stored(original).status, "replaced")
 
+    def test_a_revision_that_breaks_after_replacing_its_proposal_gives_it_back(self):
+        original = self.propose_ready()
+        gadgets_move = move_id(original, self.gadgets)
+        self.post(
+            "decisions",
+            proposal_id=original["id"],
+            decisions=json.dumps({"moves": {gadgets_move: {"arrive": False}}}),
+            site_amount="many",
+        )
+        started = self.post(
+            "revise", proposal_id=original["id"], request="Put the field notes with the handsets."
+        )
+
+        # Carrying the decisions over raises once the proposal is already marked replaced.
+        broken = patch.object(tasks, "carry_decisions", side_effect=RuntimeError("could not carry"))
+        with broken, self.assertRaises(RuntimeError):
+            self.run_queued()
+
+        revision = self.stored(started["proposal"])
+        self.assertEqual((revision.status, revision.error), ("failed", "run_failed"))
+        current = self.status()["proposal"]
+        self.assertEqual(
+            (current["id"], current["status"], current["site_amount"]), (original["id"], "ready", "many")
+        )
+        self.assertEqual(current["decisions"]["moves"], {gadgets_move: {"arrive": False}})
+
     def test_a_failed_revision_leaves_the_proposal_current_and_ready_with_its_decisions(self):
         original = self.propose_ready()
         decisions = self.decide(
