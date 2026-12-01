@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -43,6 +44,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -222,7 +224,13 @@ private fun DescribeHistoryRail(
                 Text(stringResource(R.string.describe_new_search), color = colors.siteLink)
             }
         }
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // DescribeTab.kt: a keyed row holds its place when a card is added in front of it, which would leave a
+        // search that was just started off the left edge. The rail goes back to its start whenever its first card
+        // changes.
+        val railState = rememberLazyListState()
+        val firstSearchId = describe.history.firstOrNull()?.id
+        LaunchedEffect(firstSearchId) { railState.scrollToItem(0) }
+        LazyRow(state = railState, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(describe.history, key = { it.id }) { entry ->
                 DescribeHistoryCard(
                     entry,
