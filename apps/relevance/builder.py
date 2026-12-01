@@ -675,7 +675,8 @@ def _recent_reading(sites, habit_since, until=None):
     scrolled past alike. Reading is measured only where it teaches the profile: not at all on a site without readers,
     one a team's people get only in personal folders, and for each reader with a moment in sites.taught_since, when
     its read state began to teach after a time read only in personal folders, only on stories published since, which
-    it cannot have read while it was personal. A site is measured on its stories from the earliest moment any of its
+    it cannot have read while it was personal, and on none while that moment waits for the task to stamp it
+    (apps/team/folders.py TAUGHT_WAITING). A site is measured on its stories from the earliest moment any of its
     readers teaches from, so a reader that has taught all along measures every story."""
     dated = _newest_story_hashes(sites.feed_ids, habit_since, HABIT_STORIES_PER_SITE, until, dated=True)
     recent = {feed_id: [story_hash for story_hash, _ in stories] for feed_id, stories in dated.items()}

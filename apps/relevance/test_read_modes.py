@@ -15,6 +15,10 @@ Ways this can fail, listed before the code:
   counts in the site's habits afterwards;
 - the team's habits read a teammate's read state of a site they get only in a personal folder, or measure that site
   as never read;
+- a moment a read state's start takes from the team's is missing from a site map cached before the start, so the
+  team's reading copied into it from a time the site was personal counts;
+- between a folder edit that makes a site teach and the task that stamps each read state's moment, a reader still
+  marked as read only in personal folders is measured as having taught all along;
 - a relevance list of a read receipts or personal site holds the team's unread instead of the person's, a
   teammate's read takes a story off it, or its shown, opened and long read marks are kept anywhere but the person's
   own list;
@@ -32,7 +36,11 @@ from apps.relevance.management.commands import relevance_measure
 from apps.relevance.models import add_relevance_account, snapshot_info_key
 from apps.relevance.test_learned_sites import SitesMixin
 from apps.relevance.test_metrics import CountersMixin
+from apps.team import read_rows
+from apps.team.folders import team_site_map
 from apps.team.models import Team, TeamFolder, TeamSiteTaught
+from apps.team.read_rows import settle_read_rows
+from apps.team.tasks import SettleTeamReadRows
 
 PERSONAL, RECEIPTS = TeamFolder.MODE_PERSONAL, TeamFolder.MODE_RECEIPTS
 
@@ -232,6 +240,68 @@ class Test_TeamRelevanceHabits(ReadModesRelevanceMixin, TestCase):
 
         dock_facts = self.rebuilt_sites(self.marta)["dock"]
         self.assertEqual((dock_facts["stories"], dock_facts["read"], dock_facts["measured"]), (6, 3, True))
+
+    def share_personal(self, *users):
+        """Personal shared with these teammates and the owner, or with everyone when none are named."""
+        audience = TeamFolder.AUDIENCE_CHOSEN if users else TeamFolder.AUDIENCE_EVERYONE
+        answer = self.post(
+            self.owner,
+            "folders/audience",
+            team_id=self.team.pk,
+            folder_id=self.personal.pk,
+            audience=audience,
+            user_ids=[user.pk for user in users],
+        )
+        self.assertEqual(answer["code"], 1, answer)
+
+    def test_a_moment_a_start_takes_from_the_team_reaches_a_site_map_built_before_the_start(self):
+        old = [self.story(self.schools, "Old %s" % number, days_ago=4 + number) for number in range(6)]
+        new = [self.story(self.schools, "New %s" % number, days_ago=1 + number * 0.3) for number in range(6)]
+        self.train_site(self.owner, self.schools, 1)
+        # apps/relevance/test_read_modes.py: Personal is marta's alone while it is personal, and the owner reads old
+        # stories of schools on the team's read state there.
+        self.share_personal(self.marta)
+        self.set_mode(self.personal, PERSONAL)
+        self.mark_read(self.owner, *old[:4])
+        self.set_mode(self.personal, RECEIPTS)
+        self.taught_days_ago(3)
+        start_read_rows = read_rows.start_read_rows
+
+        def with_the_site_map_read_first(team, holder_id, pairs):
+            # apps/relevance/test_read_modes.py: a rebuild reads the team's site map once Personal is shared with
+            # everyone and before rosa's and tomas's read states of schools start as copies of the team's.
+            team_site_map(Team.objects.get(pk=team.pk))
+            return start_read_rows(team, holder_id, pairs)
+
+        with patch.object(read_rows, "start_read_rows", side_effect=with_the_site_map_read_first):
+            self.share_personal()
+        self.mark_read(self.rosa, *new[:2])
+
+        schools = self.rebuilt_sites(self.marta)["schools"]
+
+        # apps/relevance/test_read_modes.py: the six stories published since the team's moment, two of them read by
+        # rosa, and none of the team's old reads her copy holds.
+        self.assertEqual((schools["stories"], schools["read"], schools["measured"]), (6, 2, True))
+
+    def test_the_sites_tab_measures_no_reading_of_a_reader_whose_moment_the_task_has_not_stamped_yet(self):
+        old = [self.story(self.schools, "Old %s" % number, days_ago=4 + number) for number in range(6)]
+        new = [self.story(self.schools, "New %s" % number, days_ago=1 + number * 0.3) for number in range(6)]
+        self.train_site(self.owner, self.schools, 1)
+        self.set_mode(self.personal, PERSONAL)
+        self.mark_read(self.rosa, *old[:4])
+        # apps/relevance/test_read_modes.py: the task that stamps when each read state began to teach is held back.
+        self.patch(SettleTeamReadRows, "delay")
+
+        self.set_mode(self.personal, RECEIPTS)
+
+        schools = self.rebuilt_sites(self.marta)["schools"]
+        self.assertEqual((schools["stories"], schools["read"], schools["measured"]), (0, 0, False))
+
+        settle_read_rows(self.team.pk)
+        self.taught_days_ago(3)
+        self.mark_read(self.rosa, *new[:2])
+        schools = self.rebuilt_sites(self.marta)["schools"]
+        self.assertEqual((schools["stories"], schools["read"], schools["measured"]), (6, 2, True))
 
     def test_the_teams_habits_read_nobodys_reading_of_a_site_held_only_in_personal_folders(self):
         schools = [self.story(self.schools, "School %s" % number, days_ago=1 + number) for number in range(6)]

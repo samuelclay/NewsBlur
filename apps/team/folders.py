@@ -18,6 +18,7 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.db import connection, transaction
+from django.db.models import Q
 from django.utils.translation import gettext
 
 from apps.reader.folders import move_folder_path, tree_feed_ids
@@ -40,8 +41,14 @@ from utils.languages import account_translation
 OVERLAY_CACHE_SECONDS = 60 * 60 * 24
 # folders.py: raised whenever what overlay_data or team_site_map caches changes shape or meaning, so no copy made by
 # an older release is read. 2: the owner is in every chosen audience, and site_readers. 3: site_receivers, and the
-# site map's receivers. 4: the site map's taught_since. 5: taught_since by read state and site (TeamSiteTaught).
-OVERLAY_FORMAT = 5
+# site map's receivers. 4: the site map's taught_since. 5: taught_since by read state and site (TeamSiteTaught). 6:
+# taught_since's TAUGHT_WAITING.
+OVERLAY_FORMAT = 6
+# folders.py: the moment taught_since gives a read state still marked as read only in personal folders whose site
+# teaches now, a folder edit having made it so before the task stamped its moment (apps/team/read_rows.py
+# _settle_taught): later than every story, so none of its reading is measured until the stamp, which raises the
+# team's folders_version.
+TAUGHT_WAITING = float("inf")
 # folders.py: the modes that make a site a team site, in team_sites.
 TEAM_SITE_MODES = (TeamFolder.MODE_RECEIPTS, TeamFolder.MODE_SHARED)
 # folders.py: the owner's profile columns a seat leaves unread (active_seat). Reading team sites through the owner's
@@ -327,9 +334,10 @@ def team_site_map(team):
     {feed_id: [user ids whose read state of it is the team's]}, "receivers": {feed_id: [user ids whose reads of it the
     team records, who see it in a shared or read receipts folder]}, "taught_since": {(user_id, or None for the team's own
     read state, feed_id): the Unix time that read state began to teach the team's relevance after a time read only in
-    personal folders (TeamSiteTaught), within the days the profile measures}, "usernames": {user_id: username}}, for
-    everyone holding a seat. Cached under the team's folders_version like each member's overlay_data, which the task
-    raises whenever such a moment is written, and three queries to build, and a fourth for a team that keeps any
+    personal folders (TeamSiteTaught), within the days the profile measures, or TAUGHT_WAITING while that moment waits
+    to be stamped}, "usernames": {user_id: username}}, for everyone holding a seat. Cached under the team's
+    folders_version like each member's overlay_data, which the task and a start's publish raise whenever such a moment
+    is written (apps/team/read_rows.py), and three queries to build, and a fourth for a team that keeps any
     (Team.keeps_taught_since)."""
     key = site_map_cache_key(team.pk, team.folders_version)
     site_map = cache.get(key)
@@ -347,26 +355,36 @@ def team_site_map(team):
                 for feed_id, people in site_people.items()
                 if people.receivers
             },
-            "taught_since": taught_since(team),
+            "taught_since": taught_since(team, site_people),
             "usernames": usernames,
         }
         cache.set(key, site_map, OVERLAY_CACHE_SECONDS)
     return site_map
 
 
-def taught_since(team):
+def taught_since(team, site_people):
     """{(user_id, or None for the team's own read state, feed_id): Unix time} of the team's TeamSiteTaught moments
-    within the days the team's profile measures (TeamSiteTaught.KEPT), in the time the story indexes are scored in, in
-    one query, and none asked of a team that keeps none."""
+    within the days the team's profile measures (TeamSiteTaught.KEPT), in the time the story indexes are scored in.
+    A read state still marked as read only in personal folders whose site teaches now gets TAUGHT_WAITING until the
+    task stamps its moment: a teammate's who sees the site in a shared or read receipts folder (site_people's
+    receivers), and the team's own wherever anyone does. One query, and none asked of a team that keeps none.
+    """
     if not team.keeps_taught_since:
         return {}
     cutoff = datetime.datetime.now() - TeamSiteTaught.KEPT
-    return {
-        (user_id, feed_id): int(time.mktime(since.timetuple()))
-        for user_id, feed_id, since in TeamSiteTaught.objects.filter(
-            team_id=team.pk, taught_since__gte=cutoff
-        ).values_list("user_id", "feed_id", "taught_since")
-    }
+    since = {}
+    for user_id, feed_id, moment in (
+        TeamSiteTaught.objects.filter(team_id=team.pk)
+        .filter(Q(taught_since__gte=cutoff) | Q(taught_since__isnull=True))
+        .values_list("user_id", "feed_id", "taught_since")
+    ):
+        if moment is not None:
+            since[(user_id, feed_id)] = int(time.mktime(moment.timetuple()))
+            continue
+        people = site_people.get(feed_id)
+        if people and people.receivers and (user_id is None or user_id in people.receivers):
+            since[(user_id, feed_id)] = TAUGHT_WAITING
+    return since
 
 
 class TeamFolderTree:
