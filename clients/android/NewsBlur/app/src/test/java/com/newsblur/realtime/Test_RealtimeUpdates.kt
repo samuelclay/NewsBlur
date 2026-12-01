@@ -41,7 +41,11 @@ import io.mockk.unmockkConstructor
 import io.mockk.unmockkStatic
 import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -53,6 +57,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.sql.DriverManager
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -333,35 +340,103 @@ class Test_RealtimeUpdates {
         }
 
     @Test
-    fun test_a_site_the_answer_leaves_out_is_asked_about_alone_and_kept_as_it_is_while_still_left_out() =
+    fun test_the_sites_an_answer_leaves_out_are_asked_about_together_once_and_kept_as_they_are_while_still_left_out() =
         runTest {
-            // Test_RealtimeUpdates.kt: asked with 84, the server leaves 113 out, as it does a site whose unread stories
-            // training all hides or that has none (UserSubscription.subs_for_feeds). Asked alone, it lists 113.
-            var listsAlone = true
+            // Test_RealtimeUpdates.kt: asked with 84, the server leaves 113 and 295 out, as it does sites whose unread
+            // stories training all hides or that have none (UserSubscription.subs_for_feeds). Asked without 84, it lists
+            // every site asked, as it does when none of them has anything unread to list.
+            var listsThem = true
             coEvery { storyApi.getUnreadStoryHashes(any(), any()) } answers {
                 val asked = firstArg<Collection<String>>().toList()
                 unreadAsked += asked
                 when {
-                    asked != listOf("113") -> unreadAnswer("84" to listOf(arrayOf("84:kept", seconds(30))))
-                    listsAlone -> unreadAnswer("113" to emptyList())
+                    "84" in asked -> unreadAnswer("84" to listOf(arrayOf("84:kept", seconds(30))))
+                    listsThem -> unreadAnswer(*asked.map { it to emptyList<Array<String>>() }.toTypedArray())
                     else -> unreadAnswer()
                 }
             }
-            every { db.getUnreadStoryTimestamps() } returns mapOf("84:kept" to millis(30), "113:quiet" to millis(60))
+            every { db.getUnreadStoryTimestamps() } returns
+                mapOf("84:kept" to millis(30), "113:quiet" to millis(60), "295:quiet" to millis(60))
             val realtime = realtime(team = team)
-            realtime.setOpenStoryList(openRiver)
-            realtime.send("user:update", "maya", "refresh:84,113")
+            realtime.setOpenStoryList(FeedSet.folder("Harbor Dispatch", setOf("84", "113", "295", "373")))
+            realtime.send("user:update", "maya", "refresh:84,113,295")
             settle()
 
-            assertEquals(listOf(listOf("84", "113"), listOf("113")), unreadAsked)
-            verify(exactly = 1) { db.markStoryHashesRead(setOf("113:quiet"), any()) }
+            assertEquals(listOf(listOf("84", "113", "295"), listOf("113", "295")), unreadAsked)
+            verify(exactly = 1) { db.markStoryHashesRead(setOf("113:quiet", "295:quiet"), any()) }
 
-            // Test_RealtimeUpdates.kt: left out even alone, 113 says nothing, so its stories stay as they are.
-            listsAlone = false
-            realtime.send("user:update", "maya", "refresh:84,113")
+            // Test_RealtimeUpdates.kt: left out of the second answer too, the sites say nothing, so their stories stay.
+            listsThem = false
+            realtime.send("user:update", "maya", "refresh:84,113,295")
             settle()
-            verify(exactly = 1) { db.markStoryHashesRead(setOf("113:quiet"), any()) }
+            assertEquals(4, unreadAsked.size)
+            verify(exactly = 1) { db.markStoryHashesRead(setOf("113:quiet", "295:quiet"), any()) }
+            verify(exactly = 0) { db.markStoryHashesRead(match { "113:quiet" in it && it.size == 1 }, any()) }
         }
+
+    @Test
+    fun test_an_answer_that_waits_for_the_write_never_stores_over_a_newer_request() {
+        // Test_RealtimeUpdates.kt: real threads, as in the app (Dispatchers.IO). The mark's answer comes back and waits
+        // for the write while the Undo's request goes out; whichever writes first, the mark's answer must not store.
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        try {
+            every { prefs.getLastSyncTime() } answers { System.currentTimeMillis() }
+            every { db.getUnreadStoryTimestamps() } returns mapOf("84:restored" to millis(60))
+            val requested = CountDownLatch(1)
+            val lockHeld = CountDownLatch(1)
+            val asked = AtomicInteger()
+            val writes = AtomicInteger()
+            coEvery { storyApi.getUnreadStoryHashes(any(), any()) } answers {
+                if (asked.incrementAndGet() == 1) {
+                    // Test_RealtimeUpdates.kt: the mark's answer comes back once the write lock is taken elsewhere.
+                    requested.countDown()
+                    lockHeld.await(10, TimeUnit.SECONDS)
+                    unreadAnswer("84" to emptyList())
+                } else {
+                    unreadAnswer("84" to listOf(arrayOf("84:restored", seconds(60))))
+                }
+            }
+            every { db.markStoryHashesRead(any(), any()) } answers {
+                writes.incrementAndGet()
+                Unit
+            }
+            val realtime =
+                RealtimeUpdates(
+                    socketClient = socket,
+                    prefsRepo = prefs,
+                    dbHelper = db,
+                    feedApi = feedApi,
+                    storyApi = storyApi,
+                    syncServiceState = syncState,
+                    scope = scope,
+                    clock = System::currentTimeMillis,
+                    random = random,
+                    requestSync = {},
+                    submitUpdate = {},
+                    team = { team },
+                ).also { it.onLiveChanged(true) }
+            realtime.setOpenStoryList(openRiver)
+            val accountLock =
+                RealtimeUpdates::class.java
+                    .getDeclaredField("accountLock")
+                    .apply { isAccessible = true }
+                    .get(realtime)
+            realtime.send("user:update", "maya", "feed:84")
+            assertTrue(requested.await(10, TimeUnit.SECONDS))
+            synchronized(accountLock) {
+                lockHeld.countDown()
+                // Test_RealtimeUpdates.kt: the mark's follow is back from its request and waits for the write.
+                Thread.sleep(300)
+                // Test_RealtimeUpdates.kt: the Undo's follow goes out past its pause and waits for the account.
+                realtime.send("user:update", "maya", "feed:84")
+                Thread.sleep(1_800)
+            }
+            waitFor { writes.get() >= 2 }
+            verify(exactly = 0) { db.markStoryHashesRead(setOf("84:restored"), any()) }
+        } finally {
+            scope.cancel()
+        }
+    }
 
     @Test
     fun test_an_older_answer_never_overwrites_a_newer_one() =
@@ -931,6 +1006,12 @@ class Test_RealtimeUpdates {
                 assertEquals(listOf("1:local", "1:remote", "1:old"), hashesInSavedOrder())
             }
         }
+    }
+
+    private fun waitFor(condition: () -> Boolean) {
+        val deadline = System.currentTimeMillis() + 15_000
+        while (!condition() && System.currentTimeMillis() < deadline) Thread.sleep(10)
+        assertTrue("timed out", condition())
     }
 
     // FeedUtils.kt's new reading session for a list it wasn't showing.

@@ -116,12 +116,12 @@ class Test_TeamState {
         val db = mockk<BlurDatabaseHelper>(relaxed = true)
         val prefs = mockk<PrefsRepo>(relaxed = true)
         try {
-            TeamStateStore.replace(TeamFixture.team(), db, prefs)
+            TeamStateStore.replace(TeamFixture.team(), TeamStateStore.generation(), db, prefs)
             assertEquals(1L, TeamStateStore.peek(1L)?.teamId)
 
             // Test_TeamState.kt: the person's feed list now roots another team (id 2) under the same title.
             val other = TeamFixture.feedList().replace("\"team_id\": 1", "\"team_id\": 2")
-            TeamStateStore.replace(TeamFixture.team(other), db, prefs)
+            TeamStateStore.replace(TeamFixture.team(other), TeamStateStore.generation(), db, prefs)
             assertNull(TeamStateStore.peek(1L))
             assertEquals(2L, TeamStateStore.peek(2L)?.teamId)
         } finally {

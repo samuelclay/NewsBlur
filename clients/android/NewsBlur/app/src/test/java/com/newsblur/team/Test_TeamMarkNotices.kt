@@ -7,9 +7,11 @@ import com.newsblur.util.FeedSet
 import com.newsblur.util.ReadingAction
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -61,6 +63,16 @@ class Test_TeamMarkNotices {
     }
 
     @Test
+    fun test_a_mark_that_records_no_account_shows_no_notice() {
+        // Test_TeamMarkNotices.kt: a mark queued by an older build of the app carries neither its team nor its account,
+        // and one queued while the account's user id wasn't known yet (PrefsRepo.kt getUserId) carries no account.
+        for (unowned in listOf(cityHallMark().copy(teamId = null, teamUserId = null), cityHallMark().copy(teamUserId = null))) {
+            TeamMarkNotices.offer(ReadingAction.fromJson(ReadingAction.toJson(unowned)), reachedFourTeammates())
+            assertNull(TeamMarkNotices.notices.value)
+        }
+    }
+
+    @Test
     fun test_another_account_neither_sees_nor_undoes_a_notice() {
         TeamMarkNotices.offer(cityHallMark(), reachedFourTeammates())
         val pending = requireNotNull(TeamMarkNotices.notices.value)
@@ -72,7 +84,7 @@ class Test_TeamMarkNotices {
     }
 
     @Test
-    fun test_signing_out_while_a_sync_saves_the_team_never_stalls() {
+    fun test_signing_out_while_a_sync_saves_the_team_never_stalls_and_the_sync_keeps_no_team() {
         val saving = CountDownLatch(1)
         val db = mockk<BlurDatabaseHelper>(relaxed = true)
         // Test_TeamMarkNotices.kt: the real save takes the database lock (BlurDatabaseHelper.java setTeamStateJson).
@@ -81,12 +93,14 @@ class Test_TeamMarkNotices {
             synchronized(BlurDatabaseHelper.RW_MUTEX) {}
         }
         val team = TeamFixture.team()
+        // Test_TeamMarkNotices.kt: SyncService.kt reads the generation before it asks for the feed list.
+        val askedAt = TeamStateStore.generation()
         val cleared = CountDownLatch(1)
         lateinit var sync: Thread
         // Test_TeamMarkNotices.kt: the sign-out's database reset holds the lock while it clears the store
         // (BlurDatabaseHelper.java dropAndRecreateTables); the sync saves the team meanwhile.
         synchronized(BlurDatabaseHelper.RW_MUTEX) {
-            sync = thread { TeamStateStore.replace(team, db, mockk<PrefsRepo>(relaxed = true)) }
+            sync = thread { TeamStateStore.replace(team, askedAt, db, mockk<PrefsRepo>(relaxed = true)) }
             val deadline = System.currentTimeMillis() + 5_000
             while (saving.count > 0 && sync.state != Thread.State.BLOCKED && System.currentTimeMillis() < deadline) Thread.sleep(5)
             thread {
@@ -97,5 +111,8 @@ class Test_TeamMarkNotices {
         }
         sync.join(5_000)
         assertFalse(sync.isAlive)
+        // Test_TeamMarkNotices.kt: the team the sync read belongs to the account that signed out.
+        assertNull(TeamStateStore.peek())
+        verify(exactly = 0) { db.setTeamStateJson(any()) }
     }
 }

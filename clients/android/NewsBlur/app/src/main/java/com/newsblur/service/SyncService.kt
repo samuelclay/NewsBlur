@@ -494,6 +494,8 @@ open class SyncService :
         disabledFeedIds.clear()
 
         try {
+            // SyncService.kt: the team store's generation before the request, so a sign out meanwhile drops its team.
+            val teamGeneration = TeamStateStore.generation()
             val feedResponse = feedApi.getFolderFeedMapping(true)
             currentCoroutineContext().ensureActive()
 
@@ -624,7 +626,7 @@ open class SyncService :
 
             dbHelper.setFeedsFolders(folderValues, feedValues, socialFeedValues, starredCountValues, savedSearchesValues)
             // SyncService.kt keeps the team the feed list describes, or forgets one it no longer does (TeamStateStore.kt).
-            TeamStateStore.replace(feedResponse.teamState, dbHelper, prefsRepo)
+            TeamStateStore.replace(feedResponse.teamState, teamGeneration, dbHelper, prefsRepo)
 
             // Store custom icons in memory and SQLite
             dbHelper.setFolderIcons(feedResponse.folderIcons)

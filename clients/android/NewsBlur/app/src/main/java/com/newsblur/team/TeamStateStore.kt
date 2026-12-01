@@ -21,6 +21,11 @@ object TeamStateStore {
     @Volatile
     private var formerReaders: Map<String, String> = emptyMap()
 
+    // TeamStateStore.kt: one more with every account reset (clear), so a feed list asked for before a sign out is never
+    // kept after it, even when the same account signs in again before that answer arrives.
+    @Volatile
+    private var generation = 0L
+
     /** The team, or null on no team. Reads the stored team once per process when the preference says there is one. */
     @JvmStatic
     fun current(
@@ -49,19 +54,27 @@ object TeamStateStore {
     @JvmStatic
     fun peek(teamId: Long): TeamState? = state?.takeIf { it.teamId == teamId }
 
+    /** The store's generation: SyncService.kt reads it before it asks for the feed list it will hand to replace. */
+    @JvmStatic
+    fun generation(): Long = generation
+
     /**
-     * A feed list sync's team, or null for none. Called by SyncService.kt after it saved the feed list. The database lock
-     * comes first, as in BlurDatabaseHelper.java dropAndRecreateTables, which clears this store while holding it: taking
-     * them in the other order lets a sign-out during a sync wait on each other for ever.
+     * A feed list sync's team, or null for none. Called by SyncService.kt after it saved the feed list, with the
+     * generation it read before asking for that feed list: if the account was reset since, the team belongs to the
+     * account that signed out and is dropped. The database lock comes first, as in BlurDatabaseHelper.java
+     * dropAndRecreateTables, which clears this store while holding it: taking them in the other order lets a sign out
+     * during a sync wait on each other for ever. The generation is checked under both, so a reset can't come between.
      */
     @JvmStatic
     fun replace(
         team: TeamState?,
+        askedAt: Long,
         dbHelper: BlurDatabaseHelper,
         prefsRepo: PrefsRepo,
     ) {
         synchronized(BlurDatabaseHelper.RW_MUTEX) {
             synchronized(this) {
+                if (askedAt != generation) return
                 val wasStored = prefsRepo.hasStoredTeamState()
                 if (team != null) {
                     dbHelper.setTeamStateJson(team.toStoredJson())
@@ -80,6 +93,7 @@ object TeamStateStore {
     @JvmStatic
     fun clear() {
         synchronized(this) {
+            generation += 1
             state = null
             loaded = false
             formerReaders = emptyMap()

@@ -18,12 +18,13 @@ import kotlinx.coroutines.flow.asStateFlow
  * (ReadingAction.kt), so when it reaches the server in a later run of the app, its notice waits here for the first screen
  * of that run. The notice lives only in memory: if the app ends before any screen shows it, the team's Activity tab keeps
  * the Undo for 7 days. Signing out wipes it, and a notice is only ever shown to, or undone by, the account that marked.
+ * A mark that records no account (queued by an older build of the app) shows no notice: its Undo is in Activity.
  */
 object TeamMarkNotices {
     data class Pending(
         val teamId: Long,
-        // TeamMarkNotices.kt: the user id of the account that marked, or null for a mark queued by an older build.
-        val userId: String?,
+        // TeamMarkNotices.kt: the user id of the account that marked.
+        val userId: String,
         val notice: TeamReadStatus.Notice,
     )
 
@@ -37,13 +38,14 @@ object TeamMarkNotices {
         response: NewsBlurResponse,
     ) {
         if (action !is ReadingAction.MarkFeedRead || action.teamScope == null) return
-        // TeamMarkNotices.kt: the team the mark was asked for; only a mark queued by an older build reads the team now.
-        val teamId = action.teamId ?: TeamStateStore.peek()?.teamId ?: return
+        // TeamMarkNotices.kt: the team and the account the mark was asked for. Without them nothing says whose it is.
+        val teamId = action.teamId ?: return
+        val userId = action.teamUserId ?: return
         val scope = TeamReadStatus.Scope.entries.firstOrNull { it.name == action.teamScope } ?: TeamReadStatus.Scope.ALL
         val notice =
             TeamReadStatus.markNotice(response.code, response.teamUndoId, response.teammates, scope, action.teamTitle)
                 ?: return
-        pending.value = Pending(teamId, action.teamUserId, notice)
+        pending.value = Pending(teamId, userId, notice)
     }
 
     /** Whether the account signed in now (its user id) made the mark, so its notice may show and undo. */
@@ -51,7 +53,7 @@ object TeamMarkNotices {
     fun isFor(
         shown: Pending,
         userId: String?,
-    ): Boolean = shown.userId == null || shown.userId == userId
+    ): Boolean = shown.userId == userId
 
     /** The account's data was wiped (BlurDatabaseHelper.java dropAndRecreateTables): no notice outlives it. */
     @JvmStatic

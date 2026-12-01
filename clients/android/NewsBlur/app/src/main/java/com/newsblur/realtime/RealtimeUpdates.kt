@@ -470,10 +470,8 @@ class RealtimeUpdates internal constructor(
     private fun noteTeamStoryMessage(message: RealtimeMessage.StoryReadState) {
         val feedId = message.storyHash.substringBefore(':')
         if (team()?.isTeamSite(feedId) != true) return
-        synchronized(lock) {
-            teamSiteMessages.heardStoryMessage(feedId, clock(), unread = !message.read)
-            teamGenerations.heardStory(feedId)
-        }
+        synchronized(lock) { teamSiteMessages.heardStoryMessage(feedId, clock(), unread = !message.read) }
+        teamGenerations.heardStory(feedId)
     }
 
     /**
@@ -530,37 +528,39 @@ class RealtimeUpdates internal constructor(
             }
             return
         }
+        val generation = teamGenerations.asking(sites)
         val account = currentAccount()
-        val generation = synchronized(lock) { teamGenerations.asking(sites) }
         val requestStartedAt = clock()
         val listed = unreadHashesOf(sites) ?: return
         val answered = LinkedHashMap(listed)
-        // RealtimeUpdates.kt: a site left out of an answer about several (TeamSiteFollow.kt Answer) is asked about on
-        // its own, where the server lists it even with nothing unread; still left out, its stories stay as they are.
-        for (site in sites.filter { it !in listed }) {
-            unreadHashesOf(listOf(site))?.get(site)?.let { answered[site] = it }
+        // RealtimeUpdates.kt: the sites left out of an answer about several (TeamSiteFollow.kt Answer) are asked about
+        // together in one more request, where the server lists every site asked when it has nothing unread to list for
+        // any of them. One left out of that too keeps its stories as they are. Never more than one extra request.
+        val missing = sites.filter { it !in listed }
+        if (missing.isNotEmpty()) {
+            unreadHashesOf(missing)?.let { again -> missing.forEach { site -> again[site]?.let { answered[site] = it } } }
         }
         val askAgain = mutableListOf<String>()
-        val stored =
-            synchronized(lock) {
-                sites.filter { site ->
-                    when (teamGenerations.verdict(generation, site)) {
-                        TeamSiteFollow.Generations.Verdict.STORE -> true
-                        TeamSiteFollow.Generations.Verdict.SUPERSEDED -> false
-                        TeamSiteFollow.Generations.Verdict.ASK_AGAIN -> {
-                            askAgain += site
-                            false
-                        }
-                    }
-                }
-            }
-        // RealtimeUpdates.kt: a story message heard while the answer was on its way may be newer than the answer, so
-        // its site is asked about again and keeps what the message did meanwhile.
-        if (askAgain.isNotEmpty()) followTeamSites(askAgain, feedMessage = false)
-        val answer = TeamSiteFollow.Answer(stored, answered)
+        var stored: List<String> = emptyList()
         var turnedRead: Set<String> = emptySet()
         val wrote =
             writeForAccount(account) {
+                // RealtimeUpdates.kt: whether the answer is still the newest word on each site is decided while holding
+                // the write, so no newer answer can be stored between that check and this write. A story message heard
+                // while the answer was on its way may be newer than the answer, so its site is asked about again and
+                // keeps what the message did meanwhile.
+                stored =
+                    sites.filter { site ->
+                        when (teamGenerations.verdict(generation, site)) {
+                            TeamSiteFollow.Generations.Verdict.STORE -> true
+                            TeamSiteFollow.Generations.Verdict.SUPERSEDED -> false
+                            TeamSiteFollow.Generations.Verdict.ASK_AGAIN -> {
+                                askAgain += site
+                                false
+                            }
+                        }
+                    }
+                val answer = TeamSiteFollow.Answer(stored, answered)
                 // BlurDatabaseHelper.java keeps any story this device changed after the request started, or still has
                 // queued, as this device left it: that change reaches the server after the answer.
                 dbHelper.reconcileServerUnreadHashes(
@@ -572,6 +572,7 @@ class RealtimeUpdates internal constructor(
                 turnedRead = answer.turnedRead(dbHelper.getUnreadStoryTimestamps().filterKeys { it.substringBefore(':') in stored })
                 dbHelper.markStoryHashesRead(turnedRead, requestStartedAt)
             }
+        if (askAgain.isNotEmpty()) followTeamSites(askAgain, feedMessage = false)
         if (!wrote) return
         dropReadFromNewStories(turnedRead.toList())
         submitUpdate(UPDATE_STORY or UPDATE_METADATA)

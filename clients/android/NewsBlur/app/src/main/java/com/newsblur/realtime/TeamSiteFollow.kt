@@ -131,7 +131,8 @@ object TeamSiteFollow {
      * Whether a follow answer is still the newest word on each of its sites. Each request for a site starts a newer
      * generation, so an answer that comes back after a newer request for the same site went out (a mark, then its Undo)
      * is dropped for that site and the newer one stores. A story message for a site heard after the request went out
-     * (a teammate's single read or unread) means the answer may not hold it, so the site is asked about again.
+     * (a teammate's single read or unread) means the answer may not hold it, so the site is asked about again. Its own
+     * lock, which takes no other, lets RealtimeUpdates.kt decide while holding its write lock.
      */
     class Generations {
         enum class Verdict { STORE, SUPERSEDED, ASK_AGAIN }
@@ -141,6 +142,7 @@ object TeamSiteFollow {
         private val heard = HashMap<String, Long>()
 
         /** A follow request for these sites goes out: its generation. */
+        @Synchronized
         fun asking(sites: Collection<String>): Long {
             counter += 1
             sites.forEach { asked[it] = counter }
@@ -148,11 +150,13 @@ object TeamSiteFollow {
         }
 
         /** A story of the site was read or unread by its own message. */
+        @Synchronized
         fun heardStory(site: String) {
             counter += 1
             heard[site] = counter
         }
 
+        @Synchronized
         fun verdict(
             generation: Long,
             site: String,
@@ -163,6 +167,7 @@ object TeamSiteFollow {
                 else -> Verdict.STORE
             }
 
+        @Synchronized
         fun clear() {
             asked.clear()
             heard.clear()
