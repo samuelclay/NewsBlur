@@ -5,6 +5,7 @@ same once restarted, and what a running move can't allow is refused."""
 
 import datetime
 import hashlib
+import time
 from unittest.mock import PropertyMock, patch
 
 import redis
@@ -25,9 +26,11 @@ from apps.reader.models import (
     UserSubscription,
     UserSubscriptionFolders,
 )
+from apps.relevance.builder import team_taught_since
 from apps.rss_feeds.models import MStarredStory, MStarredStoryCounts
 from apps.social.models import MActivity
 from apps.team import lifecycle, state_move, test_folder_callers
+from apps.team.folders import team_site_map
 from apps.team.grants import deactivate_team
 from apps.team.models import (
     Team,
@@ -37,6 +40,7 @@ from apps.team.models import (
     TeamParkedSite,
     TeamProGrant,
     TeamReadRow,
+    TeamSiteTaught,
     TeamStateMove,
     TeamViewSetting,
 )
@@ -2123,6 +2127,53 @@ class Test_TeamStateMoveOwnReading(OwnReadingMixin, TestCase):
         # The flip's last step compared no site the first time, and tides alone the second.
         self.assertEqual(compared, [[], [self.tides.pk]])
         self.assertEqual(self.site_states(self.marta, self.tides), {"High tide": 1, "Low tide": 1})
+
+    def test_a_hand_over_keeps_the_moment_each_read_state_began_to_teach_with_the_read_state(self):
+        # Personal leaves personal: everyone reads schools in read receipts from then on, and each read state of it
+        # began to teach then.
+        self.set_read_mode(self.personal, TeamFolder.MODE_RECEIPTS)
+
+        def moments():
+            return dict(
+                TeamSiteTaught.objects.filter(team=self.team, feed=self.schools).values_list(
+                    "user_id", "taught_since"
+                )
+            )
+
+        self.assertEqual(set(moments()), {None, self.marta.pk, self.rosa.pk, self.tomas.pk})
+        # The team's read state, the previous owner's reading, began to teach five days ago, marta's own three days
+        # ago and rosa's four.
+        for user, days in ((None, 5), (self.marta, 3), (self.rosa, 4)):
+            TeamSiteTaught.objects.filter(team=self.team, feed=self.schools, user=user).update(
+                taught_since=datetime.datetime.now() - datetime.timedelta(days=days)
+            )
+        Team.bump_folders_version(self.team.pk)
+        before = moments()
+
+        self.hand_over()
+
+        # marta's own read state of schools is the team's now, and the previous owner's own is the team's of before.
+        self.assertEqual(
+            moments(),
+            {
+                None: before[self.marta.pk],
+                self.owner.pk: before[None],
+                self.rosa.pk: before[self.rosa.pk],
+                self.tomas.pk: before[self.tomas.pk],
+            },
+        )
+        # The team's site habits measure each reader from that moment, marta's reading under her account, which holds
+        # the team's sites.
+        since = team_taught_since(team_site_map(Team.objects.get(pk=self.team.pk)), self.marta.pk)
+        self.assertEqual(
+            {user_id: when for (user_id, feed_id), when in since.items() if feed_id == self.schools.pk},
+            {
+                self.marta.pk: int(time.mktime(before[self.marta.pk].timetuple())),
+                self.owner.pk: int(time.mktime(before[None].timetuple())),
+                self.rosa.pk: int(time.mktime(before[self.rosa.pk].timetuple())),
+                self.tomas.pk: int(time.mktime(before[self.tomas.pk].timetuple())),
+            },
+        )
 
     def hand_over_and_flip(self):
         """The hand over, and a move that flips and stops before it settles anything."""

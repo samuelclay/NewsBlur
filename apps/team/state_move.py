@@ -111,6 +111,7 @@ from apps.team.models import (
     TeamMember,
     TeamParkedSite,
     TeamReadRow,
+    TeamSiteTaught,
     TeamStateMove,
 )
 from apps.team.move_to_team import SITE_TRAINING_CLASSES, _classifier_locks
@@ -1365,7 +1366,8 @@ def _flip(move, own_reading=False):
     own read state joined the team's at the copy takes the later read date of the two; both are counted again. The
     previous owner, holding a seat on the active team, reads each site they see in a read receipts or personal folder
     on a read state of their own from now on: the subscription that held it for the team stays theirs with the read
-    state it holds, recorded as their own, and the new owner gets a copy where they hold none. Once the flip commits,
+    state it holds, recorded as their own, and the new owner gets a copy where they hold none. The moments those read
+    states began to teach after a time read only in personal folders follow them (_move_taught). Once the flip commits,
     the teammates' own read states are settled as the new owner holds the team's sites (settle_read_rows_on_commit).
 
     The flip's last step, under the lock and just before the commit that sends everyone's reads and marks to the new
@@ -1437,6 +1439,7 @@ def _flip(move, own_reading=False):
                     needs_unread_recalc=True
                 )
             settle_read_rows_on_commit(team)
+        _move_taught(team, move, own_new, joined_new, own_old)
         TeamParkedSite.objects.filter(team_id=team.pk, user_id=old).update(user_id=new)
         Team.objects.filter(pk=team.pk).update(state_user=None)
         Team.bump_folders_version(team.pk)
@@ -1466,6 +1469,75 @@ def _flip(move, own_reading=False):
                 " row lock, in %.3fs"
                 % (team.pk, len(caught_up), len(read_alone - own_new), time.monotonic() - started)
             )
+
+
+def _move_taught(team, move, own_new, joined_new, own_old):
+    """At the flip, under the team row lock: the moments read states of the team's sites began to teach the team's
+    relevance after a time read only in personal folders (TeamSiteTaught, apps/team/read_rows.py) follow the read states
+    the flip moves, as nobody's reading changes with it (_owners_reading_at_the_flip gives the sites):
+    - a site whose own read state of the new owner's becomes the team's (own_new): the team's row takes theirs, moment
+      or none, and goes where they have none, their reading having taught all along;
+    - a site whose own read state of theirs joined the team's at the copy (joined_new): the team's moment becomes the
+      later of its own and theirs, one with no moment counting as now, as a return to shared joins its readers;
+    - a site the previous owner reads on their own from now on (own_old): their read state was the team's, so their
+      row takes the team's as it was before the flip, moment or none, and they have none where the team had none;
+    - the new owner, who holds the team's sites now, keeps no row of their own.
+    A site whose own read state the new owner hadn't started keeps the team's row: the team's read state goes on. Every
+    row is read before any is written, so the previous owner's takes the team's from before the flip. Nothing is asked
+    of a team that keeps no rows (Team.keeps_taught_since, on the row the flip holds). One query to read, and a write
+    for each row that changes; the flip raises the team's folders_version, which the site map follows."""
+    if not team.keeps_taught_since:
+        return
+    new, old = move.to_user_id, move.from_user_id
+    rows = {
+        (user_id, feed_id): (row_id, since)
+        for row_id, user_id, feed_id, since in TeamSiteTaught.objects.filter(team_id=team.pk)
+        .filter(Q(user_id__isnull=True) | Q(user_id__in=[new, old]))
+        .values_list("pk", "user_id", "feed_id", "taught_since")
+    }
+    teams = {feed_id: row for (user_id, feed_id), row in rows.items() if user_id is None}
+    news = {feed_id: row for (user_id, feed_id), row in rows.items() if user_id == new}
+    olds = {feed_id: row for (user_id, feed_id), row in rows.items() if user_id == old}
+    now = datetime.datetime.now()
+    gone = [row_id for row_id, _ in news.values()]
+    moments, made = {}, []
+    for feed_id in sorted(own_new):
+        theirs, team_row = news.get(feed_id), teams.get(feed_id)
+        if theirs is None:
+            if team_row:
+                gone.append(team_row[0])
+        elif team_row:
+            moments[team_row[0]] = theirs[1]
+        else:
+            made.append(
+                TeamSiteTaught(team_id=team.pk, user_id=None, feed_id=feed_id, taught_since=theirs[1])
+            )
+    for feed_id in sorted(joined_new):
+        theirs, team_row = news.get(feed_id), teams.get(feed_id)
+        if theirs is None:
+            continue
+        latest = theirs[1] or now
+        if team_row and team_row[1] is not None and team_row[1] >= latest:
+            continue
+        if team_row:
+            moments[team_row[0]] = latest
+        else:
+            made.append(TeamSiteTaught(team_id=team.pk, user_id=None, feed_id=feed_id, taught_since=latest))
+    for feed_id in sorted(own_old):
+        team_row, own = teams.get(feed_id), olds.get(feed_id)
+        if team_row is None:
+            if own:
+                gone.append(own[0])
+        elif own:
+            moments[own[0]] = team_row[1]
+        else:
+            made.append(
+                TeamSiteTaught(team_id=team.pk, user_id=old, feed_id=feed_id, taught_since=team_row[1])
+            )
+    TeamSiteTaught.objects.filter(pk__in=gone).delete()
+    for row_id, since in moments.items():
+        TeamSiteTaught.objects.filter(pk=row_id).update(taught_since=since)
+    TeamSiteTaught.objects.bulk_create(made, ignore_conflicts=True)
 
 
 def _owners_reading_at_the_flip(team, move, held):
