@@ -9,6 +9,7 @@ from django.test.client import Client
 
 from apps.profile.models import Profile
 from apps.reorganize import rollout, usage
+from apps.reorganize.apply import ALREADY_APPLIED
 from apps.reorganize.generate import UNCHANGED
 from apps.reorganize.models import (
     APPLIED,
@@ -614,16 +615,43 @@ class Test_ReorganizeMonitor(ReorganizeGauges, TestCase):
         self.assertEqual((seconds(after, "unchanged", "median"), seconds(after, "unchanged", "max")), (8, 8))
         self.assertEqual(seconds(after, "failed", "median"), seconds(before, "failed", "median"))
 
-        # Its call cost what a revision costs, so it counts with the revision that made a proposal.
+    def test_tokens_and_cost_by_kind_cover_every_run_that_recorded_them(self):
+        before = self.gauges()
+        first = MReorganizeProposal.objects.get(user_id=self.free.pk, status=REPLACED)
+
+        def failed_revision(error, hours, stats=None):
+            self.add_run(
+                self.free,
+                level="tidy",
+                status=FAILED,
+                error=error,
+                revises=first.id,
+                revisions=1,
+                created=ago(hours=hours),
+                finished=ago(hours=hours) + datetime.timedelta(seconds=8),
+                **({"stats": stats} if stats else {}),
+            )
+
+        # An unchanged revision and one whose proposal was applied while it worked both answered.
+        failed_revision(UNCHANGED, 3, {"sites": 10, "input_tokens": 200, "output_tokens": 40, "cost": 0.004})
+        failed_revision(
+            ALREADY_APPLIED, 2, {"sites": 10, "input_tokens": 100, "output_tokens": 20, "cost": 0.002}
+        )
+        # An unchanged revision stored before failed runs kept their stats has none to count.
+        failed_revision(UNCHANGED, 2.5)
+
+        after = self.gauges()
+
         def revisions(gauges, name, **labels):
             return self.value(gauges, metric=name, kind="revision", **labels)
 
         self.assertEqual(
             (revisions(before, "cost_cents", stat="total"), revisions(after, "cost_cents", stat="total")),
-            (0.2, 0.6),
+            (0.2, 0.8),
         )
-        self.assertAlmostEqual(revisions(after, "cost_cents", stat="per_run"), 0.3)
-        self.assertEqual(revisions(after, "tokens", direction="input", stat="per_run"), 160)
+        # Over the three revisions that recorded stats: the one that made a proposal and these two.
+        self.assertAlmostEqual(revisions(after, "cost_cents", stat="per_run"), 0.8 / 3, places=2)
+        self.assertEqual(revisions(after, "tokens", direction="input", stat="per_run"), 140)
 
     def test_acceptance_over_proposals_applied_in_30_days(self):
         gauges = self.gauges()

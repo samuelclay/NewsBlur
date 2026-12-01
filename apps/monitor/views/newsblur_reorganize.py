@@ -6,8 +6,8 @@ apps/reorganize/models.py, one per run, so nothing is counted as it happens:
 - The funnel: distinct readers in the last 24 hours who asked for a proposal, got one, applied one
   and undid one, by plan, since applying needs Premium Archive or Pro (apps/reorganize/apply.py).
 - The runs started in the last 24 hours: by level, kind and outcome, with their batches, and by kind
-  (a first proposal or a revision) the tokens, cost and sites of those that made a proposal or were
-  a revision that changed nothing, their run time by whether they made a proposal, changed nothing
+  (a first proposal or a revision) the tokens, cost and sites of every run that recorded its model
+  calls' usage, whatever its outcome, their run time by whether they made a proposal, changed nothing
   or failed, and how readers set the folder size.
 - What readers accept: over the proposals applied in the last 30 days, what became of the proposed
   site moves, folder changes, dead sites and suggested sites.
@@ -211,11 +211,11 @@ class Reorganize(View):
                 metric("prompt_events", totals.get(f"{event}_{plan}", 0), event=event, plan=plan)
 
     def run_counts(self, metric, runs):
-        """The runs started in the last 24 hours: how many of each level, kind and outcome, for the
-        runs that made a proposal their batches, and for those and the revisions that changed nothing,
-        which made their full call, their tokens, cost and sites, in the totals and per run alike. Run
-        time covers every finished run, by whether it made a proposal ("ready"), was a revision that
-        changed nothing ("unchanged") or failed otherwise ("failed").
+        """The runs started in the last 24 hours: how many of each level, kind and outcome, and for the
+        runs that made a proposal, their batches. Tokens, cost and sites by kind cover every run of
+        that kind that recorded its model calls' usage, whatever its outcome, in the totals and per
+        run alike. Run time covers every finished run, by whether it made a proposal ("ready"), was a
+        revision that changed nothing ("unchanged") or failed otherwise ("failed").
 
         A first proposal makes many model calls, and a revision one small call that edits a proposal
         (apps/reorganize/generate.py), so tokens, cost, sites and run time are given by kind, which
@@ -250,10 +250,13 @@ class Reorganize(View):
         # A revision that changed nothing is stored as failed, but it is timed apart from real failures.
         unchanged = [run for run in runs if run.get("status") == FAILED and run.get("error") == UNCHANGED]
         failed = [run for run in runs if run.get("status") == FAILED and run.get("error") != UNCHANGED]
+        # Every run that stored stats has input_tokens (_Run.spent() in apps/reorganize/generate.py),
+        # and a run whose model calls never answered, or that failed before stats were kept for
+        # failed runs, stored none.
+        recorded = [run for run in runs if run.get("input_tokens") is not None]
         for kind in KINDS:
             made_of_kind = [run for run in made if self.kind(run) == kind]
-            # A revision that changed nothing made its full call, so it counts in what runs cost.
-            answered = made_of_kind + [run for run in unchanged if self.kind(run) == kind]
+            answered = [run for run in recorded if self.kind(run) == kind]
             for direction in ("input", "output"):
                 tokens = sum(run.get(f"{direction}_tokens") or 0 for run in answered)
                 metric("tokens", tokens, direction=direction, kind=kind, stat="total")
