@@ -101,6 +101,8 @@ object RelevanceLists {
                     page.relevanceHidden,
                     page.relevanceOlder,
                     page.relevanceReason,
+                    page.relevanceRanking,
+                    page.relevanceUnranked,
                 ),
             )
         if (served) list.noteStories(stories.mapNotNull(::pageStory))
@@ -131,6 +133,15 @@ object RelevanceLists {
         held: RelevancePress.Store.Held,
     ) {
         if (held.value == RelevancePress.NONE) votes.remove(storyHash) else votes[storyHash] = held
+    }
+
+    /**
+     * A reset profile's presses are gone: the stories it ranks (where) show none until a page or a press says otherwise
+     * (RelevanceLearnedModel.kt resetDone).
+     */
+    @Synchronized
+    fun forgetVotes(where: (String) -> Boolean) {
+        votes.keys.filter(where).forEach(votes::remove)
     }
 
     /** How many stories with a press are kept. */

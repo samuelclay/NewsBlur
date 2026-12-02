@@ -710,7 +710,7 @@ class ReadingItemFragment :
 
     override fun onMenuItemClick(item: MenuItem): Boolean =
         when (item.itemId) {
-            R.id.menu_relevance_more, R.id.menu_relevance_less ->
+            R.id.menu_relevance_more, R.id.menu_relevance_less, R.id.menu_relevance_why ->
                 (activity as? com.newsblur.activity.NbActivity)?.let { RelevanceViews.pressed(it, item.itemId, fs, story) } ?: false
 
             R.id.menu_reading_original -> {

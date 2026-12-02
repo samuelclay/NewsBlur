@@ -62,7 +62,11 @@ object RelevancePress {
         return Words(title, R.string.relevance_teammate_chose_team, votedBy)
     }
 
-    /** A press as it goes out: the story, the value it had and the value it leaves, and the list it was made in. */
+    /**
+     * A press as it goes out: the story, the value it had and the value it leaves, and the list it was made in. scope,
+     * personal or team, names the profile a press from "What relevance has learned" is made in (RelevanceLearnedModel.kt);
+     * a press from a story's menu has none, and the server keeps it in whichever profile ranks the story's site.
+     */
     data class Press(
         val storyHash: String,
         val before: Int,
@@ -71,9 +75,10 @@ object RelevancePress {
         val afterStoryHash: String? = null,
         val undo: Boolean = false,
         val undoMoved: String? = null,
+        val scope: String? = null,
     )
 
-    /** What a press sends: the story and its new value, and from a list in relevance order its snapshot and place. */
+    /** What a press sends: the story and its new value, from a list in relevance order its snapshot and place, its profile. */
     fun params(press: Press): List<Pair<String, String>> {
         val params = mutableListOf("story_hash" to press.storyHash, "value" to press.after.toString())
         press.snapshot?.let { snapshot ->
@@ -81,6 +86,7 @@ object RelevancePress {
             press.afterStoryHash?.let { params += "after_story_hash" to it }
         }
         press.undoMoved?.let { params += "undo_moved" to it }
+        press.scope?.let { params += "scope" to it }
         return params
     }
 
@@ -99,6 +105,7 @@ object RelevancePress {
             snapshot = press.snapshot,
             undo = true,
             undoMoved = if (press.snapshot != null || movedJson != "[]") movedJson else null,
+            scope = press.scope,
         )
 
     /** What the notice after a saved press says: its words, with how many stories moved, and whether it offers Undo. */

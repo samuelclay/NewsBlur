@@ -43,6 +43,7 @@ import com.newsblur.design.StoryRowPalette
 import com.newsblur.delegate.StoryMenuPopover
 import com.newsblur.domain.CustomIcon
 import com.newsblur.domain.Story
+import com.newsblur.service.NbSyncManager
 import com.newsblur.util.AppConstants
 import com.newsblur.util.BidiText
 import com.newsblur.util.CustomIconRenderer
@@ -50,6 +51,7 @@ import com.newsblur.fragment.ReturnedStoryScrollDecider
 import com.newsblur.fragment.StoryIntelTrainerFragment
 import com.newsblur.network.FolderPath
 import com.newsblur.preference.PrefsRepo
+import com.newsblur.relevance.RelevanceLearnedActivity
 import com.newsblur.relevance.RelevanceList
 import com.newsblur.relevance.RelevanceLists
 import com.newsblur.relevance.RelevanceRules
@@ -340,6 +342,7 @@ class StoryViewAdapter(
             is DisplayItem.TeamBanner -> VIEW_TYPE_TEAM_BANNER
             is DisplayItem.RelevanceHeader -> VIEW_TYPE_RELEVANCE_HEADER
             is DisplayItem.RelevanceEnd -> VIEW_TYPE_RELEVANCE_END
+            is DisplayItem.RelevanceIntro -> VIEW_TYPE_RELEVANCE_INTRO
             else ->
                 if (listStyle == StoryListStyle.LIST) {
                     VIEW_TYPE_STORY_ROW
@@ -402,7 +405,7 @@ class StoryViewAdapter(
         activeFeedIds = null
         val filtered = applySkipBackfill(submission.stories, submission.skipBackfill, submission.pinnedStoryHashes)
         val relevance = RelevanceLists.peek(fs).takeIf { storyOrder == StoryOrder.RELEVANCE }
-        val grouped = withRelevanceHeaders(buildDisplayItems(filtered), relevance)
+        val grouped = withRelevanceHeaders(buildDisplayItems(filtered), relevance, relevanceIntroDismissed(relevance))
         val newItems = withTeamBanner(withNewStoriesRow(grouped, newStoriesRow), teamBanner)
         val oldItems = synchronized(this) { displayItems.toList() }
         val diff = DiffUtil.calculateDiff(DisplayItemDiffer(oldItems, newItems), false)
@@ -416,7 +419,7 @@ class StoryViewAdapter(
         if (submission.generation != diffGeneration || rv.adapter !== this) return
         synchronized(this) {
             // StoryViewAdapter.kt: a list in relevance order with every group collapsed has headers and no story.
-            val relevanceRowsOnly = result.items.any { it is DisplayItem.RelevanceHeader || it is DisplayItem.RelevanceEnd }
+            val relevanceRowsOnly = result.items.any { it is DisplayItem.RelevanceHeader || it is DisplayItem.RelevanceEnd || it is DisplayItem.RelevanceIntro }
             val replacingEmptyList = stories.isEmpty() && (result.stories.isNotEmpty() || relevanceRowsOnly)
             val startAtFirstStory = replacingEmptyList && oldScrollState == null && pendingScrollStoryHash == null
             clusterThumbnailUrls.clear()
@@ -509,6 +512,18 @@ class StoryViewAdapter(
         list.toggle(tier)
         RelevanceLists.keepCollapsed(list, prefsRepo)
         (context as? ItemsList)?.restartReadingSession()
+    }
+
+    // StoryViewAdapter.kt: whether the first run card was put away on this device, asked only of a list in relevance
+    // order, the only list that has one.
+    private fun relevanceIntroDismissed(relevance: RelevanceList?): Boolean =
+        relevance != null && prefsRepo.getBoolean(RelevanceViews.INTRO_DISMISSED, false)
+
+    // StoryViewAdapter.kt: Got it and Dismiss put the first run card away for good on this device; the list redraws
+    // without it, with the quiet line when there is still nothing to go on.
+    private fun dismissRelevanceIntro() {
+        prefsRepo.putBoolean(RelevanceViews.INTRO_DISMISSED, true)
+        NbSyncManager.submitUpdate(NbSyncManager.UPDATE_STORY)
     }
 
     // StoryViewAdapter.kt: an end line's Show opens every collapsed group, kept per list, and the list loads again.
@@ -615,7 +630,7 @@ class StoryViewAdapter(
             when (val item = displayItems[position]) {
                 is DisplayItem.StoryRow -> item.story
                 is DisplayItem.ClusterRow -> stories.getOrNull(item.parentStoryIndex)
-                is DisplayItem.NewStoriesRow, is DisplayItem.TeamBanner, is DisplayItem.RelevanceHeader, is DisplayItem.RelevanceEnd -> null
+                is DisplayItem.NewStoriesRow, is DisplayItem.TeamBanner, is DisplayItem.RelevanceHeader, is DisplayItem.RelevanceEnd, is DisplayItem.RelevanceIntro -> null
             }
         }
 
@@ -631,7 +646,7 @@ class StoryViewAdapter(
             when (val item = displayItems[position]) {
                 is DisplayItem.StoryRow -> item.story.storyHash
                 is DisplayItem.ClusterRow -> item.parentStoryHash
-                is DisplayItem.NewStoriesRow, is DisplayItem.TeamBanner, is DisplayItem.RelevanceHeader, is DisplayItem.RelevanceEnd -> null
+                is DisplayItem.NewStoriesRow, is DisplayItem.TeamBanner, is DisplayItem.RelevanceHeader, is DisplayItem.RelevanceEnd, is DisplayItem.RelevanceIntro -> null
             }
         }
 
@@ -651,7 +666,7 @@ class StoryViewAdapter(
             when (item) {
                 is DisplayItem.StoryRow -> if (item.story.storyHash in added) motionSeen.add(item.story.storyHash)
                 is DisplayItem.ClusterRow -> if (item.parentStoryHash in added) motionSeen.add(item.clusterStory.storyHash)
-                is DisplayItem.NewStoriesRow, is DisplayItem.TeamBanner, is DisplayItem.RelevanceHeader, is DisplayItem.RelevanceEnd -> Unit
+                is DisplayItem.NewStoriesRow, is DisplayItem.TeamBanner, is DisplayItem.RelevanceHeader, is DisplayItem.RelevanceEnd, is DisplayItem.RelevanceIntro -> Unit
             }
         }
     }
@@ -664,7 +679,7 @@ class StoryViewAdapter(
             when (item) {
                 is DisplayItem.StoryRow -> if (item.story.storyHash == storyHash) return index
                 is DisplayItem.ClusterRow -> if (item.clusterStory.storyHash == storyHash) return index
-                is DisplayItem.NewStoriesRow, is DisplayItem.TeamBanner, is DisplayItem.RelevanceHeader, is DisplayItem.RelevanceEnd -> Unit
+                is DisplayItem.NewStoriesRow, is DisplayItem.TeamBanner, is DisplayItem.RelevanceHeader, is DisplayItem.RelevanceEnd, is DisplayItem.RelevanceIntro -> Unit
             }
         }
 
@@ -914,6 +929,8 @@ class StoryViewAdapter(
             return RelevanceViews.header(viewGroup)
         } else if (viewType == VIEW_TYPE_RELEVANCE_END) {
             return RelevanceViews.end(viewGroup)
+        } else if (viewType == VIEW_TYPE_RELEVANCE_INTRO) {
+            return RelevanceViews.intro(viewGroup)
         } else if (viewType == VIEW_TYPE_TEAM_BANNER) {
             return TeamBannerViewHolder(LayoutInflater.from(viewGroup.context).inflate(R.layout.row_team_banner, viewGroup, false))
         } else if (viewType == VIEW_TYPE_STORY_ROW) {
@@ -1312,7 +1329,7 @@ class StoryViewAdapter(
                     bindClusterReadState(viewHolder, item.clusterStory, animated = true)
                     return
                 }
-                is DisplayItem.NewStoriesRow, is DisplayItem.TeamBanner, is DisplayItem.RelevanceHeader, is DisplayItem.RelevanceEnd, null,
+                is DisplayItem.NewStoriesRow, is DisplayItem.TeamBanner, is DisplayItem.RelevanceHeader, is DisplayItem.RelevanceEnd, is DisplayItem.RelevanceIntro, null,
                 -> Unit
             }
         }
@@ -1384,6 +1401,14 @@ class StoryViewAdapter(
                     item.group,
                     onToggle = { toggleRelevanceGroup(item.group.tier) },
                     onMarkRead = { markRelevanceGroupRead(item.group) },
+                )
+            is DisplayItem.RelevanceIntro ->
+                RelevanceViews.bindIntro(
+                    viewHolder as RelevanceViews.IntroHolder,
+                    item.intro,
+                    onLearned = { RelevanceLearnedActivity.start(context) },
+                    onDismiss = ::dismissRelevanceIntro,
+                    onSort = { (context as? ItemsList)?.restartReadingSession() },
                 )
             is DisplayItem.RelevanceEnd ->
                 RelevanceViews.bindEnd(
@@ -2134,7 +2159,7 @@ class StoryViewAdapter(
         activeFeedIds = null
         displayItems.clear()
         val relevance = RelevanceLists.peek(fs).takeIf { storyOrder == StoryOrder.RELEVANCE }
-        val grouped = withRelevanceHeaders(buildDisplayItems(stories), relevance)
+        val grouped = withRelevanceHeaders(buildDisplayItems(stories), relevance, relevanceIntroDismissed(relevance))
         displayItems.addAll(withTeamBanner(withNewStoriesRow(grouped, newStoriesRow), teamBanner))
         rebuildStoryDisplayPositions()
     }
@@ -2213,6 +2238,16 @@ class StoryViewAdapter(
             override fun presentationMatches(other: DisplayItem): Boolean = other is RelevanceEnd && other.lines == lines
         }
 
+        /** What sits above a list in relevance order: the first run card and the ranking line (relevance/RelevanceViews.kt). */
+        data class RelevanceIntro(
+            val intro: RelevanceList.Intro,
+        ) : DisplayItem {
+            override val stableId: Long = "relevance-intro".hashCode().toLong()
+            override val read = false
+
+            override fun presentationMatches(other: DisplayItem): Boolean = other is RelevanceIntro && other.intro == intro
+        }
+
         /** A group's header in a list in relevance order (relevance/RelevanceViews.kt). */
         data class RelevanceHeader(
             val group: RelevanceList.Group,
@@ -2268,6 +2303,7 @@ class StoryViewAdapter(
         const val VIEW_TYPE_TEAM_BANNER: Int = 7
         const val VIEW_TYPE_RELEVANCE_HEADER: Int = 8
         const val VIEW_TYPE_RELEVANCE_END: Int = 9
+        const val VIEW_TYPE_RELEVANCE_INTRO: Int = 10
         private const val TEAM_PILL_READ_ALPHA = 0.75f
 
         /**
@@ -2280,12 +2316,14 @@ class StoryViewAdapter(
         private fun withRelevanceHeaders(
             items: List<DisplayItem>,
             list: RelevanceList?,
+            introDismissed: Boolean,
         ): List<DisplayItem> {
             if (list == null) return items
             val rows = items.filterIsInstance<DisplayItem.StoryRow>()
             val shown = rows.map { RelevanceList.Shown(it.story.storyHash, it.story.read) }
             val groups = list.groups(shown)
             val end = list.endLines(shown)
+            val intro = list.intro(shown, introDismissed)
             val byTier = linkedMapOf<Int?, MutableList<DisplayItem>>()
             var tier: Int? = null
             for (item in items) {
@@ -2293,6 +2331,8 @@ class StoryViewAdapter(
                 byTier.getOrPut(tier) { mutableListOf() }.add(item)
             }
             return buildList {
+                // StoryViewAdapter.kt: the first run card and the ranking line sit above the groups, once a page is in.
+                if (!intro.empty && (groups.isNotEmpty() || rows.isNotEmpty())) add(DisplayItem.RelevanceIntro(intro))
                 for (group in groups) {
                     add(DisplayItem.RelevanceHeader(group))
                     byTier.remove(group.tier)?.let { addAll(it) }

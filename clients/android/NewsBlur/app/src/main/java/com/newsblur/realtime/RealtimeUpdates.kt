@@ -402,6 +402,13 @@ class RealtimeUpdates internal constructor(
                 if (!RelevanceLists.presses.heard(vote.storyHash, held)) RelevanceLists.setHeld(vote.storyHash, held)
                 NbSyncManager.submitUpdate(NbSyncManager.UPDATE_STORY)
             }
+            // RealtimeUpdates.kt: the background ranked what the open list's snapshot left unranked. The list offers
+            // Sort again rather than reordering itself (relevance/RelevanceList.kt heardRanked); a list not open, or
+            // one opened again since with another snapshot, hears nothing.
+            is RealtimeMessage.RelevanceRanked -> {
+                val open = synchronized(lock) { openList }
+                if (RelevanceLists.peek(open)?.heardRanked(message.snapshot) == true) submitUpdate(UPDATE_STORY)
+            }
             RealtimeMessage.ReloadFeeds -> {
                 followTeamSites(null, feedMessage = false)
                 scheduleFeedListReload()

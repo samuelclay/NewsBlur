@@ -55,6 +55,14 @@ public class StoriesResponse extends NewsBlurResponse {
     @SerializedName("relevance_reason")
     public String relevanceReason;
 
+    // StoriesResponse.java: how many of the list's stories are still being ranked in the background, and how many the
+    // snapshot left unranked (relevance/RelevanceList.kt intro).
+    @SerializedName("relevance_ranking")
+    public Integer relevanceRanking;
+
+    @SerializedName("relevance_unranked")
+    public Integer relevanceUnranked;
+
     // other APIs (shares) return a single updated story
     @SerializedName("story")
     public Story story;

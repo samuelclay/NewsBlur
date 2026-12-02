@@ -15,6 +15,8 @@ import com.newsblur.network.StoryApi
 import com.newsblur.network.domain.StoriesResponse
 import com.newsblur.network.domain.UnreadCountResponse
 import com.newsblur.preference.PrefsRepo
+import com.newsblur.relevance.RelevanceList
+import com.newsblur.relevance.RelevanceLists
 import com.newsblur.realtime.RealtimeUpdates.NewStories
 import com.newsblur.service.NbSyncManager.UPDATE_METADATA
 import com.newsblur.service.DefaultSyncServiceState
@@ -149,6 +151,38 @@ class Test_RealtimeUpdates {
         intelligence.intelligenceFeed = score
         this.read = read
     }
+
+    @Test
+    fun test_sort_again_is_offered_only_for_the_open_lists_snapshot() =
+        runTest {
+            every { prefs.getString(any(), any()) } returns "none"
+            RelevanceLists.clear()
+            try {
+                val open = FeedSet.singleFeed("69")
+                val other = FeedSet.singleFeed("70")
+                val openList = RelevanceLists.list(open, prefs)!!
+                val otherList = RelevanceLists.list(other, prefs)!!
+                openList.takeAnswer(RelevanceList.Answer("relevance", "snapA", "cursor", null, null, null, null, ranking = 3))
+                otherList.takeAnswer(RelevanceList.Answer("relevance", "snapB", "cursor", null, null, null, null, ranking = 2))
+                val realtime = realtime()
+                realtime.setOpenStoryList(open)
+                updates.clear()
+                // Test_RealtimeUpdates.kt: a list not open, or another snapshot, hears nothing and nothing redraws.
+                realtime.send("user:update", "sam", "relevance:ranked:snapB")
+                realtime.send("user:update", "sam", "relevance:ranked:snapZ")
+                assertFalse(otherList.ranked)
+                assertEquals(RelevanceList.Intro.Line(RelevanceList.Intro.LineKind.RANKING, 3), openList.intro(emptyList(), dismissed = true).line)
+                assertTrue(updates.isEmpty())
+                realtime.send("user:update", "sam", "relevance:ranked:snapA")
+                assertEquals(RelevanceList.Intro.Line(RelevanceList.Intro.LineKind.RANKED, 3), openList.intro(emptyList(), dismissed = true).line)
+                assertEquals(listOf(UPDATE_STORY), updates)
+                // Test_RealtimeUpdates.kt: Sort again opens the list afresh, with a new snapshot not yet ranked.
+                openList.restart()
+                assertEquals(null, openList.intro(emptyList(), dismissed = true).line)
+            } finally {
+                RelevanceLists.clear()
+            }
+        }
 
     @Test
     fun test_count_messages_in_a_burst_share_one_request() =

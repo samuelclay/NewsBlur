@@ -842,6 +842,8 @@
 
         <activity android:name=".activity.SubscriptionActivity" />
         <activity android:name=".team.TeamDialogActivity" />
+        <!-- AndroidManifest.xml: "What relevance has learned" (relevance/RelevanceLearnedActivity.kt). -->
+        <activity android:name=".relevance.RelevanceLearnedActivity" />
         <!-- AndroidManifest.xml: an invite to a team (team/TeamJoinActivity.kt), opened by the app itself once it
              knows the person is signed in and which server the invite names. -->
         <activity

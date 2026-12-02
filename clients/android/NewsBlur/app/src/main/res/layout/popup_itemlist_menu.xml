@@ -114,6 +114,35 @@
 
                 </com.google.android.material.button.MaterialButtonToggleGroup>
 
+                <!-- popup_itemlist_menu.xml: with Relevance chosen, how it orders and the way to what it has learned
+                     (relevance/RelevanceLearnedActivity.kt), as the web's list options say under it. -->
+                <TextView
+                    android:id="@+id/text_order_relevance_note"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_marginEnd="14dp"
+                    android:fontFamily="@font/whitney"
+                    android:text="@string/relevance_order_note"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/link_order_relevance_learned"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_marginEnd="14dp"
+                    android:layout_marginBottom="8dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:fontFamily="@font/whitney"
+                    android:minHeight="32dp"
+                    android:gravity="center_vertical"
+                    android:text="@string/relevance_learned_title"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
             </LinearLayout>
 
             <LinearLayout

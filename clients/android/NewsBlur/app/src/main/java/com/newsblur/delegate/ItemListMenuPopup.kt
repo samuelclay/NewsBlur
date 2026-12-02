@@ -15,9 +15,12 @@ import android.widget.PopupWindow
 import androidx.core.content.ContextCompat
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.button.MaterialButtonToggleGroup
+import com.google.android.material.color.MaterialColors
 import com.newsblur.R
 import com.newsblur.activity.ItemsList
 import com.newsblur.databinding.PopupItemlistMenuBinding
+import com.newsblur.relevance.RelevanceLearnedActivity
+import com.newsblur.relevance.RelevanceRules
 import com.newsblur.util.PrefConstants
 import com.newsblur.util.PopupMenuTextScaler
 import com.newsblur.util.UIUtils
@@ -119,6 +122,10 @@ class ItemListMenuPopup(
 
         applySelections(binding, menu)
 
+        binding.linkOrderRelevanceLearned.setOnClickListener {
+            popupWindow.dismiss()
+            RelevanceLearnedActivity.start(activity)
+        }
         binding.groupOrder.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (!isChecked) return@addOnButtonCheckedListener
             when (checkedId) {
@@ -233,6 +240,11 @@ class ItemListMenuPopup(
             android.util.TypedValue.COMPLEX_UNIT_SP,
         )
         if (relevance?.isChecked == true) binding.groupOrder.check(binding.btnOrderRelevance.id)
+        // ItemListMenuPopup.kt: with Relevance chosen by an account with the plan, how it orders the list and the way
+        // to what it has learned (relevance/RelevanceLearnedActivity.kt), as the web's list options say under it.
+        val explained = relevance?.isChecked == true && RelevanceRules.hasPlan(activity.prefsRepo)
+        binding.textOrderRelevanceNote.visibility = if (explained) View.VISIBLE else View.GONE
+        binding.linkOrderRelevanceLearned.visibility = if (explained) View.VISIBLE else View.GONE
 
         if (menu.findItem(R.id.menu_read_filter_all_stories)?.isChecked == true) binding.groupReadFilter.check(binding.btnReadFilterAll.id)
         if (menu.findItem(R.id.menu_read_filter_unread_only)?.isChecked == true) binding.groupReadFilter.check(binding.btnReadFilterUnread.id)
@@ -340,6 +352,9 @@ class ItemListMenuPopup(
             binding.textSectionSpacing,
             binding.textSectionTheme,
         ).forEach { it.setTextColor(textColor) }
+        binding.textOrderRelevanceNote.setTextColor(accessoryColor)
+        // ItemListMenuPopup.kt: a link in the theme's link colour, as the first run card's (RelevanceViews.bindIntro).
+        binding.linkOrderRelevanceLearned.setTextColor(MaterialColors.getColor(activity, R.attr.teamAccentTextColor, textColor))
 
         listOf(
             binding.iconSectionOrder,

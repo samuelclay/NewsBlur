@@ -2902,4 +2902,475 @@ people together to talk about the world.</string>
     <string name="relevance_show">Show</string>
     <string name="relevance_end_older">Older unread stories are in Newest first.</string>
     <string name="relevance_archive_feature">Sort any folder by relevance, with More like this and Less like this</string>
+
+    <!-- relevance/RelevanceWhy.kt, RelevanceWhySheet.kt: "Why it's here", in the web's words (common/relevance_why.js, views/relevance_why_popover.js). -->
+    <string name="relevance_why_menu">Why it\'s here</string>
+    <string name="relevance_why_taste">Ranked by your taste</string>
+    <string name="relevance_why_taste_team">Ranked by your team\'s taste</string>
+    <string name="relevance_learned_title">What relevance has learned</string>
+    <string name="relevance_learned_title_team">What the team\'s relevance has learned</string>
+    <string name="relevance_why_press_you">You said %1$s on this story.</string>
+    <string name="relevance_why_press_former">A former teammate said %1$s on this story.</string>
+    <string name="relevance_why_press_teammate">%1$s said %2$s on this story.</string>
+    <string name="relevance_why_title_phrase">the title phrase %1$s</string>
+    <string name="relevance_why_title_pattern">the title pattern %1$s</string>
+    <string name="relevance_why_author">the author %1$s</string>
+    <string name="relevance_why_author_pattern">the author pattern %1$s</string>
+    <string name="relevance_why_tag">the tag %1$s</string>
+    <string name="relevance_why_text_phrase">the text phrase %1$s</string>
+    <string name="relevance_why_text_pattern">the text pattern %1$s</string>
+    <string name="relevance_why_url">the address %1$s</string>
+    <string name="relevance_why_url_pattern">the address pattern %1$s</string>
+    <string name="relevance_why_ai_filter">the AI filter %1$s</string>
+    <string name="relevance_why_rule">the rule %1$s</string>
+    <string name="relevance_why_team_folder_likes">The team\'s training on a folder likes this story.</string>
+    <string name="relevance_why_team_folder_hides">The team\'s training on a folder hides this story.</string>
+    <string name="relevance_why_team_folder_dislikes">The team\'s training on a folder dislikes this story.</string>
+    <string name="relevance_why_this_story">this story</string>
+    <string name="relevance_why_team_training_likes">The team\'s training likes %1$s.</string>
+    <string name="relevance_why_team_training_hides">The team\'s training hides %1$s.</string>
+    <string name="relevance_why_team_training_dislikes">The team\'s training dislikes %1$s.</string>
+    <string name="relevance_why_training_likes">Your training likes %1$s.</string>
+    <string name="relevance_why_training_hides">Your training hides %1$s.</string>
+    <string name="relevance_why_training_dislikes">Your training dislikes %1$s.</string>
+    <string name="relevance_why_press_decides">The press decides where this story sits, over this training.</string>
+    <string name="relevance_why_hidden_here">Stories your training would hide sit here instead, so you can still see them.</string>
+    <string name="relevance_why_hidden_here_team">Stories the team\'s training would hide sit here instead, so you can still see them.</string>
+    <string name="relevance_you_said_more">You said More like this</string>
+    <string name="relevance_you_said_less">You said Less like this</string>
+    <string name="relevance_former_said_more">A former teammate said More like this</string>
+    <string name="relevance_former_said_less">A former teammate said Less like this</string>
+    <string name="relevance_teammate_said_more">%1$s said More like this</string>
+    <string name="relevance_teammate_said_less">%1$s said Less like this</string>
+    <string name="relevance_tag_saved">Saved</string>
+    <string name="relevance_tag_shared">Shared</string>
+    <string name="relevance_tag_read">Read</string>
+    <string name="relevance_tag_opened">Opened</string>
+    <string name="relevance_tag_trained">Trained</string>
+    <plurals name="relevance_why_similar_you_more">
+        <item quantity="one">Similar to a story you said More like this on:</item>
+        <item quantity="other">Similar to stories you said More like this on:</item>
+    </plurals>
+    <plurals name="relevance_why_similar_you_less">
+        <item quantity="one">Similar to a story you said Less like this on:</item>
+        <item quantity="other">Similar to stories you said Less like this on:</item>
+    </plurals>
+    <plurals name="relevance_why_similar_former_more">
+        <item quantity="one">A former teammate said More like this on a similar story:</item>
+        <item quantity="other">A former teammate said More like this on similar stories:</item>
+    </plurals>
+    <plurals name="relevance_why_similar_former_less">
+        <item quantity="one">A former teammate said Less like this on a similar story:</item>
+        <item quantity="other">A former teammate said Less like this on similar stories:</item>
+    </plurals>
+    <plurals name="relevance_why_similar_teammate_more">
+        <item quantity="one">%1$s said More like this on a similar story:</item>
+        <item quantity="other">%1$s said More like this on similar stories:</item>
+    </plurals>
+    <plurals name="relevance_why_similar_teammate_less">
+        <item quantity="one">%1$s said Less like this on a similar story:</item>
+        <item quantity="other">%1$s said Less like this on similar stories:</item>
+    </plurals>
+    <plurals name="relevance_why_similar_saved">
+        <item quantity="one">Similar to a story you saved:</item>
+        <item quantity="other">Similar to stories you saved:</item>
+    </plurals>
+    <plurals name="relevance_why_similar_saved_team">
+        <item quantity="one">Similar to a story the team saved:</item>
+        <item quantity="other">Similar to stories the team saved:</item>
+    </plurals>
+    <plurals name="relevance_why_similar_shared">
+        <item quantity="one">Similar to a story you shared:</item>
+        <item quantity="other">Similar to stories you shared:</item>
+    </plurals>
+    <plurals name="relevance_why_similar_shared_team">
+        <item quantity="one">Similar to a story the team shared:</item>
+        <item quantity="other">Similar to stories the team shared:</item>
+    </plurals>
+    <plurals name="relevance_why_similar_read">
+        <item quantity="one">Similar to a story you read:</item>
+        <item quantity="other">Similar to stories you read:</item>
+    </plurals>
+    <plurals name="relevance_why_similar_read_team">
+        <item quantity="one">Similar to a story the team read:</item>
+        <item quantity="other">Similar to stories the team read:</item>
+    </plurals>
+    <plurals name="relevance_why_similar_opened">
+        <item quantity="one">Similar to a story you opened:</item>
+        <item quantity="other">Similar to stories you opened:</item>
+    </plurals>
+    <plurals name="relevance_why_similar_opened_team">
+        <item quantity="one">Similar to a story the team opened:</item>
+        <item quantity="other">Similar to stories the team opened:</item>
+    </plurals>
+    <plurals name="relevance_why_similar_trained_likes">
+        <item quantity="one">Similar to a story your training likes:</item>
+        <item quantity="other">Similar to stories your training likes:</item>
+    </plurals>
+    <plurals name="relevance_why_similar_trained_likes_team">
+        <item quantity="one">Similar to a story the team\'s training likes:</item>
+        <item quantity="other">Similar to stories the team\'s training likes:</item>
+    </plurals>
+    <plurals name="relevance_why_similar_trained_dislikes">
+        <item quantity="one">Similar to a story your training dislikes:</item>
+        <item quantity="other">Similar to stories your training dislikes:</item>
+    </plurals>
+    <plurals name="relevance_why_similar_trained_dislikes_team">
+        <item quantity="one">Similar to a story the team\'s training dislikes:</item>
+        <item quantity="other">Similar to stories the team\'s training dislikes:</item>
+    </plurals>
+    <string name="relevance_why_similar_more">Similar to what you want more of.</string>
+    <string name="relevance_why_similar_more_team">Similar to what the team wants more of.</string>
+    <string name="relevance_why_similar_less">Similar to what you want less of.</string>
+    <string name="relevance_why_similar_less_team">Similar to what the team wants less of.</string>
+    <string name="relevance_why_similar_stories_more">Similar to stories you want more of:</string>
+    <string name="relevance_why_similar_stories_more_team">Similar to stories the team wants more of:</string>
+    <string name="relevance_why_similar_stories_less">Similar to stories you want less of:</string>
+    <string name="relevance_why_similar_stories_less_team">Similar to stories the team wants less of:</string>
+    <string name="relevance_why_moved_up">Moved up because of a press on a similar story.</string>
+    <string name="relevance_why_moved_down">Moved down because of a press on a similar story.</string>
+    <string name="relevance_why_moved_up_team">Moved up because a press on a similar story taught your team.</string>
+    <string name="relevance_why_moved_down_team">Moved down because a press on a similar story taught your team.</string>
+    <plurals name="relevance_why_moved_up_you">
+        <item quantity="one">Moved up because you pressed More like this on a similar story:</item>
+        <item quantity="other">Moved up because you pressed More like this on similar stories:</item>
+    </plurals>
+    <plurals name="relevance_why_moved_down_you">
+        <item quantity="one">Moved down because you pressed Less like this on a similar story:</item>
+        <item quantity="other">Moved down because you pressed Less like this on similar stories:</item>
+    </plurals>
+    <plurals name="relevance_why_moved_up_former">
+        <item quantity="one">Moved up because a former teammate pressed More like this on a similar story:</item>
+        <item quantity="other">Moved up because a former teammate pressed More like this on similar stories:</item>
+    </plurals>
+    <plurals name="relevance_why_moved_down_former">
+        <item quantity="one">Moved down because a former teammate pressed Less like this on a similar story:</item>
+        <item quantity="other">Moved down because a former teammate pressed Less like this on similar stories:</item>
+    </plurals>
+    <plurals name="relevance_why_moved_up_teammate">
+        <item quantity="one">Moved up because %1$s pressed More like this on a similar story:</item>
+        <item quantity="other">Moved up because %1$s pressed More like this on similar stories:</item>
+    </plurals>
+    <plurals name="relevance_why_moved_down_teammate">
+        <item quantity="one">Moved down because %1$s pressed Less like this on a similar story:</item>
+        <item quantity="other">Moved down because %1$s pressed Less like this on similar stories:</item>
+    </plurals>
+    <string name="relevance_why_moved_up_mixed">Moved up because of presses on similar stories:</string>
+    <string name="relevance_why_moved_down_mixed">Moved down because of presses on similar stories:</string>
+    <string name="relevance_fact_read_share">Read %1$s of its stories</string>
+    <plurals name="relevance_fact_read_count">
+        <item quantity="one">Read %1$s of its %2$s story</item>
+        <item quantity="other">Read %1$s of its %2$s stories</item>
+    </plurals>
+    <plurals name="relevance_fact_long_reads">
+        <item quantity="one">Read %1$s for a while</item>
+        <item quantity="other">Read %1$s for a while</item>
+    </plurals>
+    <plurals name="relevance_fact_saves">
+        <item quantity="one">Saved %1$s story</item>
+        <item quantity="other">Saved %1$s stories</item>
+    </plurals>
+    <plurals name="relevance_fact_shares">
+        <item quantity="one">Shared %1$s story</item>
+        <item quantity="other">Shared %1$s stories</item>
+    </plurals>
+    <string name="relevance_fact_trained_like">Site trained as a like</string>
+    <string name="relevance_fact_trained_dislike">Site trained as a dislike</string>
+    <string name="relevance_why_this_site">this site</string>
+    <string name="relevance_why_site_most">You read most stories from %1$s.</string>
+    <string name="relevance_why_site_most_team">The team reads most stories from %1$s.</string>
+    <string name="relevance_why_site_few">You read few stories from %1$s.</string>
+    <string name="relevance_why_site_few_team">The team reads few stories from %1$s.</string>
+    <string name="relevance_why_site_up">Your habits rank %1$s up.</string>
+    <string name="relevance_why_site_up_team">The team\'s habits rank %1$s up.</string>
+    <string name="relevance_why_site_down">Your habits rank %1$s down.</string>
+    <string name="relevance_why_site_down_team">The team\'s habits rank %1$s down.</string>
+    <string name="relevance_why_interest_hidden_more">It matches one of your interests.</string>
+    <string name="relevance_why_interest_hidden_less">It matches something you want less of.</string>
+    <string name="relevance_why_interest_hidden_more_team">It matches an interest the team learned on a folder.</string>
+    <string name="relevance_why_interest_hidden_less_team">It matches something the team wants less of, learned on a folder.</string>
+    <string name="relevance_why_interest_more">It matches your interest in %1$s.</string>
+    <string name="relevance_why_interest_less">It matches %1$s, which you want less of.</string>
+    <string name="relevance_why_interest_more_team">It matches the team\'s interest in %1$s.</string>
+    <string name="relevance_why_interest_less_team">It matches %1$s, which the team wants less of.</string>
+    <string name="relevance_why_edit_interests">Edit your interests</string>
+    <string name="relevance_why_edit_interests_team">Edit the team\'s interests</string>
+    <string name="relevance_why_unasked">AI matching hasn\'t checked this story against your interests yet, so it may still move.</string>
+    <string name="relevance_why_unasked_team">AI matching hasn\'t checked this story against the team\'s interests yet, so it may still move.</string>
+    <string name="relevance_why_waiting">This story isn\'t ready to compare with what relevance learned yet.</string>
+    <string name="relevance_why_nothing_learned">Nothing to go on yet. Press More like this or Less like this on a few stories and they\'ll start to sort.</string>
+    <string name="relevance_why_nothing_learned_team">Nothing to go on yet. Press More like this or Less like this on a few team stories and they\'ll start to sort.</string>
+    <string name="relevance_why_no_embedding">This story can\'t be compared with what relevance learned, and its site has no reading habits yet.</string>
+    <string name="relevance_why_no_habits">Relevance hasn\'t learned enough from your reading to compare stories, and this site has no reading habits yet.</string>
+    <string name="relevance_why_no_habits_team">Relevance hasn\'t learned enough from the team\'s reading to compare stories, and this site has no reading habits yet.</string>
+    <string name="relevance_why_no_interest_match">It matches none of your interests, and nothing else is strong enough to move it.</string>
+    <string name="relevance_why_no_interest_match_team">It matches none of the team\'s interests, and nothing else is strong enough to move it.</string>
+    <string name="relevance_why_nothing_other">Nothing points either way strongly enough to move it.</string>
+    <string name="relevance_not_allowed">Relevance comes with Premium Archive.</string>
+    <string name="relevance_why_invalid">That story wasn\'t understood.</string>
+    <string name="relevance_why_not_readable">That story isn\'t on a site you read.</string>
+    <string name="relevance_why_not_found">That story is no longer available.</string>
+    <string name="relevance_why_unknown">Why this story is here couldn\'t be worked out.</string>
+    <string name="relevance_why_no_answer">Couldn\'t load why this story is here.</string>
+    <string name="relevance_edit_training">Edit training</string>
+    <string name="relevance_no_longer_in_feeds">No longer in your feeds</string>
+    <string name="relevance_untitled_story">Untitled story</string>
+    <string name="relevance_close">Close</string>
+
+    <!-- relevance/RelevanceLearned.kt, RelevanceLearnedActivity.kt: "What relevance has learned", in the web's words (common/relevance_learned.js, reader/reader_relevance.js). -->
+    <string name="relevance_tab_interests">Interests</string>
+    <string name="relevance_tab_votes">More and less</string>
+    <string name="relevance_tab_taught">What you taught</string>
+    <string name="relevance_tab_sites">Sites</string>
+    <string name="relevance_whose">Whose relevance</string>
+    <string name="relevance_yours">Yours</string>
+    <string name="relevance_scope_note">Ranks your own folders, and only you teach it.</string>
+    <string name="relevance_scope_note_team">Ranks the team\'s folders, one order for the whole team. Anyone on the team teaches it.</string>
+    <string name="relevance_list_failed">This list didn\'t load. Check your connection and try again.</string>
+    <string name="relevance_list_restarted">The list changed while it was open, so it starts again from the newest.</string>
+    <string name="relevance_try_again">Try again</string>
+    <string name="relevance_show_more">Show more</string>
+    <string name="relevance_pressed_by_you">Pressed by you</string>
+    <string name="relevance_pressed_by_former">Pressed by a former teammate</string>
+    <string name="relevance_pressed_by">Pressed by %1$s</string>
+    <plurals name="relevance_read_seconds">
+        <item quantity="one">Read for %1$s second</item>
+        <item quantity="other">Read for %1$s seconds</item>
+    </plurals>
+    <plurals name="relevance_opened_seconds">
+        <item quantity="one">Opened for %1$s second</item>
+        <item quantity="other">Opened for %1$s seconds</item>
+    </plurals>
+    <plurals name="relevance_read_minutes">
+        <item quantity="one">Read for %1$s minute</item>
+        <item quantity="other">Read for %1$s minutes</item>
+    </plurals>
+    <plurals name="relevance_opened_minutes">
+        <item quantity="one">Opened for %1$s minute</item>
+        <item quantity="other">Opened for %1$s minutes</item>
+    </plurals>
+    <plurals name="relevance_all_presses">
+        <item quantity="one">All %1$s in More and less</item>
+        <item quantity="other">All %1$s in More and less</item>
+    </plurals>
+    <string name="relevance_all_presses_link">See them all in More and less</string>
+    <plurals name="relevance_learned_read">
+        <item quantity="one">%1$s story you read</item>
+        <item quantity="other">%1$s stories you read</item>
+    </plurals>
+    <plurals name="relevance_learned_read_team">
+        <item quantity="one">%1$s story the team read</item>
+        <item quantity="other">%1$s stories the team read</item>
+    </plurals>
+    <plurals name="relevance_learned_saves">
+        <item quantity="one">%1$s save or share</item>
+        <item quantity="other">%1$s saves and shares</item>
+    </plurals>
+    <plurals name="relevance_learned_presses">
+        <item quantity="one">%1$s press</item>
+        <item quantity="other">%1$s presses</item>
+    </plurals>
+    <string name="relevance_learned_from">Learned from %1$s, %2$s, and %3$s.</string>
+    <string name="relevance_today_at">Today at %1$s</string>
+    <string name="relevance_yesterday_at">Yesterday at %1$s</string>
+    <string name="relevance_this_week">This week</string>
+    <string name="relevance_earlier">Earlier</string>
+    <string name="relevance_empty_sites">No site ranks up or down yet. Relevance works this out from what you read, save and share on each site, and from training a site.</string>
+    <string name="relevance_empty_sites_team">No team site ranks up or down yet. Relevance works this out from what the team reads, saves and shares on each site, and from training a site.</string>
+    <string name="relevance_empty_votes">Press More like this or Less like this on any story in your own folders, from its row, its menu or the open story, and it shows here.</string>
+    <string name="relevance_empty_votes_team">Nobody has pressed More like this or Less like this on a team story yet. Press either on a story in a team folder and it shows here, with who pressed it.</string>
+    <string name="relevance_empty_taught">Nothing yet. Open, save or share stories in your own folders, or press More like this or Less like this, and it shows here.</string>
+    <string name="relevance_empty_taught_team">You haven\'t taught the team\'s relevance anything yet. Open, save or share stories in team folders, or press More like this or Less like this on them, and it shows here.</string>
+    <string name="relevance_sites_note">Read only. Relevance works these out from the last 30 days of your reading. To change a site for good, train it.</string>
+    <string name="relevance_sites_note_team">Read only. Relevance works these out from the last 30 days of the team\'s reading, as the team\'s totals. To change a site for good, train it.</string>
+    <string name="relevance_taught_note">Everything you taught relevance on your own folders. Remove anything and it stops counting. A save or share you remove here stays saved or shared.</string>
+    <string name="relevance_taught_note_team">Teammates see your presses by name. Your reading counts only in the team\'s total, and nobody sees it as yours. A save or share you remove here stays saved or shared.</string>
+    <string name="relevance_added_by_you">Added by you</string>
+    <string name="relevance_added_by_former">Added by a former teammate</string>
+    <string name="relevance_added_by">Added by %1$s</string>
+    <string name="relevance_changed_by_you">Changed by you</string>
+    <string name="relevance_changed_by_former">Changed by a former teammate</string>
+    <string name="relevance_changed_by">Changed by %1$s</string>
+    <string name="relevance_learned_from_yours">Learned from your presses</string>
+    <string name="relevance_learned_from_team">Learned from the team\'s presses</string>
+    <string name="relevance_interest_removed_note">Removed, so it doesn\'t count. Restore it to count it again.</string>
+    <string name="relevance_interest_paused_note">Paused, so it doesn\'t count until it\'s resumed.</string>
+    <string name="relevance_interest_not_counting_note">It doesn\'t count until it has a description.</string>
+    <string name="relevance_strength_little">A little</string>
+    <string name="relevance_strength_some">Some</string>
+    <string name="relevance_strength_lot">A lot</string>
+    <string name="relevance_hide_stories">Hide stories</string>
+    <plurals name="relevance_show_stories">
+        <item quantity="one">Show %1$s story</item>
+        <item quantity="other">Show %1$s stories</item>
+    </plurals>
+    <string name="relevance_hide_removed">Hide removed interests</string>
+    <plurals name="relevance_show_removed">
+        <item quantity="one">Show %1$s removed interest</item>
+        <item quantity="other">Show %1$s removed interests</item>
+    </plurals>
+    <string name="relevance_interests_note">Relevance learns your interests from your More like this and Less like this presses, and AI matching checks new stories against each description. Change any of them and your change stays when relevance learns again.</string>
+    <string name="relevance_interests_note_team">Relevance learns the team\'s interests from everyone\'s presses on team folders, and AI matching checks new stories against each description. Anyone on the team can change them, and a change stays when relevance learns again.</string>
+    <string name="relevance_interests_none_unavailable">No interests yet. Relevance isn\'t learning interests from presses right now, but you can add one in your own words.</string>
+    <string name="relevance_interests_none_unavailable_team">No interests yet. Relevance isn\'t learning the team\'s interests from presses right now, but anyone on the team can add one in their own words.</string>
+    <string name="relevance_interests_none_soon">No interests yet. Relevance learns yours from your latest presses within a day.</string>
+    <string name="relevance_interests_none_soon_team">No interests yet. Relevance learns the team\'s from its latest presses within a day.</string>
+    <plurals name="relevance_interests_none_after">
+        <item quantity="one">No interests yet. After %1$s press of More like this or Less like this, relevance learns what your presses have in common.</item>
+        <item quantity="other">No interests yet. After %1$s presses of More like this or Less like this, relevance learns what your presses have in common.</item>
+    </plurals>
+    <plurals name="relevance_interests_none_after_team">
+        <item quantity="one">No interests yet. After %1$s press of More like this or Less like this on team stories, relevance learns what the team\'s presses have in common.</item>
+        <item quantity="other">No interests yet. After %1$s presses of More like this or Less like this on team stories, relevance learns what the team\'s presses have in common.</item>
+    </plurals>
+    <plurals name="relevance_interests_made">
+        <item quantity="one">You\'ve made %1$s so far.</item>
+        <item quantity="other">You\'ve made %1$s so far.</item>
+    </plurals>
+    <plurals name="relevance_interests_made_since">
+        <item quantity="one">You\'ve made %1$s since it last learned.</item>
+        <item quantity="other">You\'ve made %1$s since it last learned.</item>
+    </plurals>
+    <plurals name="relevance_interests_made_team">
+        <item quantity="one">The team has made %1$s so far.</item>
+        <item quantity="other">The team has made %1$s so far.</item>
+    </plurals>
+    <plurals name="relevance_interests_made_since_team">
+        <item quantity="one">The team has made %1$s since it last learned.</item>
+        <item quantity="other">The team has made %1$s since it last learned.</item>
+    </plurals>
+    <string name="relevance_add_hint">Once it is added, it is rewritten in neutral words for AI matching, and you can edit it.</string>
+    <string name="relevance_add_hint_plain">AI matching checks new stories against what you write.</string>
+    <string name="relevance_added">Added.</string>
+    <string name="relevance_added_rewritten">Added. Its description above is what you wrote, in neutral words for AI matching. Edit it if it reads wrong.</string>
+    <string name="relevance_saved_rewritten">Saved. Its description above is what you wrote, in neutral words for AI matching. Edit it if it reads wrong.</string>
+    <string name="relevance_invalid_scope">Choose your own relevance or your team\'s.</string>
+    <string name="relevance_interest_invalid">Give the interest a description of up to 200 characters, More or Less, and a strength from 1 to 3.</string>
+    <string name="relevance_interest_not_found">That interest is no longer there.</string>
+    <string name="relevance_interests_changed">These interests changed while you were editing. Your edit is still here, so save it again to apply it.</string>
+    <string name="relevance_interests_too_many">That\'s as many interests as relevance keeps. Remove one to add another.</string>
+    <string name="relevance_no_team">You aren\'t on a team.</string>
+    <string name="relevance_interest_not_saved">That change couldn\'t be saved.</string>
+    <string name="relevance_save_again">Save again</string>
+    <string name="relevance_interest_no_answer">Couldn\'t save. Check your connection and try again.</string>
+    <string name="relevance_resting_month">AI matching is paused for the rest of the month, and no new interests are learned. Stories are still ranked from your reading and training.</string>
+    <string name="relevance_resting_month_team">AI matching is paused for the rest of the month, and no new interests are learned. Stories are still ranked from the team\'s reading and training.</string>
+    <string name="relevance_resting_until">AI matching is paused until %1$s, and no new interests are learned until then. Stories are still ranked from your reading and training.</string>
+    <string name="relevance_resting_until_team">AI matching is paused until %1$s, and no new interests are learned until then. Stories are still ranked from the team\'s reading and training.</string>
+    <string name="relevance_credits_title">Credits used this month</string>
+    <string name="relevance_credits_team_note">Everyone on the team uses the team\'s credits, so these count all of the team\'s relevance.</string>
+    <string name="relevance_credits_matching">Matching stories with interests</string>
+    <string name="relevance_credits_interests">Learning and rewriting interests</string>
+    <plurals name="relevance_credits_amount">
+        <item quantity="one">%1$s credit</item>
+        <item quantity="other">%1$s credits</item>
+    </plurals>
+    <string name="relevance_header_failed">What relevance has learned didn\'t load. Check your connection and try again.</string>
+    <string name="relevance_learned_training">Learned from your training so far.</string>
+    <string name="relevance_learned_training_team">Learned from the team\'s training so far.</string>
+    <plurals name="relevance_team_totals">
+        <item quantity="one">Totals for all %1$s of you, on team folders only. Nobody\'s private reading is counted.</item>
+        <item quantity="other">Totals for all %1$s of you, on team folders only. Nobody\'s private reading is counted.</item>
+    </plurals>
+    <string name="relevance_team_totals_you">Totals for you, on team folders only. Nobody\'s private reading is counted.</string>
+    <plurals name="relevance_compare_with">
+        <item quantity="one">%1$s story to compare with</item>
+        <item quantity="other">%1$s stories to compare with</item>
+    </plurals>
+    <plurals name="relevance_sites_by_habit">
+        <item quantity="one">%1$s site ranked by habit</item>
+        <item quantity="other">%1$s sites ranked by habit</item>
+    </plurals>
+    <string name="relevance_nothing_title">Nothing to go on yet</string>
+    <string name="relevance_nothing_text">Every story is Neutral for now. Press More like this or Less like this on a few stories and they\'ll start to sort.</string>
+    <string name="relevance_nothing_text_team">Every story in team folders is Neutral for now. Press More like this or Less like this on a few team stories and they\'ll start to sort.</string>
+    <string name="relevance_reset_on">Reset on %1$s</string>
+    <string name="relevance_status_rebuilding">Learning from the latest presses and reading. This takes a minute or two.</string>
+    <string name="relevance_status_failed">The last update didn\'t finish. Relevance keeps ranking with what it learned before and tries again later.</string>
+    <string name="relevance_reset_prompt">Type \"%1$s\" to confirm</string>
+    <string name="relevance_reset_mistyped">Type \"%1$s\" to reset relevance.</string>
+    <plurals name="relevance_reset_forgets">
+        <item quantity="one">It forgets your %1$s press and what it learned from your reading, saves and shares.</item>
+        <item quantity="other">It forgets your %1$s presses and what it learned from your reading, saves and shares.</item>
+    </plurals>
+    <string name="relevance_reset_forgets_plain">It forgets your presses and what it learned from your reading, saves and shares.</string>
+    <plurals name="relevance_reset_forgets_team">
+        <item quantity="one">It forgets the team\'s presses, %1$s of them in folders you see, and what it learned from the team\'s reading, saves and shares.</item>
+        <item quantity="other">It forgets the team\'s presses, %1$s of them in folders you see, and what it learned from the team\'s reading, saves and shares.</item>
+    </plurals>
+    <string name="relevance_reset_forgets_team_plain">It forgets the team\'s presses and what it learned from the team\'s reading, saves and shares.</string>
+    <string name="relevance_reset_question">Reset your relevance?</string>
+    <string name="relevance_reset_question_team">Reset relevance for everyone on %1$s?</string>
+    <string name="relevance_reset_interests">Your interests go too, those you added among them.</string>
+    <string name="relevance_reset_interests_team">The team\'s interests go too, those added by hand among them.</string>
+    <string name="relevance_reset_keeps">Your training, saved and shared stories, and what you have read stay as they are.</string>
+    <string name="relevance_reset_keeps_team">Training, saved and shared stories, and what everyone has read stay as they are.</string>
+    <string name="relevance_reset_activity">The team\'s Activity will show that you reset it.</string>
+    <string name="relevance_reset_done">Your relevance was reset. It learns again from what you do from now on.</string>
+    <string name="relevance_reset_done_team">The team\'s relevance was reset. It learns again from what anyone on the team does from now on.</string>
+    <string name="relevance_reset_no_answer">Couldn\'t reset. Try again.</string>
+    <string name="relevance_reset_link">Reset relevance</string>
+    <string name="relevance_reset_link_team">Reset the team\'s relevance</string>
+    <string name="relevance_reset_footer_note">Resetting forgets presses and what relevance learned, never training.</string>
+    <string name="relevance_resetting">Resetting...</string>
+    <string name="relevance_reset">Reset</string>
+    <string name="relevance_interests_group">Your interests</string>
+    <string name="relevance_interests_group_team">The team\'s interests</string>
+    <string name="relevance_direction_more">More</string>
+    <string name="relevance_direction_less">Less</string>
+    <string name="relevance_more_or_less">More or Less</string>
+    <string name="relevance_strength">Strength</string>
+    <string name="relevance_paused_tag">Paused</string>
+    <string name="relevance_not_counting_tag">Not counting</string>
+    <string name="relevance_edit">Edit</string>
+    <string name="relevance_pause">Pause</string>
+    <string name="relevance_resume">Resume</string>
+    <string name="relevance_remove">Remove</string>
+    <string name="relevance_restore">Restore</string>
+    <string name="relevance_against">Against this interest</string>
+    <string name="relevance_label">Label</string>
+    <string name="relevance_description">Description</string>
+    <string name="relevance_save">Save</string>
+    <string name="relevance_saving">Saving...</string>
+    <string name="relevance_cancel">Cancel</string>
+    <string name="relevance_add_title">Add an interest in your own words</string>
+    <string name="relevance_add_placeholder">For example: city council meetings</string>
+    <string name="relevance_add">Add</string>
+    <string name="relevance_adding">Adding...</string>
+    <string name="relevance_removed_group">Removed</string>
+    <string name="relevance_clear">Clear</string>
+    <string name="relevance_cleared">Cleared</string>
+    <string name="relevance_no_presses">No presses yet.</string>
+    <string name="relevance_presses_group">Presses</string>
+    <string name="relevance_presses_group_team">Your presses</string>
+    <string name="relevance_saves_group">Saves and shares</string>
+    <string name="relevance_saves_group_team">Your saves and shares on team folders</string>
+    <string name="relevance_opened_group">Stories you opened</string>
+    <string name="relevance_opened_group_team">Stories you opened on team folders</string>
+    <string name="relevance_removed_text">Removed. It no longer teaches relevance.</string>
+    <string name="relevance_ranked_up">Ranked up</string>
+    <string name="relevance_ranked_down">Ranked down</string>
+    <string name="relevance_ranks_up">Ranks its stories up</string>
+    <string name="relevance_ranks_down">Ranks its stories down</string>
+    <string name="relevance_train_site">Train this site</string>
+    <string name="relevance_order_note">Most relevant first, and newest first inside each group.</string>
+
+    <!-- relevance/RelevanceViews.kt: the first run card and the ranking line over a list in relevance order (common/relevance_order.js intro). -->
+    <string name="relevance_intro_first">Relevance puts the stories you\'re most likely to want at the top. It learns from what you read, save, share and train, and from More like this and Less like this.</string>
+    <string name="relevance_intro_nothing">Nothing to go on yet, so every story is Neutral for now. Press More like this or Less like this on a few stories and they\'ll start to sort.</string>
+    <string name="relevance_intro_learned_link">What it has learned</string>
+    <string name="relevance_intro_how_link">How it learns</string>
+    <string name="relevance_intro_got_it">Got it</string>
+    <string name="relevance_intro_dismiss">Dismiss</string>
+    <plurals name="relevance_ranking">
+        <item quantity="one">Ranking %1$s more story. It\'ll sort when you open this again.</item>
+        <item quantity="other">Ranking %1$s more stories. They\'ll sort when you open this again.</item>
+    </plurals>
+    <plurals name="relevance_ranked">
+        <item quantity="one">%1$s more story is ranked.</item>
+        <item quantity="other">%1$s more stories are ranked.</item>
+    </plurals>
+    <string name="relevance_ranked_more">More stories are ranked.</string>
+    <string name="relevance_sort_again">Sort again</string>
+    <string name="relevance_nothing_line">Nothing to go on yet, so every story is Neutral for now.</string>
 </resources>

@@ -127,6 +127,7 @@ class ReadingStoryMenuPopup(
             maybeAddActionRow(menu, R.id.menu_intel, R.drawable.ic_feed_train)?.let(::add)
             maybeAddActionRow(menu, R.id.menu_relevance_more, R.drawable.ic_relevance_more)?.let(::add)
             maybeAddActionRow(menu, R.id.menu_relevance_less, R.drawable.ic_relevance_less)?.let(::add)
+            maybeAddActionRow(menu, R.id.menu_relevance_why, R.drawable.ic_trainer_info)?.let(::add)
             maybeAddActionRow(menu, R.id.menu_reading_sharenewsblur, R.drawable.ic_share)?.let(::add)
             maybeAddActionRow(menu, R.id.menu_reading_original, R.drawable.ic_world)?.let(::add)
             maybeAddActionRow(menu, R.id.menu_go_to_feed, R.drawable.ic_story_feed_gray46)?.let(::add)

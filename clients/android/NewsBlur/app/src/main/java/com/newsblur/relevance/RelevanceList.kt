@@ -35,7 +35,10 @@ class RelevanceList(
         val read: Boolean,
     )
 
-    /** The page's answer as the list reads it (StoriesResponse.java's relevance keys). */
+    /**
+     * The page's answer as the list reads it (StoriesResponse.java's relevance keys): ranking counts the stories still
+     * being ranked in the background, unranked those the snapshot left unranked.
+     */
     data class Answer(
         val order: String?,
         val snapshot: String?,
@@ -44,6 +47,8 @@ class RelevanceList(
         val hidden: Int?,
         val older: Boolean?,
         val refused: String?,
+        val ranking: Int? = null,
+        val unranked: Int? = null,
     )
 
     /** A group's header: its tier, its unread count, how many of those training hides, and whether it is collapsed. */
@@ -79,6 +84,19 @@ class RelevanceList(
     @Volatile
     var older = false
         private set
+
+    @Volatile
+    var ranking = 0
+        private set
+
+    @Volatile
+    var unranked = 0
+        private set
+
+    // RelevanceList.kt: the background finished ranking what the snapshot left unranked (heardRanked).
+    @Volatile
+    var ranked = false
+        private set
     private var counts: Map<Int, Int> = emptyMap()
     private var hidden = 0
     private var emptyRun = 0
@@ -107,6 +125,9 @@ class RelevanceList(
         done = false
         refused = null
         older = false
+        ranking = 0
+        unranked = 0
+        ranked = false
         counts = emptyMap()
         hidden = 0
         emptyRun = 0
@@ -132,7 +153,67 @@ class RelevanceList(
         answer.counts?.let { given -> counts = given.mapNotNull { (tier, count) -> tier.toIntOrNull()?.let { it to count } }.toMap() }
         answer.hidden?.let { hidden = it }
         answer.older?.let { older = it }
+        answer.ranking?.let { ranking = it }
+        answer.unranked?.let { unranked = it }
         return true
+    }
+
+    /**
+     * A relevance:ranked:<snapshot> message (apps/relevance/tasks.py) is for this list only when it names the snapshot
+     * the list holds (the web's heard_ranked). Returns whether it was: the list then offers Sort again, and never
+     * reorders itself.
+     */
+    @Synchronized
+    fun heardRanked(snapshot: String): Boolean {
+        if (snapshot != this.snapshot) return false
+        ranked = true
+        return true
+    }
+
+    /** What sits above the list (the web's intro): the first run card until dismissed, and one line. */
+    data class Intro(
+        val card: Card?,
+        val line: Line?,
+    ) {
+        enum class Card { FIRST, NOTHING }
+
+        enum class LineKind { RANKED, RANKING, NOTHING }
+
+        data class Line(
+            val kind: LineKind,
+            val count: Int = 0,
+        )
+
+        val empty: Boolean get() = card == null && line == null
+    }
+
+    /**
+     * The first run card shows until the person dismisses it; with every story Neutral and nothing still being ranked
+     * it says there is nothing to go on yet, and once dismissed a quiet line says so instead. Stories still being ranked
+     * say how many, and become Sort again once the server says they are ranked.
+     */
+    @Synchronized
+    fun intro(
+        shown: List<Shown>,
+        dismissed: Boolean,
+    ): Intro {
+        val (tallied, _) = counts(shown)
+        val total = RelevanceRules.TIERS.sumOf { tallied[it] ?: 0 }
+        val nothing = total > 0 && total == (tallied[0] ?: 0) && ranking == 0 && unranked == 0
+        val card =
+            when {
+                dismissed -> null
+                nothing -> Intro.Card.NOTHING
+                else -> Intro.Card.FIRST
+            }
+        val line =
+            when {
+                ranked -> Intro.Line(Intro.LineKind.RANKED, ranking)
+                ranking > 0 -> Intro.Line(Intro.LineKind.RANKING, ranking)
+                nothing && dismissed -> Intro.Line(Intro.LineKind.NOTHING)
+                else -> null
+            }
+        return Intro(card, line)
     }
 
     /**
@@ -313,5 +394,10 @@ class RelevanceList(
 
     companion object {
         const val RELEVANCE = "relevance"
+
+        private val RANKED = Regex("^relevance:ranked:(\\w+)$")
+
+        /** The snapshot a relevance:ranked:<snapshot> user update names, or null for any other message. */
+        fun rankedSnapshot(message: String): String? = RANKED.matchEntire(message)?.groupValues?.get(1)
     }
 }

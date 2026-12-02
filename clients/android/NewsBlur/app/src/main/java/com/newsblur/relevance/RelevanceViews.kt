@@ -52,8 +52,8 @@ object RelevanceViews {
 
     /**
      * More like this and Less like this in a story's menu (a row's menu, the open story's menu), for an account with
-     * relevance on a list that offers it. Each says what pressing it does now; on a team site the press is the team's,
-     * and the chosen one says who chose it.
+     * relevance on a list that offers it, then "Why it's here" (RelevanceWhySheet.kt). Each press says what pressing it
+     * does now; on a team site the press is the team's, and the chosen one says who chose it.
      */
     fun addPresses(
         activity: NbActivity,
@@ -74,9 +74,12 @@ object RelevanceViews {
                 .add(Menu.NONE, id, Menu.NONE, if (said == null) title else "$title \u00B7 $said")
                 .setIcon(if (value > 0) R.drawable.ic_relevance_more else R.drawable.ic_relevance_less)
         }
+        if (RelevanceWhy.offersWhy(true, true, hash)) {
+            menu.add(Menu.NONE, R.id.menu_relevance_why, Menu.NONE, R.string.relevance_why_menu).setIcon(R.drawable.ic_trainer_info)
+        }
     }
 
-    /** A press from a story's menu; false for any other item. */
+    /** A press, or "Why it's here", from a story's menu; false for any other item. */
     fun pressed(
         activity: NbActivity,
         itemId: Int,
@@ -87,6 +90,10 @@ object RelevanceViews {
             when (itemId) {
                 R.id.menu_relevance_more -> RelevancePress.MORE
                 R.id.menu_relevance_less -> RelevancePress.LESS
+                R.id.menu_relevance_why -> {
+                    story?.let { RelevanceWhySheet.show(activity, it, fs) }
+                    return true
+                }
                 else -> return false
             }
         val hash = story?.storyHash ?: return true
@@ -219,6 +226,144 @@ object RelevanceViews {
         holder.row.contentDescription =
             context.getString(if (group.collapsed) R.string.relevance_show_group else R.string.relevance_collapse_group, name)
         holder.row.setOnClickListener { onToggle() }
+    }
+
+    // RelevanceViews.kt: the person dismissed the first run card, kept on this device (the web keeps it as the
+    // relevance_intro_dismissed preference).
+    const val INTRO_DISMISSED = "relevance_intro_dismissed"
+
+    /** What sits above a list in relevance order (RelevanceList.intro): the first run card and one line. */
+    class IntroHolder(
+        val column: LinearLayout,
+    ) : RecyclerView.ViewHolder(column)
+
+    fun intro(parent: ViewGroup): IntroHolder {
+        val context = parent.context
+        val column =
+            LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(UIUtils.dp2px(context, 12), UIUtils.dp2px(context, 10), UIUtils.dp2px(context, 12), UIUtils.dp2px(context, 4))
+                layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            }
+        return IntroHolder(column)
+    }
+
+    /**
+     * The first run card says what relevance does, or that it has nothing to go on yet, with the way to what it has
+     * learned, Got it and Dismiss, both of which put it away for good. The line under it says how many stories are still
+     * being ranked, then offers Sort again, which opens the list afresh.
+     */
+    fun bindIntro(
+        holder: IntroHolder,
+        intro: RelevanceList.Intro,
+        onLearned: () -> Unit,
+        onDismiss: () -> Unit,
+        onSort: () -> Unit,
+    ) {
+        val context = holder.column.context
+
+        fun dp(value: Int) = UIUtils.dp2px(context, value)
+        val primary = MaterialColors.getColor(holder.column, android.R.attr.textColorPrimary)
+        val secondary = MaterialColors.getColor(holder.column, android.R.attr.textColorSecondary)
+        val accent = MaterialColors.getColor(holder.column, R.attr.teamAccentTextColor)
+
+        fun action(
+            title: Int,
+            onClick: () -> Unit,
+        ) = TextView(context).apply {
+            textSize = 13f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(accent)
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+            setText(title)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { onClick() }
+        }
+        holder.column.removeAllViews()
+        intro.card?.let { card ->
+            val box =
+                LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(12), dp(10), dp(4), dp(4))
+                    background =
+                        GradientDrawable().apply {
+                            cornerRadius = dp(8).toFloat()
+                            setStroke(dp(1), (secondary and 0x00FFFFFF) or 0x40000000)
+                        }
+                }
+            val top = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+            top.addView(
+                TextView(context).apply {
+                    textSize = 14f
+                    setTextColor(primary)
+                    setText(if (card == RelevanceList.Intro.Card.NOTHING) R.string.relevance_intro_nothing else R.string.relevance_intro_first)
+                },
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
+            )
+            top.addView(
+                ImageView(context).apply {
+                    setImageResource(R.drawable.ic_trainer_clear)
+                    imageTintList = android.content.res.ColorStateList.valueOf(secondary)
+                    contentDescription = context.getString(R.string.relevance_intro_dismiss)
+                    setPadding(dp(6), dp(6), dp(6), dp(6))
+                    isClickable = true
+                    isFocusable = true
+                    setOnClickListener { onDismiss() }
+                },
+                LinearLayout.LayoutParams(dp(32), dp(32)),
+            )
+            box.addView(top)
+            val actions =
+                LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+            actions.addView(action(if (card == RelevanceList.Intro.Card.NOTHING) R.string.relevance_intro_how_link else R.string.relevance_intro_learned_link, onLearned))
+            actions.addView(action(R.string.relevance_intro_got_it, onDismiss))
+            box.addView(actions)
+            holder.column.addView(box)
+        }
+        intro.line?.let { line ->
+            val row =
+                LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    minimumHeight = dp(36)
+                    setPadding(dp(4), if (intro.card != null) dp(6) else 0, 0, 0)
+                    accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+                }
+            row.addView(
+                TextView(context).apply {
+                    textSize = 13f
+                    setTextColor(secondary)
+                    text = introLineText(context, line)
+                },
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
+            )
+            if (line.kind == RelevanceList.Intro.LineKind.RANKED) row.addView(action(R.string.relevance_sort_again, onSort))
+            holder.column.addView(row)
+        }
+    }
+
+    private fun introLineText(
+        context: Context,
+        line: RelevanceList.Intro.Line,
+    ): String {
+        val count =
+            java.text.NumberFormat
+                .getIntegerInstance()
+                .format(line.count)
+        return when (line.kind) {
+            RelevanceList.Intro.LineKind.RANKING -> context.resources.getQuantityString(R.plurals.relevance_ranking, line.count, count)
+            RelevanceList.Intro.LineKind.RANKED ->
+                if (line.count > 0) {
+                    context.resources.getQuantityString(R.plurals.relevance_ranked, line.count, count)
+                } else {
+                    context.getString(R.string.relevance_ranked_more)
+                }
+            RelevanceList.Intro.LineKind.NOTHING -> context.getString(R.string.relevance_nothing_line)
+        }
     }
 
     /** The lines under a list in relevance order that has paged to its end (RelevanceList.endLines). */

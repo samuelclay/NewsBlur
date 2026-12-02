@@ -1,5 +1,6 @@
 package com.newsblur.realtime
 
+import com.newsblur.relevance.RelevanceList
 import com.newsblur.relevance.RelevancePress
 
 /**
@@ -51,6 +52,14 @@ sealed interface RealtimeMessage {
         val vote: RelevancePress.Vote,
     ) : RealtimeMessage
 
+    /**
+     * user:update relevance:ranked:<snapshot> (apps/relevance/tasks.py RankRelevanceList): the background ranked the
+     * stories a list's snapshot left unranked (relevance/RelevanceList.kt heardRanked).
+     */
+    data class RelevanceRanked(
+        val snapshot: String,
+    ) : RealtimeMessage
+
     /** feed:update on a feed channel: utils/feed_fetcher.py fetched new stories for it. */
     data class FeedFetched(
         val feedId: String,
@@ -99,6 +108,7 @@ sealed interface RealtimeMessage {
                 message == "interaction:new" -> InteractionNew
                 message.startsWith("reload:") -> ReloadFeeds
                 message.startsWith("relevance:vote:") -> RelevancePress.voteMessage(message)?.let(::RelevanceVote)
+                message.startsWith("relevance:ranked:") -> RelevanceList.rankedSnapshot(message)?.let(::RelevanceRanked)
                 else -> null
             }
 
