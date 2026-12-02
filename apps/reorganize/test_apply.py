@@ -244,15 +244,19 @@ class Test_ApplyProposal(TestCase):
     def skips(self, response):
         return {item["id"]: item["reason"] for item in response["result"]["skipped"]}
 
-    def subscription_saves_fail(self):
-        """Make every UserSubscription save, as muting and unmuting do, a statement Postgres refuses."""
+    @contextmanager
+    def subscription_writes_fail(self):
+        """Make every bulk update, as muting makes, and every UserSubscription save, as unmuting
+        makes, a statement Postgres refuses."""
 
-        def rejected_statement(subscription, **kwargs):
+        def rejected_statement(*args, **kwargs):
             # Postgres refuses every statement after this one until the transaction rolls back.
             with connection.cursor() as cursor:
                 cursor.execute("SELECT 1 / 0")
 
-        return patch.object(UserSubscription, "save", rejected_statement)
+        with patch.object(UserSubscription, "save", rejected_statement):
+            with patch.object(QuerySet, "update", rejected_statement):
+                yield
 
     def test_a_plan_error_saves_nothing(self):
         icon = MFolderIcon.objects.create(user_id=self.user.pk, folder_title="Tech", icon_type="emoji")
@@ -937,7 +941,7 @@ class Test_ApplyProposal(TestCase):
         )
 
         # The tree is saved and the folder settings have followed the rename when muting fails.
-        with self.subscription_saves_fail():
+        with self.subscription_writes_fail():
             with self.assertRaises(DatabaseError):
                 apply_proposal(self.user, proposal)
 
@@ -1014,7 +1018,7 @@ class Test_ApplyProposal(TestCase):
         applied = self.tree(self.user)
 
         # The tree and the folder settings are already put back when unmuting fails.
-        with self.subscription_saves_fail():
+        with self.subscription_writes_fail():
             with self.assertRaises(DatabaseError):
                 undo_proposal(self.user, self.stored(proposal))
 
@@ -1144,26 +1148,44 @@ class Test_ApplyProposal(TestCase):
             )
         )
 
-    def test_sites_whose_folders_change_have_their_unread_counts_recalculated(self):
+    def test_only_sites_whose_auto_mark_read_days_change_have_their_unread_counts_recalculated(self):
+        """A site's folders decide its unread cutoff only through folder auto mark read settings, and
+        the next feed refresh recounts every marked site before it answers, so a move that leaves a
+        site's days as they were marks nothing: Silent's folder is renamed and Phones moves between
+        folders without settings, while Gadgets moves into Blogs, which keeps a week."""
+        MFolderAutoMarkRead.objects.create(user_id=self.user.pk, folder_title="Blogs", auto_mark_read_days=7)
+        self.set_tree(
+            self.user,
+            [
+                self.home,
+                {"Tech": [self.gadgets, self.phones]},
+                {"Blogs": [self.essays, {"People": [self.diary]}]},
+                {"Old": [self.silent]},
+                {"Spare": []},
+            ],
+        )
         proposal = self.propose(
             self.user,
             ops=[op("op1", "rename", OLD, name="Dormant")],
-            moves=[move("m1", self.gadgets, TECH, BLOGS)],
+            moves=[move("m1", self.gadgets, TECH, BLOGS), move("m2", self.phones, TECH, "e4")],
         )
         UserSubscription.objects.filter(user=self.user).update(needs_unread_recalc=False)
 
         apply_proposal(self.user, proposal)
 
-        self.assertEqual(self.needs_recount(), {self.gadgets, self.silent})
+        self.assertEqual(self.needs_recount(), {self.gadgets})
         UserSubscription.objects.filter(user=self.user).update(needs_unread_recalc=False)
 
         undo_proposal(self.user, proposal)
 
-        self.assertEqual(self.needs_recount(), {self.gadgets, self.silent})
+        self.assertEqual(self.needs_recount(), {self.gadgets})
 
     def test_a_site_whose_two_folders_change_order_has_its_unread_count_recalculated(self):
         # Gadgets sits in Tech and Blogs. Tech is renamed, Old takes its name and Gadgets is filed
-        # into Old, so Gadgets sits in folders with the same names but Blogs now comes first.
+        # into Old, so Gadgets sits in folders with the same names but Blogs now comes first, and
+        # Blogs' week decides its cutoff instead of Tech's three days, which follow Tech to Gear.
+        MFolderAutoMarkRead.objects.create(user_id=self.user.pk, folder_title="Tech", auto_mark_read_days=3)
+        MFolderAutoMarkRead.objects.create(user_id=self.user.pk, folder_title="Blogs", auto_mark_read_days=7)
         self.set_tree(
             self.user,
             [{"Tech": [self.gadgets]}, {"Blogs": [self.gadgets, self.essays]}, {"Old": [self.silent]}],
@@ -1181,12 +1203,12 @@ class Test_ApplyProposal(TestCase):
             self.tree(self.user),
             [{"Gear": []}, {"Blogs": [self.gadgets, self.essays]}, {"Tech": [self.silent, self.gadgets]}],
         )
-        self.assertEqual(self.needs_recount(), {self.gadgets, self.silent})
+        self.assertEqual(self.needs_recount(), {self.gadgets})
         UserSubscription.objects.filter(user=self.user).update(needs_unread_recalc=False)
 
         undo_proposal(self.user, proposal)
 
-        self.assertEqual(self.needs_recount(), {self.gadgets, self.silent})
+        self.assertEqual(self.needs_recount(), {self.gadgets})
 
     def test_a_site_whose_folder_lost_its_auto_mark_read_setting_has_its_unread_count_recalculated(self):
         # Tech's setting follows Tech to its new name, Gear, while Gadgets is filed into Old, which
@@ -1206,12 +1228,35 @@ class Test_ApplyProposal(TestCase):
         self.assertEqual(
             list(MFolderAutoMarkRead.objects(user_id=self.user.pk).scalar("folder_title")), ["Gear"]
         )
-        self.assertEqual(self.needs_recount(), {self.gadgets, self.silent})
+        self.assertEqual(self.needs_recount(), {self.gadgets})
         UserSubscription.objects.filter(user=self.user).update(needs_unread_recalc=False)
 
         undo_proposal(self.user, proposal)
 
-        self.assertEqual(self.needs_recount(), {self.gadgets, self.silent})
+        self.assertEqual(self.needs_recount(), {self.gadgets})
+
+    def test_an_apply_backs_up_and_mutes_in_as_many_queries_for_more_sites(self):
+        """The backup's export and the mutes are each made in bulk, so applying a proposal that moves
+        and mutes a dozen sites runs as many queries as one that moves and mutes two, and an account
+        with hundreds of sites applies in a moment."""
+
+        def apply_queries(name, count):
+            user = self.make_user(name)
+            moving = [self.subscribe(user, "%s-moving-%d" % (name, index)) for index in range(count)]
+            silent = [self.subscribe(user, "%s-silent-%d" % (name, index)) for index in range(count)]
+            self.set_tree(user, [{"Old": moving + silent}, {"New": []}])
+            proposal = self.propose(
+                user,
+                moves=[move("m%d" % index, feed_id, "e0", "e1") for index, feed_id in enumerate(moving)],
+                dead=[dead_site("d%d" % index, feed_id, "mute") for index, feed_id in enumerate(silent)],
+            )
+            with CaptureQueriesContext(connection) as queries:
+                response = apply_proposal(user, proposal)
+            self.assertEqual((response["result"]["moved"], response["result"]["muted"]), (count, count))
+            self.assertEqual(len(mail.outbox[-1].attachments), 1)
+            return len(queries.captured_queries)
+
+        self.assertEqual(apply_queries("dozen", 12), apply_queries("pair", 2))
 
     def test_the_backup_email_holds_the_tree_before(self):
         proposal = self.propose(self.user, ops=[op("op1", "rename", TECH, name="Gadgets")])

@@ -36,7 +36,11 @@ from kombu.exceptions import OperationalError
 from mongoengine.errors import OperationError
 from pymongo.errors import PyMongoError
 
-from apps.reader.models import UserSubscription, UserSubscriptionFolders
+from apps.reader.models import (
+    MFolderAutoMarkRead,
+    UserSubscription,
+    UserSubscriptionFolders,
+)
 from apps.reader.subscription_batch import (
     BANNED_URLS,
     TWITTER_ADDRESS,
@@ -65,7 +69,6 @@ from apps.reorganize.plan import (
     restore_folders,
 )
 from apps.reorganize.state import (
-    FOLDER_AUTO_MARK_READ,
     PATH_SEPARATOR,
     mongo_records,
     plan_folder_state,
@@ -151,8 +154,9 @@ def apply_proposal(user, proposal_doc):
             with transaction.atomic():
                 user_folders.folders = json.encode(plan.folders)
                 user_folders.save(update_fields=["folders"])
+                settings_before = _folder_settings(user)
                 written = write_folder_state(user, carried)
-                _recount_sites_that_changed_folders(user, folders_before, plan.folders, written)
+                _recount_sites_whose_cutoff_changed(user, folders_before, plan.folders, settings_before)
                 muted_feed_ids = _mute(user, plan.mute_feed_ids)
                 unsubscribed_feed_ids = _unsubscribe(user, plan.unsubscribe_feed_ids)
                 _recount_subscribers_on_commit(user, unsubscribed_feed_ids)
@@ -241,8 +245,9 @@ def undo_proposal(user, proposal_doc):
                 )
                 user_folders.folders = json.encode(folders)
                 user_folders.save(update_fields=["folders"])
+                settings_before = _folder_settings(user)
                 revert_folder_state(user, carried, reverted)
-                _recount_sites_that_changed_folders(user, folders_before, folders, carried)
+                _recount_sites_whose_cutoff_changed(user, folders_before, folders, settings_before)
                 _unmute(user, proposal_doc.undo.get("muted_feed_ids", []))
         except Exception:
             # Postgres rolls back to the reorganized tree, so the folder settings MongoDB put back
@@ -329,42 +334,55 @@ def _move_forward(user, reverted):
         )
 
 
-def _recount_sites_that_changed_folders(user, folders_before, folders_after, carried):
-    """Mark for recounting each subscription whose site sits in different folders, or in the same
-    folders in another order, since the first of them with an auto mark read setting sets its unread
-    cutoff (UserSubscription.get_effective_auto_mark_read_days in apps/reader/models.py).
+def _recount_sites_whose_cutoff_changed(user, folders_before, folders_after, settings_before):
+    """Mark for recounting each subscription whose auto mark read days, which set its unread cutoff,
+    differ between the folders and folder settings before the change and after it.
 
-    That setting is looked up by each folder's full path and own name, then its parent's. A site is
-    also marked when `carried` moved such a setting to or from one of the names its folders are
-    looked up by, as when a site moves into a folder renamed to the name its old folder had.
+    A site's folders decide its days only through the folder settings, looked up as
+    UserSubscription.get_effective_auto_mark_read_days in apps/reader/models.py looks them up: the
+    first of its folders, in order, with a setting by its full path or own name or a parent's. So
+    most moves change nothing to recount. Every site marked is recounted by the next feed refresh
+    before it answers (refresh_feeds in apps/reader/views.py), which took a minute after an apply
+    that marked every one of several hundred moved sites.
+
+    `settings_before` is _folder_settings() read before the change moved any folder setting.
     """
-    paths_before = FolderTree.from_list(folders_before).feed_folder_paths()
-    paths_after = FolderTree.from_list(folders_after).feed_folder_paths()
-    moved_settings = {
-        record[side]
-        for record in mongo_records(carried)
-        if record["store"] == FOLDER_AUTO_MARK_READ
-        for side in ("old", "new")
-    }
-    changed = [
-        feed_id
-        for feed_id in set(paths_before) | set(paths_after)
-        if paths_before.get(feed_id) != paths_after.get(feed_id)
-        or moved_settings & _setting_titles(paths_before.get(feed_id, []) + paths_after.get(feed_id, []))
-    ]
+    settings_after = _folder_settings(user)
+    if not settings_before and not settings_after:
+        return
+    titles_before = _folder_titles(folders_before)
+    titles_after = _folder_titles(folders_after)
+    profile = user.profile
+    changed = []
+    for subscription in UserSubscription.objects.filter(
+        user=user, feed_id__in=set(titles_before) | set(titles_after)
+    ):
+        days_before, _ = subscription.get_effective_auto_mark_read_days(
+            settings_before, titles_before, profile
+        )
+        days_after, _ = subscription.get_effective_auto_mark_read_days(settings_after, titles_after, profile)
+        if days_before != days_after:
+            changed.append(subscription.pk)
     if changed:
-        UserSubscription.objects.filter(user=user, feed_id__in=changed).update(needs_unread_recalc=True)
+        UserSubscription.objects.filter(pk__in=changed).update(needs_unread_recalc=True)
 
 
-def _setting_titles(paths):
-    """Every title UserSubscription._resolve_folder_auto_mark_read in apps/reader/models.py can look
-    up a setting by for a site in the folders at `paths`."""
-    titles = set()
-    for path in paths:
-        for depth in range(1, len(path) + 1):
-            titles.add(PATH_SEPARATOR.join(path[:depth]))
-            titles.add(path[depth - 1])
-    return titles
+def _folder_settings(user):
+    """{folder title: auto mark read days} for each of the user's folder settings, the shape
+    UserSubscription.get_effective_auto_mark_read_days in apps/reader/models.py takes them in."""
+    return {
+        setting.folder_title: setting.auto_mark_read_days
+        for setting in MFolderAutoMarkRead.get_folder_settings_for_user(user.pk)
+    }
+
+
+def _folder_titles(folders):
+    """{feed id: the full titles of the folders it sits in, in order, "" for the top level}, the
+    shape UserSubscriptionFolders.get_feed_folder_mapping in apps/reader/models.py gives."""
+    return {
+        feed_id: [PATH_SEPARATOR.join(path) for path in paths]
+        for feed_id, paths in FolderTree.from_list(folders).feed_folder_paths().items()
+    }
 
 
 def _record_undo(proposal_doc, **fields):
@@ -383,14 +401,17 @@ def _finish(proposal_doc, from_statuses, **updates):
 
 def _mute(user, feed_ids):
     """Mute every active subscription among `feed_ids`, as set_feed_mute in apps/reader/views.py
-    mutes a site with no end date, and return the feed ids muted."""
-    muted = []
-    for subscription in UserSubscription.objects.filter(user=user, feed_id__in=feed_ids, active=True):
-        subscription.active = False
-        subscription.mute_expires_at = None
-        subscription.save(update_fields=["active", "mute_expires_at"])
-        muted.append(subscription.feed_id)
-    return muted
+    mutes a site with no end date, and return the feed ids muted. They are muted in one update, so a
+    proposal that mutes a hundred dead sites takes no longer to apply than one that mutes two."""
+    muting = list(
+        UserSubscription.objects.filter(user=user, feed_id__in=feed_ids, active=True).values_list(
+            "pk", "feed_id"
+        )
+    )
+    UserSubscription.objects.filter(pk__in=[pk for pk, _ in muting]).update(
+        active=False, mute_expires_at=None
+    )
+    return [feed_id for _, feed_id in muting]
 
 
 def _unmute(user, feed_ids):
