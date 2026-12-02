@@ -42,7 +42,7 @@ from apps.team.folder_edits import (
     set_folder_read_mode,
 )
 from apps.team.folders import team_folder_listing, visible_team_site_ids
-from apps.team.grants import own_plan_on_join
+from apps.team.grants import own_plan_on_join, store_subscription
 from apps.team.models import (
     Team,
     TeamActivity,
@@ -258,10 +258,10 @@ def play_purchase(request):
     (apps/team/play_billing.py).
 
     A plan of one's own bought before purchases carried an account id names no account. Before a team purchase replaces
-    one, the app sends its purchase token as replace_token. When an account has that purchase on file the answer says
-    whether it is this one (replace_token_owned), so a plan another account pays for on the same Google account is
-    left as it is. A purchase no account has on file is not answered for, and the app replaces it as it does a plan
-    of the account's own (apps/team/play_billing.py _replaces_own_plan reads it the same way)."""
+    one, the app sends its purchase token as replace_token and is told whether that purchase is this account's
+    (replace_token_owned), so a plan another account pays for on the same Google account is left as it is. An account
+    that has the purchase on file settles it. A purchase no account has on file is this account's when Google Play
+    bills a plan of this account's own (apps/team/grants.py store_subscription), and not otherwise."""
     user = get_user(request)
     refusal = team_purchase_refusal(user, Team.PROVIDER_PLAY)
     if refusal:
@@ -274,6 +274,8 @@ def play_purchase(request):
         )
         if holders:
             answer["replace_token_owned"] = user.pk in holders
+        else:
+            answer["replace_token_owned"] = store_subscription(user.profile) == "play"
     return answer
 
 

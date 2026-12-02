@@ -5898,10 +5898,21 @@ class Test_TeamPlayBilling(TeamProMixin, TestCase):
         }
         owned = {username: answer["replace_token_owned"] for username, answer in asked.items()}
         self.assertEqual(owned, {"buyer": True, "playowner": False})
-        # apps/team/tests.py: a purchase no account has on file is not answered for, and the app replaces it.
-        self.assertNotIn(
-            "replace_token_owned", self.get(buyer, "play_purchase", replace_token="never-stored-token")
+        # apps/team/tests.py: a purchase no account has on file is this account's only when Google Play bills a plan
+        # of its own, so an account with no such plan leaves another account's subscription as it is.
+        play_reader = self.reader("playreader", "premium", premium_expire=self.now + self.days(335))
+        PaymentHistory.objects.create(
+            user=play_reader,
+            payment_date=self.now - self.days(30),
+            payment_amount=36,
+            payment_provider="android-archive",
         )
+        unfiled = {
+            user.username: self.get(user, "play_purchase", replace_token="never-stored-token")
+            for user in (play_reader, buyer)
+        }
+        unfiled = {username: answer["replace_token_owned"] for username, answer in unfiled.items()}
+        self.assertEqual(unfiled, {"playreader": True, "buyer": False})
 
         account_id = self.get(buyer, "play_purchase")["obfuscated_account_id"]
         self.subscribe(None, "buyer", externalAccountIdentifiers={"obfuscatedExternalAccountId": account_id})
