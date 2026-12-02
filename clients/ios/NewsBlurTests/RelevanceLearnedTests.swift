@@ -320,6 +320,59 @@ import XCTest
                                           "description": "Cranes that load ships."])
     }
 
+    /// Rule: Save sends only the fields the reader changed since the editor opened. When the list takes the interests
+    /// as they are now, a field the reader left alone follows a teammate's change, so Save again never puts back the
+    /// description the editor opened with; a field the reader changed keeps what was typed.
+    func test_saveAgainSendsOnlyTheFieldsTheReaderChanged_andAnUntouchedFieldFollowsATeammatesChange() throws {
+        let requests = Requests()
+        let model = shownModel(requests, interests: [interest("a", label: "Harbor cranes", description: "Port cranes.")],
+                               revision: 7, scope: "team", teamName: "Harbor Dispatch", isTeamSite: { _ in true })
+        model.openEditor("a")
+        model.updateEditor("a", label: "Harbor cranes and berths")
+        model.saveEditor("a")
+        let refused = try XCTUnwrap(requests.posts("/relevance/interest").last)
+        XCTAssertEqual(refused.parameters, ["scope": "team", "revision": "7", "action": "edit", "interest_id": "a",
+                                            "label": "Harbor cranes and berths"])
+        refused.done(["code": -1, "reason": "interests_changed", "message": "These interests changed while you were editing.",
+                      "revision": 9, "interests": [interest("a", label: "Harbor cranes", description: "Cranes and berths at the port.",
+                                                            editedBy: priya, editedByName: "priya")]])
+
+        let draft = try XCTUnwrap(model.interestState().editing["a"])
+        XCTAssertEqual(draft.label, "Harbor cranes and berths", "What the reader typed stays")
+        XCTAssertEqual(draft.description, "Cranes and berths at the port.", "The field the reader left alone shows the teammate's change")
+
+        try XCTUnwrap(model.notes[RelevanceLearnedModel.noteKey("team", interest: "a")]?.action)()
+        XCTAssertEqual(requests.posts("/relevance/interest").last?.parameters,
+                       ["scope": "team", "revision": "9", "action": "edit", "interest_id": "a", "label": "Harbor cranes and berths"],
+                       "Save again carries no description")
+    }
+
+    /// Rule: Try again on a failed More or Less or strength sends that change again with the revision the list holds
+    /// now, even while the text editor of the same interest is open; the editor keeps what is typed in it.
+    func test_tryAgainOnAFailedDirectionOrStrengthSendsThatChange_notTheOpenEditor() throws {
+        let requests = Requests()
+        let model = shownModel(requests, interests: [interest("a", label: "Harbor cranes")], revision: 7)
+        model.openEditor("a")
+        model.updateEditor("a", label: "Harbor cr")
+        model.editInterest("a", direction: -1)
+        try XCTUnwrap(requests.posts("/relevance/interest").last).done(nil)
+        let failed = try XCTUnwrap(model.notes[RelevanceLearnedModel.noteKey("personal", interest: "a")])
+        XCTAssertEqual(failed.actionTitle, "Try again")
+
+        failed.action?()
+        XCTAssertEqual(requests.posts("/relevance/interest").last?.parameters,
+                       ["scope": "personal", "revision": "7", "action": "edit", "interest_id": "a", "direction": "-1"])
+        requests.posts("/relevance/interest").last?.done(interestsAnswer([interest("a", label: "Harbor cranes", direction: -1)], revision: 8))
+        XCTAssertEqual(model.interestState().editing["a"]?.label, "Harbor cr", "The editor keeps what is typed")
+
+        model.editInterest("a", strength: 3)
+        try XCTUnwrap(requests.posts("/relevance/interest").last).done(nil)
+        model.notes[RelevanceLearnedModel.noteKey("personal", interest: "a")]?.action?()
+        XCTAssertEqual(requests.posts("/relevance/interest").last?.parameters,
+                       ["scope": "personal", "revision": "8", "action": "edit", "interest_id": "a", "strength": "3"])
+        XCTAssertEqual(requests.posts("/relevance/interest").count, 4)
+    }
+
     /// Rule: an interest that is gone asks for the list again; any other refusal says the server's own words and is not
     /// offered again.
     func test_notFoundReloadsTheInterests_andAnyOtherRefusalSaysTheServersWords() throws {
@@ -478,6 +531,78 @@ import XCTest
         model.removeContribution(model.list(Rules.contributions).contributions[0], restore: true)
         XCTAssertEqual(requests.posts("/relevance/remove_contribution").last?.parameters,
                        ["story_hash": "134:aaa", "kind": "read", "scope": "team", "restore": "1"])
+    }
+
+    /// Rule: one request per contribution at a time. The row shows the reader's latest choice at once; that choice is
+    /// sent after the answer, only when it differs from what the server then holds. A page that arrives while a request
+    /// waits draws the row as the reader left it.
+    func test_removeAndUndoOnAContributionGoOneAtATime_andAPageWhileOneWaitsKeepsTheReadersChoice() throws {
+        let requests = Requests()
+        let model = shownModel(requests, scope: "team", teamName: "Harbor Dispatch", tab: "taught")
+        func page(excluded: Bool) -> [String: Any] {
+            ["code": 1, "scope": "team", "next_cursor": NSNull(), "team_totals": ["read": 9],
+             "contributions": [["story_hash": "134:aaa", "story_feed_id": 134, "kind": "read", "seconds": 95, "excluded": excluded]]]
+        }
+        try XCTUnwrap(requests.gets("/relevance/contributions").last).done(page(excluded: false))
+        func row() throws -> RelevanceContributionRow { try XCTUnwrap(model.list(Rules.contributions).contributions.first) }
+        func removals() -> [Requests.Sent] { requests.posts("/relevance/remove_contribution") }
+
+        model.removeContribution(try row(), restore: false)
+        model.removeContribution(try row(), restore: true)
+        XCTAssertEqual(removals().count, 1, "Undo waits for the removal's answer")
+        XCTAssertEqual(try row().excluded, false, "The row shows the latest choice at once")
+
+        model.load(Rules.contributions, more: false, scope: "team")
+        try XCTUnwrap(requests.gets("/relevance/contributions").last).done(page(excluded: true))
+        XCTAssertEqual(try row().excluded, false, "A page that arrives while it waits keeps the reader's choice")
+
+        removals()[0].done(["code": 1, "team_totals": ["read": 8]])
+        XCTAssertEqual(removals().count, 2)
+        XCTAssertEqual(removals()[1].parameters, ["story_hash": "134:aaa", "kind": "read", "scope": "team", "restore": "1"],
+                       "Undo goes after the removal's answer")
+        removals()[1].done(["code": 1, "team_totals": ["read": 9]])
+        XCTAssertEqual(removals().count, 2)
+
+        model.removeContribution(try row(), restore: false)
+        model.removeContribution(try row(), restore: true)
+        model.removeContribution(try row(), restore: false)
+        removals()[2].done(["code": 1])
+        XCTAssertEqual(removals().count, 3, "The latest choice is what the server holds, so nothing more is sent")
+        XCTAssertEqual(try row().excluded, true)
+
+        model.removeContribution(try row(), restore: true)
+        model.removeContribution(try row(), restore: false)
+        removals()[3].done(nil)
+        XCTAssertEqual(try row().excluded, true, "A failed Undo leaves the row as the server holds it, which the reader chose again")
+        XCTAssertNil(model.notes[RelevanceLearnedModel.contributionNoteKey("team", try row().key)])
+        XCTAssertEqual(removals().count, 4)
+    }
+
+    /// Rule: an answer asked before a reset never lands after it. The header and the interests asked before Reset are
+    /// dropped when they come late, and the ones asked after it land.
+    func test_answersAskedBeforeAResetDoNotLandAfterIt() throws {
+        let requests = Requests()
+        let model = RelevanceLearnedModel(requests: requests, viewerId: maya, teamName: nil, tab: nil, scope: "personal",
+                                          isTeamSite: { _ in false }, titleOf: { _ in nil })
+        model.show()
+        let oldProfile = try XCTUnwrap(requests.gets("/relevance/profile").last)
+        let oldInterests = try XCTUnwrap(requests.gets("/relevance/interests").last)
+
+        model.askReset()
+        model.typeReset("reset")
+        model.confirmReset()
+        try XCTUnwrap(requests.posts("/relevance/reset").last).done(["code": 1])
+        XCTAssertEqual(requests.gets("/relevance/interests").count, 2)
+
+        oldProfile.done(["code": 1, "exists": true, "learned": true, "presses": 6, "scope": "personal"])
+        oldInterests.done(interestsAnswer([interest("old")], revision: 3))
+        XCTAssertFalse(model.profile().loaded, "The header from before the reset doesn't land")
+        XCTAssertFalse(model.list(Rules.interestsList).loaded, "The interests from before the reset don't land")
+
+        requests.gets("/relevance/profile").last?.done(["code": 1, "exists": true, "learned": false, "scope": "personal"])
+        requests.gets("/relevance/interests").last?.done(interestsAnswer([interest("new")], revision: 4))
+        XCTAssertTrue(model.profile().loaded)
+        XCTAssertEqual(model.list(Rules.interestsList).interests.map(\.id), ["new"])
     }
 
     /// Rule: Reset sends the side and the typed word, only when the word is "reset" in any case and spacing, once

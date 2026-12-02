@@ -574,12 +574,29 @@ enum RelevanceLearnedRules {
         return RelevanceInterestEdit(action: "add", text: text, direction: direction, strength: strength)
     }
 
-    /// The edit Save makes from a label and description changed in place: only what differs, or nil.
-    static func editorEdit(_ row: RelevanceInterestRow, label: String, description: String) -> RelevanceInterestEdit? {
-        var edit = RelevanceInterestEdit(action: "edit", interestId: row.id)
-        if normalized(label) != normalized(row.label) { edit.label = label }
-        if normalized(description) != normalized(row.description) { edit.description = description }
+    /// The edit Save makes from a label and description changed in place: only the fields that differ from what the
+    /// editor opened with, or nil. A field the reader left alone is never sent, so it can't put back an older value.
+    static func editorEdit(_ id: String, draft: RelevanceInterestState.Draft) -> RelevanceInterestEdit? {
+        var edit = RelevanceInterestEdit(action: "edit", interestId: id)
+        if normalized(draft.label) != normalized(draft.openedLabel) { edit.label = draft.label }
+        if normalized(draft.description) != normalized(draft.openedDescription) { edit.description = draft.description }
         return edit.label == nil && edit.description == nil ? nil : edit
+    }
+
+    /// An open editor when the list takes the interests as they are now (an answer, a refusal's interests, a reload):
+    /// a field the reader left alone follows the row, in the field and in what it opened with; a field the reader
+    /// changed keeps what was typed.
+    static func followed(_ draft: RelevanceInterestState.Draft, row: RelevanceInterestRow) -> RelevanceInterestState.Draft {
+        var followed = draft
+        if normalized(draft.label) == normalized(draft.openedLabel) {
+            followed.label = row.label
+            followed.openedLabel = row.label
+        }
+        if normalized(draft.description) == normalized(draft.openedDescription) {
+            followed.description = row.description
+            followed.openedDescription = row.description
+        }
+        return followed
     }
 
     /// An interest as the tab shows it while an edit of it waits: as the edit leaves it.

@@ -161,6 +161,8 @@ struct RelevanceLearnedView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(12)
+                // RelevanceLearnedView.swift: as wide as the cards below it (rowCard).
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: 10).fill(AICreditsPalette.pausedBackground))
                 .accessibilityIdentifier("relevance-interests-resting")
             }

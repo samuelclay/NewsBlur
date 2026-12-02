@@ -15,9 +15,20 @@ import Foundation
 
 /// What is typed and chosen on a side's Interests tab, and the one edit that waits for its answer.
 struct RelevanceInterestState: Equatable {
+    /// An interest edited in place: what its fields hold, and the label and description they opened with, which Save
+    /// compares them to so only what the reader changed is sent (RelevanceLearned.swift editorEdit).
     struct Draft: Equatable {
         var label: String
         var description: String
+        var openedLabel: String
+        var openedDescription: String
+
+        init(opening row: RelevanceInterestRow) {
+            label = row.label
+            description = row.description
+            openedLabel = row.label
+            openedDescription = row.description
+        }
     }
 
     var pending: RelevanceInterestEdit?
@@ -69,6 +80,14 @@ struct RelevanceResetState: Equatable {
     /// What the server holds of each press the screen lists (scope:story_hash), as last heard, which a failed press
     /// goes back to.
     private var confirmed: [String: (value: Int, userId: Int?, username: String?)] = [:]
+    /// The last request number of each side, for its lists and its header. It only grows, through a reset too, so an
+    /// answer asked before the reset can never match a list or header asked after it.
+    private var sequences: [String: Int] = [:]
+    /// Each contribution's removal (scope:contribution:key): whether the server holds it removed, as last heard; what
+    /// the reader chose last; and whether a request for it waits. One request per contribution at a time.
+    private var contributionsConfirmed: [String: Bool] = [:]
+    private var contributionsChosen: [String: Bool] = [:]
+    private var contributionsWaiting: Set<String> = []
 
     var onTeam: Bool { teamName != nil }
 
@@ -118,17 +137,26 @@ struct RelevanceResetState: Equatable {
         show()
     }
 
+    private func nextSequence(_ scope: String) -> Int {
+        let next = (sequences[scope] ?? 0) + 1
+        sequences[scope] = next
+        return next
+    }
+
     func load(_ kind: String, more: Bool, scope: String) {
         let key = Rules.listKey(kind, scope)
         let current = lists[key] ?? RelevanceLearnedList()
         if current.loading { return }
-        let started = Rules.pageStarted(current, more: more)
+        var started = Rules.pageStarted(current, more: more)
+        started.sequence = nextSequence(scope)
         lists[key] = started
         requests.get(Rules.path(kind), Rules.pageParameters(current, scope: scope, more: more, kind: kind)) { [weak self] response in
             guard let self, let list = self.lists[key], list.sequence == started.sequence else { return }
             if let answer = response as? [String: Any], TeamReadStatus.intValue(answer["code"]) == 1 {
                 self.lists[key] = Rules.pageLoaded(list, kind: kind, answer: answer)
                 self.remember(kind: kind, scope: scope)
+                if kind == Rules.interestsList { self.followEditors(scope) }
+                if kind == Rules.contributions { self.keepContributionChoices(scope) }
             } else {
                 let failed = Rules.pageFailed(list, response: response)
                 self.lists[key] = failed
@@ -141,7 +169,7 @@ struct RelevanceResetState: Equatable {
         var profile = profiles[scope] ?? RelevanceLearnedProfile()
         profile.loading = true
         profile.error = nil
-        profile.sequence += 1
+        profile.sequence = nextSequence(scope)
         profile.deltaAsked = profile.pressDelta
         let sequence = profile.sequence
         profiles[scope] = profile
@@ -198,6 +226,7 @@ struct RelevanceResetState: Equatable {
                 var taken = current
                 taken.more = false
                 self.lists[key] = Rules.pageLoaded(taken, kind: Rules.interestsList, answer: answer)
+                self.followEditors(scope)
                 let rows = self.lists[key]?.interests ?? []
                 if edit.action == "add" {
                     self.setInterestState(scope) { $0.addText = ""; $0.addDirection = 1; $0.addStrength = Rules.defaultStrength }
@@ -218,6 +247,7 @@ struct RelevanceResetState: Equatable {
                     var taken = current
                     taken.more = false
                     self.lists[key] = Rules.pageLoaded(taken, kind: Rules.interestsList, answer: answer)
+                    self.followEditors(scope)
                 } else if failed.reload {
                     self.load(Rules.interestsList, more: false, scope: scope)
                 }
@@ -227,15 +257,27 @@ struct RelevanceResetState: Equatable {
         }
     }
 
-    /// Save again or Try again: an add or an edit in place sends what its field holds now, with the revision the list
-    /// holds now; any other edit is sent again as it was.
+    /// Save again or Try again: an add, or a label or description edited in place whose editor is still open, sends
+    /// what its fields hold now; any other edit (More or Less, a strength, Pause and the rest) is sent again as it was.
+    /// Each names the revision the list holds now.
     func resend(_ edit: RelevanceInterestEdit, scope: String) {
         if edit.action == "add" {
             add(scope: scope)
-        } else if edit.action == "edit", let id = edit.interestId, interestState(scope).editing[id] != nil {
+        } else if edit.action == "edit", edit.label != nil || edit.description != nil, let id = edit.interestId,
+                  interestState(scope).editing[id] != nil {
             saveEditor(id, scope: scope)
         } else {
             sendInterest(edit, scope: scope)
+        }
+    }
+
+    /// Every open editor of a side after its list took the interests as they are now (RelevanceLearned.swift followed).
+    private func followEditors(_ scope: String) {
+        let rows = list(Rules.interestsList, scope).interests
+        setInterestState(scope) { state in
+            for (id, draft) in state.editing {
+                if let row = rows.first(where: { $0.id == id }) { state.editing[id] = Rules.followed(draft, row: row) }
+            }
         }
     }
 
@@ -261,7 +303,7 @@ struct RelevanceResetState: Equatable {
 
     func openEditor(_ id: String) {
         guard let row = interestRow(id, scope: scope), interestState().pending == nil else { return }
-        setInterestState(scope) { $0.editing[id] = .init(label: row.label, description: row.description) }
+        setInterestState(scope) { $0.editing[id] = .init(opening: row) }
     }
 
     func updateEditor(_ id: String, label: String? = nil, description: String? = nil) {
@@ -282,8 +324,8 @@ struct RelevanceResetState: Equatable {
     /// Save on an interest edited in place sends what changed; with nothing changed it closes.
     func saveEditor(_ id: String, scope: String? = nil) {
         let scope = scope ?? self.scope
-        guard let draft = interestState(scope).editing[id], let row = interestRow(id, scope: scope) else { return }
-        guard let edit = Rules.editorEdit(row, label: draft.label, description: draft.description) else {
+        guard let draft = interestState(scope).editing[id], interestRow(id, scope: scope) != nil else { return }
+        guard let edit = Rules.editorEdit(id, draft: draft) else {
             setInterestState(scope) { $0.editing[id] = nil }
             return
         }
@@ -441,35 +483,79 @@ struct RelevanceResetState: Equatable {
 
     static func contributionNoteKey(_ scope: String, _ key: String) -> String { scope + ":contribution:" + key }
 
-    /// Remove (restore false) or Undo (restore true) on one of the person's own contributions. It shows at once; a
-    /// failed one puts the row back and says why. On the team's side the answer brings the team's totals, and the
-    /// header is asked again to follow them.
+    /// Remove (restore false) or Undo (restore true) on one of the person's own contributions. The row shows the
+    /// choice at once. One request per contribution is out at a time: a choice made while one waits is sent after
+    /// its answer, and only when it differs from what the server then holds, so the server never takes Remove and
+    /// Undo out of order. A failed request puts the row back to what the server holds and says why, unless the
+    /// reader has since chosen that anyway. On the team's side an answer brings the team's totals, and the header
+    /// is asked again to follow them.
     func removeContribution(_ row: RelevanceContributionRow, restore: Bool) {
         let scope = self.scope
-        let key = Rules.listKey(Rules.contributions, scope)
-        let noteKey = Self.contributionNoteKey(scope, row.key)
-        func setExcluded(_ excluded: Bool) {
-            guard var list = lists[key] else { return }
-            for index in list.contributions.indices where list.contributions[index].key == row.key {
-                list.contributions[index].excluded = excluded
-            }
-            lists[key] = list
+        let choiceKey = Self.contributionNoteKey(scope, row.key)
+        if !contributionsWaiting.contains(choiceKey) {
+            contributionsConfirmed[choiceKey] = contributionExcluded(scope, row.key) ?? row.excluded
         }
-        setExcluded(!restore)
-        notes[noteKey] = nil
-        requests.post("/relevance/remove_contribution", Rules.removeRequest(row, scope: scope, restore: restore)) { [weak self] response in
+        contributionsChosen[choiceKey] = !restore
+        setContributionExcluded(scope, row.key, !restore)
+        notes[choiceKey] = nil
+        if !contributionsWaiting.contains(choiceKey) { sendContribution(row, scope: scope) }
+    }
+
+    private func contributionExcluded(_ scope: String, _ rowKey: String) -> Bool? {
+        list(Rules.contributions, scope).contributions.first { $0.key == rowKey }?.excluded
+    }
+
+    private func setContributionExcluded(_ scope: String, _ rowKey: String, _ excluded: Bool) {
+        let key = Rules.listKey(Rules.contributions, scope)
+        guard var list = lists[key] else { return }
+        for index in list.contributions.indices where list.contributions[index].key == rowKey {
+            list.contributions[index].excluded = excluded
+        }
+        lists[key] = list
+    }
+
+    /// Sends the reader's latest choice for a contribution and, after its answer, the next one if it differs.
+    private func sendContribution(_ row: RelevanceContributionRow, scope: String) {
+        let choiceKey = Self.contributionNoteKey(scope, row.key)
+        guard let excluded = contributionsChosen[choiceKey] else { return }
+        contributionsWaiting.insert(choiceKey)
+        let key = Rules.listKey(Rules.contributions, scope)
+        requests.post("/relevance/remove_contribution", Rules.removeRequest(row, scope: scope, restore: !excluded)) { [weak self] response in
             guard let self else { return }
+            self.contributionsWaiting.remove(choiceKey)
+            // RelevanceLearnedModel.swift: a reset since this was sent forgot the choice; nothing more to do.
+            guard let chosen = self.contributionsChosen[choiceKey] else { return }
             if let answer = response as? [String: Any], TeamReadStatus.intValue(answer["code"]) == 1 {
+                self.contributionsConfirmed[choiceKey] = excluded
                 if let totals = answer["team_totals"] as? [String: Any] {
                     self.lists[key]?.teamTotals = totals.compactMapValues { TeamReadStatus.intValue($0) }
                 }
                 if scope == Rules.team { self.loadProfile(scope) }
+                if chosen != excluded { self.sendContribution(row, scope: scope) }
+                return
+            }
+            let held = self.contributionsConfirmed[choiceKey] ?? !excluded
+            self.contributionsChosen[choiceKey] = held
+            self.setContributionExcluded(scope, row.key, held)
+            guard chosen == excluded else { return }
+            let failure = RelevancePressRules.failedText(response)
+            self.notes[choiceKey] = RelevanceRowNote(failed: true, text: failure.text,
+                                                     actionTitle: failure.retry ? NBLocalization.text("Retry") : nil,
+                                                     action: failure.retry ? { [weak self] in self?.removeContribution(row, restore: !excluded) } : nil)
+        }
+    }
+
+    /// A page of What you taught that arrives while a contribution's request waits draws the row as the reader left
+    /// it; with nothing waiting, the page is what the server holds.
+    private func keepContributionChoices(_ scope: String) {
+        let prefix = Self.contributionNoteKey(scope, "")
+        for row in list(Rules.contributions, scope).contributions {
+            let choiceKey = prefix + row.key
+            if contributionsWaiting.contains(choiceKey), let chosen = contributionsChosen[choiceKey] {
+                setContributionExcluded(scope, row.key, chosen)
             } else {
-                setExcluded(restore)
-                let failure = RelevancePressRules.failedText(response)
-                self.notes[noteKey] = RelevanceRowNote(failed: true, text: failure.text,
-                                                       actionTitle: failure.retry ? NBLocalization.text("Retry") : nil,
-                                                       action: failure.retry ? { [weak self] in self?.removeContribution(row, restore: restore) } : nil)
+                contributionsChosen[choiceKey] = nil
+                contributionsConfirmed[choiceKey] = nil
             }
         }
     }
@@ -505,6 +591,9 @@ struct RelevanceResetState: Equatable {
                 self.resets[scope] = RelevanceResetState(done: Rules.resetDone(scope))
                 for key in Rules.resetLists(scope) { self.lists[key] = nil }
                 self.confirmed = self.confirmed.filter { !$0.key.hasPrefix(scope + ":") }
+                let contributionPrefix = Self.contributionNoteKey(scope, "")
+                self.contributionsChosen = self.contributionsChosen.filter { !$0.key.hasPrefix(contributionPrefix) }
+                self.contributionsConfirmed = self.contributionsConfirmed.filter { !$0.key.hasPrefix(contributionPrefix) }
                 self.profiles[scope] = nil
                 if self.scope == scope { self.show() }
             } else {
