@@ -2918,11 +2918,21 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     },
 
     // A By folder row's title, and beside it the site's stale mark when it is a dead site
-    // (make_stale_mark); just the title for any other site.
-    make_title_line: function ($title, feed_id) {
+    // (make_stale_mark), followed by `$fate` when the row has one (make_move_row); just the title
+    // for any other site.
+    make_title_line: function ($title, feed_id, $fate) {
         var $mark = this.make_stale_mark(feed_id);
         if (!$mark) return $title;
-        return $.make('div', { className: 'NB-organizer-ai-title-line' }, [$title, $mark]);
+        return $.make('div', { className: 'NB-organizer-ai-title-line' }, [$title, $mark, $fate]);
+    },
+
+    // What applying does to a dead site, as the plan has it: "mute" or "unsubscribe", or null when
+    // it is kept, isn't on offer, or isn't a dead site.
+    dead_fate: function (feed_id) {
+        var dead = this.review.dead_by_feed[feed_id];
+        var state = dead && this.review.plan.dead[dead.id];
+        if (!state || !state.offered) return null;
+        return state.action == 'mute' || state.action == 'unsubscribe' ? state.action : null;
     },
 
     // Discover's freshness mark (make_freshness_indicator in reader_add_feed.js, with its words and
@@ -3010,10 +3020,15 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         // copy's ✗ keeps that copy: no copy is ever offered from here, only from All moves' Both.
         row.$no = this.make_choice_button('no', 'move', move.id, '');
         row.$choices = $.make('span', { className: 'NB-organizer-ai-choices' }, [row.$no]);
+        // A dead site's row says after its stale mark what applying does to it, with Final
+        // preview's badge (fill_move_row), so a change in the Dead sites card shows here too.
+        row.$fate = this.review.dead_by_feed[move.feed.id]
+            ? $.make('span', { className: 'NB-organizer-ai-preview-muted NB-organizer-ai-stale-fate NB-hidden' })
+            : null;
         row.$el = $.make('div', { className: 'NB-organizer-ai-row NB-organizer-ai-move-row' }, [
             this.make_site_icon(move.feed),
             $.make('div', { className: 'NB-organizer-ai-row-main' }, [
-                this.make_title_line($.make('div', { className: 'NB-organizer-ai-row-title', dir: 'auto', title: move.title }).text(move.title), move.feed.id),
+                this.make_title_line($.make('div', { className: 'NB-organizer-ai-row-title', dir: 'auto', title: move.title }).text(move.title), move.feed.id, row.$fate),
                 side == 'in' && row.$reason
             ]),
             $.make('span', { className: 'NB-organizer-ai-row-aside' }, [row.$jump, row.$pill]),
@@ -3414,7 +3429,6 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             }
             if (turned_down) declined_moves[stay_key] = { change: { kind: 'move', id: move.id }, kind: 'move' };
         }, this));
-        // Muted sites, and the sites the reader keeps that muting was suggested for.
         // Muted sites, and the dead sites the reader kept one by one (dead_kept_by_hand). A site kept
         // with its group's Keep reads as the ordinary site it stays.
         var muted = {};
@@ -3869,7 +3883,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             pill: null,
             // Turned down (move_turned_down), on both of its rows alike.
             no: this.move_turned_down(move),
-            redirected: redirected
+            redirected: redirected,
+            // A dead site's badge (dead_fate), which its group's switch and its own choices change.
+            fate: row.$fate ? this.dead_fate(move.feed.id) : null
         };
         // A folder the reader picked is said on both of the move's rows, unless a copy's pill says more.
         var chosen_pill = redirected && ['chosen', pgettext('a mark on a site the reader sent to a folder of their own choosing instead of the one the AI proposed', 'Your choice')];
@@ -3940,6 +3956,11 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             .toggleClass('NB-organizer-ai-chooser-chosen', view.redirected && row.side == 'out')
             .toggleClass('NB-hidden', !view.jump);
         row.$jump_name.text(view.jump_name);
+        // Kept sites have no badge; the words are Final preview's and the Dead sites card's.
+        if (row.$fate) {
+            row.$fate.toggleClass('NB-hidden', !view.fate)
+                .text(view.fate == 'mute' ? gettext('Muted') : view.fate ? this.dead_action_label(view.fate) : '');
+        }
         if (row.side == 'out' && view.jump_icon_id && view.jump_icon_id != row.jump_icon_id) {
             row.jump_icon_id = view.jump_icon_id;
             row.$jump_icon.empty().append(this.make_folder_icon(destination, 'NB-organizer-ai-jump-icon'));

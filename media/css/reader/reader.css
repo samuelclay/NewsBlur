@@ -34193,6 +34193,15 @@ h5.NB-classifier-section-header {
     white-space: nowrap;
 }
 
+/* reader_organizer_ai.js make_move_row: what applying does to a dead site, after its stale mark,
+   in Final preview's badge (.NB-organizer-ai-preview-muted, above, colored in every theme). It may
+   shrink and wrap its words on a row too narrow for them. */
+.NB-modal-organizer .NB-organizer-ai-title-line > .NB-organizer-ai-stale-fate {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
 .NB-modal-organizer .NB-organizer-ai-row-stay .NB-organizer-ai-row-title {
     color: var(--nb-reorg-text-quiet);
 }
