@@ -3999,6 +3999,12 @@ msgstr ""
 "NewsBlur เปิดให้สาธารณชนใช้งานและได้รับคำวิจารณ์ในแง่ดี บัญชี Premium เปิดให้บริการในเดือนตุลาคม "
 "เพื่อช่วยรับภาระค่าเซิร์ฟเวอร์ที่เพิ่มขึ้นของ NewsBlur"
 
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "โลโก้ NewsBlur สำหรับพื้นหลังสีเข้ม"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "โลโก้ NewsBlur สำหรับพื้นหลังสีอ่อน"
+
 msgid "NewsBlur monitors the page for changes automatically"
 msgstr "NewsBlur ตรวจสอบการเปลี่ยนแปลงของหน้าเว็บโดยอัตโนมัติ"
 

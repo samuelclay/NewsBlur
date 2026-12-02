@@ -3681,6 +3681,12 @@ msgid ""
 "NewsBlur's increasing server costs."
 msgstr "NewsBlurは一般公開され、好意的な評価を受けました。10月にはプレミアムアカウントが開始され、増加するNewsBlurのサーバー費用を賄いました。"
 
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "暗い背景用のNewsBlurロゴ"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "明るい背景用のNewsBlurロゴ"
+
 msgid "NewsBlur monitors the page for changes automatically"
 msgstr "NewsBlurがページの変更を自動的に監視します"
 
