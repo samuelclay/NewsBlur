@@ -34,7 +34,7 @@ If a site belongs somewhere other than where the AI put it, click the folder on 
 
 **Suggested sites.** The proposal also suggests a few sites you don't follow yet for each folder, from NewsBlur's Discover index, each with the reason it was picked. The Suggested sites switch shows none, a few, some or many of them without running the proposal again.
 
-**Folder icons.** Each folder without an icon gets one picked from the icon picker's icons and colors, marked as new so you can turn it down, and a folder that already has an icon keeps it.
+**Folder icons.** The proposal also suggests an icon and a color, from the icon picker's own, for folders that don't have one. Each is marked as new so you can turn it down, and a folder that already has an icon keeps it.
 
 ### Asking for a change
 
