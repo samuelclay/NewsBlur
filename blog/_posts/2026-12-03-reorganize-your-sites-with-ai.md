@@ -1,7 +1,7 @@
 ---
 layout: post
 title: "Reorganize your sites with AI"
-date: 2026-12-02 09:00:00 -0800
+date: 2026-12-03 09:00:00 -0800
 tags: ["web"]
 image: /assets/reorganize-review.png
 ---

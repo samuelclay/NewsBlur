@@ -10,7 +10,7 @@
   <link href="/feed-page-2.xml" rel="next" type="application/atom+xml" />
   
 
-  <updated>2026-12-02T10:14:49-05:00</updated>
+  <updated>2026-12-02T10:18:42-05:00</updated>
   <id>https://blog.newsblur.com/feed.xml</id>
   <title type="html">The NewsBlur Blog</title>
   
@@ -23,11 +23,11 @@ A new sound of an old instrument.
   
   <entry>
     <title type="html">Reorganize your sites with AI</title>
-    <link href="https://blog.newsblur.com/2026/12/02/reorganize-your-sites-with-ai/" rel="alternate" type="text/html" title="Reorganize your sites with AI" />
-    <published>2026-12-02T12:00:00-05:00</published>
-    <updated>2026-12-02T12:00:00-05:00</updated>
-    <id>https://blog.newsblur.com/2026/12/02/reorganize-your-sites-with-ai</id>
-    <content type="html" xml:base="https://blog.newsblur.com/2026/12/02/reorganize-your-sites-with-ai/">
+    <link href="https://blog.newsblur.com/2026/12/03/reorganize-your-sites-with-ai/" rel="alternate" type="text/html" title="Reorganize your sites with AI" />
+    <published>2026-12-03T12:00:00-05:00</published>
+    <updated>2026-12-03T12:00:00-05:00</updated>
+    <id>https://blog.newsblur.com/2026/12/03/reorganize-your-sites-with-ai</id>
+    <content type="html" xml:base="https://blog.newsblur.com/2026/12/03/reorganize-your-sites-with-ai/">
       <![CDATA[<p>Folders make sense on the day you make them. A few years later, sites have ended up in folders you no longer think in, one folder holds two hundred sites, and plenty of what you follow stopped publishing long ago. I follow about 700 sites in a few dozen folders, and sorting that out by hand is a weekend I never get around to.</p>
 
 <p>So Organize Sites has a new tab, <strong>Reorganize with AI</strong>. An AI model looks at your sites and folders and proposes a better arrangement, along with a few new sites that fit your folders. You go through the proposal, turn down whatever you disagree with, and apply the rest. Nothing changes until you press Apply.</p>
