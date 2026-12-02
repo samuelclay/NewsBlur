@@ -716,7 +716,9 @@ open class SyncService :
 
             syncServiceState.setServiceState(ServiceState.StorySync)
             sendSyncUpdate(UPDATE_STATUS)
-            // SyncService.kt: a list in relevance order pages by its snapshot's cursor (relevance/RelevanceList.kt).
+            // SyncService.kt: a list in relevance order pages by its snapshot's cursor (relevance/RelevanceList.kt). A page
+            // asked for before the account changed leaves the next account's relevance state alone (generation).
+            val relevanceGeneration = RelevanceLists.generation
             val relevanceList =
                 if (cursorFilters.storyOrder == StoryOrder.RELEVANCE) RelevanceLists.list(fs, prefsRepo) else null
 
@@ -776,7 +778,7 @@ open class SyncService :
                 // SyncService.kt validates and inserts under the same session lock used by resets.
                 if (!commitCurrent(requireReadySession = true) {
                     insertStories(apiResponse!!, fs, cursorFilters.stateFilter)
-                    val inRelevance = RelevanceLists.takePage(relevanceList, apiResponse)
+                    val inRelevance = RelevanceLists.takePage(relevanceGeneration, relevanceList, apiResponse)
                     syncServiceState.addFeedPagesSeen(fs, pageNumber)
                     totalStoriesSeen += apiResponse.stories.size
                     syncServiceState.addFeedStoriesSeen(fs, totalStoriesSeen)
@@ -962,8 +964,13 @@ open class SyncService :
                 // don't just rely on the auto-prepare code when fetching stories, it might be called
                 // after we insert our first page and not trigger
                 // SyncService.kt: a list in relevance order starts from its first page (FeedUtils.kt prepareReadingSession).
+                // This runs inside the page commit, so the paging is forgotten without starting another session generation.
                 if (cursorFilters.storyOrder != StoryOrder.RELEVANCE) {
                     dbHelper.prepareReadingSession(fs, cursorFilters.stateFilter, cursorFilters.readFilter)
+                } else {
+                    syncServiceState.removeFeedSetExhausted(fs)
+                    syncServiceState.removeFeedStoriesSeen(fs)
+                    syncServiceState.removeFeedPagesSeen(fs)
                 }
                 // note which feed set we are loading so we can trigger another reset when it changes
                 dbHelper.sessionFeedSet = fs

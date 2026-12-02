@@ -240,6 +240,7 @@ public class BlurDatabaseHelper {
             resetCustomIcons();
             com.newsblur.team.TeamStateStore.clear();
             com.newsblur.team.TeamMarkNotices.clear();
+            com.newsblur.relevance.RelevanceLists.clear();
             dbWrapper.dropAndRecreateTables();
         }
         com.newsblur.viewModel.AllFoldersViewModel.forgetLastPublished();
@@ -1610,11 +1611,15 @@ public class BlurDatabaseHelper {
 
     /**
      * The stories a More like this or Less like this moved in the open list in relevance order
-     * (relevance/RelevancePresser.kt): each loaded one takes its new rank, and one whose new place is past where the
-     * list has paged leaves the session until a page brings it.
+     * (relevance/RelevancePresser.kt): each loaded one takes its new rank (ranks), one fetched because its new place is
+     * above where the list has paged joins the session there (adding), and one whose new place is past where the list
+     * has paged leaves the session until a page brings it. Only while the session is still the one the press was made
+     * in (session, getReadingSessionVersion): returns false and writes nothing once the list was switched or reloaded.
      */
-    public void placeRelevanceMoves(@NonNull Map<String, Long> ranks, @NonNull Collection<String> leaving) {
+    public boolean placeRelevanceMoves(long session, @NonNull Map<String, Long> ranks, @NonNull Map<String, Long> adding,
+                                       @NonNull Collection<String> leaving) {
         synchronized (RW_MUTEX) {
+            if (readingSessionVersion.get() != session) return false;
             dbRW.beginTransaction();
             try {
                 for (Map.Entry<String, Long> entry : ranks.entrySet()) {
@@ -1622,6 +1627,12 @@ public class BlurDatabaseHelper {
                     values.put(DatabaseConstants.READING_SESSION_RELEVANCE_RANK, entry.getValue());
                     dbRW.update(DatabaseConstants.READING_SESSION_TABLE, values,
                             DatabaseConstants.READING_SESSION_STORY_HASH + " = ?", new String[]{entry.getKey()});
+                }
+                for (Map.Entry<String, Long> entry : adding.entrySet()) {
+                    ContentValues values = new ContentValues();
+                    values.put(DatabaseConstants.READING_SESSION_STORY_HASH, entry.getKey());
+                    values.put(DatabaseConstants.READING_SESSION_RELEVANCE_RANK, entry.getValue());
+                    dbRW.insert(DatabaseConstants.READING_SESSION_TABLE, null, values);
                 }
                 for (String storyHash : leaving) {
                     dbRW.delete(DatabaseConstants.READING_SESSION_TABLE,
@@ -1631,6 +1642,7 @@ public class BlurDatabaseHelper {
             } finally {
                 dbRW.endTransaction();
             }
+            return true;
         }
     }
 

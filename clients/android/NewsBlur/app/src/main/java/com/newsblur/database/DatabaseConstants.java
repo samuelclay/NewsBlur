@@ -314,6 +314,11 @@ public class DatabaseConstants {
         READING_SESSION_RELEVANCE_RANK + INTEGER +
         ")";
 
+    // DatabaseConstants.java: the relevance order reads each story's rank from the session by its hash
+    // (getStorySortOrder), and every list reads the session's hashes; this index answers both without a scan.
+    static final String READING_SESSION_INDEX_SQL = "CREATE INDEX IF NOT EXISTS reading_session_story_rank ON " +
+        READING_SESSION_TABLE + " (" + READING_SESSION_STORY_HASH + ", " + READING_SESSION_RELEVANCE_RANK + ")";
+
     static final String STORY_TEXT_SQL = CREATE_TABLE + STORY_TEXT_TABLE + " (" +
         STORY_TEXT_STORY_HASH + TEXT + ", " +
         STORY_TEXT_STORY_TEXT + TEXT +

@@ -55,6 +55,12 @@ object ActionMenuPopover {
         }
         val scroll = ScrollView(activity).apply {
             addView(rows)
+            // ActionMenuPopover.kt: a menu taller than the room beside its row scrolls; its scrollbar stays in view and
+            // the edge fades, so the rows past the edge are seen to be there.
+            isVerticalScrollBarEnabled = true
+            isScrollbarFadingEnabled = false
+            isVerticalFadingEdgeEnabled = true
+            setFadingEdgeLength(dp(28))
             clipToOutline = true
             background = GradientDrawable().apply {
                 cornerRadius = dp(18).toFloat()

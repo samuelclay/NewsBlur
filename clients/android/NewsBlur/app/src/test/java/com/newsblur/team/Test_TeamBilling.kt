@@ -221,10 +221,15 @@ class Test_TeamBilling {
         var checks = 0
         val sent = mutableListOf<String>()
 
-        override suspend fun check(): TeamApi.Answer {
+        // Test_TeamBilling.kt: the plans of one's own the server was asked about, and its answer (null: it doesn't say).
+        val askedAbout = mutableListOf<String>()
+        var ownedAnswer: TeamApi.Answer? = null
+
+        override suspend fun check(replaceToken: String?): TeamApi.Answer {
             checks++
             gate?.await()
-            return check
+            replaceToken?.let { askedAbout += it }
+            return if (replaceToken != null) ownedAnswer ?: check else check
         }
 
         override suspend fun send(purchase: TeamStorePurchase): TeamApi.Answer {
@@ -325,6 +330,51 @@ class Test_TeamBilling {
             runCurrent()
             assertEquals(listOf(Triple("team_enterprise", "a1b2", TeamStoreReplacement("own-token", atOnce = true))), store.bought)
             assertTrue(purchases.canBuy)
+        }
+
+    @Test
+    fun test_two_newsblur_accounts_on_one_google_account_replace_a_plan_without_an_id_only_when_the_server_says_it_is_theirs() =
+        runTest {
+            val store = StandInStore()
+            val server = StandInServer()
+            val purchases = flow(store, server)
+            // Test_TeamBilling.kt: a plan of one's own bought before plans carried an account id, which the other account
+            // signed in on this Google account bought: the team plan is bought beside it, said before the store opens.
+            store.own = TeamStoreOwnLookup.Found(TeamStoreOwnPlan("legacy", renews = true))
+            server.ownedAnswer =
+                TeamApi.Answer(1, null, null, json("""{"code": 1, "obfuscated_account_id": "a1b2", "replace_token_owned": false}"""))
+            store.buyGate = CompletableDeferred()
+            purchases.buy("team")
+            runCurrent()
+            assertEquals(listOf("legacy"), server.askedAbout)
+            assertEquals(Triple("team", "a1b2", null), store.bought.single())
+            assertEquals(TeamPurchases.Note.OwnPlanKept("team"), purchases.note)
+            store.buyGate?.complete(Unit)
+            runCurrent()
+            store.buyGate = null
+            // Test_TeamBilling.kt: the server says it is this account's.
+            server.ownedAnswer =
+                TeamApi.Answer(1, null, null, json("""{"code": 1, "obfuscated_account_id": "a1b2", "replace_token_owned": true}"""))
+            purchases.buy("team")
+            runCurrent()
+            assertEquals(TeamStoreReplacement("legacy", atOnce = true), store.bought.last().third)
+            // Test_TeamBilling.kt: a server from before this question doesn't say, which leaves it taken as this account's.
+            server.ownedAnswer = null
+            purchases.buy("team")
+            runCurrent()
+            assertEquals(TeamStoreReplacement("legacy", atOnce = true), store.bought.last().third)
+            // Test_TeamBilling.kt: no answer buys nothing.
+            server.ownedAnswer = noAnswer
+            purchases.buy("team")
+            runCurrent()
+            assertEquals(3, store.bought.size)
+            assertEquals(TeamPurchases.Note.Refused("team", null), purchases.note)
+            // Test_TeamBilling.kt: a plan with this account's id isn't asked about.
+            store.own = TeamStoreOwnLookup.Found(TeamStoreOwnPlan("mine", renews = true, accountId = "a1b2"))
+            purchases.buy("team")
+            runCurrent()
+            assertEquals(4, server.askedAbout.size)
+            assertEquals(TeamStoreReplacement("mine", atOnce = true), store.bought.last().third)
         }
 
     @Test

@@ -83,6 +83,14 @@ class TeamPurchases(
             override val plan: String?,
         ) : Note
 
+        /**
+         * This Google account also pays for a plan of one's own the server says is another NewsBlur account's, which the
+         * team plan is bought beside and leaves as it is. Said before Google Play opens.
+         */
+        data class OwnPlanKept(
+            override val plan: String?,
+        ) : Note
+
         data class Pending(
             override val plan: String?,
         ) : Note
@@ -149,9 +157,43 @@ class TeamPurchases(
     /** The plan of the account's own that buying a team plan replaces, or null for none or one of another account. */
     fun ownPlanToReplace(): TeamStoreOwnPlan? = (ownPlan as? TeamStoreOwnLookup.Found)?.plan?.takeIf { ownedHere(it) }
 
-    // TeamPurchases.kt: the existing plans of one's own are bought without an account id, so one without an id is
-    // taken as this account's, as the app's own plan sync does (SubscriptionManager.kt); one with another id isn't.
+    // TeamPurchases.kt: the existing plans of one's own are bought without an account id, so the card takes one without
+    // an id as this account's, as the app's own plan sync does (SubscriptionManager.kt); one with another id isn't. The
+    // purchase itself asks the server first (ownReplacement).
     private fun ownedHere(plan: TeamStoreOwnPlan): Boolean = plan.accountId == null || plan.accountId == ledger.accountId()
+
+    private sealed interface OwnReplacement {
+        data class Decided(
+            val replacement: TeamStoreReplacement?,
+        ) : OwnReplacement
+
+        /** A plan of one's own the server says is another account's: nothing is replaced. */
+        data object Elsewhere : OwnReplacement
+
+        data class Unknown(
+            val answer: TeamApi.Answer,
+        ) : OwnReplacement
+    }
+
+    // TeamPurchases.kt: the plan of one's own a team purchase replaces. One with an account id is replaced only for that
+    // account. One bought before plans carried an account id names none, so the server, which keeps each account's
+    // Google Play purchases, is asked whether it is this account's (replace_token, apps/team/views.py play_purchase).
+    // replace_token_owned false: it stays as it is and the team plan is bought beside it, since replacing it would end
+    // another NewsBlur account's plan, and the card says so before Google Play opens. A server that doesn't say, as one
+    // from before this question, leaves it taken as this account's, as before. A refusal or no answer stops the purchase.
+    private suspend fun ownReplacement(): OwnReplacement {
+        val plan = (ownPlan as? TeamStoreOwnLookup.Found)?.plan ?: return OwnReplacement.Decided(null)
+        val replacement = TeamStoreReplacement(plan.token, atOnce = true)
+        if (plan.accountId != null) return OwnReplacement.Decided(replacement.takeIf { plan.accountId == ledger.accountId() })
+        val answer = server.check(replaceToken = plan.token)
+        if (!answer.ok) return OwnReplacement.Unknown(answer)
+        val owned =
+            answer.body
+                ?.get("replace_token_owned")
+                ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }
+                ?.asBoolean
+        return if (owned == false) OwnReplacement.Elsewhere else OwnReplacement.Decided(replacement)
+    }
 
     /** Reads the products and what this store account holds; a store that doesn't answer in time can't be reached. */
     fun load() {
@@ -213,7 +255,19 @@ class TeamPurchases(
                         finish(Note.StoreUnknown(plan))
                         return@launch
                     }
-                    ownPlanToReplace()?.let { TeamStoreReplacement(it.token, atOnce = true) }
+                    when (val replacing = ownReplacement()) {
+                        is OwnReplacement.Decided -> replacing.replacement
+                        OwnReplacement.Elsewhere -> {
+                            note = Note.OwnPlanKept(plan)
+                            null
+                        }
+                        is OwnReplacement.Unknown -> {
+                            finish(
+                                Note.Refused(plan, replacing.answer.message?.takeIf { replacing.answer.code != null && it.isNotBlank() }),
+                            )
+                            return@launch
+                        }
+                    }
                 }
             step = Step.BUYING
             listener.changed()
@@ -523,8 +577,11 @@ sealed interface TeamStoreResult {
 
 /** The two requests a purchase makes of the server. */
 interface TeamPurchaseServer {
-    /** POST /team/play_purchase: whether this account may buy a team plan, with the account id to buy it with. */
-    suspend fun check(): TeamApi.Answer
+    /**
+     * POST /team/play_purchase: whether this account may buy a team plan, with the account id to buy it with; with
+     * replaceToken, also whether that plan of one's own is this account's.
+     */
+    suspend fun check(replaceToken: String? = null): TeamApi.Answer
 
     /** POST /profile/save_android_receipt with the purchase token, which the server reads from Google. */
     suspend fun send(purchase: TeamStorePurchase): TeamApi.Answer
@@ -534,7 +591,7 @@ interface TeamPurchaseServer {
 class TeamPurchaseServerApi(
     private val teamApi: TeamApi,
 ) : TeamPurchaseServer {
-    override suspend fun check(): TeamApi.Answer = teamApi.send(TeamRequests.playPurchase())
+    override suspend fun check(replaceToken: String?): TeamApi.Answer = teamApi.send(TeamRequests.playPurchase(replaceToken))
 
     override suspend fun send(purchase: TeamStorePurchase): TeamApi.Answer = teamApi.send(TeamRequests.savePlayPurchase(purchase))
 }

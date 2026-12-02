@@ -11,7 +11,7 @@ import java.util.Set;
 public class BlurDatabase extends SQLiteOpenHelper {
 
 	public final static String DB_NAME = "blur.db";
-	static final int VERSION = 15;
+	static final int VERSION = 16;
 
 	public BlurDatabase(Context context) {
 		this(context, DB_NAME);
@@ -24,6 +24,9 @@ public class BlurDatabase extends SQLiteOpenHelper {
 	@Override
 	public void onCreate(SQLiteDatabase db) {
 		createTables(db);
+		// BlurDatabase.java: not in createTables, which an upgrade's repair also runs while an older session table may
+		// still lack the rank column; that upgrade makes the index once the column is there (version 16).
+		db.execSQL(DatabaseConstants.READING_SESSION_INDEX_SQL);
 	}
 
 	private static void createTables(SQLiteDatabase db) {
@@ -172,6 +175,11 @@ public class BlurDatabase extends SQLiteOpenHelper {
             // (DatabaseConstants.java getStorySortOrder). The session is rebuilt with each list, so nothing is filled in.
             db.execSQL("ALTER TABLE " + DatabaseConstants.READING_SESSION_TABLE + " ADD COLUMN " +
                     DatabaseConstants.READING_SESSION_RELEVANCE_RANK + " INTEGER");
+        }
+        if (previousVersion < 16 && nextVersion >= 16 && existing.contains(DatabaseConstants.READING_SESSION_TABLE)) {
+            // BlurDatabase.java: the session's index on hash and rank, which the relevance order reads per story. The
+            // column is there by now: added above, or made with the table.
+            db.execSQL(DatabaseConstants.READING_SESSION_INDEX_SQL);
         }
     }
 

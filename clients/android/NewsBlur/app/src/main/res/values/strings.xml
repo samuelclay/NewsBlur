@@ -2295,6 +2295,7 @@ people together to talk about the world.</string>
     <string name="team_plans_already_owned">This Google account already has this plan, so the app sent it to NewsBlur again.</string>
     <string name="team_plans_store_unknown">Google Play couldn\'t say which subscriptions this Google account has, so nothing was bought. Try again.</string>
     <string name="team_plans_switch_elsewhere">This Google account doesn\'t hold your team\'s subscription, so change its plan where it was bought.</string>
+    <string name="team_plans_own_plan_kept">This Google account also pays for another NewsBlur account\'s subscription, which stays as it is.</string>
     <string name="team_plans_acknowledgement_owed">NewsBlur has your purchase and your team\'s plan is on. Google Play hasn\'t taken the app\'s confirmation yet, so the app sends it again each time it syncs.</string>
     <string name="team_plans_waiting">Your purchase went through in Google Play, and NewsBlur hasn\'t confirmed it yet. The app sends it again until it does, so there\'s nothing to buy again.</string>
     <string name="team_plans_cancel_own_play">The team covers Premium Pro, so you can cancel your Google Play subscription to NewsBlur. NewsBlur can\'t cancel it for you.</string>
@@ -2888,5 +2889,17 @@ people together to talk about the world.</string>
     <string name="relevance_undo">Undo</string>
     <string name="relevance_not_saved">Couldn\'t save. Try again.</string>
     <string name="relevance_retry">Retry</string>
+    <string name="relevance_end_refused">This order is out of date.</string>
+    <string name="relevance_refresh">Refresh</string>
+    <plurals name="relevance_end_collapsed_group">
+        <item quantity="one">%1$s unread in a collapsed group</item>
+        <item quantity="other">%1$s unread in a collapsed group</item>
+    </plurals>
+    <plurals name="relevance_end_collapsed_groups">
+        <item quantity="one">%1$s unread in collapsed groups</item>
+        <item quantity="other">%1$s unread in collapsed groups</item>
+    </plurals>
+    <string name="relevance_show">Show</string>
+    <string name="relevance_end_older">Older unread stories are in Newest first.</string>
     <string name="relevance_archive_feature">Sort any folder by relevance, with More like this and Less like this</string>
 </resources>

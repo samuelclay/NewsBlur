@@ -304,6 +304,7 @@ public class ItemSetFragment extends NbFragment {
                     case StoryViewAdapter.VIEW_TYPE_NEW_STORIES_ROW:
                     case StoryViewAdapter.VIEW_TYPE_TEAM_BANNER:
                     case StoryViewAdapter.VIEW_TYPE_RELEVANCE_HEADER:
+                    case StoryViewAdapter.VIEW_TYPE_RELEVANCE_END:
                         return columnCount;
                     default:
                         return 1;

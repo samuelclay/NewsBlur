@@ -437,6 +437,7 @@ class TeamPlansSection(
             is TeamPurchases.Note.Failed -> string(R.string.team_plans_failed)
             is TeamPurchases.Note.StoreUnknown -> string(R.string.team_plans_store_unknown)
             is TeamPurchases.Note.SwitchElsewhere -> string(R.string.team_plans_switch_elsewhere)
+            is TeamPurchases.Note.OwnPlanKept -> string(R.string.team_plans_own_plan_kept)
             TeamPurchases.Note.Waiting -> null
         }
 

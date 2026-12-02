@@ -1,8 +1,13 @@
 package com.newsblur.relevance
 
 import com.newsblur.R
+import com.newsblur.domain.Story
+import com.newsblur.network.domain.StoriesResponse
+import com.newsblur.preference.PrefsRepo
 import com.newsblur.util.FeedSet
 import com.newsblur.util.StoryOrder
+import io.mockk.every
+import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -202,7 +207,7 @@ class Test_Relevance {
         val second = store.send("s", -1) { RelevancePress.Store.Held(99, null) }
         assertEquals(-1, store.shown("s"))
         // Test_Relevance.kt: the first press answering never shows over the second.
-        assertFalse(store.saved("s", first, RelevancePress.Store.Held(1, "maya")))
+        assertFalse(store.saved("s", first, RelevancePress.Store.Held(1, "maya")).latest)
         assertEquals(-1, store.shown("s"))
         // Test_Relevance.kt: a teammate's press heard now is what a failure goes back to.
         assertTrue(store.heard("s", RelevancePress.Store.Held(1, "devon")))
@@ -226,9 +231,155 @@ class Test_Relevance {
         assertEquals(RelevanceList.Place.FETCH, list.place(RelevanceList.Moved("other", 1, rank(1, 1))))
         assertEquals(RelevanceList.Place.NONE, list.place(RelevanceList.Moved("other", -1, rank(-1, 1))))
         assertEquals(RelevanceList.Place.COLLAPSED, list.place(RelevanceList.Moved("far", -2, rank(-2, 1))))
-        list.takeMoves(mapOf("1" to 1, "0" to 9), null, listOf(up to RelevanceList.Place.MOVE, down to RelevanceList.Place.LEAVE))
+        val promoted = RelevanceList.Moved("fetched", 0, rank(0, 58))
+        assertTrue(
+            list.takeMoves(
+                "snap1",
+                mapOf("1" to 1, "0" to 9),
+                null,
+                listOf(up to RelevanceList.Place.MOVE, down to RelevanceList.Place.LEAVE, promoted to RelevanceList.Place.FETCH),
+            ),
+        )
         assertEquals(1, list.tierOf("near"))
         assertFalse(list.isLoaded("far"))
         assertEquals(1, list.counts(listOf(RelevanceList.Shown("near", false))).first[1])
+        // Test_Relevance.kt: a story fetched into the list after a press counts in its group as an unread story there.
+        assertEquals(0, list.tierOf("fetched"))
+        assertEquals(8, list.counts(listOf(RelevanceList.Shown("fetched", true))).first[0])
+    }
+
+    @Test
+    fun test_an_answer_for_a_snapshot_the_list_no_longer_holds_moves_nothing() {
+        val list = RelevanceList("folder:Reading")
+        list.takeAnswer(answer(cursor = null, snapshot = "snap2"))
+        list.noteStories(listOf(story("a", 0, 5)))
+        val moved = RelevanceList.Moved("a", 2, rank(2, 5))
+        assertFalse(list.takeMoves("snap1", mapOf("2" to 7), 0, listOf(moved to RelevanceList.Place.MOVE)))
+        assertFalse(list.takeMoves(null, mapOf("2" to 7), 0, listOf(moved to RelevanceList.Place.MOVE)))
+        assertEquals(0, list.tierOf("a"))
+        assertEquals(3, list.counts(emptyList()).first[2])
+    }
+
+    @Test
+    fun test_only_the_newest_press_in_a_list_moves_stories_while_its_snapshot_is_open() {
+        val store = RelevancePress.Store()
+        val first = store.send("a", 1, inList = true) { RelevancePress.Store.Held(0, null) }
+        val second = store.send("b", -1, inList = true) { RelevancePress.Store.Held(0, null) }
+        // Test_Relevance.kt: the first press answered after the second was made moves nothing, and still saves.
+        assertFalse(store.moves(first, "snap1", "snap1"))
+        assertTrue(store.saved("a", first, RelevancePress.Store.Held(1, "maya")).latest)
+        assertTrue(store.moves(second, "snap1", "snap1"))
+        // Test_Relevance.kt: the list was opened again since (a new snapshot), or the press named none.
+        assertFalse(store.moves(second, "snap1", "snap2"))
+        assertFalse(store.moves(second, null, null))
+        // Test_Relevance.kt: a press outside a list in relevance order leaves the newest list press as it was.
+        store.send("c", 1, inList = false) { RelevancePress.Store.Held(0, null) }
+        assertTrue(store.moves(second, "snap1", "snap1"))
+    }
+
+    @Test
+    fun test_two_saved_presses_answered_in_reverse_order_leave_the_later_value() {
+        val store = RelevancePress.Store()
+        val more = store.send("s", 1) { RelevancePress.Store.Held(0, null) }
+        val less = store.send("s", -1) { RelevancePress.Store.Held(0, null) }
+        val later = store.saved("s", less, RelevancePress.Store.Held(-1, "maya"))
+        assertEquals(RelevancePress.Store.Saved(latest = true, advanced = true), later)
+        // Test_Relevance.kt: the earlier answer arriving last neither shows its notice nor changes what the server holds.
+        assertEquals(
+            RelevancePress.Store.Saved(latest = false, advanced = false),
+            store.saved("s", more, RelevancePress.Store.Held(1, "maya")),
+        )
+        // Test_Relevance.kt: in order, the earlier answer does advance what the server holds while the later one waits.
+        val inOrder = RelevancePress.Store()
+        val one = inOrder.send("t", 1) { RelevancePress.Store.Held(0, null) }
+        val two = inOrder.send("t", -1) { RelevancePress.Store.Held(0, null) }
+        assertEquals(
+            RelevancePress.Store.Saved(latest = false, advanced = true),
+            inOrder.saved("t", one, RelevancePress.Store.Held(1, "maya")),
+        )
+        assertEquals(-1, inOrder.shown("t"))
+        assertEquals(
+            RelevancePress.Store.Saved(latest = true, advanced = true),
+            inOrder.saved("t", two, RelevancePress.Store.Held(-1, "maya")),
+        )
+    }
+
+    @Test
+    fun test_a_list_paged_to_its_end_says_why_it_ends_as_the_web_does() {
+        // Test_Relevance.kt: a snapshot the server no longer keeps ends the list with a refresh, and nothing else.
+        val expired = RelevanceList("feed:373")
+        expired.takeAnswer(answer(cursor = "c1"))
+        assertEquals(emptyList<RelevanceList.EndLine>(), expired.endLines(emptyList()))
+        expired.takeAnswer(RelevanceList.Answer(null, null, null, null, null, true, "snapshot_expired"))
+        assertEquals(listOf(RelevanceList.EndLine(RelevanceList.EndLine.Kind.REFUSED)), expired.endLines(emptyList()))
+        // Test_Relevance.kt: with only collapsed groups left unread, the line counts them and offers to show them.
+        val collapsed = RelevanceList("feed:373", collapsed = setOf(0, -2))
+        collapsed.takeAnswer(
+            RelevanceList.Answer("relevance", "s", null, mapOf("2" to 0, "0" to 1200, "-2" to 4), 0, older = true, refused = null),
+        )
+        assertEquals(
+            listOf(
+                RelevanceList.EndLine(RelevanceList.EndLine.Kind.COLLAPSED, 1204, 2),
+                RelevanceList.EndLine(RelevanceList.EndLine.Kind.OLDER),
+            ),
+            collapsed.endLines(emptyList()),
+        )
+        // Test_Relevance.kt: an open group with unread stories says nothing of the collapsed ones.
+        val open = RelevanceList("feed:373", collapsed = setOf(-2))
+        open.takeAnswer(RelevanceList.Answer("relevance", "s", null, mapOf("0" to 3, "-2" to 4), 0, older = false, refused = null))
+        assertEquals(emptyList<RelevanceList.EndLine>(), open.endLines(emptyList()))
+    }
+
+    private fun page(vararg votes: Pair<String, Int>) =
+        StoriesResponse().apply {
+            stories =
+                votes
+                    .map { (hash, vote) ->
+                        Story().apply {
+                            storyHash = hash
+                            relevanceVote = vote
+                            relevanceVotedBy = if (vote == 0) null else "maya"
+                        }
+                    }.toTypedArray()
+        }
+
+    @Test
+    fun test_what_is_kept_about_relevance_belongs_to_the_account_and_stays_small() {
+        RelevanceLists.clear()
+        val prefs = mockk<PrefsRepo>(relaxed = true)
+        every { prefs.getString("relevance_collapsed:folder:Reading", any()) } returns "0"
+        val asked = RelevanceLists.generation
+        // Test_Relevance.kt: a page of stories without a press keeps nothing; a press is kept until it is cleared.
+        RelevanceLists.takePage(asked, null, page("1:a" to 0, "1:b" to 0, "1:c" to 1))
+        assertEquals(1, RelevanceLists.keptVotes())
+        assertEquals(1, RelevanceLists.held("1:c").value)
+        RelevanceLists.setHeld("1:c", RelevancePress.Store.Held(0, "maya"))
+        assertEquals(0, RelevanceLists.keptVotes())
+        // Test_Relevance.kt: only the most recent presses are kept.
+        RelevanceLists.takePage(asked, null, page(*(0..RelevanceLists.MAX_VOTES).map { "2:$it" to -1 }.toTypedArray()))
+        assertEquals(RelevanceLists.MAX_VOTES, RelevanceLists.keptVotes())
+        assertEquals(0, RelevanceLists.held("2:0").value)
+        // Test_Relevance.kt: signing out forgets the account's lists, presses and collapsed groups as read.
+        val reading = RelevanceLists.list(FeedSet.folder("Reading", setOf("1")), prefs)!!
+        reading.toggle(2)
+        val waiting = RelevanceLists.presses.send("1:d", 1) { RelevancePress.Store.Held(0, null) }
+        RelevanceLists.clear()
+        assertEquals(0, RelevanceLists.keptVotes())
+        assertNull(RelevanceLists.peek(FeedSet.folder("Reading", setOf("1"))))
+        assertNull(RelevanceLists.presses.shown("1:d"))
+        assertEquals(
+            RelevancePress.Store.Saved(latest = false, advanced = false),
+            RelevanceLists.presses.saved("1:d", waiting, RelevancePress.Store.Held(1, "maya")),
+        )
+        assertEquals(setOf(0), RelevanceLists.list(FeedSet.folder("Reading", setOf("1")), prefs)!!.collapsed)
+        // Test_Relevance.kt: a page asked for before signing out leaves the next account's state alone.
+        assertFalse(RelevanceLists.takePage(asked, null, page("3:a" to 1)))
+        assertEquals(0, RelevanceLists.keptVotes())
+        // Test_Relevance.kt: only the most recent lists are kept.
+        val first = RelevanceLists.list(FeedSet.singleFeed("100"), prefs)
+        (101..100 + RelevanceLists.MAX_LISTS).forEach { RelevanceLists.list(FeedSet.singleFeed(it.toString()), prefs) }
+        assertNull(RelevanceLists.peek(FeedSet.singleFeed("100")))
+        assertTrue(first != null)
+        RelevanceLists.clear()
     }
 }

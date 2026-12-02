@@ -30,7 +30,8 @@ import com.newsblur.util.UIUtils
 /**
  * RelevanceViews.kt: what relevance draws in the story list (StoryViewAdapter.kt): a group's header with its four
  * bars, name, unread count, the bottom group's stories hidden by training, Mark as read and the collapse chevron; the
- * mark on a pressed story's title; and the offer of Premium Archive to an account that chooses Relevance without it.
+ * lines under a list that has paged to its end; the mark on a pressed story's title; and the offer of Premium Archive
+ * to an account that chooses Relevance without it.
  */
 object RelevanceViews {
     /** The web's words for Relevance, with Premium Archive offered through the app's premium screen. */
@@ -71,7 +72,7 @@ object RelevanceViews {
             val said = words.subtitle?.takeIf { onTeam }?.let { activity.getString(it, words.chooser.orEmpty()) }
             menu
                 .add(Menu.NONE, id, Menu.NONE, if (said == null) title else "$title \u00B7 $said")
-                .setIcon(if (value > 0) R.drawable.ic_arrow_up else R.drawable.ic_arrow_down)
+                .setIcon(if (value > 0) R.drawable.ic_relevance_more else R.drawable.ic_relevance_less)
         }
     }
 
@@ -89,7 +90,7 @@ object RelevanceViews {
                 else -> return false
             }
         val hash = story?.storyHash ?: return true
-        RelevancePresser(activity, activity.teamApi, activity.dbHelper, activity.prefsRepo).press(hash, fs, value)
+        RelevancePresser(activity, activity.teamApi, activity.storyApi, activity.dbHelper, activity.prefsRepo).press(hash, fs, value)
         return true
     }
 
@@ -219,4 +220,88 @@ object RelevanceViews {
             context.getString(if (group.collapsed) R.string.relevance_show_group else R.string.relevance_collapse_group, name)
         holder.row.setOnClickListener { onToggle() }
     }
+
+    /** The lines under a list in relevance order that has paged to its end (RelevanceList.endLines). */
+    class EndHolder(
+        val column: LinearLayout,
+    ) : RecyclerView.ViewHolder(column)
+
+    fun end(parent: ViewGroup): EndHolder {
+        val context = parent.context
+        val column =
+            LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(UIUtils.dp2px(context, 16), UIUtils.dp2px(context, 10), UIUtils.dp2px(context, 8), UIUtils.dp2px(context, 10))
+                layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            }
+        return EndHolder(column)
+    }
+
+    fun bindEnd(
+        holder: EndHolder,
+        lines: List<RelevanceList.EndLine>,
+        onRefresh: () -> Unit,
+        onShow: () -> Unit,
+    ) {
+        val context = holder.column.context
+
+        fun dp(value: Int) = UIUtils.dp2px(context, value)
+        val secondary = MaterialColors.getColor(holder.column, android.R.attr.textColorSecondary)
+        val accent = MaterialColors.getColor(holder.column, R.attr.teamAccentTextColor)
+        holder.column.removeAllViews()
+        for (line in lines) {
+            val row =
+                LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    minimumHeight = dp(36)
+                }
+            row.addView(
+                TextView(context).apply {
+                    textSize = 13f
+                    setTextColor(secondary)
+                    text = endText(context, line)
+                },
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
+            )
+            val action =
+                when (line.kind) {
+                    RelevanceList.EndLine.Kind.REFUSED -> R.string.relevance_refresh to onRefresh
+                    RelevanceList.EndLine.Kind.COLLAPSED -> R.string.relevance_show to onShow
+                    RelevanceList.EndLine.Kind.OLDER -> null
+                }
+            if (action != null) {
+                row.addView(
+                    TextView(context).apply {
+                        textSize = 13f
+                        setTypeface(typeface, Typeface.BOLD)
+                        setTextColor(accent)
+                        setPadding(dp(12), dp(8), dp(12), dp(8))
+                        setText(action.first)
+                        isClickable = true
+                        isFocusable = true
+                        setOnClickListener { action.second() }
+                    },
+                )
+            }
+            holder.column.addView(row)
+        }
+    }
+
+    private fun endText(
+        context: Context,
+        line: RelevanceList.EndLine,
+    ): String =
+        when (line.kind) {
+            RelevanceList.EndLine.Kind.REFUSED -> context.getString(R.string.relevance_end_refused)
+            RelevanceList.EndLine.Kind.COLLAPSED -> {
+                val count =
+                    java.text.NumberFormat
+                        .getIntegerInstance()
+                        .format(line.count)
+                val words = if (line.groups == 1) R.plurals.relevance_end_collapsed_group else R.plurals.relevance_end_collapsed_groups
+                context.resources.getQuantityString(words, line.count, count)
+            }
+            RelevanceList.EndLine.Kind.OLDER -> context.getString(R.string.relevance_end_older)
+        }
 }

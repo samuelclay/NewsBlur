@@ -8,15 +8,39 @@ import com.newsblur.util.FeedSet
 /**
  * RelevanceLists.kt: the lists open in relevance order in this run of the app, each by the list it is (a site, a
  * folder, All Site Stories, Infrequent), with the person's collapsed groups kept per list in the app's preferences as
- * the web keeps them. Also every story's More like this or Less like this as the latest page or press said, which the
- * story pages carry in any order (relevance_vote), and the presses still out (RelevancePress.Store).
+ * the web keeps them. Also the More like this or Less like this of the stories that have one, as the latest page or
+ * press said, which the story pages carry in any order (relevance_vote), and the presses still out
+ * (RelevancePress.Store). All of it belongs to the account signed in: clear() forgets it with the account
+ * (BlurDatabaseHelper.java dropAndRecreateTables), and an answer asked for before then is dropped (generation).
  */
 object RelevanceLists {
     private const val COLLAPSED_PREFIX = "relevance_collapsed:"
 
-    private val lists = mutableMapOf<String, RelevanceList>()
-    private val votes = mutableMapOf<String, RelevancePress.Store.Held>()
-    val presses = RelevancePress.Store()
+    // RelevanceLists.kt: the most recent lists kept; one opened again after more than these starts afresh, as any
+    // first page does, with its collapsed groups read from the preferences.
+    const val MAX_LISTS = 8
+
+    // RelevanceLists.kt: the most recent stories with a press kept; a story past these shows no press until a page
+    // brings it again, which every page of it does.
+    const val MAX_VOTES = 1_000
+
+    private val lists =
+        object : LinkedHashMap<String, RelevanceList>(16, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, RelevanceList>?): Boolean = size > MAX_LISTS
+        }
+    private val votes =
+        object : LinkedHashMap<String, RelevancePress.Store.Held>(64, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, RelevancePress.Store.Held>?): Boolean = size > MAX_VOTES
+        }
+
+    @Volatile
+    var presses = RelevancePress.Store()
+        private set
+
+    /** Which account's state this is: it changes with clear(), so an answer asked for before then can be told apart. */
+    @Volatile
+    var generation = 0L
+        private set
 
     /** The key a list's relevance state and collapsed groups are kept under, or null for a list without relevance. */
     fun keyOf(fs: FeedSet?): String? {
@@ -50,16 +74,21 @@ object RelevanceLists {
         prefs.putString(COLLAPSED_PREFIX + list.key, RelevanceRules.collapsedValue(list.collapsed))
     }
 
-    /** A page SyncService.kt stored: its answer for a list in relevance order, and every story's press. */
+    /**
+     * A page SyncService.kt stored, asked for in generation: its answer for a list in relevance order, and every
+     * story's press. A page asked for before the account changed changes nothing.
+     */
     @Synchronized
     fun takePage(
+        asked: Long,
         list: RelevanceList?,
         page: StoriesResponse,
     ): Boolean {
+        if (asked != generation) return false
         val stories = page.stories.orEmpty()
         for (story in stories) {
             val hash = story.storyHash ?: continue
-            votes[hash] = RelevancePress.Store.Held(story.relevanceVote ?: RelevancePress.NONE, story.relevanceVotedBy)
+            remember(hash, RelevancePress.Store.Held(story.relevanceVote ?: RelevancePress.NONE, story.relevanceVotedBy))
         }
         if (list == null) return false
         val served =
@@ -93,10 +122,32 @@ object RelevanceLists {
         storyHash: String,
         held: RelevancePress.Store.Held,
     ) {
-        votes[storyHash] = held
+        remember(storyHash, held)
     }
+
+    // RelevanceLists.kt: only a story with a press is kept, so pages of stories without one, in any order, add nothing.
+    private fun remember(
+        storyHash: String,
+        held: RelevancePress.Store.Held,
+    ) {
+        if (held.value == RelevancePress.NONE) votes.remove(storyHash) else votes[storyHash] = held
+    }
+
+    /** How many stories with a press are kept. */
+    @Synchronized
+    fun keptVotes(): Int = votes.size
 
     /** The value every copy of a story shows: a press still out, else what the server holds. */
     @Synchronized
     fun shownVote(storyHash: String): Int = presses.shown(storyHash) ?: held(storyHash).value
+
+    /** Forgets everything kept for the account signed in: its lists, its stories' presses and its presses still out. */
+    @JvmStatic
+    @Synchronized
+    fun clear() {
+        lists.clear()
+        votes.clear()
+        presses = RelevancePress.Store()
+        generation += 1
+    }
 }

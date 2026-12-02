@@ -154,7 +154,10 @@ object RelevancePress {
     /**
      * One entry for each story with presses still out (the web's PressStore): what the server last confirmed, and the
      * latest press still waiting, which every copy of the story shows meanwhile. An answer to an earlier press never
-     * undoes a later one, and a failed latest press puts every copy back to what the server holds.
+     * undoes a later one, and a failed latest press puts every copy back to what the server holds. It also knows the
+     * newest press made in a list in relevance order: only that press's answer moves stories and sets the counts, so an
+     * earlier press answered late can't put back an order or counts a newer one changed. Presses are made on the main
+     * thread and teammates' presses are heard on the realtime thread, so each step holds the store's lock.
      */
     class Store {
         data class Held(
@@ -172,11 +175,17 @@ object RelevancePress {
 
         private val entries = mutableMapOf<String, Entry>()
         private var sequence = 0
+        private var newestListPress = 0
 
-        /** A press goes out; held is what the server holds now, read only when no other press of the story waits. */
+        /**
+         * A press goes out; held is what the server holds now, read only when no other press of the story waits.
+         * inList: it was made in a list in relevance order, naming the list's snapshot.
+         */
+        @Synchronized
         fun send(
             storyHash: String,
             after: Int,
+            inList: Boolean = false,
             held: () -> Held,
         ): Int {
             val entry = entries.getOrPut(storyHash) { Entry(held()) }
@@ -184,24 +193,49 @@ object RelevancePress {
             entry.pending = after
             entry.pendingSequence = sequence
             entry.waiting += 1
+            if (inList) newestListPress = sequence
             return sequence
         }
 
-        /** The server saved press number sent, and now holds held. Returns whether it is still the story's latest. */
+        /**
+         * What a saved press's answer may change: latest, it is still the story's latest press, so its notice is the
+         * one to show; advanced, no later press of the story was answered before it, so what the server holds now is
+         * this answer's value.
+         */
+        data class Saved(
+            val latest: Boolean,
+            val advanced: Boolean,
+        )
+
+        /** The server saved press number sent, and now holds held. */
+        @Synchronized
         fun saved(
             storyHash: String,
             sent: Int,
             held: Held,
-        ): Boolean {
-            val entry = entries[storyHash] ?: return false
-            if (sent > entry.confirmedSequence) {
+        ): Saved {
+            val entry = entries[storyHash] ?: return Saved(latest = false, advanced = false)
+            val advanced = sent > entry.confirmedSequence
+            if (advanced) {
                 entry.confirmed = held
                 entry.confirmedSequence = sent
             }
-            return answered(storyHash, entry, sent)
+            return Saved(answered(storyHash, entry, sent), advanced)
         }
 
+        /**
+         * Whether press number sent, made in a list with pressSnapshot, moves stories and sets the counts: only the
+         * newest press made in a list does, answered while the list open (listSnapshot) still holds that snapshot.
+         */
+        @Synchronized
+        fun moves(
+            sent: Int,
+            pressSnapshot: String?,
+            listSnapshot: String?,
+        ): Boolean = pressSnapshot != null && sent == newestListPress && pressSnapshot == listSnapshot
+
         /** A press failed. When it was the latest, every copy goes back to what the server confirmed: returns that. */
+        @Synchronized
         fun failed(
             storyHash: String,
             sent: Int,
@@ -212,6 +246,7 @@ object RelevancePress {
         }
 
         /** A teammate's press heard while one here waits: the server holds theirs now, for a failure to go back to. */
+        @Synchronized
         fun heard(
             storyHash: String,
             held: Held,
@@ -222,6 +257,7 @@ object RelevancePress {
         }
 
         /** The value every copy shows while a press waits, or null when none does. */
+        @Synchronized
         fun shown(storyHash: String): Int? = entries[storyHash]?.pending
 
         private fun answered(

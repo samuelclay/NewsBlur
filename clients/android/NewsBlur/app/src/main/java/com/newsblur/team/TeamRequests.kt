@@ -235,8 +235,13 @@ object TeamRequests {
         return Outcome(ok = false, message = answer.message?.takeIf { it.isNotBlank() }, reload = answer.reason == "not_found")
     }
 
-    /** Whether this account may buy a team plan on Google Play, answered with the account id to buy it with. */
-    fun playPurchase() = Request("/team/play_purchase", emptyList())
+    /**
+     * Whether this account may buy a team plan on Google Play, answered with the account id to buy it with. With
+     * replaceToken, a plan of one's own bought before plans carried an account id, the server also says whether that
+     * plan is this account's (replace_token_owned), from the Google Play purchases it keeps for each account.
+     */
+    fun playPurchase(replaceToken: String? = null) =
+        Request("/team/play_purchase", listOfNotNull(replaceToken?.let { "replace_token" to it }))
 
     /**
      * A Google Play purchase for the server to read from Google (apps/profile/views.py save_android_receipt). Sent

@@ -14,6 +14,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.newsblur.database.BlurDatabaseHelper
 import com.newsblur.listen.ListenManager
 import com.newsblur.listen.ListenMiniPlayerHost
+import com.newsblur.network.StoryApi
 import com.newsblur.preference.PrefsRepo
 import com.newsblur.service.NBSync
 import com.newsblur.service.NbSyncManager
@@ -54,6 +55,11 @@ open class NbActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenc
 
     @Inject
     lateinit var teamApi: TeamApi
+
+    // NbActivity.kt: for a More like this or Less like this that moves a story the list hasn't loaded yet
+    // (relevance/RelevancePresser.kt).
+    @Inject
+    lateinit var storyApi: StoryApi
 
     private var listenMiniPlayerHost: ListenMiniPlayerHost? = null
 
