@@ -7,6 +7,7 @@ without re-running the pipeline in apps/describe/pipeline.py.
 """
 
 import datetime
+import hashlib
 import html
 import re
 from urllib.parse import urlparse
@@ -43,6 +44,11 @@ SOURCE_INDEX = "index"
 SOURCE_WEB = "web"
 
 
+def result_key(prompt):
+    # apps/describe/models.py: 500 Unicode characters can exceed MongoDB 4.0's index key limit.
+    return hashlib.sha256(prompt.encode("utf-8")).hexdigest()
+
+
 class MDescribeSearch(mongo.Document):
     """One Describe search: the prompt, its progress and its ranked feed results.
 
@@ -62,6 +68,8 @@ class MDescribeSearch(mongo.Document):
     phase_message = mongo.StringField()
     sub_queries = mongo.ListField(mongo.StringField())
     results = mongo.ListField(mongo.DictField())
+    # apps/describe/models.py: presence identifies a replay; its rail and details read the current cache.
+    cached_result_count = mongo.IntField()
     error = mongo.StringField()
     stats = mongo.DictField()
     created_date = mongo.DateTimeField(default=datetime.datetime.now)
@@ -76,6 +84,7 @@ class MDescribeSearch(mongo.Document):
         "indexes": [
             {"fields": ["user_id", "-created_date"]},
             {"fields": ["request_id"]},
+            {"fields": ["#prompt"]},
         ],
         "allow_inheritance": False,
         "strict": False,
@@ -100,6 +109,7 @@ class MDescribeSearch(mongo.Document):
         if search:
             search.prompt = prompt
             search.results = []
+            search.cached_result_count = None
             search.sub_queries = []
             search.error = None
             search.stats = {}
@@ -148,7 +158,23 @@ class MDescribeSearch(mongo.Document):
         searches = list(cls.objects(user_id=user_id).order_by("-created_date", "-id")[:HISTORY_LIMIT])
         for search in searches:
             search.expire_if_stale()
-        return [search.summary() for search in searches]
+        keys = [result_key(search.prompt) for search in searches if search.cached_result_count is not None]
+        results = MDescribeResult.objects(pk__in=keys).only(
+            "prompt", "completed_date", "results.feed_id", "results.unsaved"
+        )
+        cached = {result.prompt: result for result in results} if keys else {}
+        sources = [
+            (search, cached.get(search.prompt) if search.cached_result_count is not None else search)
+            for search in searches
+        ]
+        rows = (row for _, source in sources if source is not None for row in source.results)
+        visible_ids = set(indexed_feeds_for_rows(rows).values_list("pk", flat=True))
+        history = []
+        for search, source in sources:
+            rows = source.results if source is not None else []
+            count = sum(1 for row in rows if row.get("unsaved") or row.get("feed_id") in visible_ids)
+            history.append(search.summary(source, count))
+        return history
 
     def mark_running(self):
         self.status = STATUS_RUNNING
@@ -167,6 +193,14 @@ class MDescribeSearch(mongo.Document):
         if stats:
             self.stats = stats
         self.touch()
+        # apps/describe/pipeline.py preserves partial and empty results in the owner's history.
+        if (
+            not self.deleted
+            and self.results
+            and "note" not in self.stats
+            and not self.stats.get("hunt_failed")
+        ):
+            MDescribeResult.store(self)
 
     def mark_error(self, error):
         self.status = STATUS_ERROR
@@ -249,32 +283,130 @@ class MDescribeSearch(mongo.Document):
 
     # Serialization -----------------------------------------------------------
 
-    def summary(self):
+    def summary(self, source, result_count):
         """The light shape shown in the history rail."""
+        completed_date = source.completed_date if source is not None else None
         return {
             "id": str(self.id),
             "prompt": self.prompt,
-            "status": self.status,
-            "phase": self.phase,
+            "status": self.status if source is not None else STATUS_ERROR,
+            "phase": self.phase if source is not None else STATUS_ERROR,
             "created_date": self.created_date.isoformat() if self.created_date else None,
-            "completed_date": self.completed_date.isoformat() if self.completed_date else None,
-            "result_count": len(self.results),
+            "completed_date": completed_date.isoformat() if completed_date else None,
+            "result_count": result_count,
         }
 
-    def to_payload(self, hydrate=True):
+    def to_payload(self, hydrate=True, cached=None):
         """The full shape the Describe tab and the mobile apps render."""
-        payload = self.summary()
+        source = self
+        if self.cached_result_count is not None:
+            source = cached or MDescribeResult.objects(pk=result_key(self.prompt)).first()
+        rows = source.results if source is not None else []
+        results = hydrate_results(rows) if hydrate else list(rows)
+        payload = self.summary(source, len(results))
         payload.update(
             {
                 "request_id": self.request_id,
                 "phase_message": self.phase_message,
-                "sub_queries": list(self.sub_queries),
-                "error": self.error,
+                "sub_queries": list(source.sub_queries) if source is not None else [],
+                "error": self.error
+                if source is not None
+                else gettext("Something went wrong while searching. Please try again."),
                 "stats": dict(self.stats or {}),
-                "results": hydrate_results(self.results) if hydrate else list(self.results),
+                "results": results,
             }
         )
         return payload
+
+
+class MDescribeResult(mongo.Document):
+    """The latest completed results for a prompt, independent of any reader's history."""
+
+    id = mongo.StringField(primary_key=True)
+    prompt = mongo.StringField(required=True)
+    results = mongo.ListField(mongo.DictField())
+    sub_queries = mongo.ListField(mongo.StringField())
+    started_date = mongo.DateTimeField()
+    source_search_id = mongo.ObjectIdField()
+    completed_date = mongo.DateTimeField()
+
+    meta = {"collection": "describe_results", "allow_inheritance": False}
+
+    @classmethod
+    def store(cls, search, legacy=False):
+        fields = {
+            name: getattr(search, name) for name in ("prompt", "results", "sub_queries", "completed_date")
+        }
+        fields["started_date"] = search.created_date
+        fields["source_search_id"] = search.pk
+        shared = cls.objects(pk=result_key(search.prompt))
+        on_insert = {"set_on_insert__" + name: value for name, value in fields.items()}
+        try:
+            stored = shared.modify(upsert=True, new=legacy, **on_insert)
+        except mongo.NotUniqueError:
+            # apps/describe/models.py: MongoDB 4.0 can report a duplicate when another upsert wins.
+            stored = shared.first()
+        if legacy or stored is None:
+            return stored
+        # apps/describe/models.py: use the same (created_date, id) order as the history lookup below.
+        replaceable = mongo.Q(started_date__lt=search.created_date) | mongo.Q(
+            started_date=search.created_date, source_search_id__not__gt=search.pk
+        )
+        shared.filter(replaceable).update_one(**{"set__" + name: value for name, value in fields.items()})
+
+    @classmethod
+    def for_prompt(cls, prompt):
+        result = cls.objects(pk=result_key(prompt)).first()
+        if result:
+            return result
+        legacy = (
+            MDescribeSearch.objects(
+                prompt=prompt,
+                status=STATUS_COMPLETE,
+                cached_result_count=None,
+                results__0__exists=True,
+                stats__note__exists=False,
+                stats__hunt_failed__ne=True,
+            )
+            .order_by("-created_date", "-id")
+            .first()
+        )
+        return cls.store(legacy, legacy=True) if legacy else None
+
+    def remember_for_user(self, user_id, request_id):
+        """Record a replay in private history without copying the shared results or charging usage."""
+        now = datetime.datetime.now()
+        entry = (
+            MDescribeSearch.objects(user_id=user_id, prompt=self.prompt, status=STATUS_COMPLETE)
+            .order_by("-created_date")
+            .modify(
+                upsert=True,
+                new=True,
+                set__phase=STATUS_COMPLETE,
+                set__request_id=request_id,
+                set__created_date=now,
+                set__updated_date=now,
+                set__completed_date=self.completed_date,
+                set__cached_result_count=len(self.results),
+                unset__results=True,
+                unset__sub_queries=True,
+                unset__stats=True,
+                unset__usage_id=True,
+            )
+        )
+        MDescribeSearch.trim_history(user_id)
+        return entry
+
+    def to_payload(self, hydrate=True):
+        results = hydrate_results(self.results) if hydrate else list(self.results)
+        return {
+            "prompt": self.prompt,
+            "status": STATUS_COMPLETE,
+            "phase": STATUS_COMPLETE,
+            "sub_queries": list(self.sub_queries),
+            "results": results,
+            "result_count": len(results),
+        }
 
 
 class MDescribeUsage(mongo.Document):
@@ -425,6 +557,14 @@ def sort_results(results):
     return sorted(results, key=sort_key)
 
 
+def indexed_feeds_for_rows(rows):
+    """The saved feeds whose indexed results can still be displayed."""
+    from apps.rss_feeds.models import Feed
+
+    feed_ids = {row["feed_id"] for row in rows if not row.get("unsaved") and row.get("feed_id")}
+    return Feed.objects.filter(pk__in=feed_ids, branch_from_feed=None)
+
+
 def hydrate_results(results):
     """Attach current feed details (title, favicon, subscribers, freshness) to stored rows."""
     from apps.rss_feeds.models import Feed, MFeedIcon
@@ -432,8 +572,7 @@ def hydrate_results(results):
     if not results:
         return []
 
-    feed_ids = [row["feed_id"] for row in results if not row.get("unsaved") and row.get("feed_id")]
-    feeds = {feed.pk: feed for feed in Feed.objects.filter(pk__in=feed_ids).select_related("data")}
+    feeds = {feed.pk: feed for feed in indexed_feeds_for_rows(results).select_related("data")}
 
     # apps/describe/models.py: an unsaved web find becomes a real feed once someone subscribes to
     # or previews it, so look for one at its address before falling back to the stored snapshot.
@@ -446,7 +585,7 @@ def hydrate_results(results):
         for feed in created.order_by("num_subscribers"):
             saved_since[feed.feed_address] = feed
 
-    icon_feed_ids = feed_ids + [feed.pk for feed in saved_since.values()]
+    icon_feed_ids = list(feeds) + [feed.pk for feed in saved_since.values()]
     icons = {icon.feed_id: icon for icon in MFeedIcon.objects.filter(feed_id__in=icon_feed_ids)}
 
     hydrated = []

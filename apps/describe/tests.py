@@ -11,7 +11,8 @@ from unittest.mock import patch
 
 import requests
 from django.contrib.auth.models import User
-from django.test import TestCase
+from django.test import Client, TestCase, override_settings
+from mongoengine import NotUniqueError
 
 from apps.describe.models import (
     HISTORY_LIMIT,
@@ -21,6 +22,7 @@ from apps.describe.models import (
     STALE_AFTER_SECONDS,
     STATUS_COMPLETE,
     STATUS_ERROR,
+    MDescribeResult,
     MDescribeSearch,
     MDescribeUsage,
     hydrate_results,
@@ -64,10 +66,12 @@ def es_hit(feed, similarity):
 
 class DescribeMongoTestCase(TestCase):
     def setUp(self):
+        MDescribeResult.objects.delete()
         MDescribeSearch.objects.delete()
         MDescribeUsage.objects.delete()
 
     def tearDown(self):
+        MDescribeResult.objects.delete()
         MDescribeSearch.objects.delete()
         MDescribeUsage.objects.delete()
 
@@ -158,6 +162,166 @@ class Test_DescribeViews(DescribeMongoTestCase):
         self.client.login(username="views_user", password="pw")
 
     @patch("apps.describe.views.DescribeFeedsSearch.apply_async")
+    def test_shared_link_outlives_history_and_only_exposes_finished_results(self, enqueue):
+        prompt = "trail journals from long distance hikers"
+        feed = make_feed(1)
+        search = MDescribeSearch.start(self.user.pk, prompt, "owner-request")
+        search.results = [{"feed_id": feed.pk}]
+        search.mark_running()
+        url = "/discover/describe/lookup"
+        resumed = json.decode(self.client.get(url, {"prompt": prompt}).content)["search"]
+        self.assertEqual(resumed["id"], str(search.pk))
+        self.assertEqual(resumed["status"], "running")
+        shared = {"prompt": "  " + prompt + "  "}
+        self.client.logout()
+        self.assertIsNone(json.decode(self.client.get(url, shared).content)["search"])
+        search.mark_complete()
+        search.delete()
+
+        result = json.decode(self.client.get(url, shared).content)["search"]
+        self.assertEqual(result["results"][0]["feed"]["id"], feed.pk)
+        for private_field in ("id", "request_id", "user_id", "usage_id", "created_date", "completed_date"):
+            self.assertNotIn(private_field, result)
+        self.assertEqual(self.client.post("/discover/describe/start", {"prompt": prompt}).status_code, 403)
+        self.assertEqual(self.client.post("/reader/add_url", {"url": feed.feed_address}).status_code, 403)
+        enqueue.assert_not_called()
+
+    @patch("apps.describe.views.DescribeFeedsSearch.apply_async")
+    def test_existing_result_is_reused_across_accounts_and_can_be_refreshed(self, enqueue):
+        other = make_user("earlier_search", archive=True)
+        feed = make_feed(2)
+        prompt = "旅" * 500
+        # apps/describe/tests.py: a completed row written before the shared cache existed.
+        original = MDescribeSearch(
+            user_id=other.pk,
+            prompt=prompt,
+            status=STATUS_COMPLETE,
+            results=[{"feed_id": feed.pk}],
+            completed_date=datetime.datetime.now(),
+        ).save()
+        start = "/discover/describe/start"
+        guest = Client()
+        public = json.decode(guest.get("/discover/describe/lookup", {"prompt": prompt}).content)["search"]
+        self.assertEqual(public["results"][0]["feed_id"], feed.pk)
+        result = json.decode(self.client.post(start, {"prompt": prompt}).content)["search"]
+        self.assertEqual(result["status"], STATUS_COMPLETE)
+        self.assertEqual(result["results"][0]["feed_id"], feed.pk)
+        self.assertNotEqual(result["id"], str(original.pk))
+        replay = json.decode(
+            self.client.get("/discover/describe/status", {"search_id": result["id"]}).content
+        )
+        self.assertEqual(replay["search"]["results"], result["results"])
+        self.assertEqual(DescribeUsageTracker(self.user).daily_count(), 0)
+        enqueue.assert_not_called()
+
+        refreshed = json.decode(
+            self.client.post(start, {"prompt": prompt, "search_id": result["id"]}).content
+        )
+        self.assertEqual(refreshed["search"]["status"], "queued")
+        self.assertEqual(DescribeUsageTracker(self.user).daily_count(), 1)
+        enqueue.assert_called_once()
+
+    def test_replay_history_matches_cards_after_refresh_and_cache_loss(self):
+        prompt = "hiking journals"
+        original = MDescribeSearch.start(self.user.pk + 1, prompt, "original")
+        original.results = [{"feed_id": make_feed(50).pk}]
+        original.mark_complete()
+        replay = json.decode(self.client.post("/discover/describe/start", {"prompt": prompt}).content)[
+            "search"
+        ]
+        second = make_feed(51)
+        original.results.extend([{"feed_id": second.pk}, {"feed_id": second.pk + 100000}])
+        original.mark_complete()
+        for remove_cache in (False, True):
+            if remove_cache:
+                MDescribeResult.objects.delete()
+            history = json.decode(self.client.get("/discover/describe/history").content)["searches"][0]
+            detail = json.decode(
+                self.client.get("/discover/describe/status", {"search_id": replay["id"]}).content
+            )["search"]
+            if remove_cache:
+                self.assertEqual(detail["status"], STATUS_ERROR)
+                self.assertTrue(detail["error"])
+            else:
+                self.assertEqual(detail["status"], STATUS_COMPLETE)
+                self.assertIn(second.pk, [row["feed_id"] for row in detail["results"]])
+                self.assertEqual(detail["result_count"], 2)
+            self.assertEqual(history["result_count"], len(detail["results"]))
+            self.assertEqual(detail["result_count"], len(detail["results"]))
+            self.assertEqual(history["completed_date"], detail["completed_date"])
+            self.assertEqual(history["status"], detail["status"])
+
+    def test_partial_results_never_become_the_cached_answer(self):
+        prompt = "watercolor workshops"
+        search = MDescribeSearch.start(self.user.pk, prompt, "timed-out")
+        search.mark_complete(stats={"note": "ran out of time"})
+        self.assertIsNone(MDescribeResult.for_prompt(prompt))
+        self.assertTrue(search.reload().stats["note"])
+        full = MDescribeSearch.start(self.user.pk, prompt, "full")
+        full.results = [{"feed_id": make_feed(52).pk}]
+        full.mark_complete()
+        search.mark_complete(stats={"note": "ran out of time"})
+        self.assertEqual(MDescribeResult.for_prompt(prompt).results, full.results)
+        weak = MDescribeSearch.start(self.user.pk, prompt, "empty")
+        weak.mark_complete()
+        self.assertEqual(MDescribeResult.for_prompt(prompt).results, full.results)
+        weak.results = [{"feed_id": make_feed(53).pk}]
+        weak.mark_complete(stats={"hunt_failed": True})
+        self.assertEqual(MDescribeResult.for_prompt(prompt).results, full.results)
+        MDescribeResult.objects.delete()
+        self.assertEqual(MDescribeResult.for_prompt(prompt).results, full.results)
+
+    def test_older_overlapping_run_cannot_replace_newer_results(self):
+        prompt = "long distance hiking journals"
+        older = MDescribeSearch.start(self.user.pk, prompt, "older")
+        older.created_date -= datetime.timedelta(minutes=1)
+        older.results = [{"feed_id": 51}]
+        older.save()
+        newer = MDescribeSearch.start(self.user.pk + 1, prompt, "newer")
+        # apps/describe/models.py: MongoDB truncates timestamps to milliseconds.
+        newer.created_date = older.created_date
+        newer.results = [{"feed_id": 52}]
+        newer.save()
+        newer.mark_complete()
+        older.mark_complete()
+        self.assertEqual(MDescribeResult.for_prompt(prompt).results, newer.results)
+        MDescribeResult.objects.delete()
+        self.assertEqual(MDescribeResult.for_prompt(prompt).results, newer.results)
+
+    def test_rerun_of_an_old_history_id_wins_against_an_earlier_start(self):
+        prompt = "local trail reports"
+        history = MDescribeSearch.start(self.user.pk, prompt, "first")
+        history.created_date -= datetime.timedelta(minutes=2)
+        history.save()
+        history.mark_complete()
+        slow = MDescribeSearch.start(self.user.pk + 1, prompt, "slow")
+        slow.created_date -= datetime.timedelta(minutes=1)
+        slow.results = [{"feed_id": 61}]
+        slow.save()
+        rerun = MDescribeSearch.start(self.user.pk, prompt, "rerun", search_id=history.pk)
+        rerun.results = [{"feed_id": 62}]
+        rerun.mark_complete()
+        slow.mark_complete()
+        self.assertEqual(MDescribeResult.for_prompt(prompt).results, rerun.results)
+        MDescribeResult.objects.delete()
+        self.assertEqual(MDescribeResult.for_prompt(prompt).results, rerun.results)
+
+    def test_concurrent_first_insert_keeps_both_runs_complete(self):
+        prompt = "travel sketches"
+        first = MDescribeSearch.start(self.user.pk, prompt, "first")
+        first.results = [{"feed_id": 71}]
+        second = MDescribeSearch.start(self.user.pk + 1, prompt, "second")
+        second.results = [{"feed_id": 72}]
+        first.mark_complete()
+        # apps/describe/models.py: Mongo 4.0 can reject the losing insert even though the winning
+        # insert, represented by first, already supplies the shared row for the conditional update.
+        with patch.object(type(MDescribeResult.objects), "modify", side_effect=NotUniqueError):
+            second.mark_complete()
+        self.assertEqual(second.reload().status, STATUS_COMPLETE)
+        self.assertEqual(MDescribeResult.for_prompt(prompt).results, second.results)
+
+    @patch("apps.describe.views.DescribeFeedsSearch.apply_async")
+    @override_settings(DESCRIBE_SEARCH_QUEUE="describe_test_queue")
     def test_start_creates_a_search_and_queues_the_task(self, apply_async):
         response = self.client.post("/discover/describe/start", {"prompt": "  reviews of   iOS apps "})
         payload = json.decode(response.content)
@@ -166,7 +330,7 @@ class Test_DescribeViews(DescribeMongoTestCase):
         self.assertEqual(payload["search"]["status"], "queued")
         self.assertEqual(payload["usage"]["remaining"], 9)
         apply_async.assert_called_once()
-        self.assertEqual(apply_async.call_args.kwargs["queue"], "work_queue")
+        self.assertEqual(apply_async.call_args.kwargs["queue"], "describe_test_queue")
         self.assertEqual(apply_async.call_args.kwargs["kwargs"]["search_id"], payload["search"]["id"])
 
     @patch("apps.describe.views.DescribeFeedsSearch.apply_async")
@@ -179,6 +343,9 @@ class Test_DescribeViews(DescribeMongoTestCase):
 
     @patch("apps.describe.views.DescribeFeedsSearch.apply_async")
     def test_free_users_are_told_to_upgrade(self, apply_async):
+        cached = MDescribeSearch.start(self.user.pk, "ios app reviews", "previous-run")
+        cached.results = [{"feed_id": make_feed(54).pk}]
+        cached.mark_complete()
         self.client.logout()
         make_user("free_views_user")
         self.client.login(username="free_views_user", password="pw")

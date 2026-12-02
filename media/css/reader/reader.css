@@ -55997,6 +55997,7 @@ body.NB-no-animations .NB-story-title-search-input { transition: none; }
 
 .NB-describe-input {
     flex: 1;
+    min-width: 0;
     box-sizing: border-box;
     border: none;
     outline: none;
@@ -56022,7 +56023,8 @@ body.NB-no-animations .NB-story-title-search-input { transition: none; }
     text-overflow: ellipsis;
 }
 
-.NB-describe-composer-box .NB-describe-submit {
+.NB-describe-composer-box .NB-describe-submit,
+.NB-describe-composer-box .NB-describe-login {
     flex-shrink: 0;
     padding: 9px 16px;
     font-size: 13px;
@@ -56354,6 +56356,7 @@ body.NB-no-animations .NB-story-title-search-input { transition: none; }
 @media (max-width: 900px) {
     .NB-describe {
         flex-direction: column;
+        align-items: stretch;
     }
 
     .NB-describe-rail {
@@ -56370,5 +56373,15 @@ body.NB-no-animations .NB-story-title-search-input { transition: none; }
 
     .NB-describe-history-item {
         flex: 1 1 200px;
+    }
+}
+
+@media (max-width: 600px) {
+    .NB-describe-composer-box {
+        flex-wrap: wrap;
+    }
+
+    .NB-describe-input {
+        flex-basis: calc(100% - 32px);
     }
 }

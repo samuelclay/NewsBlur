@@ -62,6 +62,7 @@ function popover_fixture(open_tab) {
     const dom = fake_dom();
     let timers = 0;
     const requests = [];
+    const urls = [];
     // A test answers a URL with respond(url, fn); fn gets (params, callback, error_callback) the way
     // assetmodel.js make_request calls them, where any response with code < 0 goes to error_callback.
     const responders = {};
@@ -109,9 +110,10 @@ function popover_fixture(open_tab) {
             Views: {},
             Collections: { TrendingFeeds: Collection },
             Models: {},
-            Globals: { MEDIA_URL: '/media/', is_premium: true, is_archive: true },
+            Globals: { MEDIA_URL: '/media/', is_authenticated: true, is_premium: true, is_archive: true },
+            log: function () {},
             assets: assets,
-            router: { navigate: function () {} },
+            router: { navigate: function (url) { urls.push(url); } },
             // A card's folder picker; the fake DOM stands in for the markup.
             utils: { make_folders: function () { return '<select></select>'; } }
         },
@@ -129,7 +131,7 @@ function popover_fixture(open_tab) {
     context.jQuery = context.$;
     vm.createContext(context);
     ['media/js/vendor/underscore-1.4.3.js', 'media/js/vendor/underscore.string.js',
-        'media/js/newsblur/reader/reader.js',
+        'media/js/newsblur/reader/reader.js', 'media/js/newsblur/common/router.js',
         'media/js/newsblur/views/add_site_view.js',
         'media/js/newsblur/views/describe_feeds_view.js'].forEach(function (filename) {
         vm.runInContext(fs.readFileSync(path.join(repo_root, filename), 'utf8'), context);
@@ -148,6 +150,8 @@ function popover_fixture(open_tab) {
 
     return {
         reader: reader,
+        urls: urls,
+        router: context.NEWSBLUR.Router,
         add_site_view: add_site_view,
         requests: requests,
         values: dom.values,
@@ -159,6 +163,30 @@ function popover_fixture(open_tab) {
 function describe_starts(requests) {
     return requests.filter(function (request) { return request.url === '/discover/describe/start'; });
 }
+
+test('a shared Describe URL restores the exact prompt without starting a search, even after Back', function () {
+    const h = popover_fixture('search');
+    const prompt = 'C++ / café & city walks?';
+    const search = {prompt: prompt, status: 'complete', results: []};
+    h.respond('/discover/describe/start', (params, done) => done({code: 1, search: {...search, id: 'own-id'}}));
+    h.reader.open_add_site({tab: 'describe', initial_query: prompt});
+    const url = h.urls.at(-1);
+    assert.equal(decodeURIComponent(url), '/add/describe/' + prompt);
+    const fresh = popover_fixture('search');
+    let reply;
+    fresh.respond('/discover/describe/lookup', (params, done) => { reply = done; });
+    fresh.router.describe(decodeURIComponent(url.split('/').pop()));
+    assert.equal(fresh.values.get('.NB-describe-input'), prompt);
+    assert.equal(describe_starts(fresh.requests).length, 0);
+    reply({code: 1, search: search});
+    assert.equal(fresh.add_site_view.describe_view.search.status, 'complete');
+    fresh.router.describe('another description');
+    fresh.router.describe();
+    reply({code: 1, search: {...search, prompt: 'another description'}});
+    assert.equal(fresh.add_site_view.describe_view.search, null);
+    assert.equal(fresh.values.get('.NB-describe-input'), '');
+    assert.equal(fresh.urls.at(-1), '/add/describe');
+});
 
 for (const open_tab of ['describe', 'search']) {
     test('a description from the popover starts a Describe search when Add Site is already open on ' +
@@ -228,6 +256,7 @@ test('a refused search leaves the results on screen in place', function () {
     const h = popover_fixture('describe');
     const describe_view = h.add_site_view.describe_view;
     describe_view.show_search({ id: 'done-1', status: 'complete', prompt: 'ham radio operators', results: [] });
+    const shown_url = h.urls.at(-1);
     h.respond('/discover/describe/start', function (params, callback, error_callback) {
         error_callback({ code: -1, message: 'You already have a search running. Wait for it to finish first.' });
     });
@@ -237,6 +266,7 @@ test('a refused search leaves the results on screen in place', function () {
 
     assert.equal(describe_starts(h.requests).length, 1);
     assert.equal(describe_view.search.id, 'done-1');
+    assert.equal(h.urls.at(-1), shown_url);
     assert.ok(h.htmls.indexOf('.NB-describe-body') === -1, 'the shown results are not replaced by an error');
 });
 
