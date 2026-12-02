@@ -1,7 +1,17 @@
 package com.newsblur.team
 
 import com.google.gson.JsonParser
+import com.newsblur.domain.ValueMultimap
+import com.newsblur.network.APIResponse
+import com.newsblur.network.NetworkClient
+import com.newsblur.preference.PrefsRepo
+import com.newsblur.team.TeamDialogRules.InviteOpening
 import com.newsblur.team.TeamDialogRules.JoinState
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -265,5 +275,115 @@ class Test_TeamDialog {
     fun test_the_servers_dates_are_read_as_utc() {
         assertEquals(1_797_024_354_000L, TeamDialogRules.parseDate("2026-12-11 21:25:54.590255"))
         assertNull(TeamDialogRules.parseDate("soon"))
+    }
+
+    @Test
+    fun test_an_invite_links_token_goes_only_to_the_server_that_made_it() {
+        val token = "ZkOeKF5uL2SPabc_d-12"
+
+        fun open(
+            text: String,
+            server: String,
+        ) = TeamDialogRules.opening(TeamDialogRules.inviteLink(text), server)
+        // Test_TeamDialog.kt: a newsblur.com invite opened in an app that uses another server sends it nothing.
+        assertEquals(
+            InviteOpening.OtherServer("www.newsblur.com", "localhost:8586"),
+            open("https://www.newsblur.com/team/join/$token", "https://localhost:8586"),
+        )
+        // Test_TeamDialog.kt: NewsBlur's own two names are one server, written either way on either side.
+        assertEquals(InviteOpening.Invite(token), open("https://www.newsblur.com/team/join/$token", "https://newsblur.com"))
+        assertEquals(InviteOpening.Invite(token), open("https://newsblur.com/team/join/$token", "https://www.newsblur.com"))
+        assertEquals(InviteOpening.Invite(token), open("www.newsblur.com/team/join/$token", "https://newsblur.com"))
+        // Test_TeamDialog.kt: any other server's host and port must match exactly; www. is another site there.
+        assertEquals(
+            InviteOpening.OtherServer("www.nb.example.com", "nb.example.com"),
+            open("https://www.nb.example.com/team/join/$token", "https://nb.example.com"),
+        )
+        assertEquals(
+            InviteOpening.OtherServer("localhost", "localhost:8586"),
+            open("https://localhost/team/join/$token", "https://localhost:8586"),
+        )
+        assertEquals(InviteOpening.Invite(token), open("https://localhost:8586/team/join/$token", "https://localhost:8586"))
+        // Test_TeamDialog.kt: the app's own link and a token alone name no server, so they go to the app's.
+        assertEquals(InviteOpening.Invite(token), open("newsblur://team/join/$token", "https://localhost:8586"))
+        assertEquals(InviteOpening.Invite(token), open(token, "https://localhost:8586"))
+        assertEquals(InviteOpening.NotInvite, open("https://www.newsblur.com/team/activity/$token", "https://newsblur.com"))
+    }
+
+    @Test
+    fun test_an_invite_opened_signed_out_waits_for_the_next_sign_in_with_its_server_and_signs_nothing_out() {
+        val link = requireNotNull(TeamDialogRules.inviteLink("https://www.newsblur.com/team/join/ZkOeKF5uL2SPabc_d-12"))
+        assertEquals(TeamDialogRules.Arrival.WAIT_FOR_SIGN_IN, TeamDialogRules.arrival(signedIn = false, link = link))
+        assertEquals(TeamDialogRules.Arrival.OPEN, TeamDialogRules.arrival(signedIn = true, link = link))
+        assertEquals(TeamDialogRules.Arrival.IGNORE, TeamDialogRules.arrival(signedIn = false, link = null))
+        // Test_TeamDialog.kt: the invite keeps the server its link names until the sign in, and is taken once.
+        val stored = mutableMapOf<String, Any>()
+        val prefs = mockk<PrefsRepo>()
+        every { prefs.putString(any(), any()) } answers { stored[firstArg()] = secondArg<String>() }
+        every { prefs.putLong(any(), any()) } answers { stored[firstArg()] = secondArg<Long>() }
+        every { prefs.getString(any(), any()) } answers { stored[firstArg()] as? String ?: secondArg() }
+        every { prefs.getLong(any(), any()) } answers { stored[firstArg()] as? Long ?: secondArg() }
+        TeamJoinActivity.rememberLink(prefs, link, now = 1_000L)
+        assertEquals(link, TeamJoinActivity.takeLink(prefs, now = 2_000L))
+        assertNull(TeamJoinActivity.takeLink(prefs, now = 3_000L))
+        TeamJoinActivity.rememberLink(prefs, link, now = 1_000L)
+        assertNull(TeamJoinActivity.takeLink(prefs, now = 1_000L + 25 * 60 * 60 * 1000L))
+    }
+
+    @Test
+    fun test_the_activity_log_is_read_again_after_every_team_load_and_from_scratch_when_the_viewers_role_changes() {
+        fun entry(id: Long) = TeamActivityEntry(id = id, action = "folder_created")
+
+        fun page(vararg ids: Long) = TeamActivityPage(ids.map(::entry), hasMore = true)
+
+        val manager = team("manager")
+        var log = TeamActivityLog().afterTeam(manager)
+        log = requireNotNull(log.begin(1))
+        log = log.answered(log.read, 1, page(1, 2), null)
+        assertEquals(listOf(1L, 2L), log.entries.map { it.id })
+        // Test_TeamDialog.kt: another team load of the same role reads the log again, and so does showing the tab.
+        assertTrue(log.afterTeam(manager).stale)
+        log = requireNotNull(log.begin(2))
+        val showMore = log.read
+        // Test_TeamDialog.kt: made a member while Show more was out: the manager's entries go, and so does that page.
+        log = log.afterTeam(team("member"))
+        assertTrue(log.entries.isEmpty() && log.stale && !log.loading)
+        log = log.answered(showMore, 2, page(3), null)
+        assertTrue(log.entries.isEmpty())
+        // Test_TeamDialog.kt: Show more leaves out an entry already shown that a newer one pushed onto its page.
+        log = requireNotNull(log.begin(1))
+        log = log.answered(log.read, 1, page(5, 4), null)
+        log = requireNotNull(log.begin(2))
+        log = log.answered(log.read, 2, page(4, 3), null)
+        assertEquals(listOf(5L, 4L, 3L), log.entries.map { it.id })
+    }
+
+    @Test
+    fun test_a_new_join_link_is_sent_once_and_a_lost_answer_reads_the_team_before_another_can_be_made() =
+        runBlocking {
+            val network = mockk<NetworkClient>()
+            val lost = mockk<APIResponse>()
+            every { lost.isError } returns true
+            coEvery { network.post(any(), any<ValueMultimap>()) } returns lost
+            coEvery { network.postWithoutRetry(any(), any(), any()) } returns lost
+            val answer = TeamApi(network).send(TeamDialogRequests.makeJoinLink(team("owner")))
+            coVerify(exactly = 0) { network.post(any(), any<ValueMultimap>()) }
+            coVerify(exactly = 1) { network.postWithoutRetry(any(), any(), any()) }
+            assertEquals(TeamDialogRules.JoinLinkAnswer.UNKNOWN, TeamDialogRules.joinLinkAnswer(answer))
+            val refused = TeamApi.Answer(-1, "team_inactive", "This team's plan has ended.", JsonParser.parseString("{}").asJsonObject)
+            assertEquals(TeamDialogRules.JoinLinkAnswer.REFUSED, TeamDialogRules.joinLinkAnswer(refused))
+            val made = JsonParser.parseString("""{"code": 1, "team": {"id": 1, "role": "owner", "join_link": {"url": "x"}}}""").asJsonObject
+            assertEquals(TeamDialogRules.JoinLinkAnswer.MADE, TeamDialogRules.joinLinkAnswer(TeamApi.Answer(1, null, null, made)))
+        }
+
+    @Test
+    fun test_a_request_a_button_sends_goes_out_one_at_a_time() {
+        val sending = TeamDialogRules.OneAtATime()
+        assertTrue(sending.start())
+        assertFalse(sending.start())
+        sending.finished(ok = false)
+        assertTrue(sending.start())
+        sending.finished(ok = true)
+        assertFalse(sending.start())
     }
 }

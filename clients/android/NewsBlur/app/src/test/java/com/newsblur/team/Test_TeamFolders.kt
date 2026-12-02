@@ -256,6 +256,34 @@ class Test_TeamFolders {
     }
 
     @Test
+    fun test_a_folder_asked_for_from_the_feed_list_opens_its_own_settings_by_its_id_where_titles_repeat() {
+        // Test_TeamFolders.kt: the banner, "Team folder settings" and "Managed by your team" name a folder by the id the
+        // feed list gives it (TeamDialogActivity.openFolder); two folders may share a title in different places.
+        val listing =
+            requireNotNull(
+                TeamFolderListing.from(
+                    json(
+                        """{"folders": [{"id": 1, "parent_id": null, "title": "Harbor Dispatch"},
+                        {"id": 2, "parent_id": 1, "title": "City Hall", "path": ["City Hall"]},
+                        {"id": 9, "parent_id": 2, "title": "Budget", "path": ["City Hall", "Budget"]},
+                        {"id": 3, "parent_id": 1, "title": "Courts", "path": ["Courts"]},
+                        {"id": 10, "parent_id": 3, "title": "Budget", "path": ["Courts", "Budget"]}]}""",
+                    ),
+                ),
+            )
+        assertEquals(listOf("Courts", "Budget"), TeamFolderRules.listedFolder(listing, 10)?.path)
+        assertEquals(listOf("City Hall", "Budget"), TeamFolderRules.listedFolder(listing, 9)?.path)
+        val feedTeam = TeamFixture.team()
+        assertEquals(feedTeam.root?.title, TeamFolderRules.listedFolder(listing, feedTeam.root?.id)?.title)
+        // Test_TeamFolders.kt: a team without folders yet lists its top level folder without an id, opened by none.
+        val bare =
+            requireNotNull(
+                TeamFolderListing.from(json("""{"folders": [{"id": null, "parent_id": null, "title": "Harbor Dispatch"}]}""")),
+            )
+        assertTrue(TeamFolderRules.listedFolder(bare, null)?.root == true)
+    }
+
+    @Test
     fun test_a_listing_reads_with_keys_missing_or_of_another_type_and_names_who_gets_each_folder() {
         val sparse =
             requireNotNull(

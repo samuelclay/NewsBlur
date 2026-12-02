@@ -60,7 +60,12 @@ class TeamApi
             withContext(Dispatchers.IO) {
                 val values = ValueMultimap().apply { request.params.forEach { (key, value) -> put(key, value) } }
                 val url = APIConstants.buildUrl(request.path)
-                val response = if (request.post) networkClient.post(url, values) else networkClient.get(url, values)
+                val response =
+                    when {
+                        !request.post -> networkClient.get(url, values)
+                        request.retry -> networkClient.post(url, values)
+                        else -> networkClient.postWithoutRetry(url, values, ONCE_TIMEOUT_SECONDS)
+                    }
                 if (response.isError) return@withContext Answer(null, null, null, null)
                 val body =
                     try {
@@ -88,5 +93,8 @@ class TeamApi
 
         private companion object {
             const val PATH_UNDO_MARK_READ = "/team/undo_mark_read"
+
+            // TeamApi.kt: how long a change sent once waits for its answer before it counts as no answer.
+            const val ONCE_TIMEOUT_SECONDS = 30L
         }
     }

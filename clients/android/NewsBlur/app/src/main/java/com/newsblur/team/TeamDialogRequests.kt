@@ -45,8 +45,11 @@ object TeamDialogRequests {
         invite: TeamInviteItem,
     ) = Request("/team/revoke_invite", team(team) + ("invite_id" to invite.id.toString()))
 
-    /** Makes a join link, which turns any earlier one off. */
-    fun makeJoinLink(team: TeamPayload) = Request("/team/join_link", team(team))
+    /**
+     * Makes a join link, which turns any earlier one off on every call (apps/team/models.py Team.create_join_link), so
+     * it is sent once and never retried after a lost answer.
+     */
+    fun makeJoinLink(team: TeamPayload) = Request("/team/join_link", team(team), retry = false)
 
     fun turnJoinLinkOff(team: TeamPayload) = Request("/team/revoke_join_link", team(team))
 
@@ -81,12 +84,16 @@ object TeamDialogRequests {
         page: Int,
     ) = Request("/team/activity", team(team) + ("page" to page.toString()), post = false)
 
-    /** "More than 10 teammates? Get in touch" (apps/team/views.py contact), which emails NewsBlur. */
+    /** "More than 10 teammates? Get in touch" (apps/team/views.py contact), which emails NewsBlur, once per press. */
     fun askForSeats(
         teamName: String,
         seats: String,
         note: String,
-    ) = Request("/team/contact", listOf("team_name" to teamName.trim(), "seats" to seats.trim(), "note" to note.trim()))
+    ) = Request(
+        "/team/contact",
+        listOf("team_name" to teamName.trim(), "seats" to seats.trim(), "note" to note.trim()),
+        retry = false,
+    )
 
     fun invitePreview(token: String) = Request("/team/invite_preview", listOf("token" to token), post = false)
 

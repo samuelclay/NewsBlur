@@ -12,6 +12,9 @@ object TeamRequests {
         val path: String,
         val params: List<Pair<String, String>>,
         val post: Boolean = true,
+        // TeamRequests.kt: false for a change that must reach the server at most once, such as a new join link, which
+        // replaces the team's link on every call; the network client's retry would send it again after a lost answer.
+        val retry: Boolean = true,
     )
 
     private fun base(team: TeamState) = base(team.teamId)

@@ -11,10 +11,10 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.newsblur.R
-import com.newsblur.activity.InitActivity
 import com.newsblur.activity.NbActivity
 import com.newsblur.databinding.ActivityTeamDialogBinding
 import com.newsblur.design.AiClassifierPalette
+import com.newsblur.network.APIConstants
 import com.newsblur.preference.PrefsRepo
 import com.newsblur.team.TeamDialogRules.JoinState
 import com.newsblur.util.EdgeToEdgeUtil.applyView
@@ -26,10 +26,11 @@ import kotlinx.coroutines.launch
 /**
  * TeamJoinActivity.kt: what a person sees when they open an invite to a team, the web's reader_team_join.js: the
  * team's name, who invited them, what joining means and what stays theirs, the plan they pay for, Join, and each
- * refusal the server can give in its own words (TeamDialogRules.kt previewState and acceptState). It opens from an
- * invite link the system hands the app (https://www.newsblur.com/team/join/<token>), the app's own
- * newsblur://team/join/<token>, or "Have an invite link?" in the main menu, which takes a pasted link. A link opened
- * while signed out waits for the next sign in (rememberToken) and opens once the feed list shows.
+ * refusal the server can give in its own words (TeamDialogRules.kt previewState and acceptState). It opens, signed in,
+ * from an invite link the system hands the app (TeamInviteLinkActivity.kt), from "Have an invite link?" in the main
+ * menu, which takes a pasted link, and from an invite opened while signed out, once the feed list shows after the next
+ * sign in (rememberLink). The link's server is judged against the app's when the screen opens (TeamDialogRules.kt
+ * opening): an invite made on another server sends nothing and says so.
  */
 @AndroidEntryPoint
 class TeamJoinActivity : NbActivity() {
@@ -42,14 +43,6 @@ class TeamJoinActivity : NbActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        token = intent.getStringExtra(EXTRA_TOKEN) ?: TeamDialogRules.inviteToken(intent.dataString)
-        if (!prefsRepo.hasCookie()) {
-            // TeamJoinActivity.kt: joining needs an account; the invite waits for the next sign in.
-            token?.let { rememberToken(prefsRepo, it, System.currentTimeMillis()) }
-            startActivity(Intent(this, InitActivity::class.java))
-            finish()
-            return
-        }
         binding = ActivityTeamDialogBinding.inflate(layoutInflater)
         applyView(binding)
         UIUtils.setupToolbar(this, R.drawable.logo, getString(R.string.team_join_title), true)
@@ -57,7 +50,12 @@ class TeamJoinActivity : NbActivity() {
         binding.container.setBackgroundColor(views.colors.screenBackground)
         binding.refresh.setBackgroundColor(views.colors.screenBackground)
         binding.refresh.isEnabled = false
-        if (token == null) state = JoinState.Refused("invite_not_found", null)
+        val link = linkFrom(intent)
+        when (val opening = TeamDialogRules.opening(link, APIConstants.buildUrl(""))) {
+            is TeamDialogRules.InviteOpening.Invite -> token = opening.token
+            is TeamDialogRules.InviteOpening.OtherServer -> state = JoinState.OtherServer(opening.linkServer, opening.appServer)
+            TeamDialogRules.InviteOpening.NotInvite -> state = JoinState.Refused("invite_not_found", null)
+        }
         render()
         if (token != null) load()
     }
@@ -100,6 +98,15 @@ class TeamJoinActivity : NbActivity() {
         content.removeAllViews()
         when (val state = state) {
             JoinState.Loading -> content.addView(views.secondary(getString(R.string.team_loading)))
+            is JoinState.OtherServer -> {
+                views.notice(
+                    content,
+                    getString(R.string.team_join_other_server_title),
+                    getString(R.string.team_join_other_server_text, state.linkServer, state.appServer),
+                    warning = true,
+                )
+                views.buttons(content, views.button(getString(R.string.team_join_close)) { finish() })
+            }
             is JoinState.Ready -> renderInvite(content, state)
             is JoinState.Joined -> {
                 views.notice(
@@ -212,39 +219,58 @@ class TeamJoinActivity : NbActivity() {
 
     companion object {
         private const val EXTRA_TOKEN = "team_invite_token"
+        private const val EXTRA_HOST = "team_invite_host"
+        private const val EXTRA_PORT = "team_invite_port"
         private const val PREF_TOKEN = "team_pending_invite"
+        private const val PREF_HOST = "team_pending_invite_host"
+        private const val PREF_PORT = "team_pending_invite_port"
         private const val PREF_SAVED = "team_pending_invite_saved"
 
         // TeamJoinActivity.kt: how long an invite opened while signed out waits for a sign in, as the web keeps it
         // (common/team_join.js KEEP_MS).
         private const val KEEP_MILLIS = 24L * 60 * 60 * 1000
 
+        /** Opens the join screen for an invite, with the server its link names, which the screen judges. */
         @JvmStatic
         fun open(
             context: Context,
-            token: String,
+            link: TeamDialogRules.InviteLink,
         ) {
-            context.startActivity(Intent(context, TeamJoinActivity::class.java).putExtra(EXTRA_TOKEN, token))
+            val intent = Intent(context, TeamJoinActivity::class.java).putExtra(EXTRA_TOKEN, link.token)
+            link.origin?.let { intent.putExtra(EXTRA_HOST, it.host).putExtra(EXTRA_PORT, it.port) }
+            context.startActivity(intent)
         }
 
-        fun rememberToken(
+        private fun linkFrom(intent: Intent): TeamDialogRules.InviteLink? {
+            val token = intent.getStringExtra(EXTRA_TOKEN) ?: return null
+            val origin = intent.getStringExtra(EXTRA_HOST)?.let { TeamDialogRules.InviteOrigin(it, intent.getIntExtra(EXTRA_PORT, 443)) }
+            return TeamDialogRules.InviteLink(token, origin)
+        }
+
+        /** Keeps an invite opened while signed out, with the server its link names, for the next sign in. */
+        fun rememberLink(
             prefsRepo: PrefsRepo,
-            token: String,
+            link: TeamDialogRules.InviteLink,
             now: Long,
         ) {
-            prefsRepo.putString(PREF_TOKEN, token)
+            prefsRepo.putString(PREF_TOKEN, link.token)
+            prefsRepo.putString(PREF_HOST, link.origin?.host.orEmpty())
+            prefsRepo.putLong(PREF_PORT, (link.origin?.port ?: 0).toLong())
             prefsRepo.putLong(PREF_SAVED, now)
         }
 
-        /** The invite opened while signed out, once, or null when there is none or it waited over a day. */
-        fun takeToken(
+        /** The invite opened while signed out, once, with its server, or null when there is none or it waited a day. */
+        fun takeLink(
             prefsRepo: PrefsRepo,
             now: Long,
-        ): String? {
+        ): TeamDialogRules.InviteLink? {
             val token = prefsRepo.getString(PREF_TOKEN, "").takeIf { it.isNotEmpty() } ?: return null
             val saved = prefsRepo.getLong(PREF_SAVED, 0)
+            val host = prefsRepo.getString(PREF_HOST, "")
+            val port = prefsRepo.getLong(PREF_PORT, 0).toInt()
             prefsRepo.putString(PREF_TOKEN, "")
-            return token.takeIf { now - saved in 0 until KEEP_MILLIS }
+            if (now - saved !in 0 until KEEP_MILLIS) return null
+            return TeamDialogRules.InviteLink(token, host.takeIf { it.isNotEmpty() }?.let { TeamDialogRules.InviteOrigin(it, port) })
         }
 
         /** Opens the join screen for an invite opened while signed out, now that the feed list shows (Main.kt). */
@@ -254,7 +280,7 @@ class TeamJoinActivity : NbActivity() {
             prefsRepo: PrefsRepo,
         ) {
             if (!prefsRepo.hasCookie()) return
-            takeToken(prefsRepo, System.currentTimeMillis())?.let { open(context, it) }
+            takeLink(prefsRepo, System.currentTimeMillis())?.let { open(context, it) }
         }
 
         /**
@@ -296,14 +322,26 @@ class TeamJoinActivity : NbActivity() {
                     .setNegativeButton(R.string.team_cancel, null)
                     .create()
             dialog.setOnShowListener {
-                dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                    val token = TeamDialogRules.inviteToken(typed)
-                    if (token == null) {
-                        error.isVisible = true
-                        return@setOnClickListener
+                val openButton = dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
+                openButton.setOnClickListener {
+                    // TeamJoinActivity.kt: a pasted link of another server is answered here, and nothing is sent.
+                    val link = TeamDialogRules.inviteLink(typed)
+                    when (val opening = TeamDialogRules.opening(link, APIConstants.buildUrl(""))) {
+                        TeamDialogRules.InviteOpening.NotInvite -> {
+                            error.text = activity.getString(R.string.team_invite_link_not_invite)
+                            error.isVisible = true
+                        }
+                        is TeamDialogRules.InviteOpening.OtherServer -> {
+                            error.text = activity.getString(R.string.team_join_other_server_text, opening.linkServer, opening.appServer)
+                            error.isVisible = true
+                        }
+                        is TeamDialogRules.InviteOpening.Invite -> {
+                            // TeamJoinActivity.kt: a second press while the dialog closes opens nothing more.
+                            openButton.isEnabled = false
+                            dialog.dismiss()
+                            link?.let { open(activity, it) }
+                        }
                     }
-                    dialog.dismiss()
-                    open(activity, token)
                 }
             }
             dialog.show()

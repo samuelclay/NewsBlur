@@ -842,12 +842,20 @@
 
         <activity android:name=".activity.SubscriptionActivity" />
         <activity android:name=".team.TeamDialogActivity" />
-        <!-- AndroidManifest.xml: an invite to a team (team/TeamJoinActivity.kt), from the app's own
-             newsblur://team/join/<token> and from the site's invite links, which templates/static/assetlinks.json
-             already lets the app open on newsblur.com. -->
+        <!-- AndroidManifest.xml: an invite to a team (team/TeamJoinActivity.kt), opened by the app itself once it
+             knows the person is signed in and which server the invite names. -->
         <activity
             android:name=".team.TeamJoinActivity"
-            android:exported="true">
+            android:exported="false" />
+        <!-- AndroidManifest.xml: where the app's own newsblur://team/join/<token> and the site's invite links arrive
+             (templates/static/assetlinks.json already lets the app open them on newsblur.com). It draws nothing,
+             and keeps an invite for the next sign in without signing anything out (team/TeamInviteLinkActivity.kt). -->
+        <activity
+            android:name=".team.TeamInviteLinkActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.NoDisplay">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
 

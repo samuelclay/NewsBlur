@@ -2410,6 +2410,14 @@ people together to talk about the world.</string>
     <string name="team_undone_short">Undone</string>
     <string name="team_banner_settings">Folder settings</string>
 
+    <!-- The join screen (team/TeamJoinActivity.kt) for an invite link made on another server than the one the app
+         uses. %1$s is that link's server, %2$s the app's, each a host name such as www.newsblur.com. -->
+    <string name="team_join_other_server_title">This invite is for another server</string>
+    <string name="team_join_other_server_text">This invite was made on %1$s, and this app uses %2$s, so it wasn\'t opened and nothing was sent. Open it on %1$s.</string>
+    <!-- The team dialog's join link (team/TeamDialogActivity.kt) after a new link was asked for and no answer came. -->
+    <string name="team_join_link_unsure">No answer came back, so this is the join link the team has now. Make a new one only if this isn\'t the link you want.</string>
+    <string name="team_join_link_unread">No answer came back, and the team couldn\'t be read again. Pull down to read it before making another link.</string>
+
     <!-- The team dialog's Folders tab (team/TeamFoldersPane.kt), the web's reader_team.js. Placeholders written %1$s
          take a name or a number the app fills in; usernames and folder and site titles are never translated. -->
     <string name="team_folders_group_editing">Editing folders</string>

@@ -114,6 +114,42 @@ object TeamDialogRules {
     fun transferAcceptance(transfer: TeamTransfer): TransferAcceptance =
         if (transfer.monthlyPrice == 0) TransferAcceptance.ACCEPT else TransferAcceptance.ON_THE_WEB
 
+    /**
+     * What a new join link's answer means (TeamDialogActivity.kt makeJoinLink): made, with the team and its new link;
+     * refused, in the server's words; or unknown, when no answer came, since the server may have replaced the link
+     * anyway and the team is read again to show the link it has.
+     */
+    enum class JoinLinkAnswer { MADE, REFUSED, UNKNOWN }
+
+    fun joinLinkAnswer(answer: TeamApi.Answer): JoinLinkAnswer =
+        when {
+            answer.code == null -> JoinLinkAnswer.UNKNOWN
+            answer.ok && TeamPayload.from(answer.body) != null -> JoinLinkAnswer.MADE
+            answer.ok -> JoinLinkAnswer.UNKNOWN
+            else -> JoinLinkAnswer.REFUSED
+        }
+
+    /**
+     * A request a button sends, one at a time (TeamDialogActivity.kt askForSeats, which emails NewsBlur): a press while
+     * one is out sends nothing, a request that failed can be sent again, and one that went through closes its form, so
+     * nothing more is sent from it.
+     */
+    class OneAtATime {
+        var out = false
+            private set
+
+        /** Whether this press sends: false while a request is out or after one went through. */
+        fun start(): Boolean {
+            if (out) return false
+            out = true
+            return true
+        }
+
+        fun finished(ok: Boolean) {
+            if (!ok) out = false
+        }
+    }
+
     /** The server's dates are UTC without a zone, "2026-12-11 21:25:54.590255" (utils/json_functions.py). */
     fun parseDate(value: String?): Long? {
         val text = value?.trim()?.takeIf { it.length >= 19 } ?: return null
@@ -171,6 +207,12 @@ object TeamDialogRules {
 
         data class Joined(
             val teamName: String?,
+        ) : JoinState
+
+        /** The invite's link was made on another server than the app's, so nothing was sent (opening). */
+        data class OtherServer(
+            val linkServer: String,
+            val appServer: String,
         ) : JoinState
     }
 
@@ -266,21 +308,65 @@ object TeamDialogRules {
             else -> null
         }
 
+    /** The server an invite link names: its host, lowercased, and its port, the scheme's own when the link names none. */
+    data class InviteOrigin(
+        val host: String,
+        val port: Int,
+    ) {
+        /** How the screen names it: the host, with the port when it isn't the scheme's own. */
+        val name: String get() = if (port == 443 || port == 80) host else "$host:$port"
+    }
+
+    /** An invite as pasted or opened: its token, and the server its link names, or null for one that names none. */
+    data class InviteLink(
+        val token: String,
+        val origin: InviteOrigin?,
+    )
+
     /**
-     * The invite token in what a person pasted or the system opened: an invite link of any host
-     * (https://www.newsblur.com/team/join/<token>, apps/team/models.py TeamInvite.join_url), the app's own
-     * newsblur://team/join/<token>, the web's older /?next=team_join&team_invite=<token>, or the token alone.
+     * The invite in what a person pasted or the system opened: an invite link (https://<host>/team/join/<token>,
+     * apps/team/models.py TeamInvite.join_url), the web's older /?next=team_join&team_invite=<token>, text without a
+     * scheme read as an https link, the app's own newsblur://team/join/<token>, or the token alone. The last two name no
+     * server.
      */
-    fun inviteToken(text: String?): String? {
+    fun inviteLink(text: String?): InviteLink? {
         val trimmed = text?.trim().orEmpty()
         if (trimmed.isEmpty()) return null
-        if (TOKEN.matches(trimmed)) return trimmed
-        val uri =
-            try {
-                URI(trimmed)
-            } catch (_: URISyntaxException) {
-                return null
-            }
+        if (TOKEN.matches(trimmed)) return InviteLink(trimmed, null)
+        val uri = parse(trimmed) ?: return null
+        return when (uri.scheme?.lowercase()) {
+            "newsblur" -> if (uri.host == "team") tokenIn(uri, listOf("team"))?.let { InviteLink(it, null) } else null
+            "https", "http" -> webLink(uri)
+            null -> parse("https://$trimmed")?.let(::webLink)
+            else -> null
+        }
+    }
+
+    private fun webLink(uri: URI): InviteLink? {
+        val origin = origin(uri) ?: return null
+        return tokenIn(uri, emptyList())?.let { InviteLink(it, origin) }
+    }
+
+    /** The invite token alone, for a link that is known to be for this app's server. */
+    fun inviteToken(text: String?): String? = inviteLink(text)?.token
+
+    private fun parse(text: String): URI? =
+        try {
+            URI(text)
+        } catch (_: URISyntaxException) {
+            null
+        }
+
+    private fun origin(uri: URI): InviteOrigin? {
+        val host = uri.host?.lowercase()?.takeIf { it.isNotEmpty() } ?: return null
+        val port = if (uri.port > 0) uri.port else if (uri.scheme?.lowercase() == "http") 80 else 443
+        return InviteOrigin(host, port)
+    }
+
+    private fun tokenIn(
+        uri: URI,
+        before: List<String>,
+    ): String? {
         val query =
             uri.rawQuery
                 ?.split('&')
@@ -288,16 +374,82 @@ object TeamDialogRules {
                 ?.toMap()
                 .orEmpty()
         query["team_invite"]?.takeIf { query["next"] == "team_join" && TOKEN.matches(it) }?.let { return it }
-        val segments =
-            uri.path
-                .orEmpty()
-                .split('/')
-                .filter { it.isNotEmpty() }
-        val parts = if (uri.scheme == "newsblur" && uri.host == "team") listOf("team") + segments else segments
+        val parts =
+            before +
+                uri.path
+                    .orEmpty()
+                    .split('/')
+                    .filter { it.isNotEmpty() }
         val join = parts.indexOf("team")
         if (join < 0 || parts.getOrNull(join + 1) != "join") return null
         return parts.getOrNull(join + 2)?.takeIf { TOKEN.matches(it) }
     }
+
+    /** The server the app uses, as an origin (APIConstants.buildUrl's base: https://newsblur.com or a custom server). */
+    fun serverOrigin(server: String?): InviteOrigin? = server?.trim()?.let { parse(it) }?.let { origin(it) }
+
+    // TeamDialogRules.kt: the one pair of names that are the same server, NewsBlur's own. Any other server's host and
+    // port must match exactly: www.<host> is a different site on someone else's server.
+    private val NEWSBLUR_HOSTS = setOf("newsblur.com", "www.newsblur.com")
+    private val SCHEME_PORTS = setOf(80, 443)
+
+    fun sameServer(
+        link: InviteOrigin,
+        server: InviteOrigin?,
+    ): Boolean {
+        server ?: return false
+        if (link == server) return true
+        return link.host in NEWSBLUR_HOSTS && server.host in NEWSBLUR_HOSTS && link.port in SCHEME_PORTS && server.port in SCHEME_PORTS
+    }
+
+    /**
+     * What opening an invite does. An invite is for the team on the server that made it, so its token goes only to
+     * that server: a link naming another server sends nothing and the screen says where it was made. The app's own
+     * newsblur:// link and a token alone name no server, so they go to the app's, which joins nothing before Join.
+     */
+    sealed interface InviteOpening {
+        data class Invite(
+            val token: String,
+        ) : InviteOpening
+
+        data class OtherServer(
+            val linkServer: String,
+            val appServer: String,
+        ) : InviteOpening
+
+        data object NotInvite : InviteOpening
+    }
+
+    fun opening(
+        link: InviteLink?,
+        server: String?,
+    ): InviteOpening {
+        link ?: return InviteOpening.NotInvite
+        val origin = link.origin ?: return InviteOpening.Invite(link.token)
+        val app = serverOrigin(server)
+        return if (sameServer(origin, app)) {
+            InviteOpening.Invite(link.token)
+        } else {
+            InviteOpening.OtherServer(origin.name, app?.name ?: server.orEmpty())
+        }
+    }
+
+    /**
+     * What an invite link handed to the app does (TeamInviteLinkActivity.kt): open the join screen for someone signed
+     * in, which judges its server (opening); wait for the next sign in for anyone else, with nothing of the app's
+     * settings touched; and open the app as usual for a link that isn't an invite.
+     */
+    enum class Arrival { OPEN, WAIT_FOR_SIGN_IN, IGNORE }
+
+    fun arrival(
+        signedIn: Boolean,
+        link: InviteLink?,
+    ): Arrival =
+        when {
+            link == null -> Arrival.IGNORE
+            signedIn -> Arrival.OPEN
+            else -> Arrival.WAIT_FOR_SIGN_IN
+        }
 
     // TeamDialogRules.kt: a token as TeamInvite makes them (secrets.token_urlsafe), letters, digits, "-" and "_".
     private val TOKEN = Regex("[A-Za-z0-9_-]{8,128}")

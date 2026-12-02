@@ -82,16 +82,10 @@ class TeamDialogActivity : NbActivity() {
     private var handOverTo: Long? = null
     private val undoResults = mutableMapOf<Long, String>()
 
-    private var activity = ActivityLog()
+    private var activity = TeamActivityLog()
 
-    private data class ActivityLog(
-        val entries: List<TeamActivityEntry> = emptyList(),
-        val page: Int = 0,
-        val hasMore: Boolean = false,
-        val loading: Boolean = false,
-        val error: String? = null,
-        val stale: Boolean = true,
-    )
+    // TeamDialogActivity.kt: what the join link row says after a new link was asked for and no answer came.
+    private var joinLinkNote: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -175,6 +169,9 @@ class TeamDialogActivity : NbActivity() {
                 val first = team == null
                 loadFailed = false
                 team = loaded
+                // TeamDialogActivity.kt: the log is read again after every team load, and from scratch when the
+                // viewer's team or role changed, since what it holds depends on the role (TeamActivityLog.kt).
+                activity = activity.afterTeam(loaded)
                 if (tab == Tab.ACTIVITY && activity.stale) loadActivity(1)
                 if (first || showTab) pane.tabShown(tab)
                 render()
@@ -294,7 +291,10 @@ class TeamDialogActivity : NbActivity() {
                         }
                         tab = each
                         confirming = null
-                        if (tab == Tab.ACTIVITY && activity.stale) loadActivity(1)
+                        if (tab == Tab.ACTIVITY) {
+                            activity = activity.shown()
+                            loadActivity(1)
+                        }
                         pane.tabShown(tab)
                         render()
                         binding.container.scrollTo(0, 0)
@@ -672,9 +672,10 @@ class TeamDialogActivity : NbActivity() {
                     busy = key in busy,
                     error = errors[key],
                     onAction = {
-                        act(key, if (making) TeamDialogRequests.makeJoinLink(team) else TeamDialogRequests.turnJoinLinkOff(team)) {
-                            confirming =
-                                null
+                        if (making) {
+                            makeJoinLink(team)
+                        } else {
+                            act(key, TeamDialogRequests.turnJoinLinkOff(team)) { confirming = null }
                         }
                     },
                     onCancel = {
@@ -713,12 +714,53 @@ class TeamDialogActivity : NbActivity() {
                 views.buttons(
                     row,
                     views.button(getString(R.string.team_join_link_make), enabled = key !in busy) {
-                        act(key, TeamDialogRequests.makeJoinLink(team))
+                        makeJoinLink(team)
                     },
                 )
             }
         }
+        joinLinkNote?.let { row.addView(views.secondary(it).apply { setPadding(0, UIUtils.dp2px(context, 6), 0, 0) }) }
         errors[key]?.let { row.addView(views.error(it)) }
+    }
+
+    /**
+     * Makes a new join link, which replaces the team's link on every call (apps/team/models.py
+     * Team.create_join_link). So it is sent once, never retried (TeamDialogRequests.makeJoinLink), and when no answer
+     * comes the team is read again and its link as it is now is shown, before the control can be pressed again: a
+     * second press can't replace a link someone already copied without the person seeing it first.
+     */
+    private fun makeJoinLink(team: TeamPayload) {
+        val key = "join_link"
+        if (key in busy) return
+        busy += key
+        errors.remove(key)
+        joinLinkNote = null
+        render()
+        lifecycleScope.launch {
+            val answer = teamApi.send(TeamDialogRequests.makeJoinLink(team))
+            when (TeamDialogRules.joinLinkAnswer(answer)) {
+                TeamDialogRules.JoinLinkAnswer.MADE -> {
+                    TeamPayload.from(answer.body)?.let { this@TeamDialogActivity.team = it }
+                    pill = getString(R.string.team_saved)
+                    confirming = null
+                }
+                TeamDialogRules.JoinLinkAnswer.REFUSED ->
+                    errors[key] = answer.message?.takeIf { it.isNotBlank() } ?: getString(R.string.team_menu_refused)
+                TeamDialogRules.JoinLinkAnswer.UNKNOWN -> {
+                    val reread = teamApi.send(TeamDialogRequests.load())
+                    val current = TeamPayload.from(reread.body)?.takeIf { reread.ok }
+                    confirming = null
+                    if (current != null) {
+                        this@TeamDialogActivity.team = current
+                        joinLinkNote = getString(R.string.team_join_link_unsure)
+                    } else {
+                        errors[key] = getString(R.string.team_join_link_unread)
+                    }
+                }
+            }
+            busy -= key
+            render()
+        }
     }
 
     private fun askAbout(
@@ -914,23 +956,14 @@ class TeamDialogActivity : NbActivity() {
 
     private fun loadActivity(page: Int) {
         val team = team ?: return
-        if (activity.loading) return
-        activity = activity.copy(loading = true, error = null, stale = if (page == 1) false else activity.stale)
+        val started = activity.begin(page) ?: return
+        activity = started
+        val read = started.read
         render()
         lifecycleScope.launch {
             val answer = teamApi.send(TeamDialogRequests.activity(team, page))
             val loaded = TeamActivityPage.from(answer.body)?.takeIf { answer.ok }
-            activity =
-                if (loaded == null) {
-                    activity.copy(loading = false, error = answer.message ?: getString(R.string.team_menu_refused))
-                } else {
-                    activity.copy(
-                        loading = false,
-                        page = page,
-                        entries = if (page == 1) loaded.activities else activity.entries + loaded.activities,
-                        hasMore = loaded.hasMore,
-                    )
-                }
+            activity = activity.answered(read, page, loaded, answer.message ?: getString(R.string.team_menu_refused))
             render()
         }
     }
@@ -943,6 +976,7 @@ class TeamDialogActivity : NbActivity() {
         undoId: Long,
         key: String,
     ) {
+        if (key in busy) return
         busy += key
         render()
         lifecycleScope.launch {
@@ -1071,14 +1105,21 @@ class TeamDialogActivity : NbActivity() {
                 .create()
         val error = views.error("").apply { isVisible = false }
         form.addView(error)
+        // TeamDialogActivity.kt: each request emails NewsBlur, so Send sends once at a time and goes grey meanwhile.
+        val sending = TeamDialogRules.OneAtATime()
         dialog.setOnShowListener {
-            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val send = dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
+            send.setOnClickListener {
+                if (!sending.start()) return@setOnClickListener
+                send.isEnabled = false
                 lifecycleScope.launch {
                     val answer = teamApi.send(TeamDialogRequests.askForSeats(name, seats, note))
+                    sending.finished(answer.ok)
                     if (answer.ok) {
                         dialog.dismiss()
                         Toast.makeText(this@TeamDialogActivity, answer.message ?: getString(R.string.team_saved), Toast.LENGTH_LONG).show()
                     } else {
+                        send.isEnabled = true
                         error.text = answer.message ?: getString(R.string.team_menu_refused)
                         error.isVisible = true
                     }
