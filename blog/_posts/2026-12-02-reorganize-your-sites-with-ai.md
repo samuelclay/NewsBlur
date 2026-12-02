@@ -48,12 +48,12 @@ If you change your mind, **Undo** puts your folders back for 30 days. It brings 
 
 ### Where to find it
 
-Organize Sites is in the manage menu under the gear at the bottom of the sidebar, and in the Manage NewsBlur box on the dashboard. It now opens on Reorganize with AI, and the organizer you know is right beside it under **By hand**.
+Organize Sites is in the manage menu under the gear at the bottom of the sidebar, and in the Manage NewsBlur box on the dashboard. It now opens on Reorganize with AI, and the organizer you know is right beside it under **Manually Organize**.
 
 <img src="/assets/reorganize-manage-menu.png" alt="The top of the Manage NewsBlur menu, with Organize Sites under Mute Sites" style="width: 40%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;">
 
 ### Availability
 
-Anyone can ask for one proposal a month and review it. Applying a proposal takes <a href="https://newsblur.com/?next=premium">Premium Archive or Premium Pro</a>, which also lets you ask for up to ten proposals a day. Revisions don't count toward either limit.
+Anyone can ask for one proposal a month and review it. Applying a proposal takes <a href="https://newsblur.com/?next=premium">Premium Archive or Premium Pro</a>.
 
 Reorganize with AI is live on the web now. If it files a site somewhere that makes no sense, tell me which site and which folder on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.
