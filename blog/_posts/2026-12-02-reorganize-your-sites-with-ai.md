@@ -8,7 +8,7 @@ image: /assets/reorganize-review.png
 
 Folders make sense on the day you make them. A few years later, sites have ended up in folders you no longer think in, one folder holds two hundred sites, and plenty of what you follow stopped publishing long ago. I follow about 700 sites in a few dozen folders, and sorting that out by hand is a weekend I never get around to.
 
-So Organize Sites has a new tab, **Reorganize with AI**. An AI model looks at your sites and folders and proposes a better arrangement. You go through the proposal, turn down whatever you disagree with, and apply the rest. Nothing changes until you press Apply.
+So Organize Sites has a new tab, **Reorganize with AI**. An AI model looks at your sites and folders and proposes a better arrangement, along with a few new sites that fit your folders. You go through the proposal, turn down whatever you disagree with, and apply the rest. Nothing changes until you press Apply.
 
 <img src="/assets/reorganize-review.png" alt="The review screen of Reorganize with AI, showing the Art folder. Four sites arrive from other folders, five new sites are suggested, and APOD leaves for Science. Beside the list are the counts of approved and rejected changes, the switches for dead sites and suggested sites, and the folders as they will be after applying" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;">
 
