@@ -29,6 +29,10 @@ data class TeamPayload(
     // The owner's and managers' only.
     @SerializedName("invites") val invites: List<TeamInviteItem>? = null,
     @SerializedName("join_link") val joinLink: TeamJoinLink? = null,
+    // Whether members change the team's folders as managers do (apps/team/models.py Team.members_may_edit_folders),
+    // null from a server without the setting; and whether the viewer chooses it, the owner and managers.
+    @SerializedName("members_edit_folders") val membersEditFolders: Boolean? = null,
+    @SerializedName("can_change_members_edit_folders") val canChangeMembersEditFolders: Boolean = false,
 ) {
     val isActive: Boolean get() = status == "active"
 

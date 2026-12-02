@@ -49,8 +49,8 @@ object TeamBanners {
         val assigned: String?,
         val assignees: List<TeamMember>,
         // TeamBanners.kt: a team folder's banner for someone who may edit the team's folders links to its settings in
-        // the team dialog (TeamDialogActivity.kt), with the folder's title, or "" for the top level folder.
-        val settingsFolder: String? = null,
+        // the team dialog (TeamDialogActivity.kt), naming the folder by its id.
+        val settingsFolder: TeamFolder? = null,
     )
 
     fun content(
@@ -66,7 +66,7 @@ object TeamBanners {
             sentence = text.bannerSentence(banner.sentence),
             assigned = text.bannerAssigned(banner.assigned),
             assignees = banner.assigneeIds.mapNotNull { team.member(it) },
-            settingsFolder = folder?.let { if (it.root) "" else it.title },
+            settingsFolder = folder,
         )
     }
 }

@@ -1763,7 +1763,7 @@ class StoryViewAdapter(
         val folder = content.settingsFolder
         vh.settings.visibility = if (folder == null) View.GONE else View.VISIBLE
         vh.settings.setOnClickListener {
-            TeamDialogActivity.open(context, TeamDialogActivity.Tab.FOLDERS, folder?.takeIf { it.isNotEmpty() })
+            folder?.let { TeamDialogActivity.openFolder(context, it.id) }
         }
     }
 

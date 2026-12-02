@@ -60,6 +60,15 @@ object TeamStringsXml {
         return String.format(Locale.US, forms[if (quantity == 1) "one" else "other"] ?: forms.getValue("other"), *args)
     }
 
+    /** Names joined as English joins a list, which ListFormatter does on a device. */
+    fun names(names: List<String>): String =
+        when (names.size) {
+            0 -> ""
+            1 -> names[0]
+            2 -> "${names[0]} and ${names[1]}"
+            else -> names.dropLast(1).joinToString(", ") + ", and " + names.last()
+        }
+
     /** A sentence of TeamActivityText.kt, its arguments filled as TeamSheetViews.kt fills them, without the bold. */
     fun sentence(sentence: TeamActivityText.Sentence): String {
         val args =
@@ -68,6 +77,8 @@ object TeamStringsXml {
                     is TeamActivityText.Arg.Text -> arg.value
                     is TeamActivityText.Arg.Res -> string(arg.id)
                     is TeamActivityText.Arg.Plural -> plural(arg.id, arg.quantity, arg.quantity)
+                    is TeamActivityText.Arg.Number -> arg.value.toString()
+                    is TeamActivityText.Arg.Names -> names(arg.names)
                 }
             }
         return if (sentence.plural !=

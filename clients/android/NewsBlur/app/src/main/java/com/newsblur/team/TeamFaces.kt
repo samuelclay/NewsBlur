@@ -84,6 +84,13 @@ object TeamFaces {
 
     private const val MAX_FACES = 3
 
+    /** One teammate's letter face as a drawable, for a chip or a cell of the team dialog (TeamSheetViews.kt). */
+    fun drawable(
+        username: String,
+        dark: Boolean,
+        sizePx: Int,
+    ): Drawable = FaceDrawable(username, color(username, dark), sizePx).apply { setBounds(0, 0, sizePx, sizePx) }
+
     /** TeamFaces.kt: the first letter of a username, white on its colored circle. */
     private class FaceDrawable(
         username: String,

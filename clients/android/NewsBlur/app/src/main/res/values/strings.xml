@@ -2096,10 +2096,7 @@ people together to talk about the world.</string>
     <string name="team_tab_coverage">Coverage</string>
     <string name="team_tab_activity">Activity</string>
     <string name="team_tab_billing">Billing</string>
-    <string name="team_placeholder_folders">The team\'s folders, with each folder\'s settings, come to the app in a coming update. Until then, change them in the team dialog on the web.</string>
-    <string name="team_placeholder_coverage">Coverage comes to the app in a coming update. Until then, see it in the team dialog on the web.</string>
     <string name="team_placeholder_billing">Billing comes to the app in a coming update. Until then, see the team\'s plan and how it is paid for in the team dialog on the web.</string>
-    <string name="team_placeholder_folder_named">Team folder settings: %1$s</string>
     <string name="team_load_failed">The team didn\'t load. Check your connection and try again.</string>
     <string name="team_try_again">Try again</string>
     <string name="team_not_on_team">You\'re not on a team now.</string>
@@ -2412,4 +2409,311 @@ people together to talk about the world.</string>
     <string name="team_role_choice">%1$s\n%2$s</string>
     <string name="team_undone_short">Undone</string>
     <string name="team_banner_settings">Folder settings</string>
+
+    <!-- The team dialog's Folders tab (team/TeamFoldersPane.kt), the web's reader_team.js. Placeholders written %1$s
+         take a name or a number the app fills in; usernames and folder and site titles are never translated. -->
+    <string name="team_folders_group_editing">Editing folders</string>
+    <string name="team_folders_who_edits">Who edits the team\'s folders</string>
+    <string name="team_folders_members_edit_everyone">Everyone on the team</string>
+    <string name="team_folders_members_edit_managers">The owner and managers</string>
+    <string name="team_folders_members_edit_everyone_tip">Members edit folders as managers do</string>
+    <string name="team_folders_members_edit_managers_tip">Members read the team\'s folders</string>
+    <string name="team_folders_members_edit_everyone_hint">Members make, rename, move and delete folders, add, move and remove their sites, choose who gets a folder and assign teammates, as managers do.</string>
+    <string name="team_folders_members_edit_managers_hint">Only the owner and managers change folders. Members read them, and can still collapse them, change how they view them and train on top of them.</string>
+    <string name="team_folders_members_edit_everyone_member">You make, rename, move and delete folders, add, move and remove their sites, choose who gets a folder and assign teammates, as managers do. The owner and managers choose this.</string>
+    <string name="team_folders_members_edit_managers_member">You read the team\'s folders. The owner and managers choose this.</string>
+    <string name="team_folders_group">Team folders</string>
+    <string name="team_folders_intro_editor">Everyone a folder is shared with sees it under %1$s, above their own folders. Its sites act as one account for the team. To bring in a folder you already follow, use Move to team on it in your feed list.</string>
+    <plurals name="team_folders_intro_reader">
+        <item quantity="one">%1$s looks after the team\'s folders. You can collapse them, change how you view them and train on top of them, and your own folders stay private.</item>
+        <item quantity="other">%1$s look after the team\'s folders. You can collapse them, change how you view them and train on top of them, and your own folders stay private.</item>
+    </plurals>
+    <string name="team_folders_new">New folder</string>
+    <string name="team_folders_make">Make folder</string>
+    <string name="team_folders_making">Making...</string>
+    <string name="team_folders_made">Folder made</string>
+    <string name="team_folders_give_name">Give the folder a name.</string>
+    <string name="team_folders_empty_title">No team folders yet</string>
+    <string name="team_folders_empty_editor">A team folder shows up in the feed list of everyone it is shared with, under %1$s and above their own folders. Its sites act as one account for the team: reads, saved stories, training and mutes are shared.</string>
+    <plurals name="team_folders_empty_reader">
+        <item quantity="one">Nobody has made a team folder yet. %1$s can make them, and they show up in your feed list above your own folders.</item>
+        <item quantity="other">Nobody has made a team folder yet. %1$s can make them, and they show up in your feed list above your own folders.</item>
+    </plurals>
+    <string name="team_folders_empty_alt">Or bring in a folder you already follow: open its menu in your feed list and choose Move to team.</string>
+    <string name="team_folders_top_level">Top level folder</string>
+    <string name="team_folders_gets_everyone">Everyone</string>
+    <string name="team_folders_nobody">No one</string>
+    <plurals name="team_folders_sites">
+        <item quantity="one">%d site</item>
+        <item quantity="other">%d sites</item>
+    </plurals>
+    <string name="team_folders_row_label">%1$s settings</string>
+    <string name="team_folders_inactive">This team\'s plan has ended, so its folders can\'t be changed until the team is paid for again.</string>
+    <string name="team_folders_gone_deleted">%1$s was deleted.</string>
+    <string name="team_folders_gone_deleted_unnamed">That folder was deleted.</string>
+    <string name="team_folders_gone_not_yours">%1$s is no longer one of your team folders.</string>
+    <string name="team_folders_gone_not_yours_unnamed">That folder is no longer one of your team folders.</string>
+
+    <!-- A team folder's settings in the team dialog (team/TeamFoldersPane.kt). -->
+    <string name="team_folder_back_label">Back to all team folders</string>
+    <string name="team_folder_back_to_coverage">Back to Coverage</string>
+    <string name="team_folder_in">Team folder in %1$s</string>
+    <string name="team_folder_top_level_where">The team\'s top level folder</string>
+    <string name="team_folder_managed_title">Managed by your team.</string>
+    <plurals name="team_folder_managed_text">
+        <item quantity="one">%1$s looks after this folder and can change it. You can still collapse it, change how you view it and train on top of it.</item>
+        <item quantity="other">%1$s look after this folder and can change it. You can still collapse it, change how you view it and train on top of it.</item>
+    </plurals>
+    <string name="team_folder_group_folder">Folder</string>
+    <string name="team_folder_top_level_text">It takes the team\'s name, %1$s, and holds every team folder, so it isn\'t renamed, moved, deleted or shared with only some teammates. It takes an icon, sites and people assigned to it like any team folder.</string>
+    <string name="team_folder_name">Name</string>
+    <string name="team_folder_name_hint">It changes for everyone.</string>
+    <string name="team_folder_inside">Inside %1$s</string>
+    <string name="team_folder_icon">Icon</string>
+    <string name="team_folder_icon_hint">Everyone who gets the folder sees it in their feed list. The icon is chosen in the team dialog on the web.</string>
+    <string name="team_folder_icon_own">Its own icon</string>
+    <string name="team_folder_icon_team">The team icon</string>
+    <string name="team_folder_icon_plain">The plain folder icon</string>
+    <string name="team_folder_parent">Inside</string>
+    <string name="team_folder_parent_hint">Where it sits among the team\'s folders.</string>
+    <string name="team_folder_moving">Moving...</string>
+    <string name="team_folder_new_inside">New folder inside %1$s</string>
+    <string name="team_folder_group_gets">Who gets it</string>
+    <string name="team_folder_gets_everyone_team">Everyone on the team</string>
+    <string name="team_folder_gets_root_hint">The top level folder goes to the whole team, and to everyone who joins later.</string>
+    <string name="team_folder_gets_hint">Teammates who get it see it in their feed list. Nobody else does. The owner sees every folder.</string>
+    <string name="team_folder_gets_whole">The whole team</string>
+    <string name="team_folder_gets_whole_tip">Everyone on the team, and everyone who joins later</string>
+    <string name="team_folder_gets_chosen">Chosen teammates</string>
+    <string name="team_folder_gets_chosen_tip">Only the teammates picked here</string>
+    <string name="team_folder_gets_narrowed">It is inside %1$s, so only teammates who get %1$s can get it.</string>
+    <string name="team_folder_chip_not_in">Not in %1$s</string>
+    <string name="team_folder_audience_leaves_you_assigned">You won\'t get %1$s any more, and your assignment to it ends. Only the owner or a manager can give it back to you.</string>
+    <string name="team_folder_audience_leaves_you">You won\'t get %1$s any more, and only the owner or a manager can give it back to you.</string>
+    <string name="team_folder_audience_ends_one">%1$s is assigned to %2$s and wouldn\'t get it any more, so that assignment ends.</string>
+    <string name="team_folder_audience_ends_one_inside">%1$s is assigned to %2$s, inside this folder, and wouldn\'t get it any more, so that assignment ends.</string>
+    <plurals name="team_folder_audience_ends_many">
+        <item quantity="one">%1$s assignment ends, because %2$s wouldn\'t get a folder they are assigned to any more.</item>
+        <item quantity="other">%1$s assignments end, because %2$s wouldn\'t get folders they are assigned to any more.</item>
+    </plurals>
+    <string name="team_folder_save_anyway">Save anyway</string>
+    <string name="team_folder_group_read">Read status</string>
+    <string name="team_read_mode_shared">Shared</string>
+    <string name="team_read_mode_receipts">Read receipts</string>
+    <string name="team_read_mode_personal">Personal</string>
+    <string name="team_read_mode_shared_meaning">Everyone who gets it shares one read status: a story read by anyone is read for everyone, and shows who read it first.</string>
+    <string name="team_read_mode_receipts_meaning">Everyone who gets it keeps their own read status, and every story shows who has read it.</string>
+    <string name="team_read_mode_personal_meaning">Everyone who gets it keeps their own read status, and nobody sees what anyone reads.</string>
+    <string name="team_read_mode_shared_tip">A story read by anyone is read for everyone</string>
+    <string name="team_read_mode_receipts_tip">Everyone reads on their own and sees who has read each story</string>
+    <string name="team_read_mode_personal_tip">Everyone reads on their own, and nobody sees what anyone reads</string>
+    <string name="team_folder_switch">Switch</string>
+    <string name="team_folder_switching">Switching...</string>
+    <plurals name="team_read_mode_ask_receipts_to_shared">
+        <item quantity="one">Switch %1$s back to shared read status? What the one person who gets it has read becomes the team\'s read status.</item>
+        <item quantity="other">Switch %1$s back to shared read status? Any story one of the %2$s teammates who get it has read becomes read for all of them.</item>
+    </plurals>
+    <plurals name="team_read_mode_ask_personal_to_shared">
+        <item quantity="one">Switch %1$s back to shared read status? What the one person who gets it has read becomes the team\'s read status, with nobody named as its reader.</item>
+        <item quantity="other">Switch %1$s back to shared read status? Any story one of the %2$s teammates who get it has read becomes read for all of them, with nobody named as its reader.</item>
+    </plurals>
+    <plurals name="team_read_mode_ask_shared_to_receipts">
+        <item quantity="one">Switch %1$s to read receipts? The one person who gets it starts from the team\'s read status and reads on their own from then on, and sees who has read each story.</item>
+        <item quantity="other">Switch %1$s to read receipts? The %2$s teammates who get it each start from the team\'s read status and read on their own from then on, and see who has read each story.</item>
+    </plurals>
+    <plurals name="team_read_mode_ask_shared_to_personal">
+        <item quantity="one">Switch %1$s to personal read status? The one person who gets it starts from the team\'s read status and reads on their own from then on, and nobody sees what they read.</item>
+        <item quantity="other">Switch %1$s to personal read status? The %2$s teammates who get it each start from the team\'s read status and read on their own from then on, and nobody sees what anyone reads.</item>
+    </plurals>
+    <plurals name="team_read_mode_ask_receipts_to_personal">
+        <item quantity="one">Switch %1$s to personal read status? The one person who gets it keeps their read status as it is. Only what is shown changes: nobody sees who has read each story any more.</item>
+        <item quantity="other">Switch %1$s to personal read status? The %2$s teammates who get it keep their read status as it is. Only what is shown changes: nobody sees who has read each story any more.</item>
+    </plurals>
+    <plurals name="team_read_mode_ask_personal_to_receipts">
+        <item quantity="one">Switch %1$s to read receipts? The one person who gets it keeps their read status as it is. Only what is shown changes: from now on everyone sees who has read each story.</item>
+        <item quantity="other">Switch %1$s to read receipts? The %2$s teammates who get it keep their read status as it is. Only what is shown changes: from now on everyone sees who has read each story.</item>
+    </plurals>
+    <string name="team_folder_more_shared_everyone">%1$s is also in %2$s, so everyone who gets this folder reads it with shared read status.</string>
+    <plurals name="team_folder_more_shared_some">
+        <item quantity="one">%1$s is also in %2$s, so the %3$s person who gets both reads it with shared read status.</item>
+        <item quantity="other">%1$s is also in %2$s, so the %3$s teammates who get both read it with shared read status.</item>
+    </plurals>
+    <string name="team_folder_more_receipts_everyone">%1$s is also in %2$s, so everyone who gets this folder reads it with read receipts.</string>
+    <plurals name="team_folder_more_receipts_some">
+        <item quantity="one">%1$s is also in %2$s, so the %3$s person who gets both reads it with read receipts.</item>
+        <item quantity="other">%1$s is also in %2$s, so the %3$s teammates who get both read it with read receipts.</item>
+    </plurals>
+    <string name="team_folder_group_assigned">Assigned</string>
+    <string name="team_folder_assigned_to">Assigned to</string>
+    <string name="team_folder_assigned_hint">Who keeps up with this folder. Their faces show on it in the feed list, and Coverage shows how it is going.</string>
+    <string name="team_folder_assigned_nobody">No one is assigned yet</string>
+    <string name="team_folder_group_sites">Sites</string>
+    <plurals name="team_folder_sites_hint_editor">
+        <item quantity="one">%d site. A site added here is followed for everyone who gets the folder.</item>
+        <item quantity="other">%d sites. A site added here is followed for everyone who gets the folder.</item>
+    </plurals>
+    <string name="team_folder_sites_empty_editor">No sites yet. Add the first one below.</string>
+    <string name="team_folder_sites_empty">No sites yet.</string>
+    <string name="team_folder_site_add">Add site</string>
+    <string name="team_folder_site_adding">Adding...</string>
+    <string name="team_folder_site_add_hint">Site address, or a name to search for</string>
+    <string name="team_folder_site_add_empty">Type a site\'s address, or a name to search for.</string>
+    <string name="team_folder_site_added">Site added</string>
+    <string name="team_folder_site_removed">Site removed</string>
+    <string name="team_folder_site_moved">Site moved</string>
+    <string name="team_folder_site_muted">Muted for the team</string>
+    <string name="team_folder_site_also_in">Also in %1$s</string>
+    <plurals name="team_folder_site_per_week">
+        <item quantity="one">%1$s a week</item>
+        <item quantity="other">%1$s a week</item>
+    </plurals>
+    <plurals name="team_folder_site_per_month">
+        <item quantity="one">%1$s a month</item>
+        <item quantity="other">%1$s a month</item>
+    </plurals>
+    <string name="team_folder_site_move">Move</string>
+    <string name="team_folder_site_move_label">Move %1$s to another team folder</string>
+    <string name="team_folder_site_move_to">Move %1$s to</string>
+    <string name="team_folder_site_remove_label">Remove %1$s from %2$s for everyone</string>
+    <string name="team_folder_site_remove_question">Remove %1$s from %2$s for everyone?</string>
+    <string name="team_folder_site_stays">It stays in %1$s.</string>
+    <string name="team_folder_site_leaves">It leaves the team\'s feed list. Anyone who also follows it in their own folders keeps it there.</string>
+    <string name="team_folder_group_delete">Delete</string>
+    <string name="team_folder_delete_row">Delete this folder</string>
+    <string name="team_folder_delete_hint">It leaves the feed list of everyone who gets it.</string>
+    <string name="team_folder_delete_button">Delete folder</string>
+    <string name="team_folder_delete_question">Delete %1$s for everyone?</string>
+    <plurals name="team_folder_delete_inside">
+        <item quantity="one">It leaves everyone\'s feed list, and so does the folder inside it.</item>
+        <item quantity="other">It leaves everyone\'s feed list, and so do the %1$s folders inside it.</item>
+    </plurals>
+    <string name="team_folder_delete_leaves">It leaves everyone\'s feed list.</string>
+    <plurals name="team_folder_delete_sites_go">
+        <item quantity="one">%1$s site goes with it.</item>
+        <item quantity="other">%1$s sites go with it.</item>
+    </plurals>
+    <string name="team_folder_delete_site_stays">%1$s stays in %2$s, where it is too.</string>
+    <plurals name="team_folder_delete_sites_stay">
+        <item quantity="one">%1$s site stays, since another team folder has it too.</item>
+        <item quantity="other">%1$s sites stay, since other team folders have them too.</item>
+    </plurals>
+    <string name="team_folder_delete_own_copies">Anyone who also follows one of these sites in their own folders keeps it there.</string>
+    <string name="team_folder_deleted">Folder deleted</string>
+
+    <!-- The team dialog's Coverage tab (team/TeamCoverageViews.kt), the web's reader_team.js and common/team_coverage.js. -->
+    <string name="team_coverage_grid">Grid</string>
+    <string name="team_coverage_by_folder">By folder</string>
+    <string name="team_coverage_by_person">By person</string>
+    <plurals name="team_coverage_only_editors">
+        <item quantity="one">Only %1$s changes who is assigned.</item>
+        <item quantity="other">Only %1$s change who is assigned.</item>
+    </plurals>
+    <string name="team_coverage_as_of">As of %1$s</string>
+    <plurals name="team_coverage_callout_title">
+        <item quantity="one">%1$s folder needs someone</item>
+        <item quantity="other">%1$s folders need someone</item>
+    </plurals>
+    <plurals name="team_coverage_need_nobody_unread">
+        <item quantity="one">%1$s has no one assigned, and nobody has read it in %2$s day.</item>
+        <item quantity="other">%1$s has no one assigned, and nobody has read it in %2$s days.</item>
+    </plurals>
+    <string name="team_coverage_need_nobody_never">%1$s has no one assigned, and nobody has read it yet.</string>
+    <string name="team_coverage_need_nobody">%1$s has no one assigned.</string>
+    <plurals name="team_coverage_need_behind">
+        <item quantity="one">%1$s hasn\'t read %2$s in %3$s day.</item>
+        <item quantity="other">%1$s hasn\'t read %2$s in %3$s days.</item>
+    </plurals>
+    <string name="team_coverage_need_behind_never">%1$s hasn\'t read %2$s yet.</string>
+    <plurals name="team_coverage_need_unread">
+        <item quantity="one">Nobody has read %1$s in %2$s day.</item>
+        <item quantity="other">Nobody has read %1$s in %2$s days.</item>
+    </plurals>
+    <string name="team_coverage_need_unread_never">Nobody has read %1$s yet.</string>
+    <plurals name="team_coverage_need_assigned">
+        <item quantity="one">%1$s is assigned.</item>
+        <item quantity="other">%1$s are assigned.</item>
+    </plurals>
+    <string name="team_coverage_assign_someone">Assign someone</string>
+    <string name="team_coverage_change_assigned">Change who is assigned</string>
+    <plurals name="team_coverage_all_clear">
+        <item quantity="one">Every folder has someone assigned, and none has gone unread for %1$s day.</item>
+        <item quantity="other">Every folder has someone assigned, and none has gone unread for %1$s days.</item>
+    </plurals>
+    <string name="team_coverage_empty_text">Coverage shows who keeps up with each team folder, how much is still to read and who read it last, once the team has some.</string>
+    <string name="team_coverage_to_folders">Go to Folders</string>
+    <string name="team_coverage_opens_settings">Opens its settings.</string>
+    <string name="team_coverage_no_one_assigned">No one assigned</string>
+    <string name="team_coverage_assign">Assign</string>
+    <string name="team_coverage_assign_folder_label">Assign teammates to %1$s</string>
+    <string name="team_coverage_assign_to">Assign to %1$s</string>
+    <string name="team_coverage_assign_person_label">Assign %1$s to folders</string>
+    <string name="team_coverage_assign_person_to">Assign %1$s to</string>
+    <string name="team_coverage_done">Done</string>
+    <string name="team_coverage_refusal">%1$s: %2$s</string>
+    <plurals name="team_coverage_unread">
+        <item quantity="one">%1$s unread</item>
+        <item quantity="other">%1$s unread</item>
+    </plurals>
+    <string name="team_coverage_last_read_by">Last read by %1$s, %2$s</string>
+    <string name="team_coverage_their_last_read">Last read %1$s</string>
+    <string name="team_coverage_not_read_yet">Not read yet</string>
+    <string name="team_coverage_not_shown">Not shown</string>
+    <string name="team_coverage_not_yet">Not yet</string>
+    <string name="team_coverage_personal_line">Reading here is each teammate\'s own and isn\'t shown.</string>
+    <string name="team_coverage_caught_up">Caught up</string>
+    <plurals name="team_coverage_hidden_still">
+        <item quantity="one">%d hidden story still unread</item>
+        <item quantity="other">%d hidden stories still unread</item>
+    </plurals>
+    <string name="team_coverage_counted_last_visit">counted on their last visit</string>
+    <plurals name="team_coverage_caught_up_count">
+        <item quantity="one">%1$d of %2$d caught up</item>
+        <item quantity="other">%1$d of %2$d caught up</item>
+    </plurals>
+    <string name="team_coverage_not_assigned">Not assigned to any folder</string>
+    <plurals name="team_coverage_folder_days">
+        <item quantity="one">%1$s, %2$d day</item>
+        <item quantity="other">%1$s, %2$d days</item>
+    </plurals>
+    <string name="team_coverage_grid_title">Who covers what</string>
+    <plurals name="team_coverage_folder_count">
+        <item quantity="one">%d folder</item>
+        <item quantity="other">%d folders</item>
+    </plurals>
+    <string name="team_coverage_still_to_read">Still to read</string>
+    <string name="team_coverage_last_read">Last read</string>
+    <string name="team_coverage_by_assignee">By assignee</string>
+    <string name="team_coverage_cell_assigned">%1$s is assigned to %2$s</string>
+    <string name="team_coverage_cell_assign">Assign %1$s to %2$s</string>
+    <string name="team_coverage_cell_unassign">Unassign %1$s from %2$s</string>
+    <string name="team_coverage_cell_none">%1$s doesn\'t get %2$s</string>
+    <plurals name="team_coverage_ago_minutes">
+        <item quantity="one">%d min</item>
+        <item quantity="other">%d min</item>
+    </plurals>
+    <plurals name="team_coverage_ago_hours">
+        <item quantity="one">%d hour</item>
+        <item quantity="other">%d hours</item>
+    </plurals>
+    <plurals name="team_coverage_ago_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <string name="team_coverage_legend_team">%1$s: one unread count for the team, the same for everyone.</string>
+    <string name="team_coverage_legend_each">%1$s: each assignee\'s own unread count, and when they last read.</string>
+    <string name="team_coverage_legend_personal">%1$s: reading is each teammate\'s own and isn\'t shown, only who is assigned.</string>
+    <string name="team_coverage_legend_assigned">%1$s: only who is assigned.</string>
+    <string name="team_coverage_legend_pending">A count in italics is from that teammate\'s last visit, so newer stories may not be in it yet.</string>
+    <string name="team_coverage_group_calling">Calling out</string>
+    <string name="team_coverage_call_out">Call out a folder</string>
+    <string name="team_coverage_call_out_hint">When it has stories waiting and nobody has read it for this long. A folder holding sites with nobody assigned is called out too.</string>
+    <plurals name="team_coverage_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <plurals name="team_coverage_after_days">
+        <item quantity="one">After %1$s day</item>
+        <item quantity="other">After %1$s days</item>
+    </plurals>
+    <string name="team_coverage_set_by">Set by %1$s</string>
 </resources>

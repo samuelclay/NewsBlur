@@ -6,11 +6,13 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
+import android.widget.EditText
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.chip.Chip
@@ -20,22 +22,27 @@ import com.newsblur.R
 import com.newsblur.activity.NbActivity
 import com.newsblur.databinding.ActivityTeamDialogBinding
 import com.newsblur.design.AiClassifierPalette
+import com.newsblur.di.IconLoader
 import com.newsblur.service.NbSyncManager.UPDATE_METADATA
 import com.newsblur.util.EdgeToEdgeUtil.applyView
 import com.newsblur.util.FeedUtils
+import com.newsblur.util.ImageLoader
+import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.UIUtils
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 /**
  * TeamDialogActivity.kt: the team dialog, the web's reader_team.js on Android, with its five tabs. Members (the team,
  * teammates and their roles, invites, the join link, the hand over and leaving) and Activity (the team's log, paged,
- * with Undo on a bulk mark) are built here; Folders, Coverage and Billing say they come in a coming update. Everything
- * is drawn from GET /team/ and the team every change answers with, read again whenever the feed list loads (a change
- * made elsewhere reaches it through realtime reload:feeds), and each control shows only where the server would allow
- * it (TeamDialogRules.kt). Every question is asked in place, as the web asks it, and every refusal says the server's
- * own words.
+ * with Undo on a bulk mark) are built here; Folders (the team's folders, each folder's settings and who edits them)
+ * and Coverage are TeamFoldersPane.kt's; Billing says it comes in a coming update. Everything is drawn from what the
+ * server sends and what every change answers with, read again whenever the feed list loads (a change made elsewhere
+ * reaches it through realtime reload:feeds), and each control shows only where the server would allow it
+ * (TeamDialogRules.kt, TeamFolderRules.kt). Every question is asked in place, as the web asks it, and every refusal says
+ * the server's own words. System back, and the toolbar's arrow, step out one level at a time, as the web's Esc does.
  */
 @AndroidEntryPoint
 class TeamDialogActivity : NbActivity() {
@@ -49,14 +56,21 @@ class TeamDialogActivity : NbActivity() {
         BILLING(R.string.team_tab_billing),
     }
 
+    @Inject
+    @IconLoader
+    lateinit var iconLoader: ImageLoader
+
     private lateinit var binding: ActivityTeamDialogBinding
-    private lateinit var views: TeamSheetViews
-    private var team: TeamPayload? = null
+    internal lateinit var views: TeamSheetViews
+    internal var team: TeamPayload? = null
     private var loadFailed = false
     private var loadJob: Job? = null
     private var tab = Tab.MEMBERS
     private var tabsScrolled = 0
-    private var folderTitle: String? = null
+    private val pane = TeamFoldersPane(this)
+
+    internal val dark: Boolean
+        get() = prefsRepo.getResolvedTheme(this).let { it == ThemeValue.DARK || it == ThemeValue.BLACK }
 
     // TeamDialogActivity.kt: what a control shows while its change is out, its refusal, the question asked in place.
     private val busy = mutableSetOf<String>()
@@ -87,11 +101,38 @@ class TeamDialogActivity : NbActivity() {
         views = TeamSheetViews(this, AiClassifierPalette.colors(prefsRepo.getResolvedTheme(this)))
         binding.container.setBackgroundColor(views.colors.screenBackground)
         binding.refresh.setBackgroundColor(views.colors.screenBackground)
-        binding.refresh.setOnRefreshListener { load() }
+        binding.refresh.setOnRefreshListener { load(showTab = true) }
         tab = intent.getStringExtra(EXTRA_TAB)?.let { name -> Tab.entries.firstOrNull { it.name == name } } ?: Tab.MEMBERS
-        folderTitle = intent.getStringExtra(EXTRA_FOLDER)
         savedInstanceState?.getString(STATE_TAB)?.let { name -> Tab.entries.firstOrNull { it.name == name }?.let { tab = it } }
+        // TeamDialogActivity.kt: a folder's settings asked for from the feed list's menus or a banner open in place,
+        // and back from them goes straight back to the feed list.
+        if (savedInstanceState == null && intent.getBooleanExtra(EXTRA_FOLDER, false)) {
+            tab = Tab.FOLDERS
+            pane.openFromReader(intent.getLongExtra(EXTRA_FOLDER_ID, NO_FOLDER).takeIf { it != NO_FOLDER })
+        }
+        onBackPressedDispatcher.addCallback(
+            this,
+            object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    stepBack()
+                }
+            },
+        )
+        listOf(R.id.toolbar_arrow, R.id.toolbar_text, R.id.toolbar_icon).forEach { id ->
+            findViewById<View>(id)?.setOnClickListener { onBackPressedDispatcher.onBackPressed() }
+        }
         render()
+    }
+
+    // TeamDialogActivity.kt: back closes a question asked in place first, then whatever the Folders and Coverage tabs
+    // have open, then the dialog.
+    private fun stepBack() {
+        if (confirming != null) {
+            confirming = null
+            render()
+            return
+        }
+        if (!pane.stepBack(tab)) finish()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -101,16 +142,18 @@ class TeamDialogActivity : NbActivity() {
 
     override fun onResume() {
         super.onResume()
-        load()
+        load(showTab = true)
     }
 
     // TeamDialogActivity.kt: a feed list load, which realtime reload:feeds starts for a change made elsewhere, reads the
-    // team again.
+    // team again, and the team's folders and Coverage when they are showing.
     override fun handleUpdate(updateType: Int) {
-        if (updateType and UPDATE_METADATA != 0 && busy.isEmpty()) load()
+        if (updateType and UPDATE_METADATA == 0) return
+        if (busy.isEmpty()) load(showTab = false)
+        if (team != null) pane.feedListReloaded(tab)
     }
 
-    private fun load() {
+    private fun load(showTab: Boolean) {
         loadJob?.cancel()
         binding.refresh.isRefreshing = team == null
         loadJob =
@@ -129,23 +172,84 @@ class TeamDialogActivity : NbActivity() {
                     finish()
                     return@launch
                 }
+                val first = team == null
                 loadFailed = false
                 team = loaded
                 if (tab == Tab.ACTIVITY && activity.stale) loadActivity(1)
+                if (first || showTab) pane.tabShown(tab)
                 render()
             }
     }
 
+    // ===== What TeamFoldersPane.kt asks of the dialog =====
+
+    internal fun viewerId(): Long? = prefsRepo.getUserId()?.toLongOrNull()
+
+    internal fun unreadView(): TeamCoverageRules.UnreadView = TeamCoverageRules.unreadView(prefsRepo.getStateFilter())
+
+    /**
+     * Whether there is room for Coverage's grid (TeamCoverageRules.arrangements): a window 600dp wide on a device
+     * whose shorter side is 600dp too, a tablet or an opened foldable. A phone held sideways is wide but too short to
+     * show the teammates under the grid's heading, so it keeps the lists.
+     */
+    internal fun wide(): Boolean = resources.configuration.let { it.screenWidthDp >= 600 && it.smallestScreenWidthDp >= 600 }
+
+    internal fun currentTab(): Tab = tab
+
+    /** Shows a tab; read asks its data to be read, and draws it. */
+    internal fun selectTab(
+        chosen: Tab,
+        read: Boolean,
+    ) {
+        tab = chosen
+        confirming = null
+        if (read) {
+            pane.tabShown(chosen)
+            render()
+        }
+    }
+
+    internal fun showPill(text: String?) {
+        pill = text
+    }
+
+    internal fun markActivityStale() {
+        activity = activity.copy(stale = true)
+    }
+
+    internal fun contentScroll(): Int = binding.container.scrollY
+
+    internal fun scrollContentTo(y: Int) {
+        binding.container.post { binding.container.scrollTo(0, y) }
+    }
+
     // ===== Drawing =====
 
-    private fun render() {
+    internal fun render() {
         val content = binding.content
+        // TeamDialogActivity.kt: every render draws the tab anew; a field being typed in keeps its focus and cursor.
+        val focused = currentFocus as? EditText
+        val focusTag = focused?.tag as? String
+        val cursor = focused?.selectionStart ?: 0
+        val scrolled = binding.container.scrollY
         content.removeAllViews()
+        drawTab(content)
+        focusTag?.let { tag ->
+            content.findViewWithTag<EditText>(tag)?.let {
+                it.requestFocus()
+                it.setSelection(cursor.coerceIn(0, it.text.length))
+                // TeamDialogActivity.kt: taking focus scrolls to the field; the screen stays where the reader left it.
+                binding.container.post { binding.container.scrollTo(0, scrolled) }
+            }
+        }
+    }
+
+    private fun drawTab(content: LinearLayout) {
         val team = team
         if (team == null) {
             if (loadFailed) {
                 views.notice(content, getString(R.string.team_load_failed), null, warning = true)
-                views.buttons(content, views.button(getString(R.string.team_try_again), TeamSheetViews.Kind.MAIN) { load() })
+                views.buttons(content, views.button(getString(R.string.team_try_again), TeamSheetViews.Kind.MAIN) { load(showTab = true) })
             } else {
                 content.addView(views.secondary(getString(R.string.team_loading)))
             }
@@ -156,9 +260,9 @@ class TeamDialogActivity : NbActivity() {
         when (tab) {
             Tab.MEMBERS -> renderMembers(content, team)
             Tab.ACTIVITY -> renderActivity(content, team)
-            Tab.FOLDERS -> renderPlaceholder(content, R.string.team_placeholder_folders, folderTitle)
-            Tab.COVERAGE -> renderPlaceholder(content, R.string.team_placeholder_coverage, null)
-            Tab.BILLING -> renderPlaceholder(content, R.string.team_placeholder_billing, null)
+            Tab.FOLDERS -> pane.renderFolders(content, team)
+            Tab.COVERAGE -> pane.renderCoverage(content)
+            Tab.BILLING -> renderPlaceholder(content, R.string.team_placeholder_billing)
         }
     }
 
@@ -184,11 +288,16 @@ class TeamDialogActivity : NbActivity() {
                     isCheckable = true
                     isChecked = each == tab
                     setOnClickListener {
-                        if (tab == each) return@setOnClickListener
+                        if (tab == each) {
+                            isChecked = true
+                            return@setOnClickListener
+                        }
                         tab = each
                         confirming = null
                         if (tab == Tab.ACTIVITY && activity.stale) loadActivity(1)
+                        pane.tabShown(tab)
                         render()
+                        binding.container.scrollTo(0, 0)
                     }
                 },
             )
@@ -217,10 +326,8 @@ class TeamDialogActivity : NbActivity() {
     private fun renderPlaceholder(
         content: LinearLayout,
         text: Int,
-        folder: String?,
     ) {
         val group = views.group(content, null)
-        folder?.let { group.addView(views.text(getString(R.string.team_placeholder_folder_named, it), 15f, bold = true)) }
         group.addView(views.text(getString(text)).apply { setPadding(0, UIUtils.dp2px(context, 6), 0, 0) })
     }
 
@@ -882,7 +989,7 @@ class TeamDialogActivity : NbActivity() {
                 if (reloadFeeds) reloadFeeds()
             } else {
                 errors[key] = answer.message?.takeIf { it.isNotBlank() } ?: getString(R.string.team_menu_refused)
-                if (answer.reason == "not_found") load()
+                if (answer.reason == "not_found") load(showTab = false)
             }
             render()
         }
@@ -996,7 +1103,7 @@ class TeamDialogActivity : NbActivity() {
         startActivity(Intent.createChooser(send, getString(R.string.team_join_link_share)))
     }
 
-    private fun reloadFeeds() {
+    internal fun reloadFeeds() {
         syncServiceState.forceFeedsFolders()
         FeedUtils.triggerSync(applicationContext)
     }
@@ -1004,20 +1111,34 @@ class TeamDialogActivity : NbActivity() {
     companion object {
         private const val EXTRA_TAB = "team_tab"
         private const val EXTRA_FOLDER = "team_folder"
+        private const val EXTRA_FOLDER_ID = "team_folder_id"
+        private const val NO_FOLDER = -1L
         private const val STATE_TAB = "team_tab"
 
-        /** Opens the team dialog on a tab; folder names the team folder whose settings were asked for. */
+        /** Opens the team dialog on a tab. */
         @JvmStatic
         @JvmOverloads
         fun open(
             context: Context,
             tab: Tab = Tab.MEMBERS,
-            folder: String? = null,
+        ) {
+            context.startActivity(Intent(context, TeamDialogActivity::class.java).putExtra(EXTRA_TAB, tab.name))
+        }
+
+        /**
+         * Opens a team folder's settings in the Folders tab: folderId is its id, or null for the team's top level
+         * folder while it has none. Back from them returns to where they were asked for.
+         */
+        @JvmStatic
+        fun openFolder(
+            context: Context,
+            folderId: Long?,
         ) {
             context.startActivity(
                 Intent(context, TeamDialogActivity::class.java)
-                    .putExtra(EXTRA_TAB, tab.name)
-                    .putExtra(EXTRA_FOLDER, folder),
+                    .putExtra(EXTRA_TAB, Tab.FOLDERS.name)
+                    .putExtra(EXTRA_FOLDER, true)
+                    .putExtra(EXTRA_FOLDER_ID, folderId ?: NO_FOLDER),
             )
         }
     }

@@ -139,6 +139,9 @@ object StorySplitView {
             Profile::class.java,
             Settings::class.java,
             SubscriptionActivity::class.java,
+            // The team dialog fills the window as Settings does, which gives Coverage the width for its grid.
+            com.newsblur.team.TeamDialogActivity::class.java,
+            com.newsblur.team.TeamJoinActivity::class.java,
             // A photo opened from the reader pane covers the story list too.
             StoryImageViewerHost::class.java
         )

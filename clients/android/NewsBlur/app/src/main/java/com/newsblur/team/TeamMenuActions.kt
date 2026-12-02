@@ -198,12 +198,14 @@ object TeamMenuActions {
                     )
                 }
             // TeamMenuActions.kt: a team folder's settings, and who manages the team's folders, are the team dialog's.
-            R.id.menu_team_folder_settings, R.id.menu_team_managed ->
-                TeamDialogActivity.open(
-                    context,
-                    TeamDialogActivity.Tab.FOLDERS,
-                    TeamFeedList.teamFolder(team, folder)?.takeIf { !it.root }?.title,
-                )
+            R.id.menu_team_folder_settings, R.id.menu_team_managed -> {
+                val teamFolder = TeamFeedList.teamFolder(team, folder)
+                if (teamFolder != null) {
+                    TeamDialogActivity.openFolder(context, teamFolder.id)
+                } else {
+                    TeamDialogActivity.open(context, TeamDialogActivity.Tab.FOLDERS)
+                }
+            }
             R.id.menu_team_move_folder ->
                 teamPath?.let {
                     TeamActionDialogFragment.show(

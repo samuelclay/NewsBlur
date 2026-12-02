@@ -14,61 +14,151 @@ object TeamRequests {
         val post: Boolean = true,
     )
 
-    private fun base(team: TeamState) = listOf("team_id" to team.teamId.toString())
+    private fun base(team: TeamState) = base(team.teamId)
+
+    private fun base(teamId: Long) = listOf("team_id" to teamId.toString())
+
+    // TeamRequests.kt: the id a request names a folder by, none for the top level folder or a folder without an id.
+    private fun idOf(folder: TeamFolder?): Long? = folder?.takeIf { !it.root }?.id
 
     private fun folderParam(
         name: String,
-        folder: TeamFolder?,
-    ): List<Pair<String, String>> {
-        val id = folder?.id
-        return if (folder == null || folder.root || id == null) emptyList() else listOf(name to id.toString())
-    }
+        folderId: Long?,
+    ): List<Pair<String, String>> = folderId?.let { listOf(name to it.toString()) }.orEmpty()
+
+    // TeamRequests.kt: each folder request has one form by team and folder id (null for the top level folder), which
+    // the team dialog's Folders tab (TeamFoldersPane.kt) sends from the folder listing, and one by the feed list's team
+    // folders, which the menus send (TeamMenuActions.kt).
+
+    fun addSite(
+        teamId: Long,
+        folderId: Long?,
+        url: String,
+    ) = Request("/team/folders/add_site", base(teamId) + folderParam("folder_id", folderId) + ("url" to url.trim()))
 
     fun addSite(
         team: TeamState,
         folder: TeamFolder,
         url: String,
-    ) = Request("/team/folders/add_site", base(team) + folderParam("folder_id", folder) + ("url" to url.trim()))
+    ) = addSite(team.teamId, idOf(folder), url)
+
+    fun createFolder(
+        teamId: Long,
+        parentId: Long?,
+        title: String,
+    ) = Request("/team/folders/create", base(teamId) + folderParam("parent_id", parentId) + ("title" to title.trim()))
 
     fun createFolder(
         team: TeamState,
         parent: TeamFolder,
         title: String,
-    ) = Request("/team/folders/create", base(team) + folderParam("parent_id", parent) + ("title" to title.trim()))
+    ) = createFolder(team.teamId, idOf(parent), title)
+
+    fun renameFolder(
+        teamId: Long,
+        folderId: Long?,
+        title: String,
+    ) = Request("/team/folders/rename", base(teamId) + folderParam("folder_id", folderId) + ("title" to title.trim()))
 
     fun renameFolder(
         team: TeamState,
         folder: TeamFolder,
         title: String,
-    ) = Request("/team/folders/rename", base(team) + folderParam("folder_id", folder) + ("title" to title.trim()))
+    ) = renameFolder(team.teamId, idOf(folder), title)
 
-    /** Moves a folder under another, or to the top level folder when parent is the top level folder. */
+    /** Moves a folder under another, or to the top level folder when parentId is null. */
+    fun moveFolder(
+        teamId: Long,
+        folderId: Long?,
+        parentId: Long?,
+    ) = Request("/team/folders/move", base(teamId) + folderParam("folder_id", folderId) + folderParam("parent_id", parentId))
+
     fun moveFolder(
         team: TeamState,
         folder: TeamFolder,
         parent: TeamFolder,
-    ) = Request("/team/folders/move", base(team) + folderParam("folder_id", folder) + folderParam("parent_id", parent))
+    ) = moveFolder(team.teamId, idOf(folder), idOf(parent))
+
+    fun deleteFolder(
+        teamId: Long,
+        folderId: Long?,
+    ) = Request("/team/folders/delete", base(teamId) + folderParam("folder_id", folderId))
 
     fun deleteFolder(
         team: TeamState,
         folder: TeamFolder,
-    ) = Request("/team/folders/delete", base(team) + folderParam("folder_id", folder))
+    ) = deleteFolder(team.teamId, idOf(folder))
+
+    fun moveSite(
+        teamId: Long,
+        feedId: String,
+        fromId: Long?,
+        toId: Long?,
+    ) = Request(
+        "/team/folders/move_site",
+        base(teamId) + ("feed_id" to feedId) + folderParam("from_folder_id", fromId) + folderParam("to_folder_id", toId),
+    )
 
     fun moveSite(
         team: TeamState,
         feedId: String,
         from: TeamFolder,
         to: TeamFolder,
-    ) = Request(
-        "/team/folders/move_site",
-        base(team) + ("feed_id" to feedId) + folderParam("from_folder_id", from) + folderParam("to_folder_id", to),
-    )
+    ) = moveSite(team.teamId, feedId, idOf(from), idOf(to))
+
+    fun removeSite(
+        teamId: Long,
+        folderId: Long?,
+        feedId: String,
+    ) = Request("/team/folders/remove_site", base(teamId) + folderParam("folder_id", folderId) + ("feed_id" to feedId))
 
     fun removeSite(
         team: TeamState,
         folder: TeamFolder,
         feedId: String,
-    ) = Request("/team/folders/remove_site", base(team) + folderParam("folder_id", folder) + ("feed_id" to feedId))
+    ) = removeSite(team.teamId, idOf(folder), feedId)
+
+    // TeamRequests.kt: the settings only a folder's settings in the team dialog change.
+
+    /** Who gets a folder: everyone on the team (audience null), or the chosen teammates, sent one user_ids each. */
+    fun folderAudience(
+        teamId: Long,
+        folderId: Long?,
+        audience: List<Long>?,
+    ) = Request(
+        "/team/folders/audience",
+        base(teamId) + folderParam("folder_id", folderId) + ("audience" to if (audience == null) "everyone" else "chosen") +
+            audience.orEmpty().map { "user_ids" to it.toString() },
+    )
+
+    /** The folder's whole list of assignees; sending none leaves it unassigned (apps/team/views.py folder_assignees). */
+    fun folderAssignees(
+        teamId: Long,
+        folderId: Long?,
+        userIds: List<Long>,
+    ) = Request("/team/folders/assignees", base(teamId) + folderParam("folder_id", folderId) + userIds.map { "user_ids" to it.toString() })
+
+    fun folderReadMode(
+        teamId: Long,
+        folderId: Long?,
+        readMode: String,
+    ) = Request("/team/folders/read_mode", base(teamId) + folderParam("folder_id", folderId) + ("read_mode" to readMode))
+
+    fun folders(teamId: Long) = Request("/team/folders", base(teamId), post = false)
+
+    fun coverage(teamId: Long) = Request("/team/coverage", base(teamId), post = false)
+
+    /** How many days Coverage waits before calling out a folder nobody has read, answered with Coverage. */
+    fun staleDays(
+        teamId: Long,
+        days: Int,
+    ) = Request("/team/coverage/stale_days", base(teamId) + ("days" to days.toString()))
+
+    /** Lets members change the team's folders as managers do, or stops them, answered with the team. */
+    fun membersEditFolders(
+        teamId: Long,
+        allowed: Boolean,
+    ) = Request("/team/members_edit_folders", base(teamId) + ("allowed" to allowed.toString()))
 
     /** Where Move to team puts what it moves: a new team folder by title, or a team folder the team already has. */
     sealed interface Destination {

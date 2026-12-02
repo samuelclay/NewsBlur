@@ -32,6 +32,18 @@ object TeamActivityText {
             @PluralsRes val id: Int,
             val quantity: Int,
         ) : Arg
+
+        /** A number alone, written the way the reader's language writes numbers, such as the 3 in "the 3 teammates". */
+        data class Number(
+            val value: Int,
+            val bold: Boolean = false,
+        ) : Arg
+
+        /** Usernames joined the way the reader's language joins a list, such as "maya, devon and priya". */
+        data class Names(
+            val names: List<String>,
+            val bold: Boolean = true,
+        ) : Arg
     }
 
     /** A string resource, or a plural resource with its quantity, and its arguments in order. */
