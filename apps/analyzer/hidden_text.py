@@ -123,13 +123,15 @@ def compile_hidden_text_pattern(pattern, is_regex):
     return HiddenTextPattern(compiled, False, compiled)
 
 
-def remove_hidden_text(html, patterns, show_hidden_text=False):
+def remove_hidden_text(html, patterns, show_hidden_text=False, timed_out=None):
     """Remove every match of patterns from html. Returns (html, removed_anything).
 
     show_hidden_text keeps the text, wrapped in <del class="NB-hidden-text">, for the
     clients' "Show hidden text" view. html comes back unchanged when nothing matches.
+    timed_out is a set shared by one request's stories (HiddenTextFilters): a pattern that runs
+    out of its own time on one story goes into it and sits out every later story.
     """
-    patterns = [p for p in patterns if p is not None]
+    patterns = [p for p in patterns if p is not None and not (timed_out and p in timed_out)]
     if not html or not patterns:
         return html, False
     budgets = {
@@ -149,13 +151,13 @@ def remove_hidden_text(html, patterns, show_hidden_text=False):
         if pattern.precheck is None or story_text is None:
             candidates.append(pattern)
             continue
+        budget = budgets[pattern.is_regex]
+        had_time = budget.seconds_left > 0
         try:
-            if budgets[pattern.is_regex].run(
-                lambda timeout: pattern.precheck.search(story_text, timeout=timeout)
-            ):
+            if budget.run(lambda timeout: pattern.precheck.search(story_text, timeout=timeout)):
                 candidates.append(pattern)
         except TimeoutError:
-            _log_timeout()
+            _ran_out_of_time(pattern, had_time, timed_out)
     if not candidates:
         return html, False
 
@@ -167,7 +169,7 @@ def remove_hidden_text(html, patterns, show_hidden_text=False):
         _report_unreadable_story(e)
         return html, False
 
-    removals = _find_removals(soup, candidates, budgets)
+    removals = _find_removals(soup, candidates, budgets, timed_out)
     if not removals:
         return html, False
 
@@ -257,12 +259,18 @@ class _MatchingBudget:
             self.seconds_left -= time.monotonic() - started
 
 
-def _log_timeout():
+def _ran_out_of_time(pattern, had_time, timed_out):
+    """A pattern that spent its own time sits out the rest of the request. One that got none,
+    because an earlier pattern of its kind used up the story's budget, only misses this story."""
     # The pattern stays out of the log: it can quote a private feed's text.
-    logging.info(" ---> Hide Text pattern ran out of time, skipped for this story")
+    if had_time and timed_out is not None:
+        timed_out.add(pattern)
+        logging.info(" ---> Hide Text pattern ran out of time, skipped for the rest of this request")
+    else:
+        logging.info(" ---> Hide Text pattern ran out of time, skipped for this story")
 
 
-def _find_removals(soup, patterns, budgets):
+def _find_removals(soup, patterns, budgets, timed_out=None):
     """List (text node, ranges) pairs: the (start, end) ranges of each node's text that match.
 
     A list, not a dict: text nodes hash and compare by their text, so two identical
@@ -289,10 +297,12 @@ def _find_removals(soup, patterns, budgets):
                     if match.end() > match.start():
                         line_spans.append((match.start(), match.end()))
 
+            budget = budgets[pattern.is_regex]
+            had_time = budget.seconds_left > 0
             try:
-                budgets[pattern.is_regex].run(collect_spans)
+                budget.run(collect_spans)
             except TimeoutError:
-                _log_timeout()
+                _ran_out_of_time(pattern, had_time, timed_out)
                 break
 
     removals = []
@@ -396,6 +406,8 @@ class HiddenTextFilters:
         self._by_feed = ScopedClassifiers(usable, folder_feed_ids)
         self._all_by_feed = ScopedClassifiers(self.classifiers, folder_feed_ids)
         self._compiled = {}
+        # Patterns that ran out of time on an earlier story in this request (remove_hidden_text).
+        self._timed_out = set()
 
     @classmethod
     def for_user(cls, user):
@@ -427,7 +439,12 @@ class HiddenTextFilters:
         """Returns (html, removed_anything) for one story body from feed_id."""
         if not self:
             return html, False
-        return remove_hidden_text(html, self.patterns_for_feed(feed_id), show_hidden_text=show_hidden_text)
+        return remove_hidden_text(
+            html,
+            self.patterns_for_feed(feed_id),
+            show_hidden_text=show_hidden_text,
+            timed_out=self._timed_out,
+        )
 
     def apply_to_stories(self, stories, show_hidden_text=False):
         """Clean each formatted story's story_content in place, flagging has_hidden_text."""

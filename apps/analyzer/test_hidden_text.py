@@ -19,6 +19,7 @@ from django.utils import timezone
 
 from apps.analyzer.hidden_text import (
     STORY_TIME_BUDGET_SECONDS,
+    HiddenTextFilters,
     HiddenTextPattern,
     compile_hidden_text_pattern,
     remove_hidden_text,
@@ -145,6 +146,41 @@ class Test_HiddenTextRemoval(SimpleTestCase):
         self.assertTrue(removed)
         self.assertNotIn("Sponsored", html)
         self.assertIn("The rest of a long paragraph.", html)
+
+    def test_a_regex_that_runs_out_of_time_sits_out_the_rest_of_the_request(self):
+        class RunsAway:
+            calls = 0
+
+            def finditer(self, text, timeout):
+                RunsAway.calls += 1
+                time.sleep(timeout)
+                raise TimeoutError
+
+        sponsored = compile_hidden_text_pattern(r"Sponsored by \w+\.", is_regex=True)
+        compiled = {"runaway": HiddenTextPattern(RunsAway(), True, None), "sponsored": sponsored}
+        filters = HiddenTextFilters(
+            [
+                MClassifierHiddenText(text="runaway", is_regex=True, scope="global"),
+                MClassifierHiddenText(text="sponsored", is_regex=True, scope="global"),
+            ],
+            allow_regex=True,
+        )
+        stories = [
+            {"story_feed_id": 1, "story_content": "<p>Body %s.</p><p>Sponsored by Acme.</p>" % n}
+            for n in range(3)
+        ]
+
+        with patch(
+            "apps.analyzer.hidden_text.compile_hidden_text_pattern",
+            side_effect=lambda text, is_regex: compiled[text],
+        ):
+            filters.apply_to_stories(stories)
+
+        self.assertEqual(RunsAway.calls, 1)
+        # The first story's regex time went to the runaway, so its other regex waits a story.
+        self.assertIn("Sponsored", stories[0]["story_content"])
+        self.assertNotIn("Sponsored", stories[1]["story_content"])
+        self.assertNotIn("Sponsored", stories[2]["story_content"])
 
     def test_a_story_no_regex_can_match_is_never_parsed(self):
         pattern = compile_hidden_text_pattern(r"Sponsored by \w+", is_regex=True)
