@@ -117,7 +117,7 @@ def check_regressions(ctx, feed_id):
         ctx.wait(500)
     after = ctx.evaluate(STORY_LISTENERS)
     ctx.check("switching Feed and Text doesn't leak story listeners", after <= before, (before, after))
-    check_short_story_swipe(ctx)
+    check_short_story_swipe(ctx, rtl)
 
     # Closing the story screen mid page turn (Safari's own swipe-back is instant) used to finish
     # the turn anyway: it repopulated the pager and selected, so marked read, the next story.
@@ -179,14 +179,17 @@ def check_regressions(ctx, feed_id):
     check_dashboard_edge_to_edge(ctx)
 
 
-def check_short_story_swipe(ctx):
+def check_short_story_swipe(ctx, rtl):
     """A swipe below a short article should open the next story just like a swipe on its text."""
-    current = ctx.page.locator(".NB-mobile-story-page-current .NB-feed-story").first
+    current = ctx.page.locator(
+        "body.NB-mobile-page-scroll .NB-mobile-story-page-current .NB-feed-story"
+    ).first
     current.evaluate("el => { el.textContent = 'A short update.'; }")
     expected = ctx.evaluate("NEWSBLUR.app.mobile.story_pager.pages.next.story.get('story_hash')")
     width = ctx.viewport["width"]
     y = ctx.viewport["height"] - 100
-    ctx.touch.swipe(width - 60, y, 60, y)
+    start_x, end_x = (60, width - 60) if rtl else (width - 60, 60)
+    ctx.touch.swipe(start_x, y, end_x, y)
     ctx.wait(800)
     ctx.check("swiping below a short article opens the next story", ctx.state()["story"] == expected)
 
