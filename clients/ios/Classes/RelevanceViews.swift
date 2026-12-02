@@ -171,18 +171,49 @@ enum RelevanceGroupText {
         guard !stories.isEmpty else { return }
         let feedIds = Array(Set(stories.compactMap { $0["story_feed_id"].map { String(describing: $0) } }))
         let mark = {
-            let hashes = stories.compactMap { $0["story_hash"] as? String }
             for story in stories { collection.markStoryRead(story) }
             collection.calculateStoryLocations()
             controller.reload()
             guard let server = app.url else { return }
-            // RelevanceViews.swift: one bulk read, which on team sites the team keeps to undo as it keeps a site's mark
-            // (apps/reader/views.py mark_story_hashes_as_read team_bulk, as the web's mark_relevance_stories sends).
-            app.post("\(server)/reader/mark_story_hashes_as_read", parameters: ["story_hash": hashes, "team_bulk": "1"],
-                     success: { _, _ in app.feedsViewController?.reloadFeedTitlesTable() },
-                     failure: { _, _ in })
+            RelevanceGroupMark.send(stories, post: { parameters, done in
+                app.post("\(server)/reader/mark_story_hashes_as_read", parameters: parameters,
+                         success: { _, _ in done(true) }, failure: { _, _ in done(false) })
+            }, queue: { feedsStories in
+                app.queueReadStories(feedsStories)
+                app.feedsViewController?.showOfflineNotifier()
+            }, sent: {
+                app.feedsViewController?.reloadFeedTitlesTable()
+            })
         }
         if !TeamMarkRead.ask(storiesOfFeedIds: feedIds, confirmed: mark) { mark() }
+    }
+}
+
+/// RelevanceViews.swift: what a group's Mark as read sends. It marks on the device at once, as the app's other marks
+/// of many stories do, and a mark the server doesn't take is queued with the app's other unsent reads
+/// (NewsBlurAppDelegate.m queueReadStories:), which go out at the next sync, so the device and the server agree.
+enum RelevanceGroupMark {
+    /// One bulk read, which on team sites the team keeps to undo as it keeps a site's mark (apps/reader/views.py
+    /// mark_story_hashes_as_read team_bulk, as the web's mark_relevance_stories sends).
+    static func parameters(_ stories: [[AnyHashable: Any]]) -> [String: Any] {
+        ["story_hash": stories.compactMap { $0["story_hash"] as? String }, "team_bulk": "1"]
+    }
+
+    /// The stories by site, as the queue of unsent reads keeps them.
+    static func feedsStories(_ stories: [[AnyHashable: Any]]) -> [String: [String]] {
+        var feedsStories: [String: [String]] = [:]
+        for story in stories {
+            guard let hash = story["story_hash"] as? String, let feed = story["story_feed_id"] else { continue }
+            feedsStories[String(describing: feed), default: []].append(hash)
+        }
+        return feedsStories
+    }
+
+    static func send(_ stories: [[AnyHashable: Any]], post: ([String: Any], @escaping (Bool) -> Void) -> Void,
+                     queue: @escaping ([String: [String]]) -> Void, sent: @escaping () -> Void) {
+        post(parameters(stories)) { ok in
+            if ok { sent() } else { queue(feedsStories(stories)) }
+        }
     }
 }
 

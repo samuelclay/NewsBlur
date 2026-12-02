@@ -103,7 +103,10 @@ import XCTest
         TeamStoreTransaction(id: 9001, productId: TeamPlanProducts.team, signed: "eyJ.team.79", appAccountToken: token)
     }
     private let local = "https://localhost:8586"
-    private var maya: TeamPurchaseOwner { TeamPurchaseOwner(server: local, account: "maya") }
+    private var maya: TeamPurchaseOwner { TeamPurchaseOwner(server: local, userId: 23) }
+    /// The social profiles the feed list loads for maya and casey (FeedsObjCViewController.m dictSocialProfile).
+    private let mayaProfile: [AnyHashable: Any] = ["user_id": 23, "username": "maya"]
+    private let caseyProfile: [AnyHashable: Any] = ["user_id": 31, "username": "casey"]
 
     private func bought(_ id: UInt64, _ productId: String = TeamPlanProducts.team, _ signed: String) -> TeamStoreTransaction {
         TeamStoreTransaction(id: id, productId: productId, signed: signed, appAccountToken: token)
@@ -116,7 +119,7 @@ import XCTest
         if knowsToken { book.record(token, for: maya) }
         let purchases = TeamPurchases(store: store, requests: requests, tokens: book)
         purchases.viewer = { viewer }
-        purchases.account = { "maya" }
+        purchases.profile = { self.mayaProfile }
         purchases.server = { self.local }
         return purchases
     }
@@ -442,18 +445,18 @@ import XCTest
     func test_aPurchaseIsSentOnlyToTheServerAndAccountItWasBoughtFor() throws {
         let store = Store(), requests = Requests()
         let purchases = purchases(store, requests)
-        var server = "https://reader.example.invalid", account = "maya"
+        var server = "https://reader.example.invalid", account = mayaProfile
         purchases.server = { server }
-        purchases.account = { account }
+        purchases.profile = { account }
         store.unfinishedHeld = [team79]
         purchases.resume()
         XCTAssertTrue(requests.sent.isEmpty, "Another server hears nothing of a purchase made on this one")
         server = local
-        account = "casey"
+        account = caseyProfile
         purchases.resume()
         XCTAssertTrue(requests.sent.isEmpty, "Nor does another account on the same server")
         XCTAssertEqual(purchases.waiting, [], "It doesn't wait on screen for an account it isn't theirs")
-        account = "maya"
+        account = mayaProfile
         purchases.resume()
         XCTAssertEqual(requests.all("/profile/save_ios_receipt").map(\.parameters), [["signed_transaction": "eyJ.team.79"]])
         XCTAssertTrue(store.finished.isEmpty)
@@ -471,6 +474,50 @@ import XCTest
         fresh.resume()
         try XCTUnwrap(other.last("/team/app_store_purchase")).done(["code": 1, "app_account_token": unknown.appAccountToken!.uuidString])
         XCTAssertEqual(other.last("/profile/save_ios_receipt")?.parameters, ["signed_transaction": "eyJ.elsewhere"])
+    }
+
+    /// Rule: a purchase belongs to the account by its user id, so a change of username keeps sending its purchases, and
+    /// a record kept by an earlier version (by username) is asked about again rather than taken for another account's.
+    func test_aPurchaseStaysTheAccountsWhenItsUsernameChanges() throws {
+        let store = Store(), requests = Requests()
+        let purchases = purchases(store, requests)
+        purchases.profile = { ["user_id": 23, "username": "maya_harbor"] }
+        store.unfinishedHeld = [team79]
+        purchases.resume()
+        XCTAssertEqual(requests.all("/profile/save_ios_receipt").map(\.parameters), [["signed_transaction": "eyJ.team.79"]],
+                       "maya renamed is still maya")
+
+        let earlier = Data(#"{"3f2504e0-4f89-41d3-9a0c-0305e82c3301":{"server":"https://localhost:8586","account":"maya"}}"#.utf8)
+        XCTAssertTrue(TeamPurchaseTokenBook.stored(earlier).isEmpty, "A record by username reads as none")
+        let asked = Requests()
+        let fresh = TeamPurchases(store: store, requests: asked, tokens: TeamPurchaseTokenBook(owners: TeamPurchaseTokenBook.stored(earlier)))
+        fresh.server = { self.local }
+        fresh.profile = { self.mayaProfile }
+        fresh.resume()
+        XCTAssertEqual(asked.sent.map(\.path), ["/team/app_store_purchase"], "So the server is asked whose it is")
+    }
+
+    /// Rule: no answer to "whose purchase is this" is not a refusal. The purchase waits here, Try again asks again, and
+    /// it is sent once the server names its token; a refusal or another token leaves it for its own account.
+    func test_aPurchaseWhoseCheckGetsNoAnswerWaitsAndIsAskedAgain() throws {
+        let store = Store(), requests = Requests()
+        let purchases = purchases(store, requests, knowsToken: false)
+        store.unfinishedHeld = [team79]
+        purchases.resume()
+        try XCTUnwrap(requests.last("/team/app_store_purchase")).done(nil)
+        XCTAssertEqual(purchases.waiting, [team79], "It waits on screen with Try again")
+        XCTAssertNil(requests.last("/profile/save_ios_receipt"))
+        purchases.retryWaiting()
+        XCTAssertEqual(requests.all("/team/app_store_purchase").count, 2, "Try again asks again")
+        try XCTUnwrap(requests.last("/team/app_store_purchase")).done(["code": 1, "app_account_token": token.uuidString])
+        XCTAssertEqual(requests.last("/profile/save_ios_receipt")?.parameters, ["signed_transaction": "eyJ.team.79"])
+
+        let refused = Requests()
+        let other = self.purchases(store, refused, knowsToken: false)
+        other.resume()
+        try XCTUnwrap(refused.last("/team/app_store_purchase")).done(["code": -1, "reason": "on_team", "message": "You're on a team."])
+        XCTAssertEqual(other.waiting, [], "A refusal doesn't make it this account's")
+        XCTAssertNil(refused.last("/profile/save_ios_receipt"))
     }
 
     /// Rule: one owner per transaction. A feed list load or Restore that hears the purchase's transaction before the
@@ -498,11 +545,11 @@ import XCTest
     /// answer or StoreKit sheet for the one that left changes nothing and sends nothing.
     func test_anAccountChangeDuringAPurchaseLeavesTheNextAccountFree() throws {
         let (purchases, store, requests) = purchasing()
-        var account = "maya"
-        purchases.account = { account }
+        var account = mayaProfile
+        purchases.profile = { account }
         purchases.buy("team")
         let check = try XCTUnwrap(requests.last("/team/app_store_purchase"))
-        account = "casey"
+        account = caseyProfile
         purchases.loadProducts()
         XCTAssertNil(purchases.buying, "casey's premium screen starts free")
         XCTAssertNil(purchases.stage)
@@ -511,12 +558,12 @@ import XCTest
         purchases.buy("team_enterprise")
         XCTAssertEqual(requests.all("/team/app_store_purchase").count, 2)
 
-        account = "maya"
+        account = mayaProfile
         purchases.loadProducts()
         purchases.buy("team")
         try XCTUnwrap(requests.last("/team/app_store_purchase")).done(["code": 1, "app_account_token": token.uuidString])
         let sheet = try XCTUnwrap(store.purchases.last)
-        account = "casey"
+        account = caseyProfile
         purchases.resume()
         sheet.done(.purchased(team79))
         XCTAssertNil(requests.last("/profile/save_ios_receipt"), "maya's purchase isn't sent for casey")

@@ -314,4 +314,117 @@ import XCTest
         XCTAssertEqual(RelevanceRules.movePlaces(collapsedState, moved: [["story_hash": "n2", "tier": 2, "rank": 4 * span]],
                                                  isLoaded: { _ in true }).first?.place, .collapsed)
     }
+
+    // MARK: - Round 60
+
+    /// Rule: building a page's request changes nothing (the titles list builds a first page's request only to compare
+    /// it). A first page's answer in relevance order starts the list afresh; a later page moves on the list of its own
+    /// snapshot; another list's answer leaves this one's paging alone.
+    func test_buildingARequestChangesNothing_andOnlyAFirstPageAnswerStartsTheListAfresh() {
+        let list = RelevanceList()
+        let key = "folder:Relevance request test:order"
+        XCTAssertEqual(list.requestParameters(page: 1, key: key), "", "A first page names no snapshot")
+        XCTAssertTrue(list.takeAnswer(firstPage(), key: key, page: 1))
+        let second = list.requestParameters(page: 2, key: key)
+        XCTAssertEqual(second, "&relevance_cursor=200000000000123%3A74%3Aaaa000&relevance_snapshot=5f1c2a9e3b")
+        _ = list.requestParameters(page: 1, key: key)
+        XCTAssertEqual(list.requestParameters(page: 2, key: key), second, "Building a first page's request changed nothing")
+
+        XCTAssertFalse(list.takeAnswer(["code": 1, "order": "newest", "stories": []], key: "dashboard:folder:News:order", page: 1))
+        XCTAssertEqual(list.requestParameters(page: 2, key: key), second, "A dashboard's first page leaves this list's paging")
+        var stale = firstPage(cursor: "100000000000001:74:old000")
+        stale["relevance_snapshot"] = "0a0a0a0a0a"
+        XCTAssertFalse(list.takeAnswer(stale, key: key, page: 2), "A later page of another snapshot isn't this list's")
+        XCTAssertEqual(list.requestParameters(page: 2, key: key), second)
+        XCTAssertTrue(list.takeAnswer(firstPage(cursor: "100000000000999:74:bbb111"), key: key, page: 2))
+        XCTAssertEqual(list.requestParameters(page: 2, key: key),
+                       "&relevance_cursor=100000000000999%3A74%3Abbb111&relevance_snapshot=5f1c2a9e3b")
+    }
+
+    /// Rule: the card and grid layouts read every header from one pass over the list: those above each story by its
+    /// hash, and a collapsed group's header after the last story when its place is below every loaded one.
+    func test_theHeadersAreWorkedOutOnceForEveryStory_andACollapsedGroupFollowsTheLastCard() {
+        let state = RelevanceListState(key: "74:order", collapsed: [-2])
+        RelevanceRules.takeAnswer(state, firstPage(cursor: nil))
+        let visible = [story("a", tier: 2), story("b", tier: 2), story("c", tier: 0)]
+        let plan = RelevanceRules.headerPlan(state, visible: visible, all: visible)
+        XCTAssertEqual(plan.before.keys.sorted(), ["a", "c"])
+        XCTAssertEqual(plan.before["a"]?.map(\.tier), [2])
+        XCTAssertEqual(plan.before["c"]?.map(\.tier), [0])
+        XCTAssertEqual(plan.trailing.map(\.tier), [-2], "Its header follows the last card, so it can be opened again")
+        XCTAssertEqual(plan.trailing.first?.count, 6)
+
+        let only = RelevanceListState(key: "74:order", collapsed: [0])
+        RelevanceRules.takeAnswer(only, ["code": 1, "order": "relevance", "relevance_snapshot": "5f1c2a9e3b",
+                                         "relevance_cursor": NSNull(), "relevance_counts": ["0": 12]])
+        XCTAssertEqual(RelevanceRules.headerPlan(only, visible: [], all: []).trailing.map(\.tier), [0],
+                       "The only group with stories, collapsed, still shows its header")
+    }
+
+    /// Rule: collapsing the only group that has stories leaves the titles list its header, with no story to show.
+    func test_collapsingTheOnlyGroupWithStoriesLeavesItsHeaderInTheTitlesList() throws {
+        let collection = StoriesCollection()
+        collection.isRiverView = true
+        collection.activeFolder = "Relevance collapse test"
+        collection.feedPage = 1
+        let key = try XCTUnwrap(collection.orderKey)
+        let collapsedKey = RelevanceList.collapsedKey(key)
+        UserDefaults.standard.set("0", forKey: collapsedKey)
+        let list = RelevanceList.shared
+        defer {
+            UserDefaults.standard.removeObject(forKey: collapsedKey)
+            _ = list.takeAnswer(["code": 1, "order": "newest", "stories": []], key: key, page: 1)
+        }
+        XCTAssertTrue(list.takeAnswer(["code": 1, "order": "relevance", "relevance_snapshot": "5f1c2a9e3b",
+                                       "relevance_cursor": NSNull(), "relevance_counts": ["0": 12], "stories": []],
+                                      key: key, page: 1))
+        let controller = FeedDetailViewController()
+        controller.storiesCollection = collection
+        XCTAssertEqual(collection.storyLocationsCount, 0)
+        let rows = try XCTUnwrap(controller.perform(NSSelectorFromString("buildVisibleStoryRows"))?.takeUnretainedValue()
+            as? [[String: Any]])
+        XCTAssertEqual(rows.compactMap { $0["relevance_tier"] as? Int }, [0], "Neutral's header, to open it again")
+    }
+
+    /// Rule: a group's Mark as read the server didn't take joins the app's other unsent reads, by site, so they go out
+    /// at the next sync; one it took queues nothing.
+    func test_aGroupsMarkTheServerDidntTakeIsQueuedWithTheAppsOtherUnsentReads() {
+        let stories: [[AnyHashable: Any]] = [["story_hash": "74:aaa000", "story_feed_id": 74],
+                                             ["story_hash": "75:bbb111", "story_feed_id": 75],
+                                             ["story_hash": "74:ccc222", "story_feed_id": 74]]
+        var posted: [[String: Any]] = []
+        var queued: [[String: [String]]] = []
+        var sent = 0
+        RelevanceGroupMark.send(stories, post: { parameters, done in
+            posted.append(parameters)
+            done(false)
+        }, queue: { queued.append($0) }, sent: { sent += 1 })
+        XCTAssertEqual(posted.first?["story_hash"] as? [String], ["74:aaa000", "75:bbb111", "74:ccc222"])
+        XCTAssertEqual(posted.first?["team_bulk"] as? String, "1", "One bulk read the team can undo")
+        XCTAssertEqual(queued, [["74": ["74:aaa000", "74:ccc222"], "75": ["75:bbb111"]]])
+        XCTAssertEqual(sent, 0)
+        RelevanceGroupMark.send(stories, post: { _, done in done(true) }, queue: { queued.append($0) }, sent: { sent += 1 })
+        XCTAssertEqual(queued.count, 1, "A mark the server took queues nothing")
+        XCTAssertEqual(sent, 1)
+    }
+
+    /// Rule: only the newest press made in a list moves its stories and sets its counts, and only in the list and
+    /// snapshot it was made in; an earlier press answered late, or a list opened again meanwhile, changes nothing.
+    func test_onlyTheNewestPressInAListMovesItsStories() throws {
+        let requests = Requests()
+        let presser = RelevancePresser(requests: requests)
+        var snapshot: String? = "5f1c2a9e3b"
+        presser.listSnapshot = { snapshot }
+        var moved: [String] = []
+        presser.moved = { _, press in moved.append(press.storyHash) }
+        presser.press(storyHash: "74:aaa000", current: 0, pressed: 1, snapshot: "5f1c2a9e3b", afterStoryHash: "74:aaa000")
+        presser.press(storyHash: "74:bbb111", current: 0, pressed: -1, snapshot: "5f1c2a9e3b", afterStoryHash: "74:bbb111")
+        requests.sent[1].done(["code": 1, "value": -1, "moved": [], "relevance_counts": ["2": 3]])
+        requests.sent[0].done(["code": 1, "value": 1, "moved": [], "relevance_counts": ["2": 4]])
+        XCTAssertEqual(moved, ["74:bbb111"], "The earlier press answered late moves nothing")
+        presser.press(storyHash: "74:ccc222", current: 0, pressed: 1, snapshot: "5f1c2a9e3b", afterStoryHash: "74:ccc222")
+        snapshot = "9e8d7c6b5a"
+        requests.sent[2].done(["code": 1, "value": 1, "moved": []])
+        XCTAssertEqual(moved, ["74:bbb111"], "Nor does a press made before the list opened again")
+    }
 }

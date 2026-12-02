@@ -46,6 +46,13 @@ struct RelevanceGroupHeader: Equatable {
     var level: Int { tier + 2 }
 }
 
+/// The headers a stacked or grid layout draws (FeedDetailGridView.swift), worked out once per change of the list:
+/// those above each story, by its hash, and those after the last story (a collapsed group below every loaded one).
+struct RelevanceHeaderPlan: Equatable {
+    var before: [String: [RelevanceGroupHeader]] = [:]
+    var trailing: [RelevanceGroupHeader] = []
+}
+
 /// Where a story a press moved goes in the open list (relevance_order.js move_places).
 enum RelevanceMovePlace: Equatable {
     /// Loaded, and its new place is above where paging has got to: the row goes there.
@@ -297,6 +304,26 @@ enum RelevanceRules {
                              collapsed: state.collapsed.contains(tier))
     }
 
+    /// Every header of the list in one pass: the rows once and the counts once, however many stories are loaded.
+    /// visible are the shown stories, top to bottom; all are the loaded ones the counts follow.
+    static func headerPlan(_ state: RelevanceListState, visible: [[AnyHashable: Any]],
+                           all: [[AnyHashable: Any]]) -> RelevanceHeaderPlan {
+        let tallied = counts(state, all)
+        var plan = RelevanceHeaderPlan()
+        var pending: [RelevanceGroupHeader] = []
+        for row in rows(state, visible: visible.map(tier(of:)), counts: tallied.counts) {
+            switch row {
+            case let .header(tier):
+                pending.append(header(state, tier: tier, counts: tallied.counts, hidden: tallied.hidden))
+            case let .story(position):
+                if !pending.isEmpty, let hash = visible[position]["story_hash"] as? String { plan.before[hash] = pending }
+                pending = []
+            }
+        }
+        plan.trailing = pending
+        return plan
+    }
+
     /// What a group's Mark as read marks: the group's unread stories loaded in the open list.
     static func groupMarks(tier: Int, stories: [[AnyHashable: Any]]) -> [[AnyHashable: Any]] {
         stories.filter { Self.tier(of: $0) == tier && TeamReadStatus.intValue($0["read_status"]) != 1 }
@@ -417,60 +444,72 @@ enum RelevanceRules {
         return state.key == collection.orderKey
     }
 
-    /// The headers to draw above a story in the card layouts (FeedDetailGridView.swift), and with atEnd those after
-    /// the last story.
-    func headers(beforeStoryHash hash: String?, atEnd: Bool, collection: StoriesCollection) -> [RelevanceGroupHeader] {
-        guard groups(collection) else { return [] }
+    /// The headers of the card and grid layouts (StoryCache.swift keeps them, worked out once per reload), or nil for
+    /// a list not in relevance order.
+    func headerPlan(_ collection: StoriesCollection) -> RelevanceHeaderPlan? {
+        guard groups(collection), let state else { return nil }
         let all = Self.stories(collection)
         let locations = (collection.activeFeedStoryLocations as? [NSNumber]) ?? []
         let visible = locations.compactMap { all.indices.contains($0.intValue) ? all[$0.intValue] : nil }
-        var pending: [Int] = []
-        for row in rows(visibleStories: visible, all: all) {
-            switch row {
-            case let .header(tier): pending.append(tier)
-            case let .story(position):
-                if !atEnd, visible[position]["story_hash"] as? String == hash {
-                    return pending.compactMap { header(tier: $0, all: all) }
-                }
-                pending = []
-            }
-        }
-        return atEnd ? pending.compactMap { header(tier: $0, all: all) } : []
+        return RelevanceRules.headerPlan(state, visible: visible, all: all)
     }
 
     static func offersRelevance(_ collection: StoriesCollection) -> Bool {
         RelevanceRules.offersRelevance(kind(collection))
     }
 
-    /// The parameters a page's request adds, as "&name=value" text; nothing unless the list is in relevance order. A
-    /// first page starts the list's state afresh with the person's collapsed groups.
+    /// The groups the person keeps collapsed in a list, by its order key.
+    static func collapsed(_ key: String) -> Set<Int> {
+        RelevanceRules.collapsed(from: UserDefaults.standard.string(forKey: collapsedKey(key)))
+    }
+
+    /// The parameters a page's request adds, as "&name=value" text; nothing unless the list is in relevance order.
+    /// Building a request changes nothing: a first page names no snapshot, a later page the snapshot and cursor of the
+    /// list's state, and only an answer starts or moves that state (takeAnswer).
     @objc(requestParametersForPage:collection:)
     func requestParameters(page: Int, collection: StoriesCollection) -> String {
-        guard collection.activeOrder == RelevanceRules.relevance else {
-            if page <= 1 { state = nil }
-            return ""
-        }
-        guard let key = collection.orderKey else { return "" }
-        if page <= 1 || state?.key != key {
-            let collapsed = RelevanceRules.collapsed(from: UserDefaults.standard.string(forKey: Self.collapsedKey(key)))
-            state = RelevanceListState(key: key, collapsed: collapsed)
-        }
-        guard let state else { return "" }
+        guard collection.activeOrder == RelevanceRules.relevance, let key = collection.orderKey else { return "" }
+        return requestParameters(page: page, key: key)
+    }
+
+    func requestParameters(page: Int, key: String) -> String {
+        let paging = page > 1 && state?.key == key ? state : nil
+        let parameters = RelevanceRules.pageParameters(paging ?? RelevanceListState(key: key, collapsed: Self.collapsed(key)),
+                                                       page: paging == nil ? 1 : page)
         let allowed = CharacterSet.urlQueryAllowed.subtracting(CharacterSet(charactersIn: "&=+:,"))
-        return RelevanceRules.pageParameters(state, page: page).sorted { $0.key < $1.key }
+        return parameters.sorted { $0.key < $1.key }
             .map { "&\($0.key)=\($0.value.addingPercentEncoding(withAllowedCharacters: allowed) ?? $0.value)" }
             .joined()
     }
 
-    /// A page's answer, before its stories are drawn. Returns whether the list is in relevance order.
+    /// A page's answer, before its stories are drawn. Returns whether the list is in relevance order. A first page
+    /// served in relevance order starts the list afresh, with the person's collapsed groups; a later page moves on the
+    /// list it belongs to, by its snapshot. An answer for another list leaves the open one as it is.
     @objc(takeAnswer:collection:)
     func takeAnswer(_ answer: [AnyHashable: Any]?, collection: StoriesCollection) -> Bool {
-        guard let state, state.key == collection.orderKey, let answer = answer as? [String: Any] else { return false }
+        guard let key = collection.orderKey, let answer = answer as? [String: Any] else { return false }
+        return takeAnswer(answer, key: key, page: Int(collection.feedPage))
+    }
+
+    func takeAnswer(_ answer: [String: Any], key: String, page: Int) -> Bool {
+        let stories = (answer["stories"] as? [[AnyHashable: Any]]) ?? []
+        if page <= 1 {
+            let fresh = RelevanceListState(key: key, collapsed: Self.collapsed(key))
+            guard RelevanceRules.takeAnswer(fresh, answer) else {
+                if state?.key == key { state = nil }
+                return false
+            }
+            state = fresh
+            RelevanceRules.noteStories(fresh, stories)
+            return true
+        }
+        guard let state, state.key == key else { return false }
+        if let snapshot = answer["relevance_snapshot"] as? String, snapshot != state.snapshot { return false }
         guard RelevanceRules.takeAnswer(state, answer) else {
             self.state = nil
             return false
         }
-        RelevanceRules.noteStories(state, (answer["stories"] as? [[AnyHashable: Any]]) ?? [])
+        RelevanceRules.noteStories(state, stories)
         return true
     }
 
@@ -531,9 +570,14 @@ enum RelevanceRules {
         UserDefaults.standard.set(RelevanceRules.collapsedValue(state.collapsed), forKey: Self.collapsedKey(state.key))
     }
 
-    /// The press's moves in the open list (RelevancePress.swift).
-    func takeMoves(_ answer: [String: Any], collection: StoriesCollection, afterHash: String?) {
-        guard let state, state.served, state.key == collection.orderKey,
+    /// The open list's snapshot, which a press made in it names (RelevancePress.swift).
+    func snapshot(_ collection: StoriesCollection) -> String? {
+        groups(collection) ? state?.snapshot : nil
+    }
+
+    /// The press's moves in the open list (RelevancePress.swift), only in the list and snapshot the press was made in.
+    func takeMoves(_ answer: [String: Any], collection: StoriesCollection, snapshot: String?, afterHash: String?) {
+        guard let state, state.served, state.key == collection.orderKey, let snapshot, state.snapshot == snapshot,
               let moved = answer["moved"] as? [[String: Any]] else { return }
         let stories = (collection.activeFeedStories as? [[AnyHashable: Any]]) ?? []
         let hashes = Set(stories.compactMap { $0["story_hash"] as? String })

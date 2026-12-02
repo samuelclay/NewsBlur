@@ -240,10 +240,18 @@ struct TeamPurchaseNotice: Equatable {
     var refundTransaction: UInt64? = nil
 }
 
-/// The NewsBlur server and account an app account token was given for (/team/app_store_purchase).
+/// The NewsBlur server and account an app account token was given for (/team/app_store_purchase). The account is its
+/// user id, which a change of username leaves as it is, as the server's token is (apps/team/stripe_billing.py).
 struct TeamPurchaseOwner: Codable, Equatable {
     let server: String
-    let account: String
+    let userId: Int
+
+    /// The server the app uses and the account signed in to it, from the social profile the feed list loaded
+    /// (FeedsObjCViewController.m). None before that profile is known.
+    static func current(server: String?, profile: [AnyHashable: Any]?) -> TeamPurchaseOwner? {
+        guard let server, let userId = TeamReadStatus.intValue(profile?["user_id"]) else { return nil }
+        return TeamPurchaseOwner(server: server, userId: userId)
+    }
 }
 
 /// TeamPurchases.swift: the app account tokens this app was given, each with the server and account it names, kept
@@ -261,11 +269,15 @@ final class TeamPurchaseTokenBook {
     static let defaultsKey = "team_purchase_account_tokens"
 
     static func standard() -> TeamPurchaseTokenBook {
-        let stored = UserDefaults.standard.data(forKey: defaultsKey)
-            .flatMap { try? JSONDecoder().decode([String: TeamPurchaseOwner].self, from: $0) } ?? [:]
-        return TeamPurchaseTokenBook(owners: stored) { owners in
+        TeamPurchaseTokenBook(owners: stored(UserDefaults.standard.data(forKey: defaultsKey))) { owners in
             UserDefaults.standard.set(try? JSONEncoder().encode(owners), forKey: defaultsKey)
         }
+    }
+
+    /// The tokens kept on this device. A record kept by an earlier version, which named the account by username, reads
+    /// as none, so those tokens are asked about again (TeamPurchases.ask).
+    static func stored(_ data: Data?) -> [String: TeamPurchaseOwner] {
+        data.flatMap { try? JSONDecoder().decode([String: TeamPurchaseOwner].self, from: $0) } ?? [:]
     }
 
     func record(_ token: UUID, for owner: TeamPurchaseOwner) {
@@ -317,7 +329,7 @@ final class TeamPurchaseTokenBook {
     static let shared: TeamPurchases = {
         let purchases = TeamPurchases(store: AppStoreTeamFront(), requests: AppTeamRequests(), tokens: .standard())
         purchases.viewer = { TeamPlanViewer(profile: NewsBlurAppDelegate.shared?.dictUserProfile) }
-        purchases.account = { NewsBlurAppDelegate.shared?.activeUsername }
+        purchases.profile = { NewsBlurAppDelegate.shared?.dictSocialProfile }
         purchases.server = { NewsBlurAppDelegate.shared?.url }
         purchases.applied = { profile, follow in TeamPlansPresenter.applied(profile, follow: follow) }
         purchases.openReportProblem = { TeamPlansPresenter.openReportProblem() }
@@ -341,7 +353,8 @@ final class TeamPurchaseTokenBook {
     let tokens: TeamPurchaseTokenBook
     /// The account's team fields as the app read them last (the feed list's user_profile).
     var viewer: () -> TeamPlanViewer = { TeamPlanViewer() }
-    var account: () -> String? = { nil }
+    /// The signed in account's social profile, whose user_id names the account.
+    var profile: () -> [AnyHashable: Any]? = { nil }
     /// The server the app uses (NewsBlurAppDelegate.m url), which requests go to.
     var server: () -> String? = { nil }
     /// What the app does once the server applied a purchase: the profile it answered with, and where to go.
@@ -371,8 +384,7 @@ final class TeamPurchaseTokenBook {
     }
 
     private var currentOwner: TeamPurchaseOwner? {
-        guard let server = server(), let account = account(), !account.isEmpty else { return nil }
-        return TeamPurchaseOwner(server: server, account: account)
+        TeamPurchaseOwner.current(server: server(), profile: profile())
     }
 
     /// A new server or account starts from nothing: no purchase under way, nothing waiting, no notice, and every answer
@@ -506,12 +518,19 @@ final class TeamPurchaseTokenBook {
         flights[transaction.id] = Flight(boughtPlan: boughtPlan, session: session)
         requests.post("/team/app_store_purchase", [:]) { [weak self] response in
             guard let self, session == self.session, let flight = self.flights[transaction.id] else { return }
-            if case let .token(token) = TeamPurchaseRules.check(response), token == transaction.appAccountToken {
+            self.flights[transaction.id] = nil
+            switch TeamPurchaseRules.check(response) {
+            case let .token(token) where token == transaction.appAccountToken:
                 self.tokens.record(token, for: owner)
-                self.flights[transaction.id] = nil
                 self.send(transaction, boughtPlan: flight.boughtPlan)
-            } else {
-                self.flights[transaction.id] = nil
+            case .failed:
+                // TeamPurchases.swift: no answer says nothing about whose it is, so it waits here and is asked about again
+                // with Try again and at the next feed list load.
+                if !self.waiting.contains(where: { $0.id == transaction.id }) { self.waiting.append(transaction) }
+                if let plan = flight.boughtPlan, self.buying == plan { self.stop(plan, nil, nil) }
+            case .token, .refused:
+                // TeamPurchases.swift: the server named another token, or gave this account none: it isn't shown as this
+                // account's, and stays unfinished in the App Store for the account it belongs to.
                 self.waiting.removeAll { $0.id == transaction.id }
                 if let plan = flight.boughtPlan, self.buying == plan { self.stop(plan, nil, nil) }
             }

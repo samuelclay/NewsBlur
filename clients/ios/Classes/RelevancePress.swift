@@ -163,8 +163,13 @@ enum RelevancePressRules {
     var showPress: ((String, Int, String?) -> Void)?
     var moved: (([String: Any], RelevancePress) -> Void)?
     var notify: ((String, (title: String, action: () -> Void)?) -> Void)?
+    /// The snapshot of the list open now, in relevance order, or nil.
+    var listSnapshot: () -> String? = { nil }
     /// The latest press of each story while one waits, so a late answer to an earlier press changes nothing.
     private var latest: [String: Int] = [:]
+    /// The newest press made in a list in relevance order. Only its answer moves stories and sets the counts, so an
+    /// earlier press answered late can't put back an order or counts a newer one changed.
+    private var newestListPress = 0
     private var sequence = 0
 
     init(requests: TeamRequesting) {
@@ -194,6 +199,7 @@ enum RelevancePressRules {
         sequence += 1
         let mine = sequence
         latest[press.storyHash] = mine
+        if press.snapshot != nil { newestListPress = mine }
         showPress?(press.storyHash, press.after, nil)
         requests.post("/relevance/feedback", RelevancePressRules.parameters(press)) { [weak self] response in
             guard let self else { return }
@@ -207,7 +213,10 @@ enum RelevancePressRules {
                 return
             }
             if isLatest, let value = TeamReadStatus.intValue(answer["value"]) { self.showPress?(press.storyHash, value, nil) }
-            self.moved?(answer, press)
+            // RelevancePress.swift: moves only from the newest press, into the list and snapshot it was made in.
+            if let snapshot = press.snapshot, mine == self.newestListPress, snapshot == self.listSnapshot() {
+                self.moved?(answer, press)
+            }
             let text = RelevancePressRules.savedText(press, answer: answer)
             if press.undo {
                 self.notify?(text, nil)
@@ -270,8 +279,7 @@ enum RelevancePressRules {
         guard let app = NewsBlurAppDelegate.shared, let collection = app.storiesCollection,
               let hash = story["story_hash"] as? String, listGetsPresses(collection) else { return }
         prepare(app: app, collection: collection)
-        let state = RelevanceList.shared.state
-        let snapshot = state?.served == true && state?.key == collection.orderKey ? state?.snapshot : nil
+        let snapshot = RelevanceList.shared.snapshot(collection)
         RelevancePresser.shared.press(storyHash: hash, current: RelevancePressRules.value(of: story), pressed: value,
                                       snapshot: snapshot, afterStoryHash: hash,
                                       votedBy: story["relevance_voted_by"] as? String)
@@ -306,9 +314,13 @@ enum RelevancePressRules {
             }
             app.feedDetailViewController?.reload()
         }
+        presser.listSnapshot = {
+            NewsBlurAppDelegate.shared?.storiesCollection.flatMap { RelevanceList.shared.snapshot($0) }
+        }
         presser.moved = { answer, press in
             guard let app = NewsBlurAppDelegate.shared, let collection = app.storiesCollection else { return }
-            RelevanceList.shared.takeMoves(answer, collection: collection, afterHash: press.afterStoryHash ?? press.storyHash)
+            RelevanceList.shared.takeMoves(answer, collection: collection, snapshot: press.snapshot,
+                                           afterHash: press.afterStoryHash ?? press.storyHash)
             collection.calculateStoryLocations()
             app.feedDetailViewController?.reload()
         }

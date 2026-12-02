@@ -797,14 +797,11 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
 
 - (NSArray<NSDictionary *> *)buildVisibleStoryRowsFromLocation:(NSInteger)startLocation {
     NSInteger storyCount = storiesCollection.storyLocationsCount;
-    if (startLocation < 0 || startLocation >= storyCount) {
-        return @[];
-    }
-
-    NSMutableArray<NSDictionary *> *rows = [NSMutableArray arrayWithCapacity:(NSUInteger)(storyCount - startLocation)];
     // FeedDetailObjCViewController.m draws a list in relevance order in its groups, each under its header row
-    // (RelevanceOrder.swift); every other list builds its rows as before.
+    // (RelevanceOrder.swift), and a collapsed group's header with no story shown, so the last group collapsed can be
+    // opened again; every other list builds its rows as before.
     if (startLocation == 0 && [RelevanceList.shared groupsCollection:storiesCollection]) {
+        NSMutableArray<NSDictionary *> *rows = [NSMutableArray array];
         for (NSDictionary *planned in [RelevanceList.shared rowPlanForCollection:storiesCollection]) {
             if (planned[@"tier"]) {
                 [rows addObject:@{ FeedDetailVisibleRowTypeKey: @(FeedDetailVisibleRowTypeRelevanceGroup),
@@ -816,6 +813,11 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         }
         return rows;
     }
+    if (startLocation < 0 || startLocation >= storyCount) {
+        return @[];
+    }
+
+    NSMutableArray<NSDictionary *> *rows = [NSMutableArray arrayWithCapacity:(NSUInteger)(storyCount - startLocation)];
     BOOL hasNewStoriesRow = [self isKindOfClass:[FeedDetailViewController class]] &&
         [(FeedDetailViewController *)self newStoriesRowCount] > 0;
     BOOL newStoriesRowAtBottom = hasNewStoriesRow && [(FeedDetailViewController *)self newStoriesRowAtBottom];

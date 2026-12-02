@@ -77,6 +77,8 @@ import SwiftUI
     @Published var newStoriesRow: NewStoriesRowState?
     /// The team's banner above a team folder's or site's cards (TeamReading.swift), or nil.
     @Published var teamBanner: TeamBanner?
+    /// A list in relevance order's group headers, worked out once per reload (RelevanceOrder.swift), or nil.
+    @Published var relevanceHeaders: RelevanceHeaderPlan?
     @Published var openSwipeStoryID: String?
     
     static private(set) var cachedDashboard = [DashList]()
@@ -171,6 +173,8 @@ import SwiftUI
             currentFeed = nil
         }
         
+        relevanceHeaders = RelevanceList.shared.headerPlan(storiesCollection)
+
         if isNonGridStoryTitlesLayout {
             before = beforeSelection.flatMap { visibleRows(for: $0, selectedIndex: selectedIndex) }
             selected = selectedIndex >= 0 ? Story(index: selectedIndex) : nil
@@ -206,6 +210,11 @@ import SwiftUI
             return
         }
 
+        // StoryCache.swift: a story read or unread changes its group's count.
+        if let storiesCollection = appDelegate.storiesCollection {
+            let headers = RelevanceList.shared.headerPlan(storiesCollection)
+            if headers != relevanceHeaders { relevanceHeaders = headers }
+        }
         if story == selected {
             selected = Story(index: story.index)
         } else if let index = before.firstIndex(of: story) {

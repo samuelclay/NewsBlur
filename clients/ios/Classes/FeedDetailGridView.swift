@@ -154,11 +154,13 @@ struct FeedDetailGridView: View {
 
     @ViewBuilder
     func makeCardSections(reader: GeometryProxy) -> some View {
-        if cache.isPhoneOrCompact {
+        if cache.isGrid, let plan = cache.relevanceHeaders {
+            makeRelevanceGridSections(plan: plan, reader: reader)
+        } else if cache.isPhoneOrCompact {
             Section(header: makeNewStoriesRow(atBottom: false),
                     footer: VStack(spacing: 0) {
                         makeNewStoriesRow(atBottom: true)
-                        if !cache.isGrid { makeRelevanceHeaders(before: nil) }
+                        makeRelevanceHeaders(cache.relevanceHeaders?.trailing ?? [])
                         makeLoadingView()
                     }) {
                 ForEach(cache.before, id: \.id) { story in
@@ -190,7 +192,11 @@ struct FeedDetailGridView: View {
             }
 
             Section(header: makeStoryView(reader: reader),
-                    footer: VStack(spacing: 0) { makeNewStoriesRow(atBottom: true); makeLoadingView() }) {
+                    footer: VStack(spacing: 0) {
+                        makeNewStoriesRow(atBottom: true)
+                        makeRelevanceHeaders(cache.relevanceHeaders?.trailing ?? [])
+                        makeLoadingView()
+                    }) {
                 ForEach(cache.after, id: \.id) { story in
                     makeCardView(for: story, reader: reader)
                 }
@@ -200,10 +206,10 @@ struct FeedDetailGridView: View {
     
     @ViewBuilder
     func makeCardView(for story: Story, reader: GeometryProxy) -> some View {
-        // FeedDetailGridView.swift: a list in relevance order shows a group's header above its first card, in the
-        // layouts that stack their cards (RelevanceViews.swift). The grid keeps the order without headers.
+        // FeedDetailGridView.swift: a list in relevance order shows a group's header above its first card in the
+        // layouts that stack their cards (RelevanceViews.swift); the grid puts it above the group's row of cards.
         if !cache.isGrid {
-            makeRelevanceHeaders(before: story)
+            makeRelevanceHeaders(cache.relevanceHeaders?.before[story.hash] ?? [])
         }
         CardView(feedDetailInteraction: feedDetailInteraction, cache: cache, dash: nil, story: story)
             .transformAnchorPreference(key: CardKey.self, value: .bounds) {
@@ -263,15 +269,51 @@ struct FeedDetailGridView: View {
         }
     }
 
-    /// The headers of a list in relevance order above a story, or with no story those after the last one.
+    /// Group headers of a list in relevance order, from the plan StoryCache.swift works out once per reload.
     @ViewBuilder
-    func makeRelevanceHeaders(before story: Story?) -> some View {
-        if let app = NewsBlurAppDelegate.shared, let collection = app.storiesCollection, let controller = app.feedDetailViewController {
-            ForEach(RelevanceList.shared.headers(beforeStoryHash: story?.hash, atEnd: story == nil, collection: collection),
-                    id: \.tier) { header in
-                RelevanceGroupHeaderView(header: header,
-                                         toggle: { RelevanceGroupActions.toggle(tier: header.tier, controller: controller) },
-                                         markRead: { RelevanceGroupActions.markRead(tier: header.tier, controller: controller) })
+    func makeRelevanceHeaders(_ headers: [RelevanceGroupHeader]) -> some View {
+        if !headers.isEmpty, let controller = NewsBlurAppDelegate.shared?.feedDetailViewController {
+            VStack(spacing: 0) {
+                ForEach(headers, id: \.tier) { header in
+                    RelevanceGroupHeaderView(header: header,
+                                             toggle: { RelevanceGroupActions.toggle(tier: header.tier, controller: controller) },
+                                             markRead: { RelevanceGroupActions.markRead(tier: header.tier, controller: controller) })
+                }
+            }
+        }
+    }
+
+    /// The grid in relevance order: each group's cards in a section of their own under its header, which spans the
+    /// grid's width, and a collapsed group's header where its cards would be.
+    @ViewBuilder
+    func makeRelevanceGridSections(plan: RelevanceHeaderPlan, reader: GeometryProxy) -> some View {
+        Section(header: makeNewStoriesRow(atBottom: false)) { EmptyView() }
+        if cache.isPhoneOrCompact {
+            makeRelevanceGridGroups(cache.before + [cache.selected].compactMap { $0 } + cache.after, plan: plan, reader: reader)
+        } else {
+            makeRelevanceGridGroups(cache.before, plan: plan, reader: reader)
+            if cache.isGridView {
+                EmptyView()
+                    .id(storyViewID)
+            }
+            Section(header: makeStoryView(reader: reader)) { EmptyView() }
+            makeRelevanceGridGroups(cache.after, plan: plan, reader: reader)
+        }
+        Section(footer: VStack(spacing: 0) {
+            makeNewStoriesRow(atBottom: true)
+            makeRelevanceHeaders(plan.trailing)
+            makeLoadingView()
+        }) { EmptyView() }
+    }
+
+    @ViewBuilder
+    func makeRelevanceGridGroups(_ stories: [Story], plan: RelevanceHeaderPlan, reader: GeometryProxy) -> some View {
+        ForEach(RelevanceCardGroup.groups(stories, plan: plan)) { group in
+            Section(header: makeRelevanceHeaders(group.headers)) {
+                ForEach(group.stories, id: \.id) { story in
+                    makeCardView(for: story, reader: reader)
+                        .id(story.id)
+                }
             }
         }
     }
@@ -292,5 +334,28 @@ struct CardKey : @preconcurrency PreferenceKey {
     
     static func reduce(value: inout [CardFrame], nextValue: () -> [CardFrame]) {
         value.append(contentsOf: nextValue())
+    }
+}
+
+/// FeedDetailGridView.swift: the grid's cards in relevance order, cut where a group's headers go.
+@MainActor struct RelevanceCardGroup: Identifiable {
+    let id: String
+    let headers: [RelevanceGroupHeader]
+    let stories: [Story]
+
+    static func groups(_ stories: [Story], plan: RelevanceHeaderPlan) -> [RelevanceCardGroup] {
+        var groups: [RelevanceCardGroup] = []
+        var headers: [RelevanceGroupHeader] = []
+        var run: [Story] = []
+        for story in stories {
+            if let above = plan.before[story.hash], !above.isEmpty {
+                if let first = run.first { groups.append(RelevanceCardGroup(id: first.id, headers: headers, stories: run)) }
+                headers = above
+                run = []
+            }
+            run.append(story)
+        }
+        if let first = run.first { groups.append(RelevanceCardGroup(id: first.id, headers: headers, stories: run)) }
+        return groups
     }
 }
