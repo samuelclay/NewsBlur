@@ -103,11 +103,14 @@ def is_allowed(entry):
 
 
 def icon_titles(user_id):
-    """The folder titles the user's folder icons are saved under, leaving out any set to show none."""
+    """The folder titles the user's folder icons are saved under, leaving out any set to show none.
+    Only the titles are read, not an uploaded icon's image."""
     return {
-        document.folder_title
-        for document in MFolderIcon.get_folder_icons_for_user(user_id)
-        if (document.icon_type or "none") != "none" and isinstance(document.folder_title, str)
+        title
+        for title in MFolderIcon.objects(user_id=user_id, icon_type__nin=["none", None]).scalar(
+            "folder_title"
+        )
+        if isinstance(title, str)
     }
 
 
@@ -127,8 +130,14 @@ def shared_names(folders):
 def needs_icon(path, titles, shared):
     """Whether the folder at `path` shows none of the icons saved under `titles` and can be given one
     of its own: its name is neither one of `shared` (shared_names()) nor one of RESERVED_FOLDER_NAMES,
-    which the web saves a built-in river's settings under."""
-    return not shows_icon(path, titles) and path[-1] not in shared and path[-1] not in RESERVED_FOLDER_NAMES
+    which the web saves a built-in river's settings under, and is short enough to save an icon under
+    (MFolderIcon.folder_title in apps/reader/models.py), which a folder's name need not be."""
+    return (
+        not shows_icon(path, titles)
+        and path[-1] not in shared
+        and path[-1] not in RESERVED_FOLDER_NAMES
+        and len(path[-1]) <= MFolderIcon.folder_title.max_length
+    )
 
 
 def bare_folders(user_id, folders, proposal, locks):

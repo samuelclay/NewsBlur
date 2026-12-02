@@ -1104,6 +1104,42 @@ class Test_ApplyProposal(TestCase):
         self.assertEqual(self.tree(self.user), before)
         self.assertEqual(self.folder_icons(), {"Handsets": ("preset", "phone", "#e53935", "lucide")})
 
+    def test_an_icon_the_reader_saves_while_the_apply_runs_is_kept_and_never_counted_or_undone(self):
+        """The icon picker saves without the folder lock an apply holds, so the reader can give a
+        folder an icon after the apply has looked and before it writes."""
+        proposal = self.propose(self.user, icons=[icon_entry("i1", TECH), icon_entry("i2", OLD)])
+        looked = apply._icons_to_add
+
+        def reader_saves_one_meanwhile(*args):
+            adding = looked(*args)
+            MFolderIcon.save_folder_icon(self.user.pk, "Tech", "emoji", "T")
+            return adding
+
+        with patch.object(apply, "_icons_to_add", side_effect=reader_saves_one_meanwhile):
+            response = apply_proposal(self.user, proposal)
+
+        self.assertEqual(response["result"]["icons"], 1)
+        self.assertEqual(
+            self.folder_icons(),
+            {"Tech": ("emoji", "T", None, "lucide"), "Old": ("preset", "newspaper", "#1e88e5", "lucide")},
+        )
+
+        undo_proposal(self.user, self.stored(proposal))
+
+        self.assertEqual(self.folder_icons(), {"Tech": ("emoji", "T", None, "lucide")})
+
+    def test_a_folder_named_too_long_to_save_an_icon_under_is_left_without_one(self):
+        # A folder's name has no limit, but MFolderIcon.folder_title in apps/reader/models.py keeps
+        # 256 characters, so saving an icon under this name would fail the whole apply.
+        long_name = "Long " * 60
+        self.set_tree(self.user, [{long_name: [self.gadgets]}, {"Old": [self.silent]}])
+        proposal = self.propose(self.user, icons=[icon_entry("i1", "e0"), icon_entry("i2", "e1")])
+
+        response = apply_proposal(self.user, proposal)
+
+        self.assertEqual(response["code"], "applied")
+        self.assertEqual(self.folder_icons(), {"Old": ("preset", "newspaper", "#1e88e5", "lucide")})
+
     def test_an_icon_the_folder_was_given_since_the_proposal_is_never_replaced(self):
         proposal = self.propose(
             self.user, icons=[icon_entry("i1", TECH), icon_entry("i2", PEOPLE), icon_entry("i3", OLD)]

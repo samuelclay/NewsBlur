@@ -35,7 +35,7 @@ from django.db.models import Case, Count, IntegerField, Value, When
 from django.utils.translation import gettext_lazy
 from kombu.exceptions import OperationalError
 from mongoengine.errors import OperationError
-from pymongo.errors import PyMongoError
+from pymongo.errors import DuplicateKeyError, PyMongoError
 
 from apps.reader.models import (
     MFolderAutoMarkRead,
@@ -166,7 +166,7 @@ def apply_proposal(user, proposal_doc):
                 # counts as its own. Recorded before any is saved, as the folder settings are.
                 added_icons = _icons_to_add(user, proposal, plan)
                 _record_undo(proposal_doc, icons=added_icons)
-                _add_icons(user, added_icons)
+                added_icons = _add_icons(user, added_icons)
                 _recount_sites_whose_cutoff_changed(user, folders_before, plan.folders, settings_before)
                 muted_feed_ids = _mute(user, plan.mute_feed_ids)
                 unsubscribed_feed_ids = _unsubscribe(user, plan.unsubscribe_feed_ids)
@@ -178,6 +178,7 @@ def apply_proposal(user, proposal_doc):
             _record_undo(
                 proposal_doc,
                 carried=written,
+                icons=added_icons,
                 muted_feed_ids=muted_feed_ids,
                 added_subscription_ids=added_subscription_ids,
             )
@@ -435,16 +436,38 @@ def _icons_to_add(user, proposal, plan):
 
 
 def _add_icons(user, adding):
-    """Save each of `adding`, as _icons_to_add() gives them, as a preset folder icon."""
+    """Save each of `adding`, as _icons_to_add() gives them, as a preset folder icon, and return
+    those saved. Each is written in one conditional upsert, so an icon the reader saves with the icon
+    picker after _icons_to_add() looked (save_folder_icon in apps/reader/views.py, which takes no
+    lock this apply holds) is never replaced: the write only fills a title with no icon, or one set
+    to show none, and the unique index on the user and title refuses an insert beside the reader's."""
+    collection = MFolderIcon._get_collection()
+    saved = []
     for icon in adding:
-        MFolderIcon.save_folder_icon(
-            user.pk,
-            icon["folder_title"],
-            "preset",
-            icon_data=icon["icon_data"],
-            icon_color=icon["icon_color"],
-            icon_set=icon["icon_set"],
-        )
+        now = datetime.datetime.now()
+        try:
+            collection.update_one(
+                {
+                    "user_id": user.pk,
+                    "folder_title": icon["folder_title"],
+                    "icon_type": {"$in": ["none", None]},
+                },
+                {
+                    "$set": {
+                        "icon_type": "preset",
+                        "icon_data": icon["icon_data"],
+                        "icon_color": icon["icon_color"],
+                        "icon_set": icon["icon_set"],
+                        "updated_at": now,
+                    },
+                    "$setOnInsert": {"created_at": now},
+                },
+                upsert=True,
+            )
+        except DuplicateKeyError:
+            continue
+        saved.append(icon)
+    return saved
 
 
 def _remove_added_icons(user, added, removed):
