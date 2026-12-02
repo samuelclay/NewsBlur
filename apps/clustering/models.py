@@ -941,6 +941,7 @@ def apply_clustering_to_stories(
     classifiers_context=None,
     include_expanded_data=False,
     cluster_mode=CLUSTER_TIER_RELATED,
+    hidden_text_filters=None,
 ):
     """Apply clustering to a list of story dicts from the river view.
 
@@ -957,6 +958,8 @@ def apply_clustering_to_stories(
             folder_feed_ids, user_is_pro, unread_feed_story_hashes, read_filter
         include_expanded_data: if True, include image_urls, story_content,
             secure_image_thumbnails for expanded cluster preview
+        hidden_text_filters: the reader's Hide Text patterns (apps/analyzer/hidden_text.py),
+            applied to off-page members' previews. Page stories arrive already cleaned.
         cluster_mode: "title" to read only Tier 1 title-match clusters, or
             "related" (default) to read the merged title+related namespace.
 
@@ -1171,6 +1174,9 @@ def apply_clustering_to_stories(
                             content = zlib.decompress(story.story_content_z).decode("utf-8", errors="replace")
                         except Exception:
                             content = ""
+                    # The whole body is cleaned before the cut, so the cut never splits a passage.
+                    if hidden_text_filters is not None:
+                        content, _ = hidden_text_filters.apply_to_html(content, story.story_feed_id)
                     if len(content) > 500:
                         content = content[:500]
                     meta["story_content"] = content

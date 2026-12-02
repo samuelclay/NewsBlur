@@ -1652,6 +1652,7 @@ def load_single_feed(request, feed_id):
                     classifiers_context=classifiers_context,
                     include_expanded_data=include_expanded,
                     cluster_mode=cluster_mode,
+                    hidden_text_filters=hidden_text_filters,
                 )
 
     data = dict(
@@ -3174,6 +3175,7 @@ def load_river_stories__redis(request):
                     classifiers_context=classifiers_context,
                     include_expanded_data=include_expanded,
                     cluster_mode=cluster_mode,
+                    hidden_text_filters=hidden_text_filters,
                 )
 
     checkpoint4 = time.time()
