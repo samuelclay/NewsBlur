@@ -2599,9 +2599,10 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             var feed = this.model.get_feed(entry.feed_id);
             var source_id = plan.folder_ids[entry.from];
             var destination_id = plan.folder_ids[entry.to];
-            // A move that only takes away a site's extra copy at the top level, from a folder that
-            // already holds it (apps/reorganize/generate.py): nothing arrives anywhere, and its "to"
-            // only names where the site should end up, so it counts even when that folder is unknown.
+            // A move that only takes away a site's extra copy, off the top level or out of a folder the
+            // design drops, while another folder keeps it (apps/reorganize/derive.py): nothing arrives
+            // anywhere, and its "to" only names where the site stays, so it counts even when that
+            // folder is unknown.
             var removes_copy = entry.removes_copy === true;
             if (!feed || !source_id || (!destination_id && !removes_copy) || _.has(review.moves_by_id, entry.id)) return;
             review.moves.push({
@@ -2669,8 +2670,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             op.line = this.make_op_line(op);
             card_for(op.folder_id).$ops.append(op.line.$el);
         }, this));
-        // A site taken off the top level, where it was an extra copy, only leaves: the folder that
-        // holds it gets no Arriving row, and no card of its own for it.
+        // A removal of an extra copy, off the top level or out of a folder the design drops, only
+        // leaves: the folder that keeps the site gets no Arriving row, and no card of its own for it.
         // An arriving row sits in the folder the site goes to, the one the reader chose when they chose
         // one (move_destination_id), and follows a new choice (place_arriving_row).
         _.each(review.moves, _.bind(function (move) {
@@ -3043,8 +3044,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         ]));
         row.$reason = $.make('div', { className: 'NB-organizer-ai-row-reason', dir: 'auto' });
         row.$pill = $.make('span', { className: 'NB-organizer-ai-pill' });
-        // Either side's ✗ turns the move down and the site stays where it is, and an extra top-level
-        // copy's ✗ keeps that copy: no copy is ever offered from here, only from All moves' Both.
+        // Either side's ✗ turns the move down and the site stays where it is, and the ✗ of an extra
+        // copy's removal keeps that copy: no copy is ever offered from here, only from All moves' Both.
         row.$no = this.make_choice_button('no', 'move', move.id, '');
         row.$choices = $.make('span', { className: 'NB-organizer-ai-choices' }, [row.$no]);
         // A dead site's row says after its stale mark what applying does to it, with Final
@@ -3269,9 +3270,10 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 ])
             ]);
             row.$reason = $.make('span', { className: 'NB-organizer-ai-row-reason', dir: 'auto' });
-            // A site's extra top-level copy names only the top level it leaves, with the folder that
-            // keeps it in a pill as its leaving row has (fill_move_row). Both would leave everything
-            // as it is, the same as Stay, so it isn't offered.
+            // The removal of an extra copy names only the folder it leaves, the top level or a folder
+            // the design drops, with the folder that keeps the site in a pill as its leaving row has
+            // (fill_move_row). Both would leave everything as it is, the same as Stay, so it isn't
+            // offered.
             if (move.removes_copy) {
                 row.$route.children('.NB-organizer-ai-route-arrow').remove();
                 row.$route.children('.NB-organizer-ai-route-folder').last().remove();
@@ -3420,14 +3422,14 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // (decide_preview_change). One whose change the reader turned down shows where it stays, the
     // way Apply leaves it, with `declined` saying what was turned down, so its pressed ✗ brings the
     // change back: a move's site in the folder it stays in, a suggested site in the folder it would
-    // have joined, a muted site unmuted, and an extra top-level copy still at the top level.
+    // have joined, a muted site unmuted, and an extra copy still in the folder it was to leave.
     describe_preview: function () {
         var review = this.review;
         var plan = review.plan;
         var Rules = NEWSBLUR.ReaderOrganizerAI.Rules;
 
         // Where a site that arrives in a folder comes from, by the moves that happen; where one whose
-        // move was turned down stays; and which folder keeps a site whose extra top-level copy goes.
+        // move was turned down stays; and which folder keeps a site whose extra copy goes.
         var sources = {};
         var declined_moves = {};
         var removals = {};
@@ -3555,7 +3557,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     },
 
     // What a site in the Final preview had turned down, in a word beside its pressed ✗
-    // (describe_preview): a move, a copy or an extra top-level copy's removal leaves it staying where
+    // (describe_preview): a move, a copy or the removal of an extra copy leaves it staying where
     // it is, a suggested site is skipped, and a dead site is kept as it is.
     preview_declined_text: function (declined) {
         if (declined.kind == 'add') {
@@ -4022,8 +4024,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         });
     },
 
-    // Where a site whose extra top-level copy is taken away has its other copy once the decisions as
-    // they stand are made: the folder the move names when the site is there, which is where it ends
+    // Where a site whose extra copy is taken away, off the top level or out of a folder the design
+    // drops, has its other copy once the decisions as they stand are made: the folder the move names
+    // when the site is there, which is where it ends
     // up with everything approved (apps/reorganize/derive.py), or else the first folder the plan
     // leaves it in, as when the move that would have filed its folder copy is turned down. The folder
     // the move names when no folder holds it, as when the site is unsubscribed.
@@ -5630,7 +5633,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             if ($branch.length) return $branch.children('.NB-organizer-ai-preview-folder-row').attr('data-id');
         } else if (view == 'list') {
             var move = review.moves_by_id[$hit.closest('.NB-organizer-ai-route-row').attr('data-id')];
-            // A removal of an extra copy only changes the top level it leaves.
+            // A removal of an extra copy only changes the folder it leaves.
             if (move) return review.plan.moves[move.id].happens && !move.removes_copy ? this.move_destination_id(move) : move.source_id;
             var add = review.adds_by_id[$hit.closest('.NB-organizer-ai-add-row').attr('data-add')];
             if (add) return add.destination_id;
