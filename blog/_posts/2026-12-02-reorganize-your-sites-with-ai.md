@@ -22,8 +22,6 @@ The model gets each site's name, hostname, tagline, tags and a few recent headli
 
 ### Reviewing it
 
-Every change in the proposal starts out approved, so you only touch what you disagree with. Each change has an X. Press it and the change is turned down, press it again and it's back.
-
 There are three ways to go through it. **By folder** goes folder by folder, showing what leaves and what arrives. **All moves** lists every move once. **Final preview** shows your whole folder list the way it will look after you apply.
 
 <img src="/assets/reorganize-final-preview.png" alt="Final preview, showing the Code folder as it will be after applying. Most sites are marked with the folder they come from, like People, Tech or Top level, one is marked Suggested, and one suggestion has its X pressed and reads Skipped" style="width: 70%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;">

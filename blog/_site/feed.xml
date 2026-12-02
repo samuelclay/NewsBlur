@@ -10,7 +10,7 @@
   <link href="/feed-page-2.xml" rel="next" type="application/atom+xml" />
   
 
-  <updated>2026-12-01T22:28:49-05:00</updated>
+  <updated>2026-12-01T22:29:56-05:00</updated>
   <id>https://blog.newsblur.com/feed.xml</id>
   <title type="html">The NewsBlur Blog</title>
   
@@ -43,8 +43,6 @@ A new sound of an old instrument.
 <p>The model gets each site’s name, hostname, tagline, tags and a few recent headlines, along with your folder names. A locked folder and the sites in it are never sent. A proposal for 700 sites takes about a minute and a half, and less for fewer.</p>
 
 <h3 id="reviewing-it">Reviewing it</h3>
-
-<p>Every change in the proposal starts out approved, so you only touch what you disagree with. Each change has an X. Press it and the change is turned down, press it again and it’s back.</p>
 
 <p>There are three ways to go through it. <strong>By folder</strong> goes folder by folder, showing what leaves and what arrives. <strong>All moves</strong> lists every move once. <strong>Final preview</strong> shows your whole folder list the way it will look after you apply.</p>
 
