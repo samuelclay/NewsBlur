@@ -27,7 +27,7 @@ from apps.relevance.models import (
 )
 from apps.relevance.scorer import forget_scores
 from apps.relevance.test_scorer import ScorerMixin
-from apps.rss_feeds.models import Feed, MStory
+from apps.rss_feeds.models import Feed, MStarredStory, MStory
 from apps.search.models import MUserSearch
 from apps.team.models import Team, TeamFolderMember
 
@@ -593,6 +593,11 @@ class Test_RelevanceFilters(OrderMixin, TestCase):
         older = self.story(self.site_, "Gala older", days_ago=3)
         self.save(self.user, older)
         self.save(self.user, newer)
+        # apps/relevance/test_order.py: saved a minute apart, so the saved order never rests on two saves a
+        # millisecond apart.
+        MStarredStory.objects(user_id=self.user.pk, story_hash=older.story_hash).update(
+            set__starred_date=datetime.datetime.now() - datetime.timedelta(minutes=1)
+        )
         found = Feed.format_stories([newer, older])
 
         with patch.object(Feed, "find_feed_stories", return_value=found), patch.object(
