@@ -1868,6 +1868,46 @@ class Test_DroppedFolderCopies(ViewsTestCase):
     def test_a_site_filed_elsewhere_leaves_the_dropped_folder_when_it_comes_first(self):
         self.file_into_a_third_folder(kept_first=False)
 
+    def test_a_site_a_revision_keeps_where_it_is_stays_in_the_dropped_folder_too(self):
+        # The proposal files Simon's blog into Handsets, which takes its Tech copy there.
+        self.assignments[-1] = assign(self.simon, "t3")
+        original = self.propose_ready()
+        self.assertIn((self.simon, "e0", "n0"), moves_of(original["proposal"]))
+        self.model.revise = lambda content: answer(
+            {"targets": design_in(content), "assignments": [], "stays": [self.simon]}
+        )
+
+        kept = self.revise_ready(original["id"], "Leave Simon's blog where it is.")
+        self.revision_moves = [assign(self.notes, "t3")]
+        self.model.revise = self.changing_revision
+        later = self.revise_ready(kept["id"], "Put the field notes in Handsets.")
+
+        for revision in (kept, later):
+            self.assertNotIn(self.simon, [move[0] for move in moves_of(revision["proposal"])])
+            self.assertNotIn(
+                ("remove", "e0"), [(op["type"], op["folder"]) for op in revision["proposal"]["ops"]]
+            )
+        self.assertEqual(self.post("apply", proposal_id=later["id"])["code"], 1)
+        self.assertEqual(homes(self.tree(), self.simon), [["Tech"], ["Blogs", "People"]])
+
+    def test_a_site_the_answer_does_not_file_stays_in_the_dropped_folder_and_keeps_it(self):
+        self.assignments = self.assignments[:3]
+
+        original = self.propose_ready()
+
+        self.assertNotIn(self.simon, [move[0] for move in moves_of(original["proposal"])])
+        self.assertEqual(self.post("apply", proposal_id=original["id"])["code"], 1)
+        self.assertEqual(top_folders(self.tree()), ["Blogs", "Handsets", "Tech"])
+        self.assertEqual(homes(self.tree(), self.simon), [["Tech"], ["Blogs", "People"]])
+
+    def test_a_site_filed_into_the_dropped_folder_by_its_key_keeps_its_copy_there(self):
+        self.assignments[-1] = assign(self.simon, "e0")
+
+        original = self.propose_ready()
+
+        self.assertNotIn(self.simon, [move[0] for move in moves_of(original["proposal"])])
+        self.assertNotIn(("remove", "e0"), [(op["type"], op["folder"]) for op in original["proposal"]["ops"]])
+
     def test_a_site_in_two_folders_the_design_keeps_stays_in_both(self):
         self.targets.append(target("t4", "Tech", continues=["e0"]))
 
