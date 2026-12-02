@@ -9,7 +9,9 @@
 // says, how a list pages and what a refusal or an expired cursor does to it, what Remove and Undo send, and whether
 // a press changed in the dialog shows on the stories loaded in the reader behind it. They are kept free of the DOM so
 // node/tests/relevance_learned.test.js can check them. A press is sent and undone with the rules of
-// common/relevance_press.js, the same as a press on a story's row.
+// common/relevance_press.js, the same as a press on a story's row. The Interests tab's rules (GET
+// /relevance/interests and POST /relevance/interest, apps/relevance/interests.py) are here too: what each interest
+// says and offers, what each edit sends, what a refusal does to the list, and when AI matching rests.
 (function (root, factory) {
     var api = factory(root);
 
@@ -31,6 +33,16 @@
     // relevance_learned.js: what a profile learned about its sites from its people's habits there (GET
     // /relevance/sites, apps/relevance/habits.py sites_page), read only, strongest first.
     var SITES = 'sites';
+    // relevance_learned.js: the profile's interests, read in one answer with the revision an edit names (GET
+    // /relevance/interests, apps/relevance/interests.py interests_answer).
+    var INTERESTS = 'interests';
+    // relevance_learned.js: the longest label and description the server keeps (apps/relevance/interests.py
+    // LABEL_CHARS and DESCRIPTION_CHARS), as the fields' own limits; the server checks them again.
+    var LABEL_CHARS = 60;
+    var DESCRIPTION_CHARS = 200;
+    // relevance_learned.js: an interest's strength, 1 to 3, and the one a new interest starts with.
+    var STRENGTHS = [1, 2, 3];
+    var DEFAULT_STRENGTH = 2;
     // relevance_learned.js: a site's affinity runs from -0.5 to 0.5 (apps/relevance/builder.py _affinity); its bar is
     // full at either end, and never so thin it can't be seen.
     var AFFINITY_RANGE = 0.5;
@@ -44,11 +56,13 @@
     // relevance_learned.js: presses made in the last week are grouped apart from the earlier ones.
     var RECENT_DAYS = 7;
 
-    // relevance_learned.js: the tabs the dialog draws, in order, each with the list its rows come from. Later parts
-    // add theirs here (Interests before More and less; Sites and AI credits after What you taught), each with its own
-    // list or none.
+    // relevance_learned.js: the tabs the dialog draws, in order, each with the list its rows come from. Interests
+    // comes first, so the dialog opens on it, and also says what relevance's AI work used of the month's credits
+    // (interests_credits), since that work is matching stories with interests and learning them. A later tab adds
+    // its own here, with its own list or none.
     function tabs() {
         return [
+            { name: 'interests', title: gettext('Interests'), lists: [INTERESTS] },
             { name: 'votes', title: gettext('More and less'), lists: [HISTORY] },
             { name: 'taught', title: gettext('What you taught'), lists: [HISTORY, CONTRIBUTIONS] },
             { name: 'sites', title: gettext('Sites'), lists: [SITES] }
@@ -194,9 +208,49 @@
         };
     }
 
+    // relevance_learned.js: a row of the Interests tab from one interest of the answer, in the answer's order: what
+    // it is, which way and how strongly it counts, whether it counts now, who added or changed it, and the presses it
+    // was learned from, each saying whether it supports the interest or speaks against it.
+    function interest_row(interest) {
+        var evidence = [];
+        var pressed = interest.evidence || [];
+        for (var i = 0; i < pressed.length; i++) {
+            evidence.push({
+                key: pressed[i].story_hash,
+                story_hash: pressed[i].story_hash,
+                feed_id: pressed[i].story_feed_id,
+                title: pressed[i].story_title || '',
+                permalink: pressed[i].story_permalink || '',
+                value: pressed[i].value,
+                supports: pressed[i].supports !== false,
+                user_id: pressed[i].user_id,
+                username: pressed[i].username
+            });
+        }
+        return {
+            key: interest.id,
+            id: interest.id,
+            label: interest.label || '',
+            description: interest.description || '',
+            direction: interest.direction < 0 ? -1 : 1,
+            strength: STRENGTHS.indexOf(interest.strength) >= 0 ? interest.strength : DEFAULT_STRENGTH,
+            source: interest.source,
+            set_by_hand: !!interest.set_by_hand,
+            paused: !!interest.paused,
+            removed: !!interest.removed,
+            counts: interest.counts !== false,
+            added_by: interest.added_by,
+            added_by_username: interest.added_by_username,
+            edited_by: interest.edited_by,
+            edited_by_username: interest.edited_by_username,
+            evidence: evidence
+        };
+    }
+
     function rows_of(kind, answer) {
-        var make = kind == CONTRIBUTIONS ? contribution_row : kind == SITES ? site_row : press_row;
-        var items = (kind == CONTRIBUTIONS ? answer.contributions : kind == SITES ? answer.sites : answer.presses) || [];
+        var make = kind == CONTRIBUTIONS ? contribution_row : kind == SITES ? site_row : kind == INTERESTS ? interest_row : press_row;
+        var items = (kind == CONTRIBUTIONS ? answer.contributions : kind == SITES ? answer.sites :
+            kind == INTERESTS ? answer.interests : answer.presses) || [];
         var rows = [];
         for (var i = 0; i < items.length; i++) rows.push(make(items[i]));
         return rows;
@@ -223,7 +277,14 @@
             for (i = 0; i < rows.length; i++) if (!listed[rows[i].key]) merged.push(rows[i]);
         }
         var has_own_count = has(answer, 'own_press_count') && typeof answer.own_press_count == 'number';
-        return copy(list, {
+        // relevance_learned.js: the interests answer, an edit's answer and an interests_changed refusal alike, also
+        // says the revision the next edit names, where learning stands and whether AI matching rests.
+        var interests = kind == INTERESTS ? {
+            revision: answer.revision || 0,
+            learning: answer.learning || null,
+            matching: answer.matching || null
+        } : {};
+        return copy(copy(list, interests), {
             rows: merged,
             feeds: feeds,
             cursor: answer.next_cursor || null,
@@ -493,6 +554,349 @@
             gettext('Read only. Relevance works these out from the last 30 days of your reading. To change a site for good, train it.');
     }
 
+    // =============
+    // = Interests =
+    // =============
+
+    // relevance_learned.js: the list an edit's answer, or an interests_changed refusal carrying the interests as they
+    // are now, leaves: every row, the revision and the rest from the answer, as the tab's own answer does.
+    function interests_taken(list, answer) {
+        return page_loaded(copy(list, { more: false }), INTERESTS, answer);
+    }
+
+    function normalized(text) {
+        return String(text || '').split(/\s+/).join(' ').trim();
+    }
+
+    // relevance_learned.js: what one edit of an interest sends (apps/relevance/views.py interest): the profile, the
+    // revision the list was read with, the action, and for it the interest and the fields it changes. More and Less go
+    // as 1 and -1 and a strength as 1 to 3. An add sends the text as typed, More or Less and a strength; the server
+    // makes its label from the text.
+    function interest_request(edit, scope, revision) {
+        var request = { scope: scope, revision: String(revision || 0), action: edit.action };
+        if (edit.interest_id) request.interest_id = edit.interest_id;
+        if (edit.action == 'add') {
+            request.text = normalized(edit.text);
+            request.direction = edit.direction < 0 ? '-1' : '1';
+            request.strength = String(STRENGTHS.indexOf(edit.strength) >= 0 ? edit.strength : DEFAULT_STRENGTH);
+        } else if (edit.action == 'edit') {
+            if (edit.label !== undefined) request.label = normalized(edit.label);
+            if (edit.description !== undefined) request.description = normalized(edit.description);
+            if (edit.direction !== undefined) request.direction = edit.direction < 0 ? '-1' : '1';
+            if (edit.strength !== undefined) request.strength = String(edit.strength);
+        }
+        return request;
+    }
+
+    // relevance_learned.js: a new interest in the person's own words, More and Some until they choose otherwise.
+    function new_add_draft() {
+        return { text: '', direction: 1, strength: DEFAULT_STRENGTH };
+    }
+
+    // relevance_learned.js: the add, from what is typed in its field, or null while nothing is.
+    function add_edit(draft) {
+        if (!normalized(draft && draft.text)) return null;
+        return { action: 'add', text: draft.text, direction: draft.direction, strength: draft.strength };
+    }
+
+    // relevance_learned.js: the edit Save makes from a label and description changed in place: only the fields that
+    // differ from the interest as listed, with the spaces the server takes out taken out, or null when neither does.
+    function editor_edit(row, draft) {
+        var edit = { action: 'edit', interest_id: row.id };
+        var changed = false;
+        if (normalized(draft.label) != normalized(row.label)) {
+            edit.label = draft.label;
+            changed = true;
+        }
+        if (normalized(draft.description) != normalized(row.description)) {
+            edit.description = draft.description;
+            changed = true;
+        }
+        return changed ? edit : null;
+    }
+
+    // relevance_learned.js: an interest as the tab shows it while an edit of it waits for its answer: as the edit
+    // leaves it, so a choice shows at once. An answer replaces the list, and a refusal or no answer shows it as it was.
+    function interest_shown(row, edit) {
+        if (!edit || edit.interest_id != row.id) return row;
+        var changes = {};
+        if (edit.action == 'edit') {
+            if (edit.direction !== undefined) changes.direction = edit.direction;
+            if (edit.strength !== undefined) changes.strength = edit.strength;
+            if (edit.label !== undefined) changes.label = normalized(edit.label);
+            if (edit.description !== undefined) changes.description = normalized(edit.description);
+        } else if (edit.action == 'pause' || edit.action == 'resume') {
+            changes.paused = edit.action == 'pause';
+        } else if (edit.action == 'remove' || edit.action == 'restore') {
+            changes.removed = edit.action == 'remove';
+        }
+        return copy(row, changes);
+    }
+
+    // relevance_learned.js: the interests that count or are paused, in the answer's order, apart from the removed
+    // ones, each as a waiting edit leaves it.
+    function interest_groups(rows, pending) {
+        var groups = { listed: [], removed: [] };
+        for (var i = 0; i < rows.length; i++) {
+            var row = interest_shown(rows[i], pending);
+            (row.removed ? groups.removed : groups.listed).push(row);
+        }
+        return groups;
+    }
+
+    // relevance_learned.js: who someone is to the viewer: "you", a teammate by name, or one whose account is gone.
+    function interest_person(user_id, username, viewer_id) {
+        if (user_id == viewer_id) return { who: 'you' };
+        if (!username) return { who: 'former' };
+        return { who: 'teammate', username: username };
+    }
+
+    function added_by_text(person) {
+        if (person.who == 'you') return gettext('Added by you');
+        if (person.who == 'former') return gettext('Added by a former teammate');
+        return interpolate(gettext('Added by %(username)s'), { username: person.username }, true);
+    }
+
+    function changed_by_text(person) {
+        if (person.who == 'you') return gettext('Changed by you');
+        if (person.who == 'former') return gettext('Changed by a former teammate');
+        return interpolate(gettext('Changed by %(username)s'), { username: person.username }, true);
+    }
+
+    // relevance_learned.js: where an interest came from: added by someone, or learned from the profile's presses, and
+    // who changed it last when that isn't whoever added it (apps/relevance/interests.py sets edited_by on every edit,
+    // a pause and a removal among them). On the team's profile any teammate may have done either.
+    function interest_who(row, viewer_id, scope) {
+        var parts = [];
+        var added = row.source == 'added';
+        if (added && row.added_by) {
+            parts.push(added_by_text(interest_person(row.added_by, row.added_by_username, viewer_id)));
+        } else {
+            parts.push(scope == TEAM ? gettext("Learned from the team's presses") : gettext('Learned from your presses'));
+        }
+        if (row.edited_by && (!added || row.edited_by != row.added_by)) {
+            parts.push(changed_by_text(interest_person(row.edited_by, row.edited_by_username, viewer_id)));
+        }
+        return parts;
+    }
+
+    // relevance_learned.js: the presses an interest was learned from, each a story with who pressed More or Less on
+    // it, the viewer as "you", and, for one pressed the other way, that it speaks against the interest.
+    function interest_evidence(row, viewer_id, scope) {
+        var stories = [];
+        for (var i = 0; i < row.evidence.length; i++) {
+            var pressed = row.evidence[i];
+            var more = pressed.value > 0;
+            var person = scope == TEAM ? interest_person(pressed.user_id, pressed.username, viewer_id) : { who: 'you' };
+            var said;
+            if (person.who == 'you') said = more ? gettext('You said More like this') : gettext('You said Less like this');
+            else if (person.who == 'former') said = more ? gettext('A former teammate said More like this') : gettext('A former teammate said Less like this');
+            else said = interpolate(more ? gettext('%(username)s said More like this') : gettext('%(username)s said Less like this'), { username: person.username }, true);
+            stories.push({
+                key: pressed.key,
+                feed_id: pressed.feed_id,
+                title: pressed.title,
+                permalink: pressed.permalink,
+                said: said,
+                against: !pressed.supports
+            });
+        }
+        return stories;
+    }
+
+    // relevance_learned.js: what an interest's row says and offers by its state. A paused or removed interest says it
+    // doesn't count, as does one the server says doesn't count for another reason (apps/relevance/learned.py
+    // counting_interests). A removed one offers only Restore; any other offers More or Less, its strength, Edit, Pause
+    // or Resume, and Remove.
+    function interest_view(row, viewer_id, scope) {
+        var status = row.removed ? 'removed' : row.paused ? 'paused' : row.counts ? null : 'not_counting';
+        var notes = {
+            removed: gettext("Removed, so it doesn't count. Restore it to count it again."),
+            paused: gettext("Paused, so it doesn't count until it's resumed."),
+            not_counting: gettext("It doesn't count until it has a description.")
+        };
+        return {
+            status: status,
+            counts: !status,
+            note: status ? notes[status] : null,
+            offers: row.removed ? ['restore'] : ['direction', 'strength', 'edit', row.paused ? 'resume' : 'pause', 'remove'],
+            who: interest_who(row, viewer_id, scope),
+            evidence: interest_evidence(row, viewer_id, scope)
+        };
+    }
+
+    // relevance_learned.js: the choices for a strength, read at a glance.
+    function strength_choices() {
+        return [
+            { value: 1, title: gettext('A little') },
+            { value: 2, title: gettext('Some') },
+            { value: 3, title: gettext('A lot') }
+        ];
+    }
+
+    function evidence_toggle(count, open) {
+        if (open) return gettext('Hide stories');
+        return interpolate(ngettext('Show %(count)s story', 'Show %(count)s stories', count), { count: count }, true);
+    }
+
+    function removed_toggle(count, open) {
+        if (open) return gettext('Hide removed interests');
+        return interpolate(ngettext('Show %(count)s removed interest', 'Show %(count)s removed interests', count), { count: count }, true);
+    }
+
+    // relevance_learned.js: the line at the top of the tab, saying whose interests these are and how they come about.
+    function interests_note(scope) {
+        return scope == TEAM ?
+            gettext("Relevance learns the team's interests from everyone's presses on team folders, and AI matching checks new stories against each description. Anyone on the team can change them, and a change stays when relevance learns again.") :
+            gettext('Relevance learns your interests from your More like this and Less like this presses, and AI matching checks new stories against each description. Change any of them and your change stays when relevance learns again.');
+    }
+
+    // relevance_learned.js: what the tab says with no interest listed, from where learning stands (the answer's
+    // learning): that relevance learns them once enough presses are made and how many have been, that it learns from
+    // the latest within a day once there are enough (apps/relevance/interests.py LEARN_AFTER_PRESSES, LEARN_EVERY), or,
+    // when it can't learn any now, that one can still be added.
+    function interests_empty(learning, scope, language) {
+        var team = scope == TEAM;
+        learning = learning || {};
+        if (learning.available === false) {
+            return team ?
+                gettext("No interests yet. Relevance isn't learning the team's interests from presses right now, but anyone on the team can add one in their own words.") :
+                gettext("No interests yet. Relevance isn't learning interests from presses right now, but you can add one in your own words.");
+        }
+        var needed = learning.learns_after || 0;
+        var made = learning.presses_since || 0;
+        var format = function (count) { return Number(count || 0).toLocaleString((language || 'en') + '-u-nu-latn'); };
+        if (needed && made >= needed) {
+            return team ?
+                gettext("No interests yet. Relevance learns the team's from its latest presses within a day.") :
+                gettext('No interests yet. Relevance learns yours from your latest presses within a day.');
+        }
+        var how = interpolate(team ?
+            ngettext("No interests yet. After %(count)s press of More like this or Less like this on team stories, relevance learns what the team's presses have in common.",
+                "No interests yet. After %(count)s presses of More like this or Less like this on team stories, relevance learns what the team's presses have in common.", needed) :
+            ngettext('No interests yet. After %(count)s press of More like this or Less like this, relevance learns what your presses have in common.',
+                'No interests yet. After %(count)s presses of More like this or Less like this, relevance learns what your presses have in common.', needed),
+            { count: format(needed) }, true);
+        if (!made) return how;
+        var since = learning.learned_date;
+        var so_far = interpolate(team ?
+            (since ? ngettext('The team has made %(count)s since it last learned.', 'The team has made %(count)s since it last learned.', made) :
+                ngettext('The team has made %(count)s so far.', 'The team has made %(count)s so far.', made)) :
+            (since ? ngettext("You've made %(count)s since it last learned.", "You've made %(count)s since it last learned.", made) :
+                ngettext("You've made %(count)s so far.", "You've made %(count)s so far.", made)),
+            { count: format(made) }, true);
+        return how + ' ' + so_far;
+    }
+
+    // relevance_learned.js: the add row's hint: what is typed is rewritten in neutral words once it is added, when
+    // the server can rewrite it (the same model learns interests, apps/relevance/interests.py _rewrite_saved), and
+    // kept as typed otherwise.
+    function add_hint(learning) {
+        return learning && learning.available === false ?
+            gettext('AI matching checks new stories against what you write.') :
+            gettext('Once it is added, it is rewritten in neutral words for AI matching, and you can edit it.');
+    }
+
+    // relevance_learned.js: what the new interest's row says once an add is saved: its description is the server's
+    // neutral rewrite of what was typed when one could be made (the answer carries the typed text when not).
+    function added_note(row, typed) {
+        if (!row) return null;
+        return normalized(row.description) != normalized(typed) ?
+            gettext('Added. Its description above is what you wrote, in neutral words for AI matching. Edit it if it reads wrong.') :
+            gettext('Added.');
+    }
+
+    // relevance_learned.js: what an interest's row says once a description edited in place is saved, which the
+    // server rewrites the same way: nothing when the description is as typed, since the dialog's Saved says enough.
+    function edited_note(row, typed) {
+        if (!row || normalized(row.description) == normalized(typed)) return null;
+        return gettext('Saved. Its description above is what you wrote, in neutral words for AI matching. Edit it if it reads wrong.');
+    }
+
+    // relevance_learned.js: the interest an add made: one in the answer that wasn't listed before, added by the
+    // person. Returns null when the answer has none, as when someone's edit followed it.
+    function added_row(rows, before_ids, viewer_id) {
+        for (var i = 0; i < rows.length; i++) {
+            if (before_ids.indexOf(rows[i].id) < 0 && rows[i].source == 'added' && rows[i].added_by == viewer_id) return rows[i];
+        }
+        return null;
+    }
+
+    // relevance_learned.js: what an edit's refusal or failure does (apps/relevance/views.py INTEREST_MESSAGES): the
+    // server's message, said where the edit was made. interests_changed carries the interests as they are now, which
+    // the list takes, and offers Save again with the person's edit kept; a refusal that names no interests asks for
+    // the list again. No answer offers Try again. Any other refusal would be refused again, so it offers nothing.
+    function interest_refusal(response) {
+        if (response && response.code < 0) {
+            var known = {
+                not_allowed: gettext('Relevance comes with Premium Archive.'),
+                invalid_scope: gettext("Choose your own relevance or your team's."),
+                invalid: gettext('Give the interest a description of up to 200 characters, More or Less, and a strength from 1 to 3.'),
+                not_found: gettext('That interest is no longer there.'),
+                interests_changed: gettext('These interests changed while you were editing. Your edit is still here, so save it again to apply it.'),
+                too_many: gettext("That's as many interests as relevance keeps. Remove one to add another."),
+                no_team: gettext("You aren't on a team.")
+            };
+            var changed = response.reason == 'interests_changed';
+            return {
+                text: response.message || known[response.reason] || gettext("That change couldn't be saved."),
+                takes: changed && has(response, 'interests'),
+                reload: (changed && !has(response, 'interests')) || response.reason == 'not_found',
+                action: changed ? 'save_again' : null,
+                action_title: changed ? gettext('Save again') : null
+            };
+        }
+        return { text: gettext("Couldn't save. Check your connection and try again."), takes: false, reload: false,
+            action: 'retry', action_title: gettext('Try again') };
+    }
+
+    // relevance_learned.js: the server's day (YYYY-MM-DD) as a date in the reader's own time zone, the day it names.
+    function parse_day(value) {
+        var parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
+        return parts ? new Date(parseInt(parts[1], 10), parseInt(parts[2], 10) - 1, parseInt(parts[3], 10)) : null;
+    }
+
+    // relevance_learned.js: the line that says AI matching rests on the month's credits (apps/analyzer/ai_credits.py
+    // included_only_state, reason "credits"), until the day the month turns, and that learning interests rests with it
+    // and stories are still ranked from reading and training. A plan without credits (reason "plan") and a server
+    // without AI matching (available false) say nothing here.
+    function interests_resting(matching, scope, language, now) {
+        if (!matching || matching.available === false || !matching.resting || matching.reason != 'credits') return null;
+        var team = scope == TEAM;
+        var until = parse_day(matching.until);
+        if (!until) {
+            return team ?
+                gettext("AI matching is paused for the rest of the month, and no new interests are learned. Stories are still ranked from the team's reading and training.") :
+                gettext('AI matching is paused for the rest of the month, and no new interests are learned. Stories are still ranked from your reading and training.');
+        }
+        return interpolate(team ?
+            gettext("AI matching is paused until %(date)s, and no new interests are learned until then. Stories are still ranked from the team's reading and training.") :
+            gettext('AI matching is paused until %(date)s, and no new interests are learned until then. Stories are still ranked from your reading and training.'),
+            { date: date_label(until, now, language) }, true);
+    }
+
+    // relevance_learned.js: what relevance's AI work used this month, in credits (the answer's matching.used): matching
+    // stories with interests, and learning interests from presses and rewriting those added by hand, which
+    // apps/relevance/interests.py both counts as relevance_interests. They are the credits of the account the work
+    // spends (apps/profile/models.py Profile.credits_profile), which on a team is the team's, everyone's relevance
+    // counted together, which on_team says. Nothing for a plan without credits or a server without AI matching.
+    function interests_credits(matching, on_team, language) {
+        if (!matching || matching.available === false || matching.reason == 'plan') return null;
+        var used = matching.used || {};
+        var format = function (count) { return Number(count || 0).toLocaleString((language || 'en') + '-u-nu-latn'); };
+        var amount = function (count) {
+            return interpolate(ngettext('%(count)s credit', '%(count)s credits', count || 0), { count: format(count) }, true);
+        };
+        return {
+            title: gettext('Credits used this month'),
+            note: on_team ? gettext("Everyone on the team uses the team's credits, so these count all of the team's relevance.") : null,
+            rows: [
+                { name: 'relevance_matching', title: gettext('Matching stories with interests'), amount: amount(used.relevance_matching) },
+                { name: 'relevance_interests', title: gettext('Learning and rewriting interests'), amount: amount(used.relevance_interests) }
+            ]
+        };
+    }
+
     // ==============
     // = The header =
     // ==============
@@ -529,17 +933,32 @@
         });
     }
 
+    // relevance_learned.js: whether a side's interests rank stories, from its interests list as the dialog read it
+    // (GET /relevance/interests): one counts (apps/relevance/learned.py counting_interests: not paused or removed,
+    // with a description) and the server has AI matching. null until the list is read.
+    function interests_rank(list) {
+        if (!list || !list.loaded) return null;
+        if (list.matching && list.matching.available === false) return false;
+        for (var i = 0; i < list.rows.length; i++) {
+            var row = list.rows[i];
+            if (row.counts && !row.paused && !row.removed) return true;
+        }
+        return false;
+    }
+
     // relevance_learned.js: what the header says of a profile. One that doesn't exist yet or has learned nothing has
-    // nothing to go on, in the words of the relevance order's first run. One that learned says what it learned from,
-    // and on the team's that these are the team's totals for everyone on it. Under that: how many stories it compares
-    // new ones with and how many sites it ranks by habit, when it was reset, and a status line while it rebuilds or
-    // after a rebuild failed.
-    function header(profile, scope, language, now) {
+    // nothing to go on, in the words of the relevance order's first run, unless its interests rank stories
+    // (interests_rank, true), when it says nothing of that. One that learned says what it learned from, and on the
+    // team's that these are the team's totals for everyone on it. Under that: how many stories it compares new ones
+    // with and how many sites it ranks by habit, when it was reset, and a status line while it rebuilds or after a
+    // rebuild failed.
+    function header(profile, scope, language, now, ranked_by_interests) {
         var answer = profile.answer || {};
         var team = scope == TEAM;
         var totals = answer.totals || {};
         var format = function (count) { return Number(count || 0).toLocaleString((language || 'en') + '-u-nu-latn'); };
-        var result = { learned: !!(answer.exists && answer.learned), title: null, text: null, people: null, meta: [], status: null };
+        var result = { learned: !!(answer.exists && answer.learned), nothing: false, title: null, text: null, people: null, meta: [],
+            status: null };
         if (result.learned) {
             var read = totals.stories_read || 0;
             var saves = totals.saves_and_shares || 0;
@@ -563,7 +982,8 @@
                 result.meta.push(interpolate(ngettext('%(count)s site ranked by habit', '%(count)s sites ranked by habit', answer.sites),
                     { count: format(answer.sites) }, true));
             }
-        } else {
+        } else if (ranked_by_interests !== true) {
+            result.nothing = true;
             result.title = gettext('Nothing to go on yet');
             result.text = team ?
                 gettext("Every story in team folders is Neutral for now. Press More like this or Less like this on a few team stories and they'll start to sort.") :
@@ -626,6 +1046,9 @@
             question: team ? interpolate(gettext('Reset relevance for everyone on %(team)s?'), { team: team_name || '' }, true) :
                 gettext('Reset your relevance?'),
             forgets: forgets,
+            // relevance_learned.js: its interests go with it, learned or added by hand (apps/relevance/reset.py).
+            interests: team ? gettext("The team's interests go too, those added by hand among them.") :
+                gettext('Your interests go too, those you added among them.'),
             keeps: team ? gettext('Training, saved and shared stories, and what everyone has read stay as they are.') :
                 gettext('Your training, saved and shared stories, and what you have read stay as they are.'),
             activity: team ? gettext("The team's Activity will show that you reset it.") : null
@@ -649,7 +1072,8 @@
 
     // relevance_learned.js: the lists a reset of a profile empties, every tab's, to be asked again from the top.
     function reset_lists(scope) {
-        return [list_key(HISTORY, scope), list_key(MINE, scope), list_key(CONTRIBUTIONS, scope), list_key(SITES, scope)];
+        return [list_key(INTERESTS, scope), list_key(HISTORY, scope), list_key(MINE, scope), list_key(CONTRIBUTIONS, scope),
+            list_key(SITES, scope)];
     }
 
     return {
@@ -659,7 +1083,31 @@
         MINE: MINE,
         CONTRIBUTIONS: CONTRIBUTIONS,
         SITES: SITES,
+        INTERESTS: INTERESTS,
+        LABEL_CHARS: LABEL_CHARS,
+        DESCRIPTION_CHARS: DESCRIPTION_CHARS,
         RESET_WORD: RESET_WORD,
+        interests_taken: interests_taken,
+        interest_request: interest_request,
+        new_add_draft: new_add_draft,
+        add_edit: add_edit,
+        editor_edit: editor_edit,
+        interest_shown: interest_shown,
+        interest_groups: interest_groups,
+        interest_who: interest_who,
+        interest_view: interest_view,
+        strength_choices: strength_choices,
+        evidence_toggle: evidence_toggle,
+        removed_toggle: removed_toggle,
+        interests_note: interests_note,
+        interests_empty: interests_empty,
+        add_hint: add_hint,
+        added_note: added_note,
+        edited_note: edited_note,
+        added_row: added_row,
+        interest_refusal: interest_refusal,
+        interests_resting: interests_resting,
+        interests_credits: interests_credits,
         tabs: tabs,
         tab_lists: tab_lists,
         press_list: press_list,
@@ -695,6 +1143,7 @@
         profile_loaded: profile_loaded,
         profile_failed: profile_failed,
         header: header,
+        interests_rank: interests_rank,
         reset_matches: reset_matches,
         reset_request: reset_request,
         reset_prompt: reset_prompt,

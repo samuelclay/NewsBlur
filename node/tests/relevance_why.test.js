@@ -178,9 +178,40 @@ test('a site\'s habits say most or few only when the share read is what counts, 
     assert.equal(nothing(PERSONAL, 'weak'), 'Nothing points either way strongly enough to move it.');
     assert.equal(nothing(PERSONAL, 'something_newer'), 'Nothing points either way strongly enough to move it.');
 
-    // A kind this page doesn't know (apps/relevance/why.py's interests come later) is left out, the rest kept.
-    assert.deepEqual(plain(said(PERSONAL, [{ kind: 'interest', interest_id: 'i1', label: 'Ports' }, { kind: 'waiting' }, null])
+    // A kind this page doesn't know (one a newer apps/relevance/why.py may give) is left out, the rest kept.
+    assert.deepEqual(plain(said(PERSONAL, [{ kind: 'something_newer', label: 'Ports' }, { kind: 'waiting' }, null])
         .map(line => [line.kind, line.text])), [['waiting', "This story isn't ready to compare with what relevance learned yet."]]);
+});
+
+test('each interest a story matches says which, heaviest first, More by name and Less as wanted less of, with the first one the person sees linking to the interests; a team interest they don\'t see names nothing; and matching that hasn\'t looked yet, or found none, says so', () => {
+    // apps/relevance/why.py _interest_reasons: label and description are null for a team interest learned on a folder
+    // the person doesn't see.
+    const matched = (fields) => Object.assign({ kind: 'interest', interest_id: 'i1', label: 'Ferry timetables',
+        description: 'Stories about ferry schedules and route changes', direction: 1, strength: 2, set_by_hand: false, decided: true }, fields);
+    const own = said(PERSONAL, [matched(), matched({ interest_id: 'i2', label: 'Crypto prices', description: 'Stories about cryptocurrency prices', direction: -1 })]);
+    assert.deepEqual(plain(own.map(line => [line.kind, line.text, line.icon, line.facts, line.interests_link])), [
+        ['interest', 'It matches your interest in Ferry timetables.', 'more', 'Stories about ferry schedules and route changes',
+            { scope: 'personal', text: 'Edit your interests' }],
+        ['interest', 'It matches Crypto prices, which you want less of.', 'less', 'Stories about cryptocurrency prices', null]]);
+    assert.deepEqual([own[0].values.label.text, own[0].values.label.strong], ['Ferry timetables', true]);
+
+    const team = said(TEAM, [matched({ label: null, description: null }), matched({ interest_id: 'i2', label: null, description: null, direction: -1 }),
+        matched({ interest_id: 'i3', label: 'Port strikes', description: 'Stories about dock worker strikes' }),
+        matched({ interest_id: 'i4', label: 'Cruise ads', direction: -1 })]);
+    assert.deepEqual(plain(team.map(line => [line.text, line.facts || null, line.interests_link])), [
+        ['It matches an interest the team learned on a folder.', null, null],
+        ['It matches something the team wants less of, learned on a folder.', null, null],
+        ["It matches the team's interest in Port strikes.", 'Stories about dock worker strikes', { scope: 'team', text: "Edit the team's interests" }],
+        ['It matches Cruise ads, which the team wants less of.', 'Stories about ferry schedules and route changes', null]]);
+
+    // apps/relevance/why.py KIND_INTERESTS_UNASKED and the nothing cause no_interest_match.
+    assert.deepEqual(plain(said(PERSONAL, [{ kind: 'interests_unasked' }]).map(line => [line.text, line.icon])),
+        [["AI matching hasn't checked this story against your interests yet, so it may still move.", 'waiting']]);
+    assert.equal(said(TEAM, [{ kind: 'interests_unasked' }])[0].text,
+        "AI matching hasn't checked this story against the team's interests yet, so it may still move.");
+    assert.deepEqual([said(PERSONAL, [{ kind: 'nothing', cause: 'no_interest_match' }])[0].text, said(TEAM, [{ kind: 'nothing', cause: 'no_interest_match' }])[0].text],
+        ['It matches none of your interests, and nothing else is strong enough to move it.',
+            "It matches none of the team's interests, and nothing else is strong enough to move it."]);
 });
 
 test('the popover names the group, whose taste ranked the story and where the learned dialog opens, and each refusal says its own sentence', () => {

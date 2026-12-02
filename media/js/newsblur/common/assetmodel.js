@@ -3665,6 +3665,20 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         this.relevance_request('/relevance/sites', params, callback, error_callback, { request_type: 'GET', ajax_group: 'rapid' });
     },
 
+    // assetmodel.js: a profile's interests (apps/relevance/views.py interests), with the revision an edit names, for
+    // the Interests tab of "What relevance has learned". params is the profile, personal or team.
+    fetch_relevance_interests: function (params, callback, error_callback) {
+        this.relevance_request('/relevance/interests', params, callback, error_callback, { request_type: 'GET', ajax_group: 'rapid' });
+    },
+
+    // assetmodel.js: one edit of a profile's interests (apps/relevance/views.py interest, common/relevance_learned.js
+    // interest_request): an add, a change, a pause or resume, a removal or a restore. On the presses' queue, so edits
+    // reach the server in the order they were made, and never sent again by itself: one the server already made would
+    // be refused for the revision it changed, so the dialog offers Try again.
+    save_relevance_interest: function (data, callback, error_callback) {
+        this.send_relevance_change('/relevance/interest', data, callback, error_callback);
+    },
+
     // assetmodel.js: resets a profile (apps/relevance/views.py reset): params is the profile and the word typed. On the
     // presses' queue, so it reaches the server after every press and removal made before it, and never sent again by
     // itself: the dialog offers Try again.

@@ -6,8 +6,9 @@
 //
 // The server gives reasons as data and these rules write each one's sentence in the reader's language: a press on
 // the story, the training that decided it, a press on a similar story that moved it, the stories it is similar to,
-// the site's reading habits, a story not yet ready to compare, and nothing to go on, each kind as the answer carries
-// it. A reason of a kind not known here is
+// the site's reading habits, an interest it matches, a story not yet ready to compare, one AI matching hasn't checked
+// against the interests yet, and nothing to go on, each kind as the answer carries it. A reason of a kind not known
+// here is
 // left out, so a newer server never breaks the popover. They also decide who gets the menu item, what the line under
 // the group's name says (whose taste ranked it), where the link to "What relevance has learned" opens, and what a
 // refusal says. They are kept free of the DOM so node/tests/relevance_why.test.js can check them. A sentence is a
@@ -448,6 +449,49 @@
         return line;
     }
 
+    // ==============
+    // = Interests  =
+    // ==============
+
+    // relevance_why.js: the story matches one of the profile's interests, as AI matching answered (apps/relevance/
+    // why.py _interest_reasons), one line for each, the heaviest first as the server lists them: More names the
+    // interest and Less says it is wanted less of, with its description under it. On the team's profile a learned
+    // interest the person doesn't see has no label (apps/relevance/interests.py visible), and is named only as the
+    // team's interest learned on a folder, as hidden folder training is (training_line).
+    function interest_line(reason, team) {
+        var more = reason.direction >= 0;
+        var hidden = reason.label === null || reason.label === undefined;
+        var line;
+        if (hidden) {
+            line = sentence(team ? (more ? gettext("It matches an interest the team learned on a folder.") :
+                gettext("It matches something the team wants less of, learned on a folder.")) :
+                (more ? gettext('It matches one of your interests.') : gettext('It matches something you want less of.')));
+        } else {
+            var values = { label: { text: reason.label, strong: true } };
+            line = sentence(team ? (more ? gettext("It matches the team's interest in %(label)s.") : gettext('It matches %(label)s, which the team wants less of.')) :
+                (more ? gettext('It matches your interest in %(label)s.') : gettext('It matches %(label)s, which you want less of.')), values);
+            line.facts = reason.description || null;
+        }
+        line.icon = more ? 'more' : 'less';
+        line.hidden = hidden;
+        return line;
+    }
+
+    // relevance_why.js: the link from the first interest the person sees to the Interests tab of "What relevance has
+    // learned", on the profile that ranked the story.
+    function interests_link(team) {
+        return { scope: team ? TEAM : PERSONAL, text: team ? gettext("Edit the team's interests") : gettext('Edit your interests') };
+    }
+
+    // relevance_why.js: AI matching hasn't checked the story against the profile's interests yet, and what it finds
+    // may still move the story (apps/relevance/why.py KIND_INTERESTS_UNASKED).
+    function interests_unasked_line(team) {
+        var line = sentence(team ? gettext("AI matching hasn't checked this story against the team's interests yet, so it may still move.") :
+            gettext("AI matching hasn't checked this story against your interests yet, so it may still move."));
+        line.icon = 'waiting';
+        return line;
+    }
+
     // ======================
     // = Waiting, nothing   =
     // ======================
@@ -470,6 +514,9 @@
         } else if (reason.cause == 'no_habits') {
             message = team ? gettext("Relevance hasn't learned enough from the team's reading to compare stories, and this site has no reading habits yet.") :
                 gettext("Relevance hasn't learned enough from your reading to compare stories, and this site has no reading habits yet.");
+        } else if (reason.cause == 'no_interest_match') {
+            message = team ? gettext("It matches none of the team's interests, and nothing else is strong enough to move it.") :
+                gettext('It matches none of your interests, and nothing else is strong enough to move it.');
         } else {
             message = gettext('Nothing points either way strongly enough to move it.');
         }
@@ -480,12 +527,14 @@
 
     // relevance_why.js: one sentence for each reason, in the server's order, the one that decided the story first. A
     // reason of a kind not known here is left out. viewer_id is the person's own id, title_of finds a site's name in
-    // the reader's feed list when the answer doesn't give one.
+    // the reader's feed list when the answer doesn't give one. The first training a press overruled offers Edit
+    // training, and the first interest the person sees offers the link to the Interests tab (interests_link).
     function reason_lines(answer, viewer_id, title_of, language) {
         var team = !!(answer.ranked_by && answer.ranked_by.scope == TEAM);
         var reasons = answer.reasons || [];
         var lines = [];
         var offered = false;
+        var linked = false;
         for (var i = 0; i < reasons.length; i++) {
             var reason = reasons[i] || {};
             var line = null;
@@ -494,12 +543,16 @@
             else if (reason.kind == 'similar') line = similar_line(reason, viewer_id, team, answer.feeds, title_of);
             else if (reason.kind == 'pressed_similar') line = pressed_similar_line(reason, viewer_id, team, answer.feeds, title_of);
             else if (reason.kind == 'site') line = site_line(reason, team, answer.feeds, title_of, language);
+            else if (reason.kind == 'interest') line = interest_line(reason, team);
             else if (reason.kind == 'waiting') line = waiting_line();
+            else if (reason.kind == 'interests_unasked') line = interests_unasked_line(team);
             else if (reason.kind == 'nothing') line = nothing_line(reason, team);
             if (!line) continue;
             line.kind = reason.kind;
             line.edit_training = !!(line.overruled && !offered);
             if (line.edit_training) offered = true;
+            line.interests_link = reason.kind == 'interest' && !line.hidden && !linked ? interests_link(team) : null;
+            if (line.interests_link) linked = true;
             lines.push(line);
         }
         return lines;

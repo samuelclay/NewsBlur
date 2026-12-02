@@ -34386,6 +34386,239 @@ a.NB-relevance-story-link:hover {
     padding: 10px 16px;
 }
 
+/* reader.css: the Interests tab (reader_relevance.js make_interests_tab), moved from the relevance prototype: each
+ * interest with its label, description and who set it, More or Less and its strength beside it, and Edit, Pause and
+ * Remove under those; one that doesn't count is faded. The add row's field takes the width of its label column, and
+ * the line that says AI matching rests sits in a quiet box above the list. Inputs keep each theme's own field colors
+ * (darkmode.css colors the dialogs' fields, sepiamode.css every field) and take only their shape here. */
+.NB-relevance-icon-pause { --nb-relevance-glyph: url('/media/img/icons/phosphor-fill/pause-circle-fill.svg'); }
+
+.NB-modal-relevance .NB-preference-group .NB-preference.NB-relevance-interest {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+}
+
+.NB-relevance-interest-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+}
+
+.NB-relevance-interest-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.NB-relevance-interest-description {
+    overflow-wrap: anywhere;
+}
+
+.NB-relevance-interest-meta {
+    margin-top: 4px;
+}
+
+.NB-relevance-interest-off .NB-relevance-interest-title,
+.NB-relevance-interest-off .NB-relevance-interest-description,
+.NB-relevance-interest-off .NB-relevance-interest-choice {
+    opacity: 0.55;
+}
+
+.NB-relevance-interest-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+}
+
+.NB-relevance-interest-choices,
+.NB-relevance-interest-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px 12px;
+}
+
+.NB-relevance-interest-actions .NB-relevance-link {
+    font-size: 12px;
+}
+
+/* reader.css: a chosen More or Less, or strength, has the pressed look of a press, the reader's link blue. */
+body .NB-modal-relevance .NB-relevance-interest-choice.segmented-control li.NB-active {
+    background-color: var(--nb-relevance-tint);
+    color: var(--nb-relevance-accent);
+    font-weight: 600;
+    text-shadow: none;
+}
+
+body .NB-modal-relevance .NB-relevance-interest-choice.segmented-control:hover li.NB-active {
+    background-color: var(--nb-relevance-tint-strong);
+}
+
+.NB-modal-relevance [aria-disabled="true"] {
+    cursor: progress;
+}
+
+.NB-modal-relevance .NB-relevance-interest-actions .NB-relevance-link[aria-disabled="true"],
+.NB-modal-relevance .NB-relevance-interest-restore[aria-disabled="true"],
+.NB-modal-relevance .NB-modal-submit-button[aria-disabled="true"] {
+    opacity: 0.6;
+    text-decoration: none;
+}
+
+.NB-relevance-input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 30px;
+    margin: 0;
+    padding: 5px 9px;
+    border: 1px solid rgba(0, 0, 0, 0.16);
+    border-radius: 5px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: normal;
+    line-height: 18px;
+}
+
+body.NB-sepia .NB-relevance-input {
+    border-color: var(--nb-sepia-400);
+}
+
+textarea.NB-relevance-input {
+    min-height: 54px;
+    resize: vertical;
+}
+
+.NB-relevance-input:focus-visible {
+    outline: 2px solid var(--nb-relevance-accent);
+    outline-offset: 1px;
+}
+
+.NB-modal-relevance .NB-preference-group .NB-preference.NB-relevance-interest-add .NB-relevance-add-text {
+    margin-top: 8px;
+}
+
+.NB-relevance-interest-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.NB-relevance-editor-field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    color: var(--nb-relevance-muted);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.NB-relevance-editor-buttons {
+    display: flex;
+    gap: 8px;
+}
+
+.NB-relevance-evidence {
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.NB-relevance-evidence li {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    margin-top: 6px;
+}
+
+.NB-relevance-evidence .feed_favicon {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    margin-top: 1px;
+    border-radius: 3px;
+}
+
+.NB-relevance-evidence-story {
+    min-width: 0;
+}
+
+.NB-relevance-evidence-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 8px;
+    margin-top: 1px;
+    color: var(--nb-relevance-muted);
+    font-size: 11px;
+}
+
+.NB-relevance-cap {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 16px 0 0;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background-color: var(--nb-relevance-control);
+    font-size: 12px;
+    line-height: 17px;
+}
+
+.NB-relevance-cap .NB-relevance-icon {
+    margin-top: 1px;
+    color: #C7782A;
+}
+
+.NB-modal-relevance .NB-preference-group .NB-preference.NB-relevance-interests-line {
+    display: block;
+}
+
+.NB-modal-relevance .NB-preference-group .NB-preference.NB-relevance-interests-line .NB-preference-sublabel {
+    margin: 0;
+    text-wrap: pretty;
+}
+
+.NB-modal-relevance .NB-preference-group .NB-preference.NB-relevance-credits-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+}
+
+.NB-relevance-credits-amount {
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* reader.css: on a phone an interest's controls go under it, from the start of the row, as a press row's do. */
+.NB-mobile .NB-modal-relevance .NB-preference-group .NB-preference.NB-relevance-interest {
+    display: block;
+}
+
+.NB-mobile .NB-relevance-interest-controls {
+    align-items: flex-start;
+    margin-top: 10px;
+}
+
+.NB-mobile .NB-relevance-interest-choices,
+.NB-mobile .NB-relevance-interest-actions {
+    justify-content: flex-start;
+}
+
+.NB-mobile .NB-relevance-interest-actions .NB-relevance-link {
+    padding: 7px 4px;
+    font-size: 13px;
+}
+
+.NB-mobile .NB-relevance-input {
+    min-height: 36px;
+    font-size: 16px;
+}
+
 /* ============================ */
 /* = Relevance order          = */
 /* ============================ */
@@ -35229,7 +35462,8 @@ body:not(.NB-mobile) .NB-overlay.NB-relevance-why-overlay {
     line-height: 16px;
 }
 
-.NB-relevance-why-edit-training {
+.NB-relevance-why-edit-training,
+.NB-relevance-why-interests {
     margin-top: 4px;
     font-size: 12px;
     font-weight: 600;

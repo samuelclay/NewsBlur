@@ -25,6 +25,7 @@ NEWSBLUR.RelevanceWhyPopover = NEWSBLUR.ReaderPopover.extend({
         'click .NB-relevance-why-close': 'close_popover',
         'click .NB-relevance-why-learned': 'open_learned',
         'click .NB-relevance-why-edit-training': 'edit_training',
+        'click .NB-relevance-why-interests': 'open_interests',
         'click .NB-relevance-why-retry': 'retry'
     },
 
@@ -191,7 +192,9 @@ NEWSBLUR.RelevanceWhyPopover = NEWSBLUR.ReaderPopover.extend({
                     line.examples && line.examples.length && this.make_examples(line.examples),
                     line.note && $.make('div', { className: 'NB-relevance-why-note', dir: 'auto' }).text(line.note),
                     line.edit_training && $.make('button', { type: 'button', className: 'NB-relevance-link NB-relevance-why-edit-training',
-                        'data-focus': 'edit-training' }, gettext('Edit training'))
+                        'data-focus': 'edit-training' }, gettext('Edit training')),
+                    line.interests_link && $.make('button', { type: 'button', className: 'NB-relevance-link NB-relevance-why-interests',
+                        'data-scope': line.interests_link.scope, 'data-focus': 'interests' }, line.interests_link.text)
                 ]))
             ]);
         }, this));
@@ -371,6 +374,16 @@ NEWSBLUR.RelevanceWhyPopover = NEWSBLUR.ReaderPopover.extend({
         var scope = $(e.currentTarget).attr('data-scope');
         this.close(function () {
             NEWSBLUR.reader.open_relevance_modal({ scope: scope });
+        });
+    },
+
+    // relevance_why_popover.js: the Interests tab of "What relevance has learned" on the profile that ranked the
+    // story, from the first interest the story matches.
+    open_interests: function (e) {
+        e.preventDefault();
+        var scope = $(e.currentTarget).attr('data-scope');
+        this.close(function () {
+            NEWSBLUR.reader.open_relevance_modal({ tab: 'interests', scope: scope });
         });
     },
 

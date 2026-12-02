@@ -1,11 +1,13 @@
 // reader_relevance.js: "What relevance has learned", the dialog where a person with relevance (Premium Archive and
 // up, common/relevance_press.js has_plan) reviews what it learns from them. It is made of the same pieces as
 // Preferences and the team dialog (common/settings_dialog.js): tabs, titled groups of rows and the pill that says a
-// change was saved. More and less lists every press on a profile, each switched or cleared in place; What you taught
-// lists the person's own presses, saves, shares and the stories they opened, each removable; Sites lists, read only,
-// the sites its reading habits rank up or down. Someone on a team chooses between their own profile and the team's
-// at the top. Under that, on every tab, a header says what the profile has learned from, or that it has nothing to
-// go on yet, and at the bottom Reset forgets what it learned once the word is typed. The rules are in
+// change was saved. Interests lists what relevance learned the profile wants more and less of, each edited in place,
+// paused, removed and restored, with one added in the person's own words, and says when AI matching rests and what it
+// used of the month's credits; More and less lists every press on a profile, each switched or cleared in place; What
+// you taught lists the person's own presses, saves, shares and the stories they opened, each removable; Sites lists,
+// read only, the sites its reading habits rank up or down. Someone on a team chooses between their own profile and
+// the team's at the top. Under that, on every tab, a header says what the profile has learned from, or that it has
+// nothing to go on yet, and at the bottom Reset forgets what it learned once the word is typed. The rules are in
 // common/relevance_learned.js. A press goes out with the rules of common/relevance_press.js on the presses' own queue
 // (assetmodel.js save_relevance_press), as a press on a story's row does, and shows on the copies of its story loaded
 // in the reader.
@@ -35,6 +37,10 @@ NEWSBLUR.ReaderRelevance = function (options) {
     this.profiles = {};
     this.resets = {};
     this.contribution_states = {};
+    // reader_relevance.js: interest_states holds, per profile, the Interests tab's own state: the edit waiting for its
+    // answer (one at a time, since each names the revision the last answer gave), what is typed in the add field and
+    // in each interest being edited in place, which interests show their stories, and whether Removed is open.
+    this.interest_states = {};
     this.taken_count = 0;
     this.notes = {};
     this.note_timers = {};
@@ -62,7 +68,7 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
     // reader_relevance.js: the tabs relevance_learned.js names, each with what draws it. A later tab adds its name
     // there and its drawing here.
     tabs: function () {
-        var makers = { votes: this.make_votes_tab, taught: this.make_taught_tab, sites: this.make_sites_tab };
+        var makers = { interests: this.make_interests_tab, votes: this.make_votes_tab, taught: this.make_taught_tab, sites: this.make_sites_tab };
         return _.map(this.rules.tabs(), function (tab) {
             return _.extend({ make: makers[tab.name] }, tab);
         });
@@ -308,6 +314,424 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
         ]));
     },
 
+    // =================
+    // = Interests tab =
+    // =================
+
+    interest_state: function (scope) {
+        scope = scope || this.scope;
+        if (!this.interest_states[scope]) {
+            this.interest_states[scope] = { pending: null, add: this.rules.new_add_draft(), editing: {}, evidence: {}, removed_open: false };
+        }
+        return this.interest_states[scope];
+    },
+
+    // reader_relevance.js: the line under an interest, or under the add field (no interest_id), that says what its
+    // edit did or why it wasn't made.
+    interest_note_key: function (scope, interest_id) {
+        return scope + ':interest:' + (interest_id || 'add');
+    },
+
+    interest_row: function (scope, interest_id) {
+        var list = this.lists[this.rules.list_key(this.rules.INTERESTS, scope)];
+        return list && _.find(list.rows, function (row) { return row.id == interest_id; });
+    },
+
+    // reader_relevance.js: the profile's interests (relevance_learned.js interest_groups), whose they are, the line
+    // that says AI matching rests on the month's credits, the add field, the removed ones in a group of their own that
+    // opens on request, and what relevance's AI work used this month. While an edit waits for its answer the others
+    // wait too, since each names the revision the answer before it gave.
+    make_interests_tab: function () {
+        var scope = this.scope;
+        var team = scope == this.rules.TEAM;
+        var list = this.list(this.rules.INTERESTS);
+        var waiting = this.make_waiting([list]);
+        if (waiting) return [waiting];
+        var state = this.interest_state(scope);
+        var language = this.language();
+        var resting = this.rules.interests_resting(list.matching, scope, language, new Date());
+        var groups = this.rules.interest_groups(list.rows, state.pending);
+        var rows = groups.listed.length ? _.map(groups.listed, function (row) { return this.make_interest_row(row, state); }, this) :
+            [$.make('div', { className: 'NB-preference NB-relevance-interests-line' }, [
+                $.make('div', { className: 'NB-preference-sublabel', dir: 'auto' }).text(this.rules.interests_empty(list.learning, scope, language))
+            ])];
+        var html = [
+            resting && $.make('div', { className: 'NB-relevance-cap', role: 'status' }, [
+                $.make('span', { className: 'NB-relevance-icon NB-relevance-icon-pause', 'aria-hidden': 'true' }),
+                $.make('span', { dir: 'auto' }).text(resting)
+            ]),
+            this.make_readonly_note(this.rules.interests_note(scope)),
+            this.make_group(team ? gettext("The team's interests") : gettext('Your interests'),
+                this.interest_orphan_notes(scope, list.rows).concat(rows, [this.make_interest_add(list, state)]))
+        ];
+        if (groups.removed.length) html.push(this.make_removed_interests(groups.removed, state));
+        var credits = this.rules.interests_credits(list.matching, !!this.team_name, language);
+        if (credits) html.push(this.make_interests_credits(credits));
+        return html;
+    },
+
+    // reader_relevance.js: a More and Less choice, or a strength, as the segmented control the rest of the dialog
+    // uses, each segment a radio. While an edit waits, it can't be chosen.
+    make_interest_choice: function (class_name, label, choices, chosen, busy, attrs) {
+        return $.make('ul', { className: 'segmented-control NB-relevance-segmented NB-relevance-interest-choice ' + class_name, role: 'radiogroup',
+            'aria-label': label }, _.map(choices, function (choice) {
+            var active = choice.value == chosen;
+            return $.make('li', _.extend({
+                className: active ? 'NB-active' : '',
+                role: 'radio',
+                tabindex: '0',
+                'aria-checked': active ? 'true' : 'false',
+                'aria-disabled': busy ? 'true' : 'false',
+                'data-value': choice.value,
+                'data-focus': attrs['data-focus'] + ':' + choice.value
+            }, _.omit(attrs, 'data-focus')), _.compact([
+                choice.icon && $.make('span', { className: 'NB-relevance-icon NB-relevance-icon-' + choice.icon, 'aria-hidden': 'true' }),
+                $.make('span', choice.title)
+            ]));
+        }));
+    },
+
+    direction_choices: function () {
+        return [{ value: 1, icon: 'more', title: gettext('More') }, { value: -1, icon: 'less', title: gettext('Less') }];
+    },
+
+    // reader_relevance.js: one interest: its label and description, or the fields that change them in place, whether
+    // it counts, who added or changed it, its stories on request, and what its last edit did. Beside it, More or Less
+    // and its strength, then Edit, Pause or Resume, and Remove (relevance_learned.js interest_view).
+    make_interest_row: function (row, state) {
+        var scope = this.scope;
+        var view = this.rules.interest_view(row, NEWSBLUR.Globals.user_id, scope);
+        var key = this.interest_note_key(scope, row.id);
+        var busy = !!state.pending;
+        var draft = state.editing[row.id];
+        var open = !!state.evidence[row.id];
+        var focus = 'interest:' + row.id;
+        var data = { 'data-interest': row.id };
+        var action = function (class_name, title, extra) {
+            return $.make('button', _.extend({ type: 'button', className: 'NB-relevance-link ' + class_name, 'aria-disabled': busy ? 'true' : 'false' }, data, extra), title);
+        };
+        return $.make('div', { className: 'NB-preference NB-relevance-interest' + (view.counts ? '' : ' NB-relevance-interest-off') +
+            (row.direction < 0 ? ' NB-relevance-interest-less' : ''), 'data-row': key }, [
+            $.make('div', { className: 'NB-preference-label' }, _.compact([
+                $.make('div', { className: 'NB-preference-title NB-relevance-interest-title' }, _.compact([
+                    $.make('span', { className: 'NB-relevance-interest-label', dir: 'auto' }).text(row.label),
+                    view.status == 'paused' && $.make('span', { className: 'NB-relevance-tag NB-relevance-tag-quiet' }, gettext('Paused')),
+                    view.status == 'not_counting' && $.make('span', { className: 'NB-relevance-tag NB-relevance-tag-quiet' }, gettext('Not counting'))
+                ])),
+                draft ? this.make_interest_editor(row, draft, state) :
+                    $.make('div', { className: 'NB-preference-sublabel NB-relevance-interest-description', dir: 'auto' }).text(row.description),
+                view.note && $.make('div', { className: 'NB-relevance-removed-text' }, view.note),
+                this.make_interest_meta(row, view, open),
+                this.make_note(key),
+                open && view.evidence.length && this.make_interest_evidence(view.evidence)
+            ])),
+            $.make('div', { className: 'NB-preference-options' }, [
+                $.make('div', { className: 'NB-relevance-interest-controls' }, [
+                    $.make('div', { className: 'NB-relevance-interest-choices' }, [
+                        this.make_interest_choice('NB-relevance-interest-direction', gettext('More or Less'), this.direction_choices(), row.direction, busy,
+                            _.extend({ 'data-focus': focus + ':direction' }, data)),
+                        this.make_interest_choice('NB-relevance-interest-strength', gettext('Strength'), this.rules.strength_choices(), row.strength, busy,
+                            _.extend({ 'data-focus': focus + ':strength' }, data))
+                    ]),
+                    $.make('div', { className: 'NB-relevance-interest-actions' }, _.compact([
+                        !draft && action('NB-relevance-interest-edit', gettext('Edit'), { 'data-focus': focus + ':edit' }),
+                        action('NB-relevance-interest-pause', row.paused ? gettext('Resume') : gettext('Pause'),
+                            { 'data-action': row.paused ? 'resume' : 'pause', 'data-focus': focus + ':pause' }),
+                        action('NB-relevance-interest-remove', gettext('Remove'), { 'data-focus': focus + ':remove' })
+                    ]))
+                ])
+            ])
+        ]);
+    },
+
+    // reader_relevance.js: who added or changed an interest, and the link that shows the stories it was learned from.
+    make_interest_meta: function (row, view, open) {
+        var parts = _.map(view.who, function (text) {
+            return $.make('span', { className: 'NB-relevance-row-who', dir: 'auto' }).text(text);
+        });
+        if (view.evidence.length && !row.removed) {
+            parts.push($.make('button', { type: 'button', className: 'NB-relevance-link NB-relevance-interest-stories', 'data-interest': row.id,
+                'aria-expanded': open ? 'true' : 'false', 'data-focus': 'interest:' + row.id + ':stories' }, this.rules.evidence_toggle(view.evidence.length, open)));
+        }
+        var meta = [];
+        _.each(parts, function (part, i) {
+            if (i) meta.push($.make('span', { className: 'NB-relevance-row-dot', 'aria-hidden': 'true' }, '·'));
+            meta.push(part);
+        });
+        return $.make('div', { className: 'NB-preference-sublabel NB-relevance-row-meta NB-relevance-interest-meta' }, meta);
+    },
+
+    // reader_relevance.js: the stories an interest was learned from, each linking to the story in a new tab, with who
+    // pressed what on it, and one pressed the other way marked as speaking against the interest.
+    make_interest_evidence: function (stories) {
+        return $.make('ul', { className: 'NB-relevance-evidence' }, _.map(stories, function (story) {
+            var title = story.title || gettext('Untitled story');
+            var link = /^https?:\/\//i.test(story.permalink || '') ? story.permalink : null;
+            return $.make('li', { className: story.against ? 'NB-relevance-evidence-against' : '' }, _.compact([
+                $.favicon_el(story.feed_id, { image_class: 'feed_favicon' }),
+                $.make('span', { className: 'NB-relevance-evidence-story' }, _.compact([
+                    link ? $.make('a', { className: 'NB-relevance-story-link', href: link, target: '_blank', rel: 'noopener noreferrer', dir: 'auto' }).text(title) :
+                        $.make('span', { className: 'NB-relevance-story-link', dir: 'auto' }).text(title),
+                    $.make('span', { className: 'NB-relevance-evidence-meta' }, _.compact([
+                        $.make('span', { dir: 'auto' }).text(story.said),
+                        story.against && $.make('span', { className: 'NB-relevance-tag NB-relevance-tag-quiet NB-relevance-tag-against' }, gettext('Against this interest'))
+                    ]))
+                ]))
+            ]));
+        }));
+    },
+
+    // reader_relevance.js: an interest's label and description changed in place, as typed until Save, which sends
+    // only what changed (relevance_learned.js editor_edit). Enter saves too.
+    make_interest_editor: function (row, draft, state) {
+        var saving = state.pending && state.pending.interest_id == row.id && state.pending.action == 'edit' &&
+            (state.pending.label !== undefined || state.pending.description !== undefined);
+        var busy = !!state.pending;
+        var field = function (title, input) {
+            return $.make('label', { className: 'NB-relevance-editor-field' }, [$.make('span', title), input]);
+        };
+        return $.make('div', { className: 'NB-relevance-interest-editor' }, [
+            field(gettext('Label'), $.make('input', { type: 'text', className: 'NB-relevance-input NB-relevance-interest-input', value: draft.label,
+                maxlength: this.rules.LABEL_CHARS, autocomplete: 'off', dir: 'auto', readonly: saving, 'data-interest': row.id, 'data-field': 'label',
+                'data-focus': 'interest:' + row.id + ':label' })),
+            field(gettext('Description'), $.make('textarea', { className: 'NB-relevance-input NB-relevance-interest-input', value: draft.description,
+                maxlength: this.rules.DESCRIPTION_CHARS, rows: 2, dir: 'auto', readonly: saving, 'data-interest': row.id, 'data-field': 'description',
+                'data-focus': 'interest:' + row.id + ':description' })),
+            $.make('div', { className: 'NB-relevance-editor-buttons' }, [
+                $.make('button', { type: 'button', className: 'NB-modal-submit-button NB-modal-submit-green NB-relevance-interest-save', 'data-interest': row.id,
+                    'aria-disabled': busy ? 'true' : 'false', 'aria-busy': saving ? 'true' : 'false', 'data-focus': 'interest:' + row.id + ':save' },
+                saving ? gettext('Saving...') : gettext('Save')),
+                $.make('button', { type: 'button', className: 'NB-modal-submit-button NB-modal-submit-grey NB-relevance-interest-cancel', 'data-interest': row.id,
+                    'aria-disabled': saving ? 'true' : 'false', 'data-focus': 'interest:' + row.id + ':cancel' }, gettext('Cancel'))
+            ])
+        ]);
+    },
+
+    // reader_relevance.js: "Add an interest in your own words": what is typed, kept as it is typed, with More or Less
+    // and a strength, and Add. While the add waits for its answer, which asks for the neutral rewrite and can take a
+    // few seconds, it says so. A refusal leaves what was typed in the field and says why under it.
+    make_interest_add: function (list, state) {
+        var key = this.interest_note_key(this.scope, null);
+        var draft = state.add;
+        var busy = !!state.pending;
+        var adding = busy && state.pending.action == 'add';
+        var title = gettext('Add an interest in your own words');
+        return $.make('div', { className: 'NB-preference NB-relevance-interest NB-relevance-interest-add', 'data-row': key }, [
+            $.make('div', { className: 'NB-preference-label' }, _.compact([
+                $.make('div', { className: 'NB-preference-title' }, title),
+                $.make('div', { className: 'NB-preference-sublabel' }, this.rules.add_hint(list.learning)),
+                $.make('input', { type: 'text', className: 'NB-relevance-input NB-relevance-add-text', value: draft.text, maxlength: this.rules.DESCRIPTION_CHARS,
+                    placeholder: gettext('For example: city council meetings'), 'aria-label': title, autocomplete: 'off', dir: 'auto', readonly: adding,
+                    'data-focus': 'interest:add:text' }),
+                this.make_note(key)
+            ])),
+            $.make('div', { className: 'NB-preference-options' }, [
+                $.make('div', { className: 'NB-relevance-interest-controls' }, [
+                    $.make('div', { className: 'NB-relevance-interest-choices' }, [
+                        this.make_interest_choice('NB-relevance-add-direction', gettext('More or Less'), this.direction_choices(), draft.direction, adding,
+                            { 'data-focus': 'interest:add:direction' }),
+                        this.make_interest_choice('NB-relevance-add-strength', gettext('Strength'), this.rules.strength_choices(), draft.strength, adding,
+                            { 'data-focus': 'interest:add:strength' })
+                    ]),
+                    $.make('div', { className: 'NB-relevance-interest-actions' }, [
+                        $.make('button', { type: 'button', className: 'NB-modal-submit-button NB-modal-submit-green NB-relevance-add-button',
+                            'aria-disabled': busy ? 'true' : 'false', 'aria-busy': adding ? 'true' : 'false', 'data-focus': 'interest:add:button' },
+                        adding ? gettext('Adding...') : gettext('Add'))
+                    ])
+                ])
+            ])
+        ]);
+    },
+
+    // reader_relevance.js: the removed interests, in a group of their own that stays closed until asked, each with
+    // Restore.
+    make_removed_interests: function (rows, state) {
+        var open = !!state.removed_open;
+        var html = [$.make('div', { className: 'NB-preference NB-relevance-more-rows' }, [
+            $.make('button', { type: 'button', className: 'NB-relevance-link NB-relevance-interests-removed-toggle', 'aria-expanded': open ? 'true' : 'false',
+                'data-focus': 'interests:removed' }, this.rules.removed_toggle(rows.length, open))
+        ])];
+        if (open) html = html.concat(_.map(rows, function (row) { return this.make_removed_interest_row(row, state); }, this));
+        return this.make_group(gettext('Removed'), html);
+    },
+
+    make_removed_interest_row: function (row, state) {
+        var key = this.interest_note_key(this.scope, row.id);
+        var view = this.rules.interest_view(row, NEWSBLUR.Globals.user_id, this.scope);
+        return $.make('div', { className: 'NB-preference NB-relevance-interest NB-relevance-interest-off NB-relevance-interest-removed', 'data-row': key }, [
+            $.make('div', { className: 'NB-preference-label' }, _.compact([
+                $.make('div', { className: 'NB-preference-title NB-relevance-interest-title' }, [
+                    $.make('span', { className: 'NB-relevance-interest-label', dir: 'auto' }).text(row.label)
+                ]),
+                $.make('div', { className: 'NB-preference-sublabel NB-relevance-interest-description', dir: 'auto' }).text(row.description),
+                $.make('div', { className: 'NB-relevance-removed-text' }, view.note),
+                this.make_interest_meta(row, view, false),
+                this.make_note(key)
+            ])),
+            $.make('div', { className: 'NB-preference-options' }, [
+                $.make('div', { className: 'NB-relevance-row-controls' }, [
+                    $.make('button', { type: 'button', className: 'NB-relevance-link NB-relevance-clear NB-relevance-interest-restore', 'data-interest': row.id,
+                        'aria-disabled': state.pending ? 'true' : 'false', 'data-focus': 'interest:' + row.id + ':remove' }, gettext('Restore'))
+                ])
+            ])
+        ]);
+    },
+
+    // reader_relevance.js: a line about an edit of an interest the list no longer holds, at the top of the list.
+    interest_orphan_notes: function (scope, rows) {
+        var prefix = scope + ':interest:';
+        var ids = _.pluck(rows, 'id');
+        return _.compact(_.map(_.keys(this.notes), function (key) {
+            if (key.indexOf(prefix) !== 0) return null;
+            var interest_id = key.slice(prefix.length);
+            if (interest_id == 'add' || _.contains(ids, interest_id)) return null;
+            return $.make('div', { className: 'NB-preference NB-relevance-interests-line', 'data-row': key }, [this.make_note(key)]);
+        }, this));
+    },
+
+    // reader_relevance.js: what relevance's AI work used this month, in credits (relevance_learned.js
+    // interests_credits).
+    make_interests_credits: function (credits) {
+        var rows = _.map(credits.rows, function (row) {
+            return $.make('div', { className: 'NB-preference NB-relevance-credits-row' }, [
+                $.make('div', { className: 'NB-preference-label' }, [$.make('div', { className: 'NB-preference-title' }, row.title)]),
+                $.make('div', { className: 'NB-preference-options' }, [$.make('span', { className: 'NB-relevance-credits-amount' }).text(row.amount)])
+            ]);
+        });
+        if (credits.note) {
+            rows.push($.make('div', { className: 'NB-preference NB-relevance-interests-line' }, [
+                $.make('div', { className: 'NB-preference-sublabel' }, credits.note)
+            ]));
+        }
+        return this.make_group(credits.title, rows);
+    },
+
+    // ===================
+    // = Interest edits  =
+    // ===================
+
+    // reader_relevance.js: More or Less (direction) or a strength chosen on an interest, one request each.
+    edit_interest_field: function (interest_id, field, value) {
+        var row = this.interest_row(this.scope, interest_id);
+        if (!row || row[field] == value) return;
+        var edit = { action: 'edit', interest_id: interest_id };
+        edit[field] = value;
+        this.send_interest_edit(edit, this.scope);
+    },
+
+    // reader_relevance.js: Pause, Resume, Remove or Restore on an interest.
+    change_interest: function (interest_id, action) {
+        if (!this.interest_row(this.scope, interest_id)) return;
+        this.send_interest_edit({ action: action, interest_id: interest_id }, this.scope);
+    },
+
+    open_interest_editor: function (interest_id) {
+        var row = this.interest_row(this.scope, interest_id);
+        if (!row || this.interest_state().pending) return;
+        this.interest_state().editing[interest_id] = { label: row.label, description: row.description };
+        this.render();
+        var $input = $('.NB-relevance-interest-input[data-field="label"][data-interest="' + interest_id + '"]', this.$modal);
+        if ($input.length) $input[0].focus({ preventScroll: true });
+    },
+
+    close_interest_editor: function (interest_id) {
+        var state = this.interest_state();
+        var pending = state.pending;
+        if (pending && pending.interest_id == interest_id && (pending.label !== undefined || pending.description !== undefined)) return;
+        delete state.editing[interest_id];
+        this.clear_note(this.interest_note_key(this.scope, interest_id));
+        this.render();
+    },
+
+    // reader_relevance.js: Save on an interest edited in place sends what changed; with nothing changed it closes.
+    save_interest_editor: function (interest_id) {
+        var draft = this.interest_state().editing[interest_id];
+        var row = this.interest_row(this.scope, interest_id);
+        if (!draft || !row) return;
+        var edit = this.rules.editor_edit(row, draft);
+        if (!edit) {
+            this.close_interest_editor(interest_id);
+            return;
+        }
+        this.send_interest_edit(edit, this.scope);
+    },
+
+    // reader_relevance.js: Add with what is typed in the add field, More or Less and its strength. With nothing typed
+    // it sends nothing and the field takes the keyboard.
+    add_interest: function (scope) {
+        scope = scope || this.scope;
+        var edit = this.rules.add_edit(this.interest_state(scope).add);
+        if (!edit) {
+            var $field = $('.NB-relevance-add-text', this.$modal);
+            if ($field.length) $field[0].focus({ preventScroll: true });
+            return;
+        }
+        this.send_interest_edit(edit, scope);
+    },
+
+    // reader_relevance.js: Save again or Try again after an edit wasn't made: an add or an edit in place sends what
+    // its field holds now, and any other edit is sent again as it was, each with the revision the list holds now.
+    resend_interest: function (edit, scope) {
+        if (edit.action == 'add') {
+            this.add_interest(scope);
+        } else if (edit.action == 'edit' && this.interest_state(scope).editing[edit.interest_id] && scope == this.scope) {
+            this.save_interest_editor(edit.interest_id);
+        } else {
+            this.send_interest_edit(edit, scope);
+        }
+    },
+
+    // reader_relevance.js: one edit of a profile's interests, on the presses' queue (assetmodel.js
+    // save_relevance_interest), naming the revision the list was read with. It shows at once (relevance_learned.js
+    // interest_shown) and the next waits for its answer. The answer is the profile's interests as they are now, which
+    // the list takes: an added interest, or a description edited in place, says what became of what was typed, and
+    // an edit in place closes. A refusal says the server's words where the edit was made and keeps what was typed:
+    // interests_changed brings the interests as they are now, which the list takes, and offers Save again; an
+    // interest no longer there asks for the list again. No answer offers Try again. An answer that comes after the
+    // list was asked for again is set aside.
+    send_interest_edit: function (edit, scope) {
+        var state = this.interest_state(scope);
+        var key = this.rules.list_key(this.rules.INTERESTS, scope);
+        var list = this.lists[key];
+        if (state.pending || !list || !list.loaded) return;
+        var place = this.interest_note_key(scope, edit.interest_id);
+        var before = _.pluck(list.rows, 'id');
+        var sequence = list.sequence;
+        state.pending = edit;
+        this.clear_note(place);
+        this.render();
+        this.model.save_relevance_interest(this.rules.interest_request(edit, scope, list.revision), _.bind(function (answer) {
+            state.pending = null;
+            if (this.lists[key].sequence !== sequence) return this.render();
+            this.lists[key] = this.rules.interests_taken(this.lists[key], answer);
+            if (edit.action == 'add') {
+                state.add = this.rules.new_add_draft();
+                var added = this.rules.added_row(this.lists[key].rows, before, NEWSBLUR.Globals.user_id);
+                if (added) {
+                    this.show_note(this.interest_note_key(scope, added.id), { kind: 'saved', text: this.rules.added_note(added, edit.text), seconds: 12 });
+                }
+            } else if (edit.label !== undefined || edit.description !== undefined) {
+                delete state.editing[edit.interest_id];
+                var rewritten = edit.description !== undefined &&
+                    this.rules.edited_note(this.interest_row(scope, edit.interest_id), edit.description);
+                if (rewritten) this.show_note(place, { kind: 'saved', text: rewritten, seconds: 12 });
+            }
+            this.set_status('saved');
+            this.render();
+        }, this), _.bind(function (response) {
+            state.pending = null;
+            var failed = this.rules.interest_refusal(response);
+            if (this.lists[key].sequence === sequence) {
+                if (failed.takes) this.lists[key] = this.rules.interests_taken(this.lists[key], response);
+                else if (failed.reload) this.load_list(this.rules.INTERESTS, false, scope);
+            }
+            this.clear_note(place);
+            this.notes[place] = { kind: 'failed', text: failed.text, action: failed.action ? 'interest' : null, action_title: failed.action_title,
+                interest: { edit: edit, scope: scope } };
+            this.render();
+        }, this));
+    },
+
     // ======================
     // = More and less tab  =
     // ======================
@@ -473,11 +897,16 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
 
     // reader_relevance.js: what the profile shown has learned from, or that it has nothing to go on yet, under the
     // Team and Yours switch on every tab (relevance_learned.js header). On the team's it holds the team's totals,
-    // the one place that says them: one sentence from one answer, the profile's.
+    // the one place that says them: one sentence from one answer, the profile's. A profile that learned nothing
+    // waits for its interests (load_profile_once), since one that counts ranks stories and the header then has
+    // nothing to say, unless it was reset or is rebuilding. Interests that didn't load leave the header as it was.
     make_header: function () {
         var profile = this.profile(this.scope);
-        if (!profile.loaded) {
-            if (profile.error) {
+        var interests = this.list(this.rules.INTERESTS, this.scope);
+        var ranked_by_interests = this.rules.interests_rank(interests);
+        var learned = profile.loaded && profile.answer && profile.answer.exists && profile.answer.learned;
+        if (!profile.loaded || (!learned && ranked_by_interests === null && interests.loading)) {
+            if (!profile.loaded && profile.error) {
                 return $.make('div', { className: 'NB-relevance-summary NB-relevance-summary-error', role: 'alert' }, _.compact([
                     $.make('div', { className: 'NB-relevance-error', dir: 'auto' }).text(profile.error),
                     profile.retry && this.make_button('NB-relevance-summary-retry', gettext('Try again')).attr('data-focus', 'header:retry')
@@ -487,8 +916,9 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
                 $.make('div', { className: 'NB-modal-loading NB-active' })
             ]);
         }
-        var header = this.rules.header(profile, this.scope, this.language(), new Date());
-        return $.make('div', { className: 'NB-preference-group NB-relevance-summary' + (header.learned ? '' : ' NB-relevance-summary-nothing') }, [
+        var header = this.rules.header(profile, this.scope, this.language(), new Date(), ranked_by_interests);
+        if (!header.title && !header.meta.length && !header.status) return null;
+        return $.make('div', { className: 'NB-preference-group NB-relevance-summary' + (header.nothing ? ' NB-relevance-summary-nothing' : '') }, [
             $.make('div', { className: 'NB-preference-group-rows' }, [
                 $.make('div', { className: 'NB-preference NB-relevance-summary-row' }, [
                     $.make('div', { className: 'NB-preference-label' }, _.compact([
@@ -521,10 +951,13 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
     },
 
     // reader_relevance.js: the header of a profile is asked once, when the profile is first shown, whichever tab is
-    // open, and the tabs share it.
+    // open, and the tabs share it. So are its interests, which the header needs (make_header) and the Interests tab
+    // shows.
     load_profile_once: function (scope) {
         var profile = this.profile(scope);
         if (!profile.loaded && !profile.loading && !profile.error) this.load_profile(scope);
+        var interests = this.list(this.rules.INTERESTS, scope);
+        if (!interests.loaded && !interests.loading && !interests.error) this.load_list(this.rules.INTERESTS, false, scope);
     },
 
     // reader_relevance.js: asks a profile's header (apps/relevance/views.py profile), once as it is first shown, again
@@ -647,7 +1080,7 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
             $.make('span', { className: 'NB-relevance-icon NB-relevance-icon-warning', 'aria-hidden': 'true' }),
             $.make('div', { className: 'NB-relevance-reset-ask' }, _.compact([
                 $.make('div', { className: 'NB-relevance-reset-question', dir: 'auto' }).text(question.question),
-                $.make('div', { className: 'NB-relevance-reset-text', dir: 'auto' }).text(_.compact([question.forgets, question.keeps, question.activity]).join(' ')),
+                $.make('div', { className: 'NB-relevance-reset-text', dir: 'auto' }).text(_.compact([question.forgets, question.interests, question.keeps, question.activity]).join(' ')),
                 $.make('label', { className: 'NB-relevance-reset-field' }, [
                     $.make('span').text(this.rules.reset_prompt()),
                     $.make('input', {
@@ -742,9 +1175,9 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
     },
 
     // reader_relevance.js: a reset profile starts again from nothing: its lists are asked again from the top (each
-    // tab's once, when it is shown), with any page still on its way set aside, its header is asked again, and the
-    // reader's loaded stories ranked by it show no press. The lists behind the dialog that it ranked hear
-    // relevance:ranked on the socket and offer Sort again (common/relevance_order.js heard_ranked).
+    // tab's once, when it is shown), with any page still on its way set aside, its header and interests are asked
+    // again, and the reader's loaded stories ranked by it show no press. The lists behind the dialog that it ranked
+    // hear relevance:ranked on the socket and offer Sort again (common/relevance_order.js heard_ranked).
     reset_profile_done: function (scope) {
         _.each(this.rules.reset_lists(scope), function (key) {
             var old = this.lists[key];
@@ -756,8 +1189,12 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
         _.each(_.keys(this.notes), function (key) {
             if (key.indexOf(scope + ':') === 0) this.clear_note(key);
         }, this);
+        // reader_relevance.js: the interests being edited in place are gone with the rest; what is typed in the add
+        // field stays, to be added to the profile as it is now.
+        _.extend(this.interest_state(scope), { editing: {}, evidence: {}, removed_open: false });
         this.forget_loaded_presses(scope);
         this.load_profile(scope);
+        this.load_list(this.rules.INTERESTS, false, scope);
         if (scope == this.scope) this.load_tab();
         this.render();
         this.fit_footer();
@@ -798,7 +1235,8 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
         this.lists[key] = list;
         var sequence = list.sequence;
         var fetch = kind == this.rules.CONTRIBUTIONS ? 'fetch_relevance_contributions' :
-            kind == this.rules.SITES ? 'fetch_relevance_sites' : 'fetch_relevance_history';
+            kind == this.rules.SITES ? 'fetch_relevance_sites' :
+                kind == this.rules.INTERESTS ? 'fetch_relevance_interests' : 'fetch_relevance_history';
         this.render();
         this.model[fetch](this.rules.page_params(list, scope, more, kind), _.bind(function (answer) {
             if (this.lists[key].sequence !== sequence) return;
@@ -1124,6 +1562,8 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
             this.send_press(_.extend({}, note.press, { before: row ? row.value || 0 : note.press.before }));
         } else if (note.action == 'retry' && note.change) {
             this.change_contribution(note.change.row_key, note.change.restore, note.change.scope);
+        } else if (note.action == 'interest' && note.interest) {
+            this.resend_interest(note.interest.edit, note.interest.scope);
         }
     },
 
@@ -1159,6 +1599,54 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
         on('.NB-relevance-retry', function () { this.retry_tab(); });
         on('.NB-relevance-all-presses', function () { this.switch_to_tab('votes'); });
         on('.NB-relevance-summary-retry', function () { this.load_profile(this.scope); });
+        // reader_relevance.js: the Interests tab. A control pressed while an edit waits does nothing
+        // (send_interest_edit sends one at a time).
+        var interest = function ($control) { return $control.attr('data-interest'); };
+        on('.NB-relevance-interest-direction li', function ($option) {
+            this.edit_interest_field(interest($option), 'direction', parseInt($option.attr('data-value'), 10));
+        });
+        on('.NB-relevance-interest-strength li', function ($option) {
+            this.edit_interest_field(interest($option), 'strength', parseInt($option.attr('data-value'), 10));
+        });
+        on('.NB-relevance-interest-edit', function ($button) { this.open_interest_editor(interest($button)); });
+        on('.NB-relevance-interest-save', function ($button) { this.save_interest_editor(interest($button)); });
+        on('.NB-relevance-interest-cancel', function ($button) { this.close_interest_editor(interest($button)); });
+        on('.NB-relevance-interest-pause', function ($button) { this.change_interest(interest($button), $button.attr('data-action')); });
+        on('.NB-relevance-interest-remove', function ($button) { this.change_interest(interest($button), 'remove'); });
+        on('.NB-relevance-interest-restore', function ($button) { this.change_interest(interest($button), 'restore'); });
+        on('.NB-relevance-interest-stories', function ($button) {
+            var evidence = this.interest_state().evidence;
+            evidence[interest($button)] = !evidence[interest($button)];
+            this.render();
+        });
+        on('.NB-relevance-interests-removed-toggle', function () {
+            var state = this.interest_state();
+            state.removed_open = !state.removed_open;
+            this.render();
+        });
+        on('.NB-relevance-add-direction li, .NB-relevance-add-strength li', function ($option) {
+            var state = this.interest_state();
+            if (state.pending && state.pending.action == 'add') return;
+            var field = $option.closest('.NB-relevance-add-direction').length ? 'direction' : 'strength';
+            state.add[field] = parseInt($option.attr('data-value'), 10);
+            this.render();
+        });
+        on('.NB-relevance-add-button', function () { this.add_interest(this.scope); });
+        // reader_relevance.js: what is typed is kept as it is typed, without drawing the dialog again, and Enter in a
+        // field adds or saves.
+        this.$modal.on('input', '.NB-relevance-add-text', function () {
+            self.interest_state().add.text = $(this).val();
+        });
+        this.$modal.on('input', '.NB-relevance-interest-input', function () {
+            var draft = self.interest_state().editing[$(this).attr('data-interest')];
+            if (draft) draft[$(this).attr('data-field')] = $(this).val();
+        });
+        this.$modal.on('keydown', '.NB-relevance-add-text, .NB-relevance-interest-input', function (e) {
+            if (e.which != 13) return;
+            e.preventDefault();
+            if ($(this).is('.NB-relevance-add-text')) self.add_interest(self.scope);
+            else self.save_interest_editor($(this).attr('data-interest'));
+        });
         on('.NB-relevance-reset', function () { this.ask_reset(); });
         on('.NB-relevance-reset-cancel', function () { this.cancel_reset(); });
         on('.NB-relevance-reset-confirm', function () { this.confirm_reset(); });

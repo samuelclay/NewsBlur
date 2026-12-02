@@ -44,15 +44,17 @@ function contribution(story_hash, kind, seconds, hours, excluded) {
     };
 }
 
-test('the dialog opens on the tab and profile asked for, and on the team\'s only for someone on a team', () => {
-    assert.deepEqual(plain(rules.opening({}, true)), { tab: 'votes', scope: 'personal' });
+test('the dialog opens on the tab and profile asked for, on Interests when none is named, and on the team\'s only for someone on a team', () => {
+    assert.deepEqual(plain(rules.opening({}, true)), { tab: 'interests', scope: 'personal' });
     assert.deepEqual(plain(rules.opening({ tab: 'taught', scope: 'team' }, true)), { tab: 'taught', scope: 'team' });
-    // A deep link to the team's profile from someone on no team, and to a tab this part doesn't draw.
+    // A deep link to the team's profile from someone on no team, and to a tab the dialog doesn't draw.
     assert.deepEqual(plain(rules.opening({ tab: 'taught', scope: 'team' }, false)), { tab: 'taught', scope: 'personal' });
-    assert.deepEqual(plain(rules.opening({ tab: 'interests', scope: 'everyone' }, true)), { tab: 'votes', scope: 'personal' });
-    // The deep link's relevance_tab=sites (views/feed_list_view.js) opens Sites.
+    assert.deepEqual(plain(rules.opening({ tab: 'credits', scope: 'everyone' }, true)), { tab: 'interests', scope: 'personal' });
+    // The deep link's relevance_tab=sites (views/feed_list_view.js) opens Sites, and Why's link to the interests
+    // (views/relevance_why_popover.js open_interests) the team's Interests.
     assert.deepEqual(plain(rules.opening({ tab: 'sites', scope: 'team' }, true)), { tab: 'sites', scope: 'team' });
-    assert.deepEqual(plain(rules.tabs().map(tab => tab.name)), ['votes', 'taught', 'sites']);
+    assert.deepEqual(plain(rules.opening({ tab: 'interests', scope: 'team' }, true)), { tab: 'interests', scope: 'team' });
+    assert.deepEqual(plain(rules.tabs().map(tab => tab.name)), ['interests', 'votes', 'taught', 'sites']);
 });
 
 test('a list pages as the server pages: the next page goes after the last without repeating a row, and ends with no cursor', () => {
@@ -231,7 +233,7 @@ const ferry_cranes = { id: 'cranes', story_hash: '109:e51613', story_feed_id: 10
 
 test('switching a press from the list sends one request in the list\'s profile and shows on the loaded story at once, and Undo sends the earlier value back', () => {
     const page = learned_dialog(ARCHIVE, { stories: [{ ...thrift_store, relevance_vote: 1 }] });
-    const dialog = page.open({});
+    const dialog = page.open({ tab: 'votes' });
     const history = page.sent('/relevance/history');
     assert.deepEqual(plain(history.map(request => [request.group, request.type, request.data])), [['rapid', 'GET', { scope: 'personal' }]]);
     page.answer(history[0], { code: 1, scope: 'personal', next_cursor: null, feeds: { 627: { id: 627, feed_title: 'Originally Reported' } },
@@ -260,7 +262,7 @@ test('switching a press from the list sends one request in the list\'s profile a
 
 test('a press changed on the team\'s profile shows on a team site\'s loaded story, and one in the person\'s own history of a site now in a team folder doesn\'t', () => {
     const page = learned_dialog(PRO, { team: true, stories: [{ ...ferry_cranes, relevance_vote: 1 }] });
-    const dialog = page.open({ scope: 'team' });
+    const dialog = page.open({ tab: 'votes', scope: 'team' });
     page.answer(page.sent('/relevance/history')[0], { code: 1, scope: 'team', next_cursor: null, feeds: {},
         presses: [press('109:e51613', 1, PRIYA, 'priya', 1)] });
     assert.equal(rules.who_pressed(dialog.press_row('team', '109:e51613'), MAYA), 'Pressed by priya');
@@ -280,7 +282,7 @@ test('a press changed on the team\'s profile shows on a team site\'s loaded stor
 
 test('a teammate\'s press, switch or clear heard live shows on the team\'s More and less rows with who made it, and a press of a story the tab doesn\'t list yet asks for its first page again', () => {
     const page = learned_dialog({ ...PRO, username: 'maya' }, { team: true, stories: [{ ...ferry_cranes, relevance_vote: 1 }] });
-    const dialog = page.open({ scope: 'team' });
+    const dialog = page.open({ tab: 'votes', scope: 'team' });
     page.answer(page.sent('/relevance/history')[0], { code: 1, scope: 'team', next_cursor: null, feeds: {},
         presses: [press('109:e51613', 1, MAYA, 'maya', 1)] });
     const shown = () => {
@@ -324,7 +326,7 @@ test('a teammate\'s press, switch or clear heard live shows on the team\'s More 
 
 test('a press made in the dialog and one made on the story\'s row are one story\'s presses: the later decides, and when both fail the story goes back to what the server last confirmed', () => {
     const page = learned_dialog(PRO, { team: true, stories: [{ ...ferry_cranes, relevance_vote: 1 }] });
-    const dialog = page.open({ scope: 'team' });
+    const dialog = page.open({ tab: 'votes', scope: 'team' });
     page.answer(page.sent('/relevance/history')[0], { code: 1, scope: 'team', next_cursor: null, feeds: {},
         presses: [press('109:e51613', 1, PRIYA, 'priya', 1)] });
     const story = () => page.story('109:e51613').get('relevance_vote');
@@ -342,7 +344,7 @@ test('a press made in the dialog and one made on the story\'s row are one story\
 
 test('a failed press puts the row and the loaded story back and offers Retry, and a refused one says why', () => {
     const page = learned_dialog(ARCHIVE, { stories: [{ ...thrift_store, relevance_vote: -1 }] });
-    const dialog = page.open({});
+    const dialog = page.open({ tab: 'votes' });
     page.answer(page.sent('/relevance/history')[0], { code: 1, next_cursor: null, feeds: {}, presses: [press('627:a1b2c3', -1, MAYA, 'maya', 2)] });
     const row = () => dialog.press_row('personal', '627:a1b2c3');
 
@@ -363,9 +365,11 @@ test('a failed press puts the row and the loaded story back and offers Retry, an
 test('Remove and Undo on a contribution send its story, kind and profile, and a failed one puts the row back and says why', () => {
     const page = learned_dialog(PRO, { team: true });
     const dialog = page.open({ tab: 'taught', scope: 'team' });
-    // What you taught on the team's profile lists only maya's own presses (mine=1), after the header's profile.
+    // What you taught on the team's profile lists only maya's own presses (mine=1), after the header's profile and
+    // interests.
     assert.deepEqual(plain(page.requests.map(request => [request.url, request.data])), [['/relevance/profile', { scope: 'team' }],
-        ['/relevance/history', { scope: 'team', mine: '1' }], ['/relevance/contributions', { scope: 'team' }]]);
+        ['/relevance/interests', { scope: 'team' }], ['/relevance/history', { scope: 'team', mine: '1' }],
+        ['/relevance/contributions', { scope: 'team' }]]);
     page.answer(page.sent('/relevance/history')[0], { code: 1, next_cursor: null, feeds: {}, presses: [] });
     page.answer(page.sent('/relevance/contributions')[0], { code: 1, scope: 'team', next_cursor: null, feeds: {}, team_total: 412,
         contributions: [contribution('109:e51613', 'read', 180, 1), contribution('41:9f0e1d', 'save', null, 5)] });
@@ -576,7 +580,7 @@ test('without the counts, What you taught takes Your presses from everyone\'s, a
 
 test('a press whose story is gone is tagged, and Undo of its clear presses it again with the same request; past the hour the server\'s message says why', () => {
     const page = learned_dialog(ARCHIVE);
-    const dialog = page.open({});
+    const dialog = page.open({ tab: 'votes' });
     page.answer(page.sent('/relevance/history')[0], { code: 1, next_cursor: null, feeds: {}, press_count: 1, own_press_count: 1,
         presses: [{ ...press('627:a1b2c3', 1, MAYA, 'maya', 30), story_gone: true }] });
     const row = () => dialog.press_row('personal', '627:a1b2c3');
@@ -604,7 +608,7 @@ test('a press whose story is gone is tagged, and Undo of its clear presses it ag
 
 test('the Team and Yours switch asks the profile chosen, and a page that comes after a switch lands only in its own list', () => {
     const page = learned_dialog(PRO, { team: true });
-    const dialog = page.open({});
+    const dialog = page.open({ tab: 'votes' });
     assert.equal(dialog.team_name, 'Harbor Dispatch');
     dialog.switch_scope('team');
     const [personal, team] = page.sent('/relevance/history');
@@ -627,7 +631,7 @@ test('the Team and Yours switch asks the profile chosen, and a page that comes a
 
 test('Show more asks for the page after the last, and a cursor that expired loads the list again from the newest', () => {
     const page = learned_dialog(ARCHIVE);
-    const dialog = page.open({});
+    const dialog = page.open({ tab: 'votes' });
     page.answer(page.sent('/relevance/history')[0], { code: 1, next_cursor: 'c1', feeds: {},
         presses: [press('627:a1b2c3', 1, MAYA, 'maya', 1)] });
     dialog.load_list(rules.HISTORY, true, 'personal');
@@ -655,18 +659,18 @@ test('the header has nothing to go on for a profile that doesn\'t exist or learn
     // apps/relevance/summary.py: no profile yet, and one that has presses but no rebuild has learned from them.
     for (const answer of [profile_answer('personal', { exists: false, learned: false, presses: 0, examples: { total: 0 }, sites: 0 }),
         profile_answer('personal', { learned: false, state: null, presses: 3, examples: { total: 0 }, sites: 0 })]) {
-        assert.deepEqual(header('personal', answer), { learned: false, title: 'Nothing to go on yet',
+        assert.deepEqual(header('personal', answer), { learned: false, nothing: true, title: 'Nothing to go on yet',
             text: "Every story is Neutral for now. Press More like this or Less like this on a few stories and they'll start to sort.",
             people: null, meta: [], status: null });
     }
     assert.equal(header('team', profile_answer('team', { learned: false })).text,
         "Every story in team folders is Neutral for now. Press More like this or Less like this on a few team stories and they'll start to sort.");
 
-    assert.deepEqual(header('personal', profile_answer('personal')), { learned: true,
+    assert.deepEqual(header('personal', profile_answer('personal')), { learned: true, nothing: false,
         title: 'Learned from 412 stories you read, 38 saves and shares, and 21 presses.', text: null, people: null,
         meta: ['64 stories to compare with', '5 sites ranked by habit'], status: null });
     const team = header('team', profile_answer('team', { reset_date: '2026-11-28T09:30:01Z', examples: { more: 1, total: 1 }, sites: 1 }), -1);
-    assert.deepEqual(team, { learned: true, title: 'Learned from 412 stories the team read, 38 saves and shares, and 20 presses.', text: null,
+    assert.deepEqual(team, { learned: true, nothing: false, title: 'Learned from 412 stories the team read, 38 saves and shares, and 20 presses.', text: null,
         people: "Totals for all 5 of you, on team folders only. Nobody's private reading is counted.",
         meta: ['1 story to compare with', '1 site ranked by habit', 'Reset on November 28'], status: null });
     // A team of one seat, and a profile that learned only from training.
@@ -710,12 +714,14 @@ test('Reset takes the word as the server does, sends the profile and the word, a
     assert.deepEqual(plain(rules.reset_question('personal', 7, null, 'en')), {
         question: 'Reset your relevance?',
         forgets: 'It forgets your 7 presses and what it learned from your reading, saves and shares.',
+        interests: 'Your interests go too, those you added among them.',
         keeps: 'Your training, saved and shared stories, and what you have read stay as they are.', activity: null });
     assert.equal(rules.reset_question('personal', 1, null, 'en').forgets, 'It forgets your 1 press and what it learned from your reading, saves and shares.');
     assert.equal(rules.reset_question('personal', null, null, 'en').forgets, 'It forgets your presses and what it learned from your reading, saves and shares.');
     assert.deepEqual(plain(rules.reset_question('team', 1240, 'Harbor Dispatch', 'en')), {
         question: 'Reset relevance for everyone on Harbor Dispatch?',
         forgets: "It forgets the team's presses, 1,240 of them in folders you see, and what it learned from the team's reading, saves and shares.",
+        interests: "The team's interests go too, those added by hand among them.",
         keeps: 'Training, saved and shared stories, and what everyone has read stay as they are.',
         activity: "The team's Activity will show that you reset it." });
     assert.equal(rules.reset_question('team', 0, 'Harbor Dispatch', 'en').forgets,
@@ -727,12 +733,12 @@ test('Reset takes the word as the server does, sends the profile and the word, a
         assert.deepEqual(plain(rules.reset_failed({ code: -1, reason, message })), { text: message, retry: false }, reason);
     }
     assert.deepEqual(plain(rules.reset_failed(null)), { text: "Couldn't reset. Try again.", retry: true });
-    assert.deepEqual(plain(rules.reset_lists('team')), ['history:team', 'own_presses:team', 'contributions:team', 'sites:team']);
+    assert.deepEqual(plain(rules.reset_lists('team')), ['interests:team', 'history:team', 'own_presses:team', 'contributions:team', 'sites:team']);
 });
 
 test('the header is asked once a profile whichever tabs are shown, and the Sites tab pages by its cursor, starting again from the top when the cursor expired', () => {
     const page = learned_dialog(PRO, { team: true });
-    const dialog = page.open({});
+    const dialog = page.open({ tab: 'votes' });
     page.answer(page.sent('/relevance/profile')[0], profile_answer('personal'));
     dialog.switch_to_tab('taught');
     dialog.switch_to_tab('sites');
@@ -761,7 +767,7 @@ test('the header is asked once a profile whichever tabs are shown, and the Sites
 
 test('Reset with a word that isn\'t the one sends nothing and says so; with it, Reset is sent once on the presses\' queue, can\'t be pressed again while it waits, and once done the header and each tab\'s lists are asked again once, from the top', () => {
     const page = learned_dialog(PRO, { team: true, stories: [{ ...thrift_store, relevance_vote: 1 }, { ...ferry_cranes, relevance_vote: -1 }] });
-    const dialog = page.open({});
+    const dialog = page.open({ tab: 'votes' });
     page.answer(page.sent('/relevance/profile')[0], profile_answer('personal', { presses: 3 }));
     page.answer(page.sent('/relevance/history')[0], { code: 1, next_cursor: 'c1', feeds: {}, presses: [press('627:a1b2c3', 1, MAYA, 'maya', 2)] });
     dialog.switch_to_tab('sites');
@@ -802,7 +808,7 @@ test('Reset with a word that isn\'t the one sends nothing and says so; with it, 
 
 test('a refused or unanswered Reset says why, changes nothing, and can be pressed again', () => {
     const page = learned_dialog(PRO, { team: true });
-    const dialog = page.open({ scope: 'team' });
+    const dialog = page.open({ tab: 'votes', scope: 'team' });
     page.answer(page.sent('/relevance/profile')[0], profile_answer('team'));
     dialog.ask_reset();
     dialog.reset_state('team').word = 'reset';
@@ -816,4 +822,266 @@ test('a refused or unanswered Reset says why, changes nothing, and can be presse
         [false, "Couldn't reset. Try again.", 2]);
     assert.equal(page.sent('/relevance/profile').length, 1);
     assert.deepEqual(plain(page.sent('/relevance/reset')[1].data), { scope: 'team', confirm: 'reset' });
+});
+
+// relevance_learned.test.js: an interest and GET /relevance/interests as apps/relevance/interests.py interests_answer
+// answers, which an edit's answer and an interests_changed refusal carry too.
+function interest(id, fields) {
+    return Object.assign({
+        id, label: 'Label ' + id, description: 'Stories about ' + id, direction: 1, strength: 2, source: 'learned', set_by_hand: false,
+        paused: false, removed: false, counts: true, added_by: null, added_by_username: null, edited_by: null, edited_by_username: null,
+        updated_date: '2026-12-01T10:00:00Z', evidence: [],
+    }, fields);
+}
+
+function interests_answer(scope, interests, fields) {
+    return Object.assign({
+        code: 1, scope, revision: 4, interests,
+        learning: { available: true, learned_date: '2026-12-01T09:00:00Z', presses_since: 0, learns_after: 3 },
+        matching: { resting: false, reason: null, until: null, used: { relevance_matching: 0, relevance_interests: 0 }, available: true },
+    }, scope == 'team' ? { team_name: 'Harbor Dispatch' } : {}, fields);
+}
+
+const ADDED = { source: 'added', set_by_hand: true, added_by: MAYA, added_by_username: 'maya', edited_by: MAYA, edited_by_username: 'maya' };
+
+test('the dialog opens on the profile\'s interests, and each edit is one request naming the revision the last answer gave, shown at once, one at a time, put back when no answer comes and sent again by Try again', () => {
+    const page = learned_dialog(PRO, { team: true });
+    const dialog = page.open({});
+    assert.deepEqual(plain(page.sent('/relevance/interests').map(request => [request.group, request.type, request.data])),
+        [['rapid', 'GET', { scope: 'personal' }]]);
+    page.answer(page.sent('/relevance/interests')[0], interests_answer('personal', [interest('i1'), interest('i2', ADDED)]));
+    const edits = () => page.sent('/relevance/interest');
+    const shown = id => rules.interest_groups(dialog.list(rules.INTERESTS).rows, dialog.interest_state('personal').pending).listed.find(row => row.id == id);
+
+    dialog.edit_interest_field('i1', 'strength', 3);
+    assert.deepEqual(plain(edits().map(request => [request.group, request.data])),
+        [['relevance', { scope: 'personal', revision: '4', action: 'edit', interest_id: 'i1', strength: '3' }]]);
+    assert.equal(shown('i1').strength, 3);
+    // While it waits another edit sends nothing, since it would name the revision the first one changes.
+    dialog.change_interest('i2', 'pause');
+    assert.equal(edits().length, 1);
+    page.answer(edits()[0], interests_answer('personal', [interest('i1', { strength: 3, set_by_hand: true, edited_by: MAYA }),
+        interest('i2', ADDED)], { revision: 5 }));
+
+    dialog.change_interest('i2', 'pause');
+    assert.deepEqual(plain(edits()[1].data), { scope: 'personal', revision: '5', action: 'pause', interest_id: 'i2' });
+    assert.equal(shown('i2').paused, true);
+    // No answer: the interest shows as it was, and Try again sends the same edit.
+    page.fail(edits()[1]);
+    const note = dialog.notes['personal:interest:i2'];
+    assert.deepEqual([shown('i2').paused, note.text, note.action_title], [false, "Couldn't save. Check your connection and try again.", 'Try again']);
+    dialog.note_action('personal:interest:i2');
+    assert.deepEqual(plain(edits()[2].data), { scope: 'personal', revision: '5', action: 'pause', interest_id: 'i2' });
+    page.answer(edits()[2], interests_answer('personal', [interest('i1', { strength: 3 }), interest('i2', { ...ADDED, paused: true })], { revision: 6 }));
+    assert.equal(dialog.notes['personal:interest:i2'], undefined);
+
+    // The strength already chosen sends nothing; More or Less, Resume, Remove and Restore each send theirs.
+    dialog.edit_interest_field('i1', 'strength', 3);
+    assert.equal(edits().length, 3);
+    dialog.edit_interest_field('i1', 'direction', -1);
+    page.answer(edits()[3], interests_answer('personal', [interest('i1', { strength: 3, direction: -1 }), interest('i2', { ...ADDED, paused: true })], { revision: 7 }));
+    dialog.change_interest('i2', 'resume');
+    page.answer(edits()[4], interests_answer('personal', [interest('i1', { strength: 3, direction: -1 }), interest('i2', ADDED)], { revision: 8 }));
+    dialog.change_interest('i1', 'remove');
+    assert.deepEqual(plain(rules.interest_groups(dialog.list(rules.INTERESTS).rows, dialog.interest_state('personal').pending).removed.map(row => row.id)), ['i1']);
+    page.answer(edits()[5], interests_answer('personal', [interest('i1', { strength: 3, direction: -1, removed: true }), interest('i2', ADDED)], { revision: 9 }));
+    dialog.change_interest('i1', 'restore');
+    assert.deepEqual(plain(edits().slice(3).map(request => request.data)), [
+        { scope: 'personal', revision: '6', action: 'edit', interest_id: 'i1', direction: '-1' },
+        { scope: 'personal', revision: '7', action: 'resume', interest_id: 'i2' },
+        { scope: 'personal', revision: '8', action: 'remove', interest_id: 'i1' },
+        { scope: 'personal', revision: '9', action: 'restore', interest_id: 'i1' }]);
+});
+
+test('an add sends what is typed with More or Less and a strength, and nothing while nothing is typed; once saved the field is empty and the new interest says whether its description was rewritten; an edit in place sends only what changed and says so too', () => {
+    const page = learned_dialog(PRO, { team: true });
+    const dialog = page.open({ tab: 'interests', scope: 'team' });
+    page.answer(page.sent('/relevance/interests')[0], interests_answer('team', [interest('i1')]));
+    const edits = () => page.sent('/relevance/interest');
+    const state = dialog.interest_state('team');
+
+    state.add.text = '   ';
+    dialog.add_interest('team');
+    assert.equal(edits().length, 0);
+    Object.assign(state.add, { text: '  no more   crypto price talk ', direction: -1, strength: 3 });
+    dialog.add_interest('team');
+    assert.deepEqual(plain(edits()[0].data),
+        { scope: 'team', revision: '4', action: 'add', text: 'no more crypto price talk', direction: '-1', strength: '3' });
+    // apps/relevance/interests.py: saved as typed, then rewritten in neutral words in the same request.
+    page.answer(edits()[0], interests_answer('team', [interest('i1'), interest('n1', { ...ADDED, label: 'no more crypto price talk',
+        description: 'Stories about cryptocurrency prices', direction: -1, strength: 3 })], { revision: 5 }));
+    assert.deepEqual(plain(state.add), rules.new_add_draft());
+    assert.equal(dialog.notes['team:interest:n1'].text,
+        'Added. Its description above is what you wrote, in neutral words for AI matching. Edit it if it reads wrong.');
+    // A rewrite that couldn't be made leaves the description as typed, and the row says only that it was added.
+    state.add.text = 'harbor cranes';
+    dialog.add_interest('team');
+    page.answer(edits()[1], interests_answer('team', [interest('i1'), interest('n2', { ...ADDED, label: 'harbor cranes', description: 'harbor cranes' })], { revision: 6 }));
+    assert.equal(dialog.notes['team:interest:n2'].text, 'Added.');
+
+    // Edited in place: only the description changed is sent, with the spaces the server takes out taken out, and the
+    // editor closes once it is saved. Saving with nothing changed sends nothing.
+    dialog.open_interest_editor('i1');
+    state.editing.i1.description = ' Stories about  ferry   timetables ';
+    dialog.save_interest_editor('i1');
+    assert.deepEqual(plain(edits()[2].data),
+        { scope: 'team', revision: '6', action: 'edit', interest_id: 'i1', description: 'Stories about ferry timetables' });
+    page.answer(edits()[2], interests_answer('team', [interest('i1', { description: 'Stories about ferry timetables', set_by_hand: true })], { revision: 7 }));
+    assert.deepEqual([state.editing.i1, dialog.notes['team:interest:i1']], [undefined, undefined]);
+    // A description the server rewrote says so on the row, as an add does.
+    dialog.open_interest_editor('i1');
+    state.editing.i1.description = 'ferry gossip, no ads';
+    dialog.save_interest_editor('i1');
+    page.answer(edits()[3], interests_answer('team', [interest('i1', { description: 'Stories about ferry services', set_by_hand: true })], { revision: 8 }));
+    assert.equal(dialog.notes['team:interest:i1'].text,
+        'Saved. Its description above is what you wrote, in neutral words for AI matching. Edit it if it reads wrong.');
+    dialog.open_interest_editor('i1');
+    state.editing.i1.label = 'Label i1 ';
+    dialog.save_interest_editor('i1');
+    assert.deepEqual([edits().length, state.editing.i1], [4, undefined]);
+});
+
+test('an edit refused because the interests changed takes the interests the refusal carries and keeps what was typed for Save again with the new revision; other refusals say the server\'s words where the edit was made', () => {
+    const page = learned_dialog(PRO, { team: true });
+    const dialog = page.open({ tab: 'interests', scope: 'team' });
+    page.answer(page.sent('/relevance/interests')[0], interests_answer('team', [interest('i1')]));
+    const edits = () => page.sent('/relevance/interest');
+    const state = dialog.interest_state('team');
+    const changed = { code: -1, reason: 'interests_changed',
+        message: 'These interests changed while you were editing. Your edit is still here, so save it again to apply it.' };
+
+    // devon added one from another session since the list was read.
+    state.add.text = 'harbor cranes';
+    dialog.add_interest('team');
+    page.answer(edits()[0], interests_answer('team', [interest('i1'), interest('d1', { source: 'added', added_by: DEVON, added_by_username: 'devon' })],
+        { ...changed, revision: 9 }));
+    assert.deepEqual(plain([dialog.list(rules.INTERESTS).revision, dialog.list(rules.INTERESTS).rows.map(row => row.id), state.add.text]),
+        [9, ['i1', 'd1'], 'harbor cranes']);
+    assert.deepEqual([dialog.notes['team:interest:add'].text, dialog.notes['team:interest:add'].action_title], [changed.message, 'Save again']);
+    dialog.note_action('team:interest:add');
+    assert.deepEqual(plain(edits()[1].data), { scope: 'team', revision: '9', action: 'add', text: 'harbor cranes', direction: '1', strength: '2' });
+    // apps/relevance/interests.py INTERESTS_CAP: the server's own words, and nothing offered, since it would refuse again.
+    page.answer(edits()[1], { code: -1, reason: 'too_many', message: "That's as many interests as relevance keeps. Remove one to add another." });
+    assert.deepEqual([dialog.notes['team:interest:add'].text, dialog.notes['team:interest:add'].action, state.add.text],
+        ["That's as many interests as relevance keeps. Remove one to add another.", null, 'harbor cranes']);
+
+    // An edit in place keeps its fields open as typed.
+    dialog.open_interest_editor('i1');
+    state.editing.i1.label = 'Ferries';
+    dialog.save_interest_editor('i1');
+    page.answer(edits()[2], interests_answer('team', [interest('i1', { strength: 1 })], { ...changed, revision: 12 }));
+    assert.deepEqual(plain([state.editing.i1.label, dialog.notes['team:interest:i1'].action_title]), ['Ferries', 'Save again']);
+    dialog.note_action('team:interest:i1');
+    assert.deepEqual(plain(edits()[3].data), { scope: 'team', revision: '12', action: 'edit', interest_id: 'i1', label: 'Ferries' });
+    // An interest no longer there says so, and the list is asked again.
+    page.answer(edits()[3], { code: -1, reason: 'not_found', message: 'That interest is no longer there.' });
+    assert.deepEqual([dialog.notes['team:interest:i1'].text, page.sent('/relevance/interests').length], ['That interest is no longer there.', 2]);
+});
+
+test('an interest says whether it counts and offers what its state allows, who added and changed it with the viewer as you and a teammate by name, and the presses it was learned from, one pressed the other way speaking against it', () => {
+    const row = fields => rules.page_loaded(rules.page_started(rules.new_list(), false), rules.INTERESTS,
+        interests_answer('team', [interest('i1', fields)])).rows[0];
+    const view = (fields, scope) => plain(rules.interest_view(row(fields), MAYA, scope || 'team'));
+
+    const counting = view({}, 'personal');
+    assert.deepEqual([counting.status, counting.counts, counting.note, counting.offers, counting.who],
+        [null, true, null, ['direction', 'strength', 'edit', 'pause', 'remove'], ['Learned from your presses']]);
+    const paused = view({ paused: true, counts: false });
+    assert.deepEqual([paused.status, paused.counts, paused.note, paused.offers],
+        ['paused', false, "Paused, so it doesn't count until it's resumed.", ['direction', 'strength', 'edit', 'resume', 'remove']]);
+    const removed = view({ removed: true, counts: false });
+    assert.deepEqual([removed.status, removed.counts, removed.note, removed.offers],
+        ['removed', false, "Removed, so it doesn't count. Restore it to count it again.", ['restore']]);
+    assert.deepEqual([view({ counts: false }).status, view({ counts: false }).counts], ['not_counting', false]);
+
+    // apps/relevance/interests.py sets edited_by on every edit: whoever added it, and whoever changed it last when
+    // that is someone else.
+    assert.deepEqual(view(ADDED).who, ['Added by you']);
+    assert.deepEqual(view({ source: 'added', added_by: DEVON, added_by_username: 'devon', edited_by: PRIYA, edited_by_username: 'priya' }).who,
+        ['Added by devon', 'Changed by priya']);
+    assert.deepEqual(view({ source: 'added', added_by: PRIYA, added_by_username: 'priya', edited_by: MAYA, edited_by_username: 'maya' }).who,
+        ['Added by priya', 'Changed by you']);
+    assert.deepEqual(view({ set_by_hand: true, edited_by: 31, edited_by_username: null }).who,
+        ["Learned from the team's presses", 'Changed by a former teammate']);
+
+    const pressed = (story_hash, value, supports, user_id, username) => ({ story_hash, story_feed_id: parseInt(story_hash, 10),
+        story_title: 'Story ' + story_hash, story_permalink: 'https://example.com/' + story_hash, story_date: '2026-11-30T10:00:00Z',
+        value, supports, user_id, username });
+    const evidence = view({ evidence: [pressed('109:a', 1, true, DEVON, 'devon'), pressed('109:b', -1, false, MAYA, 'maya')] }).evidence;
+    assert.deepEqual(evidence.map(story => [story.title, story.said, story.against]),
+        [['Story 109:a', 'devon said More like this', false], ['Story 109:b', 'You said Less like this', true]]);
+    assert.deepEqual([rules.evidence_toggle(2, false), rules.evidence_toggle(1, false), rules.evidence_toggle(2, true)],
+        ['Show 2 stories', 'Show 1 story', 'Hide stories']);
+});
+
+test('with no interests the tab says how they come about from where learning stands, and that one can still be added when relevance can\'t learn them', () => {
+    const learning = fields => Object.assign({ available: true, learned_date: null, presses_since: 0, learns_after: 3 }, fields);
+    assert.equal(rules.interests_empty(learning(), 'personal', 'en'),
+        'No interests yet. After 3 presses of More like this or Less like this, relevance learns what your presses have in common.');
+    assert.equal(rules.interests_empty(learning({ presses_since: 1 }), 'personal', 'en'),
+        "No interests yet. After 3 presses of More like this or Less like this, relevance learns what your presses have in common. You've made 1 so far.");
+    assert.equal(rules.interests_empty(learning({ presses_since: 2, learned_date: '2026-11-30T09:00:00Z' }), 'team', 'en'),
+        "No interests yet. After 3 presses of More like this or Less like this on team stories, relevance learns what the team's presses have in common. The team has made 2 since it last learned.");
+    // apps/relevance/interests.py LEARN_EVERY: enough presses, learned within a day.
+    assert.equal(rules.interests_empty(learning({ presses_since: 3 }), 'personal', 'en'), 'No interests yet. Relevance learns yours from your latest presses within a day.');
+    assert.equal(rules.interests_empty(learning({ presses_since: 5 }), 'team', 'en'), "No interests yet. Relevance learns the team's from its latest presses within a day.");
+    assert.equal(rules.interests_empty(learning({ available: false, presses_since: 5 }), 'personal', 'en'),
+        "No interests yet. Relevance isn't learning interests from presses right now, but you can add one in your own words.");
+});
+
+test('AI matching resting on the month\'s credits says until when and that ranking goes on; a plan without credits and a server without AI matching say nothing of credits, and the month\'s use is said in credits', () => {
+    const now = new Date(2026, 11, 2, 15, 0);
+    const matching = fields => Object.assign({ resting: false, reason: null, until: null,
+        used: { relevance_matching: 1240, relevance_interests: 135 }, available: true }, fields);
+    const resting = matching({ resting: true, reason: 'credits', until: '2027-01-01' });
+    assert.equal(rules.interests_resting(resting, 'personal', 'en', now),
+        'AI matching is paused until January 1, 2027, and no new interests are learned until then. Stories are still ranked from your reading and training.');
+    assert.equal(rules.interests_resting(matching({ resting: true, reason: 'credits', until: '2026-12-31' }), 'team', 'en', now),
+        "AI matching is paused until December 31, and no new interests are learned until then. Stories are still ranked from the team's reading and training.");
+    for (const quiet of [matching(), matching({ resting: true, reason: 'plan' }), { ...resting, available: false }, null]) {
+        assert.equal(rules.interests_resting(quiet, 'personal', 'en', now), null);
+    }
+
+    const credits = rules.interests_credits(resting, false, 'en');
+    assert.deepEqual(plain([credits.title, credits.note, credits.rows.map(row => [row.title, row.amount])]), ['Credits used this month', null, [
+        ['Matching stories with interests', '1,240 credits'], ['Learning and rewriting interests', '135 credits']]]);
+    assert.equal(rules.interests_credits(matching({ used: { relevance_matching: 1 } }), true, 'en').rows[1].amount, '0 credits');
+    assert.equal(rules.interests_credits(matching(), true, 'en').note,
+        "Everyone on the team uses the team's credits, so these count all of the team's relevance.");
+    assert.deepEqual([rules.interests_credits(matching({ resting: true, reason: 'plan' }), false, 'en'),
+        rules.interests_credits(matching({ available: false }), false, 'en')], [null, null]);
+});
+
+test('a side that learned nothing has nothing to go on only while no interest of it counts, on every tab, which asks its interests with its header', () => {
+    const now = new Date(2026, 11, 2, 15, 0);
+    const interests = (list, fields) => rules.page_loaded(rules.page_started(rules.new_list(), false), rules.INTERESTS,
+        interests_answer('personal', list, fields));
+    const nothing = (answer, list) => plain(rules.header(rules.profile_loaded(rules.new_profile(), answer), 'personal', 'en', now,
+        rules.interests_rank(list)));
+    const cold = profile_answer('personal', { learned: false, presses: 0, examples: { total: 0 }, sites: 0 });
+
+    // apps/relevance/learned.py counting_interests: paused, removed and undescribed ones rank nothing, nor do any
+    // on a server without AI matching; one that counts does, as a learned profile always did.
+    for (const list of [interests([]), interests([interest('p1', { paused: true, counts: false }), interest('r1', { removed: true, counts: false }),
+        interest('d1', { description: '', counts: false })]), interests([interest('i1')], { matching: { available: false } })]) {
+        assert.equal(nothing(cold, list).title, 'Nothing to go on yet');
+    }
+    const ranked = nothing(cold, interests([interest('i1', ADDED)]));
+    assert.deepEqual([ranked.nothing, ranked.title, ranked.text], [false, null, null]);
+    assert.equal(nothing(profile_answer('personal'), interests([interest('i1', ADDED)])).title,
+        'Learned from 412 stories you read, 38 saves and shares, and 21 presses.');
+    // A reset or a rebuild still has its line when there is nothing else to say.
+    assert.deepEqual(nothing({ ...cold, reset_date: '2026-11-28T09:30:01Z' }, interests([interest('i1')])).meta, ['Reset on November 28']);
+    // Interests not read yet, or that didn't load, leave the header as it was.
+    assert.equal(nothing(cold, rules.new_list()).title, 'Nothing to go on yet');
+
+    // The dialog asks a side's interests once with its header, on whichever tab opens, and again after a reset.
+    const page = learned_dialog(PRO, { team: true });
+    const dialog = page.open({ tab: 'votes' });
+    assert.deepEqual(plain(page.sent('/relevance/interests').map(request => request.data)), [{ scope: 'personal' }]);
+    dialog.switch_scope('team');
+    dialog.switch_to_tab('interests');
+    assert.deepEqual(plain(page.sent('/relevance/interests').map(request => request.data)), [{ scope: 'personal' }, { scope: 'team' }]);
+    dialog.reset_profile_done('personal');
+    assert.deepEqual(plain(page.sent('/relevance/interests').map(request => request.data)).slice(2), [{ scope: 'personal' }]);
 });

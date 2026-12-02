@@ -448,9 +448,9 @@ NEWSBLUR.Views.FeedList = Backbone.View.extend({
                 folder_id: team_folder || undefined
             });
         } else if (next == 'relevance') {
-            // feed_list_view.js: "What relevance has learned" (reader_relevance.js). relevance_tab opens a tab (votes,
-            // taught or sites) and relevance_scope=team the team's profile, as team_tab opens a tab of the team
-            // dialog. An account without relevance opens nothing (reader.js open_relevance_modal).
+            // feed_list_view.js: "What relevance has learned" (reader_relevance.js). relevance_tab opens a tab
+            // (interests, votes, taught or sites) and relevance_scope=team the team's profile, as team_tab opens a
+            // tab of the team dialog. An account without relevance opens nothing (reader.js open_relevance_modal).
             NEWSBLUR.reader.open_relevance_modal({
                 tab: $.getQueryString('relevance_tab') || undefined,
                 scope: $.getQueryString('relevance_scope') || undefined
