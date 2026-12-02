@@ -47,6 +47,7 @@ class LastSeenMiddleware(object):
 
             request.user.profile.last_seen_on = datetime.datetime.utcnow()
             request.user.profile.last_seen_ip = ip[-15:]
+            activity_fields = ["last_seen_on", "last_seen_ip"]
             # middleware.py records the same activity used by the existing monthly-active user metric.
             from utils.languages import normalize_language
 
@@ -57,7 +58,9 @@ class LastSeenMiddleware(object):
             )
             if language and language != "auto" and has_language_context:
                 request.user.profile.last_read_language = language
-            request.user.profile.save()
+                activity_fields.append("last_read_language")
+            # A concurrent receipt in apps/profile/views.py can change the tier during a feed request.
+            request.user.profile.save(update_fields=activity_fields)
 
         return response
 

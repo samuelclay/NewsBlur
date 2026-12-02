@@ -18,6 +18,13 @@ renewals; `apple_expires_date` preserves Apple's actual expiration through later
 reconciliation. Existing client receipts from the same period are reconciled, and replaying a
 transaction does not create another payment or extend access again.
 
+During a restore, StoreKit can replay an old purchase just before sending the actual renewal.
+If the receipt endpoint skips the renewal as a duplicate, it checks the account's stored purchase
+with Apple. Recovery requires a matching signed subscription chain and the active transaction ID
+sent by the app. This works for Free and trial accounts and for an account just activated by a
+replayed receipt for the same tier. The signed dates and original transaction ID are saved so
+subsequent server notifications can match the account.
+
 Account ownership must match an existing iOS payment. Missing or ambiguous mappings return
 HTTP 503 so Apple retries; they require investigation if the client never supplies a real
 transaction ID. Invalid signatures or malformed requests return 400. Temporary certificate
@@ -51,8 +58,10 @@ Payment amounts retain the existing integer USD plan values, not localized Apple
 
 The API signing key and its metadata live in the private `secrets-newsblur` repository under
 `certificates/ios/SubscriptionKey_<key-id>.p8` and `certificates/ios/app_store_server.json`.
-Keep the key file mode 0600. Only API diagnostics require this key; notification verification
-uses public Apple certificates and does not require deploying the private key to web servers.
+During `make deploy`, `ansible/playbooks/deploy_app.yml` installs these files with mode 0600
+on the production Django servers. Restore recovery uses the key to look up an account's stored
+transaction and verify its current subscription with Apple. Notification verification continues
+to use public Apple certificates. Installations without these credentials skip the API lookup.
 
 The official API client is constructed with the private key bytes, key ID, issuer ID, bundle ID,
 and `Environment.PRODUCTION` or `Environment.SANDBOX`. For an account investigation, call
