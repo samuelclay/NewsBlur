@@ -55,20 +55,20 @@ def merge_decisions(stored, changes, proposal):
     return merged
 
 
-# A move with no folder of its own and none to choose: _move_folders().
+# A move with no proposed folder and no keys to choose from: _move_folders().
 NO_FOLDERS = (None, frozenset())
 
 
 def _move_folders(proposal):
-    """{move id: (proposed, choosable)}: the key of the folder the proposal sends the move's site to,
-    and the keys a reader can choose in its place, which are every other key in the proposal's folder
-    map and the top level's. A move that removes an extra copy adds its site nowhere (chosen_folder()
-    in apps/reorganize/plan.py), so it has neither."""
+    """{move id: (proposed, keys)}: the key of the folder the proposal sends the move's site to, and
+    every key in the proposal's folder map with the top level's, one set shared by all the moves. A
+    reader can choose any of those keys but the proposed one. A move that removes an extra copy adds
+    its site nowhere (chosen_folder() in apps/reorganize/plan.py), so it has neither."""
     keys = frozenset(_as_dict(_as_dict(proposal).get("folders"))) | {ROOT_KEY}
     folders = {}
     for entry in _entries(proposal, "moves"):
         proposed = entry.get("to") if isinstance(entry.get("to"), str) else None
-        folders[entry["id"]] = NO_FOLDERS if removes_copy(entry) else (proposed, keys - {proposed})
+        folders[entry["id"]] = NO_FOLDERS if removes_copy(entry) else (proposed, keys)
     return folders
 
 
@@ -118,12 +118,12 @@ def carry_decisions(old_proposal, old_decisions, new_proposal):
 
 def _set_choice(entries, section, entry_id, value, folders):
     """Store an already merged choice, if it is one. `folders` is the move's pair from
-    _move_folders(), whose second half holds the folder keys its "to" may name."""
+    _move_folders(): its "to" may name any of the keys but the proposed one."""
     if section == "moves":
         value = _as_dict(value)
-        choosable = folders[1]
+        proposed, keys = folders
         sides = {side: value[side] for side in MOVE_SIDES if _is_bool(value.get(side))}
-        if isinstance(value.get("to"), str) and value["to"] in choosable:
+        if isinstance(value.get("to"), str) and value["to"] in keys and value["to"] != proposed:
             sides["to"] = value["to"]
         if sides:
             entries[entry_id] = sides
@@ -147,11 +147,11 @@ def _change_choice(entries, section, entry_id, change, folders):
             elif _is_bool(change[side]):
                 sides[side] = change[side]
         if "to" in change:
-            proposed, choosable = folders
+            proposed, keys = folders
             # The proposal's own folder is no choice at all, so naming it clears one as null does.
             if change["to"] is None or (proposed is not None and change["to"] == proposed):
                 sides.pop("to", None)
-            elif isinstance(change["to"], str) and change["to"] in choosable:
+            elif isinstance(change["to"], str) and change["to"] in keys:
                 sides["to"] = change["to"]
         if sides:
             entries[entry_id] = sides
