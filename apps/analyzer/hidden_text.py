@@ -138,6 +138,7 @@ def remove_hidden_text(html, patterns, show_hidden_text=False, timed_out=None):
         False: _MatchingBudget(STORY_TIME_BUDGET_SECONDS),
         True: _MatchingBudget(STORY_TIME_BUDGET_SECONDS),
     }
+    spent = {}
 
     # Cheap check before parsing, so most stories never get parsed. Each line's text (_text_lines)
     # is an unbroken run of the story's text with every tag stripped, and a pattern that doesn't
@@ -151,13 +152,13 @@ def remove_hidden_text(html, patterns, show_hidden_text=False, timed_out=None):
         if pattern.precheck is None or story_text is None:
             candidates.append(pattern)
             continue
-        budget = budgets[pattern.is_regex]
-        had_time = budget.seconds_left > 0
         try:
-            if budget.run(lambda timeout: pattern.precheck.search(story_text, timeout=timeout)):
+            if _run_pattern(
+                pattern, budgets, spent, lambda timeout: pattern.precheck.search(story_text, timeout=timeout)
+            ):
                 candidates.append(pattern)
         except TimeoutError:
-            _ran_out_of_time(pattern, had_time, timed_out)
+            _ran_out_of_time(pattern, spent, timed_out)
     if not candidates:
         return html, False
 
@@ -169,7 +170,7 @@ def remove_hidden_text(html, patterns, show_hidden_text=False, timed_out=None):
         _report_unreadable_story(e)
         return html, False
 
-    removals = _find_removals(soup, candidates, budgets, timed_out)
+    removals = _find_removals(soup, candidates, budgets, spent, timed_out)
     if not removals:
         return html, False
 
@@ -259,18 +260,28 @@ class _MatchingBudget:
             self.seconds_left -= time.monotonic() - started
 
 
-def _ran_out_of_time(pattern, had_time, timed_out):
-    """A pattern that spent its own time sits out the rest of the request. One that got none,
-    because an earlier pattern of its kind used up the story's budget, only misses this story."""
+def _run_pattern(pattern, budgets, spent, search):
+    """Run search on the budget for pattern's kind, adding the time to spent[pattern]."""
+    budget = budgets[pattern.is_regex]
+    seconds_left = budget.seconds_left
+    try:
+        return budget.run(search)
+    finally:
+        spent[pattern] = spent.get(pattern, 0.0) + seconds_left - budget.seconds_left
+
+
+def _ran_out_of_time(pattern, spent, timed_out):
+    """A pattern that spent at least half a story's time itself sits out the rest of the request.
+    One that ran out on what an earlier pattern of its kind left over only misses this story."""
     # The pattern stays out of the log: it can quote a private feed's text.
-    if had_time and timed_out is not None:
+    if timed_out is not None and spent.get(pattern, 0.0) >= STORY_TIME_BUDGET_SECONDS / 2:
         timed_out.add(pattern)
         logging.info(" ---> Hide Text pattern ran out of time, skipped for the rest of this request")
     else:
         logging.info(" ---> Hide Text pattern ran out of time, skipped for this story")
 
 
-def _find_removals(soup, patterns, budgets, timed_out=None):
+def _find_removals(soup, patterns, budgets, spent, timed_out=None):
     """List (text node, ranges) pairs: the (start, end) ranges of each node's text that match.
 
     A list, not a dict: text nodes hash and compare by their text, so two identical
@@ -297,12 +308,10 @@ def _find_removals(soup, patterns, budgets, timed_out=None):
                     if match.end() > match.start():
                         line_spans.append((match.start(), match.end()))
 
-            budget = budgets[pattern.is_regex]
-            had_time = budget.seconds_left > 0
             try:
-                budget.run(collect_spans)
+                _run_pattern(pattern, budgets, spent, collect_spans)
             except TimeoutError:
-                _ran_out_of_time(pattern, had_time, timed_out)
+                _ran_out_of_time(pattern, spent, timed_out)
                 break
 
     removals = []

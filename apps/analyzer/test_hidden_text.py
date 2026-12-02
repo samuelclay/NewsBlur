@@ -182,6 +182,49 @@ class Test_HiddenTextRemoval(SimpleTestCase):
         self.assertNotIn("Sponsored", stories[1]["story_content"])
         self.assertNotIn("Sponsored", stories[2]["story_content"])
 
+    def test_a_regex_that_runs_out_on_another_regexs_leftovers_still_runs_on_later_stories(self):
+        class SlowOnce:
+            calls = 0
+
+            def finditer(self, text, timeout):
+                SlowOnce.calls += 1
+                if SlowOnce.calls == 1:
+                    time.sleep(STORY_TIME_BUDGET_SECONDS * 0.6)
+                return iter(())
+
+        class NeedsHalfTheLimit:
+            def finditer(self, text, timeout):
+                if timeout < STORY_TIME_BUDGET_SECONDS / 2:
+                    raise TimeoutError
+                return sponsored.regex.finditer(text, timeout=timeout)
+
+        sponsored = compile_hidden_text_pattern(r"Sponsored by \w+\.", is_regex=True)
+        compiled = {
+            "slow": HiddenTextPattern(SlowOnce(), True, None),
+            "sponsored": HiddenTextPattern(NeedsHalfTheLimit(), True, None),
+        }
+        filters = HiddenTextFilters(
+            [
+                MClassifierHiddenText(text="slow", is_regex=True, scope="global"),
+                MClassifierHiddenText(text="sponsored", is_regex=True, scope="global"),
+            ],
+            allow_regex=True,
+        )
+        stories = [
+            {"story_feed_id": 1, "story_content": "<p>Body %s.</p><p>Sponsored by Acme.</p>" % n}
+            for n in range(3)
+        ]
+
+        with patch(
+            "apps.analyzer.hidden_text.compile_hidden_text_pattern",
+            side_effect=lambda text, is_regex: compiled[text],
+        ):
+            filters.apply_to_stories(stories)
+
+        self.assertIn("Sponsored", stories[0]["story_content"])
+        self.assertNotIn("Sponsored", stories[1]["story_content"])
+        self.assertNotIn("Sponsored", stories[2]["story_content"])
+
     def test_a_story_no_regex_can_match_is_never_parsed(self):
         pattern = compile_hidden_text_pattern(r"Sponsored by \w+", is_regex=True)
 
