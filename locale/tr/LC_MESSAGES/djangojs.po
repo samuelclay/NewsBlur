@@ -2086,9 +2086,6 @@ msgstr "Düğmeler"
 msgid "By folder"
 msgstr "Klasöre göre"
 
-msgid "By hand"
-msgstr "Elle"
-
 #, python-format
 msgid "CATEGORIES WITH 10+ STORIES (%(value_1)s)"
 msgstr "10+ HABER İÇEREN KATEGORİLER (%(value_1)s)"
@@ -4765,6 +4762,9 @@ msgstr "Eğitimi yönet"
 
 msgid "Manage email settings"
 msgstr "E-posta ayarlarını yönet"
+
+msgid "Manually Organize"
+msgstr "Elle düzenle"
 
 #, python-format
 msgid "Manually by hitting %(first_key)s or %(second_key)s"

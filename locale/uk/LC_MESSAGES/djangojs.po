@@ -2341,9 +2341,6 @@ msgstr "Кнопки"
 msgid "By folder"
 msgstr "За папками"
 
-msgid "By hand"
-msgstr "Уручну"
-
 #, python-format
 msgid "CATEGORIES WITH 10+ STORIES (%(value_1)s)"
 msgstr "КАТЕГОРІЇ З 10+ СТАТТЯМИ (%(value_1)s)"
@@ -5043,6 +5040,9 @@ msgstr "Керування навчанням"
 
 msgid "Manage email settings"
 msgstr "Керувати налаштуваннями електронної пошти"
+
+msgid "Manually Organize"
+msgstr "Упорядкувати вручну"
 
 #, python-format
 msgid "Manually by hitting %(first_key)s or %(second_key)s"

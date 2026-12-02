@@ -2342,9 +2342,6 @@ msgstr "Przyciski"
 msgid "By folder"
 msgstr "Według folderu"
 
-msgid "By hand"
-msgstr "Ręcznie"
-
 #, python-format
 msgid "CATEGORIES WITH 10+ STORIES (%(value_1)s)"
 msgstr "KATEGORIE Z CO NAJMNIEJ 10 ARTYKUŁAMI (%(value_1)s)"
@@ -5059,6 +5056,9 @@ msgstr "Zarządzaj trenowaniem"
 
 msgid "Manage email settings"
 msgstr "Zarządzaj ustawieniami poczty e-mail"
+
+msgid "Manually Organize"
+msgstr "Organizuj ręcznie"
 
 #, python-format
 msgid "Manually by hitting %(first_key)s or %(second_key)s"

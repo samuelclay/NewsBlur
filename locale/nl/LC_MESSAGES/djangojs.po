@@ -2209,9 +2209,6 @@ msgstr "Knoppen"
 msgid "By folder"
 msgstr "Op map"
 
-msgid "By hand"
-msgstr "Handmatig"
-
 #, python-format
 msgid "CATEGORIES WITH 10+ STORIES (%(value_1)s)"
 msgstr "CATEGORIEËN MET 10+ ARTIKELEN (%(value_1)s)"
@@ -4894,6 +4891,9 @@ msgstr "Training beheren"
 
 msgid "Manage email settings"
 msgstr "E-mailinstellingen beheren"
+
+msgid "Manually Organize"
+msgstr "Handmatig organiseren"
 
 #, python-format
 msgid "Manually by hitting %(first_key)s or %(second_key)s"

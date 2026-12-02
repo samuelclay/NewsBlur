@@ -2207,9 +2207,6 @@ msgstr "बटन"
 msgid "By folder"
 msgstr "फ़ोल्डर के अनुसार"
 
-msgid "By hand"
-msgstr "हाथ से"
-
 #, python-format
 msgid "CATEGORIES WITH 10+ STORIES (%(value_1)s)"
 msgstr "10+ लेखों वाली श्रेणियाँ (%(value_1)s)"
@@ -4883,6 +4880,9 @@ msgstr "प्रशिक्षण प्रबंधित करें"
 
 msgid "Manage email settings"
 msgstr "ईमेल सेटिंग प्रबंधित करें"
+
+msgid "Manually Organize"
+msgstr "हाथ से व्यवस्थित करें"
 
 #, python-format
 msgid "Manually by hitting %(first_key)s or %(second_key)s"

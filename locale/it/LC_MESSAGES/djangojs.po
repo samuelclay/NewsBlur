@@ -2215,9 +2215,6 @@ msgstr "Pulsanti"
 msgid "By folder"
 msgstr "Per cartella"
 
-msgid "By hand"
-msgstr "Manualmente"
-
 #, python-format
 msgid "CATEGORIES WITH 10+ STORIES (%(value_1)s)"
 msgstr "CATEGORIE CON 10+ ARTICOLI (%(value_1)s)"
@@ -4908,6 +4905,9 @@ msgstr "Gestisci addestramento"
 
 msgid "Manage email settings"
 msgstr "Gestisci le impostazioni email"
+
+msgid "Manually Organize"
+msgstr "Organizza manualmente"
 
 #, python-format
 msgid "Manually by hitting %(first_key)s or %(second_key)s"

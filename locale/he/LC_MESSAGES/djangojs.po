@@ -2197,9 +2197,6 @@ msgstr "לחצנים"
 msgid "By folder"
 msgstr "לפי תיקייה"
 
-msgid "By hand"
-msgstr "ידנית"
-
 #, python-format
 msgid "CATEGORIES WITH 10+ STORIES (%(value_1)s)"
 msgstr "קטגוריות עם 10+ כתבות (%(value_1)s)"
@@ -4863,6 +4860,9 @@ msgstr "ניהול אימון"
 
 msgid "Manage email settings"
 msgstr "ניהול הגדרות דוא״ל"
+
+msgid "Manually Organize"
+msgstr "ארגון ידני"
 
 #, python-format
 msgid "Manually by hitting %(first_key)s or %(second_key)s"

@@ -2058,9 +2058,6 @@ msgstr "버튼"
 msgid "By folder"
 msgstr "폴더별"
 
-msgid "By hand"
-msgstr "직접"
-
 #, python-format
 msgid "CATEGORIES WITH 10+ STORIES (%(value_1)s)"
 msgstr "스토리 10개 이상인 카테고리 (%(value_1)s)"
@@ -4689,6 +4686,9 @@ msgstr "학습 관리"
 
 msgid "Manage email settings"
 msgstr "이메일 설정 관리"
+
+msgid "Manually Organize"
+msgstr "직접 정리"
 
 #, python-format
 msgid "Manually by hitting %(first_key)s or %(second_key)s"

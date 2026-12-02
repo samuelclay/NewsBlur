@@ -2078,9 +2078,6 @@ msgstr "ปุ่ม"
 msgid "By folder"
 msgstr "ตามโฟลเดอร์"
 
-msgid "By hand"
-msgstr "ดำเนินการด้วยตนเอง"
-
 #, python-format
 msgid "CATEGORIES WITH 10+ STORIES (%(value_1)s)"
 msgstr "หมวดหมู่ที่มีบทความตั้งแต่ 10 รายการขึ้นไป (%(value_1)s)"
@@ -4727,6 +4724,9 @@ msgstr "จัดการการฝึก"
 
 msgid "Manage email settings"
 msgstr "จัดการการตั้งค่าอีเมล"
+
+msgid "Manually Organize"
+msgstr "จัดระเบียบด้วยตนเอง"
 
 #, python-format
 msgid "Manually by hitting %(first_key)s or %(second_key)s"

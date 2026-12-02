@@ -2215,9 +2215,6 @@ msgstr "Tombol"
 msgid "By folder"
 msgstr "Menurut folder"
 
-msgid "By hand"
-msgstr "Secara manual"
-
 #, python-format
 msgid "CATEGORIES WITH 10+ STORIES (%(value_1)s)"
 msgstr "KATEGORI DENGAN 10+ ARTIKEL (%(value_1)s)"
@@ -4902,6 +4899,9 @@ msgstr "Kelola Pelatihan"
 
 msgid "Manage email settings"
 msgstr "Kelola pengaturan email"
+
+msgid "Manually Organize"
+msgstr "Atur secara manual"
 
 #, python-format
 msgid "Manually by hitting %(first_key)s or %(second_key)s"

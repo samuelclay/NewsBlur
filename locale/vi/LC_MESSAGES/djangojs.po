@@ -2082,9 +2082,6 @@ msgstr "Nút"
 msgid "By folder"
 msgstr "Theo thư mục"
 
-msgid "By hand"
-msgstr "Thủ công"
-
 #, python-format
 msgid "CATEGORIES WITH 10+ STORIES (%(value_1)s)"
 msgstr "DANH MỤC CÓ TỪ 10 BÀI VIẾT TRỞ LÊN (%(value_1)s)"
@@ -4748,6 +4745,9 @@ msgstr "Quản lý huấn luyện"
 
 msgid "Manage email settings"
 msgstr "Quản lý cài đặt email"
+
+msgid "Manually Organize"
+msgstr "Sắp xếp thủ công"
 
 #, python-format
 msgid "Manually by hitting %(first_key)s or %(second_key)s"

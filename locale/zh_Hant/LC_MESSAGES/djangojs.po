@@ -2058,9 +2058,6 @@ msgstr "按鈕"
 msgid "By folder"
 msgstr "依資料夾"
 
-msgid "By hand"
-msgstr "手動"
-
 #, python-format
 msgid "CATEGORIES WITH 10+ STORIES (%(value_1)s)"
 msgstr "含 10 篇以上文章的分類（%(value_1)s）"
@@ -4681,6 +4678,9 @@ msgstr "管理訓練"
 
 msgid "Manage email settings"
 msgstr "管理電子郵件設定"
+
+msgid "Manually Organize"
+msgstr "手動整理"
 
 #, python-format
 msgid "Manually by hitting %(first_key)s or %(second_key)s"

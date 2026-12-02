@@ -2696,9 +2696,6 @@ msgstr "الأزرار"
 msgid "By folder"
 msgstr "حسب المجلد"
 
-msgid "By hand"
-msgstr "يدويًا"
-
 #, python-format
 msgid "CATEGORIES WITH 10+ STORIES (%(value_1)s)"
 msgstr "الفئات التي تضم 10 قصص أو أكثر (%(value_1)s)"
@@ -5422,6 +5419,9 @@ msgstr "إدارة التدريب"
 
 msgid "Manage email settings"
 msgstr "إدارة إعدادات البريد الإلكتروني"
+
+msgid "Manually Organize"
+msgstr "تنظيم يدوي"
 
 #, python-format
 msgid "Manually by hitting %(first_key)s or %(second_key)s"
