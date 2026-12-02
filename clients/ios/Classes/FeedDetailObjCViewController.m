@@ -3578,8 +3578,9 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         return;
     }
     [self absorbStoryPageFeedsAndClassifiers:results feedId:receivedFeedId];
-    // FeedDetailObjCViewController.m keeps a relevance page's snapshot, cursor and counts (RelevanceOrder.swift).
-    BOOL relevancePage = [RelevanceList.shared takeAnswer:results collection:storiesCollection];
+    // FeedDetailObjCViewController.m keeps a relevance page's snapshot, cursor and counts, by the page its request
+    // was sent for (RelevanceOrder.swift).
+    BOOL relevancePage = [RelevanceList.shared takeAnswer:results page:feedPage collection:storiesCollection];
 
     NSArray *newStories = [results objectForKey:@"stories"];
     NSMutableArray *confirmedNewStories = [[NSMutableArray alloc] init];

@@ -341,6 +341,29 @@ import XCTest
                        "&relevance_cursor=100000000000999%3A74%3Abbb111&relevance_snapshot=5f1c2a9e3b")
     }
 
+    /// Rule: a page's answer is read by the page its request was sent for. A page two answer arriving while the list
+    /// says page one (a refresh began) moves on its own snapshot and never starts the list afresh from it.
+    func test_aPagesAnswerIsReadByThePageItsRequestWasSentFor() throws {
+        let collection = StoriesCollection()
+        collection.isRiverView = true
+        collection.activeFolder = "Relevance page test"
+        let key = try XCTUnwrap(collection.orderKey)
+        let list = RelevanceList()
+        collection.feedPage = 1
+        XCTAssertTrue(list.takeAnswer(firstPage(), page: 1, collection: collection))
+        var late = firstPage(cursor: "100000000000777:74:ddd333")
+        late["relevance_snapshot"] = "0a0a0a0a0a"
+        XCTAssertFalse(list.takeAnswer(late, page: 2, collection: collection),
+                       "Another snapshot's page two isn't taken for a first page")
+        XCTAssertEqual(list.requestParameters(page: 2, key: key),
+                       "&relevance_cursor=200000000000123%3A74%3Aaaa000&relevance_snapshot=5f1c2a9e3b")
+        collection.feedPage = 1
+        XCTAssertTrue(list.takeAnswer(firstPage(cursor: "100000000000999:74:bbb111"), page: 2, collection: collection))
+        XCTAssertEqual(list.requestParameters(page: 2, key: key),
+                       "&relevance_cursor=100000000000999%3A74%3Abbb111&relevance_snapshot=5f1c2a9e3b",
+                       "Its own page two moves the cursor on")
+    }
+
     /// Rule: the card and grid layouts read every header from one pass over the list: those above each story by its
     /// hash, and a collapsed group's header after the last story when its place is below every loaded one.
     func test_theHeadersAreWorkedOutOnceForEveryStory_andACollapsedGroupFollowsTheLastCard() {
@@ -359,6 +382,33 @@ import XCTest
                                          "relevance_cursor": NSNull(), "relevance_counts": ["0": 12]])
         XCTAssertEqual(RelevanceRules.headerPlan(only, visible: [], all: []).trailing.map(\.tier), [0],
                        "The only group with stories, collapsed, still shows its header")
+    }
+
+    /// Rule: the wide layouts, which show the open story in the story view between the cards, draw every header of
+    /// the list once wherever the open story sits: above the story view when the open story is first, or alone, in its
+    /// group.
+    func test_theWideLayoutsDrawEveryHeaderOnce_alsoWhenTheOpenStoryIsFirstInItsGroup() {
+        let state = RelevanceListState(key: "74:order")
+        RelevanceRules.takeAnswer(state, firstPage(cursor: nil))
+        let loaded = [story("74:a", tier: 2), story("74:b", tier: 0), story("74:c", tier: 0), story("74:d", tier: -1)]
+        let plan = RelevanceRules.headerPlan(state, visible: loaded, all: loaded)
+        let cards = loaded.enumerated().map { Story(index: $0.offset, dictionary: $0.element) }
+        func drawn(_ layout: RelevanceWideLayout) -> [Int] {
+            (layout.before.flatMap(\.headers) + layout.openStory + layout.after.flatMap(\.headers) + plan.trailing).map(\.tier)
+        }
+
+        let first = RelevanceWideLayout.layout(before: [cards[0]], selected: cards[1], after: [cards[2], cards[3]], plan: plan)
+        XCTAssertEqual(first.openStory.map(\.tier), [0], "Neutral's header sits above the open story, its first")
+        XCTAssertEqual(drawn(first), [2, 0, -1], "Every header once, in order")
+        XCTAssertEqual(first.after.first?.headers ?? [], [], "The rest of Neutral follows the open story under no second header")
+
+        let alone = RelevanceWideLayout.layout(before: Array(cards[0...2]), selected: cards[3], after: [], plan: plan)
+        XCTAssertEqual(alone.openStory.map(\.tier), [-1], "A group whose only loaded story is open keeps its header")
+        XCTAssertEqual(drawn(alone), [2, 0, -1])
+
+        let middle = RelevanceWideLayout.layout(before: Array(cards[0...1]), selected: cards[2], after: [cards[3]], plan: plan)
+        XCTAssertEqual(middle.openStory, [])
+        XCTAssertEqual(drawn(middle), [2, 0, -1])
     }
 
     /// Rule: collapsing the only group that has stories leaves the titles list its header, with no story to show.
@@ -386,45 +436,77 @@ import XCTest
         XCTAssertEqual(rows.compactMap { $0["relevance_tier"] as? Int }, [0], "Neutral's header, to open it again")
     }
 
-    /// Rule: a group's Mark as read the server didn't take joins the app's other unsent reads, by site, so they go out
-    /// at the next sync; one it took queues nothing.
-    func test_aGroupsMarkTheServerDidntTakeIsQueuedWithTheAppsOtherUnsentReads() {
+    /// Rule: a group's Mark as read is one bulk read the team can undo, the first time and on every retry. One the
+    /// server didn't take puts the stories back to unread on the device and offers Retry, which sends the same bulk
+    /// read again; nothing goes through the queue of single unsent reads.
+    func test_aGroupsMarkIsOneBulkReadOnEveryTry_andAFailurePutsTheStoriesBack() throws {
         let stories: [[AnyHashable: Any]] = [["story_hash": "74:aaa000", "story_feed_id": 74],
                                              ["story_hash": "75:bbb111", "story_feed_id": 75],
                                              ["story_hash": "74:ccc222", "story_feed_id": 74]]
         var posted: [[String: Any]] = []
-        var queued: [[String: [String]]] = []
+        var answers = [false, true]
+        var putBack = 0
+        var retry: (() -> Void)?
         var sent = 0
         RelevanceGroupMark.send(stories, post: { parameters, done in
             posted.append(parameters)
-            done(false)
-        }, queue: { queued.append($0) }, sent: { sent += 1 })
+            done(answers.removeFirst())
+        }, putBack: { putBack += 1 }, offerRetry: { retry = $0 }, sent: { sent += 1 })
         XCTAssertEqual(posted.first?["story_hash"] as? [String], ["74:aaa000", "75:bbb111", "74:ccc222"])
         XCTAssertEqual(posted.first?["team_bulk"] as? String, "1", "One bulk read the team can undo")
-        XCTAssertEqual(queued, [["74": ["74:aaa000", "74:ccc222"], "75": ["75:bbb111"]]])
+        XCTAssertEqual(putBack, 1, "The stories go back to unread on the device")
         XCTAssertEqual(sent, 0)
-        RelevanceGroupMark.send(stories, post: { _, done in done(true) }, queue: { queued.append($0) }, sent: { sent += 1 })
-        XCTAssertEqual(queued.count, 1, "A mark the server took queues nothing")
+        try XCTUnwrap(retry, "Retry is offered")()
+        XCTAssertEqual(posted.count, 2)
+        XCTAssertEqual(posted.last?["story_hash"] as? [String], ["74:aaa000", "75:bbb111", "74:ccc222"],
+                       "Retry sends the same bulk read")
+        XCTAssertEqual(posted.last?["team_bulk"] as? String, "1")
         XCTAssertEqual(sent, 1)
+        XCTAssertEqual(putBack, 1)
     }
 
-    /// Rule: only the newest press made in a list moves its stories and sets its counts, and only in the list and
-    /// snapshot it was made in; an earlier press answered late, or a list opened again meanwhile, changes nothing.
-    func test_onlyTheNewestPressInAListMovesItsStories() throws {
+    /// Rule: each story's press is its own, and in a list the newest press decides each row it moved and the counts.
+    /// Two quick presses on different stories answered out of order leave each row where the newer press put it and
+    /// still move what only the earlier one moved; when the newer one fails, the earlier one's moves and counts stand;
+    /// a press answered after the list opened again moves nothing.
+    func test_eachStorysPressIsItsOwn_andTheNewestPressDecidesEachRowItMoved() throws {
         let requests = Requests()
         let presser = RelevancePresser(requests: requests)
         var snapshot: String? = "5f1c2a9e3b"
         presser.listSnapshot = { snapshot }
-        var moved: [String] = []
-        presser.moved = { _, press in moved.append(press.storyHash) }
+        var shown: [String: Int] = [:]
+        presser.showPress = { hash, value, _ in shown[hash] = value }
+        var taken: [[String: Any]] = []
+        presser.moved = { answer, _ in taken.append(answer) }
+        func movedHashes(_ answer: [String: Any]?) -> [String] {
+            ((answer?["moved"] as? [[String: Any]]) ?? []).compactMap { $0["story_hash"] as? String }
+        }
+
         presser.press(storyHash: "74:aaa000", current: 0, pressed: 1, snapshot: "5f1c2a9e3b", afterStoryHash: "74:aaa000")
         presser.press(storyHash: "74:bbb111", current: 0, pressed: -1, snapshot: "5f1c2a9e3b", afterStoryHash: "74:bbb111")
-        requests.sent[1].done(["code": 1, "value": -1, "moved": [], "relevance_counts": ["2": 3]])
-        requests.sent[0].done(["code": 1, "value": 1, "moved": [], "relevance_counts": ["2": 4]])
-        XCTAssertEqual(moved, ["74:bbb111"], "The earlier press answered late moves nothing")
+        requests.sent[1].done(["code": 1, "value": -1, "relevance_counts": ["2": 3],
+                               "moved": [["story_hash": "74:xxx000", "tier": -1, "rank": 1.0e14]]])
+        requests.sent[0].done(["code": 1, "value": 1, "relevance_counts": ["2": 4],
+                               "moved": [["story_hash": "74:xxx000", "tier": 2, "rank": 4.0e14],
+                                         ["story_hash": "74:yyy111", "tier": 2, "rank": 4.0e14]]])
+        XCTAssertEqual(shown, ["74:aaa000": 1, "74:bbb111": -1], "Each story keeps its own press")
+        XCTAssertEqual(movedHashes(taken.last), ["74:yyy111"], "The earlier press still moves what only it moved")
+        XCTAssertNil(taken.last?["relevance_counts"], "The newer press's counts stand")
+
         presser.press(storyHash: "74:ccc222", current: 0, pressed: 1, snapshot: "5f1c2a9e3b", afterStoryHash: "74:ccc222")
+        presser.press(storyHash: "74:ddd333", current: 0, pressed: 1, snapshot: "5f1c2a9e3b", afterStoryHash: "74:ddd333")
+        requests.sent[3].done(nil)
+        requests.sent[2].done(["code": 1, "value": 1, "relevance_counts": ["2": 5],
+                               "moved": [["story_hash": "74:zzz222", "tier": 2, "rank": 4.0e14]]])
+        XCTAssertEqual(shown["74:ccc222"], 1, "The earlier story's press stands when the newer one fails")
+        XCTAssertEqual(shown["74:ddd333"], 0)
+        XCTAssertEqual(movedHashes(taken.last), ["74:zzz222"])
+        XCTAssertNotNil(taken.last?["relevance_counts"], "With the newer one failed, the earlier one's counts stand")
+
+        let count = taken.count
+        presser.press(storyHash: "74:eee444", current: 0, pressed: 1, snapshot: "5f1c2a9e3b", afterStoryHash: "74:eee444")
         snapshot = "9e8d7c6b5a"
-        requests.sent[2].done(["code": 1, "value": 1, "moved": []])
-        XCTAssertEqual(moved, ["74:bbb111"], "Nor does a press made before the list opened again")
+        requests.sent[4].done(["code": 1, "value": 1, "moved": []])
+        XCTAssertEqual(taken.count, count, "A press made before the list opened again moves nothing")
     }
 }

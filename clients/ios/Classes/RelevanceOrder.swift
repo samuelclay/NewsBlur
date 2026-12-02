@@ -484,11 +484,12 @@ enum RelevanceRules {
 
     /// A page's answer, before its stories are drawn. Returns whether the list is in relevance order. A first page
     /// served in relevance order starts the list afresh, with the person's collapsed groups; a later page moves on the
-    /// list it belongs to, by its snapshot. An answer for another list leaves the open one as it is.
-    @objc(takeAnswer:collection:)
-    func takeAnswer(_ answer: [AnyHashable: Any]?, collection: StoriesCollection) -> Bool {
+    /// list it belongs to, by its snapshot. An answer for another list leaves the open one as it is. page is the page
+    /// the request was sent for, captured with it, never the list's page when the answer arrives.
+    @objc(takeAnswer:page:collection:)
+    func takeAnswer(_ answer: [AnyHashable: Any]?, page: Int, collection: StoriesCollection) -> Bool {
         guard let key = collection.orderKey, let answer = answer as? [String: Any] else { return false }
-        return takeAnswer(answer, key: key, page: Int(collection.feedPage))
+        return takeAnswer(answer, key: key, page: page)
     }
 
     func takeAnswer(_ answer: [String: Any], key: String, page: Int) -> Bool {

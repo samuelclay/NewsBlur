@@ -170,49 +170,63 @@ enum RelevanceGroupText {
         let stories = RelevanceRules.groupMarks(tier: tier, stories: RelevanceList.stories(collection))
         guard !stories.isEmpty else { return }
         let feedIds = Array(Set(stories.compactMap { $0["story_feed_id"].map { String(describing: $0) } }))
-        let mark = {
-            for story in stories { collection.markStoryRead(story) }
-            collection.calculateStoryLocations()
-            controller.reload()
-            guard let server = app.url else { return }
-            RelevanceGroupMark.send(stories, post: { parameters, done in
-                app.post("\(server)/reader/mark_story_hashes_as_read", parameters: parameters,
-                         success: { _, _ in done(true) }, failure: { _, _ in done(false) })
-            }, queue: { feedsStories in
-                app.queueReadStories(feedsStories)
-                app.feedsViewController?.showOfflineNotifier()
-            }, sent: {
-                app.feedsViewController?.reloadFeedTitlesTable()
-            })
-        }
+        let mark = { RelevanceGroupMark.mark(stories, app: app, collection: collection, controller: controller) }
         if !TeamMarkRead.ask(storiesOfFeedIds: feedIds, confirmed: mark) { mark() }
     }
 }
 
-/// RelevanceViews.swift: what a group's Mark as read sends. It marks on the device at once, as the app's other marks
-/// of many stories do, and a mark the server doesn't take is queued with the app's other unsent reads
-/// (NewsBlurAppDelegate.m queueReadStories:), which go out at the next sync, so the device and the server agree.
-enum RelevanceGroupMark {
+/// RelevanceViews.swift: what a group's Mark as read sends: always one bulk read, the first time and on every retry.
+/// It marks on the device at once. A mark the server doesn't take puts the group's stories back to unread on the device
+/// and offers Retry, which sends the same bulk read again. The app's queue of unsent reads isn't used: it keeps single
+/// reads and sends them without team_bulk (NewsBlurAppDelegate.m queueReadStories:, syncQueuedReadStories:), which on
+/// team sites would change the team's read state with no undo kept.
+@MainActor enum RelevanceGroupMark {
+    static func mark(_ stories: [[AnyHashable: Any]], app: NewsBlurAppDelegate, collection: StoriesCollection,
+                     controller: FeedDetailObjCViewController) {
+        let show: (Bool) -> Void = { read in
+            for story in stories {
+                if read { collection.markStoryRead(story) } else { collection.markStoryUnread(story) }
+            }
+            collection.calculateStoryLocations()
+            controller.reload()
+        }
+        show(true)
+        guard let server = app.url else { return }
+        send(stories, post: { parameters, done in
+            app.post("\(server)/reader/mark_story_hashes_as_read", parameters: parameters,
+                     success: { _, _ in done(true) }, failure: { _, _ in done(false) })
+        }, putBack: {
+            show(false)
+        }, offerRetry: { retry in
+            RelevanceToast.show(text: failedText, action: (NBLocalization.text("Retry"), {
+                show(true)
+                retry()
+            }))
+        }, sent: {
+            app.feedsViewController?.reloadFeedTitlesTable()
+        })
+    }
+
+    static var failedText: String { NBLocalization.text("Couldn't mark these stories read.") }
+
     /// One bulk read, which on team sites the team keeps to undo as it keeps a site's mark (apps/reader/views.py
     /// mark_story_hashes_as_read team_bulk, as the web's mark_relevance_stories sends).
     static func parameters(_ stories: [[AnyHashable: Any]]) -> [String: Any] {
         ["story_hash": stories.compactMap { $0["story_hash"] as? String }, "team_bulk": "1"]
     }
 
-    /// The stories by site, as the queue of unsent reads keeps them.
-    static func feedsStories(_ stories: [[AnyHashable: Any]]) -> [String: [String]] {
-        var feedsStories: [String: [String]] = [:]
-        for story in stories {
-            guard let hash = story["story_hash"] as? String, let feed = story["story_feed_id"] else { continue }
-            feedsStories[String(describing: feed), default: []].append(hash)
-        }
-        return feedsStories
-    }
-
-    static func send(_ stories: [[AnyHashable: Any]], post: ([String: Any], @escaping (Bool) -> Void) -> Void,
-                     queue: @escaping ([String: [String]]) -> Void, sent: @escaping () -> Void) {
+    /// Sends the group's bulk read. On a failure the stories go back to unread on the device (putBack) and Retry is
+    /// offered, which sends the same bulk read again, with the same failure handling.
+    static func send(_ stories: [[AnyHashable: Any]], post: @escaping ([String: Any], @escaping (Bool) -> Void) -> Void,
+                     putBack: @escaping () -> Void, offerRetry: @escaping (@escaping () -> Void) -> Void,
+                     sent: @escaping () -> Void) {
         post(parameters(stories)) { ok in
-            if ok { sent() } else { queue(feedsStories(stories)) }
+            if ok {
+                sent()
+                return
+            }
+            putBack()
+            offerRetry { send(stories, post: post, putBack: putBack, offerRetry: offerRetry, sent: sent) }
         }
     }
 }

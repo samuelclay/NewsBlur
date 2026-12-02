@@ -165,15 +165,44 @@ enum RelevancePressRules {
     var notify: ((String, (title: String, action: () -> Void)?) -> Void)?
     /// The snapshot of the list open now, in relevance order, or nil.
     var listSnapshot: () -> String? = { nil }
-    /// The latest press of each story while one waits, so a late answer to an earlier press changes nothing.
+    /// The latest press of each story while one waits, so a late answer to an earlier press changes nothing. Each
+    /// story's press is its own: a press of another story never changes it.
     private var latest: [String: Int] = [:]
-    /// The newest press made in a list in relevance order. Only its answer moves stories and sets the counts, so an
-    /// earlier press answered late can't put back an order or counts a newer one changed.
-    private var newestListPress = 0
+    /// In the open list's snapshot, the newest press whose answer moved each row, and the newest whose counts the list
+    /// shows. An answer moves a row only if no newer press has moved it, and sets the counts only if no newer press's
+    /// answer has, so presses answered out of order, or a newer one that failed, leave every row where the newest
+    /// saved press put it.
+    private var movesSnapshot: String?
+    private var rowMoves: [String: Int] = [:]
+    private var countsPress = 0
     private var sequence = 0
 
     init(requests: TeamRequesting) {
         self.requests = requests
+    }
+
+    /// What of a press's answer the list takes: the moved rows no newer press has moved, and the counts unless a
+    /// newer press's answer set them.
+    private func applicable(_ answer: [String: Any], press: Int, snapshot: String) -> [String: Any] {
+        if movesSnapshot != snapshot {
+            movesSnapshot = snapshot
+            rowMoves = [:]
+            countsPress = 0
+        }
+        var taken = answer
+        let moved = (answer["moved"] as? [[String: Any]]) ?? []
+        taken["moved"] = moved.filter { entry in
+            guard let hash = entry["story_hash"] as? String, (rowMoves[hash] ?? 0) < press else { return false }
+            rowMoves[hash] = press
+            return true
+        }
+        if press > countsPress {
+            countsPress = press
+        } else {
+            taken["relevance_counts"] = nil
+            taken["relevance_hidden"] = nil
+        }
+        return taken
     }
 
     /// A press heard live on a team story. While a press of this person's on the story waits for its answer, that
@@ -199,7 +228,6 @@ enum RelevancePressRules {
         sequence += 1
         let mine = sequence
         latest[press.storyHash] = mine
-        if press.snapshot != nil { newestListPress = mine }
         showPress?(press.storyHash, press.after, nil)
         requests.post("/relevance/feedback", RelevancePressRules.parameters(press)) { [weak self] response in
             guard let self else { return }
@@ -213,9 +241,10 @@ enum RelevancePressRules {
                 return
             }
             if isLatest, let value = TeamReadStatus.intValue(answer["value"]) { self.showPress?(press.storyHash, value, nil) }
-            // RelevancePress.swift: moves only from the newest press, into the list and snapshot it was made in.
-            if let snapshot = press.snapshot, mine == self.newestListPress, snapshot == self.listSnapshot() {
-                self.moved?(answer, press)
+            // RelevancePress.swift: moves only into the list and snapshot the press was made in, and only what no newer
+            // press has decided.
+            if let snapshot = press.snapshot, snapshot == self.listSnapshot() {
+                self.moved?(self.applicable(answer, press: mine, snapshot: snapshot), press)
             }
             let text = RelevancePressRules.savedText(press, answer: answer)
             if press.undo {
