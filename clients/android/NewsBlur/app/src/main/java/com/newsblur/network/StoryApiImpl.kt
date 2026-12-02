@@ -50,6 +50,7 @@ class StoryApiImpl(
         order: StoryOrder,
         filter: ReadFilter,
         infrequentCutoff: Int,
+        relevance: List<Pair<String, String>>,
     ): StoriesResponse? {
         val uri: Uri
         val values = ValueMultimap()
@@ -133,6 +134,7 @@ class StoryApiImpl(
         if (fs.searchQuery != null) {
             values.put(APIConstants.PARAMETER_QUERY, fs.searchQuery)
         }
+        for ((name, value) in relevance) values.put(name, value)
 
         val response: APIResponse = networkClient.get(uri.toString(), values)
         return response.getResponse<StoriesResponse?>(gson, StoriesResponse::class.java)

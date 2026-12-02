@@ -44,6 +44,7 @@ import androidx.webkit.WebViewAssetLoader
 import com.google.android.material.chip.Chip
 import com.google.android.material.snackbar.Snackbar
 import com.newsblur.R
+import com.newsblur.relevance.RelevanceViews
 import com.newsblur.activity.FeedItemsList
 import com.newsblur.activity.Reading
 import com.newsblur.askai.AskAiBottomSheetFragment
@@ -660,6 +661,7 @@ class ReadingItemFragment :
         val popupMenu = PopupMenu(requireActivity(), binding.storyContextMenuButton)
         val menu = popupMenu.menu
         popupMenu.menuInflater.inflate(R.menu.story_context, menu)
+        (activity as? com.newsblur.activity.NbActivity)?.let { RelevanceViews.addPresses(it, menu, fs, story!!) }
 
         menu.findItem(R.id.menu_reading_save).setTitle(if (story!!.starred) R.string.menu_unsave_story else R.string.menu_save_story)
         val listenState = listenManager.state.value
@@ -708,6 +710,9 @@ class ReadingItemFragment :
 
     override fun onMenuItemClick(item: MenuItem): Boolean =
         when (item.itemId) {
+            R.id.menu_relevance_more, R.id.menu_relevance_less ->
+                (activity as? com.newsblur.activity.NbActivity)?.let { RelevanceViews.pressed(it, item.itemId, fs, story) } ?: false
+
             R.id.menu_reading_original -> {
                 openBrowser()
                 true

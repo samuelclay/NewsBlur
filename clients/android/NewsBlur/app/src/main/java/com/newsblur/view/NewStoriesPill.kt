@@ -267,6 +267,13 @@ class NewStoriesPill(
         // NewStoriesPill.kt's fetch can outlast this list (a tablet switches feeds in place, a reload restarts it);
         // the stories only go into the session they were tapped for.
         val session = realtimeUpdates.readingSession()
+        if (realtimeUpdates.opensAfresh(fs)) {
+            fragment.viewLifecycleOwner.lifecycleScope.launch {
+                withContext(Dispatchers.IO) { realtimeUpdates.takeNewStoriesForTap(fs) }
+                (fragment.activity as? com.newsblur.activity.ItemsList)?.restartReadingSession()
+            }
+            return
+        }
         fragment.viewLifecycleOwner.lifecycleScope.launch {
             when (val result = withContext(Dispatchers.IO) { realtimeUpdates.takeNewStoriesForTap(fs) }) {
                 RealtimeUpdates.TapResult.None -> Unit

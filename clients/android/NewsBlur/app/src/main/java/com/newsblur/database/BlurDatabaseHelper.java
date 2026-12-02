@@ -617,6 +617,10 @@ public class BlurDatabaseHelper {
                         if (forImmediateReading && story.isStoryVisibleInState(stateFilter)) {
                             ContentValues sessionHashValues = new ContentValues();
                             sessionHashValues.put(DatabaseConstants.READING_SESSION_STORY_HASH, story.storyHash);
+                            // BlurDatabaseHelper.java: a page served in relevance order places each story by its rank.
+                            if (story.relevanceRank != null) {
+                                sessionHashValues.put(DatabaseConstants.READING_SESSION_RELEVANCE_RANK, story.relevanceRank);
+                            }
                             dbRW.insert(DatabaseConstants.READING_SESSION_TABLE, null, sessionHashValues);
                         }
                         impliedFeedId = story.feedId;
@@ -1559,7 +1563,7 @@ public class BlurDatabaseHelper {
         Cursor result = getActiveStoriesCursorNoPrep(fs, cursorFilters.getStoryOrder(), cancellationSignal);
         // if the result is blank, try to prime the session table with existing stories, in case we
         // are offline, but if a session is started, just use what was there so offsets don't change.
-        if (!result.moveToFirst()) {
+        if (!result.moveToFirst() && cursorFilters.getStoryOrder() != StoryOrder.RELEVANCE) {
             result.close();
             if (AppConstants.VERBOSE_LOG) Log.d(getClass().getName(), "priming reading session");
             prepareReadingSession(fs, cursorFilters.getStateFilter(), cursorFilters.getReadFilter());
@@ -1596,12 +1600,38 @@ public class BlurDatabaseHelper {
                 // brings the same story from listing it twice.
                 q.append(DatabaseConstants.STORY_HASH).append(" IN (");
                 for (int i = 0; i < pinned.length; i++) q.append(i == 0 ? "?" : ", ?");
-                q.append(order == StoryOrder.NEWEST ? ") DESC, " : ") ASC, ");
+                q.append(order == StoryOrder.OLDEST ? ") ASC, " : ") DESC, ");
             }
             q.append(DatabaseConstants.getStorySortOrder(order));
             return rawQuery(q.toString(), pinned.length > 0 ? pinned : null, cancellationSignal);
         }
         return rawQuery(q.toString(), null, cancellationSignal);
+    }
+
+    /**
+     * The stories a More like this or Less like this moved in the open list in relevance order
+     * (relevance/RelevancePresser.kt): each loaded one takes its new rank, and one whose new place is past where the
+     * list has paged leaves the session until a page brings it.
+     */
+    public void placeRelevanceMoves(@NonNull Map<String, Long> ranks, @NonNull Collection<String> leaving) {
+        synchronized (RW_MUTEX) {
+            dbRW.beginTransaction();
+            try {
+                for (Map.Entry<String, Long> entry : ranks.entrySet()) {
+                    ContentValues values = new ContentValues();
+                    values.put(DatabaseConstants.READING_SESSION_RELEVANCE_RANK, entry.getValue());
+                    dbRW.update(DatabaseConstants.READING_SESSION_TABLE, values,
+                            DatabaseConstants.READING_SESSION_STORY_HASH + " = ?", new String[]{entry.getKey()});
+                }
+                for (String storyHash : leaving) {
+                    dbRW.delete(DatabaseConstants.READING_SESSION_TABLE,
+                            DatabaseConstants.READING_SESSION_STORY_HASH + " = ?", new String[]{storyHash});
+                }
+                dbRW.setTransactionSuccessful();
+            } finally {
+                dbRW.endTransaction();
+            }
+        }
     }
 
     /** RealtimeUpdates.kt checks the open list before offering a new story in its pill. */

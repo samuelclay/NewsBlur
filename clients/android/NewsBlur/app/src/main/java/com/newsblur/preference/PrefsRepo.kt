@@ -24,6 +24,7 @@ import com.newsblur.listen.ListenManager
 import com.newsblur.network.APIConstants
 import com.newsblur.network.domain.AiCredits
 import com.newsblur.push.PushMessaging
+import com.newsblur.relevance.RelevanceRules
 import com.newsblur.service.SubscriptionSyncService
 import com.newsblur.team.TeamPlanViewer
 import com.newsblur.realtime.RealtimeUpdates
@@ -343,6 +344,33 @@ class PrefsRepo(
         prefs.edit { putStringSet(PrefConstants.TEAM_REFUSED_PURCHASES, tokens.toSet()) }
     }
 
+    // PrefsRepo.kt: the team plan purchases the server applied whose acknowledgement Google Play hasn't taken yet,
+    // tried again without sending them to the server (TeamPurchases.kt).
+    fun getTeamUnacknowledgedPurchases(): Set<String> =
+        prefs.getStringSet(PrefConstants.TEAM_UNACKNOWLEDGED_PURCHASES, null)?.toSet().orEmpty()
+
+    fun setTeamUnacknowledgedPurchases(tokens: Set<String>) {
+        prefs.edit { putStringSet(PrefConstants.TEAM_UNACKNOWLEDGED_PURCHASES, tokens.toSet()) }
+    }
+
+    // PrefsRepo.kt: the obfuscated account id the server gave for Google Play purchases, with the server and account it
+    // was given for (TeamPurchases.kt). The id is the server's keyed hash of the account id, not a secret.
+    fun getTeamPlayAccount(): Pair<String, String>? {
+        val owner = prefs.getString(PrefConstants.TEAM_PLAY_ACCOUNT_OWNER, null) ?: return null
+        val id = prefs.getString(PrefConstants.TEAM_PLAY_ACCOUNT_ID, null) ?: return null
+        return owner to id
+    }
+
+    fun setTeamPlayAccount(
+        owner: String,
+        id: String,
+    ) {
+        prefs.edit {
+            putString(PrefConstants.TEAM_PLAY_ACCOUNT_OWNER, owner)
+            putString(PrefConstants.TEAM_PLAY_ACCOUNT_ID, id)
+        }
+    }
+
     fun getUserDetails(): UserDetails =
         UserDetails().apply {
             averageStoriesPerMonth = prefs.getInt(PrefConstants.USER_AVERAGE_STORIES_PER_MONTH, 0)
@@ -577,7 +605,15 @@ class PrefsRepo(
         prefs.edit { putString(PrefConstants.FEED_DEFAULT_FEED_VIEW_PREFIX + feedId, newValue.toString()) }
     }
 
-    fun getStoryOrder(fs: FeedSet): StoryOrder {
+    /**
+     * The order a list is asked for and shown in. A saved Relevance counts only for an account with relevance on a list
+     * that offers it (relevance/RelevanceRules.kt activeOrder); otherwise the list is Newest first and the saved order
+     * stays as it is.
+     */
+    fun getStoryOrder(fs: FeedSet): StoryOrder =
+        RelevanceRules.activeOrder(savedStoryOrder(fs), RelevanceRules.hasPlan(this), RelevanceRules.offers(fs))
+
+    private fun savedStoryOrder(fs: FeedSet): StoryOrder {
         if (fs.isAllNormal) {
             return getStoryOrderForFolder(PrefConstants.ALL_STORIES_FOLDER_NAME)
         } else if (fs.singleFeed != null) {

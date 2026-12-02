@@ -11,7 +11,7 @@ import java.util.Set;
 public class BlurDatabase extends SQLiteOpenHelper {
 
 	public final static String DB_NAME = "blur.db";
-	static final int VERSION = 14;
+	static final int VERSION = 15;
 
 	public BlurDatabase(Context context) {
 		this(context, DB_NAME);
@@ -165,6 +165,13 @@ public class BlurDatabase extends SQLiteOpenHelper {
             // table a repair above already made at the latest schema has the column.
             db.execSQL("ALTER TABLE " + DatabaseConstants.STORY_TABLE + " ADD COLUMN " +
                     DatabaseConstants.STORY_TEAM_READS + " TEXT");
+        }
+        if (previousVersion < 15 && nextVersion >= 15 && existing.contains(DatabaseConstants.READING_SESSION_TABLE) &&
+                !hasColumn(db, DatabaseConstants.READING_SESSION_TABLE, DatabaseConstants.READING_SESSION_RELEVANCE_RANK)) {
+            // BlurDatabase.java: a list in relevance order keeps each story's rank with the session, which orders it
+            // (DatabaseConstants.java getStorySortOrder). The session is rebuilt with each list, so nothing is filled in.
+            db.execSQL("ALTER TABLE " + DatabaseConstants.READING_SESSION_TABLE + " ADD COLUMN " +
+                    DatabaseConstants.READING_SESSION_RELEVANCE_RANK + " INTEGER");
         }
     }
 

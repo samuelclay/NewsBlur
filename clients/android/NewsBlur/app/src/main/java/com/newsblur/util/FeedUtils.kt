@@ -75,7 +75,11 @@ class FeedUtils(
                                 dbHelper.clearStorySession()
                                 // don't just rely on the auto-prepare code when fetching stories, it might be called
                                 // after we insert our first page and not trigger
-                                dbHelper.prepareReadingSession(fs, cursorFilters.stateFilter, cursorFilters.readFilter)
+                                // FeedUtils.kt: a list in relevance order starts from its first page, never from stories
+                                // cached in date order, which have no place among its groups.
+                                if (cursorFilters.storyOrder != StoryOrder.RELEVANCE) {
+                                    dbHelper.prepareReadingSession(fs, cursorFilters.stateFilter, cursorFilters.readFilter)
+                                }
                                 // note which feedset we are loading so we can trigger another reset when it changes
                                 dbHelper.sessionFeedSet = fs
                                 NbSyncManager.submitUpdate(UPDATE_STORY or UPDATE_STATUS)

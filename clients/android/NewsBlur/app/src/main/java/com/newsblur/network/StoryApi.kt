@@ -18,6 +18,8 @@ interface StoryApi {
         order: StoryOrder,
         filter: ReadFilter,
         infrequentCutoff: Int,
+        // StoryApi.kt: what a page of a list in relevance order adds (relevance/RelevanceList.kt pageParams).
+        relevance: List<Pair<String, String>> = emptyList(),
     ): StoriesResponse?
 
     suspend fun getTryFeedStories(

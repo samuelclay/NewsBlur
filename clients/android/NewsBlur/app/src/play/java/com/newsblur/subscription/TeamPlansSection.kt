@@ -34,8 +34,8 @@ import com.newsblur.team.TeamPlanViewer
 import com.newsblur.team.TeamPlans
 import com.newsblur.team.TeamPurchases
 import com.newsblur.team.TeamSheetViews
+import com.newsblur.team.TeamStoreOwnLookup
 import com.newsblur.team.TeamStoreProducts
-import com.newsblur.team.TeamStoreReplacement
 import java.text.DateFormat
 import java.util.Date
 import kotlin.math.roundToInt
@@ -66,6 +66,7 @@ class TeamPlansSection(
 ) : TeamPurchases.Listener {
     private lateinit var purchases: TeamPurchases
     private var viewer = prefsRepo.getTeamPlanViewer()
+    private var viewerAtPress: TeamPlanViewer? = null
     private val cards = mutableMapOf<String, ViewSubscriptionTierBinding>()
     private val sheetViews by lazy { TeamSheetViews(activity, AiClassifierPalette.colors(prefsRepo.getResolvedTheme(activity))) }
 
@@ -93,15 +94,19 @@ class TeamPlansSection(
         if (!activity.isFinishing) render()
     }
 
-    override fun applied(
-        profile: JsonObject,
-        pressedHere: Boolean,
-    ) {
-        val before = viewer
+    override fun applied(profile: JsonObject) {
         viewer = TeamPlanViewer.from(profile)
-        // TeamPlansSection.kt: a purchase that made this account the owner of a team it didn't own (started, renewed or
-        // taken over) opens the team dialog, which asks a new team for its name; a switch stays here.
-        if (pressedHere && viewer.owner && !(before.owner && before.ownedInactivePlan == null)) {
+        render()
+    }
+
+    // TeamPlansSection.kt: a press whose purchase made this account the owner of a team it didn't own when it pressed
+    // (started, renewed or taken over) opens the team dialog, which asks a new team for its name; a switch stays here.
+    override fun pressApplied(profile: JsonObject) {
+        val before = viewerAtPress ?: viewer
+        val now = TeamPlanViewer.from(profile)
+        viewer = now
+        viewerAtPress = null
+        if (now.owner && !(before.owner && before.ownedInactivePlan == null)) {
             TeamDialogActivity.open(activity, TeamDialogActivity.Tab.MEMBERS)
             activity.finish()
             return
@@ -161,7 +166,14 @@ class TeamPlansSection(
         card.containerStatus.setBackgroundColor(colors.secondaryBackground)
         renderFeatures(card, plan, start)
 
-        val state = TeamPlanRules.card(plan, viewer, playTeamHere = teamPurchaseHere() != null, ownPlayPlan = purchases.ownPlan != null)
+        val state =
+            TeamPlanRules.card(
+                plan,
+                viewer,
+                playTeamHere = teamPurchaseHere() != null,
+                ownPlayPlan =
+                    purchases.ownPlanToReplace() != null,
+            )
         card.containerStatus.findViewWithTag<View>(TAG_EXTRA)?.let { card.containerStatus.removeView(it) }
         val extra =
             LinearLayout(activity).apply {
@@ -271,21 +283,16 @@ class TeamPlansSection(
         note?.let { extra.addView(secondary(it)) }
     }
 
+    // TeamPlansSection.kt: which subscription a purchase replaces is settled by TeamPurchases.kt at the press, from
+    // what Google Play holds for this account then.
     private fun buy(state: TeamPlanRules.Card) {
         if (!purchases.canBuy) return
-        val replacing =
-            when (state.kind) {
-                Kind.SWITCH_UP, Kind.SWITCH_DOWN ->
-                    teamPurchaseHere()?.let {
-                        TeamStoreReplacement(
-                            it.token,
-                            atOnce =
-                                state.kind == Kind.SWITCH_UP,
-                        )
-                    }
-                else -> purchases.ownPlan?.let { TeamStoreReplacement(it.token, atOnce = true) }
+        val switch =
+            viewer.teamPlan?.takeIf { state.kind == Kind.SWITCH_UP || state.kind == Kind.SWITCH_DOWN }?.let {
+                TeamPurchases.Switch(from = it, atOnce = state.kind == Kind.SWITCH_UP)
             }
-        purchases.buy(state.plan, replacing)
+        viewerAtPress = viewer
+        purchases.buy(state.plan, switch)
     }
 
     private fun renderStatus(
@@ -381,14 +388,17 @@ class TeamPlansSection(
             buttons += button(string(R.string.team_plans_open_web)) { TeamBillingTab.openOnWeb(activity, prefsRepo) }
         }
         val note = purchases.note
-        if (note == TeamPurchases.Note.Waiting) {
+        if (purchases.acknowledgementOwed) {
+            container.addView(secondary(string(R.string.team_plans_acknowledgement_owed)).apply { setPadding(0, dp(12), 0, 0) })
+        }
+        if (purchases.waiting != null) {
             container.addView(secondary(string(R.string.team_plans_waiting)).apply { setPadding(0, dp(12), 0, 0) })
             buttons += button(string(R.string.team_try_again)) { purchases.tryAgain() }
         } else if (note != null && note.plan == null) {
             // TeamPlansSection.kt: what a purchase sent again was answered, which no card asked.
             noteText(note)?.let { container.addView(secondary(it).apply { setPadding(0, dp(12), 0, 0) }) }
         }
-        val ownPlan = purchases.ownPlan
+        val ownPlan = (purchases.ownPlan as? TeamStoreOwnLookup.Found)?.plan
         if (viewer.onTeam && !viewer.owner && ownPlan?.renews == true) {
             container.addView(secondary(string(R.string.team_plans_cancel_own_play)).apply { setPadding(0, dp(12), 0, 0) })
             buttons +=
@@ -425,6 +435,8 @@ class TeamPlansSection(
             is TeamPurchases.Note.AlreadyOwned -> string(R.string.team_plans_already_owned)
             is TeamPurchases.Note.Pending -> string(R.string.team_plans_pending)
             is TeamPurchases.Note.Failed -> string(R.string.team_plans_failed)
+            is TeamPurchases.Note.StoreUnknown -> string(R.string.team_plans_store_unknown)
+            is TeamPurchases.Note.SwitchElsewhere -> string(R.string.team_plans_switch_elsewhere)
             TeamPurchases.Note.Waiting -> null
         }
 
@@ -453,10 +465,12 @@ class TeamPlansSection(
         }
     }
 
+    // TeamPlansSection.kt: the team's subscription, held by this Google account for this NewsBlur account on this
+    // server (TeamPurchases.teamPurchase); a switch is offered only with it.
     private fun teamPurchaseHere() =
         viewer.teamPlan
             ?.takeIf { viewer.owner && viewer.billingProvider == TeamPlans.PROVIDER_PLAY }
-            ?.let { plan -> purchases.held.firstOrNull { it.plan == plan && !it.pending } }
+            ?.let { purchases.teamPurchase(it) }
 
     private fun text(
         value: CharSequence,

@@ -102,6 +102,16 @@
                         android:text="@string/oldest"
                         android:textSize="12sp" />
 
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_order_relevance"
+                        style="?toggleButton"
+                        android:layout_width="0dp"
+                        android:layout_height="20dp"
+                        android:layout_weight="1"
+                        android:minWidth="0dp"
+                        android:text="@string/relevance_order"
+                        android:textSize="12sp" />
+
                 </com.google.android.material.button.MaterialButtonToggleGroup>
 
             </LinearLayout>

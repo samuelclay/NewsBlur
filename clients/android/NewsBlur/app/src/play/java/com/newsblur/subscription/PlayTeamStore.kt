@@ -16,6 +16,7 @@ import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
 import com.newsblur.team.TeamPlans
 import com.newsblur.team.TeamStore
+import com.newsblur.team.TeamStoreOwnLookup
 import com.newsblur.team.TeamStoreOwnPlan
 import com.newsblur.team.TeamStoreProducts
 import com.newsblur.team.TeamStorePurchase
@@ -38,12 +39,16 @@ import kotlin.coroutines.resume
  * held until it was paid, and those go to onUpdate to be sent.
  */
 class PlayTeamStore(
-    context: Context,
     private val onUpdate: () -> Unit,
+    makeClient: (PurchasesUpdatedListener) -> BillingClient,
 ) : TeamStore {
     private var activity: WeakReference<Activity>? = null
     private var waiting: CompletableDeferred<TeamStoreResult>? = null
     private var details: Map<String, ProductDetails> = emptyMap()
+
+    // PlayTeamStore.kt: the connection being made, which every call that needs one waits on, since Play refuses a
+    // second startConnection while the first is still setting up.
+    private var connecting: CompletableDeferred<Boolean>? = null
 
     private val listener =
         PurchasesUpdatedListener { result, purchases ->
@@ -63,17 +68,7 @@ class PlayTeamStore(
             }
         }
 
-    private val client: BillingClient =
-        BillingClient
-            .newBuilder(context.applicationContext)
-            .setListener(listener)
-            .enablePendingPurchases(
-                PendingPurchasesParams
-                    .newBuilder()
-                    .enableOneTimeProducts()
-                    .enablePrepaidPlans()
-                    .build(),
-            ).build()
+    private val client: BillingClient = makeClient(listener)
 
     /** The activity Play's purchase sheet opens over, or null when the screen that asked went away. */
     fun attach(activity: Activity?) {
@@ -82,19 +77,30 @@ class PlayTeamStore(
 
     private suspend fun connected(): Boolean {
         if (client.isReady) return true
-        return suspendCancellableCoroutine { continuation ->
-            client.startConnection(
-                object : BillingClientStateListener {
-                    override fun onBillingSetupFinished(result: BillingResult) {
-                        if (continuation.isActive) continuation.resume(result.responseCode == BillingClient.BillingResponseCode.OK)
-                    }
+        connecting?.let { return it.await() }
+        val attempt = CompletableDeferred<Boolean>()
+        connecting = attempt
+        client.startConnection(
+            object : BillingClientStateListener {
+                override fun onBillingSetupFinished(result: BillingResult) {
+                    finishConnecting(attempt, result.responseCode == BillingClient.BillingResponseCode.OK)
+                }
 
-                    override fun onBillingServiceDisconnected() {
-                        if (continuation.isActive) continuation.resume(false)
-                    }
-                },
-            )
-        }
+                override fun onBillingServiceDisconnected() {
+                    finishConnecting(attempt, false)
+                }
+            },
+        )
+        return attempt.await()
+    }
+
+    // PlayTeamStore.kt: the attempt is over either way, so the next call that finds no connection starts another.
+    private fun finishConnecting(
+        attempt: CompletableDeferred<Boolean>,
+        ready: Boolean,
+    ) {
+        if (connecting === attempt) connecting = null
+        attempt.complete(ready)
     }
 
     override suspend fun products(): TeamStoreProducts {
@@ -122,21 +128,28 @@ class PlayTeamStore(
         details = found.filter { it.productId in TeamPlans.PLAY_PRODUCTS.values }.associateBy { it.productId }
         val prices =
             TeamPlans.PLAY_PRODUCTS
-                .mapNotNull { (plan, productId) -> monthly(details[productId])?.let { plan to it } }
+                .mapNotNull { (plan, productId) -> basePlan(details[productId])?.let { plan to it.price } }
                 .toMap()
         return if (prices.isEmpty()) TeamStoreProducts.NotForSale else TeamStoreProducts.Found(prices)
     }
 
-    private fun monthly(product: ProductDetails?): String? {
-        val phase =
-            product
-                ?.subscriptionOfferDetails
-                ?.firstOrNull()
-                ?.pricingPhases
-                ?.pricingPhaseList
-                ?.firstOrNull() ?: return null
-        return phase.formattedPrice
-    }
+    private fun basePlan(product: ProductDetails?): PlayBasePlan? =
+        monthlyBasePlan(
+            product?.subscriptionOfferDetails.orEmpty().map { offer ->
+                PlayOffer(
+                    offerId = offer.offerId,
+                    token = offer.offerToken,
+                    phases =
+                        offer.pricingPhases.pricingPhaseList.map {
+                            PlayPhase(
+                                it.formattedPrice,
+                                it.billingPeriod,
+                                it.recurrenceMode == ProductDetails.RecurrenceMode.INFINITE_RECURRING,
+                            )
+                        },
+                )
+            },
+        )
 
     override suspend fun buy(
         plan: String,
@@ -147,7 +160,8 @@ class PlayTeamStore(
         val productId = TeamPlans.PLAY_PRODUCTS[plan] ?: return TeamStoreResult.NotForSale
         if (details[productId] == null && products() !is TeamStoreProducts.Found) return TeamStoreResult.NotForSale
         val product = details[productId] ?: return TeamStoreResult.NotForSale
-        val offer = product.subscriptionOfferDetails?.firstOrNull() ?: return TeamStoreResult.NotForSale
+        // PlayTeamStore.kt: the base plan the card shows the price of, never an offer's trial or introductory price.
+        val offer = basePlan(product) ?: return TeamStoreResult.NotForSale
         val builder =
             BillingFlowParams
                 .newBuilder()
@@ -156,7 +170,7 @@ class PlayTeamStore(
                         BillingFlowParams.ProductDetailsParams
                             .newBuilder()
                             .setProductDetails(product)
-                            .setOfferToken(offer.offerToken)
+                            .setOfferToken(offer.token)
                             .build(),
                     ),
                 ).setObfuscatedAccountId(accountId)
@@ -209,12 +223,16 @@ class PlayTeamStore(
         }
     }
 
-    override suspend fun ownPlan(): TeamStoreOwnPlan? =
-        subscriptions()
-            ?.firstOrNull { purchase ->
-                purchase.products.any { it in OWN_PRODUCTS } &&
-                    purchase.purchaseState == Purchase.PurchaseState.PURCHASED
-            }?.let { TeamStoreOwnPlan(it.purchaseToken, it.isAutoRenewing) }
+    override suspend fun ownPlan(): TeamStoreOwnLookup {
+        val subscriptions = subscriptions() ?: return TeamStoreOwnLookup.Failed
+        val own =
+            subscriptions.firstOrNull { purchase ->
+                purchase.products.any { it in OWN_PRODUCTS } && purchase.purchaseState == Purchase.PurchaseState.PURCHASED
+            } ?: return TeamStoreOwnLookup.None
+        return TeamStoreOwnLookup.Found(
+            TeamStoreOwnPlan(own.purchaseToken, own.isAutoRenewing, own.accountIdentifiers?.obfuscatedAccountId),
+        )
+    }
 
     private fun Purchase.isTeamPurchase(): Boolean = products.any { it in TeamPlans.PLAY_PRODUCTS.values }
 
@@ -225,9 +243,59 @@ class PlayTeamStore(
             orderId = orderId,
             acknowledged = isAcknowledged,
             pending = purchaseState != Purchase.PurchaseState.PURCHASED,
+            accountId = accountIdentifiers?.obfuscatedAccountId,
         )
 
-    private companion object {
+    /** One offer of a product as PlayTeamStore.kt reads it: its id (none for the base plan), token and phases. */
+    data class PlayOffer(
+        val offerId: String?,
+        val token: String,
+        val phases: List<PlayPhase>,
+    )
+
+    data class PlayPhase(
+        val price: String,
+        val period: String,
+        val recurring: Boolean,
+    )
+
+    /** The monthly base plan a card shows and sells: the price it renews at, and its offer token. */
+    data class PlayBasePlan(
+        val token: String,
+        val price: String,
+    )
+
+    companion object {
+        /** Google Play's own client for a store that will be its listener's. */
+        fun create(
+            context: Context,
+            onUpdate: () -> Unit,
+        ): PlayTeamStore =
+            PlayTeamStore(onUpdate) { listener ->
+                BillingClient
+                    .newBuilder(context.applicationContext)
+                    .setListener(listener)
+                    .enablePendingPurchases(
+                        PendingPurchasesParams
+                            .newBuilder()
+                            .enableOneTimeProducts()
+                            .enablePrepaidPlans()
+                            .build(),
+                    ).build()
+            }
+
+        /**
+         * The base plan among a product's offers (the one without an offer id) when it renews monthly, with the price
+         * of its renewing phase. An offer's free trial or introductory phase is never the plan's price, and the app
+         * doesn't sell offers, so the price shown is the one charged.
+         */
+        fun monthlyBasePlan(offers: List<PlayOffer>): PlayBasePlan? {
+            val base = offers.firstOrNull { it.offerId == null } ?: return null
+            val renewing = base.phases.lastOrNull { it.recurring } ?: return null
+            if (renewing.period != "P1M") return null
+            return PlayBasePlan(base.token, renewing.price)
+        }
+
         // PlayTeamStore.kt: the plans of one's own sold on Google Play, which a team purchase replaces, prorated.
         val OWN_PRODUCTS =
             setOf(

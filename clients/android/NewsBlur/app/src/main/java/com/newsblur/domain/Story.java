@@ -91,6 +91,21 @@ public class Story implements Serializable {
 	@SerializedName("intelligence")
 	public Intelligence intelligence = new Intelligence();
 
+    // Story.java: a story in a page served in relevance order carries its group (2 to -2) and its place, and any page
+    // of an account with relevance carries its More like this (1) or Less like this (-1) and on a team site who chose it
+    // (relevance/RelevanceLists.kt keeps them with the open list; they aren't stored with the story).
+    @SerializedName("relevance_tier")
+    public Integer relevanceTier;
+
+    @SerializedName("relevance_rank")
+    public Long relevanceRank;
+
+    @SerializedName("relevance_vote")
+    public Integer relevanceVote;
+
+    @SerializedName("relevance_voted_by")
+    public String relevanceVotedBy;
+
     // AI prompt classifiers that matched this story. Saved with the story so the reading header
     // can show them offline, see PromptClassifierMatch.kt.
     @SerializedName("prompt_classifiers")

@@ -14,6 +14,11 @@ public class PrefConstants {
     public static final String TEAM_PLAN_VIEWER = "team_plan_viewer";
     // The Google Play purchase tokens the server refused for good, left for Play to refund (team/TeamPurchases.kt).
     public static final String TEAM_REFUSED_PURCHASES = "team_refused_purchases";
+    // The applied purchases whose Google Play acknowledgement is still owed, and the server's account id for Play
+    // purchases with the server and account it was given for (team/TeamPurchases.kt).
+    public static final String TEAM_UNACKNOWLEDGED_PURCHASES = "team_unacknowledged_purchases";
+    public static final String TEAM_PLAY_ACCOUNT_OWNER = "team_play_account_owner";
+    public static final String TEAM_PLAY_ACCOUNT_ID = "team_play_account_id";
 
 	public final static String USER_USERNAME = "username";
 	public final static String USER_WEBSITE = "website";

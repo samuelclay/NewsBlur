@@ -303,6 +303,7 @@ public class ItemSetFragment extends NbFragment {
                     case StoryViewAdapter.VIEW_TYPE_FOOTER:
                     case StoryViewAdapter.VIEW_TYPE_NEW_STORIES_ROW:
                     case StoryViewAdapter.VIEW_TYPE_TEAM_BANNER:
+                    case StoryViewAdapter.VIEW_TYPE_RELEVANCE_HEADER:
                         return columnCount;
                     default:
                         return 1;
@@ -631,7 +632,8 @@ public class ItemSetFragment extends NbFragment {
 
             // ItemSetFragment.java must use committed rows: a pre-diff zero count makes
             // SyncServiceState.kt restart pagination, producing another batch that cancels the initial diff.
-            boolean empty = adapter.getRawStoryCount() == 0;
+            // ItemSetFragment.java: a list in relevance order with every group collapsed still shows their headers.
+            boolean empty = adapter.getRawStoryCount() == 0 && !adapter.showsRelevanceHeaders();
             themeContentCommitted = true;
             submittedGrid.setVisibility(empty ? View.INVISIBLE : View.VISIBLE);
             com.newsblur.view.ReaderMotion.visibility(binding.emptyView, empty ? View.VISIBLE : View.INVISIBLE);

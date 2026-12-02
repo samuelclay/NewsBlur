@@ -1,5 +1,7 @@
 package com.newsblur.realtime
 
+import com.newsblur.relevance.RelevancePress
+
 /**
  * One Socket.IO event from node/unread_counts.coffee, which emits (event, channel, message).
  * RealtimeMessage.kt mirrors the web's handle_realtime_update in media/js/newsblur/reader/reader.js.
@@ -40,6 +42,14 @@ sealed interface RealtimeMessage {
 
     /** user:update reload:feeds or reload:<feed_id>: subscriptions or folders changed elsewhere. */
     data object ReloadFeeds : RealtimeMessage
+
+    /**
+     * user:update relevance:vote:<story hash>:<value>:<user id>:<username> (apps/relevance/moves.py announce_press): a
+     * teammate's More like this, Less like this or clear on a team story (relevance/RelevancePress.kt voteMessage).
+     */
+    data class RelevanceVote(
+        val vote: RelevancePress.Vote,
+    ) : RealtimeMessage
 
     /** feed:update on a feed channel: utils/feed_fetcher.py fetched new stories for it. */
     data class FeedFetched(
@@ -88,6 +98,7 @@ sealed interface RealtimeMessage {
                 message.startsWith("team:read:") || message.startsWith("team:unread:") -> teamReader(message)
                 message == "interaction:new" -> InteractionNew
                 message.startsWith("reload:") -> ReloadFeeds
+                message.startsWith("relevance:vote:") -> RelevancePress.voteMessage(message)?.let(::RelevanceVote)
                 else -> null
             }
 

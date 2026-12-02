@@ -12,6 +12,8 @@ import com.newsblur.network.StoryApi
 import com.newsblur.network.domain.UnreadCountResponse
 import com.newsblur.preference.PrefsRepo
 import com.newsblur.service.NBSync
+import com.newsblur.relevance.RelevanceLists
+import com.newsblur.relevance.RelevancePress
 import com.newsblur.service.NbSyncManager
 import com.newsblur.service.NbSyncManager.UPDATE_METADATA
 import com.newsblur.service.NbSyncManager.UPDATE_STORY
@@ -392,6 +394,14 @@ class RealtimeUpdates internal constructor(
             is RealtimeMessage.StarredChanged -> onStarredChanged(message)
             RealtimeMessage.InteractionNew -> Unit // No Android screen shows an unread interactions badge.
             is RealtimeMessage.TeamReader -> onTeamReader(message)
+            // RealtimeUpdates.kt: a teammate's press shows on the story's row and menus; the list doesn't move, as on the
+            // web. A press of this person's still waiting stays what every copy shows, and a failure goes back to theirs.
+            is RealtimeMessage.RelevanceVote -> {
+                val vote = message.vote
+                val held = RelevancePress.Store.Held(vote.value, vote.username)
+                if (!RelevanceLists.presses.heard(vote.storyHash, held)) RelevanceLists.setHeld(vote.storyHash, held)
+                NbSyncManager.submitUpdate(NbSyncManager.UPDATE_STORY)
+            }
             RealtimeMessage.ReloadFeeds -> {
                 followTeamSites(null, feedMessage = false)
                 scheduleFeedListReload()
@@ -718,6 +728,12 @@ class RealtimeUpdates internal constructor(
     }
 
     /**
+     * Whether the pill opens the list afresh instead of adding its stories: a list in relevance order, whose new stories
+     * take their places when the server takes a new snapshot (NewStoriesPill.kt).
+     */
+    fun opensAfresh(fs: FeedSet): Boolean = CursorFilters(prefsRepo, fs).storyOrder == StoryOrder.RELEVANCE
+
+    /**
      * NewStoriesPill.kt's tap. Up to the cap it adds the fetched stories. Past it, it picks the newest
      * [NEW_STORIES_CAP] waiting (the oldest, for an oldest-first list), which are already loaded, so it shows them
      * without a fetch; only one still on its way or whose fetch failed is fetched here. A newest-first list then shows
@@ -920,7 +936,7 @@ class RealtimeUpdates internal constructor(
             // RealtimeUpdates.kt keeps the 20 stories a tap would show loaded. A story that isn't among them, by date in
             // the list's order, is only counted, so a list left open overnight never holds more than 20.
             val held = loadedSecondsLocked(fs).values + pendingNewStories.values
-            if (!NewStoryRules.belongsAmongLoaded(message.timestampSeconds, held, NEW_STORIES_CAP, order == StoryOrder.NEWEST)) {
+            if (!NewStoryRules.belongsAmongLoaded(message.timestampSeconds, held, NEW_STORIES_CAP, order != StoryOrder.OLDEST)) {
                 unfetchedNewStories[message.storyHash] = message.timestampSeconds
                 publishUnfetchedLocked(fs)
                 return
@@ -948,7 +964,7 @@ class RealtimeUpdates internal constructor(
                 }
                 // Load only those among the 20 a tap would show, with what's loaded already; newer arrivals since may
                 // have pushed some waiting stories out of them, and those are counted instead.
-                val newestFirst = CursorFilters(prefsRepo, fs).storyOrder == StoryOrder.NEWEST
+                val newestFirst = CursorFilters(prefsRepo, fs).storyOrder != StoryOrder.OLDEST
                 val kept = NewStoryRules.pickForTap(loadedSecondsLocked(fs) + pendingNewStories, NEW_STORIES_CAP, newestFirst).toSet()
                 val outside = pendingNewStories.filterKeys { it !in kept }
                 if (outside.isNotEmpty()) {

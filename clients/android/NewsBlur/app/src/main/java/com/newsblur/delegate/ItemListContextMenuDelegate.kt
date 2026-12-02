@@ -23,6 +23,8 @@ import com.newsblur.util.ReadingActionListener
 import com.newsblur.util.SpacingStyle
 import com.newsblur.util.StoryContentPreviewStyle
 import com.newsblur.util.StoryListStyle
+import com.newsblur.relevance.RelevanceRules
+import com.newsblur.relevance.RelevanceViews
 import com.newsblur.util.StoryOrder
 import com.newsblur.util.ThumbnailStyle
 
@@ -137,6 +139,15 @@ open class ItemListContextMenuDelegateImpl(
             menu.findItem(R.id.menu_story_order_newest).isChecked = true
         } else if (storyOrder == StoryOrder.OLDEST) {
             menu.findItem(R.id.menu_story_order_oldest).isChecked = true
+        } else if (storyOrder == StoryOrder.RELEVANCE) {
+            menu.findItem(R.id.menu_story_order_relevance).isChecked = true
+        }
+        // ItemListContextMenuDelegate.kt: Relevance is offered on a site, a folder, All Site Stories and Infrequent,
+        // with the plan's name beside it for an account without the plan (relevance/RelevanceRules.kt).
+        menu.findItem(R.id.menu_story_order_relevance)?.let { item ->
+            item.isVisible = RelevanceRules.offers(fs)
+            item.title =
+                activity.getString(if (RelevanceRules.hasPlan(prefsRepo)) R.string.relevance_order else R.string.relevance_order_archive)
         }
 
         val readFilter = prefsRepo.getReadFilter(fs)
@@ -225,6 +236,15 @@ open class ItemListContextMenuDelegateImpl(
         } else if (item.itemId == R.id.menu_story_order_oldest) {
             updateStoryOrder(fragment, fs, StoryOrder.OLDEST)
             activity.refreshStoryHeaderControls()
+            return true
+        } else if (item.itemId == R.id.menu_story_order_relevance) {
+            // ItemListContextMenuDelegate.kt: without the plan, Relevance saves nothing and asks nothing: it says what it is.
+            if (RelevanceRules.choose(StoryOrder.RELEVANCE, RelevanceRules.hasPlan(prefsRepo)).offer) {
+                RelevanceViews.offerPlan(activity)
+            } else {
+                updateStoryOrder(fragment, fs, StoryOrder.RELEVANCE)
+                activity.refreshStoryHeaderControls()
+            }
             return true
         } else if (item.itemId == R.id.menu_read_filter_all_stories) {
             updateReadFilter(fragment, fs, ReadFilter.ALL)

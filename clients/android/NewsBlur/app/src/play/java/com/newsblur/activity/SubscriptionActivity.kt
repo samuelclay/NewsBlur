@@ -194,6 +194,7 @@ class SubscriptionActivity : NbActivity() {
                         quantity = AiCreditsStatus.ARCHIVE_CREDITS,
                     ),
                     SubscriptionFeature(R.string.archive_train_folder, R.drawable.ic_folder, R.color.premium_feature_mint),
+                    SubscriptionFeature(R.string.relevance_archive_feature, R.drawable.ic_arrow_up, R.color.premium_feature_indigo),
                     SubscriptionFeature(R.string.archive_train_globally, R.drawable.ic_world, R.color.premium_feature_indigo),
                     SubscriptionFeature(R.string.archive_daily_briefing, R.drawable.ic_briefing_cutout, R.color.premium_feature_orange),
                     SubscriptionFeature(R.string.archive_story_searchable_forever, R.drawable.ic_cabinet, R.color.premium_feature_purple),

@@ -2293,6 +2293,9 @@ people together to talk about the world.</string>
     <string name="team_plans_refunds">Nothing started, so the app leaves this purchase unconfirmed and Google Play refunds it within three days.</string>
     <string name="team_plans_refunding">Google Play still holds your last purchase of this plan while it refunds it, which takes up to three days. You can buy it again after that.</string>
     <string name="team_plans_already_owned">This Google account already has this plan, so the app sent it to NewsBlur again.</string>
+    <string name="team_plans_store_unknown">Google Play couldn\'t say which subscriptions this Google account has, so nothing was bought. Try again.</string>
+    <string name="team_plans_switch_elsewhere">This Google account doesn\'t hold your team\'s subscription, so change its plan where it was bought.</string>
+    <string name="team_plans_acknowledgement_owed">NewsBlur has your purchase and your team\'s plan is on. Google Play hasn\'t taken the app\'s confirmation yet, so the app sends it again each time it syncs.</string>
     <string name="team_plans_waiting">Your purchase went through in Google Play, and NewsBlur hasn\'t confirmed it yet. The app sends it again until it does, so there\'s nothing to buy again.</string>
     <string name="team_plans_cancel_own_play">The team covers Premium Pro, so you can cancel your Google Play subscription to NewsBlur. NewsBlur can\'t cancel it for you.</string>
     <string name="team_plans_open_play_subscriptions">Open Google Play subscriptions</string>
@@ -2829,4 +2832,61 @@ people together to talk about the world.</string>
         <item quantity="other">After %1$s days</item>
     </plurals>
     <string name="team_coverage_set_by">Set by %1$s</string>
+    <!-- relevance/RelevanceRules.kt, RelevanceViews.kt, RelevancePress.kt: Sort by relevance, in the web's words (common/relevance_order.js, relevance_press.js). -->
+    <string name="relevance_order">Relevance</string>
+    <string name="relevance_order_archive">Relevance (Archive)</string>
+    <string name="relevance_offer_text">Relevance sorts this list into five groups, from highly relevant to not at all, learning from what you read, save and train.</string>
+    <string name="relevance_get_archive">Get Premium Archive</string>
+    <string name="relevance_highly">Highly relevant</string>
+    <string name="relevance_likely">Likely relevant</string>
+    <string name="relevance_neutral">Neutral</string>
+    <string name="relevance_less_relevant">Less relevant</string>
+    <string name="relevance_not_at_all">Not at all relevant</string>
+    <plurals name="relevance_group_unread">
+        <item quantity="one">%d unread</item>
+        <item quantity="other">%d unread</item>
+    </plurals>
+    <plurals name="relevance_hidden">
+        <item quantity="one">%d hidden by training</item>
+        <item quantity="other">%d hidden by training</item>
+    </plurals>
+    <string name="relevance_mark_group_read">Mark as read</string>
+    <string name="relevance_collapse_group">Collapse %1$s</string>
+    <string name="relevance_show_group">Show %1$s</string>
+    <plurals name="relevance_group_mark_team">
+        <item quantity="one">Mark the %1$d unread story in %2$s read? Team stories among them are read for the teammates who read them too.</item>
+        <item quantity="other">Mark the %1$d unread stories in %2$s read? Team stories among them are read for the teammates who read them too.</item>
+    </plurals>
+    <string name="relevance_more">More like this</string>
+    <string name="relevance_less">Less like this</string>
+    <string name="relevance_more_team">More like this for the team</string>
+    <string name="relevance_less_team">Less like this for the team</string>
+    <string name="relevance_clear_more">Clear More like this</string>
+    <string name="relevance_clear_less">Clear Less like this</string>
+    <string name="relevance_clear_more_team">Clear More like this for the team</string>
+    <string name="relevance_clear_less_team">Clear Less like this for the team</string>
+    <string name="relevance_chosen">Chosen. Choose it again to clear</string>
+    <string name="relevance_you_chose_team">You chose it for the team. Choose it again to clear</string>
+    <string name="relevance_teammate_chose_team">%1$s chose it for the team. Choose it again to clear</string>
+    <string name="relevance_got_more">Got it. We\'ll show more like this.</string>
+    <string name="relevance_got_less">Got it. We\'ll show less like this.</string>
+    <plurals name="relevance_moved_up">
+        <item quantity="one">Got it. %d similar story moved up.</item>
+        <item quantity="other">Got it. %d similar stories moved up.</item>
+    </plurals>
+    <plurals name="relevance_moved_down">
+        <item quantity="one">Got it. %d similar story moved down.</item>
+        <item quantity="other">Got it. %d similar stories moved down.</item>
+    </plurals>
+    <string name="relevance_cleared_more">Cleared More like this.</string>
+    <string name="relevance_cleared_less">Cleared Less like this.</string>
+    <plurals name="relevance_cleared_moved">
+        <item quantity="one">Cleared. %d story went back to its group.</item>
+        <item quantity="other">Cleared. %d stories went back to their groups.</item>
+    </plurals>
+    <string name="relevance_undone">Undone.</string>
+    <string name="relevance_undo">Undo</string>
+    <string name="relevance_not_saved">Couldn\'t save. Try again.</string>
+    <string name="relevance_retry">Retry</string>
+    <string name="relevance_archive_feature">Sort any folder by relevance, with More like this and Less like this</string>
 </resources>

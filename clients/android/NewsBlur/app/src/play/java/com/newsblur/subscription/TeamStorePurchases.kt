@@ -3,13 +3,14 @@ package com.newsblur.subscription
 import android.app.Activity
 import android.content.Context
 import com.google.gson.JsonObject
+import com.newsblur.network.APIConstants
 import com.newsblur.preference.PrefsRepo
 import com.newsblur.service.SyncServiceState
 import com.newsblur.team.TeamApi
 import com.newsblur.team.TeamPlanViewer
+import com.newsblur.team.TeamPurchaseLedger
 import com.newsblur.team.TeamPurchaseServerApi
 import com.newsblur.team.TeamPurchases
-import com.newsblur.team.TeamRefusals
 import com.newsblur.util.FeedUtils
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -48,33 +49,28 @@ object TeamStorePurchases {
         val app = context.applicationContext
         val dependencies = EntryPointAccessors.fromApplication(app, Dependencies::class.java)
         val prefs = dependencies.prefsRepo()
-        val playStore = PlayTeamStore(app) { scope.launch { purchases?.resume() } }
+        val playStore = PlayTeamStore.create(app) { scope.launch { purchases?.resume() } }
         val made =
             TeamPurchases(
                 store = playStore,
                 server = TeamPurchaseServerApi(dependencies.teamApi()),
                 scope = scope,
-                account = { prefs.getUserId() },
-                refusals =
-                    object : TeamRefusals {
-                        override fun refused(): Set<String> = prefs.getTeamRefusedPurchases()
-
-                        override fun remember(tokens: Set<String>) = prefs.setTeamRefusedPurchases(tokens)
-                    },
+                ledger = PrefsLedger(prefs),
                 listener =
                     object : TeamPurchases.Listener {
                         override fun changed() {
                             observers.toList().forEach { it.changed() }
                         }
 
-                        override fun applied(
-                            profile: JsonObject,
-                            pressedHere: Boolean,
-                        ) {
+                        override fun applied(profile: JsonObject) {
                             prefs.setTeamPlanViewer(TeamPlanViewer.from(profile))
                             dependencies.syncServiceState().forceFeedsFolders()
                             FeedUtils.triggerSync(app)
-                            observers.toList().forEach { it.applied(profile, pressedHere) }
+                            observers.toList().forEach { it.applied(profile) }
+                        }
+
+                        override fun pressApplied(profile: JsonObject) {
+                            observers.toList().forEach { it.pressApplied(profile) }
                         }
                     },
             )
@@ -97,6 +93,28 @@ object TeamStorePurchases {
     fun detach(observer: TeamPurchases.Listener) {
         observers -= observer
         if (observers.isEmpty()) store?.attach(null)
+    }
+
+    /**
+     * TeamPurchases.kt's memory in the account's preferences. The account id is kept with the server and account it was
+     * given for (APIConstants.buildUrl names the server the app uses now), so it is never used for another.
+     */
+    private class PrefsLedger(
+        private val prefs: PrefsRepo,
+    ) : TeamPurchaseLedger {
+        private fun owner(): String = APIConstants.buildUrl("") + "\n" + prefs.getUserId().orEmpty()
+
+        override fun accountId(): String? = prefs.getTeamPlayAccount()?.takeIf { it.first == owner() }?.second
+
+        override fun rememberAccountId(id: String) = prefs.setTeamPlayAccount(owner(), id)
+
+        override fun refused(): Set<String> = prefs.getTeamRefusedPurchases()
+
+        override fun rememberRefused(tokens: Set<String>) = prefs.setTeamRefusedPurchases(tokens)
+
+        override fun unacknowledged(): Set<String> = prefs.getTeamUnacknowledgedPurchases()
+
+        override fun rememberUnacknowledged(tokens: Set<String>) = prefs.setTeamUnacknowledgedPurchases(tokens)
     }
 
     /** A feed list loaded (SyncService.kt): any team purchase the server hasn't confirmed is sent again. */

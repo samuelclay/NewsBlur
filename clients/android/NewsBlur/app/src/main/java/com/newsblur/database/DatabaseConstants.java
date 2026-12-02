@@ -125,6 +125,9 @@ public class DatabaseConstants {
 
     public static final String READING_SESSION_TABLE = "reading_session";
     public static final String READING_SESSION_STORY_HASH = "session_story_hash";
+    // DatabaseConstants.java: a story's place in a list served in relevance order (its relevance_rank), which orders
+    // the session (relevance/RelevanceRules.kt). Null in Newest first and Oldest.
+    public static final String READING_SESSION_RELEVANCE_RANK = "session_relevance_rank";
 
     public static final String STORY_TEXT_TABLE = "storytext";
     public static final String STORY_TEXT_STORY_HASH = "story_hash";
@@ -307,7 +310,8 @@ public class DatabaseConstants {
         ")";
 
     static final String READING_SESSION_SQL = CREATE_TABLE + READING_SESSION_TABLE + " (" +
-        READING_SESSION_STORY_HASH + TEXT +
+        READING_SESSION_STORY_HASH + TEXT + ", " +
+        READING_SESSION_RELEVANCE_RANK + INTEGER +
         ")";
 
     static final String STORY_TEXT_SQL = CREATE_TABLE + STORY_TEXT_TABLE + " (" +
@@ -517,6 +521,12 @@ public class DatabaseConstants {
     public static String getStorySortOrder(StoryOrder storyOrder) {
         // it is not uncommon for a feed to have multiple stories with exactly the same timestamp. we
         // arbitrarily pick a second sort column so sortation is stable.
+        if (storyOrder == StoryOrder.RELEVANCE) {
+            // DatabaseConstants.java: the server's order, higher rank first; a story without one goes after, newest first.
+            return "(SELECT MAX(" + READING_SESSION_RELEVANCE_RANK + ") FROM " + READING_SESSION_TABLE +
+                    " WHERE " + READING_SESSION_STORY_HASH + " = " + STORY_TABLE + "." + STORY_HASH + ") DESC, " +
+                    STORY_TIMESTAMP + " DESC, " + STORY_HASH + " DESC";
+        }
         if (storyOrder == StoryOrder.NEWEST) {
             return STORY_TIMESTAMP + " DESC, " + STORY_HASH + " DESC";
         } else {
@@ -526,7 +536,7 @@ public class DatabaseConstants {
 
     public static String getSavedStoriesSortOrder(StoryOrder storyOrder) {
         // "newest" in this context means "most recently saved"
-        if (storyOrder == StoryOrder.NEWEST) {
+        if (storyOrder != StoryOrder.OLDEST) {
             return STORY_STARRED_DATE + " DESC";
         } else {
             return STORY_STARRED_DATE + " ASC";

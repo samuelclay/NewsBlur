@@ -124,6 +124,7 @@ class ItemListMenuPopup(
             when (checkedId) {
                 binding.btnOrderNewest.id -> handleSelection(binding, popupWindow, R.id.menu_story_order_newest, dismissAfter = true)
                 binding.btnOrderOldest.id -> handleSelection(binding, popupWindow, R.id.menu_story_order_oldest, dismissAfter = true)
+                binding.btnOrderRelevance.id -> handleSelection(binding, popupWindow, R.id.menu_story_order_relevance, dismissAfter = true)
             }
         }
 
@@ -219,6 +220,19 @@ class ItemListMenuPopup(
     ) {
         if (menu.findItem(R.id.menu_story_order_newest)?.isChecked == true) binding.groupOrder.check(binding.btnOrderNewest.id)
         if (menu.findItem(R.id.menu_story_order_oldest)?.isChecked == true) binding.groupOrder.check(binding.btnOrderOldest.id)
+        // ItemListMenuPopup.kt: Relevance shows where the list offers it, marked with its plan for an account without it.
+        val relevance = menu.findItem(R.id.menu_story_order_relevance)
+        binding.btnOrderRelevance.visibility = if (relevance?.isVisible == true) View.VISIBLE else View.GONE
+        relevance?.title?.let { binding.btnOrderRelevance.text = it }
+        // ItemListMenuPopup.kt: "Relevance (Archive)" shrinks to fit its segment rather than being cut off.
+        androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+            binding.btnOrderRelevance,
+            8,
+            12,
+            1,
+            android.util.TypedValue.COMPLEX_UNIT_SP,
+        )
+        if (relevance?.isChecked == true) binding.groupOrder.check(binding.btnOrderRelevance.id)
 
         if (menu.findItem(R.id.menu_read_filter_all_stories)?.isChecked == true) binding.groupReadFilter.check(binding.btnReadFilterAll.id)
         if (menu.findItem(R.id.menu_read_filter_unread_only)?.isChecked == true) binding.groupReadFilter.check(binding.btnReadFilterUnread.id)

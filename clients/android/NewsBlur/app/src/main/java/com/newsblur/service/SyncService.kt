@@ -33,6 +33,9 @@ import com.newsblur.service.NbSyncManager.UPDATE_STORY
 import com.newsblur.service.NbSyncManager.submitError
 import com.newsblur.service.NbSyncManager.submitUpdate
 import com.newsblur.service.SyncServiceUtil.isStoryResponseGood
+import com.newsblur.relevance.RelevanceList
+import com.newsblur.relevance.RelevanceLists
+import com.newsblur.util.StoryOrder
 import com.newsblur.subscription.TeamStorePurchases
 import com.newsblur.team.TeamMarkNotices
 import com.newsblur.team.TeamStateStore
@@ -713,6 +716,9 @@ open class SyncService :
 
             syncServiceState.setServiceState(ServiceState.StorySync)
             sendSyncUpdate(UPDATE_STATUS)
+            // SyncService.kt: a list in relevance order pages by its snapshot's cursor (relevance/RelevanceList.kt).
+            val relevanceList =
+                if (cursorFilters.storyOrder == StoryOrder.RELEVANCE) RelevanceLists.list(fs, prefsRepo) else null
 
             while (true) {
                 var needsPage = false
@@ -724,6 +730,7 @@ open class SyncService :
                 currentCoroutineContext().ensureActive()
 
                 pageNumber++
+                if (pageNumber == 1) relevanceList?.restart()
                 var apiResponse =
                     storyApi.getStories(
                         fs,
@@ -731,6 +738,7 @@ open class SyncService :
                         cursorFilters.storyOrder,
                         cursorFilters.readFilter,
                         request.infrequentCutoff,
+                        relevanceList?.pageParams(firstPage = pageNumber == 1).orEmpty(),
                     )
                 currentCoroutineContext().ensureActive()
 
@@ -768,10 +776,22 @@ open class SyncService :
                 // SyncService.kt validates and inserts under the same session lock used by resets.
                 if (!commitCurrent(requireReadySession = true) {
                     insertStories(apiResponse!!, fs, cursorFilters.stateFilter)
+                    val inRelevance = RelevanceLists.takePage(relevanceList, apiResponse)
                     syncServiceState.addFeedPagesSeen(fs, pageNumber)
                     totalStoriesSeen += apiResponse.stories.size
                     syncServiceState.addFeedStoriesSeen(fs, totalStoriesSeen)
-                    if (apiResponse.stories.isEmpty()) {
+                    if (relevanceList != null && inRelevance) {
+                        // SyncService.kt: in relevance order only a page without a cursor ends the list, and a page that
+                        // brings nothing with more to come is followed at once a few times before the list waits for the
+                        // reader to scroll (RelevanceList.follow).
+                        if (relevanceList.done) {
+                            syncServiceState.addFeedSetExhausted(fs)
+                            finished = true
+                        } else if (relevanceList.follow(apiResponse.stories.size) == RelevanceList.Follow.WAIT) {
+                            syncServiceState.pendingFeed = null
+                            finished = true
+                        }
+                    } else if (apiResponse.stories.isEmpty()) {
                         syncServiceState.addFeedSetExhausted(fs)
                         finished = true
                     }
@@ -941,7 +961,10 @@ open class SyncService :
                 dbHelper.clearStorySession()
                 // don't just rely on the auto-prepare code when fetching stories, it might be called
                 // after we insert our first page and not trigger
-                dbHelper.prepareReadingSession(fs, cursorFilters.stateFilter, cursorFilters.readFilter)
+                // SyncService.kt: a list in relevance order starts from its first page (FeedUtils.kt prepareReadingSession).
+                if (cursorFilters.storyOrder != StoryOrder.RELEVANCE) {
+                    dbHelper.prepareReadingSession(fs, cursorFilters.stateFilter, cursorFilters.readFilter)
+                }
                 // note which feed set we are loading so we can trigger another reset when it changes
                 dbHelper.sessionFeedSet = fs
                 submitUpdate(UPDATE_STORY or UPDATE_STATUS)

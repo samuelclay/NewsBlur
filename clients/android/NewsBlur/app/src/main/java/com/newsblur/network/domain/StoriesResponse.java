@@ -30,6 +30,31 @@ public class StoriesResponse extends NewsBlurResponse {
     @SerializedName("stories")
     public Story[] stories;
 
+    // StoriesResponse.java: a page of a list in relevance order (apps/relevance/order.py): the order it was served in,
+    // the snapshot and the next page's cursor (null at the end), each group's unread count (keys "2" to "-2"), how
+    // many of the bottom group's training hides, whether older unread stories were left out, and why a page was
+    // refused (snapshot_expired, invalid_cursor). Read by relevance/RelevanceList.kt.
+    @SerializedName("order")
+    public String order;
+
+    @SerializedName("relevance_snapshot")
+    public String relevanceSnapshot;
+
+    @SerializedName("relevance_cursor")
+    public String relevanceCursor;
+
+    @SerializedName("relevance_counts")
+    public Map<String, Integer> relevanceCounts;
+
+    @SerializedName("relevance_hidden")
+    public Integer relevanceHidden;
+
+    @SerializedName("relevance_older")
+    public Boolean relevanceOlder;
+
+    @SerializedName("relevance_reason")
+    public String relevanceReason;
+
     // other APIs (shares) return a single updated story
     @SerializedName("story")
     public Story story;

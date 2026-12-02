@@ -1,0 +1,252 @@
+package com.newsblur.relevance
+
+/**
+ * RelevanceList.kt: one list open in relevance order (the web's relevance_order.js new_state and the rules on it): its
+ * snapshot and the cursor of its next page, the groups' unread counts as the server last gave them, the person's
+ * collapsed groups, and what each story was when it loaded, so a group's count follows what the reader does from then on.
+ * SyncService.kt feeds it each page (takeAnswer, noteStories); the story list draws its groups from it (groups).
+ */
+class RelevanceList(
+    val key: String,
+    collapsed: Set<Int> = emptySet(),
+) {
+    /** A story as it loaded: its group, its place, whether it was unread, and whether training hides it. */
+    data class Loaded(
+        var tier: Int,
+        var rank: Long,
+        val unread: Boolean,
+        val hidden: Boolean,
+    )
+
+    /** A story of a page as the list notes it. */
+    data class PageStory(
+        val hash: String,
+        val tier: Int?,
+        val rank: Long?,
+        val read: Boolean,
+        val hidden: Boolean,
+    )
+
+    /** A row of the list as drawn: the story, and whether it is read now. */
+    data class Shown(
+        val hash: String,
+        val read: Boolean,
+    )
+
+    /** The page's answer as the list reads it (StoriesResponse.java's relevance keys). */
+    data class Answer(
+        val order: String?,
+        val snapshot: String?,
+        val cursor: String?,
+        val counts: Map<String, Int>?,
+        val hidden: Int?,
+        val older: Boolean?,
+        val refused: String?,
+    )
+
+    /** A group's header: its tier, its unread count, how many of those training hides, and whether it is collapsed. */
+    data class Group(
+        val tier: Int,
+        val count: Int,
+        val hidden: Int,
+        val collapsed: Boolean,
+    )
+
+    enum class Follow { NEXT, WAIT }
+
+    var collapsed: Set<Int> = collapsed
+        private set
+    var snapshot: String? = null
+        private set
+    var cursor: String? = null
+        private set
+    var done = false
+        private set
+    var refused: String? = null
+        private set
+    var older = false
+        private set
+    private var counts: Map<Int, Int> = emptyMap()
+    private var hidden = 0
+    private var emptyRun = 0
+    private val loaded = mutableMapOf<String, Loaded>()
+
+    /**
+     * What a page adds to the list's usual parameters: the open groups when any is collapsed, and on every page after
+     * the first the snapshot and the last page's cursor. The first page names no snapshot, so the server takes one.
+     */
+    fun pageParams(firstPage: Boolean): List<Pair<String, String>> {
+        val params = mutableListOf<Pair<String, String>>()
+        RelevanceRules.tiersParam(collapsed)?.let { params += "relevance_tiers" to it }
+        val snapshot = snapshot
+        if (firstPage || snapshot == null) return params
+        params += "relevance_snapshot" to snapshot
+        cursor?.let { params += "relevance_cursor" to it }
+        return params
+    }
+
+    /** A first page starts the list again: a new snapshot, nothing loaded. */
+    fun restart() {
+        snapshot = null
+        cursor = null
+        done = false
+        refused = null
+        older = false
+        counts = emptyMap()
+        hidden = 0
+        emptyRun = 0
+        loaded.clear()
+    }
+
+    /**
+     * What a page's answer leaves the list with. Served in relevance order it carries the snapshot, the next page's
+     * cursor (null at the end) and the counts; a refused page ends the list where it is. Returns whether the answer was
+     * in relevance order.
+     */
+    fun takeAnswer(answer: Answer): Boolean {
+        if (answer.refused != null) {
+            refused = answer.refused
+            done = true
+            return true
+        }
+        if (answer.order != RELEVANCE) return false
+        answer.snapshot?.let { snapshot = it }
+        cursor = answer.cursor
+        done = answer.cursor == null
+        answer.counts?.let { given -> counts = given.mapNotNull { (tier, count) -> tier.toIntOrNull()?.let { it to count } }.toMap() }
+        answer.hidden?.let { hidden = it }
+        answer.older?.let { older = it }
+        return true
+    }
+
+    /**
+     * A page can bring no story yet more to come (the server leaves out stories gone from their site): it asks for the
+     * next at once up to EMPTY_PAGES_FOLLOWED times in a row, then waits for the reader to scroll. Null when nothing
+     * is to be asked: the page added stories, or the list ended.
+     */
+    fun follow(brought: Int): Follow? {
+        if (done || brought > 0) {
+            emptyRun = 0
+            return null
+        }
+        emptyRun += 1
+        return if (emptyRun <= RelevanceRules.EMPTY_PAGES_FOLLOWED) Follow.NEXT else Follow.WAIT
+    }
+
+    /** What each story of a page was as it loaded. A story already noted keeps what it was then. */
+    fun noteStories(stories: List<PageStory>) {
+        for (story in stories) {
+            if (story.tier == null || story.rank == null || loaded.containsKey(story.hash)) continue
+            loaded[story.hash] = Loaded(story.tier, story.rank, unread = !story.read, hidden = story.hidden)
+        }
+    }
+
+    fun tierOf(hash: String): Int? = loaded[hash]?.tier
+
+    fun isLoaded(hash: String): Boolean = loaded.containsKey(hash)
+
+    /**
+     * Each group's unread count: the server's, then what the reader did to loaded stories since (a read lowers its
+     * group, an unread raises it). Never below zero nor below the unread stories loaded in it. hidden is the bottom
+     * group's stories training hides.
+     */
+    fun counts(shown: List<Shown>): Pair<Map<Int, Int>, Int> {
+        val result = RelevanceRules.TIERS.associateWith { counts[it] ?: 0 }.toMutableMap()
+        val loadedUnread = RelevanceRules.TIERS.associateWith { 0 }.toMutableMap()
+        var hiddenNow = hidden
+        for (row in shown) {
+            val at = loaded[row.hash] ?: continue
+            val now = if (row.read) 0 else 1
+            val then = if (at.unread) 1 else 0
+            result[at.tier] = (result[at.tier] ?: 0) + now - then
+            if (at.hidden && at.tier == -2) hiddenNow += now - then
+            loadedUnread[at.tier] = (loadedUnread[at.tier] ?: 0) + now
+        }
+        for (tier in RelevanceRules.TIERS) result[tier] = maxOf(result[tier] ?: 0, loadedUnread[tier] ?: 0, 0)
+        return result to maxOf(hiddenNow, 0)
+    }
+
+    /**
+     * The groups to draw, top to bottom: one for each group with a loaded story, and for a collapsed group with unread
+     * stories once paging has passed where it sits (paging skips it). A group with nothing has no header.
+     */
+    fun groups(shown: List<Shown>): List<Group> {
+        val (tallied, hiddenNow) = counts(shown)
+        val present = shown.mapNotNull { loaded[it.hash]?.tier }.toSet()
+        val edge = RelevanceRules.cursorRank(cursor)?.takeIf { !done }
+        return RelevanceRules.TIERS.mapNotNull { tier ->
+            val isCollapsed = tier in collapsed
+            val passed = edge == null || RelevanceRules.tierOf(edge) < tier || (RelevanceRules.tierOf(edge) == tier && done)
+            val count = tallied[tier] ?: 0
+            if (tier !in present && !(isCollapsed && count > 0 && passed)) return@mapNotNull null
+            Group(tier, count, if (tier == -2) hiddenNow else 0, isCollapsed)
+        }
+    }
+
+    /** Collapses or opens a group. The list loads again asking only for the open groups. */
+    fun toggle(tier: Int): Set<Int> {
+        collapsed = if (tier in collapsed) collapsed - tier else collapsed + tier
+        return collapsed
+    }
+
+    /** What a group's Mark as read marks: the group's unread stories loaded in the list. */
+    fun groupMarks(
+        tier: Int,
+        shown: List<Shown>,
+    ): List<String> = shown.filter { !it.read && loaded[it.hash]?.tier == tier }.map { it.hash }
+
+    /** Where a story a press moved goes (the web's move_places), from its new group and place in the snapshot. */
+    enum class Place { MOVE, LEAVE, FETCH, NONE, COLLAPSED }
+
+    data class Moved(
+        val hash: String,
+        val tier: Int,
+        val rank: Long,
+    )
+
+    /**
+     * A loaded story whose new place is above where paging has got to moves there; one below it leaves until a page
+     * brings it; one not loaded whose new place paging has passed would be fetched (not built: it shows when the list
+     * opens again); one whose new group is collapsed only changes the counts. The server places none at or above the
+     * story the reader is on.
+     */
+    fun place(moved: Moved): Place {
+        val isLoaded = loaded.containsKey(moved.hash)
+        if (moved.tier in collapsed) return Place.COLLAPSED
+        val edge = RelevanceRules.cursorRank(cursor)?.takeIf { !done }
+        val above = edge == null || moved.rank >= edge
+        return when {
+            isLoaded && above -> Place.MOVE
+            isLoaded -> Place.LEAVE
+            above -> Place.FETCH
+            else -> Place.NONE
+        }
+    }
+
+    /**
+     * A press's answer, or its Undo's, carries the snapshot's totals after it, which hold every moved story in its new
+     * group. A loaded story that moved counts there from then on; one that left the list is forgotten until a page
+     * brings it again.
+     */
+    fun takeMoves(
+        counts: Map<String, Int>?,
+        hidden: Int?,
+        moves: List<Pair<Moved, Place>>,
+    ) {
+        counts?.let { given -> this.counts = given.mapNotNull { (tier, count) -> tier.toIntOrNull()?.let { it to count } }.toMap() }
+        hidden?.let { this.hidden = it }
+        for ((moved, place) in moves) {
+            val at = loaded[moved.hash] ?: continue
+            if (place == Place.LEAVE) {
+                loaded.remove(moved.hash)
+            } else {
+                at.tier = moved.tier
+                at.rank = moved.rank
+            }
+        }
+    }
+
+    companion object {
+        const val RELEVANCE = "relevance"
+    }
+}

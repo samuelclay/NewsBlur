@@ -7,6 +7,7 @@ import com.newsblur.team.TeamPlanRules.Kind
 import com.newsblur.team.TeamPurchases.Verdict
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -163,14 +164,19 @@ class Test_TeamBilling {
 
     // ===== Buying =====
 
+    // Test_TeamBilling.kt: Google Play as the flow uses it. Its purchases carry the account id they were bought with.
     private class StandInStore : TeamStore {
         var sells: TeamStoreProducts = TeamStoreProducts.Found(mapOf("team" to "$79.99", "team_enterprise" to "$129.99"))
         var answersProducts = true
         var result: TeamStoreResult = TeamStoreResult.Cancelled
+        var buyGate: CompletableDeferred<Unit>? = null
         val bought = mutableListOf<Triple<String, String, TeamStoreReplacement?>>()
         val held = mutableListOf<TeamStorePurchase>()
+        var answersPurchases = true
         val acknowledged = mutableListOf<String>()
-        var own: TeamStoreOwnPlan? = null
+        var acknowledges = true
+        var acknowledgeTries = 0
+        var own: TeamStoreOwnLookup = TeamStoreOwnLookup.None
 
         override suspend fun products(): TeamStoreProducts {
             if (!answersProducts) awaitCancellation()
@@ -184,18 +190,21 @@ class Test_TeamBilling {
         ): TeamStoreResult {
             bought += Triple(plan, accountId, replacing)
             (result as? TeamStoreResult.Purchased)?.let { held += it.purchase }
+            buyGate?.await()
             return result
         }
 
-        override suspend fun purchases(): List<TeamStorePurchase> = held.toList()
+        override suspend fun purchases(): List<TeamStorePurchase>? = held.toList().takeIf { answersPurchases }
 
         override suspend fun acknowledge(purchase: TeamStorePurchase): Boolean {
+            acknowledgeTries++
+            if (!acknowledges) return false
             acknowledged += purchase.token
             held.replaceAll { if (it.token == purchase.token) it.copy(acknowledged = true) else it }
             return true
         }
 
-        override suspend fun ownPlan(): TeamStoreOwnPlan? = own
+        override suspend fun ownPlan(): TeamStoreOwnLookup = own
     }
 
     private class StandInServer : TeamPurchaseServer {
@@ -207,6 +216,7 @@ class Test_TeamBilling {
                 JsonParser.parseString("""{"code": 1, "obfuscated_account_id": "a1b2"}""").asJsonObject,
             )
         var gate: CompletableDeferred<Unit>? = null
+        var sendGate: CompletableDeferred<Unit>? = null
         val answers = ArrayDeque<TeamApi.Answer>()
         var checks = 0
         val sent = mutableListOf<String>()
@@ -219,31 +229,48 @@ class Test_TeamBilling {
 
         override suspend fun send(purchase: TeamStorePurchase): TeamApi.Answer {
             sent += purchase.token
+            sendGate?.await()
             return answers.removeFirst()
         }
     }
 
-    // Test_TeamBilling.kt: the refused tokens as the app's preferences keep them, which a restart leaves in place.
-    private class Kept : TeamRefusals {
-        var tokens = emptySet<String>()
+    // Test_TeamBilling.kt: what the app's preferences keep for the flow, which a restart leaves in place.
+    private class Kept : TeamPurchaseLedger {
+        var account: String? = null
+        var refusedTokens = emptySet<String>()
+        var owed = emptySet<String>()
 
-        override fun refused(): Set<String> = tokens
+        override fun accountId(): String? = account
 
-        override fun remember(tokens: Set<String>) {
-            this.tokens = tokens
+        override fun rememberAccountId(id: String) {
+            account = id
+        }
+
+        override fun refused(): Set<String> = refusedTokens
+
+        override fun rememberRefused(tokens: Set<String>) {
+            refusedTokens = tokens
+        }
+
+        override fun unacknowledged(): Set<String> = owed
+
+        override fun rememberUnacknowledged(tokens: Set<String>) {
+            owed = tokens
         }
     }
 
     private class Heard : TeamPurchases.Listener {
-        val applied = mutableListOf<Boolean>()
+        var applied = 0
+        var pressApplied = 0
 
         override fun changed() = Unit
 
-        override fun applied(
-            profile: JsonObject,
-            pressedHere: Boolean,
-        ) {
-            applied += pressedHere
+        override fun applied(profile: JsonObject) {
+            applied++
+        }
+
+        override fun pressApplied(profile: JsonObject) {
+            pressApplied++
         }
     }
 
@@ -255,15 +282,26 @@ class Test_TeamBilling {
 
     private val noAnswer = TeamApi.Answer(null, null, null, null)
 
-    private fun bought(token: String = "token-1") = TeamStorePurchase(token, "nb.premium.team.79", "GPA.1", acknowledged = false)
+    // Test_TeamBilling.kt: a purchase made for this account on this server, whose id the stand-in server gives.
+    private fun bought(
+        token: String = "token-1",
+        accountId: String? = "a1b2",
+        product: String = "nb.premium.team.79",
+    ) = TeamStorePurchase(token, product, "GPA.1", acknowledged = false, accountId = accountId)
+
+    private fun TestScope.flow(
+        store: StandInStore,
+        server: StandInServer,
+        kept: Kept = Kept(),
+        heard: Heard = Heard(),
+    ) = TeamPurchases(store, server, this, kept, heard)
 
     @Test
     fun test_the_server_is_asked_before_the_store_and_a_refusal_buys_nothing() =
         runTest {
             val store = StandInStore()
             val server = StandInServer()
-            val heard = Heard()
-            val purchases = TeamPurchases(store, server, this, { "25" }, Kept(), heard)
+            val purchases = flow(store, server)
             server.check = refused("on_team")
             purchases.buy("team")
             runCurrent()
@@ -274,18 +312,136 @@ class Test_TeamBilling {
             runCurrent()
             assertEquals(TeamPurchases.Note.Refused("team", null), purchases.note)
             assertTrue(store.bought.isEmpty())
-            // Test_TeamBilling.kt: allowed, the store sells it with the account id the server gave, one press at a time.
+            // Test_TeamBilling.kt: allowed, the store sells it with the account id the server gave, one press at a time,
+            // replacing the plan of the account's own this Google account pays for.
             server.check = TeamApi.Answer(1, null, null, json("""{"code": 1, "obfuscated_account_id": "a1b2"}"""))
             server.gate = CompletableDeferred()
-            val own = TeamStoreReplacement("own-token", atOnce = true)
-            purchases.buy("team_enterprise", own)
+            store.own = TeamStoreOwnLookup.Found(TeamStoreOwnPlan("own-token", renews = true))
+            purchases.buy("team_enterprise")
             purchases.buy("team")
             runCurrent()
             assertEquals(3, server.checks)
             server.gate?.complete(Unit)
             runCurrent()
-            assertEquals(listOf(Triple("team_enterprise", "a1b2", own)), store.bought)
+            assertEquals(listOf(Triple("team_enterprise", "a1b2", TeamStoreReplacement("own-token", atOnce = true))), store.bought)
             assertTrue(purchases.canBuy)
+        }
+
+    @Test
+    fun test_a_lookup_of_the_own_plan_that_fails_buys_nothing_rather_than_charging_for_both() =
+        runTest {
+            val store = StandInStore()
+            val server = StandInServer()
+            val purchases = flow(store, server)
+            store.own = TeamStoreOwnLookup.Failed
+            purchases.buy("team")
+            runCurrent()
+            assertEquals(TeamPurchases.Note.StoreUnknown("team"), purchases.note)
+            assertTrue(store.bought.isEmpty())
+            assertTrue(purchases.canBuy)
+            // Test_TeamBilling.kt: a lookup that answers "none" buys with nothing to replace; another account's own plan
+            // isn't replaced either.
+            store.own = TeamStoreOwnLookup.None
+            purchases.buy("team")
+            runCurrent()
+            store.own = TeamStoreOwnLookup.Found(TeamStoreOwnPlan("theirs", renews = true, accountId = "x9y8"))
+            purchases.buy("team")
+            runCurrent()
+            assertEquals(listOf<TeamStoreReplacement?>(null, null), store.bought.map { it.third })
+        }
+
+    @Test
+    fun test_a_purchase_is_sent_and_switched_only_for_the_account_and_server_it_was_bought_for() =
+        runTest {
+            val store = StandInStore()
+            val server = StandInServer()
+            val kept = Kept()
+            val purchases = flow(store, server, kept)
+            store.held += bought("another account's", accountId = "x9y8")
+            store.held += bought("bought without an id", accountId = null)
+            store.held += bought("another server's", accountId = "prod-id")
+            purchases.resume()
+            runCurrent()
+            // Test_TeamBilling.kt: the account's id on this server was asked once, and none of these carry it.
+            assertTrue(server.sent.isEmpty())
+            assertEquals("a1b2", kept.account)
+            assertNull(purchases.teamPurchase("team"))
+            // Test_TeamBilling.kt: a switch has no subscription of this account's to replace, so nothing is sold.
+            purchases.buy("team_enterprise", TeamPurchases.Switch(from = "team", atOnce = true))
+            runCurrent()
+            assertEquals(TeamPurchases.Note.SwitchElsewhere("team_enterprise"), purchases.note)
+            assertTrue(store.bought.isEmpty())
+            store.held += bought("mine").copy(acknowledged = true)
+            purchases.resume()
+            runCurrent()
+            assertEquals("mine", purchases.teamPurchase("team")?.token)
+            purchases.buy("team_enterprise", TeamPurchases.Switch(from = "team", atOnce = true))
+            runCurrent()
+            assertEquals(TeamStoreReplacement("mine", atOnce = true), store.bought.single().third)
+            assertTrue(server.sent.isEmpty())
+        }
+
+    @Test
+    fun test_a_press_and_a_feed_list_load_sending_the_same_purchase_share_one_send() =
+        runTest {
+            val store = StandInStore()
+            val server = StandInServer()
+            val heard = Heard()
+            val purchases = flow(store, server, heard = heard)
+            store.result = TeamStoreResult.Purchased(bought("new"))
+            store.buyGate = CompletableDeferred()
+            server.sendGate = CompletableDeferred()
+            server.answers += applied()
+            purchases.buy("team")
+            runCurrent()
+            // Test_TeamBilling.kt: Play lists the purchase, and a feed list load sends it before the press hears of it.
+            purchases.resume()
+            runCurrent()
+            store.buyGate?.complete(Unit)
+            runCurrent()
+            assertEquals(listOf("new"), server.sent)
+            assertEquals(TeamPurchases.Step.CONFIRMING, purchases.step)
+            assertFalse(purchases.canBuy)
+            server.sendGate?.complete(Unit)
+            runCurrent()
+            assertEquals(listOf("new"), server.sent)
+            assertEquals(TeamPurchases.Step.IDLE, purchases.step)
+            assertTrue(purchases.canBuy)
+            assertEquals(1, heard.applied)
+            assertEquals(1, heard.pressApplied)
+            assertEquals(listOf("new"), store.acknowledged)
+        }
+
+    @Test
+    fun test_an_applied_purchase_whose_acknowledgement_play_refuses_is_acknowledged_again_and_never_sent_again() =
+        runTest {
+            val store = StandInStore()
+            val server = StandInServer()
+            val kept = Kept()
+            val heard = Heard()
+            val purchases = flow(store, server, kept, heard)
+            store.acknowledges = false
+            store.result = TeamStoreResult.Purchased(bought("paid"))
+            server.answers += applied()
+            purchases.buy("team")
+            runCurrent()
+            assertEquals(setOf("paid"), kept.owed)
+            assertTrue(purchases.acknowledgementOwed)
+            assertEquals(1, heard.pressApplied)
+            // Test_TeamBilling.kt: each feed list load, here after a restart, tries the acknowledgement only, never the
+            // purchase, and tells the app nothing, so no feed list load follows from it.
+            val restarted = flow(store, server, kept, heard)
+            restarted.resume()
+            runCurrent()
+            assertEquals(2, store.acknowledgeTries)
+            store.acknowledges = true
+            restarted.resume()
+            runCurrent()
+            assertEquals(listOf("paid"), store.acknowledged)
+            assertTrue(kept.owed.isEmpty())
+            assertFalse(restarted.acknowledgementOwed)
+            assertEquals(listOf("paid"), server.sent)
+            assertEquals(1, heard.applied)
         }
 
     @Test
@@ -293,7 +449,7 @@ class Test_TeamBilling {
         runTest {
             val store = StandInStore()
             val server = StandInServer()
-            val purchases = TeamPurchases(store, server, this, { "25" }, Kept(), Heard())
+            val purchases = flow(store, server)
             store.result = TeamStoreResult.Cancelled
             purchases.buy("team")
             runCurrent()
@@ -315,7 +471,7 @@ class Test_TeamBilling {
     fun test_without_the_products_the_row_says_so_and_a_store_that_doesnt_answer_never_leaves_it_loading() =
         runTest {
             val store = StandInStore()
-            val purchases = TeamPurchases(store, StandInServer(), this, { "25" }, Kept(), Heard())
+            val purchases = flow(store, StandInServer())
             store.sells = TeamStoreProducts.NotForSale
             purchases.load()
             runCurrent()
@@ -339,12 +495,12 @@ class Test_TeamBilling {
         }
 
     @Test
-    fun test_a_purchase_is_finished_only_once_the_server_has_answered_for_good_and_waits_for_it_until_then() =
+    fun test_a_purchase_is_finished_only_once_the_server_has_applied_it_and_waits_for_it_until_then() =
         runTest {
             val store = StandInStore()
             val server = StandInServer()
             val heard = Heard()
-            val purchases = TeamPurchases(store, server, this, { "25" }, Kept(), heard)
+            val purchases = flow(store, server, heard = heard)
             store.result = TeamStoreResult.Purchased(bought())
             server.answers += noAnswer
             purchases.buy("team")
@@ -369,7 +525,8 @@ class Test_TeamBilling {
             runCurrent()
             assertEquals(listOf("token-1", "token-1", "token-1"), server.sent)
             assertEquals(listOf("token-1"), store.acknowledged)
-            assertEquals(listOf(false), heard.applied)
+            assertEquals(1, heard.applied)
+            assertEquals(0, heard.pressApplied)
             assertTrue(purchases.canBuy)
             assertNull(purchases.waiting)
         }
@@ -380,13 +537,13 @@ class Test_TeamBilling {
             val store = StandInStore()
             val server = StandInServer()
             val heard = Heard()
-            val purchases = TeamPurchases(store, server, this, { "25" }, Kept(), heard)
+            val purchases = flow(store, server, heard = heard)
             store.result = TeamStoreResult.Purchased(bought("started"))
             server.answers += applied()
             purchases.buy("team")
             runCurrent()
             assertEquals(listOf("started"), store.acknowledged)
-            assertEquals(listOf(true), heard.applied)
+            assertEquals(1, heard.pressApplied)
             // Test_TeamBilling.kt: refused for good, it started nothing: never finished, so Google Play refunds it, which
             // the row says with the server's words, and the buttons come back.
             store.result = TeamStoreResult.Purchased(bought("comped"))
@@ -395,7 +552,7 @@ class Test_TeamBilling {
             runCurrent()
             assertEquals(listOf("started"), store.acknowledged)
             assertEquals(TeamPurchases.Note.Refused("team_enterprise", "The server's words for comped.", refunds = true), purchases.note)
-            assertEquals(listOf(true), heard.applied)
+            assertEquals(1, heard.pressApplied)
             assertTrue(purchases.canBuy)
         }
 
@@ -405,7 +562,7 @@ class Test_TeamBilling {
             val store = StandInStore()
             val server = StandInServer()
             val kept = Kept()
-            val first = TeamPurchases(store, server, this, { "25" }, kept, Heard())
+            val first = flow(store, server, kept)
             store.result = TeamStoreResult.Purchased(bought("on another team"))
             server.answers += refused("on_team")
             first.buy("team")
@@ -414,7 +571,7 @@ class Test_TeamBilling {
             runCurrent()
             assertEquals(listOf("on another team"), server.sent)
             // Test_TeamBilling.kt: the app starts again while Play still lists the purchase, unrefunded.
-            val restarted = TeamPurchases(store, server, this, { "25" }, kept, Heard())
+            val restarted = flow(store, server, kept)
             restarted.resume()
             restarted.restore(viewer())
             runCurrent()
@@ -424,7 +581,7 @@ class Test_TeamBilling {
             store.held.clear()
             restarted.resume()
             runCurrent()
-            assertTrue(kept.tokens.isEmpty())
+            assertTrue(kept.refusedTokens.isEmpty())
             // Test_TeamBilling.kt: one the server reads as ended has nothing left to refund, so the row doesn't say so.
             store.result = TeamStoreResult.Purchased(bought("ended"))
             server.answers += refused("ended")
@@ -439,16 +596,16 @@ class Test_TeamBilling {
             val store = StandInStore()
             val server = StandInServer()
             val kept = Kept()
-            val purchases = TeamPurchases(store, server, this, { "25" }, kept, Heard())
+            val purchases = flow(store, server, kept)
             store.held += bought("being refunded")
-            kept.tokens = setOf("being refunded")
+            kept.refusedTokens = setOf("being refunded")
             store.result = TeamStoreResult.AlreadyOwned
             purchases.buy("team")
             runCurrent()
             assertEquals(TeamPurchases.Note.Refunding("team"), purchases.note)
             assertTrue(server.sent.isEmpty())
             assertTrue(purchases.canBuy)
-            // Test_TeamBilling.kt: a plan this Google account holds that wasn't refused is sent to the server again.
+            // Test_TeamBilling.kt: a plan this Google account holds for this account that wasn't refused is sent again.
             store.held.clear()
             store.held += bought("held elsewhere")
             server.answers += applied()
@@ -459,48 +616,24 @@ class Test_TeamBilling {
         }
 
     @Test
-    fun test_a_purchase_for_another_account_stays_unfinished_for_that_account_to_send() =
-        runTest {
-            val store = StandInStore()
-            val server = StandInServer()
-            var account = "25"
-            val purchases = TeamPurchases(store, server, this, { account }, Kept(), Heard())
-            store.result = TeamStoreResult.Purchased(bought("theirs"))
-            server.answers += refused("other_account")
-            purchases.buy("team")
-            runCurrent()
-            assertTrue(store.acknowledged.isEmpty())
-            assertTrue(purchases.canBuy)
-            purchases.resume()
-            runCurrent()
-            assertEquals(listOf("theirs"), server.sent)
-            // Test_TeamBilling.kt: the account it was bought for signs in here, and it is sent for them.
-            account = "31"
-            server.answers += applied()
-            purchases.resume()
-            runCurrent()
-            assertEquals(listOf("theirs", "theirs"), server.sent)
-            assertEquals(listOf("theirs"), store.acknowledged)
-        }
-
-    @Test
     fun test_purchases_the_server_hasnt_confirmed_are_sent_at_the_next_feed_list_load_once_and_open_nothing() =
         runTest {
             val store = StandInStore()
             val server = StandInServer()
             val heard = Heard()
-            val purchases = TeamPurchases(store, server, this, { "25" }, Kept(), heard)
+            val purchases = flow(store, server, heard = heard)
             store.held += bought("unconfirmed")
             store.held += bought("confirmed").copy(acknowledged = true)
             store.held += bought("held for payment").copy(pending = true)
-            store.held += TeamStorePurchase("own plan", "nb.premium.pro.299", "GPA.2", acknowledged = false)
+            store.held += bought("own plan", product = "nb.premium.pro.299")
             server.answers += applied()
             purchases.resume()
             purchases.resume()
             runCurrent()
             assertEquals(listOf("unconfirmed"), server.sent)
             assertEquals(listOf("unconfirmed"), store.acknowledged)
-            assertEquals(listOf(false), heard.applied)
+            assertEquals(1, heard.applied)
+            assertEquals(0, heard.pressApplied)
             purchases.resume()
             runCurrent()
             assertEquals(listOf("unconfirmed"), server.sent)
@@ -511,7 +644,7 @@ class Test_TeamBilling {
         runTest {
             val store = StandInStore()
             val server = StandInServer()
-            val purchases = TeamPurchases(store, server, this, { "25" }, Kept(), Heard())
+            val purchases = flow(store, server)
             store.held += bought("from another device").copy(acknowledged = true)
             purchases.restore(viewer("team", "owner", "play"))
             runCurrent()
