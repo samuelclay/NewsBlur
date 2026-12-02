@@ -72,6 +72,8 @@ import XCTest
         }
         func renewal(done: @escaping (TeamStoreRenewal?) -> Void) { done(nil) }
         func ownSubscription(done: @escaping (TeamOwnStoreSubscription?) -> Void) { done(nil) }
+        var refunds: [(UInt64, (TeamRefundResult) -> Void)] = []
+        func requestRefund(_ transactionId: UInt64, done: @escaping (TeamRefundResult) -> Void) { refunds.append((transactionId, done)) }
     }
 
     // MARK: - Payloads
@@ -95,8 +97,29 @@ import XCTest
         return TeamDialogTeam(json: json)!
     }
 
-    private let team79 = TeamStoreTransaction(id: 9001, productId: TeamPlanProducts.team, signed: "eyJ.team.79")
+    /// maya's app account token on the local server, and a transaction bought with it.
     private let token = UUID(uuidString: "3F2504E0-4F89-41D3-9A0C-0305E82C3301")!
+    private var team79: TeamStoreTransaction {
+        TeamStoreTransaction(id: 9001, productId: TeamPlanProducts.team, signed: "eyJ.team.79", appAccountToken: token)
+    }
+    private let local = "https://localhost:8586"
+    private var maya: TeamPurchaseOwner { TeamPurchaseOwner(server: local, account: "maya") }
+
+    private func bought(_ id: UInt64, _ productId: String = TeamPlanProducts.team, _ signed: String) -> TeamStoreTransaction {
+        TeamStoreTransaction(id: id, productId: productId, signed: signed, appAccountToken: token)
+    }
+
+    /// The purchases as the app would hold them for maya on the local server, with her token known unless told not.
+    private func purchases(_ store: Store, _ requests: Requests, knowsToken: Bool = true,
+                           viewer: TeamPlanViewer = TeamPlanViewer()) -> TeamPurchases {
+        let book = TeamPurchaseTokenBook()
+        if knowsToken { book.record(token, for: maya) }
+        let purchases = TeamPurchases(store: store, requests: requests, tokens: book)
+        purchases.viewer = { viewer }
+        purchases.account = { "maya" }
+        purchases.server = { self.local }
+        return purchases
+    }
 
     private func profile(_ fields: [String: Any]) -> [String: Any] {
         ["code": 1, "is_premium": true, "is_pro": true, "team_plan": NSNull(), "team_role": NSNull()].merging(fields) { $1 }
@@ -105,8 +128,7 @@ import XCTest
     /// A purchase screen with both products named by the store, for an account on no team unless viewer says otherwise.
     private func purchasing(_ viewer: TeamPlanViewer = TeamPlanViewer()) -> (TeamPurchases, Store, Requests) {
         let store = Store(), requests = Requests()
-        let purchases = TeamPurchases(store: store, requests: requests)
-        purchases.viewer = { viewer }
+        let purchases = purchases(store, requests, knowsToken: false, viewer: viewer)
         purchases.loadProducts()
         store.productsAsked.last?.1([TeamStoreProduct(id: TeamPlanProducts.team, displayPrice: "$79.99"),
                                      TeamStoreProduct(id: TeamPlanProducts.enterprise, displayPrice: "$129.99")])
@@ -320,8 +342,8 @@ import XCTest
         XCTAssertEqual(purchases.waiting, [])
         XCTAssertEqual(purchases.notice?.text, "This purchase belongs to another NewsBlur account.")
 
-        let ended = TeamStoreTransaction(id: 9002, productId: TeamPlanProducts.team, signed: "eyJ.ended")
-        purchases.confirm(ended)
+        store.unfinishedHeld = [bought(9002, TeamPlanProducts.team, "eyJ.ended")]
+        purchases.resume()
         try XCTUnwrap(requests.last("/profile/save_ios_receipt")).done(
             ["code": -1, "reason": "ended", "message": "This purchase has ended or was refunded, so your plan hasn't changed."])
         XCTAssertEqual(store.finished, [9002], "Refused for good")
@@ -350,8 +372,7 @@ import XCTest
         switching.applied = { follows.append($1) }
         switching.buy("team_enterprise")
         try XCTUnwrap(switchRequests.last("/team/app_store_purchase")).done(["code": 1, "app_account_token": token.uuidString])
-        try XCTUnwrap(switchStore.purchases.last).done(.purchased(TeamStoreTransaction(id: 9003, productId: TeamPlanProducts.enterprise,
-                                                                                       signed: "eyJ.enterprise")))
+        try XCTUnwrap(switchStore.purchases.last).done(.purchased(bought(9003, TeamPlanProducts.enterprise, "eyJ.enterprise")))
         try XCTUnwrap(switchRequests.last("/profile/save_ios_receipt")).done(profile(["team_plan": "team_enterprise",
                                                                                        "team_role": "owner"]))
         XCTAssertEqual(follows, [.stay])
@@ -387,7 +408,7 @@ import XCTest
     /// None of them opens the team dialog; only a purchase pressed on the screen does.
     func test_purchasesTheServerHasntConfirmedAreSentAtTheNextStart_withoutOpeningAnything() throws {
         let store = Store(), requests = Requests()
-        let purchases = TeamPurchases(store: store, requests: requests)
+        let purchases = purchases(store, requests)
         var follows: [TeamPurchaseFollow] = []
         purchases.applied = { follows.append($1) }
         store.unfinishedHeld = [team79, TeamStoreTransaction(id: 77, productId: "newsblur_premium_pro", signed: "eyJ.pro")]
@@ -401,32 +422,141 @@ import XCTest
         XCTAssertEqual(follows, [.stay])
         XCTAssertEqual(store.finished, [9001])
 
-        store.heard?(TeamStoreTransaction(id: 9010, productId: TeamPlanProducts.team, signed: "eyJ.renewal"))
+        store.heard?(bought(9010, TeamPlanProducts.team, "eyJ.renewal"))
         XCTAssertEqual(requests.last("/profile/save_ios_receipt")?.parameters, ["signed_transaction": "eyJ.renewal"])
     }
 
     /// Rule: Restore sends the team subscriptions this Apple Account holds, so a team plan bought here is found again.
     func test_restoreFindsATeamPlan() {
         let store = Store(), requests = Requests()
-        let purchases = TeamPurchases(store: store, requests: requests)
-        store.entitlementsHeld = [TeamStoreTransaction(id: 5, productId: TeamPlanProducts.enterprise, signed: "eyJ.restored"),
+        let purchases = purchases(store, requests)
+        store.entitlementsHeld = [bought(5, TeamPlanProducts.enterprise, "eyJ.restored"),
                                   TeamStoreTransaction(id: 6, productId: "newsblur_premium_archive", signed: "eyJ.archive")]
         purchases.restore()
         XCTAssertEqual(requests.all("/profile/save_ios_receipt").map(\.parameters), [["signed_transaction": "eyJ.restored"]])
     }
 
-    /// Rule: an answer for one account never arrives once another signs in (AppTeamRequests), so a purchase still out
-    /// then is sent again for the account now signed in rather than waiting on an answer that never comes.
-    func test_aPurchaseStillOutWhenTheAccountChangesIsSentAgain() {
+    /// Rule: a transaction goes only to the server and for the account its app account token was given for. Any other
+    /// server or account gets nothing, not even its id, and it stays unfinished for the one it belongs to. A token this
+    /// app was never given is checked with the server first, and a transaction with no token goes nowhere.
+    func test_aPurchaseIsSentOnlyToTheServerAndAccountItWasBoughtFor() throws {
         let store = Store(), requests = Requests()
-        let purchases = TeamPurchases(store: store, requests: requests)
-        var account = "maya"
+        let purchases = purchases(store, requests)
+        var server = "https://reader.example.invalid", account = "maya"
+        purchases.server = { server }
         purchases.account = { account }
         store.unfinishedHeld = [team79]
         purchases.resume()
+        XCTAssertTrue(requests.sent.isEmpty, "Another server hears nothing of a purchase made on this one")
+        server = local
         account = "casey"
         purchases.resume()
-        XCTAssertEqual(requests.all("/profile/save_ios_receipt").count, 2)
+        XCTAssertTrue(requests.sent.isEmpty, "Nor does another account on the same server")
+        XCTAssertEqual(purchases.waiting, [], "It doesn't wait on screen for an account it isn't theirs")
+        account = "maya"
+        purchases.resume()
+        XCTAssertEqual(requests.all("/profile/save_ios_receipt").map(\.parameters), [["signed_transaction": "eyJ.team.79"]])
+        XCTAssertTrue(store.finished.isEmpty)
+
+        // TeamBillingTests.swift: a token bought on another device is this account's only if the server says so.
+        let unknown = TeamStoreTransaction(id: 9100, productId: TeamPlanProducts.team, signed: "eyJ.elsewhere",
+                                           appAccountToken: UUID(uuidString: "AAAAAAAA-4F89-41D3-9A0C-0305E82C3301")!)
+        let other = Requests()
+        let fresh = self.purchases(store, other, knowsToken: false)
+        store.unfinishedHeld = [unknown, TeamStoreTransaction(id: 9101, productId: TeamPlanProducts.team, signed: "eyJ.none")]
+        fresh.resume()
+        XCTAssertEqual(other.sent.map(\.path), ["/team/app_store_purchase"], "Asked once, and the one without a token not at all")
+        try XCTUnwrap(other.last("/team/app_store_purchase")).done(["code": 1, "app_account_token": token.uuidString])
+        XCTAssertNil(other.last("/profile/save_ios_receipt"), "Another account's token: nothing is sent")
+        fresh.resume()
+        try XCTUnwrap(other.last("/team/app_store_purchase")).done(["code": 1, "app_account_token": unknown.appAccountToken!.uuidString])
+        XCTAssertEqual(other.last("/profile/save_ios_receipt")?.parameters, ["signed_transaction": "eyJ.elsewhere"])
+    }
+
+    /// Rule: one owner per transaction. A feed list load or Restore that hears the purchase's transaction before the
+    /// purchase's own answer sends it once, the purchase joins it, and the answer clears the buttons and opens the team.
+    func test_aPurchaseHeardBeforeItsOwnAnswerIsSentOnce_andTheButtonsComeBackWhenItIsConfirmed() throws {
+        let (purchases, store, requests) = purchasing()
+        var follows: [TeamPurchaseFollow] = []
+        purchases.applied = { follows.append($1) }
+        purchases.buy("team")
+        try XCTUnwrap(requests.last("/team/app_store_purchase")).done(["code": 1, "app_account_token": token.uuidString])
+        store.unfinishedHeld = [team79]
+        purchases.resume()
+        XCTAssertEqual(requests.all("/profile/save_ios_receipt").count, 1)
+        try XCTUnwrap(store.purchases.last).done(.purchased(team79))
+        XCTAssertEqual(requests.all("/profile/save_ios_receipt").count, 1, "The purchase joins the transaction already out")
+        XCTAssertEqual(purchases.stage, .confirming)
+        try XCTUnwrap(requests.last("/profile/save_ios_receipt")).done(profile(["team_plan": "team", "team_role": "owner"]))
+        XCTAssertNil(purchases.buying, "The buttons come back")
+        XCTAssertNil(purchases.stage)
+        XCTAssertEqual(follows, [.openTeam], "It is the purchase pressed here, so the team opens")
+        XCTAssertEqual(store.finished, [9001])
+    }
+
+    /// Rule: an account change ends the wait for the account that left. The next account's buttons are free, and a late
+    /// answer or StoreKit sheet for the one that left changes nothing and sends nothing.
+    func test_anAccountChangeDuringAPurchaseLeavesTheNextAccountFree() throws {
+        let (purchases, store, requests) = purchasing()
+        var account = "maya"
+        purchases.account = { account }
+        purchases.buy("team")
+        let check = try XCTUnwrap(requests.last("/team/app_store_purchase"))
+        account = "casey"
+        purchases.loadProducts()
+        XCTAssertNil(purchases.buying, "casey's premium screen starts free")
+        XCTAssertNil(purchases.stage)
+        check.done(["code": 1, "app_account_token": token.uuidString])
+        XCTAssertTrue(store.purchases.isEmpty, "maya's late check opens no sheet for casey")
+        purchases.buy("team_enterprise")
+        XCTAssertEqual(requests.all("/team/app_store_purchase").count, 2)
+
+        account = "maya"
+        purchases.loadProducts()
+        purchases.buy("team")
+        try XCTUnwrap(requests.last("/team/app_store_purchase")).done(["code": 1, "app_account_token": token.uuidString])
+        let sheet = try XCTUnwrap(store.purchases.last)
+        account = "casey"
+        purchases.resume()
+        sheet.done(.purchased(team79))
+        XCTAssertNil(requests.last("/profile/save_ios_receipt"), "maya's purchase isn't sent for casey")
+        XCTAssertNil(purchases.buying)
+    }
+
+    // MARK: - A purchase refused for good
+
+    /// Rule: a purchase the server refuses for good is finished so it isn't sent again and the buttons come back, but
+    /// one that paid for nothing says so and offers Apple's refund request for that transaction, or Apple's report a
+    /// problem page where the sheet can't be shown. One already ended or refunded offers none.
+    func test_aPurchaseRefusedForGoodOffersAppleRefund_andTheButtonsComeBack() throws {
+        let (purchases, store, requests) = purchasing()
+        var reportProblem = 0
+        purchases.openReportProblem = { reportProblem += 1 }
+        purchases.buy("team")
+        try XCTUnwrap(requests.last("/team/app_store_purchase")).done(["code": 1, "app_account_token": token.uuidString])
+        try XCTUnwrap(store.purchases.last).done(.purchased(team79))
+        try XCTUnwrap(requests.last("/profile/save_ios_receipt")).done(
+            ["code": -1, "reason": "on_team", "message": "You're on another team, so this purchase didn't start a team of your own. NewsBlur has been told."])
+        XCTAssertEqual(store.finished, [9001], "Finished, so it isn't sent again")
+        XCTAssertNil(purchases.buying)
+        XCTAssertEqual(purchases.notice, TeamPurchaseNotice(plan: "team", kind: .error,
+                                                           text: "You're on another team, so this purchase didn't start a team of your own. NewsBlur has been told.",
+                                                           refundTransaction: 9001))
+        purchases.requestRefund(9001)
+        XCTAssertEqual(store.refunds.map(\.0), [9001])
+        store.refunds.last?.1(.unavailable)
+        XCTAssertEqual(reportProblem, 1)
+        purchases.requestRefund(9001)
+        store.refunds.last?.1(.requested)
+        XCTAssertEqual(purchases.notice?.text, TeamPurchaseRules.refundRequestedText)
+        XCTAssertNil(purchases.notice?.refundTransaction)
+
+        store.unfinishedHeld = [bought(9002, TeamPlanProducts.team, "eyJ.ended")]
+        purchases.resume()
+        try XCTUnwrap(requests.last("/profile/save_ios_receipt")).done(
+            ["code": -1, "reason": "ended", "message": "This purchase has ended or was refunded, so your plan hasn't changed."])
+        XCTAssertNil(purchases.notice?.refundTransaction, "Nothing to refund for a purchase already ended")
+        XCTAssertEqual(["on_team", "comped", "not_verified", "unknown_product"].filter(TeamPurchaseRules.refundable).count, 4)
     }
 
     /// Rule: each answer of the two purchase endpoints means what the server says it means.

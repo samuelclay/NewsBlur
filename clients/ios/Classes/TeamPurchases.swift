@@ -25,11 +25,21 @@ struct TeamStoreProduct: Equatable {
     let displayPrice: String
 }
 
-/// A transaction the App Store signed for a product: its id, its product, and the JWS the server verifies.
+/// A transaction the App Store signed for a product: its id, its product, the JWS the server verifies, and the app
+/// account token it was bought with, which names the NewsBlur account it belongs to (nil when it was bought without one).
 struct TeamStoreTransaction: Equatable {
     let id: UInt64
     let productId: String
     let signed: String
+    var appAccountToken: UUID? = nil
+}
+
+/// What asking Apple for a refund of a transaction came to.
+enum TeamRefundResult: Equatable {
+    case requested
+    case cancelled
+    /// The refund sheet can't be shown here, so Apple's report a problem page is the way.
+    case unavailable
 }
 
 enum TeamStorePurchaseResult: Equatable {
@@ -64,6 +74,8 @@ enum TeamOwnStoreSubscription: Equatable {
     func renewal(done: @escaping (TeamStoreRenewal?) -> Void)
     /// The plan of its own this Apple Account pays for in the App Store, or nil when it pays for none.
     func ownSubscription(done: @escaping (TeamOwnStoreSubscription?) -> Void)
+    /// Apple's refund request sheet for a transaction.
+    func requestRefund(_ transactionId: UInt64, done: @escaping (TeamRefundResult) -> Void)
 }
 
 /// TeamPurchases.swift: StoreKit 2 as TeamStoreFront. It keeps each transaction it has handed out until it is
@@ -180,6 +192,21 @@ enum TeamOwnStoreSubscription: Equatable {
         }
     }
 
+    func requestRefund(_ transactionId: UInt64, done: @escaping (TeamRefundResult) -> Void) {
+        Task { @MainActor in
+            guard let scene = Self.activeScene as? UIWindowScene else { return done(.unavailable) }
+            do {
+                switch try await Transaction.beginRefundRequest(for: transactionId, in: scene) {
+                case .success: done(.requested)
+                case .userCancelled: done(.cancelled)
+                @unknown default: done(.unavailable)
+                }
+            } catch {
+                done(.unavailable)
+            }
+        }
+    }
+
     /// The statuses of this Apple Account's subscriptions in the group of the first of these products the store sells.
     private static func groupStatuses(_ ids: [String]) async -> [Product.SubscriptionInfo.Status] {
         guard let product = try? await Product.products(for: ids).first(where: { $0.subscription != nil }),
@@ -192,7 +219,8 @@ enum TeamOwnStoreSubscription: Equatable {
         // process_apple_purchase), so whatever StoreKit signed is sent, and the server's answer decides.
         let transaction = verification.unsafePayloadValue
         held[transaction.id] = transaction
-        return TeamStoreTransaction(id: transaction.id, productId: transaction.productID, signed: verification.jwsRepresentation)
+        return TeamStoreTransaction(id: transaction.id, productId: transaction.productID, signed: verification.jwsRepresentation,
+                                    appAccountToken: transaction.appAccountToken)
     }
 
     private static var activeScene: UIScene? {
@@ -208,11 +236,57 @@ struct TeamPurchaseNotice: Equatable {
     let plan: String?
     let kind: Kind
     let text: String
+    /// A purchase the server refused for good, which Apple can refund: the notice offers the refund request for it.
+    var refundTransaction: UInt64? = nil
+}
+
+/// The NewsBlur server and account an app account token was given for (/team/app_store_purchase).
+struct TeamPurchaseOwner: Codable, Equatable {
+    let server: String
+    let account: String
+}
+
+/// TeamPurchases.swift: the app account tokens this app was given, each with the server and account it names, kept
+/// across launches. Apple signs the token into every transaction of a subscription, so a transaction StoreKit holds is
+/// sent only to the server and for the account its token was given for.
+final class TeamPurchaseTokenBook {
+    private(set) var owners: [String: TeamPurchaseOwner]
+    private let save: ([String: TeamPurchaseOwner]) -> Void
+
+    init(owners: [String: TeamPurchaseOwner] = [:], save: @escaping ([String: TeamPurchaseOwner]) -> Void = { _ in }) {
+        self.owners = owners
+        self.save = save
+    }
+
+    static let defaultsKey = "team_purchase_account_tokens"
+
+    static func standard() -> TeamPurchaseTokenBook {
+        let stored = UserDefaults.standard.data(forKey: defaultsKey)
+            .flatMap { try? JSONDecoder().decode([String: TeamPurchaseOwner].self, from: $0) } ?? [:]
+        return TeamPurchaseTokenBook(owners: stored) { owners in
+            UserDefaults.standard.set(try? JSONEncoder().encode(owners), forKey: defaultsKey)
+        }
+    }
+
+    func record(_ token: UUID, for owner: TeamPurchaseOwner) {
+        guard owners[Self.key(token)] != owner else { return }
+        owners[Self.key(token)] = owner
+        save(owners)
+    }
+
+    func owner(of token: UUID) -> TeamPurchaseOwner? {
+        owners[Self.key(token)]
+    }
+
+    private static func key(_ token: UUID) -> String { token.uuidString.lowercased() }
 }
 
 /// TeamPurchases.swift: the team plans in the App Store, for the premium screen's team row (TeamPlansView.swift) and the
 /// Billing tab: the products and their prices, a purchase from the server's check to its confirmation, purchases the
 /// server hasn't confirmed, and Restore.
+///
+/// Everything a purchase leaves on screen belongs to one server and account. When either changes, the screen starts
+/// again from what StoreKit and the server say for the new one, and answers for the one that left change nothing.
 @MainActor final class TeamPurchases: ObservableObject {
     enum Catalog: Equatable {
         case idle
@@ -233,11 +307,20 @@ struct TeamPurchaseNotice: Equatable {
         case confirming
     }
 
+    /// A transaction on its way to the server, and the plan of the purchase pressed here that waits on its answer, if
+    /// one does. Whoever sends a transaction first owns it; a purchase whose transaction is already out joins it.
+    private struct Flight {
+        var boughtPlan: String?
+        let session: Int
+    }
+
     static let shared: TeamPurchases = {
-        let purchases = TeamPurchases(store: AppStoreTeamFront(), requests: AppTeamRequests())
+        let purchases = TeamPurchases(store: AppStoreTeamFront(), requests: AppTeamRequests(), tokens: .standard())
         purchases.viewer = { TeamPlanViewer(profile: NewsBlurAppDelegate.shared?.dictUserProfile) }
         purchases.account = { NewsBlurAppDelegate.shared?.activeUsername }
+        purchases.server = { NewsBlurAppDelegate.shared?.url }
         purchases.applied = { profile, follow in TeamPlansPresenter.applied(profile, follow: follow) }
+        purchases.openReportProblem = { TeamPlansPresenter.openReportProblem() }
         return purchases
     }()
 
@@ -249,27 +332,37 @@ struct TeamPurchaseNotice: Equatable {
     @Published private(set) var buying: String?
     @Published private(set) var stage: Stage?
     @Published private(set) var notice: TeamPurchaseNotice?
-    /// Purchases the App Store made that the server hasn't confirmed yet. While one waits nothing more is bought.
+    /// Purchases the App Store made for this account that the server hasn't confirmed yet. While one waits nothing more
+    /// is bought.
     @Published private(set) var waiting: [TeamStoreTransaction] = []
 
     let store: TeamStoreFront
     let requests: TeamRequesting
+    let tokens: TeamPurchaseTokenBook
     /// The account's team fields as the app read them last (the feed list's user_profile).
     var viewer: () -> TeamPlanViewer = { TeamPlanViewer() }
     var account: () -> String? = { nil }
+    /// The server the app uses (NewsBlurAppDelegate.m url), which requests go to.
+    var server: () -> String? = { nil }
     /// What the app does once the server applied a purchase: the profile it answered with, and where to go.
     var applied: ((NSDictionary, TeamPurchaseFollow) -> Void)?
+    /// Apple's report a problem page, where the refund sheet can't be shown.
+    var openReportProblem: (() -> Void)?
     /// How long the store gets to name the products before the row says it couldn't be reached.
     var productsTimeout: TimeInterval = 20
 
     private var productsAsked = 0
-    private var confirming: Set<UInt64> = []
+    private var flights: [UInt64: Flight] = [:]
     private var listening = false
-    private var resumedFor: String?
+    /// The server and account what is on screen belongs to, and a count that moves on with every change of them, so an
+    /// answer or a StoreKit callback for the one that left is let go.
+    private var owner: TeamPurchaseOwner?
+    private var session = 0
 
-    init(store: TeamStoreFront, requests: TeamRequesting) {
+    init(store: TeamStoreFront, requests: TeamRequesting, tokens: TeamPurchaseTokenBook = TeamPurchaseTokenBook()) {
         self.store = store
         self.requests = requests
+        self.tokens = tokens
     }
 
     func product(_ plan: String) -> TeamStoreProduct? {
@@ -277,11 +370,31 @@ struct TeamPurchaseNotice: Equatable {
         return products[id]
     }
 
+    private var currentOwner: TeamPurchaseOwner? {
+        guard let server = server(), let account = account(), !account.isEmpty else { return nil }
+        return TeamPurchaseOwner(server: server, account: account)
+    }
+
+    /// A new server or account starts from nothing: no purchase under way, nothing waiting, no notice, and every answer
+    /// still out for the one that left is let go. What StoreKit holds is heard again for the new one (resume).
+    private func followOwner() {
+        let current = currentOwner
+        guard current != owner else { return }
+        owner = current
+        session += 1
+        flights.removeAll()
+        waiting.removeAll()
+        buying = nil
+        stage = nil
+        notice = nil
+    }
+
     // MARK: - The products
 
     /// Asks the App Store for the team products as the premium screen opens, unless it already named them. A notice left
     /// from an earlier visit goes.
     func loadProducts() {
+        followOwner()
         notice = nil
         if case .loaded = catalog { return }
         if catalog == .loading { return }
@@ -316,21 +429,27 @@ struct TeamPurchaseNotice: Equatable {
     /// token to buy with; the App Store sells it; the server verifies the signed transaction and starts, renews, switches
     /// or hands over the team. Nothing is bought while another purchase is under way or waits to be confirmed.
     func buy(_ plan: String) {
-        guard buying == nil, waiting.isEmpty, let product = product(plan) else { return }
+        followOwner()
+        guard buying == nil, waiting.isEmpty, let owner, let product = product(plan) else { return }
+        let session = self.session
         buying = plan
         stage = .checking
         notice = nil
         requests.post("/team/app_store_purchase", [:]) { [weak self] response in
-            guard let self, self.buying == plan, self.stage == .checking else { return }
+            guard let self, session == self.session, self.buying == plan, self.stage == .checking else { return }
             switch TeamPurchaseRules.check(response) {
             case .failed:
                 self.stop(plan, .error, TeamDialogRules.failedMessage)
             case let .refused(message):
                 self.stop(plan, .error, message)
             case let .token(token):
+                self.tokens.record(token, for: owner)
                 self.stage = .inStore
                 self.store.purchase(product.id, appAccountToken: token) { [weak self] result in
-                    self?.bought(plan, result)
+                    // TeamPurchases.swift: a sheet answered after the account changed is let go; its transaction stays
+                    // unfinished in StoreKit for the account its token names.
+                    guard let self, session == self.session else { return }
+                    self.bought(plan, result)
                 }
             }
         }
@@ -346,27 +465,71 @@ struct TeamPurchaseNotice: Equatable {
             stop(plan, .error, TeamPurchaseRules.storeFailedText)
         case let .purchased(transaction):
             stage = .confirming
-            confirm(transaction, bought: true)
+            deliver(transaction, boughtPlan: plan)
         }
     }
 
-    private func stop(_ plan: String?, _ kind: TeamPurchaseNotice.Kind?, _ text: String?) {
+    private func stop(_ plan: String?, _ kind: TeamPurchaseNotice.Kind?, _ text: String?, refund: UInt64? = nil) {
         buying = nil
         stage = nil
-        if let kind, let text { notice = TeamPurchaseNotice(plan: plan, kind: kind, text: text) }
+        if let kind, let text { notice = TeamPurchaseNotice(plan: plan, kind: kind, text: text, refundTransaction: refund) }
     }
 
-    /// Sends a signed transaction to the server. Only an answer that would be the same if it were sent again finishes
-    /// it; with no answer, or while the server can't reach Apple, it waits and is sent again.
-    func confirm(_ transaction: TeamStoreTransaction, bought: Bool = false) {
-        guard TeamPlanProducts.isTeamProduct(transaction.productId), !confirming.contains(transaction.id) else { return }
-        confirming.insert(transaction.id)
+    /// Sends a transaction StoreKit signed to the server, if it belongs there: only to the server and for the account
+    /// its app account token was given for, and when this app doesn't know the token, only once the server says it is
+    /// this account's. Anything else is left unfinished, for the account it belongs to. A transaction already on its way
+    /// is joined, never sent twice.
+    private func deliver(_ transaction: TeamStoreTransaction, boughtPlan: String?) {
+        guard TeamPlanProducts.isTeamProduct(transaction.productId), let owner else { return }
+        if var flight = flights[transaction.id] {
+            if let boughtPlan {
+                flight.boughtPlan = boughtPlan
+                flights[transaction.id] = flight
+            }
+            return
+        }
+        switch TeamPurchaseRules.delivery(transaction, tokenOwner: transaction.appAccountToken.flatMap(tokens.owner(of:)), current: owner) {
+        case .send:
+            send(transaction, boughtPlan: boughtPlan)
+        case .elsewhere:
+            waiting.removeAll { $0.id == transaction.id }
+            if let boughtPlan { stop(boughtPlan, nil, nil) }
+        case .ask:
+            ask(transaction, boughtPlan: boughtPlan, owner: owner)
+        }
+    }
+
+    /// A transaction whose token this app was never given (bought on another device, or before the app kept tokens):
+    /// the server gives this account's token, and the transaction is sent only if it is the same.
+    private func ask(_ transaction: TeamStoreTransaction, boughtPlan: String?, owner: TeamPurchaseOwner) {
+        let session = self.session
+        flights[transaction.id] = Flight(boughtPlan: boughtPlan, session: session)
+        requests.post("/team/app_store_purchase", [:]) { [weak self] response in
+            guard let self, session == self.session, let flight = self.flights[transaction.id] else { return }
+            if case let .token(token) = TeamPurchaseRules.check(response), token == transaction.appAccountToken {
+                self.tokens.record(token, for: owner)
+                self.flights[transaction.id] = nil
+                self.send(transaction, boughtPlan: flight.boughtPlan)
+            } else {
+                self.flights[transaction.id] = nil
+                self.waiting.removeAll { $0.id == transaction.id }
+                if let plan = flight.boughtPlan, self.buying == plan { self.stop(plan, nil, nil) }
+            }
+        }
+    }
+
+    /// Only an answer that would be the same if it were sent again finishes the transaction; with no answer, or while
+    /// the server can't reach Apple, it waits and is sent again.
+    private func send(_ transaction: TeamStoreTransaction, boughtPlan: String?) {
+        let session = self.session
+        flights[transaction.id] = Flight(boughtPlan: boughtPlan, session: session)
+        if boughtPlan == nil, !waiting.contains(where: { $0.id == transaction.id }) { waiting.append(transaction) }
         let before = viewer()
         let plan = TeamPlanProducts.plan(transaction.productId)
         requests.post("/profile/save_ios_receipt", ["signed_transaction": transaction.signed]) { [weak self] response in
-            guard let self else { return }
-            self.confirming.remove(transaction.id)
-            let ours = bought && self.buying == plan
+            guard let self, session == self.session, let flight = self.flights.removeValue(forKey: transaction.id) else { return }
+            // TeamPurchases.swift: the purchase pressed here is the transaction's, whichever call sent it first.
+            let ours = flight.boughtPlan != nil && self.buying == flight.boughtPlan
             switch TeamPurchaseRules.confirmation(response) {
             case let .applied(profile):
                 self.store.finish(transaction)
@@ -376,10 +539,12 @@ struct TeamPurchaseNotice: Equatable {
                 // at launch updates the plan where it is shown.
                 let follow = ours ? TeamPurchaseRules.follow(before: before, after: TeamPlanViewer(profile: profile as? [AnyHashable: Any])) : .stay
                 self.applied?(profile, follow)
-            case let .refused(_, message):
+            case let .refused(reason, message):
+                // TeamPurchases.swift: finished so it isn't sent again; Apple, not NewsBlur, refunds an App Store purchase,
+                // so one that paid for nothing offers Apple's refund request.
                 self.store.finish(transaction)
                 self.waiting.removeAll { $0.id == transaction.id }
-                self.say(message, plan: plan, ours: ours)
+                self.say(message, plan: plan, ours: ours, refund: TeamPurchaseRules.refundable(reason) ? transaction.id : nil)
             case let .otherAccount(message):
                 // TeamPurchases.swift: left unfinished for the account it belongs to, which sends it once it signs in here.
                 self.waiting.removeAll { $0.id == transaction.id }
@@ -393,29 +558,45 @@ struct TeamPurchaseNotice: Equatable {
 
     /// A refusal under the card that was pressed, or above the cards for a purchase sent again, leaving any purchase
     /// under way where it is.
-    private func say(_ message: String, plan: String?, ours: Bool) {
+    private func say(_ message: String, plan: String?, ours: Bool, refund: UInt64? = nil) {
         if ours {
-            stop(plan, .error, message)
+            stop(plan, .error, message, refund: refund)
         } else {
-            notice = TeamPurchaseNotice(plan: nil, kind: .error, text: message)
+            notice = TeamPurchaseNotice(plan: nil, kind: .error, text: message, refundTransaction: refund)
         }
     }
 
     /// Try again, for the purchases waiting to be confirmed.
     func retryWaiting() {
-        for transaction in waiting { confirm(transaction) }
+        followOwner()
+        for transaction in waiting { deliver(transaction, boughtPlan: nil) }
+    }
+
+    /// "Request a refund": Apple's refund request sheet for a purchase the server refused for good, or Apple's report a
+    /// problem page where the sheet can't be shown.
+    func requestRefund(_ transactionId: UInt64) {
+        let session = self.session
+        store.requestRefund(transactionId) { [weak self] result in
+            guard let self, session == self.session else { return }
+            switch result {
+            case .requested:
+                if let notice = self.notice, notice.refundTransaction == transactionId {
+                    self.notice = TeamPurchaseNotice(plan: notice.plan, kind: .info, text: TeamPurchaseRules.refundRequestedText)
+                }
+            case .cancelled:
+                break
+            case .unavailable:
+                self.openReportProblem?()
+            }
+        }
     }
 
     // MARK: - Purchases made elsewhere, and Restore
 
     /// After every feed list load (FeedsObjCViewController.m): starts hearing the store's own transactions, once, and
-    /// sends each team purchase StoreKit holds unfinished. A request still out for another account never answers
-    /// (AppTeamRequests), so a change of account sends them again.
+    /// sends each team purchase StoreKit holds unfinished that belongs to this server and account.
     func resume() {
-        if resumedFor != account() {
-            resumedFor = account()
-            confirming.removeAll()
-        }
+        followOwner()
         if !listening {
             listening = true
             store.listen { [weak self] transaction in self?.heard(transaction) }
@@ -426,14 +607,14 @@ struct TeamPurchaseNotice: Equatable {
     }
 
     private func heard(_ transaction: TeamStoreTransaction) {
-        guard TeamPlanProducts.isTeamProduct(transaction.productId) else { return }
-        if !waiting.contains(where: { $0.id == transaction.id }) { waiting.append(transaction) }
-        confirm(transaction)
+        followOwner()
+        deliver(transaction, boughtPlan: nil)
     }
 
-    /// Restore: the team subscriptions this Apple Account holds go to the server as purchases do, so a team plan bought
-    /// on this Apple Account is found again for the account it was bought for.
+    /// Restore: the team subscriptions this Apple Account holds go to the server as purchases do, each only to the server
+    /// and for the account it was bought for.
     func restore() {
+        followOwner()
         store.entitlements { [weak self] transactions in
             for transaction in transactions { self?.heard(transaction) }
         }

@@ -83,6 +83,12 @@ import UIKit
     static let webBillingPath = "/?next=team&team_tab=billing"
     static let webPlansPath = "/?next=premium&plan=teams"
 
+    /// Apple's report a problem page, where a refund is asked for when the refund sheet can't be shown.
+    static func openReportProblem() {
+        guard let url = URL(string: "https://reportaproblem.apple.com") else { return }
+        UIApplication.shared.open(url)
+    }
+
     static func openStoreSubscriptions() {
         guard let url = URL(string: "https://apps.apple.com/account/subscriptions") else { return }
         UIApplication.shared.open(url)
@@ -185,7 +191,7 @@ struct TeamPlansSection: View {
                 }
             }
             if let notice = purchases.notice, notice.plan == nil {
-                self.notice(notice) { EmptyView() }
+                self.notice(notice) { TeamRefundOffer(purchases: purchases, notice: notice, color: palette.green) }
             }
 
             ForEach(TeamPlanProducts.plans, id: \.self) { plan in
@@ -324,6 +330,7 @@ struct TeamPlanCardView: View {
                     .foregroundColor(notice.kind == .error ? TeamSheetLook.refusal : palette.text)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.updatesFrequently)
+                TeamRefundOffer(purchases: purchases, notice: notice, color: palette.green)
             }
         }
     }
@@ -433,6 +440,28 @@ struct TeamPlanCardView: View {
             .font(.system(size: 14))
             .foregroundColor(palette.detail)
             .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Under a purchase the server refused for good that paid for nothing: who refunds it, and Apple's refund request.
+struct TeamRefundOffer: View {
+    @ObservedObject var purchases: TeamPurchases
+    let notice: TeamPurchaseNotice
+    let color: Color
+
+    var body: some View {
+        if let transactionId = notice.refundTransaction {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(verbatim: TeamPurchaseRules.refundText)
+                    .font(.system(size: 14))
+                    .foregroundColor(TeamSheetLook.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button(NBLocalization.text("Request a refund")) { purchases.requestRefund(transactionId) }
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(color)
+                    .accessibilityIdentifier("team-plan-refund")
+            }
+        }
     }
 }
 
@@ -635,6 +664,7 @@ struct TeamBillingTabView: View {
             }
             if let notice = purchases.notice, notice.plan == plan || notice.plan == nil {
                 TeamErrorText(text: notice.kind == .error ? notice.text : nil)
+                TeamRefundOffer(purchases: purchases, notice: notice, color: TeamSheetLook.accent)
                 if notice.kind == .info {
                     Text(verbatim: notice.text)
                         .font(TeamSheetLook.font("WhitneySSm-Book", 14, .callout))

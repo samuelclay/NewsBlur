@@ -459,6 +459,16 @@ enum TeamPurchaseConfirmation: Equatable {
     case notConfirmed
 }
 
+/// Whether a transaction StoreKit holds is sent to the server the app uses now, for the account signed in.
+enum TeamPurchaseDelivery: Equatable {
+    /// Its app account token was given by this server for this account.
+    case send
+    /// Its token names another server or account, or it has none: it is left unfinished for the one it belongs to.
+    case elsewhere
+    /// This app was never given its token: the server is asked for this account's, and it is sent only if they match.
+    case ask
+}
+
 /// Where the app goes once a purchase applied.
 enum TeamPurchaseFollow: Equatable {
     /// The account owns an active team it didn't own before (it started one, renewed one or took one over): the team
@@ -493,6 +503,31 @@ enum TeamPurchaseRules {
 
     static func follow(before: TeamPlanViewer, after: TeamPlanViewer) -> TeamPurchaseFollow {
         after.isOwner && !before.isOwner ? .openTeam : .stay
+    }
+
+    /// Where a transaction goes: the server and account its app account token was given for (tokenOwner, nil when this
+    /// app wasn't given it), against the ones the app uses now. A signed transaction carries its id and its token, so
+    /// it goes nowhere else.
+    static func delivery(_ transaction: TeamStoreTransaction, tokenOwner: TeamPurchaseOwner?,
+                         current: TeamPurchaseOwner) -> TeamPurchaseDelivery {
+        guard transaction.appAccountToken != nil else { return .elsewhere }
+        guard let tokenOwner else { return .ask }
+        return tokenOwner == current ? .send : .elsewhere
+    }
+
+    /// The refusals for good of a purchase Apple took a payment for that started or changed no team
+    /// (apps/profile/views.py IOS_PURCHASE_MESSAGES): a buyer on another team, a team already covered, a transaction the
+    /// App Store couldn't confirm and a product that isn't NewsBlur's. "ended" is a purchase already ended or refunded.
+    static func refundable(_ reason: String) -> Bool {
+        ["on_team", "comped", "not_verified", "unknown_product"].contains(reason)
+    }
+
+    static var refundText: String {
+        NBLocalization.text("This purchase didn't start a team. Only Apple can refund an App Store purchase, so ask Apple for a refund.")
+    }
+
+    static var refundRequestedText: String {
+        NBLocalization.text("Your refund request went to Apple.")
     }
 
     static var pendingText: String {
