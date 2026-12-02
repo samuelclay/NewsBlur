@@ -20,7 +20,6 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.http import Http404, HttpResponse, HttpResponseForbidden, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, render
-from django.utils.encoding import smart_str
 from django.utils.translation import gettext
 from django.views.decorators.http import condition
 
@@ -652,9 +651,10 @@ def original_text(request):
 
     original_text = story.fetch_original_text(force=force, request=request, debug=debug)
     # A cached copy comes back from zlib as bytes (MStory.fetch_original_text), and the
-    # Hide Text patterns below match on str.
+    # Hide Text patterns below match on str. Bytes that aren't UTF-8 are dropped, as the JSON
+    # encoder (utils/json_functions.py) did before.
     if isinstance(original_text, bytes):
-        original_text = smart_str(original_text)
+        original_text = original_text.decode("utf-8", "ignore")
     failed = not original_text or len(original_text) < 100
 
     # Hide Text patterns (apps/analyzer/hidden_text.py). show_hidden_text marks the text
