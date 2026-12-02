@@ -7014,6 +7014,7 @@ a.mention, a.mention-group {
 
 .NB-dark .NB-autocomplete-describe .NB-add-autocomplete-title {
     color: #8FB4EA;
+}
 
 /* darkmode.css: The new stories pill (media/js/newsblur/views/new_stories_indicator_view.js) keeps its accent
    but drops to a deeper blue with a heavier shadow on the dark list. */

@@ -24,7 +24,7 @@ from apps.analyzer.test_ai_credits import (
     at,
     isolate_ai_credits,
 )
-from apps.analyzer.test_jev import FakeJev, fake_jev
+from apps.analyzer.test_jev import FakeJev, NoWaitTime, fake_jev
 from apps.analyzer.views import TEST_PROMPT_DAILY_LIMIT, _test_prompt_count_key
 from apps.monitor.models import MLLMCost
 from apps.profile.models import Profile
@@ -134,7 +134,7 @@ class Test_TeamCredits(TeamProMixin, TestCase):
         }
         with override_settings(OPENROUTER_API_KEY="test-openrouter-key"), patch(
             "apps.analyzer.jev.requests.post", side_effect=api.post
-        ), patch("apps.analyzer.jev.time.sleep"), patch(
+        ), patch("apps.analyzer.jev.time", NoWaitTime()), patch(
             "apps.analyzer.jev.describe_filter", side_effect=lambda text, *args, **kwargs: text
         ):
             MClassifierPrompt.classify_stories(user.pk, [story], feed_ids=[site.pk])

@@ -9,6 +9,28 @@
     newsblur_repo_path: "{{ playbook_dir }}/../.."
 
   tasks:
+    - name: Install App Store restore credentials on production Django servers
+      when: "'hdjango' in group_names"
+      vars:
+        apple_config_dir: /srv/secrets-newsblur/certificates/ios
+        apple_metadata: "{{ lookup('file', apple_config_dir + '/app_store_server.json') | from_json }}"
+      block:
+        - name: Ensure private configuration directory exists
+          file:
+            path: /srv/newsblur/config/secrets
+            state: directory
+            mode: "0700"
+
+        - name: Copy App Store Server API key and metadata
+          copy:
+            src: "{{ apple_config_dir }}/{{ item }}"
+            dest: "/srv/newsblur/config/secrets/{{ item }}"
+            mode: "0600"
+          loop:
+            - "{{ apple_metadata.private_key_file }}"
+            - app_store_server.json
+          no_log: true
+
     - name: Update Sentry release
       connection: local
       run_once: yes

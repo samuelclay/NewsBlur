@@ -53,9 +53,7 @@ class LastSeenMiddleware(object):
 
             request.user.profile.last_seen_on = datetime.datetime.utcnow()
             request.user.profile.last_seen_ip = ip[-15:]
-            # middleware.py: only the columns set here, so an open reader tab's polls never write back a profile
-            # that a payment or a team seat changed while the request ran.
-            seen_fields = ["last_seen_on", "last_seen_ip"]
+            activity_fields = ["last_seen_on", "last_seen_ip"]
             # middleware.py records the same activity used by the existing monthly-active user metric.
             from utils.languages import normalize_language
 
@@ -66,8 +64,11 @@ class LastSeenMiddleware(object):
             )
             if language and language != "auto" and has_language_context:
                 request.user.profile.last_read_language = language
-                seen_fields.append("last_read_language")
-            request.user.profile.save(update_fields=seen_fields)
+                activity_fields.append("last_read_language")
+            # A concurrent receipt in apps/profile/views.py can change the tier during a feed request.
+            # middleware.py: and a team seat can change it too, so an open reader tab's polls write only these
+            # columns and never write back a profile a payment or a seat changed while the request ran.
+            request.user.profile.save(update_fields=activity_fields)
 
         return response
 
