@@ -15,6 +15,7 @@ import dateutil.parser
 from dateutil.relativedelta import relativedelta
 from django.conf import settings
 from django.db import transaction
+from django.db.models import Q
 from django.utils.crypto import salted_hmac
 
 from apps.profile.models import GooglePlayIds, PaymentHistory, Profile
@@ -447,33 +448,39 @@ def _remember_token(user, purchase_token, product_id, order_id):
     )
 
 
-def replaced_purchase_is_own(user, purchase_token):
-    """Whether the Google Play purchase a team plan would replace is this account's: True, False when it is another
-    account's, or None when nothing says whose it is (apps/team/views.py play_purchase). A plan bought before
-    purchases carried an account id names no account, so it is settled by what is on record: the account that has the
-    purchase on file, and failing that the account whose payments are the orders Google names for it, a renewal's
-    order being the first order's with a count after two dots."""
-    holders = set(
-        GooglePlayIds.objects.filter(purchase_token=purchase_token).values_list("user_id", flat=True)
-    )
+# play_billing.py: whose plan a purchase bought without an account id is (replaced_purchase_owner).
+REPLACES_OWN = "own"
+REPLACES_ANOTHERS = "anothers"
+REPLACES_UNPLACED = "unplaced"
+REPLACES_UNANSWERED = "unanswered"
+
+
+def replaced_purchase_owner(user, purchase_token):
+    """Whose plan the Google Play purchase a team plan would replace is, for a plan bought before purchases carried
+    an account id (apps/team/views.py play_purchase). What is on record settles it: the account that has the purchase
+    on file, and failing that the account whose payments are the orders Google names for it, a renewal's order being
+    the first order's with a count after two dots. Every Android payment is recorded under its order, so a purchase
+    Google knows that no account's records name is no account's plan on record (REPLACES_UNPLACED). Without Google's
+    record of the purchase nothing can be told (REPLACES_UNANSWERED)."""
+    on_file = GooglePlayIds.objects.filter(purchase_token=purchase_token, user__isnull=False)
+    holders = set(on_file.values_list("user_id", flat=True))
     if not holders:
-        subscription = _google_play_subscription(purchase_token) or {}
+        subscription = _google_play_subscription(purchase_token)
+        if not subscription:
+            return REPLACES_UNANSWERED
+        orders = Q()
         for item in subscription.get("lineItems") or []:
             order_id = _order_id(subscription, item)
-            if not order_id:
-                continue
-            first_order = order_id.split("..")[0]
-            paid = PaymentHistory.objects.filter(payment_provider__startswith="android-")
-            holders.update(paid.filter(payment_identifier=first_order).values_list("user_id", flat=True))
-            holders.update(
-                paid.filter(payment_identifier__startswith=first_order + "..").values_list(
-                    "user_id", flat=True
-                )
-            )
-    holders.discard(None)
+            if order_id:
+                first_order = order_id.split("..")[0]
+                orders |= Q(payment_identifier=first_order)
+                orders |= Q(payment_identifier__startswith=first_order + "..")
+        if orders:
+            paid = PaymentHistory.objects.filter(orders, payment_provider__startswith="android-").order_by()
+            holders.update(paid.values_list("user_id", flat=True))
     if not holders:
-        return None
-    return user.pk in holders
+        return REPLACES_UNPLACED
+    return REPLACES_OWN if user.pk in holders else REPLACES_ANOTHERS
 
 
 def _replaces_own_plan(user, purchase_token, subscription):

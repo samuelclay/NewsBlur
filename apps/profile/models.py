@@ -6396,6 +6396,15 @@ class PaymentHistory(models.Model):
 
     class Meta:
         ordering = ["-payment_date"]
+        # models.py: finds the payments of one Google Play order and of its renewals, whose order ids are the first
+        # order's with a count after two dots (apps/team/play_billing.py), by an exact match or by how they start.
+        indexes = [
+            models.Index(
+                fields=["payment_identifier"],
+                name="payment_identifier_like",
+                opclasses=["varchar_pattern_ops"],
+            )
+        ]
 
     def canonical(self):
         return {

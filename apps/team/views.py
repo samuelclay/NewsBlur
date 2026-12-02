@@ -56,7 +56,13 @@ from apps.team.models import (
 from apps.team.move_to_team import MoveRequest
 from apps.team.move_to_team import move_to_team as make_move_to_team
 from apps.team.move_to_team import preview_move
-from apps.team.play_billing import play_account_id, replaced_purchase_is_own
+from apps.team.play_billing import (
+    REPLACES_OWN,
+    REPLACES_UNANSWERED,
+    REPLACES_UNPLACED,
+    play_account_id,
+    replaced_purchase_owner,
+)
 from apps.team.reads import (
     BULK_ACTIONS,
     UNDOABLE_ACTIONS,
@@ -107,6 +113,9 @@ FAILURE_MESSAGES = {
     ),
     "no_transfer": gettext_lazy("That request to take over the team isn't open anymore."),
     "transfer_needs_payment": gettext_lazy("To take over this team, buy its plan."),
+    "play_not_answering": gettext_lazy(
+        "Google Play didn't answer just now, so nothing was bought. Try again in a few minutes."
+    ),
     "team_comped": gettext_lazy(
         "This team's plan is free, so there's nothing to pay. Accept the request to take it over instead."
     ),
@@ -260,9 +269,10 @@ def play_purchase(request):
     A plan of one's own bought before purchases carried an account id names no account. Before a team purchase replaces
     one, the app sends its purchase token as replace_token and is told whether that purchase is this account's
     (replace_token_owned), so a plan another account pays for on the same Google account is left as it is. What is on
-    record settles it (apps/team/play_billing.py replaced_purchase_is_own): the account that has the purchase on
-    file, or the account whose payments are the orders Google names for it. A purchase nothing on record places is
-    not answered for, and the app replaces it as it does a plan of the account's own."""
+    record settles it (apps/team/play_billing.py replaced_purchase_owner): the account that has the purchase on file,
+    or the account whose payments are the orders Google names for it. A purchase Google knows that no account's
+    records name is not answered for, and the app replaces it as it does a plan of the account's own. Without Google's
+    record of the purchase nothing can be told, so the check is refused and the app buys nothing."""
     user = get_user(request)
     refusal = team_purchase_refusal(user, Team.PROVIDER_PLAY)
     if refusal:
@@ -270,9 +280,11 @@ def play_purchase(request):
     answer = {"code": 1, "obfuscated_account_id": play_account_id(user.pk)}
     replace_token = request.POST.get("replace_token") or request.GET.get("replace_token")
     if replace_token:
-        owned = replaced_purchase_is_own(user, replace_token)
-        if owned is not None:
-            answer["replace_token_owned"] = owned
+        whose = replaced_purchase_owner(user, replace_token)
+        if whose == REPLACES_UNANSWERED:
+            return _failure("play_not_answering")
+        if whose != REPLACES_UNPLACED:
+            answer["replace_token_owned"] = whose == REPLACES_OWN
     return answer
 
 
