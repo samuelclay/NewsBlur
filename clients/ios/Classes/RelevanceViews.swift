@@ -181,11 +181,16 @@ enum RelevanceGroupText {
     /// The story as the open list holds it now, or nil when it has left the list.
     var story: (String) -> [AnyHashable: Any]?
     var isUnread: ([AnyHashable: Any]) -> Bool
-    /// The app's own marks of one story on the device, which also move its site's unread counts by one.
+    /// Whether a story that has left the open list is still read on the device. The app remembers each story it marks
+    /// read until it is marked unread again, in whatever list, or the feed list loads the server's counts.
+    var isReadOffList: (String) -> Bool
+    /// The app's own marks of one story on the device, which also move its site's unread counts by one and write its
+    /// offline copy. The list's copy of the story is the one marked; a story that has left the list is marked as given.
     var markRead: ([AnyHashable: Any]) -> Void
     var markUnread: ([AnyHashable: Any]) -> Void
-    /// Puts a story's clustered copies back as they were, read or unread, in the list and in the first page cache.
-    var restoreCluster: (String, [Any]) -> Void
+    /// Puts the story, with its clustered copies as given, in the list if it is there, and records the named copies'
+    /// read states in the first page cache.
+    var restoreCopies: ([AnyHashable: Any], Set<String>) -> Void
     /// Draws the list again after a change.
     var redraw: () -> Void
 
@@ -194,16 +199,16 @@ enum RelevanceGroupText {
                      controller: FeedDetailObjCViewController) -> RelevanceGroupMarkStore {
         RelevanceGroupMarkStore(story: { collection.activeFeedStory(withHash: $0) },
                                 isUnread: { collection.isStoryUnread($0) },
+                                isReadOffList: { (app.recentlyReadStories?[$0] as? Bool) == true },
                                 markRead: { collection.markStoryRead($0) },
                                 markUnread: { collection.markStoryUnread($0) },
-                                restoreCluster: { hash, children in
-            guard var story = collection.activeFeedStory(withHash: hash) else { return }
-            story["cluster_stories"] = children
-            collection.replaceStory(story, withId: hash)
-            if (app.activeStory?["story_hash"] as? String) == hash { app.activeStory = story }
+                                restoreCopies: { story, hashes in
+            guard let hash = story["story_hash"] as? String else { return }
+            if collection.activeFeedStory(withHash: hash) != nil { collection.replaceStory(story, withId: hash) }
             guard let account = app.activeUsername, !account.isEmpty else { return }
-            for case let child as NSDictionary in children {
-                StoryFirstPageCache.shared.record(story: child, fields: ["read_status"], account: account, host: app.url)
+            for case let copy as NSDictionary in RelevanceGroupMark.copies(story)
+            where (copy["story_hash"] as? String).map(hashes.contains) == true {
+                StoryFirstPageCache.shared.record(story: copy, fields: ["read_status"], account: account, host: app.url)
             }
         }, redraw: {
             collection.calculateStoryLocations()
@@ -242,26 +247,74 @@ enum RelevanceGroupText {
         ["story_hash": hashes, "team_bulk": "1"]
     }
 
-    /// Marks read on the device the group's stories unread now, and returns them as they were before, their clustered
-    /// copies included.
-    static func markLocally(_ hashes: [String], store: RelevanceGroupMarkStore) -> [(hash: String, before: [AnyHashable: Any])] {
-        var changed: [(hash: String, before: [AnyHashable: Any])] = []
+    /// What one try changed of one story on the device.
+    struct Change {
+        let hash: String
+        /// The story as it was before the try marked it.
+        let before: [AnyHashable: Any]
+        /// The clustered copies the try marked with it, by hash, each with the read state it had before.
+        let copies: [String: Any]
+    }
+
+    /// A story's clustered copies.
+    static func copies(_ story: [AnyHashable: Any]) -> [Any] {
+        (story["cluster_stories"] as? [Any]) ?? []
+    }
+
+    /// The clustered copies whose read state differs between a story before and after a mark, by hash, each with the
+    /// read state it had before.
+    static func changedCopies(before: [AnyHashable: Any], after: [AnyHashable: Any]) -> [String: Any] {
+        var earlier: [String: Any] = [:]
+        for case let copy as [AnyHashable: Any] in copies(before) {
+            if let hash = copy["story_hash"] as? String { earlier[hash] = copy["read_status"] ?? 0 }
+        }
+        var changed: [String: Any] = [:]
+        for case let copy as [AnyHashable: Any] in copies(after) {
+            guard let hash = copy["story_hash"] as? String, let was = earlier[hash],
+                  TeamReadStatus.intValue(was) != TeamReadStatus.intValue(copy["read_status"]) else { continue }
+            changed[hash] = was
+        }
+        return changed
+    }
+
+    /// The story with the named clustered copies' read states put back, and every other copy as the story has it now.
+    static func restoring(_ copiesBefore: [String: Any], in story: [AnyHashable: Any]) -> [AnyHashable: Any] {
+        guard !copiesBefore.isEmpty, story["cluster_stories"] is [Any] else { return story }
+        var restored = story
+        restored["cluster_stories"] = copies(story).map { item -> Any in
+            guard var copy = item as? [AnyHashable: Any], let hash = copy["story_hash"] as? String,
+                  let was = copiesBefore[hash] else { return item }
+            copy["read_status"] = was
+            return copy
+        }
+        return restored
+    }
+
+    /// Marks read on the device the group's stories unread now, and returns what that changed of each.
+    static func markLocally(_ hashes: [String], store: RelevanceGroupMarkStore) -> [Change] {
+        var changed: [Change] = []
         for hash in hashes {
             guard let story = store.story(hash), store.isUnread(story) else { continue }
-            changed.append((hash, story))
             store.markRead(story)
+            let after = store.story(hash) ?? story
+            changed.append(Change(hash: hash, before: story, copies: changedCopies(before: story, after: after)))
         }
         if !changed.isEmpty { store.redraw() }
         return changed
     }
 
-    /// Puts back what one try changed: each story it marked that is still read goes back to unread, and its clustered
-    /// copies go back to what they were.
-    static func putBack(_ changed: [(hash: String, before: [AnyHashable: Any])], store: RelevanceGroupMarkStore) {
-        for (hash, before) in changed {
-            guard let story = store.story(hash), !store.isUnread(story) else { continue }
+    /// Puts back what one try changed: each story it marked that is still read on the device goes back to unread,
+    /// whether or not it is still in the open list, with the clustered copies the try marked back as they were and
+    /// every other copy as it is now. The copies are put back first, so the unread mark writes the story's offline copy
+    /// with them. A story that has left the list is put back from how it was before the try.
+    static func putBack(_ changed: [Change], store: RelevanceGroupMarkStore) {
+        for change in changed {
+            let listed = store.story(change.hash)
+            let stillRead = listed.map { !store.isUnread($0) } ?? store.isReadOffList(change.hash)
+            guard stillRead else { continue }
+            let story = restoring(change.copies, in: listed ?? change.before)
+            if !change.copies.isEmpty { store.restoreCopies(story, Set(change.copies.keys)) }
             store.markUnread(story)
-            if let children = before["cluster_stories"] as? [Any] { store.restoreCluster(hash, children) }
         }
         if !changed.isEmpty { store.redraw() }
     }
