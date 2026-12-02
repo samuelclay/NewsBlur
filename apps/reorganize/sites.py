@@ -256,7 +256,9 @@ def _newest_stories(feed_ids):
 def _story_titles(story_hashes):
     if not story_hashes:
         return {}
-    stories = MStory.objects(story_hash__in=story_hashes).only("story_hash", "story_title")
+    # Without order_by(), MStory's default ordering (apps/rss_feeds/models.py) has MongoDB sort these
+    # whole stories in memory first, which fails past 32 MB: an account's few thousand newest stories.
+    stories = MStory.objects(story_hash__in=story_hashes).order_by().only("story_hash", "story_title")
     return {story.story_hash: story.story_title for story in stories}
 
 
