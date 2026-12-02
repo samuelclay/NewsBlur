@@ -113,7 +113,11 @@ function popover_fixture(open_tab) {
             Globals: { MEDIA_URL: '/media/', is_authenticated: true, is_premium: true, is_archive: true },
             log: function () {},
             assets: assets,
-            router: { navigate: function (url) { urls.push(url); } },
+            router: { navigate: function (url, options) {
+                if (urls.at(-1) === url) return;
+                if (options && options.replace) urls.pop();
+                urls.push(url);
+            } },
             // A card's folder picker; the fake DOM stands in for the markup.
             utils: { make_folders: function () { return '<select></select>'; } }
         },
@@ -167,15 +171,18 @@ function describe_starts(requests) {
 test('a shared Describe URL restores the exact prompt without starting a search, even after Back', function () {
     const h = popover_fixture('search');
     const prompt = 'C++ / café & city walks?';
-    const search = {prompt: prompt, status: 'complete', results: []};
+    const search = {prompt: prompt, share_token: 'public-link', status: 'complete', results: []};
     h.respond('/discover/describe/start', (params, done) => done({code: 1, search: {...search, id: 'own-id'}}));
     h.reader.open_add_site({tab: 'describe', initial_query: prompt});
     const url = h.urls.at(-1);
-    assert.equal(decodeURIComponent(url), '/add/describe/' + prompt);
+    assert.equal(url, '/add/describe/' + encodeURIComponent(prompt) + '/public-link');
+    assert.equal(h.urls.includes('/add/describe/' + encodeURIComponent(prompt)), false);
     const fresh = popover_fixture('search');
     let reply;
     fresh.respond('/discover/describe/lookup', (params, done) => { reply = done; });
-    fresh.router.describe(decodeURIComponent(url.split('/').pop()));
+    const parts = url.split('/');
+    fresh.router.describe(decodeURIComponent(parts[3]), parts[4]);
+    assert.equal(fresh.requests.at(-1).params.share_token, search.share_token);
     assert.equal(fresh.values.get('.NB-describe-input'), prompt);
     assert.equal(describe_starts(fresh.requests).length, 0);
     reply({code: 1, search: search});
@@ -255,7 +262,10 @@ test('submitting another description keeps updating the search that is still run
 test('a refused search leaves the results on screen in place', function () {
     const h = popover_fixture('describe');
     const describe_view = h.add_site_view.describe_view;
-    describe_view.show_search({ id: 'done-1', status: 'complete', prompt: 'ham radio operators', results: [] });
+    describe_view.show_search({
+        id: 'done-1', status: 'complete', prompt: 'ham radio operators', share_token: 'keep-link', results: []
+    });
+    const shown_url = h.urls.at(-1);
     h.respond('/discover/describe/start', function (params, callback, error_callback) {
         error_callback({ code: -1, message: 'You already have a search running. Wait for it to finish first.' });
     });
@@ -265,6 +275,7 @@ test('a refused search leaves the results on screen in place', function () {
 
     assert.equal(describe_starts(h.requests).length, 1);
     assert.equal(describe_view.search.id, 'done-1');
+    assert.equal(h.urls.at(-1), shown_url);
     assert.ok(h.htmls.indexOf('.NB-describe-body') === -1, 'the shown results are not replaced by an error');
 });
 

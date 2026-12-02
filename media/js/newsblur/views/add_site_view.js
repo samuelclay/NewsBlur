@@ -675,6 +675,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
             add_site_view: this,
             initial_query: this.options.initial_tab === 'describe' ? this.options.initial_query : null,
             shared_prompt: this.options.shared_prompt,
+            share_token: this.options.share_token,
             initial_search_id: this.options.initial_search_id,
             initial_scroll_top: this.options.initial_scroll_top
         });
@@ -5727,13 +5728,15 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
 
     describe_url: function () {
         var prompt = this.describe_view && this.describe_view.url_prompt;
-        return '/add/describe' + (prompt ? '/' + encodeURIComponent(prompt) : '');
+        var share_token = this.describe_view && this.describe_view.share_token;
+        return '/add/describe' + (prompt ? '/' + encodeURIComponent(prompt) : '') +
+            (prompt && share_token ? '/' + encodeURIComponent(share_token) : '');
     },
 
     // add_site_view.js - update_url: push current tab/category/subcategory state into the URL
-    update_url: function () {
+    update_url: function (options) {
         if (this.active_tab === 'describe') {
-            NEWSBLUR.router.navigate(this.describe_url());
+            NEWSBLUR.router.navigate(this.describe_url(), options);
             return;
         }
         var parts = ['add'];
@@ -5824,9 +5827,10 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         this.render_active_tab();
         if (target_tab === 'describe' && options.search_id && this.describe_view &&
             this.describe_view.loading_search_id !== options.search_id) {
+            if (options.shared_prompt) this.describe_view.set_url_prompt(options.shared_prompt, options.share_token);
             this.describe_view.open_search(options.search_id, { scroll_top: options.scroll_top });
         } else if (target_tab === 'describe' && options.shared_prompt !== undefined) {
-            this.describe_view.open_shared_prompt(options.shared_prompt, options.scroll_top);
+            this.describe_view.open_shared_prompt(options.shared_prompt, options.share_token, options.scroll_top);
         } else if (target_tab === 'describe' && options.initial_query && this.describe_view) {
             this.describe_view.search_for_prompt(options.initial_query);
         }

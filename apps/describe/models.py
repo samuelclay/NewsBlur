@@ -62,7 +62,7 @@ class MDescribeSearch(mongo.Document):
     phase_message = mongo.StringField()
     sub_queries = mongo.ListField(mongo.StringField())
     results = mongo.ListField(mongo.DictField())
-    # apps/describe/models.py: a history entry replayed from MDescribeResult only needs a count for the rail.
+    # apps/describe/models.py: presence identifies a replay; its rail and details read the current cache.
     cached_result_count = mongo.IntField()
     error = mongo.StringField()
     stats = mongo.DictField()
@@ -152,7 +152,22 @@ class MDescribeSearch(mongo.Document):
         searches = list(cls.objects(user_id=user_id).order_by("-created_date", "-id")[:HISTORY_LIMIT])
         for search in searches:
             search.expire_if_stale()
-        return [search.summary() for search in searches]
+        prompts = [search.prompt for search in searches if search.cached_result_count is not None]
+        cached = MDescribeResult.objects.only("completed_date", "results.feed_id", "results.unsaved").in_bulk(
+            prompts
+        )
+        sources = [
+            (search, cached.get(search.prompt) if search.cached_result_count is not None else search)
+            for search in searches
+        ]
+        rows = (row for _, source in sources if source is not None for row in source.results)
+        visible_ids = set(indexed_feeds_for_rows(rows).values_list("pk", flat=True))
+        history = []
+        for search, source in sources:
+            rows = source.results if source is not None else []
+            count = sum(1 for row in rows if row.get("unsaved") or row.get("feed_id") in visible_ids)
+            history.append(search.summary(source, count))
+        return history
 
     def mark_running(self):
         self.status = STATUS_RUNNING
@@ -171,7 +186,8 @@ class MDescribeSearch(mongo.Document):
         if stats:
             self.stats = stats
         self.touch()
-        if not self.deleted:
+        # apps/describe/pipeline.py sets a note when a timeout ends the run with partial results.
+        if not self.deleted and "note" not in self.stats:
             MDescribeResult.store(self)
 
     def mark_error(self, error):
@@ -255,36 +271,35 @@ class MDescribeSearch(mongo.Document):
 
     # Serialization -----------------------------------------------------------
 
-    def summary(self):
+    def summary(self, source, result_count):
         """The light shape shown in the history rail."""
+        completed_date = source.completed_date if source is not None else None
         return {
             "id": str(self.id),
             "prompt": self.prompt,
-            "status": self.status,
-            "phase": self.phase,
+            "status": self.status if source is not None else STATUS_ERROR,
+            "phase": self.phase if source is not None else STATUS_ERROR,
             "created_date": self.created_date.isoformat() if self.created_date else None,
-            "completed_date": self.completed_date.isoformat() if self.completed_date else None,
-            "result_count": self.cached_result_count
-            if self.cached_result_count is not None
-            else len(self.results),
+            "completed_date": completed_date.isoformat() if completed_date else None,
+            "result_count": result_count,
         }
 
     def to_payload(self, hydrate=True, cached=None):
         """The full shape the Describe tab and the mobile apps render."""
-        payload = self.summary()
+        source = self
         if self.cached_result_count is not None:
-            cached = cached or MDescribeResult.objects.get(pk=self.prompt)
-            payload.update(cached.to_payload(hydrate=hydrate))
-            payload["request_id"] = self.request_id
-            return payload
+            source = cached or MDescribeResult.objects(pk=self.prompt).first()
+        rows = source.results if source is not None else []
+        results = hydrate_results(rows) if hydrate else list(rows)
+        payload = self.summary(source, len(results))
         payload.update(
             {
                 "request_id": self.request_id,
                 "phase_message": self.phase_message,
-                "sub_queries": list(self.sub_queries),
-                "error": self.error,
+                "sub_queries": list(source.sub_queries) if source is not None else [],
+                "error": self.error if source is not None else gettext("That search could not be loaded."),
                 "stats": dict(self.stats or {}),
-                "results": hydrate_results(self.results) if hydrate else list(self.results),
+                "results": results,
             }
         )
         return payload
@@ -316,7 +331,9 @@ class MDescribeResult(mongo.Document):
         if result:
             return result
         legacy = (
-            MDescribeSearch.objects(prompt=prompt, status=STATUS_COMPLETE, cached_result_count=None)
+            MDescribeSearch.objects(
+                prompt=prompt, status=STATUS_COMPLETE, cached_result_count=None, stats__note__exists=False
+            )
             .order_by("-completed_date")
             .first()
         )
@@ -347,14 +364,15 @@ class MDescribeResult(mongo.Document):
         return entry
 
     def to_payload(self, hydrate=True):
+        results = hydrate_results(self.results) if hydrate else list(self.results)
         return {
             "prompt": self.prompt,
             "status": STATUS_COMPLETE,
             "phase": STATUS_COMPLETE,
             "completed_date": self.completed_date.isoformat() if self.completed_date else None,
             "sub_queries": list(self.sub_queries),
-            "results": hydrate_results(self.results) if hydrate else list(self.results),
-            "result_count": len(self.results),
+            "results": results,
+            "result_count": len(results),
         }
 
 
@@ -506,6 +524,14 @@ def sort_results(results):
     return sorted(results, key=sort_key)
 
 
+def indexed_feeds_for_rows(rows):
+    """The saved feeds whose indexed results can still be displayed."""
+    from apps.rss_feeds.models import Feed
+
+    feed_ids = {row["feed_id"] for row in rows if not row.get("unsaved") and row.get("feed_id")}
+    return Feed.objects.filter(pk__in=feed_ids, branch_from_feed=None)
+
+
 def hydrate_results(results):
     """Attach current feed details (title, favicon, subscribers, freshness) to stored rows."""
     from apps.rss_feeds.models import Feed, MFeedIcon
@@ -513,11 +539,7 @@ def hydrate_results(results):
     if not results:
         return []
 
-    feed_ids = [row["feed_id"] for row in results if not row.get("unsaved") and row.get("feed_id")]
-    feeds = {
-        feed.pk: feed
-        for feed in Feed.objects.filter(pk__in=feed_ids, branch_from_feed=None).select_related("data")
-    }
+    feeds = {feed.pk: feed for feed in indexed_feeds_for_rows(results).select_related("data")}
 
     # apps/describe/models.py: an unsaved web find becomes a real feed once someone subscribes to
     # or previews it, so look for one at its address before falling back to the stored snapshot.
@@ -530,7 +552,7 @@ def hydrate_results(results):
         for feed in created.order_by("num_subscribers"):
             saved_since[feed.feed_address] = feed
 
-    icon_feed_ids = feed_ids + [feed.pk for feed in saved_since.values()]
+    icon_feed_ids = list(feeds) + [feed.pk for feed in saved_since.values()]
     icons = {icon.feed_id: icon for icon in MFeedIcon.objects.filter(feed_id__in=icon_feed_ids)}
 
     hydrated = []

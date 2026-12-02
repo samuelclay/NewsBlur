@@ -5,7 +5,7 @@ tab and mobile apps use these endpoints:
 
   POST start    {prompt, search_id?, request_id?}  start, or re-run in place
   GET  status   ?search_id=                        progress and results so far
-  GET  lookup   ?prompt=                           shared results, or the viewer's active run
+  GET  lookup   ?prompt=&share_token=              shared results or the viewer's own search
   GET  history                                     the user's last searches
   POST delete   {search_id}                        remove one history entry
 """
@@ -15,16 +15,13 @@ import uuid
 
 from django.conf import settings
 from django.core.cache import cache
+from django.core.signing import Signer
+from django.utils.crypto import constant_time_compare
 from django.utils.translation import gettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
-from apps.describe.models import (
-    STATUS_QUEUED,
-    STATUS_RUNNING,
-    MDescribeResult,
-    MDescribeSearch,
-)
+from apps.describe.models import STATUS_COMPLETE, MDescribeResult, MDescribeSearch
 from apps.describe.tasks import DescribeFeedsSearch
 from apps.describe.usage import DescribeUsageTracker
 from utils import json_functions as json
@@ -36,6 +33,21 @@ MAX_PROMPT_LENGTH = 500
 # apps/describe/views.py: long enough to cover the handful of queries a start makes.
 START_LOCK_SECONDS = 15
 REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9_\-]{8,64}$")
+
+
+def share_token(prompt):
+    return Signer(salt="newsblur.describe.shared-result").signature(prompt)
+
+
+def owner_payload(search, cached=None):
+    payload = search.to_payload(cached=cached)
+    if payload["status"] == STATUS_COMPLETE and "note" not in search.stats and cached is None:
+        # apps/describe/views.py: retain an old successful result when its owner first opens it,
+        # so a copied link continues to work if the history entry is later trimmed.
+        if not MDescribeResult.objects(pk=search.prompt).only("pk").first():
+            MDescribeResult.for_prompt(search.prompt)
+    payload["share_token"] = share_token(search.prompt)
+    return payload
 
 
 @ajax_login_required
@@ -93,11 +105,11 @@ def start_search_locked(request, prompt, search_id, request_id, already_running)
         return already_running
 
     tracker = DescribeUsageTracker(request.user)
-    if not search_id and request.POST.get("refresh") != "1":
+    if tracker.daily_limit != 0 and not search_id and request.POST.get("refresh") != "1":
         cached = MDescribeResult.for_prompt(prompt)
         if cached:
             entry = cached.remember_for_user(request.user.pk, request_id)
-            return {"code": 1, "search": entry.to_payload(cached=cached), "usage": tracker.snapshot()}
+            return {"code": 1, "search": owner_payload(entry, cached=cached), "usage": tracker.snapshot()}
     can_use, limit_message = tracker.can_use()
     if not can_use:
         tracker.record_denied(search_id=search_id, request_id=request_id)
@@ -118,7 +130,7 @@ def start_search_locked(request, prompt, search_id, request_id, already_running)
 
     return {
         "code": 1,
-        "search": search.to_payload(),
+        "search": owner_payload(search),
         "usage": tracker.snapshot(),
     }
 
@@ -130,15 +142,22 @@ def lookup_search(request):
     """Opening a link can resume the reader's own active run, but never starts or charges for a search."""
     prompt = " ".join(request.GET.get("prompt", "").split())
     if MIN_PROMPT_LENGTH <= len(prompt) <= MAX_PROMPT_LENGTH:
+        own = None
         if request.user.is_authenticated:
-            running = MDescribeSearch.objects(
-                user_id=request.user.pk, prompt=prompt, status__in=[STATUS_QUEUED, STATUS_RUNNING]
-            ).first()
-            if running and not running.expire_if_stale():
-                return {"code": 1, "search": running.to_payload()}
-        result = MDescribeResult.for_prompt(prompt)
-        if result:
-            return {"code": 1, "search": result.to_payload()}
+            own = (
+                MDescribeSearch.objects(user_id=request.user.pk, prompt=prompt)
+                .order_by("-created_date", "-id")
+                .first()
+            )
+            if own and own.is_running and not own.expire_if_stale():
+                return {"code": 1, "search": owner_payload(own)}
+        token = request.GET.get("share_token", "")
+        if token and constant_time_compare(token, share_token(prompt)):
+            result = MDescribeResult.objects(pk=prompt).first()
+            if result:
+                return {"code": 1, "search": dict(result.to_payload(), share_token=token)}
+        if own:
+            return {"code": 1, "search": owner_payload(own)}
     return {
         "code": 1,
         "search": None,
@@ -153,7 +172,7 @@ def search_status(request):
     search = MDescribeSearch.for_user(request.user.pk, search_id)
     if not search:
         return {"code": -1, "message": gettext("That search is no longer in your history.")}
-    return {"code": 1, "search": search.to_payload()}
+    return {"code": 1, "search": owner_payload(search)}
 
 
 @ajax_login_required

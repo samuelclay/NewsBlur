@@ -3601,6 +3601,7 @@
                         scroll_top: options.scroll_top,
                         initial_query: options.initial_query,
                         shared_prompt: options.shared_prompt,
+                        share_token: options.share_token,
                         initial_url: options.initial_url
                     });
                 }
@@ -3633,6 +3634,7 @@
                 initial_url: options.initial_url,
                 initial_query: options.initial_query,
                 shared_prompt: options.shared_prompt,
+                share_token: options.share_token,
                 initial_search_id: options.search_id,
                 initial_scroll_top: options.scroll_top
             });
@@ -9548,6 +9550,7 @@
                     subcategory: origin.subcategory,
                     search_id: origin.search_id,
                     shared_prompt: origin.shared_prompt,
+                    share_token: origin.share_token,
                     scroll_top: origin.scroll_top
                 });
             });
