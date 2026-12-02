@@ -958,7 +958,7 @@ private struct OnboardingView: View {
     private var header: some View {
         VStack(spacing: 16) {
             HStack(spacing: 8) {
-                Image(uiImage: UIImage(named: "logo_512.png") ?? UIImage(systemName: "sun.max.fill")!)
+                Image(uiImage: UIImage(named: "BrandMark") ?? UIImage(systemName: "sun.max.fill")!)
                     .resizable().frame(width: 36, height: 36)
                 Text(verbatim: "NewsBlur").font(.title3.bold())
                 Spacer(minLength: 8)
@@ -1339,7 +1339,7 @@ private struct OnboardingView: View {
                     Divider().padding(.leading, 80)
                     completionLink(title: "@samuelclay on X", subtitle: "From the creator of NewsBlur", destination: "https://x.com/samuelclay", avatar: "onboarding-samuel")
                     Divider().padding(.leading, 80)
-                    completionLink(title: "@NewsBlur on X", subtitle: "News and updates", destination: "https://x.com/NewsBlur", avatar: "logo_512.png")
+                    completionLink(title: "@NewsBlur on X", subtitle: "News and updates", destination: "https://x.com/NewsBlur", avatar: "BrandMark")
                 }.background(DiscoverColors.cardBackground, in: RoundedRectangle(cornerRadius: 22))
             }
             subscriptionStatus
