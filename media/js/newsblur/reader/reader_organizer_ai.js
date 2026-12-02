@@ -111,8 +111,9 @@ _.extend(NEWSBLUR.ReaderOrganizerAI, {
     // they don't fit its rows (fill_folder_size_context).
     FOLDER_SIZE_NAMES: 3,
 
-    // The progress reports a revision makes in apps/reorganize/generate.py: "sites", "revise" and
-    // "proposal". The progress screen uses it as the total until the first report brings the real one.
+    // The progress reports every revision makes in apps/reorganize/generate.py: "sites", "revise" and
+    // "proposal". One that can look for new sites makes more (revision_steps), and the progress screen
+    // uses that count as the total until the first report brings the real one.
     REVISION_STEPS: 3,
 
     // How long after a revision failed (the summary's "failed_revision" in apps/reorganize/views.py)
@@ -2336,8 +2337,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     fill_progress: function ($screen) {
         var progress = this.proposal.progress || {};
         var done = progress.done || 0;
-        // A revision's total is known before its first report (progress_steps).
-        var total = progress.total || (this.proposal.revises ? NEWSBLUR.ReaderOrganizerAI.REVISION_STEPS : 0);
+        // A revision's total is known before its first report (revision_steps).
+        var total = progress.total || (this.proposal.revises ? this.revision_steps() : 0);
         var fraction = total ? Math.min(1, done / total) : 0;
 
         $('.NB-organizer-ai-progress-track', $screen).attr({
@@ -2365,6 +2366,15 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         }));
     },
 
+    // How many reports a revision makes (revise_proposal in apps/reorganize/generate.py): "sites",
+    // "revise" and "proposal", and when the proposal it revises looked for new sites, "find_sites"
+    // once and "suggest" SUGGEST_CALLS times before the last, whether or not the revision creates a
+    // folder to look for.
+    revision_steps: function () {
+        var counts = NEWSBLUR.ReaderOrganizerAI;
+        return counts.REVISION_STEPS + (this.proposal.find_sites ? 1 + counts.SUGGEST_CALLS : 0);
+    },
+
     // The run's steps, as apps/reorganize/generate.py reports them: each report says work has
     // finished and raises done, by one or, for a report that covers several, by more. The folder
     // sketch is skipped at Tidy, and sorting counts once per batch of sites. When new sites are asked
@@ -2381,11 +2391,19 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             finished_at: 1
         }];
         // A revision is one change to the proposal it revises, reported as "sites", "revise" and
-        // "proposal", one report each (REVISION_STEPS). Its summary names that proposal in
-        // `revises`, so the short list shows from the first frame, before any report arrives.
+        // "proposal", one report each, with the two steps of looking for new sites before the last
+        // when that proposal looked for them (revision_steps). It looks only for the folders it
+        // creates, so with none to look for those two steps finish in one report. Its summary names
+        // the proposal it revises in `revises`, so the short list shows from the first frame, before
+        // any report arrives.
         if (proposal.revises) {
+            var revision_total = total || this.revision_steps();
             steps.push({ label: gettext('Making your change'), finished_at: 2 });
-            steps.push({ label: gettext('Putting the proposal together'), finished_at: NEWSBLUR.ReaderOrganizerAI.REVISION_STEPS });
+            if (proposal.find_sites) {
+                steps.push({ label: gettext('Finding sites to add'), finished_at: revision_total - picking - 1 });
+                steps.push({ label: gettext('Choosing sites for each folder'), finished_at: revision_total - 1 });
+            }
+            steps.push({ label: gettext('Putting the proposal together'), finished_at: revision_total });
             return steps;
         }
         if (proposal.level != 'tidy') {
