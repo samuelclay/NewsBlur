@@ -410,9 +410,10 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
     };
 
     // merge_decisions() in apps/reorganize/decisions.py: `changes` holds only what changed. A move
-    // side set to null clears it, as does a move's "to" (the folder the reader chose for it), an op
-    // or a suggested site set to null or true clears its rejection, and a dead site set to null
-    // clears its choice. Ids that are not in the proposal are dropped.
+    // side set to null clears it, as does a move's "to" (the folder the reader chose for it) set to
+    // null or to the folder the proposal already sends the site to, an op or a suggested site set to
+    // null or true clears its rejection, and a dead site set to null clears its choice. Ids that are
+    // not in the proposal are dropped.
     var merge_decisions = function (stored, changes, proposal) {
         var ids = {};
         var merged = { ops: {}, moves: {}, dead: {}, adds: {} };
@@ -421,10 +422,17 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
             _.each(entries(proposal, section), function (entry) { ids[section][entry.id] = true; });
         });
 
-        // A move's "to" must name a folder the reader can choose for it (is_choosable_key).
+        // A move's "to" must name a folder the reader can choose for it (is_choosable_key) other than
+        // the one the proposal sends the site to, which is no choice (_move_folders() in decisions.py).
         var move_entries = {};
         _.each(entries(proposal, 'moves'), function (entry) { move_entries[entry.id] = entry; });
-        var choosable = function (entry_id, key) { return is_choosable_key(proposal, move_entries[entry_id], key); };
+        var proposed = function (entry_id) {
+            var entry = move_entries[entry_id];
+            return entry && !removes_copy(entry) && _.isString(entry.to) ? entry.to : null;
+        };
+        var choosable = function (entry_id, key) {
+            return key !== proposed(entry_id) && is_choosable_key(proposal, move_entries[entry_id], key);
+        };
 
         _.each(merged, function (entries_out, section) {
             _.each(as_dict(as_dict(stored)[section]), function (value, entry_id) {
@@ -433,7 +441,7 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
         });
         _.each(merged, function (entries_out, section) {
             _.each(as_dict(as_dict(changes)[section]), function (change, entry_id) {
-                if (ids[section][entry_id]) change_choice(entries_out, section, entry_id, change, choosable);
+                if (ids[section][entry_id]) change_choice(entries_out, section, entry_id, change, choosable, proposed);
             });
         });
         return merged;
@@ -454,7 +462,7 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
         }
     };
 
-    var change_choice = function (entries_out, section, entry_id, change, choosable) {
+    var change_choice = function (entries_out, section, entry_id, change, choosable, proposed) {
         if (section == 'moves') {
             if (!_.isObject(change) || _.isArray(change)) return;
             var sides = _.extend({}, entries_out[entry_id]);
@@ -467,7 +475,8 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
                 }
             });
             if (_.has(change, 'to')) {
-                if (change.to === null) {
+                // The proposal's own folder is no choice at all, so naming it clears one as null does.
+                if (change.to === null || (proposed(entry_id) !== null && change.to === proposed(entry_id))) {
                     delete sides.to;
                 } else if (choosable(entry_id, change.to)) {
                     sides.to = change.to;
