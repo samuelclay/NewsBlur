@@ -1080,7 +1080,8 @@ Core:
   - [x] W5. Interests in "What relevance has learned", the line for AI matching at rest, and the interests Why names
   - [x] T. Team relevance: the team's profile on the owner's account, mixed lists, who taught what, transfer
   - [x] I1 to I3. iOS: the order and groups, More and Less, Why and "What relevance has learned"
-  - [ ] I4. iOS: the first run card, a new story placed in its group in an open list, and a look at all of it on a Mac
+  - [x] I4. iOS: the first run card, a new story placed in its group in an open list, a look on the iPad, and a Mac build
+  - [ ] I5. A look at relevance in the Mac app itself
   - [x] A1 to A3. Android: the order and groups, More and Less, Why and "What relevance has learned", and the first run card
   - [ ] A4. Android: a new story placed in its group in an open list
 - [ ] 10. Web Push and the other notification groundwork
