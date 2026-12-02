@@ -1,10 +1,11 @@
 """apps/describe/views.py: endpoints for searching feeds by description.
 
 Mounted under /discover/describe/ (see apps/discover/urls.py). The web Describe
-tab, the iOS app and the Android app all use these four endpoints:
+tab and mobile apps use these endpoints:
 
   POST start    {prompt, search_id?, request_id?}  start, or re-run in place
   GET  status   ?search_id=                        progress and results so far
+  GET  lookup   ?prompt=                           shared results, or the viewer's active run
   GET  history                                     the user's last searches
   POST delete   {search_id}                        remove one history entry
 """
@@ -15,9 +16,15 @@ import uuid
 from django.conf import settings
 from django.core.cache import cache
 from django.utils.translation import gettext
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
-from apps.describe.models import MDescribeSearch
+from apps.describe.models import (
+    STATUS_QUEUED,
+    STATUS_RUNNING,
+    MDescribeResult,
+    MDescribeSearch,
+)
 from apps.describe.tasks import DescribeFeedsSearch
 from apps.describe.usage import DescribeUsageTracker
 from utils import json_functions as json
@@ -86,6 +93,11 @@ def start_search_locked(request, prompt, search_id, request_id, already_running)
         return already_running
 
     tracker = DescribeUsageTracker(request.user)
+    if tracker.daily_limit != 0 and not search_id and request.POST.get("refresh") != "1":
+        cached = MDescribeResult.for_prompt(prompt)
+        if cached:
+            entry = cached.remember_for_user(request.user.pk, request_id)
+            return {"code": 1, "search": entry.to_payload(cached=cached), "usage": tracker.snapshot()}
     can_use, limit_message = tracker.can_use()
     if not can_use:
         tracker.record_denied(search_id=search_id, request_id=request_id)
@@ -108,6 +120,31 @@ def start_search_locked(request, prompt, search_id, request_id, already_running)
         "code": 1,
         "search": search.to_payload(),
         "usage": tracker.snapshot(),
+    }
+
+
+@require_http_methods(["GET"])
+@never_cache
+@json.json_view
+def lookup_search(request):
+    """Opening a link can resume the reader's own active run, but never starts or charges for a search."""
+    prompt = " ".join(request.GET.get("prompt", "").split())
+    if MIN_PROMPT_LENGTH <= len(prompt) <= MAX_PROMPT_LENGTH:
+        if request.user.is_authenticated:
+            running = MDescribeSearch.objects(
+                user_id=request.user.pk, prompt=prompt, status__in=[STATUS_QUEUED, STATUS_RUNNING]
+            ).first()
+            if running and not running.expire_if_stale():
+                return {"code": 1, "search": running.to_payload()}
+        # apps/describe/views.py: the prompt is the public lookup key. The cache returns feed
+        # recommendations without identifying the reader whose search populated it.
+        result = MDescribeResult.for_prompt(prompt)
+        if result:
+            return {"code": 1, "search": result.to_payload()}
+    return {
+        "code": 1,
+        "search": None,
+        "message": gettext("Please login to continue.") if request.user.is_anonymous else "",
     }
 
 

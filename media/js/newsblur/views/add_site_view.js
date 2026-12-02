@@ -674,6 +674,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         this.describe_view = new NEWSBLUR.Views.DescribeFeedsView({
             add_site_view: this,
             initial_query: this.options.initial_tab === 'describe' ? this.options.initial_query : null,
+            shared_prompt: this.options.shared_prompt,
             initial_search_id: this.options.initial_search_id,
             initial_scroll_top: this.options.initial_scroll_top
         });
@@ -5724,8 +5725,17 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         return slug;
     },
 
+    describe_url: function () {
+        var prompt = this.describe_view && this.describe_view.url_prompt;
+        return '/add/describe' + (prompt ? '/' + encodeURIComponent(prompt) : '');
+    },
+
     // add_site_view.js - update_url: push current tab/category/subcategory state into the URL
     update_url: function () {
+        if (this.active_tab === 'describe') {
+            NEWSBLUR.router.navigate(this.describe_url());
+            return;
+        }
         var parts = ['add'];
 
         if (this.active_tab && this.active_tab !== 'search') {
@@ -5815,6 +5825,8 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         if (target_tab === 'describe' && options.search_id && this.describe_view &&
             this.describe_view.loading_search_id !== options.search_id) {
             this.describe_view.open_search(options.search_id, { scroll_top: options.scroll_top });
+        } else if (target_tab === 'describe' && options.shared_prompt !== undefined) {
+            this.describe_view.open_shared_prompt(options.shared_prompt, options.scroll_top);
         } else if (target_tab === 'describe' && options.initial_query && this.describe_view) {
             this.describe_view.search_for_prompt(options.initial_query);
         }
