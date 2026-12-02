@@ -96,6 +96,8 @@ struct TeamDialogTeam: Equatable {
     /// Who bills the team ("stripe", "paypal", "app_store", "play"), "comp" for a team NewsBlur comps, nil before it
     /// is billed or when this answer carries no billing.
     let billingProvider: String?
+    /// The team's billing, which only its owner's answers carry (TeamBilling.swift).
+    let billing: TeamDialogBilling?
     /// The pending invites, nil when this answer carries none.
     let invites: [TeamDialogInvite]?
     /// The live join link, nil when there is none or this answer carries none.
@@ -123,6 +125,7 @@ struct TeamDialogTeam: Equatable {
         } else {
             self.billingProvider = nil
         }
+        self.billing = TeamDialogBilling(json: team["billing"])
         self.invites = (team["invites"] as? [Any]).map { $0.compactMap(TeamDialogInvite.init(json:)) }
         self.joinLinkURL = (team["join_link"] as? [String: Any])?["url"] as? String
     }
@@ -175,9 +178,6 @@ enum TeamDialogTab: String, CaseIterable, Identifiable {
         case .billing: return NBLocalization.text("Billing")
         }
     }
-
-    /// Billing comes with the team plans in the App Store.
-    var isComing: Bool { self == .billing }
 }
 
 /// One change the dialog sends, each to its own endpoint of apps/team/views.py.
@@ -251,9 +251,10 @@ enum TeamDialogRules {
                                 leave: isSelf && member.role != "owner")
     }
 
-    /// Whether the teammate asked to take the team over can accept here: a team NewsBlur comps has nothing to pay
-    /// (apps/team/views.py accept_transfer), while one that is paid for is taken over by buying its plan
-    /// (apps/team/billing.py record_team_payment), which the app doesn't sell yet.
+    /// Whether the teammate asked to take the team over accepts with nothing to pay: a team NewsBlur comps
+    /// (apps/team/views.py accept_transfer). One that is paid for is taken over by buying its plan, whoever billed it
+    /// before (apps/team/stripe_billing.py team_purchase_refusal, apps/team/billing.py record_team_payment), which the
+    /// premium screen's team row does in the App Store (TeamPlansView.swift).
     static func acceptsHandOverInApp(_ transfer: TeamDialogTransfer) -> Bool {
         transfer.monthlyPrice == 0
     }
@@ -504,12 +505,6 @@ enum TeamDialogText {
                       plan, String(transfer.monthlyPrice), owner, date)
     }
 
-    /// Taking over a team that is paid for is buying its plan, which the app sells once the team plans are in the App
-    /// Store, so until then it is done on the web.
-    static var transferPaysOnTheWeb: String {
-        NBLocalization.text("Taking over a team you pay for is done by buying its plan, which comes to the app in a coming update. Until then, accept and pay in the team dialog on the web.")
-    }
-
     /// The notice on a team whose plan has ended (reader_team.js make_ended_notice).
     static func endedNotice(_ team: TeamDialogTeam) -> String {
         if team.role == "owner" {
@@ -521,11 +516,6 @@ enum TeamDialogText {
 
     static func leftNotice(_ teamName: String) -> String {
         String(format: NBLocalization.text("You left %@. Your account is back on its own plan."), teamName)
-    }
-
-    /// The Billing tab until it comes to the app.
-    static func comingText(_ tab: TeamDialogTab) -> String {
-        NBLocalization.text("The team's plan and its billing come to the app in a coming update. Until then, they are in the team dialog on the web.")
     }
 }
 

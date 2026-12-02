@@ -91,12 +91,15 @@
 
 - (void)restorePurchase {
     [[SKPaymentQueue defaultQueue] restoreCompletedTransactions];
+    // PremiumManager.m: a team plan is bought and restored with StoreKit 2 (TeamPurchases.swift).
+    [TeamPurchasesBridge restore];
 }
 
 - (void)paymentQueueRestoreCompletedTransactionsFinished:(SKPaymentQueue *)queue {
     NSLog(@"received restored transactions: %lu", (unsigned long)queue.transactions.count);
     
     for (SKPaymentTransaction *transaction in queue.transactions) {
+        if ([TeamPurchasesBridge isTeamProduct:transaction.payment.productIdentifier]) continue;
         if (transaction.transactionState == SKPaymentTransactionStateRestored) {
             NSLog(@"Transaction state -> Restored");
             
@@ -122,6 +125,9 @@
 
 - (void)paymentQueue:(SKPaymentQueue *)queue updatedTransactions:(NSArray *)transactions {
     for (SKPaymentTransaction *transaction in transactions) {
+        // PremiumManager.m leaves a team plan's transaction to TeamPurchases.swift, which finishes it only once the
+        // server has confirmed it.
+        if ([TeamPurchasesBridge isTeamProduct:transaction.payment.productIdentifier]) continue;
         switch (transaction.transactionState) {
             case SKPaymentTransactionStatePurchasing: NSLog(@"Transaction state -> Purchasing");
                 //called when the user is in the process of purchasing, do not add any of your own code here.

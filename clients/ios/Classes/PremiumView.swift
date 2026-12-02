@@ -193,6 +193,7 @@ struct PremiumView: View {
     var onRestore: () -> Void
     var scrollToArchive: Bool = false
     var scrollToPro: Bool = false
+    var scrollToTeams: Bool = false
 
     private let premiumFeatures: [PremiumFeature] = [
         PremiumFeature(title: NBLocalization.text("Follow up to 1,024 sites"), icon: "square.stack.3d.up.fill", iconColor: .blue),
@@ -281,6 +282,10 @@ struct PremiumView: View {
                         proSection
                             .id("proSection")
 
+                        // Team plans (TeamPlansView.swift)
+                        teamSection
+                            .id("teamSection")
+
                         // Footer links
                         footerSection
                     }
@@ -298,6 +303,12 @@ struct PremiumView: View {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                             withAnimation {
                                 proxy.scrollTo("proSection", anchor: .top)
+                            }
+                        }
+                    } else if scrollToTeams {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                            withAnimation {
+                                proxy.scrollTo("teamSection", anchor: .top)
                             }
                         }
                     }
@@ -411,6 +422,17 @@ struct PremiumView: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: 16))
         .shadow(color: Color.black.opacity(0.08), radius: 8, x: 0, y: 2)
+    }
+
+    // MARK: - Team Section
+
+    /// PremiumView.swift: the "For teams" row after the plans of one's own, in this screen's colors (TeamPlansView.swift).
+    private var teamSection: some View {
+        TeamPlansSection(purchases: TeamPurchases.shared, viewer: viewModel.teamViewer,
+                         palette: TeamPlansPalette(card: PremiumColors.cardBackground, secondary: PremiumColors.secondaryBackground,
+                                                   text: PremiumColors.textPrimary, detail: PremiumColors.textSecondary,
+                                                   border: PremiumColors.border, green: PremiumColors.newsblurGreen),
+                         ownSubscription: viewModel.ownStoreSubscription)
     }
 
     // MARK: - Section Header
@@ -570,7 +592,10 @@ struct PremiumView: View {
 
     private var premiumStatusSection: some View {
         Group {
-            if viewModel.isPremium {
+            if let line = TeamPlanRules.personalLine("premium", viewer: viewModel.teamViewer) {
+                subscribedView(message: line, gradientColors: [PremiumColors.premiumGold, PremiumColors.premiumGoldLight],
+                               showManage: false, showsExpiration: false)
+            } else if viewModel.isPremium {
                 let message: String = {
                     if viewModel.isPremiumPro {
                         return NBLocalization.text("Your premium pro subscription includes everything above")
@@ -601,6 +626,16 @@ struct PremiumView: View {
     private var archiveStatusSection: some View {
         let gradient = [PremiumColors.archivePurple, PremiumColors.archivePurpleLight]
         return Group {
+            if let line = TeamPlanRules.personalLine("archive", viewer: viewModel.teamViewer) {
+                subscribedView(message: line, gradientColors: gradient, showManage: false, showsExpiration: false)
+            } else {
+                archivePlanStatus(gradient)
+            }
+        }
+    }
+
+    @ViewBuilder private func archivePlanStatus(_ gradient: [Color]) -> some View {
+        Group {
             switch viewModel.archiveCard.status {
             case .included(by: .pro):
                 subscribedView(
@@ -637,7 +672,10 @@ struct PremiumView: View {
 
     private var proStatusSection: some View {
         Group {
-            if viewModel.isPremiumPro {
+            if let line = TeamPlanRules.personalLine("pro", viewer: viewModel.teamViewer) {
+                subscribedView(message: line, gradientColors: [PremiumColors.proOrange, PremiumColors.proOrangeLight],
+                               showManage: false, showsExpiration: false)
+            } else if viewModel.isPremiumPro {
                 subscribedView(
                     message: NBLocalization.text("Your premium pro subscription is active"),
                     gradientColors: [PremiumColors.proOrange, PremiumColors.proOrangeLight],
@@ -669,7 +707,7 @@ struct PremiumView: View {
 
     // MARK: - Subscribed View
 
-    private func subscribedView(message: String, gradientColors: [Color], showManage: Bool) -> some View {
+    private func subscribedView(message: String, gradientColors: [Color], showManage: Bool, showsExpiration: Bool = true) -> some View {
         VStack(spacing: 16) {
             HStack(spacing: 12) {
                 Image(systemName: "checkmark.seal.fill")
@@ -703,7 +741,7 @@ struct PremiumView: View {
                 }
             }
 
-            if viewModel.premiumExpireDate != nil {
+            if showsExpiration, viewModel.premiumExpireDate != nil {
                 Text(expirationText)
                     .font(.system(size: 13))
                     .foregroundColor(PremiumColors.textSecondary)
@@ -909,6 +947,11 @@ class PremiumViewModel: ObservableObject {
     @Published var premiumExpireDate: Date?
     /// The plan picked on the Premium Archive card's Listen toggle, or nil to show the account's own plan.
     @Published var chosenArchivePlan: ArchiveListenPlan?
+    /// The account's team, as the feed list's profile says (TeamBilling.swift), for the team row and the cards above it.
+    @Published var teamViewer = TeamPlanViewer()
+    /// The plan of its own this Apple Account pays for in the App Store, for the team row's notes.
+    @Published var ownStoreSubscription: TeamOwnStoreSubscription?
+    private var teamObserver: NSObjectProtocol?
 
     var archiveCard: PremiumArchiveCard {
         PremiumArchiveCard(isPremium: isPremium, isArchive: isPremiumArchive, isArchiveExtra: isPremiumArchiveExtra,
@@ -920,6 +963,15 @@ class PremiumViewModel: ObservableObject {
 
     init() {
         updateFromAppDelegate()
+        // PremiumView.swift: a team purchase the server applied changes the account's plan while the screen is open.
+        teamObserver = NotificationCenter.default.addObserver(forName: TeamPurchases.didApplyNotification, object: nil,
+                                                              queue: .main) { [weak self] _ in
+            self?.updateFromAppDelegate()
+        }
+    }
+
+    deinit {
+        if let teamObserver { NotificationCenter.default.removeObserver(teamObserver) }
     }
 
     func updateFromAppDelegate() {
@@ -934,6 +986,7 @@ class PremiumViewModel: ObservableObject {
         if appDelegate.premiumExpire != 0 {
             premiumExpireDate = Date(timeIntervalSince1970: TimeInterval(appDelegate.premiumExpire))
         }
+        teamViewer = TeamPlanViewer(profile: appDelegate.dictUserProfile)
 
         premiumProduct = appDelegate.premiumManager.premiumProduct
         archiveProduct = appDelegate.premiumManager.premiumArchiveProduct
@@ -943,6 +996,10 @@ class PremiumViewModel: ObservableObject {
 
     func loadProducts() {
         appDelegate?.premiumManager.loadProducts()
+        MainActor.assumeIsolated {
+            TeamPurchases.shared.loadProducts()
+            TeamPurchases.shared.ownSubscription { [weak self] subscription in self?.ownStoreSubscription = subscription }
+        }
     }
 
     func purchase(_ product: SKProduct) {
@@ -962,6 +1019,7 @@ class PremiumViewModel: ObservableObject {
     private var hostingController: UIHostingController<PremiumView>?
     @objc var scrollToArchive: Bool = false
     @objc var scrollToPro: Bool = false
+    @objc var scrollToTeams: Bool = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -975,7 +1033,8 @@ class PremiumViewModel: ObservableObject {
                 self?.viewModel.restore()
             },
             scrollToArchive: scrollToArchive,
-            scrollToPro: scrollToPro
+            scrollToPro: scrollToPro,
+            scrollToTeams: scrollToTeams
         )
 
         let hosting = UIHostingController(rootView: premiumView)

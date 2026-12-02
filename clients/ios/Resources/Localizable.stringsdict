@@ -2194,5 +2194,21 @@
 			<string>Only %2$@ change who is assigned.</string>
 		</dict>
 	</dict>
+	<key>%@ seats, at the price agreed with NewsBlur</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_billing_agreed_seats@</string>
+		<key>team_billing_agreed_seats</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ seat, at the price agreed with NewsBlur</string>
+			<key>other</key>
+			<string>%@ seats, at the price agreed with NewsBlur</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

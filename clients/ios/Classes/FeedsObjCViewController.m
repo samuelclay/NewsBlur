@@ -1659,6 +1659,9 @@ static BOOL NBBoolPreferenceValue(id value) {
     if (!appDelegate.premiumManager) {
         appDelegate.premiumManager = [PremiumManager new];
     }
+    // FeedsObjCViewController.m sends any team plan purchase the server hasn't confirmed, once an account is signed in
+    // (TeamPurchases.swift). It asks nothing when StoreKit holds none.
+    [TeamPurchasesBridge resume];
     
     // Set up dictSocialFeeds
     NSArray *socialFeedsArray = [results objectForKey:@"social_feeds"];

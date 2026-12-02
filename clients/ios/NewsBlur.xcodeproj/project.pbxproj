@@ -1767,6 +1767,14 @@
 		4FC11D21D7C387AFA7D4F319 /* TeamCoverageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 154035038CC247553A29FD5F /* TeamCoverageView.swift */; };
 		096FEB7B68DEAB0089CD5786 /* TeamFoldersTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C30AA8534441F3F74D0498C /* TeamFoldersTests.swift */; };
 		790557D2AAC96C8B9EFB19A6 /* TeamFoldersTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C30AA8534441F3F74D0498C /* TeamFoldersTests.swift */; };
+		7002F18B0CC9B01EAEA44FDC /* TeamBilling.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBDF5417A81B9010D16AFD66 /* TeamBilling.swift */; };
+		4858BAE6A497AA683870E75C /* TeamBilling.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBDF5417A81B9010D16AFD66 /* TeamBilling.swift */; };
+		44221C881CA13AE7AED678D9 /* TeamPurchases.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D9F9DE5B54F1491A8C13E43 /* TeamPurchases.swift */; };
+		52057D8598DB0A814A6D1AE6 /* TeamPurchases.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D9F9DE5B54F1491A8C13E43 /* TeamPurchases.swift */; };
+		6E33C4DC0B521A93A8A3F505 /* TeamPlansView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F2B99182C3F5D69FDBBAF61 /* TeamPlansView.swift */; };
+		242CE6FD586763B1275555C3 /* TeamPlansView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F2B99182C3F5D69FDBBAF61 /* TeamPlansView.swift */; };
+		16481B01C268B1F7EB2E5068 /* TeamBillingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 863BFBCD86F4708BFC29F858 /* TeamBillingTests.swift */; };
+		BF27991DAF21F319AD8CBB3E /* TeamBillingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 863BFBCD86F4708BFC29F858 /* TeamBillingTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -2997,6 +3005,10 @@
 		FD003D5626AC0DF5E05C0D2A /* TeamFoldersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamFoldersView.swift; sourceTree = "<group>"; };
 		154035038CC247553A29FD5F /* TeamCoverageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamCoverageView.swift; sourceTree = "<group>"; };
 		8C30AA8534441F3F74D0498C /* TeamFoldersTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamFoldersTests.swift; sourceTree = "<group>"; };
+		FBDF5417A81B9010D16AFD66 /* TeamBilling.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamBilling.swift; sourceTree = "<group>"; };
+		1D9F9DE5B54F1491A8C13E43 /* TeamPurchases.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamPurchases.swift; sourceTree = "<group>"; };
+		7F2B99182C3F5D69FDBBAF61 /* TeamPlansView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamPlansView.swift; sourceTree = "<group>"; };
+		863BFBCD86F4708BFC29F858 /* TeamBillingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamBillingTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -3655,6 +3667,9 @@
 		431B857415A1324200DCE497 /* Story */ = {
 			isa = PBXGroup;
 			children = (
+				7F2B99182C3F5D69FDBBAF61 /* TeamPlansView.swift */,
+				1D9F9DE5B54F1491A8C13E43 /* TeamPurchases.swift */,
+				FBDF5417A81B9010D16AFD66 /* TeamBilling.swift */,
 				154035038CC247553A29FD5F /* TeamCoverageView.swift */,
 				FD003D5626AC0DF5E05C0D2A /* TeamFoldersView.swift */,
 				F713A3D3B8A46491C6A9856A /* TeamCoverage.swift */,
@@ -4270,6 +4285,7 @@
 		C1D2E3F40516273849A00001 /* NewsBlurTests */ = {
 			isa = PBXGroup;
 			children = (
+				863BFBCD86F4708BFC29F858 /* TeamBillingTests.swift */,
 				8C30AA8534441F3F74D0498C /* TeamFoldersTests.swift */,
 				73EAC5A03977CAA38AC8C2B8 /* TeamDialogTests.swift */,
 				11FB952BDDCC02C911BF7ECE /* TeamMenusTests.swift */,
@@ -6160,6 +6176,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				6E33C4DC0B521A93A8A3F505 /* TeamPlansView.swift in Sources */,
+				44221C881CA13AE7AED678D9 /* TeamPurchases.swift in Sources */,
+				7002F18B0CC9B01EAEA44FDC /* TeamBilling.swift in Sources */,
 				2266B5540E5BFF763150886C /* TeamCoverageView.swift in Sources */,
 				053A1E2D1E3745BF56846B8C /* TeamFoldersView.swift in Sources */,
 				3E91AFFE890AE87523E58EC8 /* TeamCoverage.swift in Sources */,
@@ -6486,6 +6505,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				242CE6FD586763B1275555C3 /* TeamPlansView.swift in Sources */,
+				52057D8598DB0A814A6D1AE6 /* TeamPurchases.swift in Sources */,
+				4858BAE6A497AA683870E75C /* TeamBilling.swift in Sources */,
 				4FC11D21D7C387AFA7D4F319 /* TeamCoverageView.swift in Sources */,
 				835300D453A4E73C68FD410A /* TeamFoldersView.swift in Sources */,
 				64175969F5C96EAF97182267 /* TeamCoverage.swift in Sources */,
@@ -6793,6 +6815,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				16481B01C268B1F7EB2E5068 /* TeamBillingTests.swift in Sources */,
 				096FEB7B68DEAB0089CD5786 /* TeamFoldersTests.swift in Sources */,
 				E0A5673001CE7024E92047B5 /* TeamDialogTests.swift in Sources */,
 				92BC50F37A5EB3D83039735D /* TeamMenusTests.swift in Sources */,
@@ -6868,6 +6891,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				BF27991DAF21F319AD8CBB3E /* TeamBillingTests.swift in Sources */,
 				790557D2AAC96C8B9EFB19A6 /* TeamFoldersTests.swift in Sources */,
 				79DBBB4B49063955BE39181C /* TeamDialogTests.swift in Sources */,
 				2EE360904A499E538436CC7A /* TeamMenusTests.swift in Sources */,

@@ -457,6 +457,15 @@ struct TeamDialogView: View {
     }
 
     private var tabBar: some View {
+        // TeamDialogView.swift: the tab the dialog opens on, or is switched to from elsewhere, is scrolled into view.
+        ScrollViewReader { proxy in
+            tabChips
+                .onAppear { proxy.scrollTo(model.tab, anchor: .center) }
+                .onChange(of: model.tab) { _, tab in withAnimation { proxy.scrollTo(tab, anchor: .center) } }
+        }
+    }
+
+    private var tabChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
                 ForEach(TeamDialogTab.allCases) { tab in
@@ -472,6 +481,7 @@ struct TeamDialogView: View {
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(selected ? [.isSelected, .isButton] : .isButton)
                     .accessibilityIdentifier("team-tab-\(tab.rawValue)")
+                    .id(tab)
                 }
             }
             .padding(.horizontal, 20)
@@ -501,7 +511,7 @@ struct TeamDialogView: View {
                 case .activity: TeamActivityTab(model: model, team: team)
                 case .folders: TeamFoldersTab(dialog: model, model: model.folders, team: team)
                 case .coverage: TeamCoverageTab(dialog: model, model: model.folders, team: team)
-                default: TeamComingTab(tab: model.tab)
+                case .billing: TeamBillingTabView(dialog: model, purchases: TeamPurchases.shared, team: team)
                 }
             }
         }
@@ -521,7 +531,12 @@ struct TeamMembersTab: View {
             transferRequest(transfer)
         }
         if !team.isActive {
-            TeamNotice(kind: .warning, title: nil, text: TeamDialogText.endedNotice(team))
+            TeamNotice(kind: .warning, title: nil, text: TeamDialogText.endedNotice(team)) {
+                // TeamDialogView.swift: buying the plan again brings the team back, from the premium screen's team row.
+                if team.role == "owner" {
+                    TeamButton(title: NBLocalization.text("Renew the plan"), style: .primary) { TeamPlansPresenter.showPlans() }
+                }
+            }
         }
         if abilities.rename && team.nameNeedsConfirming {
             TeamGroup(title: NBLocalization.text("Name your team")) {
@@ -829,12 +844,16 @@ struct TeamMembersTab: View {
                     }
                 }
             } else {
-                Text(verbatim: TeamDialogText.transferPaysOnTheWeb)
-                    .font(TeamSheetLook.font("WhitneySSm-Book", 14, .callout))
-                    .foregroundColor(TeamSheetLook.text)
-                    .fixedSize(horizontal: false, vertical: true)
-                TeamButton(title: NBLocalization.text("Decline"), style: .secondary, disabled: model.busy.contains("transfer")) {
-                    model.send(.declineHandOver)
+                // TeamDialogView.swift: taking over a team that is paid for is buying its plan, which the premium screen's
+                // team row does in the App Store (TeamPlansView.swift), as the web's Accept and pay opens its upgrade dialog.
+                HStack(spacing: 10) {
+                    TeamButton(title: NBLocalization.text("Accept and pay"), style: .primary, disabled: model.busy.contains("transfer")) {
+                        TeamPlansPresenter.showPlans()
+                    }
+                    .accessibilityIdentifier("team-transfer-accept-pay")
+                    TeamButton(title: NBLocalization.text("Decline"), style: .secondary, disabled: model.busy.contains("transfer")) {
+                        model.send(.declineHandOver)
+                    }
                 }
             }
             TeamErrorText(text: model.errors["transfer"])
@@ -958,23 +977,6 @@ struct TeamActivityTab: View {
         }
         .padding(14)
         .accessibilityElement(children: .contain)
-    }
-}
-
-// MARK: - Billing
-
-/// Billing, which comes to the app with the team plans in the App Store, until then in the team dialog on the web.
-struct TeamComingTab: View {
-    let tab: TeamDialogTab
-
-    var body: some View {
-        TeamGroup(title: tab.title) {
-            Text(verbatim: TeamDialogText.comingText(tab))
-                .font(TeamSheetLook.font("WhitneySSm-Book", 15, .body))
-                .foregroundColor(TeamSheetLook.text)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(14)
-        }
     }
 }
 
