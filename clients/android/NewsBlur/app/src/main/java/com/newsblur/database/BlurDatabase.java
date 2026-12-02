@@ -176,10 +176,18 @@ public class BlurDatabase extends SQLiteOpenHelper {
             db.execSQL("ALTER TABLE " + DatabaseConstants.READING_SESSION_TABLE + " ADD COLUMN " +
                     DatabaseConstants.READING_SESSION_RELEVANCE_RANK + " INTEGER");
         }
-        if (previousVersion < 16 && nextVersion >= 16 && existing.contains(DatabaseConstants.READING_SESSION_TABLE)) {
-            // BlurDatabase.java: the session's index on hash and rank, which the relevance order reads per story. The
-            // column is there by now: added above, or made with the table.
+        if (previousVersion < 16 && nextVersion >= 16 && hasTable(db, DatabaseConstants.READING_SESSION_TABLE)) {
+            // BlurDatabase.java: the session's index on hash and rank, which the relevance order reads per story, on the
+            // table as it is now: one that was there, or one the repair above made. The column is there by now: added
+            // above, or made with the table.
             db.execSQL(DatabaseConstants.READING_SESSION_INDEX_SQL);
+        }
+    }
+
+    private static boolean hasTable(SQLiteDatabase db, String table) {
+        try (Cursor rows = db.query("sqlite_master", new String[]{"name"}, "type = 'table' AND name = ?",
+                new String[]{table}, null, null, null)) {
+            return rows.moveToNext();
         }
     }
 

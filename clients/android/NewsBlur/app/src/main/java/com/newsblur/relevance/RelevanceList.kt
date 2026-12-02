@@ -250,9 +250,10 @@ class RelevanceList(
 
     /**
      * A press's answer, or its Undo's, carries the snapshot's totals after it, which hold every moved story in its new
-     * group. A loaded story that moved counts there from then on; one that left the list is forgotten until a page
-     * brings it again; one fetched into the list (FETCH, unread, as every story a press moves is) counts from now. Only
-     * an answer for the snapshot the list still holds changes it: returns whether it did.
+     * group. A loaded story that moved counts there from then on; one that left the list, past the paging or into a
+     * collapsed group, is forgotten until a page, or the press's Undo, brings it again; one fetched into the list
+     * (FETCH, unread, as every story a press moves is) counts from now. Only an answer for the snapshot the list still
+     * holds changes it: returns whether it did.
      */
     @Synchronized
     fun takeMoves(
@@ -270,7 +271,7 @@ class RelevanceList(
                 continue
             }
             val at = loaded[moved.hash] ?: continue
-            if (place == Place.LEAVE) {
+            if (place == Place.LEAVE || place == Place.COLLAPSED) {
                 loaded.remove(moved.hash)
             } else {
                 at.tier = moved.tier

@@ -13,6 +13,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 // Test_Relevance.kt: Sort by relevance (RelevanceRules.kt, RelevanceList.kt, RelevancePress.kt, the web's
 // common/relevance_order.js and relevance_press.js): who gets the order, the groups from a page, paging by cursor,
@@ -203,8 +205,8 @@ class Test_Relevance {
     @Test
     fun test_the_latest_press_decides_a_failed_one_goes_back_and_a_teammates_press_waits_behind_ours() {
         val store = RelevancePress.Store()
-        val first = store.send("s", 1) { RelevancePress.Store.Held(0, null) }
-        val second = store.send("s", -1) { RelevancePress.Store.Held(99, null) }
+        val first = store.send("s", 1, held = RelevancePress.Store.Held(0, null))
+        val second = store.send("s", -1, held = RelevancePress.Store.Held(99, null))
         assertEquals(-1, store.shown("s"))
         // Test_Relevance.kt: the first press answering never shows over the second.
         assertFalse(store.saved("s", first, RelevancePress.Store.Held(1, "maya")).latest)
@@ -263,8 +265,8 @@ class Test_Relevance {
     @Test
     fun test_only_the_newest_press_in_a_list_moves_stories_while_its_snapshot_is_open() {
         val store = RelevancePress.Store()
-        val first = store.send("a", 1, inList = true) { RelevancePress.Store.Held(0, null) }
-        val second = store.send("b", -1, inList = true) { RelevancePress.Store.Held(0, null) }
+        val first = store.send("a", 1, inList = true, held = RelevancePress.Store.Held(0, null))
+        val second = store.send("b", -1, inList = true, held = RelevancePress.Store.Held(0, null))
         // Test_Relevance.kt: the first press answered after the second was made moves nothing, and still saves.
         assertFalse(store.moves(first, "snap1", "snap1"))
         assertTrue(store.saved("a", first, RelevancePress.Store.Held(1, "maya")).latest)
@@ -273,15 +275,15 @@ class Test_Relevance {
         assertFalse(store.moves(second, "snap1", "snap2"))
         assertFalse(store.moves(second, null, null))
         // Test_Relevance.kt: a press outside a list in relevance order leaves the newest list press as it was.
-        store.send("c", 1, inList = false) { RelevancePress.Store.Held(0, null) }
+        store.send("c", 1, inList = false, held = RelevancePress.Store.Held(0, null))
         assertTrue(store.moves(second, "snap1", "snap1"))
     }
 
     @Test
     fun test_two_saved_presses_answered_in_reverse_order_leave_the_later_value() {
         val store = RelevancePress.Store()
-        val more = store.send("s", 1) { RelevancePress.Store.Held(0, null) }
-        val less = store.send("s", -1) { RelevancePress.Store.Held(0, null) }
+        val more = store.send("s", 1, held = RelevancePress.Store.Held(0, null))
+        val less = store.send("s", -1, held = RelevancePress.Store.Held(0, null))
         val later = store.saved("s", less, RelevancePress.Store.Held(-1, "maya"))
         assertEquals(RelevancePress.Store.Saved(latest = true, advanced = true), later)
         // Test_Relevance.kt: the earlier answer arriving last neither shows its notice nor changes what the server holds.
@@ -291,8 +293,8 @@ class Test_Relevance {
         )
         // Test_Relevance.kt: in order, the earlier answer does advance what the server holds while the later one waits.
         val inOrder = RelevancePress.Store()
-        val one = inOrder.send("t", 1) { RelevancePress.Store.Held(0, null) }
-        val two = inOrder.send("t", -1) { RelevancePress.Store.Held(0, null) }
+        val one = inOrder.send("t", 1, held = RelevancePress.Store.Held(0, null))
+        val two = inOrder.send("t", -1, held = RelevancePress.Store.Held(0, null))
         assertEquals(
             RelevancePress.Store.Saved(latest = false, advanced = true),
             inOrder.saved("t", one, RelevancePress.Store.Held(1, "maya")),
@@ -362,7 +364,7 @@ class Test_Relevance {
         // Test_Relevance.kt: signing out forgets the account's lists, presses and collapsed groups as read.
         val reading = RelevanceLists.list(FeedSet.folder("Reading", setOf("1")), prefs)!!
         reading.toggle(2)
-        val waiting = RelevanceLists.presses.send("1:d", 1) { RelevancePress.Store.Held(0, null) }
+        val waiting = RelevanceLists.presses.send("1:d", 1, held = RelevancePress.Store.Held(0, null))
         RelevanceLists.clear()
         assertEquals(0, RelevanceLists.keptVotes())
         assertNull(RelevanceLists.peek(FeedSet.folder("Reading", setOf("1"))))
@@ -380,6 +382,40 @@ class Test_Relevance {
         (101..100 + RelevanceLists.MAX_LISTS).forEach { RelevanceLists.list(FeedSet.singleFeed(it.toString()), prefs) }
         assertNull(RelevanceLists.peek(FeedSet.singleFeed("100")))
         assertTrue(first != null)
+        RelevanceLists.clear()
+    }
+
+    @Test
+    fun test_a_story_moved_into_a_collapsed_group_leaves_the_list_and_undo_brings_it_back_by_fetching_it() {
+        val list = RelevanceList("folder:Reading", collapsed = setOf(-2))
+        list.takeAnswer(answer(cursor = "${rank(0, 50)}:373:abc"))
+        list.noteStories(listOf(story("a", 0, 60)))
+        val down = RelevanceList.Moved("a", -2, rank(-2, 60))
+        assertEquals(RelevanceList.Place.COLLAPSED, list.place(down))
+        assertTrue(list.takeMoves("snap1", null, null, listOf(down to RelevanceList.Place.COLLAPSED)))
+        // Test_Relevance.kt: its session row was deleted with it, so the list no longer counts it as loaded.
+        assertFalse(list.isLoaded("a"))
+        // Test_Relevance.kt: Undo puts it back above the paging, which a fetch does, since no row is left to move.
+        assertEquals(RelevanceList.Place.FETCH, list.place(RelevanceList.Moved("a", 0, rank(0, 60))))
+    }
+
+    @Test
+    fun test_a_press_going_out_never_waits_on_the_lists_lock() {
+        RelevanceLists.clear()
+        val held = RelevanceLists.held("1:a")
+        val sent = CountDownLatch(1)
+        val pressing =
+            Thread {
+                RelevanceLists.presses.send("1:a", 1, held = held)
+                sent.countDown()
+            }
+        // Test_Relevance.kt: the story list drawing a row holds the lists' lock while it reads the press store
+        // (RelevanceLists.shownVote), so a press, which holds the store's lock, must not need the lists' lock too.
+        synchronized(RelevanceLists) {
+            pressing.start()
+            assertTrue("a press waited on the lists' lock", sent.await(5, TimeUnit.SECONDS))
+        }
+        pressing.join()
         RelevanceLists.clear()
     }
 }

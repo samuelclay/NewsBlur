@@ -178,17 +178,19 @@ object RelevancePress {
         private var newestListPress = 0
 
         /**
-         * A press goes out; held is what the server holds now, read only when no other press of the story waits.
-         * inList: it was made in a list in relevance order, naming the list's snapshot.
+         * A press goes out; held is what the server holds now, kept only when no other press of the story waits.
+         * inList: it was made in a list in relevance order, naming the list's snapshot. held is read by the caller
+         * before this takes the store's lock, so the store never waits on RelevanceLists.kt's lock while holding its
+         * own (RelevanceLists.shownVote takes them the other way round).
          */
         @Synchronized
         fun send(
             storyHash: String,
             after: Int,
             inList: Boolean = false,
-            held: () -> Held,
+            held: Held,
         ): Int {
-            val entry = entries.getOrPut(storyHash) { Entry(held()) }
+            val entry = entries.getOrPut(storyHash) { Entry(held) }
             sequence += 1
             entry.pending = after
             entry.pendingSequence = sequence

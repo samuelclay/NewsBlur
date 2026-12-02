@@ -67,7 +67,8 @@ class RelevancePresser(
         val generation = RelevanceLists.generation
         val session = dbHelper.getReadingSessionVersion()
         val store = RelevanceLists.presses
-        val sent = store.send(press.storyHash, press.after, inList = press.snapshot != null) { RelevanceLists.held(press.storyHash) }
+        val heldNow = RelevanceLists.held(press.storyHash)
+        val sent = store.send(press.storyHash, press.after, inList = press.snapshot != null, held = heldNow)
         NbSyncManager.submitUpdate(NbSyncManager.UPDATE_STORY)
         activity.lifecycleScope.launch {
             val answer = teamApi.send(TeamRequests.Request(PATH, RelevancePress.params(press), retry = false))
@@ -91,7 +92,7 @@ class RelevancePresser(
             if (saved.advanced) RelevanceLists.setHeld(press.storyHash, held)
             val moved = (body.get("moved") as? JsonArray) ?: JsonArray()
             if (list != null && fs != null && store.moves(sent, press.snapshot, list.snapshot)) {
-                placeMoves(list, fs, press, body, moved, session)
+                placeMoves(list, fs, press, sent, body, moved, session)
             }
             NbSyncManager.submitUpdate(NbSyncManager.UPDATE_STORY)
             if (saved.latest) saved(press, moved, list, fs)
@@ -100,12 +101,16 @@ class RelevancePresser(
 
     // RelevancePresser.kt: each moved story the list holds goes to its new place; one whose place is past the paging,
     // or in a collapsed group, leaves the list until a page or the group's opening brings it; one not loaded whose place
-    // the paging has passed is fetched and put there. Nothing is written when the list was switched or reloaded since
-    // the press (session), and the database is written off the main thread.
+    // the paging has passed is fetched and put there. The fetch happens off the main thread and stores nothing by
+    // itself: storing the fetched stories, the session's rows and the list's record are one step under the database
+    // lock (BlurDatabaseHelper.java placeRelevanceMoves), taken only while the list is still the session the press was
+    // made in and this press is still the newest made in a list, with the list's snapshot (sent). A sign out, a reload or
+    // a newer press during the fetch leaves everything as it is.
     private suspend fun placeMoves(
         list: RelevanceList,
         fs: FeedSet,
         press: RelevancePress.Press,
+        sent: Int,
         body: JsonObject,
         moved: JsonArray,
         session: Long,
@@ -123,49 +128,42 @@ class RelevancePresser(
             (body.get("relevance_counts") as? JsonObject)?.entrySet()?.associate { (tier, count) -> tier to count.asInt }
         val hidden = body.get("relevance_hidden")?.takeIf { it.isJsonPrimitive }?.asInt
         val stateFilter = CursorFilters(prefs, fs).stateFilter
-        val placed =
-            withContext(Dispatchers.IO) {
-                val fetching = moves.filter { it.second == RelevanceList.Place.FETCH }.map { it.first.hash }
-                val fetched = if (fetching.isEmpty()) emptySet() else fetch(fetching, stateFilter)
-                val kept =
-                    moves.map { (move, place) ->
-                        if (place == RelevanceList.Place.FETCH &&
-                            move.hash !in fetched
-                        ) {
-                            move to RelevanceList.Place.NONE
-                        } else {
-                            move to place
-                        }
-                    }
-                val written =
-                    dbHelper.placeRelevanceMoves(
-                        session,
-                        kept.filter { it.second == RelevanceList.Place.MOVE }.associate { it.first.hash to it.first.rank },
-                        kept.filter { it.second == RelevanceList.Place.FETCH }.associate { it.first.hash to it.first.rank },
-                        kept
-                            .filter {
-                                it.second == RelevanceList.Place.LEAVE || it.second == RelevanceList.Place.COLLAPSED
-                            }.map { it.first.hash },
-                    )
-                if (written) kept else null
-            }
-        if (placed != null) list.takeMoves(press.snapshot, counts, hidden, placed)
+        val store = RelevanceLists.presses
+        withContext(Dispatchers.IO) {
+            val fetching = moves.filter { it.second == RelevanceList.Place.FETCH }.map { it.first.hash }
+            val response = if (fetching.isEmpty()) null else fetch(fetching)
+            val fetched =
+                response
+                    ?.stories
+                    .orEmpty()
+                    .mapNotNull { it.storyHash }
+                    .filter { it in fetching }
+                    .toSet()
+            val kept =
+                moves.map { (move, place) ->
+                    if (place == RelevanceList.Place.FETCH && move.hash !in fetched) move to RelevanceList.Place.NONE else move to place
+                }
+            dbHelper.placeRelevanceMoves(
+                session,
+                { store.moves(sent, press.snapshot, list.snapshot) },
+                { response?.let { dbHelper.insertStories(it, stateFilter, false) } },
+                kept.filter { it.second == RelevanceList.Place.MOVE }.associate { it.first.hash to it.first.rank },
+                kept.filter { it.second == RelevanceList.Place.FETCH }.associate { it.first.hash to it.first.rank },
+                kept.filter { it.second == RelevanceList.Place.LEAVE || it.second == RelevanceList.Place.COLLAPSED }.map { it.first.hash },
+                { list.takeMoves(press.snapshot, counts, hidden, kept) },
+            )
+        }
     }
 
-    // RelevancePresser.kt: the stories a press promoted past where the list has paged, stored so the list can show them.
-    // Returns the hashes stored; none when the request fails, and those stay out of the list until it opens again.
-    private suspend fun fetch(
-        hashes: List<String>,
-        stateFilter: com.newsblur.util.StateFilter,
-    ): Set<String> {
+    // RelevancePresser.kt: the stories a press promoted past where the list has paged, for placeMoves to store. Null when
+    // the request fails, and those stories stay out of the list until it opens again.
+    private suspend fun fetch(hashes: List<String>): com.newsblur.network.domain.StoriesResponse? {
         val response = storyApi.getStoriesByHash(hashes)
-        val stories = response?.stories
-        if (response == null || response.isError || stories == null) {
+        if (response == null || response.isError || response.stories == null) {
             Log.w(this, "couldn't fetch ${hashes.size} stories a press moved")
-            return emptySet()
+            return null
         }
-        dbHelper.insertStories(response, stateFilter, false)
-        return stories.mapNotNull { it.storyHash }.filter { it in hashes }.toSet()
+        return response
     }
 
     private fun saved(

@@ -1613,13 +1613,19 @@ public class BlurDatabaseHelper {
      * The stories a More like this or Less like this moved in the open list in relevance order
      * (relevance/RelevancePresser.kt): each loaded one takes its new rank (ranks), one fetched because its new place is
      * above where the list has paged joins the session there (adding), and one whose new place is past where the list
-     * has paged leaves the session until a page brings it. Only while the session is still the one the press was made
-     * in (session, getReadingSessionVersion): returns false and writes nothing once the list was switched or reloaded.
+     * has paged leaves the session until a page brings it. All of it is one step under RW_MUTEX, which signing out and
+     * every session change take too, and only while the session is still the one the press was made in (session,
+     * getReadingSessionVersion) and the press is still the one whose moves count (current): otherwise it returns false
+     * and writes nothing, not even the fetched stories (storeFetched), which run first once both hold. placed, the list's
+     * own record of the moves, runs last in the same step.
      */
-    public boolean placeRelevanceMoves(long session, @NonNull Map<String, Long> ranks, @NonNull Map<String, Long> adding,
-                                       @NonNull Collection<String> leaving) {
+    public boolean placeRelevanceMoves(long session, @NonNull java.util.function.BooleanSupplier current,
+                                       @NonNull Runnable storeFetched, @NonNull Map<String, Long> ranks,
+                                       @NonNull Map<String, Long> adding, @NonNull Collection<String> leaving,
+                                       @NonNull Runnable placed) {
         synchronized (RW_MUTEX) {
-            if (readingSessionVersion.get() != session) return false;
+            if (readingSessionVersion.get() != session || !current.getAsBoolean()) return false;
+            storeFetched.run();
             dbRW.beginTransaction();
             try {
                 for (Map.Entry<String, Long> entry : ranks.entrySet()) {
@@ -1642,6 +1648,7 @@ public class BlurDatabaseHelper {
             } finally {
                 dbRW.endTransaction();
             }
+            placed.run();
             return true;
         }
     }
