@@ -950,20 +950,26 @@ class Test_SuggestedSites(DiscoverIndexMixin, ViewsTestCase):
         self.assertEqual([call["revises"] for call in self.model.calls[calls_before:]], [True])
 
     def revise_tech_into_newsletters(self):
-        """A ready proposal that suggests Ars Technica for Tech, revised so Tech and its three sites
-        go inside Newsletters. Returns the revision's summary."""
+        """A ready proposal that suggests Ars Technica for Tech and Serious Eats for Cooking, revised
+        so Tech and its three sites go inside Newsletters. Returns (the revision's summary, the
+        suggestion for Cooking, which the revision leaves where it is)."""
         letters = [self.add_site("Letter %d" % index) for index in range(3)]
+        cooking = [self.add_indexed_site("Kitchen %d" % index, COOKING) for index in range(3)]
         self.set_tree(
             [
                 {"Tech": [self.gadgets, self.phones, self.laptops]},
                 {"Sorted": [self.notes]},
+                {"Cooking": cooking},
                 {"Newsletters": letters},
             ]
         )
+        self.targets.append(target("t4", "Cooking", continues=["e2"]))
+        recipes = self.add_suggestable("Serious Eats", "seriouseats.example.com", COOKING)
+        self.refresh()
         self.post("propose", level="reorganize", find_sites="true")
         self.run_queued()
         original = self.status()["proposal"]
-        self.assertEqual(self.adds_of(original), [(self.suggested, "e0", 1)])
+        self.assertEqual(self.adds_of(original), [(self.suggested, "e0", 1), (recipes, "e2", 1)])
 
         def tech_inside_newsletters(content):
             design = design_in(content)
@@ -983,20 +989,22 @@ class Test_SuggestedSites(DiscoverIndexMixin, ViewsTestCase):
         revision = self.revise_ready(original["id"], "Move Tech inside Newsletters.")
         nests = [entry["folder"] for entry in revision["proposal"]["ops"] if entry["type"] == "nest"]
         self.assertEqual(nests, ["e0"])
-        return revision
+        return revision, (recipes, "e2", 1)
 
     def test_a_folder_a_revision_moves_inside_newsletters_loses_its_suggestions(self):
-        revision = self.revise_tech_into_newsletters()
+        revision, cooking_suggestion = self.revise_tech_into_newsletters()
 
-        # Tech keeps its three sites and is now inside Newsletters, where nothing is suggested.
-        self.assertEqual(self.adds_of(revision), [])
+        # Tech keeps its three sites and is now inside Newsletters, where nothing is suggested. Cooking
+        # is where it was and keeps its own.
+        self.assertEqual(self.adds_of(revision), [cooking_suggestion])
 
     def test_a_folder_moved_inside_newsletters_loses_its_suggestions_when_sites_cannot_be_counted(self):
         # Where a folder ends up is known without the read of the reader's subscriptions that fails.
         with patch.object(generate.suggest, "askable_folders", side_effect=DatabaseError("down")):
-            revision = self.revise_tech_into_newsletters()
+            revision, cooking_suggestion = self.revise_tech_into_newsletters()
 
-        self.assertEqual(self.adds_of(revision), [])
+        # Only Tech's goes: a count that cannot be made costs no other folder its suggestions.
+        self.assertEqual(self.adds_of(revision), [cooking_suggestion])
 
     def test_a_suggestion_for_a_new_folder_follows_it_when_a_revision_renames_it(self):
         # Every Tech site moves to the new Handsets folder, so the suggestion is for that folder.
