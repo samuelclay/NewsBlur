@@ -1632,6 +1632,9 @@ msgstr "Добавить сайт"
 msgid "Add site/folder"
 msgstr "Добавить сайт/папку"
 
+msgid "Add some text besides *"
+msgstr "Добавьте текст, кроме *"
+
 msgid "Add story list"
 msgstr "Добавить список статей"
 
@@ -4407,6 +4410,9 @@ msgstr "Скрыть"
 msgid "Hide "
 msgstr "Скрыть "
 
+msgid "Hide Text"
+msgstr "Скрыть текст"
+
 msgid "Hide all sharing, comments, and blurblog features"
 msgstr "Скрыть все функции публикации, комментариев и Blurblog"
 
@@ -4430,6 +4436,9 @@ msgstr "Скрыть сайты, на которые вы уже подписа�
 
 msgid "Hide story changes"
 msgstr "Скрыть изменения в статье"
+
+msgid "Hide text again"
+msgstr "Скрыть текст снова"
 
 msgid "Hide them"
 msgstr "Скрыть их"
@@ -6922,6 +6931,9 @@ msgstr "Создать сводку заново"
 msgid "Regex"
 msgstr "Регулярное выражение"
 
+msgid "Regex patterns only apply with Premium Pro"
+msgstr "Шаблоны регулярных выражений доступны только в Premium Pro"
+
 #, python-format
 msgid "Regex requires %(tier_link)s"
 msgstr "Для регулярных выражений требуется %(tier_link)s"
@@ -6969,6 +6981,11 @@ msgstr "Убрать из очереди «Далее»"
 
 msgid "Remove from history"
 msgstr "Удалить из истории"
+
+msgid "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph."
+msgstr ""
+"Удаляйте повторяющийся текст из содержимого статей, не скрывая сами статьи. Используйте *, чтобы подставить"
+" любой текст внутри абзаца."
 
 #, python-format
 msgid "Remove the folder %(folder)s"
@@ -7709,6 +7726,9 @@ msgstr "Показывать каждую статью отдельно, без 
 
 msgid "Show from both friends and the public"
 msgstr "Показывать комментарии друзей и всех пользователей"
+
+msgid "Show hidden text"
+msgstr "Показать скрытый текст"
 
 msgid "Show highlighter when selecting text"
 msgstr "Показывать маркер при выделении текста"
@@ -10395,6 +10415,9 @@ msgstr "например, %(example)s"
 msgid "e.g., %(first)s or %(second)s"
 msgstr "например, %(first)s или %(second)s"
 
+msgid "e.g., The post * appeared first on *"
+msgstr "например, «Запись * впервые появилась на *»"
+
 msgid "edit"
 msgstr "изменить"
 
@@ -10595,6 +10618,13 @@ msgstr[2] "✓ %(count)s из %(total)s изображений соответс�
 
 msgid "✓ Found in story"
 msgstr "✓ Найдено в статье"
+
+#, python-format
+msgid "✓ Hides %(count)s passage in this story"
+msgid_plural "✓ Hides %(count)s passages in this story"
+msgstr[0] "✓ Скрывает %(count)s фрагмент в этой статье"
+msgstr[1] "✓ Скрывает %(count)s фрагмента в этой статье"
+msgstr[2] "✓ Скрывает %(count)s фрагментов в этой статье"
 
 msgid "✓ Image matches this classifier"
 msgstr "✓ Изображение соответствует этому классификатору"

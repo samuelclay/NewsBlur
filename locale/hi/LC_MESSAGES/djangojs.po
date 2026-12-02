@@ -1508,6 +1508,9 @@ msgstr "साइट जोड़ें"
 msgid "Add site/folder"
 msgstr "साइट/फ़ोल्डर जोड़ें"
 
+msgid "Add some text besides *"
+msgstr "* के अलावा कुछ पाठ जोड़ें"
+
 msgid "Add story list"
 msgstr "लेख सूची जोड़ें"
 
@@ -4246,6 +4249,9 @@ msgstr "छिपाएँ"
 msgid "Hide "
 msgstr "छिपाएँ "
 
+msgid "Hide Text"
+msgstr "टेक्स्ट छिपाएँ"
+
 msgid "Hide all sharing, comments, and blurblog features"
 msgstr "सभी शेयरिंग, टिप्पणियाँ और Blurblog सुविधाएँ छिपाएँ"
 
@@ -4269,6 +4275,9 @@ msgstr "वे साइटें छिपाएँ जिन्हें आ�
 
 msgid "Hide story changes"
 msgstr "लेख में हुए बदलाव छिपाएँ"
+
+msgid "Hide text again"
+msgstr "पाठ फिर से छिपाएँ"
 
 msgid "Hide them"
 msgstr "उन्हें छिपाएँ"
@@ -6722,6 +6731,9 @@ msgstr "ब्रीफ़िंग फिर से बनाएँ"
 msgid "Regex"
 msgstr "रेगेक्स"
 
+msgid "Regex patterns only apply with Premium Pro"
+msgstr "रेगेक्स पैटर्न केवल Premium Pro के साथ लागू होते हैं"
+
 #, python-format
 msgid "Regex requires %(tier_link)s"
 msgstr "रेगेक्स के लिए %(tier_link)s आवश्यक है"
@@ -6769,6 +6781,11 @@ msgstr "अगला सुनें सूची से हटाएँ"
 
 msgid "Remove from history"
 msgstr "इतिहास से हटाएँ"
+
+msgid "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph."
+msgstr ""
+"लेख के मुख्य भागों से दोहराया गया टेक्स्ट हटाएँ, बिना लेख को छिपाए। किसी पैराग्राफ़ में कोई भी टेक्स्ट "
+"मिलाने के लिए * का उपयोग करें।"
 
 #, python-format
 msgid "Remove the folder %(folder)s"
@@ -7496,6 +7513,9 @@ msgstr "हर लेख को बिना समूह बनाए अलग
 
 msgid "Show from both friends and the public"
 msgstr "दोस्तों और सार्वजनिक, दोनों की टिप्पणियाँ दिखाएँ"
+
+msgid "Show hidden text"
+msgstr "छिपा हुआ पाठ दिखाएँ"
 
 msgid "Show highlighter when selecting text"
 msgstr "टेक्स्ट चुनते समय हाइलाइटर दिखाएँ"
@@ -10125,6 +10145,9 @@ msgstr "उदा., %(example)s"
 msgid "e.g., %(first)s or %(second)s"
 msgstr "जैसे, %(first)s या %(second)s"
 
+msgid "e.g., The post * appeared first on *"
+msgstr "उदाहरण: The post * appeared first on *"
+
 msgid "edit"
 msgstr "संपादित करें"
 
@@ -10323,6 +10346,12 @@ msgstr[1] "✓ %(total)s में से %(count)s इमेज इस क्�
 
 msgid "✓ Found in story"
 msgstr "✓ लेख में मिला"
+
+#, python-format
+msgid "✓ Hides %(count)s passage in this story"
+msgid_plural "✓ Hides %(count)s passages in this story"
+msgstr[0] "✓ इस लेख में %(count)s अंश छिपाता है"
+msgstr[1] "✓ इस लेख में %(count)s अंश छिपाता है"
 
 msgid "✓ Image matches this classifier"
 msgstr "✓ छवि इस क्लासिफ़ायर से मेल खाती है"

@@ -1391,6 +1391,9 @@ msgstr "사이트 추가"
 msgid "Add site/folder"
 msgstr "사이트/폴더 추가"
 
+msgid "Add some text besides *"
+msgstr "* 외에 다른 텍스트를 입력하세요"
+
 msgid "Add story list"
 msgstr "스토리 목록 추가"
 
@@ -4059,6 +4062,9 @@ msgstr "숨기기"
 msgid "Hide "
 msgstr "숨기기 "
 
+msgid "Hide Text"
+msgstr "텍스트 숨기기"
+
 msgid "Hide all sharing, comments, and blurblog features"
 msgstr "공유, 댓글, Blurblog 기능 모두 숨기기"
 
@@ -4082,6 +4088,9 @@ msgstr "이미 구독 중인 사이트 숨기기"
 
 msgid "Hide story changes"
 msgstr "스토리 변경 사항 숨기기"
+
+msgid "Hide text again"
+msgstr "텍스트 다시 숨기기"
 
 msgid "Hide them"
 msgstr "숨기기"
@@ -6474,6 +6483,9 @@ msgstr "브리핑 다시 생성"
 msgid "Regex"
 msgstr "정규식"
 
+msgid "Regex patterns only apply with Premium Pro"
+msgstr "정규식 패턴은 프리미엄 프로에서만 적용됩니다"
+
 #, python-format
 msgid "Regex requires %(tier_link)s"
 msgstr "정규식에는 %(tier_link)s이(가) 필요합니다"
@@ -6521,6 +6533,9 @@ msgstr "다음 재생 목록에서 삭제"
 
 msgid "Remove from history"
 msgstr "기록에서 삭제"
+
+msgid "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph."
+msgstr "스토리를 숨기지 않고 본문에서 반복되는 텍스트를 제거합니다. 문단 안의 모든 텍스트와 일치시키려면 *를 사용하세요."
 
 #, python-format
 msgid "Remove the folder %(folder)s"
@@ -7231,6 +7246,9 @@ msgstr "그룹으로 묶지 않고 모든 스토리를 개별적으로 표시"
 
 msgid "Show from both friends and the public"
 msgstr "친구와 전체 공개 항목 모두 표시"
+
+msgid "Show hidden text"
+msgstr "숨겨진 텍스트 표시"
 
 msgid "Show highlighter when selecting text"
 msgstr "텍스트 선택 시 형광펜 표시"
@@ -9757,6 +9775,9 @@ msgstr "예: %(example)s"
 msgid "e.g., %(first)s or %(second)s"
 msgstr "예: %(first)s 또는 %(second)s"
 
+msgid "e.g., The post * appeared first on *"
+msgstr "예: 게시물 *이(가) 처음 게시된 곳은 *입니다"
+
 msgid "edit"
 msgstr "수정"
 
@@ -9953,6 +9974,11 @@ msgstr[0] "✓ 이미지 %(total)s개 중 %(count)s개가 이 분류기와 일�
 
 msgid "✓ Found in story"
 msgstr "✓ 스토리에서 찾음"
+
+#, python-format
+msgid "✓ Hides %(count)s passage in this story"
+msgid_plural "✓ Hides %(count)s passages in this story"
+msgstr[0] "✓ 이 스토리에서 %(count)s개 구간 숨김"
 
 msgid "✓ Image matches this classifier"
 msgstr "✓ 이미지가 이 분류기와 일치합니다"
