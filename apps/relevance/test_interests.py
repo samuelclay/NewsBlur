@@ -8,6 +8,7 @@ describe_filter's tests stand it in); nothing here reaches the network."""
 import contextlib
 import datetime
 import json
+import math
 import re
 import secrets
 import uuid
@@ -24,7 +25,7 @@ from apps.analyzer.test_jev import FakeJev, NoWaitTime
 from apps.ask_ai.providers import AnthropicProvider
 from apps.monitor.models import MLLMCost
 from apps.profile.models import Profile
-from apps.relevance import interests, models
+from apps.relevance import interests, matching, models
 from apps.relevance.access import RelevanceProfileKey
 from apps.relevance.fetched import score_fetched_stories
 from apps.relevance.learned import learned_profile
@@ -48,8 +49,10 @@ from apps.relevance.scorer import kept_score
 from apps.relevance.test_handover import HandOverMixin
 from apps.relevance.test_order import OrderMixin
 from apps.relevance.verdicts import hot_sites, read_verdicts
-from apps.rss_feeds.models import Feed
+from apps.rss_feeds.models import Feed, MStory
 from apps.statistics.rllm_costs import RLLMCosts
+from utils.llm_costs import LLMCostTracker
+from utils.llm_models import JEV_MODEL
 
 # apps/relevance/test_interests.py: each class's own block of account, site and team ids.
 FIRST_INTERESTS_ID = 937000
@@ -698,6 +701,27 @@ class Test_RelevanceInterestEdits(InterestsMixin, TestCase):
         self.assertEqual(shown[text]["description"], "harbor safety")
         self.assertTrue(shown[first]["paused"])
 
+    def test_a_rewrite_that_fails_once_the_edit_is_saved_leaves_it_as_typed_and_lets_its_scores_go(self):
+        user, site = self.solo["archive"]
+        self.story(site, "Ferry news")
+        added = self.added(user, "harbor ferries")
+        self.unread(user)
+        self.open_list(user, site)
+        key = self.key(user)
+        token = self.stored(key)["harbor ferries"].token
+        self.assertTrue(self.relevance_redis.smembers(scored_sites_key(*key)))
+        self.relevance_redis.zrem(RESCORE_REQUESTS_KEY, profile_member(*key))
+        self.chat_configured.return_value = True
+        self.patch(ai_credits, "reserve_included_only", side_effect=redis.ConnectionError("store away"))
+
+        answer = self.edit(user, "edit", interest_id=added["id"], description="ferry timetables")
+        self.assertEqual(answer["code"], 1, answer)
+        edited = next(interest for interest in answer["interests"] if interest["id"] == added["id"])
+        self.assertEqual((edited["description"], edited["counts"]), ("ferry timetables", True))
+        self.assertNotEqual(self.stored(key)["harbor ferries"].token, token)
+        self.assertEqual(self.relevance_redis.smembers(scored_sites_key(*key)), set())
+        self.assertIsNotNone(self.relevance_redis.zscore(RESCORE_REQUESTS_KEY, profile_member(*key)))
+
 
 class Test_RelevanceTeamInterests(InterestsMixin, TestCase):
     first_ids = TEAM_IDS
@@ -1130,6 +1154,44 @@ class Test_RelevanceMatchingCredits(InterestsMixin, TestCase):
             [self.relevance_redis.get(stories_asked_key(profile_id, day)) for day in days], [None] * 3
         )
 
+    def test_the_days_last_story_is_asked_about_when_the_credits_cover_it_though_not_a_whole_batch(self):
+        user, site = self.solo["archive"]
+        stories = [self.story(site, "Harbor %d" % place, days_ago=1 + place / 10) for place in range(3)]
+        self.added(user, "harbor")
+        self.unread(user)
+        learned = learned_profile(self.key(user))
+        filters = [(interest.token, interest.description) for interest in learned.interests]
+        formatted = Feed.format_stories(
+            MStory.objects(story_hash__in=[story.story_hash for story in stories])
+        )
+
+        def reserved(batch):
+            bound = jev.text_request_tokens_bound(filters, batch)
+            return math.ceil(LLMCostTracker.calculate_cost(JEV_MODEL, input_tokens=bound) * 1_000_000)
+
+        # apps/relevance/test_interests.py: what is left below the line covers any one of the stories, not all three,
+        # and one story is left of the day, whichever UTC day the run falls on.
+        one = max(reserved([story]) for story in formatted)
+        self.assertGreater(reserved(formatted), one)
+        self.spend_month(user, ai_credits.included_only_line(Profile.objects.get(user=user)) - one)
+        today = datetime.datetime.utcnow().date()
+        days = [
+            stories_asked_key(learned.profile_id, (today + datetime.timedelta(days=days)).strftime("%Y%m%d"))
+            for days in (-1, 0, 1)
+        ]
+        for day in days:
+            self.relevance_redis.set(day, matching.STORIES_ASKED_PER_DAY - 1)
+            self.addCleanup(self.relevance_redis.delete, day)
+        self.open_list(user, site)
+
+        with self.asking({"harbor": ("harbor",)}) as api:
+            self.assertEqual(self.run_matchings(), 1)
+        self.assertEqual([len(titles) for titles in api.asked()], [1])
+        self.assertEqual(
+            sorted(int(self.relevance_redis.get(day)) for day in days),
+            [matching.STORIES_ASKED_PER_DAY - 1] * 2 + [matching.STORIES_ASKED_PER_DAY],
+        )
+
 
 class Test_RelevanceMatchingFailures(InterestsMixin, TestCase):
     first_ids = FAILURE_IDS
@@ -1206,21 +1268,28 @@ class Test_RelevanceMatchingFailures(InterestsMixin, TestCase):
         self.assertEqual(self.relevance_redis.hget(answers, taken), other)
         self.assertGreater(self.relevance_redis.ttl(answers), 0)
 
-    def test_a_batch_that_runs_out_of_time_leaves_the_batches_before_it_scored_with_their_answers(self):
+    def test_a_batch_that_runs_out_of_time_leaves_the_batches_before_it_scored_and_their_list_told(self):
         from celery.exceptions import SoftTimeLimitExceeded
 
         user, site = self.solo["archive"]
         stories = [self.story(site, "Story %02d" % number, days_ago=1 + number / 100) for number in range(25)]
         self.added(user, "harbor")
         self.unread(user)
-        self.open_list(user, site)
+        snapshot = self.open_list(user, site)["relevance_snapshot"]
 
         def second_runs_out(number):
             if number == 2:
                 raise SoftTimeLimitExceeded()
 
-        with self.asking({"harbor": ("1",)}, meanwhile=second_runs_out) as api:
-            self.assertEqual(self.run_matchings(), 0)
+        with self.asking({"harbor": ("1",)}, meanwhile=second_runs_out) as api, patch.object(
+            redis.Redis, "publish"
+        ) as published:
+            answered = self.run_matchings()
+        self.assertEqual(
+            [call.args for call in published.call_args_list if call.args[1].startswith("relevance:ranked:")],
+            [(user.username, "relevance:ranked:%s" % snapshot)],
+        )
+        self.assertEqual(answered, 20)
         first = set(api.asked()[0])
         self.assertEqual(len(first), 20)
         key = self.key(user)

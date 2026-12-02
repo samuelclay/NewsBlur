@@ -35,8 +35,9 @@ usage bill or causes a charge. From the line on, and on a plan without credits, 
 stories keep the groups their local score gives them.
 
 Bounds. At most STORIES_ASKED_PER_DAY stories a profile in a UTC day (RLVz, apps/relevance/models.py
-stories_asked_key), counted as each request is about to be made, whatever comes of it; past it the rest wait for the
-next day, which bounds a run that would otherwise never stop.
+stories_asked_key): each request is sized by what is left of the day before its cost is reserved, and counted as it is
+about to be made, whatever comes of it; past it the rest wait for the next day, which bounds a run that would otherwise
+never stop.
 
 Failure. A request that fails, times out or answers for some stories only leaves those stories unasked: their claims
 are given back (apps/relevance/verdicts.py) and they keep REASON_UNPLACED, to be asked again later, never kept as a
@@ -109,16 +110,19 @@ def unplaced(scores):
     ]
 
 
-def match_stories(key, learned, stories, account=None):
+def match_stories(key, learned, stories, account=None, outcome=None):
     """Ask the decision model about stories, dicts as Feed.format_stories makes them, for the profile key's counting
     interests (learned, its LearnedProfile), as the module docstring lays out: the interests each story has no answer
     for yet, claimed for this run, a request of TEXT_STORIES_PER_REQUEST stories at a time asking only those (_requests),
-    each reserved against the credits first and counted against the day only then, its answers kept only over this
-    run's claims and its stories scored again and kept at once. account is the User the profile is kept on when the
-    caller holds it. Returns {"asked": stories sent in requests, "answered": stories answered, "matched": those
-    matching an interest, "resting": None or why it asked nothing more (RESTING_PLAN, RESTING_CREDITS, PAST_DAY or
-    NO_MODEL)}."""
-    outcome = {"asked": 0, "answered": 0, "matched": 0, "resting": None}
+    each sized by what the day still allows, reserved against the credits for that size and counted against the day
+    only then, its answers kept only over this run's claims and its stories scored again and kept at once. account is
+    the User the profile is kept on when the caller holds it. outcome, when given, is the dict the run keeps its counts
+    in as each batch is done, so a caller whose time runs out during a later batch still knows what the batches before
+    it answered. Returns it: {"asked": stories sent in requests, "answered": stories answered and scored again,
+    "matched": those matching an interest, "resting": None or why it asked nothing more (RESTING_PLAN,
+    RESTING_CREDITS, PAST_DAY or NO_MODEL)}."""
+    outcome = {} if outcome is None else outcome
+    outcome.update(asked=0, answered=0, matched=0, resting=None)
     if not learned.interests or not stories:
         return outcome
     if not jev.is_configured():
@@ -148,9 +152,16 @@ def match_stories(key, learned, stories, account=None):
     lifetimes = _lifetimes(account, {feed_id_of(story_hash) for story_hash in wanted})
     claimed = verdicts.claim(learned.profile_id, wanted, lifetimes, run, now=now)
     held = {story_hash: wanted[story_hash] for story_hash in claimed}
-    answers = {}
     try:
         for filters, batch in _requests(learned, claimed, wanted):
+            # matching.py: a request is sized by what the day still allows before its cost is reserved, so the day's
+            # last stories are asked about when the credits cover them though not a whole batch.
+            left = _left_today(learned.profile_id)
+            if left < len(batch):
+                outcome["resting"] = PAST_DAY
+                batch = batch[:left]
+                if not batch:
+                    break
             batch_stories = [stories[story_hash] for story_hash in batch]
             bound = jev.text_request_tokens_bound(filters, batch_stories)
             hold = ai_credits.reserve_included_only(
@@ -160,7 +171,8 @@ def match_stories(key, learned, stories, account=None):
                 outcome["resting"] = RESTING_CREDITS
                 break
             try:
-                # matching.py: a batch counts against the day only once its request is going out.
+                # matching.py: a batch counts against the day only once its request is going out, and a request made
+                # at the same moment may have taken what was left since.
                 allowed = _count_asked(learned.profile_id, len(batch))
                 if allowed < len(batch):
                     outcome["resting"] = PAST_DAY
@@ -189,15 +201,14 @@ def match_stories(key, learned, stories, account=None):
                 # matching.py: each batch's stories are scored again as soon as its answers are kept, so a later
                 # batch that fails or runs out of time leaves no kept answer behind a score that doesn't count it.
                 score_stories(key, [stories[story_hash] for story_hash in sorted(kept)], recompute=True)
-            answers.update((story_hash, batch_answers[story_hash]) for story_hash in kept)
+            outcome["answered"] += len(kept)
+            outcome["matched"] += sum(1 for story_hash in kept if any(batch_answers[story_hash].values()))
             if outcome["resting"]:
                 break
     finally:
         # matching.py: whatever stopped the run, a failure, its time running out or the day's or the month's limit,
         # what it claimed and didn't answer is given back, to be asked again.
         verdicts.release(learned.profile_id, held, claim)
-    outcome["answered"] = len(answers)
-    outcome["matched"] = sum(1 for matched in answers.values() if any(matched.values()))
     return outcome
 
 
@@ -229,11 +240,20 @@ def _lifetimes(account, feed_ids):
     return {feed_id: score_days(account, windows.get(feed_id)) * DAY_SECONDS for feed_id in feed_ids}
 
 
+def _asked_today_key(profile_id):
+    return stories_asked_key(profile_id, time.strftime("%Y%m%d", time.gmtime()))
+
+
+def _left_today(profile_id):
+    """How many more stories the profile document may be asked about today, counting none."""
+    return max(0, STORIES_ASKED_PER_DAY - int(relevance_redis().get(_asked_today_key(profile_id)) or 0))
+
+
 def _count_asked(profile_id, count):
     """How many of count more stories the profile document may be asked about today, counted as asked now: all of
     them while the day stays within STORIES_ASKED_PER_DAY, and what is left of it otherwise, the rest given back to the
     count."""
-    key = stories_asked_key(profile_id, time.strftime("%Y%m%d", time.gmtime()))
+    key = _asked_today_key(profile_id)
     pipeline = relevance_redis().pipeline()
     pipeline.incrby(key, count)
     pipeline.expire(key, ASKED_SECONDS)
@@ -303,7 +323,7 @@ def match_list(user_id, snapshot, profiles):
     sort again. Running out of time stops it where it is, and tells all the same. Returns how many stories were
     answered."""
     user = User.objects.select_related("profile").filter(pk=user_id).first()
-    answered = 0
+    runs = []
     left = MATCHED_PER_OPENING
     try:
         for account_id, scope, story_hashes in profiles if user and has_relevance(user) else []:
@@ -313,12 +333,19 @@ def match_list(user_id, snapshot, profiles):
                 break
             left -= len(asked)
             stories = Feed.format_stories(MStory.objects(story_hash__in=asked))
-            matched = match_stories(
-                key, learned_profile(key), stories, account=user if account_id == user_id else None
+            runs.append({})
+            match_stories(
+                key,
+                learned_profile(key),
+                stories,
+                account=user if account_id == user_id else None,
+                outcome=runs[-1],
             )
-            answered += matched["answered"]
     except SoftTimeLimitExceeded:
         logging.debug(" ---> ~FBRelevance matching of a list of %s ran out of time" % user_id)
+    # matching.py: a run whose time ran out during a later batch counts the batches before it, whose stories are
+    # scored again already.
+    answered = sum(run.get("answered", 0) for run in runs)
     if answered and user:
         redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL).publish(
             user.username, "relevance:ranked:%s" % snapshot

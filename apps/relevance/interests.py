@@ -47,6 +47,7 @@ import secrets
 import anthropic
 from django.conf import settings
 from django.contrib.auth.models import User
+from sentry_sdk import capture_exception
 
 from apps.analyzer import ai_credits
 from apps.relevance.access import has_relevance
@@ -508,7 +509,9 @@ def edit_interest(user, key, accounts, action, fields, revision):
 
     A description typed by the person is saved as typed first, and only once the edit is saved is its neutral rewrite
     asked for (_rewrite_saved), so an edit refused for any reason costs no credits, and one that someone else's edit
-    follows while the rewrite is asked for still stands."""
+    follows while the rewrite is asked for still stands. The rewrite is the saved edit's last step and its best effort:
+    whatever it raises, the edit stands as typed, the scores it changes are let go, and the edit is answered as made.
+    """
     now = datetime.datetime.utcnow()
     profile = (
         MRelevanceProfile.objects(account_id=key.account_id, scope=key.scope)
@@ -585,7 +588,16 @@ def edit_interest(user, key, accounts, action, fields, revision):
     if not _write(profile, interests, revision or None):
         return "interests_changed"
     if typed is not None:
-        _rewrite_saved(key, typed)
+        try:
+            _rewrite_saved(key, typed)
+        except Exception as e:
+            # interests.py: the edit is saved already; a rewrite that fails, in reserving its credits, in asking or in
+            # writing what came back, leaves the description as typed, and Sentry is told.
+            logging.debug(
+                " ***> ~FRRelevance rewrite of an interest typed for %s:%s failed: %s"
+                % (key.account_id, key.scope, e)
+            )
+            capture_exception(e)
     if scoring_signature(interests) != scored_before:
         forget_scores_for(key)
     return None
