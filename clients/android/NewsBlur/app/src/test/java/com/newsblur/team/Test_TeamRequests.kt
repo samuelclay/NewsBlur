@@ -71,10 +71,6 @@ class Test_TeamRequests {
             TeamRequests.Outcome(ok = false, message = null, reload = false),
             TeamRequests.outcome(TeamApi.Answer(-1, "not_allowed", " ", null)),
         )
-        assertEquals(
-            TeamRequests.Outcome(ok = false, message = null, reload = false),
-            TeamRequests.outcome(TeamApi.Answer(null, null, null, null)),
-        )
     }
 
     private fun preview(json: String): MoveToTeamPreview? = MoveToTeamPreview.parse(JsonParser.parseString(json).asJsonObject)

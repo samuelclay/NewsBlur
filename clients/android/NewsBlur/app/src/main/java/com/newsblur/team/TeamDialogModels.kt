@@ -66,14 +66,20 @@ data class TeamTransfer(
     @SerializedName("expire_date") val expireDate: String? = null,
     @SerializedName("is_pending_owner") val isPendingOwner: Boolean = false,
     @SerializedName("plan") val plan: String = "",
-    // Nothing for a comped team, which is taken over without paying.
-    @SerializedName("monthly_price") val monthlyPrice: Int = 0,
+    // 0 for a comped team, which is taken over without paying. A number for a plan billed on the web, a string such as
+    // "79.99" for one a store bills, so it is read as text (TeamPlans.costsNothing).
+    @SerializedName("monthly_price") val monthlyPrice: String? = null,
 )
 
+/** How the owner's team is paid for (apps/team/billing.py billing_canonical), the owner's only. */
 data class TeamBilling(
     @SerializedName("provider") val provider: String? = null,
     @SerializedName("comped") val comped: Boolean = false,
     @SerializedName("paid_through") val paidThrough: String? = null,
+    // The plan a switch down moves the team to when the paid month ends, a team plan or one of the owner's own.
+    @SerializedName("pending_plan") val pendingPlan: String? = null,
+    // As TeamTransfer's, and null for a team on more than 10 seats, at a price agreed with NewsBlur.
+    @SerializedName("monthly_price") val monthlyPrice: String? = null,
 )
 
 data class TeamInviteItem(

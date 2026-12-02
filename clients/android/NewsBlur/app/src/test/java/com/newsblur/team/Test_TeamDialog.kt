@@ -6,6 +6,7 @@ import com.newsblur.network.APIResponse
 import com.newsblur.network.NetworkClient
 import com.newsblur.preference.PrefsRepo
 import com.newsblur.team.TeamDialogRules.InviteOpening
+import com.newsblur.team.TeamDialogRules.JoinLinkAction
 import com.newsblur.team.TeamDialogRules.JoinState
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -28,13 +29,14 @@ class Test_TeamDialog {
         status: String = "active",
         transfer: String = "null",
         billing: String = """{"provider": "comp", "comped": true}""",
+        joinLink: String = "null",
     ): TeamPayload =
         requireNotNull(
             TeamPayload.from(
                 JsonParser
                     .parseString(
                         """{"code": 1, "team": {"id": 1, "name": "Harbor Dispatch", "plan": "team", "status": "$status",
-                        "seat_limit": 10, "seats_used": 5, "role": "$role", "transfer": $transfer, "billing": $billing,
+                        "seat_limit": 10, "seats_used": 5, "role": "$role", "transfer": $transfer, "billing": $billing, "join_link": $joinLink,
                         "members": [{"user_id": 23, "username": "maya", "role": "owner"},
                                     {"user_id": 24, "username": "devon", "role": "manager"},
                                     {"user_id": 25, "username": "priya", "role": "member"}]}}""",
@@ -93,14 +95,17 @@ class Test_TeamDialog {
     }
 
     @Test
-    fun test_the_teammate_asked_to_take_over_accepts_a_comped_team_here_and_a_paid_one_on_the_web() {
+    fun test_the_teammate_asked_to_take_over_accepts_a_comped_team_and_buys_the_plan_of_a_paid_one() {
         val asked =
             """{"pending_owner_id": 25, "pending_owner": "priya", "expire_date": "2026-12-08 10:00:00",
-            "is_pending_owner": true, "plan": "team", "monthly_price": %d}"""
-        val comped = requireNotNull(team("member", transfer = asked.format(0)).transfer)
-        val paid = requireNotNull(team("member", transfer = asked.format(48)).transfer)
+            "is_pending_owner": true, "plan": "team", "monthly_price": %s}"""
+        val comped = requireNotNull(team("member", transfer = asked.format("0")).transfer)
+        val paid = requireNotNull(team("member", transfer = asked.format("79")).transfer)
+        // Test_TeamDialog.kt: a team a store bills names its price as text, which must still read as a team.
+        val storePaid = requireNotNull(team("member", transfer = asked.format("\"79.99\"")).transfer)
         assertEquals(TeamDialogRules.TransferAcceptance.ACCEPT, TeamDialogRules.transferAcceptance(comped))
-        assertEquals(TeamDialogRules.TransferAcceptance.ON_THE_WEB, TeamDialogRules.transferAcceptance(paid))
+        assertEquals(TeamDialogRules.TransferAcceptance.BUY, TeamDialogRules.transferAcceptance(paid))
+        assertEquals(TeamDialogRules.TransferAcceptance.BUY, TeamDialogRules.transferAcceptance(storePaid))
         assertEquals(
             "The team stays comped, so they have nothing to pay, and you stay on as a manager.",
             TeamStringsXml.string(TeamDialogRules.handOverNote(team("owner"))),
@@ -385,5 +390,53 @@ class Test_TeamDialog {
         assertTrue(sending.start())
         sending.finished(ok = true)
         assertFalse(sending.start())
+    }
+
+    @Test
+    fun test_a_failed_read_of_the_activity_log_is_offered_again_for_its_own_page() {
+        fun page(
+            hasMore: Boolean,
+            vararg ids: Long,
+        ) = TeamActivityPage(ids.map { TeamActivityEntry(id = it, action = "folder_created") }, hasMore)
+
+        var log = TeamActivityLog().afterTeam(team("manager"))
+        log = requireNotNull(log.begin(1))
+        log = log.answered(log.read, 1, page(true, 3, 2), null)
+        log = requireNotNull(log.begin(2))
+        log = log.answered(log.read, 2, page(false, 1), null)
+        assertNull(log.nextRead())
+        // Test_TeamDialog.kt: a pull to refresh reads the first page again, and it fails with every page on screen.
+        log = requireNotNull(log.begin(1))
+        log = log.answered(log.read, 1, null, "That didn't work. Please try again.")
+        assertEquals(listOf(3L, 2L, 1L), log.entries.map { it.id })
+        assertEquals(TeamActivityLog.NextRead(1, retry = true), log.nextRead())
+        log = requireNotNull(log.begin(1))
+        log = log.answered(log.read, 1, page(true, 4, 3), null)
+        assertEquals(TeamActivityLog.NextRead(2, retry = false), log.nextRead())
+        // Test_TeamDialog.kt: Show more that fails is offered again for the same page.
+        log = requireNotNull(log.begin(2))
+        log = log.answered(log.read, 2, null, "That didn't work. Please try again.")
+        assertEquals(TeamActivityLog.NextRead(2, retry = true), log.nextRead())
+    }
+
+    @Test
+    fun test_a_join_link_neither_made_nor_read_again_offers_only_to_read_the_team_until_it_is_read() {
+        val linked = team("owner", joinLink = """{"url": "https://www.newsblur.com/team/join/abc"}""")
+        val shown = listOf(JoinLinkAction.COPY, JoinLinkAction.SHARE, JoinLinkAction.NEW, JoinLinkAction.OFF)
+        assertEquals(shown, TeamDialogRules.JoinLinkRow().actions(linked))
+        assertEquals(listOf(JoinLinkAction.MAKE), TeamDialogRules.JoinLinkRow().actions(team("owner")))
+        // Test_TeamDialog.kt: a new link got no answer and the team read after it got none either: the link on screen
+        // may be one the server replaced, so nothing copies, shares or makes one.
+        var row = TeamDialogRules.JoinLinkRow().afterMake(TeamDialogRules.JoinLinkAnswer.UNKNOWN, teamRead = false)
+        assertEquals(listOf(JoinLinkAction.READ_AGAIN), row.actions(linked))
+        assertEquals(listOf(JoinLinkAction.READ_AGAIN), row.actions(team("owner")))
+        assertEquals(row, row.afterMake(TeamDialogRules.JoinLinkAnswer.REFUSED, teamRead = false))
+        // Test_TeamDialog.kt: any answer with the team brings the row back, saying it shows the team's link now.
+        row = row.afterTeamRead()
+        assertEquals(shown, row.actions(linked))
+        assertTrue(row.unsure)
+        val unknown = TeamDialogRules.JoinLinkAnswer.UNKNOWN
+        assertEquals(TeamDialogRules.JoinLinkRow(unsure = true), TeamDialogRules.JoinLinkRow().afterMake(unknown, teamRead = true))
+        assertEquals(TeamDialogRules.JoinLinkRow(), row.afterMake(TeamDialogRules.JoinLinkAnswer.MADE, teamRead = true))
     }
 }

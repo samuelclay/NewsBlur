@@ -31,13 +31,19 @@ object TeamRequests {
 
     // TeamRequests.kt: each folder request has one form by team and folder id (null for the top level folder), which
     // the team dialog's Folders tab (TeamFoldersPane.kt) sends from the folder listing, and one by the feed list's team
-    // folders, which the menus send (TeamMenuActions.kt).
+    // folders, which the menus send (TeamMenuActions.kt). Adding a site and making a folder go out once: sent again
+    // after the server saved them, they would be refused as already there (apps/team/folder_edits.py), so no answer
+    // reads the folders again instead (outcome, TeamFolderRules.folderAnswer).
 
     fun addSite(
         teamId: Long,
         folderId: Long?,
         url: String,
-    ) = Request("/team/folders/add_site", base(teamId) + folderParam("folder_id", folderId) + ("url" to url.trim()))
+    ) = Request(
+        "/team/folders/add_site",
+        base(teamId) + folderParam("folder_id", folderId) + ("url" to url.trim()),
+        retry = false,
+    )
 
     fun addSite(
         team: TeamState,
@@ -49,7 +55,11 @@ object TeamRequests {
         teamId: Long,
         parentId: Long?,
         title: String,
-    ) = Request("/team/folders/create", base(teamId) + folderParam("parent_id", parentId) + ("title" to title.trim()))
+    ) = Request(
+        "/team/folders/create",
+        base(teamId) + folderParam("parent_id", parentId) + ("title" to title.trim()),
+        retry = false,
+    )
 
     fun createFolder(
         team: TeamState,
@@ -209,19 +219,38 @@ object TeamRequests {
         /** The server's own words for a refusal, or null to say "That didn't work. Please try again." */
         val message: String?,
         val reload: Boolean,
+        /** No answer came, so the change may have been made: the feed list is read again and the menu says so. */
+        val unanswered: Boolean = false,
     )
 
     /**
      * A change that went through reads the feed list again. A refusal says the server's own message where the person
      * asked; one for a folder or site the server no longer finds for this person (a teammate deleted it or stopped
-     * giving it to them a moment ago) reads the feed list again too, so it leaves the list. No answer at all can be
-     * tried again.
+     * giving it to them a moment ago) reads the feed list again too, so it leaves the list. No answer at all may hide a
+     * change the server made, so the feed list is read again before it is tried again.
      */
     fun outcome(answer: TeamApi.Answer): Outcome {
-        val code = answer.code ?: return Outcome(ok = false, message = null, reload = false)
+        val code = answer.code ?: return Outcome(ok = false, message = null, reload = true, unanswered = true)
         if (code >= 0) return Outcome(ok = true, message = null, reload = true)
         return Outcome(ok = false, message = answer.message?.takeIf { it.isNotBlank() }, reload = answer.reason == "not_found")
     }
+
+    /** Whether this account may buy a team plan on Google Play, answered with the account id to buy it with. */
+    fun playPurchase() = Request("/team/play_purchase", emptyList())
+
+    /**
+     * A Google Play purchase for the server to read from Google (apps/profile/views.py save_android_receipt). Sent
+     * again, it answers the same, so the network client's retry is safe.
+     */
+    fun savePlayPurchase(purchase: TeamStorePurchase) =
+        Request(
+            "/profile/save_android_receipt",
+            listOfNotNull(
+                purchase.orderId?.let { "order_id" to it },
+                "product_id" to purchase.productId,
+                "purchase_token" to purchase.token,
+            ),
+        )
 
     fun moveToTeam(
         team: TeamState,

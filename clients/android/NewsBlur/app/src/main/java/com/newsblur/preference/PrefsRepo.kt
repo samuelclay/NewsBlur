@@ -25,6 +25,7 @@ import com.newsblur.network.APIConstants
 import com.newsblur.network.domain.AiCredits
 import com.newsblur.push.PushMessaging
 import com.newsblur.service.SubscriptionSyncService
+import com.newsblur.team.TeamPlanViewer
 import com.newsblur.realtime.RealtimeUpdates
 import com.newsblur.service.SyncService
 import com.newsblur.service.SyncServiceState
@@ -324,6 +325,14 @@ class PrefsRepo(
 
     fun setHasStoredTeamState(stored: Boolean) {
         prefs.edit { putBoolean(PrefConstants.TEAM_STATE_STORED, stored) }
+    }
+
+    // PrefsRepo.kt: the team plan this account is on (TeamBilling.kt TeamPlanViewer), from the last feed list or
+    // purchase answer, for the premium screen's "For teams" row. Cleared with every preference on logout.
+    fun getTeamPlanViewer(): TeamPlanViewer = TeamPlanViewer.parse(prefs.getString(PrefConstants.TEAM_PLAN_VIEWER, null))
+
+    fun setTeamPlanViewer(viewer: TeamPlanViewer) {
+        prefs.edit { putString(PrefConstants.TEAM_PLAN_VIEWER, viewer.toJson()) }
     }
 
     fun getUserDetails(): UserDetails =

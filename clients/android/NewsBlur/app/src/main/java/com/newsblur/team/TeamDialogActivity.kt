@@ -13,11 +13,9 @@ import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
-import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.newsblur.R
 import com.newsblur.activity.NbActivity
 import com.newsblur.databinding.ActivityTeamDialogBinding
@@ -84,8 +82,8 @@ class TeamDialogActivity : NbActivity() {
 
     private var activity = TeamActivityLog()
 
-    // TeamDialogActivity.kt: what the join link row says after a new link was asked for and no answer came.
-    private var joinLinkNote: String? = null
+    // TeamDialogActivity.kt: what the join link row knows of the team's link after a new one was asked for.
+    private var joinLink = TeamDialogRules.JoinLinkRow()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -168,14 +166,30 @@ class TeamDialogActivity : NbActivity() {
                 }
                 val first = team == null
                 loadFailed = false
-                team = loaded
-                // TeamDialogActivity.kt: the log is read again after every team load, and from scratch when the
-                // viewer's team or role changed, since what it holds depends on the role (TeamActivityLog.kt).
-                activity = activity.afterTeam(loaded)
-                if (tab == Tab.ACTIVITY && activity.stale) loadActivity(1)
-                if (first || showTab) pane.tabShown(tab)
+                val reader = adopt(loaded)
+                if ((first || showTab) && !reader) pane.tabShown(tab)
                 render()
             }
+    }
+
+    /**
+     * Takes the team from any answer that carries it. The Activity log and the Folders and Coverage tabs hold only what
+     * the viewer's role may see, so when the team or the role changed, what they read goes, along with any answer
+     * still on its way, and the tab showing is read again for the role the viewer has now (TeamActivityLog.kt,
+     * TeamFoldersPane.kt teamLoaded). True when that happened.
+     */
+    internal fun adopt(loaded: TeamPayload): Boolean {
+        team = loaded
+        // TeamDialogActivity.kt: the log is read again after every answer with the team, a showing one at once.
+        activity = activity.afterTeam(loaded)
+        if (tab == Tab.ACTIVITY && activity.stale) loadActivity(1)
+        joinLink = joinLink.afterTeamRead()
+        val reader = pane.teamLoaded(loaded)
+        if (reader) {
+            confirming = null
+            pane.tabShown(tab)
+        }
+        return reader
     }
 
     // ===== What TeamFoldersPane.kt asks of the dialog =====
@@ -259,7 +273,7 @@ class TeamDialogActivity : NbActivity() {
             Tab.ACTIVITY -> renderActivity(content, team)
             Tab.FOLDERS -> pane.renderFolders(content, team)
             Tab.COVERAGE -> pane.renderCoverage(content)
-            Tab.BILLING -> renderPlaceholder(content, R.string.team_placeholder_billing)
+            Tab.BILLING -> TeamBillingTab(this, views, prefsRepo).render(content, team)
         }
     }
 
@@ -323,14 +337,6 @@ class TeamDialogActivity : NbActivity() {
         }
     }
 
-    private fun renderPlaceholder(
-        content: LinearLayout,
-        text: Int,
-    ) {
-        val group = views.group(content, null)
-        group.addView(views.text(getString(text)).apply { setPadding(0, UIUtils.dp2px(context, 6), 0, 0) })
-    }
-
     // ===== Members =====
 
     private fun renderMembers(
@@ -361,8 +367,13 @@ class TeamDialogActivity : NbActivity() {
                 getString(R.string.team_ended_teammate, team.owner?.username ?: getString(R.string.team_owner_fallback))
             }
         val notice = views.notice(content, null, text, warning = true)
-        // TeamDialogActivity.kt: renewing is paying for the plan, which comes to the app with billing.
-        if (team.role == TeamDialogRules.ROLE_OWNER) notice.addView(views.secondary(getString(R.string.team_ended_renew_on_web)))
+        // TeamDialogActivity.kt: renewing is buying the plan again, in the premium screen's "For teams" row.
+        if (team.role == TeamDialogRules.ROLE_OWNER) {
+            views.buttons(
+                notice,
+                views.button(getString(R.string.team_billing_renew), TeamSheetViews.Kind.MAIN) { TeamBillingTab.openTeamPlans(this) },
+            )
+        }
     }
 
     private fun renderTransferRequest(
@@ -378,24 +389,23 @@ class TeamDialogActivity : NbActivity() {
             if (accepts) {
                 views.bolded(R.string.team_transfer_comped, plan to false, owner to true, date to false)
             } else {
-                views.bolded(
-                    R.string.team_transfer_paid,
-                    plan to false,
-                    transfer.monthlyPrice.toString() to false,
-                    owner to true,
-                    date to false,
-                )
+                views.bolded(R.string.team_transfer_paid, plan to false, owner to true, date to false)
             }
         val notice = views.notice(content, views.bolded(R.string.team_transfer_title, owner to true, team.name to true), body)
         val key = "transfer"
-        if (!accepts) notice.addView(views.secondary(getString(R.string.team_transfer_on_web)))
         val buttons = mutableListOf<View>()
-        if (accepts) {
-            buttons +=
+        buttons +=
+            if (accepts) {
                 views.button(getString(R.string.team_transfer_accept), TeamSheetViews.Kind.MAIN, enabled = key !in busy) {
                     act(key, TeamDialogRequests.acceptHandOver(team), reloadFeeds = true)
                 }
-        }
+            } else {
+                // TeamDialogActivity.kt: a team that is paid for is taken over by buying its plan, in the premium
+                // screen's "For teams" row (TeamPlanRules.Kind.TAKE_OVER), with the price the store asks.
+                views.button(getString(R.string.team_transfer_accept_pay), TeamSheetViews.Kind.MAIN, enabled = key !in busy) {
+                    TeamBillingTab.openTeamPlans(this)
+                }
+            }
         buttons +=
             views.button(
                 getString(R.string.team_transfer_decline),
@@ -470,7 +480,11 @@ class TeamDialogActivity : NbActivity() {
                     getString(if (team.seatLimit > 10) R.string.team_more_seats_bigger else R.string.team_more_seats_title),
                     getString(R.string.team_more_seats_hint),
                 )
-            views.buttons(more, views.button(getString(R.string.team_get_in_touch)) { askForSeats(team) })
+            val title = if (team.seatLimit > 10) R.string.team_more_seats_bigger else R.string.team_more_seats_title
+            views.buttons(
+                more,
+                views.button(getString(R.string.team_get_in_touch)) { TeamContactForm.show(this, views, teamApi, team.name, title) },
+            )
         }
     }
 
@@ -652,74 +666,86 @@ class TeamDialogActivity : NbActivity() {
         val key = "join_link"
         val row = views.row(group, getString(R.string.team_join_link_label), getString(R.string.team_join_link_hint))
         val link = team.joinLink
-        when {
-            confirming == "join_link_new" || confirming == "join_link_off" -> {
-                val making = confirming == "join_link_new"
-                views.confirm(
-                    row,
-                    getString(if (making) R.string.team_join_link_new_question else R.string.team_join_link_off_question),
-                    getString(
-                        if (key in
-                            busy
-                        ) {
-                            R.string.team_working
-                        } else if (making) {
-                            R.string.team_join_link_new
-                        } else {
-                            R.string.team_join_link_off
-                        },
-                    ),
-                    busy = key in busy,
-                    error = errors[key],
-                    onAction = {
-                        if (making) {
-                            makeJoinLink(team)
-                        } else {
-                            act(key, TeamDialogRequests.turnJoinLinkOff(team)) { confirming = null }
-                        }
+        if (confirming == "join_link_new" || confirming == "join_link_off") {
+            val making = confirming == "join_link_new"
+            views.confirm(
+                row,
+                getString(if (making) R.string.team_join_link_new_question else R.string.team_join_link_off_question),
+                getString(
+                    if (key in
+                        busy
+                    ) {
+                        R.string.team_working
+                    } else if (making) {
+                        R.string.team_join_link_new
+                    } else {
+                        R.string.team_join_link_off
                     },
-                    onCancel = {
-                        confirming = null
-                        errors.remove(key)
-                        render()
-                    },
-                )
-                return
-            }
-            link != null -> {
-                row.addView(
-                    views.text(link.url, 13f).apply {
-                        setTextIsSelectable(true)
-                        textDirection = View.TEXT_DIRECTION_LTR
-                    },
-                )
-                views.buttons(
-                    row,
-                    views.button(getString(R.string.team_join_link_copy)) { copyLink(link.url) },
-                    views.button(getString(R.string.team_join_link_share)) { shareLink(link.url) },
-                )
-                row.addView(
-                    views.link(getString(R.string.team_join_link_new), getString(R.string.team_join_link_new_note)) {
-                        askAbout("join_link_new", key)
-                    },
-                )
-                row.addView(
-                    views.link(getString(R.string.team_join_link_off), getString(R.string.team_join_link_off_note)) {
-                        askAbout("join_link_off", key)
-                    },
-                )
-            }
-            else -> {
-                row.addView(views.secondary(getString(R.string.team_join_link_none)))
-                views.buttons(
-                    row,
-                    views.button(getString(R.string.team_join_link_make), enabled = key !in busy) {
+                ),
+                busy = key in busy,
+                error = errors[key],
+                onAction = {
+                    if (making) {
                         makeJoinLink(team)
-                    },
-                )
-            }
+                    } else {
+                        act(key, TeamDialogRequests.turnJoinLinkOff(team)) { confirming = null }
+                    }
+                },
+                onCancel = {
+                    confirming = null
+                    errors.remove(key)
+                    render()
+                },
+            )
+            return
         }
-        joinLinkNote?.let { row.addView(views.secondary(it).apply { setPadding(0, UIUtils.dp2px(context, 6), 0, 0) }) }
+        val actions = joinLink.actions(team)
+        if (link != null && TeamDialogRules.JoinLinkAction.COPY in actions) {
+            row.addView(
+                views.text(link.url, 13f).apply {
+                    setTextIsSelectable(true)
+                    textDirection = View.TEXT_DIRECTION_LTR
+                },
+            )
+            views.buttons(
+                row,
+                views.button(getString(R.string.team_join_link_copy)) { copyLink(link.url) },
+                views.button(getString(R.string.team_join_link_share)) { shareLink(link.url) },
+            )
+            row.addView(
+                views.link(getString(R.string.team_join_link_new), getString(R.string.team_join_link_new_note)) {
+                    askAbout("join_link_new", key)
+                },
+            )
+            row.addView(
+                views.link(getString(R.string.team_join_link_off), getString(R.string.team_join_link_off_note)) {
+                    askAbout("join_link_off", key)
+                },
+            )
+        }
+        if (TeamDialogRules.JoinLinkAction.MAKE in actions) {
+            row.addView(views.secondary(getString(R.string.team_join_link_none)))
+            views.buttons(
+                row,
+                views.button(getString(R.string.team_join_link_make), enabled = key !in busy) {
+                    makeJoinLink(team)
+                },
+            )
+        }
+        if (TeamDialogRules.JoinLinkAction.READ_AGAIN in actions) {
+            row.addView(views.error(getString(R.string.team_join_link_unread)))
+            views.buttons(
+                row,
+                views.button(getString(if (key in busy) R.string.team_loading else R.string.team_try_again), enabled = key !in busy) {
+                    readJoinLinkAgain()
+                },
+            )
+        }
+        if (joinLink.unsure) {
+            row.addView(
+                views.secondary(getString(R.string.team_join_link_unsure)).apply { setPadding(0, UIUtils.dp2px(context, 6), 0, 0) },
+            )
+        }
         errors[key]?.let { row.addView(views.error(it)) }
     }
 
@@ -727,22 +753,25 @@ class TeamDialogActivity : NbActivity() {
      * Makes a new join link, which replaces the team's link on every call (apps/team/models.py
      * Team.create_join_link). So it is sent once, never retried (TeamDialogRequests.makeJoinLink), and when no answer
      * comes the team is read again and its link as it is now is shown, before the control can be pressed again: a
-     * second press can't replace a link someone already copied without the person seeing it first.
+     * second press can't replace a link someone already copied without the person seeing it first. When the team
+     * can't be read either, the row offers nothing but reading it again (TeamDialogRules.JoinLinkRow).
      */
     private fun makeJoinLink(team: TeamPayload) {
         val key = "join_link"
         if (key in busy) return
         busy += key
         errors.remove(key)
-        joinLinkNote = null
+        joinLink = TeamDialogRules.JoinLinkRow()
         render()
         lifecycleScope.launch {
             val answer = teamApi.send(TeamDialogRequests.makeJoinLink(team))
-            when (TeamDialogRules.joinLinkAnswer(answer)) {
+            val made = TeamDialogRules.joinLinkAnswer(answer)
+            when (made) {
                 TeamDialogRules.JoinLinkAnswer.MADE -> {
-                    TeamPayload.from(answer.body)?.let { this@TeamDialogActivity.team = it }
+                    TeamPayload.from(answer.body)?.let { adopt(it) }
                     pill = getString(R.string.team_saved)
                     confirming = null
+                    joinLink = joinLink.afterMake(made, teamRead = true)
                 }
                 TeamDialogRules.JoinLinkAnswer.REFUSED ->
                     errors[key] = answer.message?.takeIf { it.isNotBlank() } ?: getString(R.string.team_menu_refused)
@@ -750,14 +779,24 @@ class TeamDialogActivity : NbActivity() {
                     val reread = teamApi.send(TeamDialogRequests.load())
                     val current = TeamPayload.from(reread.body)?.takeIf { reread.ok }
                     confirming = null
-                    if (current != null) {
-                        this@TeamDialogActivity.team = current
-                        joinLinkNote = getString(R.string.team_join_link_unsure)
-                    } else {
-                        errors[key] = getString(R.string.team_join_link_unread)
-                    }
+                    current?.let { adopt(it) }
+                    joinLink = joinLink.afterMake(made, teamRead = current != null)
                 }
             }
+            busy -= key
+            render()
+        }
+    }
+
+    // TeamDialogActivity.kt: the join link row's Try again after neither a new link's answer nor the team came back.
+    private fun readJoinLinkAgain() {
+        val key = "join_link"
+        if (key in busy) return
+        busy += key
+        render()
+        lifecycleScope.launch {
+            val reread = teamApi.send(TeamDialogRequests.load())
+            TeamPayload.from(reread.body)?.takeIf { reread.ok }?.let { adopt(it) }
             busy -= key
             render()
         }
@@ -896,7 +935,7 @@ class TeamDialogActivity : NbActivity() {
             when {
                 log.error != null -> {
                     group.addView(views.error(log.error))
-                    views.buttons(group, views.button(getString(R.string.team_try_again)) { loadActivity(1) })
+                    views.buttons(group, views.button(getString(R.string.team_try_again)) { loadActivity(log.failedPage ?: 1) })
                 }
                 log.loading || log.stale -> group.addView(views.secondary(getString(R.string.team_loading)))
                 else ->
@@ -907,18 +946,16 @@ class TeamDialogActivity : NbActivity() {
             return
         }
         for (entry in log.entries) renderEntry(group, team, entry)
-        if (log.hasMore || log.error != null) {
-            log.error?.let { group.addView(views.error(it)) }
-            views.buttons(
-                group,
-                views.button(
-                    getString(if (log.loading) R.string.team_loading else R.string.team_activity_show_more),
-                    enabled = !log.loading,
-                ) {
-                    loadActivity(log.page + 1)
-                },
-            )
-        }
+        log.error?.let { group.addView(views.error(it)) }
+        // TeamDialogActivity.kt: a read that failed is offered again for its own page (TeamActivityLog.nextRead).
+        val next = log.nextRead() ?: return
+        val label =
+            when {
+                log.loading -> R.string.team_loading
+                next.retry -> R.string.team_try_again
+                else -> R.string.team_activity_show_more
+            }
+        views.buttons(group, views.button(getString(label), enabled = !log.loading) { loadActivity(next.page) })
     }
 
     private fun renderEntry(
@@ -1017,7 +1054,7 @@ class TeamDialogActivity : NbActivity() {
             val answer = teamApi.send(request)
             busy -= key
             if (answer.ok) {
-                TeamPayload.from(answer.body)?.let { team = it }
+                TeamPayload.from(answer.body)?.let { adopt(it) }
                 pill = getString(saved)
                 after()
                 if (reloadFeeds) reloadFeeds()
@@ -1045,7 +1082,7 @@ class TeamDialogActivity : NbActivity() {
             val answer = teamApi.send(TeamDialogRequests.invite(team, typed, inviteRole))
             busy -= key
             if (answer.ok) {
-                TeamPayload.from(answer.body)?.let { this@TeamDialogActivity.team = it }
+                TeamPayload.from(answer.body)?.let { adopt(it) }
                 drafts.remove("invite_emails")
                 pill = getString(R.string.team_invites_sent)
             } else {
@@ -1082,51 +1119,6 @@ class TeamDialogActivity : NbActivity() {
             reloadFeeds()
             finish()
         }
-    }
-
-    // TeamDialogActivity.kt: "More than 10 teammates? Get in touch" asks NewsBlur by email (apps/team/views.py contact),
-    // in a form of the web's three fields; the server's message says it was sent.
-    private fun askForSeats(team: TeamPayload) {
-        val form = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val padding = UIUtils.dp2px(this, 20)
-        form.setPadding(padding, UIUtils.dp2px(this, 8), padding, 0)
-        var name = team.name
-        var seats = ""
-        var note = ""
-        form.addView(views.input(name, R.string.team_contact_team_name) { name = it })
-        form.addView(views.input("", R.string.team_contact_seats, numeric = true) { seats = it })
-        form.addView(views.input("", R.string.team_contact_note, lines = 3) { note = it })
-        val dialog =
-            MaterialAlertDialogBuilder(this)
-                .setTitle(if (team.seatLimit > 10) R.string.team_more_seats_bigger else R.string.team_more_seats_title)
-                .setView(form)
-                .setPositiveButton(R.string.team_contact_send, null)
-                .setNegativeButton(R.string.team_cancel, null)
-                .create()
-        val error = views.error("").apply { isVisible = false }
-        form.addView(error)
-        // TeamDialogActivity.kt: each request emails NewsBlur, so Send sends once at a time and goes grey meanwhile.
-        val sending = TeamDialogRules.OneAtATime()
-        dialog.setOnShowListener {
-            val send = dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
-            send.setOnClickListener {
-                if (!sending.start()) return@setOnClickListener
-                send.isEnabled = false
-                lifecycleScope.launch {
-                    val answer = teamApi.send(TeamDialogRequests.askForSeats(name, seats, note))
-                    sending.finished(answer.ok)
-                    if (answer.ok) {
-                        dialog.dismiss()
-                        Toast.makeText(this@TeamDialogActivity, answer.message ?: getString(R.string.team_saved), Toast.LENGTH_LONG).show()
-                    } else {
-                        send.isEnabled = true
-                        error.text = answer.message ?: getString(R.string.team_menu_refused)
-                        error.isVisible = true
-                    }
-                }
-            }
-        }
-        dialog.show()
     }
 
     private fun copyLink(url: String) {

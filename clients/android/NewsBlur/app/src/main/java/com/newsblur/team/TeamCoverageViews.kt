@@ -874,9 +874,8 @@ class TeamCoverageViews(
             row.addView(views.secondary(views.sentence(detail)))
             return
         }
-        val key = "stale_days"
         val days = pane.coveragePendingDays ?: data.staleDays
-        val saving = key in pane.busy
+        val saving = pane.coveragePendingDays != null
         val items =
             TeamCoverageRules.staleChoices(days).map { choice ->
                 TeamSheetViews.ChipItem(plural(R.plurals.team_coverage_days, choice), choice == days, !saving) { checked ->
@@ -885,7 +884,7 @@ class TeamCoverageViews(
                 }
             }
         views.chips(row, items, activity.dark, single = true)
-        pane.errors[key]?.let { row.addView(views.error(it)) }
+        pane.staleDaysError?.let { row.addView(views.error(it)) }
     }
 
     private companion object {

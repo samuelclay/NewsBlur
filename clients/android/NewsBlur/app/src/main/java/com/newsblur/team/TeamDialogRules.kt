@@ -105,14 +105,15 @@ object TeamDialogRules {
     }
 
     /**
-     * What the teammate asked to take the team over can do here: a comped team is accepted with nothing to pay
-     * (apps/team/views.py accept_transfer); a paid one is taken over by buying its plan, which comes to the app with
-     * billing, so until then it is accepted on the web and only declined here.
+     * What the teammate asked to take the team over can do: a comped team is accepted with nothing to pay
+     * (apps/team/views.py accept_transfer, which takes only a comp); a paid one is taken over by buying its plan with
+     * any provider, whoever billed the team before (apps/team/billing.py record_team_payment), which this app does in
+     * the premium screen's "For teams" row (TeamPlanRules.Kind.TAKE_OVER).
      */
-    enum class TransferAcceptance { ACCEPT, ON_THE_WEB }
+    enum class TransferAcceptance { ACCEPT, BUY }
 
     fun transferAcceptance(transfer: TeamTransfer): TransferAcceptance =
-        if (transfer.monthlyPrice == 0) TransferAcceptance.ACCEPT else TransferAcceptance.ON_THE_WEB
+        if (TeamPlans.costsNothing(transfer.monthlyPrice)) TransferAcceptance.ACCEPT else TransferAcceptance.BUY
 
     /**
      * What a new join link's answer means (TeamDialogActivity.kt makeJoinLink): made, with the team and its new link;
@@ -128,6 +129,40 @@ object TeamDialogRules {
             answer.ok -> JoinLinkAnswer.UNKNOWN
             else -> JoinLinkAnswer.REFUSED
         }
+
+    enum class JoinLinkAction { COPY, SHARE, NEW, OFF, MAKE, READ_AGAIN }
+
+    /**
+     * The join link row as far as the dialog knows the team's link. unsure: a new link got no answer and the team read
+     * after it shows the link the team has now, which is said under it. unread: the team couldn't be read after it
+     * either, so the link on screen may be one the server already replaced. The row then offers only to read the team
+     * again, and comes back once any answer carrying the team does.
+     */
+    data class JoinLinkRow(
+        val unsure: Boolean = false,
+        val unread: Boolean = false,
+    ) {
+        /** After a new link's answer; teamRead says whether the team was read again after no answer came. */
+        fun afterMake(
+            answer: JoinLinkAnswer,
+            teamRead: Boolean,
+        ): JoinLinkRow =
+            when (answer) {
+                JoinLinkAnswer.MADE -> JoinLinkRow()
+                JoinLinkAnswer.REFUSED -> this
+                JoinLinkAnswer.UNKNOWN -> if (teamRead) JoinLinkRow(unsure = true) else JoinLinkRow(unread = true)
+            }
+
+        /** After any answer that carries the team, which shows the link it has now. */
+        fun afterTeamRead(): JoinLinkRow = if (unread) JoinLinkRow(unsure = true) else this
+
+        fun actions(team: TeamPayload): List<JoinLinkAction> =
+            when {
+                unread -> listOf(JoinLinkAction.READ_AGAIN)
+                team.joinLink != null -> listOf(JoinLinkAction.COPY, JoinLinkAction.SHARE, JoinLinkAction.NEW, JoinLinkAction.OFF)
+                else -> listOf(JoinLinkAction.MAKE)
+            }
+    }
 
     /**
      * A request a button sends, one at a time (TeamDialogActivity.kt askForSeats, which emails NewsBlur): a press while

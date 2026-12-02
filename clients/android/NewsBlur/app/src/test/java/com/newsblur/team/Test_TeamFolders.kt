@@ -2,7 +2,15 @@ package com.newsblur.team
 
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import com.newsblur.domain.ValueMultimap
+import com.newsblur.network.APIResponse
+import com.newsblur.network.NetworkClient
 import com.newsblur.team.TeamFolderRules.FolderAnswer
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -247,8 +255,7 @@ class Test_TeamFolders {
             FolderAnswer.Refused("That folder isn't there any more.", reread = true),
             TeamFolderRules.folderAnswer(TeamApi.Answer(-1, "not_found", "That folder isn't there any more.", json("""{"code": -1}"""))),
         )
-        // Test_TeamFolders.kt: no answer, or an answer without the folders, says the app's own words.
-        assertEquals(FolderAnswer.Refused(null, reread = false), TeamFolderRules.folderAnswer(TeamApi.Answer(null, null, null, null)))
+        // Test_TeamFolders.kt: an answer without the folders says the app's own words.
         assertEquals(
             FolderAnswer.Refused(null, reread = false),
             TeamFolderRules.folderAnswer(TeamApi.Answer(1, null, null, json("""{"code": 1}"""))),
@@ -305,4 +312,22 @@ class Test_TeamFolders {
         assertEquals("devon", listing.folder("Labor").sites[1].mutedBy)
         assertEquals(listOf(maya, devon, jordan), listing.folder("Competitors").effectiveAudience)
     }
+
+    @Test
+    fun test_a_new_folder_or_site_goes_out_once_and_no_answer_reads_the_folders_again() =
+        runBlocking {
+            val network = mockk<NetworkClient>()
+            val lost = mockk<APIResponse>()
+            every { lost.isError } returns true
+            coEvery { network.post(any(), any<ValueMultimap>()) } returns lost
+            coEvery { network.postWithoutRetry(any(), any(), any()) } returns lost
+            val api = TeamApi(network)
+            val made = api.send(TeamRequests.createFolder(1, null, "Zz piece 4 Android"))
+            val added = api.send(TeamRequests.addSite(1, 2, "example.com"))
+            // Test_TeamFolders.kt: sent again after the server saved them, both would be refused as already there.
+            coVerify(exactly = 0) { network.post(any(), any<ValueMultimap>()) }
+            coVerify(exactly = 2) { network.postWithoutRetry(any(), any(), any()) }
+            assertEquals(FolderAnswer.Unanswered, TeamFolderRules.folderAnswer(made))
+            assertEquals(TeamRequests.Outcome(ok = false, message = null, reload = true, unanswered = true), TeamRequests.outcome(added))
+        }
 }

@@ -92,12 +92,20 @@ object TeamFolderRules {
             val message: String?,
             val reread: Boolean,
         ) : FolderAnswer
+
+        /**
+         * No answer came, so the server may have made the change (a folder made or a site added goes out once,
+         * TeamRequests.kt): the folders and the feed list are read again, and the control says to look before trying
+         * again.
+         */
+        data object Unanswered : FolderAnswer
     }
 
     fun folderAnswer(answer: TeamApi.Answer): FolderAnswer {
         val listing = TeamFolderListing.from(answer.body)
         val body = answer.body
         if (answer.ok && listing != null && body != null) return FolderAnswer.Changed(listing, body)
+        if (answer.code == null) return FolderAnswer.Unanswered
         return FolderAnswer.Refused(answer.message?.takeIf { it.isNotBlank() && !answer.ok }, reread = answer.reason == "not_found")
     }
 

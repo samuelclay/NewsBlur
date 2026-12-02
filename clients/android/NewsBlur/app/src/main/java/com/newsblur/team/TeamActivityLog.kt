@@ -6,7 +6,8 @@ package com.newsblur.team
  * member only the bulk marks (apps/team/reads.py as_seen_by_member). So the entries are kept for one team and role.
  * When GET /team/ answers with another team or role, everything read before is dropped, and so is any page still on its
  * way, and the log is read again. Every other answer of GET /team/ marks the log to be read again (a teammate's mark,
- * a pull to refresh, the dialog coming back), and so does showing the tab.
+ * a pull to refresh, the dialog coming back), and so does showing the tab. A read that fails is offered again for its
+ * own page, so a failed refresh of the first page is tried again as the first page, never skipped past.
  */
 data class TeamActivityLog(
     val entries: List<TeamActivityEntry> = emptyList(),
@@ -14,6 +15,8 @@ data class TeamActivityLog(
     val hasMore: Boolean = false,
     val loading: Boolean = false,
     val error: String? = null,
+    // TeamActivityLog.kt: the page whose read failed, offered again under the entries.
+    val failedPage: Int? = null,
     val stale: Boolean = true,
     // TeamActivityLog.kt: the team and role the entries were read for, and the newest read's number.
     val readFor: Pair<Long, String>? = null,
@@ -35,7 +38,7 @@ data class TeamActivityLog(
      */
     fun begin(page: Int): TeamActivityLog? {
         if (loading && page != 1) return null
-        return copy(loading = true, error = null, stale = if (page == 1) false else stale, read = read + 1)
+        return copy(loading = true, error = null, failedPage = null, stale = if (page == 1) false else stale, read = read + 1)
     }
 
     /**
@@ -49,7 +52,7 @@ data class TeamActivityLog(
         error: String?,
     ): TeamActivityLog {
         if (read != this.read) return this
-        if (loaded == null) return copy(loading = false, error = error)
+        if (loaded == null) return copy(loading = false, error = error, failedPage = page)
         val shown = entries.map { it.id }.toSet()
         return copy(
             loading = false,
@@ -58,4 +61,17 @@ data class TeamActivityLog(
             hasMore = loaded.hasMore,
         )
     }
+
+    /** The page the button under the entries reads: the one whose read failed, again, or the next while there is one. */
+    data class NextRead(
+        val page: Int,
+        val retry: Boolean,
+    )
+
+    fun nextRead(): NextRead? =
+        when {
+            failedPage != null -> NextRead(failedPage, retry = true)
+            hasMore -> NextRead(page + 1, retry = false)
+            else -> null
+        }
 }

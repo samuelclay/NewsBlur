@@ -19,6 +19,7 @@ import com.newsblur.R
 import com.newsblur.network.UserApi
 import com.newsblur.preference.PrefsRepo
 import com.newsblur.service.SyncServiceState
+import com.newsblur.team.TeamPlans
 import com.newsblur.util.AppConstants
 import com.newsblur.util.FeedUtils
 import com.newsblur.util.Log
@@ -136,7 +137,9 @@ class SubscriptionManagerImpl(
         PurchasesUpdatedListener { billingResult: BillingResult, purchases: List<Purchase>? ->
             if (billingResult.responseCode == BillingClient.BillingResponseCode.OK && purchases != null) {
                 Log.d(this, "purchaseUpdateListener OK")
-                for (purchase in purchases) {
+                // SubscriptionManager.kt: a team plan is finished only once the server confirms it (TeamPurchases.kt,
+                // through PlayTeamStore.kt), never here.
+                for (purchase in purchases.filterNot { it.products.any { product -> product in TeamPlans.PLAY_PRODUCTS.values } }) {
                     handlePurchase(purchase)
                 }
             } else if (billingResult.responseCode == BillingClient.BillingResponseCode.USER_CANCELED) {

@@ -33,6 +33,7 @@ import com.newsblur.service.NbSyncManager.UPDATE_STORY
 import com.newsblur.service.NbSyncManager.submitError
 import com.newsblur.service.NbSyncManager.submitUpdate
 import com.newsblur.service.SyncServiceUtil.isStoryResponseGood
+import com.newsblur.subscription.TeamStorePurchases
 import com.newsblur.team.TeamMarkNotices
 import com.newsblur.team.TeamStateStore
 import com.newsblur.util.AppConstants
@@ -532,6 +533,9 @@ open class SyncService :
             prefsRepo.setArchive(feedResponse.isArchive, feedResponse.premiumExpire)
             prefsRepo.setArchiveExtra(feedResponse.isArchiveExtra)
             prefsRepo.setPro(feedResponse.isPro, feedResponse.premiumExpire)
+            prefsRepo.setTeamPlanViewer(feedResponse.teamPlanViewer)
+            // SyncService.kt: a team plan bought in the store that the server hasn't confirmed is sent again.
+            TeamStorePurchases.feedListLoaded(this)
             feedResponse.aiCredits?.let(prefsRepo::setAiCredits)
             prefsRepo.setIsStaff(feedResponse.isStaff)
             prefsRepo.setExtToken(feedResponse.shareExtToken)

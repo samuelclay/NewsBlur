@@ -59,6 +59,9 @@ public class FeedFolderResponse {
 
     /** The person's team, from the feed list's team keys, or null on no team (TeamState.kt). */
     public com.newsblur.team.TeamState teamState;
+
+    /** The team plan the person is on, from user_profile's team fields (TeamBilling.kt TeamPlanViewer). */
+    public com.newsblur.team.TeamPlanViewer teamPlanViewer = com.newsblur.team.TeamPlanViewer.from(null);
 	
 	public FeedFolderResponse(String json, Gson gson) {
         long startTime = System.currentTimeMillis();
@@ -79,6 +82,7 @@ public class FeedFolderResponse {
         if (userProfile != null) {
             JsonObject profile = (JsonObject) userProfile;
             this.isPremium = profile.get("is_premium").getAsBoolean();
+            this.teamPlanViewer = com.newsblur.team.TeamPlanViewer.from(profile);
             this.premiumExpire = profile.get("premium_expire").getAsLong();
             if (profile.has("is_archive")) {
                 this.isArchive = profile.get("is_archive").getAsBoolean();

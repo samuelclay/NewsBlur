@@ -26,7 +26,8 @@ import kotlinx.coroutines.launch
  * asked. Coverage is drawn by TeamCoverageViews.kt from the state kept here.
  *
  * A change made elsewhere reaches an open screen through the feed list load that realtime reload:feeds starts
- * (feedListReloaded). A read sent before one of this pane's own changes is never drawn over that change's answer.
+ * (feedListReloaded). Reads and changes keep the order of TeamChangeOrder.kt: a read sent before one of this pane's
+ * own changes is never drawn over that change's answer, and nothing read for another team or role stays (teamLoaded).
  */
 class TeamFoldersPane(
     private val activity: TeamDialogActivity,
@@ -66,15 +67,36 @@ class TeamFoldersPane(
     private var foldersAgain = false
     private var foldersStale = true
 
-    var coverage: TeamCoverage? = null
-        private set
-    var coverageError: String? = null
-        private set
-    private var coverageLoading = false
-    private var coverageAgain = false
-    private var coverageAfterChanges = false
-    var coveragePendingDays: Int? = null
-        private set
+    // TeamFoldersPane.kt: the order of every read and change on both tabs, and Coverage, which keeps it too.
+    private val order = TeamChangeOrder()
+    private val coverageSource =
+        TeamCoverageSource(
+            order,
+            activity.lifecycleScope,
+            object : TeamCoverageSource.Host {
+                override fun teamId(): Long? = activity.team?.id
+
+                override suspend fun send(request: TeamRequests.Request): TeamApi.Answer = activity.teamApi.send(request)
+
+                override fun refusal(answer: TeamApi.Answer): String = this@TeamFoldersPane.refusal(answer)
+
+                override fun changed(saved: Boolean?) {
+                    when (saved) {
+                        true -> activity.showPill(string(R.string.team_saved))
+                        false -> activity.showPill(null)
+                        null -> Unit
+                    }
+                    activity.render()
+                }
+
+                override fun settle() = this@TeamFoldersPane.settle()
+            },
+        )
+
+    val coverage: TeamCoverage? get() = coverageSource.coverage
+    val coverageError: String? get() = coverageSource.error
+    val coveragePendingDays: Int? get() = coverageSource.pendingDays
+    val staleDaysError: String? get() = coverageSource.saveError
 
     private var view: FolderView? = null
     private var gone: Gone? = null
@@ -93,11 +115,6 @@ class TeamFoldersPane(
     private val drafts = mutableMapOf<String, String>()
     private var membersEditPending: Boolean? = null
     private var feedListStale = false
-
-    // TeamFoldersPane.kt: changes sent, changes still out, and whether a read must follow once they are all in.
-    private var changesSent = 0
-    private var changesOut = 0
-    private var changesOverlapped = false
 
     private var listScroll = 0
     private var coverageScroll = 0
@@ -139,10 +156,34 @@ class TeamFoldersPane(
         }
     }
 
+    /**
+     * GET /team/ answered. When the viewer's team or role changed, everything both tabs hold was read for the role
+     * before, which may show folders and sites the viewer no longer reaches: it all goes, every answer still out is
+     * dropped, and the tab showing is read again. True when that happened.
+     */
+    fun teamLoaded(team: TeamPayload): Boolean {
+        if (!coverageSource.teamRead(team.id, team.role)) return false
+        listing = null
+        foldersError = null
+        foldersStale = true
+        view = null
+        gone = null
+        closePanels()
+        confirming = null
+        newFolderOpen = false
+        subfolderOpen = false
+        pending.clear()
+        errors.clear()
+        drafts.clear()
+        membersEditPending = null
+        closePickers()
+        return true
+    }
+
     /** The feed list loaded, which a teammate's change to the team's folders starts through realtime reload:feeds. */
     fun feedListReloaded(tab: TeamDialogActivity.Tab) {
-        if (changesOut > 0) {
-            changesOverlapped = true
+        if (order.changing) {
+            order.overlapped = true
             return
         }
         foldersStale = true
@@ -270,7 +311,7 @@ class TeamFoldersPane(
         }
         foldersLoading = true
         foldersAgain = false
-        val sent = changesSent
+        val read = order.read()
         activity.lifecycleScope.launch {
             val answer = activity.teamApi.send(TeamRequests.folders(team.id))
             foldersLoading = false
@@ -278,7 +319,7 @@ class TeamFoldersPane(
                 loadFolders()
                 return@launch
             }
-            if (sent != changesSent) return@launch
+            if (!order.foldersReadStands(read)) return@launch
             val loaded = TeamFolderListing.from(answer.body)?.takeIf { answer.ok }
             if (loaded == null) {
                 if (listing == null) {
@@ -325,35 +366,7 @@ class TeamFoldersPane(
 
     /** Reads Coverage. One sent while a change was out, or before one sent since, is read again once all are in. */
     fun loadCoverage() {
-        val team = activity.team ?: return
-        if (coverageLoading) {
-            coverageAgain = true
-            return
-        }
-        coverageLoading = true
-        coverageAgain = false
-        val sent = changesSent
-        val changing = changesOut
-        activity.lifecycleScope.launch {
-            val answer = activity.teamApi.send(TeamRequests.coverage(team.id))
-            coverageLoading = false
-            if (coverageAgain || changing > 0 || sent != changesSent) {
-                reloadCoverageAfterChanges()
-                return@launch
-            }
-            val loaded = TeamCoverage.from(answer.body)?.takeIf { answer.ok }
-            if (loaded == null) {
-                coverageError = refusal(answer)
-            } else {
-                coverageError = null
-                coverage = loaded
-            }
-            activity.render()
-        }
-    }
-
-    private fun reloadCoverageAfterChanges() {
-        if (changesOut > 0) coverageAfterChanges = true else loadCoverage()
+        coverageSource.load()
     }
 
     // ===== Changing =====
@@ -380,32 +393,37 @@ class TeamFoldersPane(
         if (shows !== Unset) pending[key] = shows
         activity.showPill(string(R.string.team_saving))
         activity.render()
-        val sent = ++changesSent
-        changesOut++
-        if (changesOut > 1) changesOverlapped = true
+        val change = order.change()
         activity.lifecycleScope.launch {
             val answer = activity.teamApi.send(request)
             busy -= key
             pending.remove(key)
-            changesOut--
+            val drawn = order.answered(change)
+            if (drawn == TeamChangeOrder.Answer.DROPPED) {
+                activity.render()
+                return@launch
+            }
             val outcome = TeamFolderRules.folderAnswer(answer)
-            if (outcome is TeamFolderRules.FolderAnswer.Refused) {
-                errors[key] = outcome.message ?: string(R.string.team_menu_refused)
+            if (outcome !is TeamFolderRules.FolderAnswer.Changed) {
+                val refused = outcome as? TeamFolderRules.FolderAnswer.Refused
+                errors[key] =
+                    refused?.message ?: string(if (refused == null) R.string.team_change_unanswered else R.string.team_menu_refused)
                 activity.showPill(null)
                 // TeamFoldersPane.kt: a change to a folder or site the viewer no longer reaches is refused as not
                 // found, so the folders and the feed list are read again, and a folder no longer theirs leaves both.
-                if (outcome.reread) {
+                // So is a change that got no answer, which the server may have made.
+                if (refused == null || refused.reread) {
                     foldersStale = true
-                    changesOverlapped = true
+                    order.overlapped = true
                     feedListStale = true
                 }
                 activity.render()
                 settle()
                 return@launch
             }
-            val answered = (outcome as TeamFolderRules.FolderAnswer.Changed).listing
+            val answered = outcome.listing
             val body = outcome.body
-            if (sent == changesSent) listing = answered
+            if (drawn == TeamChangeOrder.Answer.NEWEST) listing = answered
             foldersStale = false
             feedListStale = true
             activity.markActivityStale()
@@ -418,17 +436,14 @@ class TeamFoldersPane(
     }
 
     private fun settle() {
-        if (changesOut > 0) return
-        if (coverageAfterChanges) {
-            coverageAfterChanges = false
-            loadCoverage()
-        }
+        if (order.changing) return
+        if (order.coverageDue()) loadCoverage()
         if (feedListStale) {
             feedListStale = false
             activity.reloadFeeds()
         }
-        if (!changesOverlapped) return
-        changesOverlapped = false
+        if (!order.overlapped) return
+        order.overlapped = false
         loadFolders()
     }
 
@@ -651,7 +666,7 @@ class TeamFoldersPane(
                 errors[key] = refusal(answer)
                 activity.showPill(null)
             } else {
-                activity.team = updated
+                activity.adopt(updated)
                 activity.showPill(string(R.string.team_saved))
                 activity.reloadFeeds()
                 loadFolders()
@@ -683,36 +698,16 @@ class TeamFoldersPane(
         val assignees = TeamFolderRules.assignList(current, userId, assigning)
         val requestId = if (folder.parentId == null) null else folder.id
         folderAct(key, TeamRequests.folderAssignees(team.id, requestId, assignees), shows = assignees) { answered, _ ->
-            coverage = coverage?.let { TeamCoverageRules.afterAssign(it, answered, folderId) }
-            if (folder.backlogs != null && assigning) reloadCoverageAfterChanges()
+            coverageSource.update { TeamCoverageRules.afterAssign(it, answered, folderId) }
+            if (folder.backlogs != null && assigning) loadCoverage()
         }
     }
 
     /** The days a folder can go unread before it is called out, answered with the whole of Coverage. */
     fun saveStaleDays(days: Int) {
-        val team = activity.team ?: return
-        val data = coverage ?: return
-        val key = "stale_days"
-        if (!TeamCoverageRules.controls(data).days || days == data.staleDays || key in busy) return
-        coveragePendingDays = days
-        busy += key
-        errors.remove(key)
+        if (!coverageSource.saveStaleDays(days)) return
         activity.showPill(string(R.string.team_saving))
         activity.render()
-        activity.lifecycleScope.launch {
-            val answer = activity.teamApi.send(TeamRequests.staleDays(team.id, days))
-            busy -= key
-            coveragePendingDays = null
-            val updated = TeamCoverage.from(answer.body)?.takeIf { answer.ok }
-            if (updated == null) {
-                errors[key] = refusal(answer)
-                activity.showPill(null)
-            } else {
-                coverage = updated
-                activity.showPill(string(R.string.team_saved))
-            }
-            activity.render()
-        }
     }
 
     // ===== Drawing: the Folders tab =====

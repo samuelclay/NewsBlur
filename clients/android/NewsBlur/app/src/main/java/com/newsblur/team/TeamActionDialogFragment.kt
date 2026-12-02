@@ -204,7 +204,7 @@ class TeamActionDialogFragment : DialogFragment() {
             }
             setButtonsEnabled(true)
             errorView?.apply {
-                text = outcome.message ?: getString(R.string.team_menu_refused)
+                text = outcome.message ?: getString(if (outcome.unanswered) R.string.team_change_unanswered else R.string.team_menu_refused)
                 visibility = View.VISIBLE
             }
         }

@@ -1,10 +1,14 @@
 package com.newsblur.team
 
+import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.newsblur.team.TeamCoverageRules.Arrangement
 import com.newsblur.team.TeamCoverageRules.CellState
 import com.newsblur.team.TeamCoverageRules.UnreadView
 import com.newsblur.util.StateFilter
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -25,12 +29,15 @@ class Test_TeamCoverage {
 
     // Test_TeamCoverage.kt: Coverage as GET /team/coverage answers it (apps/team/coverage.py team_coverage) for maya.
     // Labor is personal and carries counts it must never show; Budget sits inside City Hall.
-    private fun coverage(canEdit: Boolean = true): TeamCoverage =
-        requireNotNull(
-            TeamCoverage.from(
-                JsonParser
-                    .parseString(
-                        """{"code": 1, "team_id": 1, "as_of": $asOf, "can_edit": $canEdit, "stale_days": 7,
+    private fun coverage(canEdit: Boolean = true): TeamCoverage = requireNotNull(TeamCoverage.from(coverageJson(canEdit)))
+
+    private fun coverageJson(
+        canEdit: Boolean = true,
+        staleDays: Int = 7,
+    ): JsonObject =
+        JsonParser
+            .parseString(
+                """{"code": 1, "team_id": 1, "as_of": $asOf, "can_edit": $canEdit, "stale_days": $staleDays,
                         "stale_days_editors": [23, 24],
                         "folders": [
                           {"id": 1, "parent_id": null, "title": "Harbor Dispatch", "path": [], "read_mode": "shared",
@@ -74,9 +81,7 @@ class Test_TeamCoverage {
                           {"user_id": 25, "username": "priya", "role": "member", "assigned": [3], "last_read": null},
                           {"user_id": 27, "username": "noor", "role": "member", "assigned": [5, 6], "last_read": null}
                         ]}""",
-                    ).asJsonObject,
-            ),
-        )
+            ).asJsonObject
 
     private fun TeamCoverage.folder(title: String) = folders.first { it.title == title }
 
@@ -251,4 +256,102 @@ class Test_TeamCoverage {
             )
         assertTrue(TeamCoverageRules.afterAssign(data, nobody, 6).folder("Transit").unassigned)
     }
+
+    // Test_TeamCoverage.kt: the dialog's side of Coverage, with each request held until the test answers it.
+    private class HeldServer : TeamCoverageSource.Host {
+        val sent = mutableListOf<TeamRequests.Request>()
+        private val answers = mutableListOf<CompletableDeferred<TeamApi.Answer>>()
+
+        override fun teamId(): Long = 1
+
+        override suspend fun send(request: TeamRequests.Request): TeamApi.Answer {
+            sent += request
+            return CompletableDeferred<TeamApi.Answer>().also { answers += it }.await()
+        }
+
+        override fun refusal(answer: TeamApi.Answer): String = answer.message ?: "refused"
+
+        override fun changed(saved: Boolean?) = Unit
+
+        override fun settle() = Unit
+
+        fun answer(
+            index: Int,
+            body: JsonObject,
+        ) {
+            answers[index].complete(TeamApi.Answer(1, null, null, body))
+        }
+    }
+
+    @Test
+    fun test_a_coverage_read_never_draws_over_a_newer_stale_days_setting_and_a_change_of_role_drops_whatever_is_out() =
+        runTest {
+            val server = HeldServer()
+            val order = TeamChangeOrder()
+            val source = TeamCoverageSource(order, this, server)
+            source.teamRead(1, "owner")
+            source.load()
+            runCurrent()
+            server.answer(0, coverageJson(staleDays = 7))
+            runCurrent()
+            // Test_TeamCoverage.kt: a read goes out, then the owner picks 14 days before it answers.
+            source.load()
+            runCurrent()
+            assertTrue(source.saveStaleDays(14))
+            runCurrent()
+            assertEquals("/team/coverage/stale_days", server.sent[2].path)
+            server.answer(2, coverageJson(staleDays = 14))
+            runCurrent()
+            server.answer(1, coverageJson(staleDays = 7))
+            runCurrent()
+            assertEquals(14, source.coverage?.staleDays)
+            // Test_TeamCoverage.kt: the read that answered late is asked again, now that the setting is in.
+            assertEquals(4, server.sent.size)
+            server.answer(3, coverageJson(staleDays = 14))
+            runCurrent()
+            // Test_TeamCoverage.kt: asked while a change is out, Coverage is read once it is in, not before.
+            assertTrue(source.saveStaleDays(30))
+            source.load()
+            runCurrent()
+            assertEquals(5, server.sent.size)
+            server.answer(4, coverageJson(staleDays = 30))
+            runCurrent()
+            assertEquals(30, source.coverage?.staleDays)
+            assertEquals(6, server.sent.size)
+            server.answer(5, coverageJson(staleDays = 30))
+            runCurrent()
+            // Test_TeamCoverage.kt: an assignment goes out after a new setting (TeamFoldersPane.coverageAssign), so the
+            // setting's answer is the older one: Coverage waits for the assignment and is read again once it is in.
+            assertTrue(source.saveStaleDays(21))
+            val assignment = order.change()
+            runCurrent()
+            server.answer(6, coverageJson(staleDays = 21))
+            runCurrent()
+            assertEquals(30, source.coverage?.staleDays)
+            assertFalse(order.coverageDue())
+            assertEquals(TeamChangeOrder.Answer.NEWEST, order.answered(assignment))
+            assertTrue(order.coverageDue())
+            source.load()
+            runCurrent()
+            server.answer(7, coverageJson(staleDays = 21))
+            runCurrent()
+            assertEquals(21, source.coverage?.staleDays)
+
+            // Test_TeamCoverage.kt: the owner hands the team over and is a manager now, with a read and a save out.
+            source.load()
+            assertTrue(source.saveStaleDays(7))
+            runCurrent()
+            assertTrue(source.teamRead(1, "manager"))
+            assertNull(source.coverage)
+            server.answer(9, coverageJson(staleDays = 7))
+            server.answer(8, coverageJson(staleDays = 21))
+            runCurrent()
+            assertNull(source.coverage)
+            // Test_TeamCoverage.kt: Coverage is read again for the role the viewer has now, and only that read is drawn.
+            assertEquals(11, server.sent.size)
+            server.answer(10, coverageJson(canEdit = false, staleDays = 7))
+            runCurrent()
+            assertFalse(requireNotNull(source.coverage).canEdit)
+            assertFalse(source.teamRead(1, "manager"))
+        }
 }
