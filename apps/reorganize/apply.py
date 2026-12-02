@@ -341,13 +341,13 @@ def _put_back(user, carried, added_icons, proposal_doc):
     already changed it, and even when MongoDB fails before the rest are looked at, so a later undo
     never deletes an icon the reader gives the same folder since."""
     try:
-        looked_at = []
+        looked_at = 0
         try:
             for icon in added_icons:
                 _remove_added_icons(user, [icon], [])
-                looked_at.append(icon)
+                looked_at += 1
         finally:
-            _record_undo(proposal_doc, icons=[icon for icon in added_icons if icon not in looked_at])
+            _record_undo(proposal_doc, icons=added_icons[looked_at:])
         revert_folder_state(user, mongo_records(carried))
     except (PyMongoError, OperationError, DatabaseError) as error:
         logging.user(user, "~FBReorganize: ~FRcould not put back folder settings: %s" % type(error).__name__)
