@@ -16,7 +16,7 @@ from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_POST
 
 from apps.profile.apple_subscriptions import app_account_token
-from apps.profile.models import GooglePlayIds, Profile
+from apps.profile.models import Profile
 from apps.profile.tasks import EmailStaffNotification
 from apps.reader.folders import resolve_folders
 from apps.reader.subscription_batch import team_site_refusals
@@ -42,7 +42,7 @@ from apps.team.folder_edits import (
     set_folder_read_mode,
 )
 from apps.team.folders import team_folder_listing, visible_team_site_ids
-from apps.team.grants import own_plan_on_join, store_subscription
+from apps.team.grants import own_plan_on_join
 from apps.team.models import (
     Team,
     TeamActivity,
@@ -56,7 +56,7 @@ from apps.team.models import (
 from apps.team.move_to_team import MoveRequest
 from apps.team.move_to_team import move_to_team as make_move_to_team
 from apps.team.move_to_team import preview_move
-from apps.team.play_billing import play_account_id
+from apps.team.play_billing import play_account_id, replaced_purchase_is_own
 from apps.team.reads import (
     BULK_ACTIONS,
     UNDOABLE_ACTIONS,
@@ -259,9 +259,10 @@ def play_purchase(request):
 
     A plan of one's own bought before purchases carried an account id names no account. Before a team purchase replaces
     one, the app sends its purchase token as replace_token and is told whether that purchase is this account's
-    (replace_token_owned), so a plan another account pays for on the same Google account is left as it is. An account
-    that has the purchase on file settles it. A purchase no account has on file is this account's when Google Play
-    bills a plan of this account's own (apps/team/grants.py store_subscription), and not otherwise."""
+    (replace_token_owned), so a plan another account pays for on the same Google account is left as it is. What is on
+    record settles it (apps/team/play_billing.py replaced_purchase_is_own): the account that has the purchase on
+    file, or the account whose payments are the orders Google names for it. A purchase nothing on record places is
+    not answered for, and the app replaces it as it does a plan of the account's own."""
     user = get_user(request)
     refusal = team_purchase_refusal(user, Team.PROVIDER_PLAY)
     if refusal:
@@ -269,13 +270,9 @@ def play_purchase(request):
     answer = {"code": 1, "obfuscated_account_id": play_account_id(user.pk)}
     replace_token = request.POST.get("replace_token") or request.GET.get("replace_token")
     if replace_token:
-        holders = set(
-            GooglePlayIds.objects.filter(purchase_token=replace_token).values_list("user_id", flat=True)
-        )
-        if holders:
-            answer["replace_token_owned"] = user.pk in holders
-        else:
-            answer["replace_token_owned"] = store_subscription(user.profile) == "play"
+        owned = replaced_purchase_is_own(user, replace_token)
+        if owned is not None:
+            answer["replace_token_owned"] = owned
     return answer
 
 

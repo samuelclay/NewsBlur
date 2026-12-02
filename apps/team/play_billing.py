@@ -447,6 +447,35 @@ def _remember_token(user, purchase_token, product_id, order_id):
     )
 
 
+def replaced_purchase_is_own(user, purchase_token):
+    """Whether the Google Play purchase a team plan would replace is this account's: True, False when it is another
+    account's, or None when nothing says whose it is (apps/team/views.py play_purchase). A plan bought before
+    purchases carried an account id names no account, so it is settled by what is on record: the account that has the
+    purchase on file, and failing that the account whose payments are the orders Google names for it, a renewal's
+    order being the first order's with a count after two dots."""
+    holders = set(
+        GooglePlayIds.objects.filter(purchase_token=purchase_token).values_list("user_id", flat=True)
+    )
+    if not holders:
+        subscription = _google_play_subscription(purchase_token) or {}
+        for item in subscription.get("lineItems") or []:
+            order_id = _order_id(subscription, item)
+            if not order_id:
+                continue
+            first_order = order_id.split("..")[0]
+            paid = PaymentHistory.objects.filter(payment_provider__startswith="android-")
+            holders.update(paid.filter(payment_identifier=first_order).values_list("user_id", flat=True))
+            holders.update(
+                paid.filter(payment_identifier__startswith=first_order + "..").values_list(
+                    "user_id", flat=True
+                )
+            )
+    holders.discard(None)
+    if not holders:
+        return None
+    return user.pk in holders
+
+
 def _replaces_own_plan(user, purchase_token, subscription):
     """Whether this team purchase replaced a plan the owner pays for on their own on Google Play, which Google then
     credits toward the team plan, so there is no plan of their own to go back to once the team ends: Google links the

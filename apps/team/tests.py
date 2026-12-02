@@ -5898,21 +5898,38 @@ class Test_TeamPlayBilling(TeamProMixin, TestCase):
         }
         owned = {username: answer["replace_token_owned"] for username, answer in asked.items()}
         self.assertEqual(owned, {"buyer": True, "playowner": False})
-        # apps/team/tests.py: a purchase no account has on file is this account's only when Google Play bills a plan
-        # of its own, so an account with no such plan leaves another account's subscription as it is.
+        # apps/team/tests.py: a purchase no account has on file is placed by the orders Google names for it: it is the
+        # account's whose payments they are, a renewal's order counted after the first order's two dots. A purchase
+        # nothing on record places is not answered for.
         play_reader = self.reader("playreader", "premium", premium_expire=self.now + self.days(335))
-        PaymentHistory.objects.create(
-            user=play_reader,
-            payment_date=self.now - self.days(30),
-            payment_amount=36,
-            payment_provider="android-archive",
+        self.subscribe(None, "legacy-first", product=self.PRO)
+        self.play.subscribe(None, "legacy-renewed", self.PRO, self.month_from_now, "GPA.legacy-renewed..5")
+        self.subscribe(None, "legacy-unpaid", product=self.PRO)
+        for order_id in ("GPA.legacy-first", "GPA.legacy-renewed..3"):
+            PaymentHistory.objects.create(
+                user=play_reader,
+                payment_date=self.now - self.days(30),
+                payment_amount=36,
+                payment_provider="android-pro",
+                payment_identifier=order_id,
+            )
+
+        def placed(user, token):
+            return self.get(user, "play_purchase", replace_token=token).get(
+                "replace_token_owned", "not answered"
+            )
+
+        self.assertEqual(
+            {
+                token: (placed(play_reader, token), placed(buyer, token))
+                for token in ("legacy-first", "legacy-renewed")
+            },
+            {"legacy-first": (True, False), "legacy-renewed": (True, False)},
         )
-        unfiled = {
-            user.username: self.get(user, "play_purchase", replace_token="never-stored-token")
-            for user in (play_reader, buyer)
-        }
-        unfiled = {username: answer["replace_token_owned"] for username, answer in unfiled.items()}
-        self.assertEqual(unfiled, {"playreader": True, "buyer": False})
+        self.assertEqual(
+            [placed(buyer, token) for token in ("legacy-unpaid", "never-stored-token")],
+            ["not answered", "not answered"],
+        )
 
         account_id = self.get(buyer, "play_purchase")["obfuscated_account_id"]
         self.subscribe(None, "buyer", externalAccountIdentifiers={"obfuscatedExternalAccountId": account_id})
