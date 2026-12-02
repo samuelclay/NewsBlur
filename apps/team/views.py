@@ -255,12 +255,21 @@ def play_purchase(request):
     """views.py: what the Android app asks before showing a team plan's buy button, so the server decides who may buy a
     team on Google Play (apps/team/stripe_billing.py team_purchase_refusal). The app buys with the obfuscated account id
     it is given, which Google keeps on the subscription and which ties it to this account
-    (apps/team/play_billing.py)."""
+    (apps/team/play_billing.py).
+
+    A plan of one's own bought before purchases carried an account id names no account. Before a team purchase replaces
+    one, the app sends its purchase token as replace_token and is told whether it is one of the Google Play purchases
+    kept for this account (replace_token_owned), so a plan another account pays for on the same Google account is
+    left as it is."""
     user = get_user(request)
     refusal = team_purchase_refusal(user, Team.PROVIDER_PLAY)
     if refusal:
         return _failure(refusal)
-    return {"code": 1, "obfuscated_account_id": play_account_id(user.pk)}
+    answer = {"code": 1, "obfuscated_account_id": play_account_id(user.pk)}
+    replace_token = request.POST.get("replace_token") or request.GET.get("replace_token")
+    if replace_token:
+        answer["replace_token_owned"] = user.google_play_ids.filter(purchase_token=replace_token).exists()
+    return answer
 
 
 @required_params("name", team_id=int)

@@ -5888,6 +5888,17 @@ class Test_TeamPlayBilling(TeamProMixin, TestCase):
         self.assertEqual(refused, ["on_team", "team_billed_elsewhere", "team_billed_elsewhere"])
         self.assertEqual(self.get(play_owner, "play_purchase")["code"], 1)
 
+        # apps/team/tests.py: a plan of one's own bought before purchases carried an account id names no account, so
+        # the app asks whose it is before a team purchase replaces it.
+        buyer.profile.store_google_play_ids("own-plan-token", "nb.premium.archive.99")
+        self.assertNotIn("replace_token_owned", self.get(buyer, "play_purchase"))
+        asked = {
+            user.username: self.get(user, "play_purchase", replace_token="own-plan-token")
+            for user in (buyer, play_owner)
+        }
+        owned = {username: answer["replace_token_owned"] for username, answer in asked.items()}
+        self.assertEqual(owned, {"buyer": True, "playowner": False})
+
         account_id = self.get(buyer, "play_purchase")["obfuscated_account_id"]
         self.subscribe(None, "buyer", externalAccountIdentifiers={"obfuscatedExternalAccountId": account_id})
         self.assertEqual(self.buy(member, "buyer")["reason"], "other_account")
