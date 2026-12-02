@@ -163,11 +163,16 @@
     self.activeFeedStoryLocations = [NSMutableArray array];
     self.activeFeedStoryLocationIds = [NSMutableArray array];
     
+    // StoriesCollection.m: a list in relevance order hides nothing by training, since a story training hides sits in
+    // Not at all relevant, and keeps a collapsed group's stories out of the list (RelevanceOrder.swift).
+    BOOL grouped = [RelevanceList.shared groupsCollection:self];
     for (int i=0; i < self.storyCount; i++) {
         NSDictionary *story = [self.activeFeedStories objectAtIndex:i];
         NSInteger score = [NewsBlurAppDelegate computeStoryScore:[story objectForKey:@"intelligence"]];
         BOOL want = NO;
-        if (self.showHiddenStories) {
+        if (grouped) {
+            want = ![RelevanceList.shared hidesStory:story];
+        } else if (self.showHiddenStories) {
             want = YES;
         } else if (self.appDelegate.isSavedStoriesIntelligenceMode) {
             want = [story[@"starred"] boolValue];
@@ -282,13 +287,17 @@
     NSString *orderPrefDefault = [userPreferences stringForKey:@"default_order"];
     NSString *orderPref = [userPreferences stringForKey:[self orderKey]];
     
+    NSString *saved;
     if (orderPref) {
-        return orderPref;
+        saved = orderPref;
     } else if (!self.isDashboardOrFromDashboardStory && orderPrefDefault) {
-        return orderPrefDefault;
+        saved = orderPrefDefault;
     } else {
-        return @"newest";
+        saved = @"newest";
     }
+    // StoriesCollection.m serves a saved Relevance only to an account with the plan, on a list of its own sites
+    // (RelevanceOrder.swift); every other order is returned as saved.
+    return [RelevanceList activeOrderForSaved:saved collection:self];
 }
 
 - (NSString *)activeReadFilter {

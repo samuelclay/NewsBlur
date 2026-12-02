@@ -156,7 +156,11 @@ struct FeedDetailGridView: View {
     func makeCardSections(reader: GeometryProxy) -> some View {
         if cache.isPhoneOrCompact {
             Section(header: makeNewStoriesRow(atBottom: false),
-                    footer: VStack(spacing: 0) { makeNewStoriesRow(atBottom: true); makeLoadingView() }) {
+                    footer: VStack(spacing: 0) {
+                        makeNewStoriesRow(atBottom: true)
+                        if !cache.isGrid { makeRelevanceHeaders(before: nil) }
+                        makeLoadingView()
+                    }) {
                 ForEach(cache.before, id: \.id) { story in
                     makeCardView(for: story, reader: reader)
                 }
@@ -196,6 +200,11 @@ struct FeedDetailGridView: View {
     
     @ViewBuilder
     func makeCardView(for story: Story, reader: GeometryProxy) -> some View {
+        // FeedDetailGridView.swift: a list in relevance order shows a group's header above its first card, in the
+        // layouts that stack their cards (RelevanceViews.swift). The grid keeps the order without headers.
+        if !cache.isGrid {
+            makeRelevanceHeaders(before: story)
+        }
         CardView(feedDetailInteraction: feedDetailInteraction, cache: cache, dash: nil, story: story)
             .transformAnchorPreference(key: CardKey.self, value: .bounds) {
                 $0.append(CardFrame(id: "\(story.id)", frame: reader[$1]))
@@ -251,6 +260,19 @@ struct FeedDetailGridView: View {
     func makeNewStoriesRow(atBottom: Bool) -> some View {
         if let row = cache.newStoriesRow, row.atBottom == atBottom {
             NewStoriesRowView(row: row, isGrid: cache.isGrid)
+        }
+    }
+
+    /// The headers of a list in relevance order above a story, or with no story those after the last one.
+    @ViewBuilder
+    func makeRelevanceHeaders(before story: Story?) -> some View {
+        if let app = NewsBlurAppDelegate.shared, let collection = app.storiesCollection, let controller = app.feedDetailViewController {
+            ForEach(RelevanceList.shared.headers(beforeStoryHash: story?.hash, atEnd: story == nil, collection: collection),
+                    id: \.tier) { header in
+                RelevanceGroupHeaderView(header: header,
+                                         toggle: { RelevanceGroupActions.toggle(tier: header.tier, controller: controller) },
+                                         markRead: { RelevanceGroupActions.markRead(tier: header.tier, controller: controller) })
+            }
         }
     }
 

@@ -1,0 +1,317 @@
+import XCTest
+
+@testable import NewsBlur
+
+/// RelevanceTests.swift checks Sort by relevance in the app (RelevanceOrder.swift, RelevancePress.swift): who may choose
+/// the order and what the others see, the groups from a page of the server's answer, paging by cursor, collapsed
+/// groups, a group's Mark as read, the presses and what each sends, Undo, and stories moving after a press. The rules
+/// are the web's (media/js/newsblur/common/relevance_order.js, relevance_press.js), whose node tests
+/// (node/tests/relevance_order.test.js, relevance_press.test.js) say them in words; the answers have the shapes
+/// apps/relevance/order.py and apps/relevance/views.py send.
+@MainActor final class Test_Relevance: XCTestCase {
+    private var previousLanguage: Any?
+
+    override func setUp() {
+        super.setUp()
+        previousLanguage = UserDefaults.standard.object(forKey: NBLocalization.preferenceKey)
+        UserDefaults.standard.set("en", forKey: NBLocalization.preferenceKey)
+    }
+
+    override func tearDown() {
+        UserDefaults.standard.set(previousLanguage, forKey: NBLocalization.preferenceKey)
+        super.tearDown()
+    }
+
+    @MainActor private final class Requests: TeamRequesting {
+        struct Sent {
+            let path: String
+            let parameters: [String: String]
+            let done: (Any?) -> Void
+        }
+
+        var sent: [Sent] = []
+
+        func get(_ path: String, _ parameters: [String: String], done: @escaping (Any?) -> Void) {
+            sent.append(Sent(path: path, parameters: parameters, done: done))
+        }
+
+        func post(_ path: String, _ parameters: [String: String], done: @escaping (Any?) -> Void) {
+            sent.append(Sent(path: path, parameters: parameters, done: done))
+        }
+    }
+
+    private let span = RelevanceRules.tierSpan
+
+    /// A story of a page in relevance order: its group and rank, read or not.
+    private func story(_ hash: String, tier: Int, rank: Double? = nil, read: Bool = false, hidden: Bool = false) -> [AnyHashable: Any] {
+        var story: [AnyHashable: Any] = ["story_hash": hash, "story_feed_id": 74, "relevance_tier": tier,
+                                         "relevance_rank": rank ?? (Double(tier + 2) * span + 1000), "read_status": read ? 1 : 0]
+        if hidden { story["intelligence"] = ["feed": 0, "author": -1, "tags": 0, "title": 0] }
+        return story
+    }
+
+    /// The first page's answer of a folder in relevance order, as apps/relevance/order.py RelevanceList.respond sends it.
+    private func firstPage(cursor: String? = "200000000000123:74:aaa000") -> [String: Any] {
+        var answer: [String: Any] = ["code": 1, "order": "relevance", "relevance_snapshot": "5f1c2a9e3b",
+                                     "relevance_counts": ["2": 3, "1": 0, "0": 12, "-1": 4, "-2": 6],
+                                     "relevance_hidden": 2, "relevance_older": false, "relevance_unranked": 0,
+                                     "relevance_ranking": 0]
+        answer["relevance_cursor"] = cursor.map { $0 as Any } ?? NSNull()
+        return answer
+    }
+
+    // MARK: - The order
+
+    /// Rule: Relevance is for Premium Archive and up, on a person's own sites and folders. An account without the plan
+    /// sees it offered but saving it saves nothing and the list is asked for in Newest first; other lists never are.
+    func test_onlyAnAccountWithThePlanGetsRelevance_andOthersAreOfferedThePlanWithNothingAsked() {
+        XCTAssertTrue(RelevanceRules.hasPlan(isArchive: true))
+        XCTAssertFalse(RelevanceRules.hasPlan(isArchive: false), "Premium alone has no relevance")
+        XCTAssertEqual(RelevanceRules.choose("relevance", hasPlan: false).upsell, true)
+        XCTAssertNil(RelevanceRules.choose("relevance", hasPlan: false).save, "Nothing is saved for an account without the plan")
+        XCTAssertEqual(RelevanceRules.choose("relevance", hasPlan: true).save, "relevance")
+        XCTAssertEqual(RelevanceRules.choose("oldest", hasPlan: false).save, "oldest")
+
+        let own = RelevanceListKind(ownSitesOrRiver: true, other: false)
+        XCTAssertTrue(RelevanceRules.offersRelevance(own))
+        XCTAssertFalse(RelevanceRules.offersRelevance(RelevanceListKind(ownSitesOrRiver: true, other: true)),
+                       "Saved, Read, blurblogs, trending, the briefing, a widget, a dashboard and search never are")
+        XCTAssertEqual(RelevanceRules.activeOrder(saved: "relevance", hasPlan: true, offers: true), "relevance")
+        XCTAssertEqual(RelevanceRules.activeOrder(saved: "relevance", hasPlan: false, offers: true), "newest",
+                       "An account that lost the plan with Relevance saved is asked for Newest first")
+        XCTAssertEqual(RelevanceRules.activeOrder(saved: "relevance", hasPlan: true, offers: false), "newest")
+        XCTAssertEqual(RelevanceRules.activeOrder(saved: "oldest", hasPlan: true, offers: true), "oldest")
+        XCTAssertEqual(RelevanceRules.dateOrder("relevance"), "newest", "Mark newer and older go by dates")
+    }
+
+    // MARK: - The groups
+
+    /// Rule: a page's answer gives the list its snapshot, cursor and counts; the rows are a header before the first
+    /// story of each group, in the server's order, newest first inside; a group with no stories has no header; the
+    /// bottom group says how many training hides; a refused page ends the list.
+    func test_theGroupsComeFromThePagesAnswer() {
+        let state = RelevanceListState(key: "folder:News:order")
+        XCTAssertTrue(RelevanceRules.takeAnswer(state, firstPage()))
+        XCTAssertEqual(state.snapshot, "5f1c2a9e3b")
+        XCTAssertEqual(state.cursor, "200000000000123:74:aaa000")
+        XCTAssertFalse(state.done)
+        XCTAssertEqual(state.counts, [2: 3, 1: 0, 0: 12, -1: 4, -2: 6])
+        XCTAssertEqual(state.hidden, 2)
+
+        XCTAssertEqual(RelevanceRules.rows(state, visible: [2, 2, 0, -2], counts: state.counts),
+                       [.header(tier: 2), .story(0), .story(1), .header(tier: 0), .story(2), .header(tier: -2), .story(3)],
+                       "Likely relevant and Less relevant hold no loaded story, so they have no header")
+        let bottom = RelevanceRules.header(state, tier: -2, counts: state.counts, hidden: state.hidden)
+        XCTAssertEqual(bottom.label, "Not at all relevant")
+        XCTAssertEqual(bottom.count, 6)
+        XCTAssertEqual(bottom.hiddenText, "2 hidden by training")
+        XCTAssertEqual(bottom.level, 0)
+        XCTAssertEqual(RelevanceRules.header(state, tier: 2, counts: state.counts, hidden: state.hidden).level, 4)
+
+        XCTAssertFalse(RelevanceRules.takeAnswer(RelevanceListState(key: "x"), ["code": 1, "order": "newest"]),
+                       "A list served by date (no plan, a search) isn't grouped")
+        let refused = RelevanceListState(key: "x")
+        RelevanceRules.takeAnswer(refused, ["code": -1, "relevance_reason": "snapshot_expired", "message": "Refresh to see the latest order."])
+        XCTAssertEqual(refused.refused, "snapshot_expired")
+        XCTAssertTrue(refused.done)
+    }
+
+    /// Rule: a collapsed group shows only its header, where its stories would be once paging has passed it, and only
+    /// with unread stories; paging walks the open groups only; collapsing is kept per list as tiers or "none".
+    func test_aCollapsedGroupShowsItsHeaderOnly_andIsRememberedAsTheWebKeepsIt() {
+        let state = RelevanceListState(key: "74:order", collapsed: [1])
+        RelevanceRules.takeAnswer(state, firstPage(cursor: nil))
+        XCTAssertEqual(RelevanceRules.rows(state, visible: [2, 0], counts: [2: 3, 1: 5, 0: 12]),
+                       [.header(tier: 2), .story(0), .header(tier: 1), .header(tier: 0), .story(1)])
+        XCTAssertEqual(RelevanceRules.rows(state, visible: [2, 0], counts: [2: 3, 1: 0, 0: 12]),
+                       [.header(tier: 2), .story(0), .header(tier: 0), .story(1)], "No header for a collapsed group with nothing unread")
+        let paging = RelevanceListState(key: "74:order", collapsed: [-1])
+        RelevanceRules.takeAnswer(paging, firstPage(cursor: "200000000000123:74:aaa000"))
+        XCTAssertEqual(RelevanceRules.rows(paging, visible: [2], counts: [2: 3, -1: 4]), [.header(tier: 2), .story(0)],
+                       "Paging hasn't passed Less relevant yet")
+
+        XCTAssertEqual(RelevanceRules.collapsed(from: "1,-2"), [1, -2])
+        XCTAssertEqual(RelevanceRules.collapsed(from: "none"), [])
+        XCTAssertEqual(RelevanceRules.collapsedValue([-2, 1]), "1,-2")
+        XCTAssertEqual(RelevanceRules.collapsedValue([]), "none")
+        XCTAssertEqual(RelevanceRules.tiersParameter([1]), "2,0,-1,-2")
+        XCTAssertNil(RelevanceRules.tiersParameter([]))
+        XCTAssertEqual(RelevanceRules.tiersParameter(Set(RelevanceRules.tiers)), "none")
+
+        XCTAssertTrue(RelevanceRules.hides(state, story("a", tier: 1)), "Out of the list, next and previous, and mark read on scroll")
+        XCTAssertFalse(RelevanceRules.hides(state, story("b", tier: 2)))
+    }
+
+    // MARK: - Paging
+
+    /// Rule: the first page takes a snapshot; every later page names it and the last cursor, so no story shows twice
+    /// or goes missing. A page that brings nothing asks for the next up to three times, then waits; the server's
+    /// cursor alone ends the list.
+    func test_pagingFollowsTheCursor_soNoStoryShowsTwiceOrGoesMissing() {
+        let state = RelevanceListState(key: "folder:News:order")
+        XCTAssertEqual(RelevanceRules.pageParameters(state, page: 1), [:], "The first page names no snapshot")
+        RelevanceRules.takeAnswer(state, firstPage())
+        XCTAssertEqual(RelevanceRules.pageParameters(state, page: 2),
+                       ["relevance_snapshot": "5f1c2a9e3b", "relevance_cursor": "200000000000123:74:aaa000"])
+        state.collapsed = [-2]
+        XCTAssertEqual(RelevanceRules.pageParameters(state, page: 2)["relevance_tiers"], "2,1,0,-1")
+
+        XCTAssertEqual(RelevanceRules.follow(state, brought: 0), "next")
+        XCTAssertEqual(RelevanceRules.follow(state, brought: 0), "next")
+        XCTAssertEqual(RelevanceRules.follow(state, brought: 0), "next")
+        XCTAssertEqual(RelevanceRules.follow(state, brought: 0), "wait")
+        XCTAssertNil(RelevanceRules.follow(state, brought: 4), "A page that adds stories starts the count again")
+        XCTAssertEqual(RelevanceRules.follow(state, brought: 0), "next")
+        RelevanceRules.takeAnswer(state, firstPage(cursor: nil))
+        XCTAssertTrue(state.done)
+        XCTAssertNil(RelevanceRules.follow(state, brought: 0), "The end of the list asks for nothing")
+    }
+
+    // MARK: - Counts and marking
+
+    /// Rule: a group's count starts at the server's and follows what the reader reads, and a group's Mark as read marks
+    /// that group's unread stories in the open list, nothing else.
+    func test_countsFollowReading_andAGroupsMarkAsReadMarksOnlyItsUnreadStories() {
+        let state = RelevanceListState(key: "74:order")
+        RelevanceRules.takeAnswer(state, firstPage())
+        let loaded = [story("a", tier: 2), story("b", tier: 2), story("c", tier: 0, read: true), story("d", tier: -2, hidden: true)]
+        RelevanceRules.noteStories(state, loaded)
+        var now = loaded
+        now[0]["read_status"] = 1
+        now[3]["read_status"] = 1
+        let tallied = RelevanceRules.counts(state, now)
+        XCTAssertEqual(tallied.counts[2], 2, "A story read since it loaded lowers its group")
+        XCTAssertEqual(tallied.counts[-2], 5)
+        XCTAssertEqual(tallied.hidden, 1, "and the hidden count when training hides it")
+
+        XCTAssertEqual(RelevanceRules.groupMarks(tier: 2, stories: now).compactMap { $0["story_hash"] as? String }, ["b"])
+        XCTAssertEqual(RelevanceRules.groupMarks(tier: 0, stories: now).count, 0, "A read story isn't marked again")
+    }
+
+    // MARK: - Presses
+
+    /// Rule: one press; a press of the other switches in one request; a press of the same clears. Each sends the
+    /// story and the value it leaves, with the snapshot and the reader's story in a list in relevance order. Undo is a
+    /// press of the value from before, saying what the press moved.
+    func test_thePressesThreeStatesAndWhatEachSends_withUndo() throws {
+        XCTAssertEqual(RelevancePressRules.nextValue(current: 0, pressed: 1), 1)
+        XCTAssertEqual(RelevancePressRules.nextValue(current: 1, pressed: -1), -1, "The other one switches")
+        XCTAssertEqual(RelevancePressRules.nextValue(current: -1, pressed: -1), 0, "The same one clears")
+
+        var press = RelevancePress(storyHash: "74:aaa000", before: 0, after: 1)
+        XCTAssertEqual(RelevancePressRules.parameters(press), ["story_hash": "74:aaa000", "value": "1"])
+        press.snapshot = "5f1c2a9e3b"
+        press.afterStoryHash = "74:aaa000"
+        XCTAssertEqual(RelevancePressRules.parameters(press),
+                       ["story_hash": "74:aaa000", "value": "1", "snapshot": "5f1c2a9e3b", "after_story_hash": "74:aaa000"])
+        let answer: [String: Any] = ["code": 1, "value": 1, "moved": [["story_hash": "74:bbb111", "tier": 2, "rank": 4.0e14 + 9]]]
+        let undo = RelevancePressRules.undo(press, answer: answer)
+        XCTAssertEqual(undo.after, 0)
+        XCTAssertTrue(undo.undo)
+        let moved = try JSONSerialization.jsonObject(with: Data(try XCTUnwrap(undo.undoMoved).utf8)) as? [[String: Any]]
+        XCTAssertEqual(moved?.first?["story_hash"] as? String, "74:bbb111")
+
+        XCTAssertEqual(RelevancePressRules.savedText(press, answer: answer), "Got it. 1 similar story moved up.")
+        XCTAssertEqual(RelevancePressRules.savedText(RelevancePress(storyHash: "x", before: 0, after: -1), answer: [:]),
+                       "Got it. We'll show less like this.")
+        XCTAssertEqual(RelevancePressRules.savedText(RelevancePress(storyHash: "x", before: 1, after: 0), answer: [:]),
+                       "Cleared More like this.")
+        XCTAssertEqual(RelevancePressRules.savedText(undo, answer: [:]), "Undone.")
+        XCTAssertEqual(RelevancePressRules.failedText(["code": -1, "message": "That story is no longer available."]).text,
+                       "That story is no longer available.")
+        XCTAssertTrue(RelevancePressRules.failedText(nil).retry)
+    }
+
+    /// Rule: on a team site the press is the team's, said that way, and a chosen one says who chose it; a person's own
+    /// site names no one.
+    func test_aPressOnATeamSiteIsTheTeams_andSaysWhoChoseIt() {
+        let own = RelevancePressRules.button(1, current: 1, onTeam: false, votedBy: nil, viewer: "maya")
+        XCTAssertEqual(own.title, "More like this")
+        XCTAssertEqual(own.label, "Clear More like this")
+        XCTAssertEqual(own.subtitle, "Chosen. Choose it again to clear")
+        let team = RelevancePressRules.button(-1, current: -1, onTeam: true, votedBy: "devon", viewer: "maya")
+        XCTAssertEqual(team.title, "Less like this for the team")
+        XCTAssertEqual(team.label, "Clear Less like this for the team")
+        XCTAssertEqual(team.subtitle, "devon chose it for the team. Choose it again to clear")
+        XCTAssertEqual(RelevancePressRules.button(-1, current: -1, onTeam: true, votedBy: "maya", viewer: "maya").subtitle,
+                       "You chose it for the team. Choose it again to clear")
+        XCTAssertNil(RelevancePressRules.button(1, current: -1, onTeam: true, votedBy: "devon", viewer: "maya").subtitle)
+
+        let heard = RelevancePressRules.voteMessage("relevance:vote:74:aaa000:-1:12:de:von")
+        XCTAssertEqual(heard?.storyHash, "74:aaa000", "The story hash holds a colon of its own")
+        XCTAssertEqual(heard?.value, -1)
+        XCTAssertEqual(heard?.username, "de:von", "The username comes last, so a colon in it breaks nothing")
+        XCTAssertNil(RelevancePressRules.voteMessage("relevance:vote:74:aaa000:5:12:devon"))
+    }
+
+    /// Rule: a press shows at once, the latest press decides when answers come back out of order, a refused or
+    /// unanswered press puts the story back, and Undo sends the value from before.
+    func test_aPressShowsAtOnce_aFailedOneGoesBack_andUndoSendsWhatWasBefore() throws {
+        let requests = Requests()
+        let presser = RelevancePresser(requests: requests)
+        var shown: [Int] = []
+        var notices: [(String, String?)] = []
+        var undo: (() -> Void)?
+        presser.showPress = { _, value, _ in shown.append(value) }
+        presser.notify = { text, action in
+            notices.append((text, action?.title))
+            undo = action?.action
+        }
+        presser.press(storyHash: "74:aaa000", current: 0, pressed: 1, snapshot: nil, afterStoryHash: nil)
+        XCTAssertEqual(shown, [1], "Shown before the server answers")
+        presser.press(storyHash: "74:aaa000", current: 1, pressed: -1, snapshot: nil, afterStoryHash: nil)
+        requests.sent[0].done(nil)
+        XCTAssertEqual(shown, [1, -1], "An earlier press failing doesn't undo the later one")
+        XCTAssertEqual(notices.last?.1, "Retry")
+        requests.sent[1].done(["code": 1, "story_hash": "74:aaa000", "value": -1])
+        XCTAssertEqual(notices.last?.0, "Got it. We'll show less like this.")
+        XCTAssertEqual(notices.last?.1, "Undo")
+        try XCTUnwrap(undo)()
+        XCTAssertEqual(requests.sent.last?.parameters["value"], "1", "Undo puts back the value from before")
+
+        presser.press(storyHash: "74:ccc222", current: 0, pressed: 1, snapshot: nil, afterStoryHash: nil)
+        presser.heard("relevance:vote:74:ccc222:-1:12:devon")
+        XCTAssertEqual(shown.last, 1, "A press heard live while this person's own waits doesn't replace it")
+        requests.sent.last?.done(["code": -1, "message": "That story is no longer available."])
+        XCTAssertEqual(shown.suffix(2), [1, 0], "A refused press goes back to what the story had")
+        XCTAssertEqual(notices.last?.0, "That story is no longer available.")
+        presser.heard("relevance:vote:74:ccc222:-1:12:devon")
+        XCTAssertEqual(shown.last, -1, "A teammate's press heard live shows on the story")
+    }
+
+    // MARK: - After a press
+
+    /// Rule: after a press, similar unread stories below the reader move to their new group as the server says, the
+    /// rows above the reader stay put, a story whose new place is past where paging has got to leaves until paging
+    /// brings it, and the counts are the server's after the press.
+    func test_storiesAPressMovedGoToTheirNewGroup_belowTheReaderOnly() {
+        let state = RelevanceListState(key: "74:order")
+        RelevanceRules.takeAnswer(state, firstPage(cursor: "\(Int(1 * span + 500)):74:zzz999"))
+        let stories = [story("top", tier: 2, rank: 4 * span + 50), story("reader", tier: 2, rank: 4 * span + 40),
+                       story("n1", tier: 0, rank: 2 * span + 30), story("n2", tier: 0, rank: 2 * span + 20),
+                       story("l1", tier: -1, rank: 1 * span + 900)]
+        RelevanceRules.noteStories(state, stories)
+        let moved: [[String: Any]] = [["story_hash": "n2", "tier": 2, "rank": 4 * span + 10],
+                                      ["story_hash": "n1", "tier": -2, "rank": 0 * span + 5],
+                                      ["story_hash": "top", "tier": -1, "rank": 1 * span + 1]]
+        let hashes = Set(stories.compactMap { $0["story_hash"] as? String })
+        let places = RelevanceRules.movePlaces(state, moved: moved, isLoaded: { hashes.contains($0) })
+        XCTAssertEqual(places.map(\.place), [.move, .leave, .leave])
+        let after = RelevanceRules.applyMoves(stories, places: places, afterHash: "reader")
+        XCTAssertEqual(after.compactMap { $0["story_hash"] as? String }, ["top", "reader", "n2", "l1"],
+                       "n2 rises to Highly relevant below the reader, n1 leaves for paging, and nothing above the reader moves")
+        XCTAssertEqual(RelevanceRules.tier(of: after[2]), 2)
+        XCTAssertEqual(RelevanceRules.tier(of: after[0]), 2, "The story above the reader keeps its group on screen")
+
+        RelevanceRules.takeMoves(state, answer: ["relevance_counts": ["2": 4, "1": 0, "0": 11, "-1": 4, "-2": 7], "relevance_hidden": 2],
+                                 places: places, remaining: Set(after.compactMap { $0["story_hash"] as? String }))
+        XCTAssertEqual(state.counts[2], 4)
+        XCTAssertNil(state.loaded["n1"], "A row that left counts from the server's totals until a page brings it")
+        XCTAssertEqual(state.loaded["n2"]?.tier, 2)
+        XCTAssertEqual(state.loaded["top"]?.tier, -1, "A row kept above the reader counts in its new group, as the totals do")
+
+        let collapsedState = RelevanceListState(key: "74:order", collapsed: [2])
+        XCTAssertEqual(RelevanceRules.movePlaces(collapsedState, moved: [["story_hash": "n2", "tier": 2, "rank": 4 * span]],
+                                                 isLoaded: { _ in true }).first?.place, .collapsed)
+    }
+}

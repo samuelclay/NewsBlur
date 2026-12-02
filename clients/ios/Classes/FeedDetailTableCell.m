@@ -152,9 +152,12 @@ static UIFont *indicatorFont = nil;
 }
 
 - (NSString *)accessibilityValue {
-    return [NSString stringWithFormat:@"%@, %@",
+    NSString *value = [NSString stringWithFormat:@"%@, %@",
             self.isRead ? [NBLocalization text:@"Read"] : [NBLocalization text:@"Unread"],
             self.isSaved ? [NBLocalization text:@"Saved"] : [NBLocalization text:@"Unsaved"]];
+    if (self.relevanceVote > 0) return [NSString stringWithFormat:@"%@, %@", value, [NBLocalization text:@"More like this"]];
+    if (self.relevanceVote < 0) return [NSString stringWithFormat:@"%@, %@", value, [NBLocalization text:@"Less like this"]];
+    return value;
 }
 
 - (void)setupGestures {
@@ -817,6 +820,15 @@ static UIFont *indicatorFont = nil;
     if (cell.isShared) {
         UIImage *savedIcon = [UIImage imageNamed:@"menu_icn_share"];
         [savedIcon drawInRect:[self nb_directionalRect:CGRectMake(storyTitleX, storyTitleY - 1, 16, 16) within:r] blendMode:0 alpha:1];
+        storyTitleX += 22;
+    }
+    // FeedDetailTableCell.m marks a story the reader said More like this or Less like this about, beside the saved
+    // and shared marks (RelevancePress.swift).
+    if (cell.relevanceVote != 0) {
+        UIImage *pressIcon = [[UIImage systemImageNamed:cell.relevanceVote > 0 ? @"arrow.up.circle.fill" : @"arrow.down.circle.fill"]
+                              imageWithTintColor:UIColorFromLightSepiaMediumDarkRGB(0x6F7A86, 0x8B7B6B, 0xB5BCC4, 0xA4ABB3)
+                              renderingMode:UIImageRenderingModeAlwaysOriginal];
+        [pressIcon drawInRect:[self nb_directionalRect:CGRectMake(storyTitleX, storyTitleY - 1, 16, 16) within:r] blendMode:0 alpha:1];
         storyTitleX += 22;
     }
     CGRect storyTitleFrame = CGRectMake(storyTitleX, storyTitleY,

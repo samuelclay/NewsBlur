@@ -56,6 +56,8 @@ typedef NS_ENUM(NSUInteger, FeedDetailTextSize)
 @property (readwrite) int storyScore;
 @property (nonatomic, readwrite) BOOL isSaved;
 @property (readwrite) BOOL isShared;
+/// FeedDetailTableCell.h: the story's More like this (1) or Less like this (-1) press, 0 for none (RelevancePress.swift).
+@property (nonatomic, readwrite) NSInteger relevanceVote;
 
 @property (nonatomic) NSString *storyTitle;
 @property (nonatomic) NSString *storyAuthor;

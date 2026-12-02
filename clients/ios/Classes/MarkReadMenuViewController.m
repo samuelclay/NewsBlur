@@ -94,7 +94,8 @@ typedef NS_ENUM(NSUInteger, MarkReadMenuOlderNewerMode)
             [self addTitle:[NBLocalization text:@"Mark as unread"] iconName:@"menu_icn_markread.png" olderNewerMode:MarkReadMenuOlderNewerModeToggle];
         }
         
-        if ([self.olderNewerStoriesCollection.activeOrder isEqualToString:@"newest"]) {
+        // MarkReadMenuViewController.m: newer and older go by dates, in relevance order as in Newest first.
+        if (![self.olderNewerStoriesCollection.activeOrder isEqualToString:@"oldest"]) {
             [self addTitle:[NBLocalization text:@"Mark newer stories read"] iconName:@"menu_icn_markread.png" olderNewerMode:MarkReadMenuOlderNewerModeNewer];
             [self addTitle:[NBLocalization text:@"Mark older stories read"] iconName:@"menu_icn_markread.png" olderNewerMode:MarkReadMenuOlderNewerModeOlder];
         } else {

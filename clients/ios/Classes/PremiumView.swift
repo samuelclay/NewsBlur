@@ -219,6 +219,9 @@ struct PremiumView: View {
         PremiumFeature(title: NBLocalization.text("10,000 credits a month for natural language classifiers"), icon: "pencil.line", iconColor: .purple),
         PremiumFeature(title: NBLocalization.text("Apply training across a folder"), icon: "folder.fill", iconColor: .mint),
         PremiumFeature(title: NBLocalization.text("Apply training globally"), icon: "globe", iconColor: .indigo),
+        // PremiumView.swift: Sort by relevance comes with Premium Archive (RelevanceOrder.swift), in the web's words
+        // (reader_premium_upgrade.js make_relevance_feature).
+        PremiumFeature(title: NBLocalization.text("Sort any folder by relevance, with More like this and Less like this"), icon: "chart.bar.fill", iconColor: .gray),
         PremiumFeature(title: NBLocalization.text("Daily briefing with your top stories and keywords"), icon: "briefing", iconColor: .orange, isCustomImage: true),
         PremiumFeature(title: NBLocalization.text("Every story from every site is archived and searchable forever"), icon: "archivebox.fill", iconColor: .purple),
         PremiumFeature(title: NBLocalization.text("Cluster duplicate stories across all your feeds"), icon: "circle.grid.2x2.fill", iconColor: .green),

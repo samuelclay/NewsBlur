@@ -57,10 +57,12 @@ typedef NS_ENUM(NSUInteger, FeedDetailVisibleRowType)
     FeedDetailVisibleRowTypeStory = 0,
     FeedDetailVisibleRowTypeCluster,
     // NewStoriesPill.swift: the inline "N new stories" row at the top of the list while stories wait.
-    FeedDetailVisibleRowTypeNewStories
+    FeedDetailVisibleRowTypeNewStories,
+    FeedDetailVisibleRowTypeRelevanceGroup
 };
 
 static NSString * const FeedDetailVisibleRowTypeKey = @"type";
+static NSString * const FeedDetailVisibleRowRelevanceTierKey = @"relevance_tier";
 static NSString * const FeedDetailVisibleRowStoryLocationKey = @"story_location";
 static NSString * const FeedDetailVisibleRowClusterStoryKey = @"cluster_story";
 static const NSInteger NBTryFeedTitleFallbackPageCount = 5;
@@ -800,6 +802,20 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     }
 
     NSMutableArray<NSDictionary *> *rows = [NSMutableArray arrayWithCapacity:(NSUInteger)(storyCount - startLocation)];
+    // FeedDetailObjCViewController.m draws a list in relevance order in its groups, each under its header row
+    // (RelevanceOrder.swift); every other list builds its rows as before.
+    if (startLocation == 0 && [RelevanceList.shared groupsCollection:storiesCollection]) {
+        for (NSDictionary *planned in [RelevanceList.shared rowPlanForCollection:storiesCollection]) {
+            if (planned[@"tier"]) {
+                [rows addObject:@{ FeedDetailVisibleRowTypeKey: @(FeedDetailVisibleRowTypeRelevanceGroup),
+                                   FeedDetailVisibleRowRelevanceTierKey: planned[@"tier"] }];
+            } else {
+                [rows addObject:@{ FeedDetailVisibleRowTypeKey: @(FeedDetailVisibleRowTypeStory),
+                                   FeedDetailVisibleRowStoryLocationKey: planned[@"location"] }];
+            }
+        }
+        return rows;
+    }
     BOOL hasNewStoriesRow = [self isKindOfClass:[FeedDetailViewController class]] &&
         [(FeedDetailViewController *)self newStoriesRowCount] > 0;
     BOOL newStoriesRowAtBottom = hasNewStoriesRow && [(FeedDetailViewController *)self newStoriesRowAtBottom];
@@ -944,6 +960,9 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
 }
 
 - (BOOL)appendStoryTableFromLocation:(NSInteger)previousStoryCount {
+    // FeedDetailObjCViewController.m: a page of a list in relevance order can add to a group above the end, so the
+    // rows are built again (RelevanceOrder.swift).
+    if ([RelevanceList.shared groupsCollection:storiesCollection]) return NO;
     if (!self.isLegacyTable || self.isDashboard || storiesCollection.isDailyBriefing || self.isFadingTable ||
         !self.messageView.hidden || self.pageFinished || previousStoryCount == 0 ||
         self.renderedStoryLocationIds.count != previousStoryCount ||
@@ -1023,6 +1042,17 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
 
 - (NSInteger)storyLocationForScrollingAtIndexPath:(NSIndexPath *)indexPath {
     NSDictionary *rowDescriptor = [self storyRowDescriptorForIndexPath:indexPath];
+    // FeedDetailObjCViewController.m: a relevance group's header belongs to the story below it, so scrolling to it marks
+    // read only the stories above it, never the groups below (RelevanceOrder.swift).
+    if ([rowDescriptor[FeedDetailVisibleRowTypeKey] integerValue] == FeedDetailVisibleRowTypeRelevanceGroup &&
+        rowDescriptor[FeedDetailVisibleRowRelevanceTierKey]) {
+        NSArray<NSDictionary *> *rowDescriptors = [self storyRowDescriptors];
+        for (NSInteger row = indexPath.row + 1; row < (NSInteger)rowDescriptors.count; row++) {
+            NSNumber *location = rowDescriptors[(NSUInteger)row][FeedDetailVisibleRowStoryLocationKey];
+            if (location) return location.integerValue;
+        }
+        return storiesCollection.storyLocationsCount;
+    }
     // FeedDetailObjCViewController.m: the inline new stories row belongs to no story. At the top of the list it comes
     // before the first story; at the end, after the last.
     if (rowDescriptor && !rowDescriptor[FeedDetailVisibleRowStoryLocationKey]) {
@@ -2633,6 +2663,9 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     theFeedDetailURL = [NSString stringWithFormat:@"%@&order=%@",
                         theFeedDetailURL,
                         [storiesCollection activeOrder]];
+    // FeedDetailObjCViewController.m: a page of a list in relevance order names its snapshot and cursor, and nothing
+    // otherwise (RelevanceOrder.swift).
+    theFeedDetailURL = [theFeedDetailURL stringByAppendingString:[RelevanceList.shared requestParametersForPage:page collection:storiesCollection]];
     theFeedDetailURL = [NSString stringWithFormat:@"%@&read_filter=%@",
                         theFeedDetailURL,
                         [storiesCollection activeReadFilter]];
@@ -2702,6 +2735,9 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     theFeedDetailURL = [NSString stringWithFormat:@"%@&order=%@",
                         theFeedDetailURL,
                         [storiesCollection activeOrder]];
+    // FeedDetailObjCViewController.m: a page of a list in relevance order names its snapshot and cursor, and nothing
+    // otherwise (RelevanceOrder.swift).
+    theFeedDetailURL = [theFeedDetailURL stringByAppendingString:[RelevanceList.shared requestParametersForPage:page collection:storiesCollection]];
     theFeedDetailURL = [NSString stringWithFormat:@"%@&read_filter=%@",
                         theFeedDetailURL,
                         [storiesCollection activeReadFilter]];
@@ -3540,6 +3576,8 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         return;
     }
     [self absorbStoryPageFeedsAndClassifiers:results feedId:receivedFeedId];
+    // FeedDetailObjCViewController.m keeps a relevance page's snapshot, cursor and counts (RelevanceOrder.swift).
+    BOOL relevancePage = [RelevanceList.shared takeAnswer:results collection:storiesCollection];
 
     NSArray *newStories = [results objectForKey:@"stories"];
     NSMutableArray *confirmedNewStories = [[NSMutableArray alloc] init];
@@ -3610,9 +3648,18 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
 #endif
     
     [self updateStoryTitlesHeaderPillState];
-    
+
+    // FeedDetailObjCViewController.m: a relevance page can bring no story with more to come, so the next is asked for
+    // at once a few times, then when the reader scrolls; the server's cursor alone ends the list (RelevanceOrder.swift).
+    if (relevancePage && [RelevanceList.shared followsEmptyPageBringing:confirmedNewStories.count]) {
+        self.pageFetching = NO;
+        [self fetchNextPage:nil];
+        return;
+    }
+
     self.pageFinished = NO;
     [self renderStories:confirmedNewStories];
+    if (relevancePage) self.pageFinished = RelevanceList.shared.listEnded;
 
     if (self.dashboardIndex >= 0) {
         self.pageFinished = YES;
@@ -4828,6 +4875,13 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
          cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     NSInteger storyCount = storiesCollection.storyLocationsCount;
     NSDictionary *rowDescriptor = self.isLegacyTable ? [self storyRowDescriptorForIndexPath:indexPath] : nil;
+    if (rowDescriptor && [rowDescriptor[FeedDetailVisibleRowTypeKey] integerValue] == FeedDetailVisibleRowTypeRelevanceGroup) {
+        RelevanceGroupHeaderCell *headerCell = [tableView dequeueReusableCellWithIdentifier:RelevanceGroupHeaderCell.reuseIdentifier];
+        if (!headerCell) headerCell = [[RelevanceGroupHeaderCell alloc] initWithStyle:UITableViewCellStyleDefault
+                                                                      reuseIdentifier:RelevanceGroupHeaderCell.reuseIdentifier];
+        [headerCell configureWithTier:[rowDescriptor[FeedDetailVisibleRowRelevanceTierKey] integerValue] controller:self];
+        return headerCell;
+    }
     if (rowDescriptor && [rowDescriptor[FeedDetailVisibleRowTypeKey] integerValue] == FeedDetailVisibleRowTypeNewStories) {
         NewStoriesRowCell *rowCell = [tableView dequeueReusableCellWithIdentifier:NewStoriesRowCell.reuseIdentifier];
         if (!rowCell) rowCell = [[NewStoriesRowCell alloc] initWithStyle:UITableViewCellStyleDefault
@@ -4902,6 +4956,8 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     cell.storyTimestamp = [[story objectForKey:@"story_timestamp"] integerValue];
     cell.isSaved = !isClusterRow && [[story objectForKey:@"starred"] boolValue];
     cell.isShared = !isClusterRow && [[story objectForKey:@"shared"] boolValue];
+    id relevanceVote = story[@"relevance_vote"];
+    cell.relevanceVote = !isClusterRow && [relevanceVote isKindOfClass:NSNumber.class] ? [relevanceVote integerValue] : 0;
     cell.storyHash = story[@"story_hash"];
     // FeedDetailObjCViewController.m gives a team story its own site's pill, "Read by devon" or "3 of 5 read"
     // (TeamReading.swift). Stories without team_reads, every story of an account on no team among them, get none.
@@ -5220,6 +5276,12 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         [(FeedDetailViewController *)self didTapNewStoriesRow];
         return;
     }
+    NSDictionary *groupRow = self.isLegacyTable ? [self storyRowDescriptorForIndexPath:indexPath] : nil;
+    if (groupRow && [groupRow[FeedDetailVisibleRowTypeKey] integerValue] == FeedDetailVisibleRowTypeRelevanceGroup) {
+        [tableView deselectRowAtIndexPath:indexPath animated:NO];
+        [RelevanceGroupActions toggleWithTier:[groupRow[FeedDetailVisibleRowRelevanceTierKey] integerValue] controller:self];
+        return;
+    }
     NSDictionary *clusterStory = [self clusterStoryForIndexPath:indexPath];
     if (clusterStory) {
         [tableView deselectRowAtIndexPath:indexPath animated:YES];
@@ -5487,6 +5549,10 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
 - (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
     if (tableView == self.storyTitlesTable && self.isLegacyTable && [self isNewStoriesRowAtIndexPath:indexPath]) {
         return NewStoriesRowCell.height;
+    }
+    if (tableView == self.storyTitlesTable && self.isLegacyTable &&
+        [self storyRowDescriptorForIndexPath:indexPath][FeedDetailVisibleRowRelevanceTierKey]) {
+        return RelevanceGroupHeaderCell.height;
     }
     BOOL cacheRowHeight = tableView == self.storyTitlesTable && self.isLegacyTable &&
         !storiesCollection.isDailyBriefing && indexPath.section == 0 &&
@@ -6864,6 +6930,18 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
     BOOL dashboard = self.isDashboard;
 
     if (!dashboard) {
+        if ([RelevanceList offersRelevance:appDelegate.storiesCollection]) {
+            // FeedDetailObjCViewController.m offers Relevance beside Newest first and Oldest on a list of the
+            // person's own sites; without the plan it explains it and offers Premium Archive (RelevanceViews.swift).
+            [viewController addSegmentedControlWithTitles:[RelevanceOrderChoice segmentTitles]
+                                              selectIndex:[RelevanceOrderChoice selectedIndex:appDelegate.storiesCollection.activeOrder]
+                                   selectionShouldDismiss:YES handler:^(NSUInteger selectedIndex) {
+                if ([RelevanceOrderChoice chooseIndex:selectedIndex collection:self.appDelegate.storiesCollection]) {
+                    [self reloadStories];
+                    [self updateStoryTitlesHeaderPillState];
+                }
+            }];
+        } else {
         [viewController addSegmentedControlWithTitles:@[@"Newest first", @"Oldest"] selectIndex:[appDelegate.storiesCollection.activeOrder isEqualToString:@"newest"] ? 0 : 1 selectionShouldDismiss:YES handler:^(NSUInteger selectedIndex) {
             if (selectedIndex == 0) {
                 [userPreferences setObject:@"newest" forKey:[self.appDelegate.storiesCollection orderKey]];
@@ -6874,6 +6952,7 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
             [self reloadStories];
             [self updateStoryTitlesHeaderPillState];
         }];
+        }
 
         BOOL infrequent = appDelegate.storiesCollection.isInfrequent || appDelegate.storiesCollection.isTrending;
         BOOL river = [self isRiver];

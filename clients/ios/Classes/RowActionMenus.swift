@@ -156,7 +156,20 @@ import UIKit
                 app.openAskAIDialog(dictionary)
             })
         }
-        return [reading, saving, sharing, tools].filter { !$0.isEmpty }
+        // RowActionMenus.swift: More like this and Less like this for an account with relevance, on a list of its own
+        // sites (RelevancePress.swift).
+        var relevance: [RowMenuAction] = []
+        if !dashboard && !controller.isDashboard && RelevancePressBridge.listGetsPresses(collection, app: app), dictionary["story_hash"] is String {
+            relevance = RelevancePressBridge.buttons(for: dictionary).map { button in
+                var item = action(button.value > 0 ? "relevance-more" : "relevance-less", button.label,
+                                  button.value > 0 ? "arrow.up.circle" : "arrow.down.circle") {
+                    RelevancePressBridge.press(dictionary, value: button.value)
+                }
+                item.subtitle = button.subtitle
+                return item
+            }
+        }
+        return [reading, relevance, saving, sharing, tools].filter { !$0.isEmpty }
     }
 
     static func share(_ items: [Any], from controller: UIViewController, source: UIView) {

@@ -28,6 +28,9 @@ enum RealtimeUserMessage: Equatable {
     /// `team:read:<user_id>:<unix time>:<story hashes>` and `team:unread:...`: who on the team read team stories
     /// (apps/team/reads.py reader_message), heard beside the read's own story:read (TeamReadStatus.swift).
     case teamReader(message: String)
+    /// `relevance:vote:<story hash>:<value>:<user id>:<username>`: a press on a team story, a teammate's or this
+    /// person's from another device (apps/relevance/moves.py announce_press, RelevancePress.swift).
+    case relevanceVote(message: String)
     case ignored
 
     init(_ message: String) {
@@ -60,6 +63,8 @@ enum RealtimeUserMessage: Equatable {
             self = .reloadFeeds
         } else if message.hasPrefix("team:read:") || message.hasPrefix("team:unread:") {
             self = .teamReader(message: message)
+        } else if message.hasPrefix("relevance:vote:") {
+            self = .relevanceVote(message: message)
         } else {
             self = .ignored
         }
@@ -729,6 +734,8 @@ struct RealtimeNewStoryBuffer {
             followTeamBulkChange(nil)
         case .teamReader(let message):
             TeamStoryList.heardReaderMessage(message)
+        case .relevanceVote(let message):
+            RelevancePressBridge.heard(message)
         case .ignored:
             break
         }
@@ -1214,6 +1221,9 @@ struct RealtimeNewStoryBuffer {
             guard let self, let appDelegate = self.appDelegate, let collection = appDelegate.storiesCollection,
                   self.openStoryList()?.key == list.key else { return nil }
             openStoryHash = appDelegate.storyPagesViewController?.currentPage?.activeStoryId
+            // RealtimeUpdates.swift: a list in relevance order never reorders on its own; its new stories are placed in
+            // their groups when it opens again (RelevanceOrder.swift).
+            guard !RelevanceList.shared.groups(collection) else { return nil }
             guard collection.insertRealtimeStories(stories) > 0 else { return nil }
             if !profiles.isEmpty { collection.addFeedUserProfiles(profiles) }
             let locations = stories.compactMap { story -> (String, Int)? in

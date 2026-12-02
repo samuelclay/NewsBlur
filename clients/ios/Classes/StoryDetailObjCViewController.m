@@ -1874,6 +1874,20 @@
                             "    </div></a>"
                             "  </div>", label([NBLocalization text:@"Train"])]];
     }
+    // StoryDetailObjCViewController.m: More like this and Less like this beside Train, for an account with relevance
+    // on a list of its own sites (RelevancePress.swift).
+    if ([RelevancePressBridge listGetsPresses:appDelegate.storiesCollection app:appDelegate] && self.activeStory[@"story_hash"]) {
+        for (RelevanceButtonBox *button in [RelevancePressBridge buttonBoxesForStory:self.activeStory]) {
+            [buttons addObject:[NSString stringWithFormat:@
+                                "  <div class='NB-share-button NB-relevance-button NB-button %@'>"
+                                "    <a href=\"http://ios.newsblur.com/%@\" aria-label=\"%@\"><div>"
+                                "      <span class=\"NB-sideoption-text\">%@</span>"
+                                "    </div></a>"
+                                "  </div>", button.pressed ? @"NB-button-active" : @"",
+                                button.more ? @"relevance-more" : @"relevance-less",
+                                label(button.label), label(button.shortTitle)]];
+        }
+    }
     if (showShare) {
         [buttons addObject:[NSString stringWithFormat:@
                             "  <div class='NB-share-button NB-share-share-button NB-button %@'>"
@@ -2938,6 +2952,11 @@
             return;
         } else if ([action isEqualToString:@"ask-ai"]) {
             [appDelegate openAskAIDialog:self.activeStory];
+            decisionHandler(WKNavigationActionPolicyCancel);
+            return;
+        } else if ([action isEqualToString:@"relevance-more"] || [action isEqualToString:@"relevance-less"]) {
+            // StoryDetailObjCViewController.m: a press of More or Less on the open story (RelevancePress.swift).
+            [RelevancePressBridge pressStory:self.activeStory value:[action isEqualToString:@"relevance-more"] ? 1 : -1];
             decisionHandler(WKNavigationActionPolicyCancel);
             return;
         } else if ([action isEqualToString:@"listen"]) {
