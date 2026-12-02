@@ -278,9 +278,9 @@ body.NB-mobile.NB-mobile-page-scroll .left-pane.NB-mobile-pos-center > .left-cen
 
 /* The open story is in the page's flow. Its neighbors stay parked either side of it, out of
    sight until a swipe, which goes back to the fixed layout first (mobile_story_pager_view.js
-   is_paging). The pager still clips them, so they don't widen the page. */
+   is_paging). The pager grows to catch swipes below a short story and clips its neighbors. */
 body.NB-mobile.NB-mobile-page-scroll .NB-mobile-story-screen.NB-mobile-pos-center > .NB-mobile-story-pager {
-    flex: none;
+    flex: 1 0 auto;
 }
 
 body.NB-mobile.NB-mobile-page-scroll .NB-mobile-story-screen.NB-mobile-pos-center .NB-mobile-story-track {
