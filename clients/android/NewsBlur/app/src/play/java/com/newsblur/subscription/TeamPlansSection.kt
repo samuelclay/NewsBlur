@@ -380,9 +380,13 @@ class TeamPlansSection(
             if (products == TeamStoreProducts.Unreachable) buttons += button(string(R.string.team_try_again)) { purchases.load() }
             buttons += button(string(R.string.team_plans_open_web)) { TeamBillingTab.openOnWeb(activity, prefsRepo) }
         }
-        if (purchases.note == TeamPurchases.Note.Waiting) {
+        val note = purchases.note
+        if (note == TeamPurchases.Note.Waiting) {
             container.addView(secondary(string(R.string.team_plans_waiting)).apply { setPadding(0, dp(12), 0, 0) })
             buttons += button(string(R.string.team_try_again)) { purchases.tryAgain() }
+        } else if (note != null && note.plan == null) {
+            // TeamPlansSection.kt: what a purchase sent again was answered, which no card asked.
+            noteText(note)?.let { container.addView(secondary(it).apply { setPadding(0, dp(12), 0, 0) }) }
         }
         val ownPlan = purchases.ownPlan
         if (viewer.onTeam && !viewer.owner && ownPlan?.renews == true) {
@@ -413,7 +417,12 @@ class TeamPlansSection(
 
     private fun noteText(note: TeamPurchases.Note): String? =
         when (note) {
-            is TeamPurchases.Note.Refused -> note.message?.takeIf { it.isNotBlank() } ?: string(R.string.team_menu_refused)
+            is TeamPurchases.Note.Refused -> {
+                val words = note.message?.takeIf { it.isNotBlank() } ?: string(R.string.team_menu_refused)
+                if (note.refunds) "$words ${string(R.string.team_plans_refunds)}" else words
+            }
+            is TeamPurchases.Note.Refunding -> string(R.string.team_plans_refunding)
+            is TeamPurchases.Note.AlreadyOwned -> string(R.string.team_plans_already_owned)
             is TeamPurchases.Note.Pending -> string(R.string.team_plans_pending)
             is TeamPurchases.Note.Failed -> string(R.string.team_plans_failed)
             TeamPurchases.Note.Waiting -> null

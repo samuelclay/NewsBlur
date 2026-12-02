@@ -335,6 +335,14 @@ class PrefsRepo(
         prefs.edit { putString(PrefConstants.TEAM_PLAN_VIEWER, viewer.toJson()) }
     }
 
+    // PrefsRepo.kt: the team plan purchases the server refused for good, which Google Play refunds and the app never
+    // sends again (TeamPurchases.kt). Kept across restarts; cleared with every preference on logout.
+    fun getTeamRefusedPurchases(): Set<String> = prefs.getStringSet(PrefConstants.TEAM_REFUSED_PURCHASES, null)?.toSet().orEmpty()
+
+    fun setTeamRefusedPurchases(tokens: Set<String>) {
+        prefs.edit { putStringSet(PrefConstants.TEAM_REFUSED_PURCHASES, tokens.toSet()) }
+    }
+
     fun getUserDetails(): UserDetails =
         UserDetails().apply {
             averageStoriesPerMonth = prefs.getInt(PrefConstants.USER_AVERAGE_STORIES_PER_MONTH, 0)

@@ -53,6 +53,7 @@ class PlayTeamStore(
             when {
                 asked == null -> if (result.responseCode == BillingClient.BillingResponseCode.OK) onUpdate()
                 result.responseCode == BillingClient.BillingResponseCode.USER_CANCELED -> asked.complete(TeamStoreResult.Cancelled)
+                result.responseCode == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> asked.complete(TeamStoreResult.AlreadyOwned)
                 result.responseCode != BillingClient.BillingResponseCode.OK || bought == null -> {
                     Log.d(this, "team purchase not made: ${result.responseCode} ${result.debugMessage}")
                     asked.complete(TeamStoreResult.Failed)
@@ -176,6 +177,7 @@ class PlayTeamStore(
             return when (launched.responseCode) {
                 BillingClient.BillingResponseCode.USER_CANCELED -> TeamStoreResult.Cancelled
                 BillingClient.BillingResponseCode.ITEM_UNAVAILABLE -> TeamStoreResult.NotForSale
+                BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> TeamStoreResult.AlreadyOwned
                 else -> TeamStoreResult.Failed
             }
         }

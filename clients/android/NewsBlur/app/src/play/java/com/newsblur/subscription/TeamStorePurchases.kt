@@ -9,6 +9,7 @@ import com.newsblur.team.TeamApi
 import com.newsblur.team.TeamPlanViewer
 import com.newsblur.team.TeamPurchaseServerApi
 import com.newsblur.team.TeamPurchases
+import com.newsblur.team.TeamRefusals
 import com.newsblur.util.FeedUtils
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -54,6 +55,12 @@ object TeamStorePurchases {
                 server = TeamPurchaseServerApi(dependencies.teamApi()),
                 scope = scope,
                 account = { prefs.getUserId() },
+                refusals =
+                    object : TeamRefusals {
+                        override fun refused(): Set<String> = prefs.getTeamRefusedPurchases()
+
+                        override fun remember(tokens: Set<String>) = prefs.setTeamRefusedPurchases(tokens)
+                    },
                 listener =
                     object : TeamPurchases.Listener {
                         override fun changed() {

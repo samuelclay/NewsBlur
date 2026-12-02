@@ -2290,6 +2290,9 @@ people together to talk about the world.</string>
     <string name="team_plans_confirming">Confirming your purchase…</string>
     <string name="team_plans_pending">Google Play is holding this purchase until it is paid for. It goes through on its own once it is.</string>
     <string name="team_plans_failed">Google Play couldn\'t complete this purchase. Try again.</string>
+    <string name="team_plans_refunds">Nothing started, so the app leaves this purchase unconfirmed and Google Play refunds it within three days.</string>
+    <string name="team_plans_refunding">Google Play still holds your last purchase of this plan while it refunds it, which takes up to three days. You can buy it again after that.</string>
+    <string name="team_plans_already_owned">This Google account already has this plan, so the app sent it to NewsBlur again.</string>
     <string name="team_plans_waiting">Your purchase went through in Google Play, and NewsBlur hasn\'t confirmed it yet. The app sends it again until it does, so there\'s nothing to buy again.</string>
     <string name="team_plans_cancel_own_play">The team covers Premium Pro, so you can cancel your Google Play subscription to NewsBlur. NewsBlur can\'t cancel it for you.</string>
     <string name="team_plans_open_play_subscriptions">Open Google Play subscriptions</string>

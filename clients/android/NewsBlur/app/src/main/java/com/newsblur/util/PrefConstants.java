@@ -12,6 +12,8 @@ public class PrefConstants {
     public static final String TEAM_STATE_STORED = "team_state_stored";
     // The team plan this account is on, from the feed list's user_profile (team/TeamBilling.kt TeamPlanViewer).
     public static final String TEAM_PLAN_VIEWER = "team_plan_viewer";
+    // The Google Play purchase tokens the server refused for good, left for Play to refund (team/TeamPurchases.kt).
+    public static final String TEAM_REFUSED_PURCHASES = "team_refused_purchases";
 
 	public final static String USER_USERNAME = "username";
 	public final static String USER_WEBSITE = "website";

@@ -13,16 +13,21 @@ import kotlinx.coroutines.withTimeoutOrNull
  * A purchase is bought only after the server says this account may buy one (POST /team/play_purchase, which answers
  * with the obfuscated account id the store keeps on the subscription), then sent to the server, which reads it from
  * Google before it starts anything (POST /profile/save_android_receipt, apps/team/play_billing.py). The store's
- * record of the purchase is finished (acknowledged) only once the server has answered for good: with no answer, or a
- * "verify later", it stays unfinished and is sent again, from Try again, at every feed list load and when the premium
- * screen opens, and every buy and switch button stays off while it waits. So a purchase is never lost and never bought
- * twice. One the server says belongs to another NewsBlur account stays unfinished too, for that account to send.
+ * record of the purchase is finished (acknowledged) only once the server has applied it: with no answer, or a "verify
+ * later", it stays unfinished and is sent again, from Try again, at every feed list load and when the premium screen
+ * opens, and every buy and switch button stays off while it waits. So a purchase is never lost and never bought twice.
+ * One the server says belongs to another NewsBlur account stays unfinished too, for that account to send.
+ *
+ * A purchase the server refuses for good started nothing, so it is never finished: Google Play refunds and revokes a
+ * purchase nobody acknowledges within three days. Its token is remembered (TeamRefusals, kept with the account's
+ * preferences, so it outlasts a restart), and it is never sent again while Play still lists it.
  */
 class TeamPurchases(
     private val store: TeamStore,
     private val server: TeamPurchaseServer,
     private val scope: CoroutineScope,
     private val account: () -> String?,
+    private val refusals: TeamRefusals,
     private val listener: Listener,
 ) {
     interface Listener {
@@ -42,10 +47,24 @@ class TeamPurchases(
     sealed interface Note {
         val plan: String?
 
-        /** The server's words, or null for the app's own "That didn't work". */
+        /**
+         * The server's words, or null for the app's own "That didn't work". refunds: the purchase was refused for good
+         * and is left for Google Play to refund, which is said too.
+         */
         data class Refused(
             override val plan: String?,
             val message: String?,
+            val refunds: Boolean = false,
+        ) : Note
+
+        /** Google Play still holds a purchase of this plan that was refused for good, until it refunds it. */
+        data class Refunding(
+            override val plan: String?,
+        ) : Note
+
+        /** This store account already has the plan, which was sent to the server again. */
+        data class AlreadyOwned(
+            override val plan: String?,
         ) : Note
 
         data class Pending(
@@ -137,6 +156,14 @@ class TeamPurchases(
                     products = TeamStoreProducts.NotForSale
                     finish(null)
                 }
+                // TeamPurchases.kt: Play sells a plan once while this store account holds it, a purchase being refunded
+                // included; one that isn't being refunded is sent to the server again.
+                TeamStoreResult.AlreadyOwned -> {
+                    val refused = refusals.refused()
+                    val refunding = store.purchases().orEmpty().any { it.plan == plan && it.token in refused }
+                    finish(if (refunding) Note.Refunding(plan) else Note.AlreadyOwned(plan))
+                    if (!refunding) resume()
+                }
             }
         }
     }
@@ -156,8 +183,9 @@ class TeamPurchases(
         scope.launch {
             val purchases = store.purchases() ?: return@launch
             held = purchases
+            val refused = forgetRefunded(purchases)
             for (purchase in purchases) {
-                if (purchase.acknowledged || purchase.pending || purchase.plan == null) continue
+                if (purchase.acknowledged || purchase.pending || purchase.plan == null || purchase.token in refused) continue
                 if (otherAccount.containsKey(purchase.token) && otherAccount[purchase.token] == account()) continue
                 send(purchase, pressedHere = false, plan = null)
             }
@@ -177,13 +205,23 @@ class TeamPurchases(
         scope.launch {
             val purchases = store.purchases() ?: return@launch
             held = purchases
+            val refused = forgetRefunded(purchases)
             for (purchase in purchases) {
-                if (purchase.pending || purchase.plan == null) continue
+                if (purchase.pending || purchase.plan == null || purchase.token in refused) continue
                 if (otherAccount.containsKey(purchase.token) && otherAccount[purchase.token] == account()) continue
                 send(purchase, pressedHere = false, plan = null)
             }
             listener.changed()
         }
+    }
+
+    // TeamPurchases.kt: a refused purchase Play no longer lists was refunded, so its token needn't be kept.
+    private fun forgetRefunded(purchases: List<TeamStorePurchase>): Set<String> {
+        val listed = purchases.map { it.token }.toSet()
+        val refused = refusals.refused()
+        val kept = refused.filter { it in listed }.toSet()
+        if (kept != refused) refusals.remember(kept)
+        return kept
     }
 
     private suspend fun send(
@@ -208,10 +246,12 @@ class TeamPurchases(
                 listener.changed()
             }
             Verdict.REFUSED -> {
-                // TeamPurchases.kt: the server's answer would be the same sent again, so the store's record is done.
-                if (!purchase.acknowledged) store.acknowledge(purchase)
+                // TeamPurchases.kt: the purchase started nothing, so it is left unfinished for Google Play to refund,
+                // and never sent again. One the server reads as ended has nothing left to refund.
+                refusals.remember(refusals.refused() + purchase.token)
                 if (waiting?.token == purchase.token) waiting = null
-                settle(pressedHere, Note.Refused(plan, answer.message))
+                val refunds = !purchase.acknowledged && answer.reason != "ended"
+                settle(pressedHere, Note.Refused(plan, answer.message, refunds), shown = true)
             }
             Verdict.OTHER_ACCOUNT -> {
                 otherAccount[purchase.token] = account()
@@ -225,15 +265,18 @@ class TeamPurchases(
         }
     }
 
+    // TeamPurchases.kt: what a purchase sent again says shows only when it answers what the row says now (a waiting
+    // purchase), or always, for a refusal that refunds it.
     private fun settle(
         pressedHere: Boolean,
         said: Note,
+        shown: Boolean = false,
     ) {
         if (pressedHere) {
             step = Step.IDLE
             buying = null
         }
-        if (pressedHere || said is Note.Waiting || note is Note.Waiting) note = said
+        if (pressedHere || shown || said is Note.Waiting || note is Note.Waiting) note = said
         listener.changed()
     }
 
@@ -252,7 +295,8 @@ class TeamPurchases(
 
         /**
          * What the server's answer to a purchase means (apps/profile/views.py save_android_receipt): applied, with the
-         * account's profile; refused for good (ended, on_team, comped, not_verified, unknown_product); refused because
+         * account's profile; refused for good (ended, on_team, comped, not_verified, unknown_product), which the server
+         * tells NewsBlur of and which Google Play refunds; refused because
          * the purchase belongs to another NewsBlur account; or to be sent again, for "verify later" and no answer.
          */
         fun verdict(answer: TeamApi.Answer): Verdict =
@@ -263,6 +307,16 @@ class TeamPurchases(
                 else -> Verdict.REFUSED
             }
     }
+}
+
+/**
+ * The tokens of purchases the server refused for good (TeamPurchases.kt), kept with the account's preferences
+ * (PrefsRepo.kt), so they outlast a restart and go with a sign out.
+ */
+interface TeamRefusals {
+    fun refused(): Set<String>
+
+    fun remember(tokens: Set<String>)
 }
 
 /** The store as TeamPurchases.kt uses it (PlayTeamStore.kt on Google Play). */
@@ -333,6 +387,9 @@ sealed interface TeamStoreResult {
     data object Failed : TeamStoreResult
 
     data object NotForSale : TeamStoreResult
+
+    /** The store account already has this plan, so the store sold nothing. */
+    data object AlreadyOwned : TeamStoreResult
 }
 
 /** The two requests a purchase makes of the server. */
