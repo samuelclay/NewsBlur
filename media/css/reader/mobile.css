@@ -2712,6 +2712,21 @@ body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-jump 
     max-width: 100%;
 }
 
+/* mobile.css: the folder chooser (reader_organizer_ai.js open_folder_chooser) runs along the bottom
+   of the screen, as wide as it, each folder as tall as the other touch targets. */
+body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-chooser {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    max-height: 60vh;
+    min-width: 0;
+}
+
+body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-chooser-option {
+    min-height: 44px;
+    font-size: 14px;
+}
+
 /* mobile.css: the centered screens (progress, confirm, applied) use the sheet's width, and their
    buttons stack full width with the main one last, nearest the thumb. */
 body.NB-mobile #simplemodal-container .NB-modal-organizer .NB-organizer-ai-center {

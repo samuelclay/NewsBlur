@@ -34280,6 +34280,137 @@ h5.NB-classifier-section-header {
     vertical-align: -1px;
 }
 
+/* The box a link's folder icon sits in, which a picked folder's icon replaces, adds nothing to the
+   link's own spacing. */
+.NB-modal-organizer .NB-organizer-ai-jump-icon-box {
+    display: contents;
+}
+
+/* reader_organizer_ai.js open_folder_chooser: a leaving row's folder opens the folder chooser, so it
+   reads as a select: a caret after the name, a quiet outline on hover and while open, and the
+   folder in the link blue once the reader has picked one of their own. */
+.NB-modal-organizer .NB-organizer-ai-chooser-button {
+    padding: 0 5px;
+    border: 1px solid transparent;
+}
+
+.NB-modal-organizer .NB-organizer-ai-chooser-button:hover,
+.NB-modal-organizer .NB-organizer-ai-chooser-button.NB-active {
+    border-color: var(--nb-reorg-border);
+    background-color: var(--nb-reorg-surface);
+}
+
+.NB-modal-organizer .NB-organizer-ai-chooser-button:hover .NB-organizer-ai-jump-name {
+    text-decoration: none;
+}
+
+.NB-modal-organizer .NB-organizer-ai-chooser-chosen {
+    color: var(--nb-reorg-link);
+}
+
+.NB-modal-organizer .NB-organizer-ai-chooser-chevron {
+    flex: none;
+    width: 0;
+    height: 0;
+    border-inline: 4px solid transparent;
+    border-top: 5px solid currentColor;
+    opacity: .7;
+}
+
+/* A site the reader sent to a folder of their own choosing, on both of its rows. */
+.NB-modal-organizer .NB-organizer-ai-pill-chosen {
+    background-color: var(--nb-reorg-lock);
+    color: var(--nb-reorg-link);
+}
+
+/* The chooser itself: a list over the dialog, in the dialog's own surface and border, the folders
+   indented as they nest, the one the site goes to checked, the keyboard's one shaded. */
+.NB-modal-organizer .NB-organizer-ai-chooser {
+    position: fixed;
+    z-index: 30;
+    min-width: 240px;
+    padding: 4px 0;
+    overflow-y: auto;
+    border: 1px solid;
+    border-radius: 6px;
+    border-color: var(--nb-reorg-border);
+    outline: none;
+    background-color: var(--nb-reorg-surface);
+    box-shadow: 0 6px 20px var(--nb-reorg-shadow);
+}
+
+.NB-modal-organizer .NB-organizer-ai-chooser-option {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    padding: 2px 10px 2px 6px;
+    font-size: 12px;
+    line-height: 16px;
+    cursor: pointer;
+    color: var(--nb-reorg-text);
+}
+
+.NB-modal-organizer .NB-organizer-ai-chooser-option.NB-active {
+    background-color: var(--nb-reorg-hover);
+}
+
+.NB-modal-organizer .NB-organizer-ai-chooser-option.NB-selected {
+    font-weight: bold;
+    color: var(--nb-reorg-text-strong);
+}
+
+.NB-modal-organizer .NB-organizer-ai-chooser-check {
+    flex: none;
+    width: 10px;
+    height: 10px;
+}
+
+.NB-modal-organizer .NB-organizer-ai-chooser-option.NB-selected .NB-organizer-ai-chooser-check {
+    background-color: var(--nb-reorg-link);
+    -webkit-mask: url('/media/embed/icons/nouns/check-fat.svg') no-repeat center / contain;
+    mask: url('/media/embed/icons/nouns/check-fat.svg') no-repeat center / contain;
+}
+
+.NB-modal-organizer .NB-organizer-ai-chooser-folder {
+    display: inline-flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.NB-modal-organizer .NB-organizer-ai-chooser-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.NB-modal-organizer .NB-organizer-ai-chooser-icon {
+    flex: none;
+    width: 14px;
+    height: 14px;
+}
+
+.NB-modal-organizer .NB-organizer-ai-chooser-mark {
+    flex: none;
+    font-size: 11px;
+    font-weight: normal;
+    white-space: nowrap;
+    color: var(--nb-reorg-text-quiet);
+}
+
+/* The AI's own pick carries the mark the review gives what the AI suggests. */
+.NB-modal-organizer .NB-organizer-ai-chooser-proposed {
+    color: var(--nb-reorg-green);
+}
+
+.NB-modal-organizer .NB-organizer-ai-chooser-option .NB-organizer-ai-op-tag {
+    flex: none;
+    font-weight: bold;
+}
+
 .NB-modal-organizer .NB-organizer-ai-pill {
     max-width: 190px;
     padding: 1px 7px;

@@ -247,6 +247,40 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
         return entry.removes_copy === true;
     };
 
+    // chosen_folder() in plan.py: the key of the folder the reader chose for a move instead of the
+    // proposal's (its decision's "to"), or null to go where the proposal says. A removal of an extra
+    // copy adds its site nowhere, so a choice there means nothing and is ignored.
+    var chosen_folder = function (entry, decision) {
+        var key = as_dict(decision).to;
+        return _.isString(key) && !removes_copy(entry) ? key : null;
+    };
+
+    // _choosable_folders() in apps/reorganize/decisions.py: whether `key` can be stored as a move's
+    // "to": a key of the proposal's folder map or the top level's, and never for a removal of an
+    // extra copy.
+    var is_choosable_key = function (proposal, entry, key) {
+        if (!_.isString(key) || removes_copy(entry)) return false;
+        return key == ROOT_KEY || _.has(as_dict(as_dict(proposal).folders), key);
+    };
+
+    // Folder keys an approved remove or merge takes away, which a reader's choice of folder cannot
+    // send a site to (resolve_decisions() in plan.py).
+    var taken_away_folders = function (proposal, ops_approved) {
+        var taken = {};
+        _.each(entries(proposal, 'ops'), function (entry) {
+            if ((entry.type == 'remove' || entry.type == 'merge') && ops_approved[entry.id]) taken[entry.folder] = true;
+        });
+        return taken;
+    };
+
+    // Whether a move whose reader chose `key` stays where it is, as resolve_decisions() in plan.py
+    // has it: the folder is its own source, a new folder whose create was turned down, one an
+    // approved remove or merge takes away, or a locked one, or one made inside a locked one.
+    var chosen_folder_refused = function (entry, key, rejected_folders, taken_away, folder_entries, locks) {
+        return key == entry.from || !!rejected_folders[key] || !!taken_away[key] ||
+            lock_for(made_in(folder_entries, key), locks) !== null;
+    };
+
     var move_outcome = function (arrive, leave, source_lock) {
         if (arrive === false || source_lock == 'skip') return 'stay';
         // A copy only ever happens on an explicit accept.
@@ -340,12 +374,19 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
             ops[entry.id] = op_decisions[entry.id] !== false;
         });
         var rejected_folders = rejected_new_folders(proposal, ops);
+        var taken_away = taken_away_folders(proposal, ops);
 
         var moves = {};
         _.each(entries(proposal, 'moves'), function (entry) {
             var decision = as_dict(move_decisions[entry.id]);
-            // A removal of an extra copy adds its site nowhere, so its "to" folder decides nothing.
-            if (_.isString(entry.to) && rejected_folders[entry.to] && !removes_copy(entry)) {
+            var chosen = chosen_folder(entry, decision);
+            if (chosen !== null) {
+                if (chosen_folder_refused(entry, chosen, rejected_folders, taken_away, folder_entries, locks)) {
+                    moves[entry.id] = 'stay';
+                    return;
+                }
+            } else if (_.isString(entry.to) && rejected_folders[entry.to] && !removes_copy(entry)) {
+                // A removal of an extra copy adds its site nowhere, so its "to" folder decides nothing.
                 moves[entry.id] = 'stay';
                 return;
             }
@@ -368,9 +409,9 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
     };
 
     // merge_decisions() in apps/reorganize/decisions.py: `changes` holds only what changed. A move
-    // side set to null clears it, an op or a suggested site set to null or true clears its
-    // rejection, and a dead site set to null clears its choice. Ids that are not in the proposal are
-    // dropped.
+    // side set to null clears it, as does a move's "to" (the folder the reader chose for it), an op
+    // or a suggested site set to null or true clears its rejection, and a dead site set to null
+    // clears its choice. Ids that are not in the proposal are dropped.
     var merge_decisions = function (stored, changes, proposal) {
         var ids = {};
         var merged = { ops: {}, moves: {}, dead: {}, adds: {} };
@@ -379,25 +420,31 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
             _.each(entries(proposal, section), function (entry) { ids[section][entry.id] = true; });
         });
 
+        // A move's "to" must name a folder the reader can choose for it (is_choosable_key).
+        var move_entries = {};
+        _.each(entries(proposal, 'moves'), function (entry) { move_entries[entry.id] = entry; });
+        var choosable = function (entry_id, key) { return is_choosable_key(proposal, move_entries[entry_id], key); };
+
         _.each(merged, function (entries_out, section) {
             _.each(as_dict(as_dict(stored)[section]), function (value, entry_id) {
-                if (ids[section][entry_id]) set_choice(entries_out, section, entry_id, value);
+                if (ids[section][entry_id]) set_choice(entries_out, section, entry_id, value, choosable);
             });
         });
         _.each(merged, function (entries_out, section) {
             _.each(as_dict(as_dict(changes)[section]), function (change, entry_id) {
-                if (ids[section][entry_id]) change_choice(entries_out, section, entry_id, change);
+                if (ids[section][entry_id]) change_choice(entries_out, section, entry_id, change, choosable);
             });
         });
         return merged;
     };
 
-    var set_choice = function (entries_out, section, entry_id, value) {
+    var set_choice = function (entries_out, section, entry_id, value, choosable) {
         if (section == 'moves') {
             var sides = {};
             _.each(['arrive', 'leave'], function (side) {
                 if (_.isBoolean(as_dict(value)[side])) sides[side] = value[side];
             });
+            if (choosable(entry_id, as_dict(value).to)) sides.to = value.to;
             if (_.size(sides)) entries_out[entry_id] = sides;
         } else if (section == 'ops' || section == 'adds') {
             if (value === false) entries_out[entry_id] = false;
@@ -406,7 +453,7 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
         }
     };
 
-    var change_choice = function (entries_out, section, entry_id, change) {
+    var change_choice = function (entries_out, section, entry_id, change, choosable) {
         if (section == 'moves') {
             if (!_.isObject(change) || _.isArray(change)) return;
             var sides = _.extend({}, entries_out[entry_id]);
@@ -418,6 +465,13 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
                     sides[side] = change[side];
                 }
             });
+            if (_.has(change, 'to')) {
+                if (change.to === null) {
+                    delete sides.to;
+                } else if (choosable(entry_id, change.to)) {
+                    sides.to = change.to;
+                }
+            }
             if (_.size(sides)) {
                 entries_out[entry_id] = sides;
             } else {
@@ -664,16 +718,18 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
         _.each(section_entries.moves, function (entry) {
             var feed_id = entry.feed_id;
             var removes = removes_copy(entry);
+            // A move goes to the folder the reader chose for it, when they chose one (chosen_folder).
+            var chosen = chosen_folder(entry, move_decisions[entry.id]);
             var source_found = node_for(entry.from);
-            var destination_found = removes ? [null, null] : node_for(entry.to);
             var source = source_found[0];
-            var destination = destination_found[0];
             move_results[entry.id] = false;
-            if (!is_feed_id(feed_id) || is_new_key(entry.from) ||
-                source_found[1] == INVALID || destination_found[1] == INVALID) {
-                return;
-            }
+            if (!is_feed_id(feed_id) || is_new_key(entry.from) || source_found[1] == INVALID) return;
+            var destination_found = removes ? [null, null] : node_for(chosen === null ? entry.to : chosen);
+            var destination = destination_found[0];
             var outcome = resolved.moves[entry.id];
+            // A folder the reader chose that the apply cannot use leaves the site where it is.
+            if (chosen !== null && (outcome == 'move' || outcome == 'both') && (!destination || is_locked(destination))) return;
+            if (destination_found[1] == INVALID && chosen === null) return;
             if (outcome != 'move' && outcome != 'both') return;
             if (!source || (!destination && !removes)) return;
             if (source === destination || placements[feed_id + ':' + source.id]) return;
@@ -1049,6 +1105,23 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
         return result;
     };
 
+    // For the review's folder chooser: a test of whether a reader can send a move to the folder
+    // `key` with the decisions as they stand, a key is_choosable_key accepts that resolve() would not
+    // make the move stay for (chosen_folder_refused).
+    var folder_choices = function (proposal, decisions, locks) {
+        proposal = as_dict(proposal);
+        var op_decisions = as_dict(as_dict(decisions).ops);
+        var ops = {};
+        _.each(entries(proposal, 'ops'), function (entry) { ops[entry.id] = op_decisions[entry.id] !== false; });
+        var rejected = rejected_new_folders(proposal, ops);
+        var taken = taken_away_folders(proposal, ops);
+        var folder_entries = as_dict(proposal.folders);
+        return function (entry, key) {
+            return is_choosable_key(proposal, entry, key) &&
+                !chosen_folder_refused(entry, key, rejected, taken, folder_entries, locks);
+        };
+    };
+
     // Unsent changes followed by newer ones, as one change. A later value wins, including null,
     // which clears a choice.
     var combine_changes = function (earlier, later) {
@@ -1081,7 +1154,9 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
         plan: plan,
         merge_decisions: merge_decisions,
         combine_changes: combine_changes,
-        compare_places: compare_places
+        compare_places: compare_places,
+        chosen_folder: chosen_folder,
+        folder_choices: folder_choices
     };
 
 })();
@@ -1118,6 +1193,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     close: function () {
         this.closed = true;
         this.stop_polling();
+        this.close_folder_chooser(false);
     },
 
     // Until the tab has a screen, a load shows its own loading screen. Later loads that aren't quiet
@@ -1244,6 +1320,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             'applied': this.make_applied_screen
         };
         this.screen = screen;
+        // An open folder chooser belongs to the screen it was opened on.
+        this.close_folder_chooser(false);
         this.$screen.empty().append(makers[screen].call(this));
         // The line under the folder size slider can only tell how many names fit once it is on the
         // page (fill_folder_size_context).
@@ -2559,25 +2637,21 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         }, this));
         sort_by_title(review.adds);
 
-        var card_for = _.bind(function (folder_id) {
-            if (!_.has(review.cards_by_folder, folder_id)) {
-                var card = this.make_card(folder_id, review.cards.length);
-                review.cards.push(card);
-                review.cards_by_folder[folder_id] = card;
-            }
-            return review.cards_by_folder[folder_id];
-        }, this);
+        var card_for = _.bind(this.review_card_for, this);
         _.each(review.ops, _.bind(function (op) {
             op.line = this.make_op_line(op);
             card_for(op.folder_id).$ops.append(op.line.$el);
         }, this));
         // A site taken off the top level, where it was an extra copy, only leaves: the folder that
         // holds it gets no Arriving row, and no card of its own for it.
+        // An arriving row sits in the folder the site goes to, the one the reader chose when they chose
+        // one (move_destination_id), and follows a new choice (place_arriving_row).
         _.each(review.moves, _.bind(function (move) {
             move.row_in = move.removes_copy ? null : this.make_move_row(move, 'in');
             move.row_out = this.make_move_row(move, 'out');
             if (move.row_in) {
-                var destination = card_for(move.destination_id);
+                var destination = card_for(this.move_destination_id(move));
+                move.row_in.card = destination;
                 destination.arriving.rows.push(move.row_in);
                 destination.arriving.$rows.append(move.row_in.$el);
             }
@@ -2604,6 +2678,53 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             card.suggested.rows.push(add.row);
             card.suggested.$rows.append(add.row.$el);
         }, this));
+    },
+
+    // The card for a folder id, made the first time a row needs it. One made once the screen is up,
+    // for a folder a site was sent to, joins the list and order_review_cards puts it in its place.
+    review_card_for: function (folder_id) {
+        var review = this.review;
+        if (!_.has(review.cards_by_folder, folder_id)) {
+            var card = this.make_card(folder_id, review.cards.length);
+            review.cards.push(card);
+            review.cards_by_folder[folder_id] = card;
+            if (this.$review_cards) this.$review_cards.append(card.$el);
+        }
+        return review.cards_by_folder[folder_id];
+    },
+
+    // The folder id a move's site goes to: the folder the reader chose for it (its decision's "to",
+    // Rules.chosen_folder), or else the one the proposal names.
+    move_destination_id: function (move) {
+        var chosen = NEWSBLUR.ReaderOrganizerAI.Rules.chosen_folder(move.entry, this.decisions.moves[move.id]);
+        var folder_id = chosen === null ? null : this.review.plan.folder_ids[chosen];
+        return folder_id && this.review_folder(folder_id) ? folder_id : move.destination_id;
+    },
+
+    // Whether the reader chose the folder a move's site goes to, rather than the proposal's.
+    move_redirected: function (move) {
+        return this.move_destination_id(move) != move.destination_id;
+    },
+
+    // Moves an arriving row to the card of the folder its site goes to now, kept in order by title.
+    place_arriving_row: function (move) {
+        var row = move.row_in;
+        if (!row) return;
+        var card = this.review_card_for(this.move_destination_id(move));
+        if (row.card === card) return;
+        if (row.card) row.card.arriving.rows = _.without(row.card.arriving.rows, row);
+        var collator = this.review.collator;
+        var rows = card.arriving.rows;
+        var at = 0;
+        while (at < rows.length && collator.compare(rows[at].move.title, move.title) <= 0) at++;
+        if (at < rows.length) {
+            rows[at].$el.before(row.$el);
+        } else {
+            card.arriving.$rows.append(row.$el);
+        }
+        rows.splice(at, 0, row);
+        row.card = card;
+        row.signature = null;
     },
 
     // A site the review shows: one the reader follows, or a suggested one (collect_review_items).
@@ -2854,18 +2975,35 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         var other = this.review_folder(side == 'in' ? move.source_id : move.destination_id);
         var $arrow = $.make('span', { className: 'NB-organizer-ai-jump-arrow', 'aria-hidden': 'true' });
         row.$jump_name = $.make('span', { className: 'NB-organizer-ai-jump-name', dir: 'auto' });
+        // The folder's icon sits in a box of its own, so a leaving row can show the folder the reader
+        // picks in its place (fill_move_row).
+        row.$jump_icon = $.make('span', { className: 'NB-organizer-ai-jump-icon-box' }, [this.make_folder_icon(other, 'NB-organizer-ai-jump-icon')]);
+        row.jump_icon_id = other ? other.id : null;
         var $folder = [
-            this.make_folder_icon(other, 'NB-organizer-ai-jump-icon'),
+            row.$jump_icon,
             row.$jump_name,
             $.make('span', { className: 'NB-organizer-ai-jump-lock', 'aria-hidden': 'true' })
         ];
-        row.$jump = $.make('button', {
+        // A leaving row's folder opens the folder chooser (open_folder_chooser) instead of showing the
+        // other row, since the sidebar's Folders after already goes to any folder. An arriving row's
+        // folder still shows the move where it leaves.
+        var chooses = side == 'out' && !move.removes_copy;
+        row.$jump = $.make('button', chooses ? {
+            type: 'button',
+            className: 'NB-organizer-ai-jump NB-organizer-ai-jump-out NB-organizer-ai-chooser-button',
+            'data-review': 'choose_folder',
+            'data-id': move.id,
+            'aria-haspopup': 'listbox',
+            'aria-expanded': 'false'
+        } : {
             type: 'button',
             className: 'NB-organizer-ai-jump NB-organizer-ai-jump-' + side,
             'data-review': 'jump',
             'data-id': move.id,
             'data-value': side == 'in' ? 'out' : 'in'
-        }, side == 'in' ? $folder.concat([$arrow]) : [$arrow].concat($folder));
+        }, side == 'in' ? $folder.concat([$arrow]) : [$arrow].concat($folder, [
+            chooses && $.make('span', { className: 'NB-organizer-ai-chooser-chevron', 'aria-hidden': 'true' })
+        ]));
         row.$reason = $.make('div', { className: 'NB-organizer-ai-row-reason', dir: 'auto' });
         row.$pill = $.make('span', { className: 'NB-organizer-ai-pill' });
         // Either side's ✗ turns the move down and the site stays where it is, and an extra top-level
@@ -3081,7 +3219,10 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 ]),
                 $.make('span', { className: 'NB-organizer-ai-route-arrow' }),
                 $.make('span', { className: 'NB-organizer-ai-route-folder' }, [
-                    this.make_folder_icon(this.review_folder(move.destination_id), 'NB-organizer-ai-route-icon'),
+                    // In a box of its own, so it can show a folder the reader picked (fill_route_row).
+                    row.$destination_icon = $.make('span', { className: 'NB-organizer-ai-jump-icon-box' }, [
+                        this.make_folder_icon(this.review_folder(move.destination_id), 'NB-organizer-ai-route-icon')
+                    ]),
                     row.$destination
                 ])
             ]);
@@ -3266,7 +3407,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 }
                 return;
             }
-            var key = move.destination_id + ' ' + feed_id;
+            var key = this.move_destination_id(move) + ' ' + feed_id;
             if (state.happens && (state.outcome == 'move' || state.outcome == 'both')) {
                 if (!_.has(sources, key)) sources[key] = { from: move.source_id, copy: state.outcome == 'both', change: move.id };
                 return;
@@ -3604,13 +3745,15 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         if (view == 'list') this.build_review_list();
 
         review.plan = this.compute_review_plan();
+        // Arriving rows follow the folders the reader chose, which can need cards of their own.
+        _.each(review.moves, _.bind(this.place_arriving_row, this));
         var counts = {};
         _.each(review.cards, function (card) {
             counts[card.index] = { arriving: 0, leaving: 0, suggested: 0, ops: 0, rejected_ops: 0, leaving_feeds: {} };
         });
 
         _.each(review.moves, _.bind(function (move) {
-            if (move.row_in && this.fill_move_row(move.row_in)) counts[review.cards_by_folder[move.destination_id].index].arriving += 1;
+            if (move.row_in && this.fill_move_row(move.row_in)) counts[move.row_in.card.index].arriving += 1;
             var source_count = counts[review.cards_by_folder[move.source_id].index];
             if (this.fill_move_row(move.row_out)) source_count.leaving += 1;
             if (review.plan.moves[move.id].offered) source_count.leaving_feeds[move.entry.feed_id] = true;
@@ -3708,13 +3851,16 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         var state = this.review.plan.moves[move.id];
         var decision = this.decisions.moves[move.id] || {};
         var source = this.review_folder(move.source_id);
-        var destination = this.review_folder(move.destination_id);
+        // The folder the site goes to: the reader's choice when they made one (move_destination_id).
+        var destination_id = this.move_destination_id(move);
+        var destination = this.review_folder(destination_id);
         if (!source || (!destination && !move.removes_copy)) return this.hide_review_row(row);
         var source_name = this.review_folder_name(source);
         var destination_name = this.review_folder_name(destination);
         var locked_source = source.lock == 'keep';
         var copy = locked_source || decision.leave === false;
         var outcome = state.outcome;
+        var redirected = this.move_redirected(move);
         var view = {
             visible: state.offered && this.review_filter_matches(outcome),
             outcome: outcome,
@@ -3722,8 +3868,11 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             jump: true,
             pill: null,
             // Turned down (move_turned_down), on both of its rows alike.
-            no: this.move_turned_down(move)
+            no: this.move_turned_down(move),
+            redirected: redirected
         };
+        // A folder the reader picked is said on both of the move's rows, unless a copy's pill says more.
+        var chosen_pill = redirected && ['chosen', pgettext('a mark on a site the reader sent to a folder of their own choosing instead of the one the AI proposed', 'Your choice')];
 
         // A row has only its ✗, which toggles: everything starts approved, so an approved move needs
         // no button to say so. A turned-down one has no pill: its pressed ✗ says so, and reader.css
@@ -3736,15 +3885,18 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             view.jump_locked = !!source.lock;
             view.reason = this.move_reason(move);
             if (outcome == 'both') view.pill = ['both', gettext('In both folders')];
+            if (!view.pill) view.pill = chosen_pill;
             view.no_label = gettext('Do not put it here');
         } else {
             view.jump_name = destination_name;
+            view.jump_icon_id = destination ? destination.id : null;
             view.jump_label = this.sentence_text(locked_source ? gettext('Copy offered to %(folder)s') : gettext('To %(folder)s'),
                 { folder: destination_name });
-            view.jump_title = interpolate(gettext('Show this move in %(folder)s'), { folder: destination_name }, true);
+            view.jump_title = move.removes_copy ? '' : gettext('Choose another folder');
             view.jump_locked = !!destination && !!destination.lock;
-            // The card's own merge row already names the folder its sites go to.
-            view.jump = !this.merge_governs(move);
+            // The card's own merge row already names the folder its sites go to, unless the reader
+            // sent this one elsewhere.
+            view.jump = !this.merge_governs(move, destination_id);
             if (move.removes_copy) {
                 // Nothing arrives, so there is no row to go to: the pill says where the site stays.
                 view.jump = false;
@@ -3762,6 +3914,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             } else if (outcome == 'both') {
                 view.pill = ['both', gettext('In both folders')];
             }
+            if (!view.pill) view.pill = chosen_pill;
             view.no_label = gettext('Keep it here');
         }
 
@@ -3784,8 +3937,13 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             .toggleClass('NB-organizer-ai-row-declined', view.no && view.choices);
         row.$jump.attr({ title: view.jump_title, 'aria-label': view.jump_label })
             .toggleClass('NB-organizer-ai-jump-locked', view.jump_locked)
+            .toggleClass('NB-organizer-ai-chooser-chosen', view.redirected && row.side == 'out')
             .toggleClass('NB-hidden', !view.jump);
         row.$jump_name.text(view.jump_name);
+        if (row.side == 'out' && view.jump_icon_id && view.jump_icon_id != row.jump_icon_id) {
+            row.jump_icon_id = view.jump_icon_id;
+            row.$jump_icon.empty().append(this.make_folder_icon(destination, 'NB-organizer-ai-jump-icon'));
+        }
         if (row.side == 'in') {
             this.write_text(row.$reason, view.reason).toggleClass('NB-hidden', !view.reason);
             row.$reason.attr('title', view.reason ? row.$reason.text() : null);
@@ -3804,13 +3962,15 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     },
 
     // Whether a leaving row goes where its folder's merge row sends every site of the folder, which
-    // that row already says. Only a merge row that is offered counts, since only one shows.
-    merge_governs: function (move) {
+    // that row already says. Only a merge row that is offered counts, since only one shows. A site the
+    // reader sent elsewhere (move_destination_id) isn't governed by it.
+    merge_governs: function (move, destination_id) {
         var review = this.review;
+        destination_id = destination_id || this.move_destination_id(move);
         return _.any(review.ops, function (op) {
             var state = review.plan.ops[op.id];
             return op.entry.type == 'merge' && op.folder_id == move.source_id && state && state.offered &&
-                review.plan.folder_ids[op.entry.into] == move.destination_id;
+                review.plan.folder_ids[op.entry.into] == destination_id;
         });
     },
 
@@ -3838,6 +3998,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
 
     // The model's reason, or for a move a merge made, which comes without one, a line of our own.
     move_reason: function (move) {
+        // The AI's reason argues for its own folder, so it would mislead under one the reader chose.
+        if (this.move_redirected(move)) return '';
         if (move.entry.reason) return move.entry.reason;
         var merge = _.find(this.review.ops, function (op) {
             return op.entry.type == 'merge' && op.entry.folder == move.entry.from;
@@ -3851,7 +4013,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         var move = row.move;
         var state = this.review.plan.moves[move.id];
         var source = this.review_folder(move.source_id);
-        var destination = this.review_folder(move.destination_id);
+        // All moves names the folder the reader picked, when they picked one in By folder.
+        var destination = this.review_folder(this.move_destination_id(move));
         if (!source || (!destination && !move.removes_copy)) return this.hide_review_row(row);
         var view = {
             visible: state.offered && this.review_filter_matches(state.outcome),
@@ -3859,6 +4022,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             locked: source.lock == 'keep',
             source: this.review_folder_name(source),
             destination: this.review_folder_name(destination),
+            destination_id: destination ? destination.id : null,
             kept_in: move.removes_copy ? this.review_folder_name(this.copy_kept_in(move)) : null,
             reason: this.move_reason(move)
         };
@@ -3873,6 +4037,10 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         row.$route.toggleClass('NB-organizer-ai-route-locked', !!view.locked);
         row.$source.text(view.source);
         row.$destination.text(view.destination);
+        if (row.$destination_icon && view.destination_id != row.destination_icon_id) {
+            row.destination_icon_id = view.destination_id;
+            row.$destination_icon.empty().append(this.make_folder_icon(destination, 'NB-organizer-ai-route-icon'));
+        }
         if (row.$pill) {
             var pill = [gettext('Also in %(folder)s'), { folder: view.kept_in }];
             this.write_text(row.$pill, pill).attr('title', this.sentence_text(pill[0], pill[1]))
@@ -4591,6 +4759,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             this.decide_bulk(parseInt(id, 10), value, anchor);
         } else if (action == 'jump') {
             this.jump_to_move(id, value);
+        } else if (action == 'choose_folder') {
+            this.open_folder_chooser(id, anchor);
         } else if (action == 'goto') {
             this.go_to_folder(id);
         } else if (action == 'preview_folder') {
@@ -4661,20 +4831,37 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         } else {
             changes.moves[move_id] = { arrive: false };
         }
-        if (route != 'stay') this.reopen_folder(move, changes);
+        if (route != 'stay') {
+            this.release_refused_choice(move, changes.moves[move_id]);
+            this.reopen_folder(move, changes);
+        }
         this.change_decisions(changes, anchor);
+    },
+
+    // A move brought back whose reader-chosen folder can no longer take it (a new folder since
+    // turned down, one now merged or removed away, or now locked: Rules.folder_choices) comes back to
+    // the proposal's folder instead, so bringing it back always does something.
+    release_refused_choice: function (move, sides) {
+        var Rules = NEWSBLUR.ReaderOrganizerAI.Rules;
+        var chosen = Rules.chosen_folder(move.entry, this.decisions.moves[move.id]);
+        if (chosen !== null && !Rules.folder_choices(this.review.data, this.decisions, this.locks)(move.entry, chosen)) {
+            sides.to = null;
+        }
+        return sides;
     },
 
     // Accepting a site into a new folder that was rejected brings the folder back with just that
     // site: the folder's create, and the creates of new folders around it, are approved again, and
-    // the other sites offered to those folders that had no answer are turned down.
+    // the other sites offered to those folders that had no answer are turned down. The folder is the
+    // one the site goes to with `changes`: the reader's choice when they keep one, else the proposal's.
     reopen_folder: function (move, changes) {
         var Rules = NEWSBLUR.ReaderOrganizerAI.Rules;
         var review = this.review;
         var folders = review.data.folders || {};
         var reopened = {};
         var seen = {};
-        for (var key = move.entry.to; Rules.is_new_key(key) && !seen[key]; key = (folders[key] || {}).parent) {
+        var chosen = Rules.chosen_folder(move.entry, _.extend({}, this.decisions.moves[move.id], changes.moves[move.id]));
+        for (var key = chosen === null ? move.entry.to : chosen; Rules.is_new_key(key) && !seen[key]; key = (folders[key] || {}).parent) {
             seen[key] = true;
             var create = _.find(review.ops, function (op) { return op.entry.type == 'create' && op.entry.folder == key; });
             if (create && this.decisions.ops[create.id] === false) {
@@ -4684,9 +4871,11 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             }
         }
         if (!_.size(reopened)) return;
+        // A site the reader sent to a folder of their own choosing isn't one of those offered here.
         _.each(review.moves, _.bind(function (other) {
             var decision = this.decisions.moves[other.id] || {};
-            if (other === move || !reopened[other.entry.to] || _.has(decision, 'arrive') || changes.moves[other.id]) return;
+            if (other === move || !reopened[other.entry.to] || _.has(decision, 'arrive') || changes.moves[other.id] ||
+                Rules.chosen_folder(other.entry, decision) !== null) return;
             changes.moves[other.id] = { arrive: false };
         }, this));
     },
@@ -4704,6 +4893,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             _.each(this.review.moves, _.bind(function (move) {
                 if (move.entry.from != op.entry.folder || move.entry.to != op.entry.into) return;
                 var decision = this.decisions.moves[move.id] || {};
+                // A site the reader sent to another folder no longer goes with the merge.
+                var chosen = NEWSBLUR.ReaderOrganizerAI.Rules.chosen_folder(move.entry, decision);
+                if (chosen !== null && chosen != op.entry.into) return;
                 if (reject && !_.has(decision, 'arrive')) {
                     changes.moves[move.id] = { arrive: false };
                 } else if (!reject && (decision.arrive === false || decision.leave === false)) {
@@ -4838,7 +5030,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 changes.moves[move.id] = { arrive: false };
                 return;
             }
-            changes.moves[move.id] = this.move_back_route(move) == 'both' ? { arrive: true, leave: false } : { arrive: null, leave: null };
+            changes.moves[move.id] = this.release_refused_choice(move,
+                this.move_back_route(move) == 'both' ? { arrive: true, leave: false } : { arrive: null, leave: null });
             this.reopen_folder(move, changes);
         }, this));
         if (!_.size(changes.moves)) return;
@@ -4968,6 +5161,289 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.refresh_review();
         this.$review_list.scrollTop(0);
         this.organizer.resize();
+    },
+
+    // ==========================
+    // = Review: folder chooser =
+    // ==========================
+
+    // The folders a move's site can be sent to, as the reader will have them once the proposal is
+    // applied: the top level, every existing folder and new folder in the proposal's folder map that
+    // the engine would accept (Rules.folder_choices: not locked, not taken away by a merge or remove,
+    // not a new folder turned down), nested and named as they will be, plus the folder the site is
+    // in now, where choosing it keeps the site. Only keys of the folder map are offered, never ones
+    // made up from the reader's tree, so a proposal stored before the map held every folder offers
+    // fewer. Each is {key, folder, depth, name, path, is_new, proposed, here}.
+    folder_chooser_options: function (move) {
+        var Rules = NEWSBLUR.ReaderOrganizerAI.Rules;
+        var review = this.review;
+        var plan = review.plan;
+        var can_choose = Rules.folder_choices(review.data, this.decisions, this.locks);
+        var keys = [Rules.ROOT_KEY].concat(_.keys(review.data.folders || {}));
+        var seen = {};
+        var options = [];
+        _.each(keys, _.bind(function (key) {
+            var folder_id = plan.folder_ids[key];
+            var folder = folder_id ? this.review_folder(folder_id) : null;
+            if (!folder || seen[folder.id]) return;
+            var here = folder.id == move.source_id;
+            if (!here && !can_choose(move.entry, key)) return;
+            // A folder that won't be there after the apply isn't offered, except a new folder left out
+            // only for being empty, which the site would fill.
+            if (!here && !folder.exists && !(folder.is_new && this.new_folder_empty_only(key))) return;
+            seen[folder.id] = true;
+            options.push({
+                key: key,
+                folder: folder,
+                depth: 0,
+                name: this.review_folder_name(folder),
+                path: folder.place.length ? folder.place.join(' › ') : gettext('Top level'),
+                is_new: folder.is_new,
+                proposed: folder.id == move.destination_id,
+                here: here
+            });
+        }, this));
+        options.sort(function (a, b) { return Rules.compare_places(review.collator, a.folder.place, b.folder.place); });
+        // A folder whose parent isn't offered (locked, or missing from an older proposal's map) goes
+        // under the nearest folder that is, named by the rest of its path, so no row seems to be
+        // inside a folder it isn't in. Tree order puts every folder after the ones around it.
+        var offered = {};
+        _.each(options, function (option) {
+            var place = option.folder.place;
+            var around = null;
+            for (var length = place.length - 1; length > 0 && !around; length--) {
+                around = offered[JSON.stringify(place.slice(0, length))] || null;
+            }
+            var start = around ? around.folder.place.length : 0;
+            option.depth = around ? around.depth + 1 : 0;
+            if (place.length - start > 1) option.name = place.slice(start).join(' › ');
+            offered[JSON.stringify(place)] = option;
+        });
+        return options;
+    },
+
+    // Whether a new folder is left out only because nothing would be in it (its create's reason).
+    new_folder_empty_only: function (key) {
+        var create = _.find(this.review.ops, function (op) { return op.entry.type == 'create' && op.entry.folder == key; });
+        var state = create && this.review.plan.ops[create.id];
+        return !!state && state.approved && state.reason == 'empty';
+    },
+
+    // A leaving row's folder: a list of the folders its site can go to (folder_chooser_options), the
+    // one it goes to now checked, the proposal's marked Proposed, new ones marked as such, and the
+    // folder it is in now marked with what choosing it does. It is a listbox a keyboard and a screen
+    // reader work as a select (handle_chooser_keydown), drawn over the dialog below or above the row's
+    // folder, or along the bottom of the screen on a phone (mobile.css). Pressing the folder again
+    // closes it.
+    open_folder_chooser: function (move_id, button) {
+        var move = this.review && this.review.moves_by_id[move_id];
+        if (!move) return;
+        var reopening = this.folder_chooser && this.folder_chooser.move_id == move_id;
+        this.close_folder_chooser(false);
+        if (reopening) return;
+        var options = this.folder_chooser_options(move);
+        var current_id = this.move_turned_down(move) ? move.source_id : this.move_destination_id(move);
+        var chooser = this.folder_chooser = { move_id: move_id, button: button, options: options, active: 0, typed: '', typed_at: 0 };
+        var proposed = pgettext('a mark in the list of folders a site can be sent to: the folder the AI proposed for it', 'Proposed');
+        chooser.$options = _.map(options, _.bind(function (option, index) {
+            var selected = option.folder.id == current_id;
+            if (selected) chooser.active = index;
+            var marks = _.compact([option.proposed && proposed, option.is_new && gettext('New folder'), option.here && gettext('Keep it here')]);
+            return $.make('div', {
+                className: 'NB-organizer-ai-chooser-option' + (selected ? ' NB-selected' : ''),
+                role: 'option',
+                id: 'NB-organizer-ai-chooser-option-' + index,
+                'aria-selected': selected ? 'true' : 'false',
+                'aria-label': [option.path].concat(marks).join(', '),
+                'data-index': index
+            }, [
+                $.make('span', { className: 'NB-organizer-ai-chooser-check', 'aria-hidden': 'true' }),
+                $.make('span', { className: 'NB-organizer-ai-chooser-folder', 'aria-hidden': 'true' }, [
+                    this.make_folder_icon(option.folder, 'NB-organizer-ai-chooser-icon'),
+                    $.make('span', { className: 'NB-organizer-ai-chooser-name', dir: 'auto' }).text(option.name)
+                ]).css('padding-inline-start', (option.depth * 16) + 'px'),
+                option.is_new && $.make('span', { className: 'NB-organizer-ai-op-tag NB-organizer-ai-op-tag-create', 'aria-hidden': 'true' }, gettext('New folder')),
+                option.proposed && $.make('span', { className: 'NB-organizer-ai-chooser-mark NB-organizer-ai-chooser-proposed', 'aria-hidden': 'true' }, [
+                    this.make_suggest_icon(), proposed
+                ]),
+                option.here && $.make('span', { className: 'NB-organizer-ai-chooser-mark', 'aria-hidden': 'true' }, gettext('Keep it here'))
+            ]);
+        }, this));
+        chooser.$el = $.make('div', {
+            className: 'NB-organizer-ai-chooser',
+            role: 'listbox',
+            tabindex: '-1',
+            'aria-label': interpolate(gettext('Choose a folder for %(site)s'), { site: move.title }, true)
+        }, chooser.$options);
+        this.$screen.append(chooser.$el);
+        $(button).attr('aria-expanded', 'true').addClass('NB-active');
+        this.place_folder_chooser();
+        this.set_chooser_active(chooser.active);
+        chooser.$el.focus();
+
+        chooser.$el.bind('keydown', _.bind(this.handle_chooser_keydown, this));
+        chooser.$el.bind('mousemove', _.bind(function (e) {
+            var $option = $(e.target).closest('.NB-organizer-ai-chooser-option');
+            if ($option.length) this.set_chooser_active(parseInt($option.attr('data-index'), 10), true);
+        }, this));
+        chooser.$el.bind('click', _.bind(function (e) {
+            var $option = $(e.target).closest('.NB-organizer-ai-chooser-option');
+            if ($option.length) this.choose_folder_option(parseInt($option.attr('data-index'), 10));
+        }, this));
+        // Clicking anywhere else, scrolling the list under it or resizing closes it, as a select does.
+        // A phone's sheet stays put whatever scrolls under it (and the chooser scrolls the row above
+        // it, reveal_chooser_row), so only a change of width, as from turning the phone, closes it.
+        $(document).bind('mousedown.nb_folder_chooser touchstart.nb_folder_chooser', _.bind(function (e) {
+            if (!this.folder_chooser) return;
+            if ($.contains(this.folder_chooser.$el[0], e.target) || $.contains(button, e.target) || e.target === button) return;
+            this.close_folder_chooser(false);
+        }, this));
+        var sheet = $('body').hasClass('NB-mobile');
+        var opened_width = window.innerWidth;
+        $(window).bind('resize.nb_folder_chooser', _.bind(function () {
+            if (!sheet || window.innerWidth != opened_width) this.close_folder_chooser(false);
+        }, this));
+        if (sheet) {
+            this.reveal_chooser_row();
+        } else if (this.$review_list) {
+            this.$review_list.bind('scroll.nb_folder_chooser', _.bind(function () { this.close_folder_chooser(false); }, this));
+        }
+    },
+
+    // On a phone the sheet covers the bottom of the screen, often the row being changed, so the box
+    // that scrolls the review moves that row up just above it, as a phone does for its own selects.
+    reveal_chooser_row: function () {
+        var chooser = this.folder_chooser;
+        var move = chooser && this.review.moves_by_id[chooser.move_id];
+        var row = move && move.row_out && move.row_out.$el[0];
+        if (!row) return;
+        var scroller = row.parentElement;
+        while (scroller && scroller !== document.body &&
+            !(scroller.scrollHeight > scroller.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(scroller).overflowY))) {
+            scroller = scroller.parentElement;
+        }
+        if (!scroller || scroller === document.body) scroller = document.scrollingElement;
+        var covered = row.getBoundingClientRect().bottom - (chooser.$el[0].getBoundingClientRect().top - 8);
+        if (covered > 0) scroller.scrollTop += covered;
+    },
+
+    // Below the row's folder, right edges lined up, or above it when there is more room there, as
+    // tall as the room allows. A phone puts it along the bottom of the screen instead (mobile.css).
+    place_folder_chooser: function () {
+        var chooser = this.folder_chooser;
+        if ($('body').hasClass('NB-mobile')) return;
+        var $el = chooser.$el;
+        var box = chooser.button.getBoundingClientRect();
+        var width = Math.min(Math.max($el.outerWidth(), 240), 360, window.innerWidth - 16);
+        var left = Math.max(8, Math.min(box.right - width, window.innerWidth - width - 8));
+        var below = window.innerHeight - box.bottom - 12;
+        var above = box.top - 12;
+        var natural = $el[0].scrollHeight + 2;
+        var downwards = below >= Math.min(natural, 240) || below >= above;
+        var height = Math.min(natural, downwards ? below : above, 420);
+        $el.css({
+            left: left + 'px',
+            width: width + 'px',
+            'max-height': height + 'px',
+            top: (downwards ? box.bottom + 4 : box.top - 4 - height) + 'px'
+        });
+    },
+
+    // The option the keyboard is on: marked, read out through aria-activedescendant and kept in view.
+    set_chooser_active: function (index, from_pointer) {
+        var chooser = this.folder_chooser;
+        if (!chooser || !chooser.$options.length) return;
+        index = Math.max(0, Math.min(index, chooser.$options.length - 1));
+        chooser.active = index;
+        _.each(chooser.$options, function ($option, i) { $option.toggleClass('NB-active', i == index); });
+        chooser.$el.attr('aria-activedescendant', chooser.$options[index].attr('id'));
+        if (!from_pointer) {
+            var option = chooser.$options[index][0];
+            var list = chooser.$el[0];
+            if (option.offsetTop < list.scrollTop) list.scrollTop = option.offsetTop;
+            else if (option.offsetTop + option.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = option.offsetTop + option.offsetHeight - list.clientHeight;
+        }
+    },
+
+    // A select's keys: up and down, Home and End, typing the start of a name, Enter or Space to choose,
+    // Escape or Tab to close. They stop here, so neither the reader's shortcuts nor the dialog's
+    // Escape see them.
+    handle_chooser_keydown: function (e) {
+        var chooser = this.folder_chooser;
+        if (!chooser) return;
+        e.stopPropagation();
+        var keys = { 38: -1, 40: 1 };
+        if (_.has(keys, e.which)) {
+            e.preventDefault();
+            this.set_chooser_active(chooser.active + keys[e.which]);
+        } else if (e.which == 36 || e.which == 35) {
+            e.preventDefault();
+            this.set_chooser_active(e.which == 36 ? 0 : chooser.options.length - 1);
+        } else if (e.which == 13 || e.which == 32) {
+            e.preventDefault();
+            this.choose_folder_option(chooser.active);
+        } else if (e.which == 27 || e.which == 9) {
+            e.preventDefault();
+            this.close_folder_chooser(true);
+        } else if (e.key && e.key.length == 1 && !e.metaKey && !e.ctrlKey && !e.altKey) {
+            var now = Date.now();
+            chooser.typed = (now - chooser.typed_at < 800 ? chooser.typed : '') + e.key.toLowerCase();
+            chooser.typed_at = now;
+            var count = chooser.options.length;
+            for (var step = chooser.typed.length == 1 ? 1 : 0; step <= count; step++) {
+                var index = (chooser.active + step) % count;
+                if (chooser.options[index].name.toLowerCase().indexOf(chooser.typed) === 0) {
+                    this.set_chooser_active(index);
+                    break;
+                }
+            }
+        }
+    },
+
+    // Closes the chooser, with the keyboard back on the row's folder when `refocus`.
+    close_folder_chooser: function (refocus) {
+        var chooser = this.folder_chooser;
+        $(document).unbind('.nb_folder_chooser');
+        $(window).unbind('.nb_folder_chooser');
+        if (this.$review_list) this.$review_list.unbind('.nb_folder_chooser');
+        if (!chooser) return;
+        this.folder_chooser = null;
+        chooser.$el.remove();
+        $(chooser.button).attr('aria-expanded', 'false').removeClass('NB-active');
+        if (refocus && $.contains(document, chooser.button)) chooser.button.focus();
+    },
+
+    choose_folder_option: function (index) {
+        var chooser = this.folder_chooser;
+        if (!chooser || !chooser.options[index]) return;
+        var move = this.review.moves_by_id[chooser.move_id];
+        var option = chooser.options[index];
+        var button = chooser.button;
+        this.close_folder_chooser(false);
+        this.choose_folder(move, option, button);
+        if ($.contains(document, button)) button.focus();
+    },
+
+    // The reader's choice of folder for a move. The folder the site is in now keeps it there, the
+    // same as the move's ✗; the proposal's folder clears the choice; any other is saved as the
+    // decision's "to". A move that was turned down comes back, as a copy where it was one or its
+    // folder is locked to keep its sites (move_back_route).
+    choose_folder: function (move, option, anchor) {
+        var changes = { moves: {} };
+        if (option.here) {
+            changes.moves[move.id] = { arrive: false, to: null };
+        } else {
+            var sides = {};
+            if (this.move_turned_down(move)) {
+                sides = this.move_back_route(move) == 'both' ? { arrive: true, leave: false } : { arrive: null, leave: null };
+            }
+            // The server counts any "to" it keeps as the reader's own choice, so the proposal's folder
+            // is always sent as no choice at all (apps/reorganize/decisions.py).
+            sides.to = option.proposed || option.key == move.entry.to ? null : option.key;
+            changes.moves[move.id] = sides;
+            this.reopen_folder(move, changes);
+        }
+        this.change_decisions(changes, anchor);
     },
 
     // Shows the same move in the other folder and flashes it.
@@ -5105,7 +5581,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         } else if (view == 'list') {
             var move = review.moves_by_id[$hit.closest('.NB-organizer-ai-route-row').attr('data-id')];
             // A removal of an extra copy only changes the top level it leaves.
-            if (move) return review.plan.moves[move.id].happens && !move.removes_copy ? move.destination_id : move.source_id;
+            if (move) return review.plan.moves[move.id].happens && !move.removes_copy ? this.move_destination_id(move) : move.source_id;
             var add = review.adds_by_id[$hit.closest('.NB-organizer-ai-add-row').attr('data-add')];
             if (add) return add.destination_id;
         } else {
@@ -5634,8 +6110,10 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
 
         var move = find('moves');
         if (move) {
+            // The folder the apply tried: the reader's choice when they made one (Rules.chosen_folder).
+            var chosen = NEWSBLUR.ReaderOrganizerAI.Rules.chosen_folder(move, ((proposal.decisions || {}).moves || {})[move.id]);
             return [gettext('Move %(site)s to %(folder)s'),
-                { site: this.skipped_site_title(move.feed_id), folder: folder(move.to) }];
+                { site: this.skipped_site_title(move.feed_id), folder: folder(chosen === null ? move.to : chosen) }];
         }
         var op = find('ops');
         if (op && op.type == 'create') return [gettext('Add the folder %(folder)s'), { folder: folder(op.folder) }];
@@ -6039,6 +6517,12 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     handle_keydown: function (elem, e) {
         if ((e.which == 13 || e.which == 32) && $(e.target).is('button')) e.stopPropagation();
         if (e.which >= 33 && e.which <= 40 && $(e.target).is('input[type="range"]')) e.stopPropagation();
+        // Up and down on a leaving row's folder open its chooser, as they open a select.
+        if ((e.which == 38 || e.which == 40) && $(e.target).is('.NB-organizer-ai-chooser-button')) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!this.folder_chooser) this.open_folder_chooser($(e.target).attr('data-id'), e.target);
+        }
     }
 
 };
