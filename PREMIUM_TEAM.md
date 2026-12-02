@@ -1066,8 +1066,8 @@ Core:
   - [x] S6. Scoring new stories as they are fetched, for accounts that use relevance
   - [x] S7. The relevance river: tiers, stable paging by cursor, hidden stories in the bottom group, counts
   - [x] S8. A press moving similar stories below the reader, with Undo
-  - [ ] S9. Interests learned from presses, editable
-  - [ ] S10. AI matching on the band the local score cannot place, with credits
+  - [x] S9. Interests learned from presses, editable
+  - [x] S10. AI matching on the band the local score cannot place, with credits
   - [x] S11. Why, the learned screen's data, edit and reset
   - [x] S12. Rescoring when training changes, and measuring before launch
   - [x] W1. The order control and the screen for accounts without the plan
